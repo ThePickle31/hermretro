@@ -4,10 +4,9 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { pipeline } from "node:stream/promises";
 import { z } from "zod";
-import { PreviewCaptureStore, validatePng } from "../preview/web-preview-captures.js";
+import { PreviewCaptureStore } from "../preview/web-preview-captures.js";
 import { listenLoopback } from "../preview/loopback-listener.js";
 import { DEVICE_CAPTURE_IMAGES } from "../device-capture/page.js";
-import { deviceArtworkFile } from "../preview/web-preview.js";
 import { NATIVE_CAPTURE_PAGE } from "../device-capture/native-page.js";
 import { NativeHelperProcess, NativeHelperError } from "../device-capture/native-helper.js";
 import { LinuxNativeHelper } from "../device-capture/linux-helper.js";
@@ -24,6 +23,8 @@ import {
   nativeRecordingSchema,
   NATIVE_LIMITS,
 } from "../device-capture/native-protocol.js";
+import { deviceArtworkFile } from "../preview/web-preview-annotations.js";
+import { validatePng } from "../preview/web-preview-capture-checks.js";
 export { nativeSelectionSchema as deviceSelectionSchema } from "../device-capture/native-protocol.js";
 const SESSION_BYTES = 256 * 1024 * 1024,
   MAX_REQUEST = 16 * 1024;

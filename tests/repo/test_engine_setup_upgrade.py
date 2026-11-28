@@ -55,7 +55,7 @@ steps.seen = seen;
 process.stdout.write(JSON.stringify(steps));
 """
 
-# The engine's compiler-bound signing key, taken from its module (src/build/web-build.js), over a CLI folder.
+# The engine's compiler-bound signing key, taken from its module (src/build/web-build-artifacts.js), over a CLI folder.
 KEY = """
 import { createHash, createHmac } from "node:crypto";
 import { createReadStream } from "node:fs";
@@ -75,16 +75,17 @@ process.stdout.write(JSON.stringify({ first, again, replaced }));
 
 
 WEB_BUILD = ENGINE / "src" / "build" / "web-build.js"
+WEB_BUILD_ARTIFACTS = ENGINE / "src" / "build" / "web-build-artifacts.js"
 
 
 def module_functions(*names: str) -> str:
-    """The named top-level functions of the engine's web-build module, as its source text."""
-    module = WEB_BUILD.read_text()
+    """The named top-level functions of the engine's web-build artifacts module, as its source text."""
+    module = WEB_BUILD_ARTIFACTS.read_text()
     found = []
     for name in names:
-        match = re.search(rf"^(?:async )?function {name}\(.*?^}}\n", module, re.M | re.S)
+        match = re.search(rf"^(?:export )?((?:async )?function {name}\(.*?^}}\n)", module, re.M | re.S)
         assert match, name
-        found.append(match.group(0))
+        found.append(match.group(1))
     return "\n".join(found)
 
 
