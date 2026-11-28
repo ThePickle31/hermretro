@@ -53,8 +53,9 @@ class Identity(PublishBase):
         self.fixture["api"][f"repos/{REPO}"] = {"broken": "connection reset"}
         self.write_fixture()
         self.assertEqual(publish_github.repository(account, REPO)["state"], "unknown")
-        self.fixture["api"][f"repos/{REPO}"] = {"status": 200, "body": {"id": 5, "full_name": REPO,
-                                                                         "default_branch": "--upload-pack=x"}}  # fmt: skip
+        body = {"id": 5, "full_name": REPO, "owner": {"login": "pixel-maker", "type": "User"},
+                "default_branch": "--upload-pack=x"}  # fmt: skip
+        self.fixture["api"][f"repos/{REPO}"] = {"status": 200, "body": body}
         self.write_fixture()
         self.assertIsNone(publish_github.repository(account, REPO)["defaultBranch"], "a branch git could misread")
 

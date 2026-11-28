@@ -96,8 +96,9 @@ def identity() -> Identity:
 
 def repository(account: Identity, repo: str) -> dict:
     """What ``owner/name`` is on GitHub for this account: ``{state: missing}`` (404: none, or one it may not see),
-    ``{state: found, id, fullName, url, defaultBranch, canPush}``, or ``{state: unknown, status, retryAfter?}`` when
-    GitHub did not say (a 403, a rate limit, a timeout): never taken for missing."""
+    ``{state: found, id, fullName, url, defaultBranch, canPush, owner, ownerType, public}`` (``fullName`` its canonical
+    name, ``owner`` its owner's login, ``ownerType`` ``User`` or ``Organization``), or ``{state: unknown, status,
+    retryAfter?}`` when GitHub did not say (a 403, a rate limit, a timeout): never taken for missing."""
     gh = find_gh()
     if gh is None:
         raise GitHubError("GH_MISSING", "The GitHub CLI (gh) is not installed.")
@@ -115,7 +116,11 @@ def repository(account: Identity, repo: str) -> dict:
         return {"state": "unknown", **_unavailable(status, headers, "").details()}
     branch, full = data.get("default_branch"), data.get("full_name")
     permissions = data.get("permissions") if isinstance(data.get("permissions"), dict) else {}
+    owner = data.get("owner") if isinstance(data.get("owner"), dict) else {}
+    login, kind = owner.get("login"), owner.get("type")
     if not _positive(data.get("id")) or not (isinstance(full, str) and valid_repo(full)):
+        return {"state": "unknown", "status": status}
+    if not (isinstance(login, str) and LOGIN.match(login) and isinstance(kind, str)):
         return {"state": "unknown", "status": status}
     return {
         "state": "found",
@@ -124,6 +129,9 @@ def repository(account: Identity, repo: str) -> dict:
         "url": f"https://{HOST}/{full}",
         "defaultBranch": branch if isinstance(branch, str) and BRANCH.match(branch) else None,
         "canPush": permissions.get("push") is True,
+        "owner": login,
+        "ownerType": kind,
+        "public": data.get("private") is False and data.get("visibility", "public") == "public",
     }
 
 

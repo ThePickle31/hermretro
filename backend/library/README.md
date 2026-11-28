@@ -146,10 +146,11 @@ for byte) and nothing reached through a link.
 complete card naming a licence whose `LICENSE` it has, a README of its own, a ROM that is the last build of its sources, fits a Chromatic
 cartridge and is the one `game.json`'s `romSha256` names, the project for a source publish, nothing `scan` blocks, and
 an install of exactly the published files passing the installer's own checks), and `scan(root, source=...)`
-(`publish_scan.py`: secrets, home-folder paths, files an install would refuse, and the code under `plugins/`).
+(`publish_scan.py`: secrets and home-folder paths, in text and in the printable strings of binary files, hard links,
+files an install would refuse, and the code under `plugins/`).
 `release.py` is what a publish holds and records (nothing reaches the network): `prepare_release(root, version, notes,
-fields=, date=)` (the release's writes: `gameVersion` and `fields` in the card, the version's changelog entry, replaced
-when the folder already has one, `organization.tidy` and `layout.ensure`), `files(root, source=...)` (exactly what to
+fields=, date=)` (the release's writes: `gameVersion` and `fields` in the card, the version's changelog entry, added first
+once and never in place of another section (`with_entry`), `organization.tidy` and `layout.ensure`), `files(root, source=...)` (exactly what to
 commit: no hidden files, links or linked folders), and after the push `record_publish` (`.hermretro/publish.json`:
 `{repo, repoId, branch, tag, commit, version, source, payload, t}`, `payload` the `payload_digest` of the copy that went
 out); `published`, `unpublished_changes` and `next_version` read it. `record_pending`, `pending` and `clear_pending`
@@ -337,33 +338,42 @@ Main conversation only (`PARENT_ONLY`), and only from the chat positively bound 
   prompting, bounded. The token is read once (`gh auth token --hostname github.com`) and passed as `GH_TOKEN` to
   every later call (`GITHUB_TOKEN` taken out), so `gh api user` describes the account that pushes; of it only `id`,
   `login` and `name` are kept (an email-shaped name is not used). A repository is `missing` (404), `found` (its id,
-  default branch, push permission) or `unknown` (a 403, a rate limit, a timeout: `status`, `retryAfter`), never
+  default branch, push permission, owner and its type,
+whether it is public) or `unknown` (a 403, a rate limit, a timeout: `status`, `retryAfter`), never
   guessed. Errors never carry the token.
 - **The private copy** (`publish_copy`): under the game id's lock (`install_swap.id_lock`, as installs, waited for
   10 seconds at most: `GAME_BUSY`) and, while copying, the folder lock, the files a publish with the source holds are
-  copied with the scan's no-follow reads into `<games>/.hermretro-installs/publish-*/`. The release's writes go there
+  copied with the scan's no-follow reads (a hard link is `HARD_LINK`; past an install's limits it stops before the
+  write that would cross one: `TOO_MANY`, `TOO_LARGE`) into `<games>/.hermretro-installs/publish-*/`. The release's writes go there
   (`release.prepare_release`), then readiness runs on the copy with the library's `lastBuild` (scan, install checks,
-  the ROM the last build of these sources), and a `LICENSE` of the user's own that does not name the licence and
-  holder being published is `LICENSE_CONFLICT`.
+  the ROM the last build of these sources), and a `LICENSE` hermretro does not write (the user's own, or the one a
+  remix inherited) that does not name the licence and holder being published is `LICENSE_CONFLICT`.
 - **The version** comes from the last publish record, never the card: the first is the card's `gameVersion`
   (`0.0.1` for a new game), each later one `next_version(last, bump)`. The licence is the call's, else the card's,
-  else MIT; the copyright holder the call's, else the card's `author` (an earlier publish's), else the GitHub name,
-  else the login.
+  else MIT; the copyright holder the call's; else, when the game's own `LICENSE` goes out as it is
+  (`licenceKept`: a remix keeps its original author's), the card's `author`; else the card's `author` once published,
+  else the GitHub name, else the login (never an `author` a remix inherited).
 - **The commit** (`publish_git`): a fresh repository beside the copy, its index written from the exact file list
   (`hash-object --no-filters`, `update-index --index-info`: no ignore rule or attribute applies, deleted files stay
   deleted), the recorded commit fetched as its only parent, author and committer the GitHub name with
   `<id>+<login>@users.noreply.github.com`; checked before the push (one parent, exactly the copy's blobs).
 - **The push**: one `--atomic` push of `refs/heads/<branch>` and `refs/tags/v<version>`, the branch leased at the
-  recorded commit (absent on a first publish), the tag leased absent, the token as a one-shot header. A first
-  publish goes only to an existing repository the account may push to with no ref at all (`REPO_MISSING`,
+  recorded commit (absent on a first publish), the tag leased absent, the token as a one-shot header. It goes
+  only to a public repository of the signed-in account itself, under the very name asked for (`OTHER_ACCOUNT`: an
+  organization's or another account's, refused before the skill would create it; `REPO_PRIVATE`; `REPO_RENAMED`). A
+  first publish goes only to an existing repository the account may push to with no ref at all (`REPO_MISSING`,
   `NO_ACCESS`, `REPO_NOT_EMPTY`), on its default branch; an update only to the recorded repository (`OTHER_REPO`,
   `REPO_GONE`), on the recorded branch while it is the default (`BRANCH_CHANGED`), at the recorded commit
   (`REMOTE_MOVED`), with a new tag (`TAG_EXISTS`).
 - **Recording**: before the push, the pending record; once GitHub has it, the same release writes in the game, then
   `record_publish` with the copy's payload digest (an edit made during the upload stays unpublished), then the pending
-  record goes. A call that finds a pending record reconciles it first: both refs at its commit finish it, both as they
-  were drop it, anything else is `REMOTE_MOVED`. A failed push leaves the game folder as it was.
+  record goes. A call that finds a pending record reconciles it first, once GitHub confirms it is the repository pushed to (its
+  id; else `REPO_GONE`): its tag or branch at its commit finishes it (though the branch moved since: the branch check
+  then refuses a further push), both refs as they were drop it, other refs are `REMOTE_MOVED`. While GitHub cannot
+  say, the record stays and the call is `PUBLISH_UNCONFIRMED` (a push whose connection failed, too): never reported
+  as failed. A failed push leaves the game folder as it was.
 - **`check`** answers what a push would do (`github`, `blocking`, `warnings`, `files`, `card` with `coverPath`,
-  `version`, `repo` with its `state`, `licence`, `copyright`, `published`); it writes nothing in the game or on
+  `version`, `repo` with its `state`, `licence`, `copyright`, `licenceKept`, `published`), given the options the push
+  will get (`changes` is scanned too); it writes nothing in the game or on
   GitHub, except finishing the record of an earlier push GitHub accepted. `NO_CHANGES` when nothing changed since
   the last publish, `NOT_YOURS` for an installed game (remix it first).

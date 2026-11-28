@@ -13,7 +13,7 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
-from backend.library import publish_ready, release  # noqa: E402 - the repository root goes on sys.path first
+from backend.library import install_check, publish_copy, publish_ready, release  # noqa: E402 - the root goes first
 from tests.backend.library.test_publish_ready import Base, codes  # noqa: E402
 from tests.support import make_rom  # noqa: E402
 
@@ -93,6 +93,56 @@ class Scan(Base):
             self.assertIn("TOO_LARGE", codes(publish_ready.scan(self.root, source=False)["blocking"]))
         with mock.patch.object(publish_ready.publish_scan.install_check, "MAX_FILES", 2):
             self.assertIn("TOO_MANY", codes(publish_ready.scan(self.root, source=False)["blocking"]))
+
+
+class LinksMetadataAndSize(Base):
+    """What a hard link, a binary file's metadata and a too-big tree cannot carry out of the game."""
+
+    def outside(self, text: str) -> Path:
+        path = self.home.base / "private-notes.txt"
+        path.write_text(text)
+        return path
+
+    def test_a_hard_link_is_refused_unread_by_the_scan_and_the_snapshot(self):
+        os.link(self.outside("my bank pin is 1234"), self.root / "project" / "notes.gbsres")
+        found = publish_ready.scan(self.root, source=True)["blocking"]
+        self.assertEqual([(item["code"], item["path"]) for item in found], [("HARD_LINK", "project/notes.gbsres")])
+        copy = self.home.base / "copy"
+        problems = publish_copy.snapshot(self.root, copy)
+        self.assertEqual([(item["code"], item["path"]) for item in problems], [("HARD_LINK", "project/notes.gbsres")])
+        self.assertFalse((copy / "project" / "notes.gbsres").exists(), "its bytes are never copied")
+
+    def test_binary_files_have_their_metadata_strings_scanned(self):
+        token = "gh" + "p_" + "a1B2c3D4" * 5
+        art = self.root / "assets" / "sprites"
+        art.mkdir(parents=True)
+        (art / "ship.png").write_bytes(
+            b"\x89PNG\r\n\x1a\n\x00\x00\x00\x20tEXtComment\x00" + token.encode() + b"\x00\x01"
+        )
+        (art / "boom.wav").write_bytes(b"RIFF\x00\x01WAVEINFOISFT\x00/home/u/sounds/boom.wav\x00\xff")
+        (art / "clean.png").write_bytes(bytes(range(256)) * 64)
+        found = publish_ready.publish_scan.scan(
+            self.root, [f"assets/sprites/{name}" for name in ("ship.png", "boom.wav", "clean.png")]
+        )
+        self.assertEqual(
+            [(item["code"], item["path"]) for item in found["blocking"]],
+            [("SECRET", "assets/sprites/ship.png"), ("HOME_PATH", "assets/sprites/boom.wav")],
+        )
+
+    def test_the_snapshot_stops_before_it_would_cross_an_installs_limits(self):
+        (self.root / "assets").mkdir()
+        for number in range(4):
+            (self.root / "assets" / f"music{number}.uge").write_bytes(b"x" * 4096)
+        copy = self.home.base / "copy"
+        with mock.patch.object(install_check, "MAX_TOTAL_BYTES", 6000):
+            problems = publish_copy.snapshot(self.root, copy)
+        self.assertEqual(codes(problems), ["TOO_LARGE"])
+        written = sum(path.stat().st_size for path in copy.rglob("*") if path.is_file())
+        self.assertLessEqual(written, 6000)
+        with mock.patch.object(install_check, "MAX_FILES", 2):
+            problems = publish_copy.snapshot(self.root, self.home.base / "copy-2")
+        self.assertEqual(codes(problems), ["TOO_MANY"])
+        self.assertFalse((self.home.base / "copy-2").exists(), "nothing is written")
 
 
 if __name__ == "__main__":

@@ -125,10 +125,10 @@ def publish_preview(root: Path, args: dict) -> dict:
 @game_card.locked
 def prepare_release(root: Path, version: str, notes: str = "", *, fields: dict | None = None, date: str = "") -> None:
     """The release's writes, before its files are committed: the card's ``gameVersion`` and ``fields`` (``license``,
-    ``author``), the ``CHANGELOG.md`` entry for ``version`` (``date``, else today; an entry the folder already has for
-    that version, not yet published, is replaced, so a retry with other words keeps one), ``organization.tidy``'s
-    line endings and ``layout.ensure`` (its ``LICENSE``). The same call gives the same bytes, so it is made on a copy of
-    the game first and on the game itself once the push succeeded."""
+    ``author``), the ``CHANGELOG.md`` entry for ``version`` (``date``, else today; added first, once: ``with_entry``),
+    ``organization.tidy``'s line endings and ``layout.ensure`` (its ``LICENSE``). The same call gives the same bytes,
+    so it is made on a copy of the game first and on the game itself once the push succeeded (again, should recording
+    it fail: the entry is not added twice)."""
     root = Path(root)
     if not layout.VERSION_PATTERN.match(version):
         raise ValueError(f"Not a version: {version!r}.")
@@ -139,21 +139,24 @@ def prepare_release(root: Path, version: str, notes: str = "", *, fields: dict |
     except FileNotFoundError:
         changelog = layout.CHANGELOG_HEAD
     entry = f"## {version} ({date or time.strftime('%Y-%m-%d')})\n" + (f"\n{notes.strip()}\n" if notes.strip() else "")
-    layout.write_text(root / "CHANGELOG.md", with_entry(changelog, version, entry))
+    layout.write_text(root / "CHANGELOG.md", with_entry(changelog, entry))
     organization.tidy(root)
     layout.ensure(root)
 
 
-def with_entry(changelog: str, version: str, entry: str) -> str:
-    """``changelog`` with ``entry`` as its entry for ``version``: in place of the one it has (up to the next heading),
-    else first, under the title."""
+def with_entry(changelog: str, entry: str) -> str:
+    """``changelog`` with ``entry`` first, under the title, unless it already holds that very entry (the same heading,
+    date and words: this release's writes made again, as recovering a push GitHub accepted does). It never replaces
+    another section, though it names the same version (a remix keeps the one it inherited)."""
     lines = changelog.splitlines(keepends=True)
-    start = next((index for index, line in enumerate(lines) if line.startswith(f"## {version} (")), None)
-    if start is None:
-        head, _, rest = changelog.partition("\n")
-        return head + "\n\n" + entry + rest
-    end = next((index for index in range(start + 1, len(lines)) if lines[index].startswith("## ")), len(lines))
-    return "".join(lines[:start]) + entry + ("\n" if end < len(lines) else "") + "".join(lines[end:])
+    heading = entry.splitlines(keepends=True)[0]
+    for start, line in enumerate(lines):
+        if line == heading:
+            end = next((index for index in range(start + 1, len(lines)) if lines[index].startswith("## ")), len(lines))
+            if "".join(lines[start:end]).strip() == entry.strip():
+                return changelog
+    head, _, rest = changelog.partition("\n")
+    return head + "\n\n" + entry + rest
 
 
 # -- what was published and installed ------------------------------------------------------

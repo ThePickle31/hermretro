@@ -104,12 +104,17 @@ class PublishBase(unittest.TestCase):
         self.fixture_file.write_text(json.dumps(self.fixture))
 
     def github_repo(self, repo: str = REPO, *, status: int = 200, branch: str = "main", push: bool = True,
-                    number: int = 77, headers: dict | None = None, empty_bare: bool = True) -> Path:  # fmt: skip
-        """``repo`` as GitHub's API answers it, and its bare repository (``branch`` its default)."""
-        body = {"id": number, "full_name": repo, "default_branch": branch, "permissions": {"push": push}}
+                    number: int = 77, headers: dict | None = None, empty_bare: bool = True, private: bool = False,
+                    full_name: str | None = None, owner_type: str = "User") -> Path:  # fmt: skip
+        """``repo`` as GitHub's API answers it (``full_name`` its canonical name, else ``repo``), and its bare
+        repository (``branch`` its default)."""
+        full = full_name or repo
+        body = {"id": number, "full_name": full, "default_branch": branch, "permissions": {"push": push},
+                "owner": {"login": full.split("/")[0], "type": owner_type}, "private": private,
+                "visibility": "private" if private else "public"}  # fmt: skip
         self.fixture["api"][f"repos/{repo}"] = {"status": status, "body": body, "headers": headers or {}}
         self.write_fixture()
-        bare = self.remote(repo)
+        bare = self.remote(full)
         if status == 200 and empty_bare and not bare.exists():
             bare.parent.mkdir(parents=True, exist_ok=True)
             git(bare.parent, "init", "-q", "--bare", f"--initial-branch={branch}", bare.name)

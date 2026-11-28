@@ -34,7 +34,10 @@ class FirstPublish(PublishBase):
         self.assertEqual((checked["repo"]["name"], checked["repo"]["state"]), (REPO, "empty"))
         self.assertEqual(checked["card"]["coverPath"], str(self.root / "cover.png"))
         self.assertIn("build/game.gbc", checked["files"])
-        self.assertIn("ready to upload, or change something?", checked["nextStep"])
+        self.assertIn("draft the changelog line", checked["nextStep"])
+        planned = self.call(action="check", repo=REPO, changes="First release.")
+        self.assertTrue(planned["ok"], planned["blocking"])
+        self.assertIn("ready to upload, or change something?", planned["nextStep"])
         self.assertIsNone(release.published(self.root), "check publishes nothing")
 
         answer = self.publish()

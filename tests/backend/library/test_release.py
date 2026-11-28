@@ -70,21 +70,16 @@ class Release(unittest.TestCase):
         with self.assertRaises(ValueError):
             release.record_publish(self.root, repo=REPO, commit="c", version="1.0", source=True, payload=payload)
 
-    def test_a_versions_entry_is_replaced_with_the_latest_words_and_the_card_gets_its_fields(self):
+    def test_a_versions_entry_is_added_once_and_never_in_place_of_another_and_the_card_gets_its_fields(self):
         release.prepare_release(self.root, "0.1.0", "The first level.", date="2026-01-02")
-        release.prepare_release(self.root, "0.2.0", "Two levels.", date="2026-02-03")
-        release.prepare_release(
-            self.root, "0.2.0", "Two levels and a boss.", fields={"author": "Ada"}, date="2026-02-04"
-        )
-        self.assertEqual(
-            (self.root / "CHANGELOG.md").read_text(),
-            "# Changelog\n\n## 0.2.0 (2026-02-04)\n\nTwo levels and a boss.\n\n## 0.1.0 (2026-01-02)\n\nThe first level.\n",
-        )
-        release.prepare_release(self.root, "0.1.0", "Only the first level.", date="2026-01-02")
-        self.assertIn("## 0.1.0 (2026-01-02)\n\nOnly the first level.\n", (self.root / "CHANGELOG.md").read_text())
-        self.assertIn(
-            "## 0.2.0 (2026-02-04)\n\nTwo levels and a boss.\n\n## 0.1.0", (self.root / "CHANGELOG.md").read_text()
-        )
+        release.prepare_release(self.root, "0.2.0", "Two levels.", fields={"author": "Ada"}, date="2026-02-03")
+        release.prepare_release(self.root, "0.2.0", "Two levels.", fields={"author": "Ada"}, date="2026-02-03")
+        expected = "# Changelog\n\n## 0.2.0 (2026-02-03)\n\nTwo levels.\n\n## 0.1.0 (2026-01-02)\n\nThe first level.\n"
+        self.assertEqual((self.root / "CHANGELOG.md").read_text(), expected, "the same writes made again: one entry")
+        release.prepare_release(self.root, "0.1.0", "Someone else's first level.", date="2026-03-04")
+        changelog = (self.root / "CHANGELOG.md").read_text()
+        self.assertTrue(changelog.startswith("# Changelog\n\n## 0.1.0 (2026-03-04)\n\nSomeone else's first level.\n"))
+        self.assertTrue(changelog.endswith(expected.removeprefix("# Changelog\n")), "an earlier section is kept")
         self.assertEqual(
             (game_card.load(self.root)["author"], game_card.load(self.root)["gameVersion"]), ("Ada", "0.1.0")
         )
