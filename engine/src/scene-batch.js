@@ -11,16 +11,7 @@ import {
   NativeRecoveryConflict,
   NativeImportFileError,
 } from "./native-import-files.js";
-import {
-  createActorResource,
-  IMMUTABLE_KEYS as RESOURCE_IMMUTABLE_KEYS,
-  mergeActorChanges,
-  renamedResourceSymbol,
-  reservedPropertyMessage,
-  takenResourceSymbols,
-  uniqueResourceSymbol,
-  validateActorResource,
-} from "./actors.js";
+import { createActorResource, mergeActorChanges } from "./actors.js";
 import { applyCollisionEdits } from "./collisions.js";
 import { applyScriptEdit, buildSceneTransitionEvent, liftTargetEventId } from "./game-scripts.js";
 import { applyVariableUpdate } from "./game-variables.js";
@@ -39,12 +30,7 @@ import {
 } from "./project-files.js";
 import { PROJECT_REVISION_ALGORITHM } from "./project-access.js";
 import { loadProjectSnapshot, projectRevision, projectRevisionBeforeAdditions } from "./project-snapshot.js";
-import {
-  GameStudioProjectError,
-  discoverProject,
-  resolveNativeAssetIdentity,
-  validateNativeSceneUpdate,
-} from "./project.js";
+import { discoverProject, validateNativeSceneUpdate } from "./project.js";
 import { createTriggerResource, mergeTriggerChanges, validateTriggerResource } from "./triggers.js";
 import {
   explicitlyPatchedNativeScriptValues,
@@ -53,6 +39,16 @@ import {
 } from "./native-script-events.js";
 import { sha256Hex } from "./shared/bytes.js";
 import { isObject } from "./shared/values.js";
+import { GameStudioProjectError } from "./project-error.js";
+import {
+  resolveNativeAssetIdentity,
+  IMMUTABLE_KEYS as RESOURCE_IMMUTABLE_KEYS,
+  renamedResourceSymbol,
+  reservedPropertyMessage,
+  takenResourceSymbols,
+  uniqueResourceSymbol,
+  validateActorResource,
+} from "./resource-rules.js";
 const MAX_BATCH_OPERATIONS = 100;
 const MAX_INSPECTION_RESOURCES = 100;
 const MAX_INSPECTION_EVENTS = 250;

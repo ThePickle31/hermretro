@@ -17,7 +17,6 @@ import {
   paintBackgroundPalette,
   updatePalette,
 } from "../palettes.js";
-import { GameStudioProjectError } from "../project.js";
 import { applySceneBatch, deleteScene, inspectScene } from "../scene-batch.js";
 import { analyzeSceneGraphics, previewSceneContactSheet, previewSceneGraphics } from "../scene-graphics.js";
 import { inspectSprite, previewSprite, spriteContactSheet, updateSprite } from "../sprites.js";
@@ -25,6 +24,7 @@ import { createTrigger, deleteTrigger, inspectTrigger, updateTrigger } from "../
 import { worldDependencies } from "../world-queries.js";
 import { domainSchemas } from "./schemas.js";
 import { registerTilemapTools } from "./tilemap.js";
+import { GameStudioProjectError } from "../project-error.js";
 const readOnly = {
   readOnlyHint: true,
   destructiveHint: false,

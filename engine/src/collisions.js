@@ -1,5 +1,5 @@
 import path from "node:path";
-import { GameStudioProjectError, inventoryProject } from "./project.js";
+import { inventoryProject } from "./project.js";
 import {
   readProjectJsonWithRevision,
   resourceRevision,
@@ -8,6 +8,7 @@ import {
 } from "./project-files.js";
 import { decodeResourceBytes, encodeResourceBytes, ResourceCodecError } from "./resource-codec.js";
 import { isObject } from "./shared/values.js";
+import { GameStudioProjectError } from "./project-error.js";
 const MAXIMUM_SCENE_DIMENSION = 255;
 const MAXIMUM_EDITS = 1_024;
 const MAXIMUM_SAMPLES = 32;

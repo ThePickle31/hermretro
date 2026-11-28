@@ -6,18 +6,9 @@ import { z } from "zod";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { prepareToolchain } from "./toolchain-prepare.js";
-import { inventoryProjectNormalized } from "./project-snapshot.js";
+import { inventoryProjectNormalized, inspectProject } from "./project-snapshot.js";
 import { readPlatformEnvironmentVariable } from "./platform.js";
-import {
-  GameStudioProjectError,
-  inventoryProject,
-  inspectProject,
-  createScene,
-  updateScene,
-  createActor,
-  updateDialogue,
-  updateSettings,
-} from "./project.js";
+import { inventoryProject, createScene, updateScene, createActor, updateDialogue, updateSettings } from "./project.js";
 import { ProjectTransactionError, withProjectMutation } from "./scene-batch.js";
 import { resolveProjectBuildInput, doctor, inspectRom, buildRom } from "./build.js";
 import { ChromaticDeviceError, ChromaticService } from "./chromatic.js";
@@ -47,6 +38,7 @@ import { WebPreviewService } from "./web-preview.js";
 import { nativeSelectionSchema } from "./device-capture/native-protocol.js";
 import { NativeDeviceCaptureService } from "./native-device-capture.js";
 import { enginePath, engineUrl } from "./engine-root.js";
+import { GameStudioProjectError } from "./project-error.js";
 
 const SERVER_NAME = "hermretro-engine";
 const SERVER_TITLE = "hermretro engine";

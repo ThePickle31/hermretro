@@ -18,6 +18,13 @@ Every change to the engine raises its version, `version` in `package.json` (2.0.
 version first. A note in this file is not a change to the engine. 2.0.0, the first version named `hermretro-engine`,
 holds every change since ModRetro's 1.0.34.
 
+## 2.0.7
+
+- src/: no import cycles: the event catalog's loader and messages to event-definitions.js, the resource rules (and
+  resolveNativeAssetIdentity) to resource-rules.js, inspectProject into project-snapshot.js, validColors into
+  palettes.js, the asset helpers to asset-common.js, the error class from project-error.js everywhere;
+  tests/engine/imports.test.mjs allows none
+
 ## 2.0.6
 
 - src/shared/: one home for the helpers 42 modules kept copies of, under their names or others (isObject, asString,

@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { realpath } from "node:fs/promises";
 import path from "node:path";
-import { GameStudioProjectError, inventoryProject } from "./project.js";
+import { inventoryProject } from "./project.js";
 import {
   projectPathExists,
   readProjectJson,
@@ -17,7 +17,7 @@ import {
 } from "./project-access.js";
 import { projectRevision } from "./project-snapshot.js";
 import { decodeResourceBytes, encodeResourceBytes } from "./resource-codec.js";
-import { validColors } from "./scene-graphics.js";
+import { GameStudioProjectError } from "./project-error.js";
 export const HARDWARE_PALETTE_SLOTS = 8;
 export const DEFAULT_UI_PALETTE_SLOT = 7;
 export const FALLBACK_PALETTE_COLORS = ["E0F8CF", "86C06C", "306850", "071821"];
@@ -598,4 +598,9 @@ export async function paintBackgroundPalette(projectPath, input, access) {
     affectedSceneCount,
     tileSlotHistogram: applied.tileSlotHistogram,
   };
+}
+export function validColors(value) {
+  if (!Array.isArray(value) || value.length !== 4) return undefined;
+  const colors = value.map((color) => (typeof color === "string" ? color.replace(/^#/, "").toUpperCase() : ""));
+  return colors.every((color) => /^[\dA-F]{6}$/.test(color)) ? colors : undefined;
 }

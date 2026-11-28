@@ -2,9 +2,8 @@ import { createHash, randomUUID } from "node:crypto";
 import { mkdir, open, readFile } from "node:fs/promises";
 import path from "node:path";
 import { PNG } from "pngjs";
-import { findAssetMetadata } from "./assets.js";
 import { pattern } from "./native-sprite-metadata.js";
-import { chromaticDisplayColor, paletteProject, requirePalette } from "./palettes.js";
+import { chromaticDisplayColor, paletteProject, requirePalette, validColors } from "./palettes.js";
 import {
   projectRelativePath,
   resolveProjectPath,
@@ -12,8 +11,8 @@ import {
   stableResourceId,
   writeProjectJsonAtomic,
 } from "./project-files.js";
-import { GameStudioProjectError } from "./project.js";
-import { validColors } from "./scene-graphics.js";
+import { GameStudioProjectError } from "./project-error.js";
+import { findAssetMetadata } from "./asset-common.js";
 const SOURCE_PREVIEW_LABEL = "Authored sprite source composite; not an emulator framebuffer or gameplay capture.";
 const MAX_PREVIEW_FRAMES = 32;
 const SPRITE_TILE_WIDTH = 8;

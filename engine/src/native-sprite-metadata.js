@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
-import { GameStudioProjectError } from "./project.js";
 import { resourceSlug, stableResourceId } from "./project-files.js";
+import { GameStudioProjectError } from "./project-error.js";
 export const MAX_NATIVE_METADATA_BYTES = 2 * 1024 * 1024;
 export const NATIVE_SPRITE_LIMITS = {
   states: 32,

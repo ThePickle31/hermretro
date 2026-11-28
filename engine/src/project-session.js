@@ -1,11 +1,12 @@
 import { realpathSync, statSync } from "node:fs";
 import { lstat, mkdir, open, readdir, readFile, realpath, rmdir, stat, unlink } from "node:fs/promises";
 import path from "node:path";
-import { discoverProject, GameStudioProjectError, inventoryProject } from "./project.js";
+import { discoverProject, inventoryProject } from "./project.js";
 import { ProjectWorldIndex } from "./project-world-index.js";
 import { assertSafePlatformPath } from "./platform.js";
 import { ENGINE_ROOT } from "./engine-root.js";
 import { sameFile } from "./shared/files.js";
+import { GameStudioProjectError } from "./project-error.js";
 export const BLANK_PROJECT_GAME_TYPES = ["TOPDOWN", "PLATFORM", "ADVENTURE", "SHMUP", "POINTNCLICK"];
 export const BLANK_PROJECT_COLOR_MODES = ["mono", "mixed", "color"];
 const EXCLUDED_TEMPLATE_DIRECTORIES = new Set([".git", ".local", "artifacts", "build", "dist", "node_modules"]);

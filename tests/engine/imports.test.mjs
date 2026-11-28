@@ -1,7 +1,6 @@
 // The engine's modules import each other without cycles: a cycle ties modules together so none can be read, moved or
-// tested alone. The imports inside the cycles there are today are listed in KNOWN, as "importer -> imported"; each
-// refactor that breaks one takes its imports off, and any other import inside a cycle (a module importing itself
-// included) fails here.
+// tested alone. Any import inside a cycle fails here, a module importing itself included; what two modules both need
+// goes in a module neither of them imports.
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
@@ -11,32 +10,6 @@ import { fileURLToPath } from "node:url";
 import * as acorn from "acorn";
 
 const SRC = fileURLToPath(new URL("../../engine/src/", import.meta.url));
-const KNOWN = [
-  "actors.js -> native-script-events.js",
-  "actors.js -> project.js",
-  "assets.js -> audio.js",
-  "assets.js -> palettes.js",
-  "assets.js -> scene-graphics.js",
-  "assets.js -> sprites.js",
-  "audio.js -> assets.js",
-  "contact-sheet.js -> palettes.js",
-  "event-catalog.js -> native-script-events.js",
-  "event-catalog.js -> project.js",
-  "event-catalog.js -> world-script-graph.js",
-  "native-script-events.js -> event-catalog.js",
-  "palettes.js -> scene-graphics.js",
-  "project-snapshot.js -> project.js",
-  "project.js -> actors.js",
-  "project.js -> native-script-events.js",
-  "project.js -> project-snapshot.js",
-  "scene-graphics.js -> contact-sheet.js",
-  "scene-graphics.js -> palettes.js",
-  "scene-graphics.js -> sprites.js",
-  "sprites.js -> assets.js",
-  "sprites.js -> palettes.js",
-  "sprites.js -> scene-graphics.js",
-  "world-script-graph.js -> project.js",
-];
 
 /** Each module (by its path under src/) and the modules under src/ it imports. */
 function importGraph() {
@@ -46,13 +19,18 @@ function importGraph() {
     const file = path.join(entry.parentPath, entry.name);
     const tree = acorn.parse(readFileSync(file, "utf8"), { ecmaVersion: "latest", sourceType: "module" });
     const targets = new Set();
-    for (const node of tree.body) {
-      const source = node.source?.value;  // import ... from, export ... from
+    // import ... from, export ... from, and import() of a module named in the code.
+    const visit = (node) => {
+      if (!node || typeof node.type !== "string") return;
+      const source = node.source?.type === "Literal" ? node.source.value : undefined;
       if (typeof source === "string" && source.startsWith(".")) {
         const target = path.relative(SRC, path.resolve(path.dirname(file), source)).split(path.sep).join("/");
         if (!target.startsWith("..")) targets.add(target);
       }
-    }
+      for (const [key, value] of Object.entries(node))
+        if (key !== "start" && key !== "end") for (const child of [value].flat()) if (child && typeof child === "object") visit(child);
+    };
+    visit(tree);
     graph.set(path.relative(SRC, file).split(path.sep).join("/"), targets);
   }
   return graph;
@@ -95,10 +73,10 @@ function cycleImports(graph) {
   return found.sort();
 }
 
-test("the engine's modules import each other in no cycle but the known imports", () => {
+test("the engine's modules import each other in no cycle", () => {
   assert.deepEqual(
     cycleImports(importGraph()),
-    KNOWN,
-    "FIX: break the new cycle (or, having broken a known one, take its imports off KNOWN)",
+    [],
+    "FIX: break the cycle: move what the modules in it both need into a module none of them imports",
   );
 });

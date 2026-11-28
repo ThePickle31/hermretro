@@ -4,18 +4,13 @@ import {
   assertExpectedResourceRevision,
   assertLoadedResourceRevision,
   assertResourceNotReferenced,
-  assertSafeResourceProperties,
   findLegacyProjectScene,
   findLegacySceneCollectionResource,
   findProjectScene,
   legacyDescriptorScenes,
   mergeResourceObjects,
   removeProjectResource,
-  renamedResourceSymbol,
   rewriteLegacySceneCollection,
-  takenResourceSymbols,
-  uniqueResourceSymbol,
-  validateResourceName,
 } from "./actors.js";
 import {
   nextResourceIndex,
@@ -28,13 +23,21 @@ import {
   withProjectResourceWriteLock,
   writeProjectJsonAtomic,
 } from "./project-files.js";
-import { GameStudioProjectError, inventoryProject } from "./project.js";
+import { inventoryProject } from "./project.js";
 import {
   explicitlyPatchedNativeScriptValues,
   findInvalidNativeScriptEvent,
   withNativeScriptEventIds,
 } from "./native-script-events.js";
 import { isObject } from "./shared/values.js";
+import { GameStudioProjectError } from "./project-error.js";
+import {
+  assertSafeResourceProperties,
+  renamedResourceSymbol,
+  takenResourceSymbols,
+  uniqueResourceSymbol,
+  validateResourceName,
+} from "./resource-rules.js";
 export function findSceneTrigger(scene, triggerId, access) {
   const trigger = access
     ? access.trigger(scene.id, triggerId)

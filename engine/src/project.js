@@ -3,7 +3,6 @@ import { access, lstat, mkdir, open, readdir, readFile, realpath, rename, rm, st
 import path from "node:path";
 import { PROJECT_REVISION_ALGORITHM } from "./project-access.js";
 import { GameStudioProjectError } from "./project-error.js";
-import { inspectProjectSnapshot, loadProjectSnapshot } from "./project-snapshot.js";
 import { decodeResourceBytes, ResourceCodecError } from "./resource-codec.js";
 import {
   assignNativeScriptEventIds,
@@ -11,14 +10,6 @@ import {
   findInvalidNativeScriptEvent,
   withNativeScriptEventIds,
 } from "./native-script-events.js";
-import {
-  assertNoActorPalette,
-  assertSafeResourceProperties,
-  duplicateSymbolDiagnostics,
-  takenResourceSymbols,
-  uniqueResourceSymbol,
-  validateActorResource,
-} from "./actors.js";
 import {
   readProjectJsonWithRevision,
   resourceRevision,
@@ -28,16 +19,15 @@ import {
 import { legacyPhysicalAssetMetadataLookup, legacyPluginAssetCandidates } from "./legacy-project-assets.js";
 import { PNG_SIGNATURE } from "./shared/bytes.js";
 import { asNumber, asString, isObject } from "./shared/values.js";
-export { GameStudioProjectError };
-/** Stable native IDs must resolve to exactly one physical project asset across resource kinds. */
-export function resolveNativeAssetIdentity(source, id) {
-  const indexed = "asset" in source ? source.asset({ assetId: id }) : undefined;
-  const matches = indexed?.matches ?? ("assets" in source ? source.assets.filter((asset) => asset.id === id) : []);
-  if (indexed?.status === "ambiguous" || matches.length > 1) {
-    throw new GameStudioProjectError("AMBIGUOUS_ASSET", `No unique project asset exists with id ${id}`);
-  }
-  return matches[0];
-}
+import {
+  resolveNativeAssetIdentity,
+  assertNoActorPalette,
+  assertSafeResourceProperties,
+  duplicateSymbolDiagnostics,
+  takenResourceSymbols,
+  uniqueResourceSymbol,
+  validateActorResource,
+} from "./resource-rules.js";
 const FORBIDDEN_KEYS = new Set(["__proto__", "prototype", "constructor"]);
 const IMMUTABLE_RESOURCE_KEYS = new Set(["id", "_resourceType", "_index"]);
 const ASSET_EXTENSIONS = new Set([".png", ".wav", ".uge", ".mod", ".vgm", ".vgz"]);
@@ -691,22 +681,7 @@ export async function inventoryProject(projectPath, indexedAccess) {
     },
   };
 }
-export async function inspectProject(projectPath, options = {}, indexedAccess) {
-  if (indexedAccess) {
-    assertIndexedProjectAccess(projectPath, indexedAccess);
-    await indexedAccess.strongRefresh();
-    await indexedAccess.ensureFresh();
-    if (options.diagnosticLimit === undefined) return indexedAccess.projectInspection();
-    return inspectProjectSnapshot(await indexedAccess.snapshot(), {
-      diagnosticLimit: options.diagnosticLimit,
-    });
-  }
-  const snapshot = await loadProjectSnapshot(projectPath, {
-    selectionGeneration: options.selectionGeneration,
-  });
-  return inspectProjectSnapshot(snapshot, { diagnosticLimit: options.diagnosticLimit });
-}
-function assertIndexedProjectAccess(projectPath, indexedAccess) {
+export function assertIndexedProjectAccess(projectPath, indexedAccess) {
   const requestedPath = path.resolve(projectPath);
   if (requestedPath !== indexedAccess.projectPath && requestedPath !== indexedAccess.projectRoot) {
     throw new GameStudioProjectError(
