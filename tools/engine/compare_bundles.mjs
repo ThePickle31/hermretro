@@ -24,18 +24,20 @@
 //
 //   node tools/engine/compare_bundles.mjs --unordered <before> <after>
 //
-// What a split of a module shows: declarations moved from one module to another, which a bundle holds in one scope,
-// so the same statements stand in another order under other markers, and the bundler numbers colliding names anew.
-// With --unordered the statements are compared as a list in any order, the modules requested and what is imported as
-// sets, and each binding by what it is, not its name: an import by what it imports, a declaration by its statement
-// (with the bindings it uses labelled the same way, until the labels settle), a binding inside a statement by its
-// place there and its name. A declaration's label holds its name without the bundler's number (`path51` is `path`), its statement
-// and the statements that use it, so two declarations alike in all but their users are told apart, and a group of
-// bindings still alike (the same name, declaration and uses) in either bundle is reported: a reference moved between
-// them, or two of them made one, would not be seen. Left out are the order statements run in at load, which the tests and the real-engine run, loading the
-// bundle, see, and the digits a bound name ends in (a declaration's or one inside a statement): the bundler's number,
-// and digits the source writes too (`u8` and `u32` are both `u`), which a function's name (`.name`) can show. A statement in one bundle and not the other is reported with its module and line, those that
-// differ in themselves first and then those that differ only through a binding they use.
+// What a split of a module shows: declarations moved from one module to another, which a bundle holds in one scope, so
+// the same statements stand in another order under other markers, and the bundler numbers colliding names anew. With
+// --unordered the statements are compared as a list in any order, the modules requested and what is imported as sets,
+// and each binding by what it is, not its name: an import by what it imports (as is the line a bundler writes in each
+// module that imports a CommonJS package, `var import_x = __toESM(require_x(), 1)`), a declaration by its name without
+// the bundler's number (`path51` is `path`), its statement and the statements that use it (each labelled the same way,
+// until the labels settle), and a binding inside a statement by its place there and its name. So two declarations alike
+// in all but their users are told apart, and a group of bindings still alike (the same name, declaration and uses) in
+// either bundle is reported: a reference moved between them, or two of them made one, would not be seen. Left out are
+// the order statements run in at load, which the tests and the real-engine run, loading the bundle, see, and the digits
+// a bound name ends in (a declaration's or one inside a statement): the bundler's number, and digits the source writes
+// too (`u8` and `u32` are both `u`), which a function's name (`.name`) can show. A statement in one bundle and not the
+// other is reported with its module and line, those that differ in themselves first and then those that differ only
+// through a binding they use.
 
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -126,7 +128,17 @@ function form(node, named) {
 
 // The program as { requests, imports (sorted, one entry for each binding), statements: [{ module, node, key }] },
 // with identifiers as named() says. An import run only for its effects is in the requests alone.
-function program(ast, markers, named) {
+// What a bundler writes in each module that imports a CommonJS package: `var import_x = __toESM(require_x(), 1)`. In
+// any order it is an import, of what it requires (the package's wrapper and the call's other arguments).
+function commonJsImport(statement) {
+  if (statement.type !== "VariableDeclaration" || statement.declarations.length !== 1) return undefined;
+  const [{ id, init }] = statement.declarations;
+  const required = init?.type === "CallExpression" && init.callee.type === "Identifier" && init.callee.name === "__toESM" ? init.arguments[0] : undefined;
+  if (id.type !== "Identifier" || required?.type !== "CallExpression" || required.callee.type !== "Identifier" || required.arguments.length) return undefined;
+  return JSON.stringify(["commonjs", required.callee.name.replace(/\d+$/, ""), init.arguments.slice(1).map((argument) => form(argument, (identifier) => ["name", identifier.name]))]);
+}
+
+function program(ast, markers, named, { unordered = false } = {}) {
   const moduleAt = (position) => {
     let name = HEADER;
     for (const mark of markers) {
@@ -145,6 +157,11 @@ function program(ast, markers, named) {
     }
     if (statement.type === "ImportDeclaration") {
       for (const specifier of statement.specifiers) imports.push(JSON.stringify([...importedBy(specifier, statement), named(specifier.local)]));
+      continue;
+    }
+    const required = unordered ? commonJsImport(statement) : undefined;
+    if (required) {
+      imports.push(JSON.stringify([required, named(statement.declarations[0].id)]));
       continue;
     }
     statements.push({ module: moduleAt(statement.start), node: statement, key: JSON.stringify(form(statement, named)) });
@@ -281,6 +298,7 @@ function labels({ ast }, { scope }, rounds = Infinity) {
       for (const identifier of variable.identifiers) if (!variableOf.has(identifier)) variableOf.set(identifier, variable);
       for (const reference of variable.references) variableOf.set(reference.identifier, variable);
       if (definition.type === "ImportBinding") label.set(variable, `import ${JSON.stringify(importedBy(definition.node, definition.parent))}`);
+      else if (moduleLevel && commonJsImport(statements[statementAt(variable.identifiers[0].start)])) label.set(variable, `import ${commonJsImport(statements[statementAt(variable.identifiers[0].start)])}`);
       else if (!moduleLevel) label.set(variable, `local ${scopeIndex} ${index} ${variable.name.replace(/\d+$/, "")}`);
       else {
         const at = statementAt(variable.identifiers[0].start);
@@ -307,7 +325,7 @@ function labels({ ast }, { scope }, rounds = Infinity) {
   while (round < rounds) {
     const forms = new Map();
     const formOf = (at) => forms.get(at) ?? forms.set(at, hash(JSON.stringify(form(statements[at], named)))).get(at);
-    const next = declared.map((entry) => `declared ${entry.spelling} ${entry.nth} ${formOf(entry.at)} ${hash(entry.users.map(formOf).sort().join(","))}`);
+    const next = declared.map((entry) => `declared ${entry.spelling} ${entry.nth} ${formOf(entry.at)} ${hash([...new Set(entry.users.map(formOf))].sort().join(","))}`);
     declared.forEach((entry, index) => label.set(entry.variable, next[index]));
     round += 1;
     const now = new Set(next).size;
@@ -342,7 +360,7 @@ export function compareBundles(before, after, parsers = loadParsers(), { unorder
   if (unordered) {
     const settled = Math.max(...parsed.map((one) => labels(one, parsers).rounds));
     const labelled = parsed.map((one) => labels(one, parsers, settled));
-    const [x, y] = parsed.map((one, side) => unorderedOf(program(one.ast, one.markers, labelled[side].named)));
+    const [x, y] = parsed.map((one, side) => unorderedOf(program(one.ast, one.markers, labelled[side].named, { unordered: true })));
     // Bindings alike on either side: one bundle's two bindings could be the other's one.
     const alike = { before: labelled[0].alike, after: labelled[1].alike };
     // An import is what it imports: a second name for the same import (each module that uses it has one) is the same.

@@ -327,6 +327,26 @@ class EngineCompareTests(unittest.TestCase):
         self.assertEqual(done.stderr, "")
         self.assertIn("only in the first, in", done.stdout)
 
+    def test_unordered_a_commonjs_package_imported_in_another_module_is_the_same(self):
+        # A bundler writes `var import_x = __toESM(require_x(), 1)` in each module that imports a CommonJS package.
+        helpers = "var require_png = () => ({ PNG: 1 });\nvar __toESM = (mod, isNodeMode) => mod;\n"
+        before = (
+            helpers
+            + "// src/a.js\nvar import_pngjs = __toESM(require_png(), 1);\nfunction a() {\n  return import_pngjs.PNG;\n}\nfunction b() {\n  return import_pngjs.PNG + 1;\n}\nconsole.log(a(), b());\n"
+        )
+        after = (
+            helpers
+            + "// src/a.js\nvar import_pngjs = __toESM(require_png(), 1);\nfunction a() {\n  return import_pngjs.PNG;\n}\n// src/b.js\nvar import_pngjs2 = __toESM(require_png(), 1);\nfunction b() {\n  return import_pngjs2.PNG + 1;\n}\nconsole.log(a(), b());\n"
+        )
+        done = self.compare_unordered(before, after)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        other = after.replace(
+            "var import_pngjs2 = __toESM(require_png(), 1);", "var import_pngjs2 = __toESM(require_png(), 0);"
+        )
+        done = self.compare_unordered(before, other)
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertEqual(done.stderr, "")
+
     def test_unordered_a_second_copy_of_a_statement_is_named_as_itself(self):
         done = self.compare_unordered('console.log("ready");\n', 'console.log("ready");\nconsole.log("ready");\n')
         self.assertEqual(done.returncode, 1, done.stdout + done.stderr)

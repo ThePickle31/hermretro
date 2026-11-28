@@ -18,6 +18,12 @@ Every change to the engine raises its version, `version` in `package.json` (2.0.
 version first. A note in this file is not a change to the engine. 2.0.0, the first version named `hermretro-engine`,
 holds every change since ModRetro's 1.0.34.
 
+## 2.0.18
+
+- src/assets/, src/graphics/, src/tilemaps/: assets.js, audio.js, scene-graphics.js, sprites.js, palettes.js and
+  tilemaps.js split along their seams into modules under 600 lines, their declarations moved as they are
+  (compare_bundles.mjs --unordered: the same statements)
+
 ## 2.0.17
 
 - src/project/, src/authoring/scene-edits.js, dialogue-edits.js, actors.js: project.js, project-snapshot.js,
