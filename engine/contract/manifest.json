@@ -5,7 +5,7 @@
  "distribution_directory_name": "engine",
  "file_count": 339,
  "symlink_count": 0,
- "total_bytes": 32251771,
+ "total_bytes": 32251653,
  "suffix_counts": {
   ".js": 153,
   ".md": 60,
@@ -26,7 +26,7 @@
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "93edf75f8d0df53ec15aad36ddd08f7cb816a87d5f49eef626017dd9efa669de",
+ "aggregate_sha256": "d4b60eb858ec282d6fb947dde87817acb1ee6b4334d5ed4d7c93bbe7729f9a02",
  "entries": [
   {
    "path": "LICENSE",
@@ -117,7 +117,7 @@
    "type": "file",
    "size": 2627624,
    "mode": "0o644",
-   "sha256": "a32f9a9a5bd63536ae845689fcee7b5216be69b549ab99a7904c158bdfbda66d"
+   "sha256": "11a7aadea8f052d8a9358636ec1fadb54075f864be8587bb3aa21e08840c8461"
   },
   {
    "path": "docs/agent-guide.md",
@@ -1998,9 +1998,9 @@
   {
    "path": "src/project/project-inventory-pages.js",
    "type": "file",
-   "size": 15446,
+   "size": 15594,
    "mode": "0o644",
-   "sha256": "48a4964e503770575d8ded64ac4b67021675a3859f28666b5afa573c4b00c180"
+   "sha256": "cce0b35b3336a8b2805dcbaa4292b16e9ad4d2e9112ca2e6e77c303106823c65"
   },
   {
    "path": "src/project/project-io.js",
@@ -2012,9 +2012,9 @@
   {
    "path": "src/project/project-locks.js",
    "type": "file",
-   "size": 20531,
+   "size": 20561,
    "mode": "0o644",
-   "sha256": "2f50b81611251f2ac71e731f7cb3565f848a5672dc583880627f46a40dc9d939"
+   "sha256": "769ee4f074a2c4a0035c318fb9c31fe9c624445cb72291f5f28b65da1932e9ac"
   },
   {
    "path": "src/project/project-revision.js",
@@ -2033,9 +2033,9 @@
   {
    "path": "src/project/project-snapshot.js",
    "type": "file",
-   "size": 12096,
+   "size": 11800,
    "mode": "0o644",
-   "sha256": "4e41dd79b75c5af6dcd42d7592b7941eb858e94393dac4fa86cfbe29dbcfc17c"
+   "sha256": "ec880013e4e319d6b1399572a9bf718e00577f069608bd74b75086bd5542c3ca"
   },
   {
    "path": "src/project/project-tree-watcher.js",

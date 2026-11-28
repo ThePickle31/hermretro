@@ -25698,11 +25698,6 @@ function isPublicProjectRevisionPath(relativePath2, descriptorRelativePath) {
 }
 
 // src/project/project-snapshot.js
-var RESOURCE_ORDER = ["scene", "actor", "trigger", "palette", "asset", "variable", "diagnostic"];
-var RESOURCE_KINDS = new Set(RESOURCE_ORDER);
-var MAXIMUM_PAGE_BYTES = 32 * 1024;
-var MAXIMUM_LEGACY_BYTES = 512 * 1024;
-var MAXIMUM_QUERY_LENGTH = 128;
 var INSPECTION_MAXIMUM_BYTES = 4 * 1024;
 var INSPECTION_SETTINGS = [
   "colorMode",
@@ -33590,6 +33585,11 @@ async function buildWorldScriptGraphInternal(projectRoot, options, resolution, o
 // src/project/project-inventory-pages.js
 import { createHash as createHash13 } from "node:crypto";
 import path31 from "node:path";
+var RESOURCE_ORDER = ["scene", "actor", "trigger", "palette", "asset", "variable", "diagnostic"];
+var RESOURCE_KINDS = new Set(RESOURCE_ORDER);
+var MAXIMUM_PAGE_BYTES = 32 * 1024;
+var MAXIMUM_LEGACY_BYTES = 512 * 1024;
+var MAXIMUM_QUERY_LENGTH = 128;
 var ALLOWED_FIELDS = /* @__PURE__ */ new Set([
   "id",
   "name",

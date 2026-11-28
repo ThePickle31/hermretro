@@ -1,19 +1,15 @@
 // A project's inventory as project_inventory pages it: its records filtered and sorted, each with the fields asked for,
 // and a cursor to the next page.
-import {
-  RESOURCE_ORDER,
-  MAXIMUM_QUERY_LENGTH,
-  RESOURCE_KINDS,
-  MAXIMUM_LEGACY_BYTES,
-  compactSettings,
-  MAXIMUM_PAGE_BYTES,
-  assertMatchingAccess,
-  loadProjectSnapshot,
-} from "./project-snapshot.js";
+import { assertMatchingAccess, compactSettings, loadProjectSnapshot } from "./project-snapshot.js";
 import { createHash } from "node:crypto";
 import { GameStudioProjectError } from "./project-error.js";
 import { isObject } from "../shared/values.js";
 import path from "node:path";
+const RESOURCE_ORDER = ["scene", "actor", "trigger", "palette", "asset", "variable", "diagnostic"];
+const RESOURCE_KINDS = new Set(RESOURCE_ORDER);
+const MAXIMUM_PAGE_BYTES = 32 * 1024;
+const MAXIMUM_LEGACY_BYTES = 512 * 1024;
+const MAXIMUM_QUERY_LENGTH = 128;
 const ALLOWED_FIELDS = new Set([
   "id",
   "name",

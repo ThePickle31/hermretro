@@ -7,11 +7,6 @@ import { ProjectRevisionTree } from "./project-revision.js";
 import { isSystemError } from "../shared/files.js";
 import { FrozenMap, deepFreeze, isObject } from "../shared/values.js";
 import { GameStudioProjectError } from "./project-error.js";
-export const RESOURCE_ORDER = ["scene", "actor", "trigger", "palette", "asset", "variable", "diagnostic"];
-export const RESOURCE_KINDS = new Set(RESOURCE_ORDER);
-export const MAXIMUM_PAGE_BYTES = 32 * 1024;
-export const MAXIMUM_LEGACY_BYTES = 512 * 1024;
-export const MAXIMUM_QUERY_LENGTH = 128;
 const INSPECTION_MAXIMUM_BYTES = 4 * 1024;
 const INSPECTION_SETTINGS = [
   "colorMode",

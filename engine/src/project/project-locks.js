@@ -1,5 +1,5 @@
-// A project's write locks: one per resource, and the project's own, each a record a dead owner's lock can be recovered
-// from, the recovery itself held by one process at a time.
+// A project's write locks: one per resource, and the project's own, each a record of its owner. The project's lock,
+// when its owner has died, is recovered, the recovery itself held by one process at a time.
 import { GameStudioProjectError } from "./project-error.js";
 import { userInfo, hostname } from "node:os";
 import { createHash, randomUUID } from "node:crypto";
