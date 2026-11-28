@@ -1,0 +1,191 @@
+// Building the ROM, reading one, and the toolchain that builds it.
+import path from "node:path";
+import { z } from "zod";
+import { prepareToolchain } from "../toolchain-prepare.js";
+import { readPlatformEnvironmentVariable } from "../platform.js";
+import { inventoryProject } from "../project.js";
+import { resolveProjectBuildInput, doctor, inspectRom, buildRom } from "../build.js";
+import { spritePaletteWarnings } from "../scene-graphics.js";
+import { authoringWarnings, authoringScripts } from "../event-catalog.js";
+import { nativeRomRevision, rememberNativeRom } from "../web-build.js";
+import { GameStudioProjectError } from "../project-error.js";
+import { reachOutside, readOnly, updateExisting } from "./annotations.js";
+import { boundedPath } from "./schemas.js";
+
+function compactBuildDebug({ debugArtifacts, sourceDebug, ...result }) {
+  return {
+    ...result,
+    ...(debugArtifacts ? { debugArtifacts: { directory: debugArtifacts.directory } } : {}),
+    ...(sourceDebug ? { sourceDebug: sourceDebug.available ? { available: true } : sourceDebug } : {}),
+  };
+}
+
+export function registerBuildTools(server, context) {
+  const { session, emulator, configuredToolchain, safely, runActivity, runArtifact } = context;
+  async function buildSelectedRom({ detail = "compact", ...input }) {
+    if (input.sourcePath) {
+      if (input.projectPath) throw new Error("Provide either projectPath or sourcePath, not both.");
+      return runActivity(() => buildRom({ ...input, projectRoot: emulator.authorizedRoot(), projectPath: undefined }));
+    }
+    return runArtifact(async (project, access) => {
+      const projectPath = input.projectPath ?? project.projectPath;
+      const selected = path.resolve(project.projectRoot, projectPath) === path.resolve(project.projectPath);
+      const before = selected
+        ? await nativeRomRevision(project.projectRoot, project.projectPath).catch(() => null)
+        : null;
+      if (selected) await access.strongRefresh();
+      const inventory = selected
+        ? await access.legacyInventory()
+        : await inventoryProject(await resolveProjectBuildInput(project.projectRoot, projectPath));
+      const duplicates = inventory.diagnostics.filter((diagnostic) => diagnostic.code === "DUPLICATE_SYMBOL");
+      if (duplicates.length > 0)
+        throw new GameStudioProjectError(
+          "DUPLICATE_SYMBOL",
+          duplicates.map((diagnostic) => diagnostic.message).join(". "),
+          duplicates[0].resourcePath,
+        );
+      const shared = await authoringScripts(inventory);
+      const result = await buildRom({
+        ...input,
+        captureDebugArtifacts: input.captureDebugArtifacts ?? true,
+        debugArtifactsOptional: input.captureDebugArtifacts === undefined,
+        projectRoot: project.projectRoot,
+        projectPath,
+        authoringWarnings: [
+          ...authoringWarnings(inventory, shared),
+          ...(await spritePaletteWarnings(inventory, shared)),
+        ],
+      });
+      if (before && result.success !== false && typeof result.outputPath === "string" && result.rom)
+        await rememberNativeRom(
+          before,
+          project.projectPath,
+          { path: result.outputPath, sha256: result.rom.sha256 },
+          configuredToolchain,
+        ).catch(() => {});
+      const relative = path.relative(project.projectRoot, result.outputPath).split(path.sep).join("/");
+      if (relative.startsWith("project/") || relative.startsWith("assets/"))
+        await access.noteCommittedPaths([result.outputPath]);
+      if (result.success && result.debugArtifacts) emulator.rememberBuildSymbols(result.debugArtifacts);
+      const remembered = await emulator.rememberSourceBuild(result, project.projectPath, access);
+      return detail === "full" ? remembered : compactBuildDebug(remembered);
+    });
+  }
+  server.registerTool(
+    "rom_build",
+    {
+      title: "Build an actual Game Boy ROM",
+      description:
+        "Build the selected native game project with the official CLI by default, or compile standalone C with GBDK. Supply only one input path. A project build also captures the debug artifacts emulator_run uses for source debugging, so emulator_debug works on the ROM it returns; pass the returned outputPath to rom_inspect or emulator_run.",
+      inputSchema: z
+        .object({
+          projectPath: boundedPath
+            .optional()
+            .describe(
+              "Omit to build the selected .gbsproj. An override must stay within that project; do not combine with sourcePath.",
+            ),
+          sourcePath: boundedPath
+            .optional()
+            .describe(
+              "Standalone .c source inside the authorized workspace; incompatible with projectPath and debug artifact capture.",
+            ),
+          outputPath: boundedPath
+            .optional()
+            .describe(
+              "Optional .gb or .gbc output, relative to the selected project for native project builds or to the authorized workspace for standalone C.",
+            ),
+          colorMode: z.enum(["dmg", "gbc", "gbc-only"]).optional(),
+          timeoutMs: z.number().int().min(1_000).max(600_000).optional(),
+          captureDebugArtifacts: z
+            .boolean()
+            .optional()
+            .describe(
+              "Project builds default to true: matching symbols (about 30 KB in build/<rom>.debug) for emulator_run's source debugging; false skips them. Not for standalone C builds.",
+            ),
+          detail: z
+            .enum(["compact", "full"])
+            .optional()
+            .describe(
+              "compact (default) reports the debug artifacts' folder and whether source debugging is available; full adds their files, hashes and the build identity.",
+            ),
+        })
+        .strict(),
+      annotations: updateExisting,
+    },
+    async (input, extra) =>
+      safely(() => emulator.perform((signal) => buildSelectedRom({ ...input, signal }), extra.signal)),
+  );
+  server.registerTool(
+    "rom_inspect",
+    {
+      title: "Inspect a real cartridge ROM",
+      description:
+        "Inspect a .gb or .gbc file, including standalone ROMs inside an authorized workspace; no native game project is required when GB_STUDIO_WORKSPACE_ROOT is configured. Read its exact size and SHA-256, cartridge header, title, color support, mapper, ROM/RAM capacities, Nintendo logo, checksums, and validation status. Use the returned path, sizeBytes, and sha256 to bind Chromatic play or flash to this exact ROM.",
+      inputSchema: z
+        .object({
+          romPath: boundedPath.describe(
+            "Relative to the authorized workspace, or an absolute path inside it. Without a workspace, select the containing native game project first. Never select a standalone ROM as a project.",
+          ),
+        })
+        .strict(),
+      annotations: readOnly,
+    },
+    async ({ romPath }) => safely(() => inspectRom(romPath, emulator.authorizedRoot())),
+  );
+  server.registerTool(
+    "toolchain_prepare",
+    {
+      title: "Prepare missing game tools",
+      description:
+        "Prepare compiler or local emulator dependencies using the installed plugin's managed setup. Use for an authorized build/play request when toolchain_doctor reports missing dependencies. Does not install or register plugins, install device drivers, or activate hardware. Reuses setup-owned components and preserves configured roots and installer locks. Inspect an incomplete result; never blindly retry a refusal. After success continue the original build/preview in this session.",
+      inputSchema: z
+        .object({
+          components: z
+            .array(z.enum(["build", "emulator"]))
+            .min(1)
+            .max(2),
+        })
+        .strict(),
+      annotations: reachOutside,
+    },
+    async ({ components }, extra) =>
+      safely(() => prepareToolchain(session.runtimeRoot, components, { signal: extra.signal })),
+  );
+  server.registerTool(
+    "toolchain_doctor",
+    {
+      title: "Check local game tooling",
+      description:
+        "Passively inspect compatible dependency metadata and task readiness for the bound runtime/toolchain. Optional named probes explicitly execute CLI --version, GBDK -v, or isolated emulator imports; no ROM is loaded and metadata readiness is separate from probe health.",
+      inputSchema: z
+        .object({
+          tasks: z
+            .array(z.enum(["authoring", "projectBuild", "cBuild", "play", "desktop"]))
+            .min(1)
+            .max(5)
+            .optional()
+            .describe("Optional readiness filters; omit for the default task set."),
+          probes: z
+            .array(z.enum(["cli-version", "gbdk-version", "emulator-import"]))
+            .min(1)
+            .max(3)
+            .optional()
+            .describe("Omit for passive metadata only; each named probe explicitly runs a local dependency check."),
+        })
+        .strict(),
+      annotations: readOnly,
+    },
+    async (input, extra) =>
+      safely(() =>
+        doctor(session.workspaceRoot ?? session.runtimeRoot, {
+          ...input,
+          runtimeRoot: session.runtimeRoot,
+          signal: extra.signal,
+          toolchainRoot:
+            readPlatformEnvironmentVariable(process.env, "GB_STUDIO_TOOLCHAIN_ROOT") ?? session.runtimeRoot,
+          nodeExecutable: process.execPath,
+          pythonPath: readPlatformEnvironmentVariable(process.env, "GB_STUDIO_PYTHON"),
+        }),
+      ),
+  );
+}

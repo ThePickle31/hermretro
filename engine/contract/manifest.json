@@ -1,13 +1,13 @@
 {
  "manifest_schema": 1,
  "package_name": "hermretro-engine",
- "package_version": "2.0.8",
+ "package_version": "2.0.9",
  "distribution_directory_name": "engine",
- "file_count": 308,
+ "file_count": 313,
  "symlink_count": 0,
- "total_bytes": 32236599,
+ "total_bytes": 32240290,
  "suffix_counts": {
-  ".js": 122,
+  ".js": 127,
   ".md": 60,
   ".gbsres": 42,
   ".json": 21,
@@ -26,7 +26,7 @@
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "f55a0e4ea594a4cf1c7d163bfd6c189a3e60f044da1fc24c3584b9a371c8e60a",
+ "aggregate_sha256": "c97e4a91b126d7b899193b3fc0d705071566427db46697a19891e74c5c6fe9d5",
  "entries": [
   {
    "path": "LICENSE",
@@ -38,9 +38,9 @@
   {
    "path": "README.md",
    "type": "file",
-   "size": 12358,
+   "size": 12494,
    "mode": "0o644",
-   "sha256": "ff3725a59b2759a2e7a9a536c5bfeb7b54b93d55c990e6666137fd981a456241"
+   "sha256": "c5ca0145a020d149387a1347fb8ea0432d72fc27feeabc2cb9ca2ac4c406ce56"
   },
   {
    "path": "THIRD_PARTY_NOTICES.md",
@@ -115,9 +115,9 @@
   {
    "path": "dist/server.js",
    "type": "file",
-   "size": 2628230,
+   "size": 2629146,
    "mode": "0o644",
-   "sha256": "277e9f7dd10c0bd8b82ead23542b7e11d5dcd664cad44edbec0c8c64a5f9d6b5"
+   "sha256": "319feda3123f209751bbf0a96f28ea8674d28e5fa47107664e13d2e66635a098"
   },
   {
    "path": "docs/agent-guide.md",
@@ -1020,7 +1020,7 @@
    "type": "file",
    "size": 2865,
    "mode": "0o644",
-   "sha256": "983c5c449ba29908adc21bf44116109cb94abfa9009d09f56fce5872483311a2"
+   "sha256": "42aef84167bb25982e35db515ccfd723e852545bf43b5f271980b215c3d90e7d"
   },
   {
    "path": "scripts/chromatic-runtime.mjs",
@@ -1571,9 +1571,9 @@
   {
    "path": "src/entry.js",
    "type": "file",
-   "size": 89853,
+   "size": 10584,
    "mode": "0o644",
-   "sha256": "99872c69b32f033043002a67840591691c4dc1d7a9b7958862f8fbb005bdf8e4"
+   "sha256": "b1087437e14753c02a05bb26c253ed79cee570958ff02365231158647bebd50a"
   },
   {
    "path": "src/event-catalog.js",
@@ -1884,18 +1884,39 @@
    "sha256": "406c7402ef358a920b26bab848c93f9ddeb46d1f843e51e60c6ee9ef73b1443c"
   },
   {
+   "path": "src/tool-domains/build.js",
+   "type": "file",
+   "size": 9435,
+   "mode": "0o644",
+   "sha256": "46102115c066e9a69fcfb111b6256236439c59b5ec8ac31630917e3be620d36f"
+  },
+  {
    "path": "src/tool-domains/chromatic.js",
    "type": "file",
-   "size": 11474,
+   "size": 11694,
    "mode": "0o644",
-   "sha256": "391c005e6744ddc68af2c198c2c9a2752e1ff3bd5435d7a86b3864dcd9e3735e"
+   "sha256": "f650cefae7ae8cb961537c754031c0aa9267f8c82a18a2e92ca45c4f09d359b0"
+  },
+  {
+   "path": "src/tool-domains/editing.js",
+   "type": "file",
+   "size": 14370,
+   "mode": "0o644",
+   "sha256": "01061c2f20431abc8928ff8eb480899d30624df4bb2365afe870fa7ed2cdbcf5"
+  },
+  {
+   "path": "src/tool-domains/emulator.js",
+   "type": "file",
+   "size": 26818,
+   "mode": "0o644",
+   "sha256": "e523de654c458aff5a8f691c83d771ed6a0ec22c6cb9ad63849efa4b0655df42"
   },
   {
    "path": "src/tool-domains/playtest.js",
    "type": "file",
-   "size": 22812,
+   "size": 22987,
    "mode": "0o644",
-   "sha256": "e2009ec9a09630708b9bed23a1278e211689324b2d7a6466efa748d8eb8fa3a1"
+   "sha256": "1e1dfe3700cfca84465512b66e7435f8ec45cbcf632d70ee44e3d0ba73e8b528"
   },
   {
    "path": "src/tool-domains/register.js",
@@ -1914,9 +1935,16 @@
   {
    "path": "src/tool-domains/schemas.js",
    "type": "file",
-   "size": 33198,
+   "size": 33247,
    "mode": "0o644",
-   "sha256": "4029e0969a91f895ea7f59025651d3af8c326f12ae3cff65e9a4224a1bb39d8f"
+   "sha256": "68c8c6eac47018c55c2bb2f5fb744965df140af2ee3cbd93d098912d725f33dd"
+  },
+  {
+   "path": "src/tool-domains/session.js",
+   "type": "file",
+   "size": 8880,
+   "mode": "0o644",
+   "sha256": "71041135053e8b83a959cf528562cbc3f94b6f6fcf2fdd88ca02e9156fa4e238"
   },
   {
    "path": "src/tool-domains/tilemap.js",
@@ -1924,6 +1952,13 @@
    "size": 3870,
    "mode": "0o644",
    "sha256": "c1640788b4c15764904d0abf8291444a9b4597a27750fb343a3fb76950b10403"
+  },
+  {
+   "path": "src/tool-domains/web.js",
+   "type": "file",
+   "size": 21961,
+   "mode": "0o644",
+   "sha256": "92648d913ab41b321983a2c706e952bb84c8efc5faca42caf767188f84ac1cf7"
   },
   {
    "path": "src/toolchain-prepare.js",

@@ -1,0 +1,525 @@
+// Running a ROM in the headless emulator: run, replay, step, observe, inspect, listen, and close.
+import { z } from "zod";
+import { displayPng, renderContactSheetPng } from "../contact-sheet.js";
+import { EmulatorError } from "../emulator.js";
+import { domainSchemas, emptyInput, emulatorColorCorrection, pathSchema } from "./schemas.js";
+import { recordingOptionsSchema, MAX_REPLAY_EXPECTED_VARIABLES, replayExpectSchema } from "./playtest.js";
+import { changeSession, closeSession, readOnly, replaceSession } from "./annotations.js";
+
+// Its own instance, not schemas.js's: the SDK writes a schema used twice in one tool as a $ref to the first use, and
+// emulator_run and emulator_replay take paths of both (romPath beside their recording's outputPath). The pinned
+// contract has each in full.
+const boundedPath = pathSchema();
+const initialFrameCount = z.number().int().min(0).max(3600);
+/** Said in a step's result when the emulator stopped during its debug read, so the step never reads as a plain success. */
+function lostSession(observation) {
+  const recorded = observation.recordingSpan !== undefined;
+  return {
+    status: "lost",
+    recording: recorded ? "interrupted" : "none",
+    recovery: recorded
+      ? "The recording kept this step's inputs (recordingSpan) and ends interrupted: emulator_recording status reads it. emulator_run starts a new session."
+      : "emulator_run starts a new session.",
+  };
+}
+
+export function registerEmulatorTools(server, context) {
+  const { emulator, toolResult, errorResult, safely } = context;
+  server.registerTool(
+    "emulator_run",
+    {
+      title: "Run an actual GB/GBC ROM",
+      description:
+        "Start or reuse an isolated headless PyBoy session for the intended genuine ROM. Use it for gameplay checks even when the browser is unavailable, locked or unreachable; no browser session is required. If PyBoy is missing, follow the setup skill's emulator component. Continue with emulator_step/emulator_observe and use emulator_review for retained evidence. Unchanged ROMs retain their live frame and controller state; recording starts a clean bounded recorded boot. Source debugging (emulator_debug) is on when rom_build captured debug artifacts for this exact ROM in this session. This does not verify browser UI or drive physical hardware.",
+      inputSchema: z
+        .object({
+          romPath: boundedPath.describe("Use the exact cartridge path returned by rom_build or rom_inspect."),
+          cgb: z
+            .boolean()
+            .optional()
+            .describe(
+              "On a fresh boot, omit to follow the cartridge default; false forces monochrome DMG, true requests color hardware.",
+            ),
+          initialFrames: initialFrameCount
+            .optional()
+            .describe(
+              "Frames to advance on a fresh boot only; defaults to 120. Reusing a running ROM does not advance it.",
+            ),
+          restart: z
+            .boolean()
+            .optional()
+            .describe(
+              "Set true for an intentional fresh boot; otherwise an unchanged ROM reuses its current frame and inputs.",
+            ),
+          recording: z
+            .union([z.literal(false), recordingOptionsSchema])
+            .optional()
+            .describe(
+              "Use an options object (including {}) for a fresh recorded boot; omit or use false to leave recording off for a new boot.",
+            ),
+          debugMode: z
+            .enum(["rom", "source"])
+            .optional()
+            .describe(
+              "Omit for source when rom_build captured debug artifacts for this exact cartridge in this session, else rom; source requires them; rom turns source debugging off.",
+            ),
+        })
+        .strict(),
+      annotations: replaceSession,
+    },
+    async ({ romPath, debugMode, ...options }, extra) =>
+      safely(() => emulator.perform((signal) => emulator.run(romPath, options, debugMode, signal), extra.signal)),
+  );
+  server.registerTool(
+    "emulator_replay",
+    {
+      title: "Replay a recorded attempt on a ROM",
+      description:
+        "Boot a ROM, usually one rom_build just rebuilt, the way a recorded attempt booted and play that attempt's inputs again in one call, comparing every frame with the attempt's (coverage:'retained-frames' when an older recording kept only its sampled images). Use it after each rebuild instead of replaying a route by hand. By default the replay stops at the first frame that differs and returns the recorded and replayed images; onDivergence:'continue' plays every input and reports the first difference; toActionIndex replays only up to that action (a recordingSpan's toActionIndex). A replay that starts ends the current session (a refused one leaves it running); the new session stays open where the replay ended, with the last recorded buttons still held, and is recorded as a new attempt (recording:false records nothing), so emulator_step, checkpoints and review continue from there. A cartridge with a real-time clock replays best effort (deterministic:false). Images are the source's retained frame (expected, when it kept one there), the replay's frame at the difference (actual) and the final frame (end). replay.endedSession names the session it ended (with its recording, which it finished when still recording). expect asks for a verdict in the same call (passed, failed, or needs-review when the scene or variables could not be read), and finishRecording stops the replay's recording with that verdict as its outcome, also in the same call, so no other call can come between.",
+      inputSchema: z
+        .object({
+          romPath: boundedPath.describe(
+            "The ROM to replay on: the exact cartridge path returned by rom_build or rom_inspect.",
+          ),
+          recordingPath: boundedPath
+            .optional()
+            .describe(
+              "The recorded attempt to replay; defaults to the source of a replay that stopped before the end of its route, else the current or most recent recording.",
+            ),
+          sessionId: z
+            .string()
+            .regex(/^[0-9a-f]{32}$/u)
+            .optional()
+            .describe(
+              "The attempt's sessionId: the replay is refused, leaving the current session running, when recordingPath holds another attempt.",
+            ),
+          branchId: z
+            .string()
+            .max(100)
+            .regex(/^branch-[0-9]{4,}$/u)
+            .optional()
+            .describe("The attempt's branch to replay; defaults to its current branch."),
+          toActionIndex: z
+            .number()
+            .int()
+            .min(0)
+            .max(Number.MAX_SAFE_INTEGER)
+            .optional()
+            .describe(
+              "Replay the attempt's actions up to and including this index, such as a recordingSpan's toActionIndex; defaults to all of them.",
+            ),
+          onDivergence: z
+            .enum(["stop", "continue"])
+            .optional()
+            .describe(
+              "stop (default) ends the replay at the first frame that differs; continue plays every input anyway.",
+            ),
+          recording: z
+            .union([z.literal(false), recordingOptionsSchema])
+            .optional()
+            .describe(
+              "The replay is recorded with the source attempt's limits; an options object overrides them; false records nothing.",
+            ),
+          expect: replayExpectSchema
+            .optional()
+            .describe("What the replay must end in; the result's verdict judges it."),
+          finishRecording: z
+            .boolean()
+            .optional()
+            .describe(
+              "true stops the replay's recording where it ended, with the verdict as its outcome; needs a recorded replay.",
+            ),
+          debugMode: z
+            .enum(["rom", "source"])
+            .optional()
+            .describe(
+              "Omit for source when rom_build captured debug artifacts for this exact cartridge in this session, else rom; source requires them; rom turns source debugging off.",
+            ),
+          includeImages: z.boolean().optional().describe("Set false to receive the report without images."),
+          scale: z
+            .number()
+            .int()
+            .min(1)
+            .max(4)
+            .optional()
+            .describe("Enlarge returned images 1–4× with square pixels; image hashes stay those of the native frames."),
+          colorCorrection: emulatorColorCorrection.optional(),
+        })
+        .strict(),
+      annotations: replaceSession,
+    },
+    async (
+      { romPath, debugMode, includeImages = true, scale, colorCorrection, expect, finishRecording = false, ...options },
+      extra,
+    ) => {
+      try {
+        if (finishRecording && options.recording === false)
+          throw new EmulatorError("finishRecording stops the replay's recording; leave recording on");
+        if (expect?.frames === "ignore" && expect.scene === undefined && expect.variables === undefined)
+          throw new EmulatorError("expect checks nothing: give a scene or variables, or leave frames as match");
+        if (
+          expect?.variables !== undefined &&
+          !(
+            Object.keys(expect.variables).length >= 1 &&
+            Object.keys(expect.variables).length <= MAX_REPLAY_EXPECTED_VARIABLES
+          )
+        )
+          throw new EmulatorError(`expect.variables names 1 to ${MAX_REPLAY_EXPECTED_VARIABLES} variables`);
+        return await emulator.perform(async (signal) => {
+          const replayed = await emulator.replay(romPath, options, debugMode, signal);
+          const colors = frameColors(replayed, colorCorrection);
+          const verdict =
+            expect === undefined && !finishRecording ? undefined : await replayVerdict(replayed, expect ?? {});
+          let recording =
+            replayed.recording === undefined
+              ? undefined
+              : {
+                  recordingPath: replayed.recording.recordingPath,
+                  sessionId: replayed.recording.sessionId,
+                  branchId: replayed.recording.branchId,
+                };
+          if (finishRecording && recording !== undefined) {
+            const reason = [...verdict.problems, ...(verdict.unreadable === undefined ? [] : [verdict.unreadable])]
+              .join(" ")
+              .slice(0, 2_000);
+            try {
+              const stopped = await emulator.service.recordingStop({
+                outcome: verdict.outcome,
+                ...(reason ? { reason } : {}),
+              });
+              recording = { ...recording, status: stopped.status, outcome: stopped.outcome };
+            } catch (error) {
+              recording = { ...recording, finishError: error instanceof Error ? error.message : String(error) };
+            }
+          }
+          const result = toolResult({
+            romSha256: replayed.romSha256,
+            frame: replayed.frame,
+            activeButtons: replayed.activeButtons,
+            debugMode: replayed.debugMode,
+            ...(replayed.sourceDebug === undefined ? {} : { sourceDebug: replayed.sourceDebug }),
+            replay: replayed.replay,
+            ...(verdict === undefined ? {} : { verdict }),
+            ...(recording === undefined ? {} : { recording }),
+            images: replayed.samples.map(({ role, frame, sha256 }) => ({ role, frame, sha256 })),
+            imageDelivery: {
+              status: includeImages ? "available" : "omitted",
+              ...(includeImages && scale !== undefined ? { scale } : {}),
+              ...(includeImages && colorCorrection !== undefined ? { colorCorrection: colors } : {}),
+            },
+          });
+          if (includeImages) {
+            for (const sample of replayed.samples)
+              result.content.push({
+                type: "image",
+                data: framePng(sample, colors, scale).toString("base64"),
+                mimeType: "image/png",
+              });
+          }
+          return result;
+        }, extra.signal);
+      } catch (error) {
+        return errorResult(error);
+      }
+    },
+  );
+  /** A replay's verdict on expect, read where it ended within the replay's own operation: failed when a frame differs
+   *  (unless frames is ignore), not every input to toActionIndex played, or the scene or a variable is another;
+   *  needs-review when they could not be read; else passed. */
+  async function replayVerdict(replayed, expect) {
+    const { replay } = replayed;
+    const problems = [];
+    if ((expect.frames ?? "match") === "match" && replay.status === "diverged") {
+      const at = replay.divergence;
+      problems.push(
+        `Frame ${at.frame} (action ${at.actionIndex}) differs from the recording; the last matching frame was ${at.lastMatchedFrame}.`,
+      );
+    } else if (replay.replayedActions !== replay.toActionIndex) {
+      problems.push(`The replay played ${replay.replayedActions} of ${replay.toActionIndex} actions.`);
+    }
+    const names = Object.keys(expect.variables ?? {});
+    const judged = (unreadable, observed) => ({
+      outcome: problems.length ? "failed" : unreadable === undefined ? "passed" : "needs-review",
+      problems,
+      ...(unreadable === undefined ? {} : { unreadable }),
+      ...(observed === undefined ? {} : { observed }),
+    });
+    if (expect.scene === undefined && names.length === 0) return judged();
+    if (replayed.debugMode !== "source")
+      return judged(
+        "The scene and variables are read only on a ROM rom_build built in this session: rebuild it and replay again.",
+      );
+    let state;
+    try {
+      state = await emulator.inspectSource({
+        includeScene: expect.scene !== undefined,
+        referenceLimit: 0,
+        ...(names.length ? { variableNames: names } : { variableIds: [] }),
+      });
+    } catch (error) {
+      return judged(error instanceof Error ? error.message : String(error));
+    }
+    const observed = {};
+    if (expect.scene !== undefined) {
+      observed.scene = state.scene?.name ?? null;
+      if (expect.scene !== state.scene?.name && expect.scene !== state.scene?.symbol)
+        problems.push(
+          `The replay ended in scene ${JSON.stringify(observed.scene)}, not ${JSON.stringify(expect.scene)}.`,
+        );
+    }
+    if (names.length) {
+      if (state.variables.length !== names.length)
+        return judged("expect.variables names one variable twice: name it once.", observed);
+      observed.variables = {};
+      names.forEach((name, index) => {
+        const variable = state.variables[index];
+        observed.variables[name] = variable.value;
+        if (expect.variables[name] !== variable.value && expect.variables[name] !== variable.unsignedValue)
+          problems.push(`${name} is ${variable.value} where the replay ended, not ${expect.variables[name]}.`);
+      });
+    }
+    return judged(undefined, observed);
+  }
+  function compactObservation(observation) {
+    const { fromPrefixPin: _fromPrefixPin, ...recordingSpan } = observation.recordingSpan ?? {};
+    return {
+      frame: observation.frame,
+      startFrame: observation.startFrame,
+      advancedFrames: observation.advancedFrames,
+      activeButtons: observation.activeButtons,
+      sampledButtons: observation.sampledButtons,
+      samples: observation.samples.map(({ frame, sha256, inputIndex }) => ({
+        frame,
+        sha256,
+        ...(inputIndex === undefined ? {} : { inputIndex }),
+      })),
+      ...(observation.recordingSpan === undefined ? {} : { recordingSpan }),
+    };
+  }
+  /** The color correction returned frames get: the Chromatic's when asked and the session runs on color hardware. */
+  function frameColors(observation, colorCorrection) {
+    return colorCorrection === "chromatic" && observation.cgb === true ? "chromatic" : "none";
+  }
+  function framePng(sample, colors, scale) {
+    return displayPng(Buffer.from(sample.pngBase64, "base64"), { colorCorrection: colors, magnification: scale ?? 1 });
+  }
+  function observationImages(observation, imageLayout, scale, colors, signal) {
+    try {
+      if (imageLayout !== "contact-sheet") {
+        return { pngs: observation.samples.map((sample) => framePng(sample, colors, scale)) };
+      }
+      const { png, ...sheet } = renderContactSheetPng({
+        signal,
+        ...(scale === undefined ? {} : { magnification: scale }),
+        colorCorrection: colors,
+        title: "RUNTIME SAMPLES / GAPS NOT SHOWN",
+        subtitle: `FRAMES ${observation.startFrame}-${observation.frame} / ${observation.samples.length} SAMPLES / NO EXTRA STEPS`,
+        images: observation.samples.map((sample) => ({
+          png: Buffer.from(sample.pngBase64, "base64"),
+          sha256: sample.sha256,
+          label: `FRAME ${sample.frame}`,
+          caption: `INPUT ${sample.sampledButtons.length ? sample.sampledButtons.join(" + ") : "NONE"}`,
+        })),
+      });
+      return { pngs: [png], sheet };
+    } catch (cause) {
+      const error = new EmulatorError(
+        `Image delivery failed: ${cause instanceof Error ? cause.message : "unknown composition failure"}. Recover with observe or recorded review, not another step.`,
+        { cause },
+      );
+      error.execution = observation.execution ?? {
+        status: "completed",
+        startFrame: observation.startFrame,
+        frame: observation.frame,
+        advancedFrames: observation.advancedFrames,
+        appliedButtons: observation.appliedButtons,
+        sampledButtons: observation.sampledButtons,
+      };
+      error.imageDelivery = {
+        status: "failed",
+        recovery:
+          "Use emulator_observe or emulator_review with individual native images. Do not repeat delivered input.",
+      };
+      throw error;
+    }
+  }
+  function observationResult(
+    observation,
+    {
+      includeImages = true,
+      imageLayout = "individual",
+      scale,
+      colorCorrection,
+      detail = "compact",
+      liveState,
+      session,
+    },
+    signal,
+  ) {
+    const colors = frameColors(observation, colorCorrection);
+    const images = includeImages ? observationImages(observation, imageLayout, scale, colors, signal) : { pngs: [] };
+    const result = toolResult({
+      ...(detail === "full"
+        ? {
+            ...observation,
+            samples: observation.samples.map(({ pngBase64: _bytes, ...sample }) => sample),
+            genuineEmulatorFrames: true,
+          }
+        : compactObservation(observation)),
+      ...(liveState === undefined ? {} : { debug: liveState }),
+      ...(session === undefined ? {} : { session }),
+      imageDelivery: {
+        status: includeImages ? "available" : "omitted",
+        sampleCount: observation.samples.length,
+        ...(includeImages && imageLayout === "individual" && scale !== undefined ? { scale } : {}),
+        ...(includeImages && colorCorrection !== undefined ? { colorCorrection: colors } : {}),
+      },
+      ...(imageLayout === "contact-sheet"
+        ? {
+            contactSheet:
+              images.sheet === undefined
+                ? { status: "omitted", reason: "includeImages:false" }
+                : {
+                    status: "available",
+                    provenance: "emulator-sample-contact-sheet",
+                    ...images.sheet,
+                    sampleIndices: observation.samples.map((_, index) => index),
+                    extraFramesAdvanced: 0,
+                  },
+          }
+        : {}),
+    });
+    for (const png of images.pngs)
+      result.content.push({ type: "image", data: png.toString("base64"), mimeType: "image/png" });
+    return result;
+  }
+  server.registerTool(
+    "emulator_step",
+    {
+      title: "Play exact frames and observe the result",
+      description:
+        "Hold exact button sets for exact native frames and return genuine sampled PNGs. Give buttons and frames for one held set, or inputs for an ordered sequence run in this one call (at most 64 inputs, 3,600 frames and 8 samples in all): send a press, wait and press again as one inputs list, not as repeated identical calls. Each set is complete: buttons persist after the call, the same set does not release/repress them, and [] is neutral. Nothing advances between calls. By default the last frame is sampled and the result is compact; ask for more samples with sampleCount or sample:true, larger images with scale, or every field with detail:'full'. Optional imageLayout:'contact-sheet' lays out the SAME samples with frame/input labels, adding no steps or captures. To see the player, actors, dialogue or variables after the inputs, add debug (emulator_debug's selectors) instead of calling emulator_debug after the step. Errors separate confirmed execution from image delivery: never repeat input merely to recover an image. To look without advancing, use emulator_observe. After emulator_recording stop, steps are refused until emulator_run boots again or emulator_replay, given the recordingPath and branchId stop returned, continues from the recording. colorCorrection:'chromatic' shows color-hardware frames as the Chromatic does.",
+      inputSchema: domainSchemas.emulatorStep,
+      annotations: changeSession,
+    },
+    async ({ includeImages, imageLayout, scale, colorCorrection, detail, debug, ...options }, extra) => {
+      try {
+        return await emulator.perform(async (signal) => {
+          const observation = await emulator.service.playStep(options, signal);
+          const liveState = debug === undefined ? undefined : await emulator.stepLiveState(debug);
+          const session = liveState?.error !== undefined && !emulator.active ? lostSession(observation) : undefined;
+          return observationResult(
+            observation,
+            { includeImages, imageLayout, scale, colorCorrection, detail, liveState, session },
+            signal,
+          );
+        }, extra.signal);
+      } catch (error) {
+        return errorResult(error);
+      }
+    },
+  );
+  server.registerTool(
+    "emulator_observe",
+    {
+      title: "Observe the current genuine framebuffer",
+      description:
+        "Return the current real 160×144 framebuffer and frame/input metadata without advancing frames, changing controller state, writing files, or appending recording events. Optional scale enlarges the image; imageLayout:'contact-sheet' labels that same image in memory; the individual PNG remains the default. The result is compact unless detail:'full'. It accepts no actions. Applied input and last-sampled input are reported separately. colorCorrection:'chromatic' shows color-hardware frames as the Chromatic does. Use emulator_step to play.",
+      inputSchema: domainSchemas.emulatorObserve,
+      annotations: readOnly,
+    },
+    async (options, extra) => {
+      try {
+        return await emulator.perform(
+          async (signal) => observationResult(await emulator.service.observe(), options, signal),
+          extra.signal,
+        );
+      } catch (error) {
+        return errorResult(error);
+      }
+    },
+  );
+  server.registerTool(
+    "emulator_inspect",
+    {
+      title: "Inspect bounded emulator state",
+      description:
+        "Read hardware OAM or bounded memory (up to 2,048 bytes) without advancing frames. The memory and vram views require region, offset and length; vram accepts only region:'vram'. visibleOnly, limit and includeScanlineSummary apply only to the oam view. For variables, scene names, actor positions or dialogue state, use emulator_debug.",
+      inputSchema: domainSchemas.emulatorInspect,
+      annotations: readOnly,
+    },
+    async (input) =>
+      safely(() =>
+        emulator.perform(async () => {
+          let inspection;
+          switch (input.view) {
+            case "oam":
+              inspection = {
+                view: "oam",
+                ...(input.visibleOnly === undefined ? {} : { visibleOnly: input.visibleOnly }),
+                ...(input.limit === undefined ? {} : { limit: input.limit }),
+                ...(input.includeScanlineSummary === undefined
+                  ? {}
+                  : { includeScanlineSummary: input.includeScanlineSummary }),
+              };
+              break;
+            case "memory":
+            case "vram":
+              if (input.region === undefined || input.offset === undefined || input.length === undefined) {
+                throw new Error("Memory inspection requires a named region, offset, and bounded byte length.");
+              }
+              inspection = {
+                view: input.view,
+                region: input.region,
+                offset: input.offset,
+                length: input.length,
+                ...(input.bank === undefined ? {} : { bank: input.bank }),
+              };
+              break;
+          }
+          return emulator.service.inspect(inspection);
+        }),
+      ),
+  );
+  server.registerTool(
+    "emulator_audio",
+    {
+      title: "Check which sound channels the game drives",
+      description:
+        "Read the Game Boy sound hardware's registers on the current frame without advancing. active is true when the sound hardware is on and a channel (pulse1, pulse2, wave, noise) is enabled, its DAC on and sent to a speaker; each channel reports active, enabled, dac, panned, and startVolume (pulse and noise envelope start, 0–15) or outputLevel (wave). Registers show what the game drives, not what comes out: a pulse or noise note whose envelope has faded stays active until the next note or cut. This is one frame: check a short sound effect on the frames just after it starts. A song keeps its channels active between notes.",
+      inputSchema: emptyInput,
+      annotations: readOnly,
+    },
+    async () => safely(() => emulator.perform(() => emulator.service.audio())),
+  );
+  server.registerTool(
+    "emulator_status",
+    {
+      title: "Inspect active emulator state",
+      description:
+        "With a ROM open, report its identity, native frame count, paused clock, execution time, recording limits, screen size, and held buttons without advancing. To check whether an emulator is active without starting a worker, use session_status and read emulatorActive.",
+      inputSchema: emptyInput,
+      annotations: readOnly,
+    },
+    async () =>
+      safely(async () => ({
+        ...(await emulator.service.status()),
+        debugMode: emulator.debugMode,
+      })),
+  );
+  server.registerTool(
+    "emulator_close",
+    {
+      title: "Close active emulator session",
+      description:
+        "Cancel queued or in-flight play/build work, retain recording evidence, stop the isolated worker, and wait for cleanup. Safe to repeat; never deletes prior attempts.",
+      inputSchema: emptyInput,
+      annotations: closeSession,
+    },
+    async () =>
+      safely(async () => {
+        await emulator.close();
+        return { closed: true };
+      }),
+  );
+}

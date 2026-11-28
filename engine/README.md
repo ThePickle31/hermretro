@@ -46,7 +46,7 @@ into a folder of that name.
 
 | Area | Modules |
 |---|---|
-| The server | `entry.js` (the server and the tools it registers itself), `tool-domains/` (the other tools, by domain, with what they share: `annotations.js`, `results.js`, `schemas.js`), `engine-root.js` (paths to the engine's own files) |
+| The server | `entry.js` (the server: its services, and the context its tools share), `tool-domains/` (the tools, a module per domain, registered in the order `entry.js`'s `TOOL_DOMAINS` lists them, which is `tools/list`'s and `contract/tools.json` pins; and what they share: `annotations.js`, `results.js`, `schemas.js`), `engine-root.js` (paths to the engine's own files) |
 | The project | `project.js`, `project-files.js`, `project-access.js`, `project-snapshot.js`, `project-session.js`, `project-revision.js`, `project-error.js`, `project-tree-watcher.js`, `native-import-files.js`, `resource-codec.js`, `legacy-project-assets.js` |
 | The world index and queries | `project-world-index.js`, `world-queries.js`, `world-script-graph.js`, `custom-event-dependencies.js` |
 | Editing a game | `scene-batch.js`, `resource-rules.js` (what every resource written must keep), `actors.js`, `triggers.js`, `collisions.js`, `dialogue.js`, `dialogue-preview.js`, `game-scripts.js`, `game-variables.js`, `engine-fields.js` |
