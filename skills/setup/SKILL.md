@@ -6,12 +6,15 @@ license: MIT
 metadata:
   hermes:
     tags: [chromatic, modretro, game-boy, gb-studio, setup]
-    related_skills: [hermretro:authoring, hermretro:rom-debugging, hermretro:deployment]
+    related_skills: [hermretro:game-development, hermretro:rom-debugging, hermretro:deployment]
 ---
 
 # Prepare game dependencies
 
-Follow the shared [operating contract](../authoring/references/operating-contract.md) and [platform and setup boundaries](../authoring/references/platform-and-setup.md).
+Each tool's card (what it does, the inputs that matter, its refusals and an example) is in the
+[game-development skill](../game-development/SKILL.md#the-tools-by-job); this skill covers what to install for which task, and repairing it.
+
+Follow the shared [operating contract](../game-development/references/operating-contract.md) and [platform and setup boundaries](../game-development/references/platform-and-setup.md).
 
 Hermes manages plugin installation and updates. A working plugin must not be
 recreated, registered in another marketplace, or reinstalled to obtain a compiler.

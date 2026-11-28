@@ -94,7 +94,7 @@ chromatic_graphics_analyze_scene {"sceneId":"<scene-id>"}
 Background `tileColors` and scene collisions are native hexadecimal byte-run
 encodings. Do not substitute arbitrary Tiled object JSON or guessed base64.
 
-For a scene with a [bound native tilemap recipe](../../authoring/references/tilemaps.md),
+For a scene with a [bound native tilemap recipe](../../game-development/references/tilemaps.md),
 ordinary `chromatic_palette_paint` and `chromatic_collision_edit` change the native output without
 updating the recipe. Use `chromatic_tilemap_inspect`, then `chromatic_tilemap_edit` with the current
 revision and complete pixel/palette/collision preimages. Use `replace_cells` for

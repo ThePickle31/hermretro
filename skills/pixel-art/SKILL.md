@@ -6,10 +6,13 @@ license: MIT
 metadata:
   hermes:
     tags: [chromatic, modretro, game-boy, pixel-art, palettes]
-    related_skills: [hermretro:authoring, hermretro:rom-debugging]
+    related_skills: [hermretro:game-development, hermretro:rom-debugging]
 ---
 
 # ModRetro Chromatic pixel art
+
+Each tool's card (what it does, the inputs that matter, its refusals and an example) is in the
+[game-development skill](../game-development/SKILL.md#the-tools-by-job); this skill covers making and checking the art itself.
 
 Choose the workflow from the request and the existing artwork. Read the matching
 reference; load other details when the task needs them.
@@ -27,7 +30,7 @@ Show the game to the user in the **hermretro emulator** beside the chat: once ev
 | Need | Route |
 | --- | --- |
 | **A new static sprite** | When [image generation is available](#check-for-image-generation), start with the [two-step Image Generation workflow](references/prompting-recoverable-grids.md): generate a deliberately coarse design, then reconstruct it as whole filled grid cells. Otherwise draw it natively. Use the requested or existing project size; otherwise start at 32 × 32. |
-| **A background, tileset, or reusable room** | Use [native artwork and tile tools](references/native-pixel-tools.md#new-native-artwork), with [hardware and import guidance](references/hardware-and-imports.md) for palette and tile budgets. Use [native tilemaps](../authoring/references/tilemaps.md) for rooms built from authored tiles. |
+| **A background, tileset, or reusable room** | Use [native artwork and tile tools](references/native-pixel-tools.md#new-native-artwork), with [hardware and import guidance](references/hardware-and-imports.md) for palette and tile budgets. Use [native tilemaps](../game-development/references/tilemaps.md) for rooms built from authored tiles. |
 | **Exact pixel edits, manual art, palettes, or tile composition** | Use [native pixel authoring and plugin tools](references/native-pixel-tools.md). Author PNG/cel pixels directly; use the plugin for supported palette, tilemap, and sprite-metadata edits. Prefer this route when existing pixels must stay exact. |
 | **Animation from an approved still** | Use [native animation guidance](references/prompting-grid-animation.md): optional generated motion reference, deliberately authored native frames, then timed review. Preserve the approved still and working motions. |
 | **Editor files, existing raster art, or import/conversion** | Use [authoring and interchange](references/authoring-and-interchange.md). Preserve editable sources and check the available conversion/import tools. |
@@ -57,7 +60,7 @@ and draw the art yourself:
 
 Source-art exploration can stay in the workspace. Before changing a game,
 select the intended `.gbsproj` and inspect the actual asset, style, and
-compatibility mode. Follow the [project operating guide](../authoring/references/project-selection.md)
+compatibility mode. Follow the [project operating guide](../game-development/references/project-selection.md)
 for selection and revision safeguards; keep original and editable artwork.
 A script or data file kept in the game refers to other files by paths relative
 to the game folder, never absolute ones, since the game is shared and installed
@@ -68,7 +71,7 @@ elsewhere: run such a script with the terminal's `workdir` set to the game folde
 - For silhouette, genre, and scene readability, read
   [art direction](references/genre-art-direction.md).
 - For recipe-backed rooms, protected cells, and exact collision edits, read
-  [native tilemaps](../authoring/references/tilemaps.md).
+  [native tilemaps](../game-development/references/tilemaps.md).
 
 Inspect the result at native size. Review animation in motion and keep user
 feedback authoritative; passing pixel checks does not establish visual quality.

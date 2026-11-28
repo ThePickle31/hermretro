@@ -93,7 +93,7 @@ itself. An update made elsewhere (a terminal, Capabilities > Plugins) is loaded 
 | Every engine tool, as `chromatic_*` | Registered from its pinned contract, a few adapted for Hermes; a real model turn has created, built and playtested a project |
 | Real emulator frames reaching the model | Proven with a vision model |
 | One private engine worker per conversation | Proven across separate chats, resumed chats, delegation and compaction |
-| Skills (`hermretro:setup`, `game-planning`, `authoring`, `pixel-art`, `rom-debugging`, `deployment`) | Adapted from the originals |
+| Skills (`hermretro:setup`, `game-planning`, `game-development`, `pixel-art`, `rom-debugging`, `deployment`) | Adapted from the originals |
 | hermretro page: Build, Setup, Games, Emulator | Built; see below and `.agents/skills/hermretro-dev-page/SKILL.md` |
 | Playing inside Hermes | The Emulator page runs ModRetro's own player with the game you pick on the Games page (a demo cartridge until you pick one). When a game is ready to try, the agent calls `chromatic_present_game` and the emulator opens in a tab beside the chat |
 | Annotations from the player (Ask Hermes) | Built; not yet verified with a live agent |

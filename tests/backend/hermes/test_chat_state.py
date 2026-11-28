@@ -58,8 +58,8 @@ class ChatState(unittest.TestCase):
         return text
 
     def played(self):
-        self.viewed({"name": "hermretro:authoring"})
-        self.viewed({"name": "hermretro:authoring", "file_path": "references/event-cookbook.md"})
+        self.viewed({"name": "hermretro:game-development"})
+        self.viewed({"name": "hermretro:game-development", "file_path": "references/event-cookbook.md"})
         self.engine("project_inspect", {"projectRoot": "/games/Lantern"})
         self.engine("rom_build", {"success": True, "rom": {"path": ROM, "sha256": BUILD_SHA}})
         self.engine("emulator_run", {"romPath": ROM, "romSha256": BUILD_SHA, "frame": 180, "recording": recording()})
@@ -84,7 +84,7 @@ class ChatState(unittest.TestCase):
             f"Last build: {ROM} (sha256 {BUILD_SHA[:12]}…).",
             f"Emulator: frame 5620 of {ROM}",
             f"Recording: {RECORDING} (session {SESSION}, branch-0001, recording).",
-            "hermretro:authoring, hermretro:authoring references/event-cookbook.md",
+            "hermretro:game-development, hermretro:game-development references/event-cookbook.md",
         ):
             self.assertIn(part, text)
         self.assertNotIn("not the last build", text)
@@ -246,7 +246,7 @@ class ChatState(unittest.TestCase):
         self.engine(
             "rom_build", response=answered({"success": True, "rom": {"path": ROM, "sha256": BUILD_SHA}}, error=True)
         )
-        self.viewed({"name": "hermretro:authoring"}, status="error")
+        self.viewed({"name": "hermretro:game-development"}, status="error")
         chat_state.compacted(session_id="s1", kind="summarize")
         self.assertIsNone(self.engine("emulator_observe", response=answered("not an object")))
 

@@ -6,10 +6,13 @@ license: MIT
 metadata:
   hermes:
     tags: [chromatic, modretro, game-boy, planning, game-design]
-    related_skills: [hermretro:authoring, hermretro:pixel-art, hermretro:rom-debugging]
+    related_skills: [hermretro:game-development, hermretro:pixel-art, hermretro:rom-debugging]
 ---
 
 # Plan a Chromatic game before building it
+
+Each tool's card (what it does, the inputs that matter, its refusals and an example) is in the
+[game-development skill](../game-development/SKILL.md#the-tools-by-job); this skill covers the brief and the test plan.
 
 Use for Plan first or when the user asks to plan a change to an existing game.
 The output is a small set of versioned planning documents inside the project,
@@ -56,7 +59,7 @@ approved by the user, that the build and test work follows.
    Offer sensible defaults rather than a long questionnaire.
 2. **Find the project folder.** Planning docs live in the game's project folder
    under `docs/game/`. If the project does not exist yet, create it first (load
-   `hermretro:authoring`; without `destinationPath`,
+   `hermretro:game-development`; without `destinationPath`,
    `chromatic_project_create` puts it in the Studio's games folder). A
    Hermes conversation stays bound to one project root, so plan in the same
    chat you will build in. These files are outside `project/` and `assets/`,
@@ -84,7 +87,7 @@ approved by the user, that the build and test work follows.
    questions, and ask for approval. Do not author scenes, art or scripts, or
    build, on silence: until approval the project holds only its starter and
    these documents.
-5. **Hand off.** Once approved, load `hermretro:authoring` and build every
+5. **Hand off.** Once approved, load `hermretro:game-development` and build every
    in-scope item in one go: a build along the way is a checkpoint, not a
    hand-off. Run `TEST-PLAN.md` checks with `hermretro:rom-debugging` and
    record results against the exact ROM SHA-256; bind each check to the
@@ -128,8 +131,8 @@ Check each item on paper while planning, then on the built ROM:
 - **Jumps fit the player's jump.** In a platformer, check every gap, ledge
   and hazard the player must jump against the jump's height and length.
   GB Studio's defaults (a held jump rises 66 px and carries about 80 px at
-  walking speed) are in the authoring skill's
-  [scene types](../authoring/references/scene-types.md#platformer); if the
+  walking speed) are in the game-development skill's
+  [scene types](../game-development/references/scene-types.md#platformer); if the
   project changes the jump's engine fields, measure it once on a build and
   write the numbers in the brief. Leave a human margin: a required jump
   should not need the longest jump at full speed. A landing higher than the
@@ -151,7 +154,7 @@ Check each item on paper while planning, then on the built ROM:
 Write budgets as assumptions with a source. Useful references:
 [hardware and imports](../pixel-art/references/hardware-and-imports.md)
 (palettes, sprites, tiles), [cartridge and hardware limits](../rom-debugging/references/hardware-and-cartridge.md),
-and the [operating contract](../authoring/references/operating-contract.md) for the kinds of
+and the [operating contract](../game-development/references/operating-contract.md) for the kinds of
 evidence each tool establishes. Do not copy a presumed cartridge capacity or
 mapper from a brand name; leave unknowns unknown.
 
@@ -167,4 +170,4 @@ Copy and fill these; keep their revision and status fields.
 Open them with
 `skill_view("hermretro:game-planning", file_path="templates/<file>")`.
 
-Next: load `hermretro:authoring` to build the approved first build.
+Next: load `hermretro:game-development` to build the approved first build.

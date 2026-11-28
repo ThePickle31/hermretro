@@ -125,7 +125,7 @@ class SkillsTest(unittest.TestCase):
         # recording:{} always boots fresh and every attempt counts against the recordings folder's quota.
         for path in markdown_files():
             self.assertNotRegex(path.read_text(), r"(?i)\b(start|record|play) every run\b", path)
-        page = (SKILLS / "authoring" / "references" / "emulator-playtesting.md").read_text()
+        page = (SKILLS / "game-development" / "references" / "emulator-playtesting.md").read_text()
         self.assertIn("Record (`recording:{}`) only the runs that need it", page)
         self.assertIn("will save checkpoints in", page)
 
@@ -146,6 +146,49 @@ class SkillsTest(unittest.TestCase):
                     elif anchor and resolved.suffix == ".md" and anchor not in anchors(resolved):
                         problems.append(where + " (anchor)")
         self.assertEqual(problems, [])
+
+
+class ToolGuideTest(unittest.TestCase):
+    """The game-development skill is the agent's guide to every tool: a new tool cannot ship without its card."""
+
+    GUIDE = SKILLS / "game-development"
+
+    def cards(self) -> dict[str, list[tuple[str, str]]]:
+        """Each tool's cards: the page each is on and its body, up to the next heading."""
+        found: dict[str, list[tuple[str, str]]] = {}
+        for page in sorted((self.GUIDE / "references" / "tools").glob("*.md")):
+            for name, body in re.findall(r"^## `(chromatic_\w+)`$\n(.*?)(?=^#|\Z)", page.read_text(), re.M | re.S):
+                found.setdefault(name, []).append((page.name, body))
+        return found
+
+    def test_every_tool_has_exactly_one_card(self):
+        cards = self.cards()
+        self.assertEqual(sorted(plugin_tools() - set(cards)), [], "a tool with no card")
+        self.assertEqual(sorted(set(cards) - plugin_tools()), [], "a card for a tool that does not exist")
+        self.assertEqual(
+            {name: len(found) for name, found in cards.items() if len(found) > 1}, {}, "a tool with two cards"
+        )
+        self.assertEqual(
+            sorted(
+                name
+                for name, found in cards.items()
+                for _, body in found
+                if not re.search(rf"^- \*\*Example:\*\* `{name} ", body, re.M)
+            ),
+            [],
+            "a card with no body or no example call",
+        )
+
+    def test_the_map_lists_every_tool_beside_the_page_with_its_card(self):
+        rows = re.findall(
+            r"^\| [^|]+ \| (.+) \| \[[^]]+\]\(references/tools/([\w-]+\.md)\) \|$",
+            (self.GUIDE / "SKILL.md").read_text(),
+            re.M,
+        )
+        listed = [(name, page) for tools, page in rows for name in re.findall(r"`(chromatic_\w+)`", tools)]
+        pages = {name: {page for page, _ in found} for name, found in self.cards().items()}
+        self.assertEqual(sorted(plugin_tools() - {name for name, _ in listed}), [], "a tool missing from the map")
+        self.assertEqual([(name, page) for name, page in listed if page not in pages.get(name, set())], [])
 
 
 if __name__ == "__main__":
