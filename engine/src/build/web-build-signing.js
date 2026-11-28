@@ -1,7 +1,5 @@
 // The key a web export's record is signed with: the process's own, or one the user keeps in a folder only they can
 // write, checked before it is trusted.
-// Project-local files cannot authenticate themselves. Durable signing material
-// belongs only to a private toolchain directory outside the selected project.
 import { randomBytes, createHash } from "node:crypto";
 import { lstat, realpath, mkdir, open, link, unlink } from "node:fs/promises";
 import { verifyWindowsPrivatePath, assertSafePlatformPath } from "../platform.js";
@@ -9,6 +7,8 @@ import { environmentValue, samePath, isInside, exists } from "./web-build-paths.
 import path from "node:path";
 import { isSystemError } from "../shared/files.js";
 import { constants } from "node:fs";
+// Project-local files cannot authenticate themselves. Durable signing material
+// belongs only to a private toolchain directory outside the selected project.
 export const PROCESS_WEB_BUILD_ATTESTATION_KEY = randomBytes(32);
 const TRUSTED_WEB_BUILD_KEYS = new Map();
 async function trustedOwnedDirectory(directory, uid, privateDirectory) {

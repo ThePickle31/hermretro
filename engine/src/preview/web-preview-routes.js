@@ -1,6 +1,5 @@
-// The preview's routes beside the game's own files: the device view, the player's controls, its saved moments and
-// its captures.
-/** Only this preview's verified ROM is eligible; the browser never supplies a path. */
+// The preview's routes beside the game's own files: installing the game on a cartridge (serveDevice), the player's
+// controls, its saved moments and its captures. The device view is the router's (web-preview-router.js).
 import {
   DEVICE_MOUNT,
   reject,
@@ -22,6 +21,7 @@ import path from "node:path";
 import { Readable } from "node:stream";
 import { parseRecordingSaved } from "../web-annotations/recording-protocol.js";
 import { pipeline } from "node:stream/promises";
+/** Only this preview's verified ROM is eligible; the browser never supplies a path. */
 export async function serveDevice(request, response, active, relative) {
   const annotations = active.annotations;
   const binding = annotations?.flash;

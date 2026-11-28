@@ -38,8 +38,8 @@ ORIGIN = "https://engine.invalid/capability-9f2c71/"
 # the capture page's files are beside it, on its own or inside the preview.
 PREVIEW = [ORIGIN + "codex-annotations/"]
 CAPTURE = [ORIGIN, ORIGIN + "codex-device-view/"]
-# A name both routers serve: plain segments, none starting with a dot (web-preview.js and native-device-capture.js
-# refuse those and any of ?#%\).
+# A name both routers serve: plain segments, none starting with a dot (web-preview-router.js and
+# native-device-capture.js refuse those and any of ?#%\).
 SERVABLE = re.compile(r"[A-Za-z0-9_-][A-Za-z0-9._-]*(?:/[A-Za-z0-9_-][A-Za-z0-9._-]*)*")
 
 
