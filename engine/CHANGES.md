@@ -18,6 +18,12 @@ Every change to the engine raises its version, `version` in `package.json` (2.0.
 version first. A note in this file is not a change to the engine. 2.0.0, the first version named `hermretro-engine`,
 holds every change since ModRetro's 1.0.34.
 
+## 2.0.9
+
+- src/tool-domains/: the tools entry.js registered itself are one module per domain (session, editing, web, build,
+  emulator), each a register function taking the server and one context; entry.js keeps the server and lists the
+  domains in tools/list's order; playtest.js and chromatic.js take the same context
+
 ## 2.0.8
 
 - src/emulator-session.js: the server's emulator state and operations (its queue, cancellation, closing, source debug

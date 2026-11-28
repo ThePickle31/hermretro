@@ -54,7 +54,6 @@ fail = 600
 "engine/src/device-capture/native-client.js" = "One of the engine's modules over the limit, split by the engine's reorganization"
 "engine/src/dialogue.js" = "One of the engine's modules over the limit, split by the engine's reorganization"
 "engine/src/emulator.js" = "One of the engine's modules over the limit, split by the engine's reorganization"
-"engine/src/entry.js" = "One of the engine's modules over the limit, split by the engine's reorganization"
 "engine/src/native-device-capture.js" = "One of the engine's modules over the limit, split by the engine's reorganization"
 "engine/src/palettes.js" = "One of the engine's modules over the limit, split by the engine's reorganization"
 "engine/src/project-files.js" = "One of the engine's modules over the limit, split by the engine's reorganization"

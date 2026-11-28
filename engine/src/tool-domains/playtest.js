@@ -17,45 +17,6 @@ import { isPathWithinRoot } from "../platform.js";
 import { boundedPath, identifier, imageLayoutSchema, liveStateSelectors } from "./schemas.js";
 import { PNG_SIGNATURE } from "../shared/bytes.js";
 import { changeSession, readOnly } from "./annotations.js";
-export const recordingOptionsSchema = z
-  .object({
-    outputPath: boundedPath.optional(),
-    sampleEveryFrames: z.number().int().min(1).max(3_600).optional(),
-    recentFrameCount: z.number().int().min(1).max(64).optional(),
-    maxBytes: z
-      .number()
-      .int()
-      .min(65_536)
-      .max(512 * 1024 * 1024)
-      .optional(),
-    maxFrames: z.number().int().min(1).max(216_000).optional(),
-    maxWallTimeMs: z.number().int().min(1).max(3_600_000).optional(),
-  })
-  .strict();
-export const MAX_REPLAY_EXPECTED_VARIABLES = 8;
-export const replayExpectSchema = z
-  .object({
-    frames: z
-      .enum(["match", "ignore"])
-      .optional()
-      .describe(
-        "match (default): a frame that differs from the recording fails; ignore: only the scene and variables decide (replay with onDivergence:'continue').",
-      ),
-    scene: z
-      .string()
-      .trim()
-      .min(1)
-      .max(256)
-      .optional()
-      .describe("The scene's name or symbol where the replay ends, read in source debug mode."),
-    variables: z
-      .record(z.string().trim().min(1).max(256), z.number().int().min(-32_768).max(65_535))
-      .optional()
-      .describe(
-        `Up to ${MAX_REPLAY_EXPECTED_VARIABLES} variable names or symbols and their values where the replay ends, read in source debug mode.`,
-      ),
-  })
-  .strict();
 export const recordingPrefixPinSchema = z
   .object({
     eventCount: z.number().int().min(1).max(MAX_EMULATOR_RECORDING_EVENTS),
@@ -235,8 +196,8 @@ export const sourceDebugQuerySchema = z
       ),
   })
   .strict();
-export function registerPlaytestTools(context) {
-  const { server, safely } = context;
+export function registerPlaytestTools(server, context) {
+  const { emulator: emulatorSession, safely } = context;
   server.registerTool(
     "emulator_review",
     {
@@ -248,13 +209,13 @@ export function registerPlaytestTools(context) {
     async ({ includeImages = true, imageLayout = "individual", ...input }) => {
       try {
         const validated = recordingReviewSchema.parse(input);
-        return await context.runOperation(async () => {
-          const review = await context.emulator().recordingReview(validated);
+        return await emulatorSession.performAuthorized(async () => {
+          const review = await emulatorSession.service.recordingReview(validated);
           if (review.frames.length > (validated.maxImages ?? 4))
             throw new Error("The recording review returned too many images.");
           const images = [];
           if (includeImages) {
-            const root = context.authorizedRoot();
+            const root = emulatorSession.authorizedRoot();
             for (const frame of review.frames) {
               images.push(await reviewedImage(frame, root));
             }
@@ -331,15 +292,17 @@ export function registerPlaytestTools(context) {
     },
     async (input) =>
       safely(() =>
-        context.runOperation(async () => {
+        emulatorSession.performAuthorized(async () => {
           if (input.action === "save") {
             if (input.checkpointId !== undefined || input.recordingPath !== undefined)
               throw new Error("Checkpoint save accepts only an optional label.");
-            return context.emulator().checkpointSave({ ...(input.label === undefined ? {} : { label: input.label }) });
+            return emulatorSession.service.checkpointSave({
+              ...(input.label === undefined ? {} : { label: input.label }),
+            });
           }
           if (input.checkpointId === undefined) throw new Error("Checkpoint restore requires checkpointId.");
           if (input.label !== undefined) throw new Error("Checkpoint restore does not accept a new label.");
-          return context.emulator().checkpointRestore({
+          return emulatorSession.service.checkpointRestore({
             checkpointId: input.checkpointId,
             ...(input.recordingPath === undefined ? {} : { recordingPath: input.recordingPath }),
           });
@@ -397,15 +360,15 @@ export function registerPlaytestTools(context) {
         if (input.action === "access_diagnostic") {
           if (Object.keys(input).some((key) => key !== "action"))
             throw new Error("Access diagnosis accepts only action; no recording is opened.");
-          const root = context.authorizedRoot();
-          const emulator = context.emulator();
+          const root = emulatorSession.authorizedRoot();
+          const emulator = emulatorSession.service;
           if (emulator.projectRoot !== root)
             throw new Error("Recording access diagnosis is unresolved while the authorized root binding is changing.");
           // Do not queue behind a pending worker or attempt to acquire its lease.
           return Promise.resolve(emulator.recordingAccessDiagnostic());
         }
-        return context.runOperation(async () => {
-          const emulator = context.emulator();
+        return emulatorSession.performAuthorized(async () => {
+          const emulator = emulatorSession.service;
           if (input.action === "archive" || input.action === "retrieve" || input.action === "restore") {
             if (
               input.recordingPath === undefined ||
@@ -494,7 +457,7 @@ export function registerPlaytestTools(context) {
         .strict(),
       annotations: changeSession,
     },
-    async (input) => safely(() => context.runOperation(() => context.emulator().clip(input))),
+    async (input) => safely(() => emulatorSession.performAuthorized(() => emulatorSession.service.clip(input))),
   );
   server.registerTool(
     "emulator_debug",
@@ -505,6 +468,6 @@ export function registerPlaytestTools(context) {
       inputSchema: sourceDebugQuerySchema,
       annotations: readOnly,
     },
-    async (input) => safely(() => context.runOperation(() => context.sourceDebug(input))),
+    async (input) => safely(() => emulatorSession.performAuthorized(() => emulatorSession.inspectSource(input))),
   );
 }

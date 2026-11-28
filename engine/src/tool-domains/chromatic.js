@@ -26,15 +26,20 @@ const admissionRefusals = new Set([
   "PROJECT_SELECTION_REQUIRED",
 ]);
 export function registerChromaticTools(server, context) {
+  // A device action runs on the project the session authorizes, once the initial selection is made.
+  async function authorizedRoot() {
+    await context.ready();
+    return context.session.authorizedOperationRoot();
+  }
   async function invoke(input, signal) {
     let accepted = false;
     try {
       // Confirmation refusal must not require a selected project or workspace.
       const root =
         input.confirm === true && (input.command === "flash" || input.command === "play")
-          ? await context.authorizedRoot()
+          ? await authorizedRoot()
           : undefined;
-      const value = context.service.execute(input, root, signal);
+      const value = context.chromatic.execute(input, root, signal);
       accepted = true;
       const result = context.toolResult(value);
       if (value.state === "running") {
@@ -82,14 +87,14 @@ export function registerChromaticTools(server, context) {
         // Validation may run before request deduplication (for example when
         // confirm is missing). Never apply its refusal to a retained original.
         try {
-          context.service.execute({ command: "operation_status", requestId: input.requestId });
+          context.chromatic.execute({ command: "operation_status", requestId: input.requestId });
           refused = false;
         } catch (lookupError) {
           refused =
             lookupError instanceof Error && "code" in lookupError && lookupError.code === "CHROMATIC_OPERATION_UNKNOWN";
           if (refused)
             try {
-              const status = context.service.execute({ command: "status" });
+              const status = context.chromatic.execute({ command: "status" });
               refused = !status.retainedReservation && !status.activeOperation;
             } catch {
               refused = false;
