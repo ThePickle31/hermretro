@@ -1,7 +1,7 @@
 import { closeSync, constants, fstatSync, lstatSync, openSync, readSync, readdirSync } from "node:fs";
 import { isAbsolute, join, relative, sep } from "node:path";
 import { recordingArchiveOrigin } from "./recording-location.js";
-import { isObject } from "./shared/values.js";
+import { isObject } from "../shared/values.js";
 export const MAX_FRAMES = 3_600;
 export const MAX_OAM_OBJECTS = 40;
 export const MAX_RECORDING_BYTES = 512 * 1024 * 1024;

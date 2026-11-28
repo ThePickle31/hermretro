@@ -19,10 +19,10 @@ import os from "node:os";
 import path from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { promisify } from "node:util";
-import { detectDependencies, probeDependencies } from "../scripts/dependency-doctor.mjs";
-export { detectDependencies, probeDependencies } from "../scripts/dependency-doctor.mjs";
+import { detectDependencies, probeDependencies } from "../../scripts/dependency-doctor.mjs";
+export { detectDependencies, probeDependencies } from "../../scripts/dependency-doctor.mjs";
 import { findGbStudioCli, resolveToolchainRoot } from "./compiler-selection.js";
-import { hashDebugRom, parseGlobalsDefinitions, parseNoiDefinitions } from "./debug-symbols.js";
+import { hashDebugRom, parseGlobalsDefinitions, parseNoiDefinitions } from "../debug/debug-symbols.js";
 import {
   captureBuildSourceProvenance,
   LIVE_STATE_ENGINE_SHA256,
@@ -38,9 +38,9 @@ import {
   runtimeExecutablePaths,
   sanitizeSubprocessEnvironment,
   verifyWindowsPrivatePath,
-} from "./platform.js";
-import { isSystemError } from "./shared/files.js";
-import { deprecatedEventGuidance, unavailableEventMessage, unknownEventMessage } from "./events/event-definitions.js";
+} from "../platform.js";
+import { isSystemError } from "../shared/files.js";
+import { deprecatedEventGuidance, unavailableEventMessage, unknownEventMessage } from "../events/event-definitions.js";
 const execFileAsync = promisify(execFile);
 const MAX_TIMEOUT_MS = 600_000;
 const DEFAULT_TIMEOUT_MS = 120_000;

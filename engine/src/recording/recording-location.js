@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { closeSync, constants, fstatSync, lstatSync, openSync, readSync, readdirSync, realpathSync } from "node:fs";
 import { basename, dirname, isAbsolute, join, relative, sep } from "node:path";
-import { sha256Hex } from "./shared/bytes.js";
+import { sha256Hex } from "../shared/bytes.js";
 const MAX_BYTES = 512 * 1024 * 1024;
 const MAX_ENTRIES = 20_000;
 const inside = (root, path) => path === root || path.startsWith(root + sep);

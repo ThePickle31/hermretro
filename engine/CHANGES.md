@@ -18,6 +18,11 @@ Every change to the engine raises its version, `version` in `package.json` (2.0.
 version first. A note in this file is not a change to the engine. 2.0.0, the first version named `hermretro-engine`,
 holds every change since ModRetro's 1.0.34.
 
+## 2.0.11
+
+- src/build/, src/debug/, src/emulator/, src/recording/: the build, debugging, emulator and recording modules move
+  into a folder by area, as the README's map groups them (compare_moves.mjs: moves only)
+
 ## 2.0.10
 
 - src/project/, src/world/, src/events/, src/authoring/: the project, world index, event and editing modules (and the

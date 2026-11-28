@@ -12,7 +12,7 @@ import {
   MAX_EMULATOR_REVIEW_ACTIONS,
   MAX_EMULATOR_REVIEW_IMAGES,
   MAX_EMULATOR_REVIEW_METADATA_BYTES,
-} from "../emulator.js";
+} from "../emulator/emulator.js";
 import { isPathWithinRoot } from "../platform.js";
 import { boundedPath, identifier, imageLayoutSchema, liveStateSelectors } from "./schemas.js";
 import { PNG_SIGNATURE } from "../shared/bytes.js";

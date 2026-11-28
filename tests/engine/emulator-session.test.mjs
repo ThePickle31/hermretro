@@ -1,4 +1,4 @@
-// engine/src/emulator-session.js: the server's one emulator session. Its operations run one at a time in the order
+// engine/src/emulator/emulator-session.js: the server's one emulator session. Its operations run one at a time in the order
 // they came, a cancellation drops the ones still waiting, a closing server starts none, and the emulator is driven
 // only on the project root the session authorizes. No ROM runs here: the PyBoy worker is never started.
 import assert from "node:assert/strict";
@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
 
-import { EmulatorSession } from "../../engine/src/emulator-session.js";
+import { EmulatorSession } from "../../engine/src/emulator/emulator-session.js";
 
 async function emulatorSession(t, authorized = (root) => root) {
   const root = await realpath(await mkdtemp(path.join(tmpdir(), "hermretro-emulator-session-")));

@@ -1,11 +1,11 @@
-// engine/src/build.js: what a build reads is a .gbsproj inside the project's folder, however the path is written.
+// engine/src/build/build.js: what a build reads is a .gbsproj inside the project's folder, however the path is written.
 import assert from "node:assert/strict";
 import { mkdtemp, realpath, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
 
-import { resolveProjectBuildInput } from "../../engine/src/build.js";
+import { resolveProjectBuildInput } from "../../engine/src/build/build.js";
 import { copyStarter } from "./support.mjs";
 
 test("the project file inside the folder resolves to its real path", async (t) => {

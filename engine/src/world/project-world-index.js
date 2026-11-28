@@ -10,7 +10,7 @@ import { discoverProject, scriptSymbolRecord } from "../project/project.js";
 import { watchProjectTree } from "../project/project-tree-watcher.js";
 import { decodeResourceBytes, ResourceCodecError } from "../project/resource-codec.js";
 import { buildWorldScriptGraph } from "./world-script-graph.js";
-import { observeReviewedCompiler } from "../reviewed-compiler.js";
+import { observeReviewedCompiler } from "../build/reviewed-compiler.js";
 import { REVIEWED_CUSTOM_EVENTS } from "./custom-event-dependencies.js";
 import { legacyPhysicalAssetMetadataLookup, legacyPluginAssetCandidates } from "../project/legacy-project-assets.js";
 import { PNG_SIGNATURE } from "../shared/bytes.js";

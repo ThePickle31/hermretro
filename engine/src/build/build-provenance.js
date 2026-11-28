@@ -2,10 +2,10 @@ import { createHash } from "node:crypto";
 import { constants } from "node:fs";
 import { lstat, open, readdir, realpath } from "node:fs/promises";
 import path from "node:path";
-import { isPathWithinRoot } from "./platform.js";
-import { PROJECT_REVISION_ALGORITHM } from "./project/project-access.js";
-import { ProjectRevisionTree } from "./project/project-revision.js";
-import { isSystemError } from "./shared/files.js";
+import { isPathWithinRoot } from "../platform.js";
+import { PROJECT_REVISION_ALGORITHM } from "../project/project-access.js";
+import { ProjectRevisionTree } from "../project/project-revision.js";
+import { isSystemError } from "../shared/files.js";
 const SOURCE_DIRECTORIES = ["project", "assets", "plugins"];
 const ENGINE_LAYOUT = "gbvm-farptr3-uword16-v1";
 // Deliberately process-local. A JSON document of asserted hashes is not a

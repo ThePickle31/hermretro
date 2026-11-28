@@ -55,7 +55,7 @@ steps.seen = seen;
 process.stdout.write(JSON.stringify(steps));
 """
 
-# The engine's compiler-bound signing key, taken from its module (src/web-build.js), over a CLI folder.
+# The engine's compiler-bound signing key, taken from its module (src/build/web-build.js), over a CLI folder.
 KEY = """
 import { createHash, createHmac } from "node:crypto";
 import { createReadStream } from "node:fs";
@@ -74,7 +74,7 @@ process.stdout.write(JSON.stringify({ first, again, replaced }));
 """
 
 
-WEB_BUILD = ENGINE / "src" / "web-build.js"
+WEB_BUILD = ENGINE / "src" / "build" / "web-build.js"
 
 
 def module_functions(*names: str) -> str:

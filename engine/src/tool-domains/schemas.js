@@ -5,7 +5,7 @@ import {
   MAX_EMULATOR_OAM_OBJECTS,
   MAX_EMULATOR_STEP_INPUTS,
   MAX_EMULATOR_STEP_SAMPLES,
-} from "../emulator.js";
+} from "../emulator/emulator.js";
 import { BUNDLED_TRACKS, DUTY_INSTRUMENTS, WAVE_INSTRUMENTS } from "../audio.js";
 export const emptyInput = z.object({}).strict();
 export const identifier = z.string().trim().min(1).max(256);

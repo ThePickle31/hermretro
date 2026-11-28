@@ -5,8 +5,8 @@ import {
   isPathWithinRoot,
   readPlatformEnvironmentVariable,
   runtimeExecutablePaths,
-} from "./platform.js";
-import { ENGINE_ROOT } from "./engine-root.js";
+} from "../platform.js";
+import { ENGINE_ROOT } from "../engine-root.js";
 // Shared by compilation and reviewed dependency inspection. Selection is not
 // a trust claim: reviewed consumers independently match their expected bytes.
 function configuredEnvironmentValue(name) {

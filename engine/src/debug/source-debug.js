@@ -6,7 +6,7 @@ import {
   captureBuildSourceProvenance,
   LIVE_STATE_LAYOUT,
   sameBuildSourceProvenance,
-} from "./build-provenance.js";
+} from "../build/build-provenance.js";
 import {
   createDebugManifest,
   DebugSymbolsError,
@@ -16,12 +16,12 @@ import {
   parseNoiDefinitions,
   validateDebugManifest,
 } from "./debug-symbols.js";
-import { MAX_EMULATOR_INSPECTION_BYTES } from "./emulator.js";
-import { isPathWithinRoot } from "./platform.js";
-import { PROJECT_RESPONSE_LIMITS } from "./project/project-access.js";
-import { loadProjectSnapshot } from "./project/project-snapshot.js";
-import { decodeResourceBytes } from "./project/resource-codec.js";
-import { worldDependencies } from "./world/world-queries.js";
+import { MAX_EMULATOR_INSPECTION_BYTES } from "../emulator/emulator.js";
+import { isPathWithinRoot } from "../platform.js";
+import { PROJECT_RESPONSE_LIMITS } from "../project/project-access.js";
+import { loadProjectSnapshot } from "../project/project-snapshot.js";
+import { decodeResourceBytes } from "../project/resource-codec.js";
+import { worldDependencies } from "../world/world-queries.js";
 export const MAX_SOURCE_DEBUG_VARIABLES = 32;
 export const MAX_SOURCE_DEBUG_COLLISION_CELLS = 256;
 export const MAX_SOURCE_DEBUG_REFERENCES = 64;

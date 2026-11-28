@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { compilerDependenciesValid, compilerProfileValid } from "../reviewed-compiler.js";
+import { compilerDependenciesValid, compilerProfileValid } from "../build/reviewed-compiler.js";
 import { deepFreeze } from "../shared/values.js";
 /** The reviewed loader reads core handlers first, then this project glob, keyed
  * by the exported ID. We refuse duplicates instead of guessing glob order.

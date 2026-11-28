@@ -17,15 +17,15 @@ import {
 import { basename, dirname, extname, isAbsolute, relative, resolve } from "node:path";
 import { createInterface } from "node:readline";
 import { PNG } from "pngjs";
-import { RecordingMaintenance } from "./recording-maintenance.js";
+import { RecordingMaintenance } from "../recording/recording-maintenance.js";
 import {
   assertSafePlatformPath,
   isPathWithinRoot,
   runtimeExecutablePaths,
   sanitizeSubprocessEnvironment,
-} from "./platform.js";
-import { enginePath } from "./engine-root.js";
-import { PNG_SIGNATURE } from "./shared/bytes.js";
+} from "../platform.js";
+import { enginePath } from "../engine-root.js";
+import { PNG_SIGNATURE } from "../shared/bytes.js";
 export const MAX_EMULATOR_FRAMES = 3_600;
 export const MAX_EMULATOR_TIMELINE_ACTIONS = 128;
 export const MAX_EMULATOR_TIMELINE_CHECKPOINTS = 64;
