@@ -29,17 +29,17 @@
 // --unordered the statements are compared as a list in any order, the modules requested and what is imported as sets,
 // and each binding by what it is, not its name: an import by what it imports; the line a bundler writes in each module
 // that imports a CommonJS package (`var import_x = __toESM(require_x(), 1)`) also as an import, of its wrapper
-// (labelled like any declaration), when each use of it reads a property, since the namespace object itself is then
-// never seen; a declaration by its name without the bundler's number (`path51` is `path`), its statement and the
-// statements that use it, each as often as they use it (each labelled the same way, until the labels settle); and a
-// binding inside a statement by its place there and its name. So two declarations alike in all but their users are told
-// apart, and a group of bindings still alike (the same name, declaration and uses) in either bundle is reported: a
-// reference moved between them, or two of them made one, would not be seen. Left out are the order statements run in at
-// load, which the tests and the real-engine run, loading the bundle, see, and the digits a bound name ends in (a
-// declaration's or one inside a statement): the bundler's number, and digits the source writes too (`u8` and `u32` are
-// both `u`), which a function's name (`.name`) can show. A statement in one bundle and not the other is reported with
-// its module and line, those that differ in themselves first and then those that differ only through a binding they
-// use.
+// (labelled like any declaration), when each use of it reads a property that is not called, written or deleted, so the
+// namespace object itself is never seen; a declaration by its name without the bundler's number (`path51` is `path`),
+// its statement and the statements that use it, each as often as they use it (each labelled the same way, until the
+// labels settle); and a binding inside a statement by its place there and its name. So two declarations alike in all
+// but their users are told apart, and a group of bindings still alike (the same name, declaration and uses) in either
+// bundle is reported: a reference moved between them, or two of them made one, would not be seen. Left out are the
+// order statements run in at load, which the tests and the real-engine run, loading the bundle, see, and the digits a
+// bound name ends in (a declaration's or one inside a statement): the bundler's number, and digits the source writes
+// too (`u8` and `u32` are both `u`), which a function's name (`.name`) can show. A statement in one bundle and not the
+// other is reported with its module and line, those that differ in themselves first and then those that differ only
+// through a binding they use.
 
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -309,7 +309,17 @@ function labels({ ast }, { scope }, rounds = Infinity) {
     return variable.references.every((reference) => {
       if (reference.identifier === variable.identifiers[0]) return true; // its own declaration
       const parent = parents.get(reference.identifier);
-      return reference.isReadOnly() && parent?.type === "MemberExpression" && parent.object === reference.identifier;
+      if (!reference.isReadOnly() || parent?.type !== "MemberExpression" || parent.object !== reference.identifier) return false;
+      // The member read must not hand the namespace on: a call or a tagged template of it passes it as `this`, and a
+      // write, an update or a delete of it changes the namespace itself. Parentheses change neither.
+      let member = parent;
+      let above = parents.get(member);
+      while (above?.type === "ParenthesizedExpression") [member, above] = [above, parents.get(above)];
+      if (above?.type === "CallExpression" && above.callee === member) return false;
+      if (above?.type === "TaggedTemplateExpression" && above.tag === member) return false;
+      if ((above?.type === "AssignmentExpression" || above?.type === "ForInStatement" || above?.type === "ForOfStatement") && above.left === member) return false;
+      if (above?.type === "UpdateExpression" || (above?.type === "UnaryExpression" && above.operator === "delete")) return false;
+      return true;
     });
   };
   for (const found of manager.scopes) {
@@ -361,7 +371,8 @@ function labels({ ast }, { scope }, rounds = Infinity) {
     declared.forEach((entry, index) => label.set(entry.variable, next[index]));
     aliased.forEach((variable, index) => label.set(variable, imported[index]));
     round += 1;
-    const now = new Set(next).size;
+    // The aliases' labels count too: a difference they gather reaches their users only a round later.
+    const now = new Set(next).size + new Set(imported).size;
     if (rounds === Infinity && now === distinct) break;
     distinct = now;
   }

@@ -374,6 +374,32 @@ class EngineCompareTests(unittest.TestCase):
         self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
         self.assertEqual(done.stderr, "")
 
+    def test_unordered_a_commonjs_method_called_on_its_namespace_is_compared_as_it_is(self):
+        # A call of a namespace's member passes the namespace as `this`: two aliases are told apart by it.
+        common = (
+            "var require_pkg = () => ({ value: 1, receiver() {\n  return this;\n} });\n"
+            "var __toESM = (mod) => ({ ...mod });\nvar import_first = __toESM(require_pkg(), 1);\n"
+            "var import_second = __toESM(require_pkg(), 1);\n"
+        )
+        done = self.compare_unordered(
+            common + "console.log(import_first.receiver() === import_second.receiver(), import_second.value);\n",
+            common + "console.log(import_first.receiver() === import_first.receiver(), import_second.value);\n",
+        )
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertEqual(done.stderr, "")
+
+    def test_unordered_commonjs_aliases_told_apart_reach_their_users(self):
+        # The wrappers differ, so the aliases do, and a round later their readers: the bundle is the same as itself.
+        bundle = (
+            'var require_index = () => ({ value: "first" });\nvar require_index2 = () => ({ value: "second" });\n'
+            "var __toESM = (mod) => mod;\nvar import_first = __toESM(require_index(), 1);\n"
+            "var import_second = __toESM(require_index2(), 1);\n"
+            "function read() {\n  return import_first.value;\n}\nfunction read2() {\n  return import_second.value;\n}\n"
+            "console.log(read());\nconsole.log(read2());\n"
+        )
+        done = self.compare_unordered(bundle, bundle)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+
     def test_unordered_a_binding_used_twice_is_told_from_one_used_once(self):
         bundle = "var cache = new Map();\nvar cache2 = new Map();\nconsole.log(cache);\nconsole.log(cache);\nconsole.log(cache2);\n"
         done = self.compare_unordered(bundle, bundle)
