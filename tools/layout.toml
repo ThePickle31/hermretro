@@ -46,8 +46,6 @@ fail = 600
 
 [exceptions]
 # Files allowed above the size limit, each with its reason. Split the file instead when you can.
-"engine/src/authoring/dialogue.js" = "One of the engine's modules over the limit, split by the engine's reorganization"
-"engine/src/debug/source-debug.js" = "One of the engine's modules over the limit, split by the engine's reorganization"
 "engine/src/device-capture/linux-helper.js" = "One of the engine's modules over the limit, split by the engine's reorganization"
 "engine/src/device-capture/native-client.js" = "One of the engine's modules over the limit, split by the engine's reorganization"
 "engine/src/device/chromatic.js" = "One of the engine's modules over the limit, split by the engine's reorganization"
