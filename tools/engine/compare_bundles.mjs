@@ -21,7 +21,19 @@
 // difference is a binding with another name (what a bundler's renumbering does: `path45` for `path`), it lists the
 // renamed bindings instead. Renamed bindings are still a difference: a program can see names (error messages,
 // a function's name, eval), so whether a rename is harmless is for the reader to judge.
+//
+//   node tools/engine/compare_bundles.mjs --unordered <before> <after>
+//
+// What a split of a module shows: declarations moved from one module to another, which a bundle holds in one scope,
+// so the same statements stand in another order under other markers, and the bundler numbers colliding names anew.
+// With --unordered the statements are compared as a list in any order, the modules requested and what is imported as
+// sets, and each binding by what it is, not its name: an import by what it imports, a declaration by its statement
+// (with the bindings it uses labelled the same way, until the labels settle), a binding inside a statement by its
+// place there. Only the order statements run in at load is left out, which the tests and the real-engine run, loading
+// the bundle, see. A statement in one bundle and not the other is reported with its module and line, those that
+// differ in themselves first and then those that differ only through a binding they use.
 
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
@@ -37,6 +49,8 @@ const UNCOMPARED = new Set(["type", "start", "end", "range", "loc"]);
 const PROPERTIES = new Set(["Property", "MethodDefinition", "PropertyDefinition"]);
 // Nodes whose `left` is a target that names an anonymous function assigned to it, unless it is parenthesised.
 const TARGETS = new Set(["AssignmentExpression", "AssignmentPattern"]);
+
+const hash = (text) => createHash("sha256").update(text).digest("hex");
 
 function loadParsers() {
   const require = createRequire(path.join(TOOLS, "package.json"));
@@ -226,12 +240,112 @@ function same(a, b) {
   return JSON.stringify(a.requests) === JSON.stringify(b.requests) && JSON.stringify(a.imports) === JSON.stringify(b.imports) && a.statements.length === b.statements.length && a.statements.every((statement, index) => statement.key === b.statements[index].key);
 }
 
+// The same, in any order: statements as a list, the modules requested as a set.
+function unorderedOf(program) {
+  return { ...program, requests: [...program.requests].sort(), statements: program.statements.toSorted((x, y) => (x.key < y.key ? -1 : x.key > y.key ? 1 : 0)) };
+}
+
+// What each identifier stands for, whatever the bundler named it: a binding in the module's scope by what it is (an
+// import by what it imports; a declaration by its statement's form with these labels in it, refined until the labels
+// settle), and a binding inside a statement by its place there (its scope among the statement's, and its order in
+// that scope), which moving the statement keeps. A name that is no binding (a global) stands for itself.
+function labels({ ast }, { scope }, rounds = Infinity) {
+  const manager = scope.analyze(ast, { ecmaVersion: 2026, sourceType: "module", childVisitorKeys: { ParenthesizedExpression: ["expression"] } });
+  const statements = ast.body;
+  const statementAt = (position) => {
+    let low = 0;
+    let high = statements.length - 1;
+    while (low <= high) {
+      const middle = (low + high) >> 1;
+      if (statements[middle].end <= position) low = middle + 1;
+      else if (statements[middle].start > position) high = middle - 1;
+      else return middle;
+    }
+    return -1;
+  };
+  const label = new Map();
+  const variableOf = new Map();
+  const declared = [];
+  const scopesIn = new Map();
+  for (const found of manager.scopes) {
+    const moduleLevel = found.type === "module" || found.type === "global";
+    const owner = moduleLevel ? -1 : statementAt(found.block.start);
+    const scopeIndex = moduleLevel ? -1 : (scopesIn.set(owner, (scopesIn.get(owner) ?? -1) + 1), scopesIn.get(owner));
+    found.variables.forEach((variable, index) => {
+      const [definition] = variable.defs;
+      if (!definition) return;
+      for (const identifier of variable.identifiers) if (!variableOf.has(identifier)) variableOf.set(identifier, variable);
+      for (const reference of variable.references) variableOf.set(reference.identifier, variable);
+      if (definition.type === "ImportBinding") label.set(variable, `import ${JSON.stringify(importedBy(definition.node, definition.parent))}`);
+      else if (!moduleLevel) label.set(variable, `local ${scopeIndex} ${index}`);
+      else {
+        const at = statementAt(variable.identifiers[0].start);
+        label.set(variable, "declared");
+        declared.push({ variable, at, order: variable.identifiers[0].start });
+      }
+    });
+  }
+  // A declaration's place among those of its statement: the first, second, ... binding it declares.
+  declared.sort((x, y) => x.at - y.at || x.order - y.order);
+  declared.forEach((entry, index) => (entry.nth = index > 0 && declared[index - 1].at === entry.at ? declared[index - 1].nth + 1 : 0));
+  const named = (identifier) => {
+    const variable = variableOf.get(identifier);
+    return variable ? ["binding", label.get(variable)] : ["name", identifier.name];
+  };
+  // Each round labels a declaration by its statement as the round before labelled it; once the labels part the
+  // bindings no further, more rounds change no comparison, but two bundles are labelled the same number of rounds.
+  let distinct = 0;
+  let round = 0;
+  while (round < rounds) {
+    const forms = new Map();
+    for (const { at } of declared) if (!forms.has(at)) forms.set(at, hash(JSON.stringify(form(statements[at], named))));
+    for (const entry of declared) label.set(entry.variable, `declared ${entry.nth} ${forms.get(entry.at)}`);
+    round += 1;
+    const now = new Set(declared.map(({ variable }) => label.get(variable))).size;
+    if (rounds === Infinity && now === distinct) break;
+    distinct = now;
+  }
+  return { named, rounds: round };
+}
+// The statements one program holds more often than the other.
+function surplus(a, b) {
+  const left = new Map();
+  for (const { key } of b.statements) left.set(key, (left.get(key) ?? 0) + 1);
+  const found = [];
+  for (const statement of a.statements) {
+    const count = left.get(statement.key) ?? 0;
+    if (count) left.set(statement.key, count - 1);
+    else found.push({ module: statement.module, line: statement.node.loc.start.line, node: statement.node });
+  }
+  return found;
+}
+
 const byName = (identifier) => ["name", identifier.name];
 
 // { same, renamed: null or [{ before, after }], requests, imports: { removed, added }, modules, parted }
-export function compareBundles(before, after, parsers = loadParsers()) {
+export function compareBundles(before, after, parsers = loadParsers(), { unordered = false } = {}) {
   const parsed = [parse(before, parsers), parse(after, parsers)];
   const [a, b] = parsed.map(({ ast, markers }) => program(ast, markers, byName));
+  if (unordered) {
+    const settled = Math.max(...parsed.map((one) => labels(one, parsers).rounds));
+    const [x, y] = parsed.map((one) => unorderedOf(program(one.ast, one.markers, labels(one, parsers, settled).named)));
+    // An import is what it imports: a second name for the same import (each module that uses it has one) is the same.
+    for (const side of [x, y]) side.imports = [...new Set(side.imports.map((entry) => JSON.stringify(JSON.parse(entry).slice(0, -1))))].sort();
+    if (same(x, y)) return { same: true };
+    // The statements that differ in themselves come first: one that differs only through a binding it uses is the
+    // same as one on the other side once a binding is its name without the bundler's number (`path51` is `path`).
+    const spelled = (identifier) => ["name", identifier.name.replace(/\d+$/, "")];
+    const shallow = parsed.map((one) => new Set(one.ast.body.map((statement) => JSON.stringify(form(statement, spelled)))));
+    const rooted = (found, other) => found.map((entry) => ({ ...entry, root: !shallow[other].has(JSON.stringify(form(entry.node, spelled))) })).sort((p, q) => q.root - p.root);
+    return {
+      same: false,
+      unordered: true,
+      requests: JSON.stringify(x.requests) === JSON.stringify(y.requests) ? null : { before: x.requests, after: y.requests },
+      imports: { removed: without(x.imports, y.imports), added: without(y.imports, x.imports) },
+      removed: rooted(surplus(x, y), 1),
+      added: rooted(surplus(y, x), 0),
+    };
+  }
   if (same(a, b)) return { same: true };
 
   // Is every difference a binding with another name?
@@ -268,13 +382,29 @@ export function compareBundles(before, after, parsers = loadParsers()) {
   return { same: false, renamed, requests, imports, modules, parted };
 }
 
-function main([before, after]) {
-  if (!before || !after) throw new Error("usage: node tools/engine/compare_bundles.mjs <before> <after>");
+function main(args) {
+  const unordered = args[0] === "--unordered";
+  const [before, after] = unordered ? args.slice(1) : args;
+  if (!before || !after) throw new Error("usage: node tools/engine/compare_bundles.mjs [--unordered] <before> <after>");
   const texts = [readFileSync(before, "utf8"), readFileSync(after, "utf8")];
-  const result = compareBundles(...texts);
+  const result = compareBundles(...texts, loadParsers(), { unordered });
   if (result.same) {
-    console.log("the bundles hold the same program");
+    console.log(unordered ? "the bundles hold the same statements, in any order" : "the bundles hold the same program");
     return 0;
+  }
+  if (result.unordered) {
+    const line = (text, number) => `${number}: ${text.split(LINE_END)[number - 1].trim().slice(0, 200)}`;
+    if (result.requests) console.log(`other modules are requested:\n  - ${result.requests.before.join(", ")}\n  + ${result.requests.after.join(", ")}`);
+    for (const item of result.imports.removed) console.log(`imported only by the first: ${item}`);
+    for (const item of result.imports.added) console.log(`imported only by the second: ${item}`);
+    const through = (found) => found.filter((entry) => !entry.root).length;
+    for (const { module, line: number, root } of result.removed.slice(0, 20)) console.log(`only in the first${root ? "" : " (through a binding it uses)"}, in ${module}:\n  - ${line(texts[0], number)}`);
+    for (const { module, line: number, root } of result.added.slice(0, 20)) console.log(`only in the second${root ? "" : " (through a binding it uses)"}, in ${module}:\n  + ${line(texts[1], number)}`);
+    if (through(result.removed) + through(result.added)) console.log(`${through(result.removed) + through(result.added)} of them differ only through a binding they use`);
+    const more = result.removed.length + result.added.length - Math.min(result.removed.length, 20) - Math.min(result.added.length, 20);
+    if (more > 0) console.log(`(and ${more} more statements)`);
+    console.log("FIX: a split moves statements as they are: undo each change listed, or make it in a change of its own");
+    return 1;
   }
   if (result.renamed) {
     const pairs = new Map();

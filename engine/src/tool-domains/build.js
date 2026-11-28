@@ -4,13 +4,14 @@ import { z } from "zod";
 import { prepareToolchain } from "../build/toolchain-prepare.js";
 import { readPlatformEnvironmentVariable } from "../platform.js";
 import { inventoryProject } from "../project/project.js";
-import { resolveProjectBuildInput, doctor, inspectRom, buildRom } from "../build/build.js";
+import { resolveProjectBuildInput, doctor, buildRom } from "../build/build.js";
 import { spritePaletteWarnings } from "../graphics/scene-graphics.js";
 import { authoringWarnings, authoringScripts } from "../events/event-catalog.js";
 import { nativeRomRevision, rememberNativeRom } from "../build/web-build.js";
 import { GameStudioProjectError } from "../project/project-error.js";
 import { reachOutside, readOnly, updateExisting } from "./annotations.js";
 import { boundedPath } from "./schemas.js";
+import { inspectRom } from "../build/rom-header.js";
 
 function compactBuildDebug({ debugArtifacts, sourceDebug, ...result }) {
   return {

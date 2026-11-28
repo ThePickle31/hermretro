@@ -17,7 +17,6 @@ import {
 } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { inspectRom, runBuildCommand } from "./build.js";
 import {
   assertSafePlatformPath,
   isPathWithinRoot,
@@ -28,6 +27,8 @@ import {
 } from "../platform.js";
 import { ENGINE_ROOT } from "../engine-root.js";
 import { isSystemError } from "../shared/files.js";
+import { inspectRom } from "./rom-header.js";
+import { runBuildCommand } from "./build-command.js";
 const DEFAULT_TIMEOUT_MS = 120_000;
 const MAX_TIMEOUT_MS = 600_000;
 const MAX_ARTIFACT_FILES = 4_096;

@@ -238,6 +238,61 @@ class EngineCompareTests(unittest.TestCase):
         self.assertEqual(done.returncode, 1)
         self.assertIn("first difference", done.stdout)
 
+    def compare_unordered(self, before: str, after: str) -> subprocess.CompletedProcess:
+        (self.folder / "before.js").write_text(before)
+        (self.folder / "after.js").write_text(after)
+        return self.node(
+            str(TOOLS / "compare_bundles.mjs"),
+            "--unordered",
+            str(self.folder / "before.js"),
+            str(self.folder / "after.js"),
+        )
+
+    def test_unordered_the_same_statements_under_other_modules_are_the_same(self):
+        # A split: a declaration moved to another module stands elsewhere in the one scope a bundle holds.
+        a, b = BUNDLE.split("// dist/b.js\n")
+        moved = a.replace("var second = 2;\n", "") + "// dist/c.js\nvar second = 2;\n\n// dist/b.js\n" + b
+        self.assertDifferent(BUNDLE, moved)
+        done = self.compare_unordered(BUNDLE, moved)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn("the same statements, in any order", done.stdout)
+
+    def test_unordered_a_changed_statement_differs_and_is_named(self):
+        changed = BUNDLE.replace("var second = 2;", "var second = 3;")
+        done = self.compare_unordered(BUNDLE, changed)
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertIn("only in the first, in dist/a.js", done.stdout)
+        self.assertIn("only in the second, in dist/a.js", done.stdout)
+        self.assertIn("FIX:", done.stdout)
+
+    def test_unordered_the_bundlers_numbering_is_the_same(self):
+        # A split moves declarations, and the bundler numbers the names that would collide anew (path2 for path3).
+        before = 'import path2 from "node:path";\n// src/a.js\nfunction join2(a) {\n  return path2.join(a, "x");\n}\nconsole.log(join2("y"));\n'
+        after = 'import path3 from "node:path";\n// src/b.js\nfunction join3(a) {\n  return path3.join(a, "x");\n}\n// src/a.js\nconsole.log(join3("y"));\n'
+        done = self.compare_unordered(before, after)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+
+    def test_unordered_a_caller_of_another_binding_of_the_same_shape_differs(self):
+        # Two wrappers of the same shape that wrap different conversions: calling the other one is a difference.
+        common = (
+            "function double(v) {\n  return v * 2;\n}\nfunction triple(v) {\n  return v * 3;\n}\n"
+            "function run(v) {\n  return double(v);\n}\nfunction run2(v) {\n  return triple(v);\n}\n"
+        )
+        done = self.compare_unordered(
+            common + "console.log(run(1), run2(1));\n", common + "console.log(run2(1), run2(1));\n"
+        )
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertIn("only in the first", done.stdout)
+
+    def test_unordered_other_imports_differ(self):
+        other = BUNDLE.replace(
+            'import { basename as basename2, dirname } from "node:path";',
+            'import { basename as basename2, dirname } from "node:path/posix";',
+        )
+        done = self.compare_unordered(BUNDLE, other)
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertIn("other modules are requested", done.stdout)
+
     def test_requests_in_another_order_differ(self):
         # The same module asked for with other attributes can be another module, so attributes are part of a request.
         first = 'import data from "./x.json" with { type: "json" };\nimport "./x.json";\nconsole.log(data);\n'
