@@ -14,6 +14,7 @@ or written here.
 
 from __future__ import annotations
 
+import json
 import os
 import tempfile
 from pathlib import Path
@@ -40,6 +41,7 @@ FILE_KINDS = frozenset(
         ".uge",
         ".mod",
         ".wav",
+        ".sav",
         ".vgm",
         ".vgz",
         ".aseprite",
@@ -52,7 +54,8 @@ FILE_KINDS = frozenset(
     }
 )
 # The text files tidy may rewrite: ones only the agent writes. JSON is not among them: art/ may hold a GB Studio
-# resource kept byte for byte (a native sprite import checks its SHA-256).
+# resource kept byte for byte (a native sprite import checks its SHA-256), so JSON is only checked, never rewritten,
+# and a GB Studio resource (``_resourceType``) not even checked.
 TIDY_KINDS = frozenset({".md", ".txt", ".mjs", ".js", ".py"})
 MAX_FILES = 5_000
 NOT_UTF8 = "is not UTF-8 text: save it as UTF-8"
@@ -79,7 +82,7 @@ def check(root: Path) -> list[dict]:
                     "folder of the assets they make, or to art/ itself when the whole game shares them.",
                 )
             )
-        if any(" " in part or part != part.lower() for part in parts):
+        if not well_named(Path(root), parts):
             warnings.append(
                 _finding("ART_NAME", relative, f"Rename {relative} in lowercase with dashes, without spaces.")
             )
@@ -88,7 +91,7 @@ def check(root: Path) -> list[dict]:
             warnings.append(
                 _finding("ART_FILE", relative, f"{relative} is not a kind of file art/ holds: keep it in scratch/.")
             )
-        elif suffix in TIDY_KINDS:
+        elif suffix in TIDY_KINDS or suffix == ".json":
             problem = format_problem(path)
             if problem:
                 warnings.append(_finding("ART_FORMAT", relative, f"{relative} {problem}."))
@@ -109,7 +112,7 @@ def tidy(root: Path) -> list[str]:
             data = _text_bytes(path)
             if data is None or format_problem(path) in (None, NOT_UTF8):
                 continue
-            fixed = data.replace(b"\r\n", b"\n")
+            fixed = data.replace(b"\r\n", b"\n").replace(b"\r", b"\n")
             if fixed and not fixed.endswith(b"\n"):
                 fixed += b"\n"
             real = path.resolve()
@@ -144,8 +147,30 @@ def art_files(root: Path) -> list[tuple[str, Path]]:
     return found
 
 
+def well_named(root: Path, parts: list[str]) -> bool:
+    """Whether an art file's path below ``art/`` is named the way new files are: lowercase, no spaces, words joined by
+    dashes. An underscore is the name of the asset it mirrors when ``assets/`` holds a file of that stem in the same
+    place (``art/sprites/rolling_can.mjs`` beside ``assets/sprites/rolling_can.png``)."""
+    if any(" " in part or part != part.lower() for part in parts):
+        return False
+    *folders, name = parts
+    if any("_" in folder for folder in folders):
+        return False
+    if "_" not in name:
+        return True
+    if not folders or folders[0] not in KINDS:
+        return False
+    stem = name.split(".", 1)[0]
+    mirrored = root.joinpath("assets", *folders)
+    try:
+        return any(entry.name.split(".", 1)[0] == stem for entry in mirrored.iterdir())
+    except OSError:
+        return False
+
+
 def format_problem(path: Path) -> str | None:
-    """What is wrong with a text file's encoding or line endings, or None (a file too large to read is not checked)."""
+    """What is wrong with a text file's encoding, line endings or (JSON) indentation, or None (a file too large to read
+    is not checked, and neither is a GB Studio resource)."""
     try:
         data = _text_bytes(path)
     except OSError:
@@ -153,14 +178,35 @@ def format_problem(path: Path) -> str | None:
     if data is None:
         return None
     try:
-        data.decode("utf-8")
+        text = data.decode("utf-8")
     except UnicodeDecodeError:
         return NOT_UTF8
-    if b"\r\n" in data:
-        return "has Windows line endings: use LF"
-    if data and not data.endswith(b"\n"):
+    value = _json(text) if path.suffix.lower() == ".json" else None
+    if isinstance(value, dict) and "_resourceType" in value:
+        return None  # GB Studio's, kept as GB Studio wrote it
+    if "\r" in text:
+        return "has Windows or old Mac line endings: use LF"
+    if text and not text.endswith("\n"):
         return "does not end with a newline"
-    return None
+    if path.suffix.lower() != ".json":
+        return None
+    if value is _INVALID:
+        return "is not valid JSON"
+    try:
+        indented = json.dumps(value, indent=2, ensure_ascii=False)
+    except (ValueError, RecursionError):
+        return None
+    return None if text.rstrip("\n") == indented else "is not JSON indented by 2 spaces"
+
+
+_INVALID = object()
+
+
+def _json(text: str):
+    try:
+        return json.loads(text)
+    except (ValueError, RecursionError):
+        return _INVALID
 
 
 def _text_bytes(path: Path) -> bytes | None:

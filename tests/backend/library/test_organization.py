@@ -34,22 +34,27 @@ class Organization(unittest.TestCase):
         return [(item["code"], item["path"]) for item in organization.check(self.root)]
 
     def test_art_that_mirrors_assets_gives_no_warning(self):
-        for relative in (
-            "sprites/hero.png",
-            "sprites/hero.mjs",
-            "sprites/hero.json",
-            "sprites/hero.png.gbsres",
-            "sprites/bosses/rolling_can.png",  # an asset's own name, and a folder of its own below the kind
-            "backgrounds/level-1.png",
-            "music/town/theme.uge",
-            "cover/cover.py",
-            "levels.json",
-            "palette.gpl",
-            "hero.aseprite",
-            ".DS_Store",  # hidden, as a publish leaves it out
-            "sprites/hero.png.bak",  # GB Studio's leftover
+        (self.root / "assets" / "sprites" / "bosses").mkdir(parents=True)
+        (self.root / "assets" / "sprites" / "bosses" / "rolling_can.png").write_bytes(b"png")
+        for relative, data in (
+            ("sprites/hero.png", b"png"),
+            ("sprites/hero.mjs", b"draw()\n"),
+            ("sprites/hero.json", b'{\n  "frames": [\n    1,\n    2\n  ]\n}\n'),
+            ("sprites/coin.json", b'{"_resourceType":"sprite","name":"Coin"}'),  # GB Studio's, as it wrote it
+            ("sprites/hero.png.gbsres", b"{}"),
+            ("sprites/bosses/rolling_can.png", b"png"),  # the name of the asset it mirrors, in a folder of its own
+            ("sprites/bosses/rolling_can.mjs", b"draw()\n"),
+            ("backgrounds/level-1.png", b"png"),
+            ("music/town/theme.uge", b"uge"),
+            ("sounds/coin.sav", b"fx"),
+            ("cover/cover.py", b"draw()\n"),
+            ("levels.json", b"[]\n"),
+            ("palette.gpl", b"GIMP Palette\n"),
+            ("hero.aseprite", b"ase"),
+            (".DS_Store", b""),  # hidden, as a publish leaves it out
+            ("sprites/hero.png.bak", b""),  # GB Studio's leftover
         ):
-            self.write(relative)
+            self.write(relative, data)
         self.assertEqual(self.found(), [])
         self.assertEqual(layout.check(self.root)["warnings"], [])
 
@@ -58,15 +63,23 @@ class Organization(unittest.TestCase):
         self.write("imports/boulder.png")
         self.write("sprites/Big Hero.png")
         self.write("sprites/notes.docx")
+        self.write("level_map.py")
+        self.write("sprites/level_boss.png")  # no asset of that name to mirror
+        self.write("map.json", b'{"rooms": [1, 2]}\n')
+        self.write("broken.json", b"{\n")
         self.write("sprites/draw.py", b"print(1)\r\n")
         self.write("notes.md", b"no newline")
         self.assertEqual(
             self.found(),
             [
+                ("ART_FORMAT", "art/broken.json"),
+                ("ART_NAME", "art/level_map.py"),
+                ("ART_FORMAT", "art/map.json"),
                 ("ART_FORMAT", "art/notes.md"),
                 ("ART_FOLDER", "art/imports"),
                 ("ART_NAME", "art/sprites/Big Hero.png"),
                 ("ART_FORMAT", "art/sprites/draw.py"),
+                ("ART_NAME", "art/sprites/level_boss.png"),
                 ("ART_FILE", "art/sprites/notes.docx"),
             ],
         )
@@ -76,18 +89,20 @@ class Organization(unittest.TestCase):
         self.assertTrue(all(item["message"] for item in organization.check(self.root)))
 
     def test_tidy_fixes_only_line_endings_of_the_agents_text_and_keeps_the_mode(self):
-        script = self.write("sprites/draw.py", b"print(1)\r\nprint(2)")
+        script = self.write("sprites/draw.py", b"print(1)\r\nprint(2)\rprint(3)")
         script.chmod(0o755)
         notes = self.write("notes.md", b"# Notes\n")
         native = self.write("sprites/hero.json", b'{"_resourceType":"sprite"}')  # GB Studio's, byte for byte
+        mine = self.write("map.json", b'{"rooms": [1]}')  # reported, never rewritten
         latin = self.write("old.txt", "caf\xe9\r\n".encode("latin-1"))
         self.assertEqual(organization.tidy(self.root), ["art/sprites/draw.py"])
-        self.assertEqual(script.read_bytes(), b"print(1)\nprint(2)\n")
+        self.assertEqual(script.read_bytes(), b"print(1)\nprint(2)\nprint(3)\n")
         self.assertEqual(stat.S_IMODE(script.stat().st_mode), 0o755)
         self.assertEqual(notes.read_bytes(), b"# Notes\n")
         self.assertEqual(native.read_bytes(), b'{"_resourceType":"sprite"}')
+        self.assertEqual(mine.read_bytes(), b'{"rooms": [1]}')
         self.assertEqual(latin.read_bytes(), "caf\xe9\r\n".encode("latin-1"), "not UTF-8: left as it is")
-        self.assertEqual(self.found(), [("ART_FORMAT", "art/old.txt")])
+        self.assertEqual(self.found(), [("ART_FORMAT", "art/map.json"), ("ART_FORMAT", "art/old.txt")])
         self.assertEqual(organization.tidy(self.root), [])
 
     def test_a_linked_art_folder_or_file_is_never_read_or_written(self):

@@ -383,7 +383,8 @@ made and nothing changed since, `freshness.intact_export`, of whichever build), 
 pipeline gate"; `unfinished` passes it) and a complete game card (else
 `GAME_INFO_INCOMPLETE` with `missing`, `problems` and `nextStep`; before the card, a game folder out of its layout gets
 `LAYOUT` with `nextStep`: `layout.check`'s problems, `backend/library/README.md`, "The game folder"), records the presentation and returns `{ ok, studio: { gameId, playerUrl,
-title, note, presentedAt, buildConversation }, unfinished?: { request, notVerified[], notCurrent? } }`
+title, note, presentedAt, buildConversation }, unfinished?: { request, notVerified[], notCurrent? }, organization? }`
+(`organization`: the layout's `art/` warnings, `organization.check`, when there are any)
 (`buildConversation`: the game's own Build conversation presented it, so the Build page plays it; `unfinished` when the
 call gave it and the gate held or the export was not fresh: `notVerified` the gate's `reasons`, `notCurrent` why the
 export is not the current sources). The library keeps `unfinished` with the presentation (`presented`,
@@ -640,7 +641,7 @@ built game as changed. Unknown keys are kept (later fields need no migration).
 ```
 { version: 1, title, tagline, description, about, genres: [..], tags: [..], controls: { button: action },
   cover: "cover.png", coverSha256, coverForBuild /* ROM sha when the cover was set */, createdAt, updatedAt,
-  id /* the portable game id */, gameVersion /* "0.0.1" until a release */, rom /* "build/game.gbc" */,
+  id /* the portable game id */, gameVersion /* "0.0.1" for a new game until a release; an existing valid one is kept */, rom /* "build/game.gbc" */,
   genresByUser? /* true: the user chose genres; chromatic_game_info changes them only with genresFromUser */,
   remixOf? /* { id, version } of the game a remix came from */,
   format /* the folder's format, layout.FORMAT_VERSION; an install refuses a newer one */,
@@ -705,7 +706,7 @@ One entry of the `games` RPC's `games[]` (`describe` in `backend/library/shelf.p
 | rom | `{ path, sha256, size, builtAt }` of the game's ROM (`build/game.gbc` or `build/game.gb`, the newer); for a game last built before it had one, the last recorded build's ROM, else the newest in `build/`, else the web export's; or null |
 | webExport, web | Whether a web export exists; its ROM `{ sha256, builtAt }`, or null |
 | thumb, cover | A data URL for the shelf (the cover, else the captured title screen, else null); whether it is the cover |
-| layout | `layout.check()` (`backend/library/layout.py`): `{ ok, problems, warnings }`, each `{ code, path, message }`; a problem blocks presenting, a warning names what stays local |
+| layout | `layout.check()` (`backend/library/layout.py`): `{ ok, problems, warnings }`, each `{ code, path, message }`; a problem blocks presenting; a warning names what stays local (`UNKNOWN_ENTRY`) or what in `art/` is out of place (`ART_*`) |
 | duplicateId | `shelf.mark_duplicates()`: an array of the absolute paths of the other library folders whose game has this one's id (`.hermretro/identity.json`; one folder reached two ways counts once), or null; the card shows a Same id tag naming them |
 | install | `shelf.installed_from()`: for a game installed from a link, `source` (its canonical repository and folder), `url`, `ref` (its branch), `commit` (installed), `mode` (`game` or `game+source`), `rom` (the ROM the install checked, relative; a game alone's `rom` above is that file), `installedAt` (seconds) and `edited` (its files changed since); null for a game made here. On disk, `.hermretro/install.json`: `backend/library/README.md`, "Installing a game from a link" |
 | card | `game_card.public()` (`backend/library/game_card.py`), or null without `game.json`: `title`, `tagline`, `description`, `about` (text or null), `genres`, `tags` (lists of text), `controls` (`{ button: what it does }`, `{}` when none), `license` (one of `licence.LICENSES`, or null when the card names none or not one of those), `complete`, `missing` (the fields still needed to present), `hasCover`, `coverForBuild` (the ROM sha the cover was set for, or null) |

@@ -5,7 +5,7 @@ action and menu (`game-card.js`; the cartridge itself is `cartridge.js`, exporte
 The cards read these fields of each game as the `games` RPC returns it (every field: [.agents/skills/hermretro-dev-architecture/references/contract.md, "The game object"](../../../.agents/skills/hermretro-dev-architecture/references/contract.md#the-game-object)):
 `id`, `title`, `displayTitle`, `state` (the status and the split action; `romChanged`: a game without its source whose checked ROM changed, Play disabled), `error`, `thumb` (the label art),
 `cover` (whether `thumb` is the cover art), `card` (`tagline`, `description`, `genres`, `complete`), `layout`
-(a problem or warning shows the Layout tag, titled with the paths it names), `rom`,
+(a problem or warning shows the Layout tag, titled with each finding's message), `rom`,
 `webExport`, `install` (an installed game's Install on Chromatic prompt, `installPrompt`, names its ROM and where it came from), `chat` and `projectRoot`. A game whose `thumb` is the title screen (`cover` false) gets the
 "No cover" tag (`.nocover`, in `cartridge.js`, styled in `games.css.js`); the same `Cartridge` draws Build's New
 Game shelf, so a change to it shows on both pages.

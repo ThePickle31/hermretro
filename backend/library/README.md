@@ -116,7 +116,7 @@ source, and updated without being reshaped:
 `layout.ensure(root)` runs when a project is created (`Registry.observe`), whenever the shelf describes a game
 (`shelf.describe`) and after `chromatic_game_info` changes the card. It gives the game an id (32 hex digits, the same
 on every machine, unlike the library's path id) kept in `.hermretro/identity.json` and copied into `game.json`
-(`id`), `gameVersion` (`0.0.1` until a release raises it) and `rom` in `game.json` (`game_card.set_fields`; the card's
+(`id`), `gameVersion` (`0.0.1` for a new game until a release raises it; a valid one is kept) and `rom` in `game.json` (`game_card.set_fields`; the card's
 own `version` is its schema), writes `CHANGELOG.md` and `.gitignore`, and restores an edited id. It rewrites only a
 `.gitignore` whose first line says hermretro made it, adds `/scratch/` to one of the user's own that has no line for
 it, and never moves or deletes anything; for a game installed without its source it only keeps the author's id. The

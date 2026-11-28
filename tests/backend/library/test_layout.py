@@ -120,7 +120,7 @@ class Layout(unittest.TestCase):
         identifier = layout.new_identity(self.root)
         self.assertNotEqual(identifier, original)
         card = self.card()
-        self.assertEqual((card["id"], card["gameVersion"]), (identifier, layout.FIRST_VERSION))
+        self.assertEqual((card["id"], card["gameVersion"]), (identifier, "0.0.1"))
         self.assertEqual(card["remixOf"], {"id": original, "version": "0.2.0"})
         self.assertEqual((self.root / "CHANGELOG.md").read_text(), "# Changelog\n")
         self.assertIsNone(release.published(self.root))

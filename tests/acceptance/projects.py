@@ -13,7 +13,7 @@ from pathlib import Path
 
 from backend import library
 from backend.broker.engine import EngineProcess
-from backend.library import game_card, layout
+from backend.library import game_card, layout, licence
 from backend.system import paths
 from tests.acceptance import build_output
 from tests.acceptance.checkpoints import signature_bytes
@@ -83,8 +83,10 @@ def create_and_edit(suite, client_a, client_b):
             and game_card.load(root).get("rom") == "build/game.gbc"
             and game_card.load(root).get("gameVersion") == "0.0.1"
             and game_card.load(root).get("license") == "MIT"
-            and (root / "LICENSE").read_text().startswith("MIT License")
+            and (root / "LICENSE").read_text() == licence.text(root, game_card.load(root))
+            and (root / "README.md").is_file()
             and layout.replaceable(root / "README.md")
+            and (root / "README.md").read_text().split("\n", 1)[0] not in layout.MARKERS
             and all((root / name).is_file() for name in ("CHANGELOG.md", ".gitignore"))
             for root in (suite.project_a, suite.project_b)
         ),
