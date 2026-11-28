@@ -303,7 +303,8 @@ class EngineCompareTests(unittest.TestCase):
             "var x = new Map();\nvar x2 = new Map();\nconsole.log(x.size, x2.size);\n",
         )
         self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
-        self.assertIn("a reference moved between two of a group would not be seen", done.stdout)
+        self.assertIn("in the first: x, x2", done.stdout)
+        self.assertIn("in the second: x, x2", done.stdout)
         self.assertIn("FIX:", done.stdout)
 
     def test_unordered_two_bindings_alike_made_one_are_reported(self):
@@ -313,6 +314,8 @@ class EngineCompareTests(unittest.TestCase):
             "var cache;\nvar cache;\nfunction read() {\n  cache = 1;\n  return cache;\n}\nconsole.log(read());\n",
         )
         self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertEqual(done.stderr, "")
+        self.assertIn("in the first: cache, cache2", done.stdout)
 
     def test_unordered_a_binding_inside_a_statement_renamed_differs(self):
         # A local's name is what its function's .name gives.
@@ -321,6 +324,8 @@ class EngineCompareTests(unittest.TestCase):
             "function read() {\n  const beta = () => {};\n  return beta.name;\n}\nconsole.log(read());\n",
         )
         self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertEqual(done.stderr, "")
+        self.assertIn("only in the first, in", done.stdout)
 
     def test_unordered_a_second_copy_of_a_statement_is_named_as_itself(self):
         done = self.compare_unordered('console.log("ready");\n', 'console.log("ready");\nconsole.log("ready");\n')

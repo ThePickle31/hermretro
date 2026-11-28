@@ -33,8 +33,8 @@
 // and the statements that use it, so two declarations alike in all but their users are told apart, and a group of
 // bindings still alike (the same name, declaration and uses) in either bundle is reported: a reference moved between
 // them, or two of them made one, would not be seen. Left out are the order statements run in at load, which the tests and the real-engine run, loading the
-// bundle, see, and the bundler's number on a name (a declaration's or one inside a statement), which a function's name
-// (`.name`) can show. A statement in one bundle and not the other is reported with its module and line, those that
+// bundle, see, and the digits a bound name ends in (a declaration's or one inside a statement): the bundler's number,
+// and digits the source writes too (`u8` and `u32` are both `u`), which a function's name (`.name`) can show. A statement in one bundle and not the other is reported with its module and line, those that
 // differ in themselves first and then those that differ only through a binding they use.
 
 import { createHash } from "node:crypto";
@@ -344,10 +344,10 @@ export function compareBundles(before, after, parsers = loadParsers(), { unorder
     const labelled = parsed.map((one) => labels(one, parsers, settled));
     const [x, y] = parsed.map((one, side) => unorderedOf(program(one.ast, one.markers, labelled[side].named)));
     // Bindings alike on either side: one bundle's two bindings could be the other's one.
-    const alike = [...labelled[0].alike, ...labelled[1].alike];
+    const alike = { before: labelled[0].alike, after: labelled[1].alike };
     // An import is what it imports: a second name for the same import (each module that uses it has one) is the same.
     for (const side of [x, y]) side.imports = [...new Set(side.imports.map((entry) => JSON.stringify(JSON.parse(entry).slice(0, -1))))].sort();
-    if (same(x, y)) return alike.length ? { same: false, unordered: true, alike } : { same: true };
+    if (same(x, y)) return alike.before.length || alike.after.length ? { same: false, unordered: true, alike } : { same: true };
     // The statements that differ in themselves come first: one that differs only through a binding it uses is the
     // same as one on the other side once a binding is its name without the bundler's number (`path51` is `path`).
     const spelled = (identifier) => ["name", identifier.name.replace(/\d+$/, "")];
@@ -423,9 +423,10 @@ function main(args) {
     return 0;
   }
   if (result.alike) {
-    console.log(`the statements are the same, but ${result.alike.length} groups of bindings have the same name, declaration and uses, so a reference moved between two of a group would not be seen:`);
-    for (const names of result.alike.slice(0, 20)) console.log(`  ${names.join(", ")}`);
-    console.log("FIX: give each binding of a group a name of its own, or show by reading that no reference moved between them");
+    console.log("the statements are the same, but groups of bindings have the same name, declaration and uses, so a reference moved between two of a group, or two of them made one, would not be seen:");
+    for (const [side, groups] of [["first", result.alike.before], ["second", result.alike.after]])
+      for (const names of groups.slice(0, 20)) console.log(`  in the ${side}: ${names.join(", ")}`);
+    console.log("FIX: give each binding of a group a name of its own, or show by reading each one's declaration and references that none moved");
     return 1;
   }
   if (result.unordered) {
