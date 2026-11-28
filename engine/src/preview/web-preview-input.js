@@ -5,7 +5,7 @@ import {
   inputDuration,
   inputGeneration,
   parseInputReceipt,
-} from "./web-annotations/input-protocol.js";
+} from "../web-annotations/input-protocol.js";
 export class PreviewInputError extends Error {
   code;
   commandId;

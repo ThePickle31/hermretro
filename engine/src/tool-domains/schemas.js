@@ -6,7 +6,7 @@ import {
   MAX_EMULATOR_STEP_INPUTS,
   MAX_EMULATOR_STEP_SAMPLES,
 } from "../emulator/emulator.js";
-import { BUNDLED_TRACKS, DUTY_INSTRUMENTS, WAVE_INSTRUMENTS } from "../audio.js";
+import { BUNDLED_TRACKS, DUTY_INSTRUMENTS, WAVE_INSTRUMENTS } from "../assets/audio.js";
 export const emptyInput = z.object({}).strict();
 export const identifier = z.string().trim().min(1).max(256);
 // Express the compiler's canonical decimal/safe-integer limit in JSON Schema as well as the service.

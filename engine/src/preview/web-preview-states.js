@@ -1,10 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { constants } from "node:fs";
 import { link, lstat, mkdir, open, opendir, realpath, unlink } from "node:fs/promises";
-import { assertSafePlatformPath, isPathWithinRoot, platformPath } from "./platform.js";
-import { MAX_SAVE_STATE_FILE_BYTES, parseSaveState, serializeSaveState } from "./web-annotations/save-state.js";
-import { sha256Hex } from "./shared/bytes.js";
-import { sameFile } from "./shared/files.js";
+import { assertSafePlatformPath, isPathWithinRoot, platformPath } from "../platform.js";
+import { MAX_SAVE_STATE_FILE_BYTES, parseSaveState, serializeSaveState } from "../web-annotations/save-state.js";
+import { sha256Hex } from "../shared/bytes.js";
+import { sameFile } from "../shared/files.js";
 export const MAX_PREVIEW_STATES = 8;
 const MAX_DIRECTORY_ENTRIES = 64;
 const SHA256 = /^[a-f0-9]{64}$/;

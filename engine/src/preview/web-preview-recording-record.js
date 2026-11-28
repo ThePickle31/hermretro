@@ -4,7 +4,7 @@ import {
   validateRecordingAudio,
   recordingDuration,
   recordingId,
-} from "./web-annotations/recording-protocol.js";
+} from "../web-annotations/recording-protocol.js";
 function object(value, required, optional = []) {
   if (
     !value ||

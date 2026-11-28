@@ -1,23 +1,23 @@
 import { createHash } from "node:crypto";
 import { realpath } from "node:fs/promises";
 import path from "node:path";
-import { inventoryProject } from "./project/project.js";
+import { inventoryProject } from "../project/project.js";
 import {
   projectPathExists,
   readProjectJson,
   resourceSlug,
   stableResourceId,
   writeProjectJsonAtomic,
-} from "./project/project-files.js";
+} from "../project/project-files.js";
 import {
   decodeSemanticCursor,
   encodeSemanticCursor,
   isSemanticCursorCurrent,
   PROJECT_REVISION_ALGORITHM,
-} from "./project/project-access.js";
-import { projectRevision } from "./project/project-snapshot.js";
-import { decodeResourceBytes, encodeResourceBytes } from "./project/resource-codec.js";
-import { GameStudioProjectError } from "./project/project-error.js";
+} from "../project/project-access.js";
+import { projectRevision } from "../project/project-snapshot.js";
+import { decodeResourceBytes, encodeResourceBytes } from "../project/resource-codec.js";
+import { GameStudioProjectError } from "../project/project-error.js";
 export const HARDWARE_PALETTE_SLOTS = 8;
 export const DEFAULT_UI_PALETTE_SLOT = 7;
 export const FALLBACK_PALETTE_COLORS = ["E0F8CF", "86C06C", "306850", "071821"];

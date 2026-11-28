@@ -2,17 +2,17 @@ import { createHash, randomUUID } from "node:crypto";
 import { constants } from "node:fs";
 import { lstat, mkdir, open, opendir, realpath } from "node:fs/promises";
 import path from "node:path";
-import { CHROMATIC_VERSION, selectChromaticTarget } from "../scripts/chromatic-runtime.mjs";
+import { CHROMATIC_VERSION, selectChromaticTarget } from "../../scripts/chromatic-runtime.mjs";
 import {
   runChromaticCaptured,
   ChromaticNotStartedError,
   CHROMATIC_LIVE_DEFAULT_DURATION_SECONDS,
   CHROMATIC_LIVE_MIN_DURATION_SECONDS,
   CHROMATIC_LIVE_MAX_DURATION_SECONDS,
-} from "../scripts/chromatic.mjs";
-import { inspectRom } from "./build/build.js";
+} from "../../scripts/chromatic.mjs";
+import { inspectRom } from "../build/build.js";
 import { ChromaticJournal } from "./chromatic-journal.js";
-import { isObject } from "./shared/values.js";
+import { isObject } from "../shared/values.js";
 export class ChromaticDeviceError extends Error {
   code;
   details;

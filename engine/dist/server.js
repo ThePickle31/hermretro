@@ -30714,7 +30714,7 @@ async function deleteScene(projectPath, input, indexedAccess) {
   });
 }
 
-// src/chromatic.js
+// src/device/chromatic.js
 import { createHash as createHash10, randomUUID as randomUUID5 } from "node:crypto";
 import { constants as constants6 } from "node:fs";
 import { lstat as lstat10, mkdir as mkdir5, open as open5, opendir as opendir2, realpath as realpath8 } from "node:fs/promises";
@@ -32781,7 +32781,7 @@ async function buildRom(options) {
   }
 }
 
-// src/chromatic-journal.js
+// src/device/chromatic-journal.js
 import {
   closeSync,
   constants as constants5,
@@ -33193,7 +33193,7 @@ var ChromaticJournalLease = class {
   }
 };
 
-// src/chromatic.js
+// src/device/chromatic.js
 var ChromaticDeviceError = class extends Error {
   code;
   details;
@@ -37853,19 +37853,19 @@ var ProjectSession = class {
 // src/tool-domains/register.js
 import path36 from "node:path";
 
-// src/assets.js
+// src/assets/assets.js
 var import_pngjs5 = __toESM(require_png(), 1);
 import { createHash as createHash20 } from "node:crypto";
 import { mkdir as mkdir9, open as open12, rename as rename5, rm as rm5 } from "node:fs/promises";
 import path33 from "node:path";
 import { inflateSync } from "node:zlib";
 
-// src/audio.js
+// src/assets/audio.js
 import { readdir as readdir8, readFile as readFile9, open as open8, rm as rm4 } from "node:fs/promises";
 import path26 from "node:path";
 import { gunzipSync } from "node:zlib";
 
-// src/asset-common.js
+// src/assets/asset-common.js
 var RESOURCE_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 function assetError(code, message2, resourcePath) {
   throw new GameStudioProjectError(code, message2, resourcePath);
@@ -37913,7 +37913,7 @@ async function findAssetMetadata(projectRoot, input, access4) {
   };
 }
 
-// src/audio.js
+// src/assets/audio.js
 var AUDIO_FORMATS = {
   // The spellings GB Studio's loaders find (loadMusicData, loadSoundData): their globs match an all-lowercase or
   // all-uppercase extension and skip dot names; a .UGE is typed as a module, so it is not importable.
@@ -38959,12 +38959,12 @@ async function updateEngineFields(projectPath, input, access4) {
   };
 }
 
-// src/graphics.js
+// src/graphics/graphics.js
 var import_pngjs = __toESM(require_png(), 1);
 import { open as open9, realpath as realpath13 } from "node:fs/promises";
 import path28 from "node:path";
 
-// src/graphics-palette-packing.js
+// src/graphics/graphics-palette-packing.js
 var MAX_PALETTES = 8;
 var MAX_PALETTE_SEARCH_NODES = 1e5;
 function paletteKey(colors) {
@@ -39120,7 +39120,7 @@ function packTilePalettes(tilePalettes, capacity) {
   return packingResult(greedyFamilies, lowerBound, "exact", false);
 }
 
-// src/graphics.js
+// src/graphics/graphics.js
 var MAX_IMAGE_BYTES = 24 * 1024 * 1024;
 var MAX_IMAGE_DIMENSION = 4096;
 var MAX_IMAGE_PIXELS = 4096 * 1024;
@@ -39561,7 +39561,7 @@ function analyzeGraphicsImage(image, assetPath, options = {}) {
   };
 }
 
-// src/palettes.js
+// src/graphics/palettes.js
 import { createHash as createHash15 } from "node:crypto";
 import { realpath as realpath14 } from "node:fs/promises";
 import path29 from "node:path";
@@ -40077,13 +40077,13 @@ function validColors(value) {
   return colors.every((color) => /^[\dA-F]{6}$/.test(color)) ? colors : void 0;
 }
 
-// src/scene-graphics.js
+// src/graphics/scene-graphics.js
 var import_pngjs4 = __toESM(require_png(), 1);
 import { createHash as createHash19 } from "node:crypto";
 import { mkdir as mkdir8, open as open11, readFile as readFile11 } from "node:fs/promises";
 import path32 from "node:path";
 
-// src/contact-sheet.js
+// src/graphics/contact-sheet.js
 var import_pngjs2 = __toESM(require_png(), 1);
 import { createHash as createHash16 } from "node:crypto";
 var GAME_BOY_FRAME_WIDTH = 160;
@@ -40882,13 +40882,13 @@ async function authoringScripts(inventory) {
   return { scripts, prefabs };
 }
 
-// src/sprites.js
+// src/graphics/sprites.js
 var import_pngjs3 = __toESM(require_png(), 1);
 import { createHash as createHash18, randomUUID as randomUUID6 } from "node:crypto";
 import { mkdir as mkdir7, open as open10, readFile as readFile10 } from "node:fs/promises";
 import path31 from "node:path";
 
-// src/native-sprite-metadata.js
+// src/graphics/native-sprite-metadata.js
 import { createHash as createHash17 } from "node:crypto";
 var MAX_NATIVE_METADATA_BYTES = 2 * 1024 * 1024;
 var NATIVE_SPRITE_LIMITS = {
@@ -41159,7 +41159,7 @@ function createNativeSpriteMetadata(bytes2, pngBytes, image, output, existingIds
   };
 }
 
-// src/sprites.js
+// src/graphics/sprites.js
 var SOURCE_PREVIEW_LABEL = "Authored sprite source composite; not an emulator framebuffer or gameplay capture.";
 var MAX_PREVIEW_FRAMES = 32;
 var SPRITE_TILE_WIDTH = 8;
@@ -41850,7 +41850,7 @@ async function spriteContactSheet(projectRoot, input, access4) {
   };
 }
 
-// src/scene-graphics.js
+// src/graphics/scene-graphics.js
 var MAX_TILE_DETAILS = 512;
 var DEFAULT_TILE_DETAILS = 64;
 var MAX_PREVIEW_PIXELS = 4194304;
@@ -42692,7 +42692,7 @@ async function previewSceneContactSheet(projectPath, input, access4) {
   };
 }
 
-// src/assets.js
+// src/assets/assets.js
 var MAX_PNG_BYTES = 16 * 1024 * 1024;
 var MAX_PNG_CHUNKS = 4096;
 var MAX_BACKGROUND_DIMENSION = 2040;
@@ -51417,17 +51417,17 @@ function registerPlaytestTools(server, context) {
   );
 }
 
-// src/tilemaps.js
+// src/tilemaps/tilemaps.js
 var import_pngjs10 = __toESM(require_png(), 1);
 import { constants as constants15 } from "node:fs";
 import { lstat as lstat17, open as open16 } from "node:fs/promises";
 import path40 from "node:path";
 import { isDeepStrictEqual as isDeepStrictEqual2 } from "node:util";
 
-// src/tilemap-compose.js
+// src/tilemaps/tilemap-compose.js
 var import_pngjs9 = __toESM(require_png(), 1);
 
-// src/tilemap-schema.js
+// src/tilemaps/tilemap-schema.js
 var TILEMAP_TILE_SIZE = 8;
 var MAX_ROOM_CELLS = 16380;
 var MAX_EDIT_CELLS = 4096;
@@ -51610,7 +51610,7 @@ var tilemapSchemas = {
   }).strict()
 };
 
-// src/tilemap-compose.js
+// src/tilemaps/tilemap-compose.js
 var SOURCE_COLORS = /* @__PURE__ */ new Set(["071821", "306850", "86c06c", "e0f8cf"]);
 function tilemapError(code, message2) {
   throw new GameStudioProjectError(code, message2);
@@ -51886,7 +51886,7 @@ function tilemapDiff(before, after, width, atlas) {
   };
 }
 
-// src/tilemaps.js
+// src/tilemaps/tilemaps.js
 var MAX_PNG_BYTES2 = 16 * 1024 * 1024;
 var jsonBytes = (value) => Buffer.from(`${JSON.stringify(value, null, 2)}
 `);
@@ -52754,10 +52754,10 @@ function registerTilemapTools(server, context) {
   );
 }
 
-// src/web-preview-recording.js
+// src/preview/web-preview-recording.js
 import { randomUUID as randomUUID10 } from "node:crypto";
 
-// src/web-preview-recording-journal.js
+// src/preview/web-preview-recording-journal.js
 import { constants as constants16 } from "node:fs";
 import { lstat as lstat18, mkdir as mkdir12, open as open17, opendir as opendir3, realpath as realpath19, rename as rename7, unlink as unlink7, link as link4 } from "node:fs/promises";
 import path41 from "node:path";
@@ -52882,7 +52882,7 @@ function parseRecordingState(value) {
   return r;
 }
 
-// src/web-preview-recording-record.js
+// src/preview/web-preview-recording-record.js
 function object4(value, required3, optional2 = []) {
   if (!value || typeof value !== "object" || Array.isArray(value) || required3.some((k) => !Object.hasOwn(value, k)) || Object.keys(value).some((k) => ![...required3, ...optional2].includes(k)))
     throw new Error("Invalid recording journal fields.");
@@ -52984,7 +52984,7 @@ function parseRecordingJob(value) {
   return r;
 }
 
-// src/web-preview-recording-journal.js
+// src/preview/web-preview-recording-journal.js
 var LIMIT = 32 * 1024;
 var RecordingJournal = class {
   root;
@@ -53157,7 +53157,7 @@ var RecordingJournal = class {
   }
 };
 
-// src/web-preview-recording.js
+// src/preview/web-preview-recording.js
 var errorText = (error2) => (error2 instanceof Error ? error2.message : String(error2)).slice(0, 512);
 var PreviewRecordingBroker = class {
   now;
@@ -53591,7 +53591,7 @@ var PreviewRecordingBroker = class {
   }
 };
 
-// src/web-preview.js
+// src/preview/web-preview.js
 import { createHash as createHash31, randomBytes as randomBytes2, timingSafeEqual as timingSafeEqual3 } from "node:crypto";
 import { constants as constants19 } from "node:fs";
 import { lstat as lstat21, open as open20, realpath as realpath22 } from "node:fs/promises";
@@ -53599,7 +53599,7 @@ import { createServer } from "node:http";
 import path42 from "node:path";
 import { pipeline } from "node:stream/promises";
 
-// src/web-preview-states.js
+// src/preview/web-preview-states.js
 import { randomUUID as randomUUID11 } from "node:crypto";
 import { constants as constants17 } from "node:fs";
 import { link as link5, lstat as lstat19, mkdir as mkdir13, open as open18, opendir as opendir4, realpath as realpath20, unlink as unlink8 } from "node:fs/promises";
@@ -53739,7 +53739,7 @@ function serializeSaveState(file2) {
   return text;
 }
 
-// src/web-preview-states.js
+// src/preview/web-preview-states.js
 var MAX_PREVIEW_STATES = 8;
 var MAX_DIRECTORY_ENTRIES = 64;
 var SHA2564 = /^[a-f0-9]{64}$/;
@@ -54063,7 +54063,7 @@ var PreviewStateStore = class {
   }
 };
 
-// src/web-preview-captures.js
+// src/preview/web-preview-captures.js
 var import_pngjs11 = __toESM(require_png(), 1);
 import { createHash as createHash29, randomUUID as randomUUID12 } from "node:crypto";
 import { constants as constants18, openAsBlob } from "node:fs";
@@ -54732,10 +54732,10 @@ var PreviewCaptureStore = class {
   }
 };
 
-// src/web-preview-player.js
+// src/preview/web-preview-player.js
 import { createHash as createHash30, randomUUID as randomUUID14 } from "node:crypto";
 
-// src/web-preview-input.js
+// src/preview/web-preview-input.js
 import { randomUUID as randomUUID13 } from "node:crypto";
 
 // src/web-annotations/input-protocol.js
@@ -54803,7 +54803,7 @@ function parseInputReceipt(value) {
   return { ...v, generation: inputGeneration(v.generation), requestedDurationMs: inputDuration(v.requestedDurationMs) };
 }
 
-// src/web-preview-input.js
+// src/preview/web-preview-input.js
 var PreviewInputError = class extends Error {
   code;
   commandId;
@@ -54998,7 +54998,7 @@ var PreviewInputBroker = class {
   }
 };
 
-// src/web-preview-player.js
+// src/preview/web-preview-player.js
 var VIEW_TTL_MS = 5e3;
 var MAX_TIMEOUT_MS3 = 15e3;
 var MAX_VIEWS = 8;
@@ -55255,7 +55255,7 @@ var PreviewPlayerControl = class {
   }
 };
 
-// src/web-preview-flash.js
+// src/preview/web-preview-flash.js
 import { randomUUID as randomUUID15 } from "node:crypto";
 
 // src/web-annotations/flash-diagnostics.js
@@ -55285,7 +55285,7 @@ function copyFlashFailureDetails(value) {
   };
 }
 
-// src/chromatic-failure-diagnostics.js
+// src/device/chromatic-failure-diagnostics.js
 var positiveInteger = (value) => Number.isSafeInteger(value) && value > 0;
 var nonnegativeInteger = (value) => Number.isSafeInteger(value) && value >= 0;
 var MAX_TEXT = 2048;
@@ -55331,7 +55331,7 @@ function flashFailureDetails(operation, command) {
   });
 }
 
-// src/web-preview-flash.js
+// src/preview/web-preview-flash.js
 var PreviewFlashError = class extends Error {
   code;
   constructor(code, message2) {
@@ -55635,10 +55635,10 @@ var PreviewFlashControl = class {
   }
 };
 
-// src/web-preview.js
+// src/preview/web-preview.js
 import { Readable } from "node:stream";
 
-// src/loopback-listener.js
+// src/preview/loopback-listener.js
 async function listenLoopback(server, closedPort) {
   const listen = (port) => new Promise((resolve4, reject2) => {
     const ready = () => {
@@ -55665,7 +55665,7 @@ async function listenLoopback(server, closedPort) {
   }
 }
 
-// src/web-preview.js
+// src/preview/web-preview.js
 var LOOPBACK_ADDRESS = "127.0.0.1";
 var CAPABILITY_BYTES = 32;
 var MAX_REQUEST_TARGET_LENGTH = 8192;
@@ -57045,7 +57045,7 @@ var WebPreviewService = class {
   }
 };
 
-// src/native-device-capture.js
+// src/device/native-device-capture.js
 import { randomBytes as randomBytes3, randomUUID as randomUUID18, timingSafeEqual as timingSafeEqual4 } from "node:crypto";
 import { createServer as createServer2 } from "node:http";
 import { readFile as readFile15 } from "node:fs/promises";
@@ -59367,7 +59367,7 @@ var ServiceStageTrace = class {
   }
 };
 
-// src/native-device-capture.js
+// src/device/native-device-capture.js
 var SESSION_BYTES = 256 * 1024 * 1024;
 var MAX_REQUEST2 = 16 * 1024;
 var NEXT_FRAME_WAIT_MS = 250;

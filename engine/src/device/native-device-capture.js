@@ -4,16 +4,16 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { pipeline } from "node:stream/promises";
 import { z } from "zod";
-import { PreviewCaptureStore, validatePng } from "./web-preview-captures.js";
-import { listenLoopback } from "./loopback-listener.js";
-import { DEVICE_CAPTURE_IMAGES } from "./device-capture/page.js";
-import { deviceArtworkFile } from "./web-preview.js";
-import { NATIVE_CAPTURE_PAGE } from "./device-capture/native-page.js";
-import { NativeHelperProcess, NativeHelperError } from "./device-capture/native-helper.js";
-import { LinuxNativeHelper } from "./device-capture/linux-helper.js";
-import { NativeCaptureFiles, readBoundedCaptureAsset } from "./device-capture/native-files.js";
-import { NativeCacheMetrics } from "./device-capture/native-cache-metrics.js";
-import { ServiceStageTrace } from "./device-capture/service-stage-trace.js";
+import { PreviewCaptureStore, validatePng } from "../preview/web-preview-captures.js";
+import { listenLoopback } from "../preview/loopback-listener.js";
+import { DEVICE_CAPTURE_IMAGES } from "../device-capture/page.js";
+import { deviceArtworkFile } from "../preview/web-preview.js";
+import { NATIVE_CAPTURE_PAGE } from "../device-capture/native-page.js";
+import { NativeHelperProcess, NativeHelperError } from "../device-capture/native-helper.js";
+import { LinuxNativeHelper } from "../device-capture/linux-helper.js";
+import { NativeCaptureFiles, readBoundedCaptureAsset } from "../device-capture/native-files.js";
+import { NativeCacheMetrics } from "../device-capture/native-cache-metrics.js";
+import { ServiceStageTrace } from "../device-capture/service-stage-trace.js";
 import {
   nativeInventorySchema,
   nativeStatusSchema,
@@ -23,8 +23,8 @@ import {
   nativeSelectionSchema,
   nativeRecordingSchema,
   NATIVE_LIMITS,
-} from "./device-capture/native-protocol.js";
-export { nativeSelectionSchema as deviceSelectionSchema } from "./device-capture/native-protocol.js";
+} from "../device-capture/native-protocol.js";
+export { nativeSelectionSchema as deviceSelectionSchema } from "../device-capture/native-protocol.js";
 const SESSION_BYTES = 256 * 1024 * 1024,
   MAX_REQUEST = 16 * 1024;
 const NEXT_FRAME_WAIT_MS = 250,

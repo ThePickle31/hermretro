@@ -91,7 +91,7 @@ def missing_local_modules(docs: list[Path]) -> list[str]:
                 if name.startswith(("backend/", "page/", "tests/")) or re.match(r"test_|.*\.test\.", Path(name).name):
                     continue
                 if "/" in name and (ROOT / name).is_file():
-                    continue  # a repository-root path to another folder (`engine/.../web-preview-states.js`)
+                    continue  # a repository-root path to another folder (`engine/.../preview/web-preview-states.js`)
                 if not any((folder / name).is_file() for folder in folders):
                     shown = doc.relative_to(ROOT) if doc.is_relative_to(ROOT) else doc
                     missing.append(f"{shown}:{number}: {name}")
@@ -146,7 +146,7 @@ class DocPathTests(unittest.TestCase):
                 "# backend/setup\n\n"
                 "Preparing the machine: ModRetro's CLI (`provision.py`, was `old_provision.py`) and the RPCs (`rpcs.py`).\n"
                 "\n## What it adds\n\n- RPCs (`rpcs.py`): `status`. Tools (`tools.py`): none.\n"
-                "\n## The level (`attract/`)\n\n| `run.js` | `attract/run.js` | `gone.js` | `engine/src/web-preview-states.js` |\n"
+                "\n## The level (`attract/`)\n\n| `run.js` | `attract/run.js` | `gone.js` | `engine/src/preview/web-preview-states.js` |\n"
                 "\n## Tests\n\n`tests/backend/setup/`: `test_provision.py`, `tests/page/attract.test.mjs`.\n"
                 "\n## Adding here\n\n- an event: writes `emits.py`; a split writes `<name>_tools.py`, `listeners.py`.\n",
                 encoding="utf-8",

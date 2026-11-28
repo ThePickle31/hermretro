@@ -41,12 +41,12 @@ maintains it as `hermretro-engine`, from version 2.0.0: every change since 1.0.3
 
 ## Modules
 
-`src/` by area: what each part of the engine is, and where its code lives. The engine's reorganization moves each area
-into a folder of that name.
+`src/` by area: what each part of the engine is, and the folder its code is in. The server's own modules and `platform.js`
+stay at the top.
 
 | Area | Modules |
 |---|---|
-| The server | `entry.js` (the server: its services, and the context its tools share), `tool-domains/` (the tools, a module per domain, registered in the order `entry.js`'s `TOOL_DOMAINS` lists them, which is `tools/list`'s and `contract/tools.json` pins; and what they share: `annotations.js`, `results.js`, `schemas.js`), `engine-root.js` (paths to the engine's own files) |
+| The server | `entry.js` (the server: its services, and the context its tools share), `tool-domains/` (the tools, a module per domain, registered in the order `entry.js`'s `TOOL_DOMAINS` lists them, which is `tools/list`'s and `contract/tools.json` pins; and what they share: `annotations.js`, `results.js`, `schemas.js`), `engine-root.js` (paths to the engine's own files), `mcp-path-privacy.js` (the paths a tool result may show) |
 | The project | `project/`: `project.js`, `project-files.js`, `project-access.js`, `project-snapshot.js`, `project-session.js`, `project-revision.js`, `project-error.js`, `project-tree-watcher.js`, `native-import-files.js`, `resource-codec.js`, `legacy-project-assets.js` |
 | The world index and queries | `world/`: `project-world-index.js`, `world-queries.js`, `world-script-graph.js`, `custom-event-dependencies.js` |
 | Editing a game | `authoring/`: `scene-batch.js`, `resource-rules.js` (what every resource written must keep), `actors.js`, `triggers.js`, `collisions.js`, `dialogue.js`, `dialogue-preview.js`, `game-scripts.js`, `game-variables.js`, `engine-fields.js` |
@@ -55,11 +55,11 @@ into a folder of that name.
 | Debugging a build | `debug/`: `debug-symbols.js`, `source-debug.js` |
 | The emulator | `emulator/`: `emulator.js` (it drives `scripts/emulator_worker.py`), `emulator-session.js` (the server's one session: its operation queue, cancellation and what builds left for it), `playtest-errors.js` |
 | Recordings | `recording/`: `recording-common.js`, `recording-archive.js`, `recording-location.js`, `recording-maintenance.js` |
-| The browser preview | `web-preview.js`, `web-preview-*.js`, `loopback-listener.js`, `mcp-path-privacy.js` |
-| Graphics | `graphics.js`, `graphics-palette-packing.js`, `palettes.js`, `sprites.js`, `scene-graphics.js`, `contact-sheet.js`, `native-sprite-metadata.js` |
-| Assets and music | `assets.js`, `audio.js`, `asset-common.js` (what both share) |
-| Tilemaps | `tilemaps.js`, `tilemap-compose.js`, `tilemap-schema.js` |
-| The Chromatic | `chromatic.js`, `chromatic-journal.js`, `chromatic-failure-diagnostics.js`, `native-device-capture.js` and the server's side of `device-capture/` (its capture helpers, protocol and schemas) |
+| The browser preview | `preview/`: `web-preview.js`, `web-preview-*.js`, `loopback-listener.js` |
+| Graphics | `graphics/`: `graphics.js`, `graphics-palette-packing.js`, `palettes.js`, `sprites.js`, `scene-graphics.js`, `contact-sheet.js`, `native-sprite-metadata.js` |
+| Assets and music | `assets/`: `assets.js`, `audio.js`, `asset-common.js` (what both share) |
+| Tilemaps | `tilemaps/`: `tilemaps.js`, `tilemap-compose.js`, `tilemap-schema.js` |
+| The Chromatic | `device/`: `chromatic.js`, `chromatic-journal.js`, `chromatic-failure-diagnostics.js`, `native-device-capture.js` and the server's side of `device-capture/` (its capture helpers, protocol and schemas) |
 | Shared | `platform.js` (paths and the environment on each system), `shared/` (the helpers many modules use: plain values, files, bytes; it imports only Node's own, and no module declares a copy of one or writes out one of its constants, `tests/engine/shared.test.mjs`) |
 | The browser's files | `web-annotations/` (the player page's scripts, served flat by name); in `device-capture/`, the capture page's scripts (`native-client.js`, `native-entry.js`, `device-picker.js`, `native-timing-diagnostics.js`), served with the helpers they import. `page.js` and `native-page.js` are both: the server imports them and serves them to the page, which imports them too |
 
@@ -98,8 +98,8 @@ browsers already hold them: renaming one would break what was made before.
 | `.codex-live-demo.json` | The marker of a live-demo save folder | Live-demo saves made before would no longer be found |
 | `.codex-setup-*`, `.codex-web-cache/` and the owner `codex-gb-studio-setup` | The setup root's receipts and its marker `.gb-studio-setup.json`, which names that owner (`scripts/setup.*`, `scripts/dependency-doctor.mjs`), and the toolchain's key for signing web exports (on Windows under `%LOCALAPPDATA%\Codex\GBStudio\WebPreview\`) | Setup would no longer recognise its own toolchain, and no export signed before would verify |
 | `codex-gb-studio` and the `codex-gb-studio-*` owners and formats | The labels in the engine's stored digests and signatures, its save-state format, and the owners of its journals, locks and saves | No stored revision, receipt, signature or save state would match again |
-| `~/.codex-gb-studio/chromatic/` | The device operations journal's default folder (`src/chromatic-journal.js`) | An unfinished device operation would be forgotten |
-| `modretro-preview-capture`, `modretro-physical-capture` | The format named in each capture's record, from the preview or a Chromatic (`src/web-preview-captures.js`) | Captures saved before would be refused |
+| `~/.codex-gb-studio/chromatic/` | The device operations journal's default folder (`src/device/chromatic-journal.js`) | An unfinished device operation would be forgotten |
+| `modretro-preview-capture`, `modretro-physical-capture` | The format named in each capture's record, from the preview or a Chromatic (`src/preview/web-preview-captures.js`) | Captures saved before would be refused |
 | `codex-captures/` | The preview's URL for recordings, kept in each recording's record; hermretro's player serves the same | Saved recordings would link to nothing |
 | `codex-gb-studio:device-color:v1`, `codex-preview-fresh:…`, `codex-preview-flash:…` | The browser's storage | The chosen finish and the preview's state would reset |
 | `codex` | The DevDay Edition finish (`player/skins/codex/`), kept as the chosen finish | The finish a player picked would be lost |

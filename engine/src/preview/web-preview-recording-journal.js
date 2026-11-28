@@ -3,7 +3,7 @@ import { lstat, mkdir, open, opendir, realpath, rename, unlink, link } from "nod
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { parseRecordingJob } from "./web-preview-recording-record.js";
-import { recordingId } from "./web-annotations/recording-protocol.js";
+import { recordingId } from "../web-annotations/recording-protocol.js";
 const LIMIT = 32 * 1024;
 /** Project-wide, bounded and fail-closed. Never discovers or reconstructs media. */
 export class RecordingJournal {
