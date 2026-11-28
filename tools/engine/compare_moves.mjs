@@ -114,15 +114,15 @@ function pair(before, after) {
   const unpaired = { before: [], after: [] };
   for (const [code, afterPaths] of now) {
     const candidates = [...(was.get(code) ?? [])];
+    const left = [];
+    // Those of the same code and file name first; then one left on each side is a pair whatever its name.
     for (const where of afterPaths) {
-      const name = path.posix.basename(where);
-      const index =
-        candidates.length === 1 && afterPaths.length === 1
-          ? 0
-          : candidates.findIndex((candidate) => path.posix.basename(candidate) === name);
-      if (index < 0) unpaired.after.push(where);
+      const index = candidates.findIndex((candidate) => path.posix.basename(candidate) === path.posix.basename(where));
+      if (index < 0) left.push(where);
       else pairs.set(where, candidates.splice(index, 1)[0]);
     }
+    if (left.length === 1 && candidates.length === 1) pairs.set(left[0], candidates.pop());
+    else unpaired.after.push(...left);
     unpaired.before.push(...candidates);
   }
   for (const [code, beforePaths] of was) if (!now.has(code)) unpaired.before.push(...beforePaths);
@@ -132,11 +132,12 @@ function pair(before, after) {
 /** What a path written in the module at `where` reaches: an entry of the folder, or a file of the engine outside it. */
 function reached(where, { kind, written }, entries) {
   const target = kind === "engine" ? written.slice("src/".length) : path.posix.join(path.posix.dirname(where), written);
-  const normal = path.posix.normalize(target).replace(/\/$/, "");
+  const normal = path.posix.normalize(target);
+  // A path that ends in / names a folder, and one that does not a file: each must reach what it names.
+  const folder = normal.endsWith("/") || normal === "." ? normal.replace(/^\.\/?$/, "") : undefined;
   if (normal.startsWith("../")) return { outside: path.posix.normalize(`src/${normal}`) };
-  if (entries.has(normal)) return { inside: normal };
+  if (folder === undefined) return entries.has(normal) ? { inside: normal } : { missing: normal };
   // A folder of the engine (src/ itself, web-annotations/): compared by its path, as the files under it are paired.
-  const folder = normal === "." ? "" : `${normal}/`;
   return [...entries.keys()].some((entry) => entry.startsWith(folder)) ? { outside: `src/${folder}` } : { missing: normal };
 }
 

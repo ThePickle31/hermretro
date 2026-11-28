@@ -29,7 +29,9 @@ MAIN = (
 WRAP = 'import { convert } from "./CONVERSION.js";\nexport function run(value) {\n  return convert(value);\n}\n'
 BEFORE = {
     "main.js": MAIN,
-    "helper.js": 'export function helper(value) {\n  return value * 2;\n}\nexport { LIMIT } from "./main.js";\n',
+    "helper.js": (
+        'export const SHARED = 1;\nexport function helper(value) {\n  return value * 2;\n}\nexport { LIMIT } from "./main.js";\n'
+    ),
     "other.js": "export function helper(value) {\n  return value * 3;\n}\n",
     "wrap-a.js": WRAP.replace("CONVERSION", "double"),
     "wrap-b.js": WRAP.replace("CONVERSION", "triple"),
@@ -38,7 +40,7 @@ BEFORE = {
     "catalog.json": '{"events": 1}\n',
     "other.json": '{"events": 2}\n',
 }
-# The same modules, moved into folders: only their paths change (and 0x10 is 16).
+# The same modules, moved into folders (and one renamed): only their paths change (and 0x10 is 16).
 MOVED = {
     "area/main.js": MAIN.replace('"../scripts/doctor.mjs"', '"../../scripts/doctor.mjs"')
     .replace('"./helper.js"', '"../shared/helper.js"')
@@ -48,28 +50,28 @@ MOVED = {
     "shared/helper.js": BEFORE["helper.js"].replace('"./main.js"', '"../area/main.js"'),
     "shared/other.js": BEFORE["other.js"],
     "wrap/wrap-a.js": WRAP.replace("CONVERSION", "../convert/double"),
-    "wrap/wrap-b.js": WRAP.replace("CONVERSION", "../convert/triple"),
+    "wrap/wrap-c.js": WRAP.replace("CONVERSION", "../convert/triple"),
     "convert/double.js": BEFORE["double.js"],
     "convert/triple.js": BEFORE["triple.js"],
     "area/catalog.json": BEFORE["catalog.json"],
     "area/other.json": BEFORE["other.json"],
 }
-# Moves that change something, each one edit from MOVED: (file, text, replacement).
+# Moves that change something, each its edits of MOVED: (file, text, replacement).
 CHANGED = {
     "a changed literal": ("area/main.js", "LIMIT = 0x10", "LIMIT = 17"),
     "an export added": ("shared/helper.js", "export { LIMIT }", "export function extra() {}\nexport { LIMIT }"),
     "an import from another package": ("area/main.js", '"node:fs/promises"', '"node:fs"'),
     "an import from another module of the same name": ("area/main.js", '"../shared/helper.js"', '"../shared/other.js"'),
-    "an import from a module with the same code": ("area/main.js", '"../wrap/wrap-a.js"', '"../wrap/wrap-b.js"'),
+    "an import from a module with the same code": ("area/main.js", '"../wrap/wrap-a.js"', '"../wrap/wrap-c.js"'),
+    "a file named as a folder": ("area/main.js", '"src/area/catalog.json"', '"src/area/catalog.json/"'),
     "a path out of src/ left as it was": ("area/main.js", '"../../scripts/doctor.mjs"', '"../scripts/doctor.mjs"'),
     "an engine file with other bytes": ("area/main.js", '"src/area/catalog.json"', '"src/area/other.json"'),
     "a template's raw text": ("area/main.js", "String.raw`\\x61`", "String.raw`a`"),
     "a number that is not finite": ("area/main.js", "BIG = 1e999", "BIG = null"),
-    "a declaration moved to another module": (
-        "shared/other.js",
-        "export function helper",
-        "export const MOVED = 1;\nexport function helper",
-    ),
+    "a declaration moved to another module": [
+        ("shared/helper.js", "export const SHARED = 1;\n", ""),
+        ("shared/other.js", "export function helper", "export const SHARED = 1;\nexport function helper"),
+    ],
     "a file's bytes": ("area/catalog.json", '{"events": 1}', '{"events": 3}'),
 }
 
@@ -93,11 +95,12 @@ class CompareMoves(unittest.TestCase):
         self.assertIn("0 differences", result.stdout)
 
     def test_a_move_with_a_change_is_a_difference(self):
-        for case, (relative, old, new) in CHANGED.items():
+        for case, edits in CHANGED.items():
             with self.subTest(case):
                 after = dict(MOVED)
-                self.assertIn(old, after[relative])
-                after[relative] = after[relative].replace(old, new)
+                for relative, old, new in edits if isinstance(edits, list) else [edits]:
+                    self.assertIn(old, after[relative])
+                    after[relative] = after[relative].replace(old, new)
                 result = self.compare(BEFORE, after)
                 self.assertEqual(result.returncode, 1, result.stdout)
                 self.assertIn("differs", result.stdout)
