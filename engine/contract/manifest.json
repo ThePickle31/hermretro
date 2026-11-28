@@ -1,13 +1,13 @@
 {
  "manifest_schema": 1,
  "package_name": "hermretro-engine",
- "package_version": "2.0.13",
+ "package_version": "2.0.14",
  "distribution_directory_name": "engine",
- "file_count": 313,
+ "file_count": 314,
  "symlink_count": 0,
- "total_bytes": 32243011,
+ "total_bytes": 32229644,
  "suffix_counts": {
-  ".js": 127,
+  ".js": 128,
   ".md": 60,
   ".gbsres": 42,
   ".json": 21,
@@ -26,7 +26,7 @@
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "8743970d3f2aedd1f67570bd09690aec930e0d679f6390742224d64bad2c66ac",
+ "aggregate_sha256": "121c64c93a19dc1e54dfbc159e742ca34d2e488a0ccc9e637ddab754d0d77610",
  "entries": [
   {
    "path": "LICENSE",
@@ -38,9 +38,9 @@
   {
    "path": "README.md",
    "type": "file",
-   "size": 12691,
+   "size": 12783,
    "mode": "0o644",
-   "sha256": "2c5d9405b19ea29d491e55a74c4bfe30dfcc5b439d0810c51a159d3341924191"
+   "sha256": "617b8d59eb0bd1e02dcd68994e59a8b978aac005df67c8b6721430de44e29854"
   },
   {
    "path": "THIRD_PARTY_NOTICES.md",
@@ -115,9 +115,9 @@
   {
    "path": "dist/server.js",
    "type": "file",
-   "size": 2630028,
+   "size": 2622886,
    "mode": "0o644",
-   "sha256": "11f7dc0ad2cc7502e8bf342617cdde66d36df083ef1cc15be9261b8e3d7c52c5"
+   "sha256": "7950bfe71630503e8f5c442eaad60ee6f1d86cb4772852b6801a49b4ea94e7f7"
   },
   {
    "path": "docs/agent-guide.md",
@@ -1020,7 +1020,7 @@
    "type": "file",
    "size": 2866,
    "mode": "0o644",
-   "sha256": "34afce927be7762e5cc1f13cd7b3d4d0c98efa35d325f2d19f6b4c14050a38f3"
+   "sha256": "0e812a4db450ddf3c7f17c451fc7a802fa9c3e6ce8675ad2c21f77fc71d115ac"
   },
   {
    "path": "scripts/chromatic-runtime.mjs",
@@ -1800,6 +1800,13 @@
    "sha256": "ca8328cba61fde4f2ed4a4a35f902e43a6581fa363e4fb760e2215355ce26ad2"
   },
   {
+   "path": "src/project/inventory.js",
+   "type": "file",
+   "size": 8910,
+   "mode": "0o644",
+   "sha256": "3ae546e2933490a3c5d4783fc4c82c804bbea0c10dad3cedfd9d04d555aa5827"
+  },
+  {
    "path": "src/project/legacy-project-assets.js",
    "type": "file",
    "size": 3260,
@@ -1865,9 +1872,9 @@
   {
    "path": "src/project/project.js",
    "type": "file",
-   "size": 53718,
+   "size": 45802,
    "mode": "0o644",
-   "sha256": "5afe5b395866d6c88287157cb8c8133b3ae2b319bdfc47ca3eb7fd1d76579922"
+   "sha256": "b25631ce4e13b03f81fd58f2e1800669e2aecd71f438f4778b04f52487553a25"
   },
   {
    "path": "src/project/resource-codec.js",
@@ -2166,9 +2173,9 @@
   {
    "path": "src/world/project-world-index.js",
    "type": "file",
-   "size": 62559,
+   "size": 55248,
    "mode": "0o644",
-   "sha256": "af48fc716b9a68d31d20bcb1bd59c4042734937546836d9363b2bd3fba516764"
+   "sha256": "7b0e85bed585ee73f3a5ac36cdf6f77efbced4edce4e02196996a3a9a1470212"
   },
   {
    "path": "src/world/world-queries.js",
