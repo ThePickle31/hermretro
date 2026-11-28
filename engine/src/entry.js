@@ -9,20 +9,26 @@ import { prepareToolchain } from "./toolchain-prepare.js";
 import { inventoryProjectNormalized, inspectProject } from "./project-snapshot.js";
 import { readPlatformEnvironmentVariable } from "./platform.js";
 import { inventoryProject, createScene, updateScene, createActor, updateDialogue, updateSettings } from "./project.js";
-import { ProjectTransactionError, withProjectMutation } from "./scene-batch.js";
+import { withProjectMutation } from "./scene-batch.js";
 import { resolveProjectBuildInput, doctor, inspectRom, buildRom } from "./build.js";
-import { ChromaticDeviceError, ChromaticService } from "./chromatic.js";
+import { ChromaticService } from "./chromatic.js";
 import { displayPng, renderContactSheetPng } from "./contact-sheet.js";
 import { analyzeDialogue } from "./dialogue.js";
-import { RecordingAccessError } from "./recording-maintenance.js";
-import { EmulatorError, EmulatorTimelineError, EmulatorService } from "./emulator.js";
+import { EmulatorError } from "./emulator.js";
 import { analyzeGraphics } from "./graphics.js";
 import { createMcpPathPrivacy } from "./mcp-path-privacy.js";
-import { PlaytestError } from "./playtest-errors.js";
 import { BLANK_PROJECT_GAME_TYPES, BLANK_PROJECT_COLOR_MODES, ProjectSession } from "./project-session.js";
-import { SourceDebugError, createSourceDebugContext } from "./source-debug.js";
 import { spritePaletteWarnings } from "./scene-graphics.js";
-import { tileCoordinate, revision, emulatorColorCorrection, domainSchemas } from "./tool-domains/schemas.js";
+import {
+  customProperties,
+  dimension,
+  direction,
+  domainSchemas,
+  emulatorColorCorrection,
+  identifier,
+  revision,
+  tileCoordinate,
+} from "./tool-domains/schemas.js";
 import { authoringWarnings, authoringScripts } from "./event-catalog.js";
 import { registerProjectDomains } from "./tool-domains/register.js";
 import { registerChromaticTools } from "./tool-domains/chromatic.js";
@@ -33,12 +39,14 @@ import {
   registerPlaytestTools,
 } from "./tool-domains/playtest.js";
 import { webBuildFailureResult, nativeRomRevision, rememberNativeRom, buildWeb } from "./web-build.js";
-import { PreviewInputError } from "./web-preview-input.js";
 import { WebPreviewService } from "./web-preview.js";
 import { nativeSelectionSchema } from "./device-capture/native-protocol.js";
 import { NativeDeviceCaptureService } from "./native-device-capture.js";
 import { enginePath, engineUrl } from "./engine-root.js";
+import { EmulatorSession } from "./emulator-session.js";
 import { GameStudioProjectError } from "./project-error.js";
+import { createToolResults } from "./tool-domains/results.js";
+import { readOnly, createOnly, updateExisting, changeSession } from "./tool-domains/annotations.js";
 
 const SERVER_NAME = "hermretro-engine";
 const SERVER_TITLE = "hermretro engine";
@@ -48,32 +56,10 @@ const WEB_ANNOTATION_ASSETS = enginePath("src/web-annotations/");
 const DEVICE_ASSETS = process.env.CHROMATIC_DEVICE_SKINS
   ? path.resolve(process.env.CHROMATIC_DEVICE_SKINS)
   : enginePath("../player/skins/");
-const readOnly = {
-  readOnlyHint: true,
-  destructiveHint: false,
-  idempotentHint: true,
-  openWorldHint: false,
-};
-const createOnly = {
-  readOnlyHint: false,
-  destructiveHint: false,
-  idempotentHint: false,
-  openWorldHint: false,
-};
-const updateExisting = {
-  readOnlyHint: false,
-  destructiveHint: true,
-  idempotentHint: false,
-  openWorldHint: false,
-};
-const changeSession = {
-  readOnlyHint: false,
-  destructiveHint: false,
-  idempotentHint: false,
-  openWorldHint: false,
-};
 const emptyInput = z.object({}).strict();
-const identifier = z.string().trim().min(1).max(256);
+// Its own instance, not schemas.js's: the SDK writes a schema used twice in one tool as a $ref to the first use, and
+// emulator_run and emulator_replay take paths of both (romPath beside their recording's outputPath). The pinned
+// contract has each in full.
 const boundedPath = z
   .string()
   .trim()
@@ -81,10 +67,7 @@ const boundedPath = z
   .max(4096)
   .refine((value) => !value.includes("\0"), "Paths must not contain NUL characters.");
 const position = z.number().int().min(-32768).max(32767);
-const dimension = z.number().int().min(1).max(4096);
 const sceneDimension = z.number().int().min(1).max(255);
-const customProperties = z.record(z.string(), z.unknown());
-const direction = z.enum(["up", "down", "left", "right"]);
 const initialFrameCount = z.number().int().min(0).max(3600);
 const webBuildInput = z
   .object({
@@ -238,172 +221,6 @@ function boundedDialogueFit(analysis) {
     fitWarnings: analysis.diagnostics.slice(0, 8),
   };
 }
-function toRecord(value) {
-  if (typeof value === "object" && value !== null && !Array.isArray(value)) {
-    return value;
-  }
-  return { value };
-}
-function formatToolResult(value) {
-  const structuredContent = toRecord(value);
-  const labels = [];
-  const failed = structuredContent.success === false;
-  const dryRun = structuredContent.dryRun === true;
-  const headline = failed ? "Operation failed" : dryRun ? "Preview only; no changes applied" : "Completed";
-  if (failed && typeof structuredContent.exitCode === "number") labels.push(`exit ${structuredContent.exitCode}`);
-  if (structuredContent.cancelled === true) labels.push("cancelled");
-  if (structuredContent.outputTruncated === true) labels.push("output truncated");
-  if (structuredContent.diagnosticsTruncated === true) labels.push("diagnostics truncated");
-  if (
-    [structuredContent.truncated, structuredContent.truncation].some(
-      (truncation) =>
-        truncation === true ||
-        (typeof truncation === "object" &&
-          truncation !== null &&
-          Object.values(truncation).some((field) => field === true)),
-    )
-  )
-    labels.push("partial results");
-  const coverage = toRecord(structuredContent.coverage);
-  if (typeof coverage.complete === "boolean")
-    labels.push(`dependency coverage ${coverage.complete ? "complete" : "incomplete"}`);
-  const coveragePagination = toRecord(coverage.pagination);
-  const coverageLimitations = toRecord(coveragePagination.limitations);
-  const coverageEvidence = toRecord(coveragePagination.reviewedCustomEvents);
-  if (
-    typeof coverageLimitations.total === "number" &&
-    typeof coverageLimitations.returned === "number" &&
-    typeof coverageEvidence.total === "number" &&
-    typeof coverageEvidence.returned === "number"
-  ) {
-    const total = coverageLimitations.total + coverageEvidence.total;
-    if (total > 0)
-      labels.push(`${coverageLimitations.returned + coverageEvidence.returned} of ${total} coverage diagnostics`);
-  }
-  if (typeof coveragePagination.nextCursor === "string") labels.push("more coverage; use coverageCursor");
-  const health = toRecord(structuredContent.health);
-  for (const [field, label] of [
-    [health.errorCount, "project errors"],
-    [health.warningCount, "project warnings"],
-  ]) {
-    if (typeof field === "number" && field > 0) labels.push(`${label}: ${field}`);
-  }
-  for (const key of ["warnings", "fitWarnings", "diagnostics"]) {
-    const field = structuredContent[key];
-    const total = key === "diagnostics" ? structuredContent.diagnosticCount : undefined;
-    if (Array.isArray(field) && field.length > 0) {
-      labels.push(`${key}: ${field.length}${typeof total === "number" && total > field.length ? ` of ${total}` : ""}`);
-    }
-  }
-  if (typeof structuredContent.selected === "boolean")
-    labels.push(structuredContent.selected ? "project selected" : "no project selected");
-  if (typeof structuredContent.emulatorActive === "boolean")
-    labels.push(structuredContent.emulatorActive ? "emulator active" : "emulator inactive");
-  if (typeof structuredContent.ready === "boolean") {
-    const basis = structuredContent.readinessBasis === "compatible-metadata" ? "metadata readiness" : "readiness";
-    labels.push(`${basis}: ${structuredContent.ready ? "ready" : "not ready"}`);
-  }
-  if (typeof structuredContent.probesPassed === "boolean") {
-    labels.push(`requested probes: ${structuredContent.probesPassed ? "passed" : "failed"}`);
-  }
-  if (Array.isArray(structuredContent.changedPaths)) {
-    labels.push(`${dryRun ? "planned files" : "changed files"}: ${structuredContent.changedPaths.length}`);
-  }
-  const paged = typeof structuredContent.returned === "number" && typeof structuredContent.total === "number";
-  if (paged) labels.push(`${structuredContent.returned} of ${structuredContent.total} records`);
-  if (typeof structuredContent.nextCursor === "string") labels.push("more available; use nextCursor");
-  if (typeof structuredContent.nextActionOffset === "number") labels.push("more actions; use nextActionOffset");
-  if (Array.isArray(structuredContent.actions) && typeof structuredContent.actionCount === "number") {
-    labels.push(`${structuredContent.actions.length} of ${structuredContent.actionCount} actions`);
-  }
-  for (const key of ["name", "projectName", "frame", "frameCount"]) {
-    const field = structuredContent[key];
-    if (typeof field === "string" || typeof field === "number") labels.push(`${key}: ${String(field).slice(0, 60)}`);
-  }
-  if (!paged)
-    for (const key of ["scenes", "actors", "triggers", "assets", "palettes", "variables"]) {
-      const field = structuredContent[key];
-      if (Array.isArray(field) && field.length > 0) labels.push(`${key}: ${field.length}`);
-    }
-  const summary = `${headline}${labels.length > 0 ? ` (${labels.join("; ")})` : ""}.`;
-  return {
-    content: [{ type: "text", text: summary }],
-    structuredContent,
-  };
-}
-function formatErrorResult(error) {
-  const message = error instanceof Error ? error.message : String(error);
-  const accessFailure =
-    error instanceof RecordingAccessError
-      ? error
-      : error instanceof EmulatorError && error.cause instanceof RecordingAccessError
-        ? error.cause
-        : undefined;
-  const code =
-    error instanceof Error && "code" in error && typeof error.code === "string" ? error.code : "GB_STUDIO_TOOL_ERROR";
-  const structuredContent = {
-    error: message,
-    code,
-    ...(error instanceof ProjectTransactionError ? { recovery: error.recovery } : {}),
-    ...(error instanceof PreviewInputError && error.commandId ? { commandId: error.commandId } : {}),
-    ...(error instanceof ChromaticDeviceError && error.details ? { details: error.details } : {}),
-    ...(accessFailure === undefined ? {} : { recordingAccessFailure: accessFailure.failure }),
-    ...(error instanceof PlaytestError && error.recordingPath !== undefined
-      ? { recordingPath: error.recordingPath }
-      : {}),
-    ...(error instanceof EmulatorError && error.execution !== undefined
-      ? {
-          execution: error.execution,
-          imageDelivery: error.imageDelivery,
-        }
-      : {}),
-    ...(error instanceof EmulatorError && error.cleanup !== undefined ? { cleanup: error.cleanup } : {}),
-    ...(error instanceof EmulatorTimelineError
-      ? {
-          failedActionIndex: error.failedActionIndex,
-          startFrame: error.startFrame,
-          advancedFrames: error.advancedFrames,
-          frame: error.frame,
-          activeButtons: error.activeButtons,
-        }
-      : {}),
-  };
-  return {
-    content: [{ type: "text", text: JSON.stringify(structuredContent) }],
-    structuredContent,
-    isError: true,
-  };
-}
-async function runWithSourceDebugState(current, setContext, operation) {
-  setContext(undefined);
-  try {
-    const next = await operation.resolve();
-    const running = await operation.run();
-    if (next !== undefined && running.romSha256 !== next.identity.romSha256) {
-      const mismatch = new PlaytestError(
-        "SOURCE_DEBUG_ROM_MISMATCH",
-        "The loaded emulator ROM does not match the authenticated build.",
-      );
-      if (operation.mismatched === undefined) throw mismatch;
-      operation.mismatched(mismatch);
-      return running;
-    }
-    setContext(next);
-    return running;
-  } catch (error) {
-    if (current !== undefined && operation.isActive()) {
-      try {
-        const remaining = await operation.status();
-        if (operation.isActive() && remaining.paused === true && remaining.romSha256 === current.identity.romSha256) {
-          setContext(current);
-        }
-      } catch {
-        // Restoring the previous context is best effort: the caller is given the original error.
-      }
-    }
-    throw error;
-  }
-}
 function compactBuildDebug({ debugArtifacts, sourceDebug, ...result }) {
   return {
     ...result,
@@ -430,34 +247,15 @@ function createGbStudioServer(options = {}) {
     home: os.homedir() || process.env.USERPROFILE || process.env.HOME,
     homeAliases: [process.env.HOME, process.env.USERPROFILE],
   });
-  function toolResult(value) {
-    return redactPaths(formatToolResult(value));
-  }
-  function errorResult(error) {
-    return redactPaths(formatErrorResult(error));
-  }
-  async function safely(action) {
-    try {
-      return toolResult(await action());
-    } catch (error) {
-      return errorResult(error);
-    }
-  }
-  let emulator = new EmulatorService({
+  const { toolResult, errorResult, safely } = createToolResults(redactPaths);
+  const emulator = new EmulatorSession({
     projectRoot: session.workspaceRoot ?? session.runtimeRoot,
-    ...emulatorOptions,
+    serviceOptions: emulatorOptions,
+    session,
+    ready: () => initialized,
+    selectedProject: () => selectedProject(),
+    errorResult,
   });
-  const sourceBuilds = new Map();
-  // The linker symbols each official build captured with its ROM, by ROM SHA-256: the emulator worker places a ROM's
-  // save signature only from these, so a checkpoint crosses only a verified rebuild.
-  const buildSymbols = new Map();
-  let activeSourceDebug;
-  let emulatorOperationTail = Promise.resolve();
-  let emulatorOperationGeneration = 0;
-  let emulatorOperationsPending = 0;
-  const emulatorOperationControllers = new Set();
-  let emulatorCancellation;
-  let closing = false;
   let closePromise;
   const chromatic = new ChromaticService({ root: session.runtimeRoot, ...options.chromatic });
   const webPreview = new WebPreviewService({
@@ -480,7 +278,7 @@ function createGbStudioServer(options = {}) {
   const initialized = session
     .initialize()
     .then(async (project) => {
-      if (project !== undefined) await rebindAuthorizedEmulator(project.projectRoot);
+      if (project !== undefined) await emulator.rebind(project.projectRoot);
       return project;
     })
     .catch((error) => {
@@ -501,121 +299,11 @@ function createGbStudioServer(options = {}) {
     }
     return session.requireSelectedProject();
   }
-  function authorizedEmulatorRoot() {
-    const root = session.authorizedOperationRoot();
-    if (emulator.projectRoot !== root)
-      throw new Error("The emulator workspace binding is changing; select the intended project before continuing.");
-    return root;
-  }
-  function performAuthorizedEmulatorOperation(action) {
-    return performEmulatorOperation(async () => {
-      await initialized;
-      authorizedEmulatorRoot();
-      return action();
-    });
-  }
-  function assertEmulatorIdle() {
-    if (closing)
-      throw new PlaytestError("EMULATOR_OPERATION_CANCELLED", "The plugin is closing; no new emulator work can start.");
-    if (emulatorCancellation !== undefined) {
-      throw new PlaytestError(
-        "EMULATOR_BUSY",
-        "The emulator is still closing. Wait for cleanup before starting another operation.",
-      );
-    }
-  }
-  function performEmulatorOperation(action, parentSignal) {
-    assertEmulatorIdle();
-    const generation = emulatorOperationGeneration;
-    const controller = new AbortController();
-    const cancel = () => controller.abort();
-    parentSignal?.addEventListener("abort", cancel, { once: true });
-    if (parentSignal?.aborted) controller.abort();
-    emulatorOperationControllers.add(controller);
-    emulatorOperationsPending += 1;
-    const operation = emulatorOperationTail.then(async () => {
-      if (closing || generation !== emulatorOperationGeneration || controller.signal.aborted) {
-        throw new PlaytestError("EMULATOR_OPERATION_CANCELLED", "The queued emulator operation was cancelled.");
-      }
-      return action(controller.signal);
-    });
-    const settled = operation.finally(() => {
-      emulatorOperationsPending -= 1;
-      emulatorOperationControllers.delete(controller);
-      parentSignal?.removeEventListener("abort", cancel);
-    });
-    emulatorOperationTail = settled.then(
-      () => undefined,
-      () => undefined,
-    );
-    return settled;
-  }
-  async function cancelEmulatorSession() {
-    if (emulatorCancellation !== undefined) return emulatorCancellation;
-    emulatorOperationGeneration += 1;
-    for (const controller of emulatorOperationControllers) controller.abort();
-    const pending = emulatorOperationTail;
-    const cancellation = (async () => {
-      try {
-        return await emulator.control({ action: "cancel" });
-      } finally {
-        await pending;
-        await emulator.close();
-        activeSourceDebug = undefined;
-      }
-    })();
-    emulatorCancellation = cancellation;
-    try {
-      return await cancellation;
-    } finally {
-      if (emulatorCancellation === cancellation) emulatorCancellation = undefined;
-    }
-  }
-  async function closeEmulatorSession() {
-    if (emulatorCancellation !== undefined) {
-      await emulatorCancellation;
-      return;
-    }
-    if (emulatorOperationsPending > 0) {
-      await cancelEmulatorSession();
-      return;
-    }
-    emulatorOperationGeneration += 1;
-    const closing = (async () => {
-      await emulator.close();
-      activeSourceDebug = undefined;
-    })();
-    emulatorCancellation = closing;
-    try {
-      await closing;
-    } finally {
-      if (emulatorCancellation === closing) emulatorCancellation = undefined;
-    }
-  }
-  async function rememberSourceBuild(result, projectPath, access) {
-    if (!result.success || result.debugArtifacts === undefined) return result;
-    try {
-      const context = await createSourceDebugContext({ build: result, projectPath, access });
-      sourceBuilds.delete(context.identity.romSha256);
-      sourceBuilds.set(context.identity.romSha256, context);
-      while (sourceBuilds.size > 8) sourceBuilds.delete(sourceBuilds.keys().next().value);
-      return { ...result, sourceDebug: { available: true, identity: context.identity } };
-    } catch (error) {
-      return {
-        ...result,
-        sourceDebug: {
-          available: false,
-          code: error instanceof Error && "code" in error ? error.code : "SOURCE_DEBUG_UNAVAILABLE",
-          reason: error instanceof Error ? error.message : String(error),
-        },
-      };
-    }
-  }
   async function buildSelectedRom({ detail = "compact", ...input }) {
     if (input.sourcePath) {
       if (input.projectPath) throw new Error("Provide either projectPath or sourcePath, not both.");
       return performMutation(() =>
-        buildRom({ ...input, projectRoot: authorizedEmulatorRoot(), projectPath: undefined }),
+        buildRom({ ...input, projectRoot: emulator.authorizedRoot(), projectPath: undefined }),
       );
     }
     return performProjectArtifact(async (project, access) => {
@@ -657,141 +345,10 @@ function createGbStudioServer(options = {}) {
       const relative = path.relative(project.projectRoot, result.outputPath).split(path.sep).join("/");
       if (relative.startsWith("project/") || relative.startsWith("assets/"))
         await access.noteCommittedPaths([result.outputPath]);
-      if (result.success && result.debugArtifacts) rememberBuildSymbols(result.debugArtifacts);
-      const remembered = await rememberSourceBuild(result, project.projectPath, access);
+      if (result.success && result.debugArtifacts) emulator.rememberBuildSymbols(result.debugArtifacts);
+      const remembered = await emulator.rememberSourceBuild(result, project.projectPath, access);
       return detail === "full" ? remembered : compactBuildDebug(remembered);
     });
-  }
-  async function sourceContextForRom(romPath) {
-    authorizedEmulatorRoot();
-    const digest = emulator.romSha256(romPath);
-    const context = sourceBuilds.get(digest);
-    if (context === undefined || context.projectPath !== (await selectedProject()).projectPath) {
-      throw new PlaytestError(
-        "SOURCE_DEBUG_UNAVAILABLE",
-        "No build in this session captured debug artifacts for this ROM in the selected project. Rebuild it with rom_build (it captures them unless captureDebugArtifacts is false) and run the ROM it returns.",
-      );
-    }
-    await context.assertCompatibleRom(digest);
-    return context;
-  }
-  function rememberBuildSymbols({ romSha256, noiPath, noiSha256 }) {
-    buildSymbols.delete(romSha256);
-    buildSymbols.set(romSha256, { romSha256, path: noiPath, sha256: noiSha256 });
-    while (buildSymbols.size > 8) buildSymbols.delete(buildSymbols.keys().next().value);
-  }
-  function withBuildSymbols(romPath, options) {
-    const symbols = buildSymbols.get(emulator.romSha256(romPath));
-    return symbols === undefined ? options : { ...options, symbols };
-  }
-  async function runEmulator(romPath, options, debugMode, signal) {
-    return openEmulator(romPath, debugMode, signal, () =>
-      emulator.run(romPath, withBuildSymbols(romPath, options), signal),
-    );
-  }
-  async function replayEmulator(romPath, options, debugMode, signal) {
-    return openEmulator(romPath, debugMode, signal, () =>
-      emulator.replay(romPath, withBuildSymbols(romPath, options), signal),
-    );
-  }
-  function sourceDebugUnavailable(error) {
-    return { unavailable: { available: false, code: error.code, reason: error.message } };
-  }
-  async function automaticSourceContext(romPath) {
-    try {
-      return { context: await sourceContextForRom(romPath) };
-    } catch (error) {
-      if (
-        !(error instanceof PlaytestError || error instanceof SourceDebugError) ||
-        !error.code.startsWith("SOURCE_DEBUG_")
-      )
-        throw error;
-      return sourceDebugUnavailable(error);
-    }
-  }
-  async function openEmulator(romPath, debugMode, signal, open) {
-    await initialized;
-    authorizedEmulatorRoot();
-    let chosen = { context: undefined };
-    const running = await runWithSourceDebugState(
-      activeSourceDebug,
-      (source) => {
-        activeSourceDebug = source;
-      },
-      {
-        resolve: async () => {
-          chosen =
-            debugMode === "rom"
-              ? { context: undefined }
-              : debugMode === "source"
-                ? { context: await sourceContextForRom(romPath) }
-                : await automaticSourceContext(romPath);
-          return chosen.context;
-        },
-        ...(debugMode === undefined
-          ? {
-              mismatched: (error) => {
-                chosen = sourceDebugUnavailable(error);
-              },
-            }
-          : {}),
-        run: async () => {
-          if (signal?.aborted)
-            throw new PlaytestError(
-              "EMULATOR_OPERATION_CANCELLED",
-              "The emulator open request was cancelled before execution.",
-            );
-          return open();
-        },
-        isActive: () => signal?.aborted !== true && emulatorCancellation === undefined && emulator.active,
-        status: () => emulator.status(),
-      },
-    );
-    const fallback = chosen.unavailable?.code === "SOURCE_DEBUG_UNAVAILABLE" ? undefined : chosen.unavailable;
-    return {
-      ...running,
-      debugMode: chosen.context === undefined ? "rom" : "source",
-      ...(fallback ? { sourceDebug: fallback } : {}),
-    };
-  }
-  async function inspectSource(input, reads = emulator) {
-    if (activeSourceDebug === undefined) {
-      throw new PlaytestError(
-        "SOURCE_DEBUG_DISABLED",
-        "This emulator session runs without source debugging. Rebuild with rom_build (it captures debug artifacts unless captureDebugArtifacts is false) and start the ROM it returns with emulator_run.",
-      );
-    }
-    return activeSourceDebug.inspect(reads, input);
-  }
-  /**
-   * A step's debug request, read on the step's last frame inside the same emulator operation. Variables are only the
-   * named ones, and a refusal is returned as data: the step has already run, so it is never an error to retry. The
-   * read never ends the session itself (a timeout fails only the read); its error text is bounded like the
-   * engine's other reported failures.
-   */
-  async function stepLiveState({ variableIds, variableNames, ...query }) {
-    const reads = {
-      status: () => emulator.status({ keepSession: true }),
-      inspect: (view) => emulator.inspect(view, { keepSession: true }),
-    };
-    try {
-      authorizedEmulatorRoot();
-      const named =
-        variableIds === undefined && variableNames === undefined ? { variableIds: [] } : { variableIds, variableNames };
-      const { scene, live, variables, limitations } = await inspectSource(
-        { ...query, ...named, referenceLimit: 0 },
-        reads,
-      );
-      return {
-        ...(scene ? { scene: { id: scene.id, name: scene.name, type: scene.type } } : {}),
-        ...(live ? { live } : {}),
-        ...(variables.length > 0 ? { variables: variables.map(({ id, name, value }) => ({ id, name, value })) } : {}),
-        ...(limitations ? { limitations } : {}),
-      };
-    } catch (cause) {
-      const { error, code } = errorResult(cause).structuredContent;
-      return { error: error.slice(0, 2_000), code };
-    }
   }
   /** Said in a step's result when the emulator stopped during its debug read, so the step never reads as a plain success. */
   function lostSession(observation) {
@@ -870,13 +427,6 @@ function createGbStudioServer(options = {}) {
     const transformed = options.wrap === "word" || options.paginate === true;
     return { text: transformed ? (analysis.suggestion?.text ?? text) : text, analysis };
   }
-  async function rebindAuthorizedEmulator(projectRoot) {
-    const emulatorRoot = session.authorizedOperationRoot(projectRoot);
-    if (emulator.projectRoot !== emulatorRoot) {
-      await emulator.close();
-      emulator = new EmulatorService({ projectRoot: emulatorRoot, ...emulatorOptions });
-    }
-  }
   async function selectProject(input) {
     await initialized;
     const previousProjectRoot = session.selectedProject?.projectRoot;
@@ -884,12 +434,10 @@ function createGbStudioServer(options = {}) {
     if (candidate && candidate.projectRoot !== previousProjectRoot) await webPreview.stop();
     const discovered = await session.select(input);
     if (previousProjectRoot !== undefined && previousProjectRoot !== discovered.projectRoot) {
-      sourceBuilds.clear();
-      buildSymbols.clear();
-      activeSourceDebug = undefined;
+      emulator.forgetProject();
     }
     initialSelectionError = undefined;
-    await rebindAuthorizedEmulator(discovered.projectRoot);
+    await emulator.rebind(discovered.projectRoot);
     return discovered;
   }
   async function createProject(create, select = false) {
@@ -899,14 +447,12 @@ function createGbStudioServer(options = {}) {
     if (select) {
       if (previousProjectRoot !== undefined && previousProjectRoot !== project.projectRoot) {
         await webPreview.stop();
-        sourceBuilds.clear();
-        buildSymbols.clear();
-        activeSourceDebug = undefined;
+        emulator.forgetProject();
       }
       await session.select({ projectPath: project.projectPath, allowStarter: true });
       initialSelectionError = undefined;
     }
-    await rebindAuthorizedEmulator(session.selectedProject?.projectRoot ?? project.projectRoot);
+    await emulator.rebind(session.selectedProject?.projectRoot ?? project.projectRoot);
     return project;
   }
   server.registerTool(
@@ -962,7 +508,7 @@ function createGbStudioServer(options = {}) {
       inputSchema: z.object({ projectPath: boundedPath, allowStarter: z.boolean().optional() }).strict(),
       annotations: changeSession,
     },
-    async (input) => safely(() => performEmulatorOperation(() => selectProject(input))),
+    async (input) => safely(() => emulator.perform(() => selectProject(input))),
   );
   server.registerTool(
     "project_create",
@@ -983,7 +529,7 @@ function createGbStudioServer(options = {}) {
     },
     async (input) =>
       safely(() =>
-        performEmulatorOperation(() => createProject(() => session.create({ ...input, select: false }), input.select)),
+        emulator.perform(() => createProject(() => session.create({ ...input, select: false }), input.select)),
       ),
   );
   server.registerTool(
@@ -1009,9 +555,7 @@ function createGbStudioServer(options = {}) {
     },
     async (input) =>
       safely(() =>
-        performEmulatorOperation(() =>
-          createProject(() => session.createBlank({ ...input, select: false }), input.select),
-        ),
+        emulator.perform(() => createProject(() => session.createBlank({ ...input, select: false }), input.select)),
       ),
   );
   server.registerTool(
@@ -1711,7 +1255,7 @@ function createGbStudioServer(options = {}) {
       annotations: updateExisting,
     },
     async (input, extra) =>
-      safely(() => performEmulatorOperation((signal) => buildSelectedRom({ ...input, signal }), extra.signal)),
+      safely(() => emulator.perform((signal) => buildSelectedRom({ ...input, signal }), extra.signal)),
   );
   server.registerTool(
     "rom_inspect",
@@ -1728,7 +1272,7 @@ function createGbStudioServer(options = {}) {
         .strict(),
       annotations: readOnly,
     },
-    async ({ romPath }) => safely(() => inspectRom(romPath, authorizedEmulatorRoot())),
+    async ({ romPath }) => safely(() => inspectRom(romPath, emulator.authorizedRoot())),
   );
   server.registerTool(
     "toolchain_prepare",
@@ -1829,9 +1373,7 @@ function createGbStudioServer(options = {}) {
       annotations: { ...changeSession, destructiveHint: true },
     },
     async ({ romPath, debugMode, ...options }, extra) =>
-      safely(() =>
-        performEmulatorOperation((signal) => runEmulator(romPath, options, debugMode, signal), extra.signal),
-      ),
+      safely(() => emulator.perform((signal) => emulator.run(romPath, options, debugMode, signal), extra.signal)),
   );
   server.registerTool(
     "emulator_replay",
@@ -1928,8 +1470,8 @@ function createGbStudioServer(options = {}) {
           )
         )
           throw new EmulatorError(`expect.variables names 1 to ${MAX_REPLAY_EXPECTED_VARIABLES} variables`);
-        return await performEmulatorOperation(async (signal) => {
-          const replayed = await replayEmulator(romPath, options, debugMode, signal);
+        return await emulator.perform(async (signal) => {
+          const replayed = await emulator.replay(romPath, options, debugMode, signal);
           const colors = frameColors(replayed, colorCorrection);
           const verdict =
             expect === undefined && !finishRecording ? undefined : await replayVerdict(replayed, expect ?? {});
@@ -1946,7 +1488,10 @@ function createGbStudioServer(options = {}) {
               .join(" ")
               .slice(0, 2_000);
             try {
-              const stopped = await emulator.recordingStop({ outcome: verdict.outcome, ...(reason ? { reason } : {}) });
+              const stopped = await emulator.service.recordingStop({
+                outcome: verdict.outcome,
+                ...(reason ? { reason } : {}),
+              });
               recording = { ...recording, status: stopped.status, outcome: stopped.outcome };
             } catch (error) {
               recording = { ...recording, finishError: error instanceof Error ? error.message : String(error) };
@@ -2011,7 +1556,7 @@ function createGbStudioServer(options = {}) {
       );
     let state;
     try {
-      state = await inspectSource({
+      state = await emulator.inspectSource({
         includeScene: expect.scene !== undefined,
         referenceLimit: 0,
         ...(names.length ? { variableNames: names } : { variableIds: [] }),
@@ -2164,9 +1709,9 @@ function createGbStudioServer(options = {}) {
     },
     async ({ includeImages, imageLayout, scale, colorCorrection, detail, debug, ...options }, extra) => {
       try {
-        return await performEmulatorOperation(async (signal) => {
-          const observation = await emulator.playStep(options, signal);
-          const liveState = debug === undefined ? undefined : await stepLiveState(debug);
+        return await emulator.perform(async (signal) => {
+          const observation = await emulator.service.playStep(options, signal);
+          const liveState = debug === undefined ? undefined : await emulator.stepLiveState(debug);
           const session = liveState?.error !== undefined && !emulator.active ? lostSession(observation) : undefined;
           return observationResult(
             observation,
@@ -2190,8 +1735,8 @@ function createGbStudioServer(options = {}) {
     },
     async (options, extra) => {
       try {
-        return await performEmulatorOperation(
-          async (signal) => observationResult(await emulator.observe(), options, signal),
+        return await emulator.perform(
+          async (signal) => observationResult(await emulator.service.observe(), options, signal),
           extra.signal,
         );
       } catch (error) {
@@ -2210,7 +1755,7 @@ function createGbStudioServer(options = {}) {
     },
     async (input) =>
       safely(() =>
-        performEmulatorOperation(async () => {
+        emulator.perform(async () => {
           let inspection;
           switch (input.view) {
             case "oam":
@@ -2237,7 +1782,7 @@ function createGbStudioServer(options = {}) {
               };
               break;
           }
-          return emulator.inspect(inspection);
+          return emulator.service.inspect(inspection);
         }),
       ),
   );
@@ -2250,7 +1795,7 @@ function createGbStudioServer(options = {}) {
       inputSchema: emptyInput,
       annotations: readOnly,
     },
-    async () => safely(() => performEmulatorOperation(() => emulator.audio())),
+    async () => safely(() => emulator.perform(() => emulator.service.audio())),
   );
   server.registerTool(
     "emulator_status",
@@ -2263,8 +1808,8 @@ function createGbStudioServer(options = {}) {
     },
     async () =>
       safely(async () => ({
-        ...(await emulator.status()),
-        debugMode: activeSourceDebug === undefined ? "rom" : "source",
+        ...(await emulator.service.status()),
+        debugMode: emulator.debugMode,
       })),
   );
   server.registerTool(
@@ -2278,19 +1823,19 @@ function createGbStudioServer(options = {}) {
     },
     async () =>
       safely(async () => {
-        await closeEmulatorSession();
+        await emulator.close();
         return { closed: true };
       }),
   );
   registerPlaytestTools({
     server,
-    emulator: () => emulator,
-    authorizedRoot: authorizedEmulatorRoot,
-    runOperation: performAuthorizedEmulatorOperation,
+    emulator: () => emulator.service,
+    authorizedRoot: () => emulator.authorizedRoot(),
+    runOperation: (action) => emulator.performAuthorized(action),
     toolResult,
     errorResult,
     safely,
-    sourceDebug: inspectSource,
+    sourceDebug: (input, reads) => emulator.inspectSource(input, reads),
   });
   registerProjectDomains(server, {
     runRead: performProjectRead,
@@ -2310,13 +1855,13 @@ function createGbStudioServer(options = {}) {
   return {
     server,
     close: () => {
-      closing = true;
+      emulator.beginClosing();
       return (closePromise ??= (async () => {
         const outcomes = await Promise.allSettled([
           chromatic.close(),
           webPreview.dispose(),
           deviceCapture.dispose(),
-          closeEmulatorSession(),
+          emulator.close(),
         ]);
         session.close();
         await server.close();
@@ -2354,4 +1899,4 @@ if (entrypoint && import.meta.url === pathToFileURL(path.resolve(entrypoint)).hr
     process.exitCode = 1;
   });
 }
-export { createGbStudioServer, runWithSourceDebugState };
+export { createGbStudioServer };

@@ -16,8 +16,7 @@ import {
 import { isPathWithinRoot } from "../platform.js";
 import { boundedPath, identifier, imageLayoutSchema, liveStateSelectors } from "./schemas.js";
 import { PNG_SIGNATURE } from "../shared/bytes.js";
-const readOnly = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
-const changeSession = { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false };
+import { changeSession, readOnly } from "./annotations.js";
 export const recordingOptionsSchema = z
   .object({
     outputPath: boundedPath.optional(),

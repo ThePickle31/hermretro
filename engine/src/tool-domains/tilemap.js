@@ -1,8 +1,8 @@
 import { compileTilemap, createTilemap, createTilemapAtlas, editTilemap, inspectTilemap } from "../tilemaps.js";
 import { tilemapSchemas } from "../tilemap-schema.js";
+import { createOnly, readOnly, updateExisting } from "./annotations.js";
 /** Fixed native authoring operations; no arbitrary file, script or raster-evaluation surface. */
 export function registerTilemapTools(server, context) {
-  const mutation = { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false };
   server.registerTool(
     "tilemap_atlas_create",
     {
@@ -10,7 +10,7 @@ export function registerTilemapTools(server, context) {
       description:
         "Register project-owned opaque indexed 8x8 source tiles and sparse named motifs. Source PNG and atlas paths stay under project/tilemaps; no native room is changed.",
       inputSchema: tilemapSchemas.atlasCreate,
-      annotations: { ...mutation, destructiveHint: false },
+      annotations: createOnly,
     },
     (input) =>
       context.safely(() =>
@@ -24,7 +24,7 @@ export function registerTilemapTools(server, context) {
       description:
         "Explicitly capture an existing room's exact named atlas patterns or fill a new fixed-size background, retain the predecessor, and rebind only the selected scene. No automatic resize or approximated capture.",
       inputSchema: tilemapSchemas.create,
-      annotations: mutation,
+      annotations: updateExisting,
     },
     (input) =>
       context.safely(() =>
@@ -38,7 +38,7 @@ export function registerTilemapTools(server, context) {
       description:
         "Strongly verify a room recipe or atlas and return bounded tile identities, exact 8x8 row-major RGBA pixelsSha256 hashes, native hashes and current project revision. Supply both recipePath and atlasPath to inspect that verified room's bound atlas, including an explicitly adopted legacy atlas. Atlas-only inspection retains path-derived identity checks. This is authored-source evidence.",
       inputSchema: tilemapSchemas.inspect,
-      annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+      annotations: readOnly,
     },
     (input) =>
       context.safely(() => context.runRead((project, access) => inspectTilemap(project.projectPath, input, access))),
@@ -50,7 +50,7 @@ export function registerTilemapTools(server, context) {
       description:
         "Edit a revision-bound recipe. Place/fill/stamp operates outside protected cells. Exclusive replace_cells changes selected pixels/palettes and preserves collisions; exclusive set_collision_cells changes only selected collision bytes and synchronizes the scene. Both require exact pixel/palette/collision preimages and preserve protection lists and unselected cells, including when selecting protected cells. Replacement atlases must preserve existing meanings. Exclusive adopt_binding validates six file preimages and registers retained identities without changing native files or cells. Dependency guards and best-effort rollback apply; no generic override.",
       inputSchema: tilemapSchemas.edit,
-      annotations: mutation,
+      annotations: updateExisting,
     },
     (input) =>
       context.safely(() =>
@@ -64,7 +64,7 @@ export function registerTilemapTools(server, context) {
       description:
         "Recompile an unchanged room recipe, retaining native IDs and identical bytes. Refuse drifted atlas/native outputs or shared background users; never overwrite a newer external edit.",
       inputSchema: tilemapSchemas.compile,
-      annotations: mutation,
+      annotations: updateExisting,
     },
     (input) =>
       context.safely(() =>

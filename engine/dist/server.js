@@ -25309,8 +25309,8 @@ function assertNoActorPalette(actor, previous, properties) {
 }
 function validateActorResource(inventory, scene, actor, previous, options = {}) {
   validateResourceName(actor.name, "Actor name");
-  const direction3 = actor.direction;
-  if (direction3 !== void 0 && (typeof direction3 !== "string" || !DIRECTIONS.has(direction3))) {
+  const direction2 = actor.direction;
+  if (direction2 !== void 0 && (typeof direction2 !== "string" || !DIRECTIONS.has(direction2))) {
     throw new GameStudioProjectError("INVALID_INPUT", "Actor direction must be up, down, left, or right");
   }
   const coordinateType = actor.coordinateType ?? "tiles";
@@ -28775,8 +28775,8 @@ function buildSceneTransitionEvent(input, destination) {
       throw new GameStudioProjectError("INVALID_INPUT", `Transition ${key} must fit within the destination scene`);
     }
   }
-  const direction3 = input.direction ?? "down";
-  if (!VALID_DIRECTIONS.has(direction3)) {
+  const direction2 = input.direction ?? "down";
+  if (!VALID_DIRECTIONS.has(direction2)) {
     throw new GameStudioProjectError("INVALID_INPUT", "Transition direction must be up, down, left, or right");
   }
   const fadeSpeed = input.fadeSpeed === void 0 ? "2" : String(input.fadeSpeed);
@@ -28789,7 +28789,7 @@ function buildSceneTransitionEvent(input, destination) {
       sceneId: input.destinationSceneId,
       x: { type: "number", value: input.x },
       y: { type: "number", value: input.y },
-      direction: direction3,
+      direction: direction2,
       fadeSpeed
     }
   };
@@ -35719,6 +35719,27 @@ async function analyzeDialogue(projectPath, input = {}, access4) {
   return access4 || input.eventLimit !== void 0 || input.pageLimit !== void 0 ? projectDialogueAnalysis(analysis, input) : analysis;
 }
 
+// src/emulator.js
+var import_pngjs3 = __toESM(require_png(), 1);
+import { spawn as spawn2 } from "node:child_process";
+import { createHash as createHash16, randomUUID as randomUUID7 } from "node:crypto";
+import {
+  accessSync,
+  appendFileSync,
+  closeSync as closeSync6,
+  constants as constants11,
+  existsSync,
+  fstatSync as fstatSync6,
+  lstatSync as lstatSync7,
+  openSync as openSync6,
+  readFileSync as readFileSync2,
+  readSync as readSync6,
+  realpathSync as realpathSync7,
+  statSync as statSync2
+} from "node:fs";
+import { basename as basename2, dirname as dirname3, extname, isAbsolute as isAbsolute4, relative as relative5, resolve as resolve3 } from "node:path";
+import { createInterface } from "node:readline";
+
 // src/recording-maintenance.js
 import { createHash as createHash15, randomUUID as randomUUID6 } from "node:crypto";
 import {
@@ -36894,25 +36915,6 @@ var RecordingMaintenance = class {
 };
 
 // src/emulator.js
-var import_pngjs3 = __toESM(require_png(), 1);
-import { spawn as spawn2 } from "node:child_process";
-import { createHash as createHash16, randomUUID as randomUUID7 } from "node:crypto";
-import {
-  accessSync,
-  appendFileSync,
-  closeSync as closeSync6,
-  constants as constants11,
-  existsSync,
-  fstatSync as fstatSync6,
-  lstatSync as lstatSync7,
-  openSync as openSync6,
-  readFileSync as readFileSync2,
-  readSync as readSync6,
-  realpathSync as realpathSync7,
-  statSync as statSync2
-} from "node:fs";
-import { basename as basename2, dirname as dirname3, extname, isAbsolute as isAbsolute4, relative as relative5, resolve as resolve3 } from "node:path";
-import { createInterface } from "node:readline";
 var MAX_EMULATOR_FRAMES = 3600;
 var MAX_EMULATOR_TIMELINE_ACTIONS = 128;
 var MAX_EMULATOR_TIMELINE_CHECKPOINTS = 64;
@@ -39104,18 +39106,6 @@ function createMcpPathPrivacy(options) {
   const sanitizeString = stringSanitizer(options);
   return (value) => redactValue(value, sanitizeString);
 }
-
-// src/playtest-errors.js
-var PlaytestError = class extends Error {
-  code;
-  recordingPath;
-  constructor(code, message2, recordingPath, options) {
-    super(message2, options);
-    this.code = code;
-    this.recordingPath = recordingPath;
-    this.name = "PlaytestError";
-  }
-};
 
 // src/project-session.js
 import { realpathSync as realpathSync9, statSync as statSync3 } from "node:fs";
@@ -42566,1186 +42556,14 @@ var ProjectSession = class {
   }
 };
 
-// src/source-debug.js
-import { constants as constants13 } from "node:fs";
-import { lstat as lstat14, open as open9, realpath as realpath16 } from "node:fs/promises";
-import path30 from "node:path";
-
-// src/world-queries.js
-import { createHash as createHash21 } from "node:crypto";
-var MAXIMUM_RELATIONS = 32;
-var MAXIMUM_TRAVERSED_REFERENCES = 1e5;
-var VALID_NODE_TYPES = /* @__PURE__ */ new Set([
-  "scene",
-  "actor",
-  "trigger",
-  "asset",
-  "palette",
-  "variable",
-  "script",
-  "actorPrefab",
-  "triggerPrefab",
-  "settings"
-]);
-function invalidInput(message2) {
-  throw new GameStudioProjectError("INVALID_INPUT", message2);
-}
-function positiveLimit(value, fallback, name3) {
-  const limit = value ?? fallback;
-  if (!Number.isSafeInteger(limit) || limit < 1 || limit > PROJECT_RESPONSE_LIMITS.semanticPageSize) {
-    invalidInput(`${name3} must be an integer between 1 and ${PROJECT_RESPONSE_LIMITS.semanticPageSize}`);
-  }
-  return limit;
-}
-function nodeIdentity(node) {
-  return `${node.type}\0${node.id}\0${"sceneId" in node ? node.sceneId ?? "" : ""}`;
-}
-function ownerIdentity(owner3) {
-  return {
-    type: owner3.resourceType,
-    id: owner3.resourceId,
-    ...owner3.sceneId ? { sceneId: owner3.sceneId } : {},
-    resourcePath: owner3.resourcePath
-  };
-}
-function referenceIdentity(reference) {
-  return JSON.stringify([
-    nodeIdentity(ownerIdentity(reference.owner)),
-    nodeIdentity(reference.target),
-    reference.relation,
-    reference.access ?? "",
-    reference.event?.id ?? "",
-    reference.event?.scriptKey ?? "",
-    reference.event?.branchPath ?? [],
-    reference.provenance
-  ]);
-}
-function compareReferences(left, right) {
-  return referenceIdentity(left).localeCompare(referenceIdentity(right));
-}
-function mergeCoverage(original, limitations) {
-  if (limitations.length === 0) return original;
-  const seen = new Set(original.limitations.map((limitation) => JSON.stringify(limitation)));
-  const unique = [...original.limitations];
-  for (const limitation of limitations) {
-    const key = JSON.stringify(limitation);
-    if (seen.has(key)) continue;
-    seen.add(key);
-    unique.push(limitation);
-  }
-  return { ...original, complete: false, limitations: unique };
-}
-function queryIdentity(query, direction3, depth) {
-  return createHash21("sha256").update(
-    JSON.stringify({
-      node: query.node,
-      direction: direction3,
-      relations: query.relations ? [...new Set(query.relations)].sort() : [],
-      sceneId: query.sceneId ?? null,
-      depth
-    })
-  ).digest("hex");
-}
-function responseBytes(value) {
-  return Buffer.byteLength(JSON.stringify(value), "utf8");
-}
-function assertNodeExists(access4, node, sceneId) {
-  if (node.type === "settings") return;
-  if (node.type === "asset") {
-    const lookup = access4.asset({ assetId: node.id });
-    if (lookup.status === "unique") return;
-    throw new GameStudioProjectError(
-      lookup.status === "ambiguous" ? "AMBIGUOUS_ASSET" : "RESOURCE_NOT_FOUND",
-      `No unique asset exists with id ${node.id}`
-    );
-  }
-  if (node.type === "actor" || node.type === "trigger") {
-    if (sceneId) {
-      const resource = node.type === "actor" ? access4.actor(sceneId, node.id) : access4.trigger(sceneId, node.id);
-      if (resource) return;
-    } else if (access4.resource(node)) return;
-  } else if (access4.resource(node)) return;
-  if ((node.type === "script" || node.type === "actorPrefab" || node.type === "triggerPrefab") && (access4.effectiveReferences(node).length > 0 || access4.effectiveOutgoingReferences(node).length > 0)) {
-    return;
-  }
-  throw new GameStudioProjectError("RESOURCE_NOT_FOUND", `No ${node.type} exists with id ${node.id}`);
-}
-function graphNode(node, sceneId) {
-  return node.type === "actor" || node.type === "trigger" ? { ...node, ...sceneId ? { sceneId } : {} } : { ...node };
-}
-async function worldDependencies(access4, query) {
-  if (!isObject2(query.node) || !VALID_NODE_TYPES.has(query.node.type) || typeof query.node.id !== "string" || query.node.id.length === 0 || query.node.id.length > 256) {
-    invalidInput("A dependency query requires a supported resource node and a bounded nonempty id");
-  }
-  const direction3 = query.direction ?? "both";
-  if (direction3 !== "incoming" && direction3 !== "outgoing" && direction3 !== "both") {
-    invalidInput("Dependency direction must be incoming, outgoing, or both");
-  }
-  const depth = query.depth ?? 1;
-  if (depth !== 1 && depth !== 2 && depth !== 3) invalidInput("Dependency depth must be 1, 2, or 3");
-  if (query.relations !== void 0 && (!Array.isArray(query.relations) || query.relations.length > MAXIMUM_RELATIONS || query.relations.some((relation) => typeof relation !== "string" || relation.length === 0 || relation.length > 64))) {
-    invalidInput(`Dependency relations must contain at most ${MAXIMUM_RELATIONS} bounded relation names`);
-  }
-  if (query.sceneId !== void 0 && (typeof query.sceneId !== "string" || query.sceneId.length === 0 || query.sceneId.length > 256)) {
-    invalidInput("A scene filter must be a bounded nonempty scene id");
-  }
-  const limit = positiveLimit(query.limit, PROJECT_RESPONSE_LIMITS.defaultSemanticPageSize, "limit");
-  await access4.ensureFresh();
-  assertNodeExists(access4, query.node, query.sceneId);
-  const identity6 = queryIdentity(query, direction3, depth);
-  const coverageIdentity = `coverage:${identity6}`;
-  let offset = 0;
-  if (query.cursor !== void 0) {
-    const decoded = decodeSemanticCursor(query.cursor);
-    if (!decoded) throw new GameStudioProjectError("INVALID_CURSOR", "The semantic dependency cursor is malformed");
-    if (!isSemanticCursorCurrent(decoded, access4, identity6)) {
-      throw new GameStudioProjectError(
-        "STALE_CURSOR",
-        "The semantic dependency cursor no longer matches this project, selection, semantics, or query"
-      );
-    }
-    offset = decoded.offset;
-  }
-  let coverageOffset = 0;
-  if (query.coverageCursor !== void 0) {
-    const decoded = decodeSemanticCursor(query.coverageCursor);
-    if (!decoded) throw new GameStudioProjectError("INVALID_CURSOR", "The semantic coverage cursor is malformed");
-    if (!isSemanticCursorCurrent(decoded, access4, coverageIdentity)) {
-      throw new GameStudioProjectError(
-        "STALE_CURSOR",
-        "The semantic coverage cursor no longer matches this project, selection, semantics, or query"
-      );
-    }
-    coverageOffset = decoded.offset;
-  }
-  const allowedRelations = query.relations ? new Set(query.relations) : void 0;
-  const references = /* @__PURE__ */ new Map();
-  const visited = /* @__PURE__ */ new Set();
-  let frontier = [graphNode(query.node, query.sceneId)];
-  const limitations = [];
-  let examined = 0;
-  traversal: for (let distance = 0; distance < depth && frontier.length > 0; distance += 1) {
-    const next = [];
-    for (const current of frontier) {
-      const currentKey = nodeIdentity(current);
-      if (visited.has(currentKey)) continue;
-      visited.add(currentKey);
-      const incoming = direction3 !== "outgoing" ? access4.effectiveReferences(current) : [];
-      const outgoing = direction3 !== "incoming" ? access4.effectiveOutgoingReferences(current) : [];
-      for (const reference of [...incoming, ...outgoing]) {
-        examined += 1;
-        if (examined > MAXIMUM_TRAVERSED_REFERENCES) {
-          limitations.push({
-            code: "DEPENDENCY_TRAVERSAL_LIMIT",
-            message: `Traversal stopped after ${MAXIMUM_TRAVERSED_REFERENCES} effective references; narrow its relation, scene, or depth`
-          });
-          break traversal;
-        }
-        if (allowedRelations && !allowedRelations.has(reference.relation)) continue;
-        if (query.sceneId && reference.owner.sceneId !== void 0 && reference.owner.sceneId !== query.sceneId)
-          continue;
-        references.set(referenceIdentity(reference), reference);
-        const owner3 = ownerIdentity(reference.owner);
-        if (nodeIdentity(owner3) !== currentKey) next.push(owner3);
-        if (nodeIdentity(reference.target) !== currentKey) next.push(reference.target);
-      }
-    }
-    frontier = next;
-  }
-  const sorted = [...references.values()].sort(compareReferences);
-  if (offset > sorted.length)
-    throw new GameStudioProjectError(
-      "STALE_CURSOR",
-      "The semantic dependency cursor points beyond the current result set"
-    );
-  const coverage = mergeCoverage(access4.coverage, limitations);
-  const reviewedEvents = coverage.reviewedCustomEvents ?? [];
-  const coverageTotal = coverage.limitations.length + reviewedEvents.length;
-  if (coverageOffset > coverageTotal)
-    throw new GameStudioProjectError(
-      "STALE_CURSOR",
-      "The semantic coverage cursor points beyond the current diagnostic set"
-    );
-  const referenceLimit = Math.min(limit, sorted.length - offset);
-  const coverageLimit = Math.min(PROJECT_RESPONSE_LIMITS.defaultSemanticPageSize, coverageTotal - coverageOffset);
-  function resultPage(returned2, coverageReturned2) {
-    const nextOffset = offset + returned2;
-    const nextCoverageOffset = coverageOffset + coverageReturned2;
-    const pageLimitations = coverage.limitations.slice(
-      Math.min(coverageOffset, coverage.limitations.length),
-      Math.min(nextCoverageOffset, coverage.limitations.length)
-    );
-    const pageReviewedEvents = reviewedEvents.slice(
-      Math.max(0, coverageOffset - coverage.limitations.length),
-      Math.max(0, nextCoverageOffset - coverage.limitations.length)
-    );
-    return {
-      revision: access4.revision,
-      revisionAlgorithm: access4.revisionAlgorithm,
-      selectionGeneration: access4.selectionGeneration,
-      semanticGeneration: access4.semanticGeneration,
-      node: query.node,
-      direction: direction3,
-      references: sorted.slice(offset, nextOffset),
-      total: sorted.length,
-      returned: returned2,
-      coverage: {
-        complete: coverage.complete,
-        limitations: pageLimitations,
-        ...coverage.reviewedCustomEvents === void 0 ? {} : { reviewedCustomEvents: pageReviewedEvents },
-        pagination: {
-          limitations: { total: coverage.limitations.length, returned: pageLimitations.length },
-          reviewedCustomEvents: { total: reviewedEvents.length, returned: pageReviewedEvents.length },
-          nextCursor: nextCoverageOffset < coverageTotal ? encodeSemanticCursor({
-            revision: access4.revision,
-            revisionAlgorithm: access4.revisionAlgorithm,
-            selectionGeneration: access4.selectionGeneration,
-            semanticGeneration: access4.semanticGeneration,
-            query: coverageIdentity,
-            offset: nextCoverageOffset
-          }) : null
-        }
-      },
-      nextCursor: nextOffset < sorted.length ? encodeSemanticCursor({
-        revision: access4.revision,
-        revisionAlgorithm: access4.revisionAlgorithm,
-        selectionGeneration: access4.selectionGeneration,
-        semanticGeneration: access4.semanticGeneration,
-        query: identity6,
-        offset: nextOffset
-      }) : null
-    };
-  }
-  const fits = (returned2, coverageReturned2) => responseBytes(resultPage(returned2, coverageReturned2)) <= PROJECT_RESPONSE_LIMITS.semanticQueryBytes;
-  if (!fits(0, 0)) {
-    throw new GameStudioProjectError(
-      "RESPONSE_TOO_LARGE",
-      "The semantic dependency response envelope exceeds the 32 KiB limit"
-    );
-  }
-  if (referenceLimit > 0 && !fits(1, 0)) {
-    throw new GameStudioProjectError(
-      "RESPONSE_TOO_LARGE",
-      "One semantic dependency cannot fit the 32 KiB response limit; narrow the authored resource or its metadata"
-    );
-  }
-  if (coverageLimit > 0 && !fits(0, 1)) {
-    const kind = coverageOffset < coverage.limitations.length ? "semantic coverage limitation" : "reviewed custom-event evidence record";
-    throw new GameStudioProjectError("RESPONSE_TOO_LARGE", `One ${kind} cannot fit the 32 KiB response limit`);
-  }
-  let returned = 0;
-  let coverageReturned = 0;
-  const streams = query.coverageCursor === void 0 ? ["references", "coverage"] : ["coverage", "references"];
-  for (const stream of streams) {
-    if (stream === "references") {
-      while (returned < referenceLimit && fits(returned + 1, coverageReturned)) returned += 1;
-    } else {
-      while (coverageReturned < coverageLimit && fits(returned, coverageReturned + 1)) coverageReturned += 1;
-    }
-  }
-  return resultPage(returned, coverageReturned);
-}
-
-// src/source-debug.js
-var MAX_SOURCE_DEBUG_VARIABLES = 32;
-var MAX_SOURCE_DEBUG_COLLISION_CELLS = 256;
-var MAX_SOURCE_DEBUG_REFERENCES = 64;
-var WRAM_BASE = 49152;
-var SHA2563 = /^[a-f0-9]{64}$/;
-var SCENE_SYMBOL = /^scene_[A-Za-z0-9_]+$/;
-var VARIABLE_SYMBOL = /^var_[A-Za-z0-9_]+$/;
-var SourceDebugError = class extends Error {
-  code;
-  constructor(code, message2) {
-    super(message2);
-    this.code = code;
-    this.name = "SourceDebugError";
-  }
-};
-function fail2(code, message2) {
-  throw new SourceDebugError(code, message2);
-}
-function samePath2(left, right) {
-  return isPathWithinRoot(left, right) && isPathWithinRoot(right, left);
-}
-function validSelector(value) {
-  return typeof value === "string" && value.length > 0 && value.length <= 256 && !value.includes("\0");
-}
-function variableSummary(variable, reason) {
-  return {
-    id: variable.id,
-    variableId: variable.id,
-    name: variable.name,
-    ...typeof variable.symbol === "string" ? { symbol: variable.symbol } : {},
-    reason
-  };
-}
-async function authenticatedFile(root, filename, expectedHash) {
-  if (!SHA2563.test(expectedHash) || !isPathWithinRoot(root, filename)) {
-    fail2(
-      "SOURCE_DEBUG_ARTIFACT_MISMATCH",
-      "The captured debug artifact is outside its selected project or has an invalid digest."
-    );
-  }
-  let handle;
-  try {
-    const metadata2 = await lstat14(filename, { bigint: true });
-    if (!metadata2.isFile() || metadata2.isSymbolicLink() || !samePath2(await realpath16(filename), filename)) {
-      fail2("SOURCE_DEBUG_ARTIFACT_MISMATCH", "A captured debug artifact was replaced by a symbolic link or non-file.");
-    }
-    handle = await open9(
-      filename,
-      constants13.O_RDONLY | (process.platform === "win32" ? 0 : constants13.O_NOFOLLOW ?? 0)
-    );
-    const opened = await handle.stat({ bigint: true });
-    if (opened.dev !== metadata2.dev || opened.ino !== metadata2.ino || opened.size !== metadata2.size || opened.mtimeNs !== metadata2.mtimeNs || opened.ctimeNs !== metadata2.ctimeNs) {
-      fail2("SOURCE_DEBUG_ARTIFACT_MISMATCH", "A captured debug artifact changed while it was opened.");
-    }
-    const bytes2 = await handle.readFile();
-    const after = await handle.stat({ bigint: true });
-    if (after.dev !== opened.dev || after.ino !== opened.ino || after.size !== opened.size || after.mtimeNs !== opened.mtimeNs || after.ctimeNs !== opened.ctimeNs) {
-      fail2("SOURCE_DEBUG_ARTIFACT_MISMATCH", "A captured debug artifact changed while it was read.");
-    }
-    if (hashDebugRom(bytes2) !== expectedHash) {
-      fail2(
-        "SOURCE_DEBUG_ARTIFACT_MISMATCH",
-        "Captured ROM or debug sidecar bytes no longer match this successful build. Rebuild with captureDebugArtifacts:true."
-      );
-    }
-    return bytes2;
-  } catch (error2) {
-    if (error2 instanceof SourceDebugError) throw error2;
-    throw new SourceDebugError(
-      "SOURCE_DEBUG_ARTIFACT_MISMATCH",
-      "A captured ROM or debug sidecar is no longer readable. Rebuild with captureDebugArtifacts:true."
-    );
-  } finally {
-    await handle?.close();
-  }
-}
-function sourceScene(scene, symbol) {
-  return {
-    id: scene.id,
-    sceneId: scene.id,
-    name: scene.name,
-    symbol,
-    resourcePath: scene.resourcePath,
-    type: typeof scene.type === "string" ? scene.type : null,
-    width: typeof scene.width === "number" ? scene.width : null,
-    height: typeof scene.height === "number" ? scene.height : null
-  };
-}
-function collisionRegion(scene, region) {
-  const width = scene.width;
-  const height = scene.height;
-  if (typeof width !== "number" || typeof height !== "number" || !Number.isInteger(width) || !Number.isInteger(height) || width < 1 || height < 1 || width > 255 || height > 255 || typeof scene.collisions !== "string") {
-    fail2("SOURCE_DEBUG_COLLISIONS_UNAVAILABLE", "This scene does not have a supported authored collision grid.");
-  }
-  if (!region || typeof region !== "object" || ![region.x, region.y, region.width, region.height].every(Number.isInteger) || region.x < 0 || region.y < 0 || region.width < 1 || region.height < 1 || region.x + region.width > width || region.y + region.height > height || region.width * region.height > MAX_SOURCE_DEBUG_COLLISION_CELLS) {
-    fail2(
-      "SOURCE_DEBUG_INVALID_QUERY",
-      `Collision rectangles must fit inside the current scene and contain at most ${MAX_SOURCE_DEBUG_COLLISION_CELLS} tiles.`
-    );
-  }
-  const decoded = decodeResourceBytes(scene.collisions, { maximumValues: width * height, allowImplicitZeroGrid: true });
-  const cells = [];
-  for (let y = region.y; y < region.y + region.height; y++) {
-    for (let x = region.x; x < region.x + region.width; x++) cells.push(decoded[y * width + x] ?? 0);
-  }
-  return { source: "authored", sceneId: scene.id, resourcePath: scene.resourcePath, ...region, cells };
-}
-async function readWramRanges(readWram, ranges) {
-  const spans = [];
-  for (const range of [...ranges].sort((a, b) => a.address - b.address)) {
-    const end = range.address + range.length;
-    const span = spans.at(-1);
-    if (span && end - span.start <= MAX_EMULATOR_INSPECTION_BYTES) span.end = Math.max(span.end, end);
-    else spans.push({ start: range.address, end });
-  }
-  for (const span of spans) span.bytes = await readWram(span.start, span.end - span.start);
-  return (address, length) => {
-    const span = spans.find((candidate) => address >= candidate.start && address + length <= candidate.end);
-    return span.bytes.subarray(address - span.start, address - span.start + length);
-  };
-}
-function authoredActorsSelected(snapshot, selector) {
-  const placed = [...snapshot.scenesById.values()].flatMap(
-    (scene) => Array.isArray(scene.actors) ? scene.actors.map((actor) => ({ actor, scene })) : []
-  );
-  const exact = placed.filter(
-    ({ actor }) => actor.id === selector || actor.symbol === selector || actor.name === selector
-  );
-  return exact.length > 0 ? exact : placed.filter(({ actor }) => lowerCase(actor.name) === selector.toLowerCase());
-}
-function actorIdentity(actor) {
-  return {
-    id: actor.id,
-    name: typeof actor.name === "string" ? actor.name : "",
-    symbol: typeof actor.symbol === "string" ? actor.symbol : null
-  };
-}
-function sceneLabel(scene) {
-  return scene.name || scene.symbol || scene.id;
-}
-function actorElsewhere(selector, placed) {
-  if (placed.length === 1) {
-    const [{ actor, scene }] = placed;
-    return {
-      ...actorIdentity(actor),
-      sceneId: scene.id,
-      unavailable: `not in the current scene (it is in ${sceneLabel(scene)})`
-    };
-  }
-  return {
-    name: selector,
-    unavailable: `not in the current scene; ${placed.length} actors of other scenes match it, so select one by ID`,
-    matches: placed.slice(0, MAX_ACTOR_MATCHES).map(({ actor, scene }) => ({ ...actorIdentity(actor), sceneId: scene.id, scene: sceneLabel(scene) })),
-    ...placed.length > MAX_ACTOR_MATCHES ? { moreMatches: placed.length - MAX_ACTOR_MATCHES } : {}
-  };
-}
-function variableLabel(variable) {
-  return `${variable.name || variable.symbol || variable.id} (ID ${variable.id})`;
-}
-function boundedList(labels) {
-  const shown = labels.slice(0, MAX_SOURCE_DEBUG_VARIABLES).join(", ");
-  return labels.length > MAX_SOURCE_DEBUG_VARIABLES ? `${shown} and ${labels.length - MAX_SOURCE_DEBUG_VARIABLES} more` : shown || "none";
-}
-function lowerCase(value) {
-  return typeof value === "string" ? value.toLowerCase() : void 0;
-}
-function shortVariableSymbol(value) {
-  return lowerCase(value)?.replace(/^var_/, "");
-}
-var WRAM_BANKED_BASE = WRAM_BASE + 4096;
-var LIVE_ACTOR_BYTES = 56;
-var LIVE_ACTOR_SLOTS = 21;
-var LIVE_SCENE_ACTORS = 20;
-var MAX_ACTOR_MATCHES = 8;
-var LIVE_CONTEXT_BYTES = 19;
-var LIVE_CONTEXT_SLOTS = 16;
-var LIVE_WINDOW_HIDDEN_Y = 144;
-var LIVE_DIRECTIONS = ["down", "right", "up", "left"];
-var LIVE_DIRECTION_CODES = { down: 0, right: 1, up: 2, left: 3 };
-var LIVE_BUTTONS = [
-  ["right", 1],
-  ["left", 2],
-  ["up", 4],
-  ["down", 8],
-  ["a", 16],
-  ["b", 32],
-  ["select", 64],
-  ["start", 128]
-];
-var LIVE_DPAD = 15;
-var LIVE_OPCODES = { overlayWait: 68, choice: 72, inputWait: 82 };
-var LIVE_UI_WAIT = { window: 1, text: 2 };
-var LIVE_UI_WAIT_BUTTONS = [
-  ["a", 4, 16],
-  ["b", 8, 32],
-  ["any", 16, 255]
-];
-var LIVE_MENU_CANCEL_B = 2;
-var LIVE_SYMBOLS = {
-  actors: ["_actors", LIVE_ACTOR_BYTES * LIVE_ACTOR_SLOTS],
-  actorsLength: ["_actors_len", 1],
-  playerMoving: ["_player_moving", 1],
-  contexts: ["_CTXS", LIVE_CONTEXT_BYTES * LIVE_CONTEXT_SLOTS],
-  firstContext: ["_first_ctx", 2],
-  executingContext: ["_executing_ctx", 2],
-  lockState: ["_vm_lock_state", 1],
-  exceptionCode: ["_vm_exception_code", 1],
-  windowX: ["_win_pos_x", 1],
-  windowTargetX: ["_win_dest_pos_x", 1],
-  windowY: ["_win_pos_y", 1],
-  windowTargetY: ["_win_dest_pos_y", 1],
-  textDrawn: ["_text_drawn", 1],
-  joyPressed: ["_joy_pressed", 1],
-  frameJoy: ["_frame_joy", 1],
-  lastJoy: ["_last_joy", 1]
-};
-var LIVE_PLATFORM_SYMBOLS = {
-  state: ["_plat_state", 1],
-  velocityX: ["_plat_vel_x", 2],
-  velocityY: ["_plat_vel_y", 2]
-};
-var LIVE_PLATFORM_STATES = ["fall", "ground", "jump", "dash", "ladder", "wall", "knockback", "blank", "run", "float"];
-function wramAddresses(definitions, symbols) {
-  const addresses = {};
-  for (const [key, [symbol, length]] of Object.entries(symbols)) {
-    const address = definitions.get(symbol);
-    if (address === void 0 || address < WRAM_BASE || address + length > WRAM_BASE + 8192) return void 0;
-    addresses[key] = address;
-  }
-  return Object.freeze(addresses);
-}
-function romOffset(rom, bank, address) {
-  const offset = address < 16384 ? address : bank * 16384 + address - 16384;
-  return address < 32768 && offset >= 0 && offset < rom.length ? offset : void 0;
-}
-function authoredSubpixels(value, coordinateType) {
-  return typeof value === "number" && Number.isFinite(value) ? Math.floor(value * (coordinateType === "pixels" ? 32 : 256)) : void 0;
-}
-function naturalPathCompare(left, right) {
-  const leftParts = String(left).split(/[\\/]/);
-  const rightParts = String(right).split(/[\\/]/);
-  for (let index = 0; index < Math.min(leftParts.length, rightParts.length); index++) {
-    const leftPart = leftParts[index].replace(/\.[^.]*/, "");
-    const rightPart = rightParts[index].replace(/\.[^.]*/, "");
-    if (leftPart !== rightPart)
-      return leftPart.localeCompare(rightPart, void 0, { numeric: true, sensitivity: "base" });
-  }
-  return leftParts.length - rightParts.length;
-}
-function compiledActorOrder(a, b) {
-  return a._index < b._index ? -1 : a._index > b._index ? 1 : naturalPathCompare(a.resourcePath, b.resourcePath);
-}
-function compiledSceneActors(snapshot, scene, definitions, rom) {
-  const sceneActors = Array.isArray(scene.actors) ? scene.actors : [];
-  if (sceneActors.some((actor) => typeof actor.prefabId === "string" && actor.prefabId !== "")) {
-    return { reason: `Scene ${scene.symbol} has prefab actors, whose compiled sprites this build does not map.` };
-  }
-  const authored = [...sceneActors].sort(compiledActorOrder).slice(0, LIVE_SCENE_ACTORS).flatMap((actor) => {
-    const sprite = snapshot.assetsById.get(actor.spriteSheetId);
-    return sprite?.type === "sprite" ? [{ actor, sprite }] : [];
-  });
-  if (authored.length === 0) return { actors: [] };
-  const symbol = `${scene.symbol}_actors`;
-  const encoded2 = definitions.get(`_${symbol}`);
-  const bank = definitions.get(`___bank_${symbol}`);
-  if (encoded2 === void 0 || bank === void 0 || Math.floor(encoded2 / 65536) !== bank) {
-    return { reason: `Scene ${scene.symbol} has no compiled actor table in this build's linker sidecar.` };
-  }
-  const address = encoded2 % 65536;
-  const identities = [];
-  for (const [index, { actor, sprite }] of authored.entries()) {
-    const offset = romOffset(rom, bank, address + index * LIVE_ACTOR_BYTES);
-    const spriteAddress = typeof sprite.symbol === "string" ? definitions.get(`_${sprite.symbol}`) : void 0;
-    const spriteBank = typeof sprite.symbol === "string" ? definitions.get(`___bank_${sprite.symbol}`) : void 0;
-    const x = authoredSubpixels(actor.x, actor.coordinateType);
-    const y = authoredSubpixels(actor.y, actor.coordinateType);
-    const direction3 = LIVE_DIRECTION_CODES[actor.direction] ?? LIVE_DIRECTION_CODES.down;
-    if (offset === void 0 || offset + LIVE_ACTOR_BYTES > rom.length || spriteAddress === void 0 || spriteBank === void 0 || rom.readUInt16LE(offset + 1) !== x || rom.readUInt16LE(offset + 3) !== y || rom[offset + 5] !== direction3 || rom[offset + 38] !== spriteBank || rom.readUInt16LE(offset + 39) !== spriteAddress % 65536) {
-      return { reason: `Scene ${scene.symbol}'s compiled actors do not match its authored actors in order.` };
-    }
-    identities.push(`${actor._index}:${x}:${y}:${direction3}:${sprite.symbol}`);
-  }
-  return {
-    actors: authored.map(({ actor }, index) => ({
-      id: actor.id,
-      name: typeof actor.name === "string" ? actor.name : "",
-      symbol: typeof actor.symbol === "string" ? actor.symbol : null,
-      slot: index + 1,
-      ...identities.indexOf(identities[index]) !== identities.lastIndexOf(identities[index]) ? { ambiguous: true } : {}
-    }))
-  };
-}
-function liveActor(bytes2, slot2) {
-  const offset = slot2 * LIVE_ACTOR_BYTES;
-  const flags = bytes2[offset];
-  const x = bytes2.readUInt16LE(offset + 1);
-  const y = bytes2.readUInt16LE(offset + 3);
-  const animation2 = bytes2[offset + 20];
-  return {
-    slot: slot2,
-    x: x >> 8,
-    y: y >> 8,
-    pixelX: x >> 5,
-    pixelY: y >> 5,
-    direction: LIVE_DIRECTIONS[bytes2[offset + 5]] ?? "none",
-    moving: animation2 >= 4 && animation2 < 8,
-    moveSpeed: bytes2[offset + 19] / 32,
-    active: (flags & 32) !== 0,
-    hidden: (flags & 2) !== 0
-  };
-}
-function livePlayer(read, live, actorBytes, sceneType, locked) {
-  const player2 = liveActor(actorBytes, 0);
-  if (sceneType !== "PLATFORM")
-    return { ...player2, moving: player2.moving || read(live.addresses.playerMoving, 1)[0] !== 0 };
-  if (live.platform === void 0) return { ...player2, moving: null };
-  const state3 = LIVE_PLATFORM_STATES[read(live.platform.state, 1)[0]] ?? "unknown";
-  const velocityX = read(live.platform.velocityX, 2).readInt16LE(0);
-  const velocityY = read(live.platform.velocityY, 2).readInt16LE(0);
-  const grounded = state3 === "ground" || state3 === "run";
-  return {
-    ...player2,
-    moving: !locked && (velocityX !== 0 || !grounded && velocityY !== 0),
-    platform: { state: state3, velocityX: (velocityX >> 8) / 16, velocityY: (velocityY >> 8) / 16 }
-  };
-}
-function buttonNames(mask) {
-  return LIVE_BUTTONS.filter(([, bit]) => (mask & bit) !== 0).map(([name3]) => name3);
-}
-function scriptByte(rom, context, delta) {
-  const offset = romOffset(rom, context.bank, context.pc + delta);
-  return offset === void 0 ? void 0 : rom[offset];
-}
-function modalHandler(rom, context) {
-  const at = (delta) => scriptByte(rom, context, delta);
-  if (at(-5) === LIVE_OPCODES.choice && at(-4) > 0)
-    return { kind: "menu", count: at(-4), cancelB: (at(-3) & LIVE_MENU_CANCEL_B) !== 0 };
-  if (at(-3) === LIVE_OPCODES.overlayWait && at(-1) === 1) return { kind: "overlay", flags: at(-2), modal: true };
-  return void 0;
-}
-function pendingWait(rom, context) {
-  const at = (delta) => scriptByte(rom, context, delta);
-  if (at(0) === LIVE_OPCODES.overlayWait && at(2) === 0) return { kind: "overlay", flags: at(1), modal: false };
-  if (at(0) === LIVE_OPCODES.inputWait) return { kind: "input", mask: at(1) };
-  return void 0;
-}
-function liveScripts(read, addresses, rom) {
-  const contextBytes = read(addresses.contexts, LIVE_CONTEXT_BYTES * LIVE_CONTEXT_SLOTS);
-  const executing = read(addresses.executingContext, 2).readUInt16LE(0);
-  const locked = read(addresses.lockState, 1)[0] !== 0;
-  const joyPressed = read(addresses.joyPressed, 1)[0];
-  const frameJoy = read(addresses.frameJoy, 1)[0];
-  const lastJoy = read(addresses.lastJoy, 1)[0];
-  const windowY = read(addresses.windowY, 1)[0];
-  const overlayOpen = windowY < LIVE_WINDOW_HIDDEN_Y;
-  const windowArrived = read(addresses.windowX, 1)[0] === read(addresses.windowTargetX, 1)[0] && windowY === read(addresses.windowTargetY, 1)[0];
-  const textDrawn = read(addresses.textDrawn, 1)[0] !== 0;
-  const contexts = [];
-  for (let pointer = read(addresses.firstContext, 2).readUInt16LE(0); pointer !== 0 && contexts.length < LIVE_CONTEXT_SLOTS; ) {
-    const index = (pointer - addresses.contexts) / LIVE_CONTEXT_BYTES;
-    if (!Number.isInteger(index) || index < 0 || index >= LIVE_CONTEXT_SLOTS) break;
-    const offset = index * LIVE_CONTEXT_BYTES;
-    contexts.push({
-      pointer,
-      pc: contextBytes.readUInt16LE(offset),
-      bank: contextBytes[offset + 2],
-      waitable: contextBytes[offset + 16] !== 0
-    });
-    pointer = contextBytes.readUInt16LE(offset + 3);
-  }
-  const active = contexts.find((context) => context.pointer === executing && !context.waitable);
-  const modal = active === void 0 ? void 0 : modalHandler(rom, active);
-  let waits;
-  if (modal?.kind === "menu") {
-    const choosing = (joyPressed & LIVE_DPAD) === 0 && ((joyPressed & 16) !== 0 || modal.cancelB && (joyPressed & 32) !== 0);
-    waits = choosing ? [] : [modal];
-  } else if (modal) {
-    waits = [modal];
-  } else if (executing !== 0 && !locked) {
-    waits = [];
-  } else {
-    waits = contexts.filter((context) => context.waitable && (!locked || context.pointer === executing)).map((context) => pendingWait(rom, context)).filter(Boolean);
-  }
-  const buttons = /* @__PURE__ */ new Set();
-  let dialogue;
-  let menuOptions;
-  for (const wait of waits) {
-    if (wait.kind === "menu") {
-      dialogue = "menu";
-      menuOptions = wait.count;
-      buttons.add("a");
-      if (wait.cancelB) buttons.add("b");
-    } else if (wait.kind === "input") {
-      if (frameJoy === lastJoy || (frameJoy & wait.mask) === 0)
-        buttonNames(wait.mask).forEach((button) => buttons.add(button));
-    } else {
-      const waited = LIVE_UI_WAIT_BUTTONS.filter(([, flag]) => (wait.flags & flag) !== 0);
-      const ready = (!(wait.flags & LIVE_UI_WAIT.text) || textDrawn) && (!(wait.flags & LIVE_UI_WAIT.window) || windowArrived);
-      if (waited.length === 0 || !ready) {
-        dialogue ??= "drawing";
-      } else if (wait.modal || !waited.every(([, , mask]) => (joyPressed & mask) !== 0)) {
-        if (dialogue !== "menu") dialogue = "waiting";
-        waited.forEach(([button]) => buttons.add(button));
-      }
-    }
-  }
-  return {
-    ui: {
-      overlayOpen,
-      dialogue: dialogue ?? (!textDrawn ? "drawing" : overlayOpen ? "unknown" : "none"),
-      ...menuOptions === void 0 ? {} : { menuOptions },
-      waitingForInput: buttons.size > 0,
-      buttons: [...buttons]
-    },
-    scripts: { running: contexts.length, locked }
-  };
-}
-function liveStateMapping(receipt, snapshot, definitions, rom, scenes) {
-  if (receipt.artifacts.liveStateLayout !== LIVE_STATE_LAYOUT) {
-    return {
-      reason: "Live actor, dialogue and script state is unavailable: this build's engine files differ from the GB Studio engine it is read against."
-    };
-  }
-  const addresses = wramAddresses(definitions, LIVE_SYMBOLS);
-  if (addresses === void 0) {
-    return {
-      reason: "Live actor, dialogue and script state is unavailable: this build's linker sidecar lacks the engine symbols it reads."
-    };
-  }
-  const actorsByScene = new Map(
-    scenes.map(({ id: id3 }) => [id3, compiledSceneActors(snapshot, snapshot.scenesById.get(id3), definitions, rom)])
-  );
-  return { rom, addresses, platform: wramAddresses(definitions, LIVE_PLATFORM_SYMBOLS), actorsByScene };
-}
-var SourceDebugContext = class _SourceDebugContext {
-  identity;
-  projectPath;
-  #receipt;
-  #snapshot;
-  #manifest;
-  #variables;
-  #unavailable;
-  #limitations;
-  #access;
-  #live;
-  constructor(receipt, snapshot, manifest, unavailable, limitations, access4, live) {
-    this.#receipt = receipt;
-    this.#snapshot = snapshot;
-    this.#manifest = manifest;
-    this.#variables = new Map((manifest.variables ?? []).map((variable) => [variable.variableId, variable]));
-    this.#unavailable = unavailable;
-    this.#limitations = limitations;
-    this.#access = access4;
-    this.#live = live;
-    this.projectPath = receipt.source.projectPath;
-    this.identity = Object.freeze({
-      romSha256: manifest.romSha256,
-      projectRevision: manifest.projectRevision,
-      sourceFingerprint: receipt.source.sourceFingerprint,
-      compilerSha256: receipt.source.compilerSha256,
-      engineAbiVersion: manifest.engineAbiVersion
-    });
-  }
-  static async create(options) {
-    const receipt = authenticatedSourceBuild(options.build);
-    if (!receipt)
-      fail2(
-        "SOURCE_DEBUG_UNAVAILABLE",
-        "Source debugging requires a successful official captureDebugArtifacts build retained by this MCP session. A supplied ROM or copied manifest is ROM-only."
-      );
-    if (!receipt.abi)
-      fail2(
-        "SOURCE_DEBUG_ABI_UNSUPPORTED",
-        receipt.artifacts.sourceDebugUnavailableReason ?? "The same-build engine layout is unsupported for source debugging."
-      );
-    if (options.projectPath && !samePath2(
-      await realpath16(path30.resolve(path30.dirname(receipt.source.projectPath), options.projectPath)),
-      receipt.source.projectPath
-    )) {
-      fail2("SOURCE_DEBUG_PROJECT_MISMATCH", "The captured build belongs to a different selected project.");
-    }
-    if (options.access) {
-      if (!samePath2(options.access.projectPath, receipt.source.projectPath))
-        fail2("SOURCE_DEBUG_PROJECT_MISMATCH", "The selected world index belongs to a different project.");
-      await options.access.strongRefresh();
-    }
-    const snapshot = await loadProjectSnapshot(receipt.source.projectPath, {}, options.access);
-    if (snapshot.inventory.scenes.length !== snapshot.scenesById.size || snapshot.counts.variables !== snapshot.variablesById.size) {
-      fail2(
-        "SOURCE_DEBUG_SYMBOLS_UNAVAILABLE",
-        "Authored scenes or global variables have missing or duplicate IDs; source-debug mappings would be ambiguous."
-      );
-    }
-    const current = await captureBuildSourceProvenance(receipt.source.projectPath, receipt.compilerPath);
-    if (snapshot.revision !== receipt.source.projectRevision || !sameBuildSourceProvenance(receipt.source, current)) {
-      fail2(
-        "SOURCE_DEBUG_STALE_SOURCE",
-        "Authored sources or project plugins changed after this build. Rebuild before enabling source-aware debugging."
-      );
-    }
-    const root = path30.dirname(receipt.source.projectPath);
-    const [rom, noi, globals] = await Promise.all([
-      authenticatedFile(root, receipt.outputPath, receipt.artifacts.romSha256),
-      authenticatedFile(root, receipt.artifacts.noiPath, receipt.artifacts.noiSha256),
-      authenticatedFile(root, receipt.artifacts.globalsPath, receipt.artifacts.globalsSha256)
-    ]);
-    const definitions = parseNoiDefinitions(noi.toString("utf8"));
-    const globalDefinitions = parseGlobalsDefinitions(globals.toString("utf8"));
-    const scenes = [];
-    let unavailableScenes = 0;
-    for (const scene of snapshot.scenesById.values()) {
-      if (typeof scene.symbol !== "string" || !SCENE_SYMBOL.test(scene.symbol) || !definitions.has(`_${scene.symbol}`) || !definitions.has(`___bank_${scene.symbol}`)) {
-        unavailableScenes++;
-        continue;
-      }
-      scenes.push({ id: scene.id, symbol: scene.symbol });
-    }
-    if (scenes.length === 0)
-      fail2("SOURCE_DEBUG_SYMBOLS_UNAVAILABLE", "No exact authored scene symbols occur in this build's linker sidecar.");
-    const variables = [];
-    const unavailable = [];
-    for (const variable of snapshot.variablesById.values()) {
-      if (typeof variable.symbol !== "string" || !VARIABLE_SYMBOL.test(variable.symbol)) {
-        unavailable.push(variableSummary(variable, "No supported exact authored variable symbol."));
-      } else if (!globalDefinitions.has(variable.symbol.toUpperCase())) {
-        unavailable.push(
-          variableSummary(variable, "Not allocated in this build's globals.i; it may be unused or optimized out.")
-        );
-      } else variables.push({ id: variable.id, symbol: variable.symbol });
-    }
-    const engineAbiVersion = `${receipt.abi.layout}:${receipt.abi.sha256}`;
-    const manifest = createDebugManifest({
-      rom,
-      noi: noi.toString("utf8"),
-      globals: globals.toString("utf8"),
-      scenes,
-      variables,
-      projectRevision: receipt.source.projectRevision,
-      engineAbiVersion,
-      globalHeapWords: receipt.globalHeapWords
-    });
-    validateDebugManifest(manifest, rom, {
-      projectRevision: receipt.source.projectRevision,
-      engineAbiVersion,
-      globalHeapWords: receipt.globalHeapWords
-    });
-    const limitations = [
-      "Authored collision grids and event references describe source, not the currently executing VM instruction or dynamically modified collision state."
-    ];
-    if (unavailableScenes)
-      limitations.push(`${unavailableScenes} authored scene(s) have no exact compiled mapping in this build.`);
-    if (!options.access) limitations.push("Authored event links require the selected project's existing world index.");
-    return new _SourceDebugContext(
-      receipt,
-      snapshot,
-      manifest,
-      unavailable,
-      limitations,
-      options.access,
-      liveStateMapping(receipt, snapshot, definitions, rom, scenes)
-    );
-  }
-  async #validateSource() {
-    let current;
-    try {
-      current = await captureBuildSourceProvenance(this.projectPath, this.#receipt.compilerPath);
-    } catch {
-      fail2(
-        "SOURCE_DEBUG_STALE_SOURCE",
-        "The source or compiler identity is no longer readable. Rebuild before using source-aware debugging."
-      );
-    }
-    if (!sameBuildSourceProvenance(this.#receipt.source, current)) {
-      fail2(
-        "SOURCE_DEBUG_STALE_SOURCE",
-        "Authored sources, project plugins, or the compiler changed after this build. Rebuild before using source-aware debugging."
-      );
-    }
-  }
-  /** Called when source mode is explicitly enabled for a worker-authenticated ROM. */
-  async assertCompatibleRom(romSha256) {
-    if (typeof romSha256 !== "string" || romSha256 !== this.identity.romSha256) {
-      fail2(
-        "SOURCE_DEBUG_ROM_MISMATCH",
-        "The running emulator does not contain the exact ROM bytes from this source-debug build."
-      );
-    }
-    await this.#validateSource();
-    const root = path30.dirname(this.projectPath);
-    await Promise.all([
-      authenticatedFile(root, this.#receipt.outputPath, this.#receipt.artifacts.romSha256),
-      authenticatedFile(root, this.#receipt.artifacts.noiPath, this.#receipt.artifacts.noiSha256),
-      authenticatedFile(root, this.#receipt.artifacts.globalsPath, this.#receipt.artifacts.globalsSha256)
-    ]);
-  }
-  #selectedVariables(query) {
-    const ids = query.variableIds ?? [];
-    const names = query.variableNames ?? [];
-    if (!Array.isArray(ids) || !Array.isArray(names) || ids.length + names.length > MAX_SOURCE_DEBUG_VARIABLES || [...ids, ...names].some((value) => !validSelector(value))) {
-      fail2(
-        "SOURCE_DEBUG_INVALID_QUERY",
-        `Select at most ${MAX_SOURCE_DEBUG_VARIABLES} variables by bounded ID, name or symbol.`
-      );
-    }
-    if (query.variableIds === void 0 && query.variableNames === void 0) {
-      const available = [...this.#variables.keys()];
-      return {
-        ids: available.slice(0, MAX_SOURCE_DEBUG_VARIABLES),
-        truncated: available.length > MAX_SOURCE_DEBUG_VARIABLES
-      };
-    }
-    const selected = new Set(ids);
-    for (const name3 of names) {
-      const matches2 = this.#variablesNamed(name3);
-      if (matches2.length > 1)
-        fail2(
-          "SOURCE_DEBUG_VARIABLE_UNAVAILABLE",
-          `Variable name ${JSON.stringify(name3)} is ambiguous; select one by ID: ${boundedList(matches2.map(variableLabel))}.`
-        );
-      if (matches2.length === 0)
-        fail2(
-          "SOURCE_DEBUG_VARIABLE_UNAVAILABLE",
-          `No authored variable is named ${JSON.stringify(name3)}. Authored variables: ${this.#authoredVariables()}.`
-        );
-      selected.add(matches2[0].id);
-    }
-    for (const id3 of selected) {
-      if (!this.#variables.has(id3)) {
-        const unavailable = this.#unavailable.find((variable) => variable.id === id3);
-        fail2(
-          "SOURCE_DEBUG_VARIABLE_UNAVAILABLE",
-          unavailable ? `${unavailable.name || id3}: ${unavailable.reason}` : `No authored global variable with ID ${JSON.stringify(id3)} exists in this build. Authored variables: ${this.#authoredVariables()}.`
-        );
-      }
-    }
-    return { ids: [...selected], truncated: false };
-  }
-  #variablesNamed(selector) {
-    const variables = [...this.#snapshot.variablesById.values()];
-    const folded = selector.toLowerCase();
-    const tiers = [
-      (variable) => variable.name === selector || variable.symbol === selector,
-      (variable) => lowerCase(variable.name) === folded || lowerCase(variable.symbol) === folded,
-      (variable) => shortVariableSymbol(variable.symbol) === shortVariableSymbol(selector)
-    ];
-    for (const matches2 of tiers) {
-      const found = variables.filter(matches2);
-      if (found.length > 0) return found;
-    }
-    return [];
-  }
-  #authoredVariables() {
-    return boundedList([...this.#snapshot.variablesById.values()].map(variableLabel));
-  }
-  #liveActorSelection(query, sceneId) {
-    if (query.actors === void 0 || this.#live.reason !== void 0) return void 0;
-    const mapping = this.#live.actorsByScene.get(sceneId);
-    const unmapped = mapping === void 0 || mapping.reason !== void 0 ? mapping?.reason ?? "The current scene has no compiled actor mapping in this build." : void 0;
-    if (unmapped !== void 0 && (sceneId === void 0 || query.actors === "all")) return { unavailable: unmapped };
-    const ambiguous = mapping?.actors.filter((actor) => actor.ambiguous) ?? [];
-    const ambiguity = ambiguous.length === 0 ? void 0 : `Actors ${boundedList(ambiguous.map(variableLabel))} share an _index, start position, direction and sprite, so their runtime slots cannot be told apart.`;
-    if (query.actors === "all")
-      return {
-        sceneActors: mapping.actors.length,
-        actors: mapping.actors.filter((actor) => !actor.ambiguous),
-        ...ambiguity ? { limitation: ambiguity } : {}
-      };
-    const actors = query.actors.map(
-      (selector) => this.#selectedActor(selector, sceneId, unmapped === void 0 ? mapping : void 0, ambiguity)
-    );
-    return unmapped === void 0 ? { sceneActors: mapping.actors.length, actors } : { unavailable: unmapped, actors };
-  }
-  /** Finds the actor in the authored project first, so one in another scene is reported even when the current scene's live slots are not mapped (mapping is then undefined). */
-  #selectedActor(selector, sceneId, mapping, ambiguity) {
-    const placed = authoredActorsSelected(this.#snapshot, selector);
-    const here = placed.filter(({ scene }) => scene.id === sceneId);
-    if (placed.length === 0) {
-      const sceneActors = this.#snapshot.scenesById.get(sceneId)?.actors;
-      const known = boundedList(
-        (Array.isArray(sceneActors) ? sceneActors : []).map((actor) => variableLabel(actorIdentity(actor)))
-      );
-      fail2(
-        "SOURCE_DEBUG_ACTOR_UNAVAILABLE",
-        `No scene has an actor ${JSON.stringify(selector)}. The current scene's actors: ${known}; the player is always reported.`
-      );
-    }
-    if (here.length === 0) return actorElsewhere(selector, placed);
-    if (here.length > 1)
-      fail2(
-        "SOURCE_DEBUG_ACTOR_UNAVAILABLE",
-        `Actor name ${JSON.stringify(selector)} is ambiguous in the current scene; select one by ID: ${boundedList(here.map(({ actor }) => variableLabel(actorIdentity(actor))))}.`
-      );
-    const authored = actorIdentity(here[0].actor);
-    if (mapping === void 0) return authored;
-    const mapped = mapping.actors.find((actor) => actor.id === authored.id);
-    if (mapped === void 0)
-      return {
-        ...authored,
-        unavailable: `not read live (only the current scene's first ${LIVE_SCENE_ACTORS} actors with a sprite are)`
-      };
-    if (mapped.ambiguous) fail2("SOURCE_DEBUG_ACTOR_UNAVAILABLE", ambiguity);
-    return mapped;
-  }
-  #readLive(read, selection, sceneType) {
-    const { addresses, rom } = this.#live;
-    const scripts = liveScripts(read, addresses, rom);
-    if (read(addresses.exceptionCode, 1)[0] !== 0 && read(addresses.firstContext, 2).readUInt16LE(0) === 0) {
-      return {
-        live: { sceneLoading: true, ...scripts },
-        limitations: [
-          "The scene is still loading, so the player and actors are withheld; step a few frames and retry."
-        ]
-      };
-    }
-    const actorBytes = read(addresses.actors, LIVE_ACTOR_BYTES * LIVE_ACTOR_SLOTS);
-    const player2 = livePlayer(read, this.#live, actorBytes, sceneType, scripts.scripts.locked);
-    let unavailable = selection?.unavailable;
-    if (selection !== void 0 && unavailable === void 0 && read(addresses.actorsLength, 1)[0] !== Math.min(selection.sceneActors + 1, LIVE_ACTOR_SLOTS)) {
-      unavailable = "The loaded actors do not match the current scene yet; step a few frames and retry.";
-    }
-    const reported = unavailable === void 0 ? selection?.actors : selection.actors?.filter((actor) => actor.unavailable !== void 0);
-    const actors = reported === void 0 || unavailable !== void 0 && reported.length === 0 ? void 0 : reported.map(
-      (actor) => actor.unavailable !== void 0 ? actor : { id: actor.id, name: actor.name, symbol: actor.symbol, ...liveActor(actorBytes, actor.slot) }
-    );
-    return {
-      live: { sceneLoading: false, player: player2, ...actors ? { actors } : {}, ...scripts },
-      limitations: [...unavailable ? [unavailable] : [], ...selection?.limitation ? [selection.limitation] : []]
-    };
-  }
-  async inspect(emulator, query = {}) {
-    if (!query || typeof query !== "object" || query.includeScene !== void 0 && typeof query.includeScene !== "boolean") {
-      fail2("SOURCE_DEBUG_INVALID_QUERY", "Source debugging requires a bounded query.");
-    }
-    if (query.actors !== void 0 && query.actors !== "all" && (!Array.isArray(query.actors) || query.actors.length < 1 || query.actors.length > LIVE_SCENE_ACTORS || !query.actors.every(validSelector))) {
-      fail2("SOURCE_DEBUG_INVALID_QUERY", `Select "all" actors or 1 to ${LIVE_SCENE_ACTORS} by name, ID or symbol.`);
-    }
-    const full = query.detail === "full";
-    const referenceLimit = query.referenceLimit ?? (full ? 16 : 0);
-    if (!Number.isInteger(referenceLimit) || referenceLimit < 0 || referenceLimit > MAX_SOURCE_DEBUG_REFERENCES) {
-      fail2("SOURCE_DEBUG_INVALID_QUERY", `referenceLimit must be between 0 and ${MAX_SOURCE_DEBUG_REFERENCES}.`);
-    }
-    const selected = this.#selectedVariables(query);
-    const initial = await emulator.status();
-    await this.assertCompatibleRom(initial.romSha256 ?? "");
-    if (initial.paused !== true)
-      fail2("SOURCE_DEBUG_REQUIRES_PAUSE", "Pause the emulator before reading a coherent source-debug snapshot.");
-    const readBank = async (address, length, bank) => {
-      const offset = address - (bank === 1 ? WRAM_BANKED_BASE : WRAM_BASE);
-      const result2 = await emulator.inspect({
-        view: "memory",
-        region: "wram",
-        offset,
-        length,
-        ...bank === void 0 ? {} : { bank }
-      });
-      if (result2.frame !== initial.frame)
-        fail2("SOURCE_DEBUG_FRAME_CHANGED", "The emulator advanced during source inspection; pause and retry.");
-      if (result2.view !== "memory" || result2.region !== "wram" || result2.offset !== offset || result2.length !== length || result2.bank !== bank || !new RegExp(`^[a-fA-F0-9]{${length * 2}}$`).test(result2.hex)) {
-        fail2(
-          "SOURCE_DEBUG_INVALID_MEMORY",
-          "The emulator did not return the exact bounded WRAM bytes requested by authenticated symbols."
-        );
-      }
-      return Buffer.from(result2.hex, "hex");
-    };
-    const readWram = async (address, length) => {
-      if (initial.cgb !== true) return readBank(address, length);
-      const split = Math.min(Math.max(address, WRAM_BANKED_BASE), address + length);
-      return Buffer.concat([
-        ...split > address ? [await readBank(address, split - address, 0)] : [],
-        ...address + length > split ? [await readBank(split, address + length - split, 1)] : []
-      ]);
-    };
-    let scene;
-    let authoredScene;
-    const sceneRequired = query.includeScene !== false || query.collisions || query.actors !== void 0;
-    if (sceneRequired || this.#live.reason === void 0) {
-      try {
-        const mapping = decodeCurrentScene(this.#manifest, await readWram(this.#manifest.currentSceneAddress, 3));
-        authoredScene = this.#snapshot.scenesById.get(mapping.sceneId);
-        scene = sourceScene(authoredScene, mapping.sceneSymbol);
-      } catch (error2) {
-        if (sceneRequired || !(error2 instanceof DebugSymbolsError)) throw error2;
-      }
-    }
-    const actorSelection = this.#liveActorSelection(query, scene?.id);
-    const mappings = selected.ids.map((id3) => this.#variables.get(id3));
-    const liveSymbols = this.#live.reason !== void 0 ? [] : [
-      [LIVE_SYMBOLS, this.#live.addresses],
-      ...authoredScene?.type === "PLATFORM" && this.#live.platform ? [[LIVE_PLATFORM_SYMBOLS, this.#live.platform]] : []
-    ];
-    const liveRanges = liveSymbols.flatMap(
-      ([symbols, addresses]) => Object.entries(symbols).map(([key, [, length]]) => ({ address: addresses[key], length }))
-    );
-    const read = await readWramRanges(readWram, [
-      ...mappings.map((mapping) => ({ address: mapping.address, length: 2 })),
-      ...liveRanges
-    ]);
-    const values = /* @__PURE__ */ new Map();
-    for (const mapping of mappings) {
-      const resource = this.#snapshot.variablesById.get(mapping.variableId);
-      const bytes2 = read(mapping.address, 2);
-      values.set(resource.id, {
-        id: resource.id,
-        variableId: resource.id,
-        name: resource.name,
-        symbol: mapping.variableSymbol,
-        value: bytes2.readInt16LE(0),
-        unsignedValue: bytes2.readUInt16LE(0),
-        resourcePath: resource.resourcePath
-      });
-    }
-    const live = this.#live.reason === void 0 ? this.#readLive(read, actorSelection, authoredScene?.type) : void 0;
-    const references = [];
-    let referencesTruncated = false;
-    if (this.#access && referenceLimit > 0) {
-      await this.#access.strongRefresh();
-      if (this.#access.revision !== this.identity.projectRevision)
-        fail2("SOURCE_DEBUG_STALE_SOURCE", "The selected project changed during source inspection.");
-      const seen = /* @__PURE__ */ new Set();
-      const nodes = [
-        ...selected.ids.map((id3) => ({ type: "variable", id: id3 })),
-        ...scene ? [{ type: "scene", id: scene.id }] : []
-      ];
-      for (const node of nodes) {
-        if (references.length >= referenceLimit) {
-          referencesTruncated = true;
-          break;
-        }
-        const related = await worldDependencies(this.#access, {
-          node,
-          direction: "both",
-          depth: 1,
-          limit: referenceLimit
-        });
-        for (const reference of related.references) {
-          const key = JSON.stringify(reference);
-          if (seen.has(key)) continue;
-          seen.add(key);
-          if (references.length >= referenceLimit) {
-            referencesTruncated = true;
-            break;
-          }
-          references.push(reference);
-        }
-        if (related.nextCursor) referencesTruncated = true;
-      }
-    }
-    const collisions = query.collisions && authoredScene ? collisionRegion(authoredScene, query.collisions) : void 0;
-    await this.#validateSource();
-    const final = await emulator.status();
-    if (final.romSha256 !== this.identity.romSha256)
-      fail2("SOURCE_DEBUG_ROM_MISMATCH", "The emulator ROM changed during source inspection.");
-    if (final.paused !== true || final.frame !== initial.frame)
-      fail2("SOURCE_DEBUG_FRAME_CHANGED", "The emulator advanced during source inspection; pause and retry.");
-    const limitations = [...full ? this.#limitations : [], ...live ? live.limitations : [this.#live.reason]];
-    const result = {
-      mode: "source",
-      ...full ? { identity: this.identity } : {},
-      frame: initial.frame,
-      ...scene && query.includeScene !== false ? { scene } : {},
-      ...live ? { live: live.live } : {},
-      variables: selected.ids.map((id3) => values.get(id3)),
-      variablesTruncated: selected.truncated,
-      unavailableVariables: this.#unavailable.slice(0, MAX_SOURCE_DEBUG_VARIABLES),
-      unavailableVariableCount: this.#unavailable.length,
-      ...collisions ? { collisions } : {},
-      references,
-      referencesTruncated,
-      ...limitations.length > 0 ? { limitations } : {}
-    };
-    while (Buffer.byteLength(JSON.stringify(result)) > PROJECT_RESPONSE_LIMITS.semanticQueryBytes && result.references.length > 0) {
-      result.references.pop();
-      result.referencesTruncated = true;
-    }
-    while (Buffer.byteLength(JSON.stringify(result)) > PROJECT_RESPONSE_LIMITS.semanticQueryBytes && result.unavailableVariables.length > 0) {
-      result.unavailableVariables.pop();
-    }
-    if (Buffer.byteLength(JSON.stringify(result)) > PROJECT_RESPONSE_LIMITS.semanticQueryBytes) {
-      fail2(
-        "SOURCE_DEBUG_RESPONSE_TOO_LARGE",
-        "Source diagnostics exceed the bounded response size; request fewer variables or a smaller collision window."
-      );
-    }
-    return result;
-  }
-};
-async function createSourceDebugContext(options) {
-  return SourceDebugContext.create(options);
-}
-
 // src/scene-graphics.js
 var import_pngjs6 = __toESM(require_png(), 1);
-import { createHash as createHash24 } from "node:crypto";
-import { mkdir as mkdir8, open as open11, readFile as readFile11 } from "node:fs/promises";
-import path33 from "node:path";
+import { createHash as createHash23 } from "node:crypto";
+import { mkdir as mkdir8, open as open10, readFile as readFile11 } from "node:fs/promises";
+import path32 from "node:path";
 
 // src/event-catalog.js
-import path31 from "node:path";
+import path30 from "node:path";
 var EVENT_LIST_LIMIT = 40;
 var EVENT_UNCATEGORIZED = "Uncategorized";
 var EVENT_FIELD_TYPES = {
@@ -44202,7 +43020,7 @@ async function authoringScripts(inventory) {
         scripts.set(script.id, {
           type: "script",
           id: script.id,
-          resourcePath: path31.basename(inventory.projectPath),
+          resourcePath: path30.basename(inventory.projectPath),
           resource: script
         });
     }
@@ -44215,12 +43033,12 @@ async function authoringScripts(inventory) {
 
 // src/sprites.js
 var import_pngjs5 = __toESM(require_png(), 1);
-import { createHash as createHash23, randomUUID as randomUUID8 } from "node:crypto";
-import { mkdir as mkdir7, open as open10, readFile as readFile10 } from "node:fs/promises";
-import path32 from "node:path";
+import { createHash as createHash22, randomUUID as randomUUID8 } from "node:crypto";
+import { mkdir as mkdir7, open as open9, readFile as readFile10 } from "node:fs/promises";
+import path31 from "node:path";
 
 // src/native-sprite-metadata.js
-import { createHash as createHash22 } from "node:crypto";
+import { createHash as createHash21 } from "node:crypto";
 var MAX_NATIVE_METADATA_BYTES = 2 * 1024 * 1024;
 var NATIVE_SPRITE_LIMITS = {
   states: 32,
@@ -44290,17 +43108,17 @@ var schema = external_exports.object({
   animSpeed: external_exports.number().int().min(0).max(255),
   states: external_exports.array(state).min(1).max(NATIVE_SPRITE_LIMITS.states)
 }).strict();
-function fail3(message2) {
+function fail2(message2) {
   throw new GameStudioProjectError("INVALID_NATIVE_SPRITE_METADATA", message2);
 }
 function parse3(bytes2) {
   if (!bytes2.length || bytes2.length > MAX_NATIVE_METADATA_BYTES)
-    fail3("Native sprite metadata must contain 1\u20132097152 bytes.");
+    fail2("Native sprite metadata must contain 1\u20132097152 bytes.");
   let text;
   try {
     text = new TextDecoder("utf-8", { fatal: true }).decode(bytes2);
   } catch {
-    fail3("Native sprite metadata must be valid UTF-8.");
+    fail2("Native sprite metadata must be valid UTF-8.");
   }
   let at = 0;
   const space = () => {
@@ -44317,14 +43135,14 @@ function parse3(bytes2) {
         try {
           return JSON.parse(text.slice(begin, at));
         } catch {
-          fail3("Invalid JSON string.");
+          fail2("Invalid JSON string.");
         }
       }
     }
-    return fail3("Unterminated JSON string.");
+    return fail2("Unterminated JSON string.");
   };
   const visit = (depth) => {
-    if (depth > NATIVE_SPRITE_LIMITS.depth) fail3("Native sprite metadata exceeds the nesting limit.");
+    if (depth > NATIVE_SPRITE_LIMITS.depth) fail2("Native sprite metadata exceeds the nesting limit.");
     space();
     const char = text[at];
     if (char === '"') {
@@ -44342,13 +43160,13 @@ function parse3(bytes2) {
       while (at < text.length) {
         if (object6) {
           space();
-          if (text[at] !== '"') fail3("Expected a JSON object key.");
+          if (text[at] !== '"') fail2("Expected a JSON object key.");
           const key = string3();
           if (keys.has(key) || ["__proto__", "prototype", "constructor"].includes(key))
-            fail3(`Duplicate or forbidden JSON key: ${key}.`);
+            fail2(`Duplicate or forbidden JSON key: ${key}.`);
           keys.add(key);
           space();
-          if (text[at++] !== ":") fail3("Expected a JSON colon.");
+          if (text[at++] !== ":") fail2("Expected a JSON colon.");
         }
         visit(depth + 1);
         space();
@@ -44356,21 +43174,21 @@ function parse3(bytes2) {
           at++;
           return;
         }
-        if (text[at++] !== ",") fail3("Expected a JSON comma.");
+        if (text[at++] !== ",") fail2("Expected a JSON comma.");
       }
-      fail3("Unterminated JSON container.");
+      fail2("Unterminated JSON container.");
     }
     const begin = at;
     while (at < text.length && !/[\s,}\]]/.test(text[at])) at++;
-    if (at === begin) fail3("Invalid JSON value.");
+    if (at === begin) fail2("Invalid JSON value.");
   };
   visit(0);
   space();
-  if (at !== text.length) fail3("Unexpected trailing JSON data.");
+  if (at !== text.length) fail2("Unexpected trailing JSON data.");
   try {
     return JSON.parse(text);
   } catch {
-    fail3("Native sprite metadata must be valid JSON.");
+    fail2("Native sprite metadata must be valid JSON.");
   }
 }
 function pattern(image, x, y) {
@@ -44387,42 +43205,42 @@ function createNativeSpriteMetadata(bytes2, pngBytes, image, output, existingIds
   const parsed = parse3(bytes2);
   let totalFrames = 0, totalObjects = 0;
   if (parsed && Array.isArray(parsed.states)) {
-    if (parsed.states.length > NATIVE_SPRITE_LIMITS.states) fail3("Too many native sprite states.");
+    if (parsed.states.length > NATIVE_SPRITE_LIMITS.states) fail2("Too many native sprite states.");
     for (const state3 of parsed.states)
       if (state3 && Array.isArray(state3.animations)) {
-        if (state3.animations.length > 8) fail3("Too many native sprite animation slots.");
+        if (state3.animations.length > 8) fail2("Too many native sprite animation slots.");
         for (const animation2 of state3.animations)
           if (animation2 && Array.isArray(animation2.frames)) {
             totalFrames += animation2.frames.length;
             if (animation2.frames.length > 32 || totalFrames > NATIVE_SPRITE_LIMITS.frames)
-              fail3("Too many native sprite frames.");
+              fail2("Too many native sprite frames.");
             for (const frame3 of animation2.frames)
               if (frame3 && Array.isArray(frame3.tiles)) {
                 totalObjects += frame3.tiles.length;
                 if (frame3.tiles.length > 40 || totalObjects > NATIVE_SPRITE_LIMITS.objects)
-                  fail3("Too many native sprite objects.");
+                  fail2("Too many native sprite objects.");
               }
           }
       }
   }
   const checked = schema.safeParse(parsed);
   if (!checked.success)
-    fail3(
+    fail2(
       `Unsupported native sprite metadata: ${checked.error.issues.slice(0, 8).map((issue2) => `${issue2.path.join("/") || "/"}: ${issue2.message}`).join("; ")}`
     );
   const source = checked.data;
   if (source.width !== image.width || source.height !== image.height)
-    fail3("Native sprite metadata dimensions do not match the paired PNG.");
-  if (source.checksum.toLowerCase() !== createHash22("sha1").update(pngBytes).digest("hex"))
-    fail3("Native sprite metadata checksum does not match the paired PNG bytes.");
+    fail2("Native sprite metadata dimensions do not match the paired PNG.");
+  if (source.checksum.toLowerCase() !== createHash21("sha1").update(pngBytes).digest("hex"))
+    fail2("Native sprite metadata checksum does not match the paired PNG bytes.");
   const sourceIds = /* @__PURE__ */ new Set(), outputIds = /* @__PURE__ */ new Set(), idMap = [];
   const add = (kind, value, pointer) => {
     const sourceId = value.id;
-    if (sourceIds.has(sourceId.toLowerCase())) fail3(`Duplicate source UUID at ${pointer}/id.`);
+    if (sourceIds.has(sourceId.toLowerCase())) fail2(`Duplicate source UUID at ${pointer}/id.`);
     sourceIds.add(sourceId.toLowerCase());
     const destinationId = kind === "root" ? output.id : stableResourceId("native-sprite-metadata-v1", output.id, kind, pointer);
     if (outputIds.has(destinationId.toLowerCase()) || existingIds.has(destinationId.toLowerCase()))
-      fail3(`Destination UUID collision at ${pointer || "/"}.`);
+      fail2(`Destination UUID collision at ${pointer || "/"}.`);
     outputIds.add(destinationId.toLowerCase());
     idMap.push({ kind, sourceId, destinationId, sourcePointer: `${pointer}/id` });
     value.id = destinationId;
@@ -44439,14 +43257,14 @@ function createNativeSpriteMetadata(bytes2, pngBytes, image, output, existingIds
       add("animation", animation2, ap);
       animation2.frames.forEach((frame3, fi) => {
         const fp = `${ap}/frames/${fi}`;
-        if (++frames > NATIVE_SPRITE_LIMITS.frames) fail3("Native sprite metadata exceeds the total frame limit.");
+        if (++frames > NATIVE_SPRITE_LIMITS.frames) fail2("Native sprite metadata exceeds the total frame limit.");
         add("frame", frame3, fp);
         frame3.tiles.forEach((tile2, ti) => {
           const tp = `${fp}/tiles/${ti}`;
-          if (++objects > NATIVE_SPRITE_LIMITS.objects) fail3("Native sprite metadata exceeds the total object limit.");
+          if (++objects > NATIVE_SPRITE_LIMITS.objects) fail2("Native sprite metadata exceeds the total object limit.");
           add("tile", tile2, tp);
           if (tile2.sliceX + 8 > image.width || tile2.sliceY + 16 > image.height)
-            fail3(`Full 8\xD716 source rectangle is outside the PNG at ${tp}.`);
+            fail2(`Full 8\xD716 source rectangle is outside the PNG at ${tp}.`);
           const pixels = pattern(image, tile2.sliceX, tile2.sliceY);
           patterns.add(pixels);
           const rows = Array.from({ length: 16 }, (_, y) => pixels.slice(y * 8, y * 8 + 8));
@@ -44459,13 +43277,13 @@ function createNativeSpriteMetadata(bytes2, pngBytes, image, output, existingIds
     });
   });
   for (const id3 of outputIds)
-    if (sourceIds.has(id3)) fail3("Destination identities must be distinct from every source identity.");
+    if (sourceIds.has(id3)) fail2("Destination identities must be distinct from every source identity.");
   source.name = output.name;
   source.symbol = `sprite_${resourceSlug(output.name, "sprite")}`.slice(0, 200);
   source.filename = output.filename;
-  source.checksum = createHash22("sha1").update(pngBytes).digest("hex");
+  source.checksum = createHash21("sha1").update(pngBytes).digest("hex");
   const validOutput = schema.safeParse(source);
-  if (!validOutput.success) fail3("Output name, filename or identity is invalid for native sprite metadata.");
+  if (!validOutput.success) fail2("Output name, filename or identity is invalid for native sprite metadata.");
   return {
     metadata: source,
     idMap,
@@ -45002,14 +43820,14 @@ function scaledImage(source, scale) {
   return image;
 }
 async function writePreview(root, relativeOutput, image) {
-  if (!relativeOutput || path32.extname(relativeOutput).toLowerCase() !== ".png") {
+  if (!relativeOutput || path31.extname(relativeOutput).toLowerCase() !== ".png") {
     spriteError("INVALID_INPUT", "Sprite previews require a project-local .png outputPath.");
   }
   const output = await resolveProjectPath(root, relativeOutput);
-  await mkdir7(path32.dirname(output), { recursive: true });
-  await resolveProjectPath(root, path32.dirname(output), { mustExist: true });
+  await mkdir7(path31.dirname(output), { recursive: true });
+  await resolveProjectPath(root, path31.dirname(output), { mustExist: true });
   const bytes2 = import_pngjs5.PNG.sync.write(image);
-  const handle = await open10(output, "wx", 384).catch((error2) => {
+  const handle = await open9(output, "wx", 384).catch((error2) => {
     if (error2 instanceof Error && "code" in error2 && error2.code === "EEXIST") {
       spriteError(
         "SPRITE_PREVIEW_OUTPUT_EXISTS",
@@ -45028,7 +43846,7 @@ async function writePreview(root, relativeOutput, image) {
     outputPath: projectRelativePath(root, output),
     width: image.width,
     height: image.height,
-    sha256: createHash23("sha256").update(bytes2).digest("hex"),
+    sha256: createHash22("sha256").update(bytes2).digest("hex"),
     provenance: "authored-source-composite",
     emulatorFrame: false,
     label: SOURCE_PREVIEW_LABEL
@@ -45302,7 +44120,7 @@ async function loadSceneGraphicsContext(projectPath, sceneId, access4) {
   }
   const metadata2 = await readProjectJson(
     inventory.projectRoot,
-    path33.join(inventory.projectRoot, background.metadataPath)
+    path32.join(inventory.projectRoot, background.metadataPath)
   );
   const width = integer3(metadata2.width, Math.ceil((background.width ?? 0) / 8));
   const height = integer3(metadata2.height, Math.ceil((background.height ?? 0) / 8));
@@ -45427,7 +44245,7 @@ async function analyzeSprites(context) {
       if (asset === null || asset.metadataPath === null) return null;
       const metadata2 = await readProjectJson(
         context.inventory.projectRoot,
-        path33.join(context.inventory.projectRoot, asset.metadataPath)
+        path32.join(context.inventory.projectRoot, asset.metadataPath)
       );
       const slots = /* @__PURE__ */ new Set();
       let maximumFrameObjects = 0;
@@ -45927,7 +44745,7 @@ async function previewSceneGraphics(projectPath, input, access4) {
   if (input.displayMode !== void 0 && input.displayMode !== "color" && input.displayMode !== "mono") {
     throw new GameStudioProjectError("INVALID_DISPLAY_MODE", "Display mode must be color or mono.");
   }
-  if (path33.extname(input.outputPath).toLowerCase() !== ".png") {
+  if (path32.extname(input.outputPath).toLowerCase() !== ".png") {
     throw new GameStudioProjectError("INVALID_PREVIEW_PATH", "Scene graphics previews must use the .png extension.");
   }
   const context = await loadSceneGraphicsContext(projectPath, input.sceneId, access4);
@@ -45950,10 +44768,10 @@ async function previewSceneGraphics(projectPath, input, access4) {
     );
   }
   const rendered = await renderSceneGraphics(context, sourcePath, input.displayMode ?? "color", input.colorCorrection);
-  await mkdir8(path33.dirname(outputPath), { recursive: true });
+  await mkdir8(path32.dirname(outputPath), { recursive: true });
   const confirmedOutput = await resolveProjectPath(context.inventory.projectRoot, outputPath, { allowRoot: false });
   const png = import_pngjs6.PNG.sync.write(scaledImage(rendered.image, magnification));
-  const file2 = await open11(confirmedOutput, "wx", 384).catch((error2) => {
+  const file2 = await open10(confirmedOutput, "wx", 384).catch((error2) => {
     if (error2 instanceof Error && "code" in error2 && error2.code === "EEXIST") {
       throw new GameStudioProjectError(
         "PREVIEW_OUTPUT_EXISTS",
@@ -45980,7 +44798,7 @@ async function previewSceneContactSheet(projectPath, input, access4) {
   if (input.displayMode !== void 0 && input.displayMode !== "color" && input.displayMode !== "mono") {
     throw new GameStudioProjectError("INVALID_DISPLAY_MODE", "Display mode must be color or mono.");
   }
-  if (typeof input.outputPath !== "string" || path33.extname(input.outputPath).toLowerCase() !== ".png") {
+  if (typeof input.outputPath !== "string" || path32.extname(input.outputPath).toLowerCase() !== ".png") {
     throw new GameStudioProjectError(
       "INVALID_PREVIEW_PATH",
       "Scene contact sheets require a new project-local .png output."
@@ -46032,7 +44850,7 @@ async function previewSceneContactSheet(projectPath, input, access4) {
       input.colorCorrection
     );
     const png2 = import_pngjs6.PNG.sync.write(image);
-    const sha2562 = createHash24("sha256").update(png2).digest("hex");
+    const sha2562 = createHash23("sha256").update(png2).digest("hex");
     images.push({
       png: png2,
       sha256: sha2562,
@@ -46049,9 +44867,9 @@ async function previewSceneContactSheet(projectPath, input, access4) {
     title: "STATIC SCENE CONTACT SHEET",
     subtitle: "BACKGROUND ONLY / NOT RUNTIME"
   });
-  await mkdir8(path33.dirname(outputPath), { recursive: true });
+  await mkdir8(path32.dirname(outputPath), { recursive: true });
   const confirmedOutput = await resolveProjectPath(root, outputPath, { allowRoot: false });
-  const file2 = await open11(confirmedOutput, "wx", 384);
+  const file2 = await open10(confirmedOutput, "wx", 384);
   try {
     await file2.writeFile(png);
     await file2.sync();
@@ -46072,8 +44890,8 @@ async function previewSceneContactSheet(projectPath, input, access4) {
 }
 
 // src/audio.js
-import { readdir as readdir8, readFile as readFile12, open as open12, rm as rm4 } from "node:fs/promises";
-import path34 from "node:path";
+import { readdir as readdir8, readFile as readFile12, open as open11, rm as rm4 } from "node:fs/promises";
+import path33 from "node:path";
 import { gunzipSync } from "node:zlib";
 var AUDIO_FORMATS = {
   // The spellings GB Studio's loaders find (loadMusicData, loadSoundData): their globs match an all-lowercase or
@@ -46108,40 +44926,40 @@ function isAudioKind(kind) {
 }
 function audioDestination(root, assetPath, kind) {
   const format = AUDIO_FORMATS[kind];
-  if (!assetPath || !format.extensions.includes(path34.extname(assetPath))) {
+  if (!assetPath || !format.extensions.includes(path33.extname(assetPath))) {
     assetError(
       "INVALID_ASSET_PATH",
       `A ${kind} destination must name a ${format.extensions.join(", ")} file; GB Studio skips or misreads other spellings.`
     );
   }
-  const folder = path34.join(root, "assets", format.folder);
-  const destination = path34.resolve(root, assetPath);
-  const relative6 = path34.relative(folder, destination);
-  if (!relative6 || relative6 === ".." || relative6.startsWith(`..${path34.sep}`) || path34.isAbsolute(relative6)) {
+  const folder = path33.join(root, "assets", format.folder);
+  const destination = path33.resolve(root, assetPath);
+  const relative6 = path33.relative(folder, destination);
+  if (!relative6 || relative6 === ".." || relative6.startsWith(`..${path33.sep}`) || path33.isAbsolute(relative6)) {
     assetError("INVALID_ASSET_PATH", `A ${kind} destination must remain inside assets/${format.folder}.`, destination);
   }
-  if (relative6.split(path34.sep).some((part) => part.startsWith("."))) {
+  if (relative6.split(path33.sep).some((part) => part.startsWith("."))) {
     assetError(
       "INVALID_ASSET_PATH",
       `GB Studio does not load a file or folder whose name starts with a dot (${relative6}).`,
       destination
     );
   }
-  return { folder, destination, type: AUDIO_TYPES.get(path34.extname(assetPath).toLowerCase()) };
+  return { folder, destination, type: AUDIO_TYPES.get(path33.extname(assetPath).toLowerCase()) };
 }
 async function onDiskSpelling(root, folder, destination) {
-  const parts = path34.relative(folder, destination).split(path34.sep);
+  const parts = path33.relative(folder, destination).split(path33.sep);
   let current = folder;
   for (const [index, part] of parts.entries()) {
     const entries = await readdir8(current).catch((error2) => {
       if (isSystemError(error2, "ENOENT")) return void 0;
       throw error2;
     });
-    if (entries === void 0 || !entries.includes(part) && !await projectPathExists(root, path34.join(current, part))) {
-      return path34.join(current, ...parts.slice(index));
+    if (entries === void 0 || !entries.includes(part) && !await projectPathExists(root, path33.join(current, part))) {
+      return path33.join(current, ...parts.slice(index));
     }
     const folded = part.normalize("NFC").toLowerCase();
-    current = path34.join(
+    current = path33.join(
       current,
       entries.includes(part) ? part : entries.find((entry) => entry.normalize("NFC").toLowerCase() === folded) ?? part
     );
@@ -46150,7 +44968,7 @@ async function onDiskSpelling(root, folder, destination) {
 }
 async function readBoundedAudio(root, filename) {
   const safePath = await resolveProjectPath(root, filename, { mustExist: true });
-  const handle = await open12(safePath, "r");
+  const handle = await open11(safePath, "r");
   try {
     const info = await handle.stat();
     if (!info.isFile()) assetError("INVALID_ASSET", "An audio asset must be a regular file.", safePath);
@@ -46442,19 +45260,19 @@ function gbStudioSymbol(value) {
 async function discoveredAudio(root) {
   const found = [];
   for (const format of Object.values(AUDIO_FORMATS)) {
-    const folder = path34.join(root, "assets", format.folder);
+    const folder = path33.join(root, "assets", format.folder);
     const walk = async (directory) => {
       const entries = await readdir8(directory, { withFileTypes: true }).catch((error2) => {
         if (isSystemError(error2, "ENOENT") || isSystemError(error2, "ENOTDIR")) return [];
         throw error2;
       });
       for (const entry of entries) {
-        const file2 = path34.join(directory, entry.name);
+        const file2 = path33.join(directory, entry.name);
         if (entry.name.startsWith(".")) continue;
         if (entry.isDirectory()) {
           await walk(file2);
-        } else if (entry.isFile() && format.discovered.includes(path34.extname(entry.name))) {
-          const name3 = path34.relative(folder, file2).split(path34.sep).join("/");
+        } else if (entry.isFile() && format.discovered.includes(path33.extname(entry.name))) {
+          const name3 = path33.relative(folder, file2).split(path33.sep).join("/");
           const metadata2 = await projectPathExists(root, `${file2}.gbsres`) ? await readProjectJson(root, `${file2}.gbsres`).catch(() => void 0) : void 0;
           found.push({
             path: file2,
@@ -46534,7 +45352,7 @@ async function prepareAudioImport(root, input, context, access4) {
     assetError("ASSET_ALREADY_EXISTS", `${relativeDestination} appears twice in this import.`, destination);
   }
   const source = await resolveProjectPath(root, input.sourcePath ?? destination, { mustExist: true });
-  if (path34.extname(source).toLowerCase() !== path34.extname(destination).toLowerCase()) {
+  if (path33.extname(source).toLowerCase() !== path33.extname(destination).toLowerCase()) {
     assetError("INVALID_ASSET_PATH", "The source and destination must have the same file extension.", source);
   }
   await resolveProjectPath(root, destination);
@@ -46551,9 +45369,9 @@ async function prepareAudioImport(root, input, context, access4) {
     );
   }
   const bytes2 = await readBoundedAudio(root, source);
-  const details = inspectAudio(target.type, path34.extname(destination).toLowerCase(), bytes2);
-  const filename = path34.relative(target.folder, destination).split(path34.sep).join("/");
-  const name3 = ensureName(input.name ?? path34.basename(filename, path34.extname(filename)));
+  const details = inspectAudio(target.type, path33.extname(destination).toLowerCase(), bytes2);
+  const filename = path33.relative(target.folder, destination).split(path33.sep).join("/");
+  const name3 = ensureName(input.name ?? path33.basename(filename, path33.extname(filename)));
   const id3 = input.id ?? stableResourceId("asset", input.kind, relativeDestination);
   const symbol = await claimAudio(root, access4, context, { kind: input.kind, destination, id: id3, name: name3 });
   const metadata2 = audioMetadata(input.kind, { id: id3, name: name3, symbol, filename, type: target.type });
@@ -46821,7 +45639,7 @@ function encodeUge(song) {
 async function bundledTrack(name3) {
   if (!BUNDLED_TRACKS.includes(name3))
     composeError(`There is no bundled track "${name3}" (${BUNDLED_TRACKS.join(", ")}).`);
-  return JSON.parse(await readFile12(path34.join(BUNDLED_MUSIC, `${name3}.json`), "utf8"));
+  return JSON.parse(await readFile12(path33.join(BUNDLED_MUSIC, `${name3}.json`), "utf8"));
 }
 async function composeMusic(projectRoot, input, access4) {
   const root = await assertDistributedProject(projectRoot, access4);
@@ -46860,8 +45678,8 @@ async function composeMusic(projectRoot, input, access4) {
   const bytes2 = encodeUge(song);
   const compiled = inspectUge(bytes2);
   if (compiled.romBytes > MAX_BANK_BYTES) composeError(`The song ${songTooLarge(compiled)}`);
-  const filename = path34.relative(target.folder, destination).split(path34.sep).join("/");
-  const name3 = ensureName(input.name ?? previous?.name ?? spec.title ?? path34.basename(filename, ".uge"));
+  const filename = path33.relative(target.folder, destination).split(path33.sep).join("/");
+  const name3 = ensureName(input.name ?? previous?.name ?? spec.title ?? path33.basename(filename, ".uge"));
   let metadata2;
   if (previous !== void 0) {
     metadata2 = { ...previous, name: name3, filename, type: "uge" };
@@ -46895,7 +45713,7 @@ async function composeMusic(projectRoot, input, access4) {
   });
 }
 async function inspectAudioAsset(loaded) {
-  const extension = path34.extname(loaded.assetPath).toLowerCase();
+  const extension = path33.extname(loaded.assetPath).toLowerCase();
   const type = AUDIO_TYPES.get(extension);
   if (type === void 0)
     assetError("UNSUPPORTED_ASSET_KIND", `${loaded.assetPath} is not a .uge, .mod, .wav, .vgm or .vgz file.`);
@@ -47464,17 +46282,17 @@ var domainSchemas = {
 };
 
 // src/tool-domains/register.js
-import path39 from "node:path";
+import path38 from "node:path";
 
 // src/assets.js
 var import_pngjs7 = __toESM(require_png(), 1);
-import { createHash as createHash25 } from "node:crypto";
-import { mkdir as mkdir9, open as open13, rename as rename5, rm as rm5 } from "node:fs/promises";
-import path36 from "node:path";
+import { createHash as createHash24 } from "node:crypto";
+import { mkdir as mkdir9, open as open12, rename as rename5, rm as rm5 } from "node:fs/promises";
+import path35 from "node:path";
 import { inflateSync } from "node:zlib";
 
 // src/engine-fields.js
-import path35 from "node:path";
+import path34 from "node:path";
 var MAX_ENGINE_FIELD_INSPECTION = 250;
 var MAX_ENGINE_FIELD_UPDATES = 100;
 var MAX_ENGINE_FIELD_STRING_LENGTH = 1024;
@@ -47538,7 +46356,7 @@ function fieldEntries(resource, legacy, filename) {
   return resource.engineFieldValues;
 }
 function assertIndexedProject(projectPath, access4) {
-  const requested = path35.resolve(projectPath);
+  const requested = path34.resolve(projectPath);
   if (requested !== access4.projectPath && requested !== access4.projectRoot) {
     throw new GameStudioProjectError(
       "STALE_PROJECT",
@@ -47561,8 +46379,8 @@ async function selectEngineFields(projectPath, access4, authoritative = false) {
   const projectRoot = access4?.projectRoot ?? discovery.projectRoot;
   const selectedProjectPath = access4?.projectPath ?? discovery.projectPath;
   const legacy = (access4 ? access4.projectInspection().format : discovery.format) === "legacy";
-  const resourcePath = legacy ? path35.basename(selectedProjectPath) : ENGINE_FIELD_RESOURCE_PATH;
-  const filename = path35.join(projectRoot, resourcePath);
+  const resourcePath = legacy ? path34.basename(selectedProjectPath) : ENGINE_FIELD_RESOURCE_PATH;
+  const filename = path34.join(projectRoot, resourcePath);
   const cached2 = !authoritative ? access4?.authoredFile?.(resourcePath) : void 0;
   const loaded = cached2?.json ? { json: structuredClone(cached2.json), revision: cached2.sha256 } : await readProjectJsonWithRevision(projectRoot, filename);
   const resource = loaded.json;
@@ -47822,10 +46640,10 @@ function decodePngBytes(bytes2, resourcePath) {
 }
 async function readBoundedPng(projectRoot, filename) {
   const safePath = await resolveProjectPath(projectRoot, filename, { mustExist: true });
-  if (path36.extname(safePath).toLowerCase() !== ".png") {
+  if (path35.extname(safePath).toLowerCase() !== ".png") {
     assetError("INVALID_ASSET_PATH", "Native image assets must use the .png extension.", safePath);
   }
-  const handle = await open13(safePath, "r");
+  const handle = await open12(safePath, "r");
   try {
     const info = await handle.stat();
     if (!info.isFile()) assetError("INVALID_ASSET", "A native game asset must be a regular PNG file.", safePath);
@@ -47917,13 +46735,13 @@ function assetResult(metadata2, relativeAssetPath2, profile) {
   return result;
 }
 function normalizedDestination(root, assetPath, kind) {
-  if (!assetPath || path36.extname(assetPath).toLowerCase() !== ".png") {
+  if (!assetPath || path35.extname(assetPath).toLowerCase() !== ".png") {
     assetError("INVALID_ASSET_PATH", "An asset destination must name a .png file.");
   }
   const folder = kind === "background" ? "backgrounds" : "sprites";
-  const destination = path36.resolve(root, assetPath);
-  const relative6 = path36.relative(path36.join(root, "assets", folder), destination);
-  if (!relative6 || relative6 === ".." || relative6.startsWith(`..${path36.sep}`) || path36.isAbsolute(relative6)) {
+  const destination = path35.resolve(root, assetPath);
+  const relative6 = path35.relative(path35.join(root, "assets", folder), destination);
+  if (!relative6 || relative6 === ".." || relative6.startsWith(`..${path35.sep}`) || path35.isAbsolute(relative6)) {
     assetError("INVALID_ASSET_PATH", `A ${kind} destination must remain inside assets/${folder}.`, destination);
   }
   return destination;
@@ -47931,7 +46749,7 @@ function normalizedDestination(root, assetPath, kind) {
 async function exclusiveWrite(filename, content, created) {
   let handle;
   try {
-    handle = await open13(filename, "wx", 384);
+    handle = await open12(filename, "wx", 384);
   } catch (error2) {
     if (isSystemError(error2, "EEXIST")) {
       assetError("ASSET_ALREADY_EXISTS", `Refusing to overwrite the existing asset resource ${filename}.`, filename);
@@ -47995,7 +46813,7 @@ async function importContext(root, access4) {
   };
 }
 async function topdownGridSize(root, access4) {
-  if (!await projectPathExists(root, path36.join(root, ENGINE_FIELD_RESOURCE_PATH))) return 8;
+  if (!await projectPathExists(root, path35.join(root, ENGINE_FIELD_RESOURCE_PATH))) return 8;
   const selected = await selectEngineFields(root, access4);
   const field = fieldEntries(selected.resource, selected.legacy, selected.filename).find(
     (entry) => entry.id === "topdown_grid"
@@ -48060,8 +46878,8 @@ async function prepareImport(root, input, context, access4) {
   const autoColor = input.background?.autoColor ?? false;
   if (input.kind === "background") validateBackgroundPng(image, autoColor);
   else validatePixels(image, input.kind, autoColor);
-  const filename = path36.basename(destination);
-  const name3 = ensureName(input.name ?? path36.basename(filename, ".png"));
+  const filename = path35.basename(destination);
+  const name3 = ensureName(input.name ?? path35.basename(filename, ".png"));
   const id3 = input.id ?? stableResourceId("asset", input.kind, relativeDestination);
   const duplicate = context.claimedIds.has(id3) || (access4 ? access4.asset({ assetId: id3 }).status !== "missing" : (await inventoryProject(root)).assets.some((asset) => asset.id === id3));
   if (duplicate) {
@@ -48088,7 +46906,7 @@ async function prepareImport(root, input, context, access4) {
         width: image.width,
         height: image.height,
         image,
-        checksum: createHash25("sha1").update(bytes2).digest("hex"),
+        checksum: createHash24("sha1").update(bytes2).digest("hex"),
         profile: input.sprite.profile,
         templateAssetId: input.sprite.templateAssetId,
         paletteIndex: input.sprite.paletteIndex,
@@ -48135,7 +46953,7 @@ async function writePreparedImports(prepared) {
   const created = [];
   try {
     for (const item of prepared) {
-      const parent = path36.dirname(item.destination);
+      const parent = path35.dirname(item.destination);
       await mkdir9(parent, { recursive: true });
       await resolveProjectPath(item.root, parent, { mustExist: true });
       if (item.copiesSource) await exclusiveWrite(item.destination, item.bytes, created);
@@ -48169,7 +46987,7 @@ async function importNativeMetadata(projectRoot, input, access4) {
       await nativeImportPath(root, metadataPath);
       if (await projectPathExists(root, destination) || await projectPathExists(root, metadataPath))
         assetError("ASSET_ALREADY_EXISTS", "Native sprite import requires a new PNG and metadata sidecar.");
-      if (path36.extname(input.sourcePath).toLowerCase() !== ".png" || ![".json", ".gbsres"].includes(path36.extname(options.metadataPath).toLowerCase())) {
+      if (path35.extname(input.sourcePath).toLowerCase() !== ".png" || ![".json", ".gbsres"].includes(path35.extname(options.metadataPath).toLowerCase())) {
         assetError("INVALID_ASSET_PATH", "Native sprite sources require a PNG and a JSON or gbsres metadata file.");
       }
       const [png, metadata2] = await Promise.all([
@@ -48185,7 +47003,7 @@ async function importNativeMetadata(projectRoot, input, access4) {
       const image = decodePngBytes(png.bytes, input.sourcePath);
       validatePixels(image, "sprite", false);
       const id3 = (input.id ?? stableResourceId("asset", "sprite", input.assetPath)).toLowerCase();
-      const name3 = ensureName(input.name ?? path36.basename(input.assetPath, ".png"));
+      const name3 = ensureName(input.name ?? path35.basename(input.assetPath, ".png"));
       const existingIds = /* @__PURE__ */ new Set(), pending = [snapshot.inventory, [...snapshot.variablesById.values()], await readNativeProjectMetadata(root)];
       while (pending.length) {
         const node = pending.pop();
@@ -48202,7 +47020,7 @@ async function importNativeMetadata(projectRoot, input, access4) {
         metadata2.bytes,
         png.bytes,
         image,
-        { id: id3, name: name3, filename: path36.basename(input.assetPath) },
+        { id: id3, name: name3, filename: path35.basename(input.assetPath) },
         existingIds
       );
       const outputMetadata = Buffer.from(`${JSON.stringify(created.metadata, null, 2)}
@@ -48232,7 +47050,7 @@ async function importNativeMetadata(projectRoot, input, access4) {
           sourceSha256: png.identity.sha256,
           metadataSha256: metadata2.identity.sha256,
           outputSha256: png.identity.sha256,
-          outputMetadataSha256: createHash25("sha256").update(outputMetadata).digest("hex")
+          outputMetadataSha256: createHash24("sha256").update(outputMetadata).digest("hex")
         }
       };
     },
@@ -48316,7 +47134,7 @@ async function copyBackgroundTileColors(projectPath, input, access4) {
         if (!asset.hasMetadata || !asset.metadataPath || typeof asset.id !== "string" || !asset.id.trim()) {
           assetError("ASSET_NOT_REGISTERED", "Palette transfer requires registered backgrounds with explicit IDs.");
         }
-        const handle = await open13(await resolveProjectPath(root, asset.metadataPath, { mustExist: true }), "r");
+        const handle = await open12(await resolveProjectPath(root, asset.metadataPath, { mustExist: true }), "r");
         let bytes2;
         try {
           const info = await handle.stat();
@@ -48428,9 +47246,9 @@ async function deleteAsset(projectRoot, input, access4) {
 
 // src/dialogue-preview.js
 var import_pngjs8 = __toESM(require_png(), 1);
-import { createHash as createHash26 } from "node:crypto";
-import { lstat as lstat15, mkdir as mkdir10, open as open14, readFile as readFile13, realpath as realpath17 } from "node:fs/promises";
-import path37 from "node:path";
+import { createHash as createHash25 } from "node:crypto";
+import { lstat as lstat14, mkdir as mkdir10, open as open13, readFile as readFile13, realpath as realpath16 } from "node:fs/promises";
+import path36 from "node:path";
 var SCREEN_WIDTH2 = 160;
 var SCREEN_HEIGHT2 = 144;
 var TILE_SIZE3 = 8;
@@ -48439,8 +47257,8 @@ var MAX_DIMENSION = 1024;
 var MAX_PREVIEW_PAGES = 64;
 var LABEL_HEIGHT = 16;
 function insideRoot(root, candidate) {
-  const relative6 = path37.relative(root, candidate);
-  return relative6 !== ".." && !relative6.startsWith(`..${path37.sep}`) && !path37.isAbsolute(relative6);
+  const relative6 = path36.relative(root, candidate);
+  return relative6 !== ".." && !relative6.startsWith(`..${path36.sep}`) && !path36.isAbsolute(relative6);
 }
 function assertInsideRoot(root, candidate) {
   if (!insideRoot(root, candidate)) {
@@ -48452,11 +47270,11 @@ function assertInsideRoot(root, candidate) {
   }
 }
 async function loadImage(root, resourcePath, expectedType) {
-  const candidate = path37.resolve(root, resourcePath);
+  const candidate = path36.resolve(root, resourcePath);
   assertInsideRoot(root, candidate);
   let canonical2;
   try {
-    canonical2 = await realpath17(candidate);
+    canonical2 = await realpath16(candidate);
   } catch (error2) {
     throw new GameStudioProjectError(
       "RESOURCE_NOT_FOUND",
@@ -48653,20 +47471,20 @@ function scaledCopy(destination, source, startX, startY, scale) {
   }
 }
 async function resolveOutputPath(projectRoot, outputPath) {
-  if (typeof outputPath !== "string" || outputPath.trim().length === 0 || path37.extname(outputPath).toLowerCase() !== ".png") {
+  if (typeof outputPath !== "string" || outputPath.trim().length === 0 || path36.extname(outputPath).toLowerCase() !== ".png") {
     throw new GameStudioProjectError("INVALID_PREVIEW_PATH", "Dialogue previews require a nonempty .png output path");
   }
-  const candidate = path37.resolve(projectRoot, outputPath);
+  const candidate = path36.resolve(projectRoot, outputPath);
   assertInsideRoot(projectRoot, candidate);
-  const parent = path37.dirname(candidate);
+  const parent = path36.dirname(candidate);
   let ancestor = parent;
   while (true) {
     try {
-      await lstat15(ancestor);
+      await lstat14(ancestor);
       break;
     } catch (error2) {
       if (!(error2 instanceof Error) || !("code" in error2) || error2.code !== "ENOENT") throw error2;
-      const next = path37.dirname(ancestor);
+      const next = path36.dirname(ancestor);
       if (next === ancestor)
         throw new GameStudioProjectError(
           "INVALID_PREVIEW_PATH",
@@ -48675,13 +47493,13 @@ async function resolveOutputPath(projectRoot, outputPath) {
       ancestor = next;
     }
   }
-  assertInsideRoot(projectRoot, await realpath17(ancestor));
+  assertInsideRoot(projectRoot, await realpath16(ancestor));
   await mkdir10(parent, { recursive: true });
-  const canonicalParent = await realpath17(parent);
+  const canonicalParent = await realpath16(parent);
   assertInsideRoot(projectRoot, canonicalParent);
-  const destination = path37.join(canonicalParent, path37.basename(candidate));
+  const destination = path36.join(canonicalParent, path36.basename(candidate));
   try {
-    const existing = await lstat15(destination);
+    const existing = await lstat14(destination);
     if (existing.isSymbolicLink() || !existing.isFile())
       throw new GameStudioProjectError(
         "INVALID_PREVIEW_PATH",
@@ -48746,7 +47564,7 @@ async function previewDialogue(projectPath, input, access4) {
   }
   const destination = await resolveOutputPath(prepared.inventory.projectRoot, input.outputPath);
   const bytes2 = import_pngjs8.PNG.sync.write(output);
-  const handle = await open14(destination, "w");
+  const handle = await open13(destination, "w");
   try {
     await handle.writeFile(bytes2);
   } finally {
@@ -48756,8 +47574,8 @@ async function previewDialogue(projectPath, input, access4) {
     provenance: "static-dialogue-preview",
     genuineEmulatorFrame: false,
     runtimeVerified: false,
-    path: path37.relative(prepared.inventory.projectRoot, destination).split(path37.sep).join("/"),
-    sha256: createHash26("sha256").update(bytes2).digest("hex"),
+    path: path36.relative(prepared.inventory.projectRoot, destination).split(path36.sep).join("/"),
+    sha256: createHash25("sha256").update(bytes2).digest("hex"),
     width: output.width,
     height: output.height,
     pageCount: pages.length,
@@ -48765,11 +47583,286 @@ async function previewDialogue(projectPath, input, access4) {
   };
 }
 
+// src/world-queries.js
+import { createHash as createHash26 } from "node:crypto";
+var MAXIMUM_RELATIONS = 32;
+var MAXIMUM_TRAVERSED_REFERENCES = 1e5;
+var VALID_NODE_TYPES = /* @__PURE__ */ new Set([
+  "scene",
+  "actor",
+  "trigger",
+  "asset",
+  "palette",
+  "variable",
+  "script",
+  "actorPrefab",
+  "triggerPrefab",
+  "settings"
+]);
+function invalidInput(message2) {
+  throw new GameStudioProjectError("INVALID_INPUT", message2);
+}
+function positiveLimit(value, fallback, name3) {
+  const limit = value ?? fallback;
+  if (!Number.isSafeInteger(limit) || limit < 1 || limit > PROJECT_RESPONSE_LIMITS.semanticPageSize) {
+    invalidInput(`${name3} must be an integer between 1 and ${PROJECT_RESPONSE_LIMITS.semanticPageSize}`);
+  }
+  return limit;
+}
+function nodeIdentity(node) {
+  return `${node.type}\0${node.id}\0${"sceneId" in node ? node.sceneId ?? "" : ""}`;
+}
+function ownerIdentity(owner3) {
+  return {
+    type: owner3.resourceType,
+    id: owner3.resourceId,
+    ...owner3.sceneId ? { sceneId: owner3.sceneId } : {},
+    resourcePath: owner3.resourcePath
+  };
+}
+function referenceIdentity(reference) {
+  return JSON.stringify([
+    nodeIdentity(ownerIdentity(reference.owner)),
+    nodeIdentity(reference.target),
+    reference.relation,
+    reference.access ?? "",
+    reference.event?.id ?? "",
+    reference.event?.scriptKey ?? "",
+    reference.event?.branchPath ?? [],
+    reference.provenance
+  ]);
+}
+function compareReferences(left, right) {
+  return referenceIdentity(left).localeCompare(referenceIdentity(right));
+}
+function mergeCoverage(original, limitations) {
+  if (limitations.length === 0) return original;
+  const seen = new Set(original.limitations.map((limitation) => JSON.stringify(limitation)));
+  const unique = [...original.limitations];
+  for (const limitation of limitations) {
+    const key = JSON.stringify(limitation);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    unique.push(limitation);
+  }
+  return { ...original, complete: false, limitations: unique };
+}
+function queryIdentity(query, direction2, depth) {
+  return createHash26("sha256").update(
+    JSON.stringify({
+      node: query.node,
+      direction: direction2,
+      relations: query.relations ? [...new Set(query.relations)].sort() : [],
+      sceneId: query.sceneId ?? null,
+      depth
+    })
+  ).digest("hex");
+}
+function responseBytes(value) {
+  return Buffer.byteLength(JSON.stringify(value), "utf8");
+}
+function assertNodeExists(access4, node, sceneId) {
+  if (node.type === "settings") return;
+  if (node.type === "asset") {
+    const lookup = access4.asset({ assetId: node.id });
+    if (lookup.status === "unique") return;
+    throw new GameStudioProjectError(
+      lookup.status === "ambiguous" ? "AMBIGUOUS_ASSET" : "RESOURCE_NOT_FOUND",
+      `No unique asset exists with id ${node.id}`
+    );
+  }
+  if (node.type === "actor" || node.type === "trigger") {
+    if (sceneId) {
+      const resource = node.type === "actor" ? access4.actor(sceneId, node.id) : access4.trigger(sceneId, node.id);
+      if (resource) return;
+    } else if (access4.resource(node)) return;
+  } else if (access4.resource(node)) return;
+  if ((node.type === "script" || node.type === "actorPrefab" || node.type === "triggerPrefab") && (access4.effectiveReferences(node).length > 0 || access4.effectiveOutgoingReferences(node).length > 0)) {
+    return;
+  }
+  throw new GameStudioProjectError("RESOURCE_NOT_FOUND", `No ${node.type} exists with id ${node.id}`);
+}
+function graphNode(node, sceneId) {
+  return node.type === "actor" || node.type === "trigger" ? { ...node, ...sceneId ? { sceneId } : {} } : { ...node };
+}
+async function worldDependencies(access4, query) {
+  if (!isObject2(query.node) || !VALID_NODE_TYPES.has(query.node.type) || typeof query.node.id !== "string" || query.node.id.length === 0 || query.node.id.length > 256) {
+    invalidInput("A dependency query requires a supported resource node and a bounded nonempty id");
+  }
+  const direction2 = query.direction ?? "both";
+  if (direction2 !== "incoming" && direction2 !== "outgoing" && direction2 !== "both") {
+    invalidInput("Dependency direction must be incoming, outgoing, or both");
+  }
+  const depth = query.depth ?? 1;
+  if (depth !== 1 && depth !== 2 && depth !== 3) invalidInput("Dependency depth must be 1, 2, or 3");
+  if (query.relations !== void 0 && (!Array.isArray(query.relations) || query.relations.length > MAXIMUM_RELATIONS || query.relations.some((relation) => typeof relation !== "string" || relation.length === 0 || relation.length > 64))) {
+    invalidInput(`Dependency relations must contain at most ${MAXIMUM_RELATIONS} bounded relation names`);
+  }
+  if (query.sceneId !== void 0 && (typeof query.sceneId !== "string" || query.sceneId.length === 0 || query.sceneId.length > 256)) {
+    invalidInput("A scene filter must be a bounded nonempty scene id");
+  }
+  const limit = positiveLimit(query.limit, PROJECT_RESPONSE_LIMITS.defaultSemanticPageSize, "limit");
+  await access4.ensureFresh();
+  assertNodeExists(access4, query.node, query.sceneId);
+  const identity6 = queryIdentity(query, direction2, depth);
+  const coverageIdentity = `coverage:${identity6}`;
+  let offset = 0;
+  if (query.cursor !== void 0) {
+    const decoded = decodeSemanticCursor(query.cursor);
+    if (!decoded) throw new GameStudioProjectError("INVALID_CURSOR", "The semantic dependency cursor is malformed");
+    if (!isSemanticCursorCurrent(decoded, access4, identity6)) {
+      throw new GameStudioProjectError(
+        "STALE_CURSOR",
+        "The semantic dependency cursor no longer matches this project, selection, semantics, or query"
+      );
+    }
+    offset = decoded.offset;
+  }
+  let coverageOffset = 0;
+  if (query.coverageCursor !== void 0) {
+    const decoded = decodeSemanticCursor(query.coverageCursor);
+    if (!decoded) throw new GameStudioProjectError("INVALID_CURSOR", "The semantic coverage cursor is malformed");
+    if (!isSemanticCursorCurrent(decoded, access4, coverageIdentity)) {
+      throw new GameStudioProjectError(
+        "STALE_CURSOR",
+        "The semantic coverage cursor no longer matches this project, selection, semantics, or query"
+      );
+    }
+    coverageOffset = decoded.offset;
+  }
+  const allowedRelations = query.relations ? new Set(query.relations) : void 0;
+  const references = /* @__PURE__ */ new Map();
+  const visited = /* @__PURE__ */ new Set();
+  let frontier = [graphNode(query.node, query.sceneId)];
+  const limitations = [];
+  let examined = 0;
+  traversal: for (let distance = 0; distance < depth && frontier.length > 0; distance += 1) {
+    const next = [];
+    for (const current of frontier) {
+      const currentKey = nodeIdentity(current);
+      if (visited.has(currentKey)) continue;
+      visited.add(currentKey);
+      const incoming = direction2 !== "outgoing" ? access4.effectiveReferences(current) : [];
+      const outgoing = direction2 !== "incoming" ? access4.effectiveOutgoingReferences(current) : [];
+      for (const reference of [...incoming, ...outgoing]) {
+        examined += 1;
+        if (examined > MAXIMUM_TRAVERSED_REFERENCES) {
+          limitations.push({
+            code: "DEPENDENCY_TRAVERSAL_LIMIT",
+            message: `Traversal stopped after ${MAXIMUM_TRAVERSED_REFERENCES} effective references; narrow its relation, scene, or depth`
+          });
+          break traversal;
+        }
+        if (allowedRelations && !allowedRelations.has(reference.relation)) continue;
+        if (query.sceneId && reference.owner.sceneId !== void 0 && reference.owner.sceneId !== query.sceneId)
+          continue;
+        references.set(referenceIdentity(reference), reference);
+        const owner3 = ownerIdentity(reference.owner);
+        if (nodeIdentity(owner3) !== currentKey) next.push(owner3);
+        if (nodeIdentity(reference.target) !== currentKey) next.push(reference.target);
+      }
+    }
+    frontier = next;
+  }
+  const sorted = [...references.values()].sort(compareReferences);
+  if (offset > sorted.length)
+    throw new GameStudioProjectError(
+      "STALE_CURSOR",
+      "The semantic dependency cursor points beyond the current result set"
+    );
+  const coverage = mergeCoverage(access4.coverage, limitations);
+  const reviewedEvents = coverage.reviewedCustomEvents ?? [];
+  const coverageTotal = coverage.limitations.length + reviewedEvents.length;
+  if (coverageOffset > coverageTotal)
+    throw new GameStudioProjectError(
+      "STALE_CURSOR",
+      "The semantic coverage cursor points beyond the current diagnostic set"
+    );
+  const referenceLimit = Math.min(limit, sorted.length - offset);
+  const coverageLimit = Math.min(PROJECT_RESPONSE_LIMITS.defaultSemanticPageSize, coverageTotal - coverageOffset);
+  function resultPage(returned2, coverageReturned2) {
+    const nextOffset = offset + returned2;
+    const nextCoverageOffset = coverageOffset + coverageReturned2;
+    const pageLimitations = coverage.limitations.slice(
+      Math.min(coverageOffset, coverage.limitations.length),
+      Math.min(nextCoverageOffset, coverage.limitations.length)
+    );
+    const pageReviewedEvents = reviewedEvents.slice(
+      Math.max(0, coverageOffset - coverage.limitations.length),
+      Math.max(0, nextCoverageOffset - coverage.limitations.length)
+    );
+    return {
+      revision: access4.revision,
+      revisionAlgorithm: access4.revisionAlgorithm,
+      selectionGeneration: access4.selectionGeneration,
+      semanticGeneration: access4.semanticGeneration,
+      node: query.node,
+      direction: direction2,
+      references: sorted.slice(offset, nextOffset),
+      total: sorted.length,
+      returned: returned2,
+      coverage: {
+        complete: coverage.complete,
+        limitations: pageLimitations,
+        ...coverage.reviewedCustomEvents === void 0 ? {} : { reviewedCustomEvents: pageReviewedEvents },
+        pagination: {
+          limitations: { total: coverage.limitations.length, returned: pageLimitations.length },
+          reviewedCustomEvents: { total: reviewedEvents.length, returned: pageReviewedEvents.length },
+          nextCursor: nextCoverageOffset < coverageTotal ? encodeSemanticCursor({
+            revision: access4.revision,
+            revisionAlgorithm: access4.revisionAlgorithm,
+            selectionGeneration: access4.selectionGeneration,
+            semanticGeneration: access4.semanticGeneration,
+            query: coverageIdentity,
+            offset: nextCoverageOffset
+          }) : null
+        }
+      },
+      nextCursor: nextOffset < sorted.length ? encodeSemanticCursor({
+        revision: access4.revision,
+        revisionAlgorithm: access4.revisionAlgorithm,
+        selectionGeneration: access4.selectionGeneration,
+        semanticGeneration: access4.semanticGeneration,
+        query: identity6,
+        offset: nextOffset
+      }) : null
+    };
+  }
+  const fits = (returned2, coverageReturned2) => responseBytes(resultPage(returned2, coverageReturned2)) <= PROJECT_RESPONSE_LIMITS.semanticQueryBytes;
+  if (!fits(0, 0)) {
+    throw new GameStudioProjectError(
+      "RESPONSE_TOO_LARGE",
+      "The semantic dependency response envelope exceeds the 32 KiB limit"
+    );
+  }
+  if (referenceLimit > 0 && !fits(1, 0)) {
+    throw new GameStudioProjectError(
+      "RESPONSE_TOO_LARGE",
+      "One semantic dependency cannot fit the 32 KiB response limit; narrow the authored resource or its metadata"
+    );
+  }
+  if (coverageLimit > 0 && !fits(0, 1)) {
+    const kind = coverageOffset < coverage.limitations.length ? "semantic coverage limitation" : "reviewed custom-event evidence record";
+    throw new GameStudioProjectError("RESPONSE_TOO_LARGE", `One ${kind} cannot fit the 32 KiB response limit`);
+  }
+  let returned = 0;
+  let coverageReturned = 0;
+  const streams = query.coverageCursor === void 0 ? ["references", "coverage"] : ["coverage", "references"];
+  for (const stream of streams) {
+    if (stream === "references") {
+      while (returned < referenceLimit && fits(returned + 1, coverageReturned)) returned += 1;
+    } else {
+      while (coverageReturned < coverageLimit && fits(returned, coverageReturned + 1)) coverageReturned += 1;
+    }
+  }
+  return resultPage(returned, coverageReturned);
+}
+
 // src/tilemaps.js
 var import_pngjs10 = __toESM(require_png(), 1);
-import { constants as constants14 } from "node:fs";
-import { lstat as lstat16, open as open15 } from "node:fs/promises";
-import path38 from "node:path";
+import { constants as constants13 } from "node:fs";
+import { lstat as lstat15, open as open14 } from "node:fs/promises";
+import path37 from "node:path";
 import { isDeepStrictEqual as isDeepStrictEqual2 } from "node:util";
 
 // src/tilemap-compose.js
@@ -49250,21 +48343,21 @@ function parse4(schema2, value) {
 async function ownedPath(root, candidate, kind) {
   const prefix2 = kind === "background" ? "assets/backgrounds/" : "project/tilemaps/";
   const suffix = kind === "atlas" ? ".atlas.json" : kind === "recipe" ? ".room.json" : ".png";
-  if (path38.isAbsolute(candidate) || candidate.includes("\\") || candidate.includes(":") || !candidate.startsWith(prefix2) || !candidate.endsWith(suffix) || candidate.split("/").some((segment) => !segment || segment === "." || segment === "..")) {
+  if (path37.isAbsolute(candidate) || candidate.includes("\\") || candidate.includes(":") || !candidate.startsWith(prefix2) || !candidate.endsWith(suffix) || candidate.split("/").some((segment) => !segment || segment === "." || segment === "..")) {
     tilemapError(
       "INVALID_TILEMAP_PATH",
       `${kind} paths must be normalized project-relative ${prefix2}\u2026${suffix} paths.`
     );
   }
-  const absolute = path38.resolve(root, candidate);
+  const absolute = path37.resolve(root, candidate);
   const resolved = await resolveProjectPath(root, absolute);
   if (absolute !== resolved)
     tilemapError("UNSAFE_SYMLINK", "Tilemap ownership paths cannot use symbolic-link aliases.");
   let current = root;
   for (const segment of candidate.split("/")) {
-    current = path38.join(current, segment);
+    current = path37.join(current, segment);
     try {
-      if ((await lstat16(current)).isSymbolicLink())
+      if ((await lstat15(current)).isSymbolicLink())
         tilemapError("UNSAFE_SYMLINK", "Tilemap ownership paths cannot contain symbolic links.");
     } catch (error2) {
       if (error2.code === "ENOENT") break;
@@ -49275,14 +48368,14 @@ async function ownedPath(root, candidate, kind) {
 }
 async function readBytes(root, candidate, maximum) {
   const filename = await resolveProjectPath(root, candidate, { mustExist: true });
-  const before = await lstat16(filename);
-  if (filename !== path38.resolve(root, candidate) || before.isSymbolicLink()) {
+  const before = await lstat15(filename);
+  if (filename !== path37.resolve(root, candidate) || before.isSymbolicLink()) {
     tilemapError("UNSAFE_SYMLINK", "Tilemap inputs cannot use untracked symbolic-link aliases.");
   }
   if (!before.isFile() || before.size > maximum)
     tilemapError("TILEMAP_LIMIT", `Tilemap input must be a regular file no larger than ${maximum} bytes.`);
-  const flags = constants14.O_RDONLY | (constants14.O_NOFOLLOW ?? 0) | (constants14.O_NONBLOCK ?? 0);
-  const handle = await open15(filename, flags).catch((error2) => {
+  const flags = constants13.O_RDONLY | (constants13.O_NOFOLLOW ?? 0) | (constants13.O_NONBLOCK ?? 0);
+  const handle = await open14(filename, flags).catch((error2) => {
     if (error2.code === "ELOOP")
       tilemapError("UNSAFE_SYMLINK", "Tilemap input was exchanged for a symbolic link before opening.");
     throw error2;
@@ -49290,7 +48383,7 @@ async function readBytes(root, candidate, maximum) {
   try {
     const info = await handle.stat();
     const confirmedPath = await resolveProjectPath(root, candidate, { mustExist: true });
-    const confirmed = await lstat16(confirmedPath);
+    const confirmed = await lstat15(confirmedPath);
     if (confirmedPath !== filename || confirmed.isSymbolicLink() || info.dev !== before.dev || info.ino !== before.ino || info.dev !== confirmed.dev || info.ino !== confirmed.ino) {
       tilemapError("UNSAFE_SYMLINK", "Tilemap input identity changed before its confined read.");
     }
@@ -49322,7 +48415,7 @@ function parseJson(bytes2) {
 async function requireMissing(root, filename) {
   const safe = await resolveProjectPath(root, filename);
   try {
-    await lstat16(safe);
+    await lstat15(safe);
   } catch (error2) {
     if (error2.code === "ENOENT") return;
     throw error2;
@@ -49333,7 +48426,7 @@ async function rejectMonoCompanion(root, filename) {
   const companion = filename.replace(/\.png$/u, ".mono.png");
   const safe = await resolveProjectPath(root, companion);
   try {
-    await lstat16(safe);
+    await lstat15(safe);
   } catch (error2) {
     if (error2.code === "ENOENT") return;
     throw error2;
@@ -49576,7 +48669,7 @@ async function createTilemapIndexed(projectPath, rawInput, access4) {
       const nativeMetadata = createBackgroundMetadata({
         id: backgroundId,
         name: input.name,
-        filename: path38.basename(input.backgroundPath),
+        filename: path37.basename(input.backgroundPath),
         widthPx: width * 8,
         heightPx: height * 8
       });
@@ -49640,7 +48733,7 @@ async function createTilemapIndexed(projectPath, rawInput, access4) {
         id: backgroundId,
         name: input.name,
         type: "background",
-        filename: path38.basename(input.backgroundPath),
+        filename: path37.basename(input.backgroundPath),
         resourcePath: input.backgroundPath,
         metadataPath: `${input.backgroundPath}.gbsres`,
         hasMetadata: true,
@@ -50011,7 +49104,7 @@ async function inspectTilemapIndexed(projectPath, rawInput, access4) {
 }
 async function withTilemapIndex(projectPath, access4, action) {
   if (access4) {
-    const requested = path38.resolve(projectPath);
+    const requested = path37.resolve(projectPath);
     if (requested !== access4.projectPath && requested !== access4.projectRoot)
       tilemapError("STALE_PROJECT", "Indexed access belongs to another project.");
     return action(access4);
@@ -50040,70 +49133,7 @@ async function inspectTilemap(projectPath, input, access4) {
   return withTilemapIndex(projectPath, access4, (index) => inspectTilemapIndexed(projectPath, input, index));
 }
 
-// src/tool-domains/tilemap.js
-function registerTilemapTools(server, context) {
-  const mutation2 = { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false };
-  server.registerTool(
-    "tilemap_atlas_create",
-    {
-      title: "Register a reusable tile atlas",
-      description: "Register project-owned opaque indexed 8x8 source tiles and sparse named motifs. Source PNG and atlas paths stay under project/tilemaps; no native room is changed.",
-      inputSchema: tilemapSchemas.atlasCreate,
-      annotations: { ...mutation2, destructiveHint: false }
-    },
-    (input) => context.safely(
-      () => context.runTransaction((project, access4) => createTilemapAtlas(project.projectPath, input, access4))
-    )
-  );
-  server.registerTool(
-    "tilemap_create",
-    {
-      title: "Create an additive native room recipe",
-      description: "Explicitly capture an existing room's exact named atlas patterns or fill a new fixed-size background, retain the predecessor, and rebind only the selected scene. No automatic resize or approximated capture.",
-      inputSchema: tilemapSchemas.create,
-      annotations: mutation2
-    },
-    (input) => context.safely(
-      () => context.runTransaction((project, access4) => createTilemap(project.projectPath, input, access4))
-    )
-  );
-  server.registerTool(
-    "tilemap_inspect",
-    {
-      title: "Inspect tilemap source and native binding",
-      description: "Strongly verify a room recipe or atlas and return bounded tile identities, exact 8x8 row-major RGBA pixelsSha256 hashes, native hashes and current project revision. Supply both recipePath and atlasPath to inspect that verified room's bound atlas, including an explicitly adopted legacy atlas. Atlas-only inspection retains path-derived identity checks. This is authored-source evidence.",
-      inputSchema: tilemapSchemas.inspect,
-      annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false }
-    },
-    (input) => context.safely(() => context.runRead((project, access4) => inspectTilemap(project.projectPath, input, access4)))
-  );
-  server.registerTool(
-    "tilemap_edit",
-    {
-      title: "Apply bounded native room edits",
-      description: "Edit a revision-bound recipe. Place/fill/stamp operates outside protected cells. Exclusive replace_cells changes selected pixels/palettes and preserves collisions; exclusive set_collision_cells changes only selected collision bytes and synchronizes the scene. Both require exact pixel/palette/collision preimages and preserve protection lists and unselected cells, including when selecting protected cells. Replacement atlases must preserve existing meanings. Exclusive adopt_binding validates six file preimages and registers retained identities without changing native files or cells. Dependency guards and best-effort rollback apply; no generic override.",
-      inputSchema: tilemapSchemas.edit,
-      annotations: mutation2
-    },
-    (input) => context.safely(
-      () => context.runTransaction((project, access4) => editTilemap(project.projectPath, input, access4))
-    )
-  );
-  server.registerTool(
-    "tilemap_compile",
-    {
-      title: "Verify deterministic native room regeneration",
-      description: "Recompile an unchanged room recipe, retaining native IDs and identical bytes. Refuse drifted atlas/native outputs or shared background users; never overwrite a newer external edit.",
-      inputSchema: tilemapSchemas.compile,
-      annotations: mutation2
-    },
-    (input) => context.safely(
-      () => context.runTransaction((project, access4) => compileTilemap(project.projectPath, input, access4))
-    )
-  );
-}
-
-// src/tool-domains/register.js
+// src/tool-domains/annotations.js
 var readOnly = {
   readOnlyHint: true,
   destructiveHint: false,
@@ -50122,6 +49152,88 @@ var updateExisting = {
   idempotentHint: false,
   openWorldHint: false
 };
+var changeSession = {
+  readOnlyHint: false,
+  destructiveHint: false,
+  idempotentHint: false,
+  openWorldHint: false
+};
+var readsDevice = {
+  readOnlyHint: true,
+  destructiveHint: false,
+  idempotentHint: false,
+  openWorldHint: true
+};
+var changesDevice = {
+  readOnlyHint: false,
+  destructiveHint: true,
+  idempotentHint: false,
+  openWorldHint: true
+};
+
+// src/tool-domains/tilemap.js
+function registerTilemapTools(server, context) {
+  server.registerTool(
+    "tilemap_atlas_create",
+    {
+      title: "Register a reusable tile atlas",
+      description: "Register project-owned opaque indexed 8x8 source tiles and sparse named motifs. Source PNG and atlas paths stay under project/tilemaps; no native room is changed.",
+      inputSchema: tilemapSchemas.atlasCreate,
+      annotations: createOnly
+    },
+    (input) => context.safely(
+      () => context.runTransaction((project, access4) => createTilemapAtlas(project.projectPath, input, access4))
+    )
+  );
+  server.registerTool(
+    "tilemap_create",
+    {
+      title: "Create an additive native room recipe",
+      description: "Explicitly capture an existing room's exact named atlas patterns or fill a new fixed-size background, retain the predecessor, and rebind only the selected scene. No automatic resize or approximated capture.",
+      inputSchema: tilemapSchemas.create,
+      annotations: updateExisting
+    },
+    (input) => context.safely(
+      () => context.runTransaction((project, access4) => createTilemap(project.projectPath, input, access4))
+    )
+  );
+  server.registerTool(
+    "tilemap_inspect",
+    {
+      title: "Inspect tilemap source and native binding",
+      description: "Strongly verify a room recipe or atlas and return bounded tile identities, exact 8x8 row-major RGBA pixelsSha256 hashes, native hashes and current project revision. Supply both recipePath and atlasPath to inspect that verified room's bound atlas, including an explicitly adopted legacy atlas. Atlas-only inspection retains path-derived identity checks. This is authored-source evidence.",
+      inputSchema: tilemapSchemas.inspect,
+      annotations: readOnly
+    },
+    (input) => context.safely(() => context.runRead((project, access4) => inspectTilemap(project.projectPath, input, access4)))
+  );
+  server.registerTool(
+    "tilemap_edit",
+    {
+      title: "Apply bounded native room edits",
+      description: "Edit a revision-bound recipe. Place/fill/stamp operates outside protected cells. Exclusive replace_cells changes selected pixels/palettes and preserves collisions; exclusive set_collision_cells changes only selected collision bytes and synchronizes the scene. Both require exact pixel/palette/collision preimages and preserve protection lists and unselected cells, including when selecting protected cells. Replacement atlases must preserve existing meanings. Exclusive adopt_binding validates six file preimages and registers retained identities without changing native files or cells. Dependency guards and best-effort rollback apply; no generic override.",
+      inputSchema: tilemapSchemas.edit,
+      annotations: updateExisting
+    },
+    (input) => context.safely(
+      () => context.runTransaction((project, access4) => editTilemap(project.projectPath, input, access4))
+    )
+  );
+  server.registerTool(
+    "tilemap_compile",
+    {
+      title: "Verify deterministic native room regeneration",
+      description: "Recompile an unchanged room recipe, retaining native IDs and identical bytes. Refuse drifted atlas/native outputs or shared background users; never overwrite a newer external edit.",
+      inputSchema: tilemapSchemas.compile,
+      annotations: updateExisting
+    },
+    (input) => context.safely(
+      () => context.runTransaction((project, access4) => compileTilemap(project.projectPath, input, access4))
+    )
+  );
+}
+
+// src/tool-domains/register.js
 function inspectedScriptTarget({ target, eventId: _eventId, ...flat }) {
   if (target !== void 0 && Object.keys(flat).length > 0) {
     throw new GameStudioProjectError(
@@ -50157,8 +49269,8 @@ function registerProjectDomains(server, context) {
   }
   function authoredOutput(result, project) {
     const outputPath = "outputPath" in result ? result.outputPath : result.path;
-    const relative6 = path39.relative(project.projectRoot, path39.resolve(project.projectRoot, outputPath));
-    const normalized = relative6.split(path39.sep).join("/");
+    const relative6 = path38.relative(project.projectRoot, path38.resolve(project.projectRoot, outputPath));
+    const normalized = relative6.split(path38.sep).join("/");
     return normalized.startsWith("project/") || normalized.startsWith("assets/") ? [relative6] : [];
   }
   server.registerTool(
@@ -50720,7 +49832,7 @@ function registerChromaticTools(server, context) {
           "list_devices: optional caller-chosen ID for one discovery. operation_status: original discovery, setup, play, or flash request ID; omit operationId."
         ).optional()
       }).strict(),
-      annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: false, openWorldHint: true }
+      annotations: readsDevice
     },
     async (input, extra) => invoke(input, extra.signal)
   );
@@ -50738,7 +49850,7 @@ function registerChromaticTools(server, context) {
         sessionId: identifier2.optional().describe("Required for install_drivers; use the sessionId from current device status."),
         deviceToken: deviceToken.optional().describe("Required for detect_cartridge; choose a token from current discovery. The action consumes it.")
       }).strict(),
-      annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true }
+      annotations: changesDevice
     },
     async (input, extra) => invoke(input, extra.signal)
   );
@@ -50757,7 +49869,7 @@ function registerChromaticTools(server, context) {
           "Set true only for a user-requested write once the user has explicitly accepted cartridge data loss for this device."
         )
       }).strict(),
-      annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true }
+      annotations: changesDevice
     },
     async (input, extra) => invoke({ ...input, command: "flash" }, extra.signal)
   );
@@ -50780,7 +49892,7 @@ function registerChromaticTools(server, context) {
         requestId,
         confirm
       }).strict(),
-      annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true }
+      annotations: changesDevice
     },
     async (input, extra) => invoke({ ...input, command: "play" }, extra.signal)
   );
@@ -50788,10 +49900,8 @@ function registerChromaticTools(server, context) {
 
 // src/tool-domains/playtest.js
 import { createHash as createHash27 } from "node:crypto";
-import { constants as constants15 } from "node:fs";
-import { lstat as lstat17, open as open16, realpath as realpath18 } from "node:fs/promises";
-var readOnly2 = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
-var changeSession = { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false };
+import { constants as constants14 } from "node:fs";
+import { lstat as lstat16, open as open15, realpath as realpath17 } from "node:fs/promises";
 var recordingOptionsSchema = external_exports.object({
   outputPath: boundedPath.optional(),
   sampleEveryFrames: external_exports.number().int().min(1).max(3600).optional(),
@@ -50863,13 +49973,13 @@ var recordingReviewToolSchema = external_exports.object({
   )
 }).strict();
 async function reviewedImage(frame3, authorizedRoot) {
-  const root = await realpath18(authorizedRoot);
-  const path49 = await realpath18(frame3.path);
-  const entry = await lstat17(frame3.path);
+  const root = await realpath17(authorizedRoot);
+  const path49 = await realpath17(frame3.path);
+  const entry = await lstat16(frame3.path);
   if (!isPathWithinRoot(root, path49) || entry.isSymbolicLink() || !entry.isFile() || entry.size > 1024 * 1024) {
     throw new Error("Review images must be bounded regular files inside the authorized workspace.");
   }
-  const file2 = await open16(path49, constants15.O_RDONLY | (constants15.O_NOFOLLOW ?? 0) | (constants15.O_NONBLOCK ?? 0));
+  const file2 = await open15(path49, constants14.O_RDONLY | (constants14.O_NOFOLLOW ?? 0) | (constants14.O_NONBLOCK ?? 0));
   try {
     const before = await file2.stat();
     if (!before.isFile() || before.size > 1024 * 1024)
@@ -50882,7 +49992,7 @@ async function reviewedImage(frame3, authorizedRoot) {
       count3 += read.bytesRead;
     }
     const after = await file2.stat();
-    if (count3 !== before.size || after.size !== before.size || after.mtimeMs !== before.mtimeMs || await realpath18(frame3.path) !== path49)
+    if (count3 !== before.size || after.size !== before.size || after.mtimeMs !== before.mtimeMs || await realpath17(frame3.path) !== path49)
       throw new Error("The recorded review image changed while being read.");
     const bytes2 = buffer.subarray(0, count3);
     if (bytes2.length < 24 || !bytes2.subarray(0, 8).equals(PNG_SIGNATURE) || bytes2.readUInt32BE(16) !== 160 || bytes2.readUInt32BE(20) !== 144 || createHash27("sha256").update(bytes2).digest("hex") !== frame3.sha256) {
@@ -50914,7 +50024,7 @@ function registerPlaytestTools(context) {
       title: "Review committed recorded inputs and sampled frames",
       description: `Review a recorded input interval (fromActionIndex,toActionIndex] using the recordingSpan returned by emulator_step. Returns verified retained samples, known physical input-delivery records, pins, missing endpoints and sampling gaps; never captures or advances play. Empty intervals and post-close reads are supported. Maximum 3,600 native frames, 4,096 actions, ${MAX_EMULATOR_REVIEW_IMAGES} images and 2 MiB metadata. Integrity does not establish a gameplay outcome.`,
       inputSchema: recordingReviewToolSchema,
-      annotations: readOnly2
+      annotations: readOnly
     },
     async ({ includeImages = true, imageLayout = "individual", ...input }) => {
       try {
@@ -51106,7 +50216,7 @@ function registerPlaytestTools(context) {
       title: "Inspect authenticated author state",
       description: "Read the current scene, variable values, live state and authored collision tiles and references while paused. live reports the player (and named actors) tile and pixel position, direction, moving and moveSpeed (scripted moves and top-down walking; a platformer player reports platform state and velocities in pixels per frame instead), withheld while sceneLoading; ui: overlayOpen, dialogue (none, drawing, waiting, menu or unknown) and the buttons the script that owns input accepts next; scripts: running count and whether the VM is locked. To read it after playing, pass debug to emulator_step instead. Works on a ROM rom_build built in this session (it captures debug artifacts by default) once emulator_run starts it. Rejects stale source/artifacts or different ROM bytes; unavailable in ROM-only mode.",
       inputSchema: sourceDebugQuerySchema,
-      annotations: readOnly2
+      annotations: readOnly
     },
     async (input) => safely(() => context.runOperation(() => context.sourceDebug(input)))
   );
@@ -51114,16 +50224,16 @@ function registerPlaytestTools(context) {
 
 // src/web-build.js
 import { createHash as createHash28, createHmac, randomBytes, timingSafeEqual as timingSafeEqual2 } from "node:crypto";
-import { constants as constants16, createReadStream } from "node:fs";
+import { constants as constants15, createReadStream } from "node:fs";
 import {
   link as link3,
-  lstat as lstat18,
+  lstat as lstat17,
   mkdir as mkdir11,
   mkdtemp as mkdtemp3,
-  open as open17,
+  open as open16,
   readFile as readFile14,
   readdir as readdir9,
-  realpath as realpath19,
+  realpath as realpath18,
   rename as rename6,
   rm as rm6,
   stat as stat7,
@@ -51131,7 +50241,7 @@ import {
   writeFile as writeFile2
 } from "node:fs/promises";
 import os3 from "node:os";
-import path40 from "node:path";
+import path39 from "node:path";
 var DEFAULT_TIMEOUT_MS2 = 12e4;
 var MAX_TIMEOUT_MS2 = 6e5;
 var MAX_ARTIFACT_FILES = 4096;
@@ -51145,9 +50255,9 @@ var MAX_WINDOWS_PUBLISH_RETRIES = 6;
 function isInside2(root, candidate, platform = process.platform) {
   return isPathWithinRoot(root, candidate, platform);
 }
-function samePath3(left, right, platform = process.platform) {
+function samePath2(left, right, platform = process.platform) {
   if (platform === "win32") {
-    return path40.win32.normalize(left).toLowerCase() === path40.win32.normalize(right).toLowerCase();
+    return path39.win32.normalize(left).toLowerCase() === path39.win32.normalize(right).toLowerCase();
   }
   return left === right;
 }
@@ -51171,7 +50281,7 @@ function environmentValue(environment, name3, platform) {
 }
 async function exists4(candidate) {
   try {
-    await lstat18(candidate);
+    await lstat17(candidate);
     return true;
   } catch (error2) {
     if (isSystemError(error2, "ENOENT")) return false;
@@ -51180,14 +50290,14 @@ async function exists4(candidate) {
 }
 async function resolveExistingFile(root, input, runtime) {
   assertSafePlatformPath(input, runtime.platform);
-  const candidate = path40.resolve(root, input);
+  const candidate = path39.resolve(root, input);
   if (!isInside2(root, candidate, runtime.platform)) throw new Error(`Project input escapes the project root: ${input}`);
-  const metadata2 = await lstat18(candidate);
+  const metadata2 = await lstat17(candidate);
   if (metadata2.isSymbolicLink() || !metadata2.isFile()) {
     throw new Error(`Project input must be a real regular file: ${input}`);
   }
-  const canonical2 = await realpath19(candidate);
-  if (!samePath3(canonical2, candidate, runtime.platform) || !isInside2(root, canonical2, runtime.platform)) {
+  const canonical2 = await realpath18(candidate);
+  if (!samePath2(canonical2, candidate, runtime.platform) || !isInside2(root, canonical2, runtime.platform)) {
     throw new Error(`Project input resolves through a symbolic link or outside the project root: ${input}`);
   }
   return canonical2;
@@ -51196,15 +50306,15 @@ async function resolveExistingAncestor(root, candidate, runtime) {
   let ancestor = candidate;
   while (true) {
     try {
-      const canonical2 = await realpath19(ancestor);
-      if (!samePath3(canonical2, ancestor, runtime.platform) || !isInside2(root, canonical2, runtime.platform)) {
+      const canonical2 = await realpath18(ancestor);
+      if (!samePath2(canonical2, ancestor, runtime.platform) || !isInside2(root, canonical2, runtime.platform)) {
         throw new Error(`Web output resolves through a symbolic link or outside the project root: ${candidate}`);
       }
       return;
     } catch (error2) {
       if (!isSystemError(error2, "ENOENT")) throw error2;
-      const parent = path40.dirname(ancestor);
-      if (samePath3(parent, ancestor, runtime.platform) || !isInside2(root, parent, runtime.platform)) {
+      const parent = path39.dirname(ancestor);
+      if (samePath2(parent, ancestor, runtime.platform) || !isInside2(root, parent, runtime.platform)) {
         throw new Error(`Web output escapes the project root: ${candidate}`);
       }
       ancestor = parent;
@@ -51216,14 +50326,14 @@ async function resolveOutput(root, input, runtime) {
     throw new Error("Web output must name a non-empty project-relative build directory.");
   }
   assertSafePlatformPath(input, runtime.platform);
-  const output = path40.resolve(root, input);
-  const buildRoot = path40.join(root, "build");
-  if (samePath3(output, buildRoot, runtime.platform) || !isInside2(buildRoot, output, runtime.platform)) {
+  const output = path39.resolve(root, input);
+  const buildRoot = path39.join(root, "build");
+  if (samePath2(output, buildRoot, runtime.platform) || !isInside2(buildRoot, output, runtime.platform)) {
     throw new Error("Web output must be a directory inside the selected project's build directory.");
   }
   await resolveExistingAncestor(root, output, runtime);
   if (await exists4(output)) {
-    const metadata2 = await lstat18(output);
+    const metadata2 = await lstat17(output);
     if (metadata2.isSymbolicLink() || !metadata2.isDirectory()) {
       throw new Error("Web output must be a real directory, not a file or symbolic link.");
     }
@@ -51234,19 +50344,19 @@ function cliCandidates(root, runtime) {
   return runtimeExecutablePaths(root, runtime.platform).cliCandidates;
 }
 async function canonicalToolchainRoot(candidate) {
-  const root = await realpath19(path40.resolve(candidate));
+  const root = await realpath18(path39.resolve(candidate));
   if (!(await stat7(root)).isDirectory()) {
     throw new Error("The selected game toolchain root must name an existing directory.");
   }
-  const local = path40.join(root, ".local");
+  const local = path39.join(root, ".local");
   if (await exists4(local)) {
-    const metadata2 = await lstat18(local);
+    const metadata2 = await lstat17(local);
     if (metadata2.isSymbolicLink()) {
-      const canonical2 = await realpath19(local);
-      if (path40.basename(canonical2) !== ".local" || !(await stat7(canonical2)).isDirectory()) {
+      const canonical2 = await realpath18(local);
+      if (path39.basename(canonical2) !== ".local" || !(await stat7(canonical2)).isDirectory()) {
         throw new Error("A linked game toolchain must resolve to an actual .local directory.");
       }
-      return path40.dirname(canonical2);
+      return path39.dirname(canonical2);
     }
   }
   return root;
@@ -51259,11 +50369,11 @@ async function discoverToolchainRoot(projectRoot, runtime, configuredRoot) {
     if ((await Promise.all(cliCandidates(current, runtime).map((candidate) => exists4(candidate)))).some(Boolean)) {
       return canonicalToolchainRoot(current);
     }
-    const parent = path40.dirname(current);
+    const parent = path39.dirname(current);
     if (parent === current) break;
     current = parent;
   }
-  const packageRoot = await realpath19(ENGINE_ROOT);
+  const packageRoot = await realpath18(ENGINE_ROOT);
   if ((await Promise.all(cliCandidates(packageRoot, runtime).map((candidate) => exists4(candidate)))).some(Boolean)) {
     return canonicalToolchainRoot(packageRoot);
   }
@@ -51273,11 +50383,11 @@ async function findOfficialCli(projectRoot, runtime, configuredRoot) {
   const root = await discoverToolchainRoot(projectRoot, runtime, configuredRoot);
   for (const candidate of cliCandidates(root, runtime)) {
     if (!await exists4(candidate)) continue;
-    const metadata2 = await lstat18(candidate);
+    const metadata2 = await lstat17(candidate);
     if (metadata2.isSymbolicLink() || !metadata2.isFile()) {
       throw new Error("The official game CLI must be a real regular file.");
     }
-    const canonical2 = await realpath19(candidate);
+    const canonical2 = await realpath18(candidate);
     if (!isInside2(root, canonical2)) {
       throw new Error("The official game CLI resolves outside its selected toolchain root.");
     }
@@ -51289,8 +50399,8 @@ async function findOfficialCli(projectRoot, runtime, configuredRoot) {
 }
 async function trustedOwnedDirectory(directory, uid, privateDirectory) {
   try {
-    const metadata2 = await lstat18(directory);
-    return !metadata2.isSymbolicLink() && metadata2.isDirectory() && metadata2.uid === uid && (metadata2.mode & (privateDirectory ? 63 : 18)) === 0 && await realpath19(directory) === directory;
+    const metadata2 = await lstat17(directory);
+    return !metadata2.isSymbolicLink() && metadata2.isDirectory() && metadata2.uid === uid && (metadata2.mode & (privateDirectory ? 63 : 18)) === 0 && await realpath18(directory) === directory;
   } catch {
     return false;
   }
@@ -51308,19 +50418,19 @@ async function windowsSigningDirectory(toolchainRoot, projectRoot, runtime) {
   let localDirectory;
   try {
     assertSafePlatformPath(configured, runtime.platform);
-    const requested = path40.resolve(configured);
-    const requestedMetadata = await lstat18(requested);
+    const requested = path39.resolve(configured);
+    const requestedMetadata = await lstat17(requested);
     if (requestedMetadata.isSymbolicLink() || !requestedMetadata.isDirectory()) return null;
-    localDirectory = await realpath19(requested);
-    if (!samePath3(localDirectory, requested, runtime.platform)) return null;
+    localDirectory = await realpath18(requested);
+    if (!samePath2(localDirectory, requested, runtime.platform)) return null;
     if (!await windowsPrivatePath(localDirectory, runtime, "secret")) return null;
   } catch {
     return null;
   }
-  const toolchainIdentity = createHash28("sha256").update(path40.win32.normalize(toolchainRoot).toLowerCase()).digest("hex");
+  const toolchainIdentity = createHash28("sha256").update(path39.win32.normalize(toolchainRoot).toLowerCase()).digest("hex");
   let current = localDirectory;
   for (const segment of ["Codex", "GBStudio", "WebPreview", toolchainIdentity]) {
-    current = path40.join(current, segment);
+    current = path39.join(current, segment);
     if (isInside2(projectRoot, current, runtime.platform)) return null;
     try {
       try {
@@ -51328,8 +50438,8 @@ async function windowsSigningDirectory(toolchainRoot, projectRoot, runtime) {
       } catch (error2) {
         if (!isSystemError(error2, "EEXIST")) return null;
       }
-      const metadata2 = await lstat18(current);
-      if (metadata2.isSymbolicLink() || !metadata2.isDirectory() || !samePath3(await realpath19(current), current, runtime.platform) || !await windowsPrivatePath(current, runtime, "secret"))
+      const metadata2 = await lstat17(current);
+      if (metadata2.isSymbolicLink() || !metadata2.isDirectory() || !samePath2(await realpath18(current), current, runtime.platform) || !await windowsPrivatePath(current, runtime, "secret"))
         return null;
     } catch {
       return null;
@@ -51341,11 +50451,11 @@ async function loadTrustedSigningKey(toolchainRoot, projectRoot, runtime) {
   const windows = runtime.platform === "win32";
   const uid = !windows && typeof process.getuid === "function" ? process.getuid() : void 0;
   if (!windows && uid === void 0) return null;
-  const localDirectory = windows ? void 0 : path40.join(toolchainRoot, ".local");
+  const localDirectory = windows ? void 0 : path39.join(toolchainRoot, ".local");
   if (!windows && !await trustedOwnedDirectory(localDirectory, uid, false)) return null;
-  const keyDirectory = windows ? await windowsSigningDirectory(toolchainRoot, projectRoot, runtime) : path40.join(localDirectory, ".codex-web-cache");
+  const keyDirectory = windows ? await windowsSigningDirectory(toolchainRoot, projectRoot, runtime) : path39.join(localDirectory, ".codex-web-cache");
   if (!keyDirectory) return null;
-  const keyPath = path40.join(keyDirectory, "attestation.key");
+  const keyPath = path39.join(keyDirectory, "attestation.key");
   try {
     if (!windows) {
       try {
@@ -51356,12 +50466,12 @@ async function loadTrustedSigningKey(toolchainRoot, projectRoot, runtime) {
       if (!await trustedOwnedDirectory(keyDirectory, uid, true)) return null;
     }
     if (!await exists4(keyPath)) {
-      const temporaryPath = path40.join(keyDirectory, `.attestation-${randomBytes(12).toString("hex")}`);
+      const temporaryPath = path39.join(keyDirectory, `.attestation-${randomBytes(12).toString("hex")}`);
       let created;
       try {
-        created = await open17(
+        created = await open16(
           temporaryPath,
-          constants16.O_WRONLY | constants16.O_CREAT | constants16.O_EXCL | (windows ? 0 : constants16.O_NOFOLLOW ?? 0),
+          constants15.O_WRONLY | constants15.O_CREAT | constants15.O_EXCL | (windows ? 0 : constants15.O_NOFOLLOW ?? 0),
           384
         );
         await created.writeFile(randomBytes(32));
@@ -51378,10 +50488,10 @@ async function loadTrustedSigningKey(toolchainRoot, projectRoot, runtime) {
         });
       }
     }
-    const before = await lstat18(keyPath);
-    if (before.isSymbolicLink() || !before.isFile() || !samePath3(await realpath19(keyPath), keyPath, runtime.platform) || windows && !await windowsPrivatePath(keyPath, runtime, "secret"))
+    const before = await lstat17(keyPath);
+    if (before.isSymbolicLink() || !before.isFile() || !samePath2(await realpath18(keyPath), keyPath, runtime.platform) || windows && !await windowsPrivatePath(keyPath, runtime, "secret"))
       return null;
-    const descriptor = await open17(keyPath, constants16.O_RDONLY | (windows ? 0 : constants16.O_NOFOLLOW ?? 0));
+    const descriptor = await open16(keyPath, constants15.O_RDONLY | (windows ? 0 : constants15.O_NOFOLLOW ?? 0));
     try {
       const metadata2 = await descriptor.stat();
       if (!metadata2.isFile() || metadata2.size !== 32 || !windows && (metadata2.uid !== uid || (metadata2.mode & 511) !== 384))
@@ -51389,8 +50499,8 @@ async function loadTrustedSigningKey(toolchainRoot, projectRoot, runtime) {
       const bytes2 = Buffer.alloc(33);
       const result = await descriptor.read(bytes2, 0, bytes2.length, 0);
       if (result.bytesRead !== 32) return null;
-      const named = await lstat18(keyPath);
-      if (named.isSymbolicLink() || named.dev !== metadata2.dev || named.ino !== metadata2.ino || !samePath3(await realpath19(keyPath), keyPath, runtime.platform) || (windows ? !await windowsPrivatePath(keyDirectory, runtime, "secret") || !await windowsPrivatePath(keyPath, runtime, "secret") : !await trustedOwnedDirectory(keyDirectory, uid, true) || !await trustedOwnedDirectory(localDirectory, uid, false)))
+      const named = await lstat17(keyPath);
+      if (named.isSymbolicLink() || named.dev !== metadata2.dev || named.ino !== metadata2.ino || !samePath2(await realpath18(keyPath), keyPath, runtime.platform) || (windows ? !await windowsPrivatePath(keyDirectory, runtime, "secret") || !await windowsPrivatePath(keyPath, runtime, "secret") : !await trustedOwnedDirectory(keyDirectory, uid, true) || !await trustedOwnedDirectory(localDirectory, uid, false)))
         return null;
       return Buffer.from(bytes2.subarray(0, 32));
     } finally {
@@ -51419,7 +50529,7 @@ async function hashFile(filePath2) {
 }
 async function compilerBoundKey(attestationKey, cliPath) {
   const digest3 = createHash28("sha256").update("codex-gb-studio\0compiler\0v1\0");
-  for (const file2 of [cliPath, path40.join(path40.dirname(cliPath), "buildWorker.js")])
+  for (const file2 of [cliPath, path39.join(path39.dirname(cliPath), "buildWorker.js")])
     updateHash(digest3, await hashFile(file2).catch(() => "missing"));
   return createHmac("sha256", attestationKey).update("codex-gb-studio\0compiler-bound\0v1\0").update(digest3.digest()).digest();
 }
@@ -51431,27 +50541,27 @@ function updateHash(digest3, value) {
 }
 async function hashSourceDirectory(root, directory, digest3) {
   if (!await exists4(directory)) return;
-  const metadata2 = await lstat18(directory);
-  if (metadata2.isSymbolicLink() || !metadata2.isDirectory() || await realpath19(directory) !== directory) {
+  const metadata2 = await lstat17(directory);
+  if (metadata2.isSymbolicLink() || !metadata2.isDirectory() || await realpath18(directory) !== directory) {
     throw new Error("game source directories must be real directories inside the selected project.");
   }
   const entries = (await readdir9(directory, { withFileTypes: true })).sort(
     (left, right) => Buffer.compare(Buffer.from(left.name), Buffer.from(right.name))
   );
   for (const entry of entries) {
-    const candidate = path40.join(directory, entry.name);
-    const entryMetadata = await lstat18(candidate);
+    const candidate = path39.join(directory, entry.name);
+    const entryMetadata = await lstat17(candidate);
     if (entryMetadata.isSymbolicLink()) {
-      throw new Error(`game source fingerprint refuses symbolic links: ${path40.relative(root, candidate)}`);
+      throw new Error(`game source fingerprint refuses symbolic links: ${path39.relative(root, candidate)}`);
     }
     if (entryMetadata.isDirectory()) {
       await hashSourceDirectory(root, candidate, digest3);
       continue;
     }
     if (!entryMetadata.isFile()) {
-      throw new Error(`game source fingerprint refuses non-regular files: ${path40.relative(root, candidate)}`);
+      throw new Error(`game source fingerprint refuses non-regular files: ${path39.relative(root, candidate)}`);
     }
-    updateHash(digest3, path40.relative(root, candidate).split(path40.sep).join("/"));
+    updateHash(digest3, path39.relative(root, candidate).split(path39.sep).join("/"));
     updateHash(digest3, await hashFile(candidate));
   }
 }
@@ -51464,13 +50574,13 @@ async function sourceFingerprint(root, projectPath, revision2) {
     updateHash(digest3, "indexed-revision");
     updateHash(digest3, revision2);
   } else {
-    updateHash(digest3, path40.relative(root, projectPath).split(path40.sep).join("/"));
+    updateHash(digest3, path39.relative(root, projectPath).split(path39.sep).join("/"));
     updateHash(digest3, await hashFile(projectPath));
-    await hashSourceDirectory(root, path40.join(root, "project"), digest3);
-    await hashSourceDirectory(root, path40.join(root, "assets"), digest3);
+    await hashSourceDirectory(root, path39.join(root, "project"), digest3);
+    await hashSourceDirectory(root, path39.join(root, "assets"), digest3);
   }
   updateHash(digest3, "project-plugins");
-  await hashSourceDirectory(root, path40.join(root, "plugins"), digest3);
+  await hashSourceDirectory(root, path39.join(root, "plugins"), digest3);
   return digest3.digest("hex");
 }
 async function collectArtifacts(root) {
@@ -51481,10 +50591,10 @@ async function collectArtifacts(root) {
       (left, right) => Buffer.compare(Buffer.from(left.name), Buffer.from(right.name))
     );
     for (const entry of entries) {
-      const candidate = path40.join(directory, entry.name);
-      const relative6 = path40.relative(root, candidate).split(path40.sep).join("/");
+      const candidate = path39.join(directory, entry.name);
+      const relative6 = path39.relative(root, candidate).split(path39.sep).join("/");
       if (relative6 === MANIFEST_FILENAME) continue;
-      const metadata2 = await lstat18(candidate);
+      const metadata2 = await lstat17(candidate);
       if (metadata2.isSymbolicLink()) {
         throw new Error(`Official game web export must not contain symbolic links: ${relative6}`);
       }
@@ -51514,7 +50624,7 @@ async function validateArtifacts(root, sourceRevision, attestationKey) {
   const wasmFiles = files.filter((entry) => entry.path.toLowerCase().endsWith(".wasm") && entry.sizeBytes >= 8);
   let validWasm = false;
   for (const candidate of wasmFiles) {
-    const bytes2 = await readFile14(path40.join(root, candidate.path));
+    const bytes2 = await readFile14(path39.join(root, candidate.path));
     if (bytes2.subarray(0, WASM_MAGIC.length).equals(WASM_MAGIC)) {
       validWasm = true;
       break;
@@ -51526,7 +50636,7 @@ async function validateArtifacts(root, sourceRevision, attestationKey) {
     throw new Error("Official game web export must contain exactly one genuine Game Boy ROM.");
   }
   const rom = roms[0];
-  const metadata2 = await inspectRom(path40.join(root, rom.path), root);
+  const metadata2 = await inspectRom(path39.join(root, rom.path), root);
   if (!metadata2.valid) throw new Error("Official game web export contains an invalid Game Boy ROM.");
   const unsigned = {
     version: 1,
@@ -51540,9 +50650,9 @@ async function validateArtifacts(root, sourceRevision, attestationKey) {
   return { ...unsigned, signature };
 }
 async function readCachedManifest(root, sourceRevision, attestationKey) {
-  const manifestPath = path40.join(root, MANIFEST_FILENAME);
+  const manifestPath = path39.join(root, MANIFEST_FILENAME);
   try {
-    const metadata2 = await lstat18(manifestPath);
+    const metadata2 = await lstat17(manifestPath);
     if (metadata2.isSymbolicLink() || !metadata2.isFile() || metadata2.size > MAX_ARTIFACT_BYTES) return null;
     const decoded = JSON.parse(await readFile14(manifestPath, "utf8"));
     if (typeof decoded !== "object" || decoded === null || !("version" in decoded) || decoded.version !== 1 || !("builder" in decoded) || decoded.builder !== "gb-studio-cli" || !("sourceRevision" in decoded) || decoded.sourceRevision !== sourceRevision || !("indexPath" in decoded) || decoded.indexPath !== "index.html" || !("romPath" in decoded) || typeof decoded.romPath !== "string" || !("files" in decoded) || !Array.isArray(decoded.files) || !("signature" in decoded) || typeof decoded.signature !== "string" || !/^[a-f\d]{64}$/u.test(decoded.signature))
@@ -51558,15 +50668,15 @@ async function readCachedManifest(root, sourceRevision, attestationKey) {
 async function trustedCompilerTemporaryParent(projectRoot, runtime) {
   const uid = typeof process.getuid === "function" ? process.getuid() : void 0;
   const localData = runtime.localAppData ?? environmentValue(process.env, "LOCALAPPDATA", runtime.platform);
-  const candidates = runtime.platform === "win32" ? [...localData ? [path40.join(localData, "Temp")] : [], os3.tmpdir()] : [os3.tmpdir(), "/tmp"];
+  const candidates = runtime.platform === "win32" ? [...localData ? [path39.join(localData, "Temp")] : [], os3.tmpdir()] : [os3.tmpdir(), "/tmp"];
   const inspected = /* @__PURE__ */ new Set();
   for (const candidate of candidates) {
     try {
       assertSafePlatformPath(candidate, runtime.platform);
-      const provided = path40.resolve(candidate);
-      const entry = await lstat18(provided);
+      const provided = path39.resolve(candidate);
+      const entry = await lstat17(provided);
       if (entry.isSymbolicLink() && (runtime.platform === "win32" || provided !== "/tmp")) continue;
-      const canonical2 = await realpath19(provided);
+      const canonical2 = await realpath18(provided);
       const identity6 = runtime.platform === "win32" ? canonical2.toLowerCase() : canonical2;
       if (inspected.has(identity6) || isInside2(projectRoot, canonical2, runtime.platform)) continue;
       inspected.add(identity6);
@@ -51586,31 +50696,31 @@ async function trustedCompilerTemporaryParent(projectRoot, runtime) {
 }
 async function createIsolatedCompilerDirectory(projectRoot, runtime, resources) {
   const parent = await trustedCompilerTemporaryParent(projectRoot, runtime);
-  const directory = await mkdtemp3(path40.join(parent, "gbs-web-"));
+  const directory = await mkdtemp3(path39.join(parent, "gbs-web-"));
   resources.allocations.push({ kind: "temporary", path: directory, returnedAt: (/* @__PURE__ */ new Date()).toISOString() });
   resources.temporary = await resourceIdentity(directory);
-  const metadata2 = await lstat18(directory);
-  if (metadata2.isSymbolicLink() || !metadata2.isDirectory() || !samePath3(await realpath19(directory), directory, runtime.platform) || !samePath3(path40.dirname(directory), parent, runtime.platform) || isInside2(projectRoot, directory, runtime.platform) || runtime.platform === "win32" && !await windowsPrivatePath(directory, runtime, "temporary")) {
+  const metadata2 = await lstat17(directory);
+  if (metadata2.isSymbolicLink() || !metadata2.isDirectory() || !samePath2(await realpath18(directory), directory, runtime.platform) || !samePath2(path39.dirname(directory), parent, runtime.platform) || isInside2(projectRoot, directory, runtime.platform) || runtime.platform === "win32" && !await windowsPrivatePath(directory, runtime, "temporary")) {
     throw new Error("The official game web compiler temporary directory is unsafe.");
   }
   return { directory, parent };
 }
 async function removeIsolatedCompilerDirectory(directory, parent, runtime, expected) {
-  if (!samePath3(await realpath19(parent), parent, runtime.platform)) {
+  if (!samePath2(await realpath18(parent), parent, runtime.platform)) {
     throw new Error("Refusing to remove a game web compiler directory from an altered temporary parent.");
   }
-  if (!samePath3(path40.dirname(directory), parent, runtime.platform) || !/^gbs-web-[A-Za-z\d]{6}$/u.test(path40.basename(directory))) {
+  if (!samePath2(path39.dirname(directory), parent, runtime.platform) || !/^gbs-web-[A-Za-z\d]{6}$/u.test(path39.basename(directory))) {
     throw new Error("Refusing to remove an unexpected game web compiler temporary directory.");
   }
-  const metadata2 = await lstat18(directory);
-  if (metadata2.isSymbolicLink() || !metadata2.isDirectory() || metadata2.dev !== expected.identity.dev || metadata2.ino !== expected.identity.ino || !samePath3(await realpath19(directory), directory, runtime.platform) || runtime.platform === "win32" && !await windowsPrivatePath(directory, runtime, "temporary")) {
+  const metadata2 = await lstat17(directory);
+  if (metadata2.isSymbolicLink() || !metadata2.isDirectory() || metadata2.dev !== expected.identity.dev || metadata2.ino !== expected.identity.ino || !samePath2(await realpath18(directory), directory, runtime.platform) || runtime.platform === "win32" && !await windowsPrivatePath(directory, runtime, "temporary")) {
     throw new Error("Refusing to remove a relocated game web compiler temporary directory.");
   }
   await rm6(directory, { recursive: true, force: true });
 }
 async function resourceIdentity(directory) {
-  const entry = await lstat18(directory);
-  if (!entry.isDirectory() || entry.isSymbolicLink() || await realpath19(directory) !== directory) {
+  const entry = await lstat17(directory);
+  if (!entry.isDirectory() || entry.isSymbolicLink() || await realpath18(directory) !== directory) {
     throw new Error("Refusing an unsafe web-build resource directory.");
   }
   return {
@@ -51637,13 +50747,13 @@ async function sampleResource(resource) {
   try {
     await verifyResource(resource);
     const visit = async (candidate) => {
-      const entry = await lstat18(candidate);
+      const entry = await lstat17(candidate);
       if (++sample.entries > 32768) throw new Error("Resource sample entry limit reached.");
       sample.logicalBytes += entry.size;
       sample.allocatedBytes += entry.blocks * 512;
       if (sample.logicalBytes > MAX_ARTIFACT_BYTES) throw new Error("Resource sample byte limit reached.");
       if (entry.isDirectory() && !entry.isSymbolicLink()) {
-        for (const name3 of await readdir9(candidate)) await visit(path40.join(candidate, name3));
+        for (const name3 of await readdir9(candidate)) await visit(path39.join(candidate, name3));
       }
     };
     await visit(resource.path);
@@ -51709,14 +50819,14 @@ async function retryPlatformRename(projectRoot, source, destination, runtime, ex
         if (!isInside2(projectRoot, candidate, runtime.platform)) {
           throw new Error("Refusing to publish a web export outside the selected project.");
         }
-        const parent = path40.dirname(candidate);
-        const parentMetadata = await lstat18(parent);
-        if (parentMetadata.isSymbolicLink() || !parentMetadata.isDirectory() || !samePath3(await realpath19(parent), parent, runtime.platform) || !isInside2(projectRoot, parent, runtime.platform)) {
+        const parent = path39.dirname(candidate);
+        const parentMetadata = await lstat17(parent);
+        if (parentMetadata.isSymbolicLink() || !parentMetadata.isDirectory() || !samePath2(await realpath18(parent), parent, runtime.platform) || !isInside2(projectRoot, parent, runtime.platform)) {
           throw new Error("Refusing to publish through a relocated or reparse-point web output parent.");
         }
       }
-      const sourceMetadata = await lstat18(source);
-      if (sourceMetadata.isSymbolicLink() || !sourceMetadata.isDirectory() || !samePath3(await realpath19(source), source, runtime.platform)) {
+      const sourceMetadata = await lstat17(source);
+      if (sourceMetadata.isSymbolicLink() || !sourceMetadata.isDirectory() || !samePath2(await realpath18(source), source, runtime.platform)) {
         throw new Error("Refusing to publish a relocated or reparse-point web output directory.");
       }
       if (await exists4(destination)) {
@@ -51736,7 +50846,7 @@ async function retryPlatformRename(projectRoot, source, destination, runtime, ex
   }
 }
 async function replaceOutput(root, staged, output, runtime, resources) {
-  await resolveExistingAncestor(root, path40.dirname(output), runtime);
+  await resolveExistingAncestor(root, path39.dirname(output), runtime);
   const staging = resources.staging;
   if (!staging || staging.path !== staged) throw new Error("Web publication has no matching staging allocation.");
   await verifyResource(staging);
@@ -51745,11 +50855,11 @@ async function replaceOutput(root, staged, output, runtime, resources) {
     resources.staging.cleanup = "published";
     return;
   }
-  const metadata2 = await lstat18(output);
-  if (metadata2.isSymbolicLink() || !metadata2.isDirectory() || !samePath3(await realpath19(output), output, runtime.platform)) {
+  const metadata2 = await lstat17(output);
+  if (metadata2.isSymbolicLink() || !metadata2.isDirectory() || !samePath2(await realpath18(output), output, runtime.platform)) {
     throw new Error("Refusing to replace a relocated or symbolic-link game web output.");
   }
-  const backup = await mkdtemp3(path40.join(path40.dirname(output), ".web-previous-"));
+  const backup = await mkdtemp3(path39.join(path39.dirname(output), ".web-previous-"));
   resources.allocations.push({ kind: "previous", path: backup, returnedAt: (/* @__PURE__ */ new Date()).toISOString() });
   resources.previous = await resourceIdentity(backup);
   await verifyResource(resources.previous);
@@ -51794,34 +50904,34 @@ async function withOutputLock(output, operation) {
     if (BUILD_LOCKS.get(output) === cleanup) BUILD_LOCKS.delete(output);
   }
 }
-var NATIVE_ROM_RECEIPT = path40.join("build", ".codex-rom-build.json");
+var NATIVE_ROM_RECEIPT = path39.join("build", ".codex-rom-build.json");
 async function nativeRomRevision(projectRoot, projectPath) {
-  const root = await realpath19(path40.resolve(projectRoot));
-  return { root, revision: await sourceFingerprint(root, await realpath19(projectPath)) };
+  const root = await realpath18(path39.resolve(projectRoot));
+  return { root, revision: await sourceFingerprint(root, await realpath18(projectPath)) };
 }
 function nativeRomSignature(attestationKey, receipt) {
   return createHmac("sha256", attestationKey).update("codex-gb-studio\0native-rom-receipt\0v1\0").update(JSON.stringify(receipt)).digest("hex");
 }
 async function batterylessProject(root) {
-  const read = async (file2) => JSON.parse(await readFile14(path40.join(root, file2), "utf8"));
-  const settings = await read(path40.join("project", "settings.gbsres")).catch(() => null);
+  const read = async (file2) => JSON.parse(await readFile14(path39.join(root, file2), "utf8"));
+  const settings = await read(path39.join("project", "settings.gbsres")).catch(() => null);
   if (settings && typeof settings === "object") return settings.batterylessEnabled === true;
   const descriptor = (await readdir9(root)).find((name3) => name3.toLowerCase().endsWith(".gbsproj"));
   const project = descriptor ? await read(descriptor).catch(() => null) : null;
   return project?.settings?.batterylessEnabled === true;
 }
 async function rememberNativeRom(before, projectPath, rom, toolchainRoot) {
-  const receiptPath = path40.join(before.root, NATIVE_ROM_RECEIPT);
+  const receiptPath = path39.join(before.root, NATIVE_ROM_RECEIPT);
   await rm6(receiptPath, { force: true });
-  const romPath = path40.relative(before.root, rom.path).split(path40.sep).join("/");
-  if (romPath.startsWith("../") || path40.isAbsolute(romPath) || !/^[a-f\d]{64}$/u.test(rom.sha256 ?? "")) return;
+  const romPath = path39.relative(before.root, rom.path).split(path39.sep).join("/");
+  if (romPath.startsWith("../") || path39.isAbsolute(romPath) || !/^[a-f\d]{64}$/u.test(rom.sha256 ?? "")) return;
   if ((await nativeRomRevision(before.root, projectPath)).revision !== before.revision) return;
   const runtime = runtimeOptions({});
   const official = await findOfficialCli(before.root, runtime, toolchainRoot);
   const receipt = { version: 1, sourceRevision: before.revision, romPath, sha256: rom.sha256 };
   const key = await compilerBoundKey(await signingKey(before.root, official.toolchainRoot, runtime), official.cliPath);
   const signature = nativeRomSignature(key, receipt);
-  await mkdir11(path40.dirname(receiptPath), { recursive: true });
+  await mkdir11(path39.dirname(receiptPath), { recursive: true });
   const temporary = `${receiptPath}.${process.pid}-${Date.now()}`;
   await writeFile2(temporary, JSON.stringify({ ...receipt, signature }) + "\n", { flag: "wx", mode: 384 });
   await rename6(temporary, receiptPath);
@@ -51829,12 +50939,12 @@ async function rememberNativeRom(before, projectPath, rom, toolchainRoot) {
 async function nativeRomFor(root, sourceRevision, attestationKey) {
   try {
     if (await batterylessProject(root)) return null;
-    const { signature, ...receipt } = JSON.parse(await readFile14(path40.join(root, NATIVE_ROM_RECEIPT), "utf8"));
+    const { signature, ...receipt } = JSON.parse(await readFile14(path39.join(root, NATIVE_ROM_RECEIPT), "utf8"));
     if (receipt.version !== 1 || receipt.sourceRevision !== sourceRevision || typeof receipt.romPath !== "string" || typeof receipt.sha256 !== "string" || typeof signature !== "string" || !/^[a-f\d]{64}$/u.test(signature))
       return null;
     if (!timingSafeEqual2(Buffer.from(signature, "hex"), Buffer.from(nativeRomSignature(attestationKey, receipt), "hex")))
       return null;
-    const romPath = path40.resolve(root, receipt.romPath);
+    const romPath = path39.resolve(root, receipt.romPath);
     if (!isInside2(root, romPath)) return null;
     const bytes2 = await readFile14(romPath);
     return createHash28("sha256").update(bytes2).digest("hex") === receipt.sha256 ? { sha256: receipt.sha256, bytes: bytes2 } : null;
@@ -51845,12 +50955,12 @@ async function nativeRomFor(root, sourceRevision, attestationKey) {
 async function adoptNativeRom(staging, native) {
   const roms = (await collectArtifacts(staging)).filter((entry) => /\.(?:gb|gbc)$/iu.test(entry.path));
   if (roms.length !== 1) throw new Error("Official game web export must contain exactly one genuine Game Boy ROM.");
-  await writeFile2(path40.join(staging, roms[0].path), native.bytes);
+  await writeFile2(path39.join(staging, roms[0].path), native.bytes);
 }
 async function buildWeb(options, platformOptions = {}) {
   const runtime = runtimeOptions(platformOptions);
   assertSafePlatformPath(options.projectRoot, runtime.platform);
-  const root = await realpath19(path40.resolve(options.projectRoot));
+  const root = await realpath18(path39.resolve(options.projectRoot));
   if (!(await stat7(root)).isDirectory()) throw new Error("The selected project root must be a real directory.");
   if (options.force !== void 0 && typeof options.force !== "boolean") {
     throw new Error("force must be a boolean.");
@@ -51860,10 +50970,10 @@ async function buildWeb(options, platformOptions = {}) {
     throw new Error(`timeoutMs must be an integer between 1000 and ${MAX_TIMEOUT_MS2}.`);
   }
   const source = await resolveExistingFile(root, options.projectPath, runtime);
-  if (path40.extname(source).toLowerCase() !== ".gbsproj") {
+  if (path39.extname(source).toLowerCase() !== ".gbsproj") {
     throw new Error("The official game web exporter requires a .gbsproj project file.");
   }
-  const outputPath = await resolveOutput(root, options.outputPath ?? path40.join("build", "web"), runtime);
+  const outputPath = await resolveOutput(root, options.outputPath ?? path39.join("build", "web"), runtime);
   return withOutputLock(outputPath, async () => {
     const sourceRevision = await sourceFingerprint(root, source, options.revision);
     const official = await findOfficialCli(root, runtime, options.toolchainRoot);
@@ -51917,8 +51027,8 @@ async function buildWeb(options, platformOptions = {}) {
           }
           result.success = true;
           result.cached = true;
-          result.indexPath = path40.join(outputPath, cached2.indexPath);
-          result.romPath = path40.join(outputPath, cached2.romPath);
+          result.indexPath = path39.join(outputPath, cached2.indexPath);
+          result.romPath = path39.join(outputPath, cached2.romPath);
           result.exportIdentity = exportIdentity(cached2);
           return result;
         }
@@ -51927,9 +51037,9 @@ async function buildWeb(options, platformOptions = {}) {
         throw new Error(
           "No unchanged, verified web export is available. Cache-only preview will not compile or replace it."
         );
-      await mkdir11(path40.dirname(outputPath), { recursive: true });
-      await resolveExistingAncestor(root, path40.dirname(outputPath), runtime);
-      const staging = await mkdtemp3(path40.join(path40.dirname(outputPath), ".web-stage-"));
+      await mkdir11(path39.dirname(outputPath), { recursive: true });
+      await resolveExistingAncestor(root, path39.dirname(outputPath), runtime);
+      const staging = await mkdtemp3(path39.join(path39.dirname(outputPath), ".web-stage-"));
       resources.allocations.push({ kind: "staging", path: staging, returnedAt: (/* @__PURE__ */ new Date()).toISOString() });
       resources.staging = await resourceIdentity(staging);
       temporary = await createIsolatedCompilerDirectory(root, runtime, resources);
@@ -51957,7 +51067,7 @@ async function buildWeb(options, platformOptions = {}) {
       }
       if (native) await adoptNativeRom(staging, native);
       const manifest = await validateArtifacts(staging, sourceRevision, attestationKey);
-      await writeFile2(path40.join(staging, MANIFEST_FILENAME), JSON.stringify(manifest, null, 2) + "\n", {
+      await writeFile2(path39.join(staging, MANIFEST_FILENAME), JSON.stringify(manifest, null, 2) + "\n", {
         encoding: "utf8",
         flag: "wx",
         mode: 384
@@ -51965,8 +51075,8 @@ async function buildWeb(options, platformOptions = {}) {
       await sampleResource(resources.staging);
       await replaceOutput(root, staging, outputPath, runtime, resources);
       result.success = true;
-      result.indexPath = path40.join(outputPath, manifest.indexPath);
-      result.romPath = path40.join(outputPath, manifest.romPath);
+      result.indexPath = path39.join(outputPath, manifest.indexPath);
+      result.romPath = path39.join(outputPath, manifest.romPath);
       result.exportIdentity = exportIdentity(manifest);
       return result;
     } catch (error2) {
@@ -51994,7 +51104,7 @@ async function buildWeb(options, platformOptions = {}) {
           if (kind === "temporary") {
             await removeIsolatedCompilerDirectory(
               resource.path,
-              temporary?.parent ?? path40.dirname(resource.path),
+              temporary?.parent ?? path39.dirname(resource.path),
               runtime,
               resource
             );
@@ -52016,290 +51126,27 @@ async function buildWeb(options, platformOptions = {}) {
   });
 }
 
-// src/web-preview-input.js
-import { randomUUID as randomUUID9 } from "node:crypto";
-
-// src/web-annotations/input-protocol.js
-var INPUT_BUTTONS = ["up", "down", "left", "right", "a", "b", "start", "select"];
-var INPUT_LEASE_MS = 400;
-var INPUT_MAX_MS = 2e3;
-var INPUT_REASONS = [
-  "duration",
-  "human_input",
-  "lifecycle",
-  "paused",
-  "hidden",
-  "connection_lost",
-  "cancelled",
-  "closed",
-  "changed",
-  "expired",
-  "busy",
-  "unavailable",
-  "release_failed"
-];
-var UUID = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
-function fields(value, names) {
-  if (!value || typeof value !== "object" || Array.isArray(value) || Object.keys(value).length !== names.length || names.some((key) => !Object.hasOwn(value, key)))
-    throw new Error("Invalid browser input fields.");
-  return value;
-}
-function inputButtons(value) {
-  if (!Array.isArray(value) || value.length > 8 || new Set(value).size !== value.length || value.some((item) => !INPUT_BUTTONS.includes(item)) || value.includes("up") && value.includes("down") || value.includes("left") && value.includes("right"))
-    throw new Error("Choose unique game buttons without opposing directions.");
-  return [...value];
-}
-function inputDuration(value) {
-  if (!Number.isSafeInteger(value) || value < 50 || value > INPUT_MAX_MS)
-    throw new Error("Input duration must be 50\u20132000 milliseconds.");
-  return value;
-}
-function inputGeneration(value) {
-  if (!Number.isSafeInteger(value) || value < 0) throw new Error("Invalid input generation.");
-  return value;
-}
-function parseInputReadiness(value) {
-  const v = fields(value, ["generation", "ready", "reason"]);
-  if (typeof v.ready !== "boolean" || typeof v.reason !== "string" || v.reason.length > 128)
-    throw new Error("Invalid input readiness.");
-  return { generation: inputGeneration(v.generation), ready: v.ready, reason: v.reason };
-}
-function parseInputReceipt(value) {
-  const v = fields(value, [
-    "id",
-    "generation",
-    "outcome",
-    "reason",
-    "applied",
-    "requestedDurationMs",
-    "observedHoldMs",
-    "startFrame",
-    "endFrame",
-    "mcpButtonsReleased"
-  ]);
-  if (typeof v.id !== "string" || !UUID.test(v.id) || !["completed", "interrupted", "rejected"].includes(v.outcome) || !INPUT_REASONS.includes(v.reason) || typeof v.applied !== "boolean" || typeof v.mcpButtonsReleased !== "boolean" || typeof v.observedHoldMs !== "number" || !Number.isFinite(v.observedHoldMs) || v.observedHoldMs < 0 || !Number.isSafeInteger(v.startFrame) || v.startFrame < 0 || !Number.isSafeInteger(v.endFrame) || v.endFrame < 0)
-    throw new Error("Invalid browser input receipt.");
-  if (v.outcome === "rejected" !== !v.applied || !v.applied && v.observedHoldMs !== 0 || v.outcome === "completed" && (v.reason !== "duration" || !v.mcpButtonsReleased))
-    throw new Error("Inconsistent browser input outcome.");
-  return { ...v, generation: inputGeneration(v.generation), requestedDurationMs: inputDuration(v.requestedDurationMs) };
-}
-
-// src/web-preview-input.js
-var PreviewInputError = class extends Error {
-  code;
-  commandId;
-  constructor(code, message2, commandId) {
-    super(message2);
-    this.code = code;
-    this.commandId = commandId;
-    this.name = "PreviewInputError";
-  }
-};
-var PreviewInputBroker = class {
-  operation;
-  accepting = true;
-  last;
-  get blocking() {
-    return !!this.operation;
-  }
-  status() {
-    const op = this.operation;
-    return {
-      accepting: this.accepting,
-      ...op ? {
-        active: {
-          commandId: op.command.id,
-          viewId: op.viewId,
-          generation: op.command.generation,
-          status: op.uncertain ? "release_unknown" : op.cancelled ? "cancelling" : op.delivered ? "delivered" : "pending"
-        }
-      } : {},
-      ...this.last ? { last: structuredClone(this.last) } : {}
-    };
-  }
-  request(viewId, readiness, generation, buttons, duration4, signal) {
-    if (!this.accepting || this.operation)
-      throw new PreviewInputError(
-        "INPUT_BUSY",
-        "The browser has an input command or unresolved release. Inspect its status first."
-      );
-    inputGeneration(generation);
-    if (!readiness?.ready || readiness.generation !== generation)
-      throw new PreviewInputError(
-        "INPUT_NOT_READY",
-        "The selected browser input state changed or is not ready. Read status again."
-      );
-    if (signal?.aborted) throw new PreviewInputError("INPUT_CANCELLED", "Input was cancelled before admission.");
-    const command = {
-      id: randomUUID9(),
-      generation,
-      buttons: inputButtons(buttons),
-      durationMs: inputDuration(duration4),
-      deliverBy: Date.now() + 2e3,
-      leaseUntil: 0
-    };
-    return new Promise((resolve4, reject2) => {
-      const abort = () => this.cancel("The caller cancelled the browser input command.");
-      const op = {
-        viewId,
-        command,
-        delivered: false,
-        cancelled: false,
-        uncertain: false,
-        resolve: resolve4,
-        reject: reject2,
-        detach: () => signal?.removeEventListener("abort", abort),
-        drains: []
-      };
-      this.operation = op;
-      signal?.addEventListener("abort", abort, { once: true });
-      op.timer = setTimeout(() => this.expire(op), 2e3);
-    });
-  }
-  poll(viewId, readiness, activeId, rawReceipt) {
-    if (activeId !== void 0 && (typeof activeId !== "string" || !/^[a-f0-9-]{36}$/i.test(activeId)))
-      throw new PreviewInputError("INPUT_INVALID", "Invalid active input ID.");
-    if (rawReceipt !== void 0) {
-      const receipt = parseInputReceipt(rawReceipt);
-      const op2 = this.operation;
-      if (this.last?.commandId === receipt.id && this.last.viewId === viewId && this.last.receipt && JSON.stringify(this.last.receipt) === JSON.stringify(receipt)) {
-        return {};
-      }
-      if (!op2 || !op2.delivered || op2.viewId !== viewId || op2.command.id !== receipt.id || op2.command.generation !== receipt.generation || op2.command.durationMs !== receipt.requestedDurationMs) {
-        throw new PreviewInputError("INPUT_RESULT_MISMATCH", "The input result does not match a delivered command.");
-      }
-      this.last = {
-        commandId: receipt.id,
-        viewId,
-        status: receipt.mcpButtonsReleased ? "complete" : "release_unknown",
-        receipt
-      };
-      if (op2.timer) clearTimeout(op2.timer);
-      op2.detach();
-      if (!receipt.mcpButtonsReleased) {
-        op2.uncertain = op2.cancelled = true;
-        const error2 = new PreviewInputError(
-          "INPUT_RELEASE_UNKNOWN",
-          "The browser could not confirm input release. No command will be replayed.",
-          receipt.id
-        );
-        op2.reject(error2);
-        op2.drains.splice(0).forEach((wait) => wait.reject(error2));
-        return { cancelInput: receipt.id };
-      }
-      this.operation = void 0;
-      op2.resolve(receipt);
-      op2.drains.splice(0).forEach((wait) => wait.resolve());
-      return {};
-    }
-    const op = this.operation;
-    if (!op || op.viewId !== viewId) {
-      return activeId ? { cancelInput: activeId } : {};
-    }
-    if (op.cancelled || readiness && readiness.generation !== op.command.generation) {
-      if (!op.cancelled) this.cancel("The browser lifecycle changed before input completed.");
-      return { cancelInput: op.command.id };
-    }
-    if (!op.delivered) {
-      if (Date.now() >= op.command.deliverBy || !readiness?.ready) {
-        this.expire(op);
-        return {};
-      }
-      op.delivered = true;
-      if (op.timer) clearTimeout(op.timer);
-      op.timer = setTimeout(() => this.expire(op), op.command.durationMs + 1e3);
-      op.command.leaseUntil = Date.now() + INPUT_LEASE_MS;
-      return { inputCommand: structuredClone(op.command) };
-    }
-    if (activeId === op.command.id)
-      return { inputLease: { id: op.command.id, leaseUntil: Date.now() + INPUT_LEASE_MS } };
-    return {};
-  }
-  cancel(message2) {
-    const op = this.operation;
-    if (!op) return;
-    op.cancelled = true;
-    if (!op.delivered) {
-      this.last = { commandId: op.command.id, viewId: op.viewId, status: "not_delivered" };
-      this.operation = void 0;
-      if (op.timer) clearTimeout(op.timer);
-      op.detach();
-      op.reject(new PreviewInputError("INPUT_NOT_DELIVERED", message2, op.command.id));
-      op.drains.splice(0).forEach((wait) => wait.resolve());
-    }
-  }
-  expire(op) {
-    if (this.operation !== op) return;
-    if (op.timer) clearTimeout(op.timer);
-    op.timer = void 0;
-    if (!op.delivered) {
-      this.cancel("The browser did not pick up input before its deadline. Nothing was delivered.");
-      return;
-    }
-    op.cancelled = op.uncertain = true;
-    this.last = { commandId: op.command.id, viewId: op.viewId, status: "release_unknown" };
-    op.detach();
-    const error2 = new PreviewInputError(
-      "INPUT_RELEASE_UNKNOWN",
-      "Input was delivered but its release was not confirmed. Inspect status; do not replay it.",
-      op.command.id
-    );
-    op.reject(error2);
-    op.drains.splice(0).forEach((wait) => wait.reject(error2));
-  }
-  connectionLost() {
-    this.accepting = false;
-    const op = this.operation;
-    if (op) this.expire(op);
-  }
-  async drain() {
-    this.accepting = false;
-    this.cancel("The browser preview is closing or changing.");
-    const op = this.operation;
-    if (!op) return;
-    if (op.uncertain)
-      throw new PreviewInputError(
-        "INPUT_RELEASE_UNKNOWN",
-        "The original browser has unresolved input release; its owner is retained.",
-        op.command.id
-      );
-    await new Promise((resolve4, reject2) => {
-      const timer = setTimeout(() => this.expire(op), 1500);
-      op.drains.push({
-        resolve: () => {
-          clearTimeout(timer);
-          resolve4();
-        },
-        reject: (error2) => {
-          clearTimeout(timer);
-          reject2(error2);
-        }
-      });
-    });
-  }
-};
-
 // src/web-preview-recording.js
-import { randomUUID as randomUUID11 } from "node:crypto";
+import { randomUUID as randomUUID10 } from "node:crypto";
 
 // src/web-preview-recording-journal.js
-import { constants as constants17 } from "node:fs";
-import { lstat as lstat19, mkdir as mkdir12, open as open18, opendir as opendir3, realpath as realpath20, rename as rename7, unlink as unlink7, link as link4 } from "node:fs/promises";
-import path41 from "node:path";
-import { randomUUID as randomUUID10 } from "node:crypto";
+import { constants as constants16 } from "node:fs";
+import { lstat as lstat18, mkdir as mkdir12, open as open17, opendir as opendir3, realpath as realpath19, rename as rename7, unlink as unlink7, link as link4 } from "node:fs/promises";
+import path40 from "node:path";
+import { randomUUID as randomUUID9 } from "node:crypto";
 
 // src/web-annotations/recording-protocol.js
 var RECORDING_DEFAULT_MS = 18e4;
 var RECORDING_MAX_MS = 6e5;
 var RECORDING_DRAIN_MS = 3e4;
-var UUID2 = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+var UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 function obj(value, fields2) {
   if (!value || typeof value !== "object" || Array.isArray(value) || Object.keys(value).some((key) => !fields2.includes(key)) || new TextEncoder().encode(JSON.stringify(value)).length > 8192)
     throw new Error("Invalid recording control fields.");
   return value;
 }
 function recordingId(value) {
-  if (typeof value !== "string" || !UUID2.test(value)) throw new Error("Invalid recording ID.");
+  if (typeof value !== "string" || !UUID.test(value)) throw new Error("Invalid recording ID.");
   return value;
 }
 function integer4(value, min = 0, max = Number.MAX_SAFE_INTEGER) {
@@ -52518,17 +51365,17 @@ var RecordingJournal = class {
   pin;
   constructor(root) {
     this.root = root;
-    this.directory = path41.join(path41.resolve(root), "captures", ".browser-recordings");
+    this.directory = path40.join(path40.resolve(root), "captures", ".browser-recordings");
   }
   async directorySafe(create = false) {
-    const root = path41.resolve(this.root);
-    if (await realpath20(root) !== root) throw new Error("Recording project must be a canonical directory.");
-    for (const dir of [root, path41.dirname(this.directory), this.directory]) {
+    const root = path40.resolve(this.root);
+    if (await realpath19(root) !== root) throw new Error("Recording project must be a canonical directory.");
+    for (const dir of [root, path40.dirname(this.directory), this.directory]) {
       if (create && dir !== root)
         await mkdir12(dir, { mode: 448 }).catch((error2) => {
           if (error2.code !== "EEXIST") throw error2;
         });
-      const s = await lstat19(dir);
+      const s = await lstat18(dir);
       if (!s.isDirectory() || s.isSymbolicLink() || typeof process.getuid === "function" && s.uid !== process.getuid())
         throw new Error("Unsafe recording journal directory.");
       if (dir === this.directory) {
@@ -52539,11 +51386,11 @@ var RecordingJournal = class {
     }
   }
   async readFile(name3) {
-    const file2 = path41.join(this.directory, name3);
-    const before = await lstat19(file2);
+    const file2 = path40.join(this.directory, name3);
+    const before = await lstat18(file2);
     if (!before.isFile() || before.isSymbolicLink() || before.nlink !== 1 || before.size > LIMIT || typeof process.getuid === "function" && before.uid !== process.getuid())
       throw new Error("Unsafe recording journal entry.");
-    const handle = await open18(file2, constants17.O_RDONLY | constants17.O_NOFOLLOW);
+    const handle = await open17(file2, constants16.O_RDONLY | constants16.O_NOFOLLOW);
     try {
       const actual = await handle.stat();
       if (actual.ino !== before.ino || actual.dev !== before.dev) throw new Error("Recording journal changed.");
@@ -52555,7 +51402,7 @@ var RecordingJournal = class {
         bytes2 += r.bytesRead;
       }
       if (bytes2 > LIMIT || bytes2 !== before.size) throw new Error("Recording journal exceeds its bound.");
-      const after = await handle.stat(), named = await lstat19(file2);
+      const after = await handle.stat(), named = await lstat18(file2);
       if (after.size !== before.size || after.mtimeMs !== before.mtimeMs || after.ctimeMs !== before.ctimeMs || named.ino !== before.ino || named.dev !== before.dev)
         throw new Error("Recording journal changed while reading.");
       const v = JSON.parse(buffer.subarray(0, bytes2).toString("utf8"));
@@ -52598,9 +51445,9 @@ var RecordingJournal = class {
   async reserve(id3, value) {
     recordingId(id3);
     await this.directorySafe(true);
-    const lock = await open18(
-      path41.join(this.directory, "active.json"),
-      constants17.O_CREAT | constants17.O_EXCL | constants17.O_WRONLY | constants17.O_NOFOLLOW,
+    const lock = await open17(
+      path40.join(this.directory, "active.json"),
+      constants16.O_CREAT | constants16.O_EXCL | constants16.O_WRONLY | constants16.O_NOFOLLOW,
       384
     );
     try {
@@ -52620,12 +51467,12 @@ var RecordingJournal = class {
       await this.directorySafe();
       const data = JSON.stringify(parseRecordingJob(value)) + "\n";
       if (Buffer.byteLength(data) > LIMIT) throw new Error("Recording journal entry exceeds 32 KiB.");
-      const target = path41.join(this.directory, `${id3}.json`);
+      const target = path40.join(this.directory, `${id3}.json`);
       if (!initial) await this.readFile(`${id3}.json`);
-      const temporary = path41.join(this.directory, `${id3}.${randomUUID10()}.tmp`);
-      const handle = await open18(
+      const temporary = path40.join(this.directory, `${id3}.${randomUUID9()}.tmp`);
+      const handle = await open17(
         temporary,
-        constants17.O_WRONLY | constants17.O_CREAT | constants17.O_EXCL | constants17.O_NOFOLLOW,
+        constants16.O_WRONLY | constants16.O_CREAT | constants16.O_EXCL | constants16.O_NOFOLLOW,
         384
       );
       try {
@@ -52647,7 +51494,7 @@ var RecordingJournal = class {
   }
   async syncDirectory() {
     if (process.platform === "win32") return;
-    const handle = await open18(this.directory, constants17.O_RDONLY | constants17.O_DIRECTORY | constants17.O_NOFOLLOW);
+    const handle = await open17(this.directory, constants16.O_RDONLY | constants16.O_DIRECTORY | constants16.O_NOFOLLOW);
     try {
       const stat8 = await handle.stat();
       if (stat8.ino !== this.pin?.ino || stat8.dev !== this.pin.dev)
@@ -52662,7 +51509,7 @@ var RecordingJournal = class {
     const lock = await this.readFile("active.json");
     if (lock.id !== id3) throw new Error("Recording journal lock changed.");
     await this.directorySafe();
-    await unlink7(path41.join(this.directory, "active.json"));
+    await unlink7(path40.join(this.directory, "active.json"));
     await this.syncDirectory();
   }
   async activeId() {
@@ -52807,7 +51654,7 @@ var PreviewRecordingBroker = class {
     const durationMs = recordingDuration(duration4), now = this.now();
     const job = {
       version: 1,
-      id: randomUUID11(),
+      id: randomUUID10(),
       cartridgeType: this.cartridgeType,
       binding: { ...binding },
       phase: "queued",
@@ -53057,7 +51904,7 @@ var PreviewRecordingBroker = class {
   async drain(terminal = false) {
     this.admission = false;
     const close = this.closeState ??= {
-      id: randomUUID11(),
+      id: randomUUID10(),
       deadline: this.mono() + RECORDING_DRAIN_MS,
       human: false,
       terminal
@@ -53118,22 +51965,22 @@ var PreviewRecordingBroker = class {
 
 // src/web-preview.js
 import { createHash as createHash31, randomBytes as randomBytes2, timingSafeEqual as timingSafeEqual3 } from "node:crypto";
-import { constants as constants20 } from "node:fs";
-import { lstat as lstat22, open as open21, realpath as realpath23 } from "node:fs/promises";
+import { constants as constants19 } from "node:fs";
+import { lstat as lstat21, open as open20, realpath as realpath22 } from "node:fs/promises";
 import { createServer } from "node:http";
-import path42 from "node:path";
+import path41 from "node:path";
 import { pipeline } from "node:stream/promises";
 
 // src/web-preview-states.js
-import { randomUUID as randomUUID12 } from "node:crypto";
-import { constants as constants18 } from "node:fs";
-import { link as link5, lstat as lstat20, mkdir as mkdir13, open as open19, opendir as opendir4, realpath as realpath21, unlink as unlink8 } from "node:fs/promises";
+import { randomUUID as randomUUID11 } from "node:crypto";
+import { constants as constants17 } from "node:fs";
+import { link as link5, lstat as lstat19, mkdir as mkdir13, open as open18, opendir as opendir4, realpath as realpath20, unlink as unlink8 } from "node:fs/promises";
 
 // src/web-annotations/save-state.js
 var MAX_SAVE_STATE_BYTES = 1024 * 1024;
 var MAX_SAVE_STATE_FILE_BYTES = Math.ceil(MAX_SAVE_STATE_BYTES / 3) * 4 + 16 * 1024;
 var FORMAT = "codex-gb-studio-save-state";
-var SHA2564 = /^[a-f0-9]{64}$/i;
+var SHA2563 = /^[a-f0-9]{64}$/i;
 var FRAME_BYTES = 160 * 144 * 4;
 var SGB_FRAME_BYTES = 256 * 224 * 4;
 var SaveStateError = class extends Error {
@@ -53155,7 +52002,7 @@ function object5(value, keys, label) {
 }
 function identity4(value) {
   const item = object5(value, ["romSha256", "runtimeSha256", "sourceRevision", "cartridgeType"], "build identity");
-  if (typeof item.romSha256 !== "string" || !SHA2564.test(item.romSha256) || typeof item.runtimeSha256 !== "string" || !SHA2564.test(item.runtimeSha256) || typeof item.sourceRevision !== "string" || !item.sourceRevision.trim() || item.sourceRevision.length > 1024 || !Number.isInteger(item.cartridgeType) || item.cartridgeType < 0 || item.cartridgeType > 255)
+  if (typeof item.romSha256 !== "string" || !SHA2563.test(item.romSha256) || typeof item.runtimeSha256 !== "string" || !SHA2563.test(item.runtimeSha256) || typeof item.sourceRevision !== "string" || !item.sourceRevision.trim() || item.sourceRevision.length > 1024 || !Number.isInteger(item.cartridgeType) || item.cartridgeType < 0 || item.cartridgeType > 255)
     invalid2("Invalid build identity.");
   return {
     romSha256: item.romSha256.toLowerCase(),
@@ -53170,7 +52017,7 @@ function payloadShape(value, label, exactSize) {
   if (state3.byteLength > MAX_SAVE_STATE_BYTES)
     throw new SaveStateError("TOO_LARGE", "The saved state exceeds the supported size.");
   if (exactSize !== void 0 && state3.byteLength !== exactSize) invalid2(`Invalid ${label} dimensions.`);
-  if (state3.encoding !== "base64" || typeof state3.sha256 !== "string" || !SHA2564.test(state3.sha256) || typeof state3.data !== "string" || state3.data.length !== Math.ceil(state3.byteLength / 3) * 4 || !/^[A-Za-z0-9+/]*={0,2}$/.test(state3.data))
+  if (state3.encoding !== "base64" || typeof state3.sha256 !== "string" || !SHA2563.test(state3.sha256) || typeof state3.data !== "string" || state3.data.length !== Math.ceil(state3.byteLength / 3) * 4 || !/^[A-Za-z0-9+/]*={0,2}$/.test(state3.data))
     invalid2(`Invalid encoded ${label}.`);
   return { encoding: "base64", byteLength: state3.byteLength, sha256: state3.sha256.toLowerCase(), data: state3.data };
 }
@@ -53267,7 +52114,7 @@ function serializeSaveState(file2) {
 // src/web-preview-states.js
 var MAX_PREVIEW_STATES = 8;
 var MAX_DIRECTORY_ENTRIES = 64;
-var SHA2565 = /^[a-f0-9]{64}$/;
+var SHA2564 = /^[a-f0-9]{64}$/;
 var STATE_NAME = /^([a-f0-9]{64})\.gbstate\.json$/;
 var queues = /* @__PURE__ */ new Map();
 var PreviewStateStoreError = class extends Error {
@@ -53309,7 +52156,7 @@ var PreviewStateStore = class {
     if (!this.paths.isAbsolute(options.projectRoot)) unsafe();
     this.root = this.paths.resolve(options.projectRoot);
     const build2 = options.identity;
-    if (!build2 || typeof build2.romSha256 !== "string" || !SHA2565.test(build2.romSha256.toLowerCase()) || typeof build2.runtimeSha256 !== "string" || !SHA2565.test(build2.runtimeSha256.toLowerCase()) || typeof build2.sourceRevision !== "string" || !build2.sourceRevision.trim() || build2.sourceRevision.length > 1024 || !Number.isInteger(build2.cartridgeType) || build2.cartridgeType < 0 || build2.cartridgeType > 255) {
+    if (!build2 || typeof build2.romSha256 !== "string" || !SHA2564.test(build2.romSha256.toLowerCase()) || typeof build2.runtimeSha256 !== "string" || !SHA2564.test(build2.runtimeSha256.toLowerCase()) || typeof build2.sourceRevision !== "string" || !build2.sourceRevision.trim() || build2.sourceRevision.length > 1024 || !Number.isInteger(build2.cartridgeType) || build2.cartridgeType < 0 || build2.cartridgeType > 255) {
       throw new PreviewStateStoreError(
         "INVALID_IDENTITY",
         "Saved states require an exact ROM, runtime, source revision, and cartridge type."
@@ -53380,7 +52227,7 @@ var PreviewStateStore = class {
     });
   }
   checkId(id3) {
-    if (typeof id3 !== "string" || !SHA2565.test(id3))
+    if (typeof id3 !== "string" || !SHA2564.test(id3))
       throw new PreviewStateStoreError(
         "INVALID_ID",
         "A saved-state ID must contain exactly 64 lowercase hexadecimal characters."
@@ -53390,10 +52237,10 @@ var PreviewStateStore = class {
     return this.platform === "win32" ? a.toLowerCase() === b.toLowerCase() : a === b;
   }
   async directoryStat(filename, expected) {
-    const before = await lstat20(filename);
+    const before = await lstat19(filename);
     if (before.isSymbolicLink() || !before.isDirectory()) unsafe();
-    const canonical2 = await realpath21(filename);
-    const after = await lstat20(filename);
+    const canonical2 = await realpath20(filename);
+    const after = await lstat19(filename);
     if (!this.matches(canonical2, filename) || !sameFile(before, after) || expected && !sameFile(after, expected))
       unsafe();
     return after;
@@ -53471,8 +52318,8 @@ var PreviewStateStore = class {
     }
   }
   async namedFile(filename, expected) {
-    const stat8 = await lstat20(filename);
-    if (stat8.isSymbolicLink() || !stat8.isFile() || expected && !sameFile(stat8, expected) || !this.matches(await realpath21(filename), filename) || !isPathWithinRoot(this.directory, filename, this.platform))
+    const stat8 = await lstat19(filename);
+    if (stat8.isSymbolicLink() || !stat8.isFile() || expected && !sameFile(stat8, expected) || !this.matches(await realpath20(filename), filename) || !isPathWithinRoot(this.directory, filename, this.platform))
       unsafe();
     return stat8;
   }
@@ -53489,9 +52336,9 @@ var PreviewStateStore = class {
     let named = await this.namedFile(filename);
     if (!Number.isSafeInteger(named.size) || named.size < 1 || named.size > MAX_SAVE_STATE_FILE_BYTES) return null;
     await this.checkDirectories(directories);
-    const handle = await open19(
+    const handle = await open18(
       filename,
-      constants18.O_RDONLY | (this.platform === "win32" ? 0 : constants18.O_NOFOLLOW | constants18.O_NONBLOCK)
+      constants17.O_RDONLY | (this.platform === "win32" ? 0 : constants17.O_NOFOLLOW | constants17.O_NONBLOCK)
     );
     let text;
     try {
@@ -53527,12 +52374,12 @@ var PreviewStateStore = class {
     }
   }
   async publish(id3, text, directories) {
-    const temporary = this.paths.join(this.directory, `.${id3}.${randomUUID12()}.tmp`);
+    const temporary = this.paths.join(this.directory, `.${id3}.${randomUUID11()}.tmp`);
     const filename = this.paths.join(this.directory, `${id3}.gbstate.json`);
     await this.checkDirectories(directories);
-    const handle = await open19(
+    const handle = await open18(
       temporary,
-      constants18.O_WRONLY | constants18.O_CREAT | constants18.O_EXCL | (this.platform === "win32" ? 0 : constants18.O_NOFOLLOW),
+      constants17.O_WRONLY | constants17.O_CREAT | constants17.O_EXCL | (this.platform === "win32" ? 0 : constants17.O_NOFOLLOW),
       384
     );
     let owned5;
@@ -53553,7 +52400,7 @@ var PreviewStateStore = class {
       await handle.close();
       if (owned5) {
         await this.checkDirectories(directories);
-        const leftover = await lstat20(temporary).catch((error2) => {
+        const leftover = await lstat19(temporary).catch((error2) => {
           if (isError(error2, "ENOENT")) return null;
           throw error2;
         });
@@ -53561,7 +52408,7 @@ var PreviewStateStore = class {
       }
     }
     if (this.platform !== "win32") {
-      const parent = await open19(this.directory, constants18.O_RDONLY | constants18.O_DIRECTORY | constants18.O_NOFOLLOW);
+      const parent = await open18(this.directory, constants17.O_RDONLY | constants17.O_DIRECTORY | constants17.O_NOFOLLOW);
       try {
         if (!sameFile(await parent.stat(), directories.at(-1).stat)) unsafe();
         await parent.sync();
@@ -53590,15 +52437,15 @@ var PreviewStateStore = class {
 
 // src/web-preview-captures.js
 var import_pngjs11 = __toESM(require_png(), 1);
-import { createHash as createHash29, randomUUID as randomUUID13 } from "node:crypto";
-import { constants as constants19, openAsBlob } from "node:fs";
-import { link as link6, lstat as lstat21, mkdir as mkdir14, open as open20, realpath as realpath22, unlink as unlink9 } from "node:fs/promises";
+import { createHash as createHash29, randomUUID as randomUUID12 } from "node:crypto";
+import { constants as constants18, openAsBlob } from "node:fs";
+import { link as link6, lstat as lstat20, mkdir as mkdir14, open as open19, realpath as realpath21, unlink as unlink9 } from "node:fs/promises";
 var MAX_PREVIEW_SCREENSHOT_BYTES = 8 * 1024 * 1024;
 var MAX_PREVIEW_VIDEO_BYTES = 128 * 1024 * 1024;
 var MAX_PREVIEW_CAPTURE_METADATA_BYTES = 2 * 1024 * 1024;
 var MAX_HEADER_BYTES = 4096;
 var CAPTURE_ID = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
-var SHA2566 = /^[a-f0-9]{64}$/;
+var SHA2565 = /^[a-f0-9]{64}$/;
 var FORMAT2 = "modretro-preview-capture";
 var PHYSICAL_FORMAT = "modretro-physical-capture";
 function physical(identity6) {
@@ -53614,11 +52461,11 @@ var PreviewCaptureStoreError = class extends Error {
     this.name = "PreviewCaptureStoreError";
   }
 };
-function fail4(code, message2) {
+function fail3(code, message2) {
   throw new PreviewCaptureStoreError(code, message2);
 }
 function unsafe2() {
-  fail4("UNSAFE_PATH", "The capture path is not a stable, owned, canonical file or directory.");
+  fail3("UNSAFE_PATH", "The capture path is not a stable, owned, canonical file or directory.");
 }
 function isError2(error2, code) {
   return error2?.code === code;
@@ -53630,8 +52477,8 @@ function owned4(stat8) {
   return !process.getuid || stat8.uid === process.getuid();
 }
 function buildIdentity(value) {
-  if (!value || typeof value.romSha256 !== "string" || !SHA2566.test(value.romSha256.toLowerCase()) || typeof value.runtimeSha256 !== "string" || !SHA2566.test(value.runtimeSha256.toLowerCase()) || typeof value.sourceRevision !== "string" || !value.sourceRevision.trim() || value.sourceRevision.length > 1024 || !Number.isInteger(value.cartridgeType) || value.cartridgeType < 0 || value.cartridgeType > 255) {
-    fail4("INVALID_IDENTITY", "Captures require the exact ROM, runtime, source revision, and cartridge type.");
+  if (!value || typeof value.romSha256 !== "string" || !SHA2565.test(value.romSha256.toLowerCase()) || typeof value.runtimeSha256 !== "string" || !SHA2565.test(value.runtimeSha256.toLowerCase()) || typeof value.sourceRevision !== "string" || !value.sourceRevision.trim() || value.sourceRevision.length > 1024 || !Number.isInteger(value.cartridgeType) || value.cartridgeType < 0 || value.cartridgeType > 255) {
+    fail3("INVALID_IDENTITY", "Captures require the exact ROM, runtime, source revision, and cartridge type.");
   }
   return {
     romSha256: value.romSha256.toLowerCase(),
@@ -53643,20 +52490,20 @@ function buildIdentity(value) {
 function captureIdentity(value) {
   if (value && physical(value)) {
     if (value.source !== "physical-uvc" || !CAPTURE_ID.test(value.sessionId) || !Number.isSafeInteger(value.generation) || value.generation < 0) {
-      fail4("INVALID_IDENTITY", "Physical captures require a local session and selection generation.");
+      fail3("INVALID_IDENTITY", "Physical captures require a local session and selection generation.");
     }
     return { source: "physical-uvc", sessionId: value.sessionId, generation: value.generation };
   }
   return buildIdentity(value);
 }
 function mediaType(kind, value) {
-  if (typeof value !== "string" || value.length > 200) fail4("INVALID_MEDIA", "Unsupported capture MIME type.");
+  if (typeof value !== "string" || value.length > 200) fail3("INVALID_MEDIA", "Unsupported capture MIME type.");
   const mimeType = value.trim().toLowerCase();
   if (kind === "screenshot" && mimeType === "image/png")
     return { mimeType, extension: "png", limit: MAX_PREVIEW_SCREENSHOT_BYTES };
   const video = /^(video\/(webm|mp4))(?:;\s*codecs=(?:"[a-z0-9., _-]+"|[a-z0-9.,_-]+))?$/.exec(mimeType);
   if (kind === "video" && video) return { mimeType, extension: video[2], limit: MAX_PREVIEW_VIDEO_BYTES };
-  return fail4("INVALID_MEDIA", "Captures must be PNG screenshots or WebM/MP4 videos.");
+  return fail3("INVALID_MEDIA", "Captures must be PNG screenshots or WebM/MP4 videos.");
 }
 function dimensions2(width, height) {
   return Number.isInteger(width) && Number.isInteger(height) && Number(width) > 0 && Number(height) > 0 && Number(width) <= 4096 && Number(height) <= 4096 && Number(width) * Number(height) <= 4194304;
@@ -53664,115 +52511,115 @@ function dimensions2(width, height) {
 function validateHeader(kind, extension, header, size, metadata2) {
   if (kind === "screenshot") {
     if (size < 45 || header.length < 33 || !header.subarray(0, 8).equals(PNG_SIGNATURE) || header.readUInt32BE(8) !== 13 || header.toString("ascii", 12, 16) !== "IHDR")
-      fail4("INVALID_MEDIA", "The screenshot is not a PNG image.");
+      fail3("INVALID_MEDIA", "The screenshot is not a PNG image.");
     const width = header.readUInt32BE(16), height = header.readUInt32BE(20);
     if (!dimensions2(width, height) || metadata2.width !== void 0 && (metadata2.width !== width || metadata2.height !== height)) {
-      fail4("INVALID_MEDIA", "The PNG dimensions are invalid or differ from its metadata.");
+      fail3("INVALID_MEDIA", "The PNG dimensions are invalid or differ from its metadata.");
     }
     if (header[24] > 8 || header[26] !== 0 || header[27] !== 0 || header[28] !== 0)
-      fail4("INVALID_MEDIA", "The screenshot must be a non-interlaced PNG with at most 8 bits per channel.");
+      fail3("INVALID_MEDIA", "The screenshot must be a non-interlaced PNG with at most 8 bits per channel.");
   } else if (extension === "webm") {
     if (header.length < 12 || header.readUInt32BE(0) !== 440786851)
-      fail4("INVALID_MEDIA", "The recording is not a WebM file.");
+      fail3("INVALID_MEDIA", "The recording is not a WebM file.");
     const vint = (offset) => {
       const first = header[offset];
-      if (!first) fail4("INVALID_MEDIA", "The WebM header is invalid.");
+      if (!first) fail3("INVALID_MEDIA", "The WebM header is invalid.");
       let length = 1;
       while (length <= 8 && !(first & 128 >> length - 1)) length++;
-      if (length > 8 || offset + length > header.length) fail4("INVALID_MEDIA", "The WebM header is invalid.");
+      if (length > 8 || offset + length > header.length) fail3("INVALID_MEDIA", "The WebM header is invalid.");
       let value = first & (128 >> length - 1) - 1;
       for (let index = 1; index < length; index++) value = value * 256 + header[offset + index];
-      if (!Number.isSafeInteger(value)) fail4("INVALID_MEDIA", "The WebM header is too large.");
+      if (!Number.isSafeInteger(value)) fail3("INVALID_MEDIA", "The WebM header is too large.");
       return { value, end: offset + length };
     };
     const root = vint(4), end = root.end + root.value;
-    if (end > header.length) fail4("INVALID_MEDIA", "The WebM header exceeds its supported size.");
+    if (end > header.length) fail3("INVALID_MEDIA", "The WebM header exceeds its supported size.");
     let found = false;
     for (let offset = root.end; offset < end; ) {
       const first = header[offset];
       let idLength = 1;
       while (idLength <= 4 && !(first & 128 >> idLength - 1)) idLength++;
-      if (idLength > 4 || offset + idLength > end) fail4("INVALID_MEDIA", "The WebM header is invalid.");
+      if (idLength > 4 || offset + idLength > end) fail3("INVALID_MEDIA", "The WebM header is invalid.");
       const id3 = header.subarray(offset, offset + idLength).toString("hex");
       const item = vint(offset + idLength);
-      if (item.end + item.value > end) fail4("INVALID_MEDIA", "The WebM header is invalid.");
+      if (item.end + item.value > end) fail3("INVALID_MEDIA", "The WebM header is invalid.");
       if (id3 === "4282") found = header.toString("ascii", item.end, item.end + item.value) === "webm";
       offset = item.end + item.value;
     }
-    if (!found) fail4("INVALID_MEDIA", "The recording has no WebM document type.");
+    if (!found) fail3("INVALID_MEDIA", "The recording has no WebM document type.");
   } else {
     if (header.length < 16 || header.toString("ascii", 4, 8) !== "ftyp")
-      fail4("INVALID_MEDIA", "The recording is not an MP4 file.");
+      fail3("INVALID_MEDIA", "The recording is not an MP4 file.");
     const size2 = header.readUInt32BE(0);
-    if (size2 < 16 || size2 > header.length || size2 % 4 !== 0) fail4("INVALID_MEDIA", "The MP4 header is invalid.");
+    if (size2 < 16 || size2 > header.length || size2 % 4 !== 0) fail3("INVALID_MEDIA", "The MP4 header is invalid.");
     const brands = [header.toString("ascii", 8, 12)];
     for (let offset = 16; offset < size2; offset += 4) brands.push(header.toString("ascii", offset, offset + 4));
     if (!brands.some((brand) => /^(?:isom|iso[2-9]|mp4[12]|avc1|av01|dash|M4V |MSNV|cmf[cs])$/.test(brand)))
-      fail4("INVALID_MEDIA", "Unsupported MP4 file type.");
+      fail3("INVALID_MEDIA", "Unsupported MP4 file type.");
   }
 }
 function validatePng(bytes2, metadata2) {
-  if (bytes2.length > MAX_PREVIEW_SCREENSHOT_BYTES) fail4("TOO_LARGE", "The PNG screenshot exceeds 8 MiB.");
+  if (bytes2.length > MAX_PREVIEW_SCREENSHOT_BYTES) fail3("TOO_LARGE", "The PNG screenshot exceeds 8 MiB.");
   validateHeader("screenshot", "png", bytes2.subarray(0, MAX_HEADER_BYTES), bytes2.length, metadata2);
   let palette = false, data = false, ended = false, count3 = 0;
   for (let offset = 8; offset < bytes2.length; ) {
     if (++count3 > 4096 || offset + 12 > bytes2.length)
-      fail4("INVALID_MEDIA", "The PNG chunks are incomplete or too numerous.");
+      fail3("INVALID_MEDIA", "The PNG chunks are incomplete or too numerous.");
     const size = bytes2.readUInt32BE(offset), type = bytes2.toString("ascii", offset + 4, offset + 8), end = offset + size + 12;
     if (end > bytes2.length || type === "IHDR" && offset !== 8)
-      fail4("INVALID_MEDIA", "The PNG chunk layout is invalid.");
+      fail3("INVALID_MEDIA", "The PNG chunk layout is invalid.");
     if (type === "PLTE") {
-      if (palette || data || size > 768 || size % 3 !== 0) fail4("INVALID_MEDIA", "The PNG palette is invalid.");
+      if (palette || data || size > 768 || size % 3 !== 0) fail3("INVALID_MEDIA", "The PNG palette is invalid.");
       palette = true;
     }
-    if (type === "tRNS" && size > 256) fail4("INVALID_MEDIA", "The PNG transparency palette is too large.");
+    if (type === "tRNS" && size > 256) fail3("INVALID_MEDIA", "The PNG transparency palette is too large.");
     if (type === "IDAT") data = true;
     if (type === "IEND") {
-      if (!data || size !== 0 || end !== bytes2.length) fail4("INVALID_MEDIA", "The PNG ending is invalid.");
+      if (!data || size !== 0 || end !== bytes2.length) fail3("INVALID_MEDIA", "The PNG ending is invalid.");
       ended = true;
     }
     offset = end;
   }
-  if (!ended) fail4("INVALID_MEDIA", "The PNG screenshot has no complete ending.");
+  if (!ended) fail3("INVALID_MEDIA", "The PNG screenshot has no complete ending.");
   try {
     import_pngjs11.PNG.sync.read(bytes2, { checkCRC: true });
   } catch {
-    fail4("INVALID_MEDIA", "The PNG screenshot is incomplete or corrupt.");
+    fail3("INVALID_MEDIA", "The PNG screenshot is incomplete or corrupt.");
   }
 }
 function metadataSnapshot(value) {
   let nodes = 0, textSize = 0;
   const active = /* @__PURE__ */ new Set();
   const visit = (item, depth) => {
-    if (++nodes > 1e5 || depth > 32) fail4("INVALID_METADATA", "Capture metadata is too complex.");
+    if (++nodes > 1e5 || depth > 32) fail3("INVALID_METADATA", "Capture metadata is too complex.");
     if (item === null || typeof item === "boolean") return;
     if (typeof item === "string") {
       textSize += Buffer.byteLength(item);
-      if (textSize > MAX_PREVIEW_CAPTURE_METADATA_BYTES) fail4("TOO_LARGE", "Capture metadata exceeds 2 MiB.");
+      if (textSize > MAX_PREVIEW_CAPTURE_METADATA_BYTES) fail3("TOO_LARGE", "Capture metadata exceeds 2 MiB.");
       return;
     }
     if (typeof item === "number" && Number.isFinite(item)) return;
     if (!item || typeof item !== "object" || active.has(item) || !Array.isArray(item) && Object.getPrototypeOf(item) !== Object.prototype && Object.getPrototypeOf(item) !== null)
-      fail4("INVALID_METADATA", "Capture metadata must contain plain JSON values.");
+      fail3("INVALID_METADATA", "Capture metadata must contain plain JSON values.");
     active.add(item);
     const keys = Object.keys(item);
     if (Object.getOwnPropertySymbols(item).length || Object.getOwnPropertyNames(item).length !== keys.length + (Array.isArray(item) ? 1 : 0) || Array.isArray(item) && (keys.length !== item.length || keys.some((key, index) => key !== String(index))))
-      fail4("INVALID_METADATA", "Capture metadata must contain plain JSON values.");
+      fail3("INVALID_METADATA", "Capture metadata must contain plain JSON values.");
     for (const key of keys) {
       const property = Object.getOwnPropertyDescriptor(item, key);
-      if (!("value" in property)) fail4("INVALID_METADATA", "Capture metadata cannot contain accessors.");
+      if (!("value" in property)) fail3("INVALID_METADATA", "Capture metadata cannot contain accessors.");
       textSize += Buffer.byteLength(key);
-      if (textSize > MAX_PREVIEW_CAPTURE_METADATA_BYTES) fail4("TOO_LARGE", "Capture metadata exceeds 2 MiB.");
+      if (textSize > MAX_PREVIEW_CAPTURE_METADATA_BYTES) fail3("TOO_LARGE", "Capture metadata exceeds 2 MiB.");
       visit(property.value, depth + 1);
     }
     active.delete(item);
   };
   if (!value || typeof value !== "object" || Array.isArray(value))
-    fail4("INVALID_METADATA", "Capture metadata must be a JSON object.");
+    fail3("INVALID_METADATA", "Capture metadata must be a JSON object.");
   visit(value, 0);
   const text = JSON.stringify(value);
   if (Buffer.byteLength(text) > MAX_PREVIEW_CAPTURE_METADATA_BYTES)
-    fail4("TOO_LARGE", "Capture metadata exceeds 2 MiB.");
+    fail3("TOO_LARGE", "Capture metadata exceeds 2 MiB.");
   return JSON.parse(text);
 }
 var PreviewCaptureStore = class {
@@ -53787,13 +52634,13 @@ var PreviewCaptureStore = class {
   /** Ordered, bounded physical-video chunks. Duplicate identical receipts never append twice. */
   async appendVideo(id3, sequence2, mimeType, bytes2) {
     if (!physical(this.identity) || !CAPTURE_ID.test(id3) || !Number.isInteger(sequence2) || sequence2 < 0 || sequence2 >= 2048 || !bytes2.byteLength || bytes2.byteLength > 8 * 1024 * 1024)
-      fail4("INVALID_MEDIA", "Invalid physical-video chunk.");
+      fail3("INVALID_MEDIA", "Invalid physical-video chunk.");
     const type = mediaType("video", mimeType);
     bytes2 = Buffer.from(bytes2);
     let upload = this.videoUploads.get(id3);
     if (!upload) {
       if (sequence2 !== 0 || this.videoUploads.size >= 32)
-        fail4("INVALID_MEDIA", "Video must begin with chunk zero within the session limit.");
+        fail3("INVALID_MEDIA", "Video must begin with chunk zero within the session limit.");
       const file2 = { path: this.paths.join(this.directory, `.${id3}.video.tmp`), final: "", published: false };
       upload = { file: file2, directories: [], mimeType: type.mimeType, bytes: 0, hashes: [], busy: true, sealed: false };
       this.videoUploads.set(id3, upload);
@@ -53808,14 +52655,14 @@ var PreviewCaptureStore = class {
       }
     }
     if (upload.busy || upload.sealed || upload.mimeType !== type.mimeType)
-      fail4("INVALID_MEDIA", "Video upload is busy, sealed, or has a different MIME type.");
+      fail3("INVALID_MEDIA", "Video upload is busy, sealed, or has a different MIME type.");
     const digest3 = sha256Hex(bytes2);
     if (sequence2 < upload.hashes.length) {
-      if (upload.hashes[sequence2] !== digest3) fail4("INVALID_MEDIA", "A repeated video chunk has different bytes.");
+      if (upload.hashes[sequence2] !== digest3) fail3("INVALID_MEDIA", "A repeated video chunk has different bytes.");
       return { bytes: upload.bytes, chunks: upload.hashes.length, path: upload.file.path, duplicate: true };
     }
     if (sequence2 !== upload.hashes.length || upload.bytes + bytes2.byteLength > MAX_PREVIEW_VIDEO_BYTES)
-      fail4("TOO_LARGE", "Video chunks are out of order or exceed 128 MiB.");
+      fail3("TOO_LARGE", "Video chunks are out of order or exceed 128 MiB.");
     upload.busy = true;
     try {
       await this.checkDirectories(upload.directories);
@@ -53834,14 +52681,14 @@ var PreviewCaptureStore = class {
   }
   async finishVideo(id3, metadata2) {
     const upload = this.videoUploads.get(id3);
-    if (!upload) fail4("INVALID_ID", "No video chunks were received.");
+    if (!upload) fail3("INVALID_ID", "No video chunks were received.");
     if (upload.result) return upload.result;
     if (upload.finishAttempted)
-      fail4(
+      fail3(
         "SAVE_FAILED",
         "Video finalization was already attempted; inspect its original receipt and retained temporary file."
       );
-    if (upload.busy) fail4("INVALID_MEDIA", "A video chunk is still being written.");
+    if (upload.busy) fail3("INVALID_MEDIA", "A video chunk is still being written.");
     upload.busy = true;
     upload.sealed = true;
     upload.finishAttempted = true;
@@ -53901,19 +52748,19 @@ var PreviewCaptureStore = class {
   async save(input) {
     const type = mediaType(input.kind, input.mimeType);
     if (!(input.media instanceof Blob) && !(input.media instanceof Uint8Array))
-      fail4("INVALID_MEDIA", "Capture media must be a Blob or byte array.");
+      fail3("INVALID_MEDIA", "Capture media must be a Blob or byte array.");
     const size = input.media instanceof Blob ? input.media.size : input.media.byteLength;
-    if (!Number.isSafeInteger(size) || size < 1) fail4("INVALID_MEDIA", "Capture media is empty or invalid.");
-    if (size > type.limit) fail4("TOO_LARGE", "Capture media exceeds its supported size.");
+    if (!Number.isSafeInteger(size) || size < 1) fail3("INVALID_MEDIA", "Capture media is empty or invalid.");
+    if (size > type.limit) fail3("TOO_LARGE", "Capture media exceeds its supported size.");
     const blob = input.media instanceof Blob ? input.media : new Blob([Buffer.from(input.media)]);
     if (blob.type && mediaType(input.kind, blob.type).mimeType !== type.mimeType)
-      fail4("INVALID_MEDIA", "Capture MIME types differ.");
+      fail3("INVALID_MEDIA", "Capture MIME types differ.");
     const metadata2 = metadataSnapshot(input.metadata);
     this.checkMetadata(metadata2, input.kind, type.mimeType, size);
     const header = Buffer.from(await blob.slice(0, MAX_HEADER_BYTES).arrayBuffer());
     validateHeader(input.kind, type.extension, header, size, metadata2);
     if (input.kind === "screenshot") validatePng(Buffer.from(await blob.arrayBuffer()), metadata2);
-    const id3 = randomUUID13(), createdAt = (/* @__PURE__ */ new Date()).toISOString();
+    const id3 = randomUUID12(), createdAt = (/* @__PURE__ */ new Date()).toISOString();
     const record4 = {
       id: id3,
       kind: input.kind,
@@ -53937,7 +52784,7 @@ var PreviewCaptureStore = class {
       metadata: metadata2
     }) + "\n";
     if (Buffer.byteLength(document()) > MAX_PREVIEW_CAPTURE_METADATA_BYTES)
-      fail4("TOO_LARGE", "Capture metadata including its identity exceeds 2 MiB.");
+      fail3("TOO_LARGE", "Capture metadata including its identity exceeds 2 MiB.");
     const directories = await this.directories(true);
     const media = { path: this.paths.join(this.directory, `.${id3}.media.tmp`), final: record4.path, published: false };
     const sidecar = {
@@ -53957,7 +52804,7 @@ var PreviewCaptureStore = class {
           const { done, value: chunk } = await reader.read();
           if (done) break;
           if (!(chunk instanceof Uint8Array) || written + chunk.byteLength > size || written + chunk.byteLength > type.limit)
-            fail4("TOO_LARGE", "Capture bytes exceeded their declared size.");
+            fail3("TOO_LARGE", "Capture bytes exceeded their declared size.");
           if (prefix2.length < MAX_HEADER_BYTES)
             prefix2 = Buffer.concat([prefix2, chunk.subarray(0, MAX_HEADER_BYTES - prefix2.length)]);
           digest3.update(chunk);
@@ -53971,7 +52818,7 @@ var PreviewCaptureStore = class {
       } finally {
         reader.releaseLock();
       }
-      if (written !== size || !prefix2.equals(header)) fail4("INVALID_MEDIA", "Capture bytes changed while being saved.");
+      if (written !== size || !prefix2.equals(header)) fail3("INVALID_MEDIA", "Capture bytes changed while being saved.");
       record4.sha256 = digest3.digest("hex");
       await this.finishTemporary(media, size, directories);
       await this.createTemporary(sidecar, directories);
@@ -54018,7 +52865,7 @@ var PreviewCaptureStore = class {
         for (const file2 of files) this.filePins.set(file2.final, await this.namedFile(file2.final, file2.stat));
         await this.checkDirectories(directories);
         if (this.platform !== "win32") {
-          const parent = await open20(this.directory, constants19.O_RDONLY | constants19.O_DIRECTORY | constants19.O_NOFOLLOW);
+          const parent = await open19(this.directory, constants18.O_RDONLY | constants18.O_DIRECTORY | constants18.O_NOFOLLOW);
           try {
             if (!sameFile(await parent.stat(), directories.at(-1).stat)) unsafe2();
             await parent.sync();
@@ -54050,8 +52897,8 @@ var PreviewCaptureStore = class {
   }
   async open(id3, part = "media") {
     if (typeof id3 !== "string" || !CAPTURE_ID.test(id3))
-      fail4("INVALID_ID", "A capture ID must be a generated lowercase UUID.");
-    if (part !== "media" && part !== "metadata") fail4("INVALID_ID", "Unknown capture part.");
+      fail3("INVALID_ID", "A capture ID must be a generated lowercase UUID.");
+    if (part !== "media" && part !== "metadata") fail3("INVALID_ID", "Unknown capture part.");
     const directories = await this.directories(false);
     if (!directories) return null;
     const metadataPath = this.paths.join(this.directory, `${id3}.json`);
@@ -54068,13 +52915,13 @@ var PreviewCaptureStore = class {
       try {
         value = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(sidecar.content));
       } catch {
-        fail4("CORRUPT_FILE", "The capture metadata is invalid JSON.");
+        fail3("CORRUPT_FILE", "The capture metadata is invalid JSON.");
       }
-      if (!value || value.format !== (physical(this.identity) ? PHYSICAL_FORMAT : FORMAT2) || value.version !== 1 || value.id !== id3 || typeof value.sha256 !== "string" || !SHA2566.test(value.sha256) || typeof value.createdAt !== "string" || value.createdAt.length > 32 || !Number.isFinite(Date.parse(value.createdAt)) || new Date(value.createdAt).toISOString() !== value.createdAt || JSON.stringify(captureIdentity(value.identity)) !== JSON.stringify(this.identity))
-        fail4("CORRUPT_FILE", "The capture metadata or source identity is invalid.");
+      if (!value || value.format !== (physical(this.identity) ? PHYSICAL_FORMAT : FORMAT2) || value.version !== 1 || value.id !== id3 || typeof value.sha256 !== "string" || !SHA2565.test(value.sha256) || typeof value.createdAt !== "string" || value.createdAt.length > 32 || !Number.isFinite(Date.parse(value.createdAt)) || new Date(value.createdAt).toISOString() !== value.createdAt || JSON.stringify(captureIdentity(value.identity)) !== JSON.stringify(this.identity))
+        fail3("CORRUPT_FILE", "The capture metadata or source identity is invalid.");
       const type2 = mediaType(value.kind, value.mimeType);
       if (!Number.isSafeInteger(value.bytes) || value.bytes < 1 || value.bytes > type2.limit)
-        fail4("CORRUPT_FILE", "The capture size is invalid.");
+        fail3("CORRUPT_FILE", "The capture size is invalid.");
       metadata2 = metadataSnapshot(value.metadata);
       this.checkMetadata(metadata2, value.kind, type2.mimeType, value.bytes);
       record4 = {
@@ -54104,7 +52951,7 @@ var PreviewCaptureStore = class {
     const media = await this.openVerified(record4.path, type.limit, directories, record4.kind === "screenshot");
     try {
       if (media.bytes !== record4.bytes || media.sha256 !== record4.sha256)
-        fail4("CORRUPT_FILE", "The saved capture differs from its metadata.");
+        fail3("CORRUPT_FILE", "The saved capture differs from its metadata.");
       validateHeader(record4.kind, type.extension, media.header, media.bytes, metadata2);
       if (record4.kind === "screenshot") validatePng(media.content, metadata2);
       return { record: record4, handle: media.handle, bytes: media.bytes, sha256: media.sha256, mimeType: record4.mimeType };
@@ -54121,10 +52968,10 @@ var PreviewCaptureStore = class {
       let offset = 0;
       while (offset < bytes2.length) {
         const read = await file2.handle.read(bytes2, offset, bytes2.length - offset, offset);
-        if (!read.bytesRead) fail4("CORRUPT_FILE", "The saved capture became incomplete.");
+        if (!read.bytesRead) fail3("CORRUPT_FILE", "The saved capture became incomplete.");
         offset += read.bytesRead;
       }
-      if (sha256Hex(bytes2) !== file2.sha256) fail4("CORRUPT_FILE", "The saved capture changed while being read.");
+      if (sha256Hex(bytes2) !== file2.sha256) fail3("CORRUPT_FILE", "The saved capture changed while being read.");
       const filename = part === "media" ? file2.record.path : file2.record.metadataPath;
       if (!sameVersion2(await file2.handle.stat(), await this.namedFile(filename, this.filePins.get(filename)))) unsafe2();
       await this.directories(false);
@@ -54135,20 +52982,20 @@ var PreviewCaptureStore = class {
   }
   checkMetadata(metadata2, kind, mimeType, size) {
     if (metadata2.bytes !== void 0 && metadata2.bytes !== size || metadata2.mimeType !== void 0 && (typeof metadata2.mimeType !== "string" || mediaType(kind, metadata2.mimeType).mimeType !== mimeType) || (metadata2.width !== void 0 || metadata2.height !== void 0) && !dimensions2(metadata2.width, metadata2.height))
-      fail4("INVALID_METADATA", "Capture metadata does not match the media.");
+      fail3("INVALID_METADATA", "Capture metadata does not match the media.");
     if (physical(this.identity)) {
       if (metadata2.game !== void 0 || metadata2.romSha256 !== void 0 || metadata2.runtimeSha256 !== void 0 || metadata2.source !== "physical-uvc" || metadata2.sessionId !== this.identity.sessionId || metadata2.generation !== this.identity.generation)
-        fail4("INVALID_METADATA", "Physical captures require their local session, without a game-build identity.");
+        fail3("INVALID_METADATA", "Physical captures require their local session, without a game-build identity.");
       return;
     }
     if (metadata2.game !== void 0) {
       if (!metadata2.game || typeof metadata2.game !== "object" || Array.isArray(metadata2.game))
-        fail4("INVALID_METADATA", "Invalid capture game identity.");
+        fail3("INVALID_METADATA", "Invalid capture game identity.");
       const game = metadata2.game;
       for (const key of ["romSha256", "runtimeSha256", "sourceRevision", "cartridgeType"]) {
         const actual = game[key];
         if (actual !== void 0 && (key === "romSha256" || key === "runtimeSha256" ? typeof actual !== "string" || actual.toLowerCase() !== this.identity[key] : actual !== this.identity[key])) {
-          fail4("INVALID_METADATA", "The capture belongs to a different game build.");
+          fail3("INVALID_METADATA", "The capture belongs to a different game build.");
         }
       }
     }
@@ -54157,9 +53004,9 @@ var PreviewCaptureStore = class {
     return this.platform === "win32" ? a.toLowerCase() === b.toLowerCase() : a === b;
   }
   async directoryStat(filename, expected) {
-    const before = await lstat21(filename);
+    const before = await lstat20(filename);
     if (before.isSymbolicLink() || !before.isDirectory() || !owned4(before)) unsafe2();
-    const canonical2 = await realpath22(filename), after = await lstat21(filename);
+    const canonical2 = await realpath21(filename), after = await lstat20(filename);
     if (!this.matches(canonical2, filename) || !sameFile(before, after) || expected && !sameFile(expected, after))
       unsafe2();
     return after;
@@ -54193,18 +53040,18 @@ var PreviewCaptureStore = class {
     return directories;
   }
   async namedFile(filename, expected, links = 1) {
-    const before = await lstat21(filename);
-    if (!before.isFile() || before.isSymbolicLink() || !owned4(before) || before.nlink !== links || !isPathWithinRoot(this.directory, filename, this.platform) || !this.matches(await realpath22(filename), filename))
+    const before = await lstat20(filename);
+    if (!before.isFile() || before.isSymbolicLink() || !owned4(before) || before.nlink !== links || !isPathWithinRoot(this.directory, filename, this.platform) || !this.matches(await realpath21(filename), filename))
       unsafe2();
-    const after = await lstat21(filename);
+    const after = await lstat20(filename);
     if (!sameVersion2(before, after) || expected && !sameFile(expected, after) || after.nlink !== links) unsafe2();
     return after;
   }
   async createTemporary(file2, directories) {
     await this.checkDirectories(directories);
-    file2.handle = await open20(
+    file2.handle = await open19(
       file2.path,
-      constants19.O_WRONLY | constants19.O_CREAT | constants19.O_EXCL | (this.platform === "win32" ? 0 : constants19.O_NOFOLLOW),
+      constants18.O_WRONLY | constants18.O_CREAT | constants18.O_EXCL | (this.platform === "win32" ? 0 : constants18.O_NOFOLLOW),
       384
     );
     file2.stat = await file2.handle.stat();
@@ -54222,11 +53069,11 @@ var PreviewCaptureStore = class {
   async openVerified(filename, limit, directories, retain) {
     const named = await this.namedFile(filename, this.filePins.get(filename));
     if (!Number.isSafeInteger(named.size) || named.size < 1 || named.size > limit)
-      fail4("CORRUPT_FILE", "The saved capture exceeds its supported size.");
+      fail3("CORRUPT_FILE", "The saved capture exceeds its supported size.");
     await this.checkDirectories(directories);
-    const handle = await open20(
+    const handle = await open19(
       filename,
-      constants19.O_RDONLY | (this.platform === "win32" ? 0 : constants19.O_NOFOLLOW | constants19.O_NONBLOCK)
+      constants18.O_RDONLY | (this.platform === "win32" ? 0 : constants18.O_NOFOLLOW | constants18.O_NONBLOCK)
     );
     try {
       const before = await handle.stat();
@@ -54237,7 +53084,7 @@ var PreviewCaptureStore = class {
       while (total <= named.size) {
         const { bytesRead } = await handle.read(buffer, 0, Math.min(buffer.length, named.size + 1 - total), total);
         if (!bytesRead) break;
-        if (total + bytesRead > named.size) fail4("CORRUPT_FILE", "The capture changed size while being read.");
+        if (total + bytesRead > named.size) fail3("CORRUPT_FILE", "The capture changed size while being read.");
         const chunk = buffer.subarray(0, bytesRead);
         digest3.update(chunk);
         if (header.length < MAX_HEADER_BYTES)
@@ -54259,11 +53106,276 @@ var PreviewCaptureStore = class {
 
 // src/web-preview-player.js
 import { createHash as createHash30, randomUUID as randomUUID14 } from "node:crypto";
+
+// src/web-preview-input.js
+import { randomUUID as randomUUID13 } from "node:crypto";
+
+// src/web-annotations/input-protocol.js
+var INPUT_BUTTONS = ["up", "down", "left", "right", "a", "b", "start", "select"];
+var INPUT_LEASE_MS = 400;
+var INPUT_MAX_MS = 2e3;
+var INPUT_REASONS = [
+  "duration",
+  "human_input",
+  "lifecycle",
+  "paused",
+  "hidden",
+  "connection_lost",
+  "cancelled",
+  "closed",
+  "changed",
+  "expired",
+  "busy",
+  "unavailable",
+  "release_failed"
+];
+var UUID2 = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
+function fields(value, names) {
+  if (!value || typeof value !== "object" || Array.isArray(value) || Object.keys(value).length !== names.length || names.some((key) => !Object.hasOwn(value, key)))
+    throw new Error("Invalid browser input fields.");
+  return value;
+}
+function inputButtons(value) {
+  if (!Array.isArray(value) || value.length > 8 || new Set(value).size !== value.length || value.some((item) => !INPUT_BUTTONS.includes(item)) || value.includes("up") && value.includes("down") || value.includes("left") && value.includes("right"))
+    throw new Error("Choose unique game buttons without opposing directions.");
+  return [...value];
+}
+function inputDuration(value) {
+  if (!Number.isSafeInteger(value) || value < 50 || value > INPUT_MAX_MS)
+    throw new Error("Input duration must be 50\u20132000 milliseconds.");
+  return value;
+}
+function inputGeneration(value) {
+  if (!Number.isSafeInteger(value) || value < 0) throw new Error("Invalid input generation.");
+  return value;
+}
+function parseInputReadiness(value) {
+  const v = fields(value, ["generation", "ready", "reason"]);
+  if (typeof v.ready !== "boolean" || typeof v.reason !== "string" || v.reason.length > 128)
+    throw new Error("Invalid input readiness.");
+  return { generation: inputGeneration(v.generation), ready: v.ready, reason: v.reason };
+}
+function parseInputReceipt(value) {
+  const v = fields(value, [
+    "id",
+    "generation",
+    "outcome",
+    "reason",
+    "applied",
+    "requestedDurationMs",
+    "observedHoldMs",
+    "startFrame",
+    "endFrame",
+    "mcpButtonsReleased"
+  ]);
+  if (typeof v.id !== "string" || !UUID2.test(v.id) || !["completed", "interrupted", "rejected"].includes(v.outcome) || !INPUT_REASONS.includes(v.reason) || typeof v.applied !== "boolean" || typeof v.mcpButtonsReleased !== "boolean" || typeof v.observedHoldMs !== "number" || !Number.isFinite(v.observedHoldMs) || v.observedHoldMs < 0 || !Number.isSafeInteger(v.startFrame) || v.startFrame < 0 || !Number.isSafeInteger(v.endFrame) || v.endFrame < 0)
+    throw new Error("Invalid browser input receipt.");
+  if (v.outcome === "rejected" !== !v.applied || !v.applied && v.observedHoldMs !== 0 || v.outcome === "completed" && (v.reason !== "duration" || !v.mcpButtonsReleased))
+    throw new Error("Inconsistent browser input outcome.");
+  return { ...v, generation: inputGeneration(v.generation), requestedDurationMs: inputDuration(v.requestedDurationMs) };
+}
+
+// src/web-preview-input.js
+var PreviewInputError = class extends Error {
+  code;
+  commandId;
+  constructor(code, message2, commandId) {
+    super(message2);
+    this.code = code;
+    this.commandId = commandId;
+    this.name = "PreviewInputError";
+  }
+};
+var PreviewInputBroker = class {
+  operation;
+  accepting = true;
+  last;
+  get blocking() {
+    return !!this.operation;
+  }
+  status() {
+    const op = this.operation;
+    return {
+      accepting: this.accepting,
+      ...op ? {
+        active: {
+          commandId: op.command.id,
+          viewId: op.viewId,
+          generation: op.command.generation,
+          status: op.uncertain ? "release_unknown" : op.cancelled ? "cancelling" : op.delivered ? "delivered" : "pending"
+        }
+      } : {},
+      ...this.last ? { last: structuredClone(this.last) } : {}
+    };
+  }
+  request(viewId, readiness, generation, buttons, duration4, signal) {
+    if (!this.accepting || this.operation)
+      throw new PreviewInputError(
+        "INPUT_BUSY",
+        "The browser has an input command or unresolved release. Inspect its status first."
+      );
+    inputGeneration(generation);
+    if (!readiness?.ready || readiness.generation !== generation)
+      throw new PreviewInputError(
+        "INPUT_NOT_READY",
+        "The selected browser input state changed or is not ready. Read status again."
+      );
+    if (signal?.aborted) throw new PreviewInputError("INPUT_CANCELLED", "Input was cancelled before admission.");
+    const command = {
+      id: randomUUID13(),
+      generation,
+      buttons: inputButtons(buttons),
+      durationMs: inputDuration(duration4),
+      deliverBy: Date.now() + 2e3,
+      leaseUntil: 0
+    };
+    return new Promise((resolve4, reject2) => {
+      const abort = () => this.cancel("The caller cancelled the browser input command.");
+      const op = {
+        viewId,
+        command,
+        delivered: false,
+        cancelled: false,
+        uncertain: false,
+        resolve: resolve4,
+        reject: reject2,
+        detach: () => signal?.removeEventListener("abort", abort),
+        drains: []
+      };
+      this.operation = op;
+      signal?.addEventListener("abort", abort, { once: true });
+      op.timer = setTimeout(() => this.expire(op), 2e3);
+    });
+  }
+  poll(viewId, readiness, activeId, rawReceipt) {
+    if (activeId !== void 0 && (typeof activeId !== "string" || !/^[a-f0-9-]{36}$/i.test(activeId)))
+      throw new PreviewInputError("INPUT_INVALID", "Invalid active input ID.");
+    if (rawReceipt !== void 0) {
+      const receipt = parseInputReceipt(rawReceipt);
+      const op2 = this.operation;
+      if (this.last?.commandId === receipt.id && this.last.viewId === viewId && this.last.receipt && JSON.stringify(this.last.receipt) === JSON.stringify(receipt)) {
+        return {};
+      }
+      if (!op2 || !op2.delivered || op2.viewId !== viewId || op2.command.id !== receipt.id || op2.command.generation !== receipt.generation || op2.command.durationMs !== receipt.requestedDurationMs) {
+        throw new PreviewInputError("INPUT_RESULT_MISMATCH", "The input result does not match a delivered command.");
+      }
+      this.last = {
+        commandId: receipt.id,
+        viewId,
+        status: receipt.mcpButtonsReleased ? "complete" : "release_unknown",
+        receipt
+      };
+      if (op2.timer) clearTimeout(op2.timer);
+      op2.detach();
+      if (!receipt.mcpButtonsReleased) {
+        op2.uncertain = op2.cancelled = true;
+        const error2 = new PreviewInputError(
+          "INPUT_RELEASE_UNKNOWN",
+          "The browser could not confirm input release. No command will be replayed.",
+          receipt.id
+        );
+        op2.reject(error2);
+        op2.drains.splice(0).forEach((wait) => wait.reject(error2));
+        return { cancelInput: receipt.id };
+      }
+      this.operation = void 0;
+      op2.resolve(receipt);
+      op2.drains.splice(0).forEach((wait) => wait.resolve());
+      return {};
+    }
+    const op = this.operation;
+    if (!op || op.viewId !== viewId) {
+      return activeId ? { cancelInput: activeId } : {};
+    }
+    if (op.cancelled || readiness && readiness.generation !== op.command.generation) {
+      if (!op.cancelled) this.cancel("The browser lifecycle changed before input completed.");
+      return { cancelInput: op.command.id };
+    }
+    if (!op.delivered) {
+      if (Date.now() >= op.command.deliverBy || !readiness?.ready) {
+        this.expire(op);
+        return {};
+      }
+      op.delivered = true;
+      if (op.timer) clearTimeout(op.timer);
+      op.timer = setTimeout(() => this.expire(op), op.command.durationMs + 1e3);
+      op.command.leaseUntil = Date.now() + INPUT_LEASE_MS;
+      return { inputCommand: structuredClone(op.command) };
+    }
+    if (activeId === op.command.id)
+      return { inputLease: { id: op.command.id, leaseUntil: Date.now() + INPUT_LEASE_MS } };
+    return {};
+  }
+  cancel(message2) {
+    const op = this.operation;
+    if (!op) return;
+    op.cancelled = true;
+    if (!op.delivered) {
+      this.last = { commandId: op.command.id, viewId: op.viewId, status: "not_delivered" };
+      this.operation = void 0;
+      if (op.timer) clearTimeout(op.timer);
+      op.detach();
+      op.reject(new PreviewInputError("INPUT_NOT_DELIVERED", message2, op.command.id));
+      op.drains.splice(0).forEach((wait) => wait.resolve());
+    }
+  }
+  expire(op) {
+    if (this.operation !== op) return;
+    if (op.timer) clearTimeout(op.timer);
+    op.timer = void 0;
+    if (!op.delivered) {
+      this.cancel("The browser did not pick up input before its deadline. Nothing was delivered.");
+      return;
+    }
+    op.cancelled = op.uncertain = true;
+    this.last = { commandId: op.command.id, viewId: op.viewId, status: "release_unknown" };
+    op.detach();
+    const error2 = new PreviewInputError(
+      "INPUT_RELEASE_UNKNOWN",
+      "Input was delivered but its release was not confirmed. Inspect status; do not replay it.",
+      op.command.id
+    );
+    op.reject(error2);
+    op.drains.splice(0).forEach((wait) => wait.reject(error2));
+  }
+  connectionLost() {
+    this.accepting = false;
+    const op = this.operation;
+    if (op) this.expire(op);
+  }
+  async drain() {
+    this.accepting = false;
+    this.cancel("The browser preview is closing or changing.");
+    const op = this.operation;
+    if (!op) return;
+    if (op.uncertain)
+      throw new PreviewInputError(
+        "INPUT_RELEASE_UNKNOWN",
+        "The original browser has unresolved input release; its owner is retained.",
+        op.command.id
+      );
+    await new Promise((resolve4, reject2) => {
+      const timer = setTimeout(() => this.expire(op), 1500);
+      op.drains.push({
+        resolve: () => {
+          clearTimeout(timer);
+          resolve4();
+        },
+        reject: (error2) => {
+          clearTimeout(timer);
+          reject2(error2);
+        }
+      });
+    });
+  }
+};
+
+// src/web-preview-player.js
 var VIEW_TTL_MS = 5e3;
 var MAX_TIMEOUT_MS3 = 15e3;
 var MAX_VIEWS = 8;
 var UUID3 = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-var SHA2567 = /^[0-9a-f]{64}$/;
+var SHA2566 = /^[0-9a-f]{64}$/;
 var PreviewPlayerControlError = class extends Error {
   code;
   constructor(code, message2) {
@@ -54272,16 +53384,16 @@ var PreviewPlayerControlError = class extends Error {
     this.name = "PreviewPlayerControlError";
   }
 };
-function fail5(code, message2) {
+function fail4(code, message2) {
   throw new PreviewPlayerControlError(code, message2);
 }
 function record2(value, required3, optional2, code) {
   if (!value || typeof value !== "object" || Array.isArray(value) || required3.some((key) => !Object.hasOwn(value, key)) || Object.keys(value).some((key) => !required3.includes(key) && !optional2.includes(key)))
-    fail5(code, "Invalid browser control fields.");
+    fail4(code, "Invalid browser control fields.");
   return value;
 }
 function uuid3(value, code) {
-  if (typeof value !== "string" || !UUID3.test(value)) fail5(code, "A browser view or command ID must be a UUID.");
+  if (typeof value !== "string" || !UUID3.test(value)) fail4(code, "A browser view or command ID must be a UUID.");
   return value.toLowerCase();
 }
 function frame2(value) {
@@ -54289,12 +53401,12 @@ function frame2(value) {
 }
 function state2(value, code) {
   if (typeof value !== "string" || !value.length || value.length > MAX_SAVE_STATE_FILE_BYTES || Buffer.byteLength(value, "utf8") > MAX_SAVE_STATE_FILE_BYTES)
-    fail5(code, "Save-state text is missing or exceeds the supported size.");
+    fail4(code, "Save-state text is missing or exceeds the supported size.");
   return value;
 }
 function build(value, code) {
-  if (typeof value.romSha256 !== "string" || !SHA2567.test(value.romSha256) || typeof value.runtimeSha256 !== "string" || !SHA2567.test(value.runtimeSha256) || typeof value.sourceRevision !== "string" || !value.sourceRevision.trim() || value.sourceRevision.length > 1024) {
-    fail5(code, "Browser control requires exact ROM and runtime SHA-256 hashes and a source revision.");
+  if (typeof value.romSha256 !== "string" || !SHA2566.test(value.romSha256) || typeof value.runtimeSha256 !== "string" || !SHA2566.test(value.runtimeSha256) || typeof value.sourceRevision !== "string" || !value.sourceRevision.trim() || value.sourceRevision.length > 1024) {
+    fail4(code, "Browser control requires exact ROM and runtime SHA-256 hashes and a source revision.");
   }
   return { romSha256: value.romSha256, runtimeSha256: value.runtimeSha256, sourceRevision: value.sourceRevision };
 }
@@ -54307,20 +53419,20 @@ function pollPayload(value) {
   );
   const identity6 = build(item, "INVALID_PAYLOAD");
   if (!frame2(item.frame) || typeof item.paused !== "boolean")
-    fail5("INVALID_PAYLOAD", "Invalid browser frame or paused status.");
+    fail4("INVALID_PAYLOAD", "Invalid browser frame or paused status.");
   const poll = { ...identity6, viewId: uuid3(item.viewId, "INVALID_PAYLOAD"), frame: item.frame, paused: item.paused };
   if (item.result !== void 0) {
     const result = record2(item.result, ["id", "ok"], ["state", "frame", "error"], "INVALID_PAYLOAD");
     if (typeof result.ok !== "boolean" || result.frame !== void 0 && !frame2(result.frame))
-      fail5("INVALID_PAYLOAD", "Invalid browser command result.");
+      fail4("INVALID_PAYLOAD", "Invalid browser command result.");
     const parsed = { id: uuid3(result.id, "INVALID_PAYLOAD"), ok: result.ok };
     if (result.state !== void 0) parsed.state = state2(result.state, "INVALID_PAYLOAD");
     if (result.frame !== void 0) parsed.frame = result.frame;
     if (result.ok) {
-      if (result.error !== void 0) fail5("INVALID_PAYLOAD", "A successful browser result cannot contain an error.");
+      if (result.error !== void 0) fail4("INVALID_PAYLOAD", "A successful browser result cannot contain an error.");
     } else {
       if (typeof result.error !== "string" || !result.error.trim() || result.error.length > 1024 || Buffer.byteLength(result.error, "utf8") > 1024 || result.state !== void 0 || result.frame !== void 0) {
-        fail5("INVALID_PAYLOAD", "A failed browser result requires a bounded error and no state or frame.");
+        fail4("INVALID_PAYLOAD", "A failed browser result requires a bounded error and no state or frame.");
       }
       parsed.error = result.error;
     }
@@ -54356,12 +53468,12 @@ var PreviewPlayerControl = class {
   poll(payload) {
     this.assertOpen();
     if (!payload || typeof payload !== "object" || Array.isArray(payload))
-      fail5("INVALID_PAYLOAD", "Invalid browser poll.");
+      fail4("INVALID_PAYLOAD", "Invalid browser poll.");
     const { inputStatus, inputActive, inputResult, recordingStatus, ...statePoll } = payload;
     const readiness = inputStatus === void 0 ? void 0 : parseInputReadiness(inputStatus);
     const poll = pollPayload(statePoll);
     if (poll.romSha256 !== this.identity.romSha256 || poll.runtimeSha256 !== this.identity.runtimeSha256 || poll.sourceRevision !== this.identity.sourceRevision) {
-      fail5(
+      fail4(
         "WRONG_BUILD",
         "This browser view belongs to a different ROM, emulator runtime, or source revision. Reload the preview."
       );
@@ -54371,8 +53483,8 @@ var PreviewPlayerControl = class {
     const recording = recordingStatus === void 0 ? void 0 : parseRecordingState(recordingStatus);
     if (recording?.retireId || this.recording?.isRetired(poll.viewId)) {
       if (!this.recording || this.input.blocking || this.views.get(poll.viewId)?.pending || poll.result || inputActive !== void 0 || inputResult !== void 0)
-        fail5("BUSY", "Finish the original browser command before retiring its view.");
-      if (!recording?.retireId) fail5("STALE_VIEW", "This browser view has retired.");
+        fail4("BUSY", "Finish the original browser command before retiring its view.");
+      if (!recording?.retireId) fail4("STALE_VIEW", "This browser view has retired.");
       const reply = this.recording.poll(poll.viewId, recording);
       if (reply?.retired) this.views.delete(poll.viewId);
       return { recording: reply };
@@ -54385,15 +53497,15 @@ var PreviewPlayerControl = class {
       repeated = view?.completed?.id === poll.result.id && view.completed.digest === resultDigest;
       const pending = view?.pending;
       if (!repeated && (!pending || !pending.delivered || pending.command.id !== poll.result.id)) {
-        fail5("RESULT_MISMATCH", "This result does not match a delivered command for this browser view.");
+        fail4("RESULT_MISMATCH", "This result does not match a delivered command for this browser view.");
       }
       if (!repeated && poll.result.ok && (pending.command.action === "capture" && poll.result.state === void 0 || pending.command.action === "restore" && (poll.result.state !== void 0 || poll.result.frame === void 0))) {
-        fail5("INVALID_PAYLOAD", "The browser result does not match the requested save-state action.");
+        fail4("INVALID_PAYLOAD", "The browser result does not match the requested save-state action.");
       }
     }
     if (!view) {
       if (this.views.size >= MAX_VIEWS)
-        fail5(
+        fail4(
           "VIEW_LIMIT",
           "At most eight browser preview views can connect. Close an unused preview and wait for it to expire or finish its pending request."
         );
@@ -54428,24 +53540,24 @@ var PreviewPlayerControl = class {
   async request(action, options = {}, timeoutMs = MAX_TIMEOUT_MS3) {
     this.assertOpen();
     if (this.input.blocking || this.recording?.busy)
-      fail5("BUSY", "Browser input or recording is pending or unresolved.");
+      fail4("BUSY", "Browser input or recording is pending or unresolved.");
     const args = record2(options, [], ["viewId", "state"], "INVALID_REQUEST");
-    if (!["capture", "restore"].includes(action)) fail5("INVALID_REQUEST", "Unsupported browser control action.");
+    if (!["capture", "restore"].includes(action)) fail4("INVALID_REQUEST", "Unsupported browser control action.");
     if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > MAX_TIMEOUT_MS3)
-      fail5("INVALID_REQUEST", "Browser command timeout must be between 1 and 15000 milliseconds.");
+      fail4("INVALID_REQUEST", "Browser command timeout must be between 1 and 15000 milliseconds.");
     const viewId = args.viewId === void 0 ? void 0 : uuid3(args.viewId, "INVALID_REQUEST");
     const savedState = action === "restore" ? state2(args.state, "INVALID_REQUEST") : void 0;
     if (action !== "restore" && args.state !== void 0)
-      fail5("INVALID_REQUEST", "Only restore accepts a saved state.");
+      fail4("INVALID_REQUEST", "Only restore accepts a saved state.");
     const fresh = this.status();
-    if (!fresh.length) fail5("NO_VIEW", "Open the browser preview first, then try this save-state action again.");
+    if (!fresh.length) fail4("NO_VIEW", "Open the browser preview first, then try this save-state action again.");
     if (!viewId && fresh.length > 1)
-      fail5("AMBIGUOUS_VIEW", "Multiple browser previews are open. Choose a viewId from status.");
+      fail4("AMBIGUOUS_VIEW", "Multiple browser previews are open. Choose a viewId from status.");
     const selected = viewId ?? fresh[0].id;
     if (!fresh.some((view2) => view2.id === selected))
-      fail5("STALE_VIEW", "The selected browser view is no longer active. Open it and request status again.");
+      fail4("STALE_VIEW", "The selected browser view is no longer active. Open it and request status again.");
     const view = this.views.get(selected);
-    if (view.pending) fail5("BUSY", "This browser view already has a save-state request in progress.");
+    if (view.pending) fail4("BUSY", "This browser view already has a save-state request in progress.");
     const command = { id: randomUUID14(), action };
     if (savedState !== void 0) command.state = savedState;
     return new Promise((resolve4, reject2) => {
@@ -54467,8 +53579,8 @@ var PreviewPlayerControl = class {
     this.assertOpen();
     const selected = uuid3(viewId, "INVALID_REQUEST");
     const view = this.status().find((item) => item.id === selected);
-    if (!view || view.paused) fail5("STALE_VIEW", "Choose a current running browser view from status.");
-    if ([...this.views.values()].some((item) => item.pending)) fail5("BUSY", "A browser state command is in progress.");
+    if (!view || view.paused) fail4("STALE_VIEW", "Choose a current running browser view from status.");
+    if ([...this.views.values()].some((item) => item.pending)) fail4("BUSY", "A browser state command is in progress.");
     return this.input.request(selected, view.input, generation, buttons, durationMs, signal);
   }
   identityForInput() {
@@ -54476,7 +53588,7 @@ var PreviewPlayerControl = class {
   }
   close() {
     if (this.closed) return;
-    if (this.input.blocking) fail5("BUSY", "Input release must be confirmed before closing its browser owner.");
+    if (this.input.blocking) fail4("BUSY", "Input release must be confirmed before closing its browser owner.");
     this.closed = true;
     this.recording?.dispose();
     for (const view of this.views.values())
@@ -54486,7 +53598,7 @@ var PreviewPlayerControl = class {
     this.views.clear();
   }
   assertOpen() {
-    if (this.closed) fail5("CLOSED", "The browser preview is closed.");
+    if (this.closed) fail4("CLOSED", "The browser preview is closed.");
   }
   prune(now) {
     for (const [id3, view] of this.views) {
@@ -55019,7 +54131,7 @@ function recordingResult(value, active) {
 }
 function pathsMatch(left, right, platform) {
   if (platform !== "win32") return left === right;
-  return path42.win32.normalize(left).toLowerCase() === path42.win32.normalize(right).toLowerCase();
+  return path41.win32.normalize(left).toLowerCase() === path41.win32.normalize(right).toLowerCase();
 }
 function secureHeaders(response) {
   response.setHeader("X-Content-Type-Options", "nosniff");
@@ -55089,13 +54201,13 @@ function relativeAssetPath(target, capability, platform) {
     }
     decoded.push(value);
   }
-  return decoded.join(path42.sep);
+  return decoded.join(path41.sep);
 }
 function assetContentType(relative6) {
-  const extension = path42.extname(relative6).toLowerCase();
+  const extension = path41.extname(relative6).toLowerCase();
   if (extension === ".html" && relative6 !== "index.html") return void 0;
   if (extension === ".json") {
-    const basename3 = path42.basename(relative6).toLowerCase();
+    const basename3 = path41.basename(relative6).toLowerCase();
     if (basename3 !== "gbstudio.json" && basename3 !== "manifest.json") return void 0;
   }
   return MIME_TYPES[extension];
@@ -55106,24 +54218,24 @@ async function verifyAssetPath(root, relative6, platform) {
       assertSafePlatformPath(root, platform);
       assertSafePlatformPath(relative6, platform);
     }
-    const rootMetadata = await lstat22(root);
-    if (!rootMetadata.isDirectory() || rootMetadata.isSymbolicLink() || !pathsMatch(await realpath23(root), root, platform)) {
+    const rootMetadata = await lstat21(root);
+    if (!rootMetadata.isDirectory() || rootMetadata.isSymbolicLink() || !pathsMatch(await realpath22(root), root, platform)) {
       return null;
     }
     let candidate = root;
-    const components = relative6.split(path42.sep);
+    const components = relative6.split(path41.sep);
     for (let index = 0; index < components.length; index += 1) {
-      candidate = path42.join(candidate, components[index]);
+      candidate = path41.join(candidate, components[index]);
       if (!isPathWithinRoot(root, candidate, platform)) return null;
-      const metadata2 = await lstat22(candidate);
+      const metadata2 = await lstat21(candidate);
       if (metadata2.isSymbolicLink()) return null;
       if (index < components.length - 1 && !metadata2.isDirectory()) return null;
       if (index === components.length - 1 && !metadata2.isFile()) return null;
-      if (platform === "win32" && !pathsMatch(await realpath23(candidate), candidate, platform)) {
+      if (platform === "win32" && !pathsMatch(await realpath22(candidate), candidate, platform)) {
         return null;
       }
     }
-    const canonical2 = await realpath23(candidate);
+    const canonical2 = await realpath22(candidate);
     if (!pathsMatch(canonical2, candidate, platform) || !isPathWithinRoot(root, canonical2, platform)) {
       return null;
     }
@@ -55135,9 +54247,9 @@ async function verifyAssetPath(root, relative6, platform) {
 async function readAnnotationFile(root, relative6, platform, maximum = MAX_ANNOTATION_FILE_BYTES) {
   const filename = await verifyAssetPath(root, relative6, platform);
   if (filename === null) throw new Error(`Annotation input must be a canonical regular file: ${relative6}`);
-  const handle = await open21(
+  const handle = await open20(
     filename,
-    constants20.O_RDONLY | (platform === "win32" ? 0 : constants20.O_NOFOLLOW | constants20.O_NONBLOCK)
+    constants19.O_RDONLY | (platform === "win32" ? 0 : constants19.O_NOFOLLOW | constants19.O_NONBLOCK)
   );
   try {
     const before = await handle.stat();
@@ -55152,8 +54264,8 @@ async function readAnnotationFile(root, relative6, platform, maximum = MAX_ANNOT
       offset += bytesRead;
     }
     const after = await handle.stat();
-    const canonical2 = await realpath23(filename);
-    const named = await lstat22(filename);
+    const canonical2 = await realpath22(filename);
+    const named = await lstat21(filename);
     if (!pathsMatch(canonical2, filename, platform) || !isPathWithinRoot(root, canonical2, platform) || named.isSymbolicLink() || !named.isFile() || before.dev !== named.dev || before.ino !== named.ino || offset !== before.size || after.size !== before.size || named.size !== before.size || after.mtimeMs !== before.mtimeMs || after.ctimeMs !== before.ctimeMs || named.mtimeMs !== after.mtimeMs || named.ctimeMs !== after.ctimeMs) {
       throw new Error(`Annotation input changed while reading it: ${relative6}`);
     }
@@ -55167,7 +54279,7 @@ function annotationContext(options, platform) {
     throw new Error("Annotations require a trusted compiled assets directory.");
   }
   const { romPath, romSha256, sourceRevision } = options;
-  if (typeof romPath !== "string" || romPath.length === 0 || romPath.length > 1024 || /[\\:%?#\u0000-\u001f]/u.test(romPath) || path42.posix.isAbsolute(romPath) || path42.win32.isAbsolute(romPath) || romPath.split("/").length > MAX_PATH_SEGMENTS || romPath.split("/").some((part) => !part || part.startsWith(".") || part.length > 255) || !/\.(?:gb|gbc)$/iu.test(romPath)) {
+  if (typeof romPath !== "string" || romPath.length === 0 || romPath.length > 1024 || /[\\:%?#\u0000-\u001f]/u.test(romPath) || path41.posix.isAbsolute(romPath) || path41.win32.isAbsolute(romPath) || romPath.split("/").length > MAX_PATH_SEGMENTS || romPath.split("/").some((part) => !part || part.startsWith(".") || part.length > 255) || !/\.(?:gb|gbc)$/iu.test(romPath)) {
     throw new Error("Annotation ROM path must name a web-export-relative .gb or .gbc file.");
   }
   if (platform === "win32") assertSafePlatformPath(romPath, platform);
@@ -55184,10 +54296,10 @@ async function prepareAnnotations(outputRoot, options, platform, flashEnabled, d
     ...annotationContext(options, platform),
     ...options.projectRoot ? { playerPath: PLAYER_MOUNT } : {}
   };
-  const assetsRoot = path42.resolve(options.assetsRoot);
+  const assetsRoot = path41.resolve(options.assetsRoot);
   if (platform === "win32") assertSafePlatformPath(assetsRoot, platform);
-  const directory = await lstat22(assetsRoot);
-  if (!directory.isDirectory() || directory.isSymbolicLink() || !pathsMatch(await realpath23(assetsRoot), assetsRoot, platform)) {
+  const directory = await lstat21(assetsRoot);
+  if (!directory.isDirectory() || directory.isSymbolicLink() || !pathsMatch(await realpath22(assetsRoot), assetsRoot, platform)) {
     throw new Error("Annotation assets must use a canonical directory without links or reparse points.");
   }
   const assets = /* @__PURE__ */ new Map();
@@ -55199,7 +54311,7 @@ async function prepareAnnotations(outputRoot, options, platform, flashEnabled, d
     assetHashes.push({ path: filename, sha256: sha2562 });
   }
   if (options.deviceAssetsRoot !== void 0) {
-    const deviceRoot = path42.resolve(options.deviceAssetsRoot);
+    const deviceRoot = path41.resolve(options.deviceAssetsRoot);
     for (const filename of DEVICE_IMAGES) {
       const bytes3 = await readAnnotationFile(deviceRoot, deviceArtworkFile(filename), platform, MAX_DEVICE_IMAGE_BYTES);
       if (!bytes3 || bytes3.length > MAX_DEVICE_IMAGE_BYTES)
@@ -55228,8 +54340,8 @@ async function prepareAnnotations(outputRoot, options, platform, flashEnabled, d
       if (deviceCaptureAvailability) context.deviceCaptureAvailability = deviceCaptureAvailability;
     }
     const [rom, runtime] = await Promise.all([
-      readAnnotationFile(outputRoot, context.romPath.split("/").join(path42.sep), platform, 8 * 1024 * 1024),
-      readAnnotationFile(outputRoot, path42.join("js", "binjgb.wasm"), platform, 16 * 1024 * 1024)
+      readAnnotationFile(outputRoot, context.romPath.split("/").join(path41.sep), platform, 8 * 1024 * 1024),
+      readAnnotationFile(outputRoot, path41.join("js", "binjgb.wasm"), platform, 16 * 1024 * 1024)
     ]);
     if (rom.length < 336 || createHash31("sha256").update(rom).digest("hex") !== context.romSha256) {
       throw new Error("Saved states require the verified exported cartridge.");
@@ -55240,8 +54352,8 @@ async function prepareAnnotations(outputRoot, options, platform, flashEnabled, d
       context.flash = { generation: randomBytes2(16).toString("hex") };
       flash = {
         generation: context.flash.generation,
-        projectRoot: path42.resolve(options.projectRoot),
-        romPath: path42.join(outputRoot, ...context.romPath.split("/")),
+        projectRoot: path41.resolve(options.projectRoot),
+        romPath: path41.join(outputRoot, ...context.romPath.split("/")),
         romSha256: context.romSha256,
         romSizeBytes: rom.length
       };
@@ -55324,10 +54436,10 @@ async function prepareAnnotations(outputRoot, options, platform, flashEnabled, d
           sourceRevision: context.sourceRevision,
           runtimeSha256: context.runtimeSha256
         },
-        path42.resolve(options.projectRoot),
+        path41.resolve(options.projectRoot),
         captureCartridgeType
       ),
-      projectRoot: path42.resolve(options.projectRoot)
+      projectRoot: path41.resolve(options.projectRoot)
     } : {},
     index: { bytes: bytes2, etag: `"annotations-${fingerprint2}"`, contentType: "text/html; charset=utf-8" }
   };
@@ -55554,7 +54666,7 @@ async function serveHistory(request, response, active, relative6) {
     stateResponse(request, response, 200, { states: listed });
     return;
   }
-  const name3 = relative6.startsWith(`${STATE_MOUNT}${path42.sep}`) ? relative6.slice(STATE_MOUNT.length + path42.sep.length) : "";
+  const name3 = relative6.startsWith(`${STATE_MOUNT}${path41.sep}`) ? relative6.slice(STATE_MOUNT.length + path41.sep.length) : "";
   const match = /^([a-f0-9]{64})\.gbstate\.json$/.exec(name3);
   const text = match ? await states.read(match[1]) : null;
   if (!current()) {
@@ -55694,7 +54806,7 @@ async function serveCaptures(request, response, active, relative6) {
     reject(response, 400, "Request body not allowed");
     return;
   }
-  const parts = relative6.split(path42.sep);
+  const parts = relative6.split(path41.sep);
   if (parts.length !== 3 || parts[0] !== CAPTURE_MOUNT || !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(parts[1]) || parts[2] !== "media" && parts[2] !== "metadata") {
     reject(response, 404, "Not found");
     return;
@@ -55714,7 +54826,7 @@ async function serveCaptures(request, response, active, relative6) {
     response.setHeader("Content-Type", file2.mimeType);
     response.setHeader("Accept-Ranges", "bytes");
     response.setHeader("ETag", `"sha256-${file2.sha256}"`);
-    const filename = path42.basename(parts[2] === "metadata" ? file2.record.metadataPath : file2.record.path);
+    const filename = path41.basename(parts[2] === "metadata" ? file2.record.metadataPath : file2.record.path);
     const download = parts[2] === "media" && file2.record.kind === "video" || new URL(request.url, active.status.url).searchParams.get("download") === "1";
     response.setHeader("Content-Disposition", `${download ? "attachment" : "inline"}; filename="${filename}"`);
     let start = 0, end = file2.bytes - 1;
@@ -55765,9 +54877,9 @@ async function serveAsset(request, response, active) {
     return;
   }
   const foldedRelative = relative6.toLowerCase();
-  if (foldedRelative === DEVICE_VIEW_MOUNT || foldedRelative.startsWith(`${DEVICE_VIEW_MOUNT}${path42.sep}`)) {
+  if (foldedRelative === DEVICE_VIEW_MOUNT || foldedRelative.startsWith(`${DEVICE_VIEW_MOUNT}${path41.sep}`)) {
     const projectRoot = active.annotations?.projectRoot;
-    if (!active.serveDeviceView || !projectRoot || !active.acceptingStateRequests || !active.isProjectSelected(projectRoot) || !relative6.startsWith(`${DEVICE_VIEW_MOUNT}${path42.sep}`)) {
+    if (!active.serveDeviceView || !projectRoot || !active.acceptingStateRequests || !active.isProjectSelected(projectRoot) || !relative6.startsWith(`${DEVICE_VIEW_MOUNT}${path41.sep}`)) {
       reject(response, 409, "The selected game preview is unavailable.");
       return;
     }
@@ -55775,7 +54887,7 @@ async function serveAsset(request, response, active) {
       request,
       response,
       projectRoot,
-      relative6.slice(DEVICE_VIEW_MOUNT.length + 1).split(path42.sep).join("/"),
+      relative6.slice(DEVICE_VIEW_MOUNT.length + 1).split(path41.sep).join("/"),
       `http://${LOOPBACK_ADDRESS}:${active.status.port}`
     );
     active.stateWrites.add(operation);
@@ -55786,11 +54898,11 @@ async function serveAsset(request, response, active) {
     }
     return;
   }
-  if (foldedRelative === ACTIVATION_MOUNT || foldedRelative.startsWith(`${ACTIVATION_MOUNT}${path42.sep}`)) {
+  if (foldedRelative === ACTIVATION_MOUNT || foldedRelative.startsWith(`${ACTIVATION_MOUNT}${path41.sep}`)) {
     reject(response, 404, "Not found");
     return;
   }
-  if (foldedRelative === CAPTURE_MOUNT || foldedRelative.startsWith(`${CAPTURE_MOUNT}${path42.sep}`)) {
+  if (foldedRelative === CAPTURE_MOUNT || foldedRelative.startsWith(`${CAPTURE_MOUNT}${path41.sep}`)) {
     const operation = serveCaptures(request, response, active, relative6);
     active.stateWrites.add(operation);
     try {
@@ -55800,15 +54912,15 @@ async function serveAsset(request, response, active) {
     }
     return;
   }
-  if (foldedRelative === DEVICE_MOUNT || foldedRelative.startsWith(`${DEVICE_MOUNT}${path42.sep}`)) {
+  if (foldedRelative === DEVICE_MOUNT || foldedRelative.startsWith(`${DEVICE_MOUNT}${path41.sep}`)) {
     await serveDevice(request, response, active, relative6);
     return;
   }
-  if (foldedRelative === STATE_MOUNT || foldedRelative.startsWith(`${STATE_MOUNT}${path42.sep}`)) {
+  if (foldedRelative === STATE_MOUNT || foldedRelative.startsWith(`${STATE_MOUNT}${path41.sep}`)) {
     await serveHistory(request, response, active, relative6);
     return;
   }
-  if (foldedRelative === PLAYER_MOUNT || foldedRelative.startsWith(`${PLAYER_MOUNT}${path42.sep}`)) {
+  if (foldedRelative === PLAYER_MOUNT || foldedRelative.startsWith(`${PLAYER_MOUNT}${path41.sep}`)) {
     await servePlayer(request, response, active, relative6);
     return;
   }
@@ -55820,9 +54932,9 @@ async function serveAsset(request, response, active) {
     reject(response, 400, "Request body not allowed");
     return;
   }
-  if (active.annotations && (foldedRelative === ANNOTATION_MOUNT || foldedRelative.startsWith(`${ANNOTATION_MOUNT}${path42.sep}`))) {
-    const canonicalMount = relative6.startsWith(`${ANNOTATION_MOUNT}${path42.sep}`);
-    const asset = canonicalMount ? active.annotations.assets.get(relative6.slice(ANNOTATION_MOUNT.length + path42.sep.length)) : void 0;
+  if (active.annotations && (foldedRelative === ANNOTATION_MOUNT || foldedRelative.startsWith(`${ANNOTATION_MOUNT}${path41.sep}`))) {
+    const canonicalMount = relative6.startsWith(`${ANNOTATION_MOUNT}${path41.sep}`);
+    const asset = canonicalMount ? active.annotations.assets.get(relative6.slice(ANNOTATION_MOUNT.length + path41.sep.length)) : void 0;
     if (asset) serveBufferedAsset(request, response, asset);
     else reject(response, 404, "Not found");
     return;
@@ -55843,11 +54955,11 @@ async function serveAsset(request, response, active) {
   }
   let handle;
   try {
-    const noFollow = active.platform === "win32" ? 0 : constants20.O_NOFOLLOW;
-    handle = await open21(assetPath, constants20.O_RDONLY | noFollow);
+    const noFollow = active.platform === "win32" ? 0 : constants19.O_NOFOLLOW;
+    handle = await open20(assetPath, constants19.O_RDONLY | noFollow);
     const metadata2 = await handle.stat();
-    const openedPath = await realpath23(assetPath);
-    const pathMetadata = await lstat22(openedPath);
+    const openedPath = await realpath22(assetPath);
+    const pathMetadata = await lstat21(openedPath);
     if (!pathsMatch(openedPath, assetPath, active.platform) || !isPathWithinRoot(active.status.outputRoot, openedPath, active.platform) || pathMetadata.isSymbolicLink() || metadata2.dev !== pathMetadata.dev || metadata2.ino !== pathMetadata.ino || !metadata2.isFile() || metadata2.size > MAX_STATIC_FILE_BYTES) {
       await handle.close();
       reject(response, metadata2.size > MAX_STATIC_FILE_BYTES ? 413 : 404, "Unavailable");
@@ -55924,12 +55036,12 @@ var WebPreviewService = class {
   async control(input) {
     const active = this.#active;
     const annotations = active?.annotations;
-    if ((!active || annotations?.projectRoot !== path42.resolve(input.projectRoot)) && ["recording_status", "read_capture"].includes(input.action)) {
+    if ((!active || annotations?.projectRoot !== path41.resolve(input.projectRoot)) && ["recording_status", "read_capture"].includes(input.action)) {
       const recording = await new PreviewRecordingBroker(input.projectRoot).read(input.recordingId);
       if (input.action === "read_capture") await verifyRecordingCapture(input.projectRoot, recording);
       return { success: true, action: input.action, recording: recordingResult(recording) };
     }
-    if (!active || !annotations?.states || !annotations.players || !pathsMatch(path42.resolve(input.projectRoot), annotations.projectRoot, this.#platform)) {
+    if (!active || !annotations?.states || !annotations.players || !pathsMatch(path41.resolve(input.projectRoot), annotations.projectRoot, this.#platform)) {
       throw new Error("Open a browser preview for the selected project first.");
     }
     const { states, players } = annotations;
@@ -56043,13 +55155,13 @@ var WebPreviewService = class {
         throw new Error("A game web-export directory is required.");
       }
       if (this.#platform === "win32") assertSafePlatformPath(outputRoot, this.#platform);
-      const candidate = path42.resolve(outputRoot);
+      const candidate = path41.resolve(outputRoot);
       if (this.#platform === "win32") assertSafePlatformPath(candidate, this.#platform);
-      const requested = await lstat22(candidate);
+      const requested = await lstat21(candidate);
       if (requested.isSymbolicLink() || !requested.isDirectory()) {
         throw new Error("The game web-export directory must be a real directory.");
       }
-      const root = await realpath23(candidate);
+      const root = await realpath22(candidate);
       if (this.#platform === "win32" && !pathsMatch(root, candidate, this.#platform)) {
         throw new Error("The game web-export directory must not contain a reparse point.");
       }
@@ -56578,7 +55690,7 @@ var nativeResponseSchema = external_exports.union([
 import { randomBytes as randomBytes3, randomUUID as randomUUID18, timingSafeEqual as timingSafeEqual4 } from "node:crypto";
 import { createServer as createServer2 } from "node:http";
 import { readFile as readFile15 } from "node:fs/promises";
-import path47 from "node:path";
+import path46 from "node:path";
 import { pipeline as pipeline2 } from "node:stream/promises";
 
 // src/web-annotations/device-colors.js
@@ -56779,10 +55891,10 @@ main{display:block;min-height:0;width:100%;padding:var(--cgv-device-top,0px) 0 0
 // src/device-capture/native-helper.js
 import { spawn as spawn3 } from "node:child_process";
 import { createHash as createHash32, randomUUID as randomUUID16 } from "node:crypto";
-import { constants as constants21 } from "node:fs";
-import { lstat as lstat23, open as open22, realpath as realpath24 } from "node:fs/promises";
+import { constants as constants20 } from "node:fs";
+import { lstat as lstat22, open as open21, realpath as realpath23 } from "node:fs/promises";
 import os4 from "node:os";
-import path43 from "node:path";
+import path42 from "node:path";
 var MAX_LINE = 64 * 1024;
 var MAX_REQUEST = 8192;
 var MAX_STDERR = 8192;
@@ -56796,12 +55908,12 @@ var NativeHelperError = class extends Error {
   }
 };
 async function verifyExecutable(filename, expectedSha256) {
-  if (!path43.isAbsolute(filename) || await realpath24(filename) !== filename || !/^[a-f0-9]{64}$/.test(expectedSha256))
+  if (!path42.isAbsolute(filename) || await realpath23(filename) !== filename || !/^[a-f0-9]{64}$/.test(expectedSha256))
     throw new Error("Native capture helper must have a pinned canonical executable.");
-  const named = await lstat23(filename);
+  const named = await lstat22(filename);
   if (!named.isFile() || named.nlink !== 1 || named.size < 1 || named.size > 16 * 1024 * 1024 || !(named.mode & 73) || named.mode & 18)
     throw new Error("Native capture helper has unsafe permissions or size.");
-  const handle = await open22(filename, constants21.O_RDONLY | constants21.O_NOFOLLOW);
+  const handle = await open21(filename, constants20.O_RDONLY | constants20.O_NOFOLLOW);
   try {
     const before = await handle.stat(), digest3 = createHash32("sha256"), buffer = Buffer.alloc(65536);
     let offset = 0;
@@ -56849,11 +55961,11 @@ var NativeHelperProcess = class _NativeHelperProcess {
         "Native device capture is currently available on macOS only. Emulator capture remains available."
       );
     await verifyExecutable(options.executable, options.sha256);
-    const temporaryRoot = await realpath24(os4.tmpdir());
+    const temporaryRoot = await realpath23(os4.tmpdir());
     const child = spawn3(options.executable, ["--stdio"], {
       stdio: ["pipe", "pipe", "pipe"],
       shell: false,
-      cwd: path43.dirname(options.executable),
+      cwd: path42.dirname(options.executable),
       env: { PATH: "/usr/bin:/bin", LANG: "en_US.UTF-8", TMPDIR: temporaryRoot }
     });
     return _NativeHelperProcess.attach(child, options.onEvent);
@@ -57211,16 +56323,16 @@ var NativeHelperProcess = class _NativeHelperProcess {
 
 // src/device-capture/linux-helper.js
 import { createHash as createHash36, randomUUID as randomUUID17 } from "node:crypto";
-import { constants as constants24 } from "node:fs";
-import { lstat as lstat26, mkdtemp as mkdtemp4, open as open25, realpath as realpath27, unlink as unlink10 } from "node:fs/promises";
+import { constants as constants23 } from "node:fs";
+import { lstat as lstat25, mkdtemp as mkdtemp4, open as open24, realpath as realpath26, unlink as unlink10 } from "node:fs/promises";
 import os6 from "node:os";
-import path46 from "node:path";
+import path45 from "node:path";
 
 // src/device-capture/native-files.js
 import { createHash as createHash33 } from "node:crypto";
-import { constants as constants22 } from "node:fs";
-import { lstat as lstat24, open as open23, realpath as realpath25 } from "node:fs/promises";
-import path44 from "node:path";
+import { constants as constants21 } from "node:fs";
+import { lstat as lstat23, open as open22, realpath as realpath24 } from "node:fs/promises";
+import path43 from "node:path";
 import os5 from "node:os";
 
 // src/device-capture/native-jpeg.js
@@ -57388,19 +56500,19 @@ var NativeCaptureFiles = class _NativeCaptureFiles {
     this.identity = identity6;
   }
   static async create(directory) {
-    if (!path44.isAbsolute(directory) || path44.resolve(directory) !== directory || await realpath25(directory) !== directory)
+    if (!path43.isAbsolute(directory) || path43.resolve(directory) !== directory || await realpath24(directory) !== directory)
       throw new Error("Native capture directory is not canonical.");
-    const temporaryRoot = await realpath25(os5.tmpdir());
-    if (path44.dirname(directory) !== temporaryRoot || !/^chromatic-native-capture-[A-Za-z0-9-]+$/.test(path44.basename(directory)))
+    const temporaryRoot = await realpath24(os5.tmpdir());
+    if (path43.dirname(directory) !== temporaryRoot || !/^chromatic-native-capture-[A-Za-z0-9-]+$/.test(path43.basename(directory)))
       throw new Error("Native capture directory must be a generated session under the local temporary directory.");
-    const stat8 = await lstat24(directory);
+    const stat8 = await lstat23(directory);
     if (!stat8.isDirectory() || !owner2(stat8) || (stat8.mode & 511) !== 448)
       throw new Error("Native capture directory must be private and owned by this user.");
     return new _NativeCaptureFiles(directory, stat8);
   }
   async checkDirectory() {
-    const stat8 = await lstat24(this.directory);
-    if (!same2(stat8, this.identity) || !stat8.isDirectory() || (stat8.mode & 511) !== 448 || await realpath25(this.directory) !== this.directory)
+    const stat8 = await lstat23(this.directory);
+    if (!same2(stat8, this.identity) || !stat8.isDirectory() || (stat8.mode & 511) !== 448 || await realpath24(this.directory) !== this.directory)
       throw new Error("Native capture directory changed.");
   }
   async verifiedFile(artifact) {
@@ -57410,11 +56522,11 @@ var NativeCaptureFiles = class _NativeCaptureFiles {
     if (!artifact.basename || !/^[A-Za-z0-9][A-Za-z0-9_.-]{0,104}$/.test(artifact.basename) || artifact.basename.includes("..") || !artifact.sha256 || !/^[a-f0-9]{64}$/.test(artifact.sha256) || !Number.isSafeInteger(artifact.bytes) || artifact.bytes < 1 || artifact.bytes > NATIVE_LIMITS.maxRecordingBytes)
       throw new Error("Invalid native artifact reference.");
     await this.checkDirectory();
-    const filename = path44.join(this.directory, artifact.basename);
-    const named = await lstat24(filename);
+    const filename = path43.join(this.directory, artifact.basename);
+    const named = await lstat23(filename);
     if (!named.isFile() || named.nlink !== 1 || !owner2(named) || (named.mode & 511) !== 384 || named.size !== artifact.bytes)
       throw new Error("Native artifact is not a private regular file of the expected size.");
-    const handle = await open23(filename, constants22.O_RDONLY | constants22.O_NOFOLLOW);
+    const handle = await open22(filename, constants21.O_RDONLY | constants21.O_NOFOLLOW);
     try {
       const before = await handle.stat();
       if (!same2(before, named) || before.size !== artifact.bytes)
@@ -57434,7 +56546,7 @@ var NativeCaptureFiles = class _NativeCaptureFiles {
         offset += bytesRead;
       }
       const after = await handle.stat();
-      const current = await lstat24(filename);
+      const current = await lstat23(filename);
       await this.checkDirectory();
       if (!same2(before, after) || !same2(before, current) || after.size !== before.size || after.mtimeMs !== before.mtimeMs || after.ctimeMs !== before.ctimeMs || !current.isFile() || current.nlink !== 1 || after.nlink !== 1 || (current.mode & 511) !== 384 || (after.mode & 511) !== 384 || current.size !== before.size || current.mtimeMs !== before.mtimeMs || current.ctimeMs !== before.ctimeMs || digest3.digest("hex") !== artifact.sha256)
         throw new Error("Native artifact changed or its checksum did not match.");
@@ -57458,9 +56570,9 @@ var NativeCaptureFiles = class _NativeCaptureFiles {
   }
 };
 async function readBoundedCaptureAsset(filename, maximum) {
-  if (await realpath25(filename) !== path44.resolve(filename))
+  if (await realpath24(filename) !== path43.resolve(filename))
     throw new Error("Capture assets must not use symbolic links.");
-  const file2 = await open23(filename, constants22.O_RDONLY | constants22.O_NOFOLLOW);
+  const file2 = await open22(filename, constants21.O_RDONLY | constants21.O_NOFOLLOW);
   try {
     const before = await file2.stat();
     if (!before.isFile() || before.size < 1 || before.size > maximum)
@@ -57483,15 +56595,15 @@ async function readBoundedCaptureAsset(filename, maximum) {
 
 // src/device-capture/linux-device.js
 import { createHash as createHash34 } from "node:crypto";
-import { constants as constants23 } from "node:fs";
-import { lstat as lstat25, open as open24, readdir as readdir10, realpath as realpath26 } from "node:fs/promises";
-import path45 from "node:path";
+import { constants as constants22 } from "node:fs";
+import { lstat as lstat24, open as open23, readdir as readdir10, realpath as realpath25 } from "node:fs/promises";
+import path44 from "node:path";
 var SYSFS = "/sys/class/video4linux";
 function identity5(stat8) {
   return [stat8.dev, stat8.ino, stat8.rdev, stat8.uid, stat8.gid, stat8.mode, stat8.ctimeNs].join(":");
 }
 async function attribute(filename) {
-  const file2 = await open24(filename, constants23.O_RDONLY | constants23.O_NOFOLLOW);
+  const file2 = await open23(filename, constants22.O_RDONLY | constants22.O_NOFOLLOW);
   try {
     const before = await file2.stat();
     if (!before.isFile()) throw new Error("Linux camera metadata is not a regular sysfs attribute.");
@@ -57510,18 +56622,18 @@ function isMissing2(error2) {
 }
 async function describe(name3) {
   if (!/^video\d{1,4}$/.test(name3)) return void 0;
-  const sysfs = await realpath26(path45.join(SYSFS, name3));
+  const sysfs = await realpath25(path44.join(SYSFS, name3));
   if (!sysfs.startsWith("/sys/devices/")) throw new Error("Linux video node has an unexpected sysfs target.");
-  const label = await attribute(path45.join(sysfs, "name"));
+  const label = await attribute(path44.join(sysfs, "name"));
   const match = /^Chromatic - Player (0[1-9]|[1-9][0-9])$/.exec(label);
   if (!match) return void 0;
   const player2 = match[1];
   let parent = sysfs, usb;
-  for (let depth = 0; depth < 12 && parent.startsWith("/sys/devices/"); depth++, parent = path45.dirname(parent)) {
+  for (let depth = 0; depth < 12 && parent.startsWith("/sys/devices/"); depth++, parent = path44.dirname(parent)) {
     let vendor, product;
     try {
-      vendor = await attribute(path45.join(parent, "idVendor"));
-      product = await attribute(path45.join(parent, "idProduct"));
+      vendor = await attribute(path44.join(parent, "idVendor"));
+      product = await attribute(path44.join(parent, "idProduct"));
     } catch (error2) {
       if (isMissing2(error2)) continue;
       throw error2;
@@ -57533,16 +56645,16 @@ async function describe(name3) {
   }
   if (!usb) return void 0;
   const [bus, deviceNumber] = await Promise.all([
-    attribute(path45.join(usb, "busnum")),
-    attribute(path45.join(usb, "devnum"))
+    attribute(path44.join(usb, "busnum")),
+    attribute(path44.join(usb, "devnum"))
   ]);
   if (![bus, deviceNumber].every((value) => /^\d{1,6}$/.test(value) && Number(value) > 0))
     throw new Error("Linux USB instance metadata is invalid.");
-  const device = /^(\d+):(\d+)$/.exec(await attribute(path45.join(sysfs, "dev")));
+  const device = /^(\d+):(\d+)$/.exec(await attribute(path44.join(sysfs, "dev")));
   if (!device) throw new Error("Linux video node has an invalid device number.");
   const major = BigInt(device[1]), minor = BigInt(device[2]);
   const rdev = (major & 0xfffn) << 8n | (major & ~0xfffn) << 32n | minor & 0xffn | (minor & ~0xffn) << 12n;
-  const filename = path45.join("/dev", name3), stat8 = await lstat25(filename, { bigint: true });
+  const filename = path44.join("/dev", name3), stat8 = await lstat24(filename, { bigint: true });
   if (!stat8.isCharacterDevice() || stat8.rdev !== rdev)
     throw new Error("Linux video device does not match its sysfs identity.");
   return { name: name3, label, player: player2, filename, sysfs, usb, usbInstance: `${bus}:${deviceNumber}`, identity: identity5(stat8) };
@@ -57571,7 +56683,7 @@ async function openBoundLinuxVideo(node) {
   const current = await describe(node.name);
   if (!current || current.identity !== node.identity || current.sysfs !== node.sysfs || current.usb !== node.usb || current.usbInstance !== node.usbInstance || current.label !== node.label)
     throw new Error("The selected Linux Chromatic changed. Refresh the device list before connecting.");
-  const file2 = await open24(node.filename, constants23.O_RDONLY | constants23.O_NOFOLLOW | constants23.O_NONBLOCK);
+  const file2 = await open23(node.filename, constants22.O_RDONLY | constants22.O_NOFOLLOW | constants22.O_NONBLOCK);
   try {
     const stat8 = await file2.stat({ bigint: true });
     if (!stat8.isCharacterDevice() || identity5(stat8) !== node.identity)
@@ -57945,7 +57057,7 @@ var LinuxNativeHelper = class _LinuxNativeHelper {
   static async launch(options) {
     if (process.platform !== "linux") throw new Error("The Linux capture backend requires a Linux host.");
     await verifyExecutable(options.executable, options.sha256);
-    const directory = await mkdtemp4(path46.join(await realpath27(os6.tmpdir()), "chromatic-native-capture-"));
+    const directory = await mkdtemp4(path45.join(await realpath26(os6.tmpdir()), "chromatic-native-capture-"));
     await NativeCaptureFiles.create(directory);
     return new _LinuxNativeHelper(options.executable, directory, options.onEvent);
   }
@@ -58347,9 +57459,9 @@ var LinuxNativeHelper = class _LinuxNativeHelper {
       bytes2 = Buffer.concat(chunks);
     }
     const basename3 = `${png ? "snapshot" : "preview"}-${randomUUID17()}.${png ? "png" : "jpeg"}`;
-    const file2 = await open25(
-      path46.join(this.ready.sessionDir, basename3),
-      constants24.O_WRONLY | constants24.O_CREAT | constants24.O_EXCL | constants24.O_NOFOLLOW,
+    const file2 = await open24(
+      path45.join(this.ready.sessionDir, basename3),
+      constants23.O_WRONLY | constants23.O_CREAT | constants23.O_EXCL | constants23.O_NOFOLLOW,
       384
     );
     let stat8;
@@ -58362,7 +57474,7 @@ var LinuxNativeHelper = class _LinuxNativeHelper {
     if (!png) {
       this.previewFiles.push({ name: basename3, stat: stat8 });
       while (this.previewFiles.length > 2) {
-        const old = this.previewFiles.shift(), filename = path46.join(this.ready.sessionDir, old.name), current = await lstat26(filename);
+        const old = this.previewFiles.shift(), filename = path45.join(this.ready.sessionDir, old.name), current = await lstat25(filename);
         if (current.ino !== old.stat.ino || current.dev !== old.stat.dev || !current.isFile() || current.nlink !== 1)
           throw new Error("Owned preview file changed before retirement.");
         await unlink10(filename);
@@ -58434,9 +57546,9 @@ var LinuxNativeHelper = class _LinuxNativeHelper {
       await this.finishProducer(this.producer, "stop");
       this.assertOpen();
       if (performance.now() >= expires) throw new Error("Recording deadline expired during preview closure.");
-      const basename3 = `capture-${id3}.webm`, file2 = await open25(
-        path46.join(this.ready.sessionDir, basename3),
-        constants24.O_WRONLY | constants24.O_CREAT | constants24.O_EXCL | constants24.O_NOFOLLOW,
+      const basename3 = `capture-${id3}.webm`, file2 = await open24(
+        path45.join(this.ready.sessionDir, basename3),
+        constants23.O_WRONLY | constants23.O_CREAT | constants23.O_EXCL | constants23.O_NOFOLLOW,
         384
       );
       const r = {
@@ -59132,11 +58244,11 @@ var NativeDeviceCaptureService = class {
     try {
       if (!this.options.isSelected(projectRoot, generation)) throw new Error("Select a project first.");
       const assets = /* @__PURE__ */ new Map();
-      for (const name3 of ASSETS) assets.set(name3, await readFile15(path47.join(this.options.assetsRoot, name3)));
-      const artRoot = this.options.deviceAssetsRoot ?? path47.resolve(this.options.assetsRoot, "../assets/devices");
+      for (const name3 of ASSETS) assets.set(name3, await readFile15(path46.join(this.options.assetsRoot, name3)));
+      const artRoot = this.options.deviceAssetsRoot ?? path46.resolve(this.options.assetsRoot, "../assets/devices");
       for (const name3 of DEVICE_CAPTURE_IMAGES) {
         const data = await readBoundedCaptureAsset(
-          path47.join(artRoot, deviceArtworkFile(path47.basename(name3))),
+          path46.join(artRoot, deviceArtworkFile(path46.basename(name3))),
           3 * 1024 * 1024
         );
         if (!data || data.length > 3 * 1024 * 1024 || data.subarray(0, 8).toString("hex") !== "89504e470d0a1a0a" && (data.toString("ascii", 0, 4) !== "RIFF" || data.toString("ascii", 8, 12) !== "WEBP"))
@@ -59325,7 +58437,7 @@ var NativeDeviceCaptureService = class {
         }).strict().parse(JSON.parse(bytes2.toString("utf8")));
         const selected = manifest.architectures[process.arch];
         a.helper = await LinuxNativeHelper.launch({
-          executable: path47.join(path47.dirname(this.options.linuxHelperManifest), selected.file),
+          executable: path46.join(path46.dirname(this.options.linuxHelperManifest), selected.file),
           sha256: selected.sha256,
           onEvent
         });
@@ -59343,7 +58455,7 @@ var NativeDeviceCaptureService = class {
           sha256: external_exports.string().regex(/^[a-f0-9]{64}$/)
         }).strict().parse(JSON.parse(bytes2.toString("utf8")));
         a.helper = await NativeHelperProcess.launch({
-          executable: path47.join(path47.dirname(this.options.helperManifest), manifest.file),
+          executable: path46.join(path46.dirname(this.options.helperManifest), manifest.file),
           sha256: manifest.sha256,
           onEvent
         });
@@ -60302,7 +59414,7 @@ var NativeDeviceCaptureService = class {
             res.setHeader("Content-Type", file2.mimeType);
             res.setHeader("Content-Length", file2.bytes);
             if (file2.record.kind === "video" && part !== "metadata")
-              res.setHeader("Content-Disposition", `attachment; filename="${path47.basename(file2.record.path)}"`);
+              res.setHeader("Content-Disposition", `attachment; filename="${path46.basename(file2.record.path)}"`);
             if (req.method === "HEAD") res.end();
             else await pipeline2(file2.handle.createReadStream({ start: 0, end: file2.bytes - 1, autoClose: false }), res);
           } finally {
@@ -60366,135 +59478,1241 @@ var NativeDeviceCaptureService = class {
   }
 };
 
-// src/entry.js
-var SERVER_NAME = "hermretro-engine";
-var SERVER_TITLE = "hermretro engine";
-var SERVER_VERSION = JSON.parse(readFileSync3(engineUrl("package.json"), "utf8")).version;
-var WEB_ANNOTATION_ASSETS = enginePath("src/web-annotations/");
-var DEVICE_ASSETS = process.env.CHROMATIC_DEVICE_SKINS ? path48.resolve(process.env.CHROMATIC_DEVICE_SKINS) : enginePath("../player/skins/");
-var readOnly3 = {
-  readOnlyHint: true,
-  destructiveHint: false,
-  idempotentHint: true,
-  openWorldHint: false
+// src/source-debug.js
+import { constants as constants24 } from "node:fs";
+import { lstat as lstat26, open as open25, realpath as realpath27 } from "node:fs/promises";
+import path47 from "node:path";
+var MAX_SOURCE_DEBUG_VARIABLES = 32;
+var MAX_SOURCE_DEBUG_COLLISION_CELLS = 256;
+var MAX_SOURCE_DEBUG_REFERENCES = 64;
+var WRAM_BASE = 49152;
+var SHA2567 = /^[a-f0-9]{64}$/;
+var SCENE_SYMBOL = /^scene_[A-Za-z0-9_]+$/;
+var VARIABLE_SYMBOL = /^var_[A-Za-z0-9_]+$/;
+var SourceDebugError = class extends Error {
+  code;
+  constructor(code, message2) {
+    super(message2);
+    this.code = code;
+    this.name = "SourceDebugError";
+  }
 };
-var createOnly2 = {
-  readOnlyHint: false,
-  destructiveHint: false,
-  idempotentHint: false,
-  openWorldHint: false
-};
-var updateExisting2 = {
-  readOnlyHint: false,
-  destructiveHint: true,
-  idempotentHint: false,
-  openWorldHint: false
-};
-var changeSession2 = {
-  readOnlyHint: false,
-  destructiveHint: false,
-  idempotentHint: false,
-  openWorldHint: false
-};
-var emptyInput = external_exports.object({}).strict();
-var identifier3 = external_exports.string().trim().min(1).max(256);
-var boundedPath2 = external_exports.string().trim().min(1).max(4096).refine((value) => !value.includes("\0"), "Paths must not contain NUL characters.");
-var position = external_exports.number().int().min(-32768).max(32767);
-var dimension4 = external_exports.number().int().min(1).max(4096);
-var sceneDimension = external_exports.number().int().min(1).max(255);
-var customProperties2 = external_exports.record(external_exports.string(), external_exports.unknown());
-var direction2 = external_exports.enum(["up", "down", "left", "right"]);
-var initialFrameCount = external_exports.number().int().min(0).max(3600);
-var webBuildInput = external_exports.object({
-  outputPath: boundedPath2.optional().describe("Export directory relative to the selected project; defaults to build/web."),
-  timeoutMs: external_exports.number().int().min(1e3).max(6e5).optional().describe("Time allowed for the official export, in milliseconds."),
-  force: external_exports.boolean().optional().describe("Rebuild instead of reusing an unchanged, verified export."),
-  cacheOnly: external_exports.boolean().optional().describe("Use only an unchanged, verified export; refuse instead of compiling on a cache miss.")
-}).strict();
-var webPreviewInput = webBuildInput.extend({
-  outputPath: webBuildInput.shape.outputPath.describe(
-    "Open only: project-relative export directory; defaults to build/web."
-  ),
-  timeoutMs: webBuildInput.shape.timeoutMs.describe(
-    "Open only: time allowed for the official export, in milliseconds."
-  ),
-  force: webBuildInput.shape.force.describe("Open only: rebuild instead of reusing an unchanged, verified export."),
-  action: external_exports.enum([
-    "open",
-    "recover",
-    "status",
-    "capture_state",
-    "list_states",
-    "restore_state",
-    "input",
-    "start_recording",
-    "recording_status",
-    "stop_recording",
-    "read_capture",
-    "install_status",
-    "dismiss_install_failure"
-  ]).optional().describe(
-    "Default open. Recover reopens a verified existing export without rebuilding. State commands control the already-open player."
-  ),
-  viewId: external_exports.string().uuid().optional().describe(
-    "For capture_state or restore_state: use a player ID from status when more than one browser view is open."
-  ),
-  installationBinding: external_exports.object({
-    generation: external_exports.string().regex(/^[a-f0-9]{32}$/),
-    requestId: external_exports.string().uuid(),
-    operationId: external_exports.string().min(1).max(128)
-  }).strict().optional().describe(
-    "dismiss_install_failure only: exact generation/requestId/operationId from install_status. Explicitly acknowledges the known-closed failed attempt without erasing evidence or writing a cartridge; fresh selection and confirmation are still required."
-  ),
-  installationRequestId: external_exports.string().uuid().optional().describe(
-    "install_status only: original preview request ID. When supplied, return only that request with no fallback; when omitted, return the latest manual request. Match the returned request ID and generation before adopting its result."
-  ),
-  stateId: external_exports.string().regex(/^[a-f0-9]{64}$/).optional().describe("For restore_state only: required saved state ID from list_states."),
-  binding: external_exports.object({
-    listenerId: external_exports.string().regex(/^[a-f0-9]{32}$/),
-    viewId: external_exports.string().uuid(),
-    romSha256: external_exports.string().regex(/^[a-f0-9]{64}$/),
-    runtimeSha256: external_exports.string().regex(/^[a-f0-9]{64}$/),
-    sourceRevision: external_exports.string().min(1).max(1024),
-    inputGeneration: external_exports.number().int().nonnegative()
-  }).strict().optional().describe("Input only: copy the exact listener, player, build and input generation from status."),
-  buttons: external_exports.array(external_exports.enum(["up", "down", "left", "right", "a", "b", "start", "select"])).max(8).optional().describe(
-    "Input only: unique ordinary game buttons, with no opposing directions. Empty observes a neutral interval."
-  ),
-  durationMs: external_exports.number().int().min(50).max(2e3).optional().describe("Input only: wall-clock hold, 250 ms by default; not exact frames."),
-  recordingBinding: external_exports.object({
-    listenerId: external_exports.string().regex(/^[a-f0-9]{32}$/),
-    viewId: external_exports.string().uuid(),
-    romSha256: external_exports.string().regex(/^[a-f0-9]{64}$/),
-    runtimeSha256: external_exports.string().regex(/^[a-f0-9]{64}$/),
-    sourceRevision: external_exports.string().min(1).max(1024),
-    recordingGeneration: external_exports.number().int().nonnegative()
-  }).strict().optional().describe("Start recording only: exact listener, view, build and recording generation from status."),
-  recordingDurationMs: external_exports.number().int().min(1e3).max(6e5).optional().describe("Start recording only: fixed duration, 180000 ms by default; at most 600000 ms."),
-  recordingId: external_exports.string().uuid().optional().describe(
-    "Original job ID for recording_status, stop_recording or read_capture. Never retry an uncertain start."
-  )
-}).strict();
-var dialogueMutationOptions = {
-  validation: external_exports.enum(["warn", "reject"]).optional(),
-  wrap: external_exports.enum(["none", "word"]).optional(),
-  paginate: external_exports.boolean().optional()
-};
-function boundedDialogueFit(analysis) {
+function fail5(code, message2) {
+  throw new SourceDebugError(code, message2);
+}
+function samePath3(left, right) {
+  return isPathWithinRoot(left, right) && isPathWithinRoot(right, left);
+}
+function validSelector(value) {
+  return typeof value === "string" && value.length > 0 && value.length <= 256 && !value.includes("\0");
+}
+function variableSummary(variable, reason) {
   return {
-    dialogueFit: {
-      valid: analysis.valid,
-      confidence: analysis.confidence,
-      font: analysis.font,
-      pageCount: analysis.pageCount,
-      lineCount: analysis.lineCount,
-      maximumMeasuredLinePx: analysis.maximumMeasuredLinePx,
-      diagnosticCount: analysis.diagnosticCount,
-      diagnosticCounts: analysis.diagnosticCounts
-    },
-    fitWarnings: analysis.diagnostics.slice(0, 8)
+    id: variable.id,
+    variableId: variable.id,
+    name: variable.name,
+    ...typeof variable.symbol === "string" ? { symbol: variable.symbol } : {},
+    reason
   };
 }
+async function authenticatedFile(root, filename, expectedHash) {
+  if (!SHA2567.test(expectedHash) || !isPathWithinRoot(root, filename)) {
+    fail5(
+      "SOURCE_DEBUG_ARTIFACT_MISMATCH",
+      "The captured debug artifact is outside its selected project or has an invalid digest."
+    );
+  }
+  let handle;
+  try {
+    const metadata2 = await lstat26(filename, { bigint: true });
+    if (!metadata2.isFile() || metadata2.isSymbolicLink() || !samePath3(await realpath27(filename), filename)) {
+      fail5("SOURCE_DEBUG_ARTIFACT_MISMATCH", "A captured debug artifact was replaced by a symbolic link or non-file.");
+    }
+    handle = await open25(
+      filename,
+      constants24.O_RDONLY | (process.platform === "win32" ? 0 : constants24.O_NOFOLLOW ?? 0)
+    );
+    const opened = await handle.stat({ bigint: true });
+    if (opened.dev !== metadata2.dev || opened.ino !== metadata2.ino || opened.size !== metadata2.size || opened.mtimeNs !== metadata2.mtimeNs || opened.ctimeNs !== metadata2.ctimeNs) {
+      fail5("SOURCE_DEBUG_ARTIFACT_MISMATCH", "A captured debug artifact changed while it was opened.");
+    }
+    const bytes2 = await handle.readFile();
+    const after = await handle.stat({ bigint: true });
+    if (after.dev !== opened.dev || after.ino !== opened.ino || after.size !== opened.size || after.mtimeNs !== opened.mtimeNs || after.ctimeNs !== opened.ctimeNs) {
+      fail5("SOURCE_DEBUG_ARTIFACT_MISMATCH", "A captured debug artifact changed while it was read.");
+    }
+    if (hashDebugRom(bytes2) !== expectedHash) {
+      fail5(
+        "SOURCE_DEBUG_ARTIFACT_MISMATCH",
+        "Captured ROM or debug sidecar bytes no longer match this successful build. Rebuild with captureDebugArtifacts:true."
+      );
+    }
+    return bytes2;
+  } catch (error2) {
+    if (error2 instanceof SourceDebugError) throw error2;
+    throw new SourceDebugError(
+      "SOURCE_DEBUG_ARTIFACT_MISMATCH",
+      "A captured ROM or debug sidecar is no longer readable. Rebuild with captureDebugArtifacts:true."
+    );
+  } finally {
+    await handle?.close();
+  }
+}
+function sourceScene(scene, symbol) {
+  return {
+    id: scene.id,
+    sceneId: scene.id,
+    name: scene.name,
+    symbol,
+    resourcePath: scene.resourcePath,
+    type: typeof scene.type === "string" ? scene.type : null,
+    width: typeof scene.width === "number" ? scene.width : null,
+    height: typeof scene.height === "number" ? scene.height : null
+  };
+}
+function collisionRegion(scene, region) {
+  const width = scene.width;
+  const height = scene.height;
+  if (typeof width !== "number" || typeof height !== "number" || !Number.isInteger(width) || !Number.isInteger(height) || width < 1 || height < 1 || width > 255 || height > 255 || typeof scene.collisions !== "string") {
+    fail5("SOURCE_DEBUG_COLLISIONS_UNAVAILABLE", "This scene does not have a supported authored collision grid.");
+  }
+  if (!region || typeof region !== "object" || ![region.x, region.y, region.width, region.height].every(Number.isInteger) || region.x < 0 || region.y < 0 || region.width < 1 || region.height < 1 || region.x + region.width > width || region.y + region.height > height || region.width * region.height > MAX_SOURCE_DEBUG_COLLISION_CELLS) {
+    fail5(
+      "SOURCE_DEBUG_INVALID_QUERY",
+      `Collision rectangles must fit inside the current scene and contain at most ${MAX_SOURCE_DEBUG_COLLISION_CELLS} tiles.`
+    );
+  }
+  const decoded = decodeResourceBytes(scene.collisions, { maximumValues: width * height, allowImplicitZeroGrid: true });
+  const cells = [];
+  for (let y = region.y; y < region.y + region.height; y++) {
+    for (let x = region.x; x < region.x + region.width; x++) cells.push(decoded[y * width + x] ?? 0);
+  }
+  return { source: "authored", sceneId: scene.id, resourcePath: scene.resourcePath, ...region, cells };
+}
+async function readWramRanges(readWram, ranges) {
+  const spans = [];
+  for (const range of [...ranges].sort((a, b) => a.address - b.address)) {
+    const end = range.address + range.length;
+    const span = spans.at(-1);
+    if (span && end - span.start <= MAX_EMULATOR_INSPECTION_BYTES) span.end = Math.max(span.end, end);
+    else spans.push({ start: range.address, end });
+  }
+  for (const span of spans) span.bytes = await readWram(span.start, span.end - span.start);
+  return (address, length) => {
+    const span = spans.find((candidate) => address >= candidate.start && address + length <= candidate.end);
+    return span.bytes.subarray(address - span.start, address - span.start + length);
+  };
+}
+function authoredActorsSelected(snapshot, selector) {
+  const placed = [...snapshot.scenesById.values()].flatMap(
+    (scene) => Array.isArray(scene.actors) ? scene.actors.map((actor) => ({ actor, scene })) : []
+  );
+  const exact = placed.filter(
+    ({ actor }) => actor.id === selector || actor.symbol === selector || actor.name === selector
+  );
+  return exact.length > 0 ? exact : placed.filter(({ actor }) => lowerCase(actor.name) === selector.toLowerCase());
+}
+function actorIdentity(actor) {
+  return {
+    id: actor.id,
+    name: typeof actor.name === "string" ? actor.name : "",
+    symbol: typeof actor.symbol === "string" ? actor.symbol : null
+  };
+}
+function sceneLabel(scene) {
+  return scene.name || scene.symbol || scene.id;
+}
+function actorElsewhere(selector, placed) {
+  if (placed.length === 1) {
+    const [{ actor, scene }] = placed;
+    return {
+      ...actorIdentity(actor),
+      sceneId: scene.id,
+      unavailable: `not in the current scene (it is in ${sceneLabel(scene)})`
+    };
+  }
+  return {
+    name: selector,
+    unavailable: `not in the current scene; ${placed.length} actors of other scenes match it, so select one by ID`,
+    matches: placed.slice(0, MAX_ACTOR_MATCHES).map(({ actor, scene }) => ({ ...actorIdentity(actor), sceneId: scene.id, scene: sceneLabel(scene) })),
+    ...placed.length > MAX_ACTOR_MATCHES ? { moreMatches: placed.length - MAX_ACTOR_MATCHES } : {}
+  };
+}
+function variableLabel(variable) {
+  return `${variable.name || variable.symbol || variable.id} (ID ${variable.id})`;
+}
+function boundedList(labels) {
+  const shown = labels.slice(0, MAX_SOURCE_DEBUG_VARIABLES).join(", ");
+  return labels.length > MAX_SOURCE_DEBUG_VARIABLES ? `${shown} and ${labels.length - MAX_SOURCE_DEBUG_VARIABLES} more` : shown || "none";
+}
+function lowerCase(value) {
+  return typeof value === "string" ? value.toLowerCase() : void 0;
+}
+function shortVariableSymbol(value) {
+  return lowerCase(value)?.replace(/^var_/, "");
+}
+var WRAM_BANKED_BASE = WRAM_BASE + 4096;
+var LIVE_ACTOR_BYTES = 56;
+var LIVE_ACTOR_SLOTS = 21;
+var LIVE_SCENE_ACTORS = 20;
+var MAX_ACTOR_MATCHES = 8;
+var LIVE_CONTEXT_BYTES = 19;
+var LIVE_CONTEXT_SLOTS = 16;
+var LIVE_WINDOW_HIDDEN_Y = 144;
+var LIVE_DIRECTIONS = ["down", "right", "up", "left"];
+var LIVE_DIRECTION_CODES = { down: 0, right: 1, up: 2, left: 3 };
+var LIVE_BUTTONS = [
+  ["right", 1],
+  ["left", 2],
+  ["up", 4],
+  ["down", 8],
+  ["a", 16],
+  ["b", 32],
+  ["select", 64],
+  ["start", 128]
+];
+var LIVE_DPAD = 15;
+var LIVE_OPCODES = { overlayWait: 68, choice: 72, inputWait: 82 };
+var LIVE_UI_WAIT = { window: 1, text: 2 };
+var LIVE_UI_WAIT_BUTTONS = [
+  ["a", 4, 16],
+  ["b", 8, 32],
+  ["any", 16, 255]
+];
+var LIVE_MENU_CANCEL_B = 2;
+var LIVE_SYMBOLS = {
+  actors: ["_actors", LIVE_ACTOR_BYTES * LIVE_ACTOR_SLOTS],
+  actorsLength: ["_actors_len", 1],
+  playerMoving: ["_player_moving", 1],
+  contexts: ["_CTXS", LIVE_CONTEXT_BYTES * LIVE_CONTEXT_SLOTS],
+  firstContext: ["_first_ctx", 2],
+  executingContext: ["_executing_ctx", 2],
+  lockState: ["_vm_lock_state", 1],
+  exceptionCode: ["_vm_exception_code", 1],
+  windowX: ["_win_pos_x", 1],
+  windowTargetX: ["_win_dest_pos_x", 1],
+  windowY: ["_win_pos_y", 1],
+  windowTargetY: ["_win_dest_pos_y", 1],
+  textDrawn: ["_text_drawn", 1],
+  joyPressed: ["_joy_pressed", 1],
+  frameJoy: ["_frame_joy", 1],
+  lastJoy: ["_last_joy", 1]
+};
+var LIVE_PLATFORM_SYMBOLS = {
+  state: ["_plat_state", 1],
+  velocityX: ["_plat_vel_x", 2],
+  velocityY: ["_plat_vel_y", 2]
+};
+var LIVE_PLATFORM_STATES = ["fall", "ground", "jump", "dash", "ladder", "wall", "knockback", "blank", "run", "float"];
+function wramAddresses(definitions, symbols) {
+  const addresses = {};
+  for (const [key, [symbol, length]] of Object.entries(symbols)) {
+    const address = definitions.get(symbol);
+    if (address === void 0 || address < WRAM_BASE || address + length > WRAM_BASE + 8192) return void 0;
+    addresses[key] = address;
+  }
+  return Object.freeze(addresses);
+}
+function romOffset(rom, bank, address) {
+  const offset = address < 16384 ? address : bank * 16384 + address - 16384;
+  return address < 32768 && offset >= 0 && offset < rom.length ? offset : void 0;
+}
+function authoredSubpixels(value, coordinateType) {
+  return typeof value === "number" && Number.isFinite(value) ? Math.floor(value * (coordinateType === "pixels" ? 32 : 256)) : void 0;
+}
+function naturalPathCompare(left, right) {
+  const leftParts = String(left).split(/[\\/]/);
+  const rightParts = String(right).split(/[\\/]/);
+  for (let index = 0; index < Math.min(leftParts.length, rightParts.length); index++) {
+    const leftPart = leftParts[index].replace(/\.[^.]*/, "");
+    const rightPart = rightParts[index].replace(/\.[^.]*/, "");
+    if (leftPart !== rightPart)
+      return leftPart.localeCompare(rightPart, void 0, { numeric: true, sensitivity: "base" });
+  }
+  return leftParts.length - rightParts.length;
+}
+function compiledActorOrder(a, b) {
+  return a._index < b._index ? -1 : a._index > b._index ? 1 : naturalPathCompare(a.resourcePath, b.resourcePath);
+}
+function compiledSceneActors(snapshot, scene, definitions, rom) {
+  const sceneActors = Array.isArray(scene.actors) ? scene.actors : [];
+  if (sceneActors.some((actor) => typeof actor.prefabId === "string" && actor.prefabId !== "")) {
+    return { reason: `Scene ${scene.symbol} has prefab actors, whose compiled sprites this build does not map.` };
+  }
+  const authored = [...sceneActors].sort(compiledActorOrder).slice(0, LIVE_SCENE_ACTORS).flatMap((actor) => {
+    const sprite = snapshot.assetsById.get(actor.spriteSheetId);
+    return sprite?.type === "sprite" ? [{ actor, sprite }] : [];
+  });
+  if (authored.length === 0) return { actors: [] };
+  const symbol = `${scene.symbol}_actors`;
+  const encoded2 = definitions.get(`_${symbol}`);
+  const bank = definitions.get(`___bank_${symbol}`);
+  if (encoded2 === void 0 || bank === void 0 || Math.floor(encoded2 / 65536) !== bank) {
+    return { reason: `Scene ${scene.symbol} has no compiled actor table in this build's linker sidecar.` };
+  }
+  const address = encoded2 % 65536;
+  const identities = [];
+  for (const [index, { actor, sprite }] of authored.entries()) {
+    const offset = romOffset(rom, bank, address + index * LIVE_ACTOR_BYTES);
+    const spriteAddress = typeof sprite.symbol === "string" ? definitions.get(`_${sprite.symbol}`) : void 0;
+    const spriteBank = typeof sprite.symbol === "string" ? definitions.get(`___bank_${sprite.symbol}`) : void 0;
+    const x = authoredSubpixels(actor.x, actor.coordinateType);
+    const y = authoredSubpixels(actor.y, actor.coordinateType);
+    const direction2 = LIVE_DIRECTION_CODES[actor.direction] ?? LIVE_DIRECTION_CODES.down;
+    if (offset === void 0 || offset + LIVE_ACTOR_BYTES > rom.length || spriteAddress === void 0 || spriteBank === void 0 || rom.readUInt16LE(offset + 1) !== x || rom.readUInt16LE(offset + 3) !== y || rom[offset + 5] !== direction2 || rom[offset + 38] !== spriteBank || rom.readUInt16LE(offset + 39) !== spriteAddress % 65536) {
+      return { reason: `Scene ${scene.symbol}'s compiled actors do not match its authored actors in order.` };
+    }
+    identities.push(`${actor._index}:${x}:${y}:${direction2}:${sprite.symbol}`);
+  }
+  return {
+    actors: authored.map(({ actor }, index) => ({
+      id: actor.id,
+      name: typeof actor.name === "string" ? actor.name : "",
+      symbol: typeof actor.symbol === "string" ? actor.symbol : null,
+      slot: index + 1,
+      ...identities.indexOf(identities[index]) !== identities.lastIndexOf(identities[index]) ? { ambiguous: true } : {}
+    }))
+  };
+}
+function liveActor(bytes2, slot2) {
+  const offset = slot2 * LIVE_ACTOR_BYTES;
+  const flags = bytes2[offset];
+  const x = bytes2.readUInt16LE(offset + 1);
+  const y = bytes2.readUInt16LE(offset + 3);
+  const animation2 = bytes2[offset + 20];
+  return {
+    slot: slot2,
+    x: x >> 8,
+    y: y >> 8,
+    pixelX: x >> 5,
+    pixelY: y >> 5,
+    direction: LIVE_DIRECTIONS[bytes2[offset + 5]] ?? "none",
+    moving: animation2 >= 4 && animation2 < 8,
+    moveSpeed: bytes2[offset + 19] / 32,
+    active: (flags & 32) !== 0,
+    hidden: (flags & 2) !== 0
+  };
+}
+function livePlayer(read, live, actorBytes, sceneType, locked) {
+  const player2 = liveActor(actorBytes, 0);
+  if (sceneType !== "PLATFORM")
+    return { ...player2, moving: player2.moving || read(live.addresses.playerMoving, 1)[0] !== 0 };
+  if (live.platform === void 0) return { ...player2, moving: null };
+  const state3 = LIVE_PLATFORM_STATES[read(live.platform.state, 1)[0]] ?? "unknown";
+  const velocityX = read(live.platform.velocityX, 2).readInt16LE(0);
+  const velocityY = read(live.platform.velocityY, 2).readInt16LE(0);
+  const grounded = state3 === "ground" || state3 === "run";
+  return {
+    ...player2,
+    moving: !locked && (velocityX !== 0 || !grounded && velocityY !== 0),
+    platform: { state: state3, velocityX: (velocityX >> 8) / 16, velocityY: (velocityY >> 8) / 16 }
+  };
+}
+function buttonNames(mask) {
+  return LIVE_BUTTONS.filter(([, bit]) => (mask & bit) !== 0).map(([name3]) => name3);
+}
+function scriptByte(rom, context, delta) {
+  const offset = romOffset(rom, context.bank, context.pc + delta);
+  return offset === void 0 ? void 0 : rom[offset];
+}
+function modalHandler(rom, context) {
+  const at = (delta) => scriptByte(rom, context, delta);
+  if (at(-5) === LIVE_OPCODES.choice && at(-4) > 0)
+    return { kind: "menu", count: at(-4), cancelB: (at(-3) & LIVE_MENU_CANCEL_B) !== 0 };
+  if (at(-3) === LIVE_OPCODES.overlayWait && at(-1) === 1) return { kind: "overlay", flags: at(-2), modal: true };
+  return void 0;
+}
+function pendingWait(rom, context) {
+  const at = (delta) => scriptByte(rom, context, delta);
+  if (at(0) === LIVE_OPCODES.overlayWait && at(2) === 0) return { kind: "overlay", flags: at(1), modal: false };
+  if (at(0) === LIVE_OPCODES.inputWait) return { kind: "input", mask: at(1) };
+  return void 0;
+}
+function liveScripts(read, addresses, rom) {
+  const contextBytes = read(addresses.contexts, LIVE_CONTEXT_BYTES * LIVE_CONTEXT_SLOTS);
+  const executing = read(addresses.executingContext, 2).readUInt16LE(0);
+  const locked = read(addresses.lockState, 1)[0] !== 0;
+  const joyPressed = read(addresses.joyPressed, 1)[0];
+  const frameJoy = read(addresses.frameJoy, 1)[0];
+  const lastJoy = read(addresses.lastJoy, 1)[0];
+  const windowY = read(addresses.windowY, 1)[0];
+  const overlayOpen = windowY < LIVE_WINDOW_HIDDEN_Y;
+  const windowArrived = read(addresses.windowX, 1)[0] === read(addresses.windowTargetX, 1)[0] && windowY === read(addresses.windowTargetY, 1)[0];
+  const textDrawn = read(addresses.textDrawn, 1)[0] !== 0;
+  const contexts = [];
+  for (let pointer = read(addresses.firstContext, 2).readUInt16LE(0); pointer !== 0 && contexts.length < LIVE_CONTEXT_SLOTS; ) {
+    const index = (pointer - addresses.contexts) / LIVE_CONTEXT_BYTES;
+    if (!Number.isInteger(index) || index < 0 || index >= LIVE_CONTEXT_SLOTS) break;
+    const offset = index * LIVE_CONTEXT_BYTES;
+    contexts.push({
+      pointer,
+      pc: contextBytes.readUInt16LE(offset),
+      bank: contextBytes[offset + 2],
+      waitable: contextBytes[offset + 16] !== 0
+    });
+    pointer = contextBytes.readUInt16LE(offset + 3);
+  }
+  const active = contexts.find((context) => context.pointer === executing && !context.waitable);
+  const modal = active === void 0 ? void 0 : modalHandler(rom, active);
+  let waits;
+  if (modal?.kind === "menu") {
+    const choosing = (joyPressed & LIVE_DPAD) === 0 && ((joyPressed & 16) !== 0 || modal.cancelB && (joyPressed & 32) !== 0);
+    waits = choosing ? [] : [modal];
+  } else if (modal) {
+    waits = [modal];
+  } else if (executing !== 0 && !locked) {
+    waits = [];
+  } else {
+    waits = contexts.filter((context) => context.waitable && (!locked || context.pointer === executing)).map((context) => pendingWait(rom, context)).filter(Boolean);
+  }
+  const buttons = /* @__PURE__ */ new Set();
+  let dialogue;
+  let menuOptions;
+  for (const wait of waits) {
+    if (wait.kind === "menu") {
+      dialogue = "menu";
+      menuOptions = wait.count;
+      buttons.add("a");
+      if (wait.cancelB) buttons.add("b");
+    } else if (wait.kind === "input") {
+      if (frameJoy === lastJoy || (frameJoy & wait.mask) === 0)
+        buttonNames(wait.mask).forEach((button) => buttons.add(button));
+    } else {
+      const waited = LIVE_UI_WAIT_BUTTONS.filter(([, flag]) => (wait.flags & flag) !== 0);
+      const ready = (!(wait.flags & LIVE_UI_WAIT.text) || textDrawn) && (!(wait.flags & LIVE_UI_WAIT.window) || windowArrived);
+      if (waited.length === 0 || !ready) {
+        dialogue ??= "drawing";
+      } else if (wait.modal || !waited.every(([, , mask]) => (joyPressed & mask) !== 0)) {
+        if (dialogue !== "menu") dialogue = "waiting";
+        waited.forEach(([button]) => buttons.add(button));
+      }
+    }
+  }
+  return {
+    ui: {
+      overlayOpen,
+      dialogue: dialogue ?? (!textDrawn ? "drawing" : overlayOpen ? "unknown" : "none"),
+      ...menuOptions === void 0 ? {} : { menuOptions },
+      waitingForInput: buttons.size > 0,
+      buttons: [...buttons]
+    },
+    scripts: { running: contexts.length, locked }
+  };
+}
+function liveStateMapping(receipt, snapshot, definitions, rom, scenes) {
+  if (receipt.artifacts.liveStateLayout !== LIVE_STATE_LAYOUT) {
+    return {
+      reason: "Live actor, dialogue and script state is unavailable: this build's engine files differ from the GB Studio engine it is read against."
+    };
+  }
+  const addresses = wramAddresses(definitions, LIVE_SYMBOLS);
+  if (addresses === void 0) {
+    return {
+      reason: "Live actor, dialogue and script state is unavailable: this build's linker sidecar lacks the engine symbols it reads."
+    };
+  }
+  const actorsByScene = new Map(
+    scenes.map(({ id: id3 }) => [id3, compiledSceneActors(snapshot, snapshot.scenesById.get(id3), definitions, rom)])
+  );
+  return { rom, addresses, platform: wramAddresses(definitions, LIVE_PLATFORM_SYMBOLS), actorsByScene };
+}
+var SourceDebugContext = class _SourceDebugContext {
+  identity;
+  projectPath;
+  #receipt;
+  #snapshot;
+  #manifest;
+  #variables;
+  #unavailable;
+  #limitations;
+  #access;
+  #live;
+  constructor(receipt, snapshot, manifest, unavailable, limitations, access4, live) {
+    this.#receipt = receipt;
+    this.#snapshot = snapshot;
+    this.#manifest = manifest;
+    this.#variables = new Map((manifest.variables ?? []).map((variable) => [variable.variableId, variable]));
+    this.#unavailable = unavailable;
+    this.#limitations = limitations;
+    this.#access = access4;
+    this.#live = live;
+    this.projectPath = receipt.source.projectPath;
+    this.identity = Object.freeze({
+      romSha256: manifest.romSha256,
+      projectRevision: manifest.projectRevision,
+      sourceFingerprint: receipt.source.sourceFingerprint,
+      compilerSha256: receipt.source.compilerSha256,
+      engineAbiVersion: manifest.engineAbiVersion
+    });
+  }
+  static async create(options) {
+    const receipt = authenticatedSourceBuild(options.build);
+    if (!receipt)
+      fail5(
+        "SOURCE_DEBUG_UNAVAILABLE",
+        "Source debugging requires a successful official captureDebugArtifacts build retained by this MCP session. A supplied ROM or copied manifest is ROM-only."
+      );
+    if (!receipt.abi)
+      fail5(
+        "SOURCE_DEBUG_ABI_UNSUPPORTED",
+        receipt.artifacts.sourceDebugUnavailableReason ?? "The same-build engine layout is unsupported for source debugging."
+      );
+    if (options.projectPath && !samePath3(
+      await realpath27(path47.resolve(path47.dirname(receipt.source.projectPath), options.projectPath)),
+      receipt.source.projectPath
+    )) {
+      fail5("SOURCE_DEBUG_PROJECT_MISMATCH", "The captured build belongs to a different selected project.");
+    }
+    if (options.access) {
+      if (!samePath3(options.access.projectPath, receipt.source.projectPath))
+        fail5("SOURCE_DEBUG_PROJECT_MISMATCH", "The selected world index belongs to a different project.");
+      await options.access.strongRefresh();
+    }
+    const snapshot = await loadProjectSnapshot(receipt.source.projectPath, {}, options.access);
+    if (snapshot.inventory.scenes.length !== snapshot.scenesById.size || snapshot.counts.variables !== snapshot.variablesById.size) {
+      fail5(
+        "SOURCE_DEBUG_SYMBOLS_UNAVAILABLE",
+        "Authored scenes or global variables have missing or duplicate IDs; source-debug mappings would be ambiguous."
+      );
+    }
+    const current = await captureBuildSourceProvenance(receipt.source.projectPath, receipt.compilerPath);
+    if (snapshot.revision !== receipt.source.projectRevision || !sameBuildSourceProvenance(receipt.source, current)) {
+      fail5(
+        "SOURCE_DEBUG_STALE_SOURCE",
+        "Authored sources or project plugins changed after this build. Rebuild before enabling source-aware debugging."
+      );
+    }
+    const root = path47.dirname(receipt.source.projectPath);
+    const [rom, noi, globals] = await Promise.all([
+      authenticatedFile(root, receipt.outputPath, receipt.artifacts.romSha256),
+      authenticatedFile(root, receipt.artifacts.noiPath, receipt.artifacts.noiSha256),
+      authenticatedFile(root, receipt.artifacts.globalsPath, receipt.artifacts.globalsSha256)
+    ]);
+    const definitions = parseNoiDefinitions(noi.toString("utf8"));
+    const globalDefinitions = parseGlobalsDefinitions(globals.toString("utf8"));
+    const scenes = [];
+    let unavailableScenes = 0;
+    for (const scene of snapshot.scenesById.values()) {
+      if (typeof scene.symbol !== "string" || !SCENE_SYMBOL.test(scene.symbol) || !definitions.has(`_${scene.symbol}`) || !definitions.has(`___bank_${scene.symbol}`)) {
+        unavailableScenes++;
+        continue;
+      }
+      scenes.push({ id: scene.id, symbol: scene.symbol });
+    }
+    if (scenes.length === 0)
+      fail5("SOURCE_DEBUG_SYMBOLS_UNAVAILABLE", "No exact authored scene symbols occur in this build's linker sidecar.");
+    const variables = [];
+    const unavailable = [];
+    for (const variable of snapshot.variablesById.values()) {
+      if (typeof variable.symbol !== "string" || !VARIABLE_SYMBOL.test(variable.symbol)) {
+        unavailable.push(variableSummary(variable, "No supported exact authored variable symbol."));
+      } else if (!globalDefinitions.has(variable.symbol.toUpperCase())) {
+        unavailable.push(
+          variableSummary(variable, "Not allocated in this build's globals.i; it may be unused or optimized out.")
+        );
+      } else variables.push({ id: variable.id, symbol: variable.symbol });
+    }
+    const engineAbiVersion = `${receipt.abi.layout}:${receipt.abi.sha256}`;
+    const manifest = createDebugManifest({
+      rom,
+      noi: noi.toString("utf8"),
+      globals: globals.toString("utf8"),
+      scenes,
+      variables,
+      projectRevision: receipt.source.projectRevision,
+      engineAbiVersion,
+      globalHeapWords: receipt.globalHeapWords
+    });
+    validateDebugManifest(manifest, rom, {
+      projectRevision: receipt.source.projectRevision,
+      engineAbiVersion,
+      globalHeapWords: receipt.globalHeapWords
+    });
+    const limitations = [
+      "Authored collision grids and event references describe source, not the currently executing VM instruction or dynamically modified collision state."
+    ];
+    if (unavailableScenes)
+      limitations.push(`${unavailableScenes} authored scene(s) have no exact compiled mapping in this build.`);
+    if (!options.access) limitations.push("Authored event links require the selected project's existing world index.");
+    return new _SourceDebugContext(
+      receipt,
+      snapshot,
+      manifest,
+      unavailable,
+      limitations,
+      options.access,
+      liveStateMapping(receipt, snapshot, definitions, rom, scenes)
+    );
+  }
+  async #validateSource() {
+    let current;
+    try {
+      current = await captureBuildSourceProvenance(this.projectPath, this.#receipt.compilerPath);
+    } catch {
+      fail5(
+        "SOURCE_DEBUG_STALE_SOURCE",
+        "The source or compiler identity is no longer readable. Rebuild before using source-aware debugging."
+      );
+    }
+    if (!sameBuildSourceProvenance(this.#receipt.source, current)) {
+      fail5(
+        "SOURCE_DEBUG_STALE_SOURCE",
+        "Authored sources, project plugins, or the compiler changed after this build. Rebuild before using source-aware debugging."
+      );
+    }
+  }
+  /** Called when source mode is explicitly enabled for a worker-authenticated ROM. */
+  async assertCompatibleRom(romSha256) {
+    if (typeof romSha256 !== "string" || romSha256 !== this.identity.romSha256) {
+      fail5(
+        "SOURCE_DEBUG_ROM_MISMATCH",
+        "The running emulator does not contain the exact ROM bytes from this source-debug build."
+      );
+    }
+    await this.#validateSource();
+    const root = path47.dirname(this.projectPath);
+    await Promise.all([
+      authenticatedFile(root, this.#receipt.outputPath, this.#receipt.artifacts.romSha256),
+      authenticatedFile(root, this.#receipt.artifacts.noiPath, this.#receipt.artifacts.noiSha256),
+      authenticatedFile(root, this.#receipt.artifacts.globalsPath, this.#receipt.artifacts.globalsSha256)
+    ]);
+  }
+  #selectedVariables(query) {
+    const ids = query.variableIds ?? [];
+    const names = query.variableNames ?? [];
+    if (!Array.isArray(ids) || !Array.isArray(names) || ids.length + names.length > MAX_SOURCE_DEBUG_VARIABLES || [...ids, ...names].some((value) => !validSelector(value))) {
+      fail5(
+        "SOURCE_DEBUG_INVALID_QUERY",
+        `Select at most ${MAX_SOURCE_DEBUG_VARIABLES} variables by bounded ID, name or symbol.`
+      );
+    }
+    if (query.variableIds === void 0 && query.variableNames === void 0) {
+      const available = [...this.#variables.keys()];
+      return {
+        ids: available.slice(0, MAX_SOURCE_DEBUG_VARIABLES),
+        truncated: available.length > MAX_SOURCE_DEBUG_VARIABLES
+      };
+    }
+    const selected = new Set(ids);
+    for (const name3 of names) {
+      const matches2 = this.#variablesNamed(name3);
+      if (matches2.length > 1)
+        fail5(
+          "SOURCE_DEBUG_VARIABLE_UNAVAILABLE",
+          `Variable name ${JSON.stringify(name3)} is ambiguous; select one by ID: ${boundedList(matches2.map(variableLabel))}.`
+        );
+      if (matches2.length === 0)
+        fail5(
+          "SOURCE_DEBUG_VARIABLE_UNAVAILABLE",
+          `No authored variable is named ${JSON.stringify(name3)}. Authored variables: ${this.#authoredVariables()}.`
+        );
+      selected.add(matches2[0].id);
+    }
+    for (const id3 of selected) {
+      if (!this.#variables.has(id3)) {
+        const unavailable = this.#unavailable.find((variable) => variable.id === id3);
+        fail5(
+          "SOURCE_DEBUG_VARIABLE_UNAVAILABLE",
+          unavailable ? `${unavailable.name || id3}: ${unavailable.reason}` : `No authored global variable with ID ${JSON.stringify(id3)} exists in this build. Authored variables: ${this.#authoredVariables()}.`
+        );
+      }
+    }
+    return { ids: [...selected], truncated: false };
+  }
+  #variablesNamed(selector) {
+    const variables = [...this.#snapshot.variablesById.values()];
+    const folded = selector.toLowerCase();
+    const tiers = [
+      (variable) => variable.name === selector || variable.symbol === selector,
+      (variable) => lowerCase(variable.name) === folded || lowerCase(variable.symbol) === folded,
+      (variable) => shortVariableSymbol(variable.symbol) === shortVariableSymbol(selector)
+    ];
+    for (const matches2 of tiers) {
+      const found = variables.filter(matches2);
+      if (found.length > 0) return found;
+    }
+    return [];
+  }
+  #authoredVariables() {
+    return boundedList([...this.#snapshot.variablesById.values()].map(variableLabel));
+  }
+  #liveActorSelection(query, sceneId) {
+    if (query.actors === void 0 || this.#live.reason !== void 0) return void 0;
+    const mapping = this.#live.actorsByScene.get(sceneId);
+    const unmapped = mapping === void 0 || mapping.reason !== void 0 ? mapping?.reason ?? "The current scene has no compiled actor mapping in this build." : void 0;
+    if (unmapped !== void 0 && (sceneId === void 0 || query.actors === "all")) return { unavailable: unmapped };
+    const ambiguous = mapping?.actors.filter((actor) => actor.ambiguous) ?? [];
+    const ambiguity = ambiguous.length === 0 ? void 0 : `Actors ${boundedList(ambiguous.map(variableLabel))} share an _index, start position, direction and sprite, so their runtime slots cannot be told apart.`;
+    if (query.actors === "all")
+      return {
+        sceneActors: mapping.actors.length,
+        actors: mapping.actors.filter((actor) => !actor.ambiguous),
+        ...ambiguity ? { limitation: ambiguity } : {}
+      };
+    const actors = query.actors.map(
+      (selector) => this.#selectedActor(selector, sceneId, unmapped === void 0 ? mapping : void 0, ambiguity)
+    );
+    return unmapped === void 0 ? { sceneActors: mapping.actors.length, actors } : { unavailable: unmapped, actors };
+  }
+  /** Finds the actor in the authored project first, so one in another scene is reported even when the current scene's live slots are not mapped (mapping is then undefined). */
+  #selectedActor(selector, sceneId, mapping, ambiguity) {
+    const placed = authoredActorsSelected(this.#snapshot, selector);
+    const here = placed.filter(({ scene }) => scene.id === sceneId);
+    if (placed.length === 0) {
+      const sceneActors = this.#snapshot.scenesById.get(sceneId)?.actors;
+      const known = boundedList(
+        (Array.isArray(sceneActors) ? sceneActors : []).map((actor) => variableLabel(actorIdentity(actor)))
+      );
+      fail5(
+        "SOURCE_DEBUG_ACTOR_UNAVAILABLE",
+        `No scene has an actor ${JSON.stringify(selector)}. The current scene's actors: ${known}; the player is always reported.`
+      );
+    }
+    if (here.length === 0) return actorElsewhere(selector, placed);
+    if (here.length > 1)
+      fail5(
+        "SOURCE_DEBUG_ACTOR_UNAVAILABLE",
+        `Actor name ${JSON.stringify(selector)} is ambiguous in the current scene; select one by ID: ${boundedList(here.map(({ actor }) => variableLabel(actorIdentity(actor))))}.`
+      );
+    const authored = actorIdentity(here[0].actor);
+    if (mapping === void 0) return authored;
+    const mapped = mapping.actors.find((actor) => actor.id === authored.id);
+    if (mapped === void 0)
+      return {
+        ...authored,
+        unavailable: `not read live (only the current scene's first ${LIVE_SCENE_ACTORS} actors with a sprite are)`
+      };
+    if (mapped.ambiguous) fail5("SOURCE_DEBUG_ACTOR_UNAVAILABLE", ambiguity);
+    return mapped;
+  }
+  #readLive(read, selection, sceneType) {
+    const { addresses, rom } = this.#live;
+    const scripts = liveScripts(read, addresses, rom);
+    if (read(addresses.exceptionCode, 1)[0] !== 0 && read(addresses.firstContext, 2).readUInt16LE(0) === 0) {
+      return {
+        live: { sceneLoading: true, ...scripts },
+        limitations: [
+          "The scene is still loading, so the player and actors are withheld; step a few frames and retry."
+        ]
+      };
+    }
+    const actorBytes = read(addresses.actors, LIVE_ACTOR_BYTES * LIVE_ACTOR_SLOTS);
+    const player2 = livePlayer(read, this.#live, actorBytes, sceneType, scripts.scripts.locked);
+    let unavailable = selection?.unavailable;
+    if (selection !== void 0 && unavailable === void 0 && read(addresses.actorsLength, 1)[0] !== Math.min(selection.sceneActors + 1, LIVE_ACTOR_SLOTS)) {
+      unavailable = "The loaded actors do not match the current scene yet; step a few frames and retry.";
+    }
+    const reported = unavailable === void 0 ? selection?.actors : selection.actors?.filter((actor) => actor.unavailable !== void 0);
+    const actors = reported === void 0 || unavailable !== void 0 && reported.length === 0 ? void 0 : reported.map(
+      (actor) => actor.unavailable !== void 0 ? actor : { id: actor.id, name: actor.name, symbol: actor.symbol, ...liveActor(actorBytes, actor.slot) }
+    );
+    return {
+      live: { sceneLoading: false, player: player2, ...actors ? { actors } : {}, ...scripts },
+      limitations: [...unavailable ? [unavailable] : [], ...selection?.limitation ? [selection.limitation] : []]
+    };
+  }
+  async inspect(emulator, query = {}) {
+    if (!query || typeof query !== "object" || query.includeScene !== void 0 && typeof query.includeScene !== "boolean") {
+      fail5("SOURCE_DEBUG_INVALID_QUERY", "Source debugging requires a bounded query.");
+    }
+    if (query.actors !== void 0 && query.actors !== "all" && (!Array.isArray(query.actors) || query.actors.length < 1 || query.actors.length > LIVE_SCENE_ACTORS || !query.actors.every(validSelector))) {
+      fail5("SOURCE_DEBUG_INVALID_QUERY", `Select "all" actors or 1 to ${LIVE_SCENE_ACTORS} by name, ID or symbol.`);
+    }
+    const full = query.detail === "full";
+    const referenceLimit = query.referenceLimit ?? (full ? 16 : 0);
+    if (!Number.isInteger(referenceLimit) || referenceLimit < 0 || referenceLimit > MAX_SOURCE_DEBUG_REFERENCES) {
+      fail5("SOURCE_DEBUG_INVALID_QUERY", `referenceLimit must be between 0 and ${MAX_SOURCE_DEBUG_REFERENCES}.`);
+    }
+    const selected = this.#selectedVariables(query);
+    const initial = await emulator.status();
+    await this.assertCompatibleRom(initial.romSha256 ?? "");
+    if (initial.paused !== true)
+      fail5("SOURCE_DEBUG_REQUIRES_PAUSE", "Pause the emulator before reading a coherent source-debug snapshot.");
+    const readBank = async (address, length, bank) => {
+      const offset = address - (bank === 1 ? WRAM_BANKED_BASE : WRAM_BASE);
+      const result2 = await emulator.inspect({
+        view: "memory",
+        region: "wram",
+        offset,
+        length,
+        ...bank === void 0 ? {} : { bank }
+      });
+      if (result2.frame !== initial.frame)
+        fail5("SOURCE_DEBUG_FRAME_CHANGED", "The emulator advanced during source inspection; pause and retry.");
+      if (result2.view !== "memory" || result2.region !== "wram" || result2.offset !== offset || result2.length !== length || result2.bank !== bank || !new RegExp(`^[a-fA-F0-9]{${length * 2}}$`).test(result2.hex)) {
+        fail5(
+          "SOURCE_DEBUG_INVALID_MEMORY",
+          "The emulator did not return the exact bounded WRAM bytes requested by authenticated symbols."
+        );
+      }
+      return Buffer.from(result2.hex, "hex");
+    };
+    const readWram = async (address, length) => {
+      if (initial.cgb !== true) return readBank(address, length);
+      const split = Math.min(Math.max(address, WRAM_BANKED_BASE), address + length);
+      return Buffer.concat([
+        ...split > address ? [await readBank(address, split - address, 0)] : [],
+        ...address + length > split ? [await readBank(split, address + length - split, 1)] : []
+      ]);
+    };
+    let scene;
+    let authoredScene;
+    const sceneRequired = query.includeScene !== false || query.collisions || query.actors !== void 0;
+    if (sceneRequired || this.#live.reason === void 0) {
+      try {
+        const mapping = decodeCurrentScene(this.#manifest, await readWram(this.#manifest.currentSceneAddress, 3));
+        authoredScene = this.#snapshot.scenesById.get(mapping.sceneId);
+        scene = sourceScene(authoredScene, mapping.sceneSymbol);
+      } catch (error2) {
+        if (sceneRequired || !(error2 instanceof DebugSymbolsError)) throw error2;
+      }
+    }
+    const actorSelection = this.#liveActorSelection(query, scene?.id);
+    const mappings = selected.ids.map((id3) => this.#variables.get(id3));
+    const liveSymbols = this.#live.reason !== void 0 ? [] : [
+      [LIVE_SYMBOLS, this.#live.addresses],
+      ...authoredScene?.type === "PLATFORM" && this.#live.platform ? [[LIVE_PLATFORM_SYMBOLS, this.#live.platform]] : []
+    ];
+    const liveRanges = liveSymbols.flatMap(
+      ([symbols, addresses]) => Object.entries(symbols).map(([key, [, length]]) => ({ address: addresses[key], length }))
+    );
+    const read = await readWramRanges(readWram, [
+      ...mappings.map((mapping) => ({ address: mapping.address, length: 2 })),
+      ...liveRanges
+    ]);
+    const values = /* @__PURE__ */ new Map();
+    for (const mapping of mappings) {
+      const resource = this.#snapshot.variablesById.get(mapping.variableId);
+      const bytes2 = read(mapping.address, 2);
+      values.set(resource.id, {
+        id: resource.id,
+        variableId: resource.id,
+        name: resource.name,
+        symbol: mapping.variableSymbol,
+        value: bytes2.readInt16LE(0),
+        unsignedValue: bytes2.readUInt16LE(0),
+        resourcePath: resource.resourcePath
+      });
+    }
+    const live = this.#live.reason === void 0 ? this.#readLive(read, actorSelection, authoredScene?.type) : void 0;
+    const references = [];
+    let referencesTruncated = false;
+    if (this.#access && referenceLimit > 0) {
+      await this.#access.strongRefresh();
+      if (this.#access.revision !== this.identity.projectRevision)
+        fail5("SOURCE_DEBUG_STALE_SOURCE", "The selected project changed during source inspection.");
+      const seen = /* @__PURE__ */ new Set();
+      const nodes = [
+        ...selected.ids.map((id3) => ({ type: "variable", id: id3 })),
+        ...scene ? [{ type: "scene", id: scene.id }] : []
+      ];
+      for (const node of nodes) {
+        if (references.length >= referenceLimit) {
+          referencesTruncated = true;
+          break;
+        }
+        const related = await worldDependencies(this.#access, {
+          node,
+          direction: "both",
+          depth: 1,
+          limit: referenceLimit
+        });
+        for (const reference of related.references) {
+          const key = JSON.stringify(reference);
+          if (seen.has(key)) continue;
+          seen.add(key);
+          if (references.length >= referenceLimit) {
+            referencesTruncated = true;
+            break;
+          }
+          references.push(reference);
+        }
+        if (related.nextCursor) referencesTruncated = true;
+      }
+    }
+    const collisions = query.collisions && authoredScene ? collisionRegion(authoredScene, query.collisions) : void 0;
+    await this.#validateSource();
+    const final = await emulator.status();
+    if (final.romSha256 !== this.identity.romSha256)
+      fail5("SOURCE_DEBUG_ROM_MISMATCH", "The emulator ROM changed during source inspection.");
+    if (final.paused !== true || final.frame !== initial.frame)
+      fail5("SOURCE_DEBUG_FRAME_CHANGED", "The emulator advanced during source inspection; pause and retry.");
+    const limitations = [...full ? this.#limitations : [], ...live ? live.limitations : [this.#live.reason]];
+    const result = {
+      mode: "source",
+      ...full ? { identity: this.identity } : {},
+      frame: initial.frame,
+      ...scene && query.includeScene !== false ? { scene } : {},
+      ...live ? { live: live.live } : {},
+      variables: selected.ids.map((id3) => values.get(id3)),
+      variablesTruncated: selected.truncated,
+      unavailableVariables: this.#unavailable.slice(0, MAX_SOURCE_DEBUG_VARIABLES),
+      unavailableVariableCount: this.#unavailable.length,
+      ...collisions ? { collisions } : {},
+      references,
+      referencesTruncated,
+      ...limitations.length > 0 ? { limitations } : {}
+    };
+    while (Buffer.byteLength(JSON.stringify(result)) > PROJECT_RESPONSE_LIMITS.semanticQueryBytes && result.references.length > 0) {
+      result.references.pop();
+      result.referencesTruncated = true;
+    }
+    while (Buffer.byteLength(JSON.stringify(result)) > PROJECT_RESPONSE_LIMITS.semanticQueryBytes && result.unavailableVariables.length > 0) {
+      result.unavailableVariables.pop();
+    }
+    if (Buffer.byteLength(JSON.stringify(result)) > PROJECT_RESPONSE_LIMITS.semanticQueryBytes) {
+      fail5(
+        "SOURCE_DEBUG_RESPONSE_TOO_LARGE",
+        "Source diagnostics exceed the bounded response size; request fewer variables or a smaller collision window."
+      );
+    }
+    return result;
+  }
+};
+async function createSourceDebugContext(options) {
+  return SourceDebugContext.create(options);
+}
+
+// src/playtest-errors.js
+var PlaytestError = class extends Error {
+  code;
+  recordingPath;
+  constructor(code, message2, recordingPath, options) {
+    super(message2, options);
+    this.code = code;
+    this.recordingPath = recordingPath;
+    this.name = "PlaytestError";
+  }
+};
+
+// src/emulator-session.js
+async function runWithSourceDebugState(current, setContext, operation) {
+  setContext(void 0);
+  try {
+    const next = await operation.resolve();
+    const running = await operation.run();
+    if (next !== void 0 && running.romSha256 !== next.identity.romSha256) {
+      const mismatch = new PlaytestError(
+        "SOURCE_DEBUG_ROM_MISMATCH",
+        "The loaded emulator ROM does not match the authenticated build."
+      );
+      if (operation.mismatched === void 0) throw mismatch;
+      operation.mismatched(mismatch);
+      return running;
+    }
+    setContext(next);
+    return running;
+  } catch (error2) {
+    if (current !== void 0 && operation.isActive()) {
+      try {
+        const remaining = await operation.status();
+        if (operation.isActive() && remaining.paused === true && remaining.romSha256 === current.identity.romSha256) {
+          setContext(current);
+        }
+      } catch {
+      }
+    }
+    throw error2;
+  }
+}
+function sourceDebugUnavailable(error2) {
+  return { unavailable: { available: false, code: error2.code, reason: error2.message } };
+}
+var EmulatorSession = class {
+  #service;
+  #serviceOptions;
+  #session;
+  #ready;
+  #selectedProject;
+  #errorResult;
+  #sourceBuilds = /* @__PURE__ */ new Map();
+  // The linker symbols each official build captured with its ROM, by ROM SHA-256: the emulator worker places a ROM's
+  // save signature only from these, so a checkpoint crosses only a verified rebuild.
+  #buildSymbols = /* @__PURE__ */ new Map();
+  #activeSourceDebug;
+  #tail = Promise.resolve();
+  #generation = 0;
+  #pending = 0;
+  #controllers = /* @__PURE__ */ new Set();
+  #cancellation;
+  #closing = false;
+  /**
+   * `session` is the project session that authorizes the emulator's root; `ready()` the server's initial selection;
+   * `selectedProject()` the selected project, or its selection error; `errorResult` how a tool reports an error.
+   */
+  constructor({ projectRoot, serviceOptions, session, ready, selectedProject, errorResult }) {
+    this.#serviceOptions = serviceOptions;
+    this.#service = new EmulatorService({ projectRoot, ...serviceOptions });
+    this.#session = session;
+    this.#ready = ready;
+    this.#selectedProject = selectedProject;
+    this.#errorResult = errorResult;
+  }
+  /** The PyBoy service now bound: a project selection can replace it, so read it at each use. */
+  get service() {
+    return this.#service;
+  }
+  get active() {
+    return this.#service.active;
+  }
+  /** "source" while a build's source debug context is attached to the running ROM, "rom" otherwise. */
+  get debugMode() {
+    return this.#activeSourceDebug === void 0 ? "rom" : "source";
+  }
+  /** No new emulator work starts once the server is closing. */
+  beginClosing() {
+    this.#closing = true;
+  }
+  authorizedRoot() {
+    const root = this.#session.authorizedOperationRoot();
+    if (this.#service.projectRoot !== root)
+      throw new Error("The emulator workspace binding is changing; select the intended project before continuing.");
+    return root;
+  }
+  performAuthorized(action) {
+    return this.perform(async () => {
+      await this.#ready();
+      this.authorizedRoot();
+      return action();
+    });
+  }
+  #assertIdle() {
+    if (this.#closing)
+      throw new PlaytestError("EMULATOR_OPERATION_CANCELLED", "The plugin is closing; no new emulator work can start.");
+    if (this.#cancellation !== void 0) {
+      throw new PlaytestError(
+        "EMULATOR_BUSY",
+        "The emulator is still closing. Wait for cleanup before starting another operation."
+      );
+    }
+  }
+  perform(action, parentSignal) {
+    this.#assertIdle();
+    const generation = this.#generation;
+    const controller = new AbortController();
+    const cancel = () => controller.abort();
+    parentSignal?.addEventListener("abort", cancel, { once: true });
+    if (parentSignal?.aborted) controller.abort();
+    this.#controllers.add(controller);
+    this.#pending += 1;
+    const operation = this.#tail.then(async () => {
+      if (this.#closing || generation !== this.#generation || controller.signal.aborted) {
+        throw new PlaytestError("EMULATOR_OPERATION_CANCELLED", "The queued emulator operation was cancelled.");
+      }
+      return action(controller.signal);
+    });
+    const settled = operation.finally(() => {
+      this.#pending -= 1;
+      this.#controllers.delete(controller);
+      parentSignal?.removeEventListener("abort", cancel);
+    });
+    this.#tail = settled.then(
+      () => void 0,
+      () => void 0
+    );
+    return settled;
+  }
+  async cancel() {
+    if (this.#cancellation !== void 0) return this.#cancellation;
+    this.#generation += 1;
+    for (const controller of this.#controllers) controller.abort();
+    const pending = this.#tail;
+    const cancellation = (async () => {
+      try {
+        return await this.#service.control({ action: "cancel" });
+      } finally {
+        await pending;
+        await this.#service.close();
+        this.#activeSourceDebug = void 0;
+      }
+    })();
+    this.#cancellation = cancellation;
+    try {
+      return await cancellation;
+    } finally {
+      if (this.#cancellation === cancellation) this.#cancellation = void 0;
+    }
+  }
+  async close() {
+    if (this.#cancellation !== void 0) {
+      await this.#cancellation;
+      return;
+    }
+    if (this.#pending > 0) {
+      await this.cancel();
+      return;
+    }
+    this.#generation += 1;
+    const closing = (async () => {
+      await this.#service.close();
+      this.#activeSourceDebug = void 0;
+    })();
+    this.#cancellation = closing;
+    try {
+      await closing;
+    } finally {
+      if (this.#cancellation === closing) this.#cancellation = void 0;
+    }
+  }
+  /** Binds a new service when the authorized root for `projectRoot` is not the one the service has. */
+  async rebind(projectRoot) {
+    const emulatorRoot = this.#session.authorizedOperationRoot(projectRoot);
+    if (this.#service.projectRoot !== emulatorRoot) {
+      await this.#service.close();
+      this.#service = new EmulatorService({ projectRoot: emulatorRoot, ...this.#serviceOptions });
+    }
+  }
+  /** Forgets what the last project's builds left: another project is selected. */
+  forgetProject() {
+    this.#sourceBuilds.clear();
+    this.#buildSymbols.clear();
+    this.#activeSourceDebug = void 0;
+  }
+  async rememberSourceBuild(result, projectPath, access4) {
+    if (!result.success || result.debugArtifacts === void 0) return result;
+    try {
+      const context = await createSourceDebugContext({ build: result, projectPath, access: access4 });
+      this.#sourceBuilds.delete(context.identity.romSha256);
+      this.#sourceBuilds.set(context.identity.romSha256, context);
+      while (this.#sourceBuilds.size > 8) this.#sourceBuilds.delete(this.#sourceBuilds.keys().next().value);
+      return { ...result, sourceDebug: { available: true, identity: context.identity } };
+    } catch (error2) {
+      return {
+        ...result,
+        sourceDebug: {
+          available: false,
+          code: error2 instanceof Error && "code" in error2 ? error2.code : "SOURCE_DEBUG_UNAVAILABLE",
+          reason: error2 instanceof Error ? error2.message : String(error2)
+        }
+      };
+    }
+  }
+  rememberBuildSymbols({ romSha256, noiPath, noiSha256 }) {
+    this.#buildSymbols.delete(romSha256);
+    this.#buildSymbols.set(romSha256, { romSha256, path: noiPath, sha256: noiSha256 });
+    while (this.#buildSymbols.size > 8) this.#buildSymbols.delete(this.#buildSymbols.keys().next().value);
+  }
+  #withBuildSymbols(romPath, options) {
+    const symbols = this.#buildSymbols.get(this.#service.romSha256(romPath));
+    return symbols === void 0 ? options : { ...options, symbols };
+  }
+  async #sourceContextForRom(romPath) {
+    this.authorizedRoot();
+    const digest3 = this.#service.romSha256(romPath);
+    const context = this.#sourceBuilds.get(digest3);
+    if (context === void 0 || context.projectPath !== (await this.#selectedProject()).projectPath) {
+      throw new PlaytestError(
+        "SOURCE_DEBUG_UNAVAILABLE",
+        "No build in this session captured debug artifacts for this ROM in the selected project. Rebuild it with rom_build (it captures them unless captureDebugArtifacts is false) and run the ROM it returns."
+      );
+    }
+    await context.assertCompatibleRom(digest3);
+    return context;
+  }
+  async #automaticSourceContext(romPath) {
+    try {
+      return { context: await this.#sourceContextForRom(romPath) };
+    } catch (error2) {
+      if (!(error2 instanceof PlaytestError || error2 instanceof SourceDebugError) || !error2.code.startsWith("SOURCE_DEBUG_"))
+        throw error2;
+      return sourceDebugUnavailable(error2);
+    }
+  }
+  async run(romPath, options, debugMode, signal) {
+    return this.#open(
+      romPath,
+      debugMode,
+      signal,
+      () => this.#service.run(romPath, this.#withBuildSymbols(romPath, options), signal)
+    );
+  }
+  async replay(romPath, options, debugMode, signal) {
+    return this.#open(
+      romPath,
+      debugMode,
+      signal,
+      () => this.#service.replay(romPath, this.#withBuildSymbols(romPath, options), signal)
+    );
+  }
+  async #open(romPath, debugMode, signal, open26) {
+    await this.#ready();
+    this.authorizedRoot();
+    let chosen = { context: void 0 };
+    const running = await runWithSourceDebugState(
+      this.#activeSourceDebug,
+      (source) => {
+        this.#activeSourceDebug = source;
+      },
+      {
+        resolve: async () => {
+          chosen = debugMode === "rom" ? { context: void 0 } : debugMode === "source" ? { context: await this.#sourceContextForRom(romPath) } : await this.#automaticSourceContext(romPath);
+          return chosen.context;
+        },
+        ...debugMode === void 0 ? {
+          mismatched: (error2) => {
+            chosen = sourceDebugUnavailable(error2);
+          }
+        } : {},
+        run: async () => {
+          if (signal?.aborted)
+            throw new PlaytestError(
+              "EMULATOR_OPERATION_CANCELLED",
+              "The emulator open request was cancelled before execution."
+            );
+          return open26();
+        },
+        isActive: () => signal?.aborted !== true && this.#cancellation === void 0 && this.#service.active,
+        status: () => this.#service.status()
+      }
+    );
+    const fallback = chosen.unavailable?.code === "SOURCE_DEBUG_UNAVAILABLE" ? void 0 : chosen.unavailable;
+    return {
+      ...running,
+      debugMode: chosen.context === void 0 ? "rom" : "source",
+      ...fallback ? { sourceDebug: fallback } : {}
+    };
+  }
+  async inspectSource(input, reads = this.#service) {
+    if (this.#activeSourceDebug === void 0) {
+      throw new PlaytestError(
+        "SOURCE_DEBUG_DISABLED",
+        "This emulator session runs without source debugging. Rebuild with rom_build (it captures debug artifacts unless captureDebugArtifacts is false) and start the ROM it returns with emulator_run."
+      );
+    }
+    return this.#activeSourceDebug.inspect(reads, input);
+  }
+  /**
+   * A step's debug request, read on the step's last frame inside the same emulator operation. Variables are only the
+   * named ones, and a refusal is returned as data: the step has already run, so it is never an error to retry. The
+   * read never ends the session itself (a timeout fails only the read); its error text is bounded like the
+   * engine's other reported failures.
+   */
+  async stepLiveState({ variableIds, variableNames, ...query }) {
+    const reads = {
+      status: () => this.#service.status({ keepSession: true }),
+      inspect: (view) => this.#service.inspect(view, { keepSession: true })
+    };
+    try {
+      this.authorizedRoot();
+      const named = variableIds === void 0 && variableNames === void 0 ? { variableIds: [] } : { variableIds, variableNames };
+      const { scene, live, variables, limitations } = await this.inspectSource(
+        { ...query, ...named, referenceLimit: 0 },
+        reads
+      );
+      return {
+        ...scene ? { scene: { id: scene.id, name: scene.name, type: scene.type } } : {},
+        ...live ? { live } : {},
+        ...variables.length > 0 ? { variables: variables.map(({ id: id3, name: name3, value }) => ({ id: id3, name: name3, value })) } : {},
+        ...limitations ? { limitations } : {}
+      };
+    } catch (cause) {
+      const { error: error2, code } = this.#errorResult(cause).structuredContent;
+      return { error: error2.slice(0, 2e3), code };
+    }
+  }
+};
+
+// src/tool-domains/results.js
 function toRecord(value) {
   if (typeof value === "object" && value !== null && !Array.isArray(value)) {
     return value;
@@ -60608,34 +60826,119 @@ function formatErrorResult(error2) {
     isError: true
   };
 }
-async function runWithSourceDebugState(current, setContext, operation) {
-  setContext(void 0);
-  try {
-    const next = await operation.resolve();
-    const running = await operation.run();
-    if (next !== void 0 && running.romSha256 !== next.identity.romSha256) {
-      const mismatch = new PlaytestError(
-        "SOURCE_DEBUG_ROM_MISMATCH",
-        "The loaded emulator ROM does not match the authenticated build."
-      );
-      if (operation.mismatched === void 0) throw mismatch;
-      operation.mismatched(mismatch);
-      return running;
+function createToolResults(redactPaths) {
+  const toolResult = (value) => redactPaths(formatToolResult(value));
+  const errorResult = (error2) => redactPaths(formatErrorResult(error2));
+  async function safely(action) {
+    try {
+      return toolResult(await action());
+    } catch (error2) {
+      return errorResult(error2);
     }
-    setContext(next);
-    return running;
-  } catch (error2) {
-    if (current !== void 0 && operation.isActive()) {
-      try {
-        const remaining = await operation.status();
-        if (operation.isActive() && remaining.paused === true && remaining.romSha256 === current.identity.romSha256) {
-          setContext(current);
-        }
-      } catch {
-      }
-    }
-    throw error2;
   }
+  return { toolResult, errorResult, safely };
+}
+
+// src/entry.js
+var SERVER_NAME = "hermretro-engine";
+var SERVER_TITLE = "hermretro engine";
+var SERVER_VERSION = JSON.parse(readFileSync3(engineUrl("package.json"), "utf8")).version;
+var WEB_ANNOTATION_ASSETS = enginePath("src/web-annotations/");
+var DEVICE_ASSETS = process.env.CHROMATIC_DEVICE_SKINS ? path48.resolve(process.env.CHROMATIC_DEVICE_SKINS) : enginePath("../player/skins/");
+var emptyInput = external_exports.object({}).strict();
+var boundedPath2 = external_exports.string().trim().min(1).max(4096).refine((value) => !value.includes("\0"), "Paths must not contain NUL characters.");
+var position = external_exports.number().int().min(-32768).max(32767);
+var sceneDimension = external_exports.number().int().min(1).max(255);
+var initialFrameCount = external_exports.number().int().min(0).max(3600);
+var webBuildInput = external_exports.object({
+  outputPath: boundedPath2.optional().describe("Export directory relative to the selected project; defaults to build/web."),
+  timeoutMs: external_exports.number().int().min(1e3).max(6e5).optional().describe("Time allowed for the official export, in milliseconds."),
+  force: external_exports.boolean().optional().describe("Rebuild instead of reusing an unchanged, verified export."),
+  cacheOnly: external_exports.boolean().optional().describe("Use only an unchanged, verified export; refuse instead of compiling on a cache miss.")
+}).strict();
+var webPreviewInput = webBuildInput.extend({
+  outputPath: webBuildInput.shape.outputPath.describe(
+    "Open only: project-relative export directory; defaults to build/web."
+  ),
+  timeoutMs: webBuildInput.shape.timeoutMs.describe(
+    "Open only: time allowed for the official export, in milliseconds."
+  ),
+  force: webBuildInput.shape.force.describe("Open only: rebuild instead of reusing an unchanged, verified export."),
+  action: external_exports.enum([
+    "open",
+    "recover",
+    "status",
+    "capture_state",
+    "list_states",
+    "restore_state",
+    "input",
+    "start_recording",
+    "recording_status",
+    "stop_recording",
+    "read_capture",
+    "install_status",
+    "dismiss_install_failure"
+  ]).optional().describe(
+    "Default open. Recover reopens a verified existing export without rebuilding. State commands control the already-open player."
+  ),
+  viewId: external_exports.string().uuid().optional().describe(
+    "For capture_state or restore_state: use a player ID from status when more than one browser view is open."
+  ),
+  installationBinding: external_exports.object({
+    generation: external_exports.string().regex(/^[a-f0-9]{32}$/),
+    requestId: external_exports.string().uuid(),
+    operationId: external_exports.string().min(1).max(128)
+  }).strict().optional().describe(
+    "dismiss_install_failure only: exact generation/requestId/operationId from install_status. Explicitly acknowledges the known-closed failed attempt without erasing evidence or writing a cartridge; fresh selection and confirmation are still required."
+  ),
+  installationRequestId: external_exports.string().uuid().optional().describe(
+    "install_status only: original preview request ID. When supplied, return only that request with no fallback; when omitted, return the latest manual request. Match the returned request ID and generation before adopting its result."
+  ),
+  stateId: external_exports.string().regex(/^[a-f0-9]{64}$/).optional().describe("For restore_state only: required saved state ID from list_states."),
+  binding: external_exports.object({
+    listenerId: external_exports.string().regex(/^[a-f0-9]{32}$/),
+    viewId: external_exports.string().uuid(),
+    romSha256: external_exports.string().regex(/^[a-f0-9]{64}$/),
+    runtimeSha256: external_exports.string().regex(/^[a-f0-9]{64}$/),
+    sourceRevision: external_exports.string().min(1).max(1024),
+    inputGeneration: external_exports.number().int().nonnegative()
+  }).strict().optional().describe("Input only: copy the exact listener, player, build and input generation from status."),
+  buttons: external_exports.array(external_exports.enum(["up", "down", "left", "right", "a", "b", "start", "select"])).max(8).optional().describe(
+    "Input only: unique ordinary game buttons, with no opposing directions. Empty observes a neutral interval."
+  ),
+  durationMs: external_exports.number().int().min(50).max(2e3).optional().describe("Input only: wall-clock hold, 250 ms by default; not exact frames."),
+  recordingBinding: external_exports.object({
+    listenerId: external_exports.string().regex(/^[a-f0-9]{32}$/),
+    viewId: external_exports.string().uuid(),
+    romSha256: external_exports.string().regex(/^[a-f0-9]{64}$/),
+    runtimeSha256: external_exports.string().regex(/^[a-f0-9]{64}$/),
+    sourceRevision: external_exports.string().min(1).max(1024),
+    recordingGeneration: external_exports.number().int().nonnegative()
+  }).strict().optional().describe("Start recording only: exact listener, view, build and recording generation from status."),
+  recordingDurationMs: external_exports.number().int().min(1e3).max(6e5).optional().describe("Start recording only: fixed duration, 180000 ms by default; at most 600000 ms."),
+  recordingId: external_exports.string().uuid().optional().describe(
+    "Original job ID for recording_status, stop_recording or read_capture. Never retry an uncertain start."
+  )
+}).strict();
+var dialogueMutationOptions = {
+  validation: external_exports.enum(["warn", "reject"]).optional(),
+  wrap: external_exports.enum(["none", "word"]).optional(),
+  paginate: external_exports.boolean().optional()
+};
+function boundedDialogueFit(analysis) {
+  return {
+    dialogueFit: {
+      valid: analysis.valid,
+      confidence: analysis.confidence,
+      font: analysis.font,
+      pageCount: analysis.pageCount,
+      lineCount: analysis.lineCount,
+      maximumMeasuredLinePx: analysis.maximumMeasuredLinePx,
+      diagnosticCount: analysis.diagnosticCount,
+      diagnosticCounts: analysis.diagnosticCounts
+    },
+    fitWarnings: analysis.diagnostics.slice(0, 8)
+  };
 }
 function compactBuildDebug({ debugArtifacts, sourceDebug, ...result }) {
   return {
@@ -60663,32 +60966,15 @@ function createGbStudioServer(options = {}) {
     home: os7.homedir() || process.env.USERPROFILE || process.env.HOME,
     homeAliases: [process.env.HOME, process.env.USERPROFILE]
   });
-  function toolResult(value) {
-    return redactPaths(formatToolResult(value));
-  }
-  function errorResult(error2) {
-    return redactPaths(formatErrorResult(error2));
-  }
-  async function safely(action) {
-    try {
-      return toolResult(await action());
-    } catch (error2) {
-      return errorResult(error2);
-    }
-  }
-  let emulator = new EmulatorService({
+  const { toolResult, errorResult, safely } = createToolResults(redactPaths);
+  const emulator = new EmulatorSession({
     projectRoot: session.workspaceRoot ?? session.runtimeRoot,
-    ...emulatorOptions
+    serviceOptions: emulatorOptions,
+    session,
+    ready: () => initialized,
+    selectedProject: () => selectedProject(),
+    errorResult
   });
-  const sourceBuilds = /* @__PURE__ */ new Map();
-  const buildSymbols = /* @__PURE__ */ new Map();
-  let activeSourceDebug;
-  let emulatorOperationTail = Promise.resolve();
-  let emulatorOperationGeneration = 0;
-  let emulatorOperationsPending = 0;
-  const emulatorOperationControllers = /* @__PURE__ */ new Set();
-  let emulatorCancellation;
-  let closing = false;
   let closePromise;
   const chromatic = new ChromaticService({ root: session.runtimeRoot, ...options.chromatic });
   const webPreview = new WebPreviewService({
@@ -60707,7 +60993,7 @@ function createGbStudioServer(options = {}) {
   });
   let initialSelectionError;
   const initialized = session.initialize().then(async (project) => {
-    if (project !== void 0) await rebindAuthorizedEmulator(project.projectRoot);
+    if (project !== void 0) await emulator.rebind(project.projectRoot);
     return project;
   }).catch((error2) => {
     initialSelectionError = error2;
@@ -60726,121 +61012,11 @@ function createGbStudioServer(options = {}) {
     }
     return session.requireSelectedProject();
   }
-  function authorizedEmulatorRoot() {
-    const root = session.authorizedOperationRoot();
-    if (emulator.projectRoot !== root)
-      throw new Error("The emulator workspace binding is changing; select the intended project before continuing.");
-    return root;
-  }
-  function performAuthorizedEmulatorOperation(action) {
-    return performEmulatorOperation(async () => {
-      await initialized;
-      authorizedEmulatorRoot();
-      return action();
-    });
-  }
-  function assertEmulatorIdle() {
-    if (closing)
-      throw new PlaytestError("EMULATOR_OPERATION_CANCELLED", "The plugin is closing; no new emulator work can start.");
-    if (emulatorCancellation !== void 0) {
-      throw new PlaytestError(
-        "EMULATOR_BUSY",
-        "The emulator is still closing. Wait for cleanup before starting another operation."
-      );
-    }
-  }
-  function performEmulatorOperation(action, parentSignal) {
-    assertEmulatorIdle();
-    const generation = emulatorOperationGeneration;
-    const controller = new AbortController();
-    const cancel = () => controller.abort();
-    parentSignal?.addEventListener("abort", cancel, { once: true });
-    if (parentSignal?.aborted) controller.abort();
-    emulatorOperationControllers.add(controller);
-    emulatorOperationsPending += 1;
-    const operation = emulatorOperationTail.then(async () => {
-      if (closing || generation !== emulatorOperationGeneration || controller.signal.aborted) {
-        throw new PlaytestError("EMULATOR_OPERATION_CANCELLED", "The queued emulator operation was cancelled.");
-      }
-      return action(controller.signal);
-    });
-    const settled = operation.finally(() => {
-      emulatorOperationsPending -= 1;
-      emulatorOperationControllers.delete(controller);
-      parentSignal?.removeEventListener("abort", cancel);
-    });
-    emulatorOperationTail = settled.then(
-      () => void 0,
-      () => void 0
-    );
-    return settled;
-  }
-  async function cancelEmulatorSession() {
-    if (emulatorCancellation !== void 0) return emulatorCancellation;
-    emulatorOperationGeneration += 1;
-    for (const controller of emulatorOperationControllers) controller.abort();
-    const pending = emulatorOperationTail;
-    const cancellation = (async () => {
-      try {
-        return await emulator.control({ action: "cancel" });
-      } finally {
-        await pending;
-        await emulator.close();
-        activeSourceDebug = void 0;
-      }
-    })();
-    emulatorCancellation = cancellation;
-    try {
-      return await cancellation;
-    } finally {
-      if (emulatorCancellation === cancellation) emulatorCancellation = void 0;
-    }
-  }
-  async function closeEmulatorSession() {
-    if (emulatorCancellation !== void 0) {
-      await emulatorCancellation;
-      return;
-    }
-    if (emulatorOperationsPending > 0) {
-      await cancelEmulatorSession();
-      return;
-    }
-    emulatorOperationGeneration += 1;
-    const closing2 = (async () => {
-      await emulator.close();
-      activeSourceDebug = void 0;
-    })();
-    emulatorCancellation = closing2;
-    try {
-      await closing2;
-    } finally {
-      if (emulatorCancellation === closing2) emulatorCancellation = void 0;
-    }
-  }
-  async function rememberSourceBuild(result, projectPath, access4) {
-    if (!result.success || result.debugArtifacts === void 0) return result;
-    try {
-      const context = await createSourceDebugContext({ build: result, projectPath, access: access4 });
-      sourceBuilds.delete(context.identity.romSha256);
-      sourceBuilds.set(context.identity.romSha256, context);
-      while (sourceBuilds.size > 8) sourceBuilds.delete(sourceBuilds.keys().next().value);
-      return { ...result, sourceDebug: { available: true, identity: context.identity } };
-    } catch (error2) {
-      return {
-        ...result,
-        sourceDebug: {
-          available: false,
-          code: error2 instanceof Error && "code" in error2 ? error2.code : "SOURCE_DEBUG_UNAVAILABLE",
-          reason: error2 instanceof Error ? error2.message : String(error2)
-        }
-      };
-    }
-  }
   async function buildSelectedRom({ detail = "compact", ...input }) {
     if (input.sourcePath) {
       if (input.projectPath) throw new Error("Provide either projectPath or sourcePath, not both.");
       return performMutation(
-        () => buildRom({ ...input, projectRoot: authorizedEmulatorRoot(), projectPath: void 0 })
+        () => buildRom({ ...input, projectRoot: emulator.authorizedRoot(), projectPath: void 0 })
       );
     }
     return performProjectArtifact(async (project, access4) => {
@@ -60879,130 +61055,10 @@ function createGbStudioServer(options = {}) {
       const relative6 = path48.relative(project.projectRoot, result.outputPath).split(path48.sep).join("/");
       if (relative6.startsWith("project/") || relative6.startsWith("assets/"))
         await access4.noteCommittedPaths([result.outputPath]);
-      if (result.success && result.debugArtifacts) rememberBuildSymbols(result.debugArtifacts);
-      const remembered = await rememberSourceBuild(result, project.projectPath, access4);
+      if (result.success && result.debugArtifacts) emulator.rememberBuildSymbols(result.debugArtifacts);
+      const remembered = await emulator.rememberSourceBuild(result, project.projectPath, access4);
       return detail === "full" ? remembered : compactBuildDebug(remembered);
     });
-  }
-  async function sourceContextForRom(romPath) {
-    authorizedEmulatorRoot();
-    const digest3 = emulator.romSha256(romPath);
-    const context = sourceBuilds.get(digest3);
-    if (context === void 0 || context.projectPath !== (await selectedProject()).projectPath) {
-      throw new PlaytestError(
-        "SOURCE_DEBUG_UNAVAILABLE",
-        "No build in this session captured debug artifacts for this ROM in the selected project. Rebuild it with rom_build (it captures them unless captureDebugArtifacts is false) and run the ROM it returns."
-      );
-    }
-    await context.assertCompatibleRom(digest3);
-    return context;
-  }
-  function rememberBuildSymbols({ romSha256, noiPath, noiSha256 }) {
-    buildSymbols.delete(romSha256);
-    buildSymbols.set(romSha256, { romSha256, path: noiPath, sha256: noiSha256 });
-    while (buildSymbols.size > 8) buildSymbols.delete(buildSymbols.keys().next().value);
-  }
-  function withBuildSymbols(romPath, options2) {
-    const symbols = buildSymbols.get(emulator.romSha256(romPath));
-    return symbols === void 0 ? options2 : { ...options2, symbols };
-  }
-  async function runEmulator(romPath, options2, debugMode, signal) {
-    return openEmulator(
-      romPath,
-      debugMode,
-      signal,
-      () => emulator.run(romPath, withBuildSymbols(romPath, options2), signal)
-    );
-  }
-  async function replayEmulator(romPath, options2, debugMode, signal) {
-    return openEmulator(
-      romPath,
-      debugMode,
-      signal,
-      () => emulator.replay(romPath, withBuildSymbols(romPath, options2), signal)
-    );
-  }
-  function sourceDebugUnavailable(error2) {
-    return { unavailable: { available: false, code: error2.code, reason: error2.message } };
-  }
-  async function automaticSourceContext(romPath) {
-    try {
-      return { context: await sourceContextForRom(romPath) };
-    } catch (error2) {
-      if (!(error2 instanceof PlaytestError || error2 instanceof SourceDebugError) || !error2.code.startsWith("SOURCE_DEBUG_"))
-        throw error2;
-      return sourceDebugUnavailable(error2);
-    }
-  }
-  async function openEmulator(romPath, debugMode, signal, open26) {
-    await initialized;
-    authorizedEmulatorRoot();
-    let chosen = { context: void 0 };
-    const running = await runWithSourceDebugState(
-      activeSourceDebug,
-      (source) => {
-        activeSourceDebug = source;
-      },
-      {
-        resolve: async () => {
-          chosen = debugMode === "rom" ? { context: void 0 } : debugMode === "source" ? { context: await sourceContextForRom(romPath) } : await automaticSourceContext(romPath);
-          return chosen.context;
-        },
-        ...debugMode === void 0 ? {
-          mismatched: (error2) => {
-            chosen = sourceDebugUnavailable(error2);
-          }
-        } : {},
-        run: async () => {
-          if (signal?.aborted)
-            throw new PlaytestError(
-              "EMULATOR_OPERATION_CANCELLED",
-              "The emulator open request was cancelled before execution."
-            );
-          return open26();
-        },
-        isActive: () => signal?.aborted !== true && emulatorCancellation === void 0 && emulator.active,
-        status: () => emulator.status()
-      }
-    );
-    const fallback = chosen.unavailable?.code === "SOURCE_DEBUG_UNAVAILABLE" ? void 0 : chosen.unavailable;
-    return {
-      ...running,
-      debugMode: chosen.context === void 0 ? "rom" : "source",
-      ...fallback ? { sourceDebug: fallback } : {}
-    };
-  }
-  async function inspectSource(input, reads = emulator) {
-    if (activeSourceDebug === void 0) {
-      throw new PlaytestError(
-        "SOURCE_DEBUG_DISABLED",
-        "This emulator session runs without source debugging. Rebuild with rom_build (it captures debug artifacts unless captureDebugArtifacts is false) and start the ROM it returns with emulator_run."
-      );
-    }
-    return activeSourceDebug.inspect(reads, input);
-  }
-  async function stepLiveState({ variableIds, variableNames, ...query }) {
-    const reads = {
-      status: () => emulator.status({ keepSession: true }),
-      inspect: (view) => emulator.inspect(view, { keepSession: true })
-    };
-    try {
-      authorizedEmulatorRoot();
-      const named = variableIds === void 0 && variableNames === void 0 ? { variableIds: [] } : { variableIds, variableNames };
-      const { scene, live, variables, limitations } = await inspectSource(
-        { ...query, ...named, referenceLimit: 0 },
-        reads
-      );
-      return {
-        ...scene ? { scene: { id: scene.id, name: scene.name, type: scene.type } } : {},
-        ...live ? { live } : {},
-        ...variables.length > 0 ? { variables: variables.map(({ id: id3, name: name3, value }) => ({ id: id3, name: name3, value })) } : {},
-        ...limitations ? { limitations } : {}
-      };
-    } catch (cause) {
-      const { error: error2, code } = errorResult(cause).structuredContent;
-      return { error: error2.slice(0, 2e3), code };
-    }
   }
   function lostSession(observation) {
     const recorded = observation.recordingSpan !== void 0;
@@ -61075,13 +61131,6 @@ function createGbStudioServer(options = {}) {
     const transformed = options2.wrap === "word" || options2.paginate === true;
     return { text: transformed ? analysis.suggestion?.text ?? text : text, analysis };
   }
-  async function rebindAuthorizedEmulator(projectRoot) {
-    const emulatorRoot = session.authorizedOperationRoot(projectRoot);
-    if (emulator.projectRoot !== emulatorRoot) {
-      await emulator.close();
-      emulator = new EmulatorService({ projectRoot: emulatorRoot, ...emulatorOptions });
-    }
-  }
   async function selectProject(input) {
     await initialized;
     const previousProjectRoot = session.selectedProject?.projectRoot;
@@ -61089,12 +61138,10 @@ function createGbStudioServer(options = {}) {
     if (candidate && candidate.projectRoot !== previousProjectRoot) await webPreview.stop();
     const discovered = await session.select(input);
     if (previousProjectRoot !== void 0 && previousProjectRoot !== discovered.projectRoot) {
-      sourceBuilds.clear();
-      buildSymbols.clear();
-      activeSourceDebug = void 0;
+      emulator.forgetProject();
     }
     initialSelectionError = void 0;
-    await rebindAuthorizedEmulator(discovered.projectRoot);
+    await emulator.rebind(discovered.projectRoot);
     return discovered;
   }
   async function createProject(create, select = false) {
@@ -61104,14 +61151,12 @@ function createGbStudioServer(options = {}) {
     if (select) {
       if (previousProjectRoot !== void 0 && previousProjectRoot !== project.projectRoot) {
         await webPreview.stop();
-        sourceBuilds.clear();
-        buildSymbols.clear();
-        activeSourceDebug = void 0;
+        emulator.forgetProject();
       }
       await session.select({ projectPath: project.projectPath, allowStarter: true });
       initialSelectionError = void 0;
     }
-    await rebindAuthorizedEmulator(session.selectedProject?.projectRoot ?? project.projectRoot);
+    await emulator.rebind(session.selectedProject?.projectRoot ?? project.projectRoot);
     return project;
   }
   server.registerTool(
@@ -61120,7 +61165,7 @@ function createGbStudioServer(options = {}) {
       title: "Inspect native game session",
       description: "Report explicit project selection, authorized workspace identity, selection generation, and active emulator state without authorizing or modifying files.",
       inputSchema: external_exports.object({ includeIndexStats: external_exports.boolean().optional() }).strict(),
-      annotations: readOnly3
+      annotations: readOnly
     },
     async ({ includeIndexStats }) => safely(async () => {
       await initialized;
@@ -61144,7 +61189,7 @@ function createGbStudioServer(options = {}) {
       title: "Discover native game project",
       description: "Inspect the explicitly selected native game project, or discover a supplied path inside the already authorized workspace without changing selection.",
       inputSchema: external_exports.object({ projectPath: boundedPath2.optional() }).strict(),
-      annotations: readOnly3
+      annotations: readOnly
     },
     async ({ projectPath }) => safely(async () => {
       if (projectPath === void 0) return selectedProject();
@@ -61158,9 +61203,9 @@ function createGbStudioServer(options = {}) {
       title: "Select native game project",
       description: "Select the project to inspect or edit. Without a configured workspace, supply its absolute path; otherwise stay within the authorized workspace. The bundled starter requires allowStarter; active emulators or mutations prevent switching.",
       inputSchema: external_exports.object({ projectPath: boundedPath2, allowStarter: external_exports.boolean().optional() }).strict(),
-      annotations: changeSession2
+      annotations: changeSession
     },
-    async (input) => safely(() => performEmulatorOperation(() => selectProject(input)))
+    async (input) => safely(() => emulator.perform(() => selectProject(input)))
   );
   server.registerTool(
     "project_create",
@@ -61174,10 +61219,10 @@ function createGbStudioServer(options = {}) {
         author: external_exports.string().trim().min(1).max(200).optional(),
         select: external_exports.boolean().optional()
       }).strict(),
-      annotations: createOnly2
+      annotations: createOnly
     },
     async (input) => safely(
-      () => performEmulatorOperation(() => createProject(() => session.create({ ...input, select: false }), input.select))
+      () => emulator.perform(() => createProject(() => session.create({ ...input, select: false }), input.select))
     )
   );
   server.registerTool(
@@ -61193,12 +61238,10 @@ function createGbStudioServer(options = {}) {
         colorMode: external_exports.enum(BLANK_PROJECT_COLOR_MODES).optional().describe("mono: monochrome; mixed: color with monochrome compatibility; color: color-only."),
         select: external_exports.boolean().optional()
       }).strict(),
-      annotations: createOnly2
+      annotations: createOnly
     },
     async (input) => safely(
-      () => performEmulatorOperation(
-        () => createProject(() => session.createBlank({ ...input, select: false }), input.select)
-      )
+      () => emulator.perform(() => createProject(() => session.createBlank({ ...input, select: false }), input.select))
     )
   );
   server.registerTool(
@@ -61207,7 +61250,7 @@ function createGbStudioServer(options = {}) {
       title: "Inspect native game project",
       description: "Read the selected native game project's metadata, settings, format, and project health without changing files.",
       inputSchema: emptyInput,
-      annotations: readOnly3
+      annotations: readOnly
     },
     async () => safely(
       () => performProjectRead(
@@ -61221,14 +61264,14 @@ function createGbStudioServer(options = {}) {
       title: "Find and inventory project resources",
       description: "Find scenes, actors, assets and other resources by name or stable ID, or list them with standard detail (up to 50 per page by default). Narrow by resource type; use nextCursor with the same filters for another page.",
       inputSchema: external_exports.object({
-        sceneId: identifier3.optional(),
+        sceneId: identifier.optional(),
         resourceTypes: external_exports.array(external_exports.enum(["scene", "actor", "trigger", "palette", "asset", "variable", "diagnostic"])).max(7).optional(),
         assetTypes: external_exports.array(external_exports.enum(["background", "sprite", "tileset", "font", "avatar", "emote", "music", "sound", "ui"])).max(9).optional(),
         query: external_exports.string().min(1).max(128).refine((value) => value.trim().length > 0, "Query must contain a non-whitespace character").optional().describe(
           "Case-insensitive literal substring of resource names, IDs, or asset filenames (not diagnostics). Applies before pagination; reuse with nextCursor. Normalized layout only."
         ),
         detail: external_exports.enum(["summary", "standard", "full"]).optional().describe("Default standard. Use summary for IDs and names; full includes resource detail."),
-        fields: external_exports.array(identifier3).max(32).optional(),
+        fields: external_exports.array(identifier).max(32).optional(),
         includeSettings: external_exports.boolean().optional(),
         includeReferencedResources: external_exports.boolean().optional(),
         limit: external_exports.number().int().min(1).max(250).optional(),
@@ -61237,7 +61280,7 @@ function createGbStudioServer(options = {}) {
         ),
         layout: external_exports.enum(["normalized", "legacy"]).optional()
       }).strict(),
-      annotations: readOnly3
+      annotations: readOnly
     },
     async (input) => safely(
       () => performProjectRead(
@@ -61251,7 +61294,7 @@ function createGbStudioServer(options = {}) {
       title: "Strongly refresh indexed project state",
       description: "Perform an explicitly requested authoritative authored-project verification and publish fresh indexed revision, semantic generation, and bounded telemetry without modifying project files.",
       inputSchema: external_exports.object({ mode: external_exports.literal("strong") }).strict(),
-      annotations: readOnly3
+      annotations: readOnly
     },
     async () => safely(
       () => performProjectRead(async (_project, access4) => {
@@ -61274,17 +61317,17 @@ function createGbStudioServer(options = {}) {
       description: "Create one native scene in the selected distributed or legacy native game project.",
       inputSchema: external_exports.object({
         name: external_exports.string().trim().min(1).max(200),
-        id: identifier3.optional(),
+        id: identifier.optional(),
         type: external_exports.string().trim().min(1).max(100).optional(),
         width: sceneDimension.optional(),
         height: sceneDimension.optional(),
         x: position.optional(),
         y: position.optional(),
-        backgroundId: identifier3.optional(),
+        backgroundId: identifier.optional(),
         symbol: external_exports.string().trim().min(1).max(100).optional(),
-        properties: customProperties2.optional()
+        properties: customProperties.optional()
       }).strict(),
-      annotations: createOnly2
+      annotations: createOnly
     },
     async (input) => safely(() => performProjectMutation((project, access4) => createScene(project.projectPath, input, access4)))
   );
@@ -61294,17 +61337,17 @@ function createGbStudioServer(options = {}) {
       title: "Update native game scene",
       description: "Update an existing scene by stable scene ID while preserving other project resources.",
       inputSchema: external_exports.object({
-        sceneId: identifier3,
+        sceneId: identifier,
         name: external_exports.string().trim().min(1).max(200).optional(),
         type: external_exports.string().trim().min(1).max(100).optional(),
         width: sceneDimension.optional(),
         height: sceneDimension.optional(),
         x: position.optional(),
         y: position.optional(),
-        backgroundId: identifier3.optional(),
-        properties: customProperties2.optional()
+        backgroundId: identifier.optional(),
+        properties: customProperties.optional()
       }).strict(),
-      annotations: updateExisting2
+      annotations: updateExisting
     },
     async (input) => safely(() => performProjectMutation((project, access4) => updateScene(project.projectPath, input, access4)))
   );
@@ -61314,18 +61357,18 @@ function createGbStudioServer(options = {}) {
       title: "Create native game actor",
       description: "Create an actor in an existing scene, optionally assigning a sprite, facing direction, tile position within the scene, and dialogue.",
       inputSchema: external_exports.object({
-        sceneId: identifier3,
+        sceneId: identifier,
         name: external_exports.string().trim().min(1).max(200),
-        id: identifier3.optional(),
-        spriteSheetId: identifier3.optional(),
+        id: identifier.optional(),
+        spriteSheetId: identifier.optional(),
         x: tileCoordinate.optional().describe("Tile X coordinate inside the selected scene."),
         y: tileCoordinate.optional().describe("Tile Y coordinate inside the selected scene."),
-        direction: direction2.optional(),
+        direction: direction.optional(),
         dialogue: external_exports.string().max(1e4).optional(),
-        properties: customProperties2.optional(),
+        properties: customProperties.optional(),
         ...dialogueMutationOptions
       }).strict(),
-      annotations: createOnly2
+      annotations: createOnly
     },
     async ({ validation, wrap, paginate, ...input }) => safely(
       () => performProjectMutation(async (project, access4) => {
@@ -61383,10 +61426,10 @@ function createGbStudioServer(options = {}) {
       title: "Update scene, actor, or trigger dialogue",
       description: "Update scene, actor, or trigger dialogue; omit actorId and triggerId for the scene. Without eventId, updates the first recursive EVENT_TEXT or creates one. Use expectedRevision from script_inspect to guard the owner resource.",
       inputSchema: external_exports.object({
-        sceneId: identifier3,
-        actorId: identifier3.optional(),
-        triggerId: identifier3.optional(),
-        eventId: identifier3.optional().describe(
+        sceneId: identifier,
+        actorId: identifier.optional(),
+        triggerId: identifier.optional(),
+        eventId: identifier.optional().describe(
           "Exact dialogue event ID; omit to update the first recursive EVENT_TEXT or create one if none exists."
         ),
         text: external_exports.union([external_exports.string().max(1e4), external_exports.array(external_exports.string().max(1e4)).min(1).max(100)]),
@@ -61396,7 +61439,7 @@ function createGbStudioServer(options = {}) {
         ),
         ...dialogueMutationOptions
       }).strict(),
-      annotations: updateExisting2
+      annotations: updateExisting
     },
     async ({ validation, wrap, paginate, ...input }) => safely(async () => {
       if (input.actorId && input.triggerId) {
@@ -61429,30 +61472,30 @@ function createGbStudioServer(options = {}) {
       inputSchema: external_exports.object({
         settings: external_exports.object({
           colorMode: external_exports.enum(["mono", "mixed", "color"]).optional(),
-          startSceneId: identifier3.optional(),
+          startSceneId: identifier.optional(),
           startX: position.optional(),
           startY: position.optional(),
-          startDirection: direction2.optional(),
+          startDirection: direction.optional(),
           startMoveSpeed: external_exports.number().min(1 / 32).max(255 / 32).optional().describe(
             "Player move speed in pixels per frame in TOPDOWN, SHMUP and POINTNCLICK scenes: GB Studio offers 0.25, 0.5, 1 (default), 2, 3 and 4. PLATFORM scenes use the plat_* engine fields and ADVENTURE scenes adv_walk_vel and adv_run_vel (engine_field_update)."
           ),
-          defaultSceneTypeId: identifier3.optional(),
+          defaultSceneTypeId: identifier.optional(),
           cartType: external_exports.string().trim().min(1).max(100).optional(),
           musicDriver: external_exports.string().trim().min(1).max(100).optional(),
           compilerPreset: external_exports.union([external_exports.literal(1e3), external_exports.literal(3e3), external_exports.literal(5e4), external_exports.literal(1e5)]).optional(),
-          defaultFontId: identifier3.optional(),
-          playerSpriteSheetId: identifier3.optional(),
-          defaultPlayerSprites: external_exports.record(external_exports.string().regex(/^[A-Z][A-Z0-9_]{0,99}$/), identifier3).optional(),
-          defaultBackgroundPaletteIds: external_exports.array(identifier3).max(8).optional(),
-          defaultSpritePaletteIds: external_exports.array(identifier3).max(8).optional(),
-          defaultSpritePaletteId: identifier3.optional(),
+          defaultFontId: identifier.optional(),
+          playerSpriteSheetId: identifier.optional(),
+          defaultPlayerSprites: external_exports.record(external_exports.string().regex(/^[A-Z][A-Z0-9_]{0,99}$/), identifier).optional(),
+          defaultBackgroundPaletteIds: external_exports.array(identifier).max(8).optional(),
+          defaultSpritePaletteIds: external_exports.array(identifier).max(8).optional(),
+          defaultSpritePaletteId: identifier.optional(),
           customColorsEnabled: external_exports.boolean().optional()
         }).strict().refine((settings) => Object.keys(settings).length > 0, {
           message: "Provide at least one setting to update."
         }),
         expectedRevision: external_exports.string().regex(/^[a-f0-9]{64}$/).optional()
       }).strict(),
-      annotations: updateExisting2
+      annotations: updateExisting
     },
     async ({ settings, expectedRevision }) => safely(
       () => performProjectMutation(async (project, access4) => {
@@ -61489,10 +61532,10 @@ function createGbStudioServer(options = {}) {
         kind: external_exports.enum(["background", "sprite", "tileset"]).optional(),
         colorMode: external_exports.enum(["mono", "mixed", "color"]).optional(),
         allowFlipDeduplication: external_exports.boolean().optional(),
-        viewportWidth: dimension4.optional(),
-        viewportHeight: dimension4.optional()
+        viewportWidth: dimension.optional(),
+        viewportHeight: dimension.optional()
       }).strict(),
-      annotations: readOnly3
+      annotations: readOnly
     },
     async ({ assetPath, ...options2 }) => safely(() => performProjectRead((project) => analyzeGraphics(project.projectRoot, assetPath, options2)))
   );
@@ -61502,7 +61545,7 @@ function createGbStudioServer(options = {}) {
       title: "Build the official native game browser export",
       description: "Compile the selected native game project with the official make:web command, preserving its genuine Binjgb/WebAssembly browser emulator and reusing a verified export when authored project inputs have not changed.",
       inputSchema: webBuildInput,
-      annotations: updateExisting2
+      annotations: updateExisting
     },
     async (input, extra) => safely(
       () => performProjectArtifact(async (project, access4) => {
@@ -61529,7 +61572,7 @@ function createGbStudioServer(options = {}) {
       title: "Preview a game and capture or reopen saved moments",
       description: `Open or refresh the selected project's official player (the engine's own preview). To show the game to the user in Hermes, call chromatic_present_game instead (it shows the game in the hermretro emulator); do not open this URL yourself. If the user says they cannot see that emulator, open studio.playerUrl from chromatic_present_game's result with desktop_preview (action "open"). If unavailable, locked or unreachable, keep the URL and state and report the browser limitation; do not launch an external browser. Continue gameplay with public PyBoy emulator_run on the intended exact ROM, then emulator_step/emulator_observe; browser UI and annotation checks remain unverified. Preview URLs are process-local and can expire after plugin restart or a fresh chat. On connection refused, inspect action status; if no live preview exists, select the original project and open again, using the newly returned URL without forcing a rebuild. Do not infer browser-policy failure from connection refused. Preserve unresolved old saves/recordings and explicit access refusals. Reuse only the current active URL for the same task; preserve user play and recording. outputPath, timeoutMs and force apply only to open. Other actions use the already-open player: status lists views, list_states returns saved IDs, and capture_state or restore_state pauses the selected view. Saved states require the exact build; native edits require a rebuild. Input holds ordinary game buttons in the running browser only, with exact status binding, at most 2 seconds. Human input cancels it. Timed video uses start_recording, recording_status, stop_recording and read_capture with the same visible UI recorder. Keep the player open until saved and acknowledged. For an expired URL use action recover on the same project: it only reopens a verified export, never rebuilds or restores unsaved state. No implicit resume or replay; inspect status after uncertainty.`,
       inputSchema: webPreviewInput,
-      annotations: updateExisting2
+      annotations: updateExisting
     },
     async (input, extra) => safely(
       () => performProjectArtifact(async (project, access4) => {
@@ -61678,7 +61721,7 @@ function createGbStudioServer(options = {}) {
         ),
         includeTrace: external_exports.boolean().optional().describe("For status only: return the bounded diagnostic trace when explicitly requested.")
       }).strict(),
-      annotations: { ...changeSession2, openWorldHint: true }
+      annotations: { ...changeSession, openWorldHint: true }
     },
     async (input) => {
       try {
@@ -61727,7 +61770,7 @@ function createGbStudioServer(options = {}) {
       title: "Close the active native game browser preview",
       description: "Stop this plugin instance's local authenticated browser-preview server and invalidate its capability URL without deleting the cached export. Close task-owned temporary previews when finished; preserve a user's ongoing or paused game and unresolved recording/save.",
       inputSchema: emptyInput,
-      annotations: { ...changeSession2, destructiveHint: true, idempotentHint: true }
+      annotations: { ...changeSession, destructiveHint: true, idempotentHint: true }
     },
     async () => safely(async () => {
       try {
@@ -61765,9 +61808,9 @@ function createGbStudioServer(options = {}) {
           "compact (default) reports the debug artifacts' folder and whether source debugging is available; full adds their files, hashes and the build identity."
         )
       }).strict(),
-      annotations: updateExisting2
+      annotations: updateExisting
     },
-    async (input, extra) => safely(() => performEmulatorOperation((signal) => buildSelectedRom({ ...input, signal }), extra.signal))
+    async (input, extra) => safely(() => emulator.perform((signal) => buildSelectedRom({ ...input, signal }), extra.signal))
   );
   server.registerTool(
     "rom_inspect",
@@ -61779,9 +61822,9 @@ function createGbStudioServer(options = {}) {
           "Relative to the authorized workspace, or an absolute path inside it. Without a workspace, select the containing native game project first. Never select a standalone ROM as a project."
         )
       }).strict(),
-      annotations: readOnly3
+      annotations: readOnly
     },
-    async ({ romPath }) => safely(() => inspectRom(romPath, authorizedEmulatorRoot()))
+    async ({ romPath }) => safely(() => inspectRom(romPath, emulator.authorizedRoot()))
   );
   server.registerTool(
     "toolchain_prepare",
@@ -61791,7 +61834,7 @@ function createGbStudioServer(options = {}) {
       inputSchema: external_exports.object({
         components: external_exports.array(external_exports.enum(["build", "emulator"])).min(1).max(2)
       }).strict(),
-      annotations: { ...changeSession2, openWorldHint: true }
+      annotations: { ...changeSession, openWorldHint: true }
     },
     async ({ components }, extra) => safely(() => prepareToolchain(session.runtimeRoot, components, { signal: extra.signal }))
   );
@@ -61804,7 +61847,7 @@ function createGbStudioServer(options = {}) {
         tasks: external_exports.array(external_exports.enum(["authoring", "projectBuild", "cBuild", "play", "desktop"])).min(1).max(5).optional().describe("Optional readiness filters; omit for the default task set."),
         probes: external_exports.array(external_exports.enum(["cli-version", "gbdk-version", "emulator-import"])).min(1).max(3).optional().describe("Omit for passive metadata only; each named probe explicitly runs a local dependency check.")
       }).strict(),
-      annotations: readOnly3
+      annotations: readOnly
     },
     async (input, extra) => safely(
       () => doctor(session.workspaceRoot ?? session.runtimeRoot, {
@@ -61840,11 +61883,9 @@ function createGbStudioServer(options = {}) {
           "Omit for source when rom_build captured debug artifacts for this exact cartridge in this session, else rom; source requires them; rom turns source debugging off."
         )
       }).strict(),
-      annotations: { ...changeSession2, destructiveHint: true }
+      annotations: { ...changeSession, destructiveHint: true }
     },
-    async ({ romPath, debugMode, ...options2 }, extra) => safely(
-      () => performEmulatorOperation((signal) => runEmulator(romPath, options2, debugMode, signal), extra.signal)
-    )
+    async ({ romPath, debugMode, ...options2 }, extra) => safely(() => emulator.perform((signal) => emulator.run(romPath, options2, debugMode, signal), extra.signal))
   );
   server.registerTool(
     "emulator_replay",
@@ -61882,7 +61923,7 @@ function createGbStudioServer(options = {}) {
         scale: external_exports.number().int().min(1).max(4).optional().describe("Enlarge returned images 1\u20134\xD7 with square pixels; image hashes stay those of the native frames."),
         colorCorrection: emulatorColorCorrection.optional()
       }).strict(),
-      annotations: { ...changeSession2, destructiveHint: true }
+      annotations: { ...changeSession, destructiveHint: true }
     },
     async ({ romPath, debugMode, includeImages = true, scale, colorCorrection, expect, finishRecording = false, ...options2 }, extra) => {
       try {
@@ -61892,8 +61933,8 @@ function createGbStudioServer(options = {}) {
           throw new EmulatorError("expect checks nothing: give a scene or variables, or leave frames as match");
         if (expect?.variables !== void 0 && !(Object.keys(expect.variables).length >= 1 && Object.keys(expect.variables).length <= MAX_REPLAY_EXPECTED_VARIABLES))
           throw new EmulatorError(`expect.variables names 1 to ${MAX_REPLAY_EXPECTED_VARIABLES} variables`);
-        return await performEmulatorOperation(async (signal) => {
-          const replayed = await replayEmulator(romPath, options2, debugMode, signal);
+        return await emulator.perform(async (signal) => {
+          const replayed = await emulator.replay(romPath, options2, debugMode, signal);
           const colors = frameColors(replayed, colorCorrection);
           const verdict = expect === void 0 && !finishRecording ? void 0 : await replayVerdict(replayed, expect ?? {});
           let recording = replayed.recording === void 0 ? void 0 : {
@@ -61904,7 +61945,10 @@ function createGbStudioServer(options = {}) {
           if (finishRecording && recording !== void 0) {
             const reason = [...verdict.problems, ...verdict.unreadable === void 0 ? [] : [verdict.unreadable]].join(" ").slice(0, 2e3);
             try {
-              const stopped = await emulator.recordingStop({ outcome: verdict.outcome, ...reason ? { reason } : {} });
+              const stopped = await emulator.service.recordingStop({
+                outcome: verdict.outcome,
+                ...reason ? { reason } : {}
+              });
               recording = { ...recording, status: stopped.status, outcome: stopped.outcome };
             } catch (error2) {
               recording = { ...recording, finishError: error2 instanceof Error ? error2.message : String(error2) };
@@ -61966,7 +62010,7 @@ function createGbStudioServer(options = {}) {
       );
     let state3;
     try {
-      state3 = await inspectSource({
+      state3 = await emulator.inspectSource({
         includeScene: expect.scene !== void 0,
         referenceLimit: 0,
         ...names.length ? { variableNames: names } : { variableIds: [] }
@@ -62101,13 +62145,13 @@ function createGbStudioServer(options = {}) {
       title: "Play exact frames and observe the result",
       description: "Hold exact button sets for exact native frames and return genuine sampled PNGs. Give buttons and frames for one held set, or inputs for an ordered sequence run in this one call (at most 64 inputs, 3,600 frames and 8 samples in all): send a press, wait and press again as one inputs list, not as repeated identical calls. Each set is complete: buttons persist after the call, the same set does not release/repress them, and [] is neutral. Nothing advances between calls. By default the last frame is sampled and the result is compact; ask for more samples with sampleCount or sample:true, larger images with scale, or every field with detail:'full'. Optional imageLayout:'contact-sheet' lays out the SAME samples with frame/input labels, adding no steps or captures. To see the player, actors, dialogue or variables after the inputs, add debug (emulator_debug's selectors) instead of calling emulator_debug after the step. Errors separate confirmed execution from image delivery: never repeat input merely to recover an image. To look without advancing, use emulator_observe. After emulator_recording stop, steps are refused until emulator_run boots again or emulator_replay, given the recordingPath and branchId stop returned, continues from the recording. colorCorrection:'chromatic' shows color-hardware frames as the Chromatic does.",
       inputSchema: domainSchemas.emulatorStep,
-      annotations: changeSession2
+      annotations: changeSession
     },
     async ({ includeImages, imageLayout, scale, colorCorrection, detail, debug, ...options2 }, extra) => {
       try {
-        return await performEmulatorOperation(async (signal) => {
-          const observation = await emulator.playStep(options2, signal);
-          const liveState = debug === void 0 ? void 0 : await stepLiveState(debug);
+        return await emulator.perform(async (signal) => {
+          const observation = await emulator.service.playStep(options2, signal);
+          const liveState = debug === void 0 ? void 0 : await emulator.stepLiveState(debug);
           const session2 = liveState?.error !== void 0 && !emulator.active ? lostSession(observation) : void 0;
           return observationResult(
             observation,
@@ -62126,12 +62170,12 @@ function createGbStudioServer(options = {}) {
       title: "Observe the current genuine framebuffer",
       description: "Return the current real 160\xD7144 framebuffer and frame/input metadata without advancing frames, changing controller state, writing files, or appending recording events. Optional scale enlarges the image; imageLayout:'contact-sheet' labels that same image in memory; the individual PNG remains the default. The result is compact unless detail:'full'. It accepts no actions. Applied input and last-sampled input are reported separately. colorCorrection:'chromatic' shows color-hardware frames as the Chromatic does. Use emulator_step to play.",
       inputSchema: domainSchemas.emulatorObserve,
-      annotations: readOnly3
+      annotations: readOnly
     },
     async (options2, extra) => {
       try {
-        return await performEmulatorOperation(
-          async (signal) => observationResult(await emulator.observe(), options2, signal),
+        return await emulator.perform(
+          async (signal) => observationResult(await emulator.service.observe(), options2, signal),
           extra.signal
         );
       } catch (error2) {
@@ -62145,10 +62189,10 @@ function createGbStudioServer(options = {}) {
       title: "Inspect bounded emulator state",
       description: "Read hardware OAM or bounded memory (up to 2,048 bytes) without advancing frames. The memory and vram views require region, offset and length; vram accepts only region:'vram'. visibleOnly, limit and includeScanlineSummary apply only to the oam view. For variables, scene names, actor positions or dialogue state, use emulator_debug.",
       inputSchema: domainSchemas.emulatorInspect,
-      annotations: readOnly3
+      annotations: readOnly
     },
     async (input) => safely(
-      () => performEmulatorOperation(async () => {
+      () => emulator.perform(async () => {
         let inspection;
         switch (input.view) {
           case "oam":
@@ -62173,7 +62217,7 @@ function createGbStudioServer(options = {}) {
             };
             break;
         }
-        return emulator.inspect(inspection);
+        return emulator.service.inspect(inspection);
       })
     )
   );
@@ -62183,9 +62227,9 @@ function createGbStudioServer(options = {}) {
       title: "Check which sound channels the game drives",
       description: "Read the Game Boy sound hardware's registers on the current frame without advancing. active is true when the sound hardware is on and a channel (pulse1, pulse2, wave, noise) is enabled, its DAC on and sent to a speaker; each channel reports active, enabled, dac, panned, and startVolume (pulse and noise envelope start, 0\u201315) or outputLevel (wave). Registers show what the game drives, not what comes out: a pulse or noise note whose envelope has faded stays active until the next note or cut. This is one frame: check a short sound effect on the frames just after it starts. A song keeps its channels active between notes.",
       inputSchema: emptyInput,
-      annotations: readOnly3
+      annotations: readOnly
     },
-    async () => safely(() => performEmulatorOperation(() => emulator.audio()))
+    async () => safely(() => emulator.perform(() => emulator.service.audio()))
   );
   server.registerTool(
     "emulator_status",
@@ -62193,11 +62237,11 @@ function createGbStudioServer(options = {}) {
       title: "Inspect active emulator state",
       description: "With a ROM open, report its identity, native frame count, paused clock, execution time, recording limits, screen size, and held buttons without advancing. To check whether an emulator is active without starting a worker, use session_status and read emulatorActive.",
       inputSchema: emptyInput,
-      annotations: readOnly3
+      annotations: readOnly
     },
     async () => safely(async () => ({
-      ...await emulator.status(),
-      debugMode: activeSourceDebug === void 0 ? "rom" : "source"
+      ...await emulator.service.status(),
+      debugMode: emulator.debugMode
     }))
   );
   server.registerTool(
@@ -62206,22 +62250,22 @@ function createGbStudioServer(options = {}) {
       title: "Close active emulator session",
       description: "Cancel queued or in-flight play/build work, retain recording evidence, stop the isolated worker, and wait for cleanup. Safe to repeat; never deletes prior attempts.",
       inputSchema: emptyInput,
-      annotations: { ...changeSession2, destructiveHint: true, idempotentHint: true }
+      annotations: { ...changeSession, destructiveHint: true, idempotentHint: true }
     },
     async () => safely(async () => {
-      await closeEmulatorSession();
+      await emulator.close();
       return { closed: true };
     })
   );
   registerPlaytestTools({
     server,
-    emulator: () => emulator,
-    authorizedRoot: authorizedEmulatorRoot,
-    runOperation: performAuthorizedEmulatorOperation,
+    emulator: () => emulator.service,
+    authorizedRoot: () => emulator.authorizedRoot(),
+    runOperation: (action) => emulator.performAuthorized(action),
     toolResult,
     errorResult,
     safely,
-    sourceDebug: inspectSource
+    sourceDebug: (input, reads) => emulator.inspectSource(input, reads)
   });
   registerProjectDomains(server, {
     runRead: performProjectRead,
@@ -62241,13 +62285,13 @@ function createGbStudioServer(options = {}) {
   return {
     server,
     close: () => {
-      closing = true;
+      emulator.beginClosing();
       return closePromise ??= (async () => {
         const outcomes = await Promise.allSettled([
           chromatic.close(),
           webPreview.dispose(),
           deviceCapture.dispose(),
-          closeEmulatorSession()
+          emulator.close()
         ]);
         session.close();
         await server.close();
@@ -62288,6 +62332,5 @@ if (entrypoint && import.meta.url === pathToFileURL2(path48.resolve(entrypoint))
   });
 }
 export {
-  createGbStudioServer,
-  runWithSourceDebugState
+  createGbStudioServer
 };

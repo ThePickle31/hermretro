@@ -4,6 +4,7 @@ import {
   CHROMATIC_LIVE_MIN_DURATION_SECONDS,
   CHROMATIC_LIVE_MAX_DURATION_SECONDS,
 } from "../../scripts/chromatic.mjs";
+import { changesDevice, readsDevice } from "./annotations.js";
 const identifier = z.string().min(1).max(128);
 const requestId = identifier.describe(
   "Unique ID for the authorized attempt. If the reply is lost, retrieve this same ID through device operation_status; it never starts another attempt.",
@@ -122,7 +123,7 @@ export function registerChromaticTools(server, context) {
             .optional(),
         })
         .strict(),
-      annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: false, openWorldHint: true },
+      annotations: readsDevice,
     },
     async (input, extra) => invoke(input, extra.signal),
   );
@@ -149,7 +150,7 @@ export function registerChromaticTools(server, context) {
             .describe("Required for detect_cartridge; choose a token from current discovery. The action consumes it."),
         })
         .strict(),
-      annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
+      annotations: changesDevice,
     },
     async (input, extra) => invoke(input, extra.signal),
   );
@@ -175,7 +176,7 @@ export function registerChromaticTools(server, context) {
           ),
         })
         .strict(),
-      annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
+      annotations: changesDevice,
     },
     async (input, extra) => invoke({ ...input, command: "flash" }, extra.signal),
   );
@@ -213,7 +214,7 @@ export function registerChromaticTools(server, context) {
           confirm,
         })
         .strict(),
-      annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
+      annotations: changesDevice,
     },
     async (input, extra) => invoke({ ...input, command: "play" }, extra.signal),
   );

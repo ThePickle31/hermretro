@@ -25,24 +25,7 @@ import { worldDependencies } from "../world-queries.js";
 import { domainSchemas } from "./schemas.js";
 import { registerTilemapTools } from "./tilemap.js";
 import { GameStudioProjectError } from "../project-error.js";
-const readOnly = {
-  readOnlyHint: true,
-  destructiveHint: false,
-  idempotentHint: true,
-  openWorldHint: false,
-};
-const createOnly = {
-  readOnlyHint: false,
-  destructiveHint: false,
-  idempotentHint: false,
-  openWorldHint: false,
-};
-const updateExisting = {
-  readOnlyHint: false,
-  destructiveHint: true,
-  idempotentHint: false,
-  openWorldHint: false,
-};
+import { createOnly, readOnly, updateExisting } from "./annotations.js";
 function inspectedScriptTarget({ target, eventId: _eventId, ...flat }) {
   if (target !== undefined && Object.keys(flat).length > 0) {
     throw new GameStudioProjectError(
