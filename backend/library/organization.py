@@ -8,8 +8,8 @@ what does not follow that, as layout warnings that never block anything; ``tidy`
 fixed without asking, the line endings of the text files the agent writes there.
 
 Only what a publish holds is looked at (``release.files``): no linked ``art/``, nothing reached through a link,
-no hidden file and no editor leftover. GB Studio's files (``project/``, ``assets/``, the ``.gbsproj``) are never read
-or written here.
+no hidden file and no editor leftover. GB Studio's files (``project/``, ``assets/``, the ``.gbsproj``) are never
+written here; ``assets/`` is only listed, to tell an art file named after the asset it mirrors.
 """
 
 from __future__ import annotations
@@ -149,23 +149,32 @@ def art_files(root: Path) -> list[tuple[str, Path]]:
 
 def well_named(root: Path, parts: list[str]) -> bool:
     """Whether an art file's path below ``art/`` is named the way new files are: lowercase, no spaces, words joined by
-    dashes. An underscore is the name of the asset it mirrors when ``assets/`` holds a file of that stem in the same
-    place (``art/sprites/rolling_can.mjs`` beside ``assets/sprites/rolling_can.png``)."""
+    dashes. An underscore is the name of the asset it mirrors: a folder that ``assets/`` has in the same place, or a
+    file whose stem is a regular file's under ``assets/`` beside it (``art/sprites/rolling_can.mjs`` beside
+    ``assets/sprites/rolling_can.png``)."""
     if any(" " in part or part != part.lower() for part in parts):
         return False
     *folders, name = parts
-    if any("_" in folder for folder in folders):
+    mirrored = root.joinpath("assets", *folders) if folders and folders[0] in KINDS else None
+    if any("_" in folder for folder in folders) and not (mirrored and mirrored.is_dir() and not mirrored.is_symlink()):
         return False
     if "_" not in name:
         return True
-    if not folders or folders[0] not in KINDS:
+    if mirrored is None:
         return False
-    stem = name.split(".", 1)[0]
-    mirrored = root.joinpath("assets", *folders)
     try:
-        return any(entry.name.split(".", 1)[0] == stem for entry in mirrored.iterdir())
+        entries = list(mirrored.iterdir())
     except OSError:
         return False
+    return any(entry.is_file() and stem(entry.name) == stem(name) for entry in entries)
+
+
+def stem(name: str) -> str:
+    """A file's name without the kinds of file art/ holds at its end (``hero.png.gbsres`` and ``hero.mjs`` are
+    ``hero``; ``boss.walk.png`` is ``boss.walk``)."""
+    while (suffix := Path(name).suffix.lower()) in FILE_KINDS and suffix != name.lower():
+        name = name[: -len(suffix)]
+    return name
 
 
 def format_problem(path: Path) -> str | None:
@@ -192,21 +201,37 @@ def format_problem(path: Path) -> str | None:
         return None
     if value is _INVALID:
         return "is not valid JSON"
-    try:
-        indented = json.dumps(value, indent=2, ensure_ascii=False)
-    except (ValueError, RecursionError):
-        return None
-    return None if text.rstrip("\n") == indented else "is not JSON indented by 2 spaces"
+    return None if _indented(text, value) else "is not JSON indented by 2 spaces"
+
+
+def _indented(text: str, value) -> bool:
+    """Whether JSON text is laid out with 2-space indents: a list or object with anything in it spans lines, each
+    line indented with spaces only, by a multiple of 2, never more than 2 deeper than the line before."""
+    lines = text.rstrip("\n").split("\n")
+    if isinstance(value, (list, dict)) and value and len(lines) == 1:
+        return False
+    previous = 0
+    for line in lines:
+        indent = len(line) - len(line.lstrip(" "))
+        if line[indent : indent + 1] == "\t" or indent % 2 or indent > previous + 2:
+            return False
+        previous = indent
+    return True
 
 
 _INVALID = object()
 
 
 def _json(text: str):
+    """The value of strict JSON text (no NaN or Infinity), or _INVALID."""
     try:
-        return json.loads(text)
+        return json.loads(text, parse_constant=_refuse)
     except (ValueError, RecursionError):
         return _INVALID
+
+
+def _refuse(name: str):
+    raise ValueError(f"{name} is not JSON")
 
 
 def _text_bytes(path: Path) -> bytes | None:

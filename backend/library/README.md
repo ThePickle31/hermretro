@@ -133,8 +133,9 @@ as `layout`. A problem (`NO_PROJECT`, `NO_ROM` for a game without its source, `N
 (each finding's message as its tooltip): `UNKNOWN_ENTRY`, and how `art/` is organized (`organization.check`, also in
 `chromatic_present_game`'s `organization`). `art/` mirrors `assets/`: `art/<kind>/` for each of `assets/`'s folders and
 `art/cover/`, shared files directly in `art/`; `ART_FOLDER` (another folder), `ART_FILE` (not a kind of file art keeps),
-`ART_NAME` (a space or a capital), `ART_FORMAT` (a script or note that is not UTF-8 with LF line endings and a final
-newline). `organization.tidy` fixes those line endings in place, never JSON (GB Studio's resources there are kept byte
+`ART_NAME` (a space, a capital, or an underscore that is not the name of the asset it mirrors), `ART_FORMAT` (a
+script or note that is not UTF-8 with LF line endings and a final newline, or JSON the agent wrote that is not strict
+JSON indented by 2 spaces; GB Studio's own resources are not checked). `organization.tidy` fixes those line endings in place, never JSON (GB Studio's resources there are kept byte
 for byte) and nothing reached through a link.
 
 `publish_ready.py` is whether a game may be published: `readiness(root, source=..., last_build=...)` (layout, a

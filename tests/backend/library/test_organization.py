@@ -36,6 +36,8 @@ class Organization(unittest.TestCase):
     def test_art_that_mirrors_assets_gives_no_warning(self):
         (self.root / "assets" / "sprites" / "bosses").mkdir(parents=True)
         (self.root / "assets" / "sprites" / "bosses" / "rolling_can.png").write_bytes(b"png")
+        (self.root / "assets" / "music" / "old_town").mkdir(parents=True)
+        (self.root / "assets" / "music" / "old_town" / "theme.uge").write_bytes(b"uge")
         for relative, data in (
             ("sprites/hero.png", b"png"),
             ("sprites/hero.mjs", b"draw()\n"),
@@ -49,6 +51,8 @@ class Organization(unittest.TestCase):
             ("sounds/coin.sav", b"fx"),
             ("cover/cover.py", b"draw()\n"),
             ("levels.json", b"[]\n"),
+            ("palette.json", b'{\n  "label": "caf\\u00e9"\n}\n'),  # json.dumps(indent=2) spells it so
+            ("music/old_town/theme.uge", b"uge"),  # the asset's own folder
             ("palette.gpl", b"GIMP Palette\n"),
             ("hero.aseprite", b"ase"),
             (".DS_Store", b""),  # hidden, as a publish leaves it out
@@ -67,6 +71,9 @@ class Organization(unittest.TestCase):
         self.write("sprites/level_boss.png")  # no asset of that name to mirror
         self.write("map.json", b'{"rooms": [1, 2]}\n')
         self.write("broken.json", b"{\n")
+        self.write("nan.json", b'{\n  "scale": NaN\n}\n')
+        (self.root / "assets" / "sprites" / "level_boss").mkdir(parents=True)  # a folder of that name is not a file
+        (self.root / "assets" / "sprites" / "level_boss.walk.png").write_bytes(b"png")  # another stem
         self.write("sprites/draw.py", b"print(1)\r\n")
         self.write("notes.md", b"no newline")
         self.assertEqual(
@@ -75,6 +82,7 @@ class Organization(unittest.TestCase):
                 ("ART_FORMAT", "art/broken.json"),
                 ("ART_NAME", "art/level_map.py"),
                 ("ART_FORMAT", "art/map.json"),
+                ("ART_FORMAT", "art/nan.json"),
                 ("ART_FORMAT", "art/notes.md"),
                 ("ART_FOLDER", "art/imports"),
                 ("ART_NAME", "art/sprites/Big Hero.png"),
