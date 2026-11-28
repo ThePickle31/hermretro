@@ -29,7 +29,10 @@ from backend.broker import server
 def probe():
     current = os.umask(0)
     os.umask(current)
-    Path(os.environ["UMASK_PROBE"]).write_text(oct(current))
+    # Written whole, then renamed into place: the test reads it as soon as it is there.
+    written = Path(os.environ["UMASK_PROBE"] + ".part")
+    written.write_text(oct(current))
+    os.replace(written, os.environ["UMASK_PROBE"])
 
 server.setup.prune_prepared_copies = probe
 os.umask({UMASK:#o})
