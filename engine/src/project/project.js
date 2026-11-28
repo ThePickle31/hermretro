@@ -3,7 +3,7 @@ import { access, lstat, mkdir, open, readdir, readFile, realpath, rename, rm, st
 import path from "node:path";
 import { PROJECT_REVISION_ALGORITHM } from "./project-access.js";
 import { GameStudioProjectError } from "./project-error.js";
-import { decodeResourceBytes, ResourceCodecError } from "./resource-codec.js";
+import { completeInventory, legacyResources, materializeResource, scriptSymbolRecord } from "./inventory.js";
 import {
   assignNativeScriptEventIds,
   explicitlyPatchedNativeScriptValues,
@@ -23,7 +23,6 @@ import {
   resolveNativeAssetIdentity,
   assertNoActorPalette,
   assertSafeResourceProperties,
-  duplicateSymbolDiagnostics,
   takenResourceSymbols,
   uniqueResourceSymbol,
   validateActorResource,
@@ -273,17 +272,6 @@ export async function discoverProject(startPath = process.cwd()) {
     format,
   };
 }
-function materializeResource(resource, resourcePath) {
-  return {
-    ...resource,
-    id: asString(resource.id),
-    name: asString(resource.name),
-    resourcePath,
-  };
-}
-export function scriptSymbolRecord(script, resourcePath) {
-  return { id: asString(script.id), name: asString(script.name), symbol: asString(script.symbol), resourcePath };
-}
 async function pngDimensions(filename) {
   const handle = await open(filename, "r");
   try {
@@ -421,32 +409,15 @@ export async function inventoryProject(projectPath, indexedAccess) {
   const discovery = await discoverProject(projectPath);
   const { projectRoot, descriptor, format } = discovery;
   const diagnostics = [];
-  const scenes = [];
-  const scripts = [];
-  const palettes = [];
+  let scenes = [];
+  let scripts = [];
+  let palettes = [];
   let settings = {};
   if (format === "legacy") {
-    settings = isObject(descriptor.settings) ? descriptor.settings : {};
-    for (const value of Array.isArray(descriptor.customEvents) ? descriptor.customEvents : []) {
-      if (isObject(value)) scripts.push(scriptSymbolRecord(value, toRelative(projectRoot, discovery.projectPath)));
-    }
-    for (const value of Array.isArray(descriptor.scenes) ? descriptor.scenes : []) {
-      if (!isObject(value)) continue;
-      const scene = materializeResource(value, toRelative(projectRoot, discovery.projectPath));
-      scenes.push({
-        ...scene,
-        actors: (Array.isArray(value.actors) ? value.actors : [])
-          .filter(isObject)
-          .map((actor) => materializeResource(actor, scene.resourcePath)),
-        triggers: (Array.isArray(value.triggers) ? value.triggers : [])
-          .filter(isObject)
-          .map((trigger) => materializeResource(trigger, scene.resourcePath)),
-      });
-    }
-    for (const palette of Array.isArray(descriptor.palettes) ? descriptor.palettes : []) {
-      if (isObject(palette))
-        palettes.push(materializeResource(palette, toRelative(projectRoot, discovery.projectPath)));
-    }
+    ({ settings, scripts, scenes, palettes } = legacyResources(
+      descriptor,
+      toRelative(projectRoot, discovery.projectPath),
+    ));
   } else {
     const projectResourcesRoot = path.join(projectRoot, "project");
     if (!(await exists(projectResourcesRoot))) {
@@ -510,176 +481,11 @@ export async function inventoryProject(projectPath, indexedAccess) {
     }
   }
   const assets = await collectAssets(discovery, diagnostics);
-  const backgroundIds = new Set(assets.filter((asset) => asset.type === "background").map((asset) => asset.id));
-  const spriteIds = new Set(assets.filter((asset) => asset.type === "sprite").map((asset) => asset.id));
-  for (const scene of scenes) {
-    const backgroundId = asString(scene.backgroundId);
-    if (backgroundId && !backgroundIds.has(backgroundId)) {
-      diagnostics.push({
-        severity: "warning",
-        code: "BACKGROUND_NOT_FOUND",
-        message: `Scene ${scene.name || scene.id} references missing background ${backgroundId}`,
-        resourcePath: scene.resourcePath,
-      });
-    }
-    const sceneWidth = asNumber(scene.width);
-    const sceneHeight = asNumber(scene.height);
-    if (typeof scene.collisions === "string" && sceneWidth !== null && sceneHeight !== null) {
-      const tileCount = sceneWidth * sceneHeight;
-      if (Number.isSafeInteger(tileCount) && tileCount >= 0 && tileCount <= 1_000_000) {
-        try {
-          decodeResourceBytes(scene.collisions, { maximumValues: tileCount, allowImplicitZeroGrid: true });
-        } catch (error) {
-          if (!(error instanceof ResourceCodecError)) throw error;
-          diagnostics.push({
-            severity: "error",
-            code: error.code === "RESOURCE_VALUE_LIMIT" ? "COLLISION_MAP_TOO_LARGE" : "INVALID_COLLISION_MAP",
-            message: `Scene ${scene.name || scene.id} has invalid collision data: ${error.message}`,
-            resourcePath: scene.resourcePath,
-          });
-        }
-      }
-    }
-    for (const actor of scene.actors) {
-      const spriteSheetId = asString(actor.spriteSheetId);
-      if (spriteSheetId && !spriteIds.has(spriteSheetId)) {
-        diagnostics.push({
-          severity: "warning",
-          code: "SPRITE_NOT_FOUND",
-          message: `Actor ${actor.name || actor.id} references missing sprite ${spriteSheetId}`,
-          resourcePath: actor.resourcePath,
-        });
-      }
-      const actorX = asNumber(actor.x);
-      const actorY = asNumber(actor.y);
-      const sceneWidth = asNumber(scene.width);
-      const sceneHeight = asNumber(scene.height);
-      if (
-        actorX !== null &&
-        actorY !== null &&
-        sceneWidth !== null &&
-        sceneHeight !== null &&
-        (actorX < 0 || actorY < 0 || actorX >= sceneWidth || actorY >= sceneHeight)
-      ) {
-        diagnostics.push({
-          severity: "error",
-          code: "ACTOR_OUT_OF_BOUNDS",
-          message: `Actor ${actor.name || actor.id} is outside the ${sceneWidth} by ${sceneHeight} scene`,
-          resourcePath: actor.resourcePath,
-        });
-      }
-    }
-    for (const trigger of scene.triggers) {
-      const triggerX = asNumber(trigger.x);
-      const triggerY = asNumber(trigger.y);
-      const triggerWidth = asNumber(trigger.width);
-      const triggerHeight = asNumber(trigger.height);
-      const sceneWidth = asNumber(scene.width);
-      const sceneHeight = asNumber(scene.height);
-      if (
-        triggerX !== null &&
-        triggerY !== null &&
-        triggerWidth !== null &&
-        triggerHeight !== null &&
-        sceneWidth !== null &&
-        sceneHeight !== null &&
-        (triggerX < 0 ||
-          triggerY < 0 ||
-          triggerWidth <= 0 ||
-          triggerHeight <= 0 ||
-          triggerX + triggerWidth > sceneWidth ||
-          triggerY + triggerHeight > sceneHeight)
-      ) {
-        diagnostics.push({
-          severity: "error",
-          code: "TRIGGER_OUT_OF_BOUNDS",
-          message: `Trigger ${trigger.name || trigger.id} extends outside the ${sceneWidth} by ${sceneHeight} scene`,
-          resourcePath: trigger.resourcePath,
-        });
-      }
-    }
-  }
-  const startSceneId = asString(settings.startSceneId);
-  const startScene = scenes.find((scene) => scene.id === startSceneId);
-  if (startSceneId && !startScene) {
-    diagnostics.push({
-      severity: "error",
-      code: "START_SCENE_NOT_FOUND",
-      message: `Project settings reference missing start scene ${startSceneId}`,
-      resourcePath:
-        format === "distributed" ? "project/settings.gbsres" : toRelative(projectRoot, discovery.projectPath),
-    });
-  }
-  if (startScene) {
-    const startX = asNumber(settings.startX);
-    const startY = asNumber(settings.startY);
-    const sceneWidth = asNumber(startScene.width);
-    const sceneHeight = asNumber(startScene.height);
-    if (
-      startX !== null &&
-      startY !== null &&
-      sceneWidth !== null &&
-      sceneHeight !== null &&
-      (startX < 0 || startY < 0 || startX >= sceneWidth || startY >= sceneHeight)
-    ) {
-      diagnostics.push({
-        severity: "error",
-        code: "START_POSITION_OUT_OF_BOUNDS",
-        message: `Player start position is outside the ${sceneWidth} by ${sceneHeight} start scene`,
-        resourcePath: startScene.resourcePath,
-      });
-    }
-    const mappings = isObject(settings.defaultPlayerSprites) ? settings.defaultPlayerSprites : {};
-    const sceneType = asString(startScene.type, asString(settings.defaultSceneTypeId, "TOPDOWN"));
-    const effectiveSpriteId = asString(mappings[sceneType]);
-    if (!effectiveSpriteId || !spriteIds.has(effectiveSpriteId)) {
-      diagnostics.push({
-        severity: "error",
-        code: "PLAYER_SPRITE_NOT_FOUND",
-        message: effectiveSpriteId
-          ? `Start scene type ${sceneType} references missing player sprite ${effectiveSpriteId}`
-          : `Start scene type ${sceneType} has no default player sprite`,
-        resourcePath:
-          format === "distributed" ? "project/settings.gbsres" : toRelative(projectRoot, discovery.projectPath),
-      });
-    }
-  }
-  if (!discovery.version)
-    diagnostics.push({
-      severity: "warning",
-      code: "VERSION_MISSING",
-      message: "Project descriptor does not declare a project _version",
-    });
-  else if (format === "distributed" && Number(discovery.version.split(".")[0]) < 4) {
-    diagnostics.push({
-      severity: "warning",
-      code: "UNEXPECTED_PROJECT_VERSION",
-      message: `Distributed resources usually require project format version 4 or newer; project declares ${discovery.version}`,
-    });
-  }
-  diagnostics.push(...duplicateSymbolDiagnostics({ scenes, scripts }));
-  const actors = scenes.flatMap((scene) => scene.actors);
-  const triggers = scenes.flatMap((scene) => scene.triggers);
-  return {
-    ...discovery,
-    name: asString(descriptor.name, path.basename(discovery.projectPath, ".gbsproj")),
-    author: asString(descriptor.author),
-    settings,
-    scenes,
-    actors,
-    triggers,
-    scripts,
-    palettes,
-    assets,
-    diagnostics,
-    counts: {
-      scenes: scenes.length,
-      actors: actors.length,
-      triggers: triggers.length,
-      palettes: palettes.length,
-      assets: assets.length,
-    },
-  };
+  return completeInventory(
+    discovery,
+    { settings, scenes, scripts, palettes, assets, diagnostics },
+    toRelative(projectRoot, discovery.projectPath),
+  );
 }
 export function assertIndexedProjectAccess(projectPath, indexedAccess) {
   const requestedPath = path.resolve(projectPath);

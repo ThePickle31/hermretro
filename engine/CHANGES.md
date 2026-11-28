@@ -18,6 +18,12 @@ Every change to the engine raises its version, `version` in `package.json` (2.0.
 version first. A note in this file is not a change to the engine. 2.0.0, the first version named `hermretro-engine`,
 holds every change since ModRetro's 1.0.34.
 
+## 2.0.13
+
+- src/project/inventory.js: the inventory's checks and shape, and a legacy descriptor's resources, are one function
+  each that both builders call (project.js's inventoryProject and the world index's), which each kept a copy of;
+  tests/engine/inventory.test.mjs holds the two builders to the same inventory
+
 ## 2.0.12
 
 - src/preview/, src/graphics/, src/assets/, src/tilemaps/, src/device/: the preview, graphics, asset, tilemap and
