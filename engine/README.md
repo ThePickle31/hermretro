@@ -56,9 +56,9 @@ stay at the top.
 | The emulator | `emulator/`: `emulator.js` (it drives `scripts/emulator_worker.py`), `emulator-session.js` (the server's one session: its operation queue, cancellation and what builds left for it), `playtest-errors.js` |
 | Recordings | `recording/`: `recording-common.js`, `recording-archive.js`, `recording-location.js`, `recording-maintenance.js` |
 | The browser preview | `preview/`: `web-preview.js` (the service, with `web-preview-router.js`, `web-preview-routes.js`, `web-preview-annotations.js` and `web-preview-common.js`), the other `web-preview-*.js`, `loopback-listener.js` |
-| Graphics | `graphics/`: `graphics.js`, `graphics-palette-packing.js`, `palettes.js`, `sprites.js`, `scene-graphics.js`, `contact-sheet.js`, `native-sprite-metadata.js` |
-| Assets and music | `assets/`: `assets.js`, `audio.js`, `asset-common.js` (what both share) |
-| Tilemaps | `tilemaps/`: `tilemaps.js`, `tilemap-compose.js`, `tilemap-schema.js` |
+| Graphics | `graphics/`: `graphics.js`, `scene-graphics.js` (with `sprite-analysis.js` and `scene-render.js`), `sprites.js` (with `sprite-preview.js`), `palettes.js` (with `background-palettes.js`), `graphics-palette-packing.js`, `contact-sheet.js`, `native-sprite-metadata.js` |
+| Assets and music | `assets/`: `assets.js` (with `png.js` and `asset-imports.js`), `audio.js` (with `audio-inspect.js` and `music-compose.js`), `asset-common.js` (what both share) |
+| Tilemaps | `tilemaps/`: `tilemaps.js` (with `tilemap-files.js` and `tilemap-compile.js`), `tilemap-compose.js`, `tilemap-schema.js` |
 | The Chromatic | `device/`: `chromatic.js`, `chromatic-journal.js`, `chromatic-failure-diagnostics.js`, `native-device-capture.js` and the server's side of `device-capture/` (its capture helpers, protocol and schemas) |
 | Shared | `platform.js` (paths and the environment on each system), `shared/` (the helpers many modules use: plain values, files, bytes; it imports only Node's own, and no module declares a copy of one or writes out one of its constants, `tests/engine/shared.test.mjs`) |
 | The browser's files | `web-annotations/` (the player page's scripts, served flat by name); in `device-capture/`, the capture page's scripts (`native-client.js`, `native-entry.js`, `device-picker.js`, `native-timing-diagnostics.js`), served with the helpers they import. `page.js` and `native-page.js` are both: the server imports them and serves them to the page, which imports them too |

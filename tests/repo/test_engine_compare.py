@@ -327,6 +327,95 @@ class EngineCompareTests(unittest.TestCase):
         self.assertEqual(done.stderr, "")
         self.assertIn("only in the first, in", done.stdout)
 
+    def test_unordered_a_commonjs_package_imported_in_another_module_is_the_same(self):
+        # A bundler writes `var import_x = __toESM(require_x(), 1)` in each module that imports a CommonJS package.
+        helpers = "var require_png = () => ({ PNG: class {\n  static sync = 1;\n} });\nvar __toESM = (mod, isNodeMode) => mod;\n"
+        before = (
+            helpers
+            + "// src/a.js\nvar import_pngjs = __toESM(require_png(), 1);\nfunction a() {\n  return new import_pngjs.PNG();\n}\nfunction b() {\n  return import_pngjs.PNG.sync + 1;\n}\nconsole.log(a(), b());\n"
+        )
+        after = (
+            helpers
+            + "// src/a.js\nvar import_pngjs = __toESM(require_png(), 1);\nfunction a() {\n  return new import_pngjs.PNG();\n}\n// src/b.js\nvar import_pngjs2 = __toESM(require_png(), 1);\nfunction b() {\n  return import_pngjs2.PNG.sync + 1;\n}\nconsole.log(a(), b());\n"
+        )
+        done = self.compare_unordered(before, after)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        other = after.replace(
+            "var import_pngjs2 = __toESM(require_png(), 1);", "var import_pngjs2 = __toESM(require_png(), 0);"
+        )
+        done = self.compare_unordered(before, other)
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertEqual(done.stderr, "")
+
+    def test_unordered_two_commonjs_packages_swapped_differ(self):
+        # Two wrappers of the same name but different modules: their aliases are not interchangeable.
+        common = (
+            'var require_index = () => ({ value: "first" });\nvar require_index2 = () => ({ value: "second" });\n'
+            "var __toESM = (mod) => mod;\nvar import_first = __toESM(require_index(), 1);\n"
+            "var import_second = __toESM(require_index2(), 1);\n"
+        )
+        done = self.compare_unordered(
+            common + "console.log(import_first.value, import_second.value);\n",
+            common + "console.log(import_second.value, import_first.value);\n",
+        )
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertEqual(done.stderr, "")
+
+    def test_unordered_a_commonjs_namespace_object_used_is_compared_as_it_is(self):
+        # Two aliases of one module are two objects: `===` tells them apart, so they are not merged.
+        common = (
+            'var require_index = () => ({ value: "first" });\nvar __toESM = (mod) => ({ default: mod });\n'
+            "var import_first = __toESM(require_index(), 1);\nvar import_second = __toESM(require_index(), 1);\n"
+        )
+        done = self.compare_unordered(
+            common + "console.log(import_first === import_second, import_second.default.value);\n",
+            common + "console.log(import_first === import_first, import_second.default.value);\n",
+        )
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertEqual(done.stderr, "")
+
+    def test_unordered_a_commonjs_namespace_handed_on_is_compared_as_it_is(self):
+        # A call of a namespace's member passes the namespace as `this`, and a write or delete changes it: two aliases
+        # used so are told apart, however the use is spelled.
+        common = (
+            "var require_pkg = () => ({ value: 1, receiver() {\n  return this;\n} });\n"
+            "var __toESM = (mod) => ({ ...mod });\nvar import_first = __toESM(require_pkg(), 1);\n"
+            "var import_second = __toESM(require_pkg(), 1);\n"
+        )
+        # Each use, aimed at the second alias and then at the first: the output changes, so the comparison must fail.
+        uses = {
+            "call": "console.log(import_first.receiver() === {alias}.receiver());\n",
+            "optional call": "console.log((import_first?.receiver)() === ({alias}?.receiver)());\n",
+            "optional delete": "delete {alias}?.value;\n",
+            "array destructuring": "[{alias}.value] = [2];\n",
+            "object destructuring": "({{ value: {alias}.value }} = {{ value: 2 }});\n",
+        }
+        read = "console.log(import_first.value, import_second.value);\n"
+        for name, use in uses.items():
+            with self.subTest(name):
+                done = self.compare_unordered(
+                    common + use.format(alias="import_second") + read, common + use.format(alias="import_first") + read
+                )
+                self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+                self.assertEqual(done.stderr, "")
+
+    def test_unordered_commonjs_aliases_told_apart_reach_their_users(self):
+        # The wrappers differ, so the aliases do, and a round later their readers: the bundle is the same as itself.
+        bundle = (
+            'var require_index = () => ({ value: "first" });\nvar require_index2 = () => ({ value: "second" });\n'
+            "var __toESM = (mod) => mod;\nvar import_first = __toESM(require_index(), 1);\n"
+            "var import_second = __toESM(require_index2(), 1);\n"
+            "function read() {\n  return import_first.value.length;\n}\nfunction read2() {\n  return import_second.value.length;\n}\n"
+            "console.log(read());\nconsole.log(read2());\n"
+        )
+        done = self.compare_unordered(bundle, bundle)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+
+    def test_unordered_a_binding_used_twice_is_told_from_one_used_once(self):
+        bundle = "var cache = new Map();\nvar cache2 = new Map();\nconsole.log(cache);\nconsole.log(cache);\nconsole.log(cache2);\n"
+        done = self.compare_unordered(bundle, bundle)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+
     def test_unordered_a_second_copy_of_a_statement_is_named_as_itself(self):
         done = self.compare_unordered('console.log("ready");\n', 'console.log("ready");\nconsole.log("ready");\n')
         self.assertEqual(done.returncode, 1, done.stdout + done.stderr)

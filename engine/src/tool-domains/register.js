@@ -2,7 +2,6 @@ import path from "node:path";
 import { z } from "zod";
 import { deleteActor, inspectActor, updateActor } from "../authoring/actors.js";
 import { deleteAsset, importAsset, inspectAsset, updateAsset } from "../assets/assets.js";
-import { composeMusic } from "../assets/audio.js";
 import { editCollisions, inspectCollisions } from "../authoring/collisions.js";
 import { previewDialogue } from "../authoring/dialogue-preview.js";
 import { analyzeDialogue } from "../authoring/dialogue.js";
@@ -10,21 +9,19 @@ import { inspectEngineFields, updateEngineFields } from "../authoring/engine-fie
 import { describeEvents } from "../events/event-catalog.js";
 import { createSceneTransition, editScript, inspectScript, liftTargetEventId } from "../authoring/game-scripts.js";
 import { inspectVariables, updateVariable } from "../authoring/game-variables.js";
-import {
-  assignScenePalette,
-  createPalette,
-  inspectPalettes,
-  paintBackgroundPalette,
-  updatePalette,
-} from "../graphics/palettes.js";
+import { assignScenePalette, createPalette, inspectPalettes, updatePalette } from "../graphics/palettes.js";
 import { applySceneBatch, deleteScene, inspectScene } from "../authoring/scene-batch.js";
-import { analyzeSceneGraphics, previewSceneContactSheet, previewSceneGraphics } from "../graphics/scene-graphics.js";
-import { inspectSprite, previewSprite, spriteContactSheet, updateSprite } from "../graphics/sprites.js";
+import { analyzeSceneGraphics } from "../graphics/scene-graphics.js";
+import { inspectSprite, updateSprite } from "../graphics/sprites.js";
 import { createTrigger, deleteTrigger, inspectTrigger, updateTrigger } from "../authoring/triggers.js";
 import { worldDependencies } from "../world/world-queries.js";
 import { domainSchemas } from "./schemas.js";
 import { GameStudioProjectError } from "../project/project-error.js";
 import { createOnly, readOnly, updateExisting } from "./annotations.js";
+import { composeMusic } from "../assets/music-compose.js";
+import { previewSceneContactSheet, previewSceneGraphics } from "../graphics/scene-render.js";
+import { previewSprite, spriteContactSheet } from "../graphics/sprite-preview.js";
+import { paintBackgroundPalette } from "../graphics/background-palettes.js";
 function inspectedScriptTarget({ target, eventId: _eventId, ...flat }) {
   if (target !== undefined && Object.keys(flat).length > 0) {
     throw new GameStudioProjectError(
