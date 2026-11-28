@@ -10,9 +10,9 @@ import {
   CHROMATIC_LIVE_MIN_DURATION_SECONDS,
   CHROMATIC_LIVE_MAX_DURATION_SECONDS,
 } from "../../scripts/chromatic.mjs";
-import { inspectRom } from "../build/build.js";
 import { ChromaticJournal } from "./chromatic-journal.js";
 import { isObject } from "../shared/values.js";
+import { inspectRom } from "../build/rom-header.js";
 export class ChromaticDeviceError extends Error {
   code;
   details;
