@@ -1,6 +1,6 @@
 import { rmdir } from "node:fs/promises";
 import path from "node:path";
-import { readProjectJsonWithRevision, withProjectWriteLock } from "../project/project-files.js";
+import { readProjectJsonWithRevision } from "../project/project-files.js";
 import { PROJECT_REVISION_ALGORITHM } from "../project/project-access.js";
 import { loadProjectSnapshot, projectRevision } from "../project/project-snapshot.js";
 import { discoverProject } from "../project/project.js";
@@ -25,6 +25,7 @@ import {
 } from "./scene-batch-common.js";
 import { markResource, createOverlay, overlayScriptProject, applyOperation } from "./scene-batch-operations.js";
 import { commitStagedFiles, addPreparedFile, withPreparedAssets } from "./scene-batch-staging.js";
+import { withProjectWriteLock } from "../project/project-locks.js";
 const MAX_BATCH_OPERATIONS = 100;
 const MAX_INSPECTION_RESOURCES = 100;
 const MAX_INSPECTION_EVENTS = 250;
