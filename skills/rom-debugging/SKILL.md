@@ -29,7 +29,8 @@ alone needs only the runtime.
 
 ## Browser previews
 
-Show the game to the user in the **hermretro emulator** beside the chat: once everything agreed with the user is in it and you have tested it, call `chromatic_present_game`, optionally with a short `note` on what to try. Do not open `chromatic_web_preview` URLs, including screenshot Open links, yourself, and do not reload the player with `drive_preview`. Only if the user says they cannot see the emulator, open `studio.playerUrl` from that result with `desktop_preview` (`action: "open"`); without desktop tools, give the user that URL. Give `chromatic_device_capture` URLs to the user without claiming they opened (not yet verified inside Hermes). Never launch an external browser yourself.
+Show the game to the user, and reuse or close preview, emulator and capture sessions, as the game-development
+skill's [browser previews](../game-development/SKILL.md#browser-previews) says.
 
 If the browser is unavailable, locked or unreachable, retain its state and
 continue gameplay with the public PyBoy loop below on the intended exact ROM;
@@ -37,8 +38,6 @@ browser access is not a prerequisite. Use the setup skill's `emulator` component
 if needed. Keep browser UI/annotation and physical-device/capture checks
 separate. See [headless fallback](references/stepped-playtesting.md#when-browser-play-is-unavailable)
 for retained evidence and scoped failures.
-
-Reuse the active preview URL or emulator/capture session for the same task. When temporary testing is complete, close only the session this task owns with `chromatic_web_preview_close`, `chromatic_emulator_close`, or `chromatic_device_capture {"action":"close"}`. Preserve user play (including paused games), ongoing recordings, and unresolved saves or commands; inspect status and retain recovery evidence before closing. Never scan processes, kill by name, claim an unfamiliar port, or clean up another task's session. An unknown action is not safe to replay.
 
 ### A preview URL refuses the connection
 
@@ -239,10 +238,10 @@ only.
   why. If `nextStep` says the preview still belongs to an older build, follow it and do not claim the new
   build is in a player. `chromatic_present_game` returns `BUILD_FIRST` until the copy is the engine's own copy of
   the current build; its `nextStep` says what to do.
-- Playtest the ROM the user will play: the emulator beside the chat loads the web copy
-  (`build/web/rom/*.gbc`), which holds the last build's own ROM byte for byte, unless the project has
-  batteryless saves on (GB Studio then compiles the web copy without them). Pass its path to
-  `chromatic_emulator_run` when you test right before presenting.
+- Playtest the ROM the user will play when you test right before presenting: the web copy's ROM, the `rom` named
+  in `build/web/gbstudio.json` (the last build's own bytes, unless the project has batteryless saves on: GB Studio
+  then compiles the web copy without them), or, for a game installed from a link, its own `build/game.gb` or
+  `build/game.gbc`, which has no web copy. Pass that path to `chromatic_emulator_run`.
 - The player saves the user's screenshots and recordings under `<project>/captures/`. **Ask Hermes** and
   marked annotations put a message with `Screenshot: <path>` into this game's chat: open that file.
 - Each chat has its own engine worker for one project. After a long idle period it is shut down; the next

@@ -23,7 +23,7 @@ requested build or gameplay checks.
 
 ## Browser previews
 
-Show the game to the user in the **hermretro emulator** beside the chat: once everything agreed with the user is in it and you have tested it, call `chromatic_present_game`, optionally with a short `note` on what to try. Do not open `chromatic_web_preview` URLs, including screenshot Open links, yourself, and do not reload the player with `drive_preview`. Only if the user says they cannot see the emulator, open `studio.playerUrl` from that result with `desktop_preview` (`action: "open"`); without desktop tools, give the user that URL. Give `chromatic_device_capture` URLs to the user without claiming they opened (not yet verified inside Hermes). Never launch an external browser yourself.
+Show the game to the user as the game-development skill's [browser previews](../game-development/SKILL.md#browser-previews) says.
 
 ## Choose a workflow
 
@@ -46,9 +46,9 @@ or a configured image provider), so check before choosing that route: it is in y
 `tool_search` with `image generate` finds it. When it is missing, say so once if the user asked for generated art,
 and draw the art yourself:
 
-1. Write a script file that draws the PNG at native size in the exact source colours of
-   [hardware and imports](references/hardware-and-imports.md#native-source-images), into a source folder inside
-   the selected project (for example `art/hero.png`, not under `assets/`), and run it.
+1. Write a script file in the game's `art/` folder that draws the PNG at native size in the exact source colours
+   of [hardware and imports](references/hardware-and-imports.md#native-source-images), into `art/` too (for
+   example `art/hero.py` drawing `art/hero.png`, never under `assets/`), and run it.
 2. Check that PNG with `chromatic_graphics_analyze` (its `kind` and the project's `colorMode`). Fix the script and
    check again until it reports no violations (colours, tile budget, size).
 3. Import it once with `chromatic_asset_import` (`sourcePath` the checked PNG, `assetPath` its place under

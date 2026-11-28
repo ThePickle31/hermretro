@@ -73,9 +73,11 @@ Open a page when you reach the step that needs it.
   `.gbsproj` files, and never open another game's project as an example: the event cookbook and
   `chromatic_event_describe` have working events. The game's other files (`docs/game/`, your PNGs, captures) are
   yours to open.
-- For any helper code (drawing a PNG, computing collision rectangles, writing a `chromatic_scene_apply`
-  operations file), write a script file in the game's own `scratch/` folder and run it; create the project first.
-  `scratch/` stays on this machine and out of builds, publishes and build history. Give each file a name of its own
+- Art you draw is the game's source: write the script that draws a PNG, and the PNG, in the game's `art/` folder
+  (`art/hero.py`, `art/hero.png`); `art/` is kept and published with the source. For any other helper code
+  (computing collision rectangles, writing a `chromatic_scene_apply` operations file), write a script file in the
+  game's own `scratch/` folder and run it; create the project first. `scratch/` stays on this machine and out of
+  builds, publishes and build history. Give each file a name of its own
   for the job (`scratch/door-collision.py`, not `scratch/script.py`): another conversation of the same game uses the same
   folder. One-shot chats refuse `python -c` and heredocs.
 
@@ -89,6 +91,8 @@ A missing, locked or unreachable browser does not block gameplay checks. Retain
 its state and continue with public PyBoy `chromatic_emulator_run`, `chromatic_emulator_step` and
 `chromatic_emulator_observe` on the intended exact ROM. Follow the [headless fallback](../rom-debugging/references/stepped-playtesting.md#when-browser-play-is-unavailable)
 for setup, retained evidence and the separate browser/physical acceptance limits.
+
+Reuse the active preview URL or emulator/capture session for the same task. When temporary testing is complete, close only the session this task owns with `chromatic_web_preview_close`, `chromatic_emulator_close`, or `chromatic_device_capture {"action":"close"}`. Preserve user play (including paused games), ongoing recordings, and unresolved saves or commands; inspect status and retain recovery evidence before closing. Never scan processes, kill by name, claim an unfamiliar port, or clean up another task's session. An unknown action is not safe to replay.
 
 For new or iterated projects, build with `chromatic_rom_build` early and after each
 meaningful change, and follow its `nextStep`; nothing opens for the user after a
