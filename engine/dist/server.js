@@ -45731,7 +45731,10 @@ var variableId = external_exports.string().trim().regex(
 var variableSymbol = external_exports.string().trim().max(256).regex(/^var_[A-Za-z][A-Za-z0-9_]*$/u).describe(
   "Optional compiler symbol, e.g. var_audit_counter. Must begin with var_ followed by an ASCII letter, then letters, digits or underscores. Omit to retain the existing symbol or generate one from a new variable's name."
 );
-var boundedPath = external_exports.string().trim().min(1).max(4096).refine((value) => !value.includes("\0"), "Paths must not contain NUL characters.");
+function pathSchema() {
+  return external_exports.string().trim().min(1).max(4096).refine((value) => !value.includes("\0"), "Paths must not contain NUL characters.");
+}
+var boundedPath = pathSchema();
 var boundedName = external_exports.string().trim().min(1).max(200);
 var direction = external_exports.enum(["up", "down", "left", "right"]);
 var coordinate = external_exports.number().int().min(0).max(65535);
@@ -49157,6 +49160,24 @@ var changeSession = {
   destructiveHint: false,
   idempotentHint: false,
   openWorldHint: false
+};
+var replaceSession = {
+  readOnlyHint: false,
+  destructiveHint: true,
+  idempotentHint: false,
+  openWorldHint: false
+};
+var closeSession = {
+  readOnlyHint: false,
+  destructiveHint: true,
+  idempotentHint: true,
+  openWorldHint: false
+};
+var reachOutside = {
+  readOnlyHint: false,
+  destructiveHint: false,
+  idempotentHint: false,
+  openWorldHint: true
 };
 var readsDevice = {
   readOnlyHint: true,
@@ -60846,7 +60867,7 @@ var SERVER_VERSION = JSON.parse(readFileSync3(engineUrl("package.json"), "utf8")
 var WEB_ANNOTATION_ASSETS = enginePath("src/web-annotations/");
 var DEVICE_ASSETS = process.env.CHROMATIC_DEVICE_SKINS ? path48.resolve(process.env.CHROMATIC_DEVICE_SKINS) : enginePath("../player/skins/");
 var emptyInput = external_exports.object({}).strict();
-var boundedPath2 = external_exports.string().trim().min(1).max(4096).refine((value) => !value.includes("\0"), "Paths must not contain NUL characters.");
+var boundedPath2 = pathSchema();
 var position = external_exports.number().int().min(-32768).max(32767);
 var sceneDimension = external_exports.number().int().min(1).max(255);
 var initialFrameCount = external_exports.number().int().min(0).max(3600);
@@ -61721,7 +61742,7 @@ function createGbStudioServer(options = {}) {
         ),
         includeTrace: external_exports.boolean().optional().describe("For status only: return the bounded diagnostic trace when explicitly requested.")
       }).strict(),
-      annotations: { ...changeSession, openWorldHint: true }
+      annotations: reachOutside
     },
     async (input) => {
       try {
@@ -61770,7 +61791,7 @@ function createGbStudioServer(options = {}) {
       title: "Close the active native game browser preview",
       description: "Stop this plugin instance's local authenticated browser-preview server and invalidate its capability URL without deleting the cached export. Close task-owned temporary previews when finished; preserve a user's ongoing or paused game and unresolved recording/save.",
       inputSchema: emptyInput,
-      annotations: { ...changeSession, destructiveHint: true, idempotentHint: true }
+      annotations: closeSession
     },
     async () => safely(async () => {
       try {
@@ -61834,7 +61855,7 @@ function createGbStudioServer(options = {}) {
       inputSchema: external_exports.object({
         components: external_exports.array(external_exports.enum(["build", "emulator"])).min(1).max(2)
       }).strict(),
-      annotations: { ...changeSession, openWorldHint: true }
+      annotations: reachOutside
     },
     async ({ components }, extra) => safely(() => prepareToolchain(session.runtimeRoot, components, { signal: extra.signal }))
   );
@@ -61883,7 +61904,7 @@ function createGbStudioServer(options = {}) {
           "Omit for source when rom_build captured debug artifacts for this exact cartridge in this session, else rom; source requires them; rom turns source debugging off."
         )
       }).strict(),
-      annotations: { ...changeSession, destructiveHint: true }
+      annotations: replaceSession
     },
     async ({ romPath, debugMode, ...options2 }, extra) => safely(() => emulator.perform((signal) => emulator.run(romPath, options2, debugMode, signal), extra.signal))
   );
@@ -61923,7 +61944,7 @@ function createGbStudioServer(options = {}) {
         scale: external_exports.number().int().min(1).max(4).optional().describe("Enlarge returned images 1\u20134\xD7 with square pixels; image hashes stay those of the native frames."),
         colorCorrection: emulatorColorCorrection.optional()
       }).strict(),
-      annotations: { ...changeSession, destructiveHint: true }
+      annotations: replaceSession
     },
     async ({ romPath, debugMode, includeImages = true, scale, colorCorrection, expect, finishRecording = false, ...options2 }, extra) => {
       try {
@@ -62250,7 +62271,7 @@ function createGbStudioServer(options = {}) {
       title: "Close active emulator session",
       description: "Cancel queued or in-flight play/build work, retain recording evidence, stop the isolated worker, and wait for cleanup. Safe to repeat; never deletes prior attempts.",
       inputSchema: emptyInput,
-      annotations: { ...changeSession, destructiveHint: true, idempotentHint: true }
+      annotations: closeSession
     },
     async () => safely(async () => {
       await emulator.close();

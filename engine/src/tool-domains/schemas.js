@@ -26,12 +26,16 @@ const variableSymbol = z
   .describe(
     "Optional compiler symbol, e.g. var_audit_counter. Must begin with var_ followed by an ASCII letter, then letters, digits or underscores. Omit to retain the existing symbol or generate one from a new variable's name.",
   );
-export const boundedPath = z
-  .string()
-  .trim()
-  .min(1)
-  .max(4_096)
-  .refine((value) => !value.includes("\0"), "Paths must not contain NUL characters.");
+/** A path's schema, made anew: a tool that takes two paths from separate instances writes each in full, not one as a $ref. */
+export function pathSchema() {
+  return z
+    .string()
+    .trim()
+    .min(1)
+    .max(4_096)
+    .refine((value) => !value.includes("\0"), "Paths must not contain NUL characters.");
+}
+export const boundedPath = pathSchema();
 export const boundedName = z.string().trim().min(1).max(200);
 export const direction = z.enum(["up", "down", "left", "right"]);
 export const coordinate = z.number().int().min(0).max(65_535);

@@ -45,9 +45,12 @@ test("operations run one at a time, in the order they came", async (t) => {
     order.push("two");
     return 2;
   });
-  await new Promise((done) => setImmediate(done));
-  assert.deepEqual(order, ["one starts"]);
-  first.resolve();
+  try {
+    await new Promise((done) => setImmediate(done));
+    assert.deepEqual(order, ["one starts"]);
+  } finally {
+    first.resolve();
+  }
   assert.deepEqual(await Promise.all([one, two]), [1, 2]);
   assert.deepEqual(order, ["one starts", "one ends", "two"]);
 });
@@ -62,11 +65,16 @@ test("a cancellation aborts the running operation and drops the waiting ones", a
     return "ran";
   });
   const waiting = emulator.perform(async () => "never");
-  await new Promise((done) => setImmediate(done));
-  const cancelled = emulator.cancel();
-  assert.equal(signal.aborted, true);
-  assert.throws(() => emulator.perform(async () => "during"), { code: "EMULATOR_BUSY" });
-  running.resolve();
+  let cancelled;
+  try {
+    await new Promise((done) => setImmediate(done));
+    cancelled = emulator.cancel();
+    assert.equal(signal.aborted, true);
+    assert.throws(() => emulator.perform(async () => "during"), { code: "EMULATOR_BUSY" });
+  } finally {
+    // Released whatever the assertions found, so the teardown's close is not left waiting on it.
+    running.resolve();
+  }
   assert.equal(await one, "ran");
   await assert.rejects(waiting, { code: "EMULATOR_OPERATION_CANCELLED" });
   assert.deepEqual(await cancelled, { cancelled: true, closed: true });

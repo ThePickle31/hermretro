@@ -26,6 +26,7 @@ import {
   domainSchemas,
   emulatorColorCorrection,
   identifier,
+  pathSchema,
   revision,
   tileCoordinate,
 } from "./tool-domains/schemas.js";
@@ -46,7 +47,15 @@ import { enginePath, engineUrl } from "./engine-root.js";
 import { EmulatorSession } from "./emulator-session.js";
 import { GameStudioProjectError } from "./project-error.js";
 import { createToolResults } from "./tool-domains/results.js";
-import { readOnly, createOnly, updateExisting, changeSession } from "./tool-domains/annotations.js";
+import {
+  changeSession,
+  closeSession,
+  createOnly,
+  reachOutside,
+  readOnly,
+  replaceSession,
+  updateExisting,
+} from "./tool-domains/annotations.js";
 
 const SERVER_NAME = "hermretro-engine";
 const SERVER_TITLE = "hermretro engine";
@@ -60,12 +69,7 @@ const emptyInput = z.object({}).strict();
 // Its own instance, not schemas.js's: the SDK writes a schema used twice in one tool as a $ref to the first use, and
 // emulator_run and emulator_replay take paths of both (romPath beside their recording's outputPath). The pinned
 // contract has each in full.
-const boundedPath = z
-  .string()
-  .trim()
-  .min(1)
-  .max(4096)
-  .refine((value) => !value.includes("\0"), "Paths must not contain NUL characters.");
+const boundedPath = pathSchema();
 const position = z.number().int().min(-32768).max(32767);
 const sceneDimension = z.number().int().min(1).max(255);
 const initialFrameCount = z.number().int().min(0).max(3600);
@@ -1142,7 +1146,7 @@ function createGbStudioServer(options = {}) {
             .describe("For status only: return the bounded diagnostic trace when explicitly requested."),
         })
         .strict(),
-      annotations: { ...changeSession, openWorldHint: true },
+      annotations: reachOutside,
     },
     async (input) => {
       try {
@@ -1198,7 +1202,7 @@ function createGbStudioServer(options = {}) {
       description:
         "Stop this plugin instance's local authenticated browser-preview server and invalidate its capability URL without deleting the cached export. Close task-owned temporary previews when finished; preserve a user's ongoing or paused game and unresolved recording/save.",
       inputSchema: emptyInput,
-      annotations: { ...changeSession, destructiveHint: true, idempotentHint: true },
+      annotations: closeSession,
     },
     async () =>
       safely(async () => {
@@ -1288,7 +1292,7 @@ function createGbStudioServer(options = {}) {
             .max(2),
         })
         .strict(),
-      annotations: { ...changeSession, openWorldHint: true },
+      annotations: reachOutside,
     },
     async ({ components }, extra) =>
       safely(() => prepareToolchain(session.runtimeRoot, components, { signal: extra.signal })),
@@ -1370,7 +1374,7 @@ function createGbStudioServer(options = {}) {
             ),
         })
         .strict(),
-      annotations: { ...changeSession, destructiveHint: true },
+      annotations: replaceSession,
     },
     async ({ romPath, debugMode, ...options }, extra) =>
       safely(() => emulator.perform((signal) => emulator.run(romPath, options, debugMode, signal), extra.signal)),
@@ -1451,7 +1455,7 @@ function createGbStudioServer(options = {}) {
           colorCorrection: emulatorColorCorrection.optional(),
         })
         .strict(),
-      annotations: { ...changeSession, destructiveHint: true },
+      annotations: replaceSession,
     },
     async (
       { romPath, debugMode, includeImages = true, scale, colorCorrection, expect, finishRecording = false, ...options },
@@ -1819,7 +1823,7 @@ function createGbStudioServer(options = {}) {
       description:
         "Cancel queued or in-flight play/build work, retain recording evidence, stop the isolated worker, and wait for cleanup. Safe to repeat; never deletes prior attempts.",
       inputSchema: emptyInput,
-      annotations: { ...changeSession, destructiveHint: true, idempotentHint: true },
+      annotations: closeSession,
     },
     async () =>
       safely(async () => {
