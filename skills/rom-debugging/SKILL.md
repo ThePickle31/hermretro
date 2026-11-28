@@ -239,11 +239,14 @@ only.
   build is in a player. `chromatic_present_game` returns `BUILD_FIRST` until the copy is the engine's own copy of
   the current build; its `nextStep` says what to do.
 - Playtest the ROM the user will play when you test right before presenting, and pass its path to
-  `chromatic_emulator_run`. A game with a web copy plays `build/web/` plus the `rom` named in
-  `build/web/gbstudio.json` (pass `build/web/<rom>`, not the bare value): the last build's own bytes, unless the
-  project has batteryless saves on (GB Studio then compiles the web copy without them). A game installed from a
-  link, or a copy of one kept through an update, has no web copy: it plays its own `build/game.gbc` or
-  `build/game.gb` (the newer one when both exist).
+  `chromatic_emulator_run`. Which file that is:
+  - A game installed from a link with its source: its own `build/game.gbc` or `build/game.gb`, the newer one when
+    both exist.
+  - A game installed from a link without its source, or the copy of one kept through an update: the cartridge its
+    install checked (its `build/game.gbc` or `build/game.gb`); the emulator refuses another path for it.
+  - Every other game, including a copy with source kept through an update: the web copy, `build/web/` plus the
+    `rom` named in `build/web/gbstudio.json` (pass `build/web/<rom>`, not the bare value). It holds the last build's
+    own bytes, unless the project has batteryless saves on (GB Studio then compiles the web copy without them).
 - The player saves the user's screenshots and recordings under `<project>/captures/`. **Ask Hermes** and
   marked annotations put a message with `Screenshot: <path>` into this game's chat: open that file.
 - Each chat has its own engine worker for one project. After a long idle period it is shut down; the next
