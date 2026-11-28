@@ -17,45 +17,6 @@ import { isPathWithinRoot } from "../platform.js";
 import { boundedPath, identifier, imageLayoutSchema, liveStateSelectors } from "./schemas.js";
 import { PNG_SIGNATURE } from "../shared/bytes.js";
 import { changeSession, readOnly } from "./annotations.js";
-export const recordingOptionsSchema = z
-  .object({
-    outputPath: boundedPath.optional(),
-    sampleEveryFrames: z.number().int().min(1).max(3_600).optional(),
-    recentFrameCount: z.number().int().min(1).max(64).optional(),
-    maxBytes: z
-      .number()
-      .int()
-      .min(65_536)
-      .max(512 * 1024 * 1024)
-      .optional(),
-    maxFrames: z.number().int().min(1).max(216_000).optional(),
-    maxWallTimeMs: z.number().int().min(1).max(3_600_000).optional(),
-  })
-  .strict();
-export const MAX_REPLAY_EXPECTED_VARIABLES = 8;
-export const replayExpectSchema = z
-  .object({
-    frames: z
-      .enum(["match", "ignore"])
-      .optional()
-      .describe(
-        "match (default): a frame that differs from the recording fails; ignore: only the scene and variables decide (replay with onDivergence:'continue').",
-      ),
-    scene: z
-      .string()
-      .trim()
-      .min(1)
-      .max(256)
-      .optional()
-      .describe("The scene's name or symbol where the replay ends, read in source debug mode."),
-    variables: z
-      .record(z.string().trim().min(1).max(256), z.number().int().min(-32_768).max(65_535))
-      .optional()
-      .describe(
-        `Up to ${MAX_REPLAY_EXPECTED_VARIABLES} variable names or symbols and their values where the replay ends, read in source debug mode.`,
-      ),
-  })
-  .strict();
 export const recordingPrefixPinSchema = z
   .object({
     eventCount: z.number().int().min(1).max(MAX_EMULATOR_RECORDING_EVENTS),

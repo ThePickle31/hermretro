@@ -23,7 +23,6 @@ import { inspectSprite, previewSprite, spriteContactSheet, updateSprite } from "
 import { createTrigger, deleteTrigger, inspectTrigger, updateTrigger } from "../triggers.js";
 import { worldDependencies } from "../world-queries.js";
 import { domainSchemas } from "./schemas.js";
-import { registerTilemapTools } from "./tilemap.js";
 import { GameStudioProjectError } from "../project-error.js";
 import { createOnly, readOnly, updateExisting } from "./annotations.js";
 function inspectedScriptTarget({ target, eventId: _eventId, ...flat }) {
@@ -43,7 +42,6 @@ function inspectedScriptTarget({ target, eventId: _eventId, ...flat }) {
 }
 /** Register bounded domain-first project editing and readback operations. */
 export function registerProjectDomains(server, context) {
-  registerTilemapTools(server, context);
   function inspect(operation) {
     return context.safely(() => context.runRead(operation));
   }

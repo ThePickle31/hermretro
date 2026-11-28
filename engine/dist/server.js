@@ -37851,7 +37851,7 @@ var ProjectSession = class {
 };
 
 // src/tool-domains/register.js
-import path37 from "node:path";
+import path36 from "node:path";
 
 // src/assets.js
 var import_pngjs5 = __toESM(require_png(), 1);
@@ -45759,13 +45759,13 @@ var RecordingMaintenance = class {
       throw new Error("Archived recording provenance changed");
     return { raw, value };
   }
-  retrieve(recordingPath) {
-    const original = this.resolvePath(recordingPath, { existing: true });
+  retrieve(recordingPath2) {
+    const original = this.resolvePath(recordingPath2, { existing: true });
     const { value } = this.#mapping(original);
     return { ...value, status: "archived", reservationReleasedFrom: dirname2(original), bytesReclaimed: 0 };
   }
-  resolveRecording(recordingPath) {
-    const original = this.resolvePath(recordingPath, { existing: true });
+  resolveRecording(recordingPath2) {
+    const original = this.resolvePath(recordingPath2, { existing: true });
     if (this.isArchived(original)) {
       const mapping = JSON.parse(file(join4(dirname2(original), "mapping.json"), 4096).toString("utf8"));
       const verified = this.retrieve(mapping.originalPath);
@@ -45777,9 +45777,9 @@ var RecordingMaintenance = class {
   isArchived(path50) {
     return inside3(this.#archiveRoot(), path50);
   }
-  archive(recordingPath) {
+  archive(recordingPath2) {
     if (!this.#leased) throw new Error("Recording maintenance requires exclusive access");
-    const original = this.resolvePath(recordingPath, { existing: true });
+    const original = this.resolvePath(recordingPath2, { existing: true });
     if (this.isArchived(original) || !absent2(join4(original, POINTER)) || original === this.project || inside3(original, this.#archiveRoot()))
       throw new Error("Recording archive source is not eligible");
     const record4 = this.#closed(original);
@@ -45820,9 +45820,9 @@ var RecordingMaintenance = class {
       );
     }
   }
-  restore(recordingPath) {
+  restore(recordingPath2) {
     if (!this.#leased) throw new Error("Recording maintenance requires exclusive access");
-    const original = this.resolvePath(recordingPath, { existing: true });
+    const original = this.resolvePath(recordingPath2, { existing: true });
     const { value, raw } = this.#mapping(original);
     const restored = this.#closed(value.archivePath);
     let siblings = 0;
@@ -47831,1281 +47831,6 @@ var domainSchemas = {
   }).strict()
 };
 
-// src/tilemaps.js
-var import_pngjs10 = __toESM(require_png(), 1);
-import { constants as constants13 } from "node:fs";
-import { lstat as lstat15, open as open14 } from "node:fs/promises";
-import path36 from "node:path";
-import { isDeepStrictEqual as isDeepStrictEqual2 } from "node:util";
-
-// src/tilemap-compose.js
-var import_pngjs9 = __toESM(require_png(), 1);
-
-// src/tilemap-schema.js
-var TILEMAP_TILE_SIZE = 8;
-var MAX_ROOM_CELLS = 16380;
-var MAX_EDIT_CELLS = 4096;
-var MAX_TILEMAP_JSON_BYTES = 4 * 1024 * 1024;
-var name2 = external_exports.string().min(1).max(200).refine((value) => value.trim().length > 0);
-var id = external_exports.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,63}$/u);
-var resourceId = external_exports.string().min(1).max(256);
-var filePath = external_exports.string().min(1).max(4096).refine((value) => !value.includes("\0"));
-var hash = external_exports.string().regex(/^[a-f0-9]{64}$/u);
-var coordinate2 = external_exports.number().int().min(0).max(254);
-var dimension2 = external_exports.number().int().min(1).max(255);
-var byte = external_exports.number().int().min(0).max(255);
-var slot = external_exports.number().int().min(0).max(7);
-var rectangle = external_exports.object({ x: coordinate2, y: coordinate2, width: dimension2, height: dimension2 }).strict();
-var adoptionPreimages = external_exports.object({
-  recipeSha256: hash,
-  atlasSha256: hash,
-  sourceSha256: hash,
-  pngSha256: hash,
-  metadataSha256: hash,
-  sceneSha256: hash
-}).strict();
-var adoptedBinding = external_exports.object({
-  version: external_exports.literal(1),
-  recipePath: filePath,
-  roomId: resourceId,
-  sceneId: resourceId,
-  backgroundId: resourceId,
-  backgroundPath: filePath,
-  atlas: external_exports.object({ path: filePath, id: resourceId, sha256: hash, sourcePath: filePath, sourceSha256: hash }).strict(),
-  preimages: adoptionPreimages
-}).strict();
-var atlasTileSchema = external_exports.object({ id, x: coordinate2, y: coordinate2 }).strict();
-var collisionMask = external_exports.object({ mask: byte.refine((value) => value !== 0), value: byte }).strict().refine(
-  ({ mask, value }) => (value & mask) === value,
-  "Collision value must contain only bits in its explicit mask."
-);
-var primitiveCellSchema = external_exports.object({
-  tileId: id,
-  paletteSlot: slot.optional(),
-  collision: collisionMask.optional()
-}).strict();
-var tilePrimitiveSchema = external_exports.object({
-  id,
-  name: name2.optional(),
-  role: external_exports.enum(["decoration", "surface"]),
-  width: external_exports.number().int().min(1).max(32),
-  height: external_exports.number().int().min(1).max(32),
-  anchor: external_exports.object({ x: coordinate2, y: coordinate2 }).strict(),
-  cells: external_exports.array(primitiveCellSchema.nullable()).min(1).max(1024)
-}).strict().superRefine((primitive, context) => {
-  if (primitive.cells.length !== primitive.width * primitive.height) {
-    context.addIssue({ code: "custom", message: "Primitive cells must be a row-major width \xD7 height grid." });
-  }
-  if (primitive.anchor.x >= primitive.width || primitive.anchor.y >= primitive.height) {
-    context.addIssue({ code: "custom", message: "Primitive anchor must be inside its tile grid." });
-  }
-  if (primitive.cells.every((cell) => cell === null)) {
-    context.addIssue({ code: "custom", message: "A primitive must contain at least one opaque tile." });
-  }
-  const hasCollision = primitive.cells.some((cell) => cell?.collision !== void 0);
-  if (primitive.role === "decoration" && hasCollision || primitive.role === "surface" && !hasCollision) {
-    context.addIssue({
-      code: "custom",
-      message: "Decoration never edits collisions; a surface requires an explicit collision mask."
-    });
-  }
-});
-var atlasDefinition = {
-  name: name2,
-  tiles: external_exports.array(atlasTileSchema).min(1).max(4096),
-  primitives: external_exports.array(tilePrimitiveSchema).min(1).max(256)
-};
-var atlasSchema = external_exports.object({
-  format: external_exports.literal("gb-studio-tile-atlas"),
-  version: external_exports.literal(1),
-  id: resourceId,
-  sourcePath: filePath,
-  sourceSha256: hash,
-  ...atlasDefinition
-}).strict();
-var roomCellSchema = external_exports.object({
-  tileId: id,
-  primitiveId: id.optional(),
-  paletteByte: byte,
-  collisionByte: byte
-}).strict();
-var roomSchema = external_exports.object({
-  format: external_exports.literal("gb-studio-tilemap-room"),
-  version: external_exports.literal(1),
-  id: resourceId,
-  name: name2,
-  units: external_exports.literal("8px-tiles"),
-  atlasPath: filePath,
-  atlasSha256: hash,
-  sceneId: resourceId,
-  backgroundId: resourceId,
-  backgroundPath: filePath,
-  predecessorBackgroundId: resourceId,
-  width: dimension2,
-  height: dimension2,
-  cells: external_exports.array(roomCellSchema).min(1).max(MAX_ROOM_CELLS),
-  protectedRegions: external_exports.array(rectangle).max(256),
-  reservedPaletteSlots: external_exports.array(slot).max(8),
-  maxUniqueTiles: external_exports.number().int().min(1).max(384).optional(),
-  native: external_exports.object({ pngSha256: hash, metadataSha256: hash, collisions: external_exports.string().max(2e5) }).strict(),
-  adoptedBinding: adoptedBinding.optional()
-}).strict().superRefine((room, context) => {
-  if (room.cells.length !== room.width * room.height) {
-    context.addIssue({ code: "custom", message: "Room cells must be a complete row-major width \xD7 height grid." });
-  }
-});
-var tilemapOperationSchema = external_exports.discriminatedUnion("type", [
-  external_exports.object({
-    type: external_exports.literal("adopt_binding"),
-    before: adoptionPreimages,
-    identity: external_exports.object({ roomId: resourceId, backgroundId: resourceId, atlasId: resourceId, sceneId: resourceId }).strict()
-  }).strict(),
-  external_exports.object({ type: external_exports.literal("place"), primitiveId: id, x: coordinate2, y: coordinate2 }).strict(),
-  external_exports.object({ type: external_exports.literal("stamp"), primitiveId: id, x: coordinate2, y: coordinate2 }).strict(),
-  external_exports.object({ type: external_exports.literal("fill"), primitiveId: id, ...rectangle.shape }).strict(),
-  external_exports.object({
-    type: external_exports.literal("replace_cells"),
-    atlasPath: filePath,
-    atlasSha256: hash,
-    cells: external_exports.array(
-      external_exports.object({
-        x: coordinate2,
-        y: coordinate2,
-        before: external_exports.object({ pixelsSha256: hash, paletteByte: byte, collisionByte: byte }).strict(),
-        after: external_exports.object({ tileId: id, pixelsSha256: hash, paletteByte: byte }).strict()
-      }).strict()
-    ).min(1).max(MAX_EDIT_CELLS)
-  }).strict(),
-  external_exports.object({
-    type: external_exports.literal("set_collision_cells"),
-    cells: external_exports.array(
-      external_exports.object({
-        x: coordinate2,
-        y: coordinate2,
-        before: external_exports.object({ pixelsSha256: hash, paletteByte: byte, collisionByte: byte }).strict(),
-        after: external_exports.object({ collisionByte: byte }).strict()
-      }).strict()
-    ).min(1).max(MAX_EDIT_CELLS)
-  }).strict()
-]);
-var mutation = { expectedRevision: hash, dryRun: external_exports.boolean().optional() };
-var tilemapSchemas = {
-  atlasCreate: external_exports.object({ atlasPath: filePath, sourcePath: filePath, ...atlasDefinition, ...mutation }).strict(),
-  create: external_exports.object({
-    recipePath: filePath,
-    atlasPath: filePath,
-    sceneId: resourceId,
-    backgroundPath: filePath,
-    name: name2,
-    base: external_exports.discriminatedUnion("type", [
-      external_exports.object({ type: external_exports.literal("existing") }).strict(),
-      external_exports.object({ type: external_exports.literal("fill"), tileId: id, paletteSlot: slot }).strict()
-    ]),
-    protectedRegions: external_exports.array(rectangle).max(256).optional(),
-    reservedPaletteSlots: external_exports.array(slot).max(8).optional(),
-    maxUniqueTiles: external_exports.number().int().min(1).max(384).optional(),
-    ...mutation
-  }).strict(),
-  edit: external_exports.object({
-    recipePath: filePath,
-    operations: external_exports.array(tilemapOperationSchema).min(1).max(100),
-    ...mutation
-  }).strict(),
-  compile: external_exports.object({ recipePath: filePath, ...mutation }).strict(),
-  inspect: external_exports.object({
-    recipePath: filePath.optional(),
-    atlasPath: filePath.optional(),
-    x: coordinate2.optional(),
-    y: coordinate2.optional(),
-    width: dimension2.optional(),
-    height: dimension2.optional(),
-    offset: external_exports.number().int().min(0).max(4096).optional(),
-    limit: external_exports.number().int().min(1).max(128).optional()
-  }).strict()
-};
-
-// src/tilemap-compose.js
-var SOURCE_COLORS = /* @__PURE__ */ new Set(["071821", "306850", "86c06c", "e0f8cf"]);
-function tilemapError(code, message2) {
-  throw new GameStudioProjectError(code, message2);
-}
-function tilePixels(image, tileX, tileY) {
-  const tile2 = Buffer.alloc(8 * 8 * 4);
-  for (let row = 0; row < 8; row++) {
-    const offset = ((tileY * 8 + row) * image.width + tileX * 8) * 4;
-    image.data.copy(tile2, row * 8 * 4, offset, offset + 8 * 4);
-  }
-  return tile2;
-}
-function prepareAtlasPixels(atlas, image) {
-  if (image.width % 8 !== 0 || image.height % 8 !== 0) {
-    tilemapError("INVALID_TILEMAP_ATLAS", "An atlas must be aligned to whole 8 \xD7 8 source tiles.");
-  }
-  for (let index = 0; index < image.data.length; index += 4) {
-    if (image.data[index + 3] !== 255 || !SOURCE_COLORS.has(image.data.subarray(index, index + 3).toString("hex"))) {
-      tilemapError(
-        "INVALID_TILEMAP_ATLAS",
-        "Atlas PNGs must use only the four exact opaque native game background source shades."
-      );
-    }
-  }
-  const tiles = /* @__PURE__ */ new Map();
-  const patterns = /* @__PURE__ */ new Map();
-  for (const tile2 of atlas.tiles) {
-    if (tiles.has(tile2.id)) tilemapError("DUPLICATE_TILE_ID", `Duplicate source tile ID ${tile2.id}.`);
-    if (tile2.x >= image.width / 8 || tile2.y >= image.height / 8) {
-      tilemapError("TILE_OUT_OF_BOUNDS", `Source tile ${tile2.id} lies outside the atlas.`);
-    }
-    const pixels = tilePixels(image, tile2.x, tile2.y);
-    tiles.set(tile2.id, pixels);
-    patterns.set(tile2.id, sha256Hex(pixels));
-  }
-  const primitiveIds = /* @__PURE__ */ new Set();
-  let primitiveCells = 0;
-  for (const primitive of atlas.primitives) {
-    if (primitiveIds.has(primitive.id))
-      tilemapError("DUPLICATE_PRIMITIVE_ID", `Duplicate primitive ID ${primitive.id}.`);
-    primitiveIds.add(primitive.id);
-    primitiveCells += primitive.cells.length;
-    for (const cell of primitive.cells) {
-      if (cell !== null && !tiles.has(cell.tileId))
-        tilemapError("TILE_NOT_FOUND", `Primitive ${primitive.id} references missing tile ${cell.tileId}.`);
-    }
-  }
-  if (primitiveCells > 32768) tilemapError("TILEMAP_LIMIT", "Atlas motifs exceed 32,768 explicitly described cells.");
-  return { tiles, patterns };
-}
-function validateRoomDimensions(width, height) {
-  if (!Number.isInteger(width) || !Number.isInteger(height) || width < 20 || height < 18 || width > 255 || height > 255 || width * height > MAX_ROOM_CELLS) {
-    tilemapError(
-      "INVALID_BACKGROUND_DIMENSIONS",
-      "Room dimensions must satisfy native 160 \xD7 144 minimum, 2040 per-axis maximum and 1,048,320 pixel area limits; dimensions are never resized."
-    );
-  }
-}
-function validateRoomCells(room, atlas) {
-  validateRoomDimensions(room.width, room.height);
-  if (room.cells.length !== room.width * room.height)
-    tilemapError("INVALID_TILEMAP_RECIPE", "Room cell count differs from its dimensions.");
-  for (const cell of room.cells) {
-    if (!atlas.tiles.has(cell.tileId))
-      tilemapError("TILE_NOT_FOUND", `Room references missing source tile ${cell.tileId}.`);
-  }
-  for (const region of room.protectedRegions) {
-    if (region.x + region.width > room.width || region.y + region.height > room.height) {
-      tilemapError("TILEMAP_OUT_OF_BOUNDS", "A protected tile region extends outside this room.");
-    }
-  }
-}
-function renderTilemap(room, atlas) {
-  validateRoomCells(room, atlas);
-  const image = new import_pngjs9.PNG({ width: room.width * TILEMAP_TILE_SIZE, height: room.height * TILEMAP_TILE_SIZE });
-  for (let index = 0; index < room.cells.length; index++) {
-    const tile2 = atlas.tiles.get(room.cells[index].tileId);
-    const x = index % room.width;
-    const y = Math.floor(index / room.width);
-    for (let row = 0; row < 8; row++) {
-      tile2.copy(image.data, ((y * 8 + row) * image.width + x * 8) * 4, row * 8 * 4, (row + 1) * 8 * 4);
-    }
-  }
-  return image;
-}
-function applyTilemapOperations(room, atlas, operations) {
-  const cells = room.cells.map((cell) => ({ ...cell }));
-  const primitives = new Map(atlas.primitives.map((primitive) => [primitive.id, primitive]));
-  let visited = 0;
-  for (const operation of operations) {
-    if (operation.type === "replace_cells" || operation.type === "set_collision_cells" || operation.type === "adopt_binding")
-      tilemapError(
-        "INVALID_TILEMAP_OPERATION",
-        "Replacement, collision assignment or adoption must be the sole operation and use its complete preimages."
-      );
-    const primitive = primitives.get(operation.primitiveId);
-    if (!primitive) tilemapError("PRIMITIVE_NOT_FOUND", `No primitive ${operation.primitiveId} exists in this atlas.`);
-    if (operation.type !== "stamp" && (primitive.width !== 1 || primitive.height !== 1)) {
-      tilemapError(
-        "INVALID_TILEMAP_OPERATION",
-        "Place and fill require a 1 \xD7 1 primitive; use stamp for larger motifs."
-      );
-    }
-    const x = operation.x - primitive.anchor.x;
-    const y = operation.y - primitive.anchor.y;
-    const width = operation.type === "fill" ? operation.width : primitive.width;
-    const height = operation.type === "fill" ? operation.height : primitive.height;
-    if (x < 0 || y < 0 || x + width > room.width || y + height > room.height) {
-      tilemapError(
-        "TILEMAP_OUT_OF_BOUNDS",
-        "The complete anchored placement must fit the room; no clipping is performed."
-      );
-    }
-    for (let row = 0; row < height; row++) {
-      for (let column = 0; column < width; column++) {
-        const cell = primitive.cells[operation.type === "fill" ? 0 : row * primitive.width + column];
-        if (cell === null) continue;
-        if (++visited > MAX_EDIT_CELLS)
-          tilemapError(
-            "TILEMAP_LIMIT",
-            `One edit may visit at most ${MAX_EDIT_CELLS} nonempty cells, including repeated visits.`
-          );
-        const targetX = x + column;
-        const targetY = y + row;
-        if (room.protectedRegions.some(
-          (region) => targetX >= region.x && targetX < region.x + region.width && targetY >= region.y && targetY < region.y + region.height
-        )) {
-          tilemapError("TILEMAP_PROTECTED_REGION", `Placement touches protected tile (${targetX}, ${targetY}).`);
-        }
-        const index = targetY * room.width + targetX;
-        const previous = cells[index];
-        if (cell.paletteSlot !== void 0 && room.reservedPaletteSlots.includes(cell.paletteSlot)) {
-          tilemapError(
-            "TILEMAP_RESERVED_PALETTE",
-            `Background palette slot ${cell.paletteSlot} is reserved by this recipe.`
-          );
-        }
-        if (cell.paletteSlot !== void 0 && previous.paletteByte >= 8) {
-          tilemapError(
-            "UNSUPPORTED_TILE_COLOR_ATTRIBUTES",
-            `Tile (${targetX}, ${targetY}) has opaque palette attributes; omit palette editing to preserve them.`
-          );
-        }
-        cells[index] = {
-          tileId: cell.tileId,
-          primitiveId: primitive.id,
-          paletteByte: cell.paletteSlot ?? previous.paletteByte,
-          collisionByte: cell.collision === void 0 ? previous.collisionByte : previous.collisionByte & (255 ^ cell.collision.mask) | cell.collision.value
-        };
-      }
-    }
-  }
-  return { ...room, cells };
-}
-function replaceTilemapCells(room, atlas, operation) {
-  const selected = /* @__PURE__ */ new Set();
-  for (const cell of operation.cells) {
-    if (cell.x >= room.width || cell.y >= room.height)
-      tilemapError("TILEMAP_OUT_OF_BOUNDS", "Every selected replacement must fit the room; no clipping is performed.");
-    const index = cell.y * room.width + cell.x;
-    if (selected.has(index))
-      tilemapError("INVALID_TILEMAP_OPERATION", `Repeated replacement for tile (${cell.x}, ${cell.y}).`);
-    selected.add(index);
-    const previous = room.cells[index];
-    if (atlas.patterns.get(previous.tileId) !== cell.before.pixelsSha256 || previous.paletteByte !== cell.before.paletteByte || previous.collisionByte !== cell.before.collisionByte) {
-      tilemapError(
-        "TILEMAP_PREIMAGE_MISMATCH",
-        `Selected tile (${cell.x}, ${cell.y}) does not match its complete pixel/palette/collision preimage.`
-      );
-    }
-    if (!atlas.tiles.has(cell.after.tileId))
-      tilemapError("TILE_NOT_FOUND", `No source tile ${cell.after.tileId} exists in the selected atlas.`);
-    if (atlas.patterns.get(cell.after.tileId) !== cell.after.pixelsSha256)
-      tilemapError(
-        "TILEMAP_PREIMAGE_MISMATCH",
-        `Replacement tile ${cell.after.tileId} does not match its selected pixel hash.`
-      );
-    if (previous.paletteByte !== cell.after.paletteByte && (previous.paletteByte >= 8 || cell.after.paletteByte >= 8)) {
-      tilemapError(
-        "UNSUPPORTED_TILE_COLOR_ATTRIBUTES",
-        `Tile (${cell.x}, ${cell.y}) has opaque palette attributes; preserve its entire palette byte for pixel-only replacement.`
-      );
-    }
-  }
-  const cells = [...room.cells];
-  for (const cell of operation.cells) {
-    const index = cell.y * room.width + cell.x;
-    const previous = room.cells[index];
-    if (previous.tileId === cell.after.tileId && previous.paletteByte === cell.after.paletteByte) continue;
-    cells[index] = {
-      tileId: cell.after.tileId,
-      paletteByte: cell.after.paletteByte,
-      collisionByte: previous.collisionByte
-    };
-  }
-  return { ...room, cells };
-}
-function setTilemapCollisionCells(room, atlas, operation) {
-  const selected = /* @__PURE__ */ new Set();
-  for (const cell of operation.cells) {
-    if (!Number.isInteger(cell.x) || !Number.isInteger(cell.y) || cell.x < 0 || cell.y < 0 || cell.x >= room.width || cell.y >= room.height) {
-      tilemapError(
-        "TILEMAP_OUT_OF_BOUNDS",
-        "Every selected collision assignment must fit the room; no clipping is performed."
-      );
-    }
-    const index = cell.y * room.width + cell.x;
-    if (selected.has(index))
-      tilemapError("INVALID_TILEMAP_OPERATION", `Repeated collision assignment for tile (${cell.x}, ${cell.y}).`);
-    selected.add(index);
-    const previous = room.cells[index];
-    if (atlas.patterns.get(previous.tileId) !== cell.before.pixelsSha256 || previous.paletteByte !== cell.before.paletteByte || previous.collisionByte !== cell.before.collisionByte) {
-      tilemapError(
-        "TILEMAP_PREIMAGE_MISMATCH",
-        `Selected tile (${cell.x}, ${cell.y}) does not match its complete pixel/palette/collision preimage.`
-      );
-    }
-    if (!Number.isInteger(cell.after.collisionByte) || cell.after.collisionByte < 0 || cell.after.collisionByte > 255) {
-      tilemapError("INVALID_TILEMAP_INPUT", "An assigned collision byte must be an integer between 0 and 255.");
-    }
-  }
-  const cells = [...room.cells];
-  for (const cell of operation.cells) {
-    const index = cell.y * room.width + cell.x;
-    const previous = room.cells[index];
-    if (previous.collisionByte !== cell.after.collisionByte)
-      cells[index] = { ...previous, collisionByte: cell.after.collisionByte };
-  }
-  return { ...room, cells };
-}
-function tilemapDiff(before, after, width, atlas) {
-  const beforePatterns = new Set(before.map((cell) => atlas.patterns.get(cell.tileId)));
-  const afterPatterns = new Set(after.map((cell) => atlas.patterns.get(cell.tileId)));
-  const samples = [];
-  let tileIds = 0;
-  let primitiveIds = 0;
-  let pixelTiles = 0;
-  let paletteCells = 0;
-  let collisionCells = 0;
-  let changedCells = 0;
-  for (let index = 0; index < after.length; index++) {
-    const left = before[index];
-    const right = after[index];
-    const changed = left.tileId !== right.tileId || left.primitiveId !== right.primitiveId || left.paletteByte !== right.paletteByte || left.collisionByte !== right.collisionByte;
-    tileIds += Number(left.tileId !== right.tileId);
-    primitiveIds += Number(left.primitiveId !== right.primitiveId);
-    pixelTiles += Number(atlas.patterns.get(left.tileId) !== atlas.patterns.get(right.tileId));
-    paletteCells += Number(left.paletteByte !== right.paletteByte);
-    collisionCells += Number(left.collisionByte !== right.collisionByte);
-    if (changed) {
-      changedCells++;
-      if (samples.length < 32)
-        samples.push({ x: index % width, y: Math.floor(index / width), before: left, after: right });
-    }
-  }
-  return {
-    changedCells,
-    tileIds,
-    primitiveIds,
-    pixelTiles,
-    paletteCells,
-    collisionCells,
-    uniquePatterns: {
-      before: beforePatterns.size,
-      after: afterPatterns.size,
-      added: [...afterPatterns].filter((pattern2) => !beforePatterns.has(pattern2)).length,
-      retired: [...beforePatterns].filter((pattern2) => !afterPatterns.has(pattern2)).length,
-      net: afterPatterns.size - beforePatterns.size,
-      flipDeduplication: false
-    },
-    samples,
-    truncated: changedCells > samples.length
-  };
-}
-
-// src/tilemaps.js
-var MAX_PNG_BYTES2 = 16 * 1024 * 1024;
-var jsonBytes = (value) => Buffer.from(`${JSON.stringify(value, null, 2)}
-`);
-function parse4(schema2, value) {
-  const result = schema2.safeParse(value);
-  if (!result.success)
-    tilemapError(
-      "INVALID_TILEMAP_INPUT",
-      result.error.issues.slice(0, 6).map((issue2) => `${issue2.path.join(".")}: ${issue2.message}`).join("; ")
-    );
-  return result.data;
-}
-async function ownedPath(root, candidate, kind) {
-  const prefix2 = kind === "background" ? "assets/backgrounds/" : "project/tilemaps/";
-  const suffix = kind === "atlas" ? ".atlas.json" : kind === "recipe" ? ".room.json" : ".png";
-  if (path36.isAbsolute(candidate) || candidate.includes("\\") || candidate.includes(":") || !candidate.startsWith(prefix2) || !candidate.endsWith(suffix) || candidate.split("/").some((segment) => !segment || segment === "." || segment === "..")) {
-    tilemapError(
-      "INVALID_TILEMAP_PATH",
-      `${kind} paths must be normalized project-relative ${prefix2}\u2026${suffix} paths.`
-    );
-  }
-  const absolute = path36.resolve(root, candidate);
-  const resolved = await resolveProjectPath(root, absolute);
-  if (absolute !== resolved)
-    tilemapError("UNSAFE_SYMLINK", "Tilemap ownership paths cannot use symbolic-link aliases.");
-  let current = root;
-  for (const segment of candidate.split("/")) {
-    current = path36.join(current, segment);
-    try {
-      if ((await lstat15(current)).isSymbolicLink())
-        tilemapError("UNSAFE_SYMLINK", "Tilemap ownership paths cannot contain symbolic links.");
-    } catch (error2) {
-      if (error2.code === "ENOENT") break;
-      throw error2;
-    }
-  }
-  return absolute;
-}
-async function readBytes(root, candidate, maximum) {
-  const filename = await resolveProjectPath(root, candidate, { mustExist: true });
-  const before = await lstat15(filename);
-  if (filename !== path36.resolve(root, candidate) || before.isSymbolicLink()) {
-    tilemapError("UNSAFE_SYMLINK", "Tilemap inputs cannot use untracked symbolic-link aliases.");
-  }
-  if (!before.isFile() || before.size > maximum)
-    tilemapError("TILEMAP_LIMIT", `Tilemap input must be a regular file no larger than ${maximum} bytes.`);
-  const flags = constants13.O_RDONLY | (constants13.O_NOFOLLOW ?? 0) | (constants13.O_NONBLOCK ?? 0);
-  const handle = await open14(filename, flags).catch((error2) => {
-    if (error2.code === "ELOOP")
-      tilemapError("UNSAFE_SYMLINK", "Tilemap input was exchanged for a symbolic link before opening.");
-    throw error2;
-  });
-  try {
-    const info = await handle.stat();
-    const confirmedPath = await resolveProjectPath(root, candidate, { mustExist: true });
-    const confirmed = await lstat15(confirmedPath);
-    if (confirmedPath !== filename || confirmed.isSymbolicLink() || info.dev !== before.dev || info.ino !== before.ino || info.dev !== confirmed.dev || info.ino !== confirmed.ino) {
-      tilemapError("UNSAFE_SYMLINK", "Tilemap input identity changed before its confined read.");
-    }
-    if (!info.isFile() || info.size > maximum)
-      tilemapError("TILEMAP_LIMIT", `Tilemap input must be a regular file no larger than ${maximum} bytes.`);
-    const bytes2 = Buffer.alloc(info.size + 1);
-    let length = 0;
-    while (length < bytes2.length) {
-      const { bytesRead } = await handle.read(bytes2, length, bytes2.length - length, length);
-      if (bytesRead === 0) break;
-      length += bytesRead;
-    }
-    const after = await handle.stat();
-    if (length !== info.size || after.size !== info.size || after.mtimeMs !== info.mtimeMs || after.ctimeMs !== info.ctimeMs) {
-      tilemapError("STALE_PROJECT_REVISION", "Tilemap input changed during its bounded read.");
-    }
-    return bytes2.subarray(0, length);
-  } finally {
-    await handle.close();
-  }
-}
-function parseJson(bytes2) {
-  try {
-    return JSON.parse(bytes2.toString("utf8"));
-  } catch {
-    tilemapError("INVALID_TILEMAP_INPUT", "Tilemap JSON could not be parsed.");
-  }
-}
-async function requireMissing(root, filename) {
-  const safe = await resolveProjectPath(root, filename);
-  try {
-    await lstat15(safe);
-  } catch (error2) {
-    if (error2.code === "ENOENT") return;
-    throw error2;
-  }
-  tilemapError("TILEMAP_ALREADY_EXISTS", `Refusing to overwrite existing resource ${filename}.`);
-}
-async function rejectMonoCompanion(root, filename) {
-  const companion = filename.replace(/\.png$/u, ".mono.png");
-  const safe = await resolveProjectPath(root, companion);
-  try {
-    await lstat15(safe);
-  } catch (error2) {
-    if (error2.code === "ENOENT") return;
-    throw error2;
-  }
-  tilemapError(
-    "UNSUPPORTED_TILEMAP_BACKGROUND",
-    "A separate monochrome companion requires its own authoring contract; tilemap v1 will not omit or overwrite it."
-  );
-}
-async function readAtlas(root, atlasPath, binding) {
-  await ownedPath(root, atlasPath, "atlas");
-  const bytes2 = await readBytes(root, atlasPath, MAX_TILEMAP_JSON_BYTES);
-  const rawAtlas = parseJson(bytes2);
-  parse4(atlasSchema, rawAtlas);
-  const atlas = rawAtlas;
-  if (binding && (binding.path !== atlasPath || binding.sha256 !== sha256Hex(bytes2) || binding.sourceSha256 !== atlas.sourceSha256 || binding.id !== void 0 && binding.id !== atlas.id || binding.sourcePath !== void 0 && binding.sourcePath !== atlas.sourcePath)) {
-    tilemapError("STALE_TILEMAP_ATLAS", "The atlas differs from its explicit recipe-owned registration.");
-  }
-  if (!binding && atlas.id !== stableResourceId("tilemap-atlas", atlasPath))
-    tilemapError("STALE_TILEMAP_ATLAS", "Atlas identity no longer matches its registered path.");
-  await ownedPath(root, atlas.sourcePath, "source");
-  const source = await readBytes(root, atlas.sourcePath, MAX_PNG_BYTES2);
-  if (sha256Hex(source) !== atlas.sourceSha256)
-    tilemapError(
-      "STALE_TILEMAP_ATLAS",
-      "Atlas source PNG changed; explicitly register a new atlas version instead of repainting existing rooms."
-    );
-  return { atlas, bytes: bytes2, sourceBytes: source, pixels: prepareAtlasPixels(atlas, decodePngBytes(source)) };
-}
-function selectedScene(snapshot, sceneId) {
-  const scene = snapshot.scenesById.get(sceneId);
-  if (!scene || snapshot.inventory.scenes.filter((candidate) => candidate.id === sceneId).length !== 1)
-    tilemapError("SCENE_NOT_FOUND", `Scene ${sceneId} must resolve uniquely in the selected project.`);
-  validateRoomDimensions(Number(scene.width), Number(scene.height));
-  if (typeof scene.tilesetId === "string" && scene.tilesetId !== "") {
-    tilemapError(
-      "UNSUPPORTED_TILEMAP_SCENE",
-      "Scenes with an explicit native tileset binding require a separate integration contract."
-    );
-  }
-  return scene;
-}
-function decodeCollisions2(scene, count3) {
-  if (typeof scene.collisions !== "string")
-    tilemapError(
-      "INVALID_COLLISIONS",
-      "Collisions must be a native byte-run string; tilemaps never reset invalid grids."
-    );
-  const decoded = decodeResourceBytes(scene.collisions, { maximumValues: count3, allowImplicitZeroGrid: true });
-  const cells = new Uint8Array(count3);
-  cells.set(decoded);
-  return cells;
-}
-async function readBackground(snapshot, scene) {
-  const asset = snapshot.assetsById.get(String(scene.backgroundId));
-  if (!asset || asset.type !== "background" || !asset.metadataPath || snapshot.inventory.assets.filter((candidate) => candidate.id === asset.id).length !== 1)
-    tilemapError("BACKGROUND_NOT_FOUND", "The selected scene must use a unique registered native background.");
-  await ownedPath(snapshot.projectRoot, asset.resourcePath, "background");
-  await rejectMonoCompanion(snapshot.projectRoot, asset.resourcePath);
-  const pngBytes = await readBytes(snapshot.projectRoot, asset.resourcePath, MAX_PNG_BYTES2);
-  const metadataBytes = await readBytes(snapshot.projectRoot, asset.metadataPath, MAX_TILEMAP_JSON_BYTES);
-  const metadata2 = parseJson(metadataBytes);
-  if (!metadata2 || metadata2._resourceType !== "background" || metadata2.id !== asset.id || metadata2.autoColor === true || metadata2.autoColor === 1) {
-    tilemapError(
-      "UNSUPPORTED_TILEMAP_BACKGROUND",
-      "Tilemap v1 requires a registered manual-color background with matching identity."
-    );
-  }
-  const image = decodePngBytes(pngBytes);
-  validateBackgroundPng(image, false);
-  if (image.width !== Number(scene.width) * 8 || image.height !== Number(scene.height) * 8 || metadata2.width !== scene.width || metadata2.height !== scene.height || metadata2.imageWidth !== image.width || metadata2.imageHeight !== image.height) {
-    tilemapError(
-      "TILEMAP_DIMENSION_MISMATCH",
-      "Scene, PNG and native metadata dimensions must already match; no resize is inferred."
-    );
-  }
-  return { asset, pngBytes, metadataBytes, metadata: metadata2, image };
-}
-function palettePolicy(snapshot, scene) {
-  const reservedUiSlot = resolveUiPalette(snapshot.inventory).slot;
-  const assignedSlots = resolvePaletteSlots(snapshot.inventory, scene, "background").flatMap(
-    (palette, index) => palette === null ? [] : [index]
-  );
-  return { reservedUiSlot, assignedSlots };
-}
-function checkPalette(slot2, policy, reserved) {
-  if (slot2 === policy.reservedUiSlot)
-    tilemapError("UI_PALETTE_SLOT_RESERVED", `Background palette slot ${slot2} is reserved for UI/fonts.`);
-  if (reserved.includes(slot2))
-    tilemapError("TILEMAP_RESERVED_PALETTE", `Background palette slot ${slot2} is reserved by this recipe.`);
-  if (!policy.assignedSlots.includes(slot2))
-    tilemapError("UNASSIGNED_PALETTE_SLOT", `Scene background palette slot ${slot2} has no native assignment.`);
-}
-function captureCells(image, pixels, palettes, collisions) {
-  const firstTileByPattern = /* @__PURE__ */ new Map();
-  for (const [id3, pattern2] of pixels.patterns)
-    if (!firstTileByPattern.has(pattern2)) firstTileByPattern.set(pattern2, id3);
-  const width = image.width / 8;
-  return Array.from({ length: width * (image.height / 8) }, (_, index) => {
-    const tileId = firstTileByPattern.get(sha256Hex(tilePixels(image, index % width, Math.floor(index / width))));
-    if (!tileId)
-      tilemapError(
-        "TILEMAP_CAPTURE_TILE_MISSING",
-        `Existing tile (${index % width}, ${Math.floor(index / width)}) has no exact named atlas match; capture wrote nothing. Add an explicit source tile and register a new atlas version.`
-      );
-    return { tileId, paletteByte: palettes[index], collisionByte: collisions[index] };
-  });
-}
-function sourceAnalysis(snapshot, scene, room, image) {
-  const override = scene.colorModeOverride;
-  const mode = override === "mono" || override === "mixed" || override === "color" ? override : snapshot.settings.colorMode ?? "mixed";
-  const analysis = analyzeGraphicsImage(image, room.backgroundPath, {
-    kind: "background",
-    colorMode: mode,
-    allowFlipDeduplication: false
-  });
-  if (!analysis.valid || analysis.validationStatus !== "valid")
-    tilemapError(
-      "TILEMAP_GRAPHICS_INVALID",
-      `Native background analysis failed: ${JSON.stringify(analysis.violationCounts)}.`
-    );
-  const cap = Math.min(room.maxUniqueTiles ?? analysis.tileBudget.limit, analysis.tileBudget.limit);
-  if (analysis.uniqueTiles > cap)
-    tilemapError(
-      "TILEMAP_TILE_BUDGET",
-      `${analysis.uniqueTiles} exact 8 \xD7 8 patterns exceed the caller/native cap ${cap}.`
-    );
-  const tileSlotHistogram = {};
-  for (const cell of room.cells) tileSlotHistogram[cell.paletteByte] = (tileSlotHistogram[cell.paletteByte] ?? 0) + 1;
-  return {
-    uniqueTiles: analysis.uniqueTiles,
-    totalTiles: analysis.totalTiles,
-    nativeLimit: analysis.tileBudget.limit,
-    receivingCap: cap,
-    colorMode: mode,
-    flipDeduplication: false,
-    tileSlotHistogram,
-    validation: "authored-source-only"
-  };
-}
-function outputReceipt(room, recipePath, recipeBytes = jsonBytes(room)) {
-  return {
-    recipePath,
-    atlasPath: room.atlasPath,
-    sceneId: room.sceneId,
-    backgroundId: room.backgroundId,
-    predecessorBackgroundId: room.predecessorBackgroundId,
-    width: room.width,
-    height: room.height,
-    units: room.units,
-    outputs: {
-      png: { path: room.backgroundPath, sha256: room.native.pngSha256 },
-      metadata: { path: `${room.backgroundPath}.gbsres`, sha256: room.native.metadataSha256 },
-      recipe: { path: recipePath, sha256: sha256Hex(recipeBytes) }
-    }
-  };
-}
-async function createTilemapAtlasIndexed(projectPath, rawInput, access4) {
-  const input = parse4(tilemapSchemas.atlasCreate, rawInput);
-  const { value, ...transaction } = await applyPreparedProjectTransaction(
-    projectPath,
-    input,
-    async (snapshot) => {
-      await ownedPath(snapshot.projectRoot, input.atlasPath, "atlas");
-      await ownedPath(snapshot.projectRoot, input.sourcePath, "source");
-      await requireMissing(snapshot.projectRoot, input.atlasPath);
-      const source = await readBytes(snapshot.projectRoot, input.sourcePath, MAX_PNG_BYTES2);
-      const atlas = parse4(atlasSchema, {
-        format: "gb-studio-tile-atlas",
-        version: 1,
-        id: stableResourceId("tilemap-atlas", input.atlasPath),
-        name: input.name,
-        sourcePath: input.sourcePath,
-        sourceSha256: sha256Hex(source),
-        tiles: input.tiles,
-        primitives: input.primitives
-      });
-      const pixels = prepareAtlasPixels(atlas, decodePngBytes(source));
-      const bytes2 = jsonBytes(atlas);
-      if (bytes2.length > MAX_TILEMAP_JSON_BYTES)
-        tilemapError("TILEMAP_LIMIT", "Atlas definition exceeds its bounded JSON size.");
-      return {
-        files: [{ relativePath: input.atlasPath, before: null, after: bytes2 }],
-        value: {
-          atlasPath: input.atlasPath,
-          id: atlas.id,
-          atlasSha256: sha256Hex(bytes2),
-          sourceSha256: atlas.sourceSha256,
-          tiles: atlas.tiles.length,
-          primitives: atlas.primitives.length,
-          uniquePatterns: new Set(pixels.patterns.values()).size
-        }
-      };
-    },
-    access4
-  );
-  return { ...value, ...transaction };
-}
-async function createTilemapIndexed(projectPath, rawInput, access4) {
-  const input = parse4(tilemapSchemas.create, rawInput);
-  const { value, ...transaction } = await applyPreparedProjectTransaction(
-    projectPath,
-    input,
-    async (snapshot) => {
-      await ownedPath(snapshot.projectRoot, input.recipePath, "recipe");
-      await ownedPath(snapshot.projectRoot, input.backgroundPath, "background");
-      await rejectMonoCompanion(snapshot.projectRoot, input.backgroundPath);
-      for (const filename of [input.recipePath, input.backgroundPath, `${input.backgroundPath}.gbsres`])
-        await requireMissing(snapshot.projectRoot, filename);
-      const scene = selectedScene(snapshot, input.sceneId);
-      const existing = await readBackground(snapshot, scene);
-      const { bytes: atlasBytes, pixels } = await readAtlas(snapshot.projectRoot, input.atlasPath);
-      const width = Number(scene.width), height = Number(scene.height);
-      const collisions = decodeCollisions2(scene, width * height);
-      const palettes = decodeBackgroundPaletteTiles(existing.metadata, width * height);
-      const policy = palettePolicy(snapshot, scene);
-      const reserved = [.../* @__PURE__ */ new Set([...input.reservedPaletteSlots ?? [], policy.reservedUiSlot])].sort();
-      let cells;
-      if (input.base.type === "existing") {
-        cells = captureCells(existing.image, pixels, palettes, collisions);
-      } else {
-        if (!pixels.tiles.has(input.base.tileId))
-          tilemapError("TILE_NOT_FOUND", `No source tile ${input.base.tileId} exists.`);
-        checkPalette(input.base.paletteSlot, policy, reserved);
-        if ((input.protectedRegions?.length ?? 0) > 0)
-          tilemapError(
-            "TILEMAP_PROTECTED_REGION",
-            "A full initial fill cannot claim to preserve protected source regions; use exact existing-pattern capture."
-          );
-        const base = input.base;
-        cells = Array.from({ length: width * height }, (_, index) => ({
-          tileId: base.tileId,
-          paletteByte: base.paletteSlot,
-          collisionByte: collisions[index]
-        }));
-      }
-      const backgroundId = stableResourceId("asset", "background", input.backgroundPath);
-      if (snapshot.inventory.assets.some((asset2) => asset2.id === backgroundId))
-        tilemapError("DUPLICATE_RESOURCE_ID", "The output background identity already exists.");
-      const nativeMetadata = createBackgroundMetadata({
-        id: backgroundId,
-        name: input.name,
-        filename: path36.basename(input.backgroundPath),
-        widthPx: width * 8,
-        heightPx: height * 8
-      });
-      const metadata2 = input.base.type === "existing" ? { ...existing.metadata, ...nativeMetadata } : nativeMetadata;
-      metadata2.symbol = `bg_tilemap_${backgroundId.replaceAll("-", "")}`;
-      const existingResources = [
-        ...snapshot.inventory.scenes,
-        ...snapshot.inventory.actors,
-        ...snapshot.inventory.triggers,
-        ...snapshot.inventory.palettes
-      ];
-      for (const resource of existingResources)
-        if (resource.symbol === metadata2.symbol)
-          tilemapError("DUPLICATE_RESOURCE_SYMBOL", `Native symbol ${String(metadata2.symbol)} already exists.`);
-      for (const asset2 of snapshot.inventory.assets) {
-        if (!asset2.metadataPath) continue;
-        const resource = parseJson(await readBytes(snapshot.projectRoot, asset2.metadataPath, MAX_TILEMAP_JSON_BYTES));
-        if (resource.symbol === metadata2.symbol)
-          tilemapError("DUPLICATE_RESOURCE_SYMBOL", `Native symbol ${String(metadata2.symbol)} already exists.`);
-      }
-      let room = {
-        format: "gb-studio-tilemap-room",
-        version: 1,
-        id: stableResourceId("tilemap-room", input.recipePath),
-        name: input.name,
-        units: "8px-tiles",
-        atlasPath: input.atlasPath,
-        atlasSha256: sha256Hex(atlasBytes),
-        sceneId: scene.id,
-        backgroundId,
-        backgroundPath: input.backgroundPath,
-        predecessorBackgroundId: String(scene.backgroundId),
-        width,
-        height,
-        cells,
-        protectedRegions: input.protectedRegions ?? [],
-        reservedPaletteSlots: reserved,
-        ...input.maxUniqueTiles === void 0 ? {} : { maxUniqueTiles: input.maxUniqueTiles },
-        native: { pngSha256: "0".repeat(64), metadataSha256: "0".repeat(64), collisions: String(scene.collisions) }
-      };
-      validateRoomCells(room, pixels);
-      const image = renderTilemap(room, pixels);
-      const analysis = sourceAnalysis(snapshot, scene, room, image);
-      const png = input.base.type === "existing" ? existing.pngBytes : import_pngjs10.PNG.sync.write(image);
-      if (input.base.type === "existing") metadata2.tileColors = existing.metadata.tileColors;
-      else {
-        const base = input.base;
-        metadata2.tileColors = applyBackgroundPaletteEdits(metadata2, {
-          width,
-          height,
-          edits: [{ x: 0, y: 0, width, height, slot: base.paletteSlot }],
-          ...policy
-        }).metadata.tileColors;
-      }
-      const metadataBytes = jsonBytes(metadata2);
-      room = {
-        ...room,
-        native: { ...room.native, pngSha256: sha256Hex(png), metadataSha256: sha256Hex(metadataBytes) }
-      };
-      const asset = {
-        id: backgroundId,
-        name: input.name,
-        type: "background",
-        filename: path36.basename(input.backgroundPath),
-        resourcePath: input.backgroundPath,
-        metadataPath: `${input.backgroundPath}.gbsres`,
-        hasMetadata: true,
-        width: width * 8,
-        height: height * 8
-      };
-      return {
-        files: [
-          { relativePath: input.recipePath, before: null, after: jsonBytes(room) },
-          { relativePath: input.backgroundPath, before: null, after: png },
-          { relativePath: `${input.backgroundPath}.gbsres`, before: null, after: metadataBytes }
-        ],
-        sceneBatch: {
-          sceneId: scene.id,
-          operations: [{ type: "scene.update", properties: { backgroundId } }],
-          newAssets: [asset]
-        },
-        value: {
-          ...outputReceipt(room, input.recipePath),
-          analysis,
-          initialComposition: input.base.type,
-          sceneFields: ["backgroundId"],
-          predecessorRetained: true,
-          collisionsChanged: 0
-        }
-      };
-    },
-    access4
-  );
-  return { ...value, ...transaction };
-}
-async function loadBoundRoom(snapshot, recipePath, access4, adoption) {
-  await ownedPath(snapshot.projectRoot, recipePath, "recipe");
-  const recipeBytes = await readBytes(snapshot.projectRoot, recipePath, MAX_TILEMAP_JSON_BYTES);
-  const rawRoom = parseJson(recipeBytes);
-  parse4(roomSchema, rawRoom);
-  const room = rawRoom;
-  if (adoption && (room.adoptedBinding || sha256Hex(recipeBytes) !== adoption.before.recipeSha256 || room.id !== adoption.identity.roomId || room.backgroundId !== adoption.identity.backgroundId || room.sceneId !== adoption.identity.sceneId)) {
-    tilemapError("TILEMAP_ADOPTION_PREIMAGE", "Adoption requires the exact unadopted recipe preimage.");
-  }
-  const binding = room.adoptedBinding;
-  if (binding ? binding.atlas.sha256 !== binding.preimages.atlasSha256 || binding.atlas.sourceSha256 !== binding.preimages.sourceSha256 || binding.recipePath !== recipePath || binding.roomId !== room.id || binding.sceneId !== room.sceneId || binding.backgroundId !== room.backgroundId || binding.backgroundPath !== room.backgroundPath : !adoption && (room.id !== stableResourceId("tilemap-room", recipePath) || room.backgroundId !== stableResourceId("asset", "background", room.backgroundPath))) {
-    tilemapError("STALE_TILEMAP_BINDING", "Recipe or background identity no longer matches its registered path.");
-  }
-  const scene = selectedScene(snapshot, room.sceneId);
-  if (scene.backgroundId !== room.backgroundId || scene.width !== room.width || scene.height !== room.height)
-    tilemapError(
-      "STALE_TILEMAP_BINDING",
-      "The scene binding/dimensions changed outside this recipe; no automatic rebind or resize is permitted."
-    );
-  if (scene.collisions !== room.native.collisions)
-    tilemapError(
-      "STALE_TILEMAP_OUTPUT",
-      "Native collisions changed outside this recipe; no collision overwrite is permitted."
-    );
-  const background = await readBackground(snapshot, scene);
-  if (background.asset.resourcePath !== room.backgroundPath || sha256Hex(background.pngBytes) !== room.native.pngSha256 || sha256Hex(background.metadataBytes) !== room.native.metadataSha256)
-    tilemapError(
-      "STALE_TILEMAP_OUTPUT",
-      "The native PNG or sidecar changed outside this recipe; preserve the edit and explicitly capture a new version."
-    );
-  if (snapshot.inventory.scenes.some((other) => other.id !== scene.id && other.backgroundId === room.backgroundId))
-    tilemapError(
-      "TILEMAP_SHARED_BACKGROUND",
-      "This background is now shared; create an additive room version instead of repainting other scenes."
-    );
-  if (!access4.coverage.complete)
-    tilemapError(
-      "TILEMAP_DEPENDENCY_UNCERTAIN",
-      "The selected project's dependency coverage is incomplete; no native tilemap output was changed. Use world_dependencies and its coverageCursor for the actual reasons, including unresolved native references or an unsupported custom-event source, authored contract, or invocation. Successful compilation, retrying or adopt_binding cannot establish an unsupported custom-event contract. Atlas-only inspection remains available."
-    );
-  const references = access4.structuralReferences({
-    type: "asset",
-    id: room.backgroundId,
-    resourcePath: background.asset.metadataPath
-  });
-  if (references.some(
-    (reference) => reference.owner.sceneId !== scene.id && reference.owner.resourcePath !== background.asset.metadataPath
-  ))
-    tilemapError(
-      "TILEMAP_SHARED_BACKGROUND",
-      "Another authored owner references this background; replacement is not confined to the selected scene."
-    );
-  const atlasBinding = adoption ? {
-    path: room.atlasPath,
-    id: adoption.identity.atlasId,
-    sha256: adoption.before.atlasSha256,
-    sourceSha256: adoption.before.sourceSha256
-  } : binding?.atlas.path === room.atlasPath ? binding.atlas : void 0;
-  const {
-    atlas,
-    bytes: atlasBytes,
-    sourceBytes,
-    pixels
-  } = await readAtlas(snapshot.projectRoot, room.atlasPath, atlasBinding);
-  if (sha256Hex(atlasBytes) !== room.atlasSha256)
-    tilemapError("STALE_TILEMAP_ATLAS", "Atlas manifest changed; register/capture a new version explicitly.");
-  validateRoomCells(room, pixels);
-  const currentPalettes = decodeBackgroundPaletteTiles(background.metadata, room.cells.length);
-  const currentCollisions = decodeCollisions2(scene, room.cells.length);
-  if (!renderTilemap(room, pixels).data.equals(background.image.data) || room.cells.some(
-    (cell, index) => cell.paletteByte !== currentPalettes[index] || cell.collisionByte !== currentCollisions[index]
-  )) {
-    tilemapError(
-      "TILEMAP_RECIPE_DIVERGED",
-      "Recipe cells differ from their compiled native state; use tilemap_edit or explicitly capture a new recipe, never an implicit repaint."
-    );
-  }
-  return { room, recipeBytes, scene, background, atlas, atlasBytes, sourceBytes, pixels };
-}
-async function adoptTilemapBinding(projectPath, input, operation, access4) {
-  const { value, ...transaction } = await applyPreparedProjectTransaction(
-    projectPath,
-    input,
-    async (snapshot) => {
-      const bound = await loadBoundRoom(snapshot, input.recipePath, access4, operation);
-      const sceneBytes = await readBytes(snapshot.projectRoot, bound.scene.resourcePath, MAX_TILEMAP_JSON_BYTES);
-      const preimages = {
-        recipeSha256: sha256Hex(bound.recipeBytes),
-        atlasSha256: sha256Hex(bound.atlasBytes),
-        sourceSha256: sha256Hex(bound.sourceBytes),
-        pngSha256: sha256Hex(bound.background.pngBytes),
-        metadataSha256: sha256Hex(bound.background.metadataBytes),
-        sceneSha256: sha256Hex(sceneBytes)
-      };
-      for (const key of Object.keys(preimages)) {
-        if (operation.before[key] !== preimages[key])
-          tilemapError("TILEMAP_ADOPTION_PREIMAGE", `Adoption preimage mismatch: ${key}.`);
-      }
-      const room = {
-        ...bound.room,
-        adoptedBinding: {
-          version: 1,
-          recipePath: input.recipePath,
-          roomId: bound.room.id,
-          sceneId: bound.room.sceneId,
-          backgroundId: bound.room.backgroundId,
-          backgroundPath: bound.room.backgroundPath,
-          atlas: {
-            path: bound.room.atlasPath,
-            id: bound.atlas.id,
-            sha256: preimages.atlasSha256,
-            sourcePath: bound.atlas.sourcePath,
-            sourceSha256: preimages.sourceSha256
-          },
-          preimages
-        }
-      };
-      const recipeBytes = jsonBytes(room);
-      if (recipeBytes.length > MAX_TILEMAP_JSON_BYTES)
-        tilemapError("TILEMAP_LIMIT", "Adopted recipe exceeds its bounded JSON size.");
-      const analysis = sourceAnalysis(snapshot, bound.scene, room, bound.background.image);
-      const unchanged3 = [
-        [bound.room.atlasPath, bound.atlasBytes],
-        [bound.atlas.sourcePath, bound.sourceBytes],
-        [bound.room.backgroundPath, bound.background.pngBytes],
-        [bound.background.asset.metadataPath, bound.background.metadataBytes],
-        [bound.scene.resourcePath, sceneBytes]
-      ];
-      return {
-        files: [
-          { relativePath: input.recipePath, before: bound.recipeBytes, after: recipeBytes },
-          ...unchanged3.map(([relativePath2, bytes2]) => ({ relativePath: relativePath2, before: bytes2, after: bytes2 }))
-        ],
-        value: {
-          ...outputReceipt(room, input.recipePath, recipeBytes),
-          analysis,
-          adoptedBinding: room.adoptedBinding,
-          difference: tilemapDiff(room.cells, room.cells, room.width, bound.pixels),
-          sceneFields: [],
-          nativeFilesChanged: false,
-          atlasChanged: false,
-          cellRecordsChanged: 0
-        }
-      };
-    },
-    access4
-  );
-  return { ...value, ...transaction };
-}
-async function compileRoom(projectPath, input, operations, access4) {
-  const { value, ...transaction } = await applyPreparedProjectTransaction(
-    projectPath,
-    input,
-    async (snapshot) => {
-      const bound = await loadBoundRoom(snapshot, input.recipePath, access4);
-      const policy = palettePolicy(snapshot, bound.scene);
-      let pixels = bound.pixels;
-      let room;
-      if (operations.some((operation) => operation.type === "set_collision_cells")) {
-        const operation = operations[0];
-        if (operations.length !== 1 || operation.type !== "set_collision_cells")
-          tilemapError(
-            "INVALID_TILEMAP_OPERATION",
-            "Selected collision changes must be the sole operation in their revision-bound batch."
-          );
-        room = setTilemapCollisionCells(bound.room, pixels, operation);
-      } else if (operations.some((operation) => operation.type === "replace_cells")) {
-        const operation = operations[0];
-        if (operations.length !== 1 || operation.type !== "replace_cells")
-          tilemapError(
-            "INVALID_TILEMAP_OPERATION",
-            "Selected-cell replacement must be the sole operation in its revision-bound batch."
-          );
-        const target = operation.atlasPath === bound.room.atlasPath ? { atlas: bound.atlas, pixels: bound.pixels, bytes: bound.atlasBytes } : await readAtlas(snapshot.projectRoot, operation.atlasPath);
-        if (sha256Hex(target.bytes) !== operation.atlasSha256)
-          tilemapError("STALE_TILEMAP_ATLAS", "The selected replacement atlas does not match its explicit hash.");
-        for (const [id3, pattern2] of bound.pixels.patterns) {
-          if (target.pixels.patterns.get(id3) !== pattern2)
-            tilemapError("TILEMAP_ATLAS_REBIND", `Replacement atlas changes or removes existing tile ${id3}.`);
-        }
-        for (const primitive of bound.atlas.primitives) {
-          if (!isDeepStrictEqual2(
-            target.atlas.primitives.find((entry) => entry.id === primitive.id),
-            primitive
-          )) {
-            tilemapError(
-              "TILEMAP_ATLAS_REBIND",
-              `Replacement atlas changes or removes existing primitive ${primitive.id}.`
-            );
-          }
-        }
-        pixels = target.pixels;
-        room = replaceTilemapCells(bound.room, pixels, operation);
-        for (const cell of operation.cells) {
-          if (cell.before.paletteByte !== cell.after.paletteByte)
-            checkPalette(cell.after.paletteByte, policy, room.reservedPaletteSlots);
-        }
-        room = { ...room, atlasPath: operation.atlasPath, atlasSha256: operation.atlasSha256 };
-      } else {
-        for (const operation of operations) {
-          if (operation.type === "replace_cells" || operation.type === "adopt_binding" || operation.type === "set_collision_cells")
-            continue;
-          const primitive = bound.atlas.primitives.find((entry) => entry.id === operation.primitiveId);
-          for (const cell of primitive?.cells ?? [])
-            if (cell?.paletteSlot !== void 0)
-              checkPalette(cell.paletteSlot, policy, bound.room.reservedPaletteSlots);
-        }
-        room = applyTilemapOperations(bound.room, bound.atlas, operations);
-      }
-      const difference = tilemapDiff(bound.room.cells, room.cells, room.width, pixels);
-      const image = renderTilemap(room, pixels);
-      const analysis = sourceAnalysis(snapshot, bound.scene, room, image);
-      const png = difference.pixelTiles === 0 ? bound.background.pngBytes : import_pngjs10.PNG.sync.write(image);
-      const paletteEdits = room.cells.flatMap(
-        (cell, index) => cell.paletteByte === bound.room.cells[index].paletteByte ? [] : [{ x: index % room.width, y: Math.floor(index / room.width), slot: cell.paletteByte }]
-      );
-      let metadata2 = bound.background.metadata;
-      for (let start = 0; start < paletteEdits.length; start += 1024) {
-        metadata2 = applyBackgroundPaletteEdits(metadata2, {
-          width: room.width,
-          height: room.height,
-          edits: paletteEdits.slice(start, start + 1024),
-          ...policy
-        }).metadata;
-      }
-      const collisionEdits = room.cells.flatMap(
-        (cell, index) => cell.collisionByte === bound.room.cells[index].collisionByte ? [] : [{ shape: "tile", x: index % room.width, y: Math.floor(index / room.width), value: cell.collisionByte }]
-      );
-      const sceneBytes = await readBytes(snapshot.projectRoot, bound.scene.resourcePath, MAX_TILEMAP_JSON_BYTES);
-      let sceneResource2 = parseJson(sceneBytes);
-      const sceneOperations = [];
-      for (let start = 0; start < collisionEdits.length; start += 1024) {
-        const edits = collisionEdits.slice(start, start + 1024);
-        sceneResource2 = applyCollisionEdits(sceneResource2, { sceneId: bound.scene.id, edits }).scene;
-        sceneOperations.push({ type: "collision.edit", edits });
-      }
-      const metadataBytes = difference.paletteCells === 0 ? bound.background.metadataBytes : jsonBytes(metadata2);
-      room = {
-        ...room,
-        native: {
-          pngSha256: sha256Hex(png),
-          metadataSha256: sha256Hex(metadataBytes),
-          collisions: String(sceneResource2.collisions)
-        }
-      };
-      const recipeBytes = isDeepStrictEqual2(room, bound.room) ? bound.recipeBytes : jsonBytes(room);
-      const files = [
-        { relativePath: input.recipePath, before: bound.recipeBytes, after: recipeBytes },
-        { relativePath: room.backgroundPath, before: bound.background.pngBytes, after: png },
-        { relativePath: `${room.backgroundPath}.gbsres`, before: bound.background.metadataBytes, after: metadataBytes }
-      ];
-      return {
-        files,
-        ...sceneOperations.length === 0 ? {} : { sceneBatch: { sceneId: room.sceneId, operations: sceneOperations } },
-        value: {
-          ...outputReceipt(room, input.recipePath, recipeBytes),
-          analysis,
-          difference,
-          sceneFields: sceneOperations.length === 0 ? [] : ["collisions"]
-        }
-      };
-    },
-    access4
-  );
-  return { ...value, ...transaction };
-}
-async function editTilemapIndexed(projectPath, rawInput, access4) {
-  const input = parse4(tilemapSchemas.edit, rawInput);
-  if (input.operations.some((operation) => operation.type === "adopt_binding")) {
-    const operation = input.operations[0];
-    if (input.operations.length !== 1 || operation.type !== "adopt_binding")
-      tilemapError(
-        "INVALID_TILEMAP_OPERATION",
-        "Binding adoption must be the sole operation in its revision-bound batch."
-      );
-    return adoptTilemapBinding(projectPath, input, operation, access4);
-  }
-  return compileRoom(projectPath, input, input.operations, access4);
-}
-async function compileTilemapIndexed(projectPath, rawInput, access4) {
-  const input = parse4(tilemapSchemas.compile, rawInput);
-  return compileRoom(projectPath, input, [], access4);
-}
-async function inspectTilemapIndexed(projectPath, rawInput, access4) {
-  const input = parse4(tilemapSchemas.inspect, rawInput);
-  if (!input.recipePath && !input.atlasPath)
-    tilemapError(
-      "INVALID_TILEMAP_INPUT",
-      "Inspect a recipePath or atlasPath; use both only for that recipe's bound atlas."
-    );
-  await access4.strongRefresh();
-  const snapshot = await access4.snapshot();
-  if (input.atlasPath) {
-    const bound = input.recipePath ? await loadBoundRoom(snapshot, input.recipePath, access4) : void 0;
-    if (bound && bound.room.atlasPath !== input.atlasPath)
-      tilemapError("STALE_TILEMAP_ATLAS", "Requested atlas is not the selected recipe's bound atlas.");
-    const { atlas, bytes: bytes2, pixels: pixels2 } = bound ? { atlas: bound.atlas, bytes: bound.atlasBytes, pixels: bound.pixels } : await readAtlas(snapshot.projectRoot, input.atlasPath);
-    const offset = input.offset ?? 0, limit = input.limit ?? 32;
-    return {
-      atlasPath: input.atlasPath,
-      revision: snapshot.revision,
-      atlasSha256: sha256Hex(bytes2),
-      sourceSha256: atlas.sourceSha256,
-      name: atlas.name,
-      counts: {
-        tiles: atlas.tiles.length,
-        primitives: atlas.primitives.length,
-        uniquePatterns: new Set(pixels2.patterns.values()).size
-      },
-      tiles: atlas.tiles.slice(offset, offset + limit).map((tile2) => ({ ...tile2, pixelsSha256: pixels2.patterns.get(tile2.id) })),
-      primitives: atlas.primitives.slice(offset, offset + limit).map(({ cells: cells2, ...primitive }) => ({
-        ...primitive,
-        opaqueCells: cells2.filter((cell) => cell !== null).length
-      })),
-      offset,
-      limit,
-      truncated: Math.max(atlas.tiles.length, atlas.primitives.length) > offset + limit
-    };
-  }
-  const { room, pixels, recipeBytes } = await loadBoundRoom(snapshot, input.recipePath, access4);
-  const x = input.x ?? 0, y = input.y ?? 0, width = input.width ?? Math.min(room.width - x, 20), height = input.height ?? Math.min(room.height - y, 18);
-  if (width < 1 || height < 1 || x + width > room.width || y + height > room.height || width * height > 1024)
-    tilemapError("TILEMAP_INSPECTION_LIMIT", "Inspect a valid region of at most 1,024 room cells.");
-  const cells = [];
-  for (let row = y; row < y + height; row++)
-    cells.push(...room.cells.slice(row * room.width + x, row * room.width + x + width));
-  return {
-    ...outputReceipt(room, input.recipePath, recipeBytes),
-    revision: snapshot.revision,
-    region: { x, y, width, height },
-    cells: cells.map((cell) => ({ ...cell, pixelsSha256: pixels.patterns.get(cell.tileId) })),
-    protectedRegions: room.protectedRegions,
-    reservedPaletteSlots: room.reservedPaletteSlots,
-    uniquePatterns: new Set(room.cells.map((cell) => pixels.patterns.get(cell.tileId))).size,
-    nativeState: "verified-authored-source"
-  };
-}
-async function withTilemapIndex(projectPath, access4, action) {
-  if (access4) {
-    const requested = path36.resolve(projectPath);
-    if (requested !== access4.projectPath && requested !== access4.projectRoot)
-      tilemapError("STALE_PROJECT", "Indexed access belongs to another project.");
-    return action(access4);
-  }
-  const index = new ProjectWorldIndex(projectPath);
-  try {
-    await index.ensureFresh();
-    return await action(index);
-  } finally {
-    index.dispose();
-  }
-}
-async function createTilemapAtlas(projectPath, input, access4) {
-  return withTilemapIndex(projectPath, access4, (index) => createTilemapAtlasIndexed(projectPath, input, index));
-}
-async function createTilemap(projectPath, input, access4) {
-  return withTilemapIndex(projectPath, access4, (index) => createTilemapIndexed(projectPath, input, index));
-}
-async function editTilemap(projectPath, input, access4) {
-  return withTilemapIndex(projectPath, access4, (index) => editTilemapIndexed(projectPath, input, index));
-}
-async function compileTilemap(projectPath, input, access4) {
-  return withTilemapIndex(projectPath, access4, (index) => compileTilemapIndexed(projectPath, input, index));
-}
-async function inspectTilemap(projectPath, input, access4) {
-  return withTilemapIndex(projectPath, access4, (index) => inspectTilemapIndexed(projectPath, input, index));
-}
-
 // src/tool-domains/annotations.js
 var readOnly = {
   readOnlyHint: true,
@@ -49162,68 +47887,6 @@ var changesDevice = {
   openWorldHint: true
 };
 
-// src/tool-domains/tilemap.js
-function registerTilemapTools(server, context) {
-  server.registerTool(
-    "tilemap_atlas_create",
-    {
-      title: "Register a reusable tile atlas",
-      description: "Register project-owned opaque indexed 8x8 source tiles and sparse named motifs. Source PNG and atlas paths stay under project/tilemaps; no native room is changed.",
-      inputSchema: tilemapSchemas.atlasCreate,
-      annotations: createOnly
-    },
-    (input) => context.safely(
-      () => context.runTransaction((project, access4) => createTilemapAtlas(project.projectPath, input, access4))
-    )
-  );
-  server.registerTool(
-    "tilemap_create",
-    {
-      title: "Create an additive native room recipe",
-      description: "Explicitly capture an existing room's exact named atlas patterns or fill a new fixed-size background, retain the predecessor, and rebind only the selected scene. No automatic resize or approximated capture.",
-      inputSchema: tilemapSchemas.create,
-      annotations: updateExisting
-    },
-    (input) => context.safely(
-      () => context.runTransaction((project, access4) => createTilemap(project.projectPath, input, access4))
-    )
-  );
-  server.registerTool(
-    "tilemap_inspect",
-    {
-      title: "Inspect tilemap source and native binding",
-      description: "Strongly verify a room recipe or atlas and return bounded tile identities, exact 8x8 row-major RGBA pixelsSha256 hashes, native hashes and current project revision. Supply both recipePath and atlasPath to inspect that verified room's bound atlas, including an explicitly adopted legacy atlas. Atlas-only inspection retains path-derived identity checks. This is authored-source evidence.",
-      inputSchema: tilemapSchemas.inspect,
-      annotations: readOnly
-    },
-    (input) => context.safely(() => context.runRead((project, access4) => inspectTilemap(project.projectPath, input, access4)))
-  );
-  server.registerTool(
-    "tilemap_edit",
-    {
-      title: "Apply bounded native room edits",
-      description: "Edit a revision-bound recipe. Place/fill/stamp operates outside protected cells. Exclusive replace_cells changes selected pixels/palettes and preserves collisions; exclusive set_collision_cells changes only selected collision bytes and synchronizes the scene. Both require exact pixel/palette/collision preimages and preserve protection lists and unselected cells, including when selecting protected cells. Replacement atlases must preserve existing meanings. Exclusive adopt_binding validates six file preimages and registers retained identities without changing native files or cells. Dependency guards and best-effort rollback apply; no generic override.",
-      inputSchema: tilemapSchemas.edit,
-      annotations: updateExisting
-    },
-    (input) => context.safely(
-      () => context.runTransaction((project, access4) => editTilemap(project.projectPath, input, access4))
-    )
-  );
-  server.registerTool(
-    "tilemap_compile",
-    {
-      title: "Verify deterministic native room regeneration",
-      description: "Recompile an unchanged room recipe, retaining native IDs and identical bytes. Refuse drifted atlas/native outputs or shared background users; never overwrite a newer external edit.",
-      inputSchema: tilemapSchemas.compile,
-      annotations: updateExisting
-    },
-    (input) => context.safely(
-      () => context.runTransaction((project, access4) => compileTilemap(project.projectPath, input, access4))
-    )
-  );
-}
-
 // src/tool-domains/register.js
 function inspectedScriptTarget({ target, eventId: _eventId, ...flat }) {
   if (target !== void 0 && Object.keys(flat).length > 0) {
@@ -49241,7 +47904,6 @@ function inspectedScriptTarget({ target, eventId: _eventId, ...flat }) {
   return target ?? flat;
 }
 function registerProjectDomains(server, context) {
-  registerTilemapTools(server, context);
   function inspect(operation) {
     return context.safely(() => context.runRead(operation));
   }
@@ -49260,8 +47922,8 @@ function registerProjectDomains(server, context) {
   }
   function authoredOutput(result, project) {
     const outputPath = "outputPath" in result ? result.outputPath : result.path;
-    const relative6 = path37.relative(project.projectRoot, path37.resolve(project.projectRoot, outputPath));
-    const normalized = relative6.split(path37.sep).join("/");
+    const relative6 = path36.relative(project.projectRoot, path36.resolve(project.projectRoot, outputPath));
+    const normalized = relative6.split(path36.sep).join("/");
     return normalized.startsWith("project/") || normalized.startsWith("assets/") ? [relative6] : [];
   }
   server.registerTool(
@@ -50338,13 +49000,13 @@ function registerEditingTools(server, context) {
 
 // src/web-build.js
 import { createHash as createHash27, createHmac, randomBytes, timingSafeEqual as timingSafeEqual2 } from "node:crypto";
-import { constants as constants14, createReadStream } from "node:fs";
+import { constants as constants13, createReadStream } from "node:fs";
 import {
   link as link3,
-  lstat as lstat16,
+  lstat as lstat15,
   mkdir as mkdir11,
   mkdtemp as mkdtemp3,
-  open as open15,
+  open as open14,
   readFile as readFile14,
   readdir as readdir9,
   realpath as realpath17,
@@ -50355,7 +49017,7 @@ import {
   writeFile as writeFile2
 } from "node:fs/promises";
 import os3 from "node:os";
-import path38 from "node:path";
+import path37 from "node:path";
 var DEFAULT_TIMEOUT_MS2 = 12e4;
 var MAX_TIMEOUT_MS2 = 6e5;
 var MAX_ARTIFACT_FILES = 4096;
@@ -50371,7 +49033,7 @@ function isInside2(root, candidate, platform = process.platform) {
 }
 function samePath2(left, right, platform = process.platform) {
   if (platform === "win32") {
-    return path38.win32.normalize(left).toLowerCase() === path38.win32.normalize(right).toLowerCase();
+    return path37.win32.normalize(left).toLowerCase() === path37.win32.normalize(right).toLowerCase();
   }
   return left === right;
 }
@@ -50395,7 +49057,7 @@ function environmentValue(environment, name3, platform) {
 }
 async function exists4(candidate) {
   try {
-    await lstat16(candidate);
+    await lstat15(candidate);
     return true;
   } catch (error2) {
     if (isSystemError(error2, "ENOENT")) return false;
@@ -50404,9 +49066,9 @@ async function exists4(candidate) {
 }
 async function resolveExistingFile(root, input, runtime) {
   assertSafePlatformPath(input, runtime.platform);
-  const candidate = path38.resolve(root, input);
+  const candidate = path37.resolve(root, input);
   if (!isInside2(root, candidate, runtime.platform)) throw new Error(`Project input escapes the project root: ${input}`);
-  const metadata2 = await lstat16(candidate);
+  const metadata2 = await lstat15(candidate);
   if (metadata2.isSymbolicLink() || !metadata2.isFile()) {
     throw new Error(`Project input must be a real regular file: ${input}`);
   }
@@ -50427,7 +49089,7 @@ async function resolveExistingAncestor(root, candidate, runtime) {
       return;
     } catch (error2) {
       if (!isSystemError(error2, "ENOENT")) throw error2;
-      const parent = path38.dirname(ancestor);
+      const parent = path37.dirname(ancestor);
       if (samePath2(parent, ancestor, runtime.platform) || !isInside2(root, parent, runtime.platform)) {
         throw new Error(`Web output escapes the project root: ${candidate}`);
       }
@@ -50440,14 +49102,14 @@ async function resolveOutput(root, input, runtime) {
     throw new Error("Web output must name a non-empty project-relative build directory.");
   }
   assertSafePlatformPath(input, runtime.platform);
-  const output = path38.resolve(root, input);
-  const buildRoot = path38.join(root, "build");
+  const output = path37.resolve(root, input);
+  const buildRoot = path37.join(root, "build");
   if (samePath2(output, buildRoot, runtime.platform) || !isInside2(buildRoot, output, runtime.platform)) {
     throw new Error("Web output must be a directory inside the selected project's build directory.");
   }
   await resolveExistingAncestor(root, output, runtime);
   if (await exists4(output)) {
-    const metadata2 = await lstat16(output);
+    const metadata2 = await lstat15(output);
     if (metadata2.isSymbolicLink() || !metadata2.isDirectory()) {
       throw new Error("Web output must be a real directory, not a file or symbolic link.");
     }
@@ -50458,19 +49120,19 @@ function cliCandidates(root, runtime) {
   return runtimeExecutablePaths(root, runtime.platform).cliCandidates;
 }
 async function canonicalToolchainRoot(candidate) {
-  const root = await realpath17(path38.resolve(candidate));
+  const root = await realpath17(path37.resolve(candidate));
   if (!(await stat7(root)).isDirectory()) {
     throw new Error("The selected game toolchain root must name an existing directory.");
   }
-  const local = path38.join(root, ".local");
+  const local = path37.join(root, ".local");
   if (await exists4(local)) {
-    const metadata2 = await lstat16(local);
+    const metadata2 = await lstat15(local);
     if (metadata2.isSymbolicLink()) {
       const canonical2 = await realpath17(local);
-      if (path38.basename(canonical2) !== ".local" || !(await stat7(canonical2)).isDirectory()) {
+      if (path37.basename(canonical2) !== ".local" || !(await stat7(canonical2)).isDirectory()) {
         throw new Error("A linked game toolchain must resolve to an actual .local directory.");
       }
-      return path38.dirname(canonical2);
+      return path37.dirname(canonical2);
     }
   }
   return root;
@@ -50483,7 +49145,7 @@ async function discoverToolchainRoot(projectRoot, runtime, configuredRoot) {
     if ((await Promise.all(cliCandidates(current, runtime).map((candidate) => exists4(candidate)))).some(Boolean)) {
       return canonicalToolchainRoot(current);
     }
-    const parent = path38.dirname(current);
+    const parent = path37.dirname(current);
     if (parent === current) break;
     current = parent;
   }
@@ -50497,7 +49159,7 @@ async function findOfficialCli(projectRoot, runtime, configuredRoot) {
   const root = await discoverToolchainRoot(projectRoot, runtime, configuredRoot);
   for (const candidate of cliCandidates(root, runtime)) {
     if (!await exists4(candidate)) continue;
-    const metadata2 = await lstat16(candidate);
+    const metadata2 = await lstat15(candidate);
     if (metadata2.isSymbolicLink() || !metadata2.isFile()) {
       throw new Error("The official game CLI must be a real regular file.");
     }
@@ -50513,7 +49175,7 @@ async function findOfficialCli(projectRoot, runtime, configuredRoot) {
 }
 async function trustedOwnedDirectory(directory, uid, privateDirectory) {
   try {
-    const metadata2 = await lstat16(directory);
+    const metadata2 = await lstat15(directory);
     return !metadata2.isSymbolicLink() && metadata2.isDirectory() && metadata2.uid === uid && (metadata2.mode & (privateDirectory ? 63 : 18)) === 0 && await realpath17(directory) === directory;
   } catch {
     return false;
@@ -50532,8 +49194,8 @@ async function windowsSigningDirectory(toolchainRoot, projectRoot, runtime) {
   let localDirectory;
   try {
     assertSafePlatformPath(configured, runtime.platform);
-    const requested = path38.resolve(configured);
-    const requestedMetadata = await lstat16(requested);
+    const requested = path37.resolve(configured);
+    const requestedMetadata = await lstat15(requested);
     if (requestedMetadata.isSymbolicLink() || !requestedMetadata.isDirectory()) return null;
     localDirectory = await realpath17(requested);
     if (!samePath2(localDirectory, requested, runtime.platform)) return null;
@@ -50541,10 +49203,10 @@ async function windowsSigningDirectory(toolchainRoot, projectRoot, runtime) {
   } catch {
     return null;
   }
-  const toolchainIdentity = createHash27("sha256").update(path38.win32.normalize(toolchainRoot).toLowerCase()).digest("hex");
+  const toolchainIdentity = createHash27("sha256").update(path37.win32.normalize(toolchainRoot).toLowerCase()).digest("hex");
   let current = localDirectory;
   for (const segment of ["Codex", "GBStudio", "WebPreview", toolchainIdentity]) {
-    current = path38.join(current, segment);
+    current = path37.join(current, segment);
     if (isInside2(projectRoot, current, runtime.platform)) return null;
     try {
       try {
@@ -50552,7 +49214,7 @@ async function windowsSigningDirectory(toolchainRoot, projectRoot, runtime) {
       } catch (error2) {
         if (!isSystemError(error2, "EEXIST")) return null;
       }
-      const metadata2 = await lstat16(current);
+      const metadata2 = await lstat15(current);
       if (metadata2.isSymbolicLink() || !metadata2.isDirectory() || !samePath2(await realpath17(current), current, runtime.platform) || !await windowsPrivatePath(current, runtime, "secret"))
         return null;
     } catch {
@@ -50565,11 +49227,11 @@ async function loadTrustedSigningKey(toolchainRoot, projectRoot, runtime) {
   const windows = runtime.platform === "win32";
   const uid = !windows && typeof process.getuid === "function" ? process.getuid() : void 0;
   if (!windows && uid === void 0) return null;
-  const localDirectory = windows ? void 0 : path38.join(toolchainRoot, ".local");
+  const localDirectory = windows ? void 0 : path37.join(toolchainRoot, ".local");
   if (!windows && !await trustedOwnedDirectory(localDirectory, uid, false)) return null;
-  const keyDirectory = windows ? await windowsSigningDirectory(toolchainRoot, projectRoot, runtime) : path38.join(localDirectory, ".codex-web-cache");
+  const keyDirectory = windows ? await windowsSigningDirectory(toolchainRoot, projectRoot, runtime) : path37.join(localDirectory, ".codex-web-cache");
   if (!keyDirectory) return null;
-  const keyPath = path38.join(keyDirectory, "attestation.key");
+  const keyPath = path37.join(keyDirectory, "attestation.key");
   try {
     if (!windows) {
       try {
@@ -50580,12 +49242,12 @@ async function loadTrustedSigningKey(toolchainRoot, projectRoot, runtime) {
       if (!await trustedOwnedDirectory(keyDirectory, uid, true)) return null;
     }
     if (!await exists4(keyPath)) {
-      const temporaryPath = path38.join(keyDirectory, `.attestation-${randomBytes(12).toString("hex")}`);
+      const temporaryPath = path37.join(keyDirectory, `.attestation-${randomBytes(12).toString("hex")}`);
       let created;
       try {
-        created = await open15(
+        created = await open14(
           temporaryPath,
-          constants14.O_WRONLY | constants14.O_CREAT | constants14.O_EXCL | (windows ? 0 : constants14.O_NOFOLLOW ?? 0),
+          constants13.O_WRONLY | constants13.O_CREAT | constants13.O_EXCL | (windows ? 0 : constants13.O_NOFOLLOW ?? 0),
           384
         );
         await created.writeFile(randomBytes(32));
@@ -50602,10 +49264,10 @@ async function loadTrustedSigningKey(toolchainRoot, projectRoot, runtime) {
         });
       }
     }
-    const before = await lstat16(keyPath);
+    const before = await lstat15(keyPath);
     if (before.isSymbolicLink() || !before.isFile() || !samePath2(await realpath17(keyPath), keyPath, runtime.platform) || windows && !await windowsPrivatePath(keyPath, runtime, "secret"))
       return null;
-    const descriptor = await open15(keyPath, constants14.O_RDONLY | (windows ? 0 : constants14.O_NOFOLLOW ?? 0));
+    const descriptor = await open14(keyPath, constants13.O_RDONLY | (windows ? 0 : constants13.O_NOFOLLOW ?? 0));
     try {
       const metadata2 = await descriptor.stat();
       if (!metadata2.isFile() || metadata2.size !== 32 || !windows && (metadata2.uid !== uid || (metadata2.mode & 511) !== 384))
@@ -50613,7 +49275,7 @@ async function loadTrustedSigningKey(toolchainRoot, projectRoot, runtime) {
       const bytes2 = Buffer.alloc(33);
       const result = await descriptor.read(bytes2, 0, bytes2.length, 0);
       if (result.bytesRead !== 32) return null;
-      const named = await lstat16(keyPath);
+      const named = await lstat15(keyPath);
       if (named.isSymbolicLink() || named.dev !== metadata2.dev || named.ino !== metadata2.ino || !samePath2(await realpath17(keyPath), keyPath, runtime.platform) || (windows ? !await windowsPrivatePath(keyDirectory, runtime, "secret") || !await windowsPrivatePath(keyPath, runtime, "secret") : !await trustedOwnedDirectory(keyDirectory, uid, true) || !await trustedOwnedDirectory(localDirectory, uid, false)))
         return null;
       return Buffer.from(bytes2.subarray(0, 32));
@@ -50643,7 +49305,7 @@ async function hashFile(filePath2) {
 }
 async function compilerBoundKey(attestationKey, cliPath) {
   const digest3 = createHash27("sha256").update("codex-gb-studio\0compiler\0v1\0");
-  for (const file2 of [cliPath, path38.join(path38.dirname(cliPath), "buildWorker.js")])
+  for (const file2 of [cliPath, path37.join(path37.dirname(cliPath), "buildWorker.js")])
     updateHash(digest3, await hashFile(file2).catch(() => "missing"));
   return createHmac("sha256", attestationKey).update("codex-gb-studio\0compiler-bound\0v1\0").update(digest3.digest()).digest();
 }
@@ -50655,7 +49317,7 @@ function updateHash(digest3, value) {
 }
 async function hashSourceDirectory(root, directory, digest3) {
   if (!await exists4(directory)) return;
-  const metadata2 = await lstat16(directory);
+  const metadata2 = await lstat15(directory);
   if (metadata2.isSymbolicLink() || !metadata2.isDirectory() || await realpath17(directory) !== directory) {
     throw new Error("game source directories must be real directories inside the selected project.");
   }
@@ -50663,19 +49325,19 @@ async function hashSourceDirectory(root, directory, digest3) {
     (left, right) => Buffer.compare(Buffer.from(left.name), Buffer.from(right.name))
   );
   for (const entry of entries) {
-    const candidate = path38.join(directory, entry.name);
-    const entryMetadata = await lstat16(candidate);
+    const candidate = path37.join(directory, entry.name);
+    const entryMetadata = await lstat15(candidate);
     if (entryMetadata.isSymbolicLink()) {
-      throw new Error(`game source fingerprint refuses symbolic links: ${path38.relative(root, candidate)}`);
+      throw new Error(`game source fingerprint refuses symbolic links: ${path37.relative(root, candidate)}`);
     }
     if (entryMetadata.isDirectory()) {
       await hashSourceDirectory(root, candidate, digest3);
       continue;
     }
     if (!entryMetadata.isFile()) {
-      throw new Error(`game source fingerprint refuses non-regular files: ${path38.relative(root, candidate)}`);
+      throw new Error(`game source fingerprint refuses non-regular files: ${path37.relative(root, candidate)}`);
     }
-    updateHash(digest3, path38.relative(root, candidate).split(path38.sep).join("/"));
+    updateHash(digest3, path37.relative(root, candidate).split(path37.sep).join("/"));
     updateHash(digest3, await hashFile(candidate));
   }
 }
@@ -50688,13 +49350,13 @@ async function sourceFingerprint(root, projectPath, revision2) {
     updateHash(digest3, "indexed-revision");
     updateHash(digest3, revision2);
   } else {
-    updateHash(digest3, path38.relative(root, projectPath).split(path38.sep).join("/"));
+    updateHash(digest3, path37.relative(root, projectPath).split(path37.sep).join("/"));
     updateHash(digest3, await hashFile(projectPath));
-    await hashSourceDirectory(root, path38.join(root, "project"), digest3);
-    await hashSourceDirectory(root, path38.join(root, "assets"), digest3);
+    await hashSourceDirectory(root, path37.join(root, "project"), digest3);
+    await hashSourceDirectory(root, path37.join(root, "assets"), digest3);
   }
   updateHash(digest3, "project-plugins");
-  await hashSourceDirectory(root, path38.join(root, "plugins"), digest3);
+  await hashSourceDirectory(root, path37.join(root, "plugins"), digest3);
   return digest3.digest("hex");
 }
 async function collectArtifacts(root) {
@@ -50705,10 +49367,10 @@ async function collectArtifacts(root) {
       (left, right) => Buffer.compare(Buffer.from(left.name), Buffer.from(right.name))
     );
     for (const entry of entries) {
-      const candidate = path38.join(directory, entry.name);
-      const relative6 = path38.relative(root, candidate).split(path38.sep).join("/");
+      const candidate = path37.join(directory, entry.name);
+      const relative6 = path37.relative(root, candidate).split(path37.sep).join("/");
       if (relative6 === MANIFEST_FILENAME) continue;
-      const metadata2 = await lstat16(candidate);
+      const metadata2 = await lstat15(candidate);
       if (metadata2.isSymbolicLink()) {
         throw new Error(`Official game web export must not contain symbolic links: ${relative6}`);
       }
@@ -50738,7 +49400,7 @@ async function validateArtifacts(root, sourceRevision, attestationKey) {
   const wasmFiles = files.filter((entry) => entry.path.toLowerCase().endsWith(".wasm") && entry.sizeBytes >= 8);
   let validWasm = false;
   for (const candidate of wasmFiles) {
-    const bytes2 = await readFile14(path38.join(root, candidate.path));
+    const bytes2 = await readFile14(path37.join(root, candidate.path));
     if (bytes2.subarray(0, WASM_MAGIC.length).equals(WASM_MAGIC)) {
       validWasm = true;
       break;
@@ -50750,7 +49412,7 @@ async function validateArtifacts(root, sourceRevision, attestationKey) {
     throw new Error("Official game web export must contain exactly one genuine Game Boy ROM.");
   }
   const rom = roms[0];
-  const metadata2 = await inspectRom(path38.join(root, rom.path), root);
+  const metadata2 = await inspectRom(path37.join(root, rom.path), root);
   if (!metadata2.valid) throw new Error("Official game web export contains an invalid Game Boy ROM.");
   const unsigned = {
     version: 1,
@@ -50764,9 +49426,9 @@ async function validateArtifacts(root, sourceRevision, attestationKey) {
   return { ...unsigned, signature };
 }
 async function readCachedManifest(root, sourceRevision, attestationKey) {
-  const manifestPath = path38.join(root, MANIFEST_FILENAME);
+  const manifestPath = path37.join(root, MANIFEST_FILENAME);
   try {
-    const metadata2 = await lstat16(manifestPath);
+    const metadata2 = await lstat15(manifestPath);
     if (metadata2.isSymbolicLink() || !metadata2.isFile() || metadata2.size > MAX_ARTIFACT_BYTES) return null;
     const decoded = JSON.parse(await readFile14(manifestPath, "utf8"));
     if (typeof decoded !== "object" || decoded === null || !("version" in decoded) || decoded.version !== 1 || !("builder" in decoded) || decoded.builder !== "gb-studio-cli" || !("sourceRevision" in decoded) || decoded.sourceRevision !== sourceRevision || !("indexPath" in decoded) || decoded.indexPath !== "index.html" || !("romPath" in decoded) || typeof decoded.romPath !== "string" || !("files" in decoded) || !Array.isArray(decoded.files) || !("signature" in decoded) || typeof decoded.signature !== "string" || !/^[a-f\d]{64}$/u.test(decoded.signature))
@@ -50782,13 +49444,13 @@ async function readCachedManifest(root, sourceRevision, attestationKey) {
 async function trustedCompilerTemporaryParent(projectRoot, runtime) {
   const uid = typeof process.getuid === "function" ? process.getuid() : void 0;
   const localData = runtime.localAppData ?? environmentValue(process.env, "LOCALAPPDATA", runtime.platform);
-  const candidates = runtime.platform === "win32" ? [...localData ? [path38.join(localData, "Temp")] : [], os3.tmpdir()] : [os3.tmpdir(), "/tmp"];
+  const candidates = runtime.platform === "win32" ? [...localData ? [path37.join(localData, "Temp")] : [], os3.tmpdir()] : [os3.tmpdir(), "/tmp"];
   const inspected = /* @__PURE__ */ new Set();
   for (const candidate of candidates) {
     try {
       assertSafePlatformPath(candidate, runtime.platform);
-      const provided = path38.resolve(candidate);
-      const entry = await lstat16(provided);
+      const provided = path37.resolve(candidate);
+      const entry = await lstat15(provided);
       if (entry.isSymbolicLink() && (runtime.platform === "win32" || provided !== "/tmp")) continue;
       const canonical2 = await realpath17(provided);
       const identity6 = runtime.platform === "win32" ? canonical2.toLowerCase() : canonical2;
@@ -50810,11 +49472,11 @@ async function trustedCompilerTemporaryParent(projectRoot, runtime) {
 }
 async function createIsolatedCompilerDirectory(projectRoot, runtime, resources) {
   const parent = await trustedCompilerTemporaryParent(projectRoot, runtime);
-  const directory = await mkdtemp3(path38.join(parent, "gbs-web-"));
+  const directory = await mkdtemp3(path37.join(parent, "gbs-web-"));
   resources.allocations.push({ kind: "temporary", path: directory, returnedAt: (/* @__PURE__ */ new Date()).toISOString() });
   resources.temporary = await resourceIdentity(directory);
-  const metadata2 = await lstat16(directory);
-  if (metadata2.isSymbolicLink() || !metadata2.isDirectory() || !samePath2(await realpath17(directory), directory, runtime.platform) || !samePath2(path38.dirname(directory), parent, runtime.platform) || isInside2(projectRoot, directory, runtime.platform) || runtime.platform === "win32" && !await windowsPrivatePath(directory, runtime, "temporary")) {
+  const metadata2 = await lstat15(directory);
+  if (metadata2.isSymbolicLink() || !metadata2.isDirectory() || !samePath2(await realpath17(directory), directory, runtime.platform) || !samePath2(path37.dirname(directory), parent, runtime.platform) || isInside2(projectRoot, directory, runtime.platform) || runtime.platform === "win32" && !await windowsPrivatePath(directory, runtime, "temporary")) {
     throw new Error("The official game web compiler temporary directory is unsafe.");
   }
   return { directory, parent };
@@ -50823,17 +49485,17 @@ async function removeIsolatedCompilerDirectory(directory, parent, runtime, expec
   if (!samePath2(await realpath17(parent), parent, runtime.platform)) {
     throw new Error("Refusing to remove a game web compiler directory from an altered temporary parent.");
   }
-  if (!samePath2(path38.dirname(directory), parent, runtime.platform) || !/^gbs-web-[A-Za-z\d]{6}$/u.test(path38.basename(directory))) {
+  if (!samePath2(path37.dirname(directory), parent, runtime.platform) || !/^gbs-web-[A-Za-z\d]{6}$/u.test(path37.basename(directory))) {
     throw new Error("Refusing to remove an unexpected game web compiler temporary directory.");
   }
-  const metadata2 = await lstat16(directory);
+  const metadata2 = await lstat15(directory);
   if (metadata2.isSymbolicLink() || !metadata2.isDirectory() || metadata2.dev !== expected.identity.dev || metadata2.ino !== expected.identity.ino || !samePath2(await realpath17(directory), directory, runtime.platform) || runtime.platform === "win32" && !await windowsPrivatePath(directory, runtime, "temporary")) {
     throw new Error("Refusing to remove a relocated game web compiler temporary directory.");
   }
   await rm6(directory, { recursive: true, force: true });
 }
 async function resourceIdentity(directory) {
-  const entry = await lstat16(directory);
+  const entry = await lstat15(directory);
   if (!entry.isDirectory() || entry.isSymbolicLink() || await realpath17(directory) !== directory) {
     throw new Error("Refusing an unsafe web-build resource directory.");
   }
@@ -50861,13 +49523,13 @@ async function sampleResource(resource) {
   try {
     await verifyResource(resource);
     const visit = async (candidate) => {
-      const entry = await lstat16(candidate);
+      const entry = await lstat15(candidate);
       if (++sample.entries > 32768) throw new Error("Resource sample entry limit reached.");
       sample.logicalBytes += entry.size;
       sample.allocatedBytes += entry.blocks * 512;
       if (sample.logicalBytes > MAX_ARTIFACT_BYTES) throw new Error("Resource sample byte limit reached.");
       if (entry.isDirectory() && !entry.isSymbolicLink()) {
-        for (const name3 of await readdir9(candidate)) await visit(path38.join(candidate, name3));
+        for (const name3 of await readdir9(candidate)) await visit(path37.join(candidate, name3));
       }
     };
     await visit(resource.path);
@@ -50933,13 +49595,13 @@ async function retryPlatformRename(projectRoot, source, destination, runtime, ex
         if (!isInside2(projectRoot, candidate, runtime.platform)) {
           throw new Error("Refusing to publish a web export outside the selected project.");
         }
-        const parent = path38.dirname(candidate);
-        const parentMetadata = await lstat16(parent);
+        const parent = path37.dirname(candidate);
+        const parentMetadata = await lstat15(parent);
         if (parentMetadata.isSymbolicLink() || !parentMetadata.isDirectory() || !samePath2(await realpath17(parent), parent, runtime.platform) || !isInside2(projectRoot, parent, runtime.platform)) {
           throw new Error("Refusing to publish through a relocated or reparse-point web output parent.");
         }
       }
-      const sourceMetadata = await lstat16(source);
+      const sourceMetadata = await lstat15(source);
       if (sourceMetadata.isSymbolicLink() || !sourceMetadata.isDirectory() || !samePath2(await realpath17(source), source, runtime.platform)) {
         throw new Error("Refusing to publish a relocated or reparse-point web output directory.");
       }
@@ -50960,7 +49622,7 @@ async function retryPlatformRename(projectRoot, source, destination, runtime, ex
   }
 }
 async function replaceOutput(root, staged, output, runtime, resources) {
-  await resolveExistingAncestor(root, path38.dirname(output), runtime);
+  await resolveExistingAncestor(root, path37.dirname(output), runtime);
   const staging = resources.staging;
   if (!staging || staging.path !== staged) throw new Error("Web publication has no matching staging allocation.");
   await verifyResource(staging);
@@ -50969,11 +49631,11 @@ async function replaceOutput(root, staged, output, runtime, resources) {
     resources.staging.cleanup = "published";
     return;
   }
-  const metadata2 = await lstat16(output);
+  const metadata2 = await lstat15(output);
   if (metadata2.isSymbolicLink() || !metadata2.isDirectory() || !samePath2(await realpath17(output), output, runtime.platform)) {
     throw new Error("Refusing to replace a relocated or symbolic-link game web output.");
   }
-  const backup = await mkdtemp3(path38.join(path38.dirname(output), ".web-previous-"));
+  const backup = await mkdtemp3(path37.join(path37.dirname(output), ".web-previous-"));
   resources.allocations.push({ kind: "previous", path: backup, returnedAt: (/* @__PURE__ */ new Date()).toISOString() });
   resources.previous = await resourceIdentity(backup);
   await verifyResource(resources.previous);
@@ -51018,34 +49680,34 @@ async function withOutputLock(output, operation) {
     if (BUILD_LOCKS.get(output) === cleanup) BUILD_LOCKS.delete(output);
   }
 }
-var NATIVE_ROM_RECEIPT = path38.join("build", ".codex-rom-build.json");
+var NATIVE_ROM_RECEIPT = path37.join("build", ".codex-rom-build.json");
 async function nativeRomRevision(projectRoot, projectPath) {
-  const root = await realpath17(path38.resolve(projectRoot));
+  const root = await realpath17(path37.resolve(projectRoot));
   return { root, revision: await sourceFingerprint(root, await realpath17(projectPath)) };
 }
 function nativeRomSignature(attestationKey, receipt) {
   return createHmac("sha256", attestationKey).update("codex-gb-studio\0native-rom-receipt\0v1\0").update(JSON.stringify(receipt)).digest("hex");
 }
 async function batterylessProject(root) {
-  const read = async (file2) => JSON.parse(await readFile14(path38.join(root, file2), "utf8"));
-  const settings = await read(path38.join("project", "settings.gbsres")).catch(() => null);
+  const read = async (file2) => JSON.parse(await readFile14(path37.join(root, file2), "utf8"));
+  const settings = await read(path37.join("project", "settings.gbsres")).catch(() => null);
   if (settings && typeof settings === "object") return settings.batterylessEnabled === true;
   const descriptor = (await readdir9(root)).find((name3) => name3.toLowerCase().endsWith(".gbsproj"));
   const project = descriptor ? await read(descriptor).catch(() => null) : null;
   return project?.settings?.batterylessEnabled === true;
 }
 async function rememberNativeRom(before, projectPath, rom, toolchainRoot) {
-  const receiptPath = path38.join(before.root, NATIVE_ROM_RECEIPT);
+  const receiptPath = path37.join(before.root, NATIVE_ROM_RECEIPT);
   await rm6(receiptPath, { force: true });
-  const romPath = path38.relative(before.root, rom.path).split(path38.sep).join("/");
-  if (romPath.startsWith("../") || path38.isAbsolute(romPath) || !/^[a-f\d]{64}$/u.test(rom.sha256 ?? "")) return;
+  const romPath = path37.relative(before.root, rom.path).split(path37.sep).join("/");
+  if (romPath.startsWith("../") || path37.isAbsolute(romPath) || !/^[a-f\d]{64}$/u.test(rom.sha256 ?? "")) return;
   if ((await nativeRomRevision(before.root, projectPath)).revision !== before.revision) return;
   const runtime = runtimeOptions({});
   const official = await findOfficialCli(before.root, runtime, toolchainRoot);
   const receipt = { version: 1, sourceRevision: before.revision, romPath, sha256: rom.sha256 };
   const key = await compilerBoundKey(await signingKey(before.root, official.toolchainRoot, runtime), official.cliPath);
   const signature = nativeRomSignature(key, receipt);
-  await mkdir11(path38.dirname(receiptPath), { recursive: true });
+  await mkdir11(path37.dirname(receiptPath), { recursive: true });
   const temporary = `${receiptPath}.${process.pid}-${Date.now()}`;
   await writeFile2(temporary, JSON.stringify({ ...receipt, signature }) + "\n", { flag: "wx", mode: 384 });
   await rename6(temporary, receiptPath);
@@ -51053,12 +49715,12 @@ async function rememberNativeRom(before, projectPath, rom, toolchainRoot) {
 async function nativeRomFor(root, sourceRevision, attestationKey) {
   try {
     if (await batterylessProject(root)) return null;
-    const { signature, ...receipt } = JSON.parse(await readFile14(path38.join(root, NATIVE_ROM_RECEIPT), "utf8"));
+    const { signature, ...receipt } = JSON.parse(await readFile14(path37.join(root, NATIVE_ROM_RECEIPT), "utf8"));
     if (receipt.version !== 1 || receipt.sourceRevision !== sourceRevision || typeof receipt.romPath !== "string" || typeof receipt.sha256 !== "string" || typeof signature !== "string" || !/^[a-f\d]{64}$/u.test(signature))
       return null;
     if (!timingSafeEqual2(Buffer.from(signature, "hex"), Buffer.from(nativeRomSignature(attestationKey, receipt), "hex")))
       return null;
-    const romPath = path38.resolve(root, receipt.romPath);
+    const romPath = path37.resolve(root, receipt.romPath);
     if (!isInside2(root, romPath)) return null;
     const bytes2 = await readFile14(romPath);
     return createHash27("sha256").update(bytes2).digest("hex") === receipt.sha256 ? { sha256: receipt.sha256, bytes: bytes2 } : null;
@@ -51069,12 +49731,12 @@ async function nativeRomFor(root, sourceRevision, attestationKey) {
 async function adoptNativeRom(staging, native) {
   const roms = (await collectArtifacts(staging)).filter((entry) => /\.(?:gb|gbc)$/iu.test(entry.path));
   if (roms.length !== 1) throw new Error("Official game web export must contain exactly one genuine Game Boy ROM.");
-  await writeFile2(path38.join(staging, roms[0].path), native.bytes);
+  await writeFile2(path37.join(staging, roms[0].path), native.bytes);
 }
 async function buildWeb(options, platformOptions = {}) {
   const runtime = runtimeOptions(platformOptions);
   assertSafePlatformPath(options.projectRoot, runtime.platform);
-  const root = await realpath17(path38.resolve(options.projectRoot));
+  const root = await realpath17(path37.resolve(options.projectRoot));
   if (!(await stat7(root)).isDirectory()) throw new Error("The selected project root must be a real directory.");
   if (options.force !== void 0 && typeof options.force !== "boolean") {
     throw new Error("force must be a boolean.");
@@ -51084,10 +49746,10 @@ async function buildWeb(options, platformOptions = {}) {
     throw new Error(`timeoutMs must be an integer between 1000 and ${MAX_TIMEOUT_MS2}.`);
   }
   const source = await resolveExistingFile(root, options.projectPath, runtime);
-  if (path38.extname(source).toLowerCase() !== ".gbsproj") {
+  if (path37.extname(source).toLowerCase() !== ".gbsproj") {
     throw new Error("The official game web exporter requires a .gbsproj project file.");
   }
-  const outputPath = await resolveOutput(root, options.outputPath ?? path38.join("build", "web"), runtime);
+  const outputPath = await resolveOutput(root, options.outputPath ?? path37.join("build", "web"), runtime);
   return withOutputLock(outputPath, async () => {
     const sourceRevision = await sourceFingerprint(root, source, options.revision);
     const official = await findOfficialCli(root, runtime, options.toolchainRoot);
@@ -51141,8 +49803,8 @@ async function buildWeb(options, platformOptions = {}) {
           }
           result.success = true;
           result.cached = true;
-          result.indexPath = path38.join(outputPath, cached2.indexPath);
-          result.romPath = path38.join(outputPath, cached2.romPath);
+          result.indexPath = path37.join(outputPath, cached2.indexPath);
+          result.romPath = path37.join(outputPath, cached2.romPath);
           result.exportIdentity = exportIdentity(cached2);
           return result;
         }
@@ -51151,9 +49813,9 @@ async function buildWeb(options, platformOptions = {}) {
         throw new Error(
           "No unchanged, verified web export is available. Cache-only preview will not compile or replace it."
         );
-      await mkdir11(path38.dirname(outputPath), { recursive: true });
-      await resolveExistingAncestor(root, path38.dirname(outputPath), runtime);
-      const staging = await mkdtemp3(path38.join(path38.dirname(outputPath), ".web-stage-"));
+      await mkdir11(path37.dirname(outputPath), { recursive: true });
+      await resolveExistingAncestor(root, path37.dirname(outputPath), runtime);
+      const staging = await mkdtemp3(path37.join(path37.dirname(outputPath), ".web-stage-"));
       resources.allocations.push({ kind: "staging", path: staging, returnedAt: (/* @__PURE__ */ new Date()).toISOString() });
       resources.staging = await resourceIdentity(staging);
       temporary = await createIsolatedCompilerDirectory(root, runtime, resources);
@@ -51181,7 +49843,7 @@ async function buildWeb(options, platformOptions = {}) {
       }
       if (native) await adoptNativeRom(staging, native);
       const manifest = await validateArtifacts(staging, sourceRevision, attestationKey);
-      await writeFile2(path38.join(staging, MANIFEST_FILENAME), JSON.stringify(manifest, null, 2) + "\n", {
+      await writeFile2(path37.join(staging, MANIFEST_FILENAME), JSON.stringify(manifest, null, 2) + "\n", {
         encoding: "utf8",
         flag: "wx",
         mode: 384
@@ -51189,8 +49851,8 @@ async function buildWeb(options, platformOptions = {}) {
       await sampleResource(resources.staging);
       await replaceOutput(root, staging, outputPath, runtime, resources);
       result.success = true;
-      result.indexPath = path38.join(outputPath, manifest.indexPath);
-      result.romPath = path38.join(outputPath, manifest.romPath);
+      result.indexPath = path37.join(outputPath, manifest.indexPath);
+      result.romPath = path37.join(outputPath, manifest.romPath);
       result.exportIdentity = exportIdentity(manifest);
       return result;
     } catch (error2) {
@@ -51218,7 +49880,7 @@ async function buildWeb(options, platformOptions = {}) {
           if (kind === "temporary") {
             await removeIsolatedCompilerDirectory(
               resource.path,
-              temporary?.parent ?? path38.dirname(resource.path),
+              temporary?.parent ?? path37.dirname(resource.path),
               runtime,
               resource
             );
@@ -51251,17 +49913,17 @@ var NATIVE_LIMITS = {
 };
 var integer4 = external_exports.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER);
 var finite = external_exports.number().finite().nonnegative();
-var id2 = external_exports.string().min(1).max(1024).refine((value) => value !== "default" && value !== "communications");
+var id = external_exports.string().min(1).max(1024).refine((value) => value !== "default" && value !== "communications");
 var player = external_exports.string().regex(/^(0[1-9]|[1-9][0-9])$/);
 var videoLabel = external_exports.string().regex(/^Chromatic - Player (0[1-9]|[1-9][0-9])$/);
 var audioLabel = external_exports.string().regex(/^(?:Chromatic - Player (0[1-9]|[1-9][0-9])|Microphone \(Chromatic - Player (0[1-9]|[1-9][0-9])\))$/);
-var dimension3 = external_exports.number().int().min(1).max(4096);
+var dimension2 = external_exports.number().int().min(1).max(4096);
 var nativeErrorSchema = external_exports.object({ code: external_exports.string().min(1).max(100), message: external_exports.string().min(1).max(2e3) }).strict();
 var nativePermissionsSchema = external_exports.object({
   video: external_exports.enum(["authorized", "denied", "restricted", "not_determined", "not_required"]),
   audio: external_exports.enum(["authorized", "denied", "restricted", "not_determined", "not_supported"])
 }).strict();
-var nativeSelectionSchema = external_exports.object({ videoId: id2, videoLabel, audioId: id2.optional(), audioLabel: audioLabel.optional() }).strict().refine((value) => {
+var nativeSelectionSchema = external_exports.object({ videoId: id, videoLabel, audioId: id.optional(), audioLabel: audioLabel.optional() }).strict().refine((value) => {
   const video = /([0-9]{2})$/.exec(value.videoLabel)?.[1];
   const audio = /([0-9]{2})\)?$/.exec(value.audioLabel ?? "")?.[1];
   return value.audioId === void 0 && value.audioLabel === void 0 || !!value.audioId && video === audio;
@@ -51279,15 +49941,15 @@ var nativeInventorySchema = external_exports.object({
   permissions: nativePermissionsSchema,
   videoDevices: external_exports.array(
     external_exports.object({
-      deviceId: id2,
+      deviceId: id,
       label: videoLabel,
       player,
       formats: external_exports.array(
-        external_exports.object({ width: dimension3, height: dimension3, minFps: finite.max(1e3), maxFps: finite.max(1e3) }).strict()
+        external_exports.object({ width: dimension2, height: dimension2, minFps: finite.max(1e3), maxFps: finite.max(1e3) }).strict()
       ).max(64)
     }).strict()
   ).max(4),
-  audioDevices: external_exports.array(external_exports.object({ deviceId: id2, label: audioLabel, player }).strict()).max(4),
+  audioDevices: external_exports.array(external_exports.object({ deviceId: id, label: audioLabel, player }).strict()).max(4),
   counts: external_exports.object({ video: count, audio: count }).strict()
 }).strict().refine(
   (value) => [value.videoDevices, value.audioDevices].every(
@@ -51374,8 +50036,8 @@ var nativeStatusSchema = external_exports.object({
   ...sequence,
   connection: external_exports.enum(["disconnected", "connecting", "connected", "stopping", "closed", "failed"]),
   selection: external_exports.object({
-    videoDeviceId: id2,
-    audioDeviceId: id2.optional(),
+    videoDeviceId: id,
+    audioDeviceId: id.optional(),
     videoLabel,
     audioLabel: audioLabel.optional(),
     player
@@ -51385,8 +50047,8 @@ var nativeStatusSchema = external_exports.object({
   sampleEvidence: external_exports.literal("encoded-output").optional(),
   ...clockEvidence,
   source: external_exports.object({
-    width: dimension3,
-    height: dimension3,
+    width: dimension2,
+    height: dimension2,
     firstPTS: finite.nullable(),
     lastPTS: finite.nullable(),
     videoSamples: integer4,
@@ -51394,8 +50056,8 @@ var nativeStatusSchema = external_exports.object({
   }).strict().nullable(),
   previewStats: previewStatsSchema.optional(),
   videoFormat: external_exports.object({
-    width: dimension3,
-    height: dimension3,
+    width: dimension2,
+    height: dimension2,
     mediaSubType: integer4,
     minimumFrameDurationSeconds: finite.nullable(),
     maximumFrameDurationSeconds: finite.nullable(),
@@ -51410,8 +50072,8 @@ var nativeStatusSchema = external_exports.object({
     basename: external_exports.string().regex(/^[A-Za-z0-9][A-Za-z0-9_.-]{0,100}\.(?:jpg|jpeg|png)$/),
     bytes: integer4.max(NATIVE_LIMITS.maxPreviewBytes),
     sha256: external_exports.string().regex(/^[a-f0-9]{64}$/),
-    width: dimension3,
-    height: dimension3,
+    width: dimension2,
+    height: dimension2,
     sourcePTS: finite,
     format: external_exports.literal("jpeg"),
     ...previewEvidence
@@ -51432,8 +50094,8 @@ var nativeImageSchema = external_exports.object({
   basename: external_exports.string().regex(/^[A-Za-z0-9][A-Za-z0-9_.-]{0,100}\.(?:jpg|jpeg|png)$/),
   bytes: integer4.min(1).max(NATIVE_LIMITS.maxScreenshotBytes),
   sha256: external_exports.string().regex(/^[a-f0-9]{64}$/),
-  width: dimension3,
-  height: dimension3,
+  width: dimension2,
+  height: dimension2,
   sourcePTS: finite,
   format: external_exports.enum(["jpeg", "png"]),
   ...clockEvidence,
@@ -51843,14 +50505,14 @@ function registerWebTools(server, context) {
 }
 
 // src/tool-domains/build.js
-import path40 from "node:path";
+import path39 from "node:path";
 
 // src/toolchain-prepare.js
-import path39 from "node:path";
+import path38 from "node:path";
 import { pathToFileURL } from "node:url";
 async function prepareToolchain(packageRoot, components, options = {}) {
   const environment = options.environment ?? process.env;
-  const moduleUrl = pathToFileURL(path39.join(packageRoot, "scripts/setup.mjs")).href;
+  const moduleUrl = pathToFileURL(path38.join(packageRoot, "scripts/setup.mjs")).href;
   const run = options.run ?? (await import(moduleUrl)).runSetup;
   const args = ["--components", [...new Set(components)].join(","), "--json"];
   const context = { packageRoot, environment, signal: options.signal };
@@ -51858,7 +50520,7 @@ async function prepareToolchain(packageRoot, components, options = {}) {
   const boundRoot = Object.entries(environment).find(
     ([key]) => process.platform === "win32" ? key.toUpperCase() === "GB_STUDIO_TOOLCHAIN_ROOT" : key === "GB_STUDIO_TOOLCHAIN_ROOT"
   )?.[1];
-  if (boundRoot && typeof plan.root === "string" && path39.resolve(boundRoot) !== path39.resolve(plan.root, "toolchain")) {
+  if (boundRoot && typeof plan.root === "string" && path38.resolve(boundRoot) !== path38.resolve(plan.root, "toolchain")) {
     return {
       success: false,
       stage: "blocked",
@@ -51899,7 +50561,7 @@ function registerBuildTools(server, context) {
     }
     return runArtifact(async (project, access4) => {
       const projectPath = input.projectPath ?? project.projectPath;
-      const selected = path40.resolve(project.projectRoot, projectPath) === path40.resolve(project.projectPath);
+      const selected = path39.resolve(project.projectRoot, projectPath) === path39.resolve(project.projectPath);
       const before = selected ? await nativeRomRevision(project.projectRoot, project.projectPath).catch(() => null) : null;
       if (selected) await access4.strongRefresh();
       const inventory = selected ? await access4.legacyInventory() : await inventoryProject(await resolveProjectBuildInput(project.projectRoot, projectPath));
@@ -51930,7 +50592,7 @@ function registerBuildTools(server, context) {
           configuredToolchain
         ).catch(() => {
         });
-      const relative6 = path40.relative(project.projectRoot, result.outputPath).split(path40.sep).join("/");
+      const relative6 = path39.relative(project.projectRoot, result.outputPath).split(path39.sep).join("/");
       if (relative6.startsWith("project/") || relative6.startsWith("assets/"))
         await access4.noteCommittedPaths([result.outputPath]);
       if (result.success && result.debugArtifacts) emulator.rememberBuildSymbols(result.debugArtifacts);
@@ -52016,12 +50678,11 @@ function registerBuildTools(server, context) {
   );
 }
 
-// src/tool-domains/playtest.js
-import { createHash as createHash28 } from "node:crypto";
-import { constants as constants15 } from "node:fs";
-import { lstat as lstat17, open as open16, realpath as realpath18 } from "node:fs/promises";
+// src/tool-domains/emulator.js
+var boundedPath2 = pathSchema();
+var recordingPath = pathSchema();
 var recordingOptionsSchema = external_exports.object({
-  outputPath: boundedPath.optional(),
+  outputPath: recordingPath.optional(),
   sampleEveryFrames: external_exports.number().int().min(1).max(3600).optional(),
   recentFrameCount: external_exports.number().int().min(1).max(64).optional(),
   maxBytes: external_exports.number().int().min(65536).max(512 * 1024 * 1024).optional(),
@@ -52038,312 +50699,6 @@ var replayExpectSchema = external_exports.object({
     `Up to ${MAX_REPLAY_EXPECTED_VARIABLES} variable names or symbols and their values where the replay ends, read in source debug mode.`
   )
 }).strict();
-var recordingPrefixPinSchema = external_exports.object({
-  eventCount: external_exports.number().int().min(1).max(MAX_EMULATOR_RECORDING_EVENTS),
-  eventDigest: external_exports.string().regex(/^[0-9a-f]{64}$/u),
-  byteLength: external_exports.number().int().min(1).max(MAX_EMULATOR_RECORDING_BYTES),
-  sha256: external_exports.string().regex(/^[0-9a-f]{64}$/u)
-}).strict();
-var recordingReviewShape = {
-  recordingPath: boundedPath.optional().describe(
-    "Optional recording directory; use the path returned when recording began or omit for the current/recent recording."
-  ),
-  sessionId: external_exports.string().regex(/^[0-9a-f]{32}$/u).describe("Exact sessionId from emulator_step's recordingSpan."),
-  branchId: external_exports.string().max(100).regex(/^branch-[0-9]{4,}$/u).describe("Exact branchId from the same recordingSpan."),
-  fromActionIndex: external_exports.number().int().min(0).max(Number.MAX_SAFE_INTEGER).describe("Exclusive normalized start boundary from recordingSpan; equal bounds request an empty interval."),
-  toActionIndex: external_exports.number().int().min(0).max(Number.MAX_SAFE_INTEGER).describe("Inclusive normalized end boundary from the same recordingSpan."),
-  fromFrame: external_exports.number().int().min(0).max(MAX_EMULATOR_RECORDING_FRAMES).optional().describe("Optional with toFrame; both must match the selected normalized action boundaries."),
-  toFrame: external_exports.number().int().min(0).max(MAX_EMULATOR_RECORDING_FRAMES).optional().describe("Optional with fromFrame; both must match the selected normalized action boundaries."),
-  prefixPin: recordingPrefixPinSchema.optional().describe("Optional exact prefixPin returned in recordingSpan; protects the reviewed journal prefix."),
-  maxImages: external_exports.number().int().min(1).max(MAX_EMULATOR_REVIEW_IMAGES).optional().describe(
-    `Maximum returned real samples, 1 to ${MAX_EMULATOR_REVIEW_IMAGES}; defaults to four. Review a longer interval in parts.`
-  )
-};
-function validateRecordingReview(input, context) {
-  if (input.toActionIndex < input.fromActionIndex || input.toActionIndex - input.fromActionIndex > MAX_EMULATOR_REVIEW_ACTIONS) {
-    context.addIssue({
-      code: external_exports.ZodIssueCode.custom,
-      path: ["toActionIndex"],
-      message: `Review requires an ordered interval of at most ${MAX_EMULATOR_REVIEW_ACTIONS} normalized actions.`
-    });
-  }
-  if (input.fromFrame === void 0 !== (input.toFrame === void 0)) {
-    context.addIssue({
-      code: external_exports.ZodIssueCode.custom,
-      path: ["fromFrame"],
-      message: "Review frame bounds must be supplied together."
-    });
-  }
-  if (input.fromFrame !== void 0 && input.toFrame !== void 0 && (input.toFrame < input.fromFrame || input.toFrame - input.fromFrame > MAX_EMULATOR_FRAMES)) {
-    context.addIssue({
-      code: external_exports.ZodIssueCode.custom,
-      path: ["toFrame"],
-      message: `Review requires an ordered interval of at most ${MAX_EMULATOR_FRAMES} native frames.`
-    });
-  }
-}
-var recordingReviewSchema = external_exports.object(recordingReviewShape).strict().superRefine(validateRecordingReview);
-var recordingReviewToolSchema = external_exports.object({
-  ...recordingReviewShape,
-  includeImages: external_exports.boolean().optional().describe("Set false to receive metadata without inline images in either layout."),
-  imageLayout: imageLayoutSchema.optional().describe(
-    "Individual images are the default; contact-sheet labels the same samples in memory without new captures or file writes."
-  )
-}).strict();
-async function reviewedImage(frame3, authorizedRoot) {
-  const root = await realpath18(authorizedRoot);
-  const path50 = await realpath18(frame3.path);
-  const entry = await lstat17(frame3.path);
-  if (!isPathWithinRoot(root, path50) || entry.isSymbolicLink() || !entry.isFile() || entry.size > 1024 * 1024) {
-    throw new Error("Review images must be bounded regular files inside the authorized workspace.");
-  }
-  const file2 = await open16(path50, constants15.O_RDONLY | (constants15.O_NOFOLLOW ?? 0) | (constants15.O_NONBLOCK ?? 0));
-  try {
-    const before = await file2.stat();
-    if (!before.isFile() || before.size > 1024 * 1024)
-      throw new Error("The recorded review image exceeds its byte limit.");
-    const buffer = Buffer.alloc(before.size + 1);
-    let count3 = 0;
-    while (count3 < buffer.length) {
-      const read = await file2.read(buffer, count3, buffer.length - count3, count3);
-      if (read.bytesRead === 0) break;
-      count3 += read.bytesRead;
-    }
-    const after = await file2.stat();
-    if (count3 !== before.size || after.size !== before.size || after.mtimeMs !== before.mtimeMs || await realpath18(frame3.path) !== path50)
-      throw new Error("The recorded review image changed while being read.");
-    const bytes2 = buffer.subarray(0, count3);
-    if (bytes2.length < 24 || !bytes2.subarray(0, 8).equals(PNG_SIGNATURE) || bytes2.readUInt32BE(16) !== 160 || bytes2.readUInt32BE(20) !== 144 || createHash28("sha256").update(bytes2).digest("hex") !== frame3.sha256) {
-      throw new Error("Recorded review image failed PNG/dimension/digest verification.");
-    }
-    return bytes2;
-  } finally {
-    await file2.close();
-  }
-}
-var sourceDebugQuerySchema = external_exports.object({
-  ...liveStateSelectors,
-  collisions: external_exports.object({
-    x: external_exports.number().int().min(0).max(255),
-    y: external_exports.number().int().min(0).max(255),
-    width: external_exports.number().int().min(1).max(256),
-    height: external_exports.number().int().min(1).max(256)
-  }).strict().optional(),
-  referenceLimit: external_exports.number().int().min(0).max(64).optional().describe("Authored references to the scene and selected variables; defaults to 0 (compact) or 16 (full)."),
-  detail: external_exports.enum(["compact", "full"]).optional().describe(
-    "compact (default): frame, scene, live state, variables and what you ask for. full adds the build identity, the standing limitations and references."
-  )
-}).strict();
-function registerPlaytestTools(server, context) {
-  const { emulator: emulatorSession, safely } = context;
-  server.registerTool(
-    "emulator_review",
-    {
-      title: "Review committed recorded inputs and sampled frames",
-      description: `Review a recorded input interval (fromActionIndex,toActionIndex] using the recordingSpan returned by emulator_step. Returns verified retained samples, known physical input-delivery records, pins, missing endpoints and sampling gaps; never captures or advances play. Empty intervals and post-close reads are supported. Maximum 3,600 native frames, 4,096 actions, ${MAX_EMULATOR_REVIEW_IMAGES} images and 2 MiB metadata. Integrity does not establish a gameplay outcome.`,
-      inputSchema: recordingReviewToolSchema,
-      annotations: readOnly
-    },
-    async ({ includeImages = true, imageLayout = "individual", ...input }) => {
-      try {
-        const validated = recordingReviewSchema.parse(input);
-        return await emulatorSession.performAuthorized(async () => {
-          const review = await emulatorSession.service.recordingReview(validated);
-          if (review.frames.length > (validated.maxImages ?? 4))
-            throw new Error("The recording review returned too many images.");
-          const images = [];
-          if (includeImages) {
-            const root = emulatorSession.authorizedRoot();
-            for (const frame3 of review.frames) {
-              images.push(await reviewedImage(frame3, root));
-            }
-          }
-          if (imageLayout === "contact-sheet") {
-            const sheetResult = (contactSheet) => {
-              const value = { ...review, contactSheet };
-              if (Buffer.byteLength(JSON.stringify(value), "utf8") > MAX_EMULATOR_REVIEW_METADATA_BYTES) {
-                throw new Error("The recording review including contact-sheet metadata exceeds its byte limit.");
-              }
-              return context.toolResult(value);
-            };
-            if (images.length === 0)
-              return sheetResult({
-                status: includeImages ? "unavailable" : "omitted",
-                reason: includeImages ? "no-retained-frames" : "includeImages:false"
-              });
-            const { png, ...sheet } = renderContactSheetPng({
-              title: "RECORDED SAMPLES / GAPS NOT SHOWN",
-              subtitle: `SESSION PREFIX ${review.sessionId.slice(0, 12)} / ${review.branchId}`,
-              images: images.map((png2, index) => {
-                const frame3 = review.frames[index];
-                return {
-                  png: png2,
-                  sha256: frame3.sha256,
-                  label: `FRAME ${frame3.frame} / ACTION ${frame3.actionIndex}`,
-                  caption: `${frame3.origin.kind === "direct" ? "DIRECT RECORD" : "IMPORTED PREFIX"} / INPUTS IN METADATA`
-                };
-              })
-            });
-            const result2 = sheetResult({
-              status: "available",
-              provenance: "recorded-frame-contact-sheet",
-              ...sheet,
-              frameIndices: review.frames.map((_, index) => index),
-              extraFramesCaptured: 0
-            });
-            result2.content.push({ type: "image", data: png.toString("base64"), mimeType: "image/png" });
-            return result2;
-          }
-          const result = context.toolResult(review);
-          for (const bytes2 of images)
-            result.content.push({ type: "image", data: bytes2.toString("base64"), mimeType: "image/png" });
-          return result;
-        });
-      } catch (error2) {
-        return context.errorResult(error2);
-      }
-    }
-  );
-  server.registerTool(
-    "emulator_checkpoint",
-    {
-      title: "Save or branch from an opaque checkpoint",
-      description: "Save a paused, neutral, sampled state or restore it into the same ROM and runtime: the exact ROM, or a rebuild of the unchanged project. Saving needs an active recording (emulator_run with recording:{}, not yet stopped) and a sampled neutral frame: no held buttons, and the last emulator_step ended with buttons:[] for at least one frame, such as a final input {buttons:[],frames:1}. Restoring preserves the original attempt and starts a new recorded branch; incompatible or stale states fail before loading.",
-      inputSchema: external_exports.object({
-        action: external_exports.enum(["save", "restore"]),
-        checkpointId: identifier.optional().describe("Restore only; required checkpointId returned by save."),
-        recordingPath: boundedPath.optional().describe("Restore only; optional directory containing the original recording and checkpoint."),
-        label: external_exports.string().trim().min(1).max(160).optional().describe("Save only; an optional label for the new checkpoint.")
-      }).strict(),
-      annotations: changeSession
-    },
-    async (input) => safely(
-      () => emulatorSession.performAuthorized(async () => {
-        if (input.action === "save") {
-          if (input.checkpointId !== void 0 || input.recordingPath !== void 0)
-            throw new Error("Checkpoint save accepts only an optional label.");
-          return emulatorSession.service.checkpointSave({
-            ...input.label === void 0 ? {} : { label: input.label }
-          });
-        }
-        if (input.checkpointId === void 0) throw new Error("Checkpoint restore requires checkpointId.");
-        if (input.label !== void 0) throw new Error("Checkpoint restore does not accept a new label.");
-        return emulatorSession.service.checkpointRestore({
-          checkpointId: input.checkpointId,
-          ...input.recordingPath === void 0 ? {} : { recordingPath: input.recordingPath }
-        });
-      })
-    )
-  );
-  server.registerTool(
-    "emulator_recording",
-    {
-      title: "Inspect, finish, archive or retrieve a recorded attempt",
-      description: "Inspect/export history, stop the active recording, or archive/retrieve/restore it. stop finalizes the recording and ends its session: steps, input and checkpoints are refused until emulator_run boots again (restart:true, or recording:{} to record), and emulator_replay with the recordingPath and branchId stop returns continues from where it ended (it reached the end when replay.replayedActions equals replay.source.actionCount). access_diagnostic takes only action; without a worker, lease, recording read or process probe, it cannot prove liveness or authorize recovery. Maintenance requires closed transports and exclusive client access. Archive moves unchanged bytes in the project, preserves original-path mapping and releases admission reservation, not disk space. Retrieval verifies provenance without an emulator; restore reinstates quota.",
-      inputSchema: external_exports.object({
-        action: external_exports.enum(["status", "export", "stop", "archive", "retrieve", "restore", "access_diagnostic"]),
-        recordingPath: boundedPath.optional().describe(
-          "Required and the only other input for archive/retrieve/restore; optional for status/export; do not pass for stop or access_diagnostic."
-        ),
-        branchId: identifier.optional().describe("Export only; select a recorded branch. Omit to use the current/default branch."),
-        actionOffset: external_exports.number().int().min(0).max(216e3).optional().describe("Export action offset; use nextActionOffset for the next page. This does not page evidence."),
-        limit: external_exports.number().int().min(1).max(128).optional().describe(
-          "Export returns up to 64 actions by default and the latest min(limit, 32) evidence samples. Check counts and truncation for omissions."
-        ),
-        outcome: external_exports.enum(["passed", "failed", "needs-review", "cancelled"]).optional().describe("Stop only; optional assessment when finalizing the active recording."),
-        reason: external_exports.string().max(1e3).optional().describe("Stop only; optional explanation for the active recording's outcome.")
-      }).strict(),
-      annotations: changeSession
-    },
-    async (input) => safely(() => {
-      if (input.action === "access_diagnostic") {
-        if (Object.keys(input).some((key) => key !== "action"))
-          throw new Error("Access diagnosis accepts only action; no recording is opened.");
-        const root = emulatorSession.authorizedRoot();
-        const emulator = emulatorSession.service;
-        if (emulator.projectRoot !== root)
-          throw new Error("Recording access diagnosis is unresolved while the authorized root binding is changing.");
-        return Promise.resolve(emulator.recordingAccessDiagnostic());
-      }
-      return emulatorSession.performAuthorized(async () => {
-        const emulator = emulatorSession.service;
-        if (input.action === "archive" || input.action === "retrieve" || input.action === "restore") {
-          if (input.recordingPath === void 0 || Object.keys(input).some((key) => !["action", "recordingPath"].includes(key))) {
-            throw new Error("Recording maintenance requires only action and an explicit recordingPath");
-          }
-          return emulator.recordingMaintain({ action: input.action, recordingPath: input.recordingPath });
-        }
-        if (input.action === "status") return emulator.recordingStatus({ recordingPath: input.recordingPath });
-        if (input.action === "stop") {
-          if (input.recordingPath !== void 0 || input.branchId !== void 0)
-            throw new Error("Only the active recording can be finalized.");
-          return emulator.recordingStop({ outcome: input.outcome, reason: input.reason });
-        }
-        const exported = await emulator.recordingExport({
-          recordingPath: input.recordingPath,
-          branchId: input.branchId
-        });
-        const offset = input.actionOffset ?? 0;
-        const limit = input.limit ?? 64;
-        return {
-          ...exported,
-          actions: exported.actions.slice(offset, offset + limit),
-          evidence: exported.evidence.slice(-Math.min(limit, 32)),
-          actionCount: exported.actions.length,
-          evidenceCount: exported.evidence.length,
-          actionOffset: offset,
-          nextActionOffset: offset + limit < exported.actions.length ? offset + limit : null,
-          truncation: {
-            actions: offset > 0 || offset + limit < exported.actions.length,
-            evidence: exported.evidence.length > Math.min(limit, 32)
-          }
-        };
-      });
-    })
-  );
-  server.registerTool(
-    "emulator_clip",
-    {
-      title: "Extract a supporting playtest clip",
-      description: "Extract a GIF from genuine retained recorded frames without reopening or advancing a ROM. Restore maintenance-archived recordings first with emulator_recording. Requires exact retained endpoints, at most 600 selected frame occurrences and 60 seconds of native game time. Sparse samples are held, never interpolated; output never overwrites files. Returns source/output timing, gaps and digest.",
-      inputSchema: external_exports.object({
-        outputPath: boundedPath.describe(
-          "New .gif path inside the recording directory or the authorized artifacts directory."
-        ),
-        recordingPath: boundedPath.optional().describe(
-          "Optional retained or restored recording directory; maintenance archives must be restored first."
-        ),
-        branchId: identifier.optional().describe("Optional recorded branch to use for the source frames."),
-        startFrame: external_exports.number().int().min(0).max(216e3).optional().describe("Inclusive start for one interval; do not combine with cuts."),
-        endFrame: external_exports.number().int().min(0).max(216e3).optional().describe("Inclusive end for one interval; do not combine with cuts."),
-        maxFrames: external_exports.number().int().min(1).max(600).optional(),
-        cuts: external_exports.array(
-          external_exports.object({
-            startFrame: external_exports.number().int().min(0).max(216e3),
-            endFrame: external_exports.number().int().min(0).max(216e3)
-          }).strict()
-        ).min(1).max(MAX_EMULATOR_CLIP_CUTS).optional().describe(
-          "One to 16 ordered inclusive intervals; repeats are preserved. Do not combine with top-level startFrame or endFrame."
-        )
-      }).strict(),
-      annotations: changeSession
-    },
-    async (input) => safely(() => emulatorSession.performAuthorized(() => emulatorSession.service.clip(input)))
-  );
-  server.registerTool(
-    "emulator_debug",
-    {
-      title: "Inspect authenticated author state",
-      description: "Read the current scene, variable values, live state and authored collision tiles and references while paused. live reports the player (and named actors) tile and pixel position, direction, moving and moveSpeed (scripted moves and top-down walking; a platformer player reports platform state and velocities in pixels per frame instead), withheld while sceneLoading; ui: overlayOpen, dialogue (none, drawing, waiting, menu or unknown) and the buttons the script that owns input accepts next; scripts: running count and whether the VM is locked. To read it after playing, pass debug to emulator_step instead. Works on a ROM rom_build built in this session (it captures debug artifacts by default) once emulator_run starts it. Rejects stale source/artifacts or different ROM bytes; unavailable in ROM-only mode.",
-      inputSchema: sourceDebugQuerySchema,
-      annotations: readOnly
-    },
-    async (input) => safely(() => emulatorSession.performAuthorized(() => emulatorSession.inspectSource(input)))
-  );
-}
-
-// src/tool-domains/emulator.js
-var boundedPath2 = pathSchema();
 var initialFrameCount = external_exports.number().int().min(0).max(3600);
 function lostSession(observation) {
   const recorded = observation.recordingSpan !== void 0;
@@ -52751,6 +51106,1651 @@ function registerEmulatorTools(server, context) {
       await emulator.close();
       return { closed: true };
     })
+  );
+}
+
+// src/tool-domains/playtest.js
+import { createHash as createHash28 } from "node:crypto";
+import { constants as constants14 } from "node:fs";
+import { lstat as lstat16, open as open15, realpath as realpath18 } from "node:fs/promises";
+var recordingPrefixPinSchema = external_exports.object({
+  eventCount: external_exports.number().int().min(1).max(MAX_EMULATOR_RECORDING_EVENTS),
+  eventDigest: external_exports.string().regex(/^[0-9a-f]{64}$/u),
+  byteLength: external_exports.number().int().min(1).max(MAX_EMULATOR_RECORDING_BYTES),
+  sha256: external_exports.string().regex(/^[0-9a-f]{64}$/u)
+}).strict();
+var recordingReviewShape = {
+  recordingPath: boundedPath.optional().describe(
+    "Optional recording directory; use the path returned when recording began or omit for the current/recent recording."
+  ),
+  sessionId: external_exports.string().regex(/^[0-9a-f]{32}$/u).describe("Exact sessionId from emulator_step's recordingSpan."),
+  branchId: external_exports.string().max(100).regex(/^branch-[0-9]{4,}$/u).describe("Exact branchId from the same recordingSpan."),
+  fromActionIndex: external_exports.number().int().min(0).max(Number.MAX_SAFE_INTEGER).describe("Exclusive normalized start boundary from recordingSpan; equal bounds request an empty interval."),
+  toActionIndex: external_exports.number().int().min(0).max(Number.MAX_SAFE_INTEGER).describe("Inclusive normalized end boundary from the same recordingSpan."),
+  fromFrame: external_exports.number().int().min(0).max(MAX_EMULATOR_RECORDING_FRAMES).optional().describe("Optional with toFrame; both must match the selected normalized action boundaries."),
+  toFrame: external_exports.number().int().min(0).max(MAX_EMULATOR_RECORDING_FRAMES).optional().describe("Optional with fromFrame; both must match the selected normalized action boundaries."),
+  prefixPin: recordingPrefixPinSchema.optional().describe("Optional exact prefixPin returned in recordingSpan; protects the reviewed journal prefix."),
+  maxImages: external_exports.number().int().min(1).max(MAX_EMULATOR_REVIEW_IMAGES).optional().describe(
+    `Maximum returned real samples, 1 to ${MAX_EMULATOR_REVIEW_IMAGES}; defaults to four. Review a longer interval in parts.`
+  )
+};
+function validateRecordingReview(input, context) {
+  if (input.toActionIndex < input.fromActionIndex || input.toActionIndex - input.fromActionIndex > MAX_EMULATOR_REVIEW_ACTIONS) {
+    context.addIssue({
+      code: external_exports.ZodIssueCode.custom,
+      path: ["toActionIndex"],
+      message: `Review requires an ordered interval of at most ${MAX_EMULATOR_REVIEW_ACTIONS} normalized actions.`
+    });
+  }
+  if (input.fromFrame === void 0 !== (input.toFrame === void 0)) {
+    context.addIssue({
+      code: external_exports.ZodIssueCode.custom,
+      path: ["fromFrame"],
+      message: "Review frame bounds must be supplied together."
+    });
+  }
+  if (input.fromFrame !== void 0 && input.toFrame !== void 0 && (input.toFrame < input.fromFrame || input.toFrame - input.fromFrame > MAX_EMULATOR_FRAMES)) {
+    context.addIssue({
+      code: external_exports.ZodIssueCode.custom,
+      path: ["toFrame"],
+      message: `Review requires an ordered interval of at most ${MAX_EMULATOR_FRAMES} native frames.`
+    });
+  }
+}
+var recordingReviewSchema = external_exports.object(recordingReviewShape).strict().superRefine(validateRecordingReview);
+var recordingReviewToolSchema = external_exports.object({
+  ...recordingReviewShape,
+  includeImages: external_exports.boolean().optional().describe("Set false to receive metadata without inline images in either layout."),
+  imageLayout: imageLayoutSchema.optional().describe(
+    "Individual images are the default; contact-sheet labels the same samples in memory without new captures or file writes."
+  )
+}).strict();
+async function reviewedImage(frame3, authorizedRoot) {
+  const root = await realpath18(authorizedRoot);
+  const path50 = await realpath18(frame3.path);
+  const entry = await lstat16(frame3.path);
+  if (!isPathWithinRoot(root, path50) || entry.isSymbolicLink() || !entry.isFile() || entry.size > 1024 * 1024) {
+    throw new Error("Review images must be bounded regular files inside the authorized workspace.");
+  }
+  const file2 = await open15(path50, constants14.O_RDONLY | (constants14.O_NOFOLLOW ?? 0) | (constants14.O_NONBLOCK ?? 0));
+  try {
+    const before = await file2.stat();
+    if (!before.isFile() || before.size > 1024 * 1024)
+      throw new Error("The recorded review image exceeds its byte limit.");
+    const buffer = Buffer.alloc(before.size + 1);
+    let count3 = 0;
+    while (count3 < buffer.length) {
+      const read = await file2.read(buffer, count3, buffer.length - count3, count3);
+      if (read.bytesRead === 0) break;
+      count3 += read.bytesRead;
+    }
+    const after = await file2.stat();
+    if (count3 !== before.size || after.size !== before.size || after.mtimeMs !== before.mtimeMs || await realpath18(frame3.path) !== path50)
+      throw new Error("The recorded review image changed while being read.");
+    const bytes2 = buffer.subarray(0, count3);
+    if (bytes2.length < 24 || !bytes2.subarray(0, 8).equals(PNG_SIGNATURE) || bytes2.readUInt32BE(16) !== 160 || bytes2.readUInt32BE(20) !== 144 || createHash28("sha256").update(bytes2).digest("hex") !== frame3.sha256) {
+      throw new Error("Recorded review image failed PNG/dimension/digest verification.");
+    }
+    return bytes2;
+  } finally {
+    await file2.close();
+  }
+}
+var sourceDebugQuerySchema = external_exports.object({
+  ...liveStateSelectors,
+  collisions: external_exports.object({
+    x: external_exports.number().int().min(0).max(255),
+    y: external_exports.number().int().min(0).max(255),
+    width: external_exports.number().int().min(1).max(256),
+    height: external_exports.number().int().min(1).max(256)
+  }).strict().optional(),
+  referenceLimit: external_exports.number().int().min(0).max(64).optional().describe("Authored references to the scene and selected variables; defaults to 0 (compact) or 16 (full)."),
+  detail: external_exports.enum(["compact", "full"]).optional().describe(
+    "compact (default): frame, scene, live state, variables and what you ask for. full adds the build identity, the standing limitations and references."
+  )
+}).strict();
+function registerPlaytestTools(server, context) {
+  const { emulator: emulatorSession, safely } = context;
+  server.registerTool(
+    "emulator_review",
+    {
+      title: "Review committed recorded inputs and sampled frames",
+      description: `Review a recorded input interval (fromActionIndex,toActionIndex] using the recordingSpan returned by emulator_step. Returns verified retained samples, known physical input-delivery records, pins, missing endpoints and sampling gaps; never captures or advances play. Empty intervals and post-close reads are supported. Maximum 3,600 native frames, 4,096 actions, ${MAX_EMULATOR_REVIEW_IMAGES} images and 2 MiB metadata. Integrity does not establish a gameplay outcome.`,
+      inputSchema: recordingReviewToolSchema,
+      annotations: readOnly
+    },
+    async ({ includeImages = true, imageLayout = "individual", ...input }) => {
+      try {
+        const validated = recordingReviewSchema.parse(input);
+        return await emulatorSession.performAuthorized(async () => {
+          const review = await emulatorSession.service.recordingReview(validated);
+          if (review.frames.length > (validated.maxImages ?? 4))
+            throw new Error("The recording review returned too many images.");
+          const images = [];
+          if (includeImages) {
+            const root = emulatorSession.authorizedRoot();
+            for (const frame3 of review.frames) {
+              images.push(await reviewedImage(frame3, root));
+            }
+          }
+          if (imageLayout === "contact-sheet") {
+            const sheetResult = (contactSheet) => {
+              const value = { ...review, contactSheet };
+              if (Buffer.byteLength(JSON.stringify(value), "utf8") > MAX_EMULATOR_REVIEW_METADATA_BYTES) {
+                throw new Error("The recording review including contact-sheet metadata exceeds its byte limit.");
+              }
+              return context.toolResult(value);
+            };
+            if (images.length === 0)
+              return sheetResult({
+                status: includeImages ? "unavailable" : "omitted",
+                reason: includeImages ? "no-retained-frames" : "includeImages:false"
+              });
+            const { png, ...sheet } = renderContactSheetPng({
+              title: "RECORDED SAMPLES / GAPS NOT SHOWN",
+              subtitle: `SESSION PREFIX ${review.sessionId.slice(0, 12)} / ${review.branchId}`,
+              images: images.map((png2, index) => {
+                const frame3 = review.frames[index];
+                return {
+                  png: png2,
+                  sha256: frame3.sha256,
+                  label: `FRAME ${frame3.frame} / ACTION ${frame3.actionIndex}`,
+                  caption: `${frame3.origin.kind === "direct" ? "DIRECT RECORD" : "IMPORTED PREFIX"} / INPUTS IN METADATA`
+                };
+              })
+            });
+            const result2 = sheetResult({
+              status: "available",
+              provenance: "recorded-frame-contact-sheet",
+              ...sheet,
+              frameIndices: review.frames.map((_, index) => index),
+              extraFramesCaptured: 0
+            });
+            result2.content.push({ type: "image", data: png.toString("base64"), mimeType: "image/png" });
+            return result2;
+          }
+          const result = context.toolResult(review);
+          for (const bytes2 of images)
+            result.content.push({ type: "image", data: bytes2.toString("base64"), mimeType: "image/png" });
+          return result;
+        });
+      } catch (error2) {
+        return context.errorResult(error2);
+      }
+    }
+  );
+  server.registerTool(
+    "emulator_checkpoint",
+    {
+      title: "Save or branch from an opaque checkpoint",
+      description: "Save a paused, neutral, sampled state or restore it into the same ROM and runtime: the exact ROM, or a rebuild of the unchanged project. Saving needs an active recording (emulator_run with recording:{}, not yet stopped) and a sampled neutral frame: no held buttons, and the last emulator_step ended with buttons:[] for at least one frame, such as a final input {buttons:[],frames:1}. Restoring preserves the original attempt and starts a new recorded branch; incompatible or stale states fail before loading.",
+      inputSchema: external_exports.object({
+        action: external_exports.enum(["save", "restore"]),
+        checkpointId: identifier.optional().describe("Restore only; required checkpointId returned by save."),
+        recordingPath: boundedPath.optional().describe("Restore only; optional directory containing the original recording and checkpoint."),
+        label: external_exports.string().trim().min(1).max(160).optional().describe("Save only; an optional label for the new checkpoint.")
+      }).strict(),
+      annotations: changeSession
+    },
+    async (input) => safely(
+      () => emulatorSession.performAuthorized(async () => {
+        if (input.action === "save") {
+          if (input.checkpointId !== void 0 || input.recordingPath !== void 0)
+            throw new Error("Checkpoint save accepts only an optional label.");
+          return emulatorSession.service.checkpointSave({
+            ...input.label === void 0 ? {} : { label: input.label }
+          });
+        }
+        if (input.checkpointId === void 0) throw new Error("Checkpoint restore requires checkpointId.");
+        if (input.label !== void 0) throw new Error("Checkpoint restore does not accept a new label.");
+        return emulatorSession.service.checkpointRestore({
+          checkpointId: input.checkpointId,
+          ...input.recordingPath === void 0 ? {} : { recordingPath: input.recordingPath }
+        });
+      })
+    )
+  );
+  server.registerTool(
+    "emulator_recording",
+    {
+      title: "Inspect, finish, archive or retrieve a recorded attempt",
+      description: "Inspect/export history, stop the active recording, or archive/retrieve/restore it. stop finalizes the recording and ends its session: steps, input and checkpoints are refused until emulator_run boots again (restart:true, or recording:{} to record), and emulator_replay with the recordingPath and branchId stop returns continues from where it ended (it reached the end when replay.replayedActions equals replay.source.actionCount). access_diagnostic takes only action; without a worker, lease, recording read or process probe, it cannot prove liveness or authorize recovery. Maintenance requires closed transports and exclusive client access. Archive moves unchanged bytes in the project, preserves original-path mapping and releases admission reservation, not disk space. Retrieval verifies provenance without an emulator; restore reinstates quota.",
+      inputSchema: external_exports.object({
+        action: external_exports.enum(["status", "export", "stop", "archive", "retrieve", "restore", "access_diagnostic"]),
+        recordingPath: boundedPath.optional().describe(
+          "Required and the only other input for archive/retrieve/restore; optional for status/export; do not pass for stop or access_diagnostic."
+        ),
+        branchId: identifier.optional().describe("Export only; select a recorded branch. Omit to use the current/default branch."),
+        actionOffset: external_exports.number().int().min(0).max(216e3).optional().describe("Export action offset; use nextActionOffset for the next page. This does not page evidence."),
+        limit: external_exports.number().int().min(1).max(128).optional().describe(
+          "Export returns up to 64 actions by default and the latest min(limit, 32) evidence samples. Check counts and truncation for omissions."
+        ),
+        outcome: external_exports.enum(["passed", "failed", "needs-review", "cancelled"]).optional().describe("Stop only; optional assessment when finalizing the active recording."),
+        reason: external_exports.string().max(1e3).optional().describe("Stop only; optional explanation for the active recording's outcome.")
+      }).strict(),
+      annotations: changeSession
+    },
+    async (input) => safely(() => {
+      if (input.action === "access_diagnostic") {
+        if (Object.keys(input).some((key) => key !== "action"))
+          throw new Error("Access diagnosis accepts only action; no recording is opened.");
+        const root = emulatorSession.authorizedRoot();
+        const emulator = emulatorSession.service;
+        if (emulator.projectRoot !== root)
+          throw new Error("Recording access diagnosis is unresolved while the authorized root binding is changing.");
+        return Promise.resolve(emulator.recordingAccessDiagnostic());
+      }
+      return emulatorSession.performAuthorized(async () => {
+        const emulator = emulatorSession.service;
+        if (input.action === "archive" || input.action === "retrieve" || input.action === "restore") {
+          if (input.recordingPath === void 0 || Object.keys(input).some((key) => !["action", "recordingPath"].includes(key))) {
+            throw new Error("Recording maintenance requires only action and an explicit recordingPath");
+          }
+          return emulator.recordingMaintain({ action: input.action, recordingPath: input.recordingPath });
+        }
+        if (input.action === "status") return emulator.recordingStatus({ recordingPath: input.recordingPath });
+        if (input.action === "stop") {
+          if (input.recordingPath !== void 0 || input.branchId !== void 0)
+            throw new Error("Only the active recording can be finalized.");
+          return emulator.recordingStop({ outcome: input.outcome, reason: input.reason });
+        }
+        const exported = await emulator.recordingExport({
+          recordingPath: input.recordingPath,
+          branchId: input.branchId
+        });
+        const offset = input.actionOffset ?? 0;
+        const limit = input.limit ?? 64;
+        return {
+          ...exported,
+          actions: exported.actions.slice(offset, offset + limit),
+          evidence: exported.evidence.slice(-Math.min(limit, 32)),
+          actionCount: exported.actions.length,
+          evidenceCount: exported.evidence.length,
+          actionOffset: offset,
+          nextActionOffset: offset + limit < exported.actions.length ? offset + limit : null,
+          truncation: {
+            actions: offset > 0 || offset + limit < exported.actions.length,
+            evidence: exported.evidence.length > Math.min(limit, 32)
+          }
+        };
+      });
+    })
+  );
+  server.registerTool(
+    "emulator_clip",
+    {
+      title: "Extract a supporting playtest clip",
+      description: "Extract a GIF from genuine retained recorded frames without reopening or advancing a ROM. Restore maintenance-archived recordings first with emulator_recording. Requires exact retained endpoints, at most 600 selected frame occurrences and 60 seconds of native game time. Sparse samples are held, never interpolated; output never overwrites files. Returns source/output timing, gaps and digest.",
+      inputSchema: external_exports.object({
+        outputPath: boundedPath.describe(
+          "New .gif path inside the recording directory or the authorized artifacts directory."
+        ),
+        recordingPath: boundedPath.optional().describe(
+          "Optional retained or restored recording directory; maintenance archives must be restored first."
+        ),
+        branchId: identifier.optional().describe("Optional recorded branch to use for the source frames."),
+        startFrame: external_exports.number().int().min(0).max(216e3).optional().describe("Inclusive start for one interval; do not combine with cuts."),
+        endFrame: external_exports.number().int().min(0).max(216e3).optional().describe("Inclusive end for one interval; do not combine with cuts."),
+        maxFrames: external_exports.number().int().min(1).max(600).optional(),
+        cuts: external_exports.array(
+          external_exports.object({
+            startFrame: external_exports.number().int().min(0).max(216e3),
+            endFrame: external_exports.number().int().min(0).max(216e3)
+          }).strict()
+        ).min(1).max(MAX_EMULATOR_CLIP_CUTS).optional().describe(
+          "One to 16 ordered inclusive intervals; repeats are preserved. Do not combine with top-level startFrame or endFrame."
+        )
+      }).strict(),
+      annotations: changeSession
+    },
+    async (input) => safely(() => emulatorSession.performAuthorized(() => emulatorSession.service.clip(input)))
+  );
+  server.registerTool(
+    "emulator_debug",
+    {
+      title: "Inspect authenticated author state",
+      description: "Read the current scene, variable values, live state and authored collision tiles and references while paused. live reports the player (and named actors) tile and pixel position, direction, moving and moveSpeed (scripted moves and top-down walking; a platformer player reports platform state and velocities in pixels per frame instead), withheld while sceneLoading; ui: overlayOpen, dialogue (none, drawing, waiting, menu or unknown) and the buttons the script that owns input accepts next; scripts: running count and whether the VM is locked. To read it after playing, pass debug to emulator_step instead. Works on a ROM rom_build built in this session (it captures debug artifacts by default) once emulator_run starts it. Rejects stale source/artifacts or different ROM bytes; unavailable in ROM-only mode.",
+      inputSchema: sourceDebugQuerySchema,
+      annotations: readOnly
+    },
+    async (input) => safely(() => emulatorSession.performAuthorized(() => emulatorSession.inspectSource(input)))
+  );
+}
+
+// src/tilemaps.js
+var import_pngjs10 = __toESM(require_png(), 1);
+import { constants as constants15 } from "node:fs";
+import { lstat as lstat17, open as open16 } from "node:fs/promises";
+import path40 from "node:path";
+import { isDeepStrictEqual as isDeepStrictEqual2 } from "node:util";
+
+// src/tilemap-compose.js
+var import_pngjs9 = __toESM(require_png(), 1);
+
+// src/tilemap-schema.js
+var TILEMAP_TILE_SIZE = 8;
+var MAX_ROOM_CELLS = 16380;
+var MAX_EDIT_CELLS = 4096;
+var MAX_TILEMAP_JSON_BYTES = 4 * 1024 * 1024;
+var name2 = external_exports.string().min(1).max(200).refine((value) => value.trim().length > 0);
+var id2 = external_exports.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,63}$/u);
+var resourceId = external_exports.string().min(1).max(256);
+var filePath = external_exports.string().min(1).max(4096).refine((value) => !value.includes("\0"));
+var hash = external_exports.string().regex(/^[a-f0-9]{64}$/u);
+var coordinate2 = external_exports.number().int().min(0).max(254);
+var dimension3 = external_exports.number().int().min(1).max(255);
+var byte = external_exports.number().int().min(0).max(255);
+var slot = external_exports.number().int().min(0).max(7);
+var rectangle = external_exports.object({ x: coordinate2, y: coordinate2, width: dimension3, height: dimension3 }).strict();
+var adoptionPreimages = external_exports.object({
+  recipeSha256: hash,
+  atlasSha256: hash,
+  sourceSha256: hash,
+  pngSha256: hash,
+  metadataSha256: hash,
+  sceneSha256: hash
+}).strict();
+var adoptedBinding = external_exports.object({
+  version: external_exports.literal(1),
+  recipePath: filePath,
+  roomId: resourceId,
+  sceneId: resourceId,
+  backgroundId: resourceId,
+  backgroundPath: filePath,
+  atlas: external_exports.object({ path: filePath, id: resourceId, sha256: hash, sourcePath: filePath, sourceSha256: hash }).strict(),
+  preimages: adoptionPreimages
+}).strict();
+var atlasTileSchema = external_exports.object({ id: id2, x: coordinate2, y: coordinate2 }).strict();
+var collisionMask = external_exports.object({ mask: byte.refine((value) => value !== 0), value: byte }).strict().refine(
+  ({ mask, value }) => (value & mask) === value,
+  "Collision value must contain only bits in its explicit mask."
+);
+var primitiveCellSchema = external_exports.object({
+  tileId: id2,
+  paletteSlot: slot.optional(),
+  collision: collisionMask.optional()
+}).strict();
+var tilePrimitiveSchema = external_exports.object({
+  id: id2,
+  name: name2.optional(),
+  role: external_exports.enum(["decoration", "surface"]),
+  width: external_exports.number().int().min(1).max(32),
+  height: external_exports.number().int().min(1).max(32),
+  anchor: external_exports.object({ x: coordinate2, y: coordinate2 }).strict(),
+  cells: external_exports.array(primitiveCellSchema.nullable()).min(1).max(1024)
+}).strict().superRefine((primitive, context) => {
+  if (primitive.cells.length !== primitive.width * primitive.height) {
+    context.addIssue({ code: "custom", message: "Primitive cells must be a row-major width \xD7 height grid." });
+  }
+  if (primitive.anchor.x >= primitive.width || primitive.anchor.y >= primitive.height) {
+    context.addIssue({ code: "custom", message: "Primitive anchor must be inside its tile grid." });
+  }
+  if (primitive.cells.every((cell) => cell === null)) {
+    context.addIssue({ code: "custom", message: "A primitive must contain at least one opaque tile." });
+  }
+  const hasCollision = primitive.cells.some((cell) => cell?.collision !== void 0);
+  if (primitive.role === "decoration" && hasCollision || primitive.role === "surface" && !hasCollision) {
+    context.addIssue({
+      code: "custom",
+      message: "Decoration never edits collisions; a surface requires an explicit collision mask."
+    });
+  }
+});
+var atlasDefinition = {
+  name: name2,
+  tiles: external_exports.array(atlasTileSchema).min(1).max(4096),
+  primitives: external_exports.array(tilePrimitiveSchema).min(1).max(256)
+};
+var atlasSchema = external_exports.object({
+  format: external_exports.literal("gb-studio-tile-atlas"),
+  version: external_exports.literal(1),
+  id: resourceId,
+  sourcePath: filePath,
+  sourceSha256: hash,
+  ...atlasDefinition
+}).strict();
+var roomCellSchema = external_exports.object({
+  tileId: id2,
+  primitiveId: id2.optional(),
+  paletteByte: byte,
+  collisionByte: byte
+}).strict();
+var roomSchema = external_exports.object({
+  format: external_exports.literal("gb-studio-tilemap-room"),
+  version: external_exports.literal(1),
+  id: resourceId,
+  name: name2,
+  units: external_exports.literal("8px-tiles"),
+  atlasPath: filePath,
+  atlasSha256: hash,
+  sceneId: resourceId,
+  backgroundId: resourceId,
+  backgroundPath: filePath,
+  predecessorBackgroundId: resourceId,
+  width: dimension3,
+  height: dimension3,
+  cells: external_exports.array(roomCellSchema).min(1).max(MAX_ROOM_CELLS),
+  protectedRegions: external_exports.array(rectangle).max(256),
+  reservedPaletteSlots: external_exports.array(slot).max(8),
+  maxUniqueTiles: external_exports.number().int().min(1).max(384).optional(),
+  native: external_exports.object({ pngSha256: hash, metadataSha256: hash, collisions: external_exports.string().max(2e5) }).strict(),
+  adoptedBinding: adoptedBinding.optional()
+}).strict().superRefine((room, context) => {
+  if (room.cells.length !== room.width * room.height) {
+    context.addIssue({ code: "custom", message: "Room cells must be a complete row-major width \xD7 height grid." });
+  }
+});
+var tilemapOperationSchema = external_exports.discriminatedUnion("type", [
+  external_exports.object({
+    type: external_exports.literal("adopt_binding"),
+    before: adoptionPreimages,
+    identity: external_exports.object({ roomId: resourceId, backgroundId: resourceId, atlasId: resourceId, sceneId: resourceId }).strict()
+  }).strict(),
+  external_exports.object({ type: external_exports.literal("place"), primitiveId: id2, x: coordinate2, y: coordinate2 }).strict(),
+  external_exports.object({ type: external_exports.literal("stamp"), primitiveId: id2, x: coordinate2, y: coordinate2 }).strict(),
+  external_exports.object({ type: external_exports.literal("fill"), primitiveId: id2, ...rectangle.shape }).strict(),
+  external_exports.object({
+    type: external_exports.literal("replace_cells"),
+    atlasPath: filePath,
+    atlasSha256: hash,
+    cells: external_exports.array(
+      external_exports.object({
+        x: coordinate2,
+        y: coordinate2,
+        before: external_exports.object({ pixelsSha256: hash, paletteByte: byte, collisionByte: byte }).strict(),
+        after: external_exports.object({ tileId: id2, pixelsSha256: hash, paletteByte: byte }).strict()
+      }).strict()
+    ).min(1).max(MAX_EDIT_CELLS)
+  }).strict(),
+  external_exports.object({
+    type: external_exports.literal("set_collision_cells"),
+    cells: external_exports.array(
+      external_exports.object({
+        x: coordinate2,
+        y: coordinate2,
+        before: external_exports.object({ pixelsSha256: hash, paletteByte: byte, collisionByte: byte }).strict(),
+        after: external_exports.object({ collisionByte: byte }).strict()
+      }).strict()
+    ).min(1).max(MAX_EDIT_CELLS)
+  }).strict()
+]);
+var mutation = { expectedRevision: hash, dryRun: external_exports.boolean().optional() };
+var tilemapSchemas = {
+  atlasCreate: external_exports.object({ atlasPath: filePath, sourcePath: filePath, ...atlasDefinition, ...mutation }).strict(),
+  create: external_exports.object({
+    recipePath: filePath,
+    atlasPath: filePath,
+    sceneId: resourceId,
+    backgroundPath: filePath,
+    name: name2,
+    base: external_exports.discriminatedUnion("type", [
+      external_exports.object({ type: external_exports.literal("existing") }).strict(),
+      external_exports.object({ type: external_exports.literal("fill"), tileId: id2, paletteSlot: slot }).strict()
+    ]),
+    protectedRegions: external_exports.array(rectangle).max(256).optional(),
+    reservedPaletteSlots: external_exports.array(slot).max(8).optional(),
+    maxUniqueTiles: external_exports.number().int().min(1).max(384).optional(),
+    ...mutation
+  }).strict(),
+  edit: external_exports.object({
+    recipePath: filePath,
+    operations: external_exports.array(tilemapOperationSchema).min(1).max(100),
+    ...mutation
+  }).strict(),
+  compile: external_exports.object({ recipePath: filePath, ...mutation }).strict(),
+  inspect: external_exports.object({
+    recipePath: filePath.optional(),
+    atlasPath: filePath.optional(),
+    x: coordinate2.optional(),
+    y: coordinate2.optional(),
+    width: dimension3.optional(),
+    height: dimension3.optional(),
+    offset: external_exports.number().int().min(0).max(4096).optional(),
+    limit: external_exports.number().int().min(1).max(128).optional()
+  }).strict()
+};
+
+// src/tilemap-compose.js
+var SOURCE_COLORS = /* @__PURE__ */ new Set(["071821", "306850", "86c06c", "e0f8cf"]);
+function tilemapError(code, message2) {
+  throw new GameStudioProjectError(code, message2);
+}
+function tilePixels(image, tileX, tileY) {
+  const tile2 = Buffer.alloc(8 * 8 * 4);
+  for (let row = 0; row < 8; row++) {
+    const offset = ((tileY * 8 + row) * image.width + tileX * 8) * 4;
+    image.data.copy(tile2, row * 8 * 4, offset, offset + 8 * 4);
+  }
+  return tile2;
+}
+function prepareAtlasPixels(atlas, image) {
+  if (image.width % 8 !== 0 || image.height % 8 !== 0) {
+    tilemapError("INVALID_TILEMAP_ATLAS", "An atlas must be aligned to whole 8 \xD7 8 source tiles.");
+  }
+  for (let index = 0; index < image.data.length; index += 4) {
+    if (image.data[index + 3] !== 255 || !SOURCE_COLORS.has(image.data.subarray(index, index + 3).toString("hex"))) {
+      tilemapError(
+        "INVALID_TILEMAP_ATLAS",
+        "Atlas PNGs must use only the four exact opaque native game background source shades."
+      );
+    }
+  }
+  const tiles = /* @__PURE__ */ new Map();
+  const patterns = /* @__PURE__ */ new Map();
+  for (const tile2 of atlas.tiles) {
+    if (tiles.has(tile2.id)) tilemapError("DUPLICATE_TILE_ID", `Duplicate source tile ID ${tile2.id}.`);
+    if (tile2.x >= image.width / 8 || tile2.y >= image.height / 8) {
+      tilemapError("TILE_OUT_OF_BOUNDS", `Source tile ${tile2.id} lies outside the atlas.`);
+    }
+    const pixels = tilePixels(image, tile2.x, tile2.y);
+    tiles.set(tile2.id, pixels);
+    patterns.set(tile2.id, sha256Hex(pixels));
+  }
+  const primitiveIds = /* @__PURE__ */ new Set();
+  let primitiveCells = 0;
+  for (const primitive of atlas.primitives) {
+    if (primitiveIds.has(primitive.id))
+      tilemapError("DUPLICATE_PRIMITIVE_ID", `Duplicate primitive ID ${primitive.id}.`);
+    primitiveIds.add(primitive.id);
+    primitiveCells += primitive.cells.length;
+    for (const cell of primitive.cells) {
+      if (cell !== null && !tiles.has(cell.tileId))
+        tilemapError("TILE_NOT_FOUND", `Primitive ${primitive.id} references missing tile ${cell.tileId}.`);
+    }
+  }
+  if (primitiveCells > 32768) tilemapError("TILEMAP_LIMIT", "Atlas motifs exceed 32,768 explicitly described cells.");
+  return { tiles, patterns };
+}
+function validateRoomDimensions(width, height) {
+  if (!Number.isInteger(width) || !Number.isInteger(height) || width < 20 || height < 18 || width > 255 || height > 255 || width * height > MAX_ROOM_CELLS) {
+    tilemapError(
+      "INVALID_BACKGROUND_DIMENSIONS",
+      "Room dimensions must satisfy native 160 \xD7 144 minimum, 2040 per-axis maximum and 1,048,320 pixel area limits; dimensions are never resized."
+    );
+  }
+}
+function validateRoomCells(room, atlas) {
+  validateRoomDimensions(room.width, room.height);
+  if (room.cells.length !== room.width * room.height)
+    tilemapError("INVALID_TILEMAP_RECIPE", "Room cell count differs from its dimensions.");
+  for (const cell of room.cells) {
+    if (!atlas.tiles.has(cell.tileId))
+      tilemapError("TILE_NOT_FOUND", `Room references missing source tile ${cell.tileId}.`);
+  }
+  for (const region of room.protectedRegions) {
+    if (region.x + region.width > room.width || region.y + region.height > room.height) {
+      tilemapError("TILEMAP_OUT_OF_BOUNDS", "A protected tile region extends outside this room.");
+    }
+  }
+}
+function renderTilemap(room, atlas) {
+  validateRoomCells(room, atlas);
+  const image = new import_pngjs9.PNG({ width: room.width * TILEMAP_TILE_SIZE, height: room.height * TILEMAP_TILE_SIZE });
+  for (let index = 0; index < room.cells.length; index++) {
+    const tile2 = atlas.tiles.get(room.cells[index].tileId);
+    const x = index % room.width;
+    const y = Math.floor(index / room.width);
+    for (let row = 0; row < 8; row++) {
+      tile2.copy(image.data, ((y * 8 + row) * image.width + x * 8) * 4, row * 8 * 4, (row + 1) * 8 * 4);
+    }
+  }
+  return image;
+}
+function applyTilemapOperations(room, atlas, operations) {
+  const cells = room.cells.map((cell) => ({ ...cell }));
+  const primitives = new Map(atlas.primitives.map((primitive) => [primitive.id, primitive]));
+  let visited = 0;
+  for (const operation of operations) {
+    if (operation.type === "replace_cells" || operation.type === "set_collision_cells" || operation.type === "adopt_binding")
+      tilemapError(
+        "INVALID_TILEMAP_OPERATION",
+        "Replacement, collision assignment or adoption must be the sole operation and use its complete preimages."
+      );
+    const primitive = primitives.get(operation.primitiveId);
+    if (!primitive) tilemapError("PRIMITIVE_NOT_FOUND", `No primitive ${operation.primitiveId} exists in this atlas.`);
+    if (operation.type !== "stamp" && (primitive.width !== 1 || primitive.height !== 1)) {
+      tilemapError(
+        "INVALID_TILEMAP_OPERATION",
+        "Place and fill require a 1 \xD7 1 primitive; use stamp for larger motifs."
+      );
+    }
+    const x = operation.x - primitive.anchor.x;
+    const y = operation.y - primitive.anchor.y;
+    const width = operation.type === "fill" ? operation.width : primitive.width;
+    const height = operation.type === "fill" ? operation.height : primitive.height;
+    if (x < 0 || y < 0 || x + width > room.width || y + height > room.height) {
+      tilemapError(
+        "TILEMAP_OUT_OF_BOUNDS",
+        "The complete anchored placement must fit the room; no clipping is performed."
+      );
+    }
+    for (let row = 0; row < height; row++) {
+      for (let column = 0; column < width; column++) {
+        const cell = primitive.cells[operation.type === "fill" ? 0 : row * primitive.width + column];
+        if (cell === null) continue;
+        if (++visited > MAX_EDIT_CELLS)
+          tilemapError(
+            "TILEMAP_LIMIT",
+            `One edit may visit at most ${MAX_EDIT_CELLS} nonempty cells, including repeated visits.`
+          );
+        const targetX = x + column;
+        const targetY = y + row;
+        if (room.protectedRegions.some(
+          (region) => targetX >= region.x && targetX < region.x + region.width && targetY >= region.y && targetY < region.y + region.height
+        )) {
+          tilemapError("TILEMAP_PROTECTED_REGION", `Placement touches protected tile (${targetX}, ${targetY}).`);
+        }
+        const index = targetY * room.width + targetX;
+        const previous = cells[index];
+        if (cell.paletteSlot !== void 0 && room.reservedPaletteSlots.includes(cell.paletteSlot)) {
+          tilemapError(
+            "TILEMAP_RESERVED_PALETTE",
+            `Background palette slot ${cell.paletteSlot} is reserved by this recipe.`
+          );
+        }
+        if (cell.paletteSlot !== void 0 && previous.paletteByte >= 8) {
+          tilemapError(
+            "UNSUPPORTED_TILE_COLOR_ATTRIBUTES",
+            `Tile (${targetX}, ${targetY}) has opaque palette attributes; omit palette editing to preserve them.`
+          );
+        }
+        cells[index] = {
+          tileId: cell.tileId,
+          primitiveId: primitive.id,
+          paletteByte: cell.paletteSlot ?? previous.paletteByte,
+          collisionByte: cell.collision === void 0 ? previous.collisionByte : previous.collisionByte & (255 ^ cell.collision.mask) | cell.collision.value
+        };
+      }
+    }
+  }
+  return { ...room, cells };
+}
+function replaceTilemapCells(room, atlas, operation) {
+  const selected = /* @__PURE__ */ new Set();
+  for (const cell of operation.cells) {
+    if (cell.x >= room.width || cell.y >= room.height)
+      tilemapError("TILEMAP_OUT_OF_BOUNDS", "Every selected replacement must fit the room; no clipping is performed.");
+    const index = cell.y * room.width + cell.x;
+    if (selected.has(index))
+      tilemapError("INVALID_TILEMAP_OPERATION", `Repeated replacement for tile (${cell.x}, ${cell.y}).`);
+    selected.add(index);
+    const previous = room.cells[index];
+    if (atlas.patterns.get(previous.tileId) !== cell.before.pixelsSha256 || previous.paletteByte !== cell.before.paletteByte || previous.collisionByte !== cell.before.collisionByte) {
+      tilemapError(
+        "TILEMAP_PREIMAGE_MISMATCH",
+        `Selected tile (${cell.x}, ${cell.y}) does not match its complete pixel/palette/collision preimage.`
+      );
+    }
+    if (!atlas.tiles.has(cell.after.tileId))
+      tilemapError("TILE_NOT_FOUND", `No source tile ${cell.after.tileId} exists in the selected atlas.`);
+    if (atlas.patterns.get(cell.after.tileId) !== cell.after.pixelsSha256)
+      tilemapError(
+        "TILEMAP_PREIMAGE_MISMATCH",
+        `Replacement tile ${cell.after.tileId} does not match its selected pixel hash.`
+      );
+    if (previous.paletteByte !== cell.after.paletteByte && (previous.paletteByte >= 8 || cell.after.paletteByte >= 8)) {
+      tilemapError(
+        "UNSUPPORTED_TILE_COLOR_ATTRIBUTES",
+        `Tile (${cell.x}, ${cell.y}) has opaque palette attributes; preserve its entire palette byte for pixel-only replacement.`
+      );
+    }
+  }
+  const cells = [...room.cells];
+  for (const cell of operation.cells) {
+    const index = cell.y * room.width + cell.x;
+    const previous = room.cells[index];
+    if (previous.tileId === cell.after.tileId && previous.paletteByte === cell.after.paletteByte) continue;
+    cells[index] = {
+      tileId: cell.after.tileId,
+      paletteByte: cell.after.paletteByte,
+      collisionByte: previous.collisionByte
+    };
+  }
+  return { ...room, cells };
+}
+function setTilemapCollisionCells(room, atlas, operation) {
+  const selected = /* @__PURE__ */ new Set();
+  for (const cell of operation.cells) {
+    if (!Number.isInteger(cell.x) || !Number.isInteger(cell.y) || cell.x < 0 || cell.y < 0 || cell.x >= room.width || cell.y >= room.height) {
+      tilemapError(
+        "TILEMAP_OUT_OF_BOUNDS",
+        "Every selected collision assignment must fit the room; no clipping is performed."
+      );
+    }
+    const index = cell.y * room.width + cell.x;
+    if (selected.has(index))
+      tilemapError("INVALID_TILEMAP_OPERATION", `Repeated collision assignment for tile (${cell.x}, ${cell.y}).`);
+    selected.add(index);
+    const previous = room.cells[index];
+    if (atlas.patterns.get(previous.tileId) !== cell.before.pixelsSha256 || previous.paletteByte !== cell.before.paletteByte || previous.collisionByte !== cell.before.collisionByte) {
+      tilemapError(
+        "TILEMAP_PREIMAGE_MISMATCH",
+        `Selected tile (${cell.x}, ${cell.y}) does not match its complete pixel/palette/collision preimage.`
+      );
+    }
+    if (!Number.isInteger(cell.after.collisionByte) || cell.after.collisionByte < 0 || cell.after.collisionByte > 255) {
+      tilemapError("INVALID_TILEMAP_INPUT", "An assigned collision byte must be an integer between 0 and 255.");
+    }
+  }
+  const cells = [...room.cells];
+  for (const cell of operation.cells) {
+    const index = cell.y * room.width + cell.x;
+    const previous = room.cells[index];
+    if (previous.collisionByte !== cell.after.collisionByte)
+      cells[index] = { ...previous, collisionByte: cell.after.collisionByte };
+  }
+  return { ...room, cells };
+}
+function tilemapDiff(before, after, width, atlas) {
+  const beforePatterns = new Set(before.map((cell) => atlas.patterns.get(cell.tileId)));
+  const afterPatterns = new Set(after.map((cell) => atlas.patterns.get(cell.tileId)));
+  const samples = [];
+  let tileIds = 0;
+  let primitiveIds = 0;
+  let pixelTiles = 0;
+  let paletteCells = 0;
+  let collisionCells = 0;
+  let changedCells = 0;
+  for (let index = 0; index < after.length; index++) {
+    const left = before[index];
+    const right = after[index];
+    const changed = left.tileId !== right.tileId || left.primitiveId !== right.primitiveId || left.paletteByte !== right.paletteByte || left.collisionByte !== right.collisionByte;
+    tileIds += Number(left.tileId !== right.tileId);
+    primitiveIds += Number(left.primitiveId !== right.primitiveId);
+    pixelTiles += Number(atlas.patterns.get(left.tileId) !== atlas.patterns.get(right.tileId));
+    paletteCells += Number(left.paletteByte !== right.paletteByte);
+    collisionCells += Number(left.collisionByte !== right.collisionByte);
+    if (changed) {
+      changedCells++;
+      if (samples.length < 32)
+        samples.push({ x: index % width, y: Math.floor(index / width), before: left, after: right });
+    }
+  }
+  return {
+    changedCells,
+    tileIds,
+    primitiveIds,
+    pixelTiles,
+    paletteCells,
+    collisionCells,
+    uniquePatterns: {
+      before: beforePatterns.size,
+      after: afterPatterns.size,
+      added: [...afterPatterns].filter((pattern2) => !beforePatterns.has(pattern2)).length,
+      retired: [...beforePatterns].filter((pattern2) => !afterPatterns.has(pattern2)).length,
+      net: afterPatterns.size - beforePatterns.size,
+      flipDeduplication: false
+    },
+    samples,
+    truncated: changedCells > samples.length
+  };
+}
+
+// src/tilemaps.js
+var MAX_PNG_BYTES2 = 16 * 1024 * 1024;
+var jsonBytes = (value) => Buffer.from(`${JSON.stringify(value, null, 2)}
+`);
+function parse4(schema2, value) {
+  const result = schema2.safeParse(value);
+  if (!result.success)
+    tilemapError(
+      "INVALID_TILEMAP_INPUT",
+      result.error.issues.slice(0, 6).map((issue2) => `${issue2.path.join(".")}: ${issue2.message}`).join("; ")
+    );
+  return result.data;
+}
+async function ownedPath(root, candidate, kind) {
+  const prefix2 = kind === "background" ? "assets/backgrounds/" : "project/tilemaps/";
+  const suffix = kind === "atlas" ? ".atlas.json" : kind === "recipe" ? ".room.json" : ".png";
+  if (path40.isAbsolute(candidate) || candidate.includes("\\") || candidate.includes(":") || !candidate.startsWith(prefix2) || !candidate.endsWith(suffix) || candidate.split("/").some((segment) => !segment || segment === "." || segment === "..")) {
+    tilemapError(
+      "INVALID_TILEMAP_PATH",
+      `${kind} paths must be normalized project-relative ${prefix2}\u2026${suffix} paths.`
+    );
+  }
+  const absolute = path40.resolve(root, candidate);
+  const resolved = await resolveProjectPath(root, absolute);
+  if (absolute !== resolved)
+    tilemapError("UNSAFE_SYMLINK", "Tilemap ownership paths cannot use symbolic-link aliases.");
+  let current = root;
+  for (const segment of candidate.split("/")) {
+    current = path40.join(current, segment);
+    try {
+      if ((await lstat17(current)).isSymbolicLink())
+        tilemapError("UNSAFE_SYMLINK", "Tilemap ownership paths cannot contain symbolic links.");
+    } catch (error2) {
+      if (error2.code === "ENOENT") break;
+      throw error2;
+    }
+  }
+  return absolute;
+}
+async function readBytes(root, candidate, maximum) {
+  const filename = await resolveProjectPath(root, candidate, { mustExist: true });
+  const before = await lstat17(filename);
+  if (filename !== path40.resolve(root, candidate) || before.isSymbolicLink()) {
+    tilemapError("UNSAFE_SYMLINK", "Tilemap inputs cannot use untracked symbolic-link aliases.");
+  }
+  if (!before.isFile() || before.size > maximum)
+    tilemapError("TILEMAP_LIMIT", `Tilemap input must be a regular file no larger than ${maximum} bytes.`);
+  const flags = constants15.O_RDONLY | (constants15.O_NOFOLLOW ?? 0) | (constants15.O_NONBLOCK ?? 0);
+  const handle = await open16(filename, flags).catch((error2) => {
+    if (error2.code === "ELOOP")
+      tilemapError("UNSAFE_SYMLINK", "Tilemap input was exchanged for a symbolic link before opening.");
+    throw error2;
+  });
+  try {
+    const info = await handle.stat();
+    const confirmedPath = await resolveProjectPath(root, candidate, { mustExist: true });
+    const confirmed = await lstat17(confirmedPath);
+    if (confirmedPath !== filename || confirmed.isSymbolicLink() || info.dev !== before.dev || info.ino !== before.ino || info.dev !== confirmed.dev || info.ino !== confirmed.ino) {
+      tilemapError("UNSAFE_SYMLINK", "Tilemap input identity changed before its confined read.");
+    }
+    if (!info.isFile() || info.size > maximum)
+      tilemapError("TILEMAP_LIMIT", `Tilemap input must be a regular file no larger than ${maximum} bytes.`);
+    const bytes2 = Buffer.alloc(info.size + 1);
+    let length = 0;
+    while (length < bytes2.length) {
+      const { bytesRead } = await handle.read(bytes2, length, bytes2.length - length, length);
+      if (bytesRead === 0) break;
+      length += bytesRead;
+    }
+    const after = await handle.stat();
+    if (length !== info.size || after.size !== info.size || after.mtimeMs !== info.mtimeMs || after.ctimeMs !== info.ctimeMs) {
+      tilemapError("STALE_PROJECT_REVISION", "Tilemap input changed during its bounded read.");
+    }
+    return bytes2.subarray(0, length);
+  } finally {
+    await handle.close();
+  }
+}
+function parseJson(bytes2) {
+  try {
+    return JSON.parse(bytes2.toString("utf8"));
+  } catch {
+    tilemapError("INVALID_TILEMAP_INPUT", "Tilemap JSON could not be parsed.");
+  }
+}
+async function requireMissing(root, filename) {
+  const safe = await resolveProjectPath(root, filename);
+  try {
+    await lstat17(safe);
+  } catch (error2) {
+    if (error2.code === "ENOENT") return;
+    throw error2;
+  }
+  tilemapError("TILEMAP_ALREADY_EXISTS", `Refusing to overwrite existing resource ${filename}.`);
+}
+async function rejectMonoCompanion(root, filename) {
+  const companion = filename.replace(/\.png$/u, ".mono.png");
+  const safe = await resolveProjectPath(root, companion);
+  try {
+    await lstat17(safe);
+  } catch (error2) {
+    if (error2.code === "ENOENT") return;
+    throw error2;
+  }
+  tilemapError(
+    "UNSUPPORTED_TILEMAP_BACKGROUND",
+    "A separate monochrome companion requires its own authoring contract; tilemap v1 will not omit or overwrite it."
+  );
+}
+async function readAtlas(root, atlasPath, binding) {
+  await ownedPath(root, atlasPath, "atlas");
+  const bytes2 = await readBytes(root, atlasPath, MAX_TILEMAP_JSON_BYTES);
+  const rawAtlas = parseJson(bytes2);
+  parse4(atlasSchema, rawAtlas);
+  const atlas = rawAtlas;
+  if (binding && (binding.path !== atlasPath || binding.sha256 !== sha256Hex(bytes2) || binding.sourceSha256 !== atlas.sourceSha256 || binding.id !== void 0 && binding.id !== atlas.id || binding.sourcePath !== void 0 && binding.sourcePath !== atlas.sourcePath)) {
+    tilemapError("STALE_TILEMAP_ATLAS", "The atlas differs from its explicit recipe-owned registration.");
+  }
+  if (!binding && atlas.id !== stableResourceId("tilemap-atlas", atlasPath))
+    tilemapError("STALE_TILEMAP_ATLAS", "Atlas identity no longer matches its registered path.");
+  await ownedPath(root, atlas.sourcePath, "source");
+  const source = await readBytes(root, atlas.sourcePath, MAX_PNG_BYTES2);
+  if (sha256Hex(source) !== atlas.sourceSha256)
+    tilemapError(
+      "STALE_TILEMAP_ATLAS",
+      "Atlas source PNG changed; explicitly register a new atlas version instead of repainting existing rooms."
+    );
+  return { atlas, bytes: bytes2, sourceBytes: source, pixels: prepareAtlasPixels(atlas, decodePngBytes(source)) };
+}
+function selectedScene(snapshot, sceneId) {
+  const scene = snapshot.scenesById.get(sceneId);
+  if (!scene || snapshot.inventory.scenes.filter((candidate) => candidate.id === sceneId).length !== 1)
+    tilemapError("SCENE_NOT_FOUND", `Scene ${sceneId} must resolve uniquely in the selected project.`);
+  validateRoomDimensions(Number(scene.width), Number(scene.height));
+  if (typeof scene.tilesetId === "string" && scene.tilesetId !== "") {
+    tilemapError(
+      "UNSUPPORTED_TILEMAP_SCENE",
+      "Scenes with an explicit native tileset binding require a separate integration contract."
+    );
+  }
+  return scene;
+}
+function decodeCollisions2(scene, count3) {
+  if (typeof scene.collisions !== "string")
+    tilemapError(
+      "INVALID_COLLISIONS",
+      "Collisions must be a native byte-run string; tilemaps never reset invalid grids."
+    );
+  const decoded = decodeResourceBytes(scene.collisions, { maximumValues: count3, allowImplicitZeroGrid: true });
+  const cells = new Uint8Array(count3);
+  cells.set(decoded);
+  return cells;
+}
+async function readBackground(snapshot, scene) {
+  const asset = snapshot.assetsById.get(String(scene.backgroundId));
+  if (!asset || asset.type !== "background" || !asset.metadataPath || snapshot.inventory.assets.filter((candidate) => candidate.id === asset.id).length !== 1)
+    tilemapError("BACKGROUND_NOT_FOUND", "The selected scene must use a unique registered native background.");
+  await ownedPath(snapshot.projectRoot, asset.resourcePath, "background");
+  await rejectMonoCompanion(snapshot.projectRoot, asset.resourcePath);
+  const pngBytes = await readBytes(snapshot.projectRoot, asset.resourcePath, MAX_PNG_BYTES2);
+  const metadataBytes = await readBytes(snapshot.projectRoot, asset.metadataPath, MAX_TILEMAP_JSON_BYTES);
+  const metadata2 = parseJson(metadataBytes);
+  if (!metadata2 || metadata2._resourceType !== "background" || metadata2.id !== asset.id || metadata2.autoColor === true || metadata2.autoColor === 1) {
+    tilemapError(
+      "UNSUPPORTED_TILEMAP_BACKGROUND",
+      "Tilemap v1 requires a registered manual-color background with matching identity."
+    );
+  }
+  const image = decodePngBytes(pngBytes);
+  validateBackgroundPng(image, false);
+  if (image.width !== Number(scene.width) * 8 || image.height !== Number(scene.height) * 8 || metadata2.width !== scene.width || metadata2.height !== scene.height || metadata2.imageWidth !== image.width || metadata2.imageHeight !== image.height) {
+    tilemapError(
+      "TILEMAP_DIMENSION_MISMATCH",
+      "Scene, PNG and native metadata dimensions must already match; no resize is inferred."
+    );
+  }
+  return { asset, pngBytes, metadataBytes, metadata: metadata2, image };
+}
+function palettePolicy(snapshot, scene) {
+  const reservedUiSlot = resolveUiPalette(snapshot.inventory).slot;
+  const assignedSlots = resolvePaletteSlots(snapshot.inventory, scene, "background").flatMap(
+    (palette, index) => palette === null ? [] : [index]
+  );
+  return { reservedUiSlot, assignedSlots };
+}
+function checkPalette(slot2, policy, reserved) {
+  if (slot2 === policy.reservedUiSlot)
+    tilemapError("UI_PALETTE_SLOT_RESERVED", `Background palette slot ${slot2} is reserved for UI/fonts.`);
+  if (reserved.includes(slot2))
+    tilemapError("TILEMAP_RESERVED_PALETTE", `Background palette slot ${slot2} is reserved by this recipe.`);
+  if (!policy.assignedSlots.includes(slot2))
+    tilemapError("UNASSIGNED_PALETTE_SLOT", `Scene background palette slot ${slot2} has no native assignment.`);
+}
+function captureCells(image, pixels, palettes, collisions) {
+  const firstTileByPattern = /* @__PURE__ */ new Map();
+  for (const [id3, pattern2] of pixels.patterns)
+    if (!firstTileByPattern.has(pattern2)) firstTileByPattern.set(pattern2, id3);
+  const width = image.width / 8;
+  return Array.from({ length: width * (image.height / 8) }, (_, index) => {
+    const tileId = firstTileByPattern.get(sha256Hex(tilePixels(image, index % width, Math.floor(index / width))));
+    if (!tileId)
+      tilemapError(
+        "TILEMAP_CAPTURE_TILE_MISSING",
+        `Existing tile (${index % width}, ${Math.floor(index / width)}) has no exact named atlas match; capture wrote nothing. Add an explicit source tile and register a new atlas version.`
+      );
+    return { tileId, paletteByte: palettes[index], collisionByte: collisions[index] };
+  });
+}
+function sourceAnalysis(snapshot, scene, room, image) {
+  const override = scene.colorModeOverride;
+  const mode = override === "mono" || override === "mixed" || override === "color" ? override : snapshot.settings.colorMode ?? "mixed";
+  const analysis = analyzeGraphicsImage(image, room.backgroundPath, {
+    kind: "background",
+    colorMode: mode,
+    allowFlipDeduplication: false
+  });
+  if (!analysis.valid || analysis.validationStatus !== "valid")
+    tilemapError(
+      "TILEMAP_GRAPHICS_INVALID",
+      `Native background analysis failed: ${JSON.stringify(analysis.violationCounts)}.`
+    );
+  const cap = Math.min(room.maxUniqueTiles ?? analysis.tileBudget.limit, analysis.tileBudget.limit);
+  if (analysis.uniqueTiles > cap)
+    tilemapError(
+      "TILEMAP_TILE_BUDGET",
+      `${analysis.uniqueTiles} exact 8 \xD7 8 patterns exceed the caller/native cap ${cap}.`
+    );
+  const tileSlotHistogram = {};
+  for (const cell of room.cells) tileSlotHistogram[cell.paletteByte] = (tileSlotHistogram[cell.paletteByte] ?? 0) + 1;
+  return {
+    uniqueTiles: analysis.uniqueTiles,
+    totalTiles: analysis.totalTiles,
+    nativeLimit: analysis.tileBudget.limit,
+    receivingCap: cap,
+    colorMode: mode,
+    flipDeduplication: false,
+    tileSlotHistogram,
+    validation: "authored-source-only"
+  };
+}
+function outputReceipt(room, recipePath, recipeBytes = jsonBytes(room)) {
+  return {
+    recipePath,
+    atlasPath: room.atlasPath,
+    sceneId: room.sceneId,
+    backgroundId: room.backgroundId,
+    predecessorBackgroundId: room.predecessorBackgroundId,
+    width: room.width,
+    height: room.height,
+    units: room.units,
+    outputs: {
+      png: { path: room.backgroundPath, sha256: room.native.pngSha256 },
+      metadata: { path: `${room.backgroundPath}.gbsres`, sha256: room.native.metadataSha256 },
+      recipe: { path: recipePath, sha256: sha256Hex(recipeBytes) }
+    }
+  };
+}
+async function createTilemapAtlasIndexed(projectPath, rawInput, access4) {
+  const input = parse4(tilemapSchemas.atlasCreate, rawInput);
+  const { value, ...transaction } = await applyPreparedProjectTransaction(
+    projectPath,
+    input,
+    async (snapshot) => {
+      await ownedPath(snapshot.projectRoot, input.atlasPath, "atlas");
+      await ownedPath(snapshot.projectRoot, input.sourcePath, "source");
+      await requireMissing(snapshot.projectRoot, input.atlasPath);
+      const source = await readBytes(snapshot.projectRoot, input.sourcePath, MAX_PNG_BYTES2);
+      const atlas = parse4(atlasSchema, {
+        format: "gb-studio-tile-atlas",
+        version: 1,
+        id: stableResourceId("tilemap-atlas", input.atlasPath),
+        name: input.name,
+        sourcePath: input.sourcePath,
+        sourceSha256: sha256Hex(source),
+        tiles: input.tiles,
+        primitives: input.primitives
+      });
+      const pixels = prepareAtlasPixels(atlas, decodePngBytes(source));
+      const bytes2 = jsonBytes(atlas);
+      if (bytes2.length > MAX_TILEMAP_JSON_BYTES)
+        tilemapError("TILEMAP_LIMIT", "Atlas definition exceeds its bounded JSON size.");
+      return {
+        files: [{ relativePath: input.atlasPath, before: null, after: bytes2 }],
+        value: {
+          atlasPath: input.atlasPath,
+          id: atlas.id,
+          atlasSha256: sha256Hex(bytes2),
+          sourceSha256: atlas.sourceSha256,
+          tiles: atlas.tiles.length,
+          primitives: atlas.primitives.length,
+          uniquePatterns: new Set(pixels.patterns.values()).size
+        }
+      };
+    },
+    access4
+  );
+  return { ...value, ...transaction };
+}
+async function createTilemapIndexed(projectPath, rawInput, access4) {
+  const input = parse4(tilemapSchemas.create, rawInput);
+  const { value, ...transaction } = await applyPreparedProjectTransaction(
+    projectPath,
+    input,
+    async (snapshot) => {
+      await ownedPath(snapshot.projectRoot, input.recipePath, "recipe");
+      await ownedPath(snapshot.projectRoot, input.backgroundPath, "background");
+      await rejectMonoCompanion(snapshot.projectRoot, input.backgroundPath);
+      for (const filename of [input.recipePath, input.backgroundPath, `${input.backgroundPath}.gbsres`])
+        await requireMissing(snapshot.projectRoot, filename);
+      const scene = selectedScene(snapshot, input.sceneId);
+      const existing = await readBackground(snapshot, scene);
+      const { bytes: atlasBytes, pixels } = await readAtlas(snapshot.projectRoot, input.atlasPath);
+      const width = Number(scene.width), height = Number(scene.height);
+      const collisions = decodeCollisions2(scene, width * height);
+      const palettes = decodeBackgroundPaletteTiles(existing.metadata, width * height);
+      const policy = palettePolicy(snapshot, scene);
+      const reserved = [.../* @__PURE__ */ new Set([...input.reservedPaletteSlots ?? [], policy.reservedUiSlot])].sort();
+      let cells;
+      if (input.base.type === "existing") {
+        cells = captureCells(existing.image, pixels, palettes, collisions);
+      } else {
+        if (!pixels.tiles.has(input.base.tileId))
+          tilemapError("TILE_NOT_FOUND", `No source tile ${input.base.tileId} exists.`);
+        checkPalette(input.base.paletteSlot, policy, reserved);
+        if ((input.protectedRegions?.length ?? 0) > 0)
+          tilemapError(
+            "TILEMAP_PROTECTED_REGION",
+            "A full initial fill cannot claim to preserve protected source regions; use exact existing-pattern capture."
+          );
+        const base = input.base;
+        cells = Array.from({ length: width * height }, (_, index) => ({
+          tileId: base.tileId,
+          paletteByte: base.paletteSlot,
+          collisionByte: collisions[index]
+        }));
+      }
+      const backgroundId = stableResourceId("asset", "background", input.backgroundPath);
+      if (snapshot.inventory.assets.some((asset2) => asset2.id === backgroundId))
+        tilemapError("DUPLICATE_RESOURCE_ID", "The output background identity already exists.");
+      const nativeMetadata = createBackgroundMetadata({
+        id: backgroundId,
+        name: input.name,
+        filename: path40.basename(input.backgroundPath),
+        widthPx: width * 8,
+        heightPx: height * 8
+      });
+      const metadata2 = input.base.type === "existing" ? { ...existing.metadata, ...nativeMetadata } : nativeMetadata;
+      metadata2.symbol = `bg_tilemap_${backgroundId.replaceAll("-", "")}`;
+      const existingResources = [
+        ...snapshot.inventory.scenes,
+        ...snapshot.inventory.actors,
+        ...snapshot.inventory.triggers,
+        ...snapshot.inventory.palettes
+      ];
+      for (const resource of existingResources)
+        if (resource.symbol === metadata2.symbol)
+          tilemapError("DUPLICATE_RESOURCE_SYMBOL", `Native symbol ${String(metadata2.symbol)} already exists.`);
+      for (const asset2 of snapshot.inventory.assets) {
+        if (!asset2.metadataPath) continue;
+        const resource = parseJson(await readBytes(snapshot.projectRoot, asset2.metadataPath, MAX_TILEMAP_JSON_BYTES));
+        if (resource.symbol === metadata2.symbol)
+          tilemapError("DUPLICATE_RESOURCE_SYMBOL", `Native symbol ${String(metadata2.symbol)} already exists.`);
+      }
+      let room = {
+        format: "gb-studio-tilemap-room",
+        version: 1,
+        id: stableResourceId("tilemap-room", input.recipePath),
+        name: input.name,
+        units: "8px-tiles",
+        atlasPath: input.atlasPath,
+        atlasSha256: sha256Hex(atlasBytes),
+        sceneId: scene.id,
+        backgroundId,
+        backgroundPath: input.backgroundPath,
+        predecessorBackgroundId: String(scene.backgroundId),
+        width,
+        height,
+        cells,
+        protectedRegions: input.protectedRegions ?? [],
+        reservedPaletteSlots: reserved,
+        ...input.maxUniqueTiles === void 0 ? {} : { maxUniqueTiles: input.maxUniqueTiles },
+        native: { pngSha256: "0".repeat(64), metadataSha256: "0".repeat(64), collisions: String(scene.collisions) }
+      };
+      validateRoomCells(room, pixels);
+      const image = renderTilemap(room, pixels);
+      const analysis = sourceAnalysis(snapshot, scene, room, image);
+      const png = input.base.type === "existing" ? existing.pngBytes : import_pngjs10.PNG.sync.write(image);
+      if (input.base.type === "existing") metadata2.tileColors = existing.metadata.tileColors;
+      else {
+        const base = input.base;
+        metadata2.tileColors = applyBackgroundPaletteEdits(metadata2, {
+          width,
+          height,
+          edits: [{ x: 0, y: 0, width, height, slot: base.paletteSlot }],
+          ...policy
+        }).metadata.tileColors;
+      }
+      const metadataBytes = jsonBytes(metadata2);
+      room = {
+        ...room,
+        native: { ...room.native, pngSha256: sha256Hex(png), metadataSha256: sha256Hex(metadataBytes) }
+      };
+      const asset = {
+        id: backgroundId,
+        name: input.name,
+        type: "background",
+        filename: path40.basename(input.backgroundPath),
+        resourcePath: input.backgroundPath,
+        metadataPath: `${input.backgroundPath}.gbsres`,
+        hasMetadata: true,
+        width: width * 8,
+        height: height * 8
+      };
+      return {
+        files: [
+          { relativePath: input.recipePath, before: null, after: jsonBytes(room) },
+          { relativePath: input.backgroundPath, before: null, after: png },
+          { relativePath: `${input.backgroundPath}.gbsres`, before: null, after: metadataBytes }
+        ],
+        sceneBatch: {
+          sceneId: scene.id,
+          operations: [{ type: "scene.update", properties: { backgroundId } }],
+          newAssets: [asset]
+        },
+        value: {
+          ...outputReceipt(room, input.recipePath),
+          analysis,
+          initialComposition: input.base.type,
+          sceneFields: ["backgroundId"],
+          predecessorRetained: true,
+          collisionsChanged: 0
+        }
+      };
+    },
+    access4
+  );
+  return { ...value, ...transaction };
+}
+async function loadBoundRoom(snapshot, recipePath, access4, adoption) {
+  await ownedPath(snapshot.projectRoot, recipePath, "recipe");
+  const recipeBytes = await readBytes(snapshot.projectRoot, recipePath, MAX_TILEMAP_JSON_BYTES);
+  const rawRoom = parseJson(recipeBytes);
+  parse4(roomSchema, rawRoom);
+  const room = rawRoom;
+  if (adoption && (room.adoptedBinding || sha256Hex(recipeBytes) !== adoption.before.recipeSha256 || room.id !== adoption.identity.roomId || room.backgroundId !== adoption.identity.backgroundId || room.sceneId !== adoption.identity.sceneId)) {
+    tilemapError("TILEMAP_ADOPTION_PREIMAGE", "Adoption requires the exact unadopted recipe preimage.");
+  }
+  const binding = room.adoptedBinding;
+  if (binding ? binding.atlas.sha256 !== binding.preimages.atlasSha256 || binding.atlas.sourceSha256 !== binding.preimages.sourceSha256 || binding.recipePath !== recipePath || binding.roomId !== room.id || binding.sceneId !== room.sceneId || binding.backgroundId !== room.backgroundId || binding.backgroundPath !== room.backgroundPath : !adoption && (room.id !== stableResourceId("tilemap-room", recipePath) || room.backgroundId !== stableResourceId("asset", "background", room.backgroundPath))) {
+    tilemapError("STALE_TILEMAP_BINDING", "Recipe or background identity no longer matches its registered path.");
+  }
+  const scene = selectedScene(snapshot, room.sceneId);
+  if (scene.backgroundId !== room.backgroundId || scene.width !== room.width || scene.height !== room.height)
+    tilemapError(
+      "STALE_TILEMAP_BINDING",
+      "The scene binding/dimensions changed outside this recipe; no automatic rebind or resize is permitted."
+    );
+  if (scene.collisions !== room.native.collisions)
+    tilemapError(
+      "STALE_TILEMAP_OUTPUT",
+      "Native collisions changed outside this recipe; no collision overwrite is permitted."
+    );
+  const background = await readBackground(snapshot, scene);
+  if (background.asset.resourcePath !== room.backgroundPath || sha256Hex(background.pngBytes) !== room.native.pngSha256 || sha256Hex(background.metadataBytes) !== room.native.metadataSha256)
+    tilemapError(
+      "STALE_TILEMAP_OUTPUT",
+      "The native PNG or sidecar changed outside this recipe; preserve the edit and explicitly capture a new version."
+    );
+  if (snapshot.inventory.scenes.some((other) => other.id !== scene.id && other.backgroundId === room.backgroundId))
+    tilemapError(
+      "TILEMAP_SHARED_BACKGROUND",
+      "This background is now shared; create an additive room version instead of repainting other scenes."
+    );
+  if (!access4.coverage.complete)
+    tilemapError(
+      "TILEMAP_DEPENDENCY_UNCERTAIN",
+      "The selected project's dependency coverage is incomplete; no native tilemap output was changed. Use world_dependencies and its coverageCursor for the actual reasons, including unresolved native references or an unsupported custom-event source, authored contract, or invocation. Successful compilation, retrying or adopt_binding cannot establish an unsupported custom-event contract. Atlas-only inspection remains available."
+    );
+  const references = access4.structuralReferences({
+    type: "asset",
+    id: room.backgroundId,
+    resourcePath: background.asset.metadataPath
+  });
+  if (references.some(
+    (reference) => reference.owner.sceneId !== scene.id && reference.owner.resourcePath !== background.asset.metadataPath
+  ))
+    tilemapError(
+      "TILEMAP_SHARED_BACKGROUND",
+      "Another authored owner references this background; replacement is not confined to the selected scene."
+    );
+  const atlasBinding = adoption ? {
+    path: room.atlasPath,
+    id: adoption.identity.atlasId,
+    sha256: adoption.before.atlasSha256,
+    sourceSha256: adoption.before.sourceSha256
+  } : binding?.atlas.path === room.atlasPath ? binding.atlas : void 0;
+  const {
+    atlas,
+    bytes: atlasBytes,
+    sourceBytes,
+    pixels
+  } = await readAtlas(snapshot.projectRoot, room.atlasPath, atlasBinding);
+  if (sha256Hex(atlasBytes) !== room.atlasSha256)
+    tilemapError("STALE_TILEMAP_ATLAS", "Atlas manifest changed; register/capture a new version explicitly.");
+  validateRoomCells(room, pixels);
+  const currentPalettes = decodeBackgroundPaletteTiles(background.metadata, room.cells.length);
+  const currentCollisions = decodeCollisions2(scene, room.cells.length);
+  if (!renderTilemap(room, pixels).data.equals(background.image.data) || room.cells.some(
+    (cell, index) => cell.paletteByte !== currentPalettes[index] || cell.collisionByte !== currentCollisions[index]
+  )) {
+    tilemapError(
+      "TILEMAP_RECIPE_DIVERGED",
+      "Recipe cells differ from their compiled native state; use tilemap_edit or explicitly capture a new recipe, never an implicit repaint."
+    );
+  }
+  return { room, recipeBytes, scene, background, atlas, atlasBytes, sourceBytes, pixels };
+}
+async function adoptTilemapBinding(projectPath, input, operation, access4) {
+  const { value, ...transaction } = await applyPreparedProjectTransaction(
+    projectPath,
+    input,
+    async (snapshot) => {
+      const bound = await loadBoundRoom(snapshot, input.recipePath, access4, operation);
+      const sceneBytes = await readBytes(snapshot.projectRoot, bound.scene.resourcePath, MAX_TILEMAP_JSON_BYTES);
+      const preimages = {
+        recipeSha256: sha256Hex(bound.recipeBytes),
+        atlasSha256: sha256Hex(bound.atlasBytes),
+        sourceSha256: sha256Hex(bound.sourceBytes),
+        pngSha256: sha256Hex(bound.background.pngBytes),
+        metadataSha256: sha256Hex(bound.background.metadataBytes),
+        sceneSha256: sha256Hex(sceneBytes)
+      };
+      for (const key of Object.keys(preimages)) {
+        if (operation.before[key] !== preimages[key])
+          tilemapError("TILEMAP_ADOPTION_PREIMAGE", `Adoption preimage mismatch: ${key}.`);
+      }
+      const room = {
+        ...bound.room,
+        adoptedBinding: {
+          version: 1,
+          recipePath: input.recipePath,
+          roomId: bound.room.id,
+          sceneId: bound.room.sceneId,
+          backgroundId: bound.room.backgroundId,
+          backgroundPath: bound.room.backgroundPath,
+          atlas: {
+            path: bound.room.atlasPath,
+            id: bound.atlas.id,
+            sha256: preimages.atlasSha256,
+            sourcePath: bound.atlas.sourcePath,
+            sourceSha256: preimages.sourceSha256
+          },
+          preimages
+        }
+      };
+      const recipeBytes = jsonBytes(room);
+      if (recipeBytes.length > MAX_TILEMAP_JSON_BYTES)
+        tilemapError("TILEMAP_LIMIT", "Adopted recipe exceeds its bounded JSON size.");
+      const analysis = sourceAnalysis(snapshot, bound.scene, room, bound.background.image);
+      const unchanged3 = [
+        [bound.room.atlasPath, bound.atlasBytes],
+        [bound.atlas.sourcePath, bound.sourceBytes],
+        [bound.room.backgroundPath, bound.background.pngBytes],
+        [bound.background.asset.metadataPath, bound.background.metadataBytes],
+        [bound.scene.resourcePath, sceneBytes]
+      ];
+      return {
+        files: [
+          { relativePath: input.recipePath, before: bound.recipeBytes, after: recipeBytes },
+          ...unchanged3.map(([relativePath2, bytes2]) => ({ relativePath: relativePath2, before: bytes2, after: bytes2 }))
+        ],
+        value: {
+          ...outputReceipt(room, input.recipePath, recipeBytes),
+          analysis,
+          adoptedBinding: room.adoptedBinding,
+          difference: tilemapDiff(room.cells, room.cells, room.width, bound.pixels),
+          sceneFields: [],
+          nativeFilesChanged: false,
+          atlasChanged: false,
+          cellRecordsChanged: 0
+        }
+      };
+    },
+    access4
+  );
+  return { ...value, ...transaction };
+}
+async function compileRoom(projectPath, input, operations, access4) {
+  const { value, ...transaction } = await applyPreparedProjectTransaction(
+    projectPath,
+    input,
+    async (snapshot) => {
+      const bound = await loadBoundRoom(snapshot, input.recipePath, access4);
+      const policy = palettePolicy(snapshot, bound.scene);
+      let pixels = bound.pixels;
+      let room;
+      if (operations.some((operation) => operation.type === "set_collision_cells")) {
+        const operation = operations[0];
+        if (operations.length !== 1 || operation.type !== "set_collision_cells")
+          tilemapError(
+            "INVALID_TILEMAP_OPERATION",
+            "Selected collision changes must be the sole operation in their revision-bound batch."
+          );
+        room = setTilemapCollisionCells(bound.room, pixels, operation);
+      } else if (operations.some((operation) => operation.type === "replace_cells")) {
+        const operation = operations[0];
+        if (operations.length !== 1 || operation.type !== "replace_cells")
+          tilemapError(
+            "INVALID_TILEMAP_OPERATION",
+            "Selected-cell replacement must be the sole operation in its revision-bound batch."
+          );
+        const target = operation.atlasPath === bound.room.atlasPath ? { atlas: bound.atlas, pixels: bound.pixels, bytes: bound.atlasBytes } : await readAtlas(snapshot.projectRoot, operation.atlasPath);
+        if (sha256Hex(target.bytes) !== operation.atlasSha256)
+          tilemapError("STALE_TILEMAP_ATLAS", "The selected replacement atlas does not match its explicit hash.");
+        for (const [id3, pattern2] of bound.pixels.patterns) {
+          if (target.pixels.patterns.get(id3) !== pattern2)
+            tilemapError("TILEMAP_ATLAS_REBIND", `Replacement atlas changes or removes existing tile ${id3}.`);
+        }
+        for (const primitive of bound.atlas.primitives) {
+          if (!isDeepStrictEqual2(
+            target.atlas.primitives.find((entry) => entry.id === primitive.id),
+            primitive
+          )) {
+            tilemapError(
+              "TILEMAP_ATLAS_REBIND",
+              `Replacement atlas changes or removes existing primitive ${primitive.id}.`
+            );
+          }
+        }
+        pixels = target.pixels;
+        room = replaceTilemapCells(bound.room, pixels, operation);
+        for (const cell of operation.cells) {
+          if (cell.before.paletteByte !== cell.after.paletteByte)
+            checkPalette(cell.after.paletteByte, policy, room.reservedPaletteSlots);
+        }
+        room = { ...room, atlasPath: operation.atlasPath, atlasSha256: operation.atlasSha256 };
+      } else {
+        for (const operation of operations) {
+          if (operation.type === "replace_cells" || operation.type === "adopt_binding" || operation.type === "set_collision_cells")
+            continue;
+          const primitive = bound.atlas.primitives.find((entry) => entry.id === operation.primitiveId);
+          for (const cell of primitive?.cells ?? [])
+            if (cell?.paletteSlot !== void 0)
+              checkPalette(cell.paletteSlot, policy, bound.room.reservedPaletteSlots);
+        }
+        room = applyTilemapOperations(bound.room, bound.atlas, operations);
+      }
+      const difference = tilemapDiff(bound.room.cells, room.cells, room.width, pixels);
+      const image = renderTilemap(room, pixels);
+      const analysis = sourceAnalysis(snapshot, bound.scene, room, image);
+      const png = difference.pixelTiles === 0 ? bound.background.pngBytes : import_pngjs10.PNG.sync.write(image);
+      const paletteEdits = room.cells.flatMap(
+        (cell, index) => cell.paletteByte === bound.room.cells[index].paletteByte ? [] : [{ x: index % room.width, y: Math.floor(index / room.width), slot: cell.paletteByte }]
+      );
+      let metadata2 = bound.background.metadata;
+      for (let start = 0; start < paletteEdits.length; start += 1024) {
+        metadata2 = applyBackgroundPaletteEdits(metadata2, {
+          width: room.width,
+          height: room.height,
+          edits: paletteEdits.slice(start, start + 1024),
+          ...policy
+        }).metadata;
+      }
+      const collisionEdits = room.cells.flatMap(
+        (cell, index) => cell.collisionByte === bound.room.cells[index].collisionByte ? [] : [{ shape: "tile", x: index % room.width, y: Math.floor(index / room.width), value: cell.collisionByte }]
+      );
+      const sceneBytes = await readBytes(snapshot.projectRoot, bound.scene.resourcePath, MAX_TILEMAP_JSON_BYTES);
+      let sceneResource2 = parseJson(sceneBytes);
+      const sceneOperations = [];
+      for (let start = 0; start < collisionEdits.length; start += 1024) {
+        const edits = collisionEdits.slice(start, start + 1024);
+        sceneResource2 = applyCollisionEdits(sceneResource2, { sceneId: bound.scene.id, edits }).scene;
+        sceneOperations.push({ type: "collision.edit", edits });
+      }
+      const metadataBytes = difference.paletteCells === 0 ? bound.background.metadataBytes : jsonBytes(metadata2);
+      room = {
+        ...room,
+        native: {
+          pngSha256: sha256Hex(png),
+          metadataSha256: sha256Hex(metadataBytes),
+          collisions: String(sceneResource2.collisions)
+        }
+      };
+      const recipeBytes = isDeepStrictEqual2(room, bound.room) ? bound.recipeBytes : jsonBytes(room);
+      const files = [
+        { relativePath: input.recipePath, before: bound.recipeBytes, after: recipeBytes },
+        { relativePath: room.backgroundPath, before: bound.background.pngBytes, after: png },
+        { relativePath: `${room.backgroundPath}.gbsres`, before: bound.background.metadataBytes, after: metadataBytes }
+      ];
+      return {
+        files,
+        ...sceneOperations.length === 0 ? {} : { sceneBatch: { sceneId: room.sceneId, operations: sceneOperations } },
+        value: {
+          ...outputReceipt(room, input.recipePath, recipeBytes),
+          analysis,
+          difference,
+          sceneFields: sceneOperations.length === 0 ? [] : ["collisions"]
+        }
+      };
+    },
+    access4
+  );
+  return { ...value, ...transaction };
+}
+async function editTilemapIndexed(projectPath, rawInput, access4) {
+  const input = parse4(tilemapSchemas.edit, rawInput);
+  if (input.operations.some((operation) => operation.type === "adopt_binding")) {
+    const operation = input.operations[0];
+    if (input.operations.length !== 1 || operation.type !== "adopt_binding")
+      tilemapError(
+        "INVALID_TILEMAP_OPERATION",
+        "Binding adoption must be the sole operation in its revision-bound batch."
+      );
+    return adoptTilemapBinding(projectPath, input, operation, access4);
+  }
+  return compileRoom(projectPath, input, input.operations, access4);
+}
+async function compileTilemapIndexed(projectPath, rawInput, access4) {
+  const input = parse4(tilemapSchemas.compile, rawInput);
+  return compileRoom(projectPath, input, [], access4);
+}
+async function inspectTilemapIndexed(projectPath, rawInput, access4) {
+  const input = parse4(tilemapSchemas.inspect, rawInput);
+  if (!input.recipePath && !input.atlasPath)
+    tilemapError(
+      "INVALID_TILEMAP_INPUT",
+      "Inspect a recipePath or atlasPath; use both only for that recipe's bound atlas."
+    );
+  await access4.strongRefresh();
+  const snapshot = await access4.snapshot();
+  if (input.atlasPath) {
+    const bound = input.recipePath ? await loadBoundRoom(snapshot, input.recipePath, access4) : void 0;
+    if (bound && bound.room.atlasPath !== input.atlasPath)
+      tilemapError("STALE_TILEMAP_ATLAS", "Requested atlas is not the selected recipe's bound atlas.");
+    const { atlas, bytes: bytes2, pixels: pixels2 } = bound ? { atlas: bound.atlas, bytes: bound.atlasBytes, pixels: bound.pixels } : await readAtlas(snapshot.projectRoot, input.atlasPath);
+    const offset = input.offset ?? 0, limit = input.limit ?? 32;
+    return {
+      atlasPath: input.atlasPath,
+      revision: snapshot.revision,
+      atlasSha256: sha256Hex(bytes2),
+      sourceSha256: atlas.sourceSha256,
+      name: atlas.name,
+      counts: {
+        tiles: atlas.tiles.length,
+        primitives: atlas.primitives.length,
+        uniquePatterns: new Set(pixels2.patterns.values()).size
+      },
+      tiles: atlas.tiles.slice(offset, offset + limit).map((tile2) => ({ ...tile2, pixelsSha256: pixels2.patterns.get(tile2.id) })),
+      primitives: atlas.primitives.slice(offset, offset + limit).map(({ cells: cells2, ...primitive }) => ({
+        ...primitive,
+        opaqueCells: cells2.filter((cell) => cell !== null).length
+      })),
+      offset,
+      limit,
+      truncated: Math.max(atlas.tiles.length, atlas.primitives.length) > offset + limit
+    };
+  }
+  const { room, pixels, recipeBytes } = await loadBoundRoom(snapshot, input.recipePath, access4);
+  const x = input.x ?? 0, y = input.y ?? 0, width = input.width ?? Math.min(room.width - x, 20), height = input.height ?? Math.min(room.height - y, 18);
+  if (width < 1 || height < 1 || x + width > room.width || y + height > room.height || width * height > 1024)
+    tilemapError("TILEMAP_INSPECTION_LIMIT", "Inspect a valid region of at most 1,024 room cells.");
+  const cells = [];
+  for (let row = y; row < y + height; row++)
+    cells.push(...room.cells.slice(row * room.width + x, row * room.width + x + width));
+  return {
+    ...outputReceipt(room, input.recipePath, recipeBytes),
+    revision: snapshot.revision,
+    region: { x, y, width, height },
+    cells: cells.map((cell) => ({ ...cell, pixelsSha256: pixels.patterns.get(cell.tileId) })),
+    protectedRegions: room.protectedRegions,
+    reservedPaletteSlots: room.reservedPaletteSlots,
+    uniquePatterns: new Set(room.cells.map((cell) => pixels.patterns.get(cell.tileId))).size,
+    nativeState: "verified-authored-source"
+  };
+}
+async function withTilemapIndex(projectPath, access4, action) {
+  if (access4) {
+    const requested = path40.resolve(projectPath);
+    if (requested !== access4.projectPath && requested !== access4.projectRoot)
+      tilemapError("STALE_PROJECT", "Indexed access belongs to another project.");
+    return action(access4);
+  }
+  const index = new ProjectWorldIndex(projectPath);
+  try {
+    await index.ensureFresh();
+    return await action(index);
+  } finally {
+    index.dispose();
+  }
+}
+async function createTilemapAtlas(projectPath, input, access4) {
+  return withTilemapIndex(projectPath, access4, (index) => createTilemapAtlasIndexed(projectPath, input, index));
+}
+async function createTilemap(projectPath, input, access4) {
+  return withTilemapIndex(projectPath, access4, (index) => createTilemapIndexed(projectPath, input, index));
+}
+async function editTilemap(projectPath, input, access4) {
+  return withTilemapIndex(projectPath, access4, (index) => editTilemapIndexed(projectPath, input, index));
+}
+async function compileTilemap(projectPath, input, access4) {
+  return withTilemapIndex(projectPath, access4, (index) => compileTilemapIndexed(projectPath, input, index));
+}
+async function inspectTilemap(projectPath, input, access4) {
+  return withTilemapIndex(projectPath, access4, (index) => inspectTilemapIndexed(projectPath, input, index));
+}
+
+// src/tool-domains/tilemap.js
+function registerTilemapTools(server, context) {
+  server.registerTool(
+    "tilemap_atlas_create",
+    {
+      title: "Register a reusable tile atlas",
+      description: "Register project-owned opaque indexed 8x8 source tiles and sparse named motifs. Source PNG and atlas paths stay under project/tilemaps; no native room is changed.",
+      inputSchema: tilemapSchemas.atlasCreate,
+      annotations: createOnly
+    },
+    (input) => context.safely(
+      () => context.runTransaction((project, access4) => createTilemapAtlas(project.projectPath, input, access4))
+    )
+  );
+  server.registerTool(
+    "tilemap_create",
+    {
+      title: "Create an additive native room recipe",
+      description: "Explicitly capture an existing room's exact named atlas patterns or fill a new fixed-size background, retain the predecessor, and rebind only the selected scene. No automatic resize or approximated capture.",
+      inputSchema: tilemapSchemas.create,
+      annotations: updateExisting
+    },
+    (input) => context.safely(
+      () => context.runTransaction((project, access4) => createTilemap(project.projectPath, input, access4))
+    )
+  );
+  server.registerTool(
+    "tilemap_inspect",
+    {
+      title: "Inspect tilemap source and native binding",
+      description: "Strongly verify a room recipe or atlas and return bounded tile identities, exact 8x8 row-major RGBA pixelsSha256 hashes, native hashes and current project revision. Supply both recipePath and atlasPath to inspect that verified room's bound atlas, including an explicitly adopted legacy atlas. Atlas-only inspection retains path-derived identity checks. This is authored-source evidence.",
+      inputSchema: tilemapSchemas.inspect,
+      annotations: readOnly
+    },
+    (input) => context.safely(() => context.runRead((project, access4) => inspectTilemap(project.projectPath, input, access4)))
+  );
+  server.registerTool(
+    "tilemap_edit",
+    {
+      title: "Apply bounded native room edits",
+      description: "Edit a revision-bound recipe. Place/fill/stamp operates outside protected cells. Exclusive replace_cells changes selected pixels/palettes and preserves collisions; exclusive set_collision_cells changes only selected collision bytes and synchronizes the scene. Both require exact pixel/palette/collision preimages and preserve protection lists and unselected cells, including when selecting protected cells. Replacement atlases must preserve existing meanings. Exclusive adopt_binding validates six file preimages and registers retained identities without changing native files or cells. Dependency guards and best-effort rollback apply; no generic override.",
+      inputSchema: tilemapSchemas.edit,
+      annotations: updateExisting
+    },
+    (input) => context.safely(
+      () => context.runTransaction((project, access4) => editTilemap(project.projectPath, input, access4))
+    )
+  );
+  server.registerTool(
+    "tilemap_compile",
+    {
+      title: "Verify deterministic native room regeneration",
+      description: "Recompile an unchanged room recipe, retaining native IDs and identical bytes. Refuse drifted atlas/native outputs or shared background users; never overwrite a newer external edit.",
+      inputSchema: tilemapSchemas.compile,
+      annotations: updateExisting
+    },
+    (input) => context.safely(
+      () => context.runTransaction((project, access4) => compileTilemap(project.projectPath, input, access4))
+    )
   );
 }
 
@@ -61736,10 +61736,10 @@ async function createSourceDebugContext(options) {
 var PlaytestError = class extends Error {
   code;
   recordingPath;
-  constructor(code, message2, recordingPath, options) {
+  constructor(code, message2, recordingPath2, options) {
     super(message2, options);
     this.code = code;
-    this.recordingPath = recordingPath;
+    this.recordingPath = recordingPath2;
     this.name = "PlaytestError";
   }
 };
@@ -62210,6 +62210,7 @@ var TOOL_DOMAINS = [
   registerBuildTools,
   registerEmulatorTools,
   registerPlaytestTools,
+  registerTilemapTools,
   registerProjectDomains,
   registerChromaticTools
 ];

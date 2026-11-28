@@ -5,7 +5,7 @@
  "distribution_directory_name": "engine",
  "file_count": 313,
  "symlink_count": 0,
- "total_bytes": 32240290,
+ "total_bytes": 32240223,
  "suffix_counts": {
   ".js": 127,
   ".md": 60,
@@ -26,7 +26,7 @@
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "c97e4a91b126d7b899193b3fc0d705071566427db46697a19891e74c5c6fe9d5",
+ "aggregate_sha256": "a7f1bcb0ac4a12f263ee7e0d99ca08959298f8521c4ec99122d2873a41f821b1",
  "entries": [
   {
    "path": "LICENSE",
@@ -115,9 +115,9 @@
   {
    "path": "dist/server.js",
    "type": "file",
-   "size": 2629146,
+   "size": 2629187,
    "mode": "0o644",
-   "sha256": "319feda3123f209751bbf0a96f28ea8674d28e5fa47107664e13d2e66635a098"
+   "sha256": "4bc0cb166b24a392001716042ffcb94dde37cb554bde1400ae9fde19dc05ca3d"
   },
   {
    "path": "docs/agent-guide.md",
@@ -1571,9 +1571,9 @@
   {
    "path": "src/entry.js",
    "type": "file",
-   "size": 10584,
+   "size": 10674,
    "mode": "0o644",
-   "sha256": "b1087437e14753c02a05bb26c253ed79cee570958ff02365231158647bebd50a"
+   "sha256": "67731ad8a57ada0b3fd2c5dc8a29fcfc7d1f933ee3f1c6ae2f71bddbbad69b84"
   },
   {
    "path": "src/event-catalog.js",
@@ -1907,23 +1907,23 @@
   {
    "path": "src/tool-domains/emulator.js",
    "type": "file",
-   "size": 26818,
+   "size": 28054,
    "mode": "0o644",
-   "sha256": "e523de654c458aff5a8f691c83d771ed6a0ec22c6cb9ad63849efa4b0655df42"
+   "sha256": "aa705806c441bd1c5ad98d7df8196775fa158bdadedf30439ee3a63c26b432bc"
   },
   {
    "path": "src/tool-domains/playtest.js",
    "type": "file",
-   "size": 22987,
+   "size": 21647,
    "mode": "0o644",
-   "sha256": "1e1dfe3700cfca84465512b66e7435f8ec45cbcf632d70ee44e3d0ba73e8b528"
+   "sha256": "a0045987b552ba7e2ab5b7f826673739e298c1dd5412b71f589eb9e457bbb690"
   },
   {
    "path": "src/tool-domains/register.js",
    "type": "file",
-   "size": 27860,
+   "size": 27766,
    "mode": "0o644",
-   "sha256": "60222be5c9457ad0c2d2840d6de1b2b177b3c3ee1af98dc3438a13401bbb29c3"
+   "sha256": "deb4e87eb15cea5e55ee77c6d71c7449d2994db56f57ad3b6854a8c725b544a9"
   },
   {
    "path": "src/tool-domains/results.js",

@@ -16,6 +16,7 @@ import { registerWebTools } from "./tool-domains/web.js";
 import { registerBuildTools } from "./tool-domains/build.js";
 import { registerEmulatorTools } from "./tool-domains/emulator.js";
 import { registerPlaytestTools } from "./tool-domains/playtest.js";
+import { registerTilemapTools } from "./tool-domains/tilemap.js";
 import { WebPreviewService } from "./web-preview.js";
 import { NativeDeviceCaptureService } from "./native-device-capture.js";
 import { enginePath, engineUrl } from "./engine-root.js";
@@ -37,6 +38,7 @@ const TOOL_DOMAINS = [
   registerBuildTools,
   registerEmulatorTools,
   registerPlaytestTools,
+  registerTilemapTools,
   registerProjectDomains,
   registerChromaticTools,
 ];

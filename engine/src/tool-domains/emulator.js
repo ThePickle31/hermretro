@@ -3,13 +3,52 @@ import { z } from "zod";
 import { displayPng, renderContactSheetPng } from "../contact-sheet.js";
 import { EmulatorError } from "../emulator.js";
 import { domainSchemas, emptyInput, emulatorColorCorrection, pathSchema } from "./schemas.js";
-import { recordingOptionsSchema, MAX_REPLAY_EXPECTED_VARIABLES, replayExpectSchema } from "./playtest.js";
 import { changeSession, closeSession, readOnly, replaceSession } from "./annotations.js";
 
-// Its own instance, not schemas.js's: the SDK writes a schema used twice in one tool as a $ref to the first use, and
-// emulator_run and emulator_replay take paths of both (romPath beside their recording's outputPath). The pinned
-// contract has each in full.
+// Two instances of the path schema: the SDK writes a schema used twice in one tool as a $ref to the first use, and
+// emulator_run and emulator_replay take a ROM path beside their recording's output path. The pinned contract has each
+// in full.
 const boundedPath = pathSchema();
+const recordingPath = pathSchema();
+const recordingOptionsSchema = z
+  .object({
+    outputPath: recordingPath.optional(),
+    sampleEveryFrames: z.number().int().min(1).max(3_600).optional(),
+    recentFrameCount: z.number().int().min(1).max(64).optional(),
+    maxBytes: z
+      .number()
+      .int()
+      .min(65_536)
+      .max(512 * 1024 * 1024)
+      .optional(),
+    maxFrames: z.number().int().min(1).max(216_000).optional(),
+    maxWallTimeMs: z.number().int().min(1).max(3_600_000).optional(),
+  })
+  .strict();
+const MAX_REPLAY_EXPECTED_VARIABLES = 8;
+const replayExpectSchema = z
+  .object({
+    frames: z
+      .enum(["match", "ignore"])
+      .optional()
+      .describe(
+        "match (default): a frame that differs from the recording fails; ignore: only the scene and variables decide (replay with onDivergence:'continue').",
+      ),
+    scene: z
+      .string()
+      .trim()
+      .min(1)
+      .max(256)
+      .optional()
+      .describe("The scene's name or symbol where the replay ends, read in source debug mode."),
+    variables: z
+      .record(z.string().trim().min(1).max(256), z.number().int().min(-32_768).max(65_535))
+      .optional()
+      .describe(
+        `Up to ${MAX_REPLAY_EXPECTED_VARIABLES} variable names or symbols and their values where the replay ends, read in source debug mode.`,
+      ),
+  })
+  .strict();
 const initialFrameCount = z.number().int().min(0).max(3600);
 /** Said in a step's result when the emulator stopped during its debug read, so the step never reads as a plain success. */
 function lostSession(observation) {
