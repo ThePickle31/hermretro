@@ -32,18 +32,13 @@ class Layout(unittest.TestCase):
 
     def test_ensure_gives_a_game_its_layout_once(self):
         written = layout.ensure(self.root)
-        self.assertEqual(
-            sorted(written), [".gitignore", ".hermretro/identity.json", "CHANGELOG.md", "README.md", "game.json"]
-        )
+        self.assertEqual(sorted(written), [".gitignore", ".hermretro/identity.json", "CHANGELOG.md", "game.json"])
         card = self.card()
         self.assertRegex(card["id"], r"^[0-9a-f]{32}$")
         self.assertEqual(card["id"], layout.game_identity(self.root))
-        self.assertEqual((card["gameVersion"], card["rom"]), ("0.1.0", "build/game.gbc"))
+        self.assertEqual((card["gameVersion"], card["rom"]), ("0.0.1", "build/game.gbc"))
         self.assertEqual(card["version"], game_card.VERSION, "the card's own schema version is untouched")
-        readme = (self.root / "README.md").read_text()
-        self.assertIn("# Space Game", readme)
-        self.assertIn("![Space Game](cover.png)", readme)
-        self.assertIn("- ROM: [build/game.gbc](build/game.gbc)", readme)
+        self.assertFalse((self.root / "README.md").exists(), "the README is the agent's to write")
         self.assertEqual((self.root / "CHANGELOG.md").read_text(), "# Changelog\n")
         ignored = (self.root / ".gitignore").read_text().splitlines()
         self.assertIn("/build/*", ignored)
@@ -66,21 +61,15 @@ class Layout(unittest.TestCase):
         layout.ensure(self.root)
         self.assertEqual(layout.game_identity(self.root), "a" * 32)
 
-    def test_the_readme_follows_the_card_but_a_hand_written_one_is_kept(self):
-        layout.ensure(self.root)
-        game_card.set_fields(self.root, {"tagline": "Now with comets."})
-        layout.ensure(self.root)
-        self.assertIn("*Now with comets.*", (self.root / "README.md").read_text())
-        (self.root / "README.md").write_text("# My own words\n")
-        layout.ensure(self.root)
-        self.assertEqual((self.root / "README.md").read_text(), "# My own words\n")
-        self.assertEqual([item["code"] for item in layout.check(self.root)["warnings"]], ["OWN_README"])
-
-    def test_the_starter_projects_readme_is_replaced(self):
-        starter = paths.ENGINE_ROOT / "examples" / "starter" / "README.md"
-        shutil.copyfile(starter, self.root / "README.md")
-        layout.ensure(self.root)
-        self.assertIn("# Space Game", (self.root / "README.md").read_text())
+    def test_ensure_never_writes_or_rewrites_the_readme(self):
+        generated = f"{layout.MARKERS[0]}\n# Space Game\n"  # one an older hermretro made from the card
+        starter = (paths.ENGINE_ROOT / "examples" / "starter" / "README.md").read_text()
+        for text in ("# My own words\n", generated, starter):
+            (self.root / "README.md").write_text(text)
+            game_card.set_fields(self.root, {"tagline": "Now with comets."})
+            layout.ensure(self.root)
+            self.assertEqual((self.root / "README.md").read_text(), text)
+            self.assertEqual(layout.check(self.root)["warnings"], [])
 
     def test_a_monochrome_game_names_its_gb_rom(self):
         (self.root / "project" / "settings.gbsres").write_text(json.dumps({"colorMode": "mono"}))
@@ -131,7 +120,7 @@ class Layout(unittest.TestCase):
         identifier = layout.new_identity(self.root)
         self.assertNotEqual(identifier, original)
         card = self.card()
-        self.assertEqual((card["id"], card["gameVersion"]), (identifier, "0.1.0"))
+        self.assertEqual((card["id"], card["gameVersion"]), (identifier, layout.FIRST_VERSION))
         self.assertEqual(card["remixOf"], {"id": original, "version": "0.2.0"})
         self.assertEqual((self.root / "CHANGELOG.md").read_text(), "# Changelog\n")
         self.assertIsNone(release.published(self.root))
@@ -173,8 +162,9 @@ class Layout(unittest.TestCase):
             "project_create", {}, {"projectRoot": str(root)}, False, lane_root=str(root), conversation_id="c"
         )
         self.assertTrue(layout.game_identity(root))
-        self.assertEqual(game_card.load(root)["rom"], "build/game.gbc")
-        self.assertTrue((root / "README.md").is_file())
+        card = game_card.load(root)
+        self.assertEqual((card["rom"], card["gameVersion"], card["license"]), ("build/game.gbc", "0.0.1", "MIT"))
+        self.assertTrue((root / "LICENSE").read_text().startswith("MIT License"))
 
     def test_the_agents_file_tools_cannot_write_the_games_record(self):
         record = str(self.root / ".hermretro" / "identity.json")
@@ -202,8 +192,11 @@ class Layout(unittest.TestCase):
         (root / "notes.txt").write_text("ideas")
         [game] = [item for item in registry.library() if item["projectRoot"] == os.path.realpath(root)]
         card = game_card.load(root)
-        self.assertEqual((card["title"], card["rom"], card["gameVersion"]), ("Older Game", "build/game.gbc", "0.1.0"))
-        self.assertIn("# Older Game", (root / "README.md").read_text())
+        self.assertEqual((card["title"], card["rom"], card["gameVersion"]), ("Older Game", "build/game.gbc", "0.0.1"))
+        self.assertNotIn("license", card, "a game made before chooses its own licence")
+        self.assertEqual(
+            (root / "README.md").read_text(), (paths.ENGINE_ROOT / "examples" / "starter" / "README.md").read_text()
+        )
         self.assertEqual(game["layout"]["problems"], [])
         self.assertEqual([item["path"] for item in game["layout"]["warnings"]], ["notes.txt"])
 
@@ -249,11 +242,11 @@ class Layout(unittest.TestCase):
         self.assertTrue(ignore.is_symlink())
 
     def test_only_its_own_marker_line_makes_a_file_replaceable(self):
-        layout.ensure(self.root)
-        mine = f"# Notes: {layout.GENERATED} is what hermretro puts in its files\n"
-        (self.root / "README.md").write_text(mine)
-        layout.ensure(self.root)
-        self.assertEqual((self.root / "README.md").read_text(), mine)
+        path = self.root / "README.md"
+        path.write_text(f"# Notes: {layout.GENERATED} is what hermretro puts in its files\n")
+        self.assertFalse(layout.replaceable(path))
+        path.write_text(f"{layout.MARKERS[0]}\n# Space Game\n")
+        self.assertTrue(layout.replaceable(path))
 
     def test_two_processes_laying_out_one_game_agree_on_its_id(self):
         root = make_project(self.home.base, "Raced Game", card=False)

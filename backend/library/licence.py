@@ -1,8 +1,9 @@
 """A game's licence: the card's ``license`` and the ``LICENSE`` file hermretro writes from it. Standard library only.
 
 The licences a game may name are the ones below: short enough to write in full, or ones whose text a game may name by
-its address (the Creative Commons licences let a work give their URI instead of a copy). A game names none until its
-author chooses; publishing waits for one (``release.readiness``: ``NO_LICENSE``).
+its address (the Creative Commons licences let a work give their URI instead of a copy). A game made here starts with
+``DEFAULT``; an older game names none until its author chooses, and publishing waits for one
+(``publish_ready.readiness``: ``NO_LICENSE``).
 """
 
 from __future__ import annotations
@@ -11,6 +12,8 @@ import time
 from pathlib import Path
 
 LICENSE_FILE = "LICENSE"
+# The licence a new game starts with.
+DEFAULT = "MIT"
 
 _MIT = """MIT License
 

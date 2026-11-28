@@ -633,14 +633,15 @@ backup protected during a restore.
 ## The game card (`game.json` + `cover.png`)
 
 Every game has a card at its project root, next to the `.gbsproj`: `game.json` and `cover.png`. A starter
-`game.json` (title only) is written when a project is created, and by `chromatic_game_info` or
+`game.json` (title, and `license` `MIT` in a game made here) is written when a project is created, and by `chromatic_game_info` or
 `chromatic_present_game` when missing. Neither file counts as game source, so writing them never marks a
 built game as changed. Unknown keys are kept (later fields need no migration).
 
 ```
 { version: 1, title, tagline, description, about, genres: [..], tags: [..], controls: { button: action },
   cover: "cover.png", coverSha256, coverForBuild /* ROM sha when the cover was set */, createdAt, updatedAt,
-  id /* the portable game id */, gameVersion /* "0.1.0" until a release */, rom /* "build/game.gbc" */,
+  id /* the portable game id */, gameVersion /* "0.0.1" until a release */, rom /* "build/game.gbc" */,
+  genresByUser? /* true: the user chose genres; chromatic_game_info changes them only with genresFromUser */,
   remixOf? /* { id, version } of the game a remix came from */,
   format /* the folder's format, layout.FORMAT_VERSION; an install refuses a newer one */,
   license? /* MIT, CC-BY-4.0, CC-BY-SA-4.0, CC-BY-NC-4.0, CC0-1.0 or All-Rights-Reserved (licence.py) */,
@@ -656,8 +657,12 @@ built game as changed. Unknown keys are kept (later fields need no migration).
   history restore brings back is still its own, and in a game made here the engine template's, GB Studio's own, is
   replaced; an installed game's `LICENSE` is its author's and a `LICENSE` of the user's own is kept, and an update never carries the
   record). `format`, `romSha256`, `builtWith` and that `LICENSE` never count as an edit of an installed game.
+- **The README** is the agent's: hermretro never writes it. A README that still starts with the marker an older
+  hermretro wrote, or is a template project's, counts as none (`layout.replaceable`; an install's fingerprint leaves it
+  out).
 - **Publishing** (`publish_ready.readiness(root, source=, last_build=)` → `{ ok, problems, warnings }`, `last_build`
   the library's `lastBuild`): the layout's problems (incl. `FORMAT_NEWER`), `CARD`, `NO_LICENSE`, `NO_LICENSE_TEXT`,
+  `NO_README` (no `README.md` of its own in the publish),
   `LICENSE_STALE` (the `LICENSE` hermretro wrote, or a made-here game's template one, is another licence), `NO_ROM`, `ROM_OLD` (`pipeline.rom_state`: not
   the last build of the sources by their digest), `ROM_UNFIT` (not a ROM a Chromatic cartridge holds, `cartridge.py`),
   `ROM_SHA_STALE` (`romSha256` is not this ROM: build again), `NO_SOURCE`, the scan's blocking findings, and
@@ -668,19 +673,23 @@ built game as changed. Unknown keys are kept (later fields need no migration).
   `TOO_LARGE` (over 50 MB in all), `TOO_MANY` (over 5000 files); the warnings `NOT_TEXT` (a file it could not read as
   text) and `PLUGIN_CODE` (the code under `plugins/`, `files`).
 
-- **Required to present:** title (1–60), tagline (8–90), description (40–400), 1–3 genres from `Action,
-  Adventure, Arcade, Exploration, Platformer, Puzzle, Racing, Role-playing, Rhythm, Shooter, Simulation,
-  Sports, Strategy, Story, Other`, and a cover. Placeholder words (TODO, TBD, lorem ipsum, …) do not count.
-  Optional: about (≤4000), tags (≤12, ≤24 chars), controls (≤12, button ≤20 chars, action ≤60 chars).
-  `game.json` is at most 64 KB.
+- **Required to present:** title (1–60), tagline (8–90), description (40–400), 1–3 genres from `Action, Adventure,
+  Arcade, Beat 'em up, Board game, Card game, Educational, Endless runner, Exploration, Farming, Fighting, Fishing,
+  Horror, Maze, Metroidvania, Mystery, Party, Pinball, Platformer, Puzzle, Quiz, Racing, Rhythm, Roguelike,
+  Role-playing, Sandbox, Shoot 'em up, Shooter, Simulation, Sports, Stealth, Story, Strategy, Survival, Tactics, Tower
+  defense, Virtual pet, Visual novel, Word game, Other`, and a cover. Placeholder words (TODO, TBD, lorem ipsum, …) do
+  not count. A stored card's 1–3 genres count even when this hermretro lacks one (a newer one's);
+  `chromatic_game_info` writes only these. Optional: about (≤4000), tags (≤12, ≤24 chars), controls (≤12, button ≤20
+  chars, action ≤60 chars). `game.json` is at most 64 KB.
 - **Cover:** a PNG of at most 512 KB, exactly 160×144, every pixel opaque, 3–32 colours (pixel art, drawn natively, never
   Image Generation), not a byte-identical copy of a PNG under `assets/` (any case of `.png`). Read by `backend/library/game_cover.py`
   with the standard library (8-bit and palette PNGs, not interlaced).
-- `chromatic_game_info` `{ title?, tagline?, description?, about?, genres?, tags?, controls?, license?, cover?,
-  project? }` (`license` only as the user chose it): with no fields it reports the card; otherwise it checks every field and stores all or
-  nothing (`INVALID_GAME_INFO` with `problems`), copying `cover` into the project. Answers `{ ok, card,
+- `chromatic_game_info` `{ title?, tagline?, description?, about?, genres?, genresFromUser?, tags?, controls?, license?,
+  cover?, project? }` (`license` another than MIT only when the user asks): with no fields it reports the card;
+  otherwise it checks every field and stores all or nothing (`INVALID_GAME_INFO` with `problems`; `GENRES_FROM_USER`
+  when it sets `genres` the user chose without `genresFromUser` true), copying `cover` into the project. Answers `{ ok, card,
   file, complete, missing, problems, nextStep }`.
-- `games[].card` = `{ title, tagline, description, about, genres, tags, controls, license, complete, missing,
+- `games[].card` = `{ title, tagline, description, about, genres, genresByUser, tags, controls, license, complete, missing,
   hasCover, coverForBuild }`; with a valid cover, `thumb` is the cover (else the captured title screen).
 
 ## The game object

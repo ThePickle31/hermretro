@@ -74,14 +74,17 @@ def create_and_edit(suite, client_a, client_b):
     made = {str(root): layout.check(root) for root in (suite.project_a, suite.project_b)}
     suite.check(
         "G1",
-        "Each new game is made in the game layout: its id, README, changelog and .gitignore",
+        "Each new game is made in the game layout: its id, version, MIT licence, changelog and .gitignore, and the "
+        "template's README left for the agent to write",
         all(report["ok"] for report in made.values())
         and all(
             layout.game_identity(root)
             and game_card.load(root).get("id") == layout.game_identity(root)
             and game_card.load(root).get("rom") == "build/game.gbc"
-            and game_card.load(root).get("gameVersion") == "0.1.0"
-            and (root / "README.md").read_text().startswith(layout.MARKERS[0])
+            and game_card.load(root).get("gameVersion") == "0.0.1"
+            and game_card.load(root).get("license") == "MIT"
+            and (root / "LICENSE").read_text().startswith("MIT License")
+            and layout.replaceable(root / "README.md")
             and all((root / name).is_file() for name in ("CHANGELOG.md", ".gitignore"))
             for root in (suite.project_a, suite.project_b)
         ),

@@ -16,7 +16,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from stat import S_ISREG
 
-from . import bindings, build_record, game_card, layout, ownership, project, shelf
+from . import bindings, build_record, game_card, layout, licence, ownership, project, shelf
 from .bindings import BindingError as BindingError
 from .bindings import session_aliases as session_aliases
 from .freshness import (  # noqa: F401 - existing library imports
@@ -390,7 +390,7 @@ class Registry:
             if entry is not None and tool != "project_select":
                 # Every game gets its card file when it is made; the agent fills it in before presenting.
                 try:
-                    game_card.scaffold(Path(root), project_title(Path(root)))
+                    game_card.scaffold(Path(root), project_title(Path(root)), license=licence.DEFAULT)
                     layout.ensure(Path(root))  # and the rest of the game layout
                 except OSError:
                     pass

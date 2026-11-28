@@ -63,8 +63,8 @@ allowed). They are hermretro's own music under its MIT license, so a game may sh
 
 ```json
 {"assets": [
-  {"assetPath": "assets/music/theme.uge", "kind": "music", "sourcePath": "audio/theme.uge"},
-  {"assetPath": "assets/sounds/coin.wav", "kind": "sound", "sourcePath": "audio/coin.wav"}]}
+  {"assetPath": "assets/music/theme.uge", "kind": "music", "sourcePath": "art/music/theme.uge"},
+  {"assetPath": "assets/sounds/coin.wav", "kind": "sound", "sourcePath": "art/sounds/coin.wav"}]}
 ```
 
 - `music`: a hUGETracker `.uge` (up to version 6) or a four-channel ProTracker `.mod` (GB Studio converts it), under

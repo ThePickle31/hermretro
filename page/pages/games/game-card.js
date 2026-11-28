@@ -170,7 +170,7 @@ function LayoutTag({ layout }) {
     return null
   }
 
-  return jsxs('span', { className: `cs-gst ${layout.problems?.length ? 'bad' : 'warn'}`, title: findings.map(item => item.path || item.code).join('\n'), children: [jsx('i', {}), 'Layout'] })
+  return jsxs('span', { className: `cs-gst ${layout.problems?.length ? 'bad' : 'warn'}`, title: findings.map(item => item.message || item.path || item.code).join('\n'), children: [jsx('i', {}), 'Layout'] })
 }
 
 /** Another library folder holds a game with this one's id (`duplicateId` in the games RPC). */

@@ -12,17 +12,20 @@ Reads or fills in the game card: `game.json` (title, tagline, description and th
 at the project root. `chromatic_present_game` needs it complete.
 
 - **Inputs:** none, to see the card and what is `missing`. `title`, `tagline` (8 to 90 characters), `description`
-  (40 to 400 characters) and `genres` (1 to 3, from the schema's list) are required to present; `cover` is the path
+  (40 to 400 characters) and `genres` (1 to 3 categories, from the schema's list, the best fit first) are required to
+  present; `genresFromUser: true` beside `genres` when the user named them, which the card keeps as `genresByUser`;
+  `cover` is the path
   of the PNG you drew, copied into the project: exactly 160x144, every pixel opaque, 3 to 32 colours, a plain
   8-bit or palette PNG of at most 512 KB, drawn yourself in the game's own palette (never Image Generation, never
-  an unchanged copy of an image under `assets/`). `license`: set it only to the one the user chose; never pick one
-  for them.
+  an unchanged copy of an image under `assets/`). `license`: a game made here starts with MIT; set another only when
+  the user asks for it.
 - **Use it:** once the game holds what was agreed, before `chromatic_present_game`; again when the game changes
-  what the card says. A call with any invalid field changes nothing, so resend every field you meant to set.
+  what the card says, its genres too when it becomes a different kind of game. A call with any invalid field changes nothing, so resend every field you meant to set.
 - **Refusals:** `INVALID_GAME_INFO`: `problems` lists each bad field (a length, a placeholder word such as TODO or
-  coming soon, a cover rule); fix all of them and call again with the whole set. `NO_PROJECT`: create or select the
+  coming soon, a cover rule); fix all of them and call again with the whole set. `GENRES_FROM_USER`: the user chose
+  the genres (`genresByUser`); leave `genres` out, or pass the ones the user asked for with `genresFromUser: true`. `NO_PROJECT`: create or select the
   game first.
-- **Example:** `chromatic_game_info {"title": "Tabby Meadow", "tagline": "Walk a tabby through a sunny meadow.", "description": "Guide a curious cat across four meadow screens, pouncing on butterflies and dodging the garden hose to reach home before dusk.", "genres": ["Adventure"], "controls": {"D-pad": "walk", "A": "pounce"}, "cover": "art/cover.png"}`
+- **Example:** `chromatic_game_info {"title": "Tabby Meadow", "tagline": "Walk a tabby through a sunny meadow.", "description": "Guide a curious cat across four meadow screens, pouncing on butterflies and dodging the garden hose to reach home before dusk.", "genres": ["Adventure"], "controls": {"D-pad": "walk", "A": "pounce"}, "cover": "art/cover/cover.png"}`
 - **More:** [cover art](../../../pixel-art/SKILL.md#in-hermretro), [In hermretro](../../SKILL.md#in-hermretro).
 
 ## `chromatic_present_game`

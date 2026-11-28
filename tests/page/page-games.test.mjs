@@ -26,7 +26,7 @@ await runScenario(async helpers => {
     assert.ok(!comet.querySelector('.cs-gline').textContent.includes('Layout'), 'a game in the layout has no tag')
     const layoutTag = [...cardFor('Old Orbit').querySelectorAll('.cs-gst')].find(tag => tag.textContent === 'Layout')
     assert.ok(layoutTag?.classList.contains('warn'), 'a warning shows the Layout tag')
-    assert.equal(layoutTag.getAttribute('title'), 'notes.txt', 'the tag names what it is about')
+    assert.equal(layoutTag.getAttribute('title'), 'notes.txt is not part of the game layout; it stays local.', 'the tag says what is wrong')
     const sameId = [...cardFor('Old Orbit').querySelectorAll('.cs-gst')].find(tag => tag.textContent === 'Same id')
     assert.equal(sameId?.getAttribute('title'), '/home/u/ChromaticGames/OldOrbitCopy', 'a shared id names the other folder')
     assert.ok(![...comet.querySelectorAll('.cs-gst')].some(tag => tag.textContent === 'Same id'), 'a game with its own id has no tag')

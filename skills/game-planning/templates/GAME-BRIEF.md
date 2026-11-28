@@ -10,6 +10,7 @@
 
 ## Concept
 - One-sentence pitch:
+- Categories (1 to 3 from `chromatic_game_info`'s genres; named by the user: yes / no):
 - Intended player / session length:
 - What makes the first build satisfying:
 

@@ -65,6 +65,7 @@ class Base(unittest.TestCase):
         self.root = make_project(self.home.base, "Ready Game")
         self.rom = self.root / "build" / "game.gbc"
         self.rom.write_bytes(make_rom())
+        (self.root / "README.md").write_text("# Ready Game\n\nThe agent's own words about it.\n")
         layout.ensure(self.root)
 
     def build(self, root=None) -> bool:
@@ -297,6 +298,26 @@ class Licence(Base):
 
 
 class Readiness(Base):
+    def test_a_publish_needs_a_readme_someone_wrote(self):
+        readme = self.root / "README.md"
+        outside = self.home.base / "outside.md"
+        outside.write_text("# Good words, kept elsewhere\n")
+        starter = (paths.ENGINE_ROOT / "examples" / "starter" / "README.md").read_text()
+        for name, make in (
+            ("missing", lambda: None),
+            ("blank", lambda: readme.write_text("  \n\n")),
+            ("the template's", lambda: readme.write_text(starter)),
+            ("an older hermretro's", lambda: readme.write_text(f"{layout.MARKERS[0]}\n# Ready Game\n")),
+            ("a link", lambda: readme.symlink_to(outside)),
+        ):
+            with self.subTest(name):
+                readme.unlink(missing_ok=True)
+                make()
+                self.assertEqual(codes(publish_ready.readme_problems(self.root)), ["NO_README"])
+        readme.unlink()
+        readme.write_text("# Ready Game\n")
+        self.assertEqual(publish_ready.readme_problems(self.root), [])
+
     def test_a_ready_game_needs_a_licence_and_its_own_fitting_current_rom(self):
         self.assertEqual(self.ready(), {"ok": True, "problems": [], "warnings": []})
         game_card.set_fields(self.root, {"license": None})
