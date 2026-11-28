@@ -20,7 +20,7 @@ import { registerTilemapTools } from "./tool-domains/tilemap.js";
 import { WebPreviewService } from "./web-preview.js";
 import { NativeDeviceCaptureService } from "./native-device-capture.js";
 import { enginePath, engineUrl } from "./engine-root.js";
-import { EmulatorSession } from "./emulator-session.js";
+import { EmulatorSession } from "./emulator/emulator-session.js";
 import { createToolResults } from "./tool-domains/results.js";
 
 const SERVER_NAME = "hermretro-engine";

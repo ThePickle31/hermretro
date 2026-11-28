@@ -30728,7 +30728,7 @@ import {
   CHROMATIC_LIVE_MAX_DURATION_SECONDS
 } from "../scripts/chromatic.mjs";
 
-// src/build.js
+// src/build/build.js
 import { execFile as execFile2, spawn } from "node:child_process";
 import { createHash as createHash8, randomUUID as randomUUID3 } from "node:crypto";
 import { constants as constants4, writeFileSync } from "node:fs";
@@ -30753,7 +30753,7 @@ import { promisify as promisify2 } from "node:util";
 import { detectDependencies, probeDependencies } from "../scripts/dependency-doctor.mjs";
 import { detectDependencies as detectDependencies2, probeDependencies as probeDependencies2 } from "../scripts/dependency-doctor.mjs";
 
-// src/compiler-selection.js
+// src/build/compiler-selection.js
 import { access as access2, lstat as lstat7, realpath as realpath5, stat as stat2 } from "node:fs/promises";
 import path15 from "node:path";
 function configuredEnvironmentValue(name3) {
@@ -30852,7 +30852,7 @@ async function selectProjectCompiler(projectRoot, configuredRoot) {
   return { toolchainRoot, cliPath, compilerRoot: cliPath ? path15.resolve(path15.dirname(cliPath), "..", "..") : null };
 }
 
-// src/debug-symbols.js
+// src/debug/debug-symbols.js
 import { createHash as createHash6, timingSafeEqual } from "node:crypto";
 var WRAM_START = 49152;
 var WRAM_END = 57343;
@@ -31178,7 +31178,7 @@ function decodeCurrentScene(manifest, bytes2) {
   return matches2[0];
 }
 
-// src/build-provenance.js
+// src/build/build-provenance.js
 import { createHash as createHash7 } from "node:crypto";
 import { constants as constants3 } from "node:fs";
 import { lstat as lstat8, open as open4, readdir as readdir3, realpath as realpath6 } from "node:fs/promises";
@@ -31410,7 +31410,7 @@ function authenticatedSourceBuild(build2) {
   return AUTHENTICATED_BUILDS.get(build2);
 }
 
-// src/build.js
+// src/build/build.js
 var execFileAsync2 = promisify2(execFile2);
 var MAX_TIMEOUT_MS = 6e5;
 var DEFAULT_TIMEOUT_MS = 12e4;
@@ -34565,7 +34565,7 @@ import path23 from "node:path";
 // src/world/custom-event-dependencies.js
 import { createHash as createHash12 } from "node:crypto";
 
-// src/reviewed-compiler.js
+// src/build/reviewed-compiler.js
 import { createHash as createHash11 } from "node:crypto";
 import { constants as constants7 } from "node:fs";
 import { lstat as lstat11, open as open6, realpath as realpath9 } from "node:fs/promises";
@@ -44663,7 +44663,7 @@ async function worldDependencies(access4, query) {
   return resultPage(returned, coverageReturned);
 }
 
-// src/emulator.js
+// src/emulator/emulator.js
 var import_pngjs8 = __toESM(require_png(), 1);
 import { spawn as spawn2 } from "node:child_process";
 import { createHash as createHash26, randomUUID as randomUUID8 } from "node:crypto";
@@ -44684,7 +44684,7 @@ import {
 import { basename as basename2, dirname as dirname3, extname, isAbsolute as isAbsolute4, relative as relative5, resolve as resolve3 } from "node:path";
 import { createInterface } from "node:readline";
 
-// src/recording-maintenance.js
+// src/recording/recording-maintenance.js
 import { createHash as createHash25, randomUUID as randomUUID7 } from "node:crypto";
 import {
   closeSync as closeSync5,
@@ -44702,7 +44702,7 @@ import {
 } from "node:fs";
 import { dirname as dirname2, join as join4, relative as relative4, resolve as resolve2, sep as sep4 } from "node:path";
 
-// src/recording-location.js
+// src/recording/recording-location.js
 import { createHash as createHash23 } from "node:crypto";
 import { closeSync as closeSync2, constants as constants8, fstatSync as fstatSync2, lstatSync as lstatSync4, openSync as openSync2, readSync as readSync2, readdirSync as readdirSync4, realpathSync as realpathSync6 } from "node:fs";
 import { basename, dirname, isAbsolute, join, relative, sep } from "node:path";
@@ -44821,12 +44821,12 @@ function recordingArchiveOrigin(root, resolvePath) {
   return original;
 }
 
-// src/recording-archive.js
+// src/recording/recording-archive.js
 import { createHash as createHash24 } from "node:crypto";
 import { closeSync as closeSync4, constants as constants10, fstatSync as fstatSync4, lstatSync as lstatSync6, openSync as openSync4, readSync as readSync4, realpathSync as realpathSync7 } from "node:fs";
 import { isAbsolute as isAbsolute3, join as join3, relative as relative3, resolve, sep as sep3 } from "node:path";
 
-// src/recording-common.js
+// src/recording/recording-common.js
 import { closeSync as closeSync3, constants as constants9, fstatSync as fstatSync3, lstatSync as lstatSync5, openSync as openSync3, readSync as readSync3, readdirSync as readdirSync5 } from "node:fs";
 import { isAbsolute as isAbsolute2, join as join2, relative as relative2, sep as sep2 } from "node:path";
 var MAX_FRAMES = 3600;
@@ -45094,7 +45094,7 @@ function artifactUsage(root, resolvePath) {
   return total;
 }
 
-// src/recording-archive.js
+// src/recording/recording-archive.js
 var MANIFEST_BYTES = 1024 * 1024;
 var JOURNAL_CHUNK_BYTES = 64 * 1024;
 var RECORDING_STATUSES = /* @__PURE__ */ new Set(["recording", "stopped", "cancelled", "failed", "interrupted"]);
@@ -45461,7 +45461,7 @@ function readRecording(root, resolvePath, options = {}) {
   return result;
 }
 
-// src/recording-maintenance.js
+// src/recording/recording-maintenance.js
 var POINTER = ".recording-archive.json";
 var MAX_ENTRIES2 = 2e4;
 var inside3 = (root, path50) => path50 === root || path50.startsWith(root + sep4);
@@ -45858,7 +45858,7 @@ var RecordingMaintenance = class {
   }
 };
 
-// src/emulator.js
+// src/emulator/emulator.js
 var MAX_EMULATOR_FRAMES = 3600;
 var MAX_EMULATOR_TIMELINE_ACTIONS = 128;
 var MAX_EMULATOR_TIMELINE_CHECKPOINTS = 64;
@@ -48998,7 +48998,7 @@ function registerEditingTools(server, context) {
   );
 }
 
-// src/web-build.js
+// src/build/web-build.js
 import { createHash as createHash27, createHmac, randomBytes, timingSafeEqual as timingSafeEqual2 } from "node:crypto";
 import { constants as constants13, createReadStream } from "node:fs";
 import {
@@ -50507,7 +50507,7 @@ function registerWebTools(server, context) {
 // src/tool-domains/build.js
 import path39 from "node:path";
 
-// src/toolchain-prepare.js
+// src/build/toolchain-prepare.js
 import path38 from "node:path";
 import { pathToFileURL } from "node:url";
 async function prepareToolchain(packageRoot, components, options = {}) {
@@ -60837,7 +60837,7 @@ var NativeDeviceCaptureService = class {
   }
 };
 
-// src/source-debug.js
+// src/debug/source-debug.js
 import { constants as constants24 } from "node:fs";
 import { lstat as lstat26, open as open25, realpath as realpath27 } from "node:fs/promises";
 import path48 from "node:path";
@@ -61732,7 +61732,7 @@ async function createSourceDebugContext(options) {
   return SourceDebugContext.create(options);
 }
 
-// src/playtest-errors.js
+// src/emulator/playtest-errors.js
 var PlaytestError = class extends Error {
   code;
   recordingPath;
@@ -61744,7 +61744,7 @@ var PlaytestError = class extends Error {
   }
 };
 
-// src/emulator-session.js
+// src/emulator/emulator-session.js
 async function runWithSourceDebugState(current, setContext, operation) {
   setContext(void 0);
   try {

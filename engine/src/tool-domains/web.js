@@ -1,7 +1,7 @@
 // The browser build and its player: web_build, web_preview, device_capture and web_preview_close.
 import { z } from "zod";
-import { doctor } from "../build.js";
-import { webBuildFailureResult, buildWeb } from "../web-build.js";
+import { doctor } from "../build/build.js";
+import { webBuildFailureResult, buildWeb } from "../build/web-build.js";
 import { nativeSelectionSchema } from "../device-capture/native-protocol.js";
 import { enginePath } from "../engine-root.js";
 import { closeSession, reachOutside, updateExisting } from "./annotations.js";

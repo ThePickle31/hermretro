@@ -21,8 +21,8 @@ import {
   recordingPrefixPin,
   RECORDING_RESERVE_BYTES,
 } from "./recording-common.js";
-import { sha256Hex } from "./shared/bytes.js";
-import { sameFile } from "./shared/files.js";
+import { sha256Hex } from "../shared/bytes.js";
+import { sameFile } from "../shared/files.js";
 const MANIFEST_BYTES = 1024 * 1024;
 const JOURNAL_CHUNK_BYTES = 64 * 1024;
 const RECORDING_STATUSES = new Set(["recording", "stopped", "cancelled", "failed", "interrupted"]);

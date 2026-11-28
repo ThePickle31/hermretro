@@ -1,5 +1,5 @@
 import { createHash, timingSafeEqual } from "node:crypto";
-import { isObject } from "./shared/values.js";
+import { isObject } from "../shared/values.js";
 const WRAM_START = 0xc000;
 const WRAM_END = 0xdfff;
 const SCENE_POINTER_BYTES = 3;

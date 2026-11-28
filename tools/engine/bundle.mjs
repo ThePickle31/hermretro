@@ -8,7 +8,7 @@
 // --entry is the server's own module (the engine's src/entry.js). --engine defaults to engine and --out to the
 // engine's dist/server.js. The build runs in a temporary folder holding a copy of the engine's src/, scripts/ and
 // package.json and of the pinned packages as its node_modules, so the bundle's module comments name each module's
-// source (`// src/emulator.js`, `// node_modules/zod/...`) and modules resolve as they do in the engine. The bundle
+// source (`// src/emulator/emulator.js`, `// node_modules/zod/...`) and modules resolve as they do in the engine. The bundle
 // may hold only the engine's modules and packages its lock file (scripts/runtime-package-lock.json) names at that
 // version, each with its licence file, whose text the engine's notices (licenses/bundled-javascript.txt) carry; the
 // engine's folders may hold no links (as its manifest requires). A stopped build leaves nothing behind.
