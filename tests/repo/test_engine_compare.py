@@ -306,6 +306,22 @@ class EngineCompareTests(unittest.TestCase):
         self.assertIn("a reference moved between two of a group would not be seen", done.stdout)
         self.assertIn("FIX:", done.stdout)
 
+    def test_unordered_two_bindings_alike_made_one_are_reported(self):
+        # The first bundle's two bindings alike, the second's one: the first prints undefined, the second 1.
+        done = self.compare_unordered(
+            "var cache;\nvar cache2;\nfunction read() {\n  cache = 1;\n  return cache2;\n}\nconsole.log(read());\n",
+            "var cache;\nvar cache;\nfunction read() {\n  cache = 1;\n  return cache;\n}\nconsole.log(read());\n",
+        )
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+
+    def test_unordered_a_binding_inside_a_statement_renamed_differs(self):
+        # A local's name is what its function's .name gives.
+        done = self.compare_unordered(
+            "function read() {\n  const alpha = () => {};\n  return alpha.name;\n}\nconsole.log(read());\n",
+            "function read() {\n  const beta = () => {};\n  return beta.name;\n}\nconsole.log(read());\n",
+        )
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+
     def test_unordered_a_second_copy_of_a_statement_is_named_as_itself(self):
         done = self.compare_unordered('console.log("ready");\n', 'console.log("ready");\nconsole.log("ready");\n')
         self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
