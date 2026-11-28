@@ -1,6 +1,7 @@
-"""tools/engine/compare_moves.mjs: two src/ folders hold the same code only moved when every top-level statement, every
-import and every other file is in both, wherever it stands. A path may change, never what it reaches: an import is
-compared by the module it reaches (or the package it names), and an engine file named by engineUrl by its bytes."""
+"""tools/engine/compare_moves.mjs: two src/ folders hold the same modules only moved when each module after is paired
+with one of the same code before, and every path it names reaches the pair of what it reached: a module, a file of the
+folder, or a file of the engine outside it. A module that changed, one with no pair and a path that reaches something
+else are each a difference."""
 
 import shutil
 import subprocess
@@ -13,29 +14,43 @@ SCRIPT = ROOT / "tools" / "engine" / "compare_moves.mjs"
 NODE = shutil.which("node")
 INSTALLED = (ROOT / "tools" / "engine" / "npm" / "node_modules" / "acorn" / "package.json").is_file()
 
+MAIN = (
+    'import { readFile } from "node:fs/promises";\n'
+    'import { doctor } from "../scripts/doctor.mjs";\n'
+    'import { helper } from "./helper.js";\n'
+    'import { run } from "./wrap-a.js";\n'
+    "export const LIMIT = 16;\n"
+    'export const CATALOG = engineUrl("src/catalog.json");\n'
+    "export const TEXT = String.raw`\\x61`;\n"
+    "export const BIG = 1e999;\n"
+    "export async function start(file) {\n  return helper(LIMIT) + run(1) + doctor() + (await readFile(file)).length;\n}\n"
+)
+# Two modules with the same code, each wrapping another conversion.
+WRAP = 'import { convert } from "./CONVERSION.js";\nexport function run(value) {\n  return convert(value);\n}\n'
 BEFORE = {
-    "main.js": (
-        'import { readFile } from "node:fs/promises";\n'
-        'import { helper } from "./helper.js";\n'
-        'export const LIMIT = 16;\n'
-        'export const CATALOG = engineUrl("src/catalog.json");\n'
-        "export const TEXT = String.raw`\\x61`;\n"
-        "export const BIG = 1e999;\n"
-        "export async function run(file) {\n  return helper(LIMIT) + (await readFile(file)).length;\n}\n"
-    ),
+    "main.js": MAIN,
     "helper.js": 'export function helper(value) {\n  return value * 2;\n}\nexport { LIMIT } from "./main.js";\n',
     "other.js": "export function helper(value) {\n  return value * 3;\n}\n",
+    "wrap-a.js": WRAP.replace("CONVERSION", "double"),
+    "wrap-b.js": WRAP.replace("CONVERSION", "triple"),
+    "double.js": "export function convert(value) {\n  return value * 2;\n}\n",
+    "triple.js": "export function convert(value) {\n  return value * 3;\n}\n",
     "catalog.json": '{"events": 1}\n',
     "other.json": '{"events": 2}\n',
 }
-# The same code, moved into folders: only paths change (and 0x10 is 16).
+# The same modules, moved into folders: only their paths change (and 0x10 is 16).
 MOVED = {
-    "area/main.js": BEFORE["main.js"]
+    "area/main.js": MAIN.replace('"../scripts/doctor.mjs"', '"../../scripts/doctor.mjs"')
     .replace('"./helper.js"', '"../shared/helper.js"')
+    .replace('"./wrap-a.js"', '"../wrap/wrap-a.js"')
     .replace("LIMIT = 16", "LIMIT = 0x10")
     .replace('"src/catalog.json"', '"src/area/catalog.json"'),
     "shared/helper.js": BEFORE["helper.js"].replace('"./main.js"', '"../area/main.js"'),
     "shared/other.js": BEFORE["other.js"],
+    "wrap/wrap-a.js": WRAP.replace("CONVERSION", "../convert/double"),
+    "wrap/wrap-b.js": WRAP.replace("CONVERSION", "../convert/triple"),
+    "convert/double.js": BEFORE["double.js"],
+    "convert/triple.js": BEFORE["triple.js"],
     "area/catalog.json": BEFORE["catalog.json"],
     "area/other.json": BEFORE["other.json"],
 }
@@ -45,9 +60,16 @@ CHANGED = {
     "an export added": ("shared/helper.js", "export { LIMIT }", "export function extra() {}\nexport { LIMIT }"),
     "an import from another package": ("area/main.js", '"node:fs/promises"', '"node:fs"'),
     "an import from another module of the same name": ("area/main.js", '"../shared/helper.js"', '"../shared/other.js"'),
+    "an import from a module with the same code": ("area/main.js", '"../wrap/wrap-a.js"', '"../wrap/wrap-b.js"'),
+    "a path out of src/ left as it was": ("area/main.js", '"../../scripts/doctor.mjs"', '"../scripts/doctor.mjs"'),
     "an engine file with other bytes": ("area/main.js", '"src/area/catalog.json"', '"src/area/other.json"'),
     "a template's raw text": ("area/main.js", "String.raw`\\x61`", "String.raw`a`"),
     "a number that is not finite": ("area/main.js", "BIG = 1e999", "BIG = null"),
+    "a declaration moved to another module": (
+        "shared/other.js",
+        "export function helper",
+        "export const MOVED = 1;\nexport function helper",
+    ),
     "a file's bytes": ("area/catalog.json", '{"events": 1}', '{"events": 3}'),
 }
 
@@ -65,7 +87,7 @@ class CompareMoves(unittest.TestCase):
                 folders.append(str(Path(temporary, name)))
             return subprocess.run([NODE, str(SCRIPT), *folders], capture_output=True, text=True, check=False)
 
-    def test_code_moved_into_folders_is_the_same(self):
+    def test_modules_moved_into_folders_are_the_same(self):
         result = self.compare(BEFORE, MOVED)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("0 differences", result.stdout)
@@ -81,8 +103,15 @@ class CompareMoves(unittest.TestCase):
                 self.assertIn("differs", result.stdout)
                 self.assertIn("FIX:", result.stdout)
 
-    def test_folders_it_cannot_read_end_with_a_fix(self):
+    def test_missing_folders_end_with_a_fix(self):
         result = subprocess.run([NODE, str(SCRIPT)], capture_output=True, text=True, check=False)
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("FIX:", result.stderr)
+
+    def test_a_folder_it_cannot_read_ends_with_a_fix(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            absent = str(Path(temporary, "absent"))
+            result = subprocess.run([NODE, str(SCRIPT), absent, absent], capture_output=True, text=True, check=False)
         self.assertEqual(result.returncode, 2)
         self.assertIn("FIX:", result.stderr)
 
