@@ -38,6 +38,8 @@ class Organization(unittest.TestCase):
         (self.root / "assets" / "sprites" / "bosses" / "rolling_can.png").write_bytes(b"png")
         (self.root / "assets" / "music" / "old_town").mkdir(parents=True)
         (self.root / "assets" / "music" / "old_town" / "theme.uge").write_bytes(b"uge")
+        (self.root / "assets" / "backgrounds").mkdir(parents=True)
+        (self.root / "assets" / "backgrounds" / "title_screen.webp").write_bytes(b"webp")
         for relative, data in (
             ("sprites/hero.png", b"png"),
             ("sprites/hero.mjs", b"draw()\n"),
@@ -51,7 +53,12 @@ class Organization(unittest.TestCase):
             ("sounds/coin.sav", b"fx"),
             ("cover/cover.py", b"draw()\n"),
             ("levels.json", b"[]\n"),
-            ("palette.json", b'{\n  "label": "caf\\u00e9"\n}\n'),  # json.dumps(indent=2) spells it so
+            (
+                "palette.json",
+                b'{\n  "label": "caf\\u00e9",\n  "note": "a \\"[quoted\\" bracket {"\n}\n',
+            ),  # as json.dumps
+            ("rooms.json", b'{\n  "rooms": [\n    [\n      1\n    ],\n    {}\n  ]\n}\n'),
+            ("backgrounds/title_screen.py", b"draw()\n"),  # beside assets/backgrounds/title_screen.webp
             ("music/old_town/theme.uge", b"uge"),  # the asset's own folder
             ("palette.gpl", b"GIMP Palette\n"),
             ("hero.aseprite", b"ase"),
@@ -72,6 +79,10 @@ class Organization(unittest.TestCase):
         self.write("map.json", b'{"rooms": [1, 2]}\n')
         self.write("broken.json", b"{\n")
         self.write("nan.json", b'{\n  "scale": NaN\n}\n')
+        self.write("shallow.json", b'{\n  "rooms": [\n  1,\n  2\n  ]\n}\n')
+        (self.root / "assets" / "music").mkdir(parents=True)
+        (self.root / "assets" / "music" / "town_theme.mod.uge").write_bytes(b"uge")  # a different stem
+        self.write("music/town_theme.uge", b"uge")
         (self.root / "assets" / "sprites" / "level_boss").mkdir(parents=True)  # a folder of that name is not a file
         (self.root / "assets" / "sprites" / "level_boss.walk.png").write_bytes(b"png")  # another stem
         self.write("sprites/draw.py", b"print(1)\r\n")
@@ -84,7 +95,9 @@ class Organization(unittest.TestCase):
                 ("ART_FORMAT", "art/map.json"),
                 ("ART_FORMAT", "art/nan.json"),
                 ("ART_FORMAT", "art/notes.md"),
+                ("ART_FORMAT", "art/shallow.json"),
                 ("ART_FOLDER", "art/imports"),
+                ("ART_NAME", "art/music/town_theme.uge"),
                 ("ART_NAME", "art/sprites/Big Hero.png"),
                 ("ART_FORMAT", "art/sprites/draw.py"),
                 ("ART_NAME", "art/sprites/level_boss.png"),

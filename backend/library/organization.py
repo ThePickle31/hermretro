@@ -170,11 +170,11 @@ def well_named(root: Path, parts: list[str]) -> bool:
 
 
 def stem(name: str) -> str:
-    """A file's name without the kinds of file art/ holds at its end (``hero.png.gbsres`` and ``hero.mjs`` are
-    ``hero``; ``boss.walk.png`` is ``boss.walk``)."""
-    while (suffix := Path(name).suffix.lower()) in FILE_KINDS and suffix != name.lower():
-        name = name[: -len(suffix)]
-    return name
+    """A file's name without its extension, and a GB Studio sidecar's without the asset's too (``hero.mjs`` and
+    ``hero.png.gbsres`` are ``hero``; ``boss.walk.png`` is ``boss.walk``)."""
+    if name.lower().endswith(".gbsres"):
+        name = name[: -len(".gbsres")]
+    return Path(name).stem
 
 
 def format_problem(path: Path) -> str | None:
@@ -205,18 +205,37 @@ def format_problem(path: Path) -> str | None:
 
 
 def _indented(text: str, value) -> bool:
-    """Whether JSON text is laid out with 2-space indents: a list or object with anything in it spans lines, each
-    line indented with spaces only, by a multiple of 2, never more than 2 deeper than the line before."""
+    """Whether JSON text is laid out with 2-space indents: a list or object with anything in it spans lines, and each
+    line starts with exactly 2 spaces for every list or object it is inside (a closing bracket one level out)."""
     lines = text.rstrip("\n").split("\n")
     if isinstance(value, (list, dict)) and value and len(lines) == 1:
         return False
-    previous = 0
+    depth = 0
     for line in lines:
-        indent = len(line) - len(line.lstrip(" "))
-        if line[indent : indent + 1] == "\t" or indent % 2 or indent > previous + 2:
+        body = line.lstrip(" ")
+        closing = body[:1] in ("]", "}")
+        if len(line) - len(body) != 2 * (depth - 1 if closing else depth):
             return False
-        previous = indent
+        depth += _depth_change(body)
     return True
+
+
+def _depth_change(line: str) -> int:
+    """How many lists and objects a line of JSON opens minus how many it closes, outside its strings."""
+    change, quoted, escaped = 0, False, False
+    for char in line:
+        if escaped:
+            escaped = False
+        elif quoted:
+            escaped = char == "\\"
+            quoted = char != '"'
+        elif char == '"':
+            quoted = True
+        elif char in "[{":
+            change += 1
+        elif char in "]}":
+            change -= 1
+    return change
 
 
 _INVALID = object()
