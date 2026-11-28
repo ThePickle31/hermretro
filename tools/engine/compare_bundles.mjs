@@ -310,16 +310,17 @@ function labels({ ast }, { scope }, rounds = Infinity) {
       if (reference.identifier === variable.identifiers[0]) return true; // its own declaration
       const parent = parents.get(reference.identifier);
       if (!reference.isReadOnly() || parent?.type !== "MemberExpression" || parent.object !== reference.identifier) return false;
-      // The member read must not hand the namespace on: a call or a tagged template of it passes it as `this`, and a
-      // write, an update or a delete of it changes the namespace itself. Parentheses change neither.
+      // Only a member read whose value goes on without the namespace: what the export holds read further, constructed,
+      // or kept in a binding. Anything else (a call or tagged template passing the namespace as `this`, a write, an
+      // update, a delete, an optional chain, a destructuring target) is compared as an ordinary binding.
+      // Parentheses change nothing.
       let member = parent;
       let above = parents.get(member);
       while (above?.type === "ParenthesizedExpression") [member, above] = [above, parents.get(above)];
-      if (above?.type === "CallExpression" && above.callee === member) return false;
-      if (above?.type === "TaggedTemplateExpression" && above.tag === member) return false;
-      if ((above?.type === "AssignmentExpression" || above?.type === "ForInStatement" || above?.type === "ForOfStatement") && above.left === member) return false;
-      if (above?.type === "UpdateExpression" || (above?.type === "UnaryExpression" && above.operator === "delete")) return false;
-      return true;
+      if (above?.type === "MemberExpression") return above.object === member;
+      if (above?.type === "NewExpression") return above.callee === member;
+      if (above?.type === "VariableDeclarator") return above.init === member;
+      return false;
     });
   };
   for (const found of manager.scopes) {
