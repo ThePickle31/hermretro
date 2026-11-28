@@ -1,13 +1,13 @@
 {
  "manifest_schema": 1,
  "package_name": "hermretro-engine",
- "package_version": "2.0.15",
+ "package_version": "2.0.16",
  "distribution_directory_name": "engine",
- "file_count": 323,
+ "file_count": 332,
  "symlink_count": 0,
- "total_bytes": 32236962,
+ "total_bytes": 32245240,
  "suffix_counts": {
-  ".js": 137,
+  ".js": 146,
   ".md": 60,
   ".gbsres": 42,
   ".json": 21,
@@ -26,7 +26,7 @@
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "66ed68caa3941b3aeaa552dc0f53ac06a08c177b825cfca84acc71c5ade59634",
+ "aggregate_sha256": "eddfbe8ad268e91c8089eb24e56c7daddb43c24637302af7f119981a78adc82c",
  "entries": [
   {
    "path": "LICENSE",
@@ -38,9 +38,9 @@
   {
    "path": "README.md",
    "type": "file",
-   "size": 13009,
+   "size": 13247,
    "mode": "0o644",
-   "sha256": "ef73bb43b33412a694b35d87cf67c5a6f4292f1c48e907745590186cd6c57ec4"
+   "sha256": "44a42925c54eee103a9d3a3386083696088cd9601db2203b0e61a79d1b3dbffd"
   },
   {
    "path": "THIRD_PARTY_NOTICES.md",
@@ -115,9 +115,9 @@
   {
    "path": "dist/server.js",
    "type": "file",
-   "size": 2624534,
+   "size": 2626375,
    "mode": "0o644",
-   "sha256": "2fd6ddd1e2bc7092ea1d80f90d451e2d18372a61026872fc28779a25c69511e3"
+   "sha256": "ef1b5b1cd42391e53781acc133152afa8db25bdc3c116c04c4f116ea95e85a7b"
   },
   {
    "path": "docs/agent-guide.md",
@@ -1020,7 +1020,7 @@
    "type": "file",
    "size": 2866,
    "mode": "0o644",
-   "sha256": "aad173af9092cbeb5e2ae258e4058e51417c9277c8b51b1f963b5d6cb966047f"
+   "sha256": "8975a8f77909645a08028244f1a0456381ce1c57549cf3b2102dc24da7a38c69"
   },
   {
    "path": "scripts/chromatic-runtime.mjs",
@@ -1499,11 +1499,39 @@
    "sha256": "45693065487e6d4d922db252e1911aa774a6ea9301f9011adf7d2d497d2cc49b"
   },
   {
+   "path": "src/build/web-build-artifacts.js",
+   "type": "file",
+   "size": 8598,
+   "mode": "0o644",
+   "sha256": "51b9796d585a4d2033fde568b52685076746c1003bc2b9648e9e2702b1326eae"
+  },
+  {
+   "path": "src/build/web-build-output.js",
+   "type": "file",
+   "size": 11269,
+   "mode": "0o644",
+   "sha256": "f07bac56525c25cbde80b12de932673dd6d2c30ea5a51e88f31307f30343fdbe"
+  },
+  {
+   "path": "src/build/web-build-paths.js",
+   "type": "file",
+   "size": 6313,
+   "mode": "0o644",
+   "sha256": "97e6961f5621ca5aacebd992fee20bfe54fa9cd2afc1199466ddadc4f758cefc"
+  },
+  {
+   "path": "src/build/web-build-signing.js",
+   "type": "file",
+   "size": 7329,
+   "mode": "0o644",
+   "sha256": "a4b3ac7b40d423a6df00e2a786ca6f2ae5ce5e074eb148336ee5c5a740a4d9f3"
+  },
+  {
    "path": "src/build/web-build.js",
    "type": "file",
-   "size": 46130,
+   "size": 15219,
    "mode": "0o644",
-   "sha256": "32ae89dbfa2bb08c382b992056196926334cb249eef7b48179a8e2836c1bda3b"
+   "sha256": "2581493d01434a720f90dea11e4faffcebb014569ffed3c1f03cf6c1f20346af"
   },
   {
    "path": "src/debug/debug-symbols.js",
@@ -1543,9 +1571,9 @@
   {
    "path": "src/device/native-device-capture.js",
    "type": "file",
-   "size": 71908,
+   "size": 71979,
    "mode": "0o644",
-   "sha256": "c84494c1f89f5196adf6e64e290b0da40e32f01815af6f07a6651ffc0991c84c"
+   "sha256": "1d3f5e964eef485c33c60e2ef6cf9c203b5163effe9bf21182c20b9b3f239ad1"
   },
   {
    "path": "src/device-capture/device-picker.js",
@@ -1800,11 +1828,32 @@
    "sha256": "37583e8c903701d006bde4900b90b3fd66ec111febeb471c2742a79b4f911662"
   },
   {
+   "path": "src/preview/web-preview-annotations.js",
+   "type": "file",
+   "size": 12907,
+   "mode": "0o644",
+   "sha256": "8d4de75dc76318debfa5eb91b12204b0daca22ce6b59095c7c52bfab0431cee4"
+  },
+  {
+   "path": "src/preview/web-preview-capture-checks.js",
+   "type": "file",
+   "size": 10668,
+   "mode": "0o644",
+   "sha256": "da90134ca53babb7be4c55cc95f5d5d5aea687cad983c7a70de288fd75cedee8"
+  },
+  {
    "path": "src/preview/web-preview-captures.js",
    "type": "file",
-   "size": 34263,
+   "size": 24255,
    "mode": "0o644",
-   "sha256": "607044bf47fd91168b686224bb60d9a105357b29bfcec382204a16adcb0afc0c"
+   "sha256": "5e8edbc4693c2f980db351fe402acbf8862f989a876d945c265d4640991cd79b"
+  },
+  {
+   "path": "src/preview/web-preview-common.js",
+   "type": "file",
+   "size": 6325,
+   "mode": "0o644",
+   "sha256": "dfbb54e581938e34b8becdecfb88e8310c4ded1fa0b61baba01627738b4f03eb"
   },
   {
    "path": "src/preview/web-preview-flash.js",
@@ -1849,6 +1898,20 @@
    "sha256": "93498b3d492f2e96dd3c2361442e0833c572220e8d51ec4b9171ec1514a61ad0"
   },
   {
+   "path": "src/preview/web-preview-router.js",
+   "type": "file",
+   "size": 8330,
+   "mode": "0o644",
+   "sha256": "d2ced942f0b46baffe7bec34fbebe1cd91573e7783707a6d2c2af8bfae648023"
+  },
+  {
+   "path": "src/preview/web-preview-routes.js",
+   "type": "file",
+   "size": 20338,
+   "mode": "0o644",
+   "sha256": "b4af4ed68131dc457d96c4031c212ec5001b3d455ea5874ff606f21bbcd7a108"
+  },
+  {
    "path": "src/preview/web-preview-states.js",
    "type": "file",
    "size": 14745,
@@ -1858,9 +1921,9 @@
   {
    "path": "src/preview/web-preview.js",
    "type": "file",
-   "size": 66623,
+   "size": 21593,
    "mode": "0o644",
-   "sha256": "ca8328cba61fde4f2ed4a4a35f902e43a6581fa363e4fb760e2215355ce26ad2"
+   "sha256": "6a95e46ac9910f288f3ffbf7ee4cfed8b2f2af5468ff51b93cf665658398f823"
   },
   {
    "path": "src/project/inventory.js",

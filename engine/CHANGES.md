@@ -18,6 +18,12 @@ Every change to the engine raises its version, `version` in `package.json` (2.0.
 version first. A note in this file is not a change to the engine. 2.0.0, the first version named `hermretro-engine`,
 holds every change since ModRetro's 1.0.34.
 
+## 2.0.16
+
+- src/build/web-build*.js, src/preview/web-preview*.js: web-build.js, web-preview.js and web-preview-captures.js split
+  along their seams into modules under 600 lines, their declarations moved as they are (compare_bundles.mjs
+  --unordered: the same statements)
+
 ## 2.0.15
 
 - src/authoring/scene-batch*.js, src/build/build*.js, rom-header.js: scene-batch.js and build.js split along their

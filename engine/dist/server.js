@@ -416,11 +416,11 @@ var require_codegen = __commonJS({
         const rhs = this.rhs === void 0 ? "" : ` = ${this.rhs}`;
         return `${varKind} ${this.name}${rhs};` + _n;
       }
-      optimizeNames(names, constants25) {
+      optimizeNames(names, constants26) {
         if (!names[this.name.str])
           return;
         if (this.rhs)
-          this.rhs = optimizeExpr(this.rhs, names, constants25);
+          this.rhs = optimizeExpr(this.rhs, names, constants26);
         return this;
       }
       get names() {
@@ -437,10 +437,10 @@ var require_codegen = __commonJS({
       render({ _n }) {
         return `${this.lhs} = ${this.rhs};` + _n;
       }
-      optimizeNames(names, constants25) {
+      optimizeNames(names, constants26) {
         if (this.lhs instanceof code_1.Name && !names[this.lhs.str] && !this.sideEffects)
           return;
-        this.rhs = optimizeExpr(this.rhs, names, constants25);
+        this.rhs = optimizeExpr(this.rhs, names, constants26);
         return this;
       }
       get names() {
@@ -501,8 +501,8 @@ var require_codegen = __commonJS({
       optimizeNodes() {
         return `${this.code}` ? this : void 0;
       }
-      optimizeNames(names, constants25) {
-        this.code = optimizeExpr(this.code, names, constants25);
+      optimizeNames(names, constants26) {
+        this.code = optimizeExpr(this.code, names, constants26);
         return this;
       }
       get names() {
@@ -531,12 +531,12 @@ var require_codegen = __commonJS({
         }
         return nodes.length > 0 ? this : void 0;
       }
-      optimizeNames(names, constants25) {
+      optimizeNames(names, constants26) {
         const { nodes } = this;
         let i = nodes.length;
         while (i--) {
           const n = nodes[i];
-          if (n.optimizeNames(names, constants25))
+          if (n.optimizeNames(names, constants26))
             continue;
           subtractNames(names, n.names);
           nodes.splice(i, 1);
@@ -589,12 +589,12 @@ var require_codegen = __commonJS({
           return void 0;
         return this;
       }
-      optimizeNames(names, constants25) {
+      optimizeNames(names, constants26) {
         var _a;
-        this.else = (_a = this.else) === null || _a === void 0 ? void 0 : _a.optimizeNames(names, constants25);
-        if (!(super.optimizeNames(names, constants25) || this.else))
+        this.else = (_a = this.else) === null || _a === void 0 ? void 0 : _a.optimizeNames(names, constants26);
+        if (!(super.optimizeNames(names, constants26) || this.else))
           return;
-        this.condition = optimizeExpr(this.condition, names, constants25);
+        this.condition = optimizeExpr(this.condition, names, constants26);
         return this;
       }
       get names() {
@@ -617,10 +617,10 @@ var require_codegen = __commonJS({
       render(opts) {
         return `for(${this.iteration})` + super.render(opts);
       }
-      optimizeNames(names, constants25) {
-        if (!super.optimizeNames(names, constants25))
+      optimizeNames(names, constants26) {
+        if (!super.optimizeNames(names, constants26))
           return;
-        this.iteration = optimizeExpr(this.iteration, names, constants25);
+        this.iteration = optimizeExpr(this.iteration, names, constants26);
         return this;
       }
       get names() {
@@ -656,10 +656,10 @@ var require_codegen = __commonJS({
       render(opts) {
         return `for(${this.varKind} ${this.name} ${this.loop} ${this.iterable})` + super.render(opts);
       }
-      optimizeNames(names, constants25) {
-        if (!super.optimizeNames(names, constants25))
+      optimizeNames(names, constants26) {
+        if (!super.optimizeNames(names, constants26))
           return;
-        this.iterable = optimizeExpr(this.iterable, names, constants25);
+        this.iterable = optimizeExpr(this.iterable, names, constants26);
         return this;
       }
       get names() {
@@ -701,11 +701,11 @@ var require_codegen = __commonJS({
         (_b = this.finally) === null || _b === void 0 ? void 0 : _b.optimizeNodes();
         return this;
       }
-      optimizeNames(names, constants25) {
+      optimizeNames(names, constants26) {
         var _a, _b;
-        super.optimizeNames(names, constants25);
-        (_a = this.catch) === null || _a === void 0 ? void 0 : _a.optimizeNames(names, constants25);
-        (_b = this.finally) === null || _b === void 0 ? void 0 : _b.optimizeNames(names, constants25);
+        super.optimizeNames(names, constants26);
+        (_a = this.catch) === null || _a === void 0 ? void 0 : _a.optimizeNames(names, constants26);
+        (_b = this.finally) === null || _b === void 0 ? void 0 : _b.optimizeNames(names, constants26);
         return this;
       }
       get names() {
@@ -1006,7 +1006,7 @@ var require_codegen = __commonJS({
     function addExprNames(names, from) {
       return from instanceof code_1._CodeOrName ? addNames(names, from.names) : names;
     }
-    function optimizeExpr(expr, names, constants25) {
+    function optimizeExpr(expr, names, constants26) {
       if (expr instanceof code_1.Name)
         return replaceName(expr);
       if (!canOptimize(expr))
@@ -1021,14 +1021,14 @@ var require_codegen = __commonJS({
         return items;
       }, []));
       function replaceName(n) {
-        const c = constants25[n.str];
+        const c = constants26[n.str];
         if (c === void 0 || names[n.str] !== 1)
           return n;
         delete names[n.str];
         return c;
       }
       function canOptimize(e) {
-        return e instanceof code_1._Code && e._items.some((c) => c instanceof code_1.Name && names[c.str] === 1 && constants25[c.str] !== void 0);
+        return e instanceof code_1._Code && e._items.some((c) => c instanceof code_1.Name && names[c.str] === 1 && constants26[c.str] !== void 0);
       }
     }
     function subtractNames(names, from) {
@@ -3267,8 +3267,8 @@ var require_utils = __commonJS({
       }
       return ind;
     }
-    function removeDotSegments(path59) {
-      let input = path59;
+    function removeDotSegments(path67) {
+      let input = path67;
       const output = [];
       let nextSlash = -1;
       let len = 0;
@@ -3673,8 +3673,8 @@ var require_schemes = __commonJS({
       }
       if (wsComponent.resourceName) {
         const queryIndex = wsComponent.resourceName.indexOf("?");
-        const path59 = queryIndex === -1 ? wsComponent.resourceName : wsComponent.resourceName.slice(0, queryIndex);
-        wsComponent.path = path59 && path59 !== "/" ? path59 : void 0;
+        const path67 = queryIndex === -1 ? wsComponent.resourceName : wsComponent.resourceName.slice(0, queryIndex);
+        wsComponent.path = path67 && path67 !== "/" ? path67 : void 0;
         wsComponent.query = queryIndex === -1 ? void 0 : wsComponent.resourceName.slice(queryIndex + 1);
         wsComponent.resourceName = void 0;
       }
@@ -7680,7 +7680,7 @@ var require_crc = __commonJS({
 var require_parser = __commonJS({
   "node_modules/pngjs/lib/parser.js"(exports, module) {
     "use strict";
-    var constants25 = require_constants();
+    var constants26 = require_constants();
     var CrcCalculator = require_crc();
     var Parser = module.exports = function(options, dependencies) {
       this._options = options;
@@ -7691,12 +7691,12 @@ var require_parser = __commonJS({
       this._palette = [];
       this._colorType = 0;
       this._chunks = {};
-      this._chunks[constants25.TYPE_IHDR] = this._handleIHDR.bind(this);
-      this._chunks[constants25.TYPE_IEND] = this._handleIEND.bind(this);
-      this._chunks[constants25.TYPE_IDAT] = this._handleIDAT.bind(this);
-      this._chunks[constants25.TYPE_PLTE] = this._handlePLTE.bind(this);
-      this._chunks[constants25.TYPE_tRNS] = this._handleTRNS.bind(this);
-      this._chunks[constants25.TYPE_gAMA] = this._handleGAMA.bind(this);
+      this._chunks[constants26.TYPE_IHDR] = this._handleIHDR.bind(this);
+      this._chunks[constants26.TYPE_IEND] = this._handleIEND.bind(this);
+      this._chunks[constants26.TYPE_IDAT] = this._handleIDAT.bind(this);
+      this._chunks[constants26.TYPE_PLTE] = this._handlePLTE.bind(this);
+      this._chunks[constants26.TYPE_tRNS] = this._handleTRNS.bind(this);
+      this._chunks[constants26.TYPE_gAMA] = this._handleGAMA.bind(this);
       this.read = dependencies.read;
       this.error = dependencies.error;
       this.metadata = dependencies.metadata;
@@ -7711,10 +7711,10 @@ var require_parser = __commonJS({
       };
     };
     Parser.prototype.start = function() {
-      this.read(constants25.PNG_SIGNATURE.length, this._parseSignature.bind(this));
+      this.read(constants26.PNG_SIGNATURE.length, this._parseSignature.bind(this));
     };
     Parser.prototype._parseSignature = function(data) {
-      let signature = constants25.PNG_SIGNATURE;
+      let signature = constants26.PNG_SIGNATURE;
       for (let i = 0; i < signature.length; i++) {
         if (data[i] !== signature[i]) {
           this.error(new Error("Invalid file signature"));
@@ -7731,7 +7731,7 @@ var require_parser = __commonJS({
         name3 += String.fromCharCode(data[i]);
       }
       let ancillary = Boolean(data[4] & 32);
-      if (!this._hasIHDR && type !== constants25.TYPE_IHDR) {
+      if (!this._hasIHDR && type !== constants26.TYPE_IHDR) {
         this.error(new Error("Expected IHDR on beggining"));
         return;
       }
@@ -7779,7 +7779,7 @@ var require_parser = __commonJS({
         this.error(new Error("Unsupported bit depth " + depth));
         return;
       }
-      if (!(colorType in constants25.COLORTYPE_TO_BPP_MAP)) {
+      if (!(colorType in constants26.COLORTYPE_TO_BPP_MAP)) {
         this.error(new Error("Unsupported color type"));
         return;
       }
@@ -7796,16 +7796,16 @@ var require_parser = __commonJS({
         return;
       }
       this._colorType = colorType;
-      let bpp = constants25.COLORTYPE_TO_BPP_MAP[this._colorType];
+      let bpp = constants26.COLORTYPE_TO_BPP_MAP[this._colorType];
       this._hasIHDR = true;
       this.metadata({
         width,
         height,
         depth,
         interlace: Boolean(interlace),
-        palette: Boolean(colorType & constants25.COLORTYPE_PALETTE),
-        color: Boolean(colorType & constants25.COLORTYPE_COLOR),
-        alpha: Boolean(colorType & constants25.COLORTYPE_ALPHA),
+        palette: Boolean(colorType & constants26.COLORTYPE_PALETTE),
+        color: Boolean(colorType & constants26.COLORTYPE_COLOR),
+        alpha: Boolean(colorType & constants26.COLORTYPE_ALPHA),
         bpp,
         colorType
       });
@@ -7829,7 +7829,7 @@ var require_parser = __commonJS({
     };
     Parser.prototype._parseTRNS = function(data) {
       this._crc.write(data);
-      if (this._colorType === constants25.COLORTYPE_PALETTE_COLOR) {
+      if (this._colorType === constants26.COLORTYPE_PALETTE_COLOR) {
         if (this._palette.length === 0) {
           this.error(new Error("Transparency chunk must be after palette"));
           return;
@@ -7843,10 +7843,10 @@ var require_parser = __commonJS({
         }
         this.palette(this._palette);
       }
-      if (this._colorType === constants25.COLORTYPE_GRAYSCALE) {
+      if (this._colorType === constants26.COLORTYPE_GRAYSCALE) {
         this.transColor([data.readUInt16BE(0)]);
       }
-      if (this._colorType === constants25.COLORTYPE_COLOR) {
+      if (this._colorType === constants26.COLORTYPE_COLOR) {
         this.transColor([
           data.readUInt16BE(0),
           data.readUInt16BE(2),
@@ -7860,7 +7860,7 @@ var require_parser = __commonJS({
     };
     Parser.prototype._parseGAMA = function(data) {
       this._crc.write(data);
-      this.gamma(data.readUInt32BE(0) / constants25.GAMMA_DIVISION);
+      this.gamma(data.readUInt32BE(0) / constants26.GAMMA_DIVISION);
       this._handleChunkEnd();
     };
     Parser.prototype._handleIDAT = function(length) {
@@ -7872,7 +7872,7 @@ var require_parser = __commonJS({
     };
     Parser.prototype._parseIDAT = function(length, data) {
       this._crc.write(data);
-      if (this._colorType === constants25.COLORTYPE_PALETTE_COLOR && this._palette.length === 0) {
+      if (this._colorType === constants26.COLORTYPE_PALETTE_COLOR && this._palette.length === 0) {
         throw new Error("Expected palette not found");
       }
       this.inflateData(data);
@@ -8360,9 +8360,9 @@ var require_parser_async = __commonJS({
 var require_bitpacker = __commonJS({
   "node_modules/pngjs/lib/bitpacker.js"(exports, module) {
     "use strict";
-    var constants25 = require_constants();
+    var constants26 = require_constants();
     module.exports = function(dataIn, width, height, options) {
-      let outHasAlpha = [constants25.COLORTYPE_COLOR_ALPHA, constants25.COLORTYPE_ALPHA].indexOf(
+      let outHasAlpha = [constants26.COLORTYPE_COLOR_ALPHA, constants26.COLORTYPE_ALPHA].indexOf(
         options.colorType
       ) !== -1;
       if (options.colorType === options.inputColorType) {
@@ -8382,11 +8382,11 @@ var require_bitpacker = __commonJS({
       }
       let data = options.bitDepth !== 16 ? dataIn : new Uint16Array(dataIn.buffer);
       let maxValue = 255;
-      let inBpp = constants25.COLORTYPE_TO_BPP_MAP[options.inputColorType];
+      let inBpp = constants26.COLORTYPE_TO_BPP_MAP[options.inputColorType];
       if (inBpp === 4 && !options.inputHasAlpha) {
         inBpp = 3;
       }
-      let outBpp = constants25.COLORTYPE_TO_BPP_MAP[options.colorType];
+      let outBpp = constants26.COLORTYPE_TO_BPP_MAP[options.colorType];
       if (options.bitDepth === 16) {
         maxValue = 65535;
         outBpp *= 2;
@@ -8410,24 +8410,24 @@ var require_bitpacker = __commonJS({
         let blue;
         let alpha = maxValue;
         switch (options.inputColorType) {
-          case constants25.COLORTYPE_COLOR_ALPHA:
+          case constants26.COLORTYPE_COLOR_ALPHA:
             alpha = data[inIndex + 3];
             red = data[inIndex];
             green = data[inIndex + 1];
             blue = data[inIndex + 2];
             break;
-          case constants25.COLORTYPE_COLOR:
+          case constants26.COLORTYPE_COLOR:
             red = data[inIndex];
             green = data[inIndex + 1];
             blue = data[inIndex + 2];
             break;
-          case constants25.COLORTYPE_ALPHA:
+          case constants26.COLORTYPE_ALPHA:
             alpha = data[inIndex + 1];
             red = data[inIndex];
             green = red;
             blue = red;
             break;
-          case constants25.COLORTYPE_GRAYSCALE:
+          case constants26.COLORTYPE_GRAYSCALE:
             red = data[inIndex];
             green = red;
             blue = red;
@@ -8460,8 +8460,8 @@ var require_bitpacker = __commonJS({
         for (let x = 0; x < width; x++) {
           let rgba = getRGBA(data, inIndex);
           switch (options.colorType) {
-            case constants25.COLORTYPE_COLOR_ALPHA:
-            case constants25.COLORTYPE_COLOR:
+            case constants26.COLORTYPE_COLOR_ALPHA:
+            case constants26.COLORTYPE_COLOR:
               if (options.bitDepth === 8) {
                 outData[outIndex] = rgba.red;
                 outData[outIndex + 1] = rgba.green;
@@ -8478,8 +8478,8 @@ var require_bitpacker = __commonJS({
                 }
               }
               break;
-            case constants25.COLORTYPE_ALPHA:
-            case constants25.COLORTYPE_GRAYSCALE: {
+            case constants26.COLORTYPE_ALPHA:
+            case constants26.COLORTYPE_GRAYSCALE: {
               let grayscale = (rgba.red + rgba.green + rgba.blue) / 3;
               if (options.bitDepth === 8) {
                 outData[outIndex] = grayscale;
@@ -8652,7 +8652,7 @@ var require_filter_pack = __commonJS({
 var require_packer = __commonJS({
   "node_modules/pngjs/lib/packer.js"(exports, module) {
     "use strict";
-    var constants25 = require_constants();
+    var constants26 = require_constants();
     var CrcStream = require_crc();
     var bitPacker = require_bitpacker();
     var filter = require_filter_pack();
@@ -8665,23 +8665,23 @@ var require_packer = __commonJS({
       options.inputHasAlpha = options.inputHasAlpha != null ? options.inputHasAlpha : true;
       options.deflateFactory = options.deflateFactory || zlib.createDeflate;
       options.bitDepth = options.bitDepth || 8;
-      options.colorType = typeof options.colorType === "number" ? options.colorType : constants25.COLORTYPE_COLOR_ALPHA;
-      options.inputColorType = typeof options.inputColorType === "number" ? options.inputColorType : constants25.COLORTYPE_COLOR_ALPHA;
+      options.colorType = typeof options.colorType === "number" ? options.colorType : constants26.COLORTYPE_COLOR_ALPHA;
+      options.inputColorType = typeof options.inputColorType === "number" ? options.inputColorType : constants26.COLORTYPE_COLOR_ALPHA;
       if ([
-        constants25.COLORTYPE_GRAYSCALE,
-        constants25.COLORTYPE_COLOR,
-        constants25.COLORTYPE_COLOR_ALPHA,
-        constants25.COLORTYPE_ALPHA
+        constants26.COLORTYPE_GRAYSCALE,
+        constants26.COLORTYPE_COLOR,
+        constants26.COLORTYPE_COLOR_ALPHA,
+        constants26.COLORTYPE_ALPHA
       ].indexOf(options.colorType) === -1) {
         throw new Error(
           "option color type:" + options.colorType + " is not supported at present"
         );
       }
       if ([
-        constants25.COLORTYPE_GRAYSCALE,
-        constants25.COLORTYPE_COLOR,
-        constants25.COLORTYPE_COLOR_ALPHA,
-        constants25.COLORTYPE_ALPHA
+        constants26.COLORTYPE_GRAYSCALE,
+        constants26.COLORTYPE_COLOR,
+        constants26.COLORTYPE_COLOR_ALPHA,
+        constants26.COLORTYPE_ALPHA
       ].indexOf(options.inputColorType) === -1) {
         throw new Error(
           "option input color type:" + options.inputColorType + " is not supported at present"
@@ -8705,7 +8705,7 @@ var require_packer = __commonJS({
     };
     Packer.prototype.filterData = function(data, width, height) {
       let packedData = bitPacker(data, width, height, this._options);
-      let bpp = constants25.COLORTYPE_TO_BPP_MAP[this._options.colorType];
+      let bpp = constants26.COLORTYPE_TO_BPP_MAP[this._options.colorType];
       let filteredData = filter(packedData, width, height, this._options, bpp);
       return filteredData;
     };
@@ -8725,8 +8725,8 @@ var require_packer = __commonJS({
     };
     Packer.prototype.packGAMA = function(gamma) {
       let buf = Buffer.alloc(4);
-      buf.writeUInt32BE(Math.floor(gamma * constants25.GAMMA_DIVISION), 0);
-      return this._packChunk(constants25.TYPE_gAMA, buf);
+      buf.writeUInt32BE(Math.floor(gamma * constants26.GAMMA_DIVISION), 0);
+      return this._packChunk(constants26.TYPE_gAMA, buf);
     };
     Packer.prototype.packIHDR = function(width, height) {
       let buf = Buffer.alloc(13);
@@ -8737,13 +8737,13 @@ var require_packer = __commonJS({
       buf[10] = 0;
       buf[11] = 0;
       buf[12] = 0;
-      return this._packChunk(constants25.TYPE_IHDR, buf);
+      return this._packChunk(constants26.TYPE_IHDR, buf);
     };
     Packer.prototype.packIDAT = function(data) {
-      return this._packChunk(constants25.TYPE_IDAT, data);
+      return this._packChunk(constants26.TYPE_IDAT, data);
     };
     Packer.prototype.packIEND = function() {
-      return this._packChunk(constants25.TYPE_IEND, null);
+      return this._packChunk(constants26.TYPE_IEND, null);
     };
   }
 });
@@ -8754,7 +8754,7 @@ var require_packer_async = __commonJS({
     "use strict";
     var util2 = __require("util");
     var Stream = __require("stream");
-    var constants25 = require_constants();
+    var constants26 = require_constants();
     var Packer = require_packer();
     var PackerAsync = module.exports = function(opt) {
       Stream.call(this);
@@ -8765,7 +8765,7 @@ var require_packer_async = __commonJS({
     };
     util2.inherits(PackerAsync, Stream);
     PackerAsync.prototype.pack = function(data, width, height, gamma) {
-      this.emit("data", Buffer.from(constants25.PNG_SIGNATURE));
+      this.emit("data", Buffer.from(constants26.PNG_SIGNATURE));
       this.emit("data", this._packer.packIHDR(width, height));
       if (gamma) {
         this.emit("data", this._packer.packGAMA(gamma));
@@ -9093,7 +9093,7 @@ var require_packer_sync = __commonJS({
     if (!zlib.deflateSync) {
       hasSyncZlib = false;
     }
-    var constants25 = require_constants();
+    var constants26 = require_constants();
     var Packer = require_packer();
     module.exports = function(metaData, opt) {
       if (!hasSyncZlib) {
@@ -9104,7 +9104,7 @@ var require_packer_sync = __commonJS({
       let options = opt || {};
       let packer = new Packer(options);
       let chunks = [];
-      chunks.push(Buffer.from(constants25.PNG_SIGNATURE));
+      chunks.push(Buffer.from(constants26.PNG_SIGNATURE));
       chunks.push(packer.packIHDR(metaData.width, metaData.height));
       if (metaData.gamma) {
         chunks.push(packer.packGAMA(metaData.gamma));
@@ -9284,7 +9284,7 @@ var require_png = __commonJS({
 // src/entry.js
 import { readFileSync as readFileSync3 } from "node:fs";
 import os7 from "node:os";
-import path58 from "node:path";
+import path66 from "node:path";
 import { pathToFileURL as pathToFileURL2 } from "node:url";
 
 // node_modules/zod/v3/external.js
@@ -9765,8 +9765,8 @@ function getErrorMap() {
 
 // node_modules/zod/v3/helpers/parseUtil.js
 var makeIssue = (params) => {
-  const { data, path: path59, errorMaps, issueData } = params;
-  const fullPath = [...path59, ...issueData.path || []];
+  const { data, path: path67, errorMaps, issueData } = params;
+  const fullPath = [...path67, ...issueData.path || []];
   const fullIssue = {
     ...issueData,
     path: fullPath
@@ -9882,11 +9882,11 @@ var errorUtil;
 
 // node_modules/zod/v3/types.js
 var ParseInputLazyPath = class {
-  constructor(parent, value, path59, key) {
+  constructor(parent, value, path67, key) {
     this._cachedPath = [];
     this.parent = parent;
     this.data = value;
-    this._path = path59;
+    this._path = path67;
     this._key = key;
   }
   get path() {
@@ -13523,10 +13523,10 @@ function assignProp(target, prop, value) {
     configurable: true
   });
 }
-function getElementAtPath(obj2, path59) {
-  if (!path59)
+function getElementAtPath(obj2, path67) {
+  if (!path67)
     return obj2;
-  return path59.reduce((acc, key) => acc?.[key], obj2);
+  return path67.reduce((acc, key) => acc?.[key], obj2);
 }
 function promiseAllObject(promisesObj) {
   const keys = Object.keys(promisesObj);
@@ -13846,11 +13846,11 @@ function aborted(x, startIndex = 0) {
   }
   return false;
 }
-function prefixIssues(path59, issues) {
+function prefixIssues(path67, issues) {
   return issues.map((iss) => {
     var _a;
     (_a = iss).path ?? (_a.path = []);
-    iss.path.unshift(path59);
+    iss.path.unshift(path67);
     return iss;
   });
 }
@@ -17261,11 +17261,11 @@ function normalizeObjectSchema(schema2) {
   }
   return void 0;
 }
-function getDotPath(path59) {
-  if (path59.length === 0) {
+function getDotPath(path67) {
+  if (path67.length === 0) {
     return "object root";
   }
-  return path59.reduce((acc, seg, index) => {
+  return path67.reduce((acc, seg, index) => {
     if (index === 0) {
       return String(seg);
     }
@@ -30788,8 +30788,8 @@ function boundedRead(fd, size) {
   if (readSync(fd, Buffer.alloc(1), 0, 1, offset)) throw new Error("Chromatic journal grew while reading");
   return bytes2;
 }
-function owned(filename, stat8, directory) {
-  if (stat8.isSymbolicLink() || (directory ? !stat8.isDirectory() : !stat8.isFile() || stat8.nlink !== 1) || realpathSync3(filename) !== path18.resolve(filename) || process.getuid && stat8.uid !== process.getuid() || process.platform !== "win32" && (stat8.mode & 511) !== (directory ? 448 : 384)) {
+function owned(filename, stat10, directory) {
+  if (stat10.isSymbolicLink() || (directory ? !stat10.isDirectory() : !stat10.isFile() || stat10.nlink !== 1) || realpathSync3(filename) !== path18.resolve(filename) || process.getuid && stat10.uid !== process.getuid() || process.platform !== "win32" && (stat10.mode & 511) !== (directory ? 448 : 384)) {
     throw new Error(`Unsafe Chromatic operation journal identity: ${filename}`);
   }
 }
@@ -42831,7 +42831,7 @@ import { closeSync as closeSync2, constants as constants7, fstatSync as fstatSyn
 import { basename, dirname, isAbsolute, join, relative, sep } from "node:path";
 var MAX_BYTES = 512 * 1024 * 1024;
 var MAX_ENTRIES = 2e4;
-var inside = (root, path59) => path59 === root || path59.startsWith(root + sep);
+var inside = (root, path67) => path67 === root || path67.startsWith(root + sep);
 function unchanged2(a, b) {
   return ["dev", "ino", "mode", "uid", "gid", "nlink", "size", "mtimeMs", "ctimeMs"].every((key) => a[key] === b[key]);
 }
@@ -42840,11 +42840,11 @@ function owned2(st) {
     throw new Error("Recording archive requires owned paths without special or writable-by-others permission bits");
   }
 }
-function bytes(path59, maximum) {
-  const before = lstatSync4(path59);
+function bytes(path67, maximum) {
+  const before = lstatSync4(path67);
   owned2(before);
   if (!before.isFile() || before.nlink !== 1 || before.size > maximum) throw new Error("Invalid archive metadata file");
-  const fd = openSync2(path59, constants7.O_RDONLY | (constants7.O_NOFOLLOW ?? 0) | (constants7.O_NONBLOCK ?? 0));
+  const fd = openSync2(path67, constants7.O_RDONLY | (constants7.O_NOFOLLOW ?? 0) | (constants7.O_NONBLOCK ?? 0));
   try {
     if (!unchanged2(before, fstatSync2(fd))) throw new Error("Archive metadata identity changed");
     const out = Buffer.alloc(before.size + 1);
@@ -42854,7 +42854,7 @@ function bytes(path59, maximum) {
       size += n;
       if (size > before.size) throw new Error("Archive metadata grew");
     }
-    if (size !== before.size || !unchanged2(before, fstatSync2(fd)) || !unchanged2(before, lstatSync4(path59)))
+    if (size !== before.size || !unchanged2(before, fstatSync2(fd)) || !unchanged2(before, lstatSync4(path67)))
       throw new Error("Archive metadata changed");
     return out.subarray(0, size);
   } finally {
@@ -42867,20 +42867,20 @@ function recordingInventory(root, resolvePath) {
   const rows = [];
   let total = 0;
   let count3 = 0;
-  const visit = (path59) => {
-    const before = lstatSync4(path59);
+  const visit = (path67) => {
+    const before = lstatSync4(path67);
     owned2(before);
     if (++count3 > MAX_ENTRIES) throw new Error("Recording member limit exceeded");
-    const name3 = relative(root, path59);
+    const name3 = relative(root, path67);
     if (before.isDirectory()) {
       rows.push([name3, "directory", before.mode & 4095]);
-      for (const child of readdirSync4(path59).sort((a, b) => Buffer.compare(Buffer.from(a), Buffer.from(b))))
-        visit(join(path59, child));
+      for (const child of readdirSync4(path67).sort((a, b) => Buffer.compare(Buffer.from(a), Buffer.from(b))))
+        visit(join(path67, child));
     } else {
       if (!before.isFile() || before.nlink !== 1) throw new Error("Recording contains a linked or non-regular member");
       total += before.size;
       if (total > MAX_BYTES) throw new Error("Recording archive byte limit exceeded");
-      const fd = openSync2(path59, constants7.O_RDONLY | (constants7.O_NOFOLLOW ?? 0) | (constants7.O_NONBLOCK ?? 0));
+      const fd = openSync2(path67, constants7.O_RDONLY | (constants7.O_NOFOLLOW ?? 0) | (constants7.O_NONBLOCK ?? 0));
       try {
         if (!unchanged2(before, fstatSync2(fd))) throw new Error("Recording member identity changed");
         const hash2 = createHash21("sha256");
@@ -42898,7 +42898,7 @@ function recordingInventory(root, resolvePath) {
         closeSync2(fd);
       }
     }
-    if (!unchanged2(before, lstatSync4(path59))) throw new Error("Recording changed during inventory");
+    if (!unchanged2(before, lstatSync4(path67))) throw new Error("Recording changed during inventory");
   };
   visit(root);
   for (const marker of [".gitignore", ".npmignore"])
@@ -43136,14 +43136,14 @@ function canonicalEventPayload(line) {
   return Buffer.from(result, "utf8");
 }
 function inside2(root, value) {
-  const path59 = relative2(root, value);
-  return path59 === "" || !isAbsolute2(path59) && path59 !== ".." && !path59.startsWith(`..${sep2}`);
+  const path67 = relative2(root, value);
+  return path67 === "" || !isAbsolute2(path67) && path67 !== ".." && !path67.startsWith(`..${sep2}`);
 }
-function boundedReadFile(path59, maximum, label = "Recording metadata") {
-  const before = lstatSync5(path59);
+function boundedReadFile(path67, maximum, label = "Recording metadata") {
+  const before = lstatSync5(path67);
   if (!before.isFile() || before.isSymbolicLink()) throw new Error(`${label} must be a regular file`);
   if (before.size > maximum) throw new Error(`${label} exceeds its byte limit`);
-  const fd = openSync3(path59, constants8.O_RDONLY | (constants8.O_NOFOLLOW ?? 0) | (constants8.O_NONBLOCK ?? 0));
+  const fd = openSync3(path67, constants8.O_RDONLY | (constants8.O_NOFOLLOW ?? 0) | (constants8.O_NONBLOCK ?? 0));
   try {
     const opened = fstatSync3(fd);
     if (!opened.isFile() || opened.dev !== before.dev || opened.ino !== before.ino)
@@ -43160,7 +43160,7 @@ function boundedReadFile(path59, maximum, label = "Recording metadata") {
       chunks.push(buffer.subarray(0, count3));
     }
     const after = fstatSync3(fd);
-    const pathAfter = lstatSync5(path59);
+    const pathAfter = lstatSync5(path67);
     if (after.size !== size || after.dev !== pathAfter.dev || after.ino !== pathAfter.ino || !pathAfter.isFile() || pathAfter.isSymbolicLink() || opened.size !== after.size || opened.mtimeMs !== after.mtimeMs) {
       throw new Error(`${label} changed while being read`);
     }
@@ -43177,13 +43177,13 @@ function directoryBytes(root) {
     if (!identity6.isDirectory() || identity6.isSymbolicLink())
       throw new Error("Recording files and directories must not be symbolic links");
     for (const name3 of readdirSync5(directory)) {
-      const path59 = join2(directory, name3);
-      const stat8 = lstatSync5(path59);
+      const path67 = join2(directory, name3);
+      const stat10 = lstatSync5(path67);
       count3 += 1;
       if (count3 > MAX_RECORDING_EVENTS) throw new RecordingLimitError("Recording storage exceeds the supported limit");
-      if (stat8.isSymbolicLink()) throw new Error("Recording files and directories must not be symbolic links");
-      if (stat8.isDirectory()) walk(path59);
-      else if (stat8.isFile()) total += stat8.size;
+      if (stat10.isSymbolicLink()) throw new Error("Recording files and directories must not be symbolic links");
+      if (stat10.isDirectory()) walk(path67);
+      else if (stat10.isFile()) total += stat10.size;
       else throw new Error("Recording artifacts must be regular files");
       if (total > MAX_RECORDING_BYTES) throw new RecordingLimitError("Recording storage exceeds the supported limit");
     }
@@ -43209,9 +43209,9 @@ function artifactUsage(root, resolvePath) {
     const bytes2 = boundedReadFile(ledger, 1024 * 1024, "The derived-artifact ledger");
     for (const line of bytes2.toString("utf8").split(/\r?\n/).filter(Boolean)) {
       const row = JSON.parse(line);
-      const path59 = resolvePath(row.path, { existing: false });
+      const path67 = resolvePath(row.path, { existing: false });
       const size = boundedInteger(row.bytes, "derived artifact size", 0, MAX_RECORDING_BYTES);
-      if (!inside2(root, path59) && !(originalRoot && inside2(originalRoot, path59))) total += size;
+      if (!inside2(root, path67) && !(originalRoot && inside2(originalRoot, path67))) total += size;
     }
   }
   return total;
@@ -43587,10 +43587,10 @@ function readRecording(root, resolvePath, options = {}) {
 // src/recording/recording-maintenance.js
 var POINTER = ".recording-archive.json";
 var MAX_ENTRIES2 = 2e4;
-var inside3 = (root, path59) => path59 === root || path59.startsWith(root + sep4);
-var absent2 = (path59) => {
+var inside3 = (root, path67) => path67 === root || path67.startsWith(root + sep4);
+var absent2 = (path67) => {
   try {
-    lstatSync7(path59);
+    lstatSync7(path67);
     return false;
   } catch (error2) {
     if (error2.code === "ENOENT") return true;
@@ -43605,14 +43605,14 @@ function owned3(entry) {
     throw new Error("Recording maintenance requires owned paths without special or writable-by-others permission bits");
   }
 }
-function file(path59, maximum, expected) {
-  const before = lstatSync7(path59);
+function file(path67, maximum, expected) {
+  const before = lstatSync7(path67);
   owned3(before);
   if (expected !== void 0 && !same(expected, before)) throw new Error("Recording file changed before opening");
   if (!before.isFile() || before.isSymbolicLink() || before.nlink !== 1 || before.size > maximum) {
     throw new Error("Unsafe or oversized recording maintenance file");
   }
-  const fd = openSync5(path59, constants10.O_RDONLY | (constants10.O_NOFOLLOW ?? 0) | (constants10.O_NONBLOCK ?? 0));
+  const fd = openSync5(path67, constants10.O_RDONLY | (constants10.O_NOFOLLOW ?? 0) | (constants10.O_NONBLOCK ?? 0));
   try {
     if (!same(before, fstatSync5(fd))) throw new Error("Recording file identity changed");
     const buffer = Buffer.alloc(before.size + 1);
@@ -43623,7 +43623,7 @@ function file(path59, maximum, expected) {
       if (size > before.size) throw new Error("Recording file grew");
     }
     const bytes2 = buffer.subarray(0, size);
-    if (bytes2.length !== before.size || !same(before, fstatSync5(fd)) || !same(before, lstatSync7(path59))) {
+    if (bytes2.length !== before.size || !same(before, fstatSync5(fd)) || !same(before, lstatSync7(path67))) {
       throw new Error("Recording file changed during reading");
     }
     return bytes2;
@@ -43709,7 +43709,7 @@ var RecordingMaintenance = class {
       }
     };
     try {
-      for (const [label, path60] of [
+      for (const [label, path68] of [
         ["authorized-root", this.project],
         ["artifacts", join4(this.project, "artifacts")],
         ["access-directory", join4(this.project, "artifacts", ".recording-access")]
@@ -43717,30 +43717,30 @@ var RecordingMaintenance = class {
         stage = label;
         let st2;
         try {
-          st2 = lstatSync7(path60);
+          st2 = lstatSync7(path68);
         } catch (error2) {
           if (error2.code !== "ENOENT" || label === "authorized-root") throw error2;
           verifyDirectories();
           return { ...common, lease: { status: "absent-observed", missing: label } };
         }
-        if (!st2.isDirectory() || st2.isSymbolicLink() || realpathSync8(path60) !== path60 || st2.uid !== process.getuid() || (st2.mode & 3602) !== 0)
+        if (!st2.isDirectory() || st2.isSymbolicLink() || realpathSync8(path68) !== path68 || st2.uid !== process.getuid() || (st2.mode & 3602) !== 0)
           throw new AccessSnapshotError("unsafe-path");
-        directories.push({ path: path60, stat: st2 });
+        directories.push({ path: path68, stat: st2 });
       }
       stage = "lease-file";
-      const path59 = join4(this.project, "artifacts", ".recording-access", "lease.json");
+      const path67 = join4(this.project, "artifacts", ".recording-access", "lease.json");
       let st;
       try {
-        st = lstatSync7(path59);
+        st = lstatSync7(path67);
       } catch (error2) {
         if (error2.code !== "ENOENT") throw error2;
         verifyDirectories();
         return { ...common, lease: { status: "absent-observed", missing: "lease-file" } };
       }
-      if (!st.isFile() || st.isSymbolicLink() || st.nlink !== 1 || st.uid !== process.getuid() || (st.mode & 4095) !== 384 || st.size > 4096 || realpathSync8(path59) !== path59)
+      if (!st.isFile() || st.isSymbolicLink() || st.nlink !== 1 || st.uid !== process.getuid() || (st.mode & 4095) !== 384 || st.size > 4096 || realpathSync8(path67) !== path67)
         throw new AccessSnapshotError("unsafe-file");
-      const raw = file(path59, 4096, st);
-      if (!same(st, lstatSync7(path59))) throw new AccessSnapshotError("changed");
+      const raw = file(path67, 4096, st);
+      if (!same(st, lstatSync7(path67))) throw new AccessSnapshotError("changed");
       stage = "lease-schema";
       let parsed;
       try {
@@ -43754,7 +43754,7 @@ var RecordingMaintenance = class {
       }
       const sha2562 = createHash23("sha256").update(raw).digest("hex");
       verifyDirectories();
-      if (!same(st, lstatSync7(path59))) throw new AccessSnapshotError("changed");
+      if (!same(st, lstatSync7(path67))) throw new AccessSnapshotError("changed");
       const matchesSavedLease = this.#leased && this.#savedLease !== void 0 && same(st, this.#savedLease.identity) && sha2562 === this.#savedLease.sha256;
       return {
         ...common,
@@ -43782,10 +43782,10 @@ var RecordingMaintenance = class {
   }
   resolvePath = (value, { existing }) => {
     if (typeof value !== "string") throw new Error("A recording path is required");
-    const path59 = resolve2(this.project, value);
-    if (!inside3(this.project, path59)) throw new Error("Recording path is outside the authorized project");
+    const path67 = resolve2(this.project, value);
+    if (!inside3(this.project, path67)) throw new Error("Recording path is outside the authorized project");
     let part = this.project;
-    for (const segment of relative4(this.project, path59).split(sep4).filter(Boolean)) {
+    for (const segment of relative4(this.project, path67).split(sep4).filter(Boolean)) {
       part = join4(part, segment);
       if (absent2(part)) {
         if (existing) throw new Error("Recording path is missing");
@@ -43795,18 +43795,18 @@ var RecordingMaintenance = class {
       owned3(st);
       if (st.isSymbolicLink() || realpathSync8(part) !== part) throw new Error("Recording path is redirected");
     }
-    return path59;
+    return path67;
   };
-  #directory(path59) {
-    this.resolvePath(path59, { existing: true });
-    if (!lstatSync7(path59).isDirectory()) throw new Error("Expected a recording directory");
+  #directory(path67) {
+    this.resolvePath(path67, { existing: true });
+    if (!lstatSync7(path67).isDirectory()) throw new Error("Expected a recording directory");
   }
-  #protectedDirectory(path59) {
-    this.resolvePath(path59, { existing: false });
-    if (absent2(path59)) mkdirSync2(path59, { mode: 448 });
-    this.#directory(path59);
+  #protectedDirectory(path67) {
+    this.resolvePath(path67, { existing: false });
+    if (absent2(path67)) mkdirSync2(path67, { mode: 448 });
+    this.#directory(path67);
     for (const marker of [".gitignore", ".npmignore"]) {
-      const name3 = join4(path59, marker);
+      const name3 = join4(path67, marker);
       if (absent2(name3)) writeFileSync(name3, "*\n", { flag: "wx", mode: 384 });
       if (!file(name3, 2).equals(Buffer.from("*\n"))) throw new Error("Recording package-protection marker differs");
     }
@@ -43820,16 +43820,16 @@ var RecordingMaintenance = class {
     this.#directory(artifacts);
     const root = join4(artifacts, ".recording-access");
     this.#protectedDirectory(root);
-    const path59 = join4(root, "lease.json");
+    const path67 = join4(root, "lease.json");
     const bytes2 = Buffer.from(JSON.stringify({ schemaVersion: 1, pid: process.pid, token: randomUUID6() }) + "\n");
     try {
-      writeFileSync(path59, bytes2, { flag: "wx", mode: 384 });
+      writeFileSync(path67, bytes2, { flag: "wx", mode: 384 });
     } catch (error2) {
       const failure = new RecordingAccessError(error2);
       this.#lastAcquisitionFailure = failure.failure;
       throw failure;
     }
-    const identity6 = lstatSync7(path59);
+    const identity6 = lstatSync7(path67);
     this.#leased = true;
     this.#savedLease = {
       identity: identity6,
@@ -43839,9 +43839,9 @@ var RecordingMaintenance = class {
     return () => {
       if (this.#incomplete)
         throw new Error("Recording maintenance is incomplete; access lease retained for reconciliation");
-      if (!same(identity6, lstatSync7(path59)) || !file(path59, 4096).equals(bytes2))
+      if (!same(identity6, lstatSync7(path67)) || !file(path67, 4096).equals(bytes2))
         throw new Error("Recording access lease changed; closure is unresolved");
-      unlinkSync2(path59);
+      unlinkSync2(path67);
       this.#leased = false;
       this.#savedLease = void 0;
     };
@@ -43897,8 +43897,8 @@ var RecordingMaintenance = class {
     }
     return absent2(join4(original, POINTER)) ? original : this.retrieve(original).archivePath;
   }
-  isArchived(path59) {
-    return inside3(this.#archiveRoot(), path59);
+  isArchived(path67) {
+    return inside3(this.#archiveRoot(), path67);
   }
   archive(recordingPath2) {
     if (!this.#leased) throw new Error("Recording maintenance requires exclusive access");
@@ -45024,8 +45024,8 @@ var EmulatorService = class {
       if (folder === this.projectRoot) break;
     }
   }
-  #resolveDirectory(path59) {
-    const resolved = this.#resolvePath(path59, { existing: false });
+  #resolveDirectory(path67) {
+    const resolved = this.#resolvePath(path67, { existing: false });
     if (!existsSync(resolved) || !statSync3(resolved).isDirectory()) {
       throw new EmulatorError("recordingPath must name an existing recording directory");
     }
@@ -45034,9 +45034,9 @@ var EmulatorService = class {
   #assertRecordingPackageProtection(recordingRoot) {
     try {
       for (const name3 of [".gitignore", ".npmignore"]) {
-        const path59 = resolve3(recordingRoot, name3);
-        const entry = lstatSync8(path59);
-        if (entry.isSymbolicLink() || !entry.isFile() || entry.size !== 2 || !readFileSync2(path59).equals(Buffer.from("*\n"))) {
+        const path67 = resolve3(recordingRoot, name3);
+        const entry = lstatSync8(path67);
+        if (entry.isSymbolicLink() || !entry.isFile() || entry.size !== 2 || !readFileSync2(path67).equals(Buffer.from("*\n"))) {
           throw new Error("recording package-protection marker changed");
         }
       }
@@ -45111,9 +45111,9 @@ var EmulatorService = class {
     if (!this.#recordingRequested || root === void 0) return;
     try {
       if (!existsSync(root) || realpathSync9(root) !== root || !statSync3(root).isDirectory()) return;
-      const path59 = resolve3(root, "worker-failures.jsonl");
-      if (existsSync(path59) && (lstatSync8(path59).isSymbolicLink() || statSync3(path59).size > 8192)) return;
-      appendFileSync(path59, `${JSON.stringify({ at: (/* @__PURE__ */ new Date()).toISOString(), message: message2.slice(0, 2e3) })}
+      const path67 = resolve3(root, "worker-failures.jsonl");
+      if (existsSync(path67) && (lstatSync8(path67).isSymbolicLink() || statSync3(path67).size > 8192)) return;
+      appendFileSync(path67, `${JSON.stringify({ at: (/* @__PURE__ */ new Date()).toISOString(), message: message2.slice(0, 2e3) })}
 `, {
         mode: 384
       });
@@ -45181,17 +45181,17 @@ var EmulatorService = class {
       }
     }
   }
-  #resolvePath(path59, options) {
-    if (typeof path59 !== "string" || path59.trim().length === 0) {
+  #resolvePath(path67, options) {
+    if (typeof path67 !== "string" || path67.trim().length === 0) {
       throw new EmulatorError("An emulator ROM or output path must be a non-empty string");
     }
     try {
-      assertSafePlatformPath(path59, this.#platform);
+      assertSafePlatformPath(path67, this.#platform);
     } catch (error2) {
       const reason = error2 instanceof Error ? error2.message : String(error2);
       throw new EmulatorError(`The emulator path is not safe: ${reason}`, { cause: error2 });
     }
-    const candidate = resolve3(this.projectRoot, path59);
+    const candidate = resolve3(this.projectRoot, path67);
     let resolvedPath;
     try {
       if (options.existing) {
@@ -48897,35 +48897,13 @@ async function buildRom(options) {
 }
 
 // src/build/web-build.js
-import { createHash as createHash29, createHmac, randomBytes, timingSafeEqual as timingSafeEqual2 } from "node:crypto";
-import { constants as constants13, createReadStream } from "node:fs";
-import {
-  link as link3,
-  lstat as lstat19,
-  mkdir as mkdir14,
-  mkdtemp as mkdtemp5,
-  open as open14,
-  readFile as readFile16,
-  readdir as readdir10,
-  realpath as realpath23,
-  rename as rename8,
-  rm as rm9,
-  stat as stat7,
-  unlink as unlink6,
-  writeFile as writeFile4
-} from "node:fs/promises";
-import os3 from "node:os";
+import { createHash as createHash31, createHmac as createHmac2, timingSafeEqual as timingSafeEqual3 } from "node:crypto";
+import { mkdir as mkdir15, mkdtemp as mkdtemp6, readFile as readFile17, readdir as readdir12, realpath as realpath27, rename as rename8, rm as rm10, stat as stat9, writeFile as writeFile4 } from "node:fs/promises";
+import path50 from "node:path";
+
+// src/build/web-build-paths.js
 import path46 from "node:path";
-var DEFAULT_TIMEOUT_MS2 = 12e4;
-var MAX_TIMEOUT_MS2 = 6e5;
-var MAX_ARTIFACT_FILES = 4096;
-var MAX_ARTIFACT_BYTES = 128 * 1024 * 1024;
-var MANIFEST_FILENAME = ".codex-web-build.json";
-var WASM_MAGIC = Buffer.from([0, 97, 115, 109]);
-var BUILD_LOCKS = /* @__PURE__ */ new Map();
-var PROCESS_WEB_BUILD_ATTESTATION_KEY = randomBytes(32);
-var TRUSTED_WEB_BUILD_KEYS = /* @__PURE__ */ new Map();
-var MAX_WINDOWS_PUBLISH_RETRIES = 6;
+import { lstat as lstat19, realpath as realpath23, stat as stat7 } from "node:fs/promises";
 function isInside2(root, candidate, platform = process.platform) {
   return isPathWithinRoot(root, candidate, platform);
 }
@@ -48934,20 +48912,6 @@ function samePath2(left, right, platform = process.platform) {
     return path46.win32.normalize(left).toLowerCase() === path46.win32.normalize(right).toLowerCase();
   }
   return left === right;
-}
-function runtimeOptions(options) {
-  const platform = options.platform ?? process.platform;
-  const delay3 = options.retryDelayMs ?? 20;
-  if (!Number.isInteger(delay3) || delay3 < 0 || delay3 > 1e3) {
-    throw new Error("Web build retryDelayMs must be an integer between 0 and 1000.");
-  }
-  return {
-    platform,
-    localAppData: options.localAppData,
-    inspectWindowsAcl: options.inspectWindowsAcl,
-    rename: options.rename ?? rename8,
-    retryDelayMs: delay3
-  };
 }
 function environmentValue(environment, name3, platform) {
   const value = readPlatformEnvironmentVariable(environment, name3, platform);
@@ -49071,10 +49035,18 @@ async function findOfficialCli(projectRoot, runtime, configuredRoot) {
     'The official GB Studio CLI is unavailable in the selected toolchain. Use the packaged setup skill to prepare runtime,build and bind the resulting toolchain before building. toolchain_doctor with tasks:["projectBuild"] checks readiness; it does not install dependencies.'
   );
 }
+
+// src/build/web-build-signing.js
+import { randomBytes, createHash as createHash29 } from "node:crypto";
+import { lstat as lstat20, realpath as realpath24, mkdir as mkdir14, open as open14, link as link3, unlink as unlink6 } from "node:fs/promises";
+import path47 from "node:path";
+import { constants as constants13 } from "node:fs";
+var PROCESS_WEB_BUILD_ATTESTATION_KEY = randomBytes(32);
+var TRUSTED_WEB_BUILD_KEYS = /* @__PURE__ */ new Map();
 async function trustedOwnedDirectory(directory, uid, privateDirectory) {
   try {
-    const metadata2 = await lstat19(directory);
-    return !metadata2.isSymbolicLink() && metadata2.isDirectory() && metadata2.uid === uid && (metadata2.mode & (privateDirectory ? 63 : 18)) === 0 && await realpath23(directory) === directory;
+    const metadata2 = await lstat20(directory);
+    return !metadata2.isSymbolicLink() && metadata2.isDirectory() && metadata2.uid === uid && (metadata2.mode & (privateDirectory ? 63 : 18)) === 0 && await realpath24(directory) === directory;
   } catch {
     return false;
   }
@@ -49092,19 +49064,19 @@ async function windowsSigningDirectory(toolchainRoot, projectRoot, runtime) {
   let localDirectory;
   try {
     assertSafePlatformPath(configured, runtime.platform);
-    const requested = path46.resolve(configured);
-    const requestedMetadata = await lstat19(requested);
+    const requested = path47.resolve(configured);
+    const requestedMetadata = await lstat20(requested);
     if (requestedMetadata.isSymbolicLink() || !requestedMetadata.isDirectory()) return null;
-    localDirectory = await realpath23(requested);
+    localDirectory = await realpath24(requested);
     if (!samePath2(localDirectory, requested, runtime.platform)) return null;
     if (!await windowsPrivatePath(localDirectory, runtime, "secret")) return null;
   } catch {
     return null;
   }
-  const toolchainIdentity = createHash29("sha256").update(path46.win32.normalize(toolchainRoot).toLowerCase()).digest("hex");
+  const toolchainIdentity = createHash29("sha256").update(path47.win32.normalize(toolchainRoot).toLowerCase()).digest("hex");
   let current = localDirectory;
   for (const segment of ["Codex", "GBStudio", "WebPreview", toolchainIdentity]) {
-    current = path46.join(current, segment);
+    current = path47.join(current, segment);
     if (isInside2(projectRoot, current, runtime.platform)) return null;
     try {
       try {
@@ -49112,8 +49084,8 @@ async function windowsSigningDirectory(toolchainRoot, projectRoot, runtime) {
       } catch (error2) {
         if (!isSystemError(error2, "EEXIST")) return null;
       }
-      const metadata2 = await lstat19(current);
-      if (metadata2.isSymbolicLink() || !metadata2.isDirectory() || !samePath2(await realpath23(current), current, runtime.platform) || !await windowsPrivatePath(current, runtime, "secret"))
+      const metadata2 = await lstat20(current);
+      if (metadata2.isSymbolicLink() || !metadata2.isDirectory() || !samePath2(await realpath24(current), current, runtime.platform) || !await windowsPrivatePath(current, runtime, "secret"))
         return null;
     } catch {
       return null;
@@ -49125,11 +49097,11 @@ async function loadTrustedSigningKey(toolchainRoot, projectRoot, runtime) {
   const windows = runtime.platform === "win32";
   const uid = !windows && typeof process.getuid === "function" ? process.getuid() : void 0;
   if (!windows && uid === void 0) return null;
-  const localDirectory = windows ? void 0 : path46.join(toolchainRoot, ".local");
+  const localDirectory = windows ? void 0 : path47.join(toolchainRoot, ".local");
   if (!windows && !await trustedOwnedDirectory(localDirectory, uid, false)) return null;
-  const keyDirectory = windows ? await windowsSigningDirectory(toolchainRoot, projectRoot, runtime) : path46.join(localDirectory, ".codex-web-cache");
+  const keyDirectory = windows ? await windowsSigningDirectory(toolchainRoot, projectRoot, runtime) : path47.join(localDirectory, ".codex-web-cache");
   if (!keyDirectory) return null;
-  const keyPath = path46.join(keyDirectory, "attestation.key");
+  const keyPath = path47.join(keyDirectory, "attestation.key");
   try {
     if (!windows) {
       try {
@@ -49140,7 +49112,7 @@ async function loadTrustedSigningKey(toolchainRoot, projectRoot, runtime) {
       if (!await trustedOwnedDirectory(keyDirectory, uid, true)) return null;
     }
     if (!await exists4(keyPath)) {
-      const temporaryPath = path46.join(keyDirectory, `.attestation-${randomBytes(12).toString("hex")}`);
+      const temporaryPath = path47.join(keyDirectory, `.attestation-${randomBytes(12).toString("hex")}`);
       let created;
       try {
         created = await open14(
@@ -49162,8 +49134,8 @@ async function loadTrustedSigningKey(toolchainRoot, projectRoot, runtime) {
         });
       }
     }
-    const before = await lstat19(keyPath);
-    if (before.isSymbolicLink() || !before.isFile() || !samePath2(await realpath23(keyPath), keyPath, runtime.platform) || windows && !await windowsPrivatePath(keyPath, runtime, "secret"))
+    const before = await lstat20(keyPath);
+    if (before.isSymbolicLink() || !before.isFile() || !samePath2(await realpath24(keyPath), keyPath, runtime.platform) || windows && !await windowsPrivatePath(keyPath, runtime, "secret"))
       return null;
     const descriptor = await open14(keyPath, constants13.O_RDONLY | (windows ? 0 : constants13.O_NOFOLLOW ?? 0));
     try {
@@ -49173,8 +49145,8 @@ async function loadTrustedSigningKey(toolchainRoot, projectRoot, runtime) {
       const bytes2 = Buffer.alloc(33);
       const result = await descriptor.read(bytes2, 0, bytes2.length, 0);
       if (result.bytesRead !== 32) return null;
-      const named = await lstat19(keyPath);
-      if (named.isSymbolicLink() || named.dev !== metadata2.dev || named.ino !== metadata2.ino || !samePath2(await realpath23(keyPath), keyPath, runtime.platform) || (windows ? !await windowsPrivatePath(keyDirectory, runtime, "secret") || !await windowsPrivatePath(keyPath, runtime, "secret") : !await trustedOwnedDirectory(keyDirectory, uid, true) || !await trustedOwnedDirectory(localDirectory, uid, false)))
+      const named = await lstat20(keyPath);
+      if (named.isSymbolicLink() || named.dev !== metadata2.dev || named.ino !== metadata2.ino || !samePath2(await realpath24(keyPath), keyPath, runtime.platform) || (windows ? !await windowsPrivatePath(keyDirectory, runtime, "secret") || !await windowsPrivatePath(keyPath, runtime, "secret") : !await trustedOwnedDirectory(keyDirectory, uid, true) || !await trustedOwnedDirectory(localDirectory, uid, false)))
         return null;
       return Buffer.from(bytes2.subarray(0, 32));
     } finally {
@@ -49196,14 +49168,24 @@ async function signingKey(projectRoot, toolchainRoot, runtime) {
   }
   return await trusted ?? PROCESS_WEB_BUILD_ATTESTATION_KEY;
 }
+
+// src/build/web-build-artifacts.js
+import { createHash as createHash30, createHmac, timingSafeEqual as timingSafeEqual2 } from "node:crypto";
+import { createReadStream } from "node:fs";
+import path48 from "node:path";
+import { lstat as lstat21, realpath as realpath25, readdir as readdir10, readFile as readFile16 } from "node:fs/promises";
+var MAX_ARTIFACT_FILES = 4096;
+var MAX_ARTIFACT_BYTES = 128 * 1024 * 1024;
+var MANIFEST_FILENAME = ".codex-web-build.json";
+var WASM_MAGIC = Buffer.from([0, 97, 115, 109]);
 async function hashFile(filePath2) {
-  const digest3 = createHash29("sha256");
+  const digest3 = createHash30("sha256");
   for await (const chunk of createReadStream(filePath2)) digest3.update(chunk);
   return digest3.digest("hex");
 }
 async function compilerBoundKey(attestationKey, cliPath) {
-  const digest3 = createHash29("sha256").update("codex-gb-studio\0compiler\0v1\0");
-  for (const file2 of [cliPath, path46.join(path46.dirname(cliPath), "buildWorker.js")])
+  const digest3 = createHash30("sha256").update("codex-gb-studio\0compiler\0v1\0");
+  for (const file2 of [cliPath, path48.join(path48.dirname(cliPath), "buildWorker.js")])
     updateHash(digest3, await hashFile(file2).catch(() => "missing"));
   return createHmac("sha256", attestationKey).update("codex-gb-studio\0compiler-bound\0v1\0").update(digest3.digest()).digest();
 }
@@ -49215,32 +49197,32 @@ function updateHash(digest3, value) {
 }
 async function hashSourceDirectory(root, directory, digest3) {
   if (!await exists4(directory)) return;
-  const metadata2 = await lstat19(directory);
-  if (metadata2.isSymbolicLink() || !metadata2.isDirectory() || await realpath23(directory) !== directory) {
+  const metadata2 = await lstat21(directory);
+  if (metadata2.isSymbolicLink() || !metadata2.isDirectory() || await realpath25(directory) !== directory) {
     throw new Error("game source directories must be real directories inside the selected project.");
   }
   const entries = (await readdir10(directory, { withFileTypes: true })).sort(
     (left, right) => Buffer.compare(Buffer.from(left.name), Buffer.from(right.name))
   );
   for (const entry of entries) {
-    const candidate = path46.join(directory, entry.name);
-    const entryMetadata = await lstat19(candidate);
+    const candidate = path48.join(directory, entry.name);
+    const entryMetadata = await lstat21(candidate);
     if (entryMetadata.isSymbolicLink()) {
-      throw new Error(`game source fingerprint refuses symbolic links: ${path46.relative(root, candidate)}`);
+      throw new Error(`game source fingerprint refuses symbolic links: ${path48.relative(root, candidate)}`);
     }
     if (entryMetadata.isDirectory()) {
       await hashSourceDirectory(root, candidate, digest3);
       continue;
     }
     if (!entryMetadata.isFile()) {
-      throw new Error(`game source fingerprint refuses non-regular files: ${path46.relative(root, candidate)}`);
+      throw new Error(`game source fingerprint refuses non-regular files: ${path48.relative(root, candidate)}`);
     }
-    updateHash(digest3, path46.relative(root, candidate).split(path46.sep).join("/"));
+    updateHash(digest3, path48.relative(root, candidate).split(path48.sep).join("/"));
     updateHash(digest3, await hashFile(candidate));
   }
 }
 async function sourceFingerprint(root, projectPath, revision2) {
-  const digest3 = createHash29("sha256").update("codex-gb-studio\0web-export\0v1\0");
+  const digest3 = createHash30("sha256").update("codex-gb-studio\0web-export\0v1\0");
   if (revision2 !== void 0) {
     if (typeof revision2 !== "string" || revision2.length === 0 || revision2.length > 1024 || revision2.includes("\0")) {
       throw new Error("Project revision must be a non-empty string of at most 1024 characters.");
@@ -49248,13 +49230,13 @@ async function sourceFingerprint(root, projectPath, revision2) {
     updateHash(digest3, "indexed-revision");
     updateHash(digest3, revision2);
   } else {
-    updateHash(digest3, path46.relative(root, projectPath).split(path46.sep).join("/"));
+    updateHash(digest3, path48.relative(root, projectPath).split(path48.sep).join("/"));
     updateHash(digest3, await hashFile(projectPath));
-    await hashSourceDirectory(root, path46.join(root, "project"), digest3);
-    await hashSourceDirectory(root, path46.join(root, "assets"), digest3);
+    await hashSourceDirectory(root, path48.join(root, "project"), digest3);
+    await hashSourceDirectory(root, path48.join(root, "assets"), digest3);
   }
   updateHash(digest3, "project-plugins");
-  await hashSourceDirectory(root, path46.join(root, "plugins"), digest3);
+  await hashSourceDirectory(root, path48.join(root, "plugins"), digest3);
   return digest3.digest("hex");
 }
 async function collectArtifacts(root) {
@@ -49265,10 +49247,10 @@ async function collectArtifacts(root) {
       (left, right) => Buffer.compare(Buffer.from(left.name), Buffer.from(right.name))
     );
     for (const entry of entries) {
-      const candidate = path46.join(directory, entry.name);
-      const relative6 = path46.relative(root, candidate).split(path46.sep).join("/");
+      const candidate = path48.join(directory, entry.name);
+      const relative6 = path48.relative(root, candidate).split(path48.sep).join("/");
       if (relative6 === MANIFEST_FILENAME) continue;
-      const metadata2 = await lstat19(candidate);
+      const metadata2 = await lstat21(candidate);
       if (metadata2.isSymbolicLink()) {
         throw new Error(`Official game web export must not contain symbolic links: ${relative6}`);
       }
@@ -49298,7 +49280,7 @@ async function validateArtifacts(root, sourceRevision, attestationKey) {
   const wasmFiles = files.filter((entry) => entry.path.toLowerCase().endsWith(".wasm") && entry.sizeBytes >= 8);
   let validWasm = false;
   for (const candidate of wasmFiles) {
-    const bytes2 = await readFile16(path46.join(root, candidate.path));
+    const bytes2 = await readFile16(path48.join(root, candidate.path));
     if (bytes2.subarray(0, WASM_MAGIC.length).equals(WASM_MAGIC)) {
       validWasm = true;
       break;
@@ -49310,7 +49292,7 @@ async function validateArtifacts(root, sourceRevision, attestationKey) {
     throw new Error("Official game web export must contain exactly one genuine Game Boy ROM.");
   }
   const rom = roms[0];
-  const metadata2 = await inspectRom(path46.join(root, rom.path), root);
+  const metadata2 = await inspectRom(path48.join(root, rom.path), root);
   if (!metadata2.valid) throw new Error("Official game web export contains an invalid Game Boy ROM.");
   const unsigned = {
     version: 1,
@@ -49324,9 +49306,9 @@ async function validateArtifacts(root, sourceRevision, attestationKey) {
   return { ...unsigned, signature };
 }
 async function readCachedManifest(root, sourceRevision, attestationKey) {
-  const manifestPath = path46.join(root, MANIFEST_FILENAME);
+  const manifestPath = path48.join(root, MANIFEST_FILENAME);
   try {
-    const metadata2 = await lstat19(manifestPath);
+    const metadata2 = await lstat21(manifestPath);
     if (metadata2.isSymbolicLink() || !metadata2.isFile() || metadata2.size > MAX_ARTIFACT_BYTES) return null;
     const decoded = JSON.parse(await readFile16(manifestPath, "utf8"));
     if (typeof decoded !== "object" || decoded === null || !("version" in decoded) || decoded.version !== 1 || !("builder" in decoded) || decoded.builder !== "gb-studio-cli" || !("sourceRevision" in decoded) || decoded.sourceRevision !== sourceRevision || !("indexPath" in decoded) || decoded.indexPath !== "index.html" || !("romPath" in decoded) || typeof decoded.romPath !== "string" || !("files" in decoded) || !Array.isArray(decoded.files) || !("signature" in decoded) || typeof decoded.signature !== "string" || !/^[a-f\d]{64}$/u.test(decoded.signature))
@@ -49339,22 +49321,29 @@ async function readCachedManifest(root, sourceRevision, attestationKey) {
     return null;
   }
 }
+
+// src/build/web-build-output.js
+import path49 from "node:path";
+import os3 from "node:os";
+import { lstat as lstat22, realpath as realpath26, stat as stat8, mkdtemp as mkdtemp5, rm as rm9, readdir as readdir11 } from "node:fs/promises";
+var BUILD_LOCKS = /* @__PURE__ */ new Map();
+var MAX_WINDOWS_PUBLISH_RETRIES = 6;
 async function trustedCompilerTemporaryParent(projectRoot, runtime) {
   const uid = typeof process.getuid === "function" ? process.getuid() : void 0;
   const localData = runtime.localAppData ?? environmentValue(process.env, "LOCALAPPDATA", runtime.platform);
-  const candidates = runtime.platform === "win32" ? [...localData ? [path46.join(localData, "Temp")] : [], os3.tmpdir()] : [os3.tmpdir(), "/tmp"];
+  const candidates = runtime.platform === "win32" ? [...localData ? [path49.join(localData, "Temp")] : [], os3.tmpdir()] : [os3.tmpdir(), "/tmp"];
   const inspected = /* @__PURE__ */ new Set();
   for (const candidate of candidates) {
     try {
       assertSafePlatformPath(candidate, runtime.platform);
-      const provided = path46.resolve(candidate);
-      const entry = await lstat19(provided);
+      const provided = path49.resolve(candidate);
+      const entry = await lstat22(provided);
       if (entry.isSymbolicLink() && (runtime.platform === "win32" || provided !== "/tmp")) continue;
-      const canonical2 = await realpath23(provided);
+      const canonical2 = await realpath26(provided);
       const identity6 = runtime.platform === "win32" ? canonical2.toLowerCase() : canonical2;
       if (inspected.has(identity6) || isInside2(projectRoot, canonical2, runtime.platform)) continue;
       inspected.add(identity6);
-      const metadata2 = await stat7(canonical2);
+      const metadata2 = await stat8(canonical2);
       if (!metadata2.isDirectory()) continue;
       if (runtime.platform === "win32") {
         if (await windowsPrivatePath(canonical2, runtime, "temporary")) return canonical2;
@@ -49370,31 +49359,31 @@ async function trustedCompilerTemporaryParent(projectRoot, runtime) {
 }
 async function createIsolatedCompilerDirectory(projectRoot, runtime, resources) {
   const parent = await trustedCompilerTemporaryParent(projectRoot, runtime);
-  const directory = await mkdtemp5(path46.join(parent, "gbs-web-"));
+  const directory = await mkdtemp5(path49.join(parent, "gbs-web-"));
   resources.allocations.push({ kind: "temporary", path: directory, returnedAt: (/* @__PURE__ */ new Date()).toISOString() });
   resources.temporary = await resourceIdentity(directory);
-  const metadata2 = await lstat19(directory);
-  if (metadata2.isSymbolicLink() || !metadata2.isDirectory() || !samePath2(await realpath23(directory), directory, runtime.platform) || !samePath2(path46.dirname(directory), parent, runtime.platform) || isInside2(projectRoot, directory, runtime.platform) || runtime.platform === "win32" && !await windowsPrivatePath(directory, runtime, "temporary")) {
+  const metadata2 = await lstat22(directory);
+  if (metadata2.isSymbolicLink() || !metadata2.isDirectory() || !samePath2(await realpath26(directory), directory, runtime.platform) || !samePath2(path49.dirname(directory), parent, runtime.platform) || isInside2(projectRoot, directory, runtime.platform) || runtime.platform === "win32" && !await windowsPrivatePath(directory, runtime, "temporary")) {
     throw new Error("The official game web compiler temporary directory is unsafe.");
   }
   return { directory, parent };
 }
 async function removeIsolatedCompilerDirectory(directory, parent, runtime, expected) {
-  if (!samePath2(await realpath23(parent), parent, runtime.platform)) {
+  if (!samePath2(await realpath26(parent), parent, runtime.platform)) {
     throw new Error("Refusing to remove a game web compiler directory from an altered temporary parent.");
   }
-  if (!samePath2(path46.dirname(directory), parent, runtime.platform) || !/^gbs-web-[A-Za-z\d]{6}$/u.test(path46.basename(directory))) {
+  if (!samePath2(path49.dirname(directory), parent, runtime.platform) || !/^gbs-web-[A-Za-z\d]{6}$/u.test(path49.basename(directory))) {
     throw new Error("Refusing to remove an unexpected game web compiler temporary directory.");
   }
-  const metadata2 = await lstat19(directory);
-  if (metadata2.isSymbolicLink() || !metadata2.isDirectory() || metadata2.dev !== expected.identity.dev || metadata2.ino !== expected.identity.ino || !samePath2(await realpath23(directory), directory, runtime.platform) || runtime.platform === "win32" && !await windowsPrivatePath(directory, runtime, "temporary")) {
+  const metadata2 = await lstat22(directory);
+  if (metadata2.isSymbolicLink() || !metadata2.isDirectory() || metadata2.dev !== expected.identity.dev || metadata2.ino !== expected.identity.ino || !samePath2(await realpath26(directory), directory, runtime.platform) || runtime.platform === "win32" && !await windowsPrivatePath(directory, runtime, "temporary")) {
     throw new Error("Refusing to remove a relocated game web compiler temporary directory.");
   }
   await rm9(directory, { recursive: true, force: true });
 }
 async function resourceIdentity(directory) {
-  const entry = await lstat19(directory);
-  if (!entry.isDirectory() || entry.isSymbolicLink() || await realpath23(directory) !== directory) {
+  const entry = await lstat22(directory);
+  if (!entry.isDirectory() || entry.isSymbolicLink() || await realpath26(directory) !== directory) {
     throw new Error("Refusing an unsafe web-build resource directory.");
   }
   return {
@@ -49421,13 +49410,13 @@ async function sampleResource(resource) {
   try {
     await verifyResource(resource);
     const visit = async (candidate) => {
-      const entry = await lstat19(candidate);
+      const entry = await lstat22(candidate);
       if (++sample.entries > 32768) throw new Error("Resource sample entry limit reached.");
       sample.logicalBytes += entry.size;
       sample.allocatedBytes += entry.blocks * 512;
       if (sample.logicalBytes > MAX_ARTIFACT_BYTES) throw new Error("Resource sample byte limit reached.");
       if (entry.isDirectory() && !entry.isSymbolicLink()) {
-        for (const name3 of await readdir10(candidate)) await visit(path46.join(candidate, name3));
+        for (const name3 of await readdir11(candidate)) await visit(path49.join(candidate, name3));
       }
     };
     await visit(resource.path);
@@ -49436,53 +49425,6 @@ async function sampleResource(resource) {
   } catch (error2) {
     sample.error = error2 instanceof Error ? error2.message : String(error2);
   }
-}
-function exportIdentity(manifest) {
-  return {
-    rom: { ...manifest.files.find((entry) => entry.path === manifest.romPath) },
-    index: { ...manifest.files.find((entry) => entry.path === manifest.indexPath) },
-    inventorySha256: createHash29("sha256").update(JSON.stringify(manifest.files)).digest("hex"),
-    files: manifest.files.length,
-    logicalBytes: manifest.files.reduce((sum, entry) => sum + entry.sizeBytes, 0)
-  };
-}
-function webBuildFailureResult(error2) {
-  return error2 instanceof Error && "webBuildResult" in error2 ? error2.webBuildResult : void 0;
-}
-function compilerEnvironment(temporaryDirectory, runtime) {
-  const result = sanitizeSubprocessEnvironment(process.env, runtime.platform, temporaryDirectory);
-  const disallowed = /* @__PURE__ */ new Set([
-    "NODE_OPTIONS",
-    "NODE_PATH",
-    "NODE_EXTRA_CA_CERTS",
-    "NODE_REPL_HISTORY",
-    "BASH_ENV",
-    "ENV",
-    "PYTHONPATH",
-    "PYTHONHOME",
-    "PYTHONSTARTUP",
-    "PYTHONUSERBASE",
-    "PYTHONWARNINGS",
-    "VIRTUAL_ENV"
-  ]);
-  for (const name3 of Object.keys(result)) {
-    const normalized = name3.toUpperCase();
-    if (disallowed.has(normalized) || normalized.startsWith("UV_") || normalized === "TMPDIR" || normalized === "TMP" || normalized === "TEMP")
-      delete result[name3];
-  }
-  result.TMPDIR = temporaryDirectory;
-  result.TMP = temporaryDirectory;
-  result.TEMP = temporaryDirectory;
-  return result;
-}
-function commandFailure(error2) {
-  if (!(error2 instanceof Error)) return { exitCode: null, stdout: "", stderr: String(error2) };
-  const failure = error2;
-  return {
-    exitCode: typeof failure.code === "number" ? failure.code : null,
-    stdout: failure.stdout?.toString() ?? "",
-    stderr: failure.stderr?.toString() || failure.message
-  };
 }
 async function retryPlatformRename(projectRoot, source, destination, runtime, expectedSource) {
   const attempts = runtime.platform === "win32" ? MAX_WINDOWS_PUBLISH_RETRIES : 1;
@@ -49493,14 +49435,14 @@ async function retryPlatformRename(projectRoot, source, destination, runtime, ex
         if (!isInside2(projectRoot, candidate, runtime.platform)) {
           throw new Error("Refusing to publish a web export outside the selected project.");
         }
-        const parent = path46.dirname(candidate);
-        const parentMetadata = await lstat19(parent);
-        if (parentMetadata.isSymbolicLink() || !parentMetadata.isDirectory() || !samePath2(await realpath23(parent), parent, runtime.platform) || !isInside2(projectRoot, parent, runtime.platform)) {
+        const parent = path49.dirname(candidate);
+        const parentMetadata = await lstat22(parent);
+        if (parentMetadata.isSymbolicLink() || !parentMetadata.isDirectory() || !samePath2(await realpath26(parent), parent, runtime.platform) || !isInside2(projectRoot, parent, runtime.platform)) {
           throw new Error("Refusing to publish through a relocated or reparse-point web output parent.");
         }
       }
-      const sourceMetadata = await lstat19(source);
-      if (sourceMetadata.isSymbolicLink() || !sourceMetadata.isDirectory() || !samePath2(await realpath23(source), source, runtime.platform)) {
+      const sourceMetadata = await lstat22(source);
+      if (sourceMetadata.isSymbolicLink() || !sourceMetadata.isDirectory() || !samePath2(await realpath26(source), source, runtime.platform)) {
         throw new Error("Refusing to publish a relocated or reparse-point web output directory.");
       }
       if (await exists4(destination)) {
@@ -49520,7 +49462,7 @@ async function retryPlatformRename(projectRoot, source, destination, runtime, ex
   }
 }
 async function replaceOutput(root, staged, output, runtime, resources) {
-  await resolveExistingAncestor(root, path46.dirname(output), runtime);
+  await resolveExistingAncestor(root, path49.dirname(output), runtime);
   const staging = resources.staging;
   if (!staging || staging.path !== staged) throw new Error("Web publication has no matching staging allocation.");
   await verifyResource(staging);
@@ -49529,11 +49471,11 @@ async function replaceOutput(root, staged, output, runtime, resources) {
     resources.staging.cleanup = "published";
     return;
   }
-  const metadata2 = await lstat19(output);
-  if (metadata2.isSymbolicLink() || !metadata2.isDirectory() || !samePath2(await realpath23(output), output, runtime.platform)) {
+  const metadata2 = await lstat22(output);
+  if (metadata2.isSymbolicLink() || !metadata2.isDirectory() || !samePath2(await realpath26(output), output, runtime.platform)) {
     throw new Error("Refusing to replace a relocated or symbolic-link game web output.");
   }
-  const backup = await mkdtemp5(path46.join(path46.dirname(output), ".web-previous-"));
+  const backup = await mkdtemp5(path49.join(path49.dirname(output), ".web-previous-"));
   resources.allocations.push({ kind: "previous", path: backup, returnedAt: (/* @__PURE__ */ new Date()).toISOString() });
   resources.previous = await resourceIdentity(backup);
   await verifyResource(resources.previous);
@@ -49578,34 +49520,99 @@ async function withOutputLock(output, operation) {
     if (BUILD_LOCKS.get(output) === cleanup) BUILD_LOCKS.delete(output);
   }
 }
-var NATIVE_ROM_RECEIPT = path46.join("build", ".codex-rom-build.json");
+
+// src/build/web-build.js
+var DEFAULT_TIMEOUT_MS2 = 12e4;
+var MAX_TIMEOUT_MS2 = 6e5;
+function runtimeOptions(options) {
+  const platform = options.platform ?? process.platform;
+  const delay3 = options.retryDelayMs ?? 20;
+  if (!Number.isInteger(delay3) || delay3 < 0 || delay3 > 1e3) {
+    throw new Error("Web build retryDelayMs must be an integer between 0 and 1000.");
+  }
+  return {
+    platform,
+    localAppData: options.localAppData,
+    inspectWindowsAcl: options.inspectWindowsAcl,
+    rename: options.rename ?? rename8,
+    retryDelayMs: delay3
+  };
+}
+function exportIdentity(manifest) {
+  return {
+    rom: { ...manifest.files.find((entry) => entry.path === manifest.romPath) },
+    index: { ...manifest.files.find((entry) => entry.path === manifest.indexPath) },
+    inventorySha256: createHash31("sha256").update(JSON.stringify(manifest.files)).digest("hex"),
+    files: manifest.files.length,
+    logicalBytes: manifest.files.reduce((sum, entry) => sum + entry.sizeBytes, 0)
+  };
+}
+function webBuildFailureResult(error2) {
+  return error2 instanceof Error && "webBuildResult" in error2 ? error2.webBuildResult : void 0;
+}
+function compilerEnvironment(temporaryDirectory, runtime) {
+  const result = sanitizeSubprocessEnvironment(process.env, runtime.platform, temporaryDirectory);
+  const disallowed = /* @__PURE__ */ new Set([
+    "NODE_OPTIONS",
+    "NODE_PATH",
+    "NODE_EXTRA_CA_CERTS",
+    "NODE_REPL_HISTORY",
+    "BASH_ENV",
+    "ENV",
+    "PYTHONPATH",
+    "PYTHONHOME",
+    "PYTHONSTARTUP",
+    "PYTHONUSERBASE",
+    "PYTHONWARNINGS",
+    "VIRTUAL_ENV"
+  ]);
+  for (const name3 of Object.keys(result)) {
+    const normalized = name3.toUpperCase();
+    if (disallowed.has(normalized) || normalized.startsWith("UV_") || normalized === "TMPDIR" || normalized === "TMP" || normalized === "TEMP")
+      delete result[name3];
+  }
+  result.TMPDIR = temporaryDirectory;
+  result.TMP = temporaryDirectory;
+  result.TEMP = temporaryDirectory;
+  return result;
+}
+function commandFailure(error2) {
+  if (!(error2 instanceof Error)) return { exitCode: null, stdout: "", stderr: String(error2) };
+  const failure = error2;
+  return {
+    exitCode: typeof failure.code === "number" ? failure.code : null,
+    stdout: failure.stdout?.toString() ?? "",
+    stderr: failure.stderr?.toString() || failure.message
+  };
+}
+var NATIVE_ROM_RECEIPT = path50.join("build", ".codex-rom-build.json");
 async function nativeRomRevision(projectRoot, projectPath) {
-  const root = await realpath23(path46.resolve(projectRoot));
-  return { root, revision: await sourceFingerprint(root, await realpath23(projectPath)) };
+  const root = await realpath27(path50.resolve(projectRoot));
+  return { root, revision: await sourceFingerprint(root, await realpath27(projectPath)) };
 }
 function nativeRomSignature(attestationKey, receipt) {
-  return createHmac("sha256", attestationKey).update("codex-gb-studio\0native-rom-receipt\0v1\0").update(JSON.stringify(receipt)).digest("hex");
+  return createHmac2("sha256", attestationKey).update("codex-gb-studio\0native-rom-receipt\0v1\0").update(JSON.stringify(receipt)).digest("hex");
 }
 async function batterylessProject(root) {
-  const read = async (file2) => JSON.parse(await readFile16(path46.join(root, file2), "utf8"));
-  const settings = await read(path46.join("project", "settings.gbsres")).catch(() => null);
+  const read = async (file2) => JSON.parse(await readFile17(path50.join(root, file2), "utf8"));
+  const settings = await read(path50.join("project", "settings.gbsres")).catch(() => null);
   if (settings && typeof settings === "object") return settings.batterylessEnabled === true;
-  const descriptor = (await readdir10(root)).find((name3) => name3.toLowerCase().endsWith(".gbsproj"));
+  const descriptor = (await readdir12(root)).find((name3) => name3.toLowerCase().endsWith(".gbsproj"));
   const project = descriptor ? await read(descriptor).catch(() => null) : null;
   return project?.settings?.batterylessEnabled === true;
 }
 async function rememberNativeRom(before, projectPath, rom, toolchainRoot) {
-  const receiptPath = path46.join(before.root, NATIVE_ROM_RECEIPT);
-  await rm9(receiptPath, { force: true });
-  const romPath = path46.relative(before.root, rom.path).split(path46.sep).join("/");
-  if (romPath.startsWith("../") || path46.isAbsolute(romPath) || !/^[a-f\d]{64}$/u.test(rom.sha256 ?? "")) return;
+  const receiptPath = path50.join(before.root, NATIVE_ROM_RECEIPT);
+  await rm10(receiptPath, { force: true });
+  const romPath = path50.relative(before.root, rom.path).split(path50.sep).join("/");
+  if (romPath.startsWith("../") || path50.isAbsolute(romPath) || !/^[a-f\d]{64}$/u.test(rom.sha256 ?? "")) return;
   if ((await nativeRomRevision(before.root, projectPath)).revision !== before.revision) return;
   const runtime = runtimeOptions({});
   const official = await findOfficialCli(before.root, runtime, toolchainRoot);
   const receipt = { version: 1, sourceRevision: before.revision, romPath, sha256: rom.sha256 };
   const key = await compilerBoundKey(await signingKey(before.root, official.toolchainRoot, runtime), official.cliPath);
   const signature = nativeRomSignature(key, receipt);
-  await mkdir14(path46.dirname(receiptPath), { recursive: true });
+  await mkdir15(path50.dirname(receiptPath), { recursive: true });
   const temporary = `${receiptPath}.${process.pid}-${Date.now()}`;
   await writeFile4(temporary, JSON.stringify({ ...receipt, signature }) + "\n", { flag: "wx", mode: 384 });
   await rename8(temporary, receiptPath);
@@ -49613,15 +49620,15 @@ async function rememberNativeRom(before, projectPath, rom, toolchainRoot) {
 async function nativeRomFor(root, sourceRevision, attestationKey) {
   try {
     if (await batterylessProject(root)) return null;
-    const { signature, ...receipt } = JSON.parse(await readFile16(path46.join(root, NATIVE_ROM_RECEIPT), "utf8"));
+    const { signature, ...receipt } = JSON.parse(await readFile17(path50.join(root, NATIVE_ROM_RECEIPT), "utf8"));
     if (receipt.version !== 1 || receipt.sourceRevision !== sourceRevision || typeof receipt.romPath !== "string" || typeof receipt.sha256 !== "string" || typeof signature !== "string" || !/^[a-f\d]{64}$/u.test(signature))
       return null;
-    if (!timingSafeEqual2(Buffer.from(signature, "hex"), Buffer.from(nativeRomSignature(attestationKey, receipt), "hex")))
+    if (!timingSafeEqual3(Buffer.from(signature, "hex"), Buffer.from(nativeRomSignature(attestationKey, receipt), "hex")))
       return null;
-    const romPath = path46.resolve(root, receipt.romPath);
+    const romPath = path50.resolve(root, receipt.romPath);
     if (!isInside2(root, romPath)) return null;
-    const bytes2 = await readFile16(romPath);
-    return createHash29("sha256").update(bytes2).digest("hex") === receipt.sha256 ? { sha256: receipt.sha256, bytes: bytes2 } : null;
+    const bytes2 = await readFile17(romPath);
+    return createHash31("sha256").update(bytes2).digest("hex") === receipt.sha256 ? { sha256: receipt.sha256, bytes: bytes2 } : null;
   } catch {
     return null;
   }
@@ -49629,13 +49636,13 @@ async function nativeRomFor(root, sourceRevision, attestationKey) {
 async function adoptNativeRom(staging, native) {
   const roms = (await collectArtifacts(staging)).filter((entry) => /\.(?:gb|gbc)$/iu.test(entry.path));
   if (roms.length !== 1) throw new Error("Official game web export must contain exactly one genuine Game Boy ROM.");
-  await writeFile4(path46.join(staging, roms[0].path), native.bytes);
+  await writeFile4(path50.join(staging, roms[0].path), native.bytes);
 }
 async function buildWeb(options, platformOptions = {}) {
   const runtime = runtimeOptions(platformOptions);
   assertSafePlatformPath(options.projectRoot, runtime.platform);
-  const root = await realpath23(path46.resolve(options.projectRoot));
-  if (!(await stat7(root)).isDirectory()) throw new Error("The selected project root must be a real directory.");
+  const root = await realpath27(path50.resolve(options.projectRoot));
+  if (!(await stat9(root)).isDirectory()) throw new Error("The selected project root must be a real directory.");
   if (options.force !== void 0 && typeof options.force !== "boolean") {
     throw new Error("force must be a boolean.");
   }
@@ -49644,10 +49651,10 @@ async function buildWeb(options, platformOptions = {}) {
     throw new Error(`timeoutMs must be an integer between 1000 and ${MAX_TIMEOUT_MS2}.`);
   }
   const source = await resolveExistingFile(root, options.projectPath, runtime);
-  if (path46.extname(source).toLowerCase() !== ".gbsproj") {
+  if (path50.extname(source).toLowerCase() !== ".gbsproj") {
     throw new Error("The official game web exporter requires a .gbsproj project file.");
   }
-  const outputPath = await resolveOutput(root, options.outputPath ?? path46.join("build", "web"), runtime);
+  const outputPath = await resolveOutput(root, options.outputPath ?? path50.join("build", "web"), runtime);
   return withOutputLock(outputPath, async () => {
     const sourceRevision = await sourceFingerprint(root, source, options.revision);
     const official = await findOfficialCli(root, runtime, options.toolchainRoot);
@@ -49701,8 +49708,8 @@ async function buildWeb(options, platformOptions = {}) {
           }
           result.success = true;
           result.cached = true;
-          result.indexPath = path46.join(outputPath, cached2.indexPath);
-          result.romPath = path46.join(outputPath, cached2.romPath);
+          result.indexPath = path50.join(outputPath, cached2.indexPath);
+          result.romPath = path50.join(outputPath, cached2.romPath);
           result.exportIdentity = exportIdentity(cached2);
           return result;
         }
@@ -49711,9 +49718,9 @@ async function buildWeb(options, platformOptions = {}) {
         throw new Error(
           "No unchanged, verified web export is available. Cache-only preview will not compile or replace it."
         );
-      await mkdir14(path46.dirname(outputPath), { recursive: true });
-      await resolveExistingAncestor(root, path46.dirname(outputPath), runtime);
-      const staging = await mkdtemp5(path46.join(path46.dirname(outputPath), ".web-stage-"));
+      await mkdir15(path50.dirname(outputPath), { recursive: true });
+      await resolveExistingAncestor(root, path50.dirname(outputPath), runtime);
+      const staging = await mkdtemp6(path50.join(path50.dirname(outputPath), ".web-stage-"));
       resources.allocations.push({ kind: "staging", path: staging, returnedAt: (/* @__PURE__ */ new Date()).toISOString() });
       resources.staging = await resourceIdentity(staging);
       temporary = await createIsolatedCompilerDirectory(root, runtime, resources);
@@ -49741,7 +49748,7 @@ async function buildWeb(options, platformOptions = {}) {
       }
       if (native) await adoptNativeRom(staging, native);
       const manifest = await validateArtifacts(staging, sourceRevision, attestationKey);
-      await writeFile4(path46.join(staging, MANIFEST_FILENAME), JSON.stringify(manifest, null, 2) + "\n", {
+      await writeFile4(path50.join(staging, MANIFEST_FILENAME), JSON.stringify(manifest, null, 2) + "\n", {
         encoding: "utf8",
         flag: "wx",
         mode: 384
@@ -49749,8 +49756,8 @@ async function buildWeb(options, platformOptions = {}) {
       await sampleResource(resources.staging);
       await replaceOutput(root, staging, outputPath, runtime, resources);
       result.success = true;
-      result.indexPath = path46.join(outputPath, manifest.indexPath);
-      result.romPath = path46.join(outputPath, manifest.romPath);
+      result.indexPath = path50.join(outputPath, manifest.indexPath);
+      result.romPath = path50.join(outputPath, manifest.romPath);
       result.exportIdentity = exportIdentity(manifest);
       return result;
     } catch (error2) {
@@ -49778,11 +49785,11 @@ async function buildWeb(options, platformOptions = {}) {
           if (kind === "temporary") {
             await removeIsolatedCompilerDirectory(
               resource.path,
-              temporary?.parent ?? path46.dirname(resource.path),
+              temporary?.parent ?? path50.dirname(resource.path),
               runtime,
               resource
             );
-          } else await rm9(resource.path, { recursive: true, force: true });
+          } else await rm10(resource.path, { recursive: true, force: true });
           resource.cleanup = "removed";
         } catch (error2) {
           resource.cleanup = "unresolved";
@@ -50403,14 +50410,14 @@ function registerWebTools(server, context) {
 }
 
 // src/tool-domains/build.js
-import path48 from "node:path";
+import path52 from "node:path";
 
 // src/build/toolchain-prepare.js
-import path47 from "node:path";
+import path51 from "node:path";
 import { pathToFileURL } from "node:url";
 async function prepareToolchain(packageRoot, components, options = {}) {
   const environment = options.environment ?? process.env;
-  const moduleUrl = pathToFileURL(path47.join(packageRoot, "scripts/setup.mjs")).href;
+  const moduleUrl = pathToFileURL(path51.join(packageRoot, "scripts/setup.mjs")).href;
   const run = options.run ?? (await import(moduleUrl)).runSetup;
   const args = ["--components", [...new Set(components)].join(","), "--json"];
   const context = { packageRoot, environment, signal: options.signal };
@@ -50418,7 +50425,7 @@ async function prepareToolchain(packageRoot, components, options = {}) {
   const boundRoot = Object.entries(environment).find(
     ([key]) => process.platform === "win32" ? key.toUpperCase() === "GB_STUDIO_TOOLCHAIN_ROOT" : key === "GB_STUDIO_TOOLCHAIN_ROOT"
   )?.[1];
-  if (boundRoot && typeof plan.root === "string" && path47.resolve(boundRoot) !== path47.resolve(plan.root, "toolchain")) {
+  if (boundRoot && typeof plan.root === "string" && path51.resolve(boundRoot) !== path51.resolve(plan.root, "toolchain")) {
     return {
       success: false,
       stage: "blocked",
@@ -50459,7 +50466,7 @@ function registerBuildTools(server, context) {
     }
     return runArtifact(async (project, access4) => {
       const projectPath = input.projectPath ?? project.projectPath;
-      const selected = path48.resolve(project.projectRoot, projectPath) === path48.resolve(project.projectPath);
+      const selected = path52.resolve(project.projectRoot, projectPath) === path52.resolve(project.projectPath);
       const before = selected ? await nativeRomRevision(project.projectRoot, project.projectPath).catch(() => null) : null;
       if (selected) await access4.strongRefresh();
       const inventory = selected ? await access4.legacyInventory() : await inventoryProject(await resolveProjectBuildInput(project.projectRoot, projectPath));
@@ -50490,7 +50497,7 @@ function registerBuildTools(server, context) {
           configuredToolchain
         ).catch(() => {
         });
-      const relative6 = path48.relative(project.projectRoot, result.outputPath).split(path48.sep).join("/");
+      const relative6 = path52.relative(project.projectRoot, result.outputPath).split(path52.sep).join("/");
       if (relative6.startsWith("project/") || relative6.startsWith("assets/"))
         await access4.noteCommittedPaths([result.outputPath]);
       if (result.success && result.debugArtifacts) emulator.rememberBuildSymbols(result.debugArtifacts);
@@ -51008,9 +51015,9 @@ function registerEmulatorTools(server, context) {
 }
 
 // src/tool-domains/playtest.js
-import { createHash as createHash30 } from "node:crypto";
+import { createHash as createHash32 } from "node:crypto";
 import { constants as constants14 } from "node:fs";
-import { lstat as lstat20, open as open15, realpath as realpath24 } from "node:fs/promises";
+import { lstat as lstat23, open as open15, realpath as realpath28 } from "node:fs/promises";
 var recordingPrefixPinSchema = external_exports.object({
   eventCount: external_exports.number().int().min(1).max(MAX_EMULATOR_RECORDING_EVENTS),
   eventDigest: external_exports.string().regex(/^[0-9a-f]{64}$/u),
@@ -51064,13 +51071,13 @@ var recordingReviewToolSchema = external_exports.object({
   )
 }).strict();
 async function reviewedImage(frame3, authorizedRoot) {
-  const root = await realpath24(authorizedRoot);
-  const path59 = await realpath24(frame3.path);
-  const entry = await lstat20(frame3.path);
-  if (!isPathWithinRoot(root, path59) || entry.isSymbolicLink() || !entry.isFile() || entry.size > 1024 * 1024) {
+  const root = await realpath28(authorizedRoot);
+  const path67 = await realpath28(frame3.path);
+  const entry = await lstat23(frame3.path);
+  if (!isPathWithinRoot(root, path67) || entry.isSymbolicLink() || !entry.isFile() || entry.size > 1024 * 1024) {
     throw new Error("Review images must be bounded regular files inside the authorized workspace.");
   }
-  const file2 = await open15(path59, constants14.O_RDONLY | (constants14.O_NOFOLLOW ?? 0) | (constants14.O_NONBLOCK ?? 0));
+  const file2 = await open15(path67, constants14.O_RDONLY | (constants14.O_NOFOLLOW ?? 0) | (constants14.O_NONBLOCK ?? 0));
   try {
     const before = await file2.stat();
     if (!before.isFile() || before.size > 1024 * 1024)
@@ -51083,10 +51090,10 @@ async function reviewedImage(frame3, authorizedRoot) {
       count3 += read.bytesRead;
     }
     const after = await file2.stat();
-    if (count3 !== before.size || after.size !== before.size || after.mtimeMs !== before.mtimeMs || await realpath24(frame3.path) !== path59)
+    if (count3 !== before.size || after.size !== before.size || after.mtimeMs !== before.mtimeMs || await realpath28(frame3.path) !== path67)
       throw new Error("The recorded review image changed while being read.");
     const bytes2 = buffer.subarray(0, count3);
-    if (bytes2.length < 24 || !bytes2.subarray(0, 8).equals(PNG_SIGNATURE) || bytes2.readUInt32BE(16) !== 160 || bytes2.readUInt32BE(20) !== 144 || createHash30("sha256").update(bytes2).digest("hex") !== frame3.sha256) {
+    if (bytes2.length < 24 || !bytes2.subarray(0, 8).equals(PNG_SIGNATURE) || bytes2.readUInt32BE(16) !== 160 || bytes2.readUInt32BE(20) !== 144 || createHash32("sha256").update(bytes2).digest("hex") !== frame3.sha256) {
       throw new Error("Recorded review image failed PNG/dimension/digest verification.");
     }
     return bytes2;
@@ -51318,8 +51325,8 @@ function registerPlaytestTools(server, context) {
 // src/tilemaps/tilemaps.js
 var import_pngjs10 = __toESM(require_png(), 1);
 import { constants as constants15 } from "node:fs";
-import { lstat as lstat21, open as open16 } from "node:fs/promises";
-import path49 from "node:path";
+import { lstat as lstat24, open as open16 } from "node:fs/promises";
+import path53 from "node:path";
 import { isDeepStrictEqual as isDeepStrictEqual2 } from "node:util";
 
 // src/tilemaps/tilemap-compose.js
@@ -51800,21 +51807,21 @@ function parse4(schema2, value) {
 async function ownedPath(root, candidate, kind) {
   const prefix2 = kind === "background" ? "assets/backgrounds/" : "project/tilemaps/";
   const suffix = kind === "atlas" ? ".atlas.json" : kind === "recipe" ? ".room.json" : ".png";
-  if (path49.isAbsolute(candidate) || candidate.includes("\\") || candidate.includes(":") || !candidate.startsWith(prefix2) || !candidate.endsWith(suffix) || candidate.split("/").some((segment) => !segment || segment === "." || segment === "..")) {
+  if (path53.isAbsolute(candidate) || candidate.includes("\\") || candidate.includes(":") || !candidate.startsWith(prefix2) || !candidate.endsWith(suffix) || candidate.split("/").some((segment) => !segment || segment === "." || segment === "..")) {
     tilemapError(
       "INVALID_TILEMAP_PATH",
       `${kind} paths must be normalized project-relative ${prefix2}\u2026${suffix} paths.`
     );
   }
-  const absolute = path49.resolve(root, candidate);
+  const absolute = path53.resolve(root, candidate);
   const resolved = await resolveProjectPath(root, absolute);
   if (absolute !== resolved)
     tilemapError("UNSAFE_SYMLINK", "Tilemap ownership paths cannot use symbolic-link aliases.");
   let current = root;
   for (const segment of candidate.split("/")) {
-    current = path49.join(current, segment);
+    current = path53.join(current, segment);
     try {
-      if ((await lstat21(current)).isSymbolicLink())
+      if ((await lstat24(current)).isSymbolicLink())
         tilemapError("UNSAFE_SYMLINK", "Tilemap ownership paths cannot contain symbolic links.");
     } catch (error2) {
       if (error2.code === "ENOENT") break;
@@ -51825,8 +51832,8 @@ async function ownedPath(root, candidate, kind) {
 }
 async function readBytes(root, candidate, maximum) {
   const filename = await resolveProjectPath(root, candidate, { mustExist: true });
-  const before = await lstat21(filename);
-  if (filename !== path49.resolve(root, candidate) || before.isSymbolicLink()) {
+  const before = await lstat24(filename);
+  if (filename !== path53.resolve(root, candidate) || before.isSymbolicLink()) {
     tilemapError("UNSAFE_SYMLINK", "Tilemap inputs cannot use untracked symbolic-link aliases.");
   }
   if (!before.isFile() || before.size > maximum)
@@ -51840,7 +51847,7 @@ async function readBytes(root, candidate, maximum) {
   try {
     const info = await handle.stat();
     const confirmedPath = await resolveProjectPath(root, candidate, { mustExist: true });
-    const confirmed = await lstat21(confirmedPath);
+    const confirmed = await lstat24(confirmedPath);
     if (confirmedPath !== filename || confirmed.isSymbolicLink() || info.dev !== before.dev || info.ino !== before.ino || info.dev !== confirmed.dev || info.ino !== confirmed.ino) {
       tilemapError("UNSAFE_SYMLINK", "Tilemap input identity changed before its confined read.");
     }
@@ -51872,7 +51879,7 @@ function parseJson(bytes2) {
 async function requireMissing(root, filename) {
   const safe = await resolveProjectPath(root, filename);
   try {
-    await lstat21(safe);
+    await lstat24(safe);
   } catch (error2) {
     if (error2.code === "ENOENT") return;
     throw error2;
@@ -51883,7 +51890,7 @@ async function rejectMonoCompanion(root, filename) {
   const companion = filename.replace(/\.png$/u, ".mono.png");
   const safe = await resolveProjectPath(root, companion);
   try {
-    await lstat21(safe);
+    await lstat24(safe);
   } catch (error2) {
     if (error2.code === "ENOENT") return;
     throw error2;
@@ -52126,7 +52133,7 @@ async function createTilemapIndexed(projectPath, rawInput, access4) {
       const nativeMetadata = createBackgroundMetadata({
         id: backgroundId,
         name: input.name,
-        filename: path49.basename(input.backgroundPath),
+        filename: path53.basename(input.backgroundPath),
         widthPx: width * 8,
         heightPx: height * 8
       });
@@ -52190,7 +52197,7 @@ async function createTilemapIndexed(projectPath, rawInput, access4) {
         id: backgroundId,
         name: input.name,
         type: "background",
-        filename: path49.basename(input.backgroundPath),
+        filename: path53.basename(input.backgroundPath),
         resourcePath: input.backgroundPath,
         metadataPath: `${input.backgroundPath}.gbsres`,
         hasMetadata: true,
@@ -52561,7 +52568,7 @@ async function inspectTilemapIndexed(projectPath, rawInput, access4) {
 }
 async function withTilemapIndex(projectPath, access4, action) {
   if (access4) {
-    const requested = path49.resolve(projectPath);
+    const requested = path53.resolve(projectPath);
     if (requested !== access4.projectPath && requested !== access4.projectRoot)
       tilemapError("STALE_PROJECT", "Indexed access belongs to another project.");
     return action(access4);
@@ -52657,8 +52664,8 @@ import { randomUUID as randomUUID10 } from "node:crypto";
 
 // src/preview/web-preview-recording-journal.js
 import { constants as constants16 } from "node:fs";
-import { lstat as lstat22, mkdir as mkdir15, open as open17, opendir as opendir3, realpath as realpath25, rename as rename9, unlink as unlink7, link as link4 } from "node:fs/promises";
-import path50 from "node:path";
+import { lstat as lstat25, mkdir as mkdir16, open as open17, opendir as opendir3, realpath as realpath29, rename as rename9, unlink as unlink7, link as link4 } from "node:fs/promises";
+import path54 from "node:path";
 import { randomUUID as randomUUID9 } from "node:crypto";
 
 // src/web-annotations/recording-protocol.js
@@ -52891,17 +52898,17 @@ var RecordingJournal = class {
   pin;
   constructor(root) {
     this.root = root;
-    this.directory = path50.join(path50.resolve(root), "captures", ".browser-recordings");
+    this.directory = path54.join(path54.resolve(root), "captures", ".browser-recordings");
   }
   async directorySafe(create = false) {
-    const root = path50.resolve(this.root);
-    if (await realpath25(root) !== root) throw new Error("Recording project must be a canonical directory.");
-    for (const dir of [root, path50.dirname(this.directory), this.directory]) {
+    const root = path54.resolve(this.root);
+    if (await realpath29(root) !== root) throw new Error("Recording project must be a canonical directory.");
+    for (const dir of [root, path54.dirname(this.directory), this.directory]) {
       if (create && dir !== root)
-        await mkdir15(dir, { mode: 448 }).catch((error2) => {
+        await mkdir16(dir, { mode: 448 }).catch((error2) => {
           if (error2.code !== "EEXIST") throw error2;
         });
-      const s = await lstat22(dir);
+      const s = await lstat25(dir);
       if (!s.isDirectory() || s.isSymbolicLink() || typeof process.getuid === "function" && s.uid !== process.getuid())
         throw new Error("Unsafe recording journal directory.");
       if (dir === this.directory) {
@@ -52912,8 +52919,8 @@ var RecordingJournal = class {
     }
   }
   async readFile(name3) {
-    const file2 = path50.join(this.directory, name3);
-    const before = await lstat22(file2);
+    const file2 = path54.join(this.directory, name3);
+    const before = await lstat25(file2);
     if (!before.isFile() || before.isSymbolicLink() || before.nlink !== 1 || before.size > LIMIT || typeof process.getuid === "function" && before.uid !== process.getuid())
       throw new Error("Unsafe recording journal entry.");
     const handle = await open17(file2, constants16.O_RDONLY | constants16.O_NOFOLLOW);
@@ -52928,7 +52935,7 @@ var RecordingJournal = class {
         bytes2 += r.bytesRead;
       }
       if (bytes2 > LIMIT || bytes2 !== before.size) throw new Error("Recording journal exceeds its bound.");
-      const after = await handle.stat(), named = await lstat22(file2);
+      const after = await handle.stat(), named = await lstat25(file2);
       if (after.size !== before.size || after.mtimeMs !== before.mtimeMs || after.ctimeMs !== before.ctimeMs || named.ino !== before.ino || named.dev !== before.dev)
         throw new Error("Recording journal changed while reading.");
       const v = JSON.parse(buffer.subarray(0, bytes2).toString("utf8"));
@@ -52972,7 +52979,7 @@ var RecordingJournal = class {
     recordingId(id3);
     await this.directorySafe(true);
     const lock = await open17(
-      path50.join(this.directory, "active.json"),
+      path54.join(this.directory, "active.json"),
       constants16.O_CREAT | constants16.O_EXCL | constants16.O_WRONLY | constants16.O_NOFOLLOW,
       384
     );
@@ -52993,9 +53000,9 @@ var RecordingJournal = class {
       await this.directorySafe();
       const data = JSON.stringify(parseRecordingJob(value)) + "\n";
       if (Buffer.byteLength(data) > LIMIT) throw new Error("Recording journal entry exceeds 32 KiB.");
-      const target = path50.join(this.directory, `${id3}.json`);
+      const target = path54.join(this.directory, `${id3}.json`);
       if (!initial) await this.readFile(`${id3}.json`);
-      const temporary = path50.join(this.directory, `${id3}.${randomUUID9()}.tmp`);
+      const temporary = path54.join(this.directory, `${id3}.${randomUUID9()}.tmp`);
       const handle = await open17(
         temporary,
         constants16.O_WRONLY | constants16.O_CREAT | constants16.O_EXCL | constants16.O_NOFOLLOW,
@@ -53022,8 +53029,8 @@ var RecordingJournal = class {
     if (process.platform === "win32") return;
     const handle = await open17(this.directory, constants16.O_RDONLY | constants16.O_DIRECTORY | constants16.O_NOFOLLOW);
     try {
-      const stat8 = await handle.stat();
-      if (stat8.ino !== this.pin?.ino || stat8.dev !== this.pin.dev)
+      const stat10 = await handle.stat();
+      if (stat10.ino !== this.pin?.ino || stat10.dev !== this.pin.dev)
         throw new Error("Recording journal directory changed.");
       await handle.sync();
     } finally {
@@ -53035,7 +53042,7 @@ var RecordingJournal = class {
     const lock = await this.readFile("active.json");
     if (lock.id !== id3) throw new Error("Recording journal lock changed.");
     await this.directorySafe();
-    await unlink7(path50.join(this.directory, "active.json"));
+    await unlink7(path54.join(this.directory, "active.json"));
     await this.syncDirectory();
   }
   async activeId() {
@@ -53490,489 +53497,25 @@ var PreviewRecordingBroker = class {
 };
 
 // src/preview/web-preview.js
-import { createHash as createHash33, randomBytes as randomBytes2, timingSafeEqual as timingSafeEqual3 } from "node:crypto";
-import { constants as constants19 } from "node:fs";
-import { lstat as lstat25, open as open20, realpath as realpath28 } from "node:fs/promises";
+import { randomBytes as randomBytes3 } from "node:crypto";
+import { lstat as lstat31, realpath as realpath35 } from "node:fs/promises";
 import { createServer } from "node:http";
-import path51 from "node:path";
-import { pipeline } from "node:stream/promises";
-
-// src/preview/web-preview-states.js
-import { randomUUID as randomUUID11 } from "node:crypto";
-import { constants as constants17 } from "node:fs";
-import { link as link5, lstat as lstat23, mkdir as mkdir16, open as open18, opendir as opendir4, realpath as realpath26, unlink as unlink8 } from "node:fs/promises";
-
-// src/web-annotations/save-state.js
-var MAX_SAVE_STATE_BYTES = 1024 * 1024;
-var MAX_SAVE_STATE_FILE_BYTES = Math.ceil(MAX_SAVE_STATE_BYTES / 3) * 4 + 16 * 1024;
-var FORMAT = "codex-gb-studio-save-state";
-var SHA2563 = /^[a-f0-9]{64}$/i;
-var FRAME_BYTES = 160 * 144 * 4;
-var SGB_FRAME_BYTES = 256 * 224 * 4;
-var SaveStateError = class extends Error {
-  code;
-  constructor(code, message2) {
-    super(message2);
-    this.code = code;
-    this.name = "SaveStateError";
-  }
-};
-function invalid2(message2) {
-  throw new SaveStateError("INVALID_FILE", message2);
-}
-function object5(value, keys, label) {
-  if (!value || typeof value !== "object" || Array.isArray(value)) invalid2(`Invalid ${label}.`);
-  const fields2 = Object.keys(value);
-  if (fields2.length !== keys.length || fields2.some((key) => !keys.includes(key))) invalid2(`Invalid ${label} fields.`);
-  return value;
-}
-function identity4(value) {
-  const item = object5(value, ["romSha256", "runtimeSha256", "sourceRevision", "cartridgeType"], "build identity");
-  if (typeof item.romSha256 !== "string" || !SHA2563.test(item.romSha256) || typeof item.runtimeSha256 !== "string" || !SHA2563.test(item.runtimeSha256) || typeof item.sourceRevision !== "string" || !item.sourceRevision.trim() || item.sourceRevision.length > 1024 || !Number.isInteger(item.cartridgeType) || item.cartridgeType < 0 || item.cartridgeType > 255)
-    invalid2("Invalid build identity.");
-  return {
-    romSha256: item.romSha256.toLowerCase(),
-    runtimeSha256: item.runtimeSha256.toLowerCase(),
-    sourceRevision: item.sourceRevision,
-    cartridgeType: item.cartridgeType
-  };
-}
-function payloadShape(value, label, exactSize) {
-  const state3 = object5(value, ["encoding", "byteLength", "sha256", "data"], label);
-  if (!Number.isSafeInteger(state3.byteLength) || state3.byteLength < 1) invalid2(`Invalid ${label} byte length.`);
-  if (state3.byteLength > MAX_SAVE_STATE_BYTES)
-    throw new SaveStateError("TOO_LARGE", "The saved state exceeds the supported size.");
-  if (exactSize !== void 0 && state3.byteLength !== exactSize) invalid2(`Invalid ${label} dimensions.`);
-  if (state3.encoding !== "base64" || typeof state3.sha256 !== "string" || !SHA2563.test(state3.sha256) || typeof state3.data !== "string" || state3.data.length !== Math.ceil(state3.byteLength / 3) * 4 || !/^[A-Za-z0-9+/]*={0,2}$/.test(state3.data))
-    invalid2(`Invalid encoded ${label}.`);
-  return { encoding: "base64", byteLength: state3.byteLength, sha256: state3.sha256.toLowerCase(), data: state3.data };
-}
-function fileShape(value) {
-  const item = object5(
-    value,
-    ["format", "version", "identity", "frame", "createdAt", "title", "state", "framebuffer", "sgbFramebuffer"],
-    "save state"
-  );
-  if (item.format !== FORMAT || item.version !== 1) invalid2("Unsupported save-state format or version.");
-  if (!Number.isSafeInteger(item.frame) || item.frame < 0) invalid2("Invalid saved frame.");
-  if (typeof item.createdAt !== "string" || item.createdAt.length > 32 || !Number.isFinite(Date.parse(item.createdAt)) || new Date(item.createdAt).toISOString() !== item.createdAt)
-    invalid2("Invalid save-state timestamp.");
-  if (typeof item.title !== "string" || !item.title.trim() || item.title.length > 160 || /[\u0000-\u001f\u007f]/.test(item.title))
-    invalid2("Invalid save-state title.");
-  const state3 = payloadShape(item.state, "state payload");
-  const framebuffer = payloadShape(item.framebuffer, "framebuffer", FRAME_BYTES);
-  const sgbFramebuffer = payloadShape(item.sgbFramebuffer, "SGB framebuffer", SGB_FRAME_BYTES);
-  if (state3.byteLength + FRAME_BYTES + SGB_FRAME_BYTES > MAX_SAVE_STATE_BYTES)
-    throw new SaveStateError("TOO_LARGE", "The combined save-state payload exceeds the supported size.");
-  return {
-    format: FORMAT,
-    version: 1,
-    identity: identity4(item.identity),
-    frame: item.frame,
-    createdAt: item.createdAt,
-    title: item.title,
-    state: state3,
-    framebuffer,
-    sgbFramebuffer
-  };
-}
-async function sha256(bytes2) {
-  const digest3 = await crypto.subtle.digest("SHA-256", new Uint8Array(bytes2).buffer);
-  return Array.from(new Uint8Array(digest3), (value) => value.toString(16).padStart(2, "0")).join("");
-}
-function base642(bytes2) {
-  const chunks = [];
-  for (let offset = 0; offset < bytes2.length; offset += 32768)
-    chunks.push(String.fromCharCode(...bytes2.subarray(offset, offset + 32768)));
-  return btoa(chunks.join(""));
-}
-function boundedText(text) {
-  if (typeof text !== "string") invalid2("Save state must be a JSON file.");
-  if (text.length > MAX_SAVE_STATE_FILE_BYTES || new TextEncoder().encode(text).length > MAX_SAVE_STATE_FILE_BYTES) {
-    throw new SaveStateError("TOO_LARGE", "The save-state file exceeds the supported size.");
-  }
-}
-async function parseSaveState(text, expectedIdentity) {
-  boundedText(text);
-  const expected = identity4(expectedIdentity);
-  let parsed;
-  try {
-    parsed = JSON.parse(text);
-  } catch {
-    invalid2("Save state is not valid JSON.");
-  }
-  const file2 = fileShape(parsed);
-  if (file2.identity.romSha256 !== expected.romSha256)
-    throw new SaveStateError("WRONG_ROM", "This state belongs to a different ROM.");
-  if (file2.identity.cartridgeType !== expected.cartridgeType)
-    throw new SaveStateError("WRONG_ROM", "This state has a different cartridge type.");
-  if (file2.identity.runtimeSha256 !== expected.runtimeSha256)
-    throw new SaveStateError("WRONG_RUNTIME", "This state requires a different emulator runtime.");
-  if (file2.identity.sourceRevision !== expected.sourceRevision)
-    throw new SaveStateError("WRONG_SOURCE", "This state belongs to a different source revision.");
-  async function decode(payload) {
-    let decoded;
-    try {
-      decoded = atob(payload.data);
-    } catch {
-      invalid2("Invalid base64 state payload.");
-    }
-    const bytes3 = Uint8Array.from(decoded, (char) => char.charCodeAt(0));
-    if (bytes3.length !== payload.byteLength || base642(bytes3) !== payload.data)
-      invalid2("State payload length or base64 encoding differs.");
-    if (await sha256(bytes3) !== payload.sha256)
-      throw new SaveStateError("INTEGRITY", "The saved state failed its SHA-256 integrity check.");
-    return bytes3;
-  }
-  const [bytes2, framebuffer, sgbFramebuffer] = await Promise.all([
-    decode(file2.state),
-    decode(file2.framebuffer),
-    decode(file2.sgbFramebuffer)
-  ]);
-  return { file: file2, bytes: bytes2, framebuffer, sgbFramebuffer };
-}
-function serializeSaveState(file2) {
-  const text = JSON.stringify(fileShape(file2));
-  boundedText(text);
-  return text;
-}
-
-// src/preview/web-preview-states.js
-var MAX_PREVIEW_STATES = 8;
-var MAX_DIRECTORY_ENTRIES = 64;
-var SHA2564 = /^[a-f0-9]{64}$/;
-var STATE_NAME = /^([a-f0-9]{64})\.gbstate\.json$/;
-var queues = /* @__PURE__ */ new Map();
-var PreviewStateStoreError = class extends Error {
-  code;
-  constructor(code, message2) {
-    super(message2);
-    this.code = code;
-    this.name = "PreviewStateStoreError";
-  }
-};
-function unsafe() {
-  throw new PreviewStateStoreError(
-    "UNSAFE_PATH",
-    "The saved-state path is not a stable, canonical regular file or directory."
-  );
-}
-function isError(error2, code) {
-  return error2?.code === code;
-}
-function sameVersion(a, b) {
-  return sameFile(a, b) && a.size === b.size && a.mtimeMs === b.mtimeMs && a.ctimeMs === b.ctimeMs;
-}
-function metadata(id3, file2) {
-  return { id: id3, title: file2.title, frame: file2.frame, createdAt: file2.createdAt };
-}
-function newestFirst(a, b) {
-  return Date.parse(b.createdAt) - Date.parse(a.createdAt) || a.id.localeCompare(b.id);
-}
-var PreviewStateStore = class {
-  root;
-  directory;
-  identity;
-  platform;
-  paths;
-  constructor(options) {
-    this.platform = options.platform ?? process.platform;
-    assertSafePlatformPath(options.projectRoot, this.platform);
-    this.paths = platformPath(options.projectRoot, this.platform);
-    if (!this.paths.isAbsolute(options.projectRoot)) unsafe();
-    this.root = this.paths.resolve(options.projectRoot);
-    const build2 = options.identity;
-    if (!build2 || typeof build2.romSha256 !== "string" || !SHA2564.test(build2.romSha256.toLowerCase()) || typeof build2.runtimeSha256 !== "string" || !SHA2564.test(build2.runtimeSha256.toLowerCase()) || typeof build2.sourceRevision !== "string" || !build2.sourceRevision.trim() || build2.sourceRevision.length > 1024 || !Number.isInteger(build2.cartridgeType) || build2.cartridgeType < 0 || build2.cartridgeType > 255) {
-      throw new PreviewStateStoreError(
-        "INVALID_IDENTITY",
-        "Saved states require an exact ROM, runtime, source revision, and cartridge type."
-      );
-    }
-    this.identity = {
-      romSha256: build2.romSha256.toLowerCase(),
-      runtimeSha256: build2.runtimeSha256.toLowerCase(),
-      sourceRevision: build2.sourceRevision,
-      cartridgeType: build2.cartridgeType
-    };
-    this.directory = this.paths.join(this.root, "save-states", sha256Hex(JSON.stringify(this.identity)));
-  }
-  async list() {
-    return this.serialized(async () => {
-      const directories = await this.directories(false);
-      if (!directories) return [];
-      return (await this.history(directories)).records.slice(0, MAX_PREVIEW_STATES).map((record4) => record4.metadata);
-    });
-  }
-  async latest() {
-    return this.serialized(async () => {
-      const directories = await this.directories(false);
-      if (!directories) return null;
-      const latest = (await this.history(directories)).latest;
-      return latest ? { state: latest.metadata, text: latest.text } : null;
-    });
-  }
-  async read(id3) {
-    this.checkId(id3);
-    return this.serialized(async () => {
-      const directories = await this.directories(false);
-      return directories ? (await this.readState(id3, directories))?.text ?? null : null;
-    });
-  }
-  async save(text) {
-    const { file: file2 } = await parseSaveState(text, this.identity);
-    const canonical2 = serializeSaveState(file2);
-    const id3 = sha256Hex(canonical2);
-    return this.serialized(async () => {
-      const directories = await this.directories(true);
-      const existing = await this.readState(id3, directories);
-      if (existing) {
-        await this.prune(directories);
-        return existing.metadata;
-      }
-      const entries = await this.entries(directories);
-      if (entries.ids.includes(id3))
-        throw new PreviewStateStoreError(
-          "CORRUPT_FILE",
-          "An existing saved-state file is corrupt and will not be overwritten."
-        );
-      if (entries.count >= MAX_DIRECTORY_ENTRIES)
-        throw new PreviewStateStoreError(
-          "DIRECTORY_LIMIT",
-          "The saved-state directory contains too many entries to add a capture safely."
-        );
-      try {
-        await this.publish(id3, canonical2, directories);
-      } catch (error2) {
-        if (!isError(error2, "EEXIST")) throw error2;
-        const concurrent = await this.readState(id3, directories);
-        if (!concurrent)
-          throw new PreviewStateStoreError("CORRUPT_FILE", "An existing saved-state file cannot be replaced.");
-      }
-      await this.prune(directories);
-      return metadata(id3, file2);
-    });
-  }
-  checkId(id3) {
-    if (typeof id3 !== "string" || !SHA2564.test(id3))
-      throw new PreviewStateStoreError(
-        "INVALID_ID",
-        "A saved-state ID must contain exactly 64 lowercase hexadecimal characters."
-      );
-  }
-  matches(a, b) {
-    return this.platform === "win32" ? a.toLowerCase() === b.toLowerCase() : a === b;
-  }
-  async directoryStat(filename, expected) {
-    const before = await lstat23(filename);
-    if (before.isSymbolicLink() || !before.isDirectory()) unsafe();
-    const canonical2 = await realpath26(filename);
-    const after = await lstat23(filename);
-    if (!this.matches(canonical2, filename) || !sameFile(before, after) || expected && !sameFile(after, expected))
-      unsafe();
-    return after;
-  }
-  async checkDirectories(directories) {
-    for (const directory of directories) await this.directoryStat(directory.path, directory.stat);
-  }
-  async directories(create) {
-    const result = [{ path: this.root, stat: await this.directoryStat(this.root) }];
-    for (const filename of [this.paths.dirname(this.directory), this.directory]) {
-      if (!isPathWithinRoot(this.root, filename, this.platform)) unsafe();
-      await this.checkDirectories(result);
-      let stat8;
-      try {
-        stat8 = await this.directoryStat(filename);
-      } catch (error2) {
-        if (!isError(error2, "ENOENT")) throw error2;
-        if (!create) return null;
-        await mkdir16(filename, { mode: 448 }).catch((error3) => {
-          if (!isError(error3, "EEXIST")) throw error3;
-        });
-        stat8 = await this.directoryStat(filename);
-      }
-      result.push({ path: filename, stat: stat8 });
-    }
-    await this.checkDirectories(result);
-    return result;
-  }
-  async entries(directories) {
-    await this.checkDirectories(directories);
-    const result = [];
-    let count3 = 0;
-    const entries = await opendir4(this.directory);
-    for await (const entry of entries) {
-      if (++count3 > MAX_DIRECTORY_ENTRIES)
-        throw new PreviewStateStoreError(
-          "DIRECTORY_LIMIT",
-          "The saved-state directory contains too many entries to inspect safely."
-        );
-      const match = STATE_NAME.exec(entry.name);
-      if (!match) continue;
-      if (!entry.isFile()) unsafe();
-      result.push(match[1]);
-    }
-    await this.checkDirectories(directories);
-    return { ids: result, count: count3 };
-  }
-  async history(directories) {
-    const records = [];
-    let latest = null;
-    for (const id3 of (await this.entries(directories)).ids) {
-      const state3 = await this.readState(id3, directories);
-      if (!state3) continue;
-      records.push({ metadata: state3.metadata, stat: state3.stat });
-      if (!latest || newestFirst(state3.metadata, latest.metadata) < 0) latest = state3;
-    }
-    records.sort((a, b) => newestFirst(a.metadata, b.metadata));
-    return { records, latest };
-  }
-  async prune(directories) {
-    const { records } = await this.history(directories);
-    for (const candidate of records.slice(MAX_PREVIEW_STATES).reverse()) {
-      if (candidate.stat.nlink !== 1 || process.getuid && candidate.stat.uid !== process.getuid()) continue;
-      const current = await this.readState(candidate.metadata.id, directories);
-      if (!current || current.stat.nlink !== 1 || !sameVersion(current.stat, candidate.stat)) continue;
-      const filename = this.paths.join(this.directory, `${candidate.metadata.id}.gbstate.json`);
-      await this.checkDirectories(directories);
-      try {
-        const named = await this.namedFile(filename);
-        if (named.nlink !== 1 || !sameVersion(named, current.stat)) continue;
-        await unlink8(filename);
-      } catch (error2) {
-        if (!isError(error2, "ENOENT")) throw error2;
-      }
-    }
-  }
-  async namedFile(filename, expected) {
-    const stat8 = await lstat23(filename);
-    if (stat8.isSymbolicLink() || !stat8.isFile() || expected && !sameFile(stat8, expected) || !this.matches(await realpath26(filename), filename) || !isPathWithinRoot(this.directory, filename, this.platform))
-      unsafe();
-    return stat8;
-  }
-  async readState(id3, directories) {
-    try {
-      return await this.readExistingState(id3, directories);
-    } catch (error2) {
-      if (isError(error2, "ENOENT")) return null;
-      throw error2;
-    }
-  }
-  async readExistingState(id3, directories) {
-    const filename = this.paths.join(this.directory, `${id3}.gbstate.json`);
-    let named = await this.namedFile(filename);
-    if (!Number.isSafeInteger(named.size) || named.size < 1 || named.size > MAX_SAVE_STATE_FILE_BYTES) return null;
-    await this.checkDirectories(directories);
-    const handle = await open18(
-      filename,
-      constants17.O_RDONLY | (this.platform === "win32" ? 0 : constants17.O_NOFOLLOW | constants17.O_NONBLOCK)
-    );
-    let text;
-    try {
-      const before = await handle.stat();
-      if (!before.isFile() || !sameFile(named, before)) unsafe();
-      if (before.size !== named.size) return null;
-      const bytes2 = Buffer.alloc(before.size + 1);
-      let size = 0;
-      while (size < bytes2.length) {
-        const { bytesRead } = await handle.read(bytes2, size, bytes2.length - size, size);
-        if (!bytesRead) break;
-        size += bytesRead;
-      }
-      const after = await handle.stat();
-      named = await this.namedFile(filename, before);
-      await this.checkDirectories(directories);
-      if (size !== before.size || after.size !== before.size || named.size !== before.size || after.mtimeMs !== before.mtimeMs || after.ctimeMs !== before.ctimeMs || named.mtimeMs !== after.mtimeMs || named.ctimeMs !== after.ctimeMs)
-        return null;
-      try {
-        text = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes2.subarray(0, size));
-      } catch {
-        return null;
-      }
-    } finally {
-      await handle.close();
-    }
-    if (sha256Hex(text) !== id3) return null;
-    try {
-      const { file: file2 } = await parseSaveState(text, this.identity);
-      return serializeSaveState(file2) === text ? { text, metadata: metadata(id3, file2), stat: named } : null;
-    } catch {
-      return null;
-    }
-  }
-  async publish(id3, text, directories) {
-    const temporary = this.paths.join(this.directory, `.${id3}.${randomUUID11()}.tmp`);
-    const filename = this.paths.join(this.directory, `${id3}.gbstate.json`);
-    await this.checkDirectories(directories);
-    const handle = await open18(
-      temporary,
-      constants17.O_WRONLY | constants17.O_CREAT | constants17.O_EXCL | (this.platform === "win32" ? 0 : constants17.O_NOFOLLOW),
-      384
-    );
-    let owned5;
-    try {
-      owned5 = await handle.stat();
-      await this.checkDirectories(directories);
-      const named = await this.namedFile(temporary, owned5);
-      if (!owned5.isFile() || owned5.nlink !== 1 || named.nlink !== 1) unsafe();
-      await handle.writeFile(text, "utf8");
-      await handle.sync();
-      await this.checkDirectories(directories);
-      const written = await this.namedFile(temporary, owned5);
-      if (written.nlink !== 1 || written.size !== Buffer.byteLength(text)) unsafe();
-      await link5(temporary, filename);
-      await this.namedFile(filename, owned5);
-      await this.checkDirectories(directories);
-    } finally {
-      await handle.close();
-      if (owned5) {
-        await this.checkDirectories(directories);
-        const leftover = await lstat23(temporary).catch((error2) => {
-          if (isError(error2, "ENOENT")) return null;
-          throw error2;
-        });
-        if (leftover && sameFile(leftover, owned5) && !leftover.isSymbolicLink()) await unlink8(temporary);
-      }
-    }
-    if (this.platform !== "win32") {
-      const parent = await open18(this.directory, constants17.O_RDONLY | constants17.O_DIRECTORY | constants17.O_NOFOLLOW);
-      try {
-        if (!sameFile(await parent.stat(), directories.at(-1).stat)) unsafe();
-        await parent.sync();
-      } finally {
-        await parent.close();
-      }
-    }
-  }
-  async serialized(operation) {
-    const key = this.platform === "win32" ? this.directory.toLowerCase() : this.directory;
-    const current = (queues.get(key) ?? Promise.resolve()).then(operation);
-    const settled = current.then(
-      () => {
-      },
-      () => {
-      }
-    );
-    queues.set(key, settled);
-    try {
-      return await current;
-    } finally {
-      if (queues.get(key) === settled) queues.delete(key);
-    }
-  }
-};
+import path59 from "node:path";
 
 // src/preview/web-preview-captures.js
+import { createHash as createHash33, randomUUID as randomUUID11 } from "node:crypto";
+import { constants as constants17, openAsBlob } from "node:fs";
+import { link as link5, lstat as lstat26, mkdir as mkdir17, open as open18, realpath as realpath30, unlink as unlink8 } from "node:fs/promises";
+
+// src/preview/web-preview-capture-checks.js
 var import_pngjs11 = __toESM(require_png(), 1);
-import { createHash as createHash31, randomUUID as randomUUID12 } from "node:crypto";
-import { constants as constants18, openAsBlob } from "node:fs";
-import { link as link6, lstat as lstat24, mkdir as mkdir17, open as open19, realpath as realpath27, unlink as unlink9 } from "node:fs/promises";
 var MAX_PREVIEW_SCREENSHOT_BYTES = 8 * 1024 * 1024;
 var MAX_PREVIEW_VIDEO_BYTES = 128 * 1024 * 1024;
 var MAX_PREVIEW_CAPTURE_METADATA_BYTES = 2 * 1024 * 1024;
 var MAX_HEADER_BYTES = 4096;
 var CAPTURE_ID = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
-var SHA2565 = /^[a-f0-9]{64}$/;
-var FORMAT2 = "modretro-preview-capture";
+var SHA2563 = /^[a-f0-9]{64}$/;
+var FORMAT = "modretro-preview-capture";
 var PHYSICAL_FORMAT = "modretro-physical-capture";
 function physical(identity6) {
   return "source" in identity6;
@@ -53990,20 +53533,8 @@ var PreviewCaptureStoreError = class extends Error {
 function fail3(code, message2) {
   throw new PreviewCaptureStoreError(code, message2);
 }
-function unsafe2() {
-  fail3("UNSAFE_PATH", "The capture path is not a stable, owned, canonical file or directory.");
-}
-function isError2(error2, code) {
-  return error2?.code === code;
-}
-function sameVersion2(a, b) {
-  return sameFile(a, b) && a.size === b.size && a.mtimeMs === b.mtimeMs && a.ctimeMs === b.ctimeMs;
-}
-function owned4(stat8) {
-  return !process.getuid || stat8.uid === process.getuid();
-}
 function buildIdentity(value) {
-  if (!value || typeof value.romSha256 !== "string" || !SHA2565.test(value.romSha256.toLowerCase()) || typeof value.runtimeSha256 !== "string" || !SHA2565.test(value.runtimeSha256.toLowerCase()) || typeof value.sourceRevision !== "string" || !value.sourceRevision.trim() || value.sourceRevision.length > 1024 || !Number.isInteger(value.cartridgeType) || value.cartridgeType < 0 || value.cartridgeType > 255) {
+  if (!value || typeof value.romSha256 !== "string" || !SHA2563.test(value.romSha256.toLowerCase()) || typeof value.runtimeSha256 !== "string" || !SHA2563.test(value.runtimeSha256.toLowerCase()) || typeof value.sourceRevision !== "string" || !value.sourceRevision.trim() || value.sourceRevision.length > 1024 || !Number.isInteger(value.cartridgeType) || value.cartridgeType < 0 || value.cartridgeType > 255) {
     fail3("INVALID_IDENTITY", "Captures require the exact ROM, runtime, source revision, and cartridge type.");
   }
   return {
@@ -54148,6 +53679,20 @@ function metadataSnapshot(value) {
     fail3("TOO_LARGE", "Capture metadata exceeds 2 MiB.");
   return JSON.parse(text);
 }
+
+// src/preview/web-preview-captures.js
+function unsafe() {
+  fail3("UNSAFE_PATH", "The capture path is not a stable, owned, canonical file or directory.");
+}
+function isError(error2, code) {
+  return error2?.code === code;
+}
+function sameVersion(a, b) {
+  return sameFile(a, b) && a.size === b.size && a.mtimeMs === b.mtimeMs && a.ctimeMs === b.ctimeMs;
+}
+function owned4(stat10) {
+  return !process.getuid || stat10.uid === process.getuid();
+}
 var PreviewCaptureStore = class {
   root;
   directory;
@@ -54225,7 +53770,7 @@ var PreviewCaptureStore = class {
         upload.file.handle = void 0;
       }
       const before = await this.namedFile(upload.file.path, upload.file.stat);
-      if (before.size !== upload.bytes) unsafe2();
+      if (before.size !== upload.bytes) unsafe();
       const media = await openAsBlob(upload.file.path, { type: upload.mimeType });
       const result = await this.save({
         kind: "video",
@@ -54235,7 +53780,7 @@ var PreviewCaptureStore = class {
       });
       upload.result = result;
       try {
-        if (!sameVersion2(before, await this.namedFile(upload.file.path, upload.file.stat))) unsafe2();
+        if (!sameVersion(before, await this.namedFile(upload.file.path, upload.file.stat))) unsafe();
         await this.removeVideoSpool(upload.file, upload.directories);
       } catch {
         result.cleanupWarning = `Recording published; temporary cleanup is unconfirmed: ${upload.file.path}`;
@@ -54247,7 +53792,7 @@ var PreviewCaptureStore = class {
   }
   async removeVideoSpool(file2, directories) {
     await this.checkDirectories(directories);
-    await unlink9(file2.path);
+    await unlink8(file2.path);
   }
   videoPartial(id3) {
     const upload = this.videoUploads.get(id3);
@@ -54266,7 +53811,7 @@ var PreviewCaptureStore = class {
     this.platform = options.platform ?? process.platform;
     assertSafePlatformPath(options.projectRoot, this.platform);
     this.paths = platformPath(options.projectRoot, this.platform);
-    if (!this.paths.isAbsolute(options.projectRoot)) unsafe2();
+    if (!this.paths.isAbsolute(options.projectRoot)) unsafe();
     this.root = this.paths.resolve(options.projectRoot);
     this.identity = captureIdentity(options.identity);
     this.directory = this.paths.join(this.root, "captures", sha256Hex(JSON.stringify(this.identity)));
@@ -54286,7 +53831,7 @@ var PreviewCaptureStore = class {
     const header = Buffer.from(await blob.slice(0, MAX_HEADER_BYTES).arrayBuffer());
     validateHeader(input.kind, type.extension, header, size, metadata2);
     if (input.kind === "screenshot") validatePng(Buffer.from(await blob.arrayBuffer()), metadata2);
-    const id3 = randomUUID12(), createdAt = (/* @__PURE__ */ new Date()).toISOString();
+    const id3 = randomUUID11(), createdAt = (/* @__PURE__ */ new Date()).toISOString();
     const record4 = {
       id: id3,
       kind: input.kind,
@@ -54298,7 +53843,7 @@ var PreviewCaptureStore = class {
       metadataPath: this.paths.join(this.directory, `${id3}.json`)
     };
     const document = () => JSON.stringify({
-      format: physical(this.identity) ? PHYSICAL_FORMAT : FORMAT2,
+      format: physical(this.identity) ? PHYSICAL_FORMAT : FORMAT,
       version: 1,
       id: id3,
       kind: record4.kind,
@@ -54322,7 +53867,7 @@ var PreviewCaptureStore = class {
     let failure, publicationAttempted = false;
     try {
       await this.createTemporary(media, directories);
-      const digest3 = createHash31("sha256");
+      const digest3 = createHash33("sha256");
       let written = 0, prefix2 = Buffer.alloc(0);
       const reader = blob.stream().getReader();
       try {
@@ -54353,12 +53898,12 @@ var PreviewCaptureStore = class {
       await this.finishTemporary(sidecar, Buffer.byteLength(text), directories);
       for (const file2 of files) {
         await this.checkDirectories(directories);
-        if (!sameVersion2(await this.namedFile(file2.path, file2.stat), file2.stat)) unsafe2();
+        if (!sameVersion(await this.namedFile(file2.path, file2.stat), file2.stat)) unsafe();
         publicationAttempted = true;
-        await link6(file2.path, file2.final);
+        await link5(file2.path, file2.final);
         file2.published = true;
         const published = await this.namedFile(file2.final, file2.stat, 2);
-        if (published.size !== file2.stat.size || published.mtimeMs !== file2.stat.mtimeMs) unsafe2();
+        if (published.size !== file2.stat.size || published.mtimeMs !== file2.stat.mtimeMs) unsafe();
       }
       await this.checkDirectories(directories);
     } catch (error2) {
@@ -54378,9 +53923,9 @@ var PreviewCaptureStore = class {
       try {
         await this.checkDirectories(directories);
         await this.namedFile(file2.path, file2.stat, file2.published ? 2 : 1);
-        await unlink9(file2.path);
+        await unlink8(file2.path);
       } catch (error2) {
-        if (!isError2(error2, "ENOENT")) {
+        if (!isError(error2, "ENOENT")) {
           failure ??= error2;
           temporaryPaths.push(file2.path);
         }
@@ -54391,9 +53936,9 @@ var PreviewCaptureStore = class {
         for (const file2 of files) this.filePins.set(file2.final, await this.namedFile(file2.final, file2.stat));
         await this.checkDirectories(directories);
         if (this.platform !== "win32") {
-          const parent = await open19(this.directory, constants18.O_RDONLY | constants18.O_DIRECTORY | constants18.O_NOFOLLOW);
+          const parent = await open18(this.directory, constants17.O_RDONLY | constants17.O_DIRECTORY | constants17.O_NOFOLLOW);
           try {
-            if (!sameFile(await parent.stat(), directories.at(-1).stat)) unsafe2();
+            if (!sameFile(await parent.stat(), directories.at(-1).stat)) unsafe();
             await parent.sync();
           } finally {
             await parent.close();
@@ -54432,7 +53977,7 @@ var PreviewCaptureStore = class {
     try {
       sidecar = await this.openVerified(metadataPath, MAX_PREVIEW_CAPTURE_METADATA_BYTES, directories, true);
     } catch (error2) {
-      if (isError2(error2, "ENOENT")) return null;
+      if (isError(error2, "ENOENT")) return null;
       throw error2;
     }
     let record4, metadata2;
@@ -54443,7 +53988,7 @@ var PreviewCaptureStore = class {
       } catch {
         fail3("CORRUPT_FILE", "The capture metadata is invalid JSON.");
       }
-      if (!value || value.format !== (physical(this.identity) ? PHYSICAL_FORMAT : FORMAT2) || value.version !== 1 || value.id !== id3 || typeof value.sha256 !== "string" || !SHA2565.test(value.sha256) || typeof value.createdAt !== "string" || value.createdAt.length > 32 || !Number.isFinite(Date.parse(value.createdAt)) || new Date(value.createdAt).toISOString() !== value.createdAt || JSON.stringify(captureIdentity(value.identity)) !== JSON.stringify(this.identity))
+      if (!value || value.format !== (physical(this.identity) ? PHYSICAL_FORMAT : FORMAT) || value.version !== 1 || value.id !== id3 || typeof value.sha256 !== "string" || !SHA2563.test(value.sha256) || typeof value.createdAt !== "string" || value.createdAt.length > 32 || !Number.isFinite(Date.parse(value.createdAt)) || new Date(value.createdAt).toISOString() !== value.createdAt || JSON.stringify(captureIdentity(value.identity)) !== JSON.stringify(this.identity))
         fail3("CORRUPT_FILE", "The capture metadata or source identity is invalid.");
       const type2 = mediaType(value.kind, value.mimeType);
       if (!Number.isSafeInteger(value.bytes) || value.bytes < 1 || value.bytes > type2.limit)
@@ -54499,7 +54044,7 @@ var PreviewCaptureStore = class {
       }
       if (sha256Hex(bytes2) !== file2.sha256) fail3("CORRUPT_FILE", "The saved capture changed while being read.");
       const filename = part === "media" ? file2.record.path : file2.record.metadataPath;
-      if (!sameVersion2(await file2.handle.stat(), await this.namedFile(filename, this.filePins.get(filename)))) unsafe2();
+      if (!sameVersion(await file2.handle.stat(), await this.namedFile(filename, this.filePins.get(filename)))) unsafe();
       await this.directories(false);
       return { record: file2.record, bytes: bytes2, mimeType: file2.mimeType, sha256: file2.sha256 };
     } finally {
@@ -54530,11 +54075,11 @@ var PreviewCaptureStore = class {
     return this.platform === "win32" ? a.toLowerCase() === b.toLowerCase() : a === b;
   }
   async directoryStat(filename, expected) {
-    const before = await lstat24(filename);
-    if (before.isSymbolicLink() || !before.isDirectory() || !owned4(before)) unsafe2();
-    const canonical2 = await realpath27(filename), after = await lstat24(filename);
+    const before = await lstat26(filename);
+    if (before.isSymbolicLink() || !before.isDirectory() || !owned4(before)) unsafe();
+    const canonical2 = await realpath30(filename), after = await lstat26(filename);
     if (!this.matches(canonical2, filename) || !sameFile(before, after) || expected && !sameFile(expected, after))
-      unsafe2();
+      unsafe();
     return after;
   }
   async checkDirectories(directories) {
@@ -54543,41 +54088,41 @@ var PreviewCaptureStore = class {
   async directories(create) {
     const directories = [];
     for (const filename of [this.root, this.paths.dirname(this.directory), this.directory]) {
-      if (!isPathWithinRoot(this.root, filename, this.platform)) unsafe2();
+      if (!isPathWithinRoot(this.root, filename, this.platform)) unsafe();
       await this.checkDirectories(directories);
       const expected = this.directoryPins.get(filename);
-      let stat8;
+      let stat10;
       try {
-        stat8 = await this.directoryStat(filename, expected);
+        stat10 = await this.directoryStat(filename, expected);
       } catch (error2) {
-        if (!isError2(error2, "ENOENT")) throw error2;
-        if (expected) unsafe2();
-        if (filename === this.root) unsafe2();
+        if (!isError(error2, "ENOENT")) throw error2;
+        if (expected) unsafe();
+        if (filename === this.root) unsafe();
         if (!create) return null;
         await mkdir17(filename, { mode: 448 }).catch((error3) => {
-          if (!isError2(error3, "EEXIST")) throw error3;
+          if (!isError(error3, "EEXIST")) throw error3;
         });
-        stat8 = await this.directoryStat(filename);
+        stat10 = await this.directoryStat(filename);
       }
-      this.directoryPins.set(filename, stat8);
-      directories.push({ path: filename, stat: stat8 });
+      this.directoryPins.set(filename, stat10);
+      directories.push({ path: filename, stat: stat10 });
     }
     await this.checkDirectories(directories);
     return directories;
   }
   async namedFile(filename, expected, links = 1) {
-    const before = await lstat24(filename);
-    if (!before.isFile() || before.isSymbolicLink() || !owned4(before) || before.nlink !== links || !isPathWithinRoot(this.directory, filename, this.platform) || !this.matches(await realpath27(filename), filename))
-      unsafe2();
-    const after = await lstat24(filename);
-    if (!sameVersion2(before, after) || expected && !sameFile(expected, after) || after.nlink !== links) unsafe2();
+    const before = await lstat26(filename);
+    if (!before.isFile() || before.isSymbolicLink() || !owned4(before) || before.nlink !== links || !isPathWithinRoot(this.directory, filename, this.platform) || !this.matches(await realpath30(filename), filename))
+      unsafe();
+    const after = await lstat26(filename);
+    if (!sameVersion(before, after) || expected && !sameFile(expected, after) || after.nlink !== links) unsafe();
     return after;
   }
   async createTemporary(file2, directories) {
     await this.checkDirectories(directories);
-    file2.handle = await open19(
+    file2.handle = await open18(
       file2.path,
-      constants18.O_WRONLY | constants18.O_CREAT | constants18.O_EXCL | (this.platform === "win32" ? 0 : constants18.O_NOFOLLOW),
+      constants17.O_WRONLY | constants17.O_CREAT | constants17.O_EXCL | (this.platform === "win32" ? 0 : constants17.O_NOFOLLOW),
       384
     );
     file2.stat = await file2.handle.stat();
@@ -54586,10 +54131,10 @@ var PreviewCaptureStore = class {
   }
   async finishTemporary(file2, size, directories) {
     await file2.handle.sync();
-    const stat8 = await file2.handle.stat();
+    const stat10 = await file2.handle.stat();
     const named = await this.namedFile(file2.path, file2.stat);
-    if (!sameVersion2(stat8, named) || stat8.size !== size) unsafe2();
-    file2.stat = stat8;
+    if (!sameVersion(stat10, named) || stat10.size !== size) unsafe();
+    file2.stat = stat10;
     await this.checkDirectories(directories);
   }
   async openVerified(filename, limit, directories, retain) {
@@ -54597,14 +54142,14 @@ var PreviewCaptureStore = class {
     if (!Number.isSafeInteger(named.size) || named.size < 1 || named.size > limit)
       fail3("CORRUPT_FILE", "The saved capture exceeds its supported size.");
     await this.checkDirectories(directories);
-    const handle = await open19(
+    const handle = await open18(
       filename,
-      constants18.O_RDONLY | (this.platform === "win32" ? 0 : constants18.O_NOFOLLOW | constants18.O_NONBLOCK)
+      constants17.O_RDONLY | (this.platform === "win32" ? 0 : constants17.O_NOFOLLOW | constants17.O_NONBLOCK)
     );
     try {
       const before = await handle.stat();
-      if (!sameVersion2(named, before) || before.nlink !== 1 || !before.isFile() || !owned4(before)) unsafe2();
-      const digest3 = createHash31("sha256"), buffer = Buffer.alloc(Math.min(64 * 1024, named.size + 1));
+      if (!sameVersion(named, before) || before.nlink !== 1 || !before.isFile() || !owned4(before)) unsafe();
+      const digest3 = createHash33("sha256"), buffer = Buffer.alloc(Math.min(64 * 1024, named.size + 1));
       const content = retain ? Buffer.alloc(named.size) : void 0;
       let total = 0, header = Buffer.alloc(0);
       while (total <= named.size) {
@@ -54618,8 +54163,8 @@ var PreviewCaptureStore = class {
         content?.set(chunk, total);
         total += bytesRead;
       }
-      if (total !== named.size || !sameVersion2(before, await handle.stat()) || !sameVersion2(before, await this.namedFile(filename, before)))
-        unsafe2();
+      if (total !== named.size || !sameVersion(before, await handle.stat()) || !sameVersion(before, await this.namedFile(filename, before)))
+        unsafe();
       await this.checkDirectories(directories);
       this.filePins.set(filename, before);
       return { handle, bytes: total, sha256: digest3.digest("hex"), header, content };
@@ -54630,11 +54175,1034 @@ var PreviewCaptureStore = class {
   }
 };
 
+// src/preview/web-preview-flash.js
+import { randomUUID as randomUUID12 } from "node:crypto";
+
+// src/web-annotations/flash-diagnostics.js
+var PHASES = ["detect", "read_header", "probe_flash", "identify", "write"];
+var TOKENS = ["LIBUSB_ERROR_ACCESS", "IOKit 0xe00002be"];
+var RECOVERY = [
+  ["CHROMATIC_DEVELOPER_MODE_REQUIRED", "use_modretro_updater"],
+  ["CHROMATIC_DEVICE_ACCESS_REQUIRED", "check_device_access"],
+  ["CHROMATIC_DEVICE_ACCESS_REQUIRED", "install_drivers"],
+  ["CHROMATIC_PLAYER_AMBIGUOUS", "change_player_numbers"],
+  ["CHROMATIC_CARTRIDGE_NOT_DETECTED", "clean_and_reseat_cartridge"]
+];
+var record2 = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
+function copyFlashFailureDetails(value) {
+  if (!record2(value) || value.source !== "validated-vendor-error") return void 0;
+  const phase = PHASES.find((item) => item === value.phase);
+  const observed = Array.isArray(value.observedTokens) ? value.observedTokens.slice(0, 8) : [];
+  const observedTokens = TOKENS.filter((item) => observed.includes(item));
+  const recovery = record2(value.recovery) ? value.recovery : void 0;
+  const pair = RECOVERY.find(([code, action]) => code === recovery?.code && action === recovery?.action);
+  if (!phase && !observedTokens.length && !pair) return void 0;
+  return {
+    source: "validated-vendor-error",
+    ...phase ? { phase } : {},
+    ...observedTokens.length ? { observedTokens } : {},
+    ...pair ? { recovery: { code: pair[0], action: pair[1] } } : {}
+  };
+}
+
+// src/device/chromatic-failure-diagnostics.js
+var positiveInteger = (value) => Number.isSafeInteger(value) && value > 0;
+var nonnegativeInteger = (value) => Number.isSafeInteger(value) && value >= 0;
+var MAX_TEXT = 2048;
+var MAX_CAUSES = 8;
+var TOKENS2 = ["LIBUSB_ERROR_ACCESS", "IOKit 0xe00002be"];
+function completeProcess(command) {
+  const process3 = command.process;
+  if (!isObject2(process3) || process3.error || !positiveInteger(process3.pid) || !isObject2(process3.spawn) || process3.spawn.pid !== process3.pid || !isObject2(process3.exit) || !isObject2(process3.close) || !Number.isInteger(process3.exit.code) || process3.exit.code !== process3.close.code || process3.exit.signal !== null || process3.close.signal !== null || !Array.isArray(process3.observationErrors) || process3.observationErrors.length || !isObject2(process3.stdout) || process3.stdout.truncated !== false || process3.stdout.utf8Valid !== true || !isObject2(command.rawOutput) || typeof command.dispatchAttemptedAt !== "string")
+    return false;
+  return ["stdout", "stderr"].every((name3) => {
+    const stream = process3[name3], raw = command.rawOutput[name3];
+    return isObject2(stream) && !stream.error && stream.endObserved === true && stream.closeObserved === true && nonnegativeInteger(stream.bytes) && isObject2(raw) && raw.complete === true && raw.observedBytes === stream.bytes;
+  });
+}
+function flashFailureDetails(operation, command) {
+  if (!isObject2(operation) || operation.state !== "failed" || operation.success !== false || operation.journalError || !Array.isArray(operation.commands) || !isObject2(operation.error) || !isObject2(operation.error.details) || operation.error.code !== "CHROMATIC_VENDOR_FAILED" && operation.error.code !== "CHROMATIC_VENDOR_ERROR")
+    return void 0;
+  const details = operation.error.details;
+  if (!nonnegativeInteger(details.commandIndex) || details.commandIndex >= operation.commands.length || operation.commands[details.commandIndex] !== command || !isObject2(command) || !Array.isArray(command.args) || typeof command.args[0] !== "string" || !["list-devices", "detect-cart", "write-homebrew"].includes(command.args[0]) || !completeProcess(command))
+    return void 0;
+  const process3 = command.process;
+  const exit = process3.exit;
+  if (operation.error.code === "CHROMATIC_VENDOR_ERROR" !== (exit.code === 0)) return void 0;
+  const vendor = command.vendor;
+  if (!isObject2(vendor) || vendor.schema_version !== 1 || vendor.operation !== command.args[0] || vendor.ok !== false || vendor.result !== null || !isObject2(vendor.error) || typeof details.vendorCode !== "string" || !/^[a-zA-Z0-9_.-]{1,128}$/u.test(details.vendorCode) || details.vendorCode !== vendor.error.code)
+    return void 0;
+  const error2 = vendor.error;
+  const texts = [];
+  const add = (value) => {
+    if (typeof value === "string" && value.length <= MAX_TEXT) texts.push(value);
+  };
+  add(error2.message);
+  for (const cause of Array.isArray(error2.causes) ? error2.causes.slice(0, MAX_CAUSES) : []) {
+    add(isObject2(cause) ? cause.message : cause);
+  }
+  return copyFlashFailureDetails({
+    source: "validated-vendor-error",
+    phase: isObject2(error2.details) ? error2.details.phase : void 0,
+    observedTokens: TOKENS2.filter((token) => texts.some((text) => text.trim() === token)),
+    // Project only recovery the service already produced; never run recovery
+    // classification again or infer an action from an observed token.
+    recovery: details.recovery
+  });
+}
+
+// src/preview/web-preview-flash.js
+var PreviewFlashError = class extends Error {
+  code;
+  constructor(code, message2) {
+    super(message2);
+    this.code = code;
+  }
+};
+var UUID2 = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/;
+var uncertain = (operation) => operation?.state === "unresolved" || operation?.cartridgeWrite === "outcome-unverified";
+var diagnosticCode = (value) => typeof value === "string" && /^[a-zA-Z0-9_.-]{1,128}$/u.test(value) ? value : void 0;
+function operationDiagnostics(operation) {
+  const commands = Array.isArray(operation.commands) ? operation.commands.filter(isObject2) : [];
+  const errorDetails = isObject2(operation.error) && isObject2(operation.error.details) ? operation.error.details : {};
+  const attempted = commands.filter((command) => typeof command.dispatchAttemptedAt === "string");
+  const closed = attempted.length > 0 && attempted.every((command) => {
+    const process3 = isObject2(command.process) ? command.process : {};
+    const elevation = isObject2(process3.elevation) ? process3.elevation : {};
+    return command.processStart === "not-started" || isObject2(process3.close) && typeof process3.close.at === "string" && (elevation.method !== "windows-run-as" || command.elevatedClosure === "vendor-exit-observed" || command.elevatedClosure === "not-started");
+  });
+  const boundary = (value) => isObject2(value) ? {
+    ...value.code === null || Number.isInteger(value.code) ? { code: value.code } : {},
+    ...value.signal === null || diagnosticCode(value.signal) ? { signal: value.signal } : {}
+  } : void 0;
+  return {
+    processCompletion: closed ? "closed" : commands.length === 0 && Array.isArray(operation.commands) ? "not-dispatched" : "unconfirmed",
+    ...operation.journalError ? { journal: "Final status could not be recorded." } : {},
+    commands: commands.slice(0, 16).map((command, index) => {
+      const process3 = isObject2(command.process) ? command.process : {};
+      const failureDetails2 = flashFailureDetails(operation, command);
+      return {
+        command: Array.isArray(command.args) ? diagnosticCode(command.args[0]) : void 0,
+        version: diagnosticCode(process3.version),
+        target: diagnosticCode(process3.target),
+        ...Number.isInteger(process3.pid) ? { pid: process3.pid } : {},
+        ...command.processStart === "not-started" ? { processStart: "not-started" } : {},
+        exit: boundary(process3.exit),
+        close: boundary(process3.close),
+        // The service records this only after complete capture and validation of
+        // the supported envelope against this exact command. Raw JSON is not a cause.
+        vendorCode: errorDetails.commandIndex === index ? diagnosticCode(errorDetails.vendorCode) : void 0,
+        ...failureDetails2 ? { failureDetails: failureDetails2 } : {},
+        // Raw strings, argv, environment, auth values and vendor details stay out of the UI.
+        outputComplete: Array.isArray(process3.observationErrors) && process3.observationErrors.length === 0 && isObject2(command.rawOutput) && ["stdout", "stderr"].every((name3) => {
+          const output = command.rawOutput;
+          const stream = process3[name3];
+          return isObject2(output[name3]) && output[name3].complete === true && isObject2(stream) && !stream.error && stream.endObserved === true && stream.closeObserved === true && output[name3].observedBytes === stream.bytes;
+        })
+      };
+    }),
+    ...commands.length > 16 ? { omittedCommands: commands.length - 16 } : {}
+  };
+}
+var PreviewFlashControl = class {
+  service;
+  #requests = /* @__PURE__ */ new Map();
+  #latest;
+  #discovery;
+  #discoveryResult;
+  #observation;
+  #nextObservation = 0;
+  #reviewed;
+  constructor(service) {
+    this.service = service;
+  }
+  #canDismiss(binding, operation, status) {
+    if (!operation || operation.command !== "flash" || operation.state !== "failed" || operation.journalError || this.#latest?.binding.generation !== binding.generation || this.#latest.binding.romSha256 !== binding.romSha256 || status.activeOperation || status.retainedReservation || status.acceptingOperations !== true)
+      return false;
+    const diagnostics = operationDiagnostics(operation);
+    return diagnostics.processCompletion === "closed" && diagnostics.commands.length > 0 && diagnostics.commands.every(
+      (command) => Number.isInteger(command.pid) && command.pid > 0 && command.exit && command.close && (typeof command.exit.code === "number" || typeof command.exit.signal === "string") && command.exit.code === command.close.code && command.exit.signal === command.close.signal
+    );
+  }
+  hasRequest(requestId2) {
+    return typeof requestId2 === "string" && this.#requests.has(requestId2);
+  }
+  /** A changed project may read an exact existing request, never admit work. */
+  recover(value, binding) {
+    if (!isObject2(value) || typeof value.requestId !== "string" || !["status", "discover", "flash"].includes(String(value.action)))
+      return void 0;
+    const original = this.#requests.get(value.requestId);
+    if (!original || value.generation !== binding.generation || original.binding.generation !== binding.generation)
+      return void 0;
+    return this.execute(value, binding);
+  }
+  #operation(request) {
+    return request ? this.service.execute({ command: "operation_status", operationId: request.operationId }) : void 0;
+  }
+  #discoveryOperation(binding) {
+    if (this.#discovery?.binding.generation !== binding.generation) return void 0;
+    const operation = this.#discoveryResult ?? this.#operation(this.#discovery);
+    if (operation?.state !== "running") this.#discoveryResult = operation;
+    return operation;
+  }
+  #devices(binding) {
+    const operation = this.#discoveryOperation(binding);
+    if (operation?.state !== "succeeded" || !isObject2(operation.result) || !Array.isArray(operation.result.devices))
+      return [];
+    return operation.result.devices.flatMap((device) => {
+      if (!isObject2(device) || typeof device.deviceToken !== "string" || !UUID2.test(device.deviceToken) || typeof device.expiresAt !== "string" || !isObject2(device.location) || !Array.isArray(device.location.port_chain))
+        return [];
+      return [
+        {
+          token: device.deviceToken,
+          expiresAt: device.expiresAt,
+          label: `Chromatic ${device.player} \xB7 USB ${device.location.bus_id} / ${device.location.port_chain.join(".")}`
+        }
+      ];
+    });
+  }
+  #status(binding, requestedId) {
+    let observation;
+    try {
+      observation = this.#operation(this.#observation);
+    } catch (error2) {
+      if (!isObject2(error2) || error2.code !== "CHROMATIC_OPERATION_UNKNOWN") throw error2;
+      observation = {
+        state: "failed",
+        error: {
+          code: "DEVICE_DISCOVERY_EXPIRED",
+          message: "The previous device discovery expired. Retry discovery to check the current connection."
+        }
+      };
+    }
+    if (this.#observation && observation?.state !== "running") {
+      this.#discovery = this.#observation;
+      this.#discoveryResult = observation;
+      this.#observation = void 0;
+      this.#nextObservation = Date.now() + 5e3;
+    }
+    const status = this.service.execute({ command: "status" });
+    const latest = this.#operation(this.#latest);
+    const request = requestedId ? this.#requests.get(requestedId) : this.#latest;
+    const operation = request === this.#latest ? latest : this.#operation(request);
+    const discovery = this.#discoveryOperation(binding);
+    const discoveryFailed = discovery?.state === "failed" || discovery?.state === "unresolved";
+    const discoveryError = discoveryFailed && isObject2(discovery.error) ? discovery.error : void 0;
+    const discoveryNotices = discovery?.state === "succeeded" && isObject2(discovery.result) && Array.isArray(discovery.result.diagnostics) ? discovery.result.diagnostics.filter(isObject2).slice(0, 9).flatMap((item) => {
+      const code = diagnosticCode(item.code);
+      return code && typeof item.message === "string" ? [{ code, message: chromaticErrorMessage(item) }] : [];
+    }) : [];
+    const backend = isObject2(status.backend) ? status.backend : {};
+    const reviewed = this.#reviewed?.operationId === this.#latest?.operationId && this.#reviewed?.generation === binding.generation && this.#reviewed?.romSha256 === binding.romSha256 && this.#canDismiss(binding, latest, status);
+    const blocked = !!status.activeOperation || !!status.retainedReservation || status.acceptingOperations !== true || uncertain(latest) && !reviewed;
+    return {
+      generation: binding.generation,
+      rom: { sha256: binding.romSha256, sizeBytes: binding.romSizeBytes },
+      available: backend.supported === true,
+      ...typeof backend.reason === "string" ? { unavailableReason: backend.reason } : {},
+      blocked,
+      dismissalAvailable: this.#canDismiss(binding, latest, status),
+      ...reviewed ? { newInstallReview: { ...this.#reviewed, previousCartridgeWrite: latest?.cartridgeWrite } } : {},
+      detecting: !!this.#observation,
+      ...discoveryNotices.length ? { discoveryNotices } : {},
+      ...discoveryFailed ? {
+        discoveryError: {
+          code: discoveryError?.code ?? "DEVICE_DISCOVERY_FAILED",
+          message: discoveryError ? chromaticErrorMessage(discoveryError) : "Device discovery could not complete. Check the original operation in the plugin.",
+          // Background observations are separate from the latest manual flash.
+          // Their operation ID is the recovery handle; their private request ID
+          // is not accepted by the preview's manual-request lookup.
+          ...this.#discovery ? {
+            operation: {
+              operationId: this.#discovery.operationId,
+              command: discovery.command,
+              state: discovery.state,
+              stage: discovery.stage,
+              cartridgeWrite: discovery.cartridgeWrite,
+              diagnostics: operationDiagnostics(discovery)
+            }
+          } : {}
+        }
+      } : {},
+      ...requestedId && !request ? { requestedOperationUnknown: true } : {},
+      devices: this.#devices(binding),
+      ...operation && request ? {
+        operation: {
+          requestId: request.requestId,
+          operationId: request.operationId,
+          generation: request.binding.generation,
+          romSha256: request.binding.romSha256,
+          command: operation.command,
+          state: operation.state,
+          stage: operation.stage,
+          cartridgeWrite: operation.cartridgeWrite,
+          ...typeof operation.success === "boolean" ? { success: operation.success } : {},
+          ...isObject2(operation.error) ? {
+            error: {
+              code: diagnosticCode(operation.error.code),
+              message: chromaticErrorMessage(operation.error)
+            }
+          } : {},
+          diagnostics: operationDiagnostics(operation)
+        }
+      } : {}
+    };
+  }
+  /** Read-only connection polling shares the hardware lock, but not the manual request quota. */
+  #observe(binding, refresh = false) {
+    const status = this.#status(binding);
+    if (!status.available || status.blocked || this.#observation || !refresh && (status.discoveryError || Date.now() < this.#nextObservation))
+      return status;
+    const requestId2 = randomUUID12();
+    const operation = this.service.execute({ command: "observe_devices", requestId: `preview-observe:${requestId2}` });
+    this.#nextObservation = Date.now() + 5e3;
+    this.#observation = { input: "", requestId: requestId2, operationId: String(operation.operationId), binding };
+    return this.#status(binding);
+  }
+  execute(value, binding) {
+    if (!isObject2(value) || value.generation !== binding.generation) {
+      throw new PreviewFlashError("PREVIEW_CHANGED", "This preview changed. Reload it before using device controls.");
+    }
+    const allowed = value.action === "dismiss_failure" ? ["action", "generation", "requestId", "operationId", "acknowledgePreviousOutcome"] : value.action === "status" ? ["action", "generation", "requestId"] : value.action === "observe" || value.action === "refresh" ? ["action", "generation"] : value.action === "discover" ? ["action", "generation", "requestId"] : value.action === "flash" ? [
+      "action",
+      "generation",
+      "requestId",
+      "deviceToken",
+      "acknowledgeErase",
+      "acknowledgeSaveLoss",
+      "acknowledgeNoBackup"
+    ] : [];
+    if (!allowed.length || Object.keys(value).some((key) => !allowed.includes(key)) || value.requestId !== void 0 && (typeof value.requestId !== "string" || !UUID2.test(value.requestId))) {
+      throw new PreviewFlashError("INVALID_REQUEST", "Invalid preview device request.");
+    }
+    if (value.action === "status") return this.#status(binding, value.requestId);
+    if (value.action === "dismiss_failure") {
+      const status = this.service.execute({ command: "status" }), latest = this.#operation(this.#latest);
+      if (value.requestId !== this.#latest?.requestId || value.acknowledgePreviousOutcome !== true || value.operationId !== this.#latest?.operationId || !this.#canDismiss(binding, latest, status)) {
+        throw new PreviewFlashError(
+          "REVIEW_UNAVAILABLE",
+          "A new installation requires the exact closed failed operation and released device ownership. Its original outcome stays unchanged."
+        );
+      }
+      this.#reviewed = {
+        operationId: this.#latest.operationId,
+        requestId: this.#latest.requestId,
+        generation: binding.generation,
+        romSha256: binding.romSha256
+      };
+      this.#discovery = void 0;
+      this.#discoveryResult = void 0;
+      return this.#status(binding);
+    }
+    if (value.action === "observe") return this.#observe(binding);
+    if (value.action === "refresh") return this.#observe(binding, true);
+    if (typeof value.requestId !== "string")
+      throw new PreviewFlashError("INVALID_REQUEST", "A request identity is required.");
+    if (value.action === "flash" && (typeof value.deviceToken !== "string" || !UUID2.test(value.deviceToken) || value.acknowledgeErase !== true || value.acknowledgeSaveLoss !== true || value.acknowledgeNoBackup !== true)) {
+      throw new PreviewFlashError(
+        "CONFIRMATION_REQUIRED",
+        "Choose a device and acknowledge cartridge erasure, possible save loss, and that no backup is made."
+      );
+    }
+    const fingerprint2 = JSON.stringify(allowed.map((key) => value[key]));
+    const previous = this.#requests.get(value.requestId);
+    if (previous) {
+      if (previous.input !== fingerprint2)
+        throw new PreviewFlashError(
+          "REQUEST_REUSED",
+          "This request belongs to a different action. Its original result is unchanged."
+        );
+      return this.#status(binding, value.requestId);
+    }
+    if (this.#requests.size >= 64)
+      throw new PreviewFlashError(
+        "REQUEST_LIMIT",
+        "This plugin session has reached its preview device-request limit. Restart the plugin only after its original device operation has settled."
+      );
+    const current = this.#status(binding);
+    if (current.blocked)
+      throw new PreviewFlashError(
+        "DEVICE_BUSY",
+        "A device operation is pending or its write outcome is unverified. Check its original status; do not retry the write."
+      );
+    if (value.action === "flash" && !this.#devices(binding).some((device) => device.token === value.deviceToken)) {
+      throw new PreviewFlashError("DEVICE_CHANGED", "Discover devices and explicitly choose one for this preview.");
+    }
+    const requestId2 = `preview:${binding.generation}:${value.requestId}`;
+    const operation = this.service.execute(
+      value.action === "discover" ? { command: "list_devices", requestId: requestId2 } : {
+        command: "flash",
+        requestId: requestId2,
+        deviceToken: value.deviceToken,
+        romPath: binding.romPath,
+        expectedSha256: binding.romSha256,
+        expectedSizeBytes: binding.romSizeBytes,
+        confirm: true
+      },
+      binding.projectRoot
+    );
+    const request = {
+      input: fingerprint2,
+      requestId: value.requestId,
+      operationId: String(operation.operationId),
+      binding
+    };
+    this.#requests.set(value.requestId, request);
+    this.#latest = request;
+    this.#discovery = value.action === "discover" ? request : void 0;
+    this.#discoveryResult = void 0;
+    return this.#status(binding, value.requestId);
+  }
+};
+
+// src/preview/loopback-listener.js
+async function listenLoopback(server, closedPort) {
+  const listen = (port) => new Promise((resolve4, reject2) => {
+    const ready = () => {
+      server.off("error", failed);
+      resolve4();
+    };
+    const failed = (error2) => {
+      server.off("error", failed);
+      server.off("listening", ready);
+      reject2(error2);
+    };
+    server.once("error", failed);
+    try {
+      server.listen(port, "127.0.0.1", ready);
+    } catch (error2) {
+      failed(error2);
+    }
+  });
+  try {
+    await listen(closedPort ?? 0);
+  } catch (error2) {
+    if (closedPort === void 0 || error2.code !== "EADDRINUSE") throw error2;
+    await listen(0);
+  }
+}
+
+// src/preview/web-preview-common.js
+import path55 from "node:path";
+import { lstat as lstat27, realpath as realpath31 } from "node:fs/promises";
+var LOOPBACK_ADDRESS = "127.0.0.1";
+var CAPABILITY_BYTES = 32;
+var MAX_REQUEST_TARGET_LENGTH = 8192;
+var MAX_PATH_SEGMENTS = 64;
+var MAX_STATIC_FILE_BYTES = 64 * 1024 * 1024;
+var ANNOTATION_MOUNT = "codex-annotations";
+var PLAYER_MOUNT = "codex-player-control";
+var STATE_MOUNT = "codex-states";
+var DEVICE_MOUNT = "codex-device";
+var DEVICE_VIEW_MOUNT = "codex-device-view";
+var ACTIVATION_MOUNT = "codex-activation";
+var CAPTURE_MOUNT = "codex-captures";
+var MAX_CAPTURE_METADATA_BYTES = 2 * 1024 * 1024;
+var MAX_CAPTURE_UPLOAD_BYTES = 128 * 1024 * 1024 + MAX_CAPTURE_METADATA_BYTES + 16 * 1024;
+var MIME_TYPES = {
+  ".css": "text/css; charset=utf-8",
+  ".gb": "application/octet-stream",
+  ".gbc": "application/octet-stream",
+  ".gif": "image/gif",
+  ".html": "text/html; charset=utf-8",
+  ".ico": "image/x-icon",
+  ".jpeg": "image/jpeg",
+  ".jpg": "image/jpeg",
+  ".js": "text/javascript; charset=utf-8",
+  ".json": "application/json; charset=utf-8",
+  ".mjs": "text/javascript; charset=utf-8",
+  ".mp3": "audio/mpeg",
+  ".ogg": "audio/ogg",
+  ".otf": "font/otf",
+  ".png": "image/png",
+  ".svg": "image/svg+xml",
+  ".ttf": "font/ttf",
+  ".wasm": "application/wasm",
+  ".wav": "audio/wav",
+  ".webmanifest": "application/manifest+json; charset=utf-8",
+  ".webp": "image/webp",
+  ".woff": "font/woff",
+  ".woff2": "font/woff2"
+};
+function pathsMatch(left, right, platform) {
+  if (platform !== "win32") return left === right;
+  return path55.win32.normalize(left).toLowerCase() === path55.win32.normalize(right).toLowerCase();
+}
+function secureHeaders(response) {
+  response.setHeader("X-Content-Type-Options", "nosniff");
+  response.setHeader("Cross-Origin-Resource-Policy", "same-origin");
+  response.setHeader("Referrer-Policy", "no-referrer");
+}
+function reject(response, status, message2, allow = "GET, HEAD") {
+  if (response.headersSent) {
+    response.destroy();
+    return;
+  }
+  secureHeaders(response);
+  response.setHeader("Content-Type", "text/plain; charset=utf-8");
+  response.setHeader("Cache-Control", "no-store");
+  if (status === 405) response.setHeader("Allow", allow);
+  response.statusCode = status;
+  response.end(response.req.method === "HEAD" ? void 0 : message2);
+}
+function hasSingleHeader(request, name3) {
+  let count3 = 0;
+  for (let index = 0; index < request.rawHeaders.length; index += 2) {
+    if (request.rawHeaders[index]?.toLowerCase() === name3) count3 += 1;
+  }
+  return count3 === 1;
+}
+function isAuthorizedRequest(request, port) {
+  const authority = `${LOOPBACK_ADDRESS}:${port}`;
+  if (!hasSingleHeader(request, "host") || request.headers.host !== authority) return false;
+  if (request.headers.origin !== void 0) {
+    if (!hasSingleHeader(request, "origin") || request.headers.origin !== `http://${authority}`) {
+      return false;
+    }
+  }
+  return true;
+}
+function assetContentType(relative6) {
+  const extension = path55.extname(relative6).toLowerCase();
+  if (extension === ".html" && relative6 !== "index.html") return void 0;
+  if (extension === ".json") {
+    const basename3 = path55.basename(relative6).toLowerCase();
+    if (basename3 !== "gbstudio.json" && basename3 !== "manifest.json") return void 0;
+  }
+  return MIME_TYPES[extension];
+}
+async function verifyAssetPath(root, relative6, platform) {
+  try {
+    if (platform === "win32") {
+      assertSafePlatformPath(root, platform);
+      assertSafePlatformPath(relative6, platform);
+    }
+    const rootMetadata = await lstat27(root);
+    if (!rootMetadata.isDirectory() || rootMetadata.isSymbolicLink() || !pathsMatch(await realpath31(root), root, platform)) {
+      return null;
+    }
+    let candidate = root;
+    const components = relative6.split(path55.sep);
+    for (let index = 0; index < components.length; index += 1) {
+      candidate = path55.join(candidate, components[index]);
+      if (!isPathWithinRoot(root, candidate, platform)) return null;
+      const metadata2 = await lstat27(candidate);
+      if (metadata2.isSymbolicLink()) return null;
+      if (index < components.length - 1 && !metadata2.isDirectory()) return null;
+      if (index === components.length - 1 && !metadata2.isFile()) return null;
+      if (platform === "win32" && !pathsMatch(await realpath31(candidate), candidate, platform)) {
+        return null;
+      }
+    }
+    const canonical2 = await realpath31(candidate);
+    if (!pathsMatch(canonical2, candidate, platform) || !isPathWithinRoot(root, canonical2, platform)) {
+      return null;
+    }
+    return canonical2;
+  } catch {
+    return null;
+  }
+}
+function serveBufferedAsset(request, response, asset) {
+  secureHeaders(response);
+  response.setHeader("Cache-Control", "private, no-cache, must-revalidate");
+  response.setHeader("ETag", asset.etag);
+  if (request.headers["if-none-match"] === asset.etag) {
+    response.writeHead(304);
+    response.end();
+    return;
+  }
+  response.setHeader("Content-Type", asset.contentType);
+  response.setHeader("Content-Length", asset.bytes.length);
+  response.writeHead(200);
+  response.end(request.method === "HEAD" ? void 0 : asset.bytes);
+}
+function copyStatus(status) {
+  return { ...status, ...status.annotations ? { annotations: { ...status.annotations } } : {} };
+}
+function stateResponse(request, response, status, value) {
+  secureHeaders(response);
+  response.setHeader("Content-Type", "application/json; charset=utf-8");
+  response.setHeader("Cache-Control", "no-store");
+  response.statusCode = status;
+  response.end(request.method === "HEAD" ? void 0 : JSON.stringify(value));
+}
+
+// src/preview/web-preview-annotations.js
+import { open as open20, realpath as realpath33, lstat as lstat29 } from "node:fs/promises";
+import { constants as constants19 } from "node:fs";
+import path56 from "node:path";
+import { createHash as createHash35, randomBytes as randomBytes2 } from "node:crypto";
+
+// src/preview/web-preview-states.js
+import { randomUUID as randomUUID13 } from "node:crypto";
+import { constants as constants18 } from "node:fs";
+import { link as link6, lstat as lstat28, mkdir as mkdir18, open as open19, opendir as opendir4, realpath as realpath32, unlink as unlink9 } from "node:fs/promises";
+
+// src/web-annotations/save-state.js
+var MAX_SAVE_STATE_BYTES = 1024 * 1024;
+var MAX_SAVE_STATE_FILE_BYTES = Math.ceil(MAX_SAVE_STATE_BYTES / 3) * 4 + 16 * 1024;
+var FORMAT2 = "codex-gb-studio-save-state";
+var SHA2564 = /^[a-f0-9]{64}$/i;
+var FRAME_BYTES = 160 * 144 * 4;
+var SGB_FRAME_BYTES = 256 * 224 * 4;
+var SaveStateError = class extends Error {
+  code;
+  constructor(code, message2) {
+    super(message2);
+    this.code = code;
+    this.name = "SaveStateError";
+  }
+};
+function invalid2(message2) {
+  throw new SaveStateError("INVALID_FILE", message2);
+}
+function object5(value, keys, label) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) invalid2(`Invalid ${label}.`);
+  const fields2 = Object.keys(value);
+  if (fields2.length !== keys.length || fields2.some((key) => !keys.includes(key))) invalid2(`Invalid ${label} fields.`);
+  return value;
+}
+function identity4(value) {
+  const item = object5(value, ["romSha256", "runtimeSha256", "sourceRevision", "cartridgeType"], "build identity");
+  if (typeof item.romSha256 !== "string" || !SHA2564.test(item.romSha256) || typeof item.runtimeSha256 !== "string" || !SHA2564.test(item.runtimeSha256) || typeof item.sourceRevision !== "string" || !item.sourceRevision.trim() || item.sourceRevision.length > 1024 || !Number.isInteger(item.cartridgeType) || item.cartridgeType < 0 || item.cartridgeType > 255)
+    invalid2("Invalid build identity.");
+  return {
+    romSha256: item.romSha256.toLowerCase(),
+    runtimeSha256: item.runtimeSha256.toLowerCase(),
+    sourceRevision: item.sourceRevision,
+    cartridgeType: item.cartridgeType
+  };
+}
+function payloadShape(value, label, exactSize) {
+  const state3 = object5(value, ["encoding", "byteLength", "sha256", "data"], label);
+  if (!Number.isSafeInteger(state3.byteLength) || state3.byteLength < 1) invalid2(`Invalid ${label} byte length.`);
+  if (state3.byteLength > MAX_SAVE_STATE_BYTES)
+    throw new SaveStateError("TOO_LARGE", "The saved state exceeds the supported size.");
+  if (exactSize !== void 0 && state3.byteLength !== exactSize) invalid2(`Invalid ${label} dimensions.`);
+  if (state3.encoding !== "base64" || typeof state3.sha256 !== "string" || !SHA2564.test(state3.sha256) || typeof state3.data !== "string" || state3.data.length !== Math.ceil(state3.byteLength / 3) * 4 || !/^[A-Za-z0-9+/]*={0,2}$/.test(state3.data))
+    invalid2(`Invalid encoded ${label}.`);
+  return { encoding: "base64", byteLength: state3.byteLength, sha256: state3.sha256.toLowerCase(), data: state3.data };
+}
+function fileShape(value) {
+  const item = object5(
+    value,
+    ["format", "version", "identity", "frame", "createdAt", "title", "state", "framebuffer", "sgbFramebuffer"],
+    "save state"
+  );
+  if (item.format !== FORMAT2 || item.version !== 1) invalid2("Unsupported save-state format or version.");
+  if (!Number.isSafeInteger(item.frame) || item.frame < 0) invalid2("Invalid saved frame.");
+  if (typeof item.createdAt !== "string" || item.createdAt.length > 32 || !Number.isFinite(Date.parse(item.createdAt)) || new Date(item.createdAt).toISOString() !== item.createdAt)
+    invalid2("Invalid save-state timestamp.");
+  if (typeof item.title !== "string" || !item.title.trim() || item.title.length > 160 || /[\u0000-\u001f\u007f]/.test(item.title))
+    invalid2("Invalid save-state title.");
+  const state3 = payloadShape(item.state, "state payload");
+  const framebuffer = payloadShape(item.framebuffer, "framebuffer", FRAME_BYTES);
+  const sgbFramebuffer = payloadShape(item.sgbFramebuffer, "SGB framebuffer", SGB_FRAME_BYTES);
+  if (state3.byteLength + FRAME_BYTES + SGB_FRAME_BYTES > MAX_SAVE_STATE_BYTES)
+    throw new SaveStateError("TOO_LARGE", "The combined save-state payload exceeds the supported size.");
+  return {
+    format: FORMAT2,
+    version: 1,
+    identity: identity4(item.identity),
+    frame: item.frame,
+    createdAt: item.createdAt,
+    title: item.title,
+    state: state3,
+    framebuffer,
+    sgbFramebuffer
+  };
+}
+async function sha256(bytes2) {
+  const digest3 = await crypto.subtle.digest("SHA-256", new Uint8Array(bytes2).buffer);
+  return Array.from(new Uint8Array(digest3), (value) => value.toString(16).padStart(2, "0")).join("");
+}
+function base642(bytes2) {
+  const chunks = [];
+  for (let offset = 0; offset < bytes2.length; offset += 32768)
+    chunks.push(String.fromCharCode(...bytes2.subarray(offset, offset + 32768)));
+  return btoa(chunks.join(""));
+}
+function boundedText(text) {
+  if (typeof text !== "string") invalid2("Save state must be a JSON file.");
+  if (text.length > MAX_SAVE_STATE_FILE_BYTES || new TextEncoder().encode(text).length > MAX_SAVE_STATE_FILE_BYTES) {
+    throw new SaveStateError("TOO_LARGE", "The save-state file exceeds the supported size.");
+  }
+}
+async function parseSaveState(text, expectedIdentity) {
+  boundedText(text);
+  const expected = identity4(expectedIdentity);
+  let parsed;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    invalid2("Save state is not valid JSON.");
+  }
+  const file2 = fileShape(parsed);
+  if (file2.identity.romSha256 !== expected.romSha256)
+    throw new SaveStateError("WRONG_ROM", "This state belongs to a different ROM.");
+  if (file2.identity.cartridgeType !== expected.cartridgeType)
+    throw new SaveStateError("WRONG_ROM", "This state has a different cartridge type.");
+  if (file2.identity.runtimeSha256 !== expected.runtimeSha256)
+    throw new SaveStateError("WRONG_RUNTIME", "This state requires a different emulator runtime.");
+  if (file2.identity.sourceRevision !== expected.sourceRevision)
+    throw new SaveStateError("WRONG_SOURCE", "This state belongs to a different source revision.");
+  async function decode(payload) {
+    let decoded;
+    try {
+      decoded = atob(payload.data);
+    } catch {
+      invalid2("Invalid base64 state payload.");
+    }
+    const bytes3 = Uint8Array.from(decoded, (char) => char.charCodeAt(0));
+    if (bytes3.length !== payload.byteLength || base642(bytes3) !== payload.data)
+      invalid2("State payload length or base64 encoding differs.");
+    if (await sha256(bytes3) !== payload.sha256)
+      throw new SaveStateError("INTEGRITY", "The saved state failed its SHA-256 integrity check.");
+    return bytes3;
+  }
+  const [bytes2, framebuffer, sgbFramebuffer] = await Promise.all([
+    decode(file2.state),
+    decode(file2.framebuffer),
+    decode(file2.sgbFramebuffer)
+  ]);
+  return { file: file2, bytes: bytes2, framebuffer, sgbFramebuffer };
+}
+function serializeSaveState(file2) {
+  const text = JSON.stringify(fileShape(file2));
+  boundedText(text);
+  return text;
+}
+
+// src/preview/web-preview-states.js
+var MAX_PREVIEW_STATES = 8;
+var MAX_DIRECTORY_ENTRIES = 64;
+var SHA2565 = /^[a-f0-9]{64}$/;
+var STATE_NAME = /^([a-f0-9]{64})\.gbstate\.json$/;
+var queues = /* @__PURE__ */ new Map();
+var PreviewStateStoreError = class extends Error {
+  code;
+  constructor(code, message2) {
+    super(message2);
+    this.code = code;
+    this.name = "PreviewStateStoreError";
+  }
+};
+function unsafe2() {
+  throw new PreviewStateStoreError(
+    "UNSAFE_PATH",
+    "The saved-state path is not a stable, canonical regular file or directory."
+  );
+}
+function isError2(error2, code) {
+  return error2?.code === code;
+}
+function sameVersion2(a, b) {
+  return sameFile(a, b) && a.size === b.size && a.mtimeMs === b.mtimeMs && a.ctimeMs === b.ctimeMs;
+}
+function metadata(id3, file2) {
+  return { id: id3, title: file2.title, frame: file2.frame, createdAt: file2.createdAt };
+}
+function newestFirst(a, b) {
+  return Date.parse(b.createdAt) - Date.parse(a.createdAt) || a.id.localeCompare(b.id);
+}
+var PreviewStateStore = class {
+  root;
+  directory;
+  identity;
+  platform;
+  paths;
+  constructor(options) {
+    this.platform = options.platform ?? process.platform;
+    assertSafePlatformPath(options.projectRoot, this.platform);
+    this.paths = platformPath(options.projectRoot, this.platform);
+    if (!this.paths.isAbsolute(options.projectRoot)) unsafe2();
+    this.root = this.paths.resolve(options.projectRoot);
+    const build2 = options.identity;
+    if (!build2 || typeof build2.romSha256 !== "string" || !SHA2565.test(build2.romSha256.toLowerCase()) || typeof build2.runtimeSha256 !== "string" || !SHA2565.test(build2.runtimeSha256.toLowerCase()) || typeof build2.sourceRevision !== "string" || !build2.sourceRevision.trim() || build2.sourceRevision.length > 1024 || !Number.isInteger(build2.cartridgeType) || build2.cartridgeType < 0 || build2.cartridgeType > 255) {
+      throw new PreviewStateStoreError(
+        "INVALID_IDENTITY",
+        "Saved states require an exact ROM, runtime, source revision, and cartridge type."
+      );
+    }
+    this.identity = {
+      romSha256: build2.romSha256.toLowerCase(),
+      runtimeSha256: build2.runtimeSha256.toLowerCase(),
+      sourceRevision: build2.sourceRevision,
+      cartridgeType: build2.cartridgeType
+    };
+    this.directory = this.paths.join(this.root, "save-states", sha256Hex(JSON.stringify(this.identity)));
+  }
+  async list() {
+    return this.serialized(async () => {
+      const directories = await this.directories(false);
+      if (!directories) return [];
+      return (await this.history(directories)).records.slice(0, MAX_PREVIEW_STATES).map((record4) => record4.metadata);
+    });
+  }
+  async latest() {
+    return this.serialized(async () => {
+      const directories = await this.directories(false);
+      if (!directories) return null;
+      const latest = (await this.history(directories)).latest;
+      return latest ? { state: latest.metadata, text: latest.text } : null;
+    });
+  }
+  async read(id3) {
+    this.checkId(id3);
+    return this.serialized(async () => {
+      const directories = await this.directories(false);
+      return directories ? (await this.readState(id3, directories))?.text ?? null : null;
+    });
+  }
+  async save(text) {
+    const { file: file2 } = await parseSaveState(text, this.identity);
+    const canonical2 = serializeSaveState(file2);
+    const id3 = sha256Hex(canonical2);
+    return this.serialized(async () => {
+      const directories = await this.directories(true);
+      const existing = await this.readState(id3, directories);
+      if (existing) {
+        await this.prune(directories);
+        return existing.metadata;
+      }
+      const entries = await this.entries(directories);
+      if (entries.ids.includes(id3))
+        throw new PreviewStateStoreError(
+          "CORRUPT_FILE",
+          "An existing saved-state file is corrupt and will not be overwritten."
+        );
+      if (entries.count >= MAX_DIRECTORY_ENTRIES)
+        throw new PreviewStateStoreError(
+          "DIRECTORY_LIMIT",
+          "The saved-state directory contains too many entries to add a capture safely."
+        );
+      try {
+        await this.publish(id3, canonical2, directories);
+      } catch (error2) {
+        if (!isError2(error2, "EEXIST")) throw error2;
+        const concurrent = await this.readState(id3, directories);
+        if (!concurrent)
+          throw new PreviewStateStoreError("CORRUPT_FILE", "An existing saved-state file cannot be replaced.");
+      }
+      await this.prune(directories);
+      return metadata(id3, file2);
+    });
+  }
+  checkId(id3) {
+    if (typeof id3 !== "string" || !SHA2565.test(id3))
+      throw new PreviewStateStoreError(
+        "INVALID_ID",
+        "A saved-state ID must contain exactly 64 lowercase hexadecimal characters."
+      );
+  }
+  matches(a, b) {
+    return this.platform === "win32" ? a.toLowerCase() === b.toLowerCase() : a === b;
+  }
+  async directoryStat(filename, expected) {
+    const before = await lstat28(filename);
+    if (before.isSymbolicLink() || !before.isDirectory()) unsafe2();
+    const canonical2 = await realpath32(filename);
+    const after = await lstat28(filename);
+    if (!this.matches(canonical2, filename) || !sameFile(before, after) || expected && !sameFile(after, expected))
+      unsafe2();
+    return after;
+  }
+  async checkDirectories(directories) {
+    for (const directory of directories) await this.directoryStat(directory.path, directory.stat);
+  }
+  async directories(create) {
+    const result = [{ path: this.root, stat: await this.directoryStat(this.root) }];
+    for (const filename of [this.paths.dirname(this.directory), this.directory]) {
+      if (!isPathWithinRoot(this.root, filename, this.platform)) unsafe2();
+      await this.checkDirectories(result);
+      let stat10;
+      try {
+        stat10 = await this.directoryStat(filename);
+      } catch (error2) {
+        if (!isError2(error2, "ENOENT")) throw error2;
+        if (!create) return null;
+        await mkdir18(filename, { mode: 448 }).catch((error3) => {
+          if (!isError2(error3, "EEXIST")) throw error3;
+        });
+        stat10 = await this.directoryStat(filename);
+      }
+      result.push({ path: filename, stat: stat10 });
+    }
+    await this.checkDirectories(result);
+    return result;
+  }
+  async entries(directories) {
+    await this.checkDirectories(directories);
+    const result = [];
+    let count3 = 0;
+    const entries = await opendir4(this.directory);
+    for await (const entry of entries) {
+      if (++count3 > MAX_DIRECTORY_ENTRIES)
+        throw new PreviewStateStoreError(
+          "DIRECTORY_LIMIT",
+          "The saved-state directory contains too many entries to inspect safely."
+        );
+      const match = STATE_NAME.exec(entry.name);
+      if (!match) continue;
+      if (!entry.isFile()) unsafe2();
+      result.push(match[1]);
+    }
+    await this.checkDirectories(directories);
+    return { ids: result, count: count3 };
+  }
+  async history(directories) {
+    const records = [];
+    let latest = null;
+    for (const id3 of (await this.entries(directories)).ids) {
+      const state3 = await this.readState(id3, directories);
+      if (!state3) continue;
+      records.push({ metadata: state3.metadata, stat: state3.stat });
+      if (!latest || newestFirst(state3.metadata, latest.metadata) < 0) latest = state3;
+    }
+    records.sort((a, b) => newestFirst(a.metadata, b.metadata));
+    return { records, latest };
+  }
+  async prune(directories) {
+    const { records } = await this.history(directories);
+    for (const candidate of records.slice(MAX_PREVIEW_STATES).reverse()) {
+      if (candidate.stat.nlink !== 1 || process.getuid && candidate.stat.uid !== process.getuid()) continue;
+      const current = await this.readState(candidate.metadata.id, directories);
+      if (!current || current.stat.nlink !== 1 || !sameVersion2(current.stat, candidate.stat)) continue;
+      const filename = this.paths.join(this.directory, `${candidate.metadata.id}.gbstate.json`);
+      await this.checkDirectories(directories);
+      try {
+        const named = await this.namedFile(filename);
+        if (named.nlink !== 1 || !sameVersion2(named, current.stat)) continue;
+        await unlink9(filename);
+      } catch (error2) {
+        if (!isError2(error2, "ENOENT")) throw error2;
+      }
+    }
+  }
+  async namedFile(filename, expected) {
+    const stat10 = await lstat28(filename);
+    if (stat10.isSymbolicLink() || !stat10.isFile() || expected && !sameFile(stat10, expected) || !this.matches(await realpath32(filename), filename) || !isPathWithinRoot(this.directory, filename, this.platform))
+      unsafe2();
+    return stat10;
+  }
+  async readState(id3, directories) {
+    try {
+      return await this.readExistingState(id3, directories);
+    } catch (error2) {
+      if (isError2(error2, "ENOENT")) return null;
+      throw error2;
+    }
+  }
+  async readExistingState(id3, directories) {
+    const filename = this.paths.join(this.directory, `${id3}.gbstate.json`);
+    let named = await this.namedFile(filename);
+    if (!Number.isSafeInteger(named.size) || named.size < 1 || named.size > MAX_SAVE_STATE_FILE_BYTES) return null;
+    await this.checkDirectories(directories);
+    const handle = await open19(
+      filename,
+      constants18.O_RDONLY | (this.platform === "win32" ? 0 : constants18.O_NOFOLLOW | constants18.O_NONBLOCK)
+    );
+    let text;
+    try {
+      const before = await handle.stat();
+      if (!before.isFile() || !sameFile(named, before)) unsafe2();
+      if (before.size !== named.size) return null;
+      const bytes2 = Buffer.alloc(before.size + 1);
+      let size = 0;
+      while (size < bytes2.length) {
+        const { bytesRead } = await handle.read(bytes2, size, bytes2.length - size, size);
+        if (!bytesRead) break;
+        size += bytesRead;
+      }
+      const after = await handle.stat();
+      named = await this.namedFile(filename, before);
+      await this.checkDirectories(directories);
+      if (size !== before.size || after.size !== before.size || named.size !== before.size || after.mtimeMs !== before.mtimeMs || after.ctimeMs !== before.ctimeMs || named.mtimeMs !== after.mtimeMs || named.ctimeMs !== after.ctimeMs)
+        return null;
+      try {
+        text = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes2.subarray(0, size));
+      } catch {
+        return null;
+      }
+    } finally {
+      await handle.close();
+    }
+    if (sha256Hex(text) !== id3) return null;
+    try {
+      const { file: file2 } = await parseSaveState(text, this.identity);
+      return serializeSaveState(file2) === text ? { text, metadata: metadata(id3, file2), stat: named } : null;
+    } catch {
+      return null;
+    }
+  }
+  async publish(id3, text, directories) {
+    const temporary = this.paths.join(this.directory, `.${id3}.${randomUUID13()}.tmp`);
+    const filename = this.paths.join(this.directory, `${id3}.gbstate.json`);
+    await this.checkDirectories(directories);
+    const handle = await open19(
+      temporary,
+      constants18.O_WRONLY | constants18.O_CREAT | constants18.O_EXCL | (this.platform === "win32" ? 0 : constants18.O_NOFOLLOW),
+      384
+    );
+    let owned5;
+    try {
+      owned5 = await handle.stat();
+      await this.checkDirectories(directories);
+      const named = await this.namedFile(temporary, owned5);
+      if (!owned5.isFile() || owned5.nlink !== 1 || named.nlink !== 1) unsafe2();
+      await handle.writeFile(text, "utf8");
+      await handle.sync();
+      await this.checkDirectories(directories);
+      const written = await this.namedFile(temporary, owned5);
+      if (written.nlink !== 1 || written.size !== Buffer.byteLength(text)) unsafe2();
+      await link6(temporary, filename);
+      await this.namedFile(filename, owned5);
+      await this.checkDirectories(directories);
+    } finally {
+      await handle.close();
+      if (owned5) {
+        await this.checkDirectories(directories);
+        const leftover = await lstat28(temporary).catch((error2) => {
+          if (isError2(error2, "ENOENT")) return null;
+          throw error2;
+        });
+        if (leftover && sameFile(leftover, owned5) && !leftover.isSymbolicLink()) await unlink9(temporary);
+      }
+    }
+    if (this.platform !== "win32") {
+      const parent = await open19(this.directory, constants18.O_RDONLY | constants18.O_DIRECTORY | constants18.O_NOFOLLOW);
+      try {
+        if (!sameFile(await parent.stat(), directories.at(-1).stat)) unsafe2();
+        await parent.sync();
+      } finally {
+        await parent.close();
+      }
+    }
+  }
+  async serialized(operation) {
+    const key = this.platform === "win32" ? this.directory.toLowerCase() : this.directory;
+    const current = (queues.get(key) ?? Promise.resolve()).then(operation);
+    const settled = current.then(
+      () => {
+      },
+      () => {
+      }
+    );
+    queues.set(key, settled);
+    try {
+      return await current;
+    } finally {
+      if (queues.get(key) === settled) queues.delete(key);
+    }
+  }
+};
+
 // src/preview/web-preview-player.js
-import { createHash as createHash32, randomUUID as randomUUID14 } from "node:crypto";
+import { createHash as createHash34, randomUUID as randomUUID15 } from "node:crypto";
 
 // src/preview/web-preview-input.js
-import { randomUUID as randomUUID13 } from "node:crypto";
+import { randomUUID as randomUUID14 } from "node:crypto";
 
 // src/web-annotations/input-protocol.js
 var INPUT_BUTTONS = ["up", "down", "left", "right", "a", "b", "start", "select"];
@@ -54655,7 +55223,7 @@ var INPUT_REASONS = [
   "unavailable",
   "release_failed"
 ];
-var UUID2 = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
+var UUID3 = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 function fields(value, names) {
   if (!value || typeof value !== "object" || Array.isArray(value) || Object.keys(value).length !== names.length || names.some((key) => !Object.hasOwn(value, key)))
     throw new Error("Invalid browser input fields.");
@@ -54694,7 +55262,7 @@ function parseInputReceipt(value) {
     "endFrame",
     "mcpButtonsReleased"
   ]);
-  if (typeof v.id !== "string" || !UUID2.test(v.id) || !["completed", "interrupted", "rejected"].includes(v.outcome) || !INPUT_REASONS.includes(v.reason) || typeof v.applied !== "boolean" || typeof v.mcpButtonsReleased !== "boolean" || typeof v.observedHoldMs !== "number" || !Number.isFinite(v.observedHoldMs) || v.observedHoldMs < 0 || !Number.isSafeInteger(v.startFrame) || v.startFrame < 0 || !Number.isSafeInteger(v.endFrame) || v.endFrame < 0)
+  if (typeof v.id !== "string" || !UUID3.test(v.id) || !["completed", "interrupted", "rejected"].includes(v.outcome) || !INPUT_REASONS.includes(v.reason) || typeof v.applied !== "boolean" || typeof v.mcpButtonsReleased !== "boolean" || typeof v.observedHoldMs !== "number" || !Number.isFinite(v.observedHoldMs) || v.observedHoldMs < 0 || !Number.isSafeInteger(v.startFrame) || v.startFrame < 0 || !Number.isSafeInteger(v.endFrame) || v.endFrame < 0)
     throw new Error("Invalid browser input receipt.");
   if (v.outcome === "rejected" !== !v.applied || !v.applied && v.observedHoldMs !== 0 || v.outcome === "completed" && (v.reason !== "duration" || !v.mcpButtonsReleased))
     throw new Error("Inconsistent browser input outcome.");
@@ -54748,7 +55316,7 @@ var PreviewInputBroker = class {
       );
     if (signal?.aborted) throw new PreviewInputError("INPUT_CANCELLED", "Input was cancelled before admission.");
     const command = {
-      id: randomUUID13(),
+      id: randomUUID14(),
       generation,
       buttons: inputButtons(buttons),
       durationMs: inputDuration(duration4),
@@ -54900,7 +55468,7 @@ var PreviewInputBroker = class {
 var VIEW_TTL_MS = 5e3;
 var MAX_TIMEOUT_MS3 = 15e3;
 var MAX_VIEWS = 8;
-var UUID3 = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+var UUID4 = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 var SHA2566 = /^[0-9a-f]{64}$/;
 var PreviewPlayerControlError = class extends Error {
   code;
@@ -54913,13 +55481,13 @@ var PreviewPlayerControlError = class extends Error {
 function fail4(code, message2) {
   throw new PreviewPlayerControlError(code, message2);
 }
-function record2(value, required3, optional2, code) {
+function record3(value, required3, optional2, code) {
   if (!value || typeof value !== "object" || Array.isArray(value) || required3.some((key) => !Object.hasOwn(value, key)) || Object.keys(value).some((key) => !required3.includes(key) && !optional2.includes(key)))
     fail4(code, "Invalid browser control fields.");
   return value;
 }
 function uuid3(value, code) {
-  if (typeof value !== "string" || !UUID3.test(value)) fail4(code, "A browser view or command ID must be a UUID.");
+  if (typeof value !== "string" || !UUID4.test(value)) fail4(code, "A browser view or command ID must be a UUID.");
   return value.toLowerCase();
 }
 function frame2(value) {
@@ -54937,7 +55505,7 @@ function build(value, code) {
   return { romSha256: value.romSha256, runtimeSha256: value.runtimeSha256, sourceRevision: value.sourceRevision };
 }
 function pollPayload(value) {
-  const item = record2(
+  const item = record3(
     value,
     ["viewId", "romSha256", "runtimeSha256", "sourceRevision", "frame", "paused"],
     ["result"],
@@ -54948,7 +55516,7 @@ function pollPayload(value) {
     fail4("INVALID_PAYLOAD", "Invalid browser frame or paused status.");
   const poll = { ...identity6, viewId: uuid3(item.viewId, "INVALID_PAYLOAD"), frame: item.frame, paused: item.paused };
   if (item.result !== void 0) {
-    const result = record2(item.result, ["id", "ok"], ["state", "frame", "error"], "INVALID_PAYLOAD");
+    const result = record3(item.result, ["id", "ok"], ["state", "frame", "error"], "INVALID_PAYLOAD");
     if (typeof result.ok !== "boolean" || result.frame !== void 0 && !frame2(result.frame))
       fail4("INVALID_PAYLOAD", "Invalid browser command result.");
     const parsed = { id: uuid3(result.id, "INVALID_PAYLOAD"), ok: result.ok };
@@ -54975,7 +55543,7 @@ var PreviewPlayerControl = class {
   constructor(identity6, projectRoot, cartridgeType = 0) {
     if (projectRoot) this.recording = new PreviewRecordingBroker(projectRoot, void 0, cartridgeType);
     this.identity = build(
-      record2(identity6, ["romSha256", "runtimeSha256", "sourceRevision"], [], "INVALID_IDENTITY"),
+      record3(identity6, ["romSha256", "runtimeSha256", "sourceRevision"], [], "INVALID_IDENTITY"),
       "INVALID_IDENTITY"
     );
   }
@@ -55019,7 +55587,7 @@ var PreviewPlayerControl = class {
     let repeated = false;
     let resultDigest;
     if (poll.result) {
-      resultDigest = createHash32("sha256").update(JSON.stringify(poll.result)).digest("hex");
+      resultDigest = createHash34("sha256").update(JSON.stringify(poll.result)).digest("hex");
       repeated = view?.completed?.id === poll.result.id && view.completed.digest === resultDigest;
       const pending = view?.pending;
       if (!repeated && (!pending || !pending.delivered || pending.command.id !== poll.result.id)) {
@@ -55067,7 +55635,7 @@ var PreviewPlayerControl = class {
     this.assertOpen();
     if (this.input.blocking || this.recording?.busy)
       fail4("BUSY", "Browser input or recording is pending or unresolved.");
-    const args = record2(options, [], ["viewId", "state"], "INVALID_REQUEST");
+    const args = record3(options, [], ["viewId", "state"], "INVALID_REQUEST");
     if (!["capture", "restore"].includes(action)) fail4("INVALID_REQUEST", "Unsupported browser control action.");
     if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > MAX_TIMEOUT_MS3)
       fail4("INVALID_REQUEST", "Browser command timeout must be between 1 and 15000 milliseconds.");
@@ -55084,7 +55652,7 @@ var PreviewPlayerControl = class {
       fail4("STALE_VIEW", "The selected browser view is no longer active. Open it and request status again.");
     const view = this.views.get(selected);
     if (view.pending) fail4("BUSY", "This browser view already has a save-state request in progress.");
-    const command = { id: randomUUID14(), action };
+    const command = { id: randomUUID15(), action };
     if (savedState !== void 0) command.state = savedState;
     return new Promise((resolve4, reject2) => {
       const pending = {
@@ -55153,432 +55721,8 @@ var PreviewPlayerControl = class {
   }
 };
 
-// src/preview/web-preview-flash.js
-import { randomUUID as randomUUID15 } from "node:crypto";
-
-// src/web-annotations/flash-diagnostics.js
-var PHASES = ["detect", "read_header", "probe_flash", "identify", "write"];
-var TOKENS = ["LIBUSB_ERROR_ACCESS", "IOKit 0xe00002be"];
-var RECOVERY = [
-  ["CHROMATIC_DEVELOPER_MODE_REQUIRED", "use_modretro_updater"],
-  ["CHROMATIC_DEVICE_ACCESS_REQUIRED", "check_device_access"],
-  ["CHROMATIC_DEVICE_ACCESS_REQUIRED", "install_drivers"],
-  ["CHROMATIC_PLAYER_AMBIGUOUS", "change_player_numbers"],
-  ["CHROMATIC_CARTRIDGE_NOT_DETECTED", "clean_and_reseat_cartridge"]
-];
-var record3 = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
-function copyFlashFailureDetails(value) {
-  if (!record3(value) || value.source !== "validated-vendor-error") return void 0;
-  const phase = PHASES.find((item) => item === value.phase);
-  const observed = Array.isArray(value.observedTokens) ? value.observedTokens.slice(0, 8) : [];
-  const observedTokens = TOKENS.filter((item) => observed.includes(item));
-  const recovery = record3(value.recovery) ? value.recovery : void 0;
-  const pair = RECOVERY.find(([code, action]) => code === recovery?.code && action === recovery?.action);
-  if (!phase && !observedTokens.length && !pair) return void 0;
-  return {
-    source: "validated-vendor-error",
-    ...phase ? { phase } : {},
-    ...observedTokens.length ? { observedTokens } : {},
-    ...pair ? { recovery: { code: pair[0], action: pair[1] } } : {}
-  };
-}
-
-// src/device/chromatic-failure-diagnostics.js
-var positiveInteger = (value) => Number.isSafeInteger(value) && value > 0;
-var nonnegativeInteger = (value) => Number.isSafeInteger(value) && value >= 0;
-var MAX_TEXT = 2048;
-var MAX_CAUSES = 8;
-var TOKENS2 = ["LIBUSB_ERROR_ACCESS", "IOKit 0xe00002be"];
-function completeProcess(command) {
-  const process3 = command.process;
-  if (!isObject2(process3) || process3.error || !positiveInteger(process3.pid) || !isObject2(process3.spawn) || process3.spawn.pid !== process3.pid || !isObject2(process3.exit) || !isObject2(process3.close) || !Number.isInteger(process3.exit.code) || process3.exit.code !== process3.close.code || process3.exit.signal !== null || process3.close.signal !== null || !Array.isArray(process3.observationErrors) || process3.observationErrors.length || !isObject2(process3.stdout) || process3.stdout.truncated !== false || process3.stdout.utf8Valid !== true || !isObject2(command.rawOutput) || typeof command.dispatchAttemptedAt !== "string")
-    return false;
-  return ["stdout", "stderr"].every((name3) => {
-    const stream = process3[name3], raw = command.rawOutput[name3];
-    return isObject2(stream) && !stream.error && stream.endObserved === true && stream.closeObserved === true && nonnegativeInteger(stream.bytes) && isObject2(raw) && raw.complete === true && raw.observedBytes === stream.bytes;
-  });
-}
-function flashFailureDetails(operation, command) {
-  if (!isObject2(operation) || operation.state !== "failed" || operation.success !== false || operation.journalError || !Array.isArray(operation.commands) || !isObject2(operation.error) || !isObject2(operation.error.details) || operation.error.code !== "CHROMATIC_VENDOR_FAILED" && operation.error.code !== "CHROMATIC_VENDOR_ERROR")
-    return void 0;
-  const details = operation.error.details;
-  if (!nonnegativeInteger(details.commandIndex) || details.commandIndex >= operation.commands.length || operation.commands[details.commandIndex] !== command || !isObject2(command) || !Array.isArray(command.args) || typeof command.args[0] !== "string" || !["list-devices", "detect-cart", "write-homebrew"].includes(command.args[0]) || !completeProcess(command))
-    return void 0;
-  const process3 = command.process;
-  const exit = process3.exit;
-  if (operation.error.code === "CHROMATIC_VENDOR_ERROR" !== (exit.code === 0)) return void 0;
-  const vendor = command.vendor;
-  if (!isObject2(vendor) || vendor.schema_version !== 1 || vendor.operation !== command.args[0] || vendor.ok !== false || vendor.result !== null || !isObject2(vendor.error) || typeof details.vendorCode !== "string" || !/^[a-zA-Z0-9_.-]{1,128}$/u.test(details.vendorCode) || details.vendorCode !== vendor.error.code)
-    return void 0;
-  const error2 = vendor.error;
-  const texts = [];
-  const add = (value) => {
-    if (typeof value === "string" && value.length <= MAX_TEXT) texts.push(value);
-  };
-  add(error2.message);
-  for (const cause of Array.isArray(error2.causes) ? error2.causes.slice(0, MAX_CAUSES) : []) {
-    add(isObject2(cause) ? cause.message : cause);
-  }
-  return copyFlashFailureDetails({
-    source: "validated-vendor-error",
-    phase: isObject2(error2.details) ? error2.details.phase : void 0,
-    observedTokens: TOKENS2.filter((token) => texts.some((text) => text.trim() === token)),
-    // Project only recovery the service already produced; never run recovery
-    // classification again or infer an action from an observed token.
-    recovery: details.recovery
-  });
-}
-
-// src/preview/web-preview-flash.js
-var PreviewFlashError = class extends Error {
-  code;
-  constructor(code, message2) {
-    super(message2);
-    this.code = code;
-  }
-};
-var UUID4 = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/;
-var uncertain = (operation) => operation?.state === "unresolved" || operation?.cartridgeWrite === "outcome-unverified";
-var diagnosticCode = (value) => typeof value === "string" && /^[a-zA-Z0-9_.-]{1,128}$/u.test(value) ? value : void 0;
-function operationDiagnostics(operation) {
-  const commands = Array.isArray(operation.commands) ? operation.commands.filter(isObject2) : [];
-  const errorDetails = isObject2(operation.error) && isObject2(operation.error.details) ? operation.error.details : {};
-  const attempted = commands.filter((command) => typeof command.dispatchAttemptedAt === "string");
-  const closed = attempted.length > 0 && attempted.every((command) => {
-    const process3 = isObject2(command.process) ? command.process : {};
-    const elevation = isObject2(process3.elevation) ? process3.elevation : {};
-    return command.processStart === "not-started" || isObject2(process3.close) && typeof process3.close.at === "string" && (elevation.method !== "windows-run-as" || command.elevatedClosure === "vendor-exit-observed" || command.elevatedClosure === "not-started");
-  });
-  const boundary = (value) => isObject2(value) ? {
-    ...value.code === null || Number.isInteger(value.code) ? { code: value.code } : {},
-    ...value.signal === null || diagnosticCode(value.signal) ? { signal: value.signal } : {}
-  } : void 0;
-  return {
-    processCompletion: closed ? "closed" : commands.length === 0 && Array.isArray(operation.commands) ? "not-dispatched" : "unconfirmed",
-    ...operation.journalError ? { journal: "Final status could not be recorded." } : {},
-    commands: commands.slice(0, 16).map((command, index) => {
-      const process3 = isObject2(command.process) ? command.process : {};
-      const failureDetails2 = flashFailureDetails(operation, command);
-      return {
-        command: Array.isArray(command.args) ? diagnosticCode(command.args[0]) : void 0,
-        version: diagnosticCode(process3.version),
-        target: diagnosticCode(process3.target),
-        ...Number.isInteger(process3.pid) ? { pid: process3.pid } : {},
-        ...command.processStart === "not-started" ? { processStart: "not-started" } : {},
-        exit: boundary(process3.exit),
-        close: boundary(process3.close),
-        // The service records this only after complete capture and validation of
-        // the supported envelope against this exact command. Raw JSON is not a cause.
-        vendorCode: errorDetails.commandIndex === index ? diagnosticCode(errorDetails.vendorCode) : void 0,
-        ...failureDetails2 ? { failureDetails: failureDetails2 } : {},
-        // Raw strings, argv, environment, auth values and vendor details stay out of the UI.
-        outputComplete: Array.isArray(process3.observationErrors) && process3.observationErrors.length === 0 && isObject2(command.rawOutput) && ["stdout", "stderr"].every((name3) => {
-          const output = command.rawOutput;
-          const stream = process3[name3];
-          return isObject2(output[name3]) && output[name3].complete === true && isObject2(stream) && !stream.error && stream.endObserved === true && stream.closeObserved === true && output[name3].observedBytes === stream.bytes;
-        })
-      };
-    }),
-    ...commands.length > 16 ? { omittedCommands: commands.length - 16 } : {}
-  };
-}
-var PreviewFlashControl = class {
-  service;
-  #requests = /* @__PURE__ */ new Map();
-  #latest;
-  #discovery;
-  #discoveryResult;
-  #observation;
-  #nextObservation = 0;
-  #reviewed;
-  constructor(service) {
-    this.service = service;
-  }
-  #canDismiss(binding, operation, status) {
-    if (!operation || operation.command !== "flash" || operation.state !== "failed" || operation.journalError || this.#latest?.binding.generation !== binding.generation || this.#latest.binding.romSha256 !== binding.romSha256 || status.activeOperation || status.retainedReservation || status.acceptingOperations !== true)
-      return false;
-    const diagnostics = operationDiagnostics(operation);
-    return diagnostics.processCompletion === "closed" && diagnostics.commands.length > 0 && diagnostics.commands.every(
-      (command) => Number.isInteger(command.pid) && command.pid > 0 && command.exit && command.close && (typeof command.exit.code === "number" || typeof command.exit.signal === "string") && command.exit.code === command.close.code && command.exit.signal === command.close.signal
-    );
-  }
-  hasRequest(requestId2) {
-    return typeof requestId2 === "string" && this.#requests.has(requestId2);
-  }
-  /** A changed project may read an exact existing request, never admit work. */
-  recover(value, binding) {
-    if (!isObject2(value) || typeof value.requestId !== "string" || !["status", "discover", "flash"].includes(String(value.action)))
-      return void 0;
-    const original = this.#requests.get(value.requestId);
-    if (!original || value.generation !== binding.generation || original.binding.generation !== binding.generation)
-      return void 0;
-    return this.execute(value, binding);
-  }
-  #operation(request) {
-    return request ? this.service.execute({ command: "operation_status", operationId: request.operationId }) : void 0;
-  }
-  #discoveryOperation(binding) {
-    if (this.#discovery?.binding.generation !== binding.generation) return void 0;
-    const operation = this.#discoveryResult ?? this.#operation(this.#discovery);
-    if (operation?.state !== "running") this.#discoveryResult = operation;
-    return operation;
-  }
-  #devices(binding) {
-    const operation = this.#discoveryOperation(binding);
-    if (operation?.state !== "succeeded" || !isObject2(operation.result) || !Array.isArray(operation.result.devices))
-      return [];
-    return operation.result.devices.flatMap((device) => {
-      if (!isObject2(device) || typeof device.deviceToken !== "string" || !UUID4.test(device.deviceToken) || typeof device.expiresAt !== "string" || !isObject2(device.location) || !Array.isArray(device.location.port_chain))
-        return [];
-      return [
-        {
-          token: device.deviceToken,
-          expiresAt: device.expiresAt,
-          label: `Chromatic ${device.player} \xB7 USB ${device.location.bus_id} / ${device.location.port_chain.join(".")}`
-        }
-      ];
-    });
-  }
-  #status(binding, requestedId) {
-    let observation;
-    try {
-      observation = this.#operation(this.#observation);
-    } catch (error2) {
-      if (!isObject2(error2) || error2.code !== "CHROMATIC_OPERATION_UNKNOWN") throw error2;
-      observation = {
-        state: "failed",
-        error: {
-          code: "DEVICE_DISCOVERY_EXPIRED",
-          message: "The previous device discovery expired. Retry discovery to check the current connection."
-        }
-      };
-    }
-    if (this.#observation && observation?.state !== "running") {
-      this.#discovery = this.#observation;
-      this.#discoveryResult = observation;
-      this.#observation = void 0;
-      this.#nextObservation = Date.now() + 5e3;
-    }
-    const status = this.service.execute({ command: "status" });
-    const latest = this.#operation(this.#latest);
-    const request = requestedId ? this.#requests.get(requestedId) : this.#latest;
-    const operation = request === this.#latest ? latest : this.#operation(request);
-    const discovery = this.#discoveryOperation(binding);
-    const discoveryFailed = discovery?.state === "failed" || discovery?.state === "unresolved";
-    const discoveryError = discoveryFailed && isObject2(discovery.error) ? discovery.error : void 0;
-    const discoveryNotices = discovery?.state === "succeeded" && isObject2(discovery.result) && Array.isArray(discovery.result.diagnostics) ? discovery.result.diagnostics.filter(isObject2).slice(0, 9).flatMap((item) => {
-      const code = diagnosticCode(item.code);
-      return code && typeof item.message === "string" ? [{ code, message: chromaticErrorMessage(item) }] : [];
-    }) : [];
-    const backend = isObject2(status.backend) ? status.backend : {};
-    const reviewed = this.#reviewed?.operationId === this.#latest?.operationId && this.#reviewed?.generation === binding.generation && this.#reviewed?.romSha256 === binding.romSha256 && this.#canDismiss(binding, latest, status);
-    const blocked = !!status.activeOperation || !!status.retainedReservation || status.acceptingOperations !== true || uncertain(latest) && !reviewed;
-    return {
-      generation: binding.generation,
-      rom: { sha256: binding.romSha256, sizeBytes: binding.romSizeBytes },
-      available: backend.supported === true,
-      ...typeof backend.reason === "string" ? { unavailableReason: backend.reason } : {},
-      blocked,
-      dismissalAvailable: this.#canDismiss(binding, latest, status),
-      ...reviewed ? { newInstallReview: { ...this.#reviewed, previousCartridgeWrite: latest?.cartridgeWrite } } : {},
-      detecting: !!this.#observation,
-      ...discoveryNotices.length ? { discoveryNotices } : {},
-      ...discoveryFailed ? {
-        discoveryError: {
-          code: discoveryError?.code ?? "DEVICE_DISCOVERY_FAILED",
-          message: discoveryError ? chromaticErrorMessage(discoveryError) : "Device discovery could not complete. Check the original operation in the plugin.",
-          // Background observations are separate from the latest manual flash.
-          // Their operation ID is the recovery handle; their private request ID
-          // is not accepted by the preview's manual-request lookup.
-          ...this.#discovery ? {
-            operation: {
-              operationId: this.#discovery.operationId,
-              command: discovery.command,
-              state: discovery.state,
-              stage: discovery.stage,
-              cartridgeWrite: discovery.cartridgeWrite,
-              diagnostics: operationDiagnostics(discovery)
-            }
-          } : {}
-        }
-      } : {},
-      ...requestedId && !request ? { requestedOperationUnknown: true } : {},
-      devices: this.#devices(binding),
-      ...operation && request ? {
-        operation: {
-          requestId: request.requestId,
-          operationId: request.operationId,
-          generation: request.binding.generation,
-          romSha256: request.binding.romSha256,
-          command: operation.command,
-          state: operation.state,
-          stage: operation.stage,
-          cartridgeWrite: operation.cartridgeWrite,
-          ...typeof operation.success === "boolean" ? { success: operation.success } : {},
-          ...isObject2(operation.error) ? {
-            error: {
-              code: diagnosticCode(operation.error.code),
-              message: chromaticErrorMessage(operation.error)
-            }
-          } : {},
-          diagnostics: operationDiagnostics(operation)
-        }
-      } : {}
-    };
-  }
-  /** Read-only connection polling shares the hardware lock, but not the manual request quota. */
-  #observe(binding, refresh = false) {
-    const status = this.#status(binding);
-    if (!status.available || status.blocked || this.#observation || !refresh && (status.discoveryError || Date.now() < this.#nextObservation))
-      return status;
-    const requestId2 = randomUUID15();
-    const operation = this.service.execute({ command: "observe_devices", requestId: `preview-observe:${requestId2}` });
-    this.#nextObservation = Date.now() + 5e3;
-    this.#observation = { input: "", requestId: requestId2, operationId: String(operation.operationId), binding };
-    return this.#status(binding);
-  }
-  execute(value, binding) {
-    if (!isObject2(value) || value.generation !== binding.generation) {
-      throw new PreviewFlashError("PREVIEW_CHANGED", "This preview changed. Reload it before using device controls.");
-    }
-    const allowed = value.action === "dismiss_failure" ? ["action", "generation", "requestId", "operationId", "acknowledgePreviousOutcome"] : value.action === "status" ? ["action", "generation", "requestId"] : value.action === "observe" || value.action === "refresh" ? ["action", "generation"] : value.action === "discover" ? ["action", "generation", "requestId"] : value.action === "flash" ? [
-      "action",
-      "generation",
-      "requestId",
-      "deviceToken",
-      "acknowledgeErase",
-      "acknowledgeSaveLoss",
-      "acknowledgeNoBackup"
-    ] : [];
-    if (!allowed.length || Object.keys(value).some((key) => !allowed.includes(key)) || value.requestId !== void 0 && (typeof value.requestId !== "string" || !UUID4.test(value.requestId))) {
-      throw new PreviewFlashError("INVALID_REQUEST", "Invalid preview device request.");
-    }
-    if (value.action === "status") return this.#status(binding, value.requestId);
-    if (value.action === "dismiss_failure") {
-      const status = this.service.execute({ command: "status" }), latest = this.#operation(this.#latest);
-      if (value.requestId !== this.#latest?.requestId || value.acknowledgePreviousOutcome !== true || value.operationId !== this.#latest?.operationId || !this.#canDismiss(binding, latest, status)) {
-        throw new PreviewFlashError(
-          "REVIEW_UNAVAILABLE",
-          "A new installation requires the exact closed failed operation and released device ownership. Its original outcome stays unchanged."
-        );
-      }
-      this.#reviewed = {
-        operationId: this.#latest.operationId,
-        requestId: this.#latest.requestId,
-        generation: binding.generation,
-        romSha256: binding.romSha256
-      };
-      this.#discovery = void 0;
-      this.#discoveryResult = void 0;
-      return this.#status(binding);
-    }
-    if (value.action === "observe") return this.#observe(binding);
-    if (value.action === "refresh") return this.#observe(binding, true);
-    if (typeof value.requestId !== "string")
-      throw new PreviewFlashError("INVALID_REQUEST", "A request identity is required.");
-    if (value.action === "flash" && (typeof value.deviceToken !== "string" || !UUID4.test(value.deviceToken) || value.acknowledgeErase !== true || value.acknowledgeSaveLoss !== true || value.acknowledgeNoBackup !== true)) {
-      throw new PreviewFlashError(
-        "CONFIRMATION_REQUIRED",
-        "Choose a device and acknowledge cartridge erasure, possible save loss, and that no backup is made."
-      );
-    }
-    const fingerprint2 = JSON.stringify(allowed.map((key) => value[key]));
-    const previous = this.#requests.get(value.requestId);
-    if (previous) {
-      if (previous.input !== fingerprint2)
-        throw new PreviewFlashError(
-          "REQUEST_REUSED",
-          "This request belongs to a different action. Its original result is unchanged."
-        );
-      return this.#status(binding, value.requestId);
-    }
-    if (this.#requests.size >= 64)
-      throw new PreviewFlashError(
-        "REQUEST_LIMIT",
-        "This plugin session has reached its preview device-request limit. Restart the plugin only after its original device operation has settled."
-      );
-    const current = this.#status(binding);
-    if (current.blocked)
-      throw new PreviewFlashError(
-        "DEVICE_BUSY",
-        "A device operation is pending or its write outcome is unverified. Check its original status; do not retry the write."
-      );
-    if (value.action === "flash" && !this.#devices(binding).some((device) => device.token === value.deviceToken)) {
-      throw new PreviewFlashError("DEVICE_CHANGED", "Discover devices and explicitly choose one for this preview.");
-    }
-    const requestId2 = `preview:${binding.generation}:${value.requestId}`;
-    const operation = this.service.execute(
-      value.action === "discover" ? { command: "list_devices", requestId: requestId2 } : {
-        command: "flash",
-        requestId: requestId2,
-        deviceToken: value.deviceToken,
-        romPath: binding.romPath,
-        expectedSha256: binding.romSha256,
-        expectedSizeBytes: binding.romSizeBytes,
-        confirm: true
-      },
-      binding.projectRoot
-    );
-    const request = {
-      input: fingerprint2,
-      requestId: value.requestId,
-      operationId: String(operation.operationId),
-      binding
-    };
-    this.#requests.set(value.requestId, request);
-    this.#latest = request;
-    this.#discovery = value.action === "discover" ? request : void 0;
-    this.#discoveryResult = void 0;
-    return this.#status(binding, value.requestId);
-  }
-};
-
-// src/preview/web-preview.js
-import { Readable } from "node:stream";
-
-// src/preview/loopback-listener.js
-async function listenLoopback(server, closedPort) {
-  const listen = (port) => new Promise((resolve4, reject2) => {
-    const ready = () => {
-      server.off("error", failed);
-      resolve4();
-    };
-    const failed = (error2) => {
-      server.off("error", failed);
-      server.off("listening", ready);
-      reject2(error2);
-    };
-    server.once("error", failed);
-    try {
-      server.listen(port, "127.0.0.1", ready);
-    } catch (error2) {
-      failed(error2);
-    }
-  });
-  try {
-    await listen(closedPort ?? 0);
-  } catch (error2) {
-    if (closedPort === void 0 || error2.code !== "EADDRINUSE") throw error2;
-    await listen(0);
-  }
-}
-
-// src/preview/web-preview.js
-var LOOPBACK_ADDRESS = "127.0.0.1";
-var CAPABILITY_BYTES = 32;
-var MAX_REQUEST_TARGET_LENGTH = 8192;
-var MAX_PATH_SEGMENTS = 64;
-var MAX_STATIC_FILE_BYTES = 64 * 1024 * 1024;
+// src/preview/web-preview-annotations.js
 var MAX_ANNOTATION_FILE_BYTES = 1024 * 1024;
-var ANNOTATION_MOUNT = "codex-annotations";
-var PLAYER_MOUNT = "codex-player-control";
-var STATE_MOUNT = "codex-states";
-var DEVICE_MOUNT = "codex-device";
-var DEVICE_VIEW_MOUNT = "codex-device-view";
-var ACTIVATION_MOUNT = "codex-activation";
-var CAPTURE_MOUNT = "codex-captures";
-var MAX_CAPTURE_METADATA_BYTES = 2 * 1024 * 1024;
-var MAX_CAPTURE_UPLOAD_BYTES = 128 * 1024 * 1024 + MAX_CAPTURE_METADATA_BYTES + 16 * 1024;
 var ANNOTATION_FILES = [
   "bridge.js",
   "native.js",
@@ -55616,160 +55760,6 @@ var DEVICE_IMAGES = [
 ].map((color) => `chromatic-${color}.${color === "supply-co" ? "png" : "webp"}`);
 var deviceArtworkFile = (filename) => filename.replace(/^chromatic-([a-z0-9-]+)\.(webp|png)$/, "$1/skin.$2");
 var MAX_DEVICE_IMAGE_BYTES = 3 * 1024 * 1024;
-var MIME_TYPES = {
-  ".css": "text/css; charset=utf-8",
-  ".gb": "application/octet-stream",
-  ".gbc": "application/octet-stream",
-  ".gif": "image/gif",
-  ".html": "text/html; charset=utf-8",
-  ".ico": "image/x-icon",
-  ".jpeg": "image/jpeg",
-  ".jpg": "image/jpeg",
-  ".js": "text/javascript; charset=utf-8",
-  ".json": "application/json; charset=utf-8",
-  ".mjs": "text/javascript; charset=utf-8",
-  ".mp3": "audio/mpeg",
-  ".ogg": "audio/ogg",
-  ".otf": "font/otf",
-  ".png": "image/png",
-  ".svg": "image/svg+xml",
-  ".ttf": "font/ttf",
-  ".wasm": "application/wasm",
-  ".wav": "audio/wav",
-  ".webmanifest": "application/manifest+json; charset=utf-8",
-  ".webp": "image/webp",
-  ".woff": "font/woff",
-  ".woff2": "font/woff2"
-};
-function recordingResult(value, active) {
-  if (!value || typeof value !== "object") return value;
-  const result = structuredClone(value);
-  if (!result.saved || typeof result.saved !== "object") return result;
-  const binding = result.binding, identity6 = active?.annotations?.players?.identityForInput();
-  const live = !!binding && !!active?.server.listening && !!active.annotations?.captures && binding.listenerId === active.status.listenerId && binding.romSha256 === identity6?.romSha256 && binding.runtimeSha256 === identity6?.runtimeSha256 && binding.sourceRevision === identity6?.sourceRevision;
-  if (!live) {
-    const saved = result.saved;
-    delete saved.url;
-    delete saved.metadataUrl;
-    result.linksAvailable = false;
-  } else result.linksAvailable = true;
-  return result;
-}
-function pathsMatch(left, right, platform) {
-  if (platform !== "win32") return left === right;
-  return path51.win32.normalize(left).toLowerCase() === path51.win32.normalize(right).toLowerCase();
-}
-function secureHeaders(response) {
-  response.setHeader("X-Content-Type-Options", "nosniff");
-  response.setHeader("Cross-Origin-Resource-Policy", "same-origin");
-  response.setHeader("Referrer-Policy", "no-referrer");
-}
-function reject(response, status, message2, allow = "GET, HEAD") {
-  if (response.headersSent) {
-    response.destroy();
-    return;
-  }
-  secureHeaders(response);
-  response.setHeader("Content-Type", "text/plain; charset=utf-8");
-  response.setHeader("Cache-Control", "no-store");
-  if (status === 405) response.setHeader("Allow", allow);
-  response.statusCode = status;
-  response.end(response.req.method === "HEAD" ? void 0 : message2);
-}
-function hasSingleHeader(request, name3) {
-  let count3 = 0;
-  for (let index = 0; index < request.rawHeaders.length; index += 2) {
-    if (request.rawHeaders[index]?.toLowerCase() === name3) count3 += 1;
-  }
-  return count3 === 1;
-}
-function isAuthorizedRequest(request, port) {
-  const authority = `${LOOPBACK_ADDRESS}:${port}`;
-  if (!hasSingleHeader(request, "host") || request.headers.host !== authority) return false;
-  if (request.headers.origin !== void 0) {
-    if (!hasSingleHeader(request, "origin") || request.headers.origin !== `http://${authority}`) {
-      return false;
-    }
-  }
-  return true;
-}
-function matchesCapability(received, expected) {
-  if (!/^[a-f0-9]{64}$/.test(received)) return false;
-  return timingSafeEqual3(Buffer.from(received, "ascii"), Buffer.from(expected, "ascii"));
-}
-function relativeAssetPath(target, capability, platform) {
-  if (!target.startsWith("/") || target.startsWith("//") || target.includes("#")) return null;
-  const pathname = target.split("?", 1)[0];
-  if (pathname === void 0) return null;
-  const segments = pathname.slice(1).split("/");
-  if (segments.length > MAX_PATH_SEGMENTS) return null;
-  const token = segments.shift();
-  if (token === void 0 || !matchesCapability(token, capability)) return null;
-  if (segments.length === 0) return null;
-  if (segments.length === 1 && segments[0] === "") return "index.html";
-  const decoded = [];
-  for (const segment of segments) {
-    let value;
-    try {
-      value = decodeURIComponent(segment);
-    } catch {
-      return null;
-    }
-    if (value.length === 0 || value.length > 255 || value.startsWith(".") || value.includes("/") || value.includes("\\") || value.includes("\0")) {
-      return null;
-    }
-    if (platform === "win32") {
-      try {
-        assertSafePlatformPath(value, platform);
-      } catch {
-        return null;
-      }
-    }
-    decoded.push(value);
-  }
-  return decoded.join(path51.sep);
-}
-function assetContentType(relative6) {
-  const extension = path51.extname(relative6).toLowerCase();
-  if (extension === ".html" && relative6 !== "index.html") return void 0;
-  if (extension === ".json") {
-    const basename3 = path51.basename(relative6).toLowerCase();
-    if (basename3 !== "gbstudio.json" && basename3 !== "manifest.json") return void 0;
-  }
-  return MIME_TYPES[extension];
-}
-async function verifyAssetPath(root, relative6, platform) {
-  try {
-    if (platform === "win32") {
-      assertSafePlatformPath(root, platform);
-      assertSafePlatformPath(relative6, platform);
-    }
-    const rootMetadata = await lstat25(root);
-    if (!rootMetadata.isDirectory() || rootMetadata.isSymbolicLink() || !pathsMatch(await realpath28(root), root, platform)) {
-      return null;
-    }
-    let candidate = root;
-    const components = relative6.split(path51.sep);
-    for (let index = 0; index < components.length; index += 1) {
-      candidate = path51.join(candidate, components[index]);
-      if (!isPathWithinRoot(root, candidate, platform)) return null;
-      const metadata2 = await lstat25(candidate);
-      if (metadata2.isSymbolicLink()) return null;
-      if (index < components.length - 1 && !metadata2.isDirectory()) return null;
-      if (index === components.length - 1 && !metadata2.isFile()) return null;
-      if (platform === "win32" && !pathsMatch(await realpath28(candidate), candidate, platform)) {
-        return null;
-      }
-    }
-    const canonical2 = await realpath28(candidate);
-    if (!pathsMatch(canonical2, candidate, platform) || !isPathWithinRoot(root, canonical2, platform)) {
-      return null;
-    }
-    return canonical2;
-  } catch {
-    return null;
-  }
-}
 async function readAnnotationFile(root, relative6, platform, maximum = MAX_ANNOTATION_FILE_BYTES) {
   const filename = await verifyAssetPath(root, relative6, platform);
   if (filename === null) throw new Error(`Annotation input must be a canonical regular file: ${relative6}`);
@@ -55790,8 +55780,8 @@ async function readAnnotationFile(root, relative6, platform, maximum = MAX_ANNOT
       offset += bytesRead;
     }
     const after = await handle.stat();
-    const canonical2 = await realpath28(filename);
-    const named = await lstat25(filename);
+    const canonical2 = await realpath33(filename);
+    const named = await lstat29(filename);
     if (!pathsMatch(canonical2, filename, platform) || !isPathWithinRoot(root, canonical2, platform) || named.isSymbolicLink() || !named.isFile() || before.dev !== named.dev || before.ino !== named.ino || offset !== before.size || after.size !== before.size || named.size !== before.size || after.mtimeMs !== before.mtimeMs || after.ctimeMs !== before.ctimeMs || named.mtimeMs !== after.mtimeMs || named.ctimeMs !== after.ctimeMs) {
       throw new Error(`Annotation input changed while reading it: ${relative6}`);
     }
@@ -55805,7 +55795,7 @@ function annotationContext(options, platform) {
     throw new Error("Annotations require a trusted compiled assets directory.");
   }
   const { romPath, romSha256, sourceRevision } = options;
-  if (typeof romPath !== "string" || romPath.length === 0 || romPath.length > 1024 || /[\\:%?#\u0000-\u001f]/u.test(romPath) || path51.posix.isAbsolute(romPath) || path51.win32.isAbsolute(romPath) || romPath.split("/").length > MAX_PATH_SEGMENTS || romPath.split("/").some((part) => !part || part.startsWith(".") || part.length > 255) || !/\.(?:gb|gbc)$/iu.test(romPath)) {
+  if (typeof romPath !== "string" || romPath.length === 0 || romPath.length > 1024 || /[\\:%?#\u0000-\u001f]/u.test(romPath) || path56.posix.isAbsolute(romPath) || path56.win32.isAbsolute(romPath) || romPath.split("/").length > MAX_PATH_SEGMENTS || romPath.split("/").some((part) => !part || part.startsWith(".") || part.length > 255) || !/\.(?:gb|gbc)$/iu.test(romPath)) {
     throw new Error("Annotation ROM path must name a web-export-relative .gb or .gbc file.");
   }
   if (platform === "win32") assertSafePlatformPath(romPath, platform);
@@ -55822,22 +55812,22 @@ async function prepareAnnotations(outputRoot, options, platform, flashEnabled, d
     ...annotationContext(options, platform),
     ...options.projectRoot ? { playerPath: PLAYER_MOUNT } : {}
   };
-  const assetsRoot = path51.resolve(options.assetsRoot);
+  const assetsRoot = path56.resolve(options.assetsRoot);
   if (platform === "win32") assertSafePlatformPath(assetsRoot, platform);
-  const directory = await lstat25(assetsRoot);
-  if (!directory.isDirectory() || directory.isSymbolicLink() || !pathsMatch(await realpath28(assetsRoot), assetsRoot, platform)) {
+  const directory = await lstat29(assetsRoot);
+  if (!directory.isDirectory() || directory.isSymbolicLink() || !pathsMatch(await realpath33(assetsRoot), assetsRoot, platform)) {
     throw new Error("Annotation assets must use a canonical directory without links or reparse points.");
   }
   const assets = /* @__PURE__ */ new Map();
   const assetHashes = [];
   for (const filename of ANNOTATION_FILES) {
     const bytes3 = await readAnnotationFile(assetsRoot, filename, platform);
-    const sha2562 = createHash33("sha256").update(bytes3).digest("hex");
+    const sha2562 = createHash35("sha256").update(bytes3).digest("hex");
     assets.set(filename, { bytes: bytes3, etag: `"sha256-${sha2562}"`, contentType: "text/javascript; charset=utf-8" });
     assetHashes.push({ path: filename, sha256: sha2562 });
   }
   if (options.deviceAssetsRoot !== void 0) {
-    const deviceRoot = path51.resolve(options.deviceAssetsRoot);
+    const deviceRoot = path56.resolve(options.deviceAssetsRoot);
     for (const filename of DEVICE_IMAGES) {
       const bytes3 = await readAnnotationFile(deviceRoot, deviceArtworkFile(filename), platform, MAX_DEVICE_IMAGE_BYTES);
       if (!bytes3 || bytes3.length > MAX_DEVICE_IMAGE_BYTES)
@@ -55845,7 +55835,7 @@ async function prepareAnnotations(outputRoot, options, platform, flashEnabled, d
       if (filename.endsWith(".png") ? bytes3.subarray(0, 8).toString("hex") !== "89504e470d0a1a0a" : bytes3.toString("ascii", 0, 4) !== "RIFF" || bytes3.toString("ascii", 8, 12) !== "WEBP") {
         throw new Error(`Device artwork must match its WebP or PNG format: ${filename}`);
       }
-      const sha2562 = createHash33("sha256").update(bytes3).digest("hex");
+      const sha2562 = createHash35("sha256").update(bytes3).digest("hex");
       assets.set(filename, {
         bytes: bytes3,
         etag: `"sha256-${sha2562}"`,
@@ -55866,10 +55856,10 @@ async function prepareAnnotations(outputRoot, options, platform, flashEnabled, d
       if (deviceCaptureAvailability) context.deviceCaptureAvailability = deviceCaptureAvailability;
     }
     const [rom, runtime] = await Promise.all([
-      readAnnotationFile(outputRoot, context.romPath.split("/").join(path51.sep), platform, 8 * 1024 * 1024),
-      readAnnotationFile(outputRoot, path51.join("js", "binjgb.wasm"), platform, 16 * 1024 * 1024)
+      readAnnotationFile(outputRoot, context.romPath.split("/").join(path56.sep), platform, 8 * 1024 * 1024),
+      readAnnotationFile(outputRoot, path56.join("js", "binjgb.wasm"), platform, 16 * 1024 * 1024)
     ]);
-    if (rom.length < 336 || createHash33("sha256").update(rom).digest("hex") !== context.romSha256) {
+    if (rom.length < 336 || createHash35("sha256").update(rom).digest("hex") !== context.romSha256) {
       throw new Error("Saved states require the verified exported cartridge.");
     }
     if (flashEnabled) {
@@ -55878,13 +55868,13 @@ async function prepareAnnotations(outputRoot, options, platform, flashEnabled, d
       context.flash = { generation: randomBytes2(16).toString("hex") };
       flash = {
         generation: context.flash.generation,
-        projectRoot: path51.resolve(options.projectRoot),
-        romPath: path51.join(outputRoot, ...context.romPath.split("/")),
+        projectRoot: path56.resolve(options.projectRoot),
+        romPath: path56.join(outputRoot, ...context.romPath.split("/")),
         romSha256: context.romSha256,
         romSizeBytes: rom.length
       };
     }
-    context.runtimeSha256 = createHash33("sha256").update(runtime).digest("hex");
+    context.runtimeSha256 = createHash35("sha256").update(runtime).digest("hex");
     const runtimeName = `binjgb-${context.runtimeSha256}.wasm`;
     assets.set(runtimeName, {
       bytes: runtime,
@@ -55919,19 +55909,19 @@ async function prepareAnnotations(outputRoot, options, platform, flashEnabled, d
       })
     };
   }
-  const reuseKey = createHash33("sha256").update(
+  const reuseKey = createHash35("sha256").update(
     JSON.stringify({
       projectRoot: options.projectRoot,
       context: { ...context, captures: context.captures ? true : void 0, flash: context.flash ? true : void 0 },
-      indexSha256: createHash33("sha256").update(index).digest("hex"),
+      indexSha256: createHash35("sha256").update(index).digest("hex"),
       assets: assetHashes
     })
   ).digest("hex");
-  const fingerprint2 = createHash33("sha256").update(
+  const fingerprint2 = createHash35("sha256").update(
     JSON.stringify({
       version: 1,
       context,
-      indexSha256: createHash33("sha256").update(index).digest("hex"),
+      indexSha256: createHash35("sha256").update(index).digest("hex"),
       assets: assetHashes
     })
   ).digest("hex");
@@ -55962,38 +55952,23 @@ async function prepareAnnotations(outputRoot, options, platform, flashEnabled, d
           sourceRevision: context.sourceRevision,
           runtimeSha256: context.runtimeSha256
         },
-        path51.resolve(options.projectRoot),
+        path56.resolve(options.projectRoot),
         captureCartridgeType
       ),
-      projectRoot: path51.resolve(options.projectRoot)
+      projectRoot: path56.resolve(options.projectRoot)
     } : {},
     index: { bytes: bytes2, etag: `"annotations-${fingerprint2}"`, contentType: "text/html; charset=utf-8" }
   };
 }
-function serveBufferedAsset(request, response, asset) {
-  secureHeaders(response);
-  response.setHeader("Cache-Control", "private, no-cache, must-revalidate");
-  response.setHeader("ETag", asset.etag);
-  if (request.headers["if-none-match"] === asset.etag) {
-    response.writeHead(304);
-    response.end();
-    return;
-  }
-  response.setHeader("Content-Type", asset.contentType);
-  response.setHeader("Content-Length", asset.bytes.length);
-  response.writeHead(200);
-  response.end(request.method === "HEAD" ? void 0 : asset.bytes);
-}
-function copyStatus(status) {
-  return { ...status, ...status.annotations ? { annotations: { ...status.annotations } } : {} };
-}
-function stateResponse(request, response, status, value) {
-  secureHeaders(response);
-  response.setHeader("Content-Type", "application/json; charset=utf-8");
-  response.setHeader("Cache-Control", "no-store");
-  response.statusCode = status;
-  response.end(request.method === "HEAD" ? void 0 : JSON.stringify(value));
-}
+
+// src/preview/web-preview-router.js
+import { timingSafeEqual as timingSafeEqual4 } from "node:crypto";
+import path58 from "node:path";
+
+// src/preview/web-preview-routes.js
+import path57 from "node:path";
+import { Readable } from "node:stream";
+import { pipeline } from "node:stream/promises";
 async function serveDevice(request, response, active, relative6) {
   const annotations = active.annotations;
   const binding = annotations?.flash;
@@ -56192,7 +56167,7 @@ async function serveHistory(request, response, active, relative6) {
     stateResponse(request, response, 200, { states: listed });
     return;
   }
-  const name3 = relative6.startsWith(`${STATE_MOUNT}${path51.sep}`) ? relative6.slice(STATE_MOUNT.length + path51.sep.length) : "";
+  const name3 = relative6.startsWith(`${STATE_MOUNT}${path57.sep}`) ? relative6.slice(STATE_MOUNT.length + path57.sep.length) : "";
   const match = /^([a-f0-9]{64})\.gbstate\.json$/.exec(name3);
   const text = match ? await states.read(match[1]) : null;
   if (!current()) {
@@ -56332,7 +56307,7 @@ async function serveCaptures(request, response, active, relative6) {
     reject(response, 400, "Request body not allowed");
     return;
   }
-  const parts = relative6.split(path51.sep);
+  const parts = relative6.split(path57.sep);
   if (parts.length !== 3 || parts[0] !== CAPTURE_MOUNT || !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(parts[1]) || parts[2] !== "media" && parts[2] !== "metadata") {
     reject(response, 404, "Not found");
     return;
@@ -56352,7 +56327,7 @@ async function serveCaptures(request, response, active, relative6) {
     response.setHeader("Content-Type", file2.mimeType);
     response.setHeader("Accept-Ranges", "bytes");
     response.setHeader("ETag", `"sha256-${file2.sha256}"`);
-    const filename = path51.basename(parts[2] === "metadata" ? file2.record.metadataPath : file2.record.path);
+    const filename = path57.basename(parts[2] === "metadata" ? file2.record.metadataPath : file2.record.path);
     const download = parts[2] === "media" && file2.record.kind === "video" || new URL(request.url, active.status.url).searchParams.get("download") === "1";
     response.setHeader("Content-Disposition", `${download ? "attachment" : "inline"}; filename="${filename}"`);
     let start = 0, end = file2.bytes - 1;
@@ -56387,6 +56362,47 @@ async function serveCaptures(request, response, active, relative6) {
     await file2.handle.close();
   }
 }
+
+// src/preview/web-preview-router.js
+import { constants as constants20 } from "node:fs";
+import { open as open21, realpath as realpath34, lstat as lstat30 } from "node:fs/promises";
+import { pipeline as pipeline2 } from "node:stream/promises";
+function matchesCapability(received, expected) {
+  if (!/^[a-f0-9]{64}$/.test(received)) return false;
+  return timingSafeEqual4(Buffer.from(received, "ascii"), Buffer.from(expected, "ascii"));
+}
+function relativeAssetPath(target, capability, platform) {
+  if (!target.startsWith("/") || target.startsWith("//") || target.includes("#")) return null;
+  const pathname = target.split("?", 1)[0];
+  if (pathname === void 0) return null;
+  const segments = pathname.slice(1).split("/");
+  if (segments.length > MAX_PATH_SEGMENTS) return null;
+  const token = segments.shift();
+  if (token === void 0 || !matchesCapability(token, capability)) return null;
+  if (segments.length === 0) return null;
+  if (segments.length === 1 && segments[0] === "") return "index.html";
+  const decoded = [];
+  for (const segment of segments) {
+    let value;
+    try {
+      value = decodeURIComponent(segment);
+    } catch {
+      return null;
+    }
+    if (value.length === 0 || value.length > 255 || value.startsWith(".") || value.includes("/") || value.includes("\\") || value.includes("\0")) {
+      return null;
+    }
+    if (platform === "win32") {
+      try {
+        assertSafePlatformPath(value, platform);
+      } catch {
+        return null;
+      }
+    }
+    decoded.push(value);
+  }
+  return decoded.join(path58.sep);
+}
 async function serveAsset(request, response, active) {
   if (!isAuthorizedRequest(request, active.status.port)) {
     reject(response, 403, "Forbidden");
@@ -56403,9 +56419,9 @@ async function serveAsset(request, response, active) {
     return;
   }
   const foldedRelative = relative6.toLowerCase();
-  if (foldedRelative === DEVICE_VIEW_MOUNT || foldedRelative.startsWith(`${DEVICE_VIEW_MOUNT}${path51.sep}`)) {
+  if (foldedRelative === DEVICE_VIEW_MOUNT || foldedRelative.startsWith(`${DEVICE_VIEW_MOUNT}${path58.sep}`)) {
     const projectRoot = active.annotations?.projectRoot;
-    if (!active.serveDeviceView || !projectRoot || !active.acceptingStateRequests || !active.isProjectSelected(projectRoot) || !relative6.startsWith(`${DEVICE_VIEW_MOUNT}${path51.sep}`)) {
+    if (!active.serveDeviceView || !projectRoot || !active.acceptingStateRequests || !active.isProjectSelected(projectRoot) || !relative6.startsWith(`${DEVICE_VIEW_MOUNT}${path58.sep}`)) {
       reject(response, 409, "The selected game preview is unavailable.");
       return;
     }
@@ -56413,7 +56429,7 @@ async function serveAsset(request, response, active) {
       request,
       response,
       projectRoot,
-      relative6.slice(DEVICE_VIEW_MOUNT.length + 1).split(path51.sep).join("/"),
+      relative6.slice(DEVICE_VIEW_MOUNT.length + 1).split(path58.sep).join("/"),
       `http://${LOOPBACK_ADDRESS}:${active.status.port}`
     );
     active.stateWrites.add(operation);
@@ -56424,11 +56440,11 @@ async function serveAsset(request, response, active) {
     }
     return;
   }
-  if (foldedRelative === ACTIVATION_MOUNT || foldedRelative.startsWith(`${ACTIVATION_MOUNT}${path51.sep}`)) {
+  if (foldedRelative === ACTIVATION_MOUNT || foldedRelative.startsWith(`${ACTIVATION_MOUNT}${path58.sep}`)) {
     reject(response, 404, "Not found");
     return;
   }
-  if (foldedRelative === CAPTURE_MOUNT || foldedRelative.startsWith(`${CAPTURE_MOUNT}${path51.sep}`)) {
+  if (foldedRelative === CAPTURE_MOUNT || foldedRelative.startsWith(`${CAPTURE_MOUNT}${path58.sep}`)) {
     const operation = serveCaptures(request, response, active, relative6);
     active.stateWrites.add(operation);
     try {
@@ -56438,15 +56454,15 @@ async function serveAsset(request, response, active) {
     }
     return;
   }
-  if (foldedRelative === DEVICE_MOUNT || foldedRelative.startsWith(`${DEVICE_MOUNT}${path51.sep}`)) {
+  if (foldedRelative === DEVICE_MOUNT || foldedRelative.startsWith(`${DEVICE_MOUNT}${path58.sep}`)) {
     await serveDevice(request, response, active, relative6);
     return;
   }
-  if (foldedRelative === STATE_MOUNT || foldedRelative.startsWith(`${STATE_MOUNT}${path51.sep}`)) {
+  if (foldedRelative === STATE_MOUNT || foldedRelative.startsWith(`${STATE_MOUNT}${path58.sep}`)) {
     await serveHistory(request, response, active, relative6);
     return;
   }
-  if (foldedRelative === PLAYER_MOUNT || foldedRelative.startsWith(`${PLAYER_MOUNT}${path51.sep}`)) {
+  if (foldedRelative === PLAYER_MOUNT || foldedRelative.startsWith(`${PLAYER_MOUNT}${path58.sep}`)) {
     await servePlayer(request, response, active, relative6);
     return;
   }
@@ -56458,9 +56474,9 @@ async function serveAsset(request, response, active) {
     reject(response, 400, "Request body not allowed");
     return;
   }
-  if (active.annotations && (foldedRelative === ANNOTATION_MOUNT || foldedRelative.startsWith(`${ANNOTATION_MOUNT}${path51.sep}`))) {
-    const canonicalMount = relative6.startsWith(`${ANNOTATION_MOUNT}${path51.sep}`);
-    const asset = canonicalMount ? active.annotations.assets.get(relative6.slice(ANNOTATION_MOUNT.length + path51.sep.length)) : void 0;
+  if (active.annotations && (foldedRelative === ANNOTATION_MOUNT || foldedRelative.startsWith(`${ANNOTATION_MOUNT}${path58.sep}`))) {
+    const canonicalMount = relative6.startsWith(`${ANNOTATION_MOUNT}${path58.sep}`);
+    const asset = canonicalMount ? active.annotations.assets.get(relative6.slice(ANNOTATION_MOUNT.length + path58.sep.length)) : void 0;
     if (asset) serveBufferedAsset(request, response, asset);
     else reject(response, 404, "Not found");
     return;
@@ -56481,11 +56497,11 @@ async function serveAsset(request, response, active) {
   }
   let handle;
   try {
-    const noFollow = active.platform === "win32" ? 0 : constants19.O_NOFOLLOW;
-    handle = await open20(assetPath, constants19.O_RDONLY | noFollow);
+    const noFollow = active.platform === "win32" ? 0 : constants20.O_NOFOLLOW;
+    handle = await open21(assetPath, constants20.O_RDONLY | noFollow);
     const metadata2 = await handle.stat();
-    const openedPath = await realpath28(assetPath);
-    const pathMetadata = await lstat25(openedPath);
+    const openedPath = await realpath34(assetPath);
+    const pathMetadata = await lstat30(openedPath);
     if (!pathsMatch(openedPath, assetPath, active.platform) || !isPathWithinRoot(active.status.outputRoot, openedPath, active.platform) || pathMetadata.isSymbolicLink() || metadata2.dev !== pathMetadata.dev || metadata2.ino !== pathMetadata.ino || !metadata2.isFile() || metadata2.size > MAX_STATIC_FILE_BYTES) {
       await handle.close();
       reject(response, metadata2.size > MAX_STATIC_FILE_BYTES ? 413 : 404, "Unavailable");
@@ -56510,11 +56526,27 @@ async function serveAsset(request, response, active) {
       return;
     }
     response.writeHead(200);
-    await pipeline(handle.createReadStream({ autoClose: true }), response);
+    await pipeline2(handle.createReadStream({ autoClose: true }), response);
   } catch {
     if (handle !== void 0) await handle.close().catch(() => void 0);
     reject(response, 404, "Not found");
   }
+}
+
+// src/preview/web-preview.js
+function recordingResult(value, active) {
+  if (!value || typeof value !== "object") return value;
+  const result = structuredClone(value);
+  if (!result.saved || typeof result.saved !== "object") return result;
+  const binding = result.binding, identity6 = active?.annotations?.players?.identityForInput();
+  const live = !!binding && !!active?.server.listening && !!active.annotations?.captures && binding.listenerId === active.status.listenerId && binding.romSha256 === identity6?.romSha256 && binding.runtimeSha256 === identity6?.runtimeSha256 && binding.sourceRevision === identity6?.sourceRevision;
+  if (!live) {
+    const saved = result.saved;
+    delete saved.url;
+    delete saved.metadataUrl;
+    result.linksAvailable = false;
+  } else result.linksAvailable = true;
+  return result;
 }
 async function verifyRecordingCapture(projectRoot, recording) {
   if (!recording.saved) return;
@@ -56562,12 +56594,12 @@ var WebPreviewService = class {
   async control(input) {
     const active = this.#active;
     const annotations = active?.annotations;
-    if ((!active || annotations?.projectRoot !== path51.resolve(input.projectRoot)) && ["recording_status", "read_capture"].includes(input.action)) {
+    if ((!active || annotations?.projectRoot !== path59.resolve(input.projectRoot)) && ["recording_status", "read_capture"].includes(input.action)) {
       const recording = await new PreviewRecordingBroker(input.projectRoot).read(input.recordingId);
       if (input.action === "read_capture") await verifyRecordingCapture(input.projectRoot, recording);
       return { success: true, action: input.action, recording: recordingResult(recording) };
     }
-    if (!active || !annotations?.states || !annotations.players || !pathsMatch(path51.resolve(input.projectRoot), annotations.projectRoot, this.#platform)) {
+    if (!active || !annotations?.states || !annotations.players || !pathsMatch(path59.resolve(input.projectRoot), annotations.projectRoot, this.#platform)) {
       throw new Error("Open a browser preview for the selected project first.");
     }
     const { states, players } = annotations;
@@ -56681,13 +56713,13 @@ var WebPreviewService = class {
         throw new Error("A game web-export directory is required.");
       }
       if (this.#platform === "win32") assertSafePlatformPath(outputRoot, this.#platform);
-      const candidate = path51.resolve(outputRoot);
+      const candidate = path59.resolve(outputRoot);
       if (this.#platform === "win32") assertSafePlatformPath(candidate, this.#platform);
-      const requested = await lstat25(candidate);
+      const requested = await lstat31(candidate);
       if (requested.isSymbolicLink() || !requested.isDirectory()) {
         throw new Error("The game web-export directory must be a real directory.");
       }
-      const root = await realpath28(candidate);
+      const root = await realpath35(candidate);
       if (this.#platform === "win32" && !pathsMatch(root, candidate, this.#platform)) {
         throw new Error("The game web-export directory must not contain a reparse point.");
       }
@@ -56739,7 +56771,7 @@ var WebPreviewService = class {
       }
       await this.#stopActive();
       this.#assertOpen();
-      const capability = randomBytes2(CAPABILITY_BYTES).toString("hex");
+      const capability = randomBytes3(CAPABILITY_BYTES).toString("hex");
       let active;
       const server = createServer((request, response) => {
         void serveAsset(request, response, active).catch(() => reject(response, 500, "Internal server error"));
@@ -56759,7 +56791,7 @@ var WebPreviewService = class {
         port: address.port,
         outputRoot: root,
         reused: false,
-        listenerId: randomBytes2(16).toString("hex"),
+        listenerId: randomBytes3(16).toString("hex"),
         startedAt: (/* @__PURE__ */ new Date()).toISOString(),
         kind: "in-process-http",
         listening: true,
@@ -56944,11 +56976,11 @@ var WebPreviewService = class {
 };
 
 // src/device/native-device-capture.js
-import { randomBytes as randomBytes3, randomUUID as randomUUID18, timingSafeEqual as timingSafeEqual4 } from "node:crypto";
+import { randomBytes as randomBytes4, randomUUID as randomUUID18, timingSafeEqual as timingSafeEqual5 } from "node:crypto";
 import { createServer as createServer2 } from "node:http";
-import { readFile as readFile17 } from "node:fs/promises";
-import path56 from "node:path";
-import { pipeline as pipeline2 } from "node:stream/promises";
+import { readFile as readFile18 } from "node:fs/promises";
+import path64 from "node:path";
+import { pipeline as pipeline3 } from "node:stream/promises";
 
 // src/web-annotations/device-colors.js
 var DEVICE_COLORS = [
@@ -57147,11 +57179,11 @@ main{display:block;min-height:0;width:100%;padding:var(--cgv-device-top,0px) 0 0
 
 // src/device-capture/native-helper.js
 import { spawn as spawn3 } from "node:child_process";
-import { createHash as createHash34, randomUUID as randomUUID16 } from "node:crypto";
-import { constants as constants20 } from "node:fs";
-import { lstat as lstat26, open as open21, realpath as realpath29 } from "node:fs/promises";
+import { createHash as createHash36, randomUUID as randomUUID16 } from "node:crypto";
+import { constants as constants21 } from "node:fs";
+import { lstat as lstat32, open as open22, realpath as realpath36 } from "node:fs/promises";
 import os4 from "node:os";
-import path52 from "node:path";
+import path60 from "node:path";
 var MAX_LINE = 64 * 1024;
 var MAX_REQUEST = 8192;
 var MAX_STDERR = 8192;
@@ -57165,14 +57197,14 @@ var NativeHelperError = class extends Error {
   }
 };
 async function verifyExecutable(filename, expectedSha256) {
-  if (!path52.isAbsolute(filename) || await realpath29(filename) !== filename || !/^[a-f0-9]{64}$/.test(expectedSha256))
+  if (!path60.isAbsolute(filename) || await realpath36(filename) !== filename || !/^[a-f0-9]{64}$/.test(expectedSha256))
     throw new Error("Native capture helper must have a pinned canonical executable.");
-  const named = await lstat26(filename);
+  const named = await lstat32(filename);
   if (!named.isFile() || named.nlink !== 1 || named.size < 1 || named.size > 16 * 1024 * 1024 || !(named.mode & 73) || named.mode & 18)
     throw new Error("Native capture helper has unsafe permissions or size.");
-  const handle = await open21(filename, constants20.O_RDONLY | constants20.O_NOFOLLOW);
+  const handle = await open22(filename, constants21.O_RDONLY | constants21.O_NOFOLLOW);
   try {
-    const before = await handle.stat(), digest3 = createHash34("sha256"), buffer = Buffer.alloc(65536);
+    const before = await handle.stat(), digest3 = createHash36("sha256"), buffer = Buffer.alloc(65536);
     let offset = 0;
     if (before.ino !== named.ino || before.dev !== named.dev || before.size !== named.size)
       throw new Error("Native capture helper changed before verification.");
@@ -57218,11 +57250,11 @@ var NativeHelperProcess = class _NativeHelperProcess {
         "Native device capture is currently available on macOS only. Emulator capture remains available."
       );
     await verifyExecutable(options.executable, options.sha256);
-    const temporaryRoot = await realpath29(os4.tmpdir());
+    const temporaryRoot = await realpath36(os4.tmpdir());
     const child = spawn3(options.executable, ["--stdio"], {
       stdio: ["pipe", "pipe", "pipe"],
       shell: false,
-      cwd: path52.dirname(options.executable),
+      cwd: path60.dirname(options.executable),
       env: { PATH: "/usr/bin:/bin", LANG: "en_US.UTF-8", TMPDIR: temporaryRoot }
     });
     return _NativeHelperProcess.attach(child, options.onEvent);
@@ -57579,17 +57611,17 @@ var NativeHelperProcess = class _NativeHelperProcess {
 };
 
 // src/device-capture/linux-helper.js
-import { createHash as createHash38, randomUUID as randomUUID17 } from "node:crypto";
-import { constants as constants23 } from "node:fs";
-import { lstat as lstat29, mkdtemp as mkdtemp6, open as open24, realpath as realpath32, unlink as unlink10 } from "node:fs/promises";
+import { createHash as createHash40, randomUUID as randomUUID17 } from "node:crypto";
+import { constants as constants24 } from "node:fs";
+import { lstat as lstat35, mkdtemp as mkdtemp7, open as open25, realpath as realpath39, unlink as unlink10 } from "node:fs/promises";
 import os6 from "node:os";
-import path55 from "node:path";
+import path63 from "node:path";
 
 // src/device-capture/native-files.js
-import { createHash as createHash35 } from "node:crypto";
-import { constants as constants21 } from "node:fs";
-import { lstat as lstat27, open as open22, realpath as realpath30 } from "node:fs/promises";
-import path53 from "node:path";
+import { createHash as createHash37 } from "node:crypto";
+import { constants as constants22 } from "node:fs";
+import { lstat as lstat33, open as open23, realpath as realpath37 } from "node:fs/promises";
+import path61 from "node:path";
 import os5 from "node:os";
 
 // src/device-capture/native-jpeg.js
@@ -57746,8 +57778,8 @@ function validateNativeJpeg(bytes2, expected) {
 function same2(a, b) {
   return a.dev === b.dev && a.ino === b.ino && a.uid === b.uid;
 }
-function owner2(stat8) {
-  return process.getuid === void 0 || stat8.uid === process.getuid();
+function owner2(stat10) {
+  return process.getuid === void 0 || stat10.uid === process.getuid();
 }
 var NativeCaptureFiles = class _NativeCaptureFiles {
   directory;
@@ -57757,19 +57789,19 @@ var NativeCaptureFiles = class _NativeCaptureFiles {
     this.identity = identity6;
   }
   static async create(directory) {
-    if (!path53.isAbsolute(directory) || path53.resolve(directory) !== directory || await realpath30(directory) !== directory)
+    if (!path61.isAbsolute(directory) || path61.resolve(directory) !== directory || await realpath37(directory) !== directory)
       throw new Error("Native capture directory is not canonical.");
-    const temporaryRoot = await realpath30(os5.tmpdir());
-    if (path53.dirname(directory) !== temporaryRoot || !/^chromatic-native-capture-[A-Za-z0-9-]+$/.test(path53.basename(directory)))
+    const temporaryRoot = await realpath37(os5.tmpdir());
+    if (path61.dirname(directory) !== temporaryRoot || !/^chromatic-native-capture-[A-Za-z0-9-]+$/.test(path61.basename(directory)))
       throw new Error("Native capture directory must be a generated session under the local temporary directory.");
-    const stat8 = await lstat27(directory);
-    if (!stat8.isDirectory() || !owner2(stat8) || (stat8.mode & 511) !== 448)
+    const stat10 = await lstat33(directory);
+    if (!stat10.isDirectory() || !owner2(stat10) || (stat10.mode & 511) !== 448)
       throw new Error("Native capture directory must be private and owned by this user.");
-    return new _NativeCaptureFiles(directory, stat8);
+    return new _NativeCaptureFiles(directory, stat10);
   }
   async checkDirectory() {
-    const stat8 = await lstat27(this.directory);
-    if (!same2(stat8, this.identity) || !stat8.isDirectory() || (stat8.mode & 511) !== 448 || await realpath30(this.directory) !== this.directory)
+    const stat10 = await lstat33(this.directory);
+    if (!same2(stat10, this.identity) || !stat10.isDirectory() || (stat10.mode & 511) !== 448 || await realpath37(this.directory) !== this.directory)
       throw new Error("Native capture directory changed.");
   }
   async verifiedFile(artifact) {
@@ -57779,16 +57811,16 @@ var NativeCaptureFiles = class _NativeCaptureFiles {
     if (!artifact.basename || !/^[A-Za-z0-9][A-Za-z0-9_.-]{0,104}$/.test(artifact.basename) || artifact.basename.includes("..") || !artifact.sha256 || !/^[a-f0-9]{64}$/.test(artifact.sha256) || !Number.isSafeInteger(artifact.bytes) || artifact.bytes < 1 || artifact.bytes > NATIVE_LIMITS.maxRecordingBytes)
       throw new Error("Invalid native artifact reference.");
     await this.checkDirectory();
-    const filename = path53.join(this.directory, artifact.basename);
-    const named = await lstat27(filename);
+    const filename = path61.join(this.directory, artifact.basename);
+    const named = await lstat33(filename);
     if (!named.isFile() || named.nlink !== 1 || !owner2(named) || (named.mode & 511) !== 384 || named.size !== artifact.bytes)
       throw new Error("Native artifact is not a private regular file of the expected size.");
-    const handle = await open22(filename, constants21.O_RDONLY | constants21.O_NOFOLLOW);
+    const handle = await open23(filename, constants22.O_RDONLY | constants22.O_NOFOLLOW);
     try {
       const before = await handle.stat();
       if (!same2(before, named) || before.size !== artifact.bytes)
         throw new Error("Native artifact changed before opening.");
-      const digest3 = createHash35("sha256"), buffer = Buffer.alloc(retainBytes ? artifact.bytes : Math.min(64 * 1024, artifact.bytes));
+      const digest3 = createHash37("sha256"), buffer = Buffer.alloc(retainBytes ? artifact.bytes : Math.min(64 * 1024, artifact.bytes));
       let offset = 0;
       while (offset < artifact.bytes) {
         const bufferOffset = retainBytes ? offset : 0;
@@ -57803,7 +57835,7 @@ var NativeCaptureFiles = class _NativeCaptureFiles {
         offset += bytesRead;
       }
       const after = await handle.stat();
-      const current = await lstat27(filename);
+      const current = await lstat33(filename);
       await this.checkDirectory();
       if (!same2(before, after) || !same2(before, current) || after.size !== before.size || after.mtimeMs !== before.mtimeMs || after.ctimeMs !== before.ctimeMs || !current.isFile() || current.nlink !== 1 || after.nlink !== 1 || (current.mode & 511) !== 384 || (after.mode & 511) !== 384 || current.size !== before.size || current.mtimeMs !== before.mtimeMs || current.ctimeMs !== before.ctimeMs || digest3.digest("hex") !== artifact.sha256)
         throw new Error("Native artifact changed or its checksum did not match.");
@@ -57827,9 +57859,9 @@ var NativeCaptureFiles = class _NativeCaptureFiles {
   }
 };
 async function readBoundedCaptureAsset(filename, maximum) {
-  if (await realpath30(filename) !== path53.resolve(filename))
+  if (await realpath37(filename) !== path61.resolve(filename))
     throw new Error("Capture assets must not use symbolic links.");
-  const file2 = await open22(filename, constants21.O_RDONLY | constants21.O_NOFOLLOW);
+  const file2 = await open23(filename, constants22.O_RDONLY | constants22.O_NOFOLLOW);
   try {
     const before = await file2.stat();
     if (!before.isFile() || before.size < 1 || before.size > maximum)
@@ -57851,16 +57883,16 @@ async function readBoundedCaptureAsset(filename, maximum) {
 }
 
 // src/device-capture/linux-device.js
-import { createHash as createHash36 } from "node:crypto";
-import { constants as constants22 } from "node:fs";
-import { lstat as lstat28, open as open23, readdir as readdir11, realpath as realpath31 } from "node:fs/promises";
-import path54 from "node:path";
+import { createHash as createHash38 } from "node:crypto";
+import { constants as constants23 } from "node:fs";
+import { lstat as lstat34, open as open24, readdir as readdir13, realpath as realpath38 } from "node:fs/promises";
+import path62 from "node:path";
 var SYSFS = "/sys/class/video4linux";
-function identity5(stat8) {
-  return [stat8.dev, stat8.ino, stat8.rdev, stat8.uid, stat8.gid, stat8.mode, stat8.ctimeNs].join(":");
+function identity5(stat10) {
+  return [stat10.dev, stat10.ino, stat10.rdev, stat10.uid, stat10.gid, stat10.mode, stat10.ctimeNs].join(":");
 }
 async function attribute(filename) {
-  const file2 = await open23(filename, constants22.O_RDONLY | constants22.O_NOFOLLOW);
+  const file2 = await open24(filename, constants23.O_RDONLY | constants23.O_NOFOLLOW);
   try {
     const before = await file2.stat();
     if (!before.isFile()) throw new Error("Linux camera metadata is not a regular sysfs attribute.");
@@ -57879,18 +57911,18 @@ function isMissing2(error2) {
 }
 async function describe(name3) {
   if (!/^video\d{1,4}$/.test(name3)) return void 0;
-  const sysfs = await realpath31(path54.join(SYSFS, name3));
+  const sysfs = await realpath38(path62.join(SYSFS, name3));
   if (!sysfs.startsWith("/sys/devices/")) throw new Error("Linux video node has an unexpected sysfs target.");
-  const label = await attribute(path54.join(sysfs, "name"));
+  const label = await attribute(path62.join(sysfs, "name"));
   const match = /^Chromatic - Player (0[1-9]|[1-9][0-9])$/.exec(label);
   if (!match) return void 0;
   const player2 = match[1];
   let parent = sysfs, usb;
-  for (let depth = 0; depth < 12 && parent.startsWith("/sys/devices/"); depth++, parent = path54.dirname(parent)) {
+  for (let depth = 0; depth < 12 && parent.startsWith("/sys/devices/"); depth++, parent = path62.dirname(parent)) {
     let vendor, product;
     try {
-      vendor = await attribute(path54.join(parent, "idVendor"));
-      product = await attribute(path54.join(parent, "idProduct"));
+      vendor = await attribute(path62.join(parent, "idVendor"));
+      product = await attribute(path62.join(parent, "idProduct"));
     } catch (error2) {
       if (isMissing2(error2)) continue;
       throw error2;
@@ -57902,24 +57934,24 @@ async function describe(name3) {
   }
   if (!usb) return void 0;
   const [bus, deviceNumber] = await Promise.all([
-    attribute(path54.join(usb, "busnum")),
-    attribute(path54.join(usb, "devnum"))
+    attribute(path62.join(usb, "busnum")),
+    attribute(path62.join(usb, "devnum"))
   ]);
   if (![bus, deviceNumber].every((value) => /^\d{1,6}$/.test(value) && Number(value) > 0))
     throw new Error("Linux USB instance metadata is invalid.");
-  const device = /^(\d+):(\d+)$/.exec(await attribute(path54.join(sysfs, "dev")));
+  const device = /^(\d+):(\d+)$/.exec(await attribute(path62.join(sysfs, "dev")));
   if (!device) throw new Error("Linux video node has an invalid device number.");
   const major = BigInt(device[1]), minor = BigInt(device[2]);
   const rdev = (major & 0xfffn) << 8n | (major & ~0xfffn) << 32n | minor & 0xffn | (minor & ~0xffn) << 12n;
-  const filename = path54.join("/dev", name3), stat8 = await lstat28(filename, { bigint: true });
-  if (!stat8.isCharacterDevice() || stat8.rdev !== rdev)
+  const filename = path62.join("/dev", name3), stat10 = await lstat34(filename, { bigint: true });
+  if (!stat10.isCharacterDevice() || stat10.rdev !== rdev)
     throw new Error("Linux video device does not match its sysfs identity.");
-  return { name: name3, label, player: player2, filename, sysfs, usb, usbInstance: `${bus}:${deviceNumber}`, identity: identity5(stat8) };
+  return { name: name3, label, player: player2, filename, sysfs, usb, usbInstance: `${bus}:${deviceNumber}`, identity: identity5(stat10) };
 }
 async function scanChromaticVideoNodes() {
   let names;
   try {
-    names = (await readdir11(SYSFS)).filter((name3) => /^video\d{1,4}$/.test(name3)).sort();
+    names = (await readdir13(SYSFS)).filter((name3) => /^video\d{1,4}$/.test(name3)).sort();
   } catch (error2) {
     if (isMissing2(error2)) return { total: 0, candidates: [] };
     throw error2;
@@ -57931,7 +57963,7 @@ async function scanChromaticVideoNodes() {
     if (node)
       candidates.push({
         ...node,
-        id: `linux-video-${createHash36("sha256").update(JSON.stringify(node)).digest("hex")}`
+        id: `linux-video-${createHash38("sha256").update(JSON.stringify(node)).digest("hex")}`
       });
   }
   return { total: names.length, candidates };
@@ -57940,10 +57972,10 @@ async function openBoundLinuxVideo(node) {
   const current = await describe(node.name);
   if (!current || current.identity !== node.identity || current.sysfs !== node.sysfs || current.usb !== node.usb || current.usbInstance !== node.usbInstance || current.label !== node.label)
     throw new Error("The selected Linux Chromatic changed. Refresh the device list before connecting.");
-  const file2 = await open23(node.filename, constants22.O_RDONLY | constants22.O_NOFOLLOW | constants22.O_NONBLOCK);
+  const file2 = await open24(node.filename, constants23.O_RDONLY | constants23.O_NOFOLLOW | constants23.O_NONBLOCK);
   try {
-    const stat8 = await file2.stat({ bigint: true });
-    if (!stat8.isCharacterDevice() || identity5(stat8) !== node.identity)
+    const stat10 = await file2.stat({ bigint: true });
+    if (!stat10.isCharacterDevice() || identity5(stat10) !== node.identity)
       throw new Error("The selected Linux Chromatic changed while opening.");
     return file2;
   } catch (error2) {
@@ -57957,7 +57989,7 @@ async function openBoundLinuxVideo(node) {
 }
 
 // src/device-capture/linux-frame-stream.js
-import { createHash as createHash37 } from "node:crypto";
+import { createHash as createHash39 } from "node:crypto";
 var LinuxFrameStream = class _LinuxFrameStream {
   receive;
   bytes = Buffer.alloc(0);
@@ -58040,7 +58072,7 @@ var LinuxFrameStream = class _LinuxFrameStream {
       const packet = this.packets.shift();
       const bytes2 = Buffer.from(this.bytes.subarray(0, packet.size));
       this.bytes = this.bytes.subarray(packet.size);
-      const sha2562 = createHash37("sha256").update(bytes2).digest("hex");
+      const sha2562 = createHash39("sha256").update(bytes2).digest("hex");
       if (sha2562 !== packet.sha256 || packet.pts <= this.previousPTS)
         throw new Error("Linux preview packet hash or timestamp did not match.");
       validateNativeJpeg(bytes2, this.dimensions);
@@ -58314,7 +58346,7 @@ var LinuxNativeHelper = class _LinuxNativeHelper {
   static async launch(options) {
     if (process.platform !== "linux") throw new Error("The Linux capture backend requires a Linux host.");
     await verifyExecutable(options.executable, options.sha256);
-    const directory = await mkdtemp6(path55.join(await realpath32(os6.tmpdir()), "chromatic-native-capture-"));
+    const directory = await mkdtemp7(path63.join(await realpath39(os6.tmpdir()), "chromatic-native-capture-"));
     await NativeCaptureFiles.create(directory);
     return new _LinuxNativeHelper(options.executable, directory, options.onEvent);
   }
@@ -58716,22 +58748,22 @@ var LinuxNativeHelper = class _LinuxNativeHelper {
       bytes2 = Buffer.concat(chunks);
     }
     const basename3 = `${png ? "snapshot" : "preview"}-${randomUUID17()}.${png ? "png" : "jpeg"}`;
-    const file2 = await open24(
-      path55.join(this.ready.sessionDir, basename3),
-      constants23.O_WRONLY | constants23.O_CREAT | constants23.O_EXCL | constants23.O_NOFOLLOW,
+    const file2 = await open25(
+      path63.join(this.ready.sessionDir, basename3),
+      constants24.O_WRONLY | constants24.O_CREAT | constants24.O_EXCL | constants24.O_NOFOLLOW,
       384
     );
-    let stat8;
+    let stat10;
     try {
       await file2.writeFile(bytes2);
-      stat8 = await file2.stat();
+      stat10 = await file2.stat();
     } finally {
       await file2.close();
     }
     if (!png) {
-      this.previewFiles.push({ name: basename3, stat: stat8 });
+      this.previewFiles.push({ name: basename3, stat: stat10 });
       while (this.previewFiles.length > 2) {
-        const old = this.previewFiles.shift(), filename = path55.join(this.ready.sessionDir, old.name), current = await lstat29(filename);
+        const old = this.previewFiles.shift(), filename = path63.join(this.ready.sessionDir, old.name), current = await lstat35(filename);
         if (current.ino !== old.stat.ino || current.dev !== old.stat.dev || !current.isFile() || current.nlink !== 1)
           throw new Error("Owned preview file changed before retirement.");
         await unlink10(filename);
@@ -58742,7 +58774,7 @@ var LinuxNativeHelper = class _LinuxNativeHelper {
       frameId,
       basename: basename3,
       bytes: bytes2.length,
-      sha256: createHash38("sha256").update(bytes2).digest("hex"),
+      sha256: createHash40("sha256").update(bytes2).digest("hex"),
       width: frame3.width,
       height: frame3.height,
       sourcePTS: frame3.sourcePTS,
@@ -58803,9 +58835,9 @@ var LinuxNativeHelper = class _LinuxNativeHelper {
       await this.finishProducer(this.producer, "stop");
       this.assertOpen();
       if (performance.now() >= expires) throw new Error("Recording deadline expired during preview closure.");
-      const basename3 = `capture-${id3}.webm`, file2 = await open24(
-        path55.join(this.ready.sessionDir, basename3),
-        constants23.O_WRONLY | constants23.O_CREAT | constants23.O_EXCL | constants23.O_NOFOLLOW,
+      const basename3 = `capture-${id3}.webm`, file2 = await open25(
+        path63.join(this.ready.sessionDir, basename3),
+        constants24.O_WRONLY | constants24.O_CREAT | constants24.O_EXCL | constants24.O_NOFOLLOW,
         384
       );
       const r = {
@@ -58813,7 +58845,7 @@ var LinuxNativeHelper = class _LinuxNativeHelper {
         basename: basename3,
         file: file2,
         bytes: 0,
-        digest: createHash38("sha256"),
+        digest: createHash40("sha256"),
         stats: new LinuxPacketStats(),
         requested: Number(duration4),
         started,
@@ -59501,11 +59533,11 @@ var NativeDeviceCaptureService = class {
     try {
       if (!this.options.isSelected(projectRoot, generation)) throw new Error("Select a project first.");
       const assets = /* @__PURE__ */ new Map();
-      for (const name3 of ASSETS) assets.set(name3, await readFile17(path56.join(this.options.assetsRoot, name3)));
-      const artRoot = this.options.deviceAssetsRoot ?? path56.resolve(this.options.assetsRoot, "../assets/devices");
+      for (const name3 of ASSETS) assets.set(name3, await readFile18(path64.join(this.options.assetsRoot, name3)));
+      const artRoot = this.options.deviceAssetsRoot ?? path64.resolve(this.options.assetsRoot, "../assets/devices");
       for (const name3 of DEVICE_CAPTURE_IMAGES) {
         const data = await readBoundedCaptureAsset(
-          path56.join(artRoot, deviceArtworkFile(path56.basename(name3))),
+          path64.join(artRoot, deviceArtworkFile(path64.basename(name3))),
           3 * 1024 * 1024
         );
         if (!data || data.length > 3 * 1024 * 1024 || data.subarray(0, 8).toString("hex") !== "89504e470d0a1a0a" && (data.toString("ascii", 0, 4) !== "RIFF" || data.toString("ascii", 8, 12) !== "WEBP"))
@@ -59551,7 +59583,7 @@ var NativeDeviceCaptureService = class {
       a = {
         server,
         port: address.port,
-        token: randomBytes3(32).toString("hex"),
+        token: randomBytes4(32).toString("hex"),
         sessionId,
         generation,
         projectRoot,
@@ -59694,7 +59726,7 @@ var NativeDeviceCaptureService = class {
         }).strict().parse(JSON.parse(bytes2.toString("utf8")));
         const selected = manifest.architectures[process.arch];
         a.helper = await LinuxNativeHelper.launch({
-          executable: path56.join(path56.dirname(this.options.linuxHelperManifest), selected.file),
+          executable: path64.join(path64.dirname(this.options.linuxHelperManifest), selected.file),
           sha256: selected.sha256,
           onEvent
         });
@@ -59712,7 +59744,7 @@ var NativeDeviceCaptureService = class {
           sha256: external_exports.string().regex(/^[a-f0-9]{64}$/)
         }).strict().parse(JSON.parse(bytes2.toString("utf8")));
         a.helper = await NativeHelperProcess.launch({
-          executable: path56.join(path56.dirname(this.options.helperManifest), manifest.file),
+          executable: path64.join(path64.dirname(this.options.helperManifest), manifest.file),
           sha256: manifest.sha256,
           onEvent
         });
@@ -60007,7 +60039,7 @@ var NativeDeviceCaptureService = class {
     return new Promise((resolve4) => {
       let settled = false, timer;
       const socket = req.socket;
-      const finish = (open26) => {
+      const finish = (open27) => {
         if (settled) return;
         settled = true;
         if (timer) clearTimeout(timer);
@@ -60015,7 +60047,7 @@ var NativeDeviceCaptureService = class {
         res.off("close", closed);
         req.off("aborted", closed);
         socket.off("close", closed);
-        resolve4(open26);
+        resolve4(open27);
       };
       const changed = () => finish(true), closed = () => finish(false);
       a.frameWaiters.add(changed);
@@ -60035,9 +60067,9 @@ var NativeDeviceCaptureService = class {
       if (frame3) return { frame: frame3, abandoned: false, waitDurationMs };
       const remaining = deadline - performance.now();
       if (req.method === "HEAD" || remaining <= 0) return { abandoned: false, waitDurationMs };
-      const started = performance.now(), open26 = await this.waitFrameChange(a, req, res, remaining);
+      const started = performance.now(), open27 = await this.waitFrameChange(a, req, res, remaining);
       waitDurationMs += Math.max(0, performance.now() - started);
-      if (!open26) return { abandoned: true, waitDurationMs };
+      if (!open27) return { abandoned: true, waitDurationMs };
     }
   }
   // Optional diagnostic sample. Never compete for the helper's single IPC
@@ -60570,7 +60602,7 @@ var NativeDeviceCaptureService = class {
     if (!single(req, "host") || req.headers.host !== `127.0.0.1:${a.port}` || req.headers.origin !== void 0 && (!single(req, "origin") || req.headers.origin !== origin) || req.headers["sec-fetch-site"] !== void 0 && !["same-origin", "none"].includes(String(req.headers["sec-fetch-site"])))
       throw new HttpError(403, "Local same-origin requests only.");
     const match = /^\/([a-f0-9]{64})\/(.*)$/.exec(req.url ?? "");
-    if (!match || !timingSafeEqual4(Buffer.from(match[1]), Buffer.from(a.token))) throw new HttpError(404, "Not found.");
+    if (!match || !timingSafeEqual5(Buffer.from(match[1]), Buffer.from(a.token))) throw new HttpError(404, "Not found.");
     const route = match[2];
     if (/[?#%\\]/.test(route)) throw new HttpError(404, "Not found.");
     this.current(a);
@@ -60671,9 +60703,9 @@ var NativeDeviceCaptureService = class {
             res.setHeader("Content-Type", file2.mimeType);
             res.setHeader("Content-Length", file2.bytes);
             if (file2.record.kind === "video" && part !== "metadata")
-              res.setHeader("Content-Disposition", `attachment; filename="${path56.basename(file2.record.path)}"`);
+              res.setHeader("Content-Disposition", `attachment; filename="${path64.basename(file2.record.path)}"`);
             if (req.method === "HEAD") res.end();
-            else await pipeline2(file2.handle.createReadStream({ start: 0, end: file2.bytes - 1, autoClose: false }), res);
+            else await pipeline3(file2.handle.createReadStream({ start: 0, end: file2.bytes - 1, autoClose: false }), res);
           } finally {
             await file2.handle.close();
           }
@@ -60736,9 +60768,9 @@ var NativeDeviceCaptureService = class {
 };
 
 // src/debug/source-debug.js
-import { constants as constants24 } from "node:fs";
-import { lstat as lstat30, open as open25, realpath as realpath33 } from "node:fs/promises";
-import path57 from "node:path";
+import { constants as constants25 } from "node:fs";
+import { lstat as lstat36, open as open26, realpath as realpath40 } from "node:fs/promises";
+import path65 from "node:path";
 var MAX_SOURCE_DEBUG_VARIABLES = 32;
 var MAX_SOURCE_DEBUG_COLLISION_CELLS = 256;
 var MAX_SOURCE_DEBUG_REFERENCES = 64;
@@ -60781,13 +60813,13 @@ async function authenticatedFile(root, filename, expectedHash) {
   }
   let handle;
   try {
-    const metadata2 = await lstat30(filename, { bigint: true });
-    if (!metadata2.isFile() || metadata2.isSymbolicLink() || !samePath3(await realpath33(filename), filename)) {
+    const metadata2 = await lstat36(filename, { bigint: true });
+    if (!metadata2.isFile() || metadata2.isSymbolicLink() || !samePath3(await realpath40(filename), filename)) {
       fail5("SOURCE_DEBUG_ARTIFACT_MISMATCH", "A captured debug artifact was replaced by a symbolic link or non-file.");
     }
-    handle = await open25(
+    handle = await open26(
       filename,
-      constants24.O_RDONLY | (process.platform === "win32" ? 0 : constants24.O_NOFOLLOW ?? 0)
+      constants25.O_RDONLY | (process.platform === "win32" ? 0 : constants25.O_NOFOLLOW ?? 0)
     );
     const opened = await handle.stat({ bigint: true });
     if (opened.dev !== metadata2.dev || opened.ino !== metadata2.ino || opened.size !== metadata2.size || opened.mtimeNs !== metadata2.mtimeNs || opened.ctimeNs !== metadata2.ctimeNs) {
@@ -61215,7 +61247,7 @@ var SourceDebugContext = class _SourceDebugContext {
         receipt.artifacts.sourceDebugUnavailableReason ?? "The same-build engine layout is unsupported for source debugging."
       );
     if (options.projectPath && !samePath3(
-      await realpath33(path57.resolve(path57.dirname(receipt.source.projectPath), options.projectPath)),
+      await realpath40(path65.resolve(path65.dirname(receipt.source.projectPath), options.projectPath)),
       receipt.source.projectPath
     )) {
       fail5("SOURCE_DEBUG_PROJECT_MISMATCH", "The captured build belongs to a different selected project.");
@@ -61239,7 +61271,7 @@ var SourceDebugContext = class _SourceDebugContext {
         "Authored sources or project plugins changed after this build. Rebuild before enabling source-aware debugging."
       );
     }
-    const root = path57.dirname(receipt.source.projectPath);
+    const root = path65.dirname(receipt.source.projectPath);
     const [rom, noi, globals] = await Promise.all([
       authenticatedFile(root, receipt.outputPath, receipt.artifacts.romSha256),
       authenticatedFile(root, receipt.artifacts.noiPath, receipt.artifacts.noiSha256),
@@ -61327,7 +61359,7 @@ var SourceDebugContext = class _SourceDebugContext {
       );
     }
     await this.#validateSource();
-    const root = path57.dirname(this.projectPath);
+    const root = path65.dirname(this.projectPath);
     await Promise.all([
       authenticatedFile(root, this.#receipt.outputPath, this.#receipt.artifacts.romSha256),
       authenticatedFile(root, this.#receipt.artifacts.noiPath, this.#receipt.artifacts.noiSha256),
@@ -61891,7 +61923,7 @@ var EmulatorSession = class {
       () => this.#service.replay(romPath, this.#withBuildSymbols(romPath, options), signal)
     );
   }
-  async #open(romPath, debugMode, signal, open26) {
+  async #open(romPath, debugMode, signal, open27) {
     await this.#ready();
     this.authorizedRoot();
     let chosen = { context: void 0 };
@@ -61916,7 +61948,7 @@ var EmulatorSession = class {
               "EMULATOR_OPERATION_CANCELLED",
               "The emulator open request was cancelled before execution."
             );
-          return open26();
+          return open27();
         },
         isActive: () => signal?.aborted !== true && this.#cancellation === void 0 && this.#service.active,
         status: () => this.#service.status()
@@ -62100,7 +62132,7 @@ function createToolResults(redactPaths) {
 var SERVER_NAME = "hermretro-engine";
 var SERVER_TITLE = "hermretro engine";
 var SERVER_VERSION = JSON.parse(readFileSync3(engineUrl("package.json"), "utf8")).version;
-var DEVICE_ASSETS = process.env.CHROMATIC_DEVICE_SKINS ? path58.resolve(process.env.CHROMATIC_DEVICE_SKINS) : enginePath("../player/skins/");
+var DEVICE_ASSETS = process.env.CHROMATIC_DEVICE_SKINS ? path66.resolve(process.env.CHROMATIC_DEVICE_SKINS) : enginePath("../player/skins/");
 var TOOL_DOMAINS = [
   registerSessionTools,
   registerEditingTools,
@@ -62301,7 +62333,7 @@ async function main() {
   await server.connect(transport);
 }
 var entrypoint = process.argv[1];
-if (entrypoint && import.meta.url === pathToFileURL2(path58.resolve(entrypoint)).href) {
+if (entrypoint && import.meta.url === pathToFileURL2(path66.resolve(entrypoint)).href) {
   main().catch((error2) => {
     const message2 = error2 instanceof Error ? error2.message : String(error2);
     process.stderr.write(`${SERVER_NAME}: ${message2}

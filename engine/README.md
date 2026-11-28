@@ -51,11 +51,11 @@ stay at the top.
 | The world index and queries | `world/`: `project-world-index.js`, `world-queries.js`, `world-script-graph.js`, `custom-event-dependencies.js` |
 | Editing a game | `authoring/`: `scene-batch.js` (with `scene-batch-operations.js`, `scene-batch-staging.js` and `scene-batch-common.js`), `resource-rules.js` (what every resource written must keep), `actors.js`, `triggers.js`, `collisions.js`, `dialogue.js`, `dialogue-preview.js`, `game-scripts.js`, `game-variables.js`, `engine-fields.js` |
 | Events | `events/`: `event-definitions.js` (GB Studio's catalog, `gb-studio-events.json`, and whether it can build a command), `event-catalog.js` (the event tools), `native-script-events.js` |
-| Building | `build/`: `build.js` (with `build-command.js`, `build-directories.js`, `build-diagnostics.js`, `build-debug-artifacts.js`, `build-paths.js`), `rom-header.js`, `build-provenance.js`, `web-build.js`, `compiler-selection.js`, `reviewed-compiler.js`, `toolchain-prepare.js` |
+| Building | `build/`: `build.js` (with `build-command.js`, `build-directories.js`, `build-diagnostics.js`, `build-debug-artifacts.js`, `build-paths.js`), `rom-header.js`, `web-build.js` (with `web-build-paths.js`, `web-build-signing.js`, `web-build-artifacts.js`, `web-build-output.js`), `build-provenance.js`, `compiler-selection.js`, `reviewed-compiler.js`, `toolchain-prepare.js` |
 | Debugging a build | `debug/`: `debug-symbols.js`, `source-debug.js` |
 | The emulator | `emulator/`: `emulator.js` (it drives `scripts/emulator_worker.py`), `emulator-session.js` (the server's one session: its operation queue, cancellation and what builds left for it), `playtest-errors.js` |
 | Recordings | `recording/`: `recording-common.js`, `recording-archive.js`, `recording-location.js`, `recording-maintenance.js` |
-| The browser preview | `preview/`: `web-preview.js`, `web-preview-*.js`, `loopback-listener.js` |
+| The browser preview | `preview/`: `web-preview.js` (the service, with `web-preview-router.js`, `web-preview-routes.js`, `web-preview-annotations.js` and `web-preview-common.js`), the other `web-preview-*.js`, `loopback-listener.js` |
 | Graphics | `graphics/`: `graphics.js`, `graphics-palette-packing.js`, `palettes.js`, `sprites.js`, `scene-graphics.js`, `contact-sheet.js`, `native-sprite-metadata.js` |
 | Assets and music | `assets/`: `assets.js`, `audio.js`, `asset-common.js` (what both share) |
 | Tilemaps | `tilemaps/`: `tilemaps.js`, `tilemap-compose.js`, `tilemap-schema.js` |

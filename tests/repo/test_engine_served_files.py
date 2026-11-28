@@ -1,5 +1,5 @@
 """The browser files the engine serves import only files it serves too. The capture page (`ASSETS` in
-`device/native-device-capture.js`) and the preview (`ANNOTATION_FILES` in `preview/web-preview.js`) each serve their listed files
+`device/native-device-capture.js`) and the preview (`ANNOTATION_FILES` in `preview/web-preview-annotations.js`) each serve their listed files
 from one folder URL; a listed module importing anything else fails in the browser with a 404 and never starts.
 
 `engine_served_files.mjs` reads the lists and the imports with the pinned JavaScript parser (tools/engine/npm), so a
@@ -10,7 +10,7 @@ capture page's built export, the preview's template), are resolved the same way 
 must be one the routers serve.
 
 The preview's page is assembled at run time from a game's web export (`prepareAnnotations`), so here its entry script
-is read from the template in `web-preview.js`; tests/engine/web-preview.test.mjs requests the assembled page from a
+is read from the template in `web-preview-annotations.js`; tests/engine/web-preview.test.mjs requests the assembled page from a
 running preview on a fixture export and follows every import its scripts make."""
 
 from __future__ import annotations
@@ -38,8 +38,8 @@ ORIGIN = "https://engine.invalid/capability-9f2c71/"
 # the capture page's files are beside it, on its own or inside the preview.
 PREVIEW = [ORIGIN + "codex-annotations/"]
 CAPTURE = [ORIGIN, ORIGIN + "codex-device-view/"]
-# A name both routers serve: plain segments, none starting with a dot (web-preview.js and native-device-capture.js
-# refuse those and any of ?#%\).
+# A name both routers serve: plain segments, none starting with a dot (web-preview-router.js and
+# native-device-capture.js refuse those and any of ?#%\).
 SERVABLE = re.compile(r"[A-Za-z0-9_-][A-Za-z0-9._-]*(?:/[A-Za-z0-9_-][A-Za-z0-9._-]*)*")
 
 
@@ -121,11 +121,22 @@ class ServedFiles(unittest.TestCase):
 
     def test_the_preview_serves_its_entry_and_every_module_its_annotation_files_import(self):
         # The preview writes its page from a template naming its mount (prepareAnnotations).
-        mount = string_constant("preview/web-preview.js", "ANNOTATION_MOUNT")
-        html = (SRC / "preview/web-preview.js").read_text(encoding="utf-8").replace("${ANNOTATION_MOUNT}", mount)
+        mount = string_constant("preview/web-preview-common.js", "ANNOTATION_MOUNT")
+        html = (
+            (SRC / "preview/web-preview-annotations.js")
+            .read_text(encoding="utf-8")
+            .replace("${ANNOTATION_MOUNT}", mount)
+        )
         entries = [[ORIGIN, PREVIEW[0], src] for src in entry_scripts(html)]
         folder = SRC / "web-annotations"
-        self.served("preview/web-preview.js", "ANNOTATION_FILES", folder, PREVIEW, ignores_query=True, entries=entries)
+        self.served(
+            "preview/web-preview-annotations.js",
+            "ANNOTATION_FILES",
+            folder,
+            PREVIEW,
+            ignores_query=True,
+            entries=entries,
+        )
 
 
 if __name__ == "__main__":
