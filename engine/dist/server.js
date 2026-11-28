@@ -44143,6 +44143,218 @@ var EmulatorService = class {
   }
 };
 
+// src/tool-domains/schemas.js
+var emptyInput = external_exports.object({}).strict();
+var identifier = external_exports.string().trim().min(1).max(256);
+function pathSchema() {
+  return external_exports.string().trim().min(1).max(4096).refine((value) => !value.includes("\0"), "Paths must not contain NUL characters.");
+}
+var boundedPath = pathSchema();
+var boundedName = external_exports.string().trim().min(1).max(200);
+var direction = external_exports.enum(["up", "down", "left", "right"]);
+var coordinate = external_exports.number().int().min(0).max(65535);
+var tileCoordinate = external_exports.number().int().min(0).max(255);
+var dimension = external_exports.number().int().min(1).max(4096);
+var customProperties = external_exports.record(external_exports.string(), external_exports.unknown());
+var revision = external_exports.string().trim().min(1).max(256);
+var paletteColor = external_exports.string().regex(/^#?[\da-fA-F]{6}$/u);
+var colorCorrectionOption = external_exports.enum(["none", "chromatic"]).describe(
+  "none (default) writes the palette's exact colors; chromatic applies the color correction the hermretro player uses, an approximation of the Chromatic's screen."
+);
+var emulatorButton = external_exports.enum(["a", "b", "up", "down", "left", "right", "start", "select"]);
+var frameCount = external_exports.number().int().min(0).max(MAX_EMULATOR_FRAMES);
+var imageLayoutSchema = external_exports.enum(["individual", "contact-sheet"]);
+var emulatorColorCorrection = colorCorrectionOption.describe(
+  "none (default) returns the emulator's colors; chromatic shows color-hardware frames with the hermretro player's color correction, an approximation of the Chromatic's screen. A monochrome session, including a dual-mode cartridge run as DMG, keeps the emulator's colors. Sample hashes stay those of the native frames."
+);
+var liveStateSelectors = {
+  variableIds: external_exports.array(identifier).max(32).optional(),
+  variableNames: external_exports.array(identifier).max(32).optional().describe(
+    "Authored variable names or symbols: an exact match first, then the full name or symbol in any case, then the symbol without var_ (has_oil). Ambiguous names list their IDs. Omit both variable lists for every variable."
+  ),
+  actors: external_exports.union([external_exports.literal("all"), external_exports.array(identifier).min(1).max(20)]).optional().describe(
+    "Current-scene actors to report live, by authored name, ID or symbol (an exact match in any scene first, then the name in any case), or 'all'. The player is always reported; an actor of another scene is listed as not in the current scene, with its scene, or with each match's ID and scene when several match."
+  ),
+  includeScene: external_exports.boolean().optional()
+};
+var scriptTarget = external_exports.object({
+  sceneId: identifier,
+  actorId: identifier.optional(),
+  triggerId: identifier.optional(),
+  scriptKey: external_exports.string().trim().min(1).max(100).optional(),
+  branchPath: external_exports.array(external_exports.object({ eventId: identifier, branch: identifier }).strict()).max(64).optional()
+}).strict();
+var scriptEventTarget = scriptTarget.extend({
+  eventId: identifier.optional().describe("The event to inspect or edit, the same as eventId beside target; give one of them.")
+});
+
+// src/tool-domains/world-schemas.js
+var collisionEdit = external_exports.object({
+  shape: external_exports.enum(["tile", "rectangle"]),
+  x: tileCoordinate,
+  y: tileCoordinate,
+  width: external_exports.number().int().min(1).max(255).optional(),
+  height: external_exports.number().int().min(1).max(255).optional(),
+  value: external_exports.number().int().min(0).max(255),
+  operation: external_exports.enum(["replace", "or", "andNot"]).optional()
+}).strict();
+var sceneBatchOperation = external_exports.object({
+  type: external_exports.enum([
+    "actor.create",
+    "actor.update",
+    "actor.delete",
+    "actor_create",
+    "actor_update",
+    "actor_delete",
+    "trigger.create",
+    "trigger.update",
+    "trigger.delete",
+    "trigger_create",
+    "trigger_update",
+    "trigger_delete",
+    "event.edit",
+    "script.edit",
+    "script_edit",
+    "event_edit",
+    "scene.transition",
+    "scene_transition",
+    "scene.update",
+    "scene_update",
+    "collision.edit",
+    "collision_edit",
+    "variable.upsert",
+    "variable.delete",
+    "variable.update",
+    "variable_update"
+  ]),
+  clientId: identifier.optional(),
+  input: customProperties.optional(),
+  id: identifier.optional(),
+  sceneId: identifier.optional(),
+  actorId: identifier.optional(),
+  triggerId: identifier.optional(),
+  variableId: identifier.optional(),
+  name: boundedName.optional(),
+  x: coordinate.optional(),
+  y: coordinate.optional(),
+  width: dimension.optional(),
+  height: dimension.optional(),
+  direction: direction.optional(),
+  spriteSheetId: identifier.optional(),
+  properties: customProperties.optional(),
+  action: external_exports.enum(["insert", "update", "delete", "move", "upsert"]).optional(),
+  target: scriptEventTarget.optional(),
+  eventId: identifier.optional(),
+  event: customProperties.optional(),
+  patch: customProperties.optional(),
+  index: external_exports.number().int().min(0).max(1e4).optional(),
+  beforeEventId: identifier.optional(),
+  afterEventId: identifier.optional(),
+  destinationSceneId: identifier.optional(),
+  fadeSpeed: external_exports.union([external_exports.string().max(32), external_exports.number().int().min(0).max(255)]).optional(),
+  edits: external_exports.array(collisionEdit).max(1024).optional(),
+  resetInvalid: external_exports.boolean().optional(),
+  symbol: identifier.optional(),
+  expectedRevision: revision.optional()
+}).strict();
+var worldSchemas = {
+  actorInspect: external_exports.object({ sceneId: identifier, actorId: identifier }).strict(),
+  actorUpdate: external_exports.object({
+    sceneId: identifier,
+    actorId: identifier,
+    name: boundedName.optional(),
+    x: tileCoordinate.optional(),
+    y: tileCoordinate.optional(),
+    direction: direction.optional(),
+    spriteSheetId: identifier.optional(),
+    properties: customProperties.optional(),
+    expectedRevision: revision.optional()
+  }).strict(),
+  actorDelete: external_exports.object({ sceneId: identifier, actorId: identifier, expectedRevision: revision.optional() }).strict(),
+  triggerInspect: external_exports.object({ sceneId: identifier, triggerId: identifier }).strict(),
+  triggerCreate: external_exports.object({
+    sceneId: identifier,
+    name: boundedName,
+    id: identifier.optional(),
+    x: tileCoordinate,
+    y: tileCoordinate,
+    width: external_exports.number().int().min(1).max(255).optional(),
+    height: external_exports.number().int().min(1).max(255).optional(),
+    properties: customProperties.optional(),
+    expectedRevision: revision.optional().describe("Exact scene resource revision: use scene_inspect.sceneRevision, not its whole-project revision.")
+  }).strict(),
+  triggerUpdate: external_exports.object({
+    sceneId: identifier,
+    triggerId: identifier,
+    name: boundedName.optional(),
+    x: tileCoordinate.optional(),
+    y: tileCoordinate.optional(),
+    width: external_exports.number().int().min(1).max(255).optional(),
+    height: external_exports.number().int().min(1).max(255).optional(),
+    properties: customProperties.optional(),
+    expectedRevision: revision.optional()
+  }).strict(),
+  triggerDelete: external_exports.object({ sceneId: identifier, triggerId: identifier, expectedRevision: revision.optional() }).strict(),
+  sceneInspect: external_exports.object({
+    sceneId: identifier,
+    includeScripts: external_exports.boolean().optional(),
+    maxActors: external_exports.number().int().min(1).max(100).optional(),
+    maxTriggers: external_exports.number().int().min(1).max(100).optional(),
+    maxEvents: external_exports.number().int().min(1).max(250).optional()
+  }).strict(),
+  sceneDelete: external_exports.object({
+    sceneId: identifier,
+    expectedRevision: revision.optional().describe("Whole-project revision from scene_inspect.revision or project_inspect.revision."),
+    dryRun: external_exports.boolean().optional()
+  }).strict(),
+  sceneApply: external_exports.object({
+    sceneId: identifier,
+    operations: external_exports.array(sceneBatchOperation).min(1).max(100),
+    dryRun: external_exports.boolean().optional(),
+    expectedRevision: revision.optional().describe(
+      "Whole-project revision from scene_inspect.revision or project_inspect.revision; resource revisions are not interchangeable."
+    )
+  }).strict(),
+  collisionInspect: external_exports.object({
+    sceneId: identifier,
+    x: tileCoordinate.optional(),
+    y: tileCoordinate.optional(),
+    width: external_exports.number().int().min(1).max(255).optional(),
+    height: external_exports.number().int().min(1).max(255).optional(),
+    maxCells: external_exports.number().int().min(1).max(4096).optional()
+  }).strict(),
+  collisionEdit: external_exports.object({
+    sceneId: identifier,
+    edits: external_exports.array(collisionEdit).min(1).max(1024),
+    resetInvalid: external_exports.boolean().optional(),
+    expectedRevision: revision.optional()
+  }).strict(),
+  worldDependencies: external_exports.object({
+    node: external_exports.object({
+      type: external_exports.enum([
+        "scene",
+        "actor",
+        "trigger",
+        "asset",
+        "palette",
+        "variable",
+        "script",
+        "actorPrefab",
+        "triggerPrefab",
+        "settings"
+      ]),
+      id: identifier
+    }).strict(),
+    direction: external_exports.enum(["incoming", "outgoing", "both"]).optional(),
+    relations: external_exports.array(external_exports.string().trim().min(1).max(64)).max(32).optional(),
+    sceneId: identifier.optional(),
+    depth: external_exports.union([external_exports.literal(1), external_exports.literal(2), external_exports.literal(3)]).optional(),
+    limit: external_exports.number().int().min(1).max(250).optional(),
+    cursor: external_exports.string().min(1).max(2048).optional(),
+    coverageCursor: external_exports.string().min(1).max(2048).optional()
+  }).strict()
+};
+
 // src/assets/music-compose.js
 import { readFile as readFile11, rm as rm5 } from "node:fs/promises";
 import path48 from "node:path";
@@ -44474,63 +44686,7 @@ async function composeMusic(projectRoot, input, access4) {
   });
 }
 
-// src/tool-domains/schemas.js
-var emptyInput = external_exports.object({}).strict();
-var identifier = external_exports.string().trim().min(1).max(256);
-var variableId = external_exports.string().trim().regex(
-  /^(?:0|[1-9]\d{0,14}|[1-8]\d{15}|900[0-6]\d{12}|90070\d{11}|90071[0-8]\d{10}|900719[0-8]\d{9}|9007199[0-1]\d{8}|90071992[0-4]\d{7}|900719925[0-3]\d{6}|9007199254[0-6]\d{5}|90071992547[0-3]\d{4}|9007199254740[0-8]\d{2}|90071992547409[0-8]\d|900719925474099[01])$/u
-).describe(
-  "Canonical nonnegative decimal string, e.g. 0 or 12: no leading zeros; maximum 9007199254740991. This is an authored ID, not an emulator memory address."
-);
-var variableSymbol = external_exports.string().trim().max(256).regex(/^var_[A-Za-z][A-Za-z0-9_]*$/u).describe(
-  "Optional compiler symbol, e.g. var_audit_counter. Must begin with var_ followed by an ASCII letter, then letters, digits or underscores. Omit to retain the existing symbol or generate one from a new variable's name."
-);
-function pathSchema() {
-  return external_exports.string().trim().min(1).max(4096).refine((value) => !value.includes("\0"), "Paths must not contain NUL characters.");
-}
-var boundedPath = pathSchema();
-var boundedName = external_exports.string().trim().min(1).max(200);
-var direction = external_exports.enum(["up", "down", "left", "right"]);
-var coordinate = external_exports.number().int().min(0).max(65535);
-var tileCoordinate = external_exports.number().int().min(0).max(255);
-var dimension = external_exports.number().int().min(1).max(4096);
-var customProperties = external_exports.record(external_exports.string(), external_exports.unknown());
-var revision = external_exports.string().trim().min(1).max(256);
-var paletteColor = external_exports.string().regex(/^#?[\da-fA-F]{6}$/u);
-var colorCorrectionOption = external_exports.enum(["none", "chromatic"]).describe(
-  "none (default) writes the palette's exact colors; chromatic applies the color correction the hermretro player uses, an approximation of the Chromatic's screen."
-);
-var paletteColors = external_exports.array(paletteColor).min(3).max(4).describe(
-  "Four colors, lightest to darkest; or three for a sprite palette (lightest, middle, darkest), stored as entries 0, 1 and 3 because sprites never show entry 2. Three colors in an update keep the palette's entry 2."
-);
-var emulatorButton = external_exports.enum(["a", "b", "up", "down", "left", "right", "start", "select"]);
-var frameCount = external_exports.number().int().min(0).max(MAX_EMULATOR_FRAMES);
-var imageLayoutSchema = external_exports.enum(["individual", "contact-sheet"]);
-var emulatorButtonSet = external_exports.array(emulatorButton).max(8).refine((buttons) => new Set(buttons).size === buttons.length, "Buttons must be unique.");
-var emulatorColorCorrection = colorCorrectionOption.describe(
-  "none (default) returns the emulator's colors; chromatic shows color-hardware frames with the hermretro player's color correction, an approximation of the Chromatic's screen. A monochrome session, including a dual-mode cartridge run as DMG, keeps the emulator's colors. Sample hashes stay those of the native frames."
-);
-var emulatorImageOptions = {
-  includeImages: external_exports.boolean().optional(),
-  imageLayout: imageLayoutSchema.optional(),
-  scale: external_exports.number().int().min(1).max(4).optional().describe(
-    "Enlarge returned images 1\u20134\xD7 with square pixels (contact sheets default to 2\xD7); sample hashes stay those of the native frames."
-  ),
-  colorCorrection: emulatorColorCorrection.optional(),
-  detail: external_exports.enum(["compact", "full"]).optional().describe(
-    "compact (default): frame, buttons, samples and recordingSpan. full returns every field the engine reports, such as the ROM, runtime, clock, recording state and retained sample paths."
-  )
-};
-var liveStateSelectors = {
-  variableIds: external_exports.array(identifier).max(32).optional(),
-  variableNames: external_exports.array(identifier).max(32).optional().describe(
-    "Authored variable names or symbols: an exact match first, then the full name or symbol in any case, then the symbol without var_ (has_oil). Ambiguous names list their IDs. Omit both variable lists for every variable."
-  ),
-  actors: external_exports.union([external_exports.literal("all"), external_exports.array(identifier).min(1).max(20)]).optional().describe(
-    "Current-scene actors to report live, by authored name, ID or symbol (an exact match in any scene first, then the name in any case), or 'all'. The player is always reported; an actor of another scene is listed as not in the current scene, with its scene, or with each match's ID and scene when several match."
-  ),
-  includeScene: external_exports.boolean().optional()
-};
+// src/tool-domains/asset-schemas.js
 var spritePreviewColors = {
   paletteId: identifier.optional().describe("Draw the frame in this palette's sprite colors (entries 0, 1 and 3) instead of the source shades."),
   colorCorrection: colorCorrectionOption.optional()
@@ -44555,84 +44711,6 @@ var simpleSpriteImport = external_exports.object({
     "Scene type the sprite is for, e.g. TOPDOWN or PLATFORM; defaults to the project's default scene type. TOPDOWN on a 16 px top-down grid gives the 16-pixel profiles a 16x16 collision box."
   )
 }).strict();
-var scriptTarget = external_exports.object({
-  sceneId: identifier,
-  actorId: identifier.optional(),
-  triggerId: identifier.optional(),
-  scriptKey: external_exports.string().trim().min(1).max(100).optional(),
-  branchPath: external_exports.array(external_exports.object({ eventId: identifier, branch: identifier }).strict()).max(64).optional()
-}).strict();
-var scriptEventTarget = scriptTarget.extend({
-  eventId: identifier.optional().describe("The event to inspect or edit, the same as eventId beside target; give one of them.")
-});
-var collisionEdit = external_exports.object({
-  shape: external_exports.enum(["tile", "rectangle"]),
-  x: tileCoordinate,
-  y: tileCoordinate,
-  width: external_exports.number().int().min(1).max(255).optional(),
-  height: external_exports.number().int().min(1).max(255).optional(),
-  value: external_exports.number().int().min(0).max(255),
-  operation: external_exports.enum(["replace", "or", "andNot"]).optional()
-}).strict();
-var sceneBatchOperation = external_exports.object({
-  type: external_exports.enum([
-    "actor.create",
-    "actor.update",
-    "actor.delete",
-    "actor_create",
-    "actor_update",
-    "actor_delete",
-    "trigger.create",
-    "trigger.update",
-    "trigger.delete",
-    "trigger_create",
-    "trigger_update",
-    "trigger_delete",
-    "event.edit",
-    "script.edit",
-    "script_edit",
-    "event_edit",
-    "scene.transition",
-    "scene_transition",
-    "scene.update",
-    "scene_update",
-    "collision.edit",
-    "collision_edit",
-    "variable.upsert",
-    "variable.delete",
-    "variable.update",
-    "variable_update"
-  ]),
-  clientId: identifier.optional(),
-  input: customProperties.optional(),
-  id: identifier.optional(),
-  sceneId: identifier.optional(),
-  actorId: identifier.optional(),
-  triggerId: identifier.optional(),
-  variableId: identifier.optional(),
-  name: boundedName.optional(),
-  x: coordinate.optional(),
-  y: coordinate.optional(),
-  width: dimension.optional(),
-  height: dimension.optional(),
-  direction: direction.optional(),
-  spriteSheetId: identifier.optional(),
-  properties: customProperties.optional(),
-  action: external_exports.enum(["insert", "update", "delete", "move", "upsert"]).optional(),
-  target: scriptEventTarget.optional(),
-  eventId: identifier.optional(),
-  event: customProperties.optional(),
-  patch: customProperties.optional(),
-  index: external_exports.number().int().min(0).max(1e4).optional(),
-  beforeEventId: identifier.optional(),
-  afterEventId: identifier.optional(),
-  destinationSceneId: identifier.optional(),
-  fadeSpeed: external_exports.union([external_exports.string().max(32), external_exports.number().int().min(0).max(255)]).optional(),
-  edits: external_exports.array(collisionEdit).max(1024).optional(),
-  resetInvalid: external_exports.boolean().optional(),
-  symbol: identifier.optional(),
-  expectedRevision: revision.optional()
-}).strict();
 var assetLookup = {
   assetId: identifier.optional(),
   assetPath: boundedPath.optional()
@@ -44642,20 +44720,6 @@ var spriteLookup = {
   spriteId: identifier.optional(),
   includeFrames: external_exports.boolean().optional()
 };
-var dialogueBase = {
-  sceneId: identifier.optional(),
-  actorId: identifier.optional(),
-  triggerId: identifier.optional(),
-  eventId: identifier.optional(),
-  scriptKey: external_exports.string().trim().min(1).max(100).optional(),
-  text: external_exports.union([external_exports.string().max(2e4), external_exports.array(external_exports.string().max(2e4)).min(1).max(100)]).optional(),
-  eventCommand: external_exports.literal("EVENT_TEXT").optional(),
-  fontId: identifier.optional(),
-  avatarId: identifier.optional(),
-  profile: external_exports.enum(["auto", "conservative"]).optional(),
-  maxWidthPx: external_exports.number().int().min(1).max(160).optional(),
-  maxVisibleLines: external_exports.number().int().min(1).max(16).optional()
-};
 var songRows = external_exports.string().max(8e3).describe(
   "Rows separated by spaces: a note in scientific pitch (C4, F#3, Bb5), . to rest, - to hold; :N makes a row last N rows (C4:4)."
 );
@@ -44663,64 +44727,7 @@ var songPulseInstrument = external_exports.enum(Object.keys(DUTY_INSTRUMENTS));
 var songWaveInstrument = external_exports.enum(Object.keys(WAVE_INSTRUMENTS));
 var songPulseChannel = external_exports.union([songRows, external_exports.object({ notes: songRows, instrument: songPulseInstrument.optional() }).strict()]).describe("A pulse channel's rows, C2\u2013B7, or {notes, instrument} with lead, soft, pluck, square or thin.");
 var songWaveChannel = external_exports.union([songRows, external_exports.object({ notes: songRows, instrument: songWaveInstrument.optional() }).strict()]).describe("The wave channel's rows, C1\u2013B6, or {notes, instrument} with bass, mellow, saw or hollow.");
-var domainSchemas = {
-  actorInspect: external_exports.object({ sceneId: identifier, actorId: identifier }).strict(),
-  actorUpdate: external_exports.object({
-    sceneId: identifier,
-    actorId: identifier,
-    name: boundedName.optional(),
-    x: tileCoordinate.optional(),
-    y: tileCoordinate.optional(),
-    direction: direction.optional(),
-    spriteSheetId: identifier.optional(),
-    properties: customProperties.optional(),
-    expectedRevision: revision.optional()
-  }).strict(),
-  actorDelete: external_exports.object({ sceneId: identifier, actorId: identifier, expectedRevision: revision.optional() }).strict(),
-  triggerInspect: external_exports.object({ sceneId: identifier, triggerId: identifier }).strict(),
-  triggerCreate: external_exports.object({
-    sceneId: identifier,
-    name: boundedName,
-    id: identifier.optional(),
-    x: tileCoordinate,
-    y: tileCoordinate,
-    width: external_exports.number().int().min(1).max(255).optional(),
-    height: external_exports.number().int().min(1).max(255).optional(),
-    properties: customProperties.optional(),
-    expectedRevision: revision.optional().describe("Exact scene resource revision: use scene_inspect.sceneRevision, not its whole-project revision.")
-  }).strict(),
-  triggerUpdate: external_exports.object({
-    sceneId: identifier,
-    triggerId: identifier,
-    name: boundedName.optional(),
-    x: tileCoordinate.optional(),
-    y: tileCoordinate.optional(),
-    width: external_exports.number().int().min(1).max(255).optional(),
-    height: external_exports.number().int().min(1).max(255).optional(),
-    properties: customProperties.optional(),
-    expectedRevision: revision.optional()
-  }).strict(),
-  triggerDelete: external_exports.object({ sceneId: identifier, triggerId: identifier, expectedRevision: revision.optional() }).strict(),
-  sceneInspect: external_exports.object({
-    sceneId: identifier,
-    includeScripts: external_exports.boolean().optional(),
-    maxActors: external_exports.number().int().min(1).max(100).optional(),
-    maxTriggers: external_exports.number().int().min(1).max(100).optional(),
-    maxEvents: external_exports.number().int().min(1).max(250).optional()
-  }).strict(),
-  sceneDelete: external_exports.object({
-    sceneId: identifier,
-    expectedRevision: revision.optional().describe("Whole-project revision from scene_inspect.revision or project_inspect.revision."),
-    dryRun: external_exports.boolean().optional()
-  }).strict(),
-  sceneApply: external_exports.object({
-    sceneId: identifier,
-    operations: external_exports.array(sceneBatchOperation).min(1).max(100),
-    dryRun: external_exports.boolean().optional(),
-    expectedRevision: revision.optional().describe(
-      "Whole-project revision from scene_inspect.revision or project_inspect.revision; resource revisions are not interchangeable."
-    )
-  }).strict(),
+var assetSchemas = {
   assetImport: external_exports.object({
     assetPath: boundedPath.optional().describe(
       "Destination: a PNG under assets/backgrounds or assets/sprites, a .uge or .mod under assets/music, or a .wav, .vgm or .vgz under assets/sounds. Required with kind unless assets is given."
@@ -44830,7 +44837,14 @@ var domainSchemas = {
     scale: external_exports.number().int().min(1).max(8).optional().describe("Integer enlargement; defaults to the largest that keeps each frame within 64 pixels."),
     stateIndex: external_exports.number().int().min(0).max(31).optional(),
     ...spritePreviewColors
-  }).strict(),
+  }).strict()
+};
+
+// src/tool-domains/graphics-schemas.js
+var paletteColors = external_exports.array(paletteColor).min(3).max(4).describe(
+  "Four colors, lightest to darkest; or three for a sprite palette (lightest, middle, darkest), stored as entries 0, 1 and 3 because sprites never show entry 2. Three colors in an update keep the palette's entry 2."
+);
+var graphicsSchemas = {
   paletteCreate: external_exports.object({ name: boundedName, colors: paletteColors, id: identifier.optional() }).strict(),
   paletteUpdate: external_exports.object({
     paletteId: identifier,
@@ -44873,7 +44887,33 @@ var domainSchemas = {
     colorCorrection: colorCorrectionOption.optional(),
     columns: external_exports.number().int().min(1).max(8).optional(),
     magnification: external_exports.number().int().min(1).max(4).optional().describe("Integer enlargement; defaults to 2, or 1 when the enlarged image would be too large.")
-  }).strict(),
+  }).strict()
+};
+
+// src/tool-domains/script-schemas.js
+var variableId = external_exports.string().trim().regex(
+  /^(?:0|[1-9]\d{0,14}|[1-8]\d{15}|900[0-6]\d{12}|90070\d{11}|90071[0-8]\d{10}|900719[0-8]\d{9}|9007199[0-1]\d{8}|90071992[0-4]\d{7}|900719925[0-3]\d{6}|9007199254[0-6]\d{5}|90071992547[0-3]\d{4}|9007199254740[0-8]\d{2}|90071992547409[0-8]\d|900719925474099[01])$/u
+).describe(
+  "Canonical nonnegative decimal string, e.g. 0 or 12: no leading zeros; maximum 9007199254740991. This is an authored ID, not an emulator memory address."
+);
+var variableSymbol = external_exports.string().trim().max(256).regex(/^var_[A-Za-z][A-Za-z0-9_]*$/u).describe(
+  "Optional compiler symbol, e.g. var_audit_counter. Must begin with var_ followed by an ASCII letter, then letters, digits or underscores. Omit to retain the existing symbol or generate one from a new variable's name."
+);
+var dialogueBase = {
+  sceneId: identifier.optional(),
+  actorId: identifier.optional(),
+  triggerId: identifier.optional(),
+  eventId: identifier.optional(),
+  scriptKey: external_exports.string().trim().min(1).max(100).optional(),
+  text: external_exports.union([external_exports.string().max(2e4), external_exports.array(external_exports.string().max(2e4)).min(1).max(100)]).optional(),
+  eventCommand: external_exports.literal("EVENT_TEXT").optional(),
+  fontId: identifier.optional(),
+  avatarId: identifier.optional(),
+  profile: external_exports.enum(["auto", "conservative"]).optional(),
+  maxWidthPx: external_exports.number().int().min(1).max(160).optional(),
+  maxVisibleLines: external_exports.number().int().min(1).max(16).optional()
+};
+var scriptSchemas = {
   scriptInspect: external_exports.object({
     ...scriptTarget.partial().shape,
     target: scriptEventTarget.optional().describe(
@@ -44938,20 +44978,6 @@ var domainSchemas = {
     ).min(1).max(100),
     expectedRevision: revision.optional()
   }).strict(),
-  collisionInspect: external_exports.object({
-    sceneId: identifier,
-    x: tileCoordinate.optional(),
-    y: tileCoordinate.optional(),
-    width: external_exports.number().int().min(1).max(255).optional(),
-    height: external_exports.number().int().min(1).max(255).optional(),
-    maxCells: external_exports.number().int().min(1).max(4096).optional()
-  }).strict(),
-  collisionEdit: external_exports.object({
-    sceneId: identifier,
-    edits: external_exports.array(collisionEdit).min(1).max(1024),
-    resetInvalid: external_exports.boolean().optional(),
-    expectedRevision: revision.optional()
-  }).strict(),
   dialogueAnalyze: external_exports.object({
     ...dialogueBase,
     wrap: external_exports.enum(["none", "word"]).optional(),
@@ -44967,74 +44993,6 @@ var domainSchemas = {
     pageIndices: external_exports.array(external_exports.number().int().min(0).max(4095)).min(1).max(64).optional(),
     columns: external_exports.number().int().min(1).max(8).optional(),
     magnification: external_exports.number().int().min(1).max(4).optional()
-  }).strict(),
-  worldDependencies: external_exports.object({
-    node: external_exports.object({
-      type: external_exports.enum([
-        "scene",
-        "actor",
-        "trigger",
-        "asset",
-        "palette",
-        "variable",
-        "script",
-        "actorPrefab",
-        "triggerPrefab",
-        "settings"
-      ]),
-      id: identifier
-    }).strict(),
-    direction: external_exports.enum(["incoming", "outgoing", "both"]).optional(),
-    relations: external_exports.array(external_exports.string().trim().min(1).max(64)).max(32).optional(),
-    sceneId: identifier.optional(),
-    depth: external_exports.union([external_exports.literal(1), external_exports.literal(2), external_exports.literal(3)]).optional(),
-    limit: external_exports.number().int().min(1).max(250).optional(),
-    cursor: external_exports.string().min(1).max(2048).optional(),
-    coverageCursor: external_exports.string().min(1).max(2048).optional()
-  }).strict(),
-  emulatorStep: external_exports.object({
-    buttons: emulatorButtonSet.optional().describe("With frames, for one held set: the complete set of held buttons; [] is neutral."),
-    frames: frameCount.optional().describe(
-      "With buttons: native frames to advance, at least 1. To look without advancing, use emulator_observe."
-    ),
-    sampleCount: external_exports.number().int().min(0).max(MAX_EMULATOR_STEP_SAMPLES).optional().describe(
-      "With buttons and frames: evenly spaced samples ending on the last frame, at least 1; defaults to 1. For no images, set includeImages:false."
-    ),
-    inputs: external_exports.array(
-      external_exports.object({
-        buttons: emulatorButtonSet.describe("The complete set of held buttons for this input; [] is neutral."),
-        frames: frameCount.describe("Native frames to hold this set, at least 1."),
-        sample: external_exports.boolean().optional().describe("Also sample this input's last frame; the last input is always sampled.")
-      }).strict()
-    ).max(MAX_EMULATOR_STEP_INPUTS).optional().describe(
-      "Instead of buttons and frames: ordered inputs run in this one call, at most 3,600 frames and 8 samples in all. Press, wait, press again: [{buttons:['a'],frames:2},{buttons:[],frames:30},{buttons:['a'],frames:2}]."
-    ),
-    debug: external_exports.object({
-      ...liveStateSelectors,
-      variableNames: liveStateSelectors.variableNames.describe(
-        "Authored variable names or symbols, matched as emulator_debug matches them. Only the variables named here or in variableIds are reported."
-      )
-    }).strict().optional().describe(
-      "Also return the live state on the last frame, as emulator_debug reads it: live (the player, ui with the dialogue or menu and the buttons input accepts, scripts), the scene unless includeScene:false, and the actors and variables named. {} asks for live and the scene. Needs source mode; a refusal comes back in debug, and the step still ran. If the emulator stopped during the read, session.status is lost."
-    ),
-    ...emulatorImageOptions
-  }).strict(),
-  emulatorObserve: external_exports.object(emulatorImageOptions).strict(),
-  emulatorInspect: external_exports.object({
-    view: external_exports.enum(["oam", "memory", "vram"]).describe("oam reads hardware sprite objects; memory and vram read a bounded byte range."),
-    visibleOnly: external_exports.boolean().optional().describe("oam only: filter out objects not visible on screen."),
-    limit: external_exports.number().int().min(1).max(MAX_EMULATOR_OAM_OBJECTS).optional().describe("oam only: maximum objects to return."),
-    includeScanlineSummary: external_exports.boolean().optional().describe(
-      "oam only: include peak sprite count, peak scanlines, and the count of scanlines over the hardware limit."
-    ),
-    region: external_exports.enum(["vram", "wram", "oam", "hram"]).optional().describe("Required for memory and vram; the vram view requires region vram."),
-    offset: external_exports.number().int().min(0).max(65535).optional().describe(
-      "Required for memory and vram: zero-based byte offset within the region, not an absolute CPU address."
-    ),
-    length: external_exports.number().int().min(1).max(MAX_EMULATOR_INSPECTION_BYTES).optional().describe("Required for memory and vram: byte count; the full range must fit within the region."),
-    bank: external_exports.number().int().min(0).max(7).optional().describe(
-      "memory/vram only: optional for VRAM (0\u20131) or WRAM (0\u20137). A banked WRAM range must fit within 4 KiB."
-    )
   }).strict()
 };
 
@@ -45992,7 +45950,7 @@ function registerProjectDomains(server, context) {
     {
       title: "Inspect one scene",
       description: "Read a scene and up to 25 actors and 25 triggers. Returns project revision for scene_apply/delete and exact sceneRevision for trigger_create or scene-owned script edits. Scripts are omitted by default; use script_inspect for one event or branch. Check truncated for omissions.",
-      inputSchema: domainSchemas.sceneInspect,
+      inputSchema: worldSchemas.sceneInspect,
       annotations: readOnly
     },
     async (input) => inspect((project, access4) => inspectScene(project.projectPath, input, access4))
@@ -46002,7 +45960,7 @@ function registerProjectDomains(server, context) {
     {
       title: "Delete a scene",
       description: "Delete an unreferenced scene, or use dryRun to preview. Guard with scene_inspect.revision (the whole-project revision).",
-      inputSchema: domainSchemas.sceneDelete,
+      inputSchema: worldSchemas.sceneDelete,
       annotations: updateExisting
     },
     async (input) => transact((project, access4) => deleteScene(project.projectPath, input, access4))
@@ -46012,7 +45970,7 @@ function registerProjectDomains(server, context) {
     {
       title: "Apply a bounded scene transaction",
       description: "Apply 1\u2013100 ordered scene, actor, trigger, event, collision, or variable edits. Guard with scene_inspect.revision; dryRun previews without writing. Distributed projects have best-effort rollback, not cross-file atomicity.",
-      inputSchema: domainSchemas.sceneApply,
+      inputSchema: worldSchemas.sceneApply,
       annotations: updateExisting
     },
     async (input) => transact((project, access4) => applySceneBatch(project.projectPath, input, access4))
@@ -46022,7 +45980,7 @@ function registerProjectDomains(server, context) {
     {
       title: "Inspect actor",
       description: "Read one scene actor and its current resource revision without modifying the project.",
-      inputSchema: domainSchemas.actorInspect,
+      inputSchema: worldSchemas.actorInspect,
       annotations: readOnly
     },
     async (input) => inspect((project, access4) => inspectActor(project.projectPath, input, access4))
@@ -46032,7 +45990,7 @@ function registerProjectDomains(server, context) {
     {
       title: "Update actor",
       description: "Update one existing actor's position, sprite, facing direction, or editable metadata.",
-      inputSchema: domainSchemas.actorUpdate,
+      inputSchema: worldSchemas.actorUpdate,
       annotations: updateExisting
     },
     async (input) => mutate((project, access4) => updateActor(project.projectPath, input, access4))
@@ -46042,7 +46000,7 @@ function registerProjectDomains(server, context) {
     {
       title: "Delete actor",
       description: "Delete one unreferenced actor without changing unrelated scene or script resources.",
-      inputSchema: domainSchemas.actorDelete,
+      inputSchema: worldSchemas.actorDelete,
       annotations: updateExisting
     },
     async (input) => mutate((project, access4) => deleteActor(project.projectPath, input, access4))
@@ -46052,7 +46010,7 @@ function registerProjectDomains(server, context) {
     {
       title: "Inspect trigger",
       description: "Read one scene trigger, its bounds, scripts, and stable resource revision.",
-      inputSchema: domainSchemas.triggerInspect,
+      inputSchema: worldSchemas.triggerInspect,
       annotations: readOnly
     },
     async (input) => inspect((project, access4) => inspectTrigger(project.projectPath, input, access4))
@@ -46062,7 +46020,7 @@ function registerProjectDomains(server, context) {
     {
       title: "Create trigger",
       description: "Create a bounded native scene trigger without replacing existing resources. Guard with scene_inspect.sceneRevision.",
-      inputSchema: domainSchemas.triggerCreate,
+      inputSchema: worldSchemas.triggerCreate,
       annotations: createOnly
     },
     async (input) => mutate((project, access4) => createTrigger(project.projectPath, input, access4))
@@ -46072,7 +46030,7 @@ function registerProjectDomains(server, context) {
     {
       title: "Update trigger",
       description: "Update an existing trigger's name, position, dimensions, or editable properties.",
-      inputSchema: domainSchemas.triggerUpdate,
+      inputSchema: worldSchemas.triggerUpdate,
       annotations: updateExisting
     },
     async (input) => mutate((project, access4) => updateTrigger(project.projectPath, input, access4))
@@ -46082,7 +46040,7 @@ function registerProjectDomains(server, context) {
     {
       title: "Delete trigger",
       description: "Delete one unreferenced trigger while preserving unrelated gameplay resources.",
-      inputSchema: domainSchemas.triggerDelete,
+      inputSchema: worldSchemas.triggerDelete,
       annotations: updateExisting
     },
     async (input) => mutate((project, access4) => deleteTrigger(project.projectPath, input, access4))
@@ -46092,7 +46050,7 @@ function registerProjectDomains(server, context) {
     {
       title: "Import an image or audio asset",
       description: "Register project-local PNGs, music and sound effects as native assets: one with assetPath and kind, or up to 32 in assets (all or none). Music is a hUGETracker .uge or a four-channel .mod; a sound is a .wav (up to about 3.6 s) or a Game Boy .vgm/.vgz. The tool checks an audio file, writes its sidecar with an ID that stays the same, and returns a playEvent (EVENT_MUSIC_PLAY or EVENT_SOUND_PLAY_EFFECT) to add to a script; to write music from notes, use music_compose. Sprite profiles: static 16x16, directional 48x16, directional_animated 96x16, metasprite (a row of frameWidth x frameHeight frames, e.g. 32x32, built from 8x16 tiles), template. sprite.paletteIndex picks the scene sprite palette slot (0-7) for every tile. Generated profiles need the project's 8x16 sprite mode. A metasprite's collision box covers its whole frame; TOPDOWN sprites (sprite.sceneType, default the project's default scene type) on a 16 px top-down grid get a 16x16 box from the 16-pixel profiles. Each result includes the graphics analysis (status, tile budget as GB Studio compiles it, violations). native_metadata imports a complete sprite PNG/JSON pair: requires sourcePath, sprite.metadataPath, sourceSha256, metadataSha256 and a fresh whole-project expectedRevision. It creates only new outputs, supports dryRun, and returns the complete deterministic ID map with detail:'full'. Source paths stay inside the selected project. Actor rebinding is a separate guarded operation; do not replay an uncertain import.",
-      inputSchema: domainSchemas.assetImport,
+      inputSchema: assetSchemas.assetImport,
       annotations: createOnly
     },
     async (input) => input.sprite?.profile === "native_metadata" ? transact((project, access4) => importAsset(project.projectRoot, input, access4)) : mutate(
@@ -46105,7 +46063,7 @@ function registerProjectDomains(server, context) {
     {
       title: "Inspect an asset",
       description: "Read a native background, sprite, song or sound and its sidecar metadata. Provide assetId or assetPath; if both are supplied, they must identify the same asset.",
-      inputSchema: domainSchemas.assetInspect,
+      inputSchema: assetSchemas.assetInspect,
       annotations: readOnly
     },
     async (input) => inspect((project, access4) => inspectAsset(project.projectRoot, input, access4))
@@ -46115,7 +46073,7 @@ function registerProjectDomains(server, context) {
     {
       title: "Write a song",
       description: "Write an original song from note lists as a hUGETracker .uge under assets/music and register it with an ID that stays the same; returns the ID, the loop length and a playEvent (EVENT_MUSIC_PLAY) to add to a script. Give sections and an order, or bundled for a ready track. Channels: pulse1 (melody), pulse2 (harmony), wave (bass) and noise (drums). Each channel is a list of rows; a note rings until the next note or rest. Example section: {name:'A', pulse1:'C5:2 E5:2 G5:4 . -:3', wave:'C3:4 G2:4', noise:'kick:2 hat:2 snare:2 hat:2'}. Songs loop.",
-      inputSchema: domainSchemas.musicCompose,
+      inputSchema: assetSchemas.musicCompose,
       annotations: updateExisting
     },
     async (input) => mutate(
@@ -46128,7 +46086,7 @@ function registerProjectDomains(server, context) {
     {
       title: "Update image asset",
       description: "Update native sidecar properties, or initialize replacement background palette assignments with copyTileColorsFrom and expectedRevision. Palette transfer preserves existing UI cells, requires equal dimensions, and supports dryRun.",
-      inputSchema: domainSchemas.assetUpdate,
+      inputSchema: assetSchemas.assetUpdate,
       annotations: updateExisting
     },
     async (input) => input.copyTileColorsFrom !== void 0 ? transact((project, access4) => updateAsset(project.projectPath, input, access4)) : mutate(
@@ -46141,7 +46099,7 @@ function registerProjectDomains(server, context) {
     {
       title: "Delete image asset",
       description: "Delete one unreferenced native image and its sidecar. Provide assetId or assetPath; if both are supplied, they must identify the same asset.",
-      inputSchema: domainSchemas.assetDelete,
+      inputSchema: assetSchemas.assetDelete,
       annotations: updateExisting
     },
     async (input) => mutate(
@@ -46154,7 +46112,7 @@ function registerProjectDomains(server, context) {
     {
       title: "Inspect sprite animation",
       description: "Inspect genuine sprite states, animation slots, frame counts, object bounds, and optional bounded frame metadata.",
-      inputSchema: domainSchemas.spriteInspect,
+      inputSchema: assetSchemas.spriteInspect,
       annotations: readOnly
     },
     async (input) => inspect((project, access4) => inspectSprite(project.projectRoot, input, access4))
@@ -46164,7 +46122,7 @@ function registerProjectDomains(server, context) {
     {
       title: "Update sprite metadata",
       description: "Update native sprite animation speed, collision bounds, state settings, or displayed name.",
-      inputSchema: domainSchemas.spriteUpdate,
+      inputSchema: assetSchemas.spriteUpdate,
       annotations: updateExisting
     },
     async (input) => mutate(
@@ -46177,7 +46135,7 @@ function registerProjectDomains(server, context) {
     {
       title: "Preview authored sprite",
       description: "Write one labeled authored sprite frame, enlarged by default and optionally in a palette's sprite colors; this is not an emulator framebuffer. Omit outputPath for a unique capture, or supply a new PNG path.",
-      inputSchema: domainSchemas.spritePreview,
+      inputSchema: assetSchemas.spritePreview,
       annotations: updateExisting
     },
     async (input) => mutate((project, access4) => previewSprite(project.projectRoot, input, access4), authoredOutput)
@@ -46187,7 +46145,7 @@ function registerProjectDomains(server, context) {
     {
       title: "Preview sprite animation frames",
       description: "Write a labeled bounded sprite-source animation sheet, enlarged by default and optionally in a palette's sprite colors, without claiming genuine gameplay-frame provenance.",
-      inputSchema: domainSchemas.spriteContactSheet,
+      inputSchema: assetSchemas.spriteContactSheet,
       annotations: updateExisting
     },
     async (input) => mutate((project, access4) => spriteContactSheet(project.projectRoot, input, access4), authoredOutput)
@@ -46215,7 +46173,7 @@ function registerProjectDomains(server, context) {
     {
       title: "Create a color palette",
       description: "Create one genuine project-global Game Boy Color palette: four RGB colors, or three for a sprite palette.",
-      inputSchema: domainSchemas.paletteCreate,
+      inputSchema: graphicsSchemas.paletteCreate,
       annotations: createOnly
     },
     async (input) => mutate(
@@ -46228,7 +46186,7 @@ function registerProjectDomains(server, context) {
     {
       title: "Update a color palette",
       description: "Update an existing shared palette while preserving authored default colors unless explicitly requested.",
-      inputSchema: domainSchemas.paletteUpdate,
+      inputSchema: graphicsSchemas.paletteUpdate,
       annotations: updateExisting
     },
     async (input) => mutate(
@@ -46241,7 +46199,7 @@ function registerProjectDomains(server, context) {
     {
       title: "Assign scene palette",
       description: "Assign one actual background or object palette slot while protecting the reserved UI slot by default. A sprite slot returns the three colors sprites show and warns when entry 2 holds a color they never draw.",
-      inputSchema: domainSchemas.scenePaletteAssign,
+      inputSchema: graphicsSchemas.scenePaletteAssign,
       annotations: updateExisting
     },
     async (input) => mutate(
@@ -46254,7 +46212,7 @@ function registerProjectDomains(server, context) {
     {
       title: "Paint background palette tiles",
       description: "Change native tile-color assignments on an unbound background without rewriting PNG pixels. For a background bound to a tilemap recipe, use tilemap_inspect then tilemap_edit replace_cells with unchanged pixel hashes; this direct tool does not update the recipe.",
-      inputSchema: domainSchemas.backgroundPalettePaint,
+      inputSchema: graphicsSchemas.backgroundPalettePaint,
       annotations: updateExisting
     },
     async (input) => mutate(
@@ -46267,7 +46225,7 @@ function registerProjectDomains(server, context) {
     {
       title: "Analyze scene graphics budgets",
       description: "Analyze authored background tiles, palette slots, sprite metadata, and engine/hardware budgets. Sprite usage estimates do not establish compiled allocation. Static actor scanline estimates exclude the player and do not establish simultaneous visibility; use emulator frames for runtime evidence.",
-      inputSchema: domainSchemas.sceneGraphicsAnalyze,
+      inputSchema: graphicsSchemas.sceneGraphicsAnalyze,
       annotations: readOnly
     },
     async (input) => inspect((project, access4) => analyzeSceneGraphics(project.projectPath, input, access4))
@@ -46277,7 +46235,7 @@ function registerProjectDomains(server, context) {
     {
       title: "Preview authored scene colors",
       description: "Write a static background color projection for sceneId, or an ordered contact sheet for 1\u201316 distinct sceneIds. Supply one form and a new PNG path; neither mode overwrites files. Output is enlarged 2x by default (magnification 1\u20134); columns apply only to sheets. colorCorrection chromatic approximates the Chromatic's display. Actors, UI, camera motion, and runtime gameplay are not shown.",
-      inputSchema: domainSchemas.sceneGraphicsPreview,
+      inputSchema: graphicsSchemas.sceneGraphicsPreview,
       annotations: updateExisting
     },
     async (input) => mutate(
@@ -46300,7 +46258,7 @@ function registerProjectDomains(server, context) {
     {
       title: "Inspect gameplay script",
       description: "Read one scene, actor, trigger, or nested event-branch script, named by sceneId with optional actorId, triggerId, scriptKey and branchPath (or the same fields as target). Returns its owner-resource revision for script_edit or script_transition; this differs from the project revision.",
-      inputSchema: domainSchemas.scriptInspect,
+      inputSchema: scriptSchemas.scriptInspect,
       annotations: readOnly
     },
     async (input) => context.safely(() => {
@@ -46316,7 +46274,7 @@ function registerProjectDomains(server, context) {
     {
       title: "Edit gameplay script event",
       description: "Insert, update, delete, or reorder one native event. Guard with script_inspect.revision for the same target; the returned revision can guard the next edit.",
-      inputSchema: domainSchemas.scriptEdit,
+      inputSchema: scriptSchemas.scriptEdit,
       annotations: updateExisting
     },
     async (input) => mutate((project, access4) => editScript(project.projectPath, liftTargetEventId(input), access4))
@@ -46326,7 +46284,7 @@ function registerProjectDomains(server, context) {
     {
       title: "Create a scene transition",
       description: "Insert a typed scene-switch event after checking its destination and coordinate bounds. Inspect destination collisions separately for passability. Guard with script_inspect.revision for the same source target.",
-      inputSchema: domainSchemas.scriptTransition,
+      inputSchema: scriptSchemas.scriptTransition,
       annotations: updateExisting
     },
     async (input) => mutate((project, access4) => createSceneTransition(project.projectPath, input, access4))
@@ -46336,7 +46294,7 @@ function registerProjectDomains(server, context) {
     {
       title: "Describe GB Studio events",
       description: "Look up GB Studio's script events. With no arguments, list the categories; with query, category or includeDeprecated, list matching events (command, name, one-line summary; 40 at a time, nextCursor for more); with events, describe up to 5: every arg with its type, default, allowed values and the conditions under which it is used, child branches, warnings, deprecation with its replacement and how to convert, what the event needs first, and an example to adapt. Read from GB Studio's own event definitions; needs no project.",
-      inputSchema: domainSchemas.eventDescribe,
+      inputSchema: scriptSchemas.eventDescribe,
       annotations: readOnly
     },
     async (input) => context.safely(() => describeEvents(input))
@@ -46346,7 +46304,7 @@ function registerProjectDomains(server, context) {
     {
       title: "Inspect named game variables",
       description: "Read authored global variable metadata and its resource revision. Use emulator_debug for live values; this tool does not read runtime memory.",
-      inputSchema: domainSchemas.variableInspect,
+      inputSchema: scriptSchemas.variableInspect,
       annotations: readOnly
     },
     async (input) => inspect((project, access4) => inspectVariables(project.projectPath, input, access4))
@@ -46356,7 +46314,7 @@ function registerProjectDomains(server, context) {
     {
       title: "Create or update a named variable",
       description: "Create or update an authored global variable. Provide a name for a new variable; omit its ID or symbol for automatic defaults, or supply a decimal ID and var_<identifier> symbol. Guard with variable_inspect.revision; this does not change live emulator memory.",
-      inputSchema: domainSchemas.variableSet,
+      inputSchema: scriptSchemas.variableSet,
       annotations: updateExisting
     },
     async (input) => mutate((project, access4) => updateVariable(project.projectPath, { ...input, action: "upsert" }, access4))
@@ -46366,7 +46324,7 @@ function registerProjectDomains(server, context) {
     {
       title: "Delete a named variable",
       description: "Delete an unreferenced authored global variable; guard with variable_inspect.revision. Use world_dependencies if deletion is blocked. This does not change live emulator memory.",
-      inputSchema: domainSchemas.variableDelete,
+      inputSchema: scriptSchemas.variableDelete,
       annotations: updateExisting
     },
     async (input) => mutate((project, access4) => updateVariable(project.projectPath, { ...input, action: "delete" }, access4))
@@ -46376,7 +46334,7 @@ function registerProjectDomains(server, context) {
     {
       title: "Inspect native engine field overrides",
       description: "Read bounded native engine-field overrides, preserving numeric checkbox values and the resource's exact revision.",
-      inputSchema: domainSchemas.engineFieldInspect,
+      inputSchema: scriptSchemas.engineFieldInspect,
       annotations: readOnly
     },
     async (input) => inspect((project, access4) => inspectEngineFields(project.projectPath, input, access4))
@@ -46386,7 +46344,7 @@ function registerProjectDomains(server, context) {
     {
       title: "Update native engine field overrides",
       description: "Safely update or append bounded native engine-field overrides with numeric checkbox validation and optional optimistic resource revisions.",
-      inputSchema: domainSchemas.engineFieldUpdate,
+      inputSchema: scriptSchemas.engineFieldUpdate,
       annotations: updateExisting
     },
     async (input) => mutate((project, access4) => updateEngineFields(project.projectPath, input, access4))
@@ -46396,7 +46354,7 @@ function registerProjectDomains(server, context) {
     {
       title: "Inspect scene collision tiles",
       description: "Decode a bounded rectangular sample of the selected scene's actual hexadecimal collision grid.",
-      inputSchema: domainSchemas.collisionInspect,
+      inputSchema: worldSchemas.collisionInspect,
       annotations: readOnly
     },
     async (input) => inspect((project, access4) => inspectCollisions(project.projectPath, input, access4))
@@ -46406,7 +46364,7 @@ function registerProjectDomains(server, context) {
     {
       title: "Edit scene collision tiles",
       description: "Change bounded collision tiles or rectangles in an unbound scene. For a bound tilemap use tilemap_edit to synchronize its recipe. Untouched bytes stay intact; resetInvalid explicitly replaces a malformed grid with zeros before editing.",
-      inputSchema: domainSchemas.collisionEdit,
+      inputSchema: worldSchemas.collisionEdit,
       annotations: updateExisting
     },
     async (input) => mutate((project, access4) => editCollisions(project.projectPath, input, access4))
@@ -46416,7 +46374,7 @@ function registerProjectDomains(server, context) {
     {
       title: "Analyze authored dialogue fit",
       description: "Measure real selected-font glyph widths, explicit authored pages, dialogue-card layouts, overflow, and optional safe wrapping suggestions.",
-      inputSchema: domainSchemas.dialogueAnalyze,
+      inputSchema: scriptSchemas.dialogueAnalyze,
       annotations: readOnly
     },
     async (input) => inspect((project, access4) => analyzeDialogue(project.projectPath, input, access4))
@@ -46426,7 +46384,7 @@ function registerProjectDomains(server, context) {
     {
       title: "Preview authored dialogue",
       description: "Write a bounded native-size font-aware static dialogue preview explicitly labeled as not emulator or runtime verified.",
-      inputSchema: domainSchemas.dialoguePreview,
+      inputSchema: scriptSchemas.dialoguePreview,
       annotations: updateExisting
     },
     async (input) => mutate((project, access4) => previewDialogue(project.projectPath, input, access4), authoredOutput)
@@ -46436,7 +46394,7 @@ function registerProjectDomains(server, context) {
     {
       title: "Inspect indexed gameplay dependencies",
       description: "Read gameplay relationships and semantic coverage without changing project files. Page references with cursor and coverage reasons with coverageCursor; both retain totals and generation-bound cursors within 32 KiB. Coverage can be incomplete because of unresolved native references or unsupported custom-event sources, authored contract, or invocation; compiling, retrying or adopting a tilemap cannot establish an unsupported custom-event contract.",
-      inputSchema: domainSchemas.worldDependencies,
+      inputSchema: worldSchemas.worldDependencies,
       annotations: readOnly
     },
     async (input) => inspect((_project, access4) => worldDependencies(access4, input))
@@ -50652,6 +50610,66 @@ function registerBuildTools(server, context) {
   );
 }
 
+// src/tool-domains/emulator-schemas.js
+var emulatorButtonSet = external_exports.array(emulatorButton).max(8).refine((buttons) => new Set(buttons).size === buttons.length, "Buttons must be unique.");
+var emulatorImageOptions = {
+  includeImages: external_exports.boolean().optional(),
+  imageLayout: imageLayoutSchema.optional(),
+  scale: external_exports.number().int().min(1).max(4).optional().describe(
+    "Enlarge returned images 1\u20134\xD7 with square pixels (contact sheets default to 2\xD7); sample hashes stay those of the native frames."
+  ),
+  colorCorrection: emulatorColorCorrection.optional(),
+  detail: external_exports.enum(["compact", "full"]).optional().describe(
+    "compact (default): frame, buttons, samples and recordingSpan. full returns every field the engine reports, such as the ROM, runtime, clock, recording state and retained sample paths."
+  )
+};
+var emulatorSchemas = {
+  emulatorStep: external_exports.object({
+    buttons: emulatorButtonSet.optional().describe("With frames, for one held set: the complete set of held buttons; [] is neutral."),
+    frames: frameCount.optional().describe(
+      "With buttons: native frames to advance, at least 1. To look without advancing, use emulator_observe."
+    ),
+    sampleCount: external_exports.number().int().min(0).max(MAX_EMULATOR_STEP_SAMPLES).optional().describe(
+      "With buttons and frames: evenly spaced samples ending on the last frame, at least 1; defaults to 1. For no images, set includeImages:false."
+    ),
+    inputs: external_exports.array(
+      external_exports.object({
+        buttons: emulatorButtonSet.describe("The complete set of held buttons for this input; [] is neutral."),
+        frames: frameCount.describe("Native frames to hold this set, at least 1."),
+        sample: external_exports.boolean().optional().describe("Also sample this input's last frame; the last input is always sampled.")
+      }).strict()
+    ).max(MAX_EMULATOR_STEP_INPUTS).optional().describe(
+      "Instead of buttons and frames: ordered inputs run in this one call, at most 3,600 frames and 8 samples in all. Press, wait, press again: [{buttons:['a'],frames:2},{buttons:[],frames:30},{buttons:['a'],frames:2}]."
+    ),
+    debug: external_exports.object({
+      ...liveStateSelectors,
+      variableNames: liveStateSelectors.variableNames.describe(
+        "Authored variable names or symbols, matched as emulator_debug matches them. Only the variables named here or in variableIds are reported."
+      )
+    }).strict().optional().describe(
+      "Also return the live state on the last frame, as emulator_debug reads it: live (the player, ui with the dialogue or menu and the buttons input accepts, scripts), the scene unless includeScene:false, and the actors and variables named. {} asks for live and the scene. Needs source mode; a refusal comes back in debug, and the step still ran. If the emulator stopped during the read, session.status is lost."
+    ),
+    ...emulatorImageOptions
+  }).strict(),
+  emulatorObserve: external_exports.object(emulatorImageOptions).strict(),
+  emulatorInspect: external_exports.object({
+    view: external_exports.enum(["oam", "memory", "vram"]).describe("oam reads hardware sprite objects; memory and vram read a bounded byte range."),
+    visibleOnly: external_exports.boolean().optional().describe("oam only: filter out objects not visible on screen."),
+    limit: external_exports.number().int().min(1).max(MAX_EMULATOR_OAM_OBJECTS).optional().describe("oam only: maximum objects to return."),
+    includeScanlineSummary: external_exports.boolean().optional().describe(
+      "oam only: include peak sprite count, peak scanlines, and the count of scanlines over the hardware limit."
+    ),
+    region: external_exports.enum(["vram", "wram", "oam", "hram"]).optional().describe("Required for memory and vram; the vram view requires region vram."),
+    offset: external_exports.number().int().min(0).max(65535).optional().describe(
+      "Required for memory and vram: zero-based byte offset within the region, not an absolute CPU address."
+    ),
+    length: external_exports.number().int().min(1).max(MAX_EMULATOR_INSPECTION_BYTES).optional().describe("Required for memory and vram: byte count; the full range must fit within the region."),
+    bank: external_exports.number().int().min(0).max(7).optional().describe(
+      "memory/vram only: optional for VRAM (0\u20131) or WRAM (0\u20137). A banked WRAM range must fit within 4 KiB."
+    )
+  }).strict()
+};
+
 // src/tool-domains/emulator.js
 var boundedPath2 = pathSchema();
 var recordingPath = pathSchema();
@@ -50968,7 +50986,7 @@ function registerEmulatorTools(server, context) {
     {
       title: "Play exact frames and observe the result",
       description: "Hold exact button sets for exact native frames and return genuine sampled PNGs. Give buttons and frames for one held set, or inputs for an ordered sequence run in this one call (at most 64 inputs, 3,600 frames and 8 samples in all): send a press, wait and press again as one inputs list, not as repeated identical calls. Each set is complete: buttons persist after the call, the same set does not release/repress them, and [] is neutral. Nothing advances between calls. By default the last frame is sampled and the result is compact; ask for more samples with sampleCount or sample:true, larger images with scale, or every field with detail:'full'. Optional imageLayout:'contact-sheet' lays out the SAME samples with frame/input labels, adding no steps or captures. To see the player, actors, dialogue or variables after the inputs, add debug (emulator_debug's selectors) instead of calling emulator_debug after the step. Errors separate confirmed execution from image delivery: never repeat input merely to recover an image. To look without advancing, use emulator_observe. After emulator_recording stop, steps are refused until emulator_run boots again or emulator_replay, given the recordingPath and branchId stop returned, continues from the recording. colorCorrection:'chromatic' shows color-hardware frames as the Chromatic does.",
-      inputSchema: domainSchemas.emulatorStep,
+      inputSchema: emulatorSchemas.emulatorStep,
       annotations: changeSession
     },
     async ({ includeImages, imageLayout, scale, colorCorrection, detail, debug, ...options }, extra) => {
@@ -50993,7 +51011,7 @@ function registerEmulatorTools(server, context) {
     {
       title: "Observe the current genuine framebuffer",
       description: "Return the current real 160\xD7144 framebuffer and frame/input metadata without advancing frames, changing controller state, writing files, or appending recording events. Optional scale enlarges the image; imageLayout:'contact-sheet' labels that same image in memory; the individual PNG remains the default. The result is compact unless detail:'full'. It accepts no actions. Applied input and last-sampled input are reported separately. colorCorrection:'chromatic' shows color-hardware frames as the Chromatic does. Use emulator_step to play.",
-      inputSchema: domainSchemas.emulatorObserve,
+      inputSchema: emulatorSchemas.emulatorObserve,
       annotations: readOnly
     },
     async (options, extra) => {
@@ -51012,7 +51030,7 @@ function registerEmulatorTools(server, context) {
     {
       title: "Inspect bounded emulator state",
       description: "Read hardware OAM or bounded memory (up to 2,048 bytes) without advancing frames. The memory and vram views require region, offset and length; vram accepts only region:'vram'. visibleOnly, limit and includeScanlineSummary apply only to the oam view. For variables, scene names, actor positions or dialogue state, use emulator_debug.",
-      inputSchema: domainSchemas.emulatorInspect,
+      inputSchema: emulatorSchemas.emulatorInspect,
       annotations: readOnly
     },
     async (input) => safely(
