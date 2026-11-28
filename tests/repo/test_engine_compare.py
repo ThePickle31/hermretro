@@ -290,7 +290,10 @@ class EngineCompareTests(unittest.TestCase):
             first, second = names
             common = f"var {first} = new Map();\nvar {second} = new Map();\n{first}.set(1, 1);\nfunction size() {{\n  return {second}.size;\n}}\n"
             with self.subTest(names=names):
-                done = self.compare_unordered(common + f"console.log({first}.get(1), size());\n", common + f"console.log({second}.get(1), size());\n")
+                done = self.compare_unordered(
+                    common + f"console.log({first}.get(1), size());\n",
+                    common + f"console.log({second}.get(1), size());\n",
+                )
                 self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
                 self.assertIn("only in the first", done.stdout)
 
