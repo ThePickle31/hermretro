@@ -17,7 +17,7 @@ Checks a project PNG as GB Studio would compile it: size, distinct and flipped 8
   asset when a scene's tiles overflow. Fix every violation in the source and analyze again.
 - **Refusals:** "must stay within the project root" or "must be PNG files": analyze only a PNG inside the project
   (copy a drawing into it first). `PROJECT_SELECTION_REQUIRED`: create or select the project first.
-- **Example:** `chromatic_graphics_analyze {"assetPath": "scratch/town.png", "kind": "background", "colorMode": "color"}`
+- **Example:** `chromatic_graphics_analyze {"assetPath": "art/town.png", "kind": "background", "colorMode": "color"}`
 - **More:** [diagnosis order](../../../pixel-art/references/hardware-and-imports.md#diagnosis-order),
   [engine budgets](../../../pixel-art/references/hardware-and-imports.md#native-engine-budgets).
 
@@ -36,8 +36,8 @@ One asset, or up to 32 in `assets`, all checked before any is written.
   metasprites) instead, use `sprite.profile` `native_metadata` with `sourcePath`, `sprite.metadataPath`, both files'
   `sprite.sourceSha256` and `sprite.metadataSha256`, and `expectedRevision` from `chromatic_project_inspect`; it
   imports one sprite alone (never in `assets`), its `assetPath`, `sourcePath` and `sprite.metadataPath` must be
-  normalized paths relative to the project, such as `scratch/cat.png` (an absolute path or one starting `./` is
-  refused with `INVALID_RESOURCE_PATH`), and `dryRun:true`
+  normalized paths relative to the project, such as `assets/sprites/cat.png`, `art/cat.png` and
+  `art/cat.png.gbsres` (an absolute path or one starting `./` is refused with `INVALID_RESOURCE_PATH`), and `dryRun:true`
   checks it without writing.
 - **Use it:** after drawing the PNG (and `chromatic_graphics_analyze`). A new asset is used by nothing: set it with
   `chromatic_scene_update` `backgroundId` or `chromatic_actor_update` `spriteSheetId`. Do not replay an import whose
@@ -49,7 +49,7 @@ One asset, or up to 32 in `assets`, all checked before any is written.
   give `sprite.profile`. `SPRITE_MODE_UNSUPPORTED`: the project's sprite mode is 8 × 8; generated profiles need
   8 × 16. `SPRITE_TILE_LIMIT`, `METASPRITE_OBJECT_LIMIT`: the sprite needs more tiles or objects than a scene holds.
   `INVALID_AUDIO`, `DUPLICATE_RESOURCE_ID`: see [music and sound](../music-and-sound.md#import-music-and-sound-files).
-- **Example:** `chromatic_asset_import {"assets": [{"assetPath": "assets/backgrounds/town.png", "kind": "background", "sourcePath": "scratch/town.png"}, {"assetPath": "assets/sprites/cat.png", "kind": "sprite", "sourcePath": "scratch/cat.png", "sprite": {"profile": "directional_animated", "paletteIndex": 1}}]}`
+- **Example:** `chromatic_asset_import {"assets": [{"assetPath": "assets/backgrounds/town.png", "kind": "background", "sourcePath": "art/town.png"}, {"assetPath": "assets/sprites/cat.png", "kind": "sprite", "sourcePath": "art/cat.png", "sprite": {"profile": "directional_animated", "paletteIndex": 1}}]}`
 - **More:** [hardware and import rules](../../../pixel-art/references/hardware-and-imports.md),
   [generated images to native assets](../../../pixel-art/references/authoring-and-interchange.md#generated-images-to-native-assets),
   [sound](sound.md).

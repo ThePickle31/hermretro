@@ -22,7 +22,7 @@ at the project root. `chromatic_present_game` needs it complete.
 - **Refusals:** `INVALID_GAME_INFO`: `problems` lists each bad field (a length, a placeholder word such as TODO or
   coming soon, a cover rule); fix all of them and call again with the whole set. `NO_PROJECT`: create or select the
   game first.
-- **Example:** `chromatic_game_info {"title": "Tabby Meadow", "tagline": "Walk a tabby through a sunny meadow.", "description": "Guide a curious cat across four meadow screens, pouncing on butterflies and dodging the garden hose to reach home before dusk.", "genres": ["Adventure"], "controls": {"D-pad": "walk", "A": "pounce"}, "cover": "scratch/cover.png"}`
+- **Example:** `chromatic_game_info {"title": "Tabby Meadow", "tagline": "Walk a tabby through a sunny meadow.", "description": "Guide a curious cat across four meadow screens, pouncing on butterflies and dodging the garden hose to reach home before dusk.", "genres": ["Adventure"], "controls": {"D-pad": "walk", "A": "pounce"}, "cover": "art/cover.png"}`
 - **More:** [cover art](../../../pixel-art/SKILL.md#in-hermretro), [In hermretro](../../SKILL.md#in-hermretro).
 
 ## `chromatic_present_game`

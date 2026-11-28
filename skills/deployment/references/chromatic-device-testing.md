@@ -146,7 +146,7 @@ or creating a blank project. It does not replace or close an existing session.
    Closing a listener alone does not prove the device was released; unconfirmed
    cleanup retains session ownership and blocks a conflicting replacement.
 
-Reuse the active preview URL or emulator/capture session for the same task. When temporary testing is complete, close only the session this task owns with `chromatic_web_preview_close`, `chromatic_emulator_close`, or `chromatic_device_capture {"action":"close"}`. Preserve user play (including paused games), ongoing recordings, and unresolved saves or commands; inspect status and retain recovery evidence before closing. Never scan processes, kill by name, claim an unfamiliar port, or clean up another task's session. An unknown action is not safe to replay.
+Reuse or close preview, emulator and capture sessions as [browser previews](../../game-development/SKILL.md#browser-previews) says.
 A confirmed close permits reuse of the prior port with a new private capability URL.
 
 Native files use generated private directories and verified metadata/hashes.

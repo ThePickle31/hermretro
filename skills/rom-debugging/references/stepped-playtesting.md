@@ -190,7 +190,7 @@ replay is how play resumes after one. See
 
 ## Stop and retain only what you need
 
-Reuse the active preview URL or emulator/capture session for the same task. When temporary testing is complete, close only the session this task owns with `chromatic_web_preview_close`, `chromatic_emulator_close`, or `chromatic_device_capture {"action":"close"}`. Preserve user play (including paused games), ongoing recordings, and unresolved saves or commands; inspect status and retain recovery evidence before closing. Never scan processes, kill by name, claim an unfamiliar port, or clean up another task's session. An unknown action is not safe to replay.
+Reuse or close preview, emulator and capture sessions as [browser previews](../../game-development/SKILL.md#browser-previews) says.
 
 `chromatic_emulator_status {}` reports the current session. `chromatic_emulator_close {}` stops
 or cancels emulator work and waits for cleanup without deleting recordings.
