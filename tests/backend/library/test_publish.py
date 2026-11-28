@@ -13,7 +13,7 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 from backend.hermes import host  # noqa: E402 - the repository root goes on sys.path first
-from backend.library import game_card, publish_git, release  # noqa: E402
+from backend.library import game_card, install_check, publish_git, release  # noqa: E402
 from tests.backend.library.publish_fakes import NOREPLY, REPO, TOKEN, PublishBase  # noqa: E402
 from tests.support import git, make_installed_game, make_project  # noqa: E402
 
@@ -299,6 +299,27 @@ class Refusals(PublishBase):
     def test_an_account_that_cannot_push_is_refused(self):
         self.github_repo(push=False)
         self.assertEqual(self.call(action="push", repo=REPO, changes="First.")["code"], "NO_ACCESS")
+
+
+class Payload(PublishBase):
+    def test_the_install_limits_count_only_the_files_the_publish_holds(self):
+        backup = self.root / "project" / "scene.gbsres.bak"
+        backup.write_bytes(b"x" * 65536)  # GB Studio's leftovers beside a saved file: never published
+        (self.root / "project" / "scene.gbsres.new").write_bytes(b"x" * 65536)
+        self.rebuild()
+        names = release.files(self.root, source=True)
+        size = sum((self.root / name).stat().st_size for name in names)
+        self.github_repo()
+        with (
+            mock.patch.object(install_check, "MAX_TOTAL_BYTES", size + 8192),
+            mock.patch.object(install_check, "MAX_FILES", len(names)),
+        ):
+            checked = self.call(action="check", repo=REPO, changes="First release.")
+            self.assertTrue(checked["ok"], checked["blocking"])
+            answer = self.publish()
+        tree = git(self.remote(REPO), "ls-tree", "-r", "--name-only", answer["commit"]).splitlines()
+        self.assertEqual(sorted(tree), names)
+        self.assertNotIn("ROM_OLD", codes(self.call(action="check")), "judged by the game's own sources")
 
 
 if __name__ == "__main__":

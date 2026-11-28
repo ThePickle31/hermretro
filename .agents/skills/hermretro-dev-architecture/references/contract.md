@@ -607,27 +607,35 @@ check args   { action: "check", repo?, changes?, bump?, license?, copyright? }
       result { ok /* nothing blocks */, github: { installed, signedIn, login, name, id },
                blocking: [FINDING], warnings: [FINDING], files: [path] /* what the commit would hold */,
                card: { ...games[].card, coverPath }, version, licence, copyright,
+               licenceKept /* the game's own LICENSE goes out as it is, and must name copyright */,
                repo: { name, state: missing|empty|occupied|unknown, available, url?, fullName?, id?, branch?, old?,
                        status?, retryAfter? },
-               published: PUBLISH | null, nextStep }
+               published: PUBLISH | null,
+               settled: { result: finished|dropped, repo, version, tag, commit, url } | null
+                        /* an earlier push this check settled; nextStep then reports it */, nextStep }
 push  args   { action: "push", repo /* owner/name; required on a first publish */, changes /* one line, ≤300 */,
                bump?: patch|minor|major /* an update's; patch by default */, license?, copyright? /* ≤100, no email */ }
       result { ok: true, repo, url, branch, commit, version, tag /* v<version> */, files /* count */, nextStep }
-           | { ok: false, code, error, nextStep /* names the skill's step */, problems?: [FINDING], status?, retryAfter? }
-FINDING { code, path, message, status?, retryAfter? }
+           | { ok: false, code, error, nextStep /* names the skill's step */, problems?: [FINDING], status?, retryAfter?,
+               fullName? /* REPO_RENAMED */, repo?, version? /* PUBLISH_UNCONFIRMED: the push not yet settled */ }
+FINDING { code, path, message, line?, status?, retryAfter?, fullName?, repo?, version? }
 PUBLISH .hermretro/publish.json { repo, repoId, branch, tag, commit, version, source: true, payload, t }
 PENDING .hermretro/publish-pending.json { repo, repoId, branch, old, commit, tag, version,
                                           release: { version, notes, fields: { license, author? }, date }, payload, t }
 ```
 
 Codes: `GH_MISSING`, `GH_SIGNED_OUT`, `GITHUB_UNAVAILABLE`; `NOT_READY` (several `problems`: readiness on the private
-copy, `UNREADABLE`, `FILE_TOO_LARGE`, `BAD_NAME`) or a single problem's own code (`NO_README`, `HOME_PATH`, …);
-`NOT_YOURS`, `NO_CHANGES`, `LICENSE_CONFLICT`; `REPO_MISSING`, `REPO_GONE`, `REPO_NOT_EMPTY` (any ref, tags too),
-`REPO_UNKNOWN`, `NO_ACCESS`, `OTHER_REPO`, `BRANCH_CHANGED`, `REMOTE_MOVED`, `TAG_EXISTS`; `PUBLISHED_MEANWHILE` (a
-publish finished while this call waited), `GAME_BUSY`; the git steps' `PUSH_FAILED`, `ATOMIC_UNSUPPORTED`, `TIMEOUT`,
-`GIT`, `NOT_PARENT`, `TREE`, `NO_GIT`; `INVALID_ARGUMENTS`. The version is the card's `gameVersion` on a first
-publish and `next_version(last publish's version, bump)` after; nothing in the game folder changes until GitHub has
-the push.
+copy, `UNREADABLE`, `FILE_TOO_LARGE`, `HARD_LINK`, `TOO_MANY`, `TOO_LARGE` (counting exactly the files the publish
+holds), `BAD_NAME`) or a single problem's own code (`NO_README`, `HOME_PATH`, `SECRET`, …); `NOT_YOURS`,
+`NO_CHANGES`, `LICENSE_CONFLICT` (the game's own `LICENSE` does not name the licence and copyright being published);
+`REPO_MISSING`, `REPO_GONE`, `REPO_NOT_EMPTY` (any ref, tags too), `REPO_UNKNOWN`, `NO_ACCESS`, `OTHER_ACCOUNT` (not
+a repository of the signed-in account itself: an organization's or another account's), `REPO_PRIVATE`,
+`REPO_RENAMED` (GitHub's name for it is `fullName`), `OTHER_REPO`, `BRANCH_CHANGED`, `REMOTE_MOVED`, `TAG_EXISTS`;
+`PUBLISH_UNCONFIRMED` (whether an earlier push of `version` to `repo` went out is not known: its record is kept, a 404
+included, until a check reads the refs and settles it), `PUBLISHED_MEANWHILE` (a publish finished while this call
+waited), `GAME_BUSY`; the git steps' `PUSH_FAILED`, `ATOMIC_UNSUPPORTED`, `TIMEOUT`, `GIT`, `NOT_PARENT`, `TREE`,
+`NO_GIT`; `INVALID_ARGUMENTS`. The version is the card's `gameVersion` on a first publish and
+`next_version(last publish's version, bump)` after; nothing in the game folder changes until GitHub has the push.
 
 ## Build history (snapshots)
 

@@ -133,14 +133,20 @@ def source_digest(root: Path) -> str | None:
     changes it too; the card, the plans and the README do not. None past ``MAX_SOURCE_FILES``."""
     root = Path(root)
     files = source_files(root)
-    if files is None:
-        return None
+    return None if files is None else digest_of(root, files)
+
+
+def digest_of(root: Path, files: list[Path], read: dict[str, str] | None = None) -> str:
+    """``source_digest`` of the listed ``files`` (``source_files``); ``read`` holds the SHA-256 of those the caller
+    already read, by their path in the game (a publish's copy: ``publish_copy.snapshot``)."""
+    root, read = Path(root), read or {}
     digest = hashlib.sha256(b"hermretro\0export-sources\0v1\0")
     for path in files:
+        relative = path.relative_to(root).as_posix()
         try:
             if path.is_symlink() or not path.is_file():
                 continue
-            digest.update(path.relative_to(root).as_posix().encode() + b"\0" + file_sha256(path).encode() + b"\0")
+            digest.update(relative.encode() + b"\0" + (read.get(relative) or file_sha256(path)).encode() + b"\0")
         except OSError:
             continue
     return digest.hexdigest()

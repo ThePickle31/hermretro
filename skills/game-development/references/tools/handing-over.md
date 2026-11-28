@@ -89,7 +89,8 @@ with. Use it only by following the skill
   login), `blocking` and `warnings` (each `{code, path, message}`), `files`, `card` with `coverPath`, `version` (the
   first publish keeps the card's, `0.0.1` for a new game; each update raises the last one), `repo` (`name`, the
   recorded one or `<login>/<the title>`; `state` `missing`, `empty`, `occupied` or `unknown`; `available`), `licence`,
-  `copyright` and `licenceKept` (the game's own `LICENSE`, such as the one a remix keeps, goes out as it is). Given
+  `copyright` and `licenceKept` (the game's own `LICENSE`, such as the one a remix keeps, goes out as it is), and
+  `settled` (an earlier push this check settled: `finished` or `dropped`; report it, start no new one). Given
   the options push will get, `check` answers and scans exactly what that push would publish. `push` takes `repo` (`owner/name`, required on a first publish), `changes` (the changelog line,
   required, one line), `bump` (an update's: `patch` by default, `minor`, `major`), and `license` and `copyright` only
   when the user chose them. It asks the user's approval in Hermes's prompt, then answers `{ok, repo, url, branch,

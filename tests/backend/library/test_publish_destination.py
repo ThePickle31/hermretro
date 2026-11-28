@@ -12,7 +12,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
-from backend.library import game_card, publish_tools, release  # noqa: E402 - the repository root goes first
+from backend.library import game_card, licence, publish_tools, release  # noqa: E402 - the repository root goes first
 from tests.backend.library.publish_fakes import REPO, PublishBase  # noqa: E402
 from tests.backend.library.test_publish import codes  # noqa: E402
 from tests.support import git  # noqa: E402
@@ -81,6 +81,24 @@ class Summary(PublishBase):
         self.assertIn("GITHUB_UNAVAILABLE", codes(checked))
         self.assertEqual(checked["nextStep"], publish_tools.NEXT_STEPS["GITHUB_UNAVAILABLE"])
         self.assertNotIn("gh auth login", checked["nextStep"])
+
+
+class OwnLicence(PublishBase):
+    def test_the_users_own_licence_must_name_the_copyright_name_the_summary_shows(self):
+        own = "MIT License\n\nCopyright (c) 2026 Someone Else\n\nPermission is hereby granted, free of charge.\n"
+        (self.root / "LICENSE").write_text(own)
+        self.github_repo()
+        checked = self.call(action="check", repo=REPO, changes="First release.")
+        self.assertEqual((checked["copyright"], checked["licenceKept"]), ("Pixel Maker", True), "never null")
+        self.assertIn("LICENSE_CONFLICT", codes(checked), "the LICENSE names someone else")
+        self.assertFalse(licence.agrees(own, "MIT", " "), "no name is no holder, though every text holds it")
+        self.assertEqual(self.call(action="push", repo=REPO, changes="First release.")["code"], "LICENSE_CONFLICT")
+        chosen = self.call(action="check", repo=REPO, changes="First release.", copyright="Someone Else")
+        self.assertTrue(chosen["ok"], chosen["blocking"])
+        self.publish(copyright="Someone Else")
+        self.assertEqual(
+            ((self.root / "LICENSE").read_text(), game_card.load(self.root)["author"]), (own, "Someone Else")
+        )
 
 
 class RemixCopyright(PublishBase):

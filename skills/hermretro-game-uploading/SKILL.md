@@ -36,7 +36,9 @@ Go through every step in order, every time, and skip none: each later step relie
    check again until `ok` is true. `NOT_YOURS`: the game came from someone else's repository; it is published only as
    a remix of the user's own. `NO_CHANGES`: nothing changed since the last publish, so there is nothing new to
    upload. `PUBLISH_UNCONFIRMED`: an earlier push's outcome is not known yet; tell the user nothing about it, wait a
-   minute and check again. Read `warnings` too, and tell the user about any that matter.
+   minute and check again (when its `error` says GitHub does not show the repository, tell the user what it says).
+   When check answers `settled`, it settled that earlier push: report it as step 7 says and start no new publish.
+   Read `warnings` too, and tell the user about any that matter.
 4. **Draft the changelog line.** One line, in plain words, saying what this version brings (for a first publish,
    what the game is). Write it from what changed, never a file path.
 5. **Show the summary and ask.** Run check again with exactly the options the push will get:
@@ -49,9 +51,9 @@ Go through every step in order, every time, and skip none: each later step relie
    - the game's name, tagline and description, its categories (`genres`), tags and controls;
    - the cover, on a line of its own: `MEDIA:<card.coverPath>`;
    - the repository (`repo.name`), the version (`version`), the licence (`licence`, MIT unless the user chose
-     another) and the copyright name (`copyright`, their GitHub name unless they chose another). When
-     `licenceKept` is true, the game's own `LICENSE` goes out as it is (a remix keeps the one it came with, and its
-     original author's notice): say so;
+     another) and the copyright name (`copyright`, their GitHub name unless they chose another, or the card's author
+     for a remix). When `licenceKept` is true, the game's own `LICENSE` goes out as it is (a remix keeps the one it
+     came with, and its original author's notice) and must name that copyright name: say so;
    - the changelog line.
 
    Then ask: "ready to upload, or change something?" and end your turn. Change what the user asks (the card with
@@ -67,7 +69,10 @@ Go through every step in order, every time, and skip none: each later step relie
    `changes`, and `bump`, `license`, `copyright` when given there). The user approves the push in Hermes's prompt.
    Never upload any other way: never `git push` by hand, never commit in the game's folder, and never force anything.
    `PUBLISH_UNCONFIRMED`: the connection failed and whether GitHub took the push is not known; tell the user nothing
-   about it yet, run check (it settles the push), and only then say what went out.
+   about it yet, run check (it settles the push), and only then say what went out: its `settled.result` is
+   `finished` (the push went out: give the link `settled.url` and the version `settled.version`, step 8) or
+   `dropped` (nothing went out and the game is unchanged: tell the user, and publish again only if they still want
+   to, from step 4 with a new summary). Never start a new publish to settle an earlier one.
 8. **Give the link.** Tell the user the repository's `url` and the `version` that went out.
 
 When the push is refused with `REMOTE_MOVED`, `BRANCH_CHANGED` or `TAG_EXISTS`, someone else changed the repository:

@@ -108,7 +108,7 @@ class LinksMetadataAndSize(Base):
         found = publish_ready.scan(self.root, source=True)["blocking"]
         self.assertEqual([(item["code"], item["path"]) for item in found], [("HARD_LINK", "project/notes.gbsres")])
         copy = self.home.base / "copy"
-        problems = publish_copy.snapshot(self.root, copy)
+        problems, _sources = publish_copy.snapshot(self.root, copy)
         self.assertEqual([(item["code"], item["path"]) for item in problems], [("HARD_LINK", "project/notes.gbsres")])
         self.assertFalse((copy / "project" / "notes.gbsres").exists(), "its bytes are never copied")
 
@@ -129,18 +129,28 @@ class LinksMetadataAndSize(Base):
             [("SECRET", "assets/sprites/ship.png"), ("HOME_PATH", "assets/sprites/boom.wav")],
         )
 
+    def test_a_secret_or_home_path_is_found_across_any_length_of_printable_bytes(self):
+        token = "gh" + "p_" + "a1B2c3D4" * 5
+        art = self.root / "assets" / "sprites"
+        art.mkdir(parents=True)
+        for pad in (506, 4090, 70_000):  # the token or the path at, and far past, any window's edge
+            (art / "ship.png").write_bytes(b"\x89PNG\x00" + b" " * pad + token.encode() + b"\x00")
+            (art / "boom.wav").write_bytes(b"RIFF\x00" + b" " * (pad + 2) + b"/home/u/sounds/boom.wav\x00")
+            found = publish_ready.publish_scan.scan(self.root, ["assets/sprites/ship.png", "assets/sprites/boom.wav"])
+            self.assertEqual(codes(found["blocking"]), ["SECRET", "HOME_PATH"], pad)
+
     def test_the_snapshot_stops_before_it_would_cross_an_installs_limits(self):
         (self.root / "assets").mkdir()
         for number in range(4):
             (self.root / "assets" / f"music{number}.uge").write_bytes(b"x" * 4096)
         copy = self.home.base / "copy"
         with mock.patch.object(install_check, "MAX_TOTAL_BYTES", 6000):
-            problems = publish_copy.snapshot(self.root, copy)
+            problems, _sources = publish_copy.snapshot(self.root, copy)
         self.assertEqual(codes(problems), ["TOO_LARGE"])
         written = sum(path.stat().st_size for path in copy.rglob("*") if path.is_file())
         self.assertLessEqual(written, 6000)
         with mock.patch.object(install_check, "MAX_FILES", 2):
-            problems = publish_copy.snapshot(self.root, self.home.base / "copy-2")
+            problems, _sources = publish_copy.snapshot(self.root, self.home.base / "copy-2")
         self.assertEqual(codes(problems), ["TOO_MANY"])
         self.assertFalse((self.home.base / "copy-2").exists(), "nothing is written")
 

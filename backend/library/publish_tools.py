@@ -111,7 +111,8 @@ NEXT_STEPS = {
     "check again with the name they choose.",
     "PUBLISH_UNCONFIRMED": f"Step 7 of {SKILL}: whether GitHub took the push is not known yet; tell the user nothing "
     "about it yet. Run check again (it settles the recorded push), waiting a minute first, and only then tell the "
-    "user what went out. Never push again before check settles it.",
+    "user what went out. When the error says GitHub does not show the repository, tell the user what it says. Never "
+    "push again before check settles it.",
     "NO_ACCESS": f"Step 2 of {SKILL}: the signed-in account cannot push there; ask the user to sign in with the "
     "right account (`gh auth login`) or to choose a repository of their own.",
     "REMOTE_MOVED": _STOP,
@@ -135,6 +136,14 @@ CHECKED = (
     "whose repo state is missing, create it (step 6), and push (step 7) with exactly these options."
 )
 PUSHED = f"Step 8 of {SKILL}: give the user the link (url) and the version that went out."
+# Check's next step when it settled an earlier push (settled.result): that push is reported, no new one started.
+SETTLED = {
+    "finished": f"Step 8 of {SKILL}: the earlier push went out. Give the user its link (settled.url) and the version "
+    "that went out (settled.version); start no new publish unless the user asks for one.",
+    "dropped": f"Step 7 of {SKILL}: the earlier push of version settled.version did not reach GitHub; nothing was "
+    "published and the game is unchanged. Tell the user, and publish again only if they still want to: from step 4, "
+    "with a new summary and their answer to it.",
+}
 
 
 def _options(args: dict, pushing: bool) -> publish.Options:
@@ -162,6 +171,17 @@ def _same_folder(one, other) -> bool:
         return os.path.samefile(one, other)
     except (OSError, TypeError, ValueError):
         return False
+
+
+def _check_step(answer: dict, options: publish.Options) -> str:
+    """Check's next step: an earlier push it settled first, then what blocks it, then the skill's next step."""
+    if answer["settled"]:
+        return SETTLED[answer["settled"]["result"]]
+    blocking = {item["code"] for item in answer["blocking"]}
+    first = next((code for code in _CHECK_FIRST if code in blocking), None)
+    if first:
+        return NEXT_STEPS[first]
+    return _STEP_3 if blocking else CHECKED if options.changes else DRAFT
 
 
 def _refusal(error: publish.PublishError) -> str:
@@ -196,11 +216,7 @@ def publish_handler(args: dict, **kwargs) -> str:
 
         if action == "check":
             answer = publish.check(Path(root), game, options)
-            blocking = {item["code"] for item in answer["blocking"]}
-            first = next((code for code in _CHECK_FIRST if code in blocking), None)
-            answer["nextStep"] = (
-                NEXT_STEPS[first] if first else _STEP_3 if blocking else CHECKED if options.changes else DRAFT
-            )
+            answer["nextStep"] = _check_step(answer, options)
             return json.dumps(answer)
         return json.dumps({**publish.push(Path(root), game, options), "nextStep": PUSHED})
     except publish.PublishError as error:

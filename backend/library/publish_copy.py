@@ -3,24 +3,26 @@ nothing here reaches the network.
 
 ``staging`` is a folder in ``<games>/.hermretro-installs/``, outside every game, removed afterwards. ``snapshot``
 copies into it, under the game folder's lock and with the scan's no-follow reads (no hard link, within an install's
-limits), the files a publish with the source holds, the build's other sources (so the copy's source digest is the
-game's) and the records the release's writes read (the game's id, the ``LICENSE`` files hermretro wrote).
-``prepare`` makes the release's writes there (``write_release``) and answers everything that stops the copy from
-going out: readiness against the library's record of the last build (the scan, the install checks) and a ``LICENSE``
-hermretro does not write (``own_licence``: the user's, or a remix's) that does not state the licence and holder
-being published (``LICENSE_CONFLICT``). The game gets the same ``write_release`` only once GitHub
+limits), exactly the files a publish with the source holds (``release.files``: never GB Studio's ``.bak`` and ``.new``
+leftovers) and the records the release's writes read (the game's id, the ``LICENSE`` files hermretro wrote). The
+build's sources the publish leaves out count only in the game's source digest it answers, which the copy's ROM is
+judged by. ``prepare`` makes the release's writes there (``write_release``) and answers everything that stops the copy
+from going out: readiness against the library's record of the last build (the scan, the install checks) and a
+``LICENSE`` hermretro does not write (``own_licence``: the user's, or a remix's) that does not state the licence and a
+named holder being published (``LICENSE_CONFLICT``). The game gets the same ``write_release`` only once GitHub
 accepted the push.
 """
 
 from __future__ import annotations
 
+import hashlib
 import shutil
 import tempfile
 from contextlib import contextmanager
 from pathlib import Path
 
 from . import game_card, install_check, install_swap, layout, licence, publish_ready, release
-from .freshness import source_files
+from .freshness import digest_of, source_files
 from .publish_scan import HardLink, hard_link, read
 
 RECORDS = (layout.IDENTITY_FILE, layout.LICENCE_FILE)
@@ -38,21 +40,18 @@ def staging(root: Path):
         shutil.rmtree(work, ignore_errors=True)
 
 
-def snapshot(root: Path, copy: Path) -> list[dict]:
+def snapshot(root: Path, copy: Path) -> tuple[list[dict], str | None]:
     """Copy the game into ``copy`` (module docstring). Returns what could not be copied (``UNREADABLE``,
-    ``FILE_TOO_LARGE``, ``HARD_LINK``): a copy missing a file is never published. Past an install's limits
-    (``install_check.MAX_FILES`` files, ``install_check.MAX_TOTAL_BYTES`` in all: ``TOO_MANY``, ``TOO_LARGE``) it
-    stops before the write that would cross one."""
-    root, problems, total = Path(root), [], 0
+    ``FILE_TOO_LARGE``, ``HARD_LINK``: a copy missing a file is never published) and the game's source digest
+    (``freshness.digest_of``) with the copied files' own bytes, which the copy's ROM is judged by. Past an install's
+    limits for the files the publish holds (``install_check.MAX_FILES`` files, ``install_check.MAX_TOTAL_BYTES`` in
+    all: ``TOO_MANY``, ``TOO_LARGE``) it stops before the write that would cross one."""
+    root, problems, total, read_sha = Path(root), [], 0, {}
     with game_card.folder_lock(root):
-        sources = {
-            path.relative_to(root).as_posix()
-            for path in source_files(root) or []
-            if path.is_file() and not path.is_symlink()
-        }
-        names = sorted(set(release.files(root, source=True)) | sources)
+        names = release.files(root, source=True)
         if len(names) > install_check.MAX_FILES:
-            return [_finding("TOO_MANY", "", f"The publish holds more than {install_check.MAX_FILES} files.")]
+            return [_finding("TOO_MANY", "", f"The publish holds more than {install_check.MAX_FILES} files.")], None
+        published = set(names)
         names += [f"{layout.STATE_DIR}/{name}" for name in RECORDS if (root / layout.STATE_DIR / name).is_file()]
         for name in names:
             try:
@@ -66,16 +65,17 @@ def snapshot(root: Path, copy: Path) -> list[dict]:
             if data is None:
                 problems.append(_finding("FILE_TOO_LARGE", name, f"{name} is too large to publish ({size} bytes)."))
                 continue
-            total += len(data)
+            total += len(data) if name in published else 0
             if total > install_check.MAX_TOTAL_BYTES:
                 limit = install_check.MAX_TOTAL_BYTES // (1024 * 1024)
-                return [
-                    *problems,
-                    _finding("TOO_LARGE", "", f"The publish holds over {limit} MB; an install refuses it."),
-                ]
+                found = _finding("TOO_LARGE", "", f"The publish holds over {limit} MB; an install refuses it.")
+                return [*problems, found], None
             (copy / name).parent.mkdir(parents=True, exist_ok=True)
             (copy / name).write_bytes(data)
-    return problems
+            read_sha[name] = hashlib.sha256(data).hexdigest()
+        listed = source_files(root)
+        sources = None if listed is None else digest_of(root, listed, read_sha)
+    return problems, sources
 
 
 def write_release(root: Path, written: dict) -> None:
@@ -84,17 +84,16 @@ def write_release(root: Path, written: dict) -> None:
     release.prepare_release(root, written["version"], written["notes"], fields=written["fields"], date=written["date"])
 
 
-def prepare(copy: Path, written: dict, last_build: dict | None) -> dict:
+def prepare(copy: Path, written: dict, last_build: dict | None, sources: str | None) -> dict:
     """The release's writes on the copy, then ``{problems, warnings}``: what stops it from going out (module
-    docstring)."""
+    docstring). ``sources`` is the game's source digest ``snapshot`` gave."""
     write_release(copy, written)
-    ready = publish_ready.readiness(copy, source=True, last_build=last_build)
+    ready = publish_ready.readiness(copy, source=True, last_build=last_build, sources=sources)
     path = copy / licence.LICENSE_FILE
     chosen, holder = written["fields"]["license"], written["fields"].get("author")
-    if own_licence(copy) and not licence.agrees(
-        path.read_text(encoding="utf-8", errors="replace"), chosen, holder or ""
-    ):
-        whose = f" for {holder}" if holder else ""
+    kept = path.read_text(encoding="utf-8", errors="replace") if own_licence(copy) else None
+    if kept is not None and not licence.agrees(kept, chosen, holder or ""):  # no holder: no name it states
+        whose = f" for {holder}" if holder else " with a copyright name"
         message = f"The game's own LICENSE does not state {chosen}{whose}."
         ready["problems"].insert(0, _finding("LICENSE_CONFLICT", licence.LICENSE_FILE, message))
     return ready

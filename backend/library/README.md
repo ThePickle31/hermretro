@@ -22,7 +22,8 @@
   `install_swap.py` (the update's swap) and `game_workers.py` (the broker's hold on the game).
 - `publish.py` publishes a game with its source to GitHub (below): `publish_copy.py` (the private copy it is made
   from and the release's writes), `publish_git.py` (the commit and the atomic push), `publish_github.py` (`gh`: the
-  signed-in account, a repository's state) and `publish_tools.py` (`chromatic_game_publish`).
+  signed-in account, a repository's state), `publish_settle.py` (a push whose outcome was not recorded) and
+  `publish_tools.py` (`chromatic_game_publish`).
 - `rpcs.py`, `hooks.py` and `tools.py` connect the library to the page and Hermes.
 
 ## What it adds
@@ -342,17 +343,19 @@ Main conversation only (`PARENT_ONLY`), and only from the chat positively bound 
 whether it is public) or `unknown` (a 403, a rate limit, a timeout: `status`, `retryAfter`), never
   guessed. Errors never carry the token.
 - **The private copy** (`publish_copy`): under the game id's lock (`install_swap.id_lock`, as installs, waited for
-  10 seconds at most: `GAME_BUSY`) and, while copying, the folder lock, the files a publish with the source holds are
-  copied with the scan's no-follow reads (a hard link is `HARD_LINK`; past an install's limits it stops before the
-  write that would cross one: `TOO_MANY`, `TOO_LARGE`) into `<games>/.hermretro-installs/publish-*/`. The release's writes go there
+  10 seconds at most: `GAME_BUSY`) and, while copying, the folder lock, exactly the files a publish with the source
+  holds (`release.files`: never GB Studio's `.bak` and `.new` leftovers) are copied with the scan's no-follow reads
+  (a hard link is `HARD_LINK`; past an install's limits for those files it stops before the write that would cross
+  one: `TOO_MANY`, `TOO_LARGE`) into `<games>/.hermretro-installs/publish-*/`. The release's writes go there
   (`release.prepare_release`), then readiness runs on the copy with the library's `lastBuild` (scan, install checks,
-  the ROM the last build of these sources), and a `LICENSE` hermretro does not write (the user's own, or the one a
-  remix inherited) that does not name the licence and holder being published is `LICENSE_CONFLICT`.
+  the ROM the last build of the game's sources, by the source digest the copy gave), and a `LICENSE` hermretro does
+  not write (the user's own, or the one a remix inherited) that does not name the licence and a holder being published
+  is `LICENSE_CONFLICT`.
 - **The version** comes from the last publish record, never the card: the first is the card's `gameVersion`
   (`0.0.1` for a new game), each later one `next_version(last, bump)`. The licence is the call's, else the card's,
   else MIT; the copyright holder the call's; else, when the game's own `LICENSE` goes out as it is
-  (`licenceKept`: a remix keeps its original author's), the card's `author`; else the card's `author` once published,
-  else the GitHub name, else the login (never an `author` a remix inherited).
+  (`licenceKept`: a remix keeps its original author's), the card's `author`; else the card's `author` once published;
+  else the GitHub name, else the login (never an `author` a remix inherited when hermretro writes the `LICENSE`).
 - **The commit** (`publish_git`): a fresh repository beside the copy, its index written from the exact file list
   (`hash-object --no-filters`, `update-index --index-info`: no ignore rule or attribute applies, deleted files stay
   deleted), the recorded commit fetched as its only parent, author and committer the GitHub name with
@@ -367,13 +370,15 @@ whether it is public) or `unknown` (a 403, a rate limit, a timeout: `status`, `r
   (`REMOTE_MOVED`), with a new tag (`TAG_EXISTS`).
 - **Recording**: before the push, the pending record; once GitHub has it, the same release writes in the game, then
   `record_publish` with the copy's payload digest (an edit made during the upload stays unpublished), then the pending
-  record goes. A call that finds a pending record reconciles it first, once GitHub confirms it is the repository pushed to (its
-  id; else `REPO_GONE`): its tag or branch at its commit finishes it (though the branch moved since: the branch check
-  then refuses a further push), both refs as they were drop it, other refs are `REMOTE_MOVED`. While GitHub cannot
-  say, the record stays and the call is `PUBLISH_UNCONFIRMED` (a push whose connection failed, too): never reported
-  as failed. A failed push leaves the game folder as it was.
+  record goes. A call that finds a pending record settles it first (`publish_settle`), once GitHub confirms it is the
+  repository pushed to (its id; another id is `REPO_GONE`): its tag or branch at its commit finishes it (though the
+  branch moved since: the branch check then refuses a further push), both refs as they were drop it, other refs are
+  `REMOTE_MOVED`. While GitHub does not show the refs (no answer, or a 404, which a repository made private or
+  another account's answers too), the record stays and the call is `PUBLISH_UNCONFIRMED` (a push whose connection
+  failed, too): never reported as failed. A failed push leaves the game folder as it was.
 - **`check`** answers what a push would do (`github`, `blocking`, `warnings`, `files`, `card` with `coverPath`,
-  `version`, `repo` with its `state`, `licence`, `copyright`, `licenceKept`, `published`), given the options the push
-  will get (`changes` is scanned too); it writes nothing in the game or on
-  GitHub, except finishing the record of an earlier push GitHub accepted. `NO_CHANGES` when nothing changed since
+  `version`, `repo` with its `state`, `licence`, `copyright`, `licenceKept`, `published`, `settled`), given the
+  options the push will get (`changes` is scanned too); it writes nothing in the game or on
+  GitHub, except finishing the record of an earlier push GitHub accepted. `settled` is the earlier push it settled
+  (`finished` or `dropped`, its repository, version and link), and its `nextStep` then reports that push. `NO_CHANGES` when nothing changed since
   the last publish, `NOT_YOURS` for an installed game (remix it first).

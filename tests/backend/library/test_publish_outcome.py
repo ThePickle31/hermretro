@@ -13,7 +13,7 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
-from backend.library import publish_git, release  # noqa: E402 - the repository root goes on sys.path first
+from backend.library import publish_git, publish_tools, release  # noqa: E402 - the repository root goes first
 from tests.backend.library.publish_fakes import REPO, PublishBase  # noqa: E402
 from tests.backend.library.test_publish import codes  # noqa: E402
 from tests.support import git  # noqa: E402
@@ -57,15 +57,35 @@ class Outcome(PublishBase):
         self.assertIsNotNone(release.pending(self.root))
 
     def test_a_push_whose_outcome_is_unknown_is_never_reported_as_failed(self):
-        for reached, version in ((False, "0.0.1"), (True, "0.0.2")):
+        for reached, version, result in ((False, "0.0.1", "dropped"), (True, "0.0.2", "finished")):
             unknown = self.push_lost(reached=reached)
             self.assertEqual(unknown["code"], "PUBLISH_UNCONFIRMED", unknown)
             self.assertIn("Run check again", unknown["nextStep"])
             self.assertNotIn("nothing was published", unknown["nextStep"])
             self.assertIsNotNone(release.pending(self.root), "kept while GitHub cannot say")
-            self.call(action="check")
+            checked = self.call(action="check")
             self.assertIsNone(release.pending(self.root))
             self.assertEqual(release.published(self.root)["version"], version)
+            self.assertEqual(
+                (checked["settled"]["result"], checked["settled"]["version"], checked["settled"]["url"]),
+                (result, "0.0.2", f"https://github.com/{REPO}"),
+            )
+            self.assertEqual(checked["nextStep"], publish_tools.SETTLED[result], "that push is reported, none started")
+            self.assertIsNone(self.call(action="check")["settled"], "settled once")
+
+    def test_a_404_keeps_the_record_of_a_push_github_may_have_taken(self):
+        self.unrecorded_push()
+        found = self.fixture["api"].pop(f"repos/{REPO}")  # made private: this account now gets a 404
+        self.write_fixture()
+        for _ in range(2):
+            checked = self.call(action="check")
+            self.assertIn("PUBLISH_UNCONFIRMED", codes(checked))
+            self.assertIsNotNone(release.pending(self.root), "a 404 proves nothing about the refs")
+            self.assertEqual(release.published(self.root)["version"], "0.0.1")
+        self.fixture["api"][f"repos/{REPO}"] = found  # public again
+        self.write_fixture()
+        checked = self.call(action="check")
+        self.assertEqual((checked["settled"]["result"], release.published(self.root)["version"]), ("finished", "0.0.2"))
 
     def test_an_accepted_release_is_recorded_though_the_branch_moved_since(self):
         self.unrecorded_push()

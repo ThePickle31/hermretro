@@ -9,9 +9,9 @@ the scan's no-follow reads into a staging folder in ``<games>/.hermretro-install
 and readiness, the scan and the install checks run on that copy against the library's record of the last build. The
 commit holds exactly the copy's files. Before the push ``release.record_pending`` names what it will make; once
 GitHub accepted it, the same release writes are made in the game and ``release.record_publish`` keeps the copy's
-payload digest, so an edit made during the upload stays unpublished. A call that finds a pending record reconciles it
-first (``_reconcile``): a ref at its commit finishes it, refs as they were drop it, and while GitHub cannot say it is
-kept (``PUBLISH_UNCONFIRMED``).
+payload digest, so an edit made during the upload stays unpublished. A call that finds a pending record settles it
+first (``publish_settle``): a ref at its commit finishes it, refs as they were drop it, and while GitHub does not
+show the refs it is kept (``PUBLISH_UNCONFIRMED``).
 
 The version comes from the last publish, never the card: the first is the card's ``gameVersion`` (a new game's
 0.0.1), each later one ``release.next_version`` of the last (``bump``). An installed game is never published
@@ -30,7 +30,17 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import game_card, install_git, install_swap, layout, licence, publish_copy, publish_git, publish_github, release
+from . import (
+    game_card,
+    install_swap,
+    layout,
+    licence,
+    publish_copy,
+    publish_git,
+    publish_github,
+    publish_settle,
+    release,
+)
 from .game_cover import cover_path
 
 LOCK_WAIT = 10
@@ -82,13 +92,14 @@ class Plan:
 
 
 def check(root: Path, game, options: Options) -> dict:
-    """``{ok, github, blocking, warnings, files, card, version, repo, licence, copyright, licenceKept, published}``:
-    what a push with these options would do (module docstring); ``licenceKept``: the game's own ``LICENSE`` (a remix
-    keeps the one it inherited) goes out as it is, with its holder. ``game()`` is the chat's bound library entry (None
-    once the chat no longer is the game's). Writes nothing in the game but the record of an earlier push GitHub
+    """``{ok, github, blocking, warnings, files, card, version, repo, licence, copyright, licenceKept, published,
+    settled}``: what a push with these options would do (module docstring); ``licenceKept``: the game's own
+    ``LICENSE`` (a remix keeps the one it inherited) goes out as it is, with its holder; ``settled``: the earlier push
+    this check settled (``publish_settle.settle``), else None. ``game()`` is the chat's bound library entry (None once
+    the chat no longer is the game's). Writes nothing in the game but the record of an earlier push GitHub
     accepted."""
     root = Path(root)
-    blocking, account = [], None
+    blocking, account, settled = [], None, None
     try:
         account = publish_github.identity()
         github = account.public()
@@ -99,7 +110,7 @@ def check(root: Path, game, options: Options) -> dict:
         entry = _entry(game)
         if account is not None:
             try:
-                _reconcile(root, account)
+                settled = _settle(root, account)
             except PublishError as error:
                 blocking.append(_finding(error.code, "", error.message, **error.details))
         record = release.published(root)
@@ -107,8 +118,8 @@ def check(root: Path, game, options: Options) -> dict:
         blocking += _game_findings(root, record, plan, options)
         with publish_copy.staging(root) as work:
             copy = work / "game"
-            problems = publish_copy.snapshot(root, copy)
-            ready = _ready(copy, plan, entry) if not problems else {"problems": problems, "warnings": []}
+            problems, sources = publish_copy.snapshot(root, copy)
+            ready = _ready(copy, plan, entry, sources) if not problems else {"problems": problems, "warnings": []}
             files = release.files(copy, source=True)
         blocking += ready["problems"]
         repo = {}
@@ -134,6 +145,7 @@ def check(root: Path, game, options: Options) -> dict:
         "copyright": plan.holder,
         "licenceKept": publish_copy.own_licence(root),
         "published": record,
+        "settled": settled,
     }
 
 
@@ -145,7 +157,7 @@ def push(root: Path, game, options: Options) -> dict:
     seen = _marker(release.published(root))
     with _game_lock(root):
         entry = _entry(game)
-        _reconcile(root, account)
+        _settle(root, account)
         record = release.published(root)
         if _marker(record) != seen:
             raise PublishError("PUBLISHED_MEANWHILE", "The game was published while this call waited.")
@@ -161,7 +173,8 @@ def push(root: Path, game, options: Options) -> dict:
             raise PublishError("REPO_MISSING", f"{plan.repo} does not exist yet.")
         with publish_copy.staging(root) as work:
             copy = work / "game"
-            if (problems := publish_copy.snapshot(root, copy)) or (problems := _ready(copy, plan, entry)["problems"]):
+            problems, sources = publish_copy.snapshot(root, copy)
+            if problems or (problems := _ready(copy, plan, entry, sources)["problems"]):
                 raise _refusal(problems, "NOT_READY")
             pending, files = _upload(root, work, copy, account, destination, plan)
     return {
@@ -197,11 +210,11 @@ def _plan(root: Path, record: dict | None, account, options: Options) -> Plan:
         version = release.first_version(card)
         title = card.get("title") if isinstance(card.get("title"), str) else ""
         repo = options.repo or (suggested_repo(account.login, title, root) if account else None)
-    author = publish_github.clean_name(card.get("author"))
-    if options.copyright or publish_copy.own_licence(root):
-        holder = options.copyright or author  # the game's own LICENSE (a remix's, its author's) goes out as it is
+    author, name = publish_github.clean_name(card.get("author")), account.name if account else None
+    if publish_copy.own_licence(root):  # it goes out as it is, so it must name this holder (a remix's: its author)
+        holder = options.copyright or author or name
     else:  # hermretro writes the LICENSE: the publisher's name, never one a remix inherited
-        holder = (author if record else None) or (account.name if account else None)
+        holder = options.copyright or (author if record else None) or name
     chosen = options.license or licence.chosen(card) or licence.DEFAULT
     return Plan(repo, version, chosen, holder, options.changes, time.strftime("%Y-%m-%d"))
 
@@ -278,9 +291,9 @@ def _destination(account, plan: Plan, record: dict | None) -> tuple[dict, list[d
     return info, problems
 
 
-def _ready(copy: Path, plan: Plan, entry: dict) -> dict:
+def _ready(copy: Path, plan: Plan, entry: dict, sources: str | None) -> dict:
     build = entry.get("lastBuild") if isinstance(entry.get("lastBuild"), dict) else None
-    return publish_copy.prepare(copy, plan.release(), build)
+    return publish_copy.prepare(copy, plan.release(), build, sources)
 
 
 def _upload(root: Path, work: Path, copy: Path, account, destination: dict, plan: Plan) -> tuple[dict, int]:
@@ -304,62 +317,17 @@ def _upload(root: Path, work: Path, copy: Path, account, destination: dict, plan
         publish_git.push(work, url, account.token, commit=made, branch=pending["branch"], tag=plan.tag,
                          old=pending["old"])  # fmt: skip
     except publish_git.PublishGitError as error:
-        _reconcile(root, account, failed=error)  # finished, or raises what is known of the push
+        _settle(root, account, failed=error)  # finished, or raises what is known of the push
     else:
-        _finish(root, pending)
+        publish_settle.finish(root, pending)
     return pending, len(names)
 
 
-def _reconcile(root: Path, account, failed: publish_git.PublishGitError | None = None) -> str | None:
-    """Settle a push whose outcome was not recorded: ``finished`` (its version tag, or its branch, holds its commit,
-    which only that push could have put there: recorded now, though the branch may have moved since), ``dropped``
-    (both refs read as they were: nothing went out) or None (no pending push). With the push's own error ``failed``
-    and both refs as they were, that error: it was refused. Raises ``PUBLISH_UNCONFIRMED`` and keeps the pending
-    record while GitHub cannot say; ``REPO_GONE`` when its repository is no longer the one pushed to; ``REMOTE_MOVED``
-    when no ref holds its commit but the refs changed (someone else pushed: it did not go out)."""
-    pending = release.pending(root)
-    if not pending:
-        return None
-    repo, commit = str(pending.get("repo")), pending.get("commit")
+def _settle(root: Path, account, failed: publish_git.PublishGitError | None = None) -> dict | None:
     try:
-        found = publish_github.repository(account, repo) if publish_github.valid_repo(repo) else {"state": "missing"}
-    except publish_github.GitHubError as error:
-        raise _unconfirmed(pending, error.message) from error
-    if found["state"] == "unknown":
-        raise _unconfirmed(pending, "GitHub did not answer.")
-    if found["state"] == "missing" or found["id"] != pending.get("repoId"):
-        release.clear_pending(root)
-        raise PublishError("REPO_GONE", f"{repo}, where the last push went, is no longer that repository.")
-    try:
-        refs = publish_git.remote_refs(publish_git.remote_url(repo), account.token)
-    except publish_git.PublishGitError as error:
-        raise _unconfirmed(pending, error.message) from error
-    branch, tag = refs.get(f"refs/heads/{pending.get('branch')}"), refs.get(f"refs/tags/{pending.get('tag')}")
-    if install_git.is_commit(commit) and commit in (branch, tag):
-        _finish(root, pending)
-        return "finished"
-    release.clear_pending(root)
-    if branch == pending.get("old") and tag is None:
-        if failed is None:
-            return "dropped"
-        if failed.code != "REMOTE_MOVED":
-            raise PublishError(failed.code, failed.message)
-    raise PublishError("REMOTE_MOVED", f"{repo} changed while the game was being published.")
-
-
-def _unconfirmed(pending: dict, why: str) -> PublishError:
-    text = f"Whether {pending.get('repo')} took version {pending.get('version')} is not known yet: {why}"
-    return PublishError("PUBLISH_UNCONFIRMED", text, repo=pending.get("repo"), version=pending.get("version"))
-
-
-def _finish(root: Path, pending: dict) -> None:
-    """The release's writes in the game and its record, once GitHub has the push."""
-    with game_card.folder_lock(root):
-        publish_copy.write_release(root, pending["release"])
-        where = {key: pending[key] for key in ("repoId", "branch", "tag")}
-        release.record_publish(root, repo=pending["repo"], commit=pending["commit"], version=pending["version"],
-                               source=True, payload=pending["payload"], **where)  # fmt: skip
-        release.clear_pending(root)
+        return publish_settle.settle(root, account, failed)
+    except publish_settle.SettleError as error:
+        raise PublishError(error.code, error.message, **error.details) from error
 
 
 def _message(snapshot: Path, plan: Plan) -> str:

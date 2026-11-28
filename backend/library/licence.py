@@ -120,7 +120,7 @@ def agrees(written: str, key: str, holder: str) -> bool:
     """Whether a ``LICENSE`` someone wrote states the licence ``key`` and the copyright ``holder``: it names the holder
     and the licence (MIT's own name, a Creative Commons licence's short name or address, CC0, or all rights
     reserved), letter case aside."""
-    if key not in LICENSES:
+    if key not in LICENSES or not holder.strip():  # an empty name is in every text: it states no holder
         return False
     _template, fields = LICENSES[key]
     marks = {"MIT": ["mit license"], "CC0-1.0": ["cc0"], "All-Rights-Reserved": ["all rights reserved"]}.get(

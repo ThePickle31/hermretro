@@ -6,8 +6,8 @@ listed for the author: an install asks before it builds a game with any. Standar
 Only the files a publish holds are read (``release.files``), each opened without following a link anywhere on its
 path and read up to the per-file limit; a file with another name elsewhere (a hard link, which could be a file from
 outside the game) is refused unread. Text (UTF-8, or UTF-16 with its byte-order mark) is read line by line; of every
-other file (a ROM, art, music, a font) its printable strings, where metadata keeps its text. A file that cannot be read
-is reported.
+other file (a ROM, art, music, a font) its printable strings, each run whole, where metadata keeps its text. A file
+that cannot be read is reported.
 """
 
 from __future__ import annotations
@@ -47,7 +47,9 @@ SECRET_NAMES = ("apikey", "api_key", "api-key", "secret", "token", "credential",
 UNIX_HOME = re.compile(r"(?<![\w.:/-])/(?:home|Users)/([^/\s\"'<>]+)")
 WINDOWS_HOME = re.compile(r"(?i)(?<![\w/\\.-])[a-z]:\\{1,2}users\\{1,2}([^\\/\s\"'<>]+)")
 PLACEHOLDER_HOMES = frozenset({"shared", "user", "username", "you", "<user>", "$user", "%username%"})
-STRINGS = re.compile(rb"[\x20-\x7e]{6,512}")
+# A binary file's printable runs, each read whole as one line (a window would split a token or a path that crosses
+# it): as long as a line of text can be, bounded by MAX_READ_BYTES, and every rule above costs linear time.
+STRINGS = re.compile(rb"[\x20-\x7e]{6,}")
 
 
 class HardLink(OSError):

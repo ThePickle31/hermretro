@@ -18,10 +18,11 @@ from . import cartridge, game_card, install_check, install_git, layout, licence,
 from .project import file_sha256, project_file
 
 
-def readiness(root: Path, *, source: bool, last_build: dict | None = None) -> dict:
+def readiness(root: Path, *, source: bool, last_build: dict | None = None, sources: str | None = None) -> dict:
     """``{ok, problems, warnings}`` (module docstring). ``last_build`` is the library's record of the game's last build
-    (``games.json``'s ``lastBuild``), which says what a game with its source was built from. Each finding is ``{code,
-    path, message}``; the warnings are the scan's."""
+    (``games.json``'s ``lastBuild``), which says what a game with its source was built from; ``sources`` the source
+    digest to hold it to (a publish's copy: the game's), else the folder's own. Each finding is ``{code, path,
+    message}``; the warnings are the scan's."""
     root = Path(root)
     problems = list(layout.check(root)["problems"])
     card = game_card.status(root, strict=True)
@@ -35,7 +36,7 @@ def readiness(root: Path, *, source: bool, last_build: dict | None = None) -> di
     if not (rom.is_file() and not rom.is_symlink()):
         problems.append(_finding("NO_ROM", relative, "The game has not been built."))
     else:
-        if project_file(root) is not None and (why := pipeline.rom_state(root, last_build)["problem"]):
+        if project_file(root) is not None and (why := pipeline.rom_state(root, last_build, sources)["problem"]):
             problems.append(_finding("ROM_OLD", relative, why))
         info = cartridge.inspect(rom)
         for problem in info["problems"] + cartridge.check_name(info, relative):
