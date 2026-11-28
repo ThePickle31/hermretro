@@ -238,10 +238,12 @@ only.
   why. If `nextStep` says the preview still belongs to an older build, follow it and do not claim the new
   build is in a player. `chromatic_present_game` returns `BUILD_FIRST` until the copy is the engine's own copy of
   the current build; its `nextStep` says what to do.
-- Playtest the ROM the user will play when you test right before presenting: the web copy's ROM, the `rom` named
-  in `build/web/gbstudio.json` (the last build's own bytes, unless the project has batteryless saves on: GB Studio
-  then compiles the web copy without them), or, for a game installed from a link, its own `build/game.gb` or
-  `build/game.gbc`, which has no web copy. Pass that path to `chromatic_emulator_run`.
+- Playtest the ROM the user will play when you test right before presenting, and pass its path to
+  `chromatic_emulator_run`. A game with a web copy plays `build/web/` plus the `rom` named in
+  `build/web/gbstudio.json` (pass `build/web/<rom>`, not the bare value): the last build's own bytes, unless the
+  project has batteryless saves on (GB Studio then compiles the web copy without them). A game installed from a
+  link, or a copy of one kept through an update, has no web copy: it plays its own `build/game.gbc` or
+  `build/game.gb` (the newer one when both exist).
 - The player saves the user's screenshots and recordings under `<project>/captures/`. **Ask Hermes** and
   marked annotations put a message with `Screenshot: <path>` into this game's chat: open that file.
 - Each chat has its own engine worker for one project. After a long idle period it is shut down; the next

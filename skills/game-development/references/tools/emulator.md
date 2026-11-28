@@ -15,9 +15,10 @@ Boots a ROM in this chat's emulator session, or reuses the running one when the 
   (default 120). `cgb:false` forces monochrome.
 - **Use it:** after a build. It starts in source mode when the last build in this session made this ROM, so
   `chromatic_emulator_debug` and a step's `debug` work at once. Then `chromatic_emulator_observe` or
-  `chromatic_emulator_step`. The user's player plays a different file: the web copy's ROM, the `rom` named in
-  `build/web/gbstudio.json` (a batteryless game's differs from `outputPath` on purpose), or, for a game installed
-  from a link, its own `build/game.gb` or `build/game.gbc`; it has no web copy.
+  `chromatic_emulator_step`. The user's player plays a different file: the web copy's ROM, `build/web/` plus the `rom`
+  named in `build/web/gbstudio.json` (a batteryless game's differs from `outputPath` on purpose), or, for a game
+  installed from a link or a copy of one kept through an update, its own `build/game.gbc` or `build/game.gb` (the
+  newer one when both exist); it has no web copy.
 - **Refusals:** `EMULATOR_BUSY`: the session is still closing; wait and call again. `GB_STUDIO_TOOL_ERROR` with
   "Recording access is live or unresolved": this game's emulator is open in another chat or app; tell the user,
   never delete the lease or kill a process. "Retained recording quota reached": the project's recordings folder is

@@ -36,8 +36,8 @@ One asset, or up to 32 in `assets`, all checked before any is written.
   metasprites) instead, use `sprite.profile` `native_metadata` with `sourcePath`, `sprite.metadataPath`, both files'
   `sprite.sourceSha256` and `sprite.metadataSha256`, and `expectedRevision` from `chromatic_project_inspect`; it
   imports one sprite alone (never in `assets`), its `assetPath`, `sourcePath` and `sprite.metadataPath` must be
-  normalized paths relative to the project, such as `art/cat.png` (an absolute path or one starting `./` is
-  refused with `INVALID_RESOURCE_PATH`), and `dryRun:true`
+  normalized paths relative to the project, such as `assets/sprites/cat.png`, `art/cat.png` and
+  `art/cat.png.gbsres` (an absolute path or one starting `./` is refused with `INVALID_RESOURCE_PATH`), and `dryRun:true`
   checks it without writing.
 - **Use it:** after drawing the PNG (and `chromatic_graphics_analyze`). A new asset is used by nothing: set it with
   `chromatic_scene_update` `backgroundId` or `chromatic_actor_update` `spriteSheetId`. Do not replay an import whose
