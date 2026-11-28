@@ -284,6 +284,31 @@ class EngineCompareTests(unittest.TestCase):
         self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
         self.assertIn("only in the first", done.stdout)
 
+    def test_unordered_a_read_moved_to_another_map_differs(self):
+        # Two maps declared alike: a read moved from one to the other is a difference, by their names or their uses.
+        for names in (("a", "b"), ("cache", "cache2")):
+            first, second = names
+            common = f"var {first} = new Map();\nvar {second} = new Map();\n{first}.set(1, 1);\nfunction size() {{\n  return {second}.size;\n}}\n"
+            with self.subTest(names=names):
+                done = self.compare_unordered(common + f"console.log({first}.get(1), size());\n", common + f"console.log({second}.get(1), size());\n")
+                self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+                self.assertIn("only in the first", done.stdout)
+
+    def test_unordered_bindings_alike_in_everything_are_reported(self):
+        done = self.compare_unordered(
+            "var x = new Map();\nvar x2 = new Map();\nconsole.log(x.size, x2.size);\n",
+            "var x = new Map();\nvar x2 = new Map();\nconsole.log(x.size, x2.size);\n",
+        )
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertIn("a reference moved between two of a group would not be seen", done.stdout)
+        self.assertIn("FIX:", done.stdout)
+
+    def test_unordered_a_second_copy_of_a_statement_is_named_as_itself(self):
+        done = self.compare_unordered('console.log("ready");\n', 'console.log("ready");\nconsole.log("ready");\n')
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertIn("only in the second, in", done.stdout)
+        self.assertNotIn("through a binding", done.stdout)
+
     def test_unordered_other_imports_differ(self):
         other = BUNDLE.replace(
             'import { basename as basename2, dirname } from "node:path";',

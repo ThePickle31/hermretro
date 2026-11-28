@@ -29,8 +29,11 @@
 // With --unordered the statements are compared as a list in any order, the modules requested and what is imported as
 // sets, and each binding by what it is, not its name: an import by what it imports, a declaration by its statement
 // (with the bindings it uses labelled the same way, until the labels settle), a binding inside a statement by its
-// place there. Only the order statements run in at load is left out, which the tests and the real-engine run, loading
-// the bundle, see. A statement in one bundle and not the other is reported with its module and line, those that
+// place there. A declaration's label holds its name without the bundler's number (`path51` is `path`), its statement
+// and the statements that use it, so two declarations alike in all but their users are told apart, and a group of
+// bindings still alike (the same name, declaration and uses) is reported: a reference moved between them would not be
+// seen. Left out are the order statements run in at load, which the tests and the real-engine run, loading the
+// bundle, see, and the bundler's number on a name, which a function's name (`.name`) can show. A statement in one bundle and not the other is reported with its module and line, those that
 // differ in themselves first and then those that differ only through a binding they use.
 
 import { createHash } from "node:crypto";
@@ -280,8 +283,11 @@ function labels({ ast }, { scope }, rounds = Infinity) {
       else if (!moduleLevel) label.set(variable, `local ${scopeIndex} ${index}`);
       else {
         const at = statementAt(variable.identifiers[0].start);
-        label.set(variable, "declared");
-        declared.push({ variable, at, order: variable.identifiers[0].start });
+        // Its name as written, without the number the bundler gives a name that would collide (`path51` is `path`).
+        const spelling = variable.name.replace(/\d+$/, "");
+        label.set(variable, `declared ${spelling}`);
+        const users = [...new Set(variable.references.map((reference) => statementAt(reference.identifier.start)))];
+        declared.push({ variable, at, order: variable.identifiers[0].start, spelling, users });
       }
     });
   }
@@ -292,20 +298,26 @@ function labels({ ast }, { scope }, rounds = Infinity) {
     const variable = variableOf.get(identifier);
     return variable ? ["binding", label.get(variable)] : ["name", identifier.name];
   };
-  // Each round labels a declaration by its statement as the round before labelled it; once the labels part the
-  // bindings no further, more rounds change no comparison, but two bundles are labelled the same number of rounds.
+  // Each round labels a declaration by its name, its statement and the statements that use it, each as the round
+  // before labelled them; once the labels part the bindings no further, more rounds change no comparison, but two
+  // bundles are labelled the same number of rounds.
   let distinct = 0;
   let round = 0;
   while (round < rounds) {
     const forms = new Map();
-    for (const { at } of declared) if (!forms.has(at)) forms.set(at, hash(JSON.stringify(form(statements[at], named))));
-    for (const entry of declared) label.set(entry.variable, `declared ${entry.nth} ${forms.get(entry.at)}`);
+    const formOf = (at) => forms.get(at) ?? forms.set(at, hash(JSON.stringify(form(statements[at], named)))).get(at);
+    const next = declared.map((entry) => `declared ${entry.spelling} ${entry.nth} ${formOf(entry.at)} ${hash(entry.users.map(formOf).sort().join(","))}`);
+    declared.forEach((entry, index) => label.set(entry.variable, next[index]));
     round += 1;
-    const now = new Set(declared.map(({ variable }) => label.get(variable))).size;
+    const now = new Set(next).size;
     if (rounds === Infinity && now === distinct) break;
     distinct = now;
   }
-  return { named, rounds: round };
+  // Bindings no label tells apart: a reference moved from one to another would not be seen.
+  const classes = new Map();
+  for (const { variable } of declared) classes.set(label.get(variable), [...(classes.get(label.get(variable)) ?? []), variable.name]);
+  const alike = [...classes.values()].filter((names) => names.length > 1);
+  return { named, rounds: round, alike };
 }
 // The statements one program holds more often than the other.
 function surplus(a, b) {
@@ -328,22 +340,38 @@ export function compareBundles(before, after, parsers = loadParsers(), { unorder
   const [a, b] = parsed.map(({ ast, markers }) => program(ast, markers, byName));
   if (unordered) {
     const settled = Math.max(...parsed.map((one) => labels(one, parsers).rounds));
-    const [x, y] = parsed.map((one) => unorderedOf(program(one.ast, one.markers, labels(one, parsers, settled).named)));
+    const labelled = parsed.map((one) => labels(one, parsers, settled));
+    const [x, y] = parsed.map((one, side) => unorderedOf(program(one.ast, one.markers, labelled[side].named)));
+    const alike = labelled[1].alike;
     // An import is what it imports: a second name for the same import (each module that uses it has one) is the same.
     for (const side of [x, y]) side.imports = [...new Set(side.imports.map((entry) => JSON.stringify(JSON.parse(entry).slice(0, -1))))].sort();
-    if (same(x, y)) return { same: true };
+    if (same(x, y)) return alike.length ? { same: false, unordered: true, alike } : { same: true };
     // The statements that differ in themselves come first: one that differs only through a binding it uses is the
     // same as one on the other side once a binding is its name without the bundler's number (`path51` is `path`).
     const spelled = (identifier) => ["name", identifier.name.replace(/\d+$/, "")];
-    const shallow = parsed.map((one) => new Set(one.ast.body.map((statement) => JSON.stringify(form(statement, spelled)))));
-    const rooted = (found, other) => found.map((entry) => ({ ...entry, root: !shallow[other].has(JSON.stringify(form(entry.node, spelled))) })).sort((p, q) => q.root - p.root);
+    const shallow = parsed.map((one) => {
+      const counts = new Map();
+      for (const statement of one.ast.body) {
+        const key = JSON.stringify(form(statement, spelled));
+        counts.set(key, (counts.get(key) ?? 0) + 1);
+      }
+      return counts;
+    });
+    // A statement that differs only through a binding has its spelled form as often on the other side as on its own.
+    const rooted = (found, side) =>
+      found
+        .map((entry) => {
+          const key = JSON.stringify(form(entry.node, spelled));
+          return { ...entry, root: (shallow[1 - side].get(key) ?? 0) < (shallow[side].get(key) ?? 0) };
+        })
+        .sort((p, q) => q.root - p.root);
     return {
       same: false,
       unordered: true,
       requests: JSON.stringify(x.requests) === JSON.stringify(y.requests) ? null : { before: x.requests, after: y.requests },
       imports: { removed: without(x.imports, y.imports), added: without(y.imports, x.imports) },
-      removed: rooted(surplus(x, y), 1),
-      added: rooted(surplus(y, x), 0),
+      removed: rooted(surplus(x, y), 0),
+      added: rooted(surplus(y, x), 1),
     };
   }
   if (same(a, b)) return { same: true };
@@ -391,6 +419,12 @@ function main(args) {
   if (result.same) {
     console.log(unordered ? "the bundles hold the same statements, in any order" : "the bundles hold the same program");
     return 0;
+  }
+  if (result.alike) {
+    console.log(`the statements are the same, but ${result.alike.length} groups of bindings have the same name, declaration and uses, so a reference moved between two of a group would not be seen:`);
+    for (const names of result.alike.slice(0, 20)) console.log(`  ${names.join(", ")}`);
+    console.log("FIX: give each binding of a group a name of its own, or show by reading that no reference moved between them");
+    return 1;
   }
   if (result.unordered) {
     const line = (text, number) => `${number}: ${text.split(LINE_END)[number - 1].trim().slice(0, 200)}`;
