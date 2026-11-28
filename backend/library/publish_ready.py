@@ -1,7 +1,7 @@
 """Whether a game may be published as it stands: ``readiness``. Standard library only; nothing reaches the network.
 
 A game is ready when its layout has no problem; its card is complete and names a licence whose ``LICENSE`` text it
-has; its ROM is the last build of its sources (for a game with its source, ``pipeline.rom_state``: digests, never file
+has; it has a README of its own (``readme_problems``); its ROM is the last build of its sources (for a game with its source, ``pipeline.rom_state``: digests, never file
 times), fits a Chromatic cartridge and is the one ``game.json``'s ``romSha256`` names; a publish with the source has
 the project; the pre-publish scan (``publish_scan``) blocks nothing; and the files a publish would hold pass the very
 checks an install of them runs (``installable``: ``install_git.tree_problems``, ``install_check.take_payload`` and
@@ -29,6 +29,7 @@ def readiness(root: Path, *, source: bool, last_build: dict | None = None) -> di
         problems.append(_finding("CARD", game_card.CARD_FILE, "The game card is missing " + ", ".join(card["missing"])))
     stored = game_card.load(root)
     problems += licence_problems(root, stored)
+    problems += readme_problems(root)
     relative = layout.game_rom(root)
     rom = root / relative
     if not (rom.is_file() and not rom.is_symlink()):
@@ -53,6 +54,21 @@ def readiness(root: Path, *, source: bool, last_build: dict | None = None) -> di
 def scan(root: Path, *, source: bool) -> dict:
     """``{blocking, warnings}``: what a publish of the game would carry that it must not (``publish_scan``)."""
     return publish_scan.scan(Path(root), release.files(root, source=source))
+
+
+def readme_problems(root: Path) -> list[dict]:
+    """``NO_README`` unless the game has a README someone wrote for it: a regular ``README.md`` a publish holds, with
+    text in it, that is neither a template project's nor one an older hermretro made from the card. Only publishing
+    asks for it: installing, updating and presenting a game never do."""
+    path = root / "README.md"
+    try:
+        written = "README.md" in release.files(root, source=False) and not layout.replaceable(path)
+        written = written and bool(path.read_text(encoding="utf-8").strip())
+    except (OSError, ValueError):
+        written = False
+    if written:
+        return []
+    return [_finding("NO_README", "README.md", "The game has no README of its own: write the game's README.md.")]
 
 
 def licence_problems(root: Path, card: dict) -> list[dict]:

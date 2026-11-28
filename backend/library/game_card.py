@@ -22,7 +22,9 @@ import time
 from contextlib import contextmanager
 from pathlib import Path
 
-from . import licence
+from . import categories, licence
+from .categories import GENRES as GENRES  # public: the tool's schema and the contract
+from .categories import MAX_GENRES as MAX_GENRES  # public: the tool's schema
 from .game_cover import COVER_FILE, COVER_HEIGHT, COVER_WIDTH, _copy_problem, _cover, check_cover
 from .game_cover import copied_asset, cover_path
 from .game_cover import MAX_COVER_COLOURS as MAX_COVER_COLOURS  # public to tools.py's schema text
@@ -41,30 +43,12 @@ VERSION = 1
 
 MAX_CARD_BYTES = 64 * 1024
 
-GENRES = (
-    "Action",
-    "Adventure",
-    "Arcade",
-    "Exploration",
-    "Platformer",
-    "Puzzle",
-    "Racing",
-    "Role-playing",
-    "Rhythm",
-    "Shooter",
-    "Simulation",
-    "Sports",
-    "Strategy",
-    "Story",
-    "Other",
-)
 LIMITS = {
     "title": (1, 60),
     "tagline": (8, 90),
     "description": (40, 400),
     "about": (0, 4000),
 }
-MAX_GENRES = 3
 MAX_TAGS = 12
 MAX_TAG_CHARS = 24
 MAX_CONTROLS = 12
@@ -163,8 +147,9 @@ def set_fields(root: Path, fields: dict) -> dict:
 
 
 @locked
-def scaffold(root: Path, title: str) -> dict:
-    """Write a starter card (the title, everything else empty) unless the game has one."""
+def scaffold(root: Path, title: str, *, license: str | None = None) -> dict:
+    """Write a starter card (the title and ``license`` when given, everything else empty) unless the game has one. A new
+    game's card names ``licence.DEFAULT``; a card made for an older game names none, so its author still chooses."""
     root = Path(root)
     existing = load(root)
     if existing or card_path(root).exists():
@@ -181,6 +166,8 @@ def scaffold(root: Path, title: str) -> dict:
         "cover": None,
         "createdAt": int(time.time()),
     }
+    if license is not None:
+        data["license"] = license
     _write(root, data)
     return data
 
@@ -248,7 +235,7 @@ def status(root: Path, data: dict | None = None, *, strict: bool = False) -> dic
             if data.get(field):
                 problems.append(problem)
     genres = data.get("genres")
-    if not genres or _list_problem("genres", genres):
+    if not categories.counts(genres):
         missing.append("genres")
         if genres:
             problems.append(_list_problem("genres", genres))
@@ -286,11 +273,18 @@ def update(
     cover_source: str | None = None,
     build_sha: str | None = None,
     default_title: str | None = None,
+    genres_from_user: bool | None = None,
 ) -> dict:
-    """Check and store the given fields (all or nothing). ``{ok, problems?, card, status, was_complete}``:
+    """Check and store the given fields (all or nothing). ``{ok, problems?, code?, card, status, was_complete}``:
     ``was_complete`` is the strict completeness before this change, so ``result["status"]["complete"] and not
-    result["was_complete"]`` is the moment the card became complete."""
+    result["was_complete"]`` is the moment the card became complete.
+
+    ``genres_from_user`` True says the user named these ``genres``: the card keeps ``genresByUser``, and from then on
+    ``genres`` change only with ``genres_from_user`` True again (``code`` ``GENRES_FROM_USER`` otherwise)."""
     root = Path(root)
+    choice = categories.choice_problem(load(root), fields, genres_from_user)
+    if choice:
+        return {"ok": False, **choice}
     problems = []
     for field in TEXT_FIELDS:
         if field in fields:
@@ -334,6 +328,8 @@ def update(
             data[field] = fields[field].strip()
     if "genres" in fields:
         data["genres"] = list(dict.fromkeys(fields["genres"]))
+    if genres_from_user:
+        data["genresByUser"] = True
     if "tags" in fields:
         data["tags"] = list(dict.fromkeys(tag.strip() for tag in fields["tags"]))
     if "controls" in fields:
@@ -389,6 +385,7 @@ def public(root: Path) -> dict | None:
         "description": text("description") or None,
         "about": text("about") or None,
         "genres": strings("genres", MAX_GENRES),
+        "genresByUser": data.get("genresByUser") is True,
         "tags": strings("tags", MAX_TAGS),
         "controls": {k: v for k, v in (data.get("controls") or {}).items() if isinstance(k, str) and isinstance(v, str)}
         if isinstance(data.get("controls"), dict)

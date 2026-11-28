@@ -9,7 +9,8 @@
 - `shelf.py` assembles shelf entries and the smaller game object used by the emulator.
 - `game_card.py` reads and writes `game.json`. `game_cover.py` validates `cover.png` (a byte-identical copy of a PNG
   under `assets/` is refused).
-- `layout.py` keeps every game folder in the game layout (below); `release.py` says what a publish holds and records.
+- `layout.py` keeps every game folder in the game layout (below), `organization.py` checks how its `art/` is
+  organized, `categories.py` holds its categories; `release.py` says what a publish holds and records.
 - `playtest.py` keeps the test plan's checks bound to recorded attempts and the last run's results
   (`.hermretro/playtest.json`), each result tied to its ROM, binding and check words, and the checks a build report
   took on their own evidence (`verified`, tied to the ROM and the check's words); `playtest_run.py` replays them
@@ -115,26 +116,35 @@ source, and updated without being reshaped:
 `layout.ensure(root)` runs when a project is created (`Registry.observe`), whenever the shelf describes a game
 (`shelf.describe`) and after `chromatic_game_info` changes the card. It gives the game an id (32 hex digits, the same
 on every machine, unlike the library's path id) kept in `.hermretro/identity.json` and copied into `game.json`
-(`id`), `gameVersion` (`0.1.0` until a release raises it) and `rom` in `game.json` (`game_card.set_fields`; the card's
-own `version` is its schema), writes `README.md` from the card, `CHANGELOG.md` and `.gitignore`, and restores an
-edited id. It rewrites only files whose first line says hermretro made them (and a template project's own README),
-adds `/scratch/` to a `.gitignore` of the user's own that has no line for it, and never moves or deletes anything; for a game installed without its source it only keeps the author's id. None of
+(`id`), `gameVersion` (`0.0.1` for a new game until a release raises it; a valid one is kept) and `rom` in `game.json` (`game_card.set_fields`; the card's
+own `version` is its schema), writes `CHANGELOG.md` and `.gitignore`, and restores an edited id. It rewrites only a
+`.gitignore` whose first line says hermretro made it, adds `/scratch/` to one of the user's own that has no line for
+it, and never moves or deletes anything; for a game installed without its source it only keeps the author's id. The
+README is the agent's: hermretro never writes it, and one that still starts with the marker an older hermretro wrote,
+or is a template project's, counts as none (`layout.replaceable`). A game made here starts with `license` `MIT`
+(`licence.DEFAULT`, from `Registry.observe`); a card made for an older game names none. None of
 these files is game source (`freshness.source_files` leaves them out). `layout.new_identity` makes a copy (a remix) a
 game of its own: a new id, the first version, a fresh changelog, no publish or install record, and `remixOf: {id,
 version}` in `game.json`.
 
 `layout.check(root)` answers `{ok, problems, warnings}` (each `{code, path, message}`), which the games RPC returns
 as `layout`. A problem (`NO_PROJECT`, `NO_ROM` for a game without its source, `NO_SOURCE`, `CARD_UNREADABLE`,
-`ID_CHANGED`) makes `chromatic_present_game` refuse with `LAYOUT`; a warning (`UNKNOWN_ENTRY`, `OWN_README`) shows the
-Games card's Layout tag.
+`ID_CHANGED`) makes `chromatic_present_game` refuse with `LAYOUT`; a warning shows the Games card's Layout tag
+(each finding's message as its tooltip): `UNKNOWN_ENTRY`, and how `art/` is organized (`organization.check`, also in
+`chromatic_present_game`'s `organization`). `art/` mirrors `assets/`: `art/<kind>/` for each of `assets/`'s folders and
+`art/cover/`, shared files directly in `art/`; `ART_FOLDER` (another folder), `ART_FILE` (not a kind of file art keeps),
+`ART_NAME` (a space, a capital, or an underscore that is not the name of the asset it mirrors), `ART_FORMAT` (a
+script or note that is not UTF-8 with LF line endings and a final newline, or JSON the agent wrote that is not strict
+JSON indented by 2 spaces; GB Studio's own resources are not checked). `organization.tidy` fixes those line endings in place, never JSON (GB Studio's resources there are kept byte
+for byte) and nothing reached through a link.
 
 `publish_ready.py` is whether a game may be published: `readiness(root, source=..., last_build=...)` (layout, a
-complete card naming a licence whose `LICENSE` it has, a ROM that is the last build of its sources, fits a Chromatic
+complete card naming a licence whose `LICENSE` it has, a README of its own, a ROM that is the last build of its sources, fits a Chromatic
 cartridge and is the one `game.json`'s `romSha256` names, the project for a source publish, nothing `scan` blocks, and
 an install of exactly the published files passing the installer's own checks), and `scan(root, source=...)`
 (`publish_scan.py`: secrets, home-folder paths, files an install would refuse, and the code under `plugins/`).
 `release.py` is what a publish holds and records (nothing reaches the network): `prepare_release(root, version, notes)`
-before the commit (`gameVersion`, one changelog entry, the README), `files(root, source=...)` (exactly what to commit:
+before the commit (`gameVersion`, one changelog entry), `files(root, source=...)` (exactly what to commit:
 no hidden files, links or linked folders), and after the push `record_publish` (`.hermretro/publish.json`: `{repo,
 commit, version, source, payload, t}`, `payload` being `payload_digest`); `published`, `unpublished_changes` and
 `next_version` read it. `record_install`/`installed` keep where an installed game came from, and `local_edits`
@@ -215,8 +225,8 @@ later, passing `workers=game_workers.BrokerWorkers()`.
   (`RECOVERY_NEEDED`) names it.
 - **The record**, `.hermretro/install.json`: `{source: {canonical, url, ref, subdir}, commit, mode, rom: {path,
   sha256}, fingerprint, fingerprintVersion, installedAt}` (`url` carries no credentials; `rom` is the ROM the install
-  checked). `installed_digest` (the `fingerprint`, version 3) covers the game files but the README, `.gitignore` and
-  `LICENSE` hermretro writes and `game.json`'s fields it writes itself (`layout.MANAGED_FIELDS`: `format`, `romSha256`,
+  checked). `installed_digest` (the `fingerprint`, version 3) covers the game files but a README and `.gitignore`
+  nobody wrote (`layout.replaceable`), the `LICENSE` hermretro writes and `game.json`'s fields it writes itself (`layout.MANAGED_FIELDS`: `format`, `romSha256`,
   `builtWith`), every file of the project and the source folders (hidden ones too), and for a game alone its ROM; a
   game with its source rebuilds its ROM, so its ROM and build output never count as an edit, and a game alone that
   gains a project counts. A record with no `fingerprintVersion` (version 2, the whole `game.json`) is compared as it

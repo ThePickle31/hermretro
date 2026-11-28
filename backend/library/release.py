@@ -1,8 +1,8 @@
 """What a publish of a game holds and what it records, for publishing it (the game alone, or with its source),
 updating it and installing it elsewhere. Standard library only; nothing here reaches the network.
 
-A publish goes: ``publish_ready.readiness`` (may it be published?), ``prepare_release`` (the version, the changelog entry and the
-README, before the files are committed), ``files`` (exactly what to commit), then after a successful push
+A publish goes: ``publish_ready.readiness`` (may it be published?), ``prepare_release`` (the version and the changelog
+entry, before the files are committed), ``files`` (exactly what to commit), then after a successful push
 ``record_publish``. ``unpublished_changes`` compares the folder with what was published. An install records where
 it came from with ``record_install``; a remix is ``layout.new_identity`` on the copy.
 
@@ -26,11 +26,9 @@ from pathlib import Path
 from . import game_card, layout, licence
 from .freshness import source_digest
 from .layout import INSTALL_FILE, PUBLISH_FILE
-from .project import GAME_FILES, file_sha256, project_file
+from .project import GAME_FILES, SAVE_LEFTOVERS, file_sha256, project_file
 
 VERSION_PARTS = ("major", "minor", "patch")
-# What GB Studio leaves beside a file it saves (``writeFileWithBackup``: the old copy and the one being written).
-SAVE_LEFTOVERS = (".bak", ".new")
 # installed_digest's version; an install record names it (one made before names none: version 2).
 FINGERPRINT_VERSION = 3
 INSTALL_MODES = ("game", "game+source")
@@ -99,8 +97,8 @@ def next_version(version: str, part: str = "patch") -> str:
 
 @game_card.locked
 def prepare_release(root: Path, version: str, notes: str = "") -> None:
-    """Make the folder say ``version`` before it is committed: the card's ``gameVersion``, a ``CHANGELOG.md``
-    entry (once, however often it is called) and the README."""
+    """Make the folder say ``version`` before it is committed: the card's ``gameVersion`` and a ``CHANGELOG.md``
+    entry (once, however often it is called)."""
     root = Path(root)
     if not layout.VERSION_PATTERN.match(version):
         raise ValueError(f"Not a version: {version!r}.")
@@ -187,10 +185,10 @@ def installed(root: Path) -> dict | None:
 def installed_digest(
     root: Path, *, mode: str, version: int = FINGERPRINT_VERSION, card_sha256: str | None = None
 ) -> str:
-    """What a user's edit of an installed game changes: its game files (but the README, ``.gitignore`` and
-    ``LICENSE`` hermretro writes itself, which a newer hermretro may rewrite, and the fields of ``game.json`` it
-    records as it lays out and builds the game), every file of its project and source folders, hidden ones
-    too, and for a game alone its ROM. A game with its source rebuilds its ROM from that source, so the ROM and every
+    """What a user's edit of an installed game changes: its game files (but a README or ``.gitignore`` nobody wrote,
+    ``layout.replaceable``, the ``LICENSE`` hermretro writes itself, which a newer hermretro may rewrite, and the
+    fields of ``game.json`` it records as it lays out and builds the game), every file of its project and source
+    folders, hidden ones too, and for a game alone its ROM. A game with its source rebuilds its ROM from that source, so the ROM and every
     other build output are left out: a build never counts as an edit. A game alone that gains a project counts.
     ``version`` 2 is the digest install records made before hermretro wrote ``LICENSE`` and those fields: the whole
     ``game.json`` (``card_sha256`` in its place when given) and any ``LICENSE``."""

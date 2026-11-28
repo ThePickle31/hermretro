@@ -66,7 +66,8 @@ approved by the user, that the build and test work follows.
    so writing them does not change the engine's project revision.
 3. **Write the documents** from the [templates](#templates), filling what you
    know and marking unknowns as open questions:
-   - `docs/game/GAME-BRIEF.md`: concept, controls, core loop, world/rooms,
+   - `docs/game/GAME-BRIEF.md`: concept and its 1 to 3 categories (whether the
+     user named them, which an approval of your suggestion is not), controls, core loop, world/rooms,
      characters, art direction and palette intent, audio intent, scope and
      explicit out-of-scope, hardware budget assumptions, milestones, approval.
    - `docs/game/BACKLOG.md`: small ordered items, each linked to brief sections

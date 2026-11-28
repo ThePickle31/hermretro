@@ -322,6 +322,10 @@ class ToolsAndPresent(unittest.TestCase):
         self.assertIn("chromatic_present_game", filled["nextStep"])
         shown = self.present()
         self.assertTrue(shown["ok"], shown)
+        self.assertNotIn("organization", shown)
+        (self.root / "art" / "imports").mkdir(parents=True)
+        (self.root / "art" / "imports" / "hero.png").write_bytes(COVER)
+        self.assertEqual([item["code"] for item in self.present()["organization"]], ["ART_FOLDER"])
 
     def test_a_cover_that_is_just_a_game_background_is_refused(self):
         (self.root / "assets" / "backgrounds").mkdir(parents=True)
@@ -355,12 +359,19 @@ class ToolsAndPresent(unittest.TestCase):
         self.assertEqual((refused["code"], refused["missing"]), ("GAME_INFO_INCOMPLETE", ["cover"]))
         self.assertIn("colours", refused["problems"][0])
 
+    def test_the_users_categories_reach_the_card_through_the_tool(self):
+        self.assertEqual(self.info({"genresFromUser": True})["code"], "INVALID_ARGUMENTS")
+        self.assertFalse((self.root / "game.json").exists(), "a malformed call writes nothing, not even the card")
+        chosen = self.info({"genres": ["Farming"], "genresFromUser": True})
+        self.assertTrue(chosen["card"]["genresByUser"], chosen)
+        self.assertEqual(self.info({"genres": ["Puzzle"]})["code"], "GENRES_FROM_USER")
+
     def test_creating_a_project_writes_its_starter_card(self):
         fresh = make_project(self.base, name="Fresh Game", card=False)
         games.Registry(self.base / "lib").observe(
             "project_create", {}, {"projectRoot": str(fresh)}, False, lane_root=None, conversation_id=None
         )
-        self.assertEqual(game_card.load(fresh)["title"], "Fresh Game")
+        self.assertEqual((game_card.load(fresh)["title"], game_card.load(fresh)["license"]), ("Fresh Game", "MIT"))
 
 
 if __name__ == "__main__":

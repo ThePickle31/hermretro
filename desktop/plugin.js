@@ -5,8 +5,8 @@
  * Embeds provider logos (page/shared/art/providers/): each belongs to its company, is used only to name its
  * provider and is not covered by the MIT licence; its source is beside it in page/shared/art/providers/index.js.
  * build: esbuild 0.28.2
- * sources: sha256 c541d65cbbce2f49229230c0a9afd6771ed41a09ea0b65e1ea3e93cf4677c0f3
- * body: sha256 6ef1c87cdf6d291122b8e0225526c2215a8ad9ea3e8fbf7cc9fbd88c937d3214
+ * sources: sha256 e92ce9edfff3975abe93b03640873d41b1ebc4653a553c906b9979e3a91d71bb
+ * body: sha256 aa56c14c54776fe30fecb2bcedbdeccdbd0a92bc053207c6941367cc49960f52
  */
 import{atom,Button,Codicon,CopyButton,Dialog,DialogContent,DialogFooter,DialogHeader,DialogTitle,host,Input,ListRow,MessageTextContent,PALETTE_AREA,randomUuid,ROUTES_AREA,SandboxedFrame,ScrollArea,SegmentedControl,
 SIDEBAR_NAV_AREA,Tip,useQuery,useQueryClient,useTheme,useValue}from"@hermes/plugin-sdk";import{createContext,memo,useCallback,useContext,useEffect,useId,useLayoutEffect,useMemo,useRef,useState}from"react";
@@ -1724,15 +1724,15 @@ Boolean);return jsxs("div",{className:"cs-split",ref:wrap,children:[jsx(Tip,{lab
 onClick:()=>void run(action.run),type:"button",children:[jsx(Codicon,{name:action.icon,size:13}),action.label]})}),jsx("button",{"aria-expanded":open,"aria-haspopup":"menu","aria-label":`More for ${title}`,
 className:`caret ${action.tone??"solid"}`,onClick:()=>setOpen(!open),type:"button",children:jsx(Codicon,{name:"chevron-down",size:12})}),open?jsx("div",{"aria-label":`${title} actions`,className:"cs-g\
 menu",role:"menu",children:rows}):null]})}function LayoutTag({layout}){const findings=[...layout?.problems??[],...layout?.warnings??[]];if(!findings.length){return null}return jsxs("span",{className:`\
-cs-gst ${layout.problems?.length?"bad":"warn"}`,title:findings.map(item=>item.path||item.code).join("\n"),children:[jsx("i",{}),"Layout"]})}function DuplicateTag({folders}){if(!folders?.length){return null}
-return jsxs("span",{className:"cs-gst warn",title:folders.join("\n"),children:[jsx("i",{}),"Same id"]})}function GameCard({ctx,game,hardwareOn,onInstall,onPlay,onMakeCover}){const title=game.displayTitle||
-game.title;const card=game.card??null;const playable=!["unbuilt","failed","romChanged"].includes(game.state);const[tone,status]=GAME_STATUS[game.state]??GAME_STATUS.unbuilt;const meta=gameMeta(game,{kind:false});
-const built=meta[meta.length-1];return jsxs("article",{className:"cs-gcard",children:[jsx(Cartridge,{disabled:!playable,game,label:playable?`Play ${title}`:title,note:playable?"Title screen after firs\
-t play":"No build yet",onClick:()=>onPlay(game.id),play:playable,title}),jsxs("div",{className:"info",children:[jsx("h3",{title,children:title}),game.state==="failed"&&game.error?jsx("p",{className:"c\
-s-gtag bad",title:game.error,children:game.error}):card?.tagline?jsx("p",{className:"cs-gtag",title:[card.description||card.tagline,card.genres?.length?card.genres.join(" · "):null].filter(Boolean).join(
-"\n"),children:card.tagline}):jsx("p",{className:"cs-gtag none",children:"No description yet"}),jsxs("div",{className:"cs-gline",title:meta.join(" · "),children:[jsxs("span",{className:`cs-gst ${tone}`,
-children:[jsx("i",{}),status]}),jsx("span",{children:built}),jsx(LayoutTag,{layout:game.layout}),jsx(DuplicateTag,{folders:game.duplicateId})]})]}),jsx(GameActions,{ctx,game,hardwareOn,onInstall,onMakeCover,
-onPlay})]})}function DeviceStrip({hardwareOn,onSetUpDevice}){return hardwareOn?jsxs("div",{className:"cs-dev on",children:[jsx("span",{className:"dot"}),jsx("span",{className:"nm",children:"Chromatic hardware too\
+cs-gst ${layout.problems?.length?"bad":"warn"}`,title:findings.map(item=>item.message||item.path||item.code).join("\n"),children:[jsx("i",{}),"Layout"]})}function DuplicateTag({folders}){if(!folders?.
+length){return null}return jsxs("span",{className:"cs-gst warn",title:folders.join("\n"),children:[jsx("i",{}),"Same id"]})}function GameCard({ctx,game,hardwareOn,onInstall,onPlay,onMakeCover}){const title=game.
+displayTitle||game.title;const card=game.card??null;const playable=!["unbuilt","failed","romChanged"].includes(game.state);const[tone,status]=GAME_STATUS[game.state]??GAME_STATUS.unbuilt;const meta=gameMeta(
+game,{kind:false});const built=meta[meta.length-1];return jsxs("article",{className:"cs-gcard",children:[jsx(Cartridge,{disabled:!playable,game,label:playable?`Play ${title}`:title,note:playable?"Titl\
+e screen after first play":"No build yet",onClick:()=>onPlay(game.id),play:playable,title}),jsxs("div",{className:"info",children:[jsx("h3",{title,children:title}),game.state==="failed"&&game.error?jsx(
+"p",{className:"cs-gtag bad",title:game.error,children:game.error}):card?.tagline?jsx("p",{className:"cs-gtag",title:[card.description||card.tagline,card.genres?.length?card.genres.join(" · "):null].
+filter(Boolean).join("\n"),children:card.tagline}):jsx("p",{className:"cs-gtag none",children:"No description yet"}),jsxs("div",{className:"cs-gline",title:meta.join(" · "),children:[jsxs("span",{className:`\
+cs-gst ${tone}`,children:[jsx("i",{}),status]}),jsx("span",{children:built}),jsx(LayoutTag,{layout:game.layout}),jsx(DuplicateTag,{folders:game.duplicateId})]})]}),jsx(GameActions,{ctx,game,hardwareOn,
+onInstall,onMakeCover,onPlay})]})}function DeviceStrip({hardwareOn,onSetUpDevice}){return hardwareOn?jsxs("div",{className:"cs-dev on",children:[jsx("span",{className:"dot"}),jsx("span",{className:"nm",children:"Chromatic hardware too\
 ls are on"}),jsx(Small,{children:"Install puts the flash prompt in the game's chat. Hermes asks before it writes the cartridge, unless Approvals are off."})]}):jsxs("div",{className:"cs-dev",children:[
 jsx("span",{className:"dot"}),jsx("span",{className:"nm",children:"Playing in the emulator."}),jsx(Small,{children:"Set up a Chromatic to install games on a real cartridge."}),jsx("span",{className:"c\
 s-grow"}),jsx(Button,{onClick:onSetUpDevice,size:"sm",variant:"outline",children:"Set up my Chromatic"})]})}async function requestInstall(ctx,game,go){const prompt=installPrompt(game);if(!game.install){

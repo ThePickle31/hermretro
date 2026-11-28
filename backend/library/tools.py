@@ -10,7 +10,7 @@ from .. import player as player_server
 from ..hermes import host
 from ..hermes.declare import Tool
 from ..system.events import emit
-from . import freshness, game_card, layout, licence, pipeline, play, playtest_tools, report_tools
+from . import freshness, game_card, layout, licence, organization, pipeline, play, playtest_tools, report_tools
 from . import games as library
 from .tool_args import tool_error, tool_project
 
@@ -107,7 +107,8 @@ def present_game_handler(args: dict, **kwargs) -> str:
             layout.ensure(Path(root))
         except OSError:
             pass
-        problems = layout.check(Path(root))["problems"]
+        checked = layout.check(Path(root))
+        problems = checked["problems"]
         if problems:
             return tool_error(
                 "The game folder is not in the game layout: " + " ".join(item["message"] for item in problems),
@@ -136,6 +137,8 @@ def present_game_handler(args: dict, **kwargs) -> str:
                 "sessionId": session_id or conversation_id,
                 "profile": host._profile_identity(),
             }
+        # How the game's art/ is organized: fix these as the game goes on (hermretro:pixel-art).
+        organization_warnings = [item for item in checked["warnings"] if item["code"] in organization.CODES]
         presented = registry.present(root, chat=chat, note=note, unfinished=shown_unfinished)
         if presented is None:
             return tool_error(f"{root} is not an existing project folder.", "PROJECT_NOT_FOUND")
@@ -158,6 +161,7 @@ def present_game_handler(args: dict, **kwargs) -> str:
                 "message": "Shown to the user beside the chat"
                 + (", marked unfinished (the Build card says what is not verified)." if shown_unfinished else "."),
                 **({"unfinished": shown_unfinished} if shown_unfinished else {}),
+                **({"organization": organization_warnings} if organization_warnings else {}),
             }
         )
     except Exception as error:  # a handler must never raise
@@ -217,7 +221,15 @@ GAME_INFO_TOOL = {
                 "type": "array",
                 "maxItems": game_card.MAX_GENRES,
                 "items": {"type": "string", "enum": list(game_card.GENRES)},
-                "description": f"1 to {game_card.MAX_GENRES} genres (at least one to present).",
+                "description": f"1 to {game_card.MAX_GENRES} genres, the game's categories (at least one to present), "
+                "the best fit first. Choose them yourself, and change them when the game becomes a different kind of "
+                "game; when the card's genresByUser is true, the user chose them: leave genres out unless the user "
+                "asks for others.",
+            },
+            "genresFromUser": {
+                "type": "boolean",
+                "description": "With genres: true when the user named these genres. The card then keeps them as the "
+                "user's choice (genresByUser).",
             },
             "tags": {
                 "type": "array",
@@ -234,8 +246,8 @@ GAME_INFO_TOOL = {
             "license": {
                 "type": "string",
                 "enum": list(licence.LICENSES),
-                "description": "The licence the user chose for the game; hermretro writes LICENSE from it. Set it "
-                "only when the user names one: never choose it for them. Publishing needs one.",
+                "description": "The game's licence; hermretro writes LICENSE from it. A game made here starts with "
+                f"{licence.DEFAULT}; set another only when the user asks for it. Publishing needs one.",
             },
             "cover": {
                 "type": "string",
@@ -265,6 +277,9 @@ def game_info_handler(args: dict, **kwargs) -> str:
         if error or root is None:  # narrows root to str for pyright: tool_project gives one or the other
             return error or tool_error("chromatic_game_info: no project folder.", "NO_PROJECT")
         path = Path(root)
+        from_user = args.get("genresFromUser")
+        if from_user is not None and (not isinstance(from_user, bool) or "genres" not in args):
+            return tool_error("genresFromUser is true or false, beside genres.", "INVALID_ARGUMENTS")
         title = library.project_title(path)
         game_card.scaffold(path, title)
         fields = {key: args[key] for key in _CARD_FIELDS if key in args}
@@ -275,13 +290,18 @@ def game_info_handler(args: dict, **kwargs) -> str:
             entry = host._registry().get(library.game_id(root)) or {}
             build = entry.get("lastBuild") if isinstance(entry.get("lastBuild"), dict) else {}
             result = game_card.update(
-                path, fields, cover_source=cover, build_sha=build.get("sha256"), default_title=title
+                path,
+                fields,
+                cover_source=cover,
+                build_sha=build.get("sha256"),
+                default_title=title,
+                genres_from_user=from_user,
             )
             if not result["ok"]:
                 return json.dumps(
                     {
                         "ok": False,
-                        "code": "INVALID_GAME_INFO",
+                        "code": result.get("code", "INVALID_GAME_INFO"),
                         "problems": result["problems"],
                         "error": "Nothing was changed. " + " ".join(result["problems"]),
                         "nextStep": "Fix every listed problem and call chromatic_game_info again with all the fields "
@@ -290,7 +310,7 @@ def game_info_handler(args: dict, **kwargs) -> str:
                 )
             state = result["status"]
             try:
-                layout.ensure(path)  # the README follows the card
+                layout.ensure(path)  # the LICENSE follows the card's licence
             except OSError:
                 pass
         else:

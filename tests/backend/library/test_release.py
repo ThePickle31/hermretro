@@ -35,6 +35,7 @@ class Release(unittest.TestCase):
         (self.root / "docs" / "game" / "GAME-BRIEF.md").write_text("brief")
         (self.root / "captures").mkdir()
         (self.root / "captures" / "shot.png").write_bytes(b"png")
+        (self.root / "README.md").write_text("# Release Game\n")
         game = [".gitignore", "CHANGELOG.md", "README.md", "build/game.gbc", "cover.png", "game.json"]
         self.assertEqual(release.files(self.root, source=False), game)
         self.assertEqual(
@@ -45,12 +46,13 @@ class Release(unittest.TestCase):
 
     def test_a_release_is_prepared_once_and_recorded_after_the_push(self):
         self.assertIsNone(release.unpublished_changes(self.root))
+        (self.root / "README.md").write_text("# Release Game\n\nThe agent's own words.\n")
         for _attempt in range(2):  # a failed push is retried: one changelog entry
             release.prepare_release(self.root, "0.2.0", "First levels.")
         changelog = (self.root / "CHANGELOG.md").read_text()
         self.assertRegex(changelog, r"^# Changelog\n\n## 0\.2\.0 \(\d{4}-\d{2}-\d{2}\)\n\nFirst levels\.\n$")
         self.assertEqual(game_card.load(self.root)["gameVersion"], "0.2.0")
-        self.assertIn("- Version: 0.2.0", (self.root / "README.md").read_text())
+        self.assertEqual((self.root / "README.md").read_text(), "# Release Game\n\nThe agent's own words.\n")
         self.assertIsNone(release.published(self.root), "nothing is recorded before the push succeeds")
         record = release.record_publish(self.root, repo=REPO, commit="c" * 40, version="0.2.0", source=False)
         self.assertEqual(release.published(self.root), record)
@@ -80,7 +82,7 @@ class Release(unittest.TestCase):
         self.assertEqual(release.installed(self.root), record)
         self.assertNotIn(".hermretro/install.json", release.files(self.root, source=True))
         self.assertIs(release.local_edits(self.root), False)
-        (self.root / "README.md").write_text(layout.readme(self.root, {"title": "Renamed"}))  # hermretro's own file
+        (self.root / "README.md").write_text(f"{layout.MARKERS[0]}\n# Renamed\n")  # one an older hermretro made
         self.assertIs(release.local_edits(self.root), False)
         (self.root / "project" / "scene.gbsres").write_text('{"edited": true}')
         self.assertIs(release.local_edits(self.root), True)
@@ -98,7 +100,7 @@ class Release(unittest.TestCase):
             [release.next_version("1.2.3", part) for part in ("patch", "minor", "major")], ["1.2.4", "1.3.0", "2.0.0"]
         )
         self.assertEqual(release.next_version("999999.0.9"), "999999.0.10")
-        self.assertEqual(release.next_version("nonsense"), "0.1.0")
+        self.assertEqual(release.next_version("nonsense"), "0.0.1")
         with self.assertRaises(ValueError):
             release.next_version("1.0.0", "huge")
 

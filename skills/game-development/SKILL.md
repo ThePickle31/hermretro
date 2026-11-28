@@ -73,8 +73,13 @@ Open a page when you reach the step that needs it.
   `.gbsproj` files, and never open another game's project as an example: the event cookbook and
   `chromatic_event_describe` have working events. The game's other files (`docs/game/`, your PNGs, captures) are
   yours to open.
-- Art you draw is the game's source: write the script that draws a PNG, and the PNG, in the game's `art/` folder
-  (`art/hero.py`, `art/hero.png`); `art/` is kept and published with the source. For any other helper code
+- Art you draw is the game's source: write the script that draws a PNG, and the PNG, in the game's `art/` folder,
+  which mirrors `assets/`: `art/sprites/hero.py` draws `art/sprites/hero.png`, the source of
+  `assets/sprites/hero.png`, with its metadata beside it; a cover's source goes in `art/cover/`, and files the whole
+  game shares (a level map, a palette) directly in `art/`. `art/` is kept and published with the source. Name new
+  files in lowercase with dashes (`rolling-can.png`); write scripts and notes as UTF-8 with LF line endings and a
+  final newline, and JSON indented by 2 spaces with a final newline. `chromatic_present_game`'s `organization` lists
+  what is out of place: fix it as you go, moving the file and every path that names it. For any other helper code
   (computing collision rectangles, writing a `chromatic_scene_apply` operations file), write a script file in the
   game's own `scratch/` folder and run it; create the project first. `scratch/` stays on this machine and out of
   builds, publishes and build history. Give each file a name of its own
@@ -161,7 +166,11 @@ Verify the change at the level the request needs: reread the native resources, b
   exact ROM before presenting, and name anything missing in the build report.
 - Before presenting, fill in the game card with `chromatic_game_info` (cover art, title, tagline,
   description, genres); `chromatic_present_game` refuses with `GAME_INFO_INCOMPLETE` until it is complete.
-  Set its `license` only to the one the user chose; never pick one for them.
+  Pick 1 to 3 genres, the game's categories, best fit first, and change them when the game becomes a different
+  kind of game (a puzzle game that gains combat), not for small changes; when the user names them, pass
+  `genresFromUser: true`, and then leave them alone unless the user asks. A game made here starts with the MIT
+  licence; set another only when the user asks. Write the game's `README.md` yourself, in your own words: what the
+  game is, how to play it, its controls; hermretro never writes it, and publishing needs one.
   End every turn that changed or built the game with one `chromatic_build_report` (the Build page's card).
   For a game with `docs/game/TEST-PLAN.md`, bind each check to its recording as it passes and run
   `chromatic_playtest {}` after every rebuild ([the test plan, replayed](../rom-debugging/references/recorded-playtesting.md#the-test-plan-replayed)).

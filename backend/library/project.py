@@ -20,6 +20,8 @@ NOT_SOURCE = frozenset(
 # The files at the top of a game folder that describe the game rather than make it (backend/library/layout.py):
 # what every publish holds besides the ROM.
 GAME_FILES = ("game.json", "cover.png", "README.md", "CHANGELOG.md", "LICENSE", ".gitignore")
+# What GB Studio leaves beside a file it saves (``writeFileWithBackup``: the old copy and the one being written).
+SAVE_LEFTOVERS = (".bak", ".new")
 # The game's one ROM, without its extension (``canonical_rom``).
 ROM_STEM = "build/game"
 

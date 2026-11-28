@@ -2,7 +2,7 @@
 alone, or the game with its source) and updated without being reshaped. Standard library only.
 
     <games>/<Name>/
-      game.json  cover.png  README.md  CHANGELOG.md  LICENSE  .gitignore   game: every publish
+      game.json  cover.png  README.md  CHANGELOG.md  LICENSE  .gitignore   game: every publish (README.md the agent's)
       build/game.gbc  (build/game.gb for a monochrome project)              game: its one ROM
       <name>.gbsproj  project/  assets/  plugins/  art/                     source: a publish with the source
       .hermretro/                                                           this machine's record, never published
@@ -24,7 +24,7 @@ import uuid
 from pathlib import Path
 
 from ..system import paths
-from . import game_card, licence
+from . import game_card, licence, organization
 from .project import GAME_FILES, ROM_STEM, _json, canonical_rom, file_sha256, project_file, project_title
 
 # What a publish with the source adds: the folders below and the project's .gbsproj.
@@ -41,7 +41,7 @@ PUBLISH_FILE = "publish.json"  # release.record_publish
 INSTALL_FILE = "install.json"  # release.record_install
 LICENCE_FILE = "licence.json"  # every LICENSE ensure wrote: {sha256: [...]}, the newest last
 MAX_LICENCE_RECORDS = 32
-FIRST_VERSION = "0.1.0"
+FIRST_VERSION = "0.0.1"
 # The game folder's format (``game.json``'s ``format``): a game of a newer format is not installed by this hermretro.
 FORMAT_VERSION = 1
 # The fields of ``game.json`` hermretro itself writes as it lays out and builds a game: never the user's edit.
@@ -51,7 +51,8 @@ ID_PATTERN = re.compile(r"^[0-9a-f]{32}$")
 # The first line of every file ensure writes and may rewrite; a file without it is left as it is.
 GENERATED = "made by hermretro from game.json; edits here are replaced"
 CHANGELOG_HEAD = "# Changelog\n"
-# The exact first lines of the files ensure writes (the README's and the .gitignore's).
+# The exact first lines of the files ensure wrote: the README's (an older hermretro made the README from the card; a
+# README that still starts so is one nobody wrote, so an install's fingerprint leaves it out) and the .gitignore's.
 MARKERS = (f"<!-- {GENERATED} -->", f"# {GENERATED}")
 
 
@@ -130,10 +131,11 @@ def new_identity(root: Path, *, fresh_changelog: bool = True) -> str:
 @game_card.locked
 def ensure(root: Path, *, installing: bool = False) -> list[str]:
     """Fill in what the game lacks: its id (kept in ``.hermretro/``, copied into ``game.json``), ``gameVersion``,
-    ``rom`` and ``format`` in ``game.json`` (never lowering a newer format), a README made from the card,
-    ``CHANGELOG.md``, ``.gitignore`` and the ``LICENSE`` of the card's licence. Rewrites only files it made itself (a
-    ``.gitignore`` of the user's own only gains ``/scratch/``) and changes nothing that is already right; never moves
-    or deletes anything. A game installed without its source only has its id kept. Returns the names it wrote."""
+    ``rom`` and ``format`` in ``game.json`` (never lowering a newer format), ``CHANGELOG.md``, ``.gitignore`` and the
+    ``LICENSE`` of the card's licence. The README is the agent's to write: ensure never writes it. Rewrites only
+    files it made itself (a ``.gitignore`` of the user's own only gains ``/scratch/``) and changes nothing that is
+    already right; never moves or deletes anything. A game installed without its source only has its id kept. Returns
+    the names it wrote."""
     root = Path(root)
     card = game_card.load(root)
     project = project_file(root) is not None
@@ -164,8 +166,6 @@ def ensure(root: Path, *, installing: bool = False) -> list[str]:
         if any(not same(card.get(key), value) for key, value in wanted.items()):
             card = game_card.set_fields(root, wanted)
             written.append(game_card.CARD_FILE)
-        if replaceable(root / "README.md") and write_text(root / "README.md", readme(root, card)):
-            written.append("README.md")
         if _write_licence(root, card, installing):
             written.append(licence.LICENSE_FILE)
     if not (root / "CHANGELOG.md").exists() and write_text(root / "CHANGELOG.md", CHANGELOG_HEAD):
@@ -254,8 +254,9 @@ def _ignore_scratch(path: Path) -> bool:
 
 
 def replaceable(path: Path) -> bool:
-    """Whether ensure may write ``path``: it is missing, ensure made it, or it is the README a template project
-    starts with."""
+    """Whether ``path`` holds nothing anyone wrote for this game: it is missing, hermretro made it (its first line is
+    a marker), or it is the README a template project starts with. Ensure rewrites such a ``.gitignore``; an
+    install's fingerprint leaves out such a README and ``.gitignore``; a publish needs a README that is not one."""
     try:
         text = path.read_text(encoding="utf-8")
     except FileNotFoundError:
@@ -301,38 +302,6 @@ def write_text(path: Path, text: str) -> bool:
     finally:
         temporary.unlink(missing_ok=True)
     return True
-
-
-def readme(root: Path, card: dict) -> str:
-    """The game's README, made from its card."""
-
-    def text(key: str) -> str:
-        value = card.get(key)
-        return value.strip() if isinstance(value, str) else ""
-
-    def strings(key: str) -> list[str]:
-        values = card.get(key)
-        return [value for value in values if isinstance(value, str)] if isinstance(values, list) else []
-
-    title = text("title") or Path(root).name
-    lines = [f"<!-- {GENERATED} -->", f"# {title}", ""]
-    if text("tagline"):
-        lines += [f"*{text('tagline')}*", ""]
-    if (Path(root) / game_card.COVER_FILE).is_file():
-        lines += [f"![{title}]({game_card.COVER_FILE})", ""]
-    for key in ("description", "about"):
-        if text(key):
-            lines += [text(key), ""]
-    controls = card.get("controls")
-    if isinstance(controls, dict) and controls:
-        lines += ["## Controls", "", "| Button | Action |", "| --- | --- |"]
-        lines += [f"| {button} | {action} |" for button, action in controls.items() if isinstance(action, str)]
-        lines.append("")
-    rom = canonical_rom(Path(root))
-    details = [("Genres", ", ".join(strings("genres"))), ("Tags", ", ".join(strings("tags")))]
-    details += [("Version", text("gameVersion")), ("ROM", f"[{rom}]({rom})")]
-    lines += [f"- {label}: {value}" for label, value in details if value]
-    return "\n".join(lines) + "\n"
 
 
 def gitignore(root: Path) -> str:
@@ -385,8 +354,8 @@ def check(root: Path) -> dict:
     for name in entries:
         if kind_of(root, name) == "local" and name not in LOCAL_FOLDERS:
             warnings.append(_finding("UNKNOWN_ENTRY", name, f"{name} is not part of the game layout; it stays local."))
-    if descriptor is not None and not replaceable(root / "README.md"):
-        warnings.append(_finding("OWN_README", "README.md", "README.md was written by hand; it is kept as it is."))
+    if descriptor is not None:
+        warnings += organization.check(root)  # how its art/ is organized
     return {"ok": not problems, "problems": problems, "warnings": warnings}
 
 
