@@ -5,8 +5,8 @@
  * upstream source: every mutation boundary must be able to share it without
  * creating an import cycle or requiring an optional vendor checkout.
  */
-import { stableResourceId } from "./project-files.js";
-import { isObject } from "./shared/values.js";
+import { stableResourceId } from "../project/project-files.js";
+import { isObject } from "../shared/values.js";
 import { unbuildableEventMessage } from "./event-definitions.js";
 export const SCRIPT_KEYS = /^(?:script|[A-Za-z][A-Za-z0-9]*Script)$/;
 const ACTOR_PROPERTIES = new Set([

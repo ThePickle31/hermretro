@@ -18,6 +18,12 @@ Every change to the engine raises its version, `version` in `package.json` (2.0.
 version first. A note in this file is not a change to the engine. 2.0.0, the first version named `hermretro-engine`,
 holds every change since ModRetro's 1.0.34.
 
+## 2.0.10
+
+- src/project/, src/world/, src/events/, src/authoring/: the project, world index, event and editing modules (and the
+  event catalog) move into a folder by area, as the README's map groups them; tools/engine/compare_moves.mjs shows a
+  reorganisation only moved code
+
 ## 2.0.9
 
 - src/tool-domains/: the tools entry.js registered itself are one module per domain (session, editing, web, build,

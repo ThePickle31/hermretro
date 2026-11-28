@@ -2,11 +2,11 @@
 // GB Studio can build it, and why not. It imports none of the engine's project modules, so any of them can use it.
 import path from "node:path";
 import { readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
-import { engineUrl } from "./engine-root.js";
-import { isObject } from "./shared/values.js";
+import { engineUrl } from "../engine-root.js";
+import { isObject } from "../shared/values.js";
 
 // "../src/" reaches the catalog from this module and from the bundle in dist/ alike.
-const EVENT_CATALOG_URL = engineUrl("src/gb-studio-events.json");
+const EVENT_CATALOG_URL = engineUrl("src/events/gb-studio-events.json");
 let eventCatalogCache;
 export function eventCatalog() {
   eventCatalogCache ??= JSON.parse(readFileSync(EVENT_CATALOG_URL, "utf8"));

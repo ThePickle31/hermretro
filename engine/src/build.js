@@ -40,7 +40,7 @@ import {
   verifyWindowsPrivatePath,
 } from "./platform.js";
 import { isSystemError } from "./shared/files.js";
-import { deprecatedEventGuidance, unavailableEventMessage, unknownEventMessage } from "./event-definitions.js";
+import { deprecatedEventGuidance, unavailableEventMessage, unknownEventMessage } from "./events/event-definitions.js";
 const execFileAsync = promisify(execFile);
 const MAX_TIMEOUT_MS = 600_000;
 const DEFAULT_TIMEOUT_MS = 120_000;

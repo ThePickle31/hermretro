@@ -1,4 +1,4 @@
-import { isObject } from "./shared/values.js";
+import { isObject } from "../shared/values.js";
 function isAssetFolder(folder) {
   return folder === "backgrounds" || folder === "sprites";
 }

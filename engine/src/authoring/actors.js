@@ -8,11 +8,11 @@ import {
   stableResourceId,
   withProjectResourceWriteLock,
   writeProjectJsonAtomic,
-} from "./project-files.js";
-import { inventoryProject } from "./project.js";
-import { explicitlyPatchedNativeScriptValues, withNativeScriptEventIds } from "./native-script-events.js";
-import { isObject } from "./shared/values.js";
-import { GameStudioProjectError } from "./project-error.js";
+} from "../project/project-files.js";
+import { inventoryProject } from "../project/project.js";
+import { explicitlyPatchedNativeScriptValues, withNativeScriptEventIds } from "../events/native-script-events.js";
+import { isObject } from "../shared/values.js";
+import { GameStudioProjectError } from "../project/project-error.js";
 import {
   takenResourceSymbols,
   renamedResourceSymbol,

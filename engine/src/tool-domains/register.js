@@ -1,15 +1,15 @@
 import path from "node:path";
 import { z } from "zod";
-import { deleteActor, inspectActor, updateActor } from "../actors.js";
+import { deleteActor, inspectActor, updateActor } from "../authoring/actors.js";
 import { deleteAsset, importAsset, inspectAsset, updateAsset } from "../assets.js";
 import { composeMusic } from "../audio.js";
-import { editCollisions, inspectCollisions } from "../collisions.js";
-import { previewDialogue } from "../dialogue-preview.js";
-import { analyzeDialogue } from "../dialogue.js";
-import { inspectEngineFields, updateEngineFields } from "../engine-fields.js";
-import { describeEvents } from "../event-catalog.js";
-import { createSceneTransition, editScript, inspectScript, liftTargetEventId } from "../game-scripts.js";
-import { inspectVariables, updateVariable } from "../game-variables.js";
+import { editCollisions, inspectCollisions } from "../authoring/collisions.js";
+import { previewDialogue } from "../authoring/dialogue-preview.js";
+import { analyzeDialogue } from "../authoring/dialogue.js";
+import { inspectEngineFields, updateEngineFields } from "../authoring/engine-fields.js";
+import { describeEvents } from "../events/event-catalog.js";
+import { createSceneTransition, editScript, inspectScript, liftTargetEventId } from "../authoring/game-scripts.js";
+import { inspectVariables, updateVariable } from "../authoring/game-variables.js";
 import {
   assignScenePalette,
   createPalette,
@@ -17,13 +17,13 @@ import {
   paintBackgroundPalette,
   updatePalette,
 } from "../palettes.js";
-import { applySceneBatch, deleteScene, inspectScene } from "../scene-batch.js";
+import { applySceneBatch, deleteScene, inspectScene } from "../authoring/scene-batch.js";
 import { analyzeSceneGraphics, previewSceneContactSheet, previewSceneGraphics } from "../scene-graphics.js";
 import { inspectSprite, previewSprite, spriteContactSheet, updateSprite } from "../sprites.js";
-import { createTrigger, deleteTrigger, inspectTrigger, updateTrigger } from "../triggers.js";
-import { worldDependencies } from "../world-queries.js";
+import { createTrigger, deleteTrigger, inspectTrigger, updateTrigger } from "../authoring/triggers.js";
+import { worldDependencies } from "../world/world-queries.js";
 import { domainSchemas } from "./schemas.js";
-import { GameStudioProjectError } from "../project-error.js";
+import { GameStudioProjectError } from "../project/project-error.js";
 import { createOnly, readOnly, updateExisting } from "./annotations.js";
 function inspectedScriptTarget({ target, eventId: _eventId, ...flat }) {
   if (target !== undefined && Object.keys(flat).length > 0) {

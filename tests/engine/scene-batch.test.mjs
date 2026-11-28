@@ -1,11 +1,11 @@
-// engine/src/scene-batch.js: a scene batch applies all of its operations or none, against the revision it names.
+// engine/src/authoring/scene-batch.js: a scene batch applies all of its operations or none, against the revision it names.
 import assert from "node:assert/strict";
 import { chmod, mkdir, readdir } from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
 
-import { applySceneBatch } from "../../engine/src/scene-batch.js";
-import { loadProjectSnapshot } from "../../engine/src/project-snapshot.js";
+import { applySceneBatch } from "../../engine/src/authoring/scene-batch.js";
+import { loadProjectSnapshot } from "../../engine/src/project/project-snapshot.js";
 import { copyStarter, projectFiles } from "./support.mjs";
 
 async function starterScene(t) {

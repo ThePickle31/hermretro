@@ -9,7 +9,7 @@ import {
   explicitlyPatchedNativeScriptValues,
   findInvalidNativeScriptEvent,
   withNativeScriptEventIds,
-} from "./native-script-events.js";
+} from "../events/native-script-events.js";
 import {
   readProjectJsonWithRevision,
   resourceRevision,
@@ -17,8 +17,8 @@ import {
   writeProjectBytesAtomic,
 } from "./project-files.js";
 import { legacyPhysicalAssetMetadataLookup, legacyPluginAssetCandidates } from "./legacy-project-assets.js";
-import { PNG_SIGNATURE } from "./shared/bytes.js";
-import { asNumber, asString, isObject } from "./shared/values.js";
+import { PNG_SIGNATURE } from "../shared/bytes.js";
+import { asNumber, asString, isObject } from "../shared/values.js";
 import {
   resolveNativeAssetIdentity,
   assertNoActorPalette,
@@ -27,7 +27,7 @@ import {
   takenResourceSymbols,
   uniqueResourceSymbol,
   validateActorResource,
-} from "./resource-rules.js";
+} from "../authoring/resource-rules.js";
 const FORBIDDEN_KEYS = new Set(["__proto__", "prototype", "constructor"]);
 const IMMUTABLE_RESOURCE_KEYS = new Set(["id", "_resourceType", "_index"]);
 const ASSET_EXTENSIONS = new Set([".png", ".wav", ".uge", ".mod", ".vgm", ".vgz"]);

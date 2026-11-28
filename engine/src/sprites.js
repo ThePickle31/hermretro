@@ -10,8 +10,8 @@ import {
   resourceSlug,
   stableResourceId,
   writeProjectJsonAtomic,
-} from "./project-files.js";
-import { GameStudioProjectError } from "./project-error.js";
+} from "./project/project-files.js";
+import { GameStudioProjectError } from "./project/project-error.js";
 import { findAssetMetadata } from "./asset-common.js";
 const SOURCE_PREVIEW_LABEL = "Authored sprite source composite; not an emulator framebuffer or gameplay capture.";
 const MAX_PREVIEW_FRAMES = 32;

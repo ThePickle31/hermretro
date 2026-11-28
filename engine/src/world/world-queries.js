@@ -4,9 +4,9 @@ import {
   encodeSemanticCursor,
   isSemanticCursorCurrent,
   PROJECT_RESPONSE_LIMITS,
-} from "./project-access.js";
-import { isObject } from "./shared/values.js";
-import { GameStudioProjectError } from "./project-error.js";
+} from "../project/project-access.js";
+import { isObject } from "../shared/values.js";
+import { GameStudioProjectError } from "../project/project-error.js";
 const MAXIMUM_RELATIONS = 32;
 const MAXIMUM_TRAVERSED_REFERENCES = 100_000;
 const VALID_NODE_TYPES = new Set([

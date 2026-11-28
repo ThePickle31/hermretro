@@ -1,4 +1,4 @@
-// engine/src/project-snapshot.js: a project's inventory names what its files hold, and its revision, which every edit
+// engine/src/project/project-snapshot.js: a project's inventory names what its files hold, and its revision, which every edit
 // names to prove it read the latest project (scene-batch.test.mjs), stays put while nothing authored changes and moves
 // when anything does.
 import assert from "node:assert/strict";
@@ -6,7 +6,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
 
-import { inventoryProjectNormalized, loadProjectSnapshot, projectRevision } from "../../engine/src/project-snapshot.js";
+import { inventoryProjectNormalized, loadProjectSnapshot, projectRevision } from "../../engine/src/project/project-snapshot.js";
 import { copyStarter } from "./support.mjs";
 
 async function resource(project, relative) {

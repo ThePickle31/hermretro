@@ -4,7 +4,7 @@ import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { PNG } from "pngjs";
 import { createBackgroundMetadata, decodePngBytes, validateBackgroundPng } from "./assets.js";
-import { applyCollisionEdits } from "./collisions.js";
+import { applyCollisionEdits } from "./authoring/collisions.js";
 import { analyzeGraphicsImage } from "./graphics.js";
 import {
   applyBackgroundPaletteEdits,
@@ -12,10 +12,10 @@ import {
   resolvePaletteSlots,
   resolveUiPalette,
 } from "./palettes.js";
-import { resolveProjectPath, stableResourceId } from "./project-files.js";
-import { ProjectWorldIndex } from "./project-world-index.js";
-import { decodeResourceBytes } from "./resource-codec.js";
-import { applyPreparedProjectTransaction } from "./scene-batch.js";
+import { resolveProjectPath, stableResourceId } from "./project/project-files.js";
+import { ProjectWorldIndex } from "./world/project-world-index.js";
+import { decodeResourceBytes } from "./project/resource-codec.js";
+import { applyPreparedProjectTransaction } from "./authoring/scene-batch.js";
 import {
   applyTilemapOperations,
   prepareAtlasPixels,

@@ -4,9 +4,9 @@ import { link, lstat, mkdir, open, readFile, realpath, rename, rm, unlink } from
 import { hostname, userInfo } from "node:os";
 import path from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
-import { assertSafePlatformPath, isPathWithinRoot, platformPath } from "./platform.js";
+import { assertSafePlatformPath, isPathWithinRoot, platformPath } from "../platform.js";
 import { GameStudioProjectError } from "./project-error.js";
-import { isSystemError, sameFile } from "./shared/files.js";
+import { isSystemError, sameFile } from "../shared/files.js";
 function validateProjectPath(candidate, platform) {
   try {
     assertSafePlatformPath(candidate, platform);

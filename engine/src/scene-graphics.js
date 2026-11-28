@@ -3,9 +3,9 @@ import { mkdir, open, readFile } from "node:fs/promises";
 import path from "node:path";
 import { PNG } from "pngjs";
 import { contactSheetLayout, renderContactSheetPng } from "./contact-sheet.js";
-import { authoringScripts } from "./event-catalog.js";
+import { authoringScripts } from "./events/event-catalog.js";
 import { analyzeGraphics } from "./graphics.js";
-import { SCRIPT_KEYS } from "./native-script-events.js";
+import { SCRIPT_KEYS } from "./events/native-script-events.js";
 import {
   chromaticDisplayColor,
   decodeBackgroundPaletteTiles,
@@ -15,12 +15,12 @@ import {
   resolveUiPalette,
   validColors,
 } from "./palettes.js";
-import { inventoryProject } from "./project.js";
-import { readProjectJson, resolveProjectPath } from "./project-files.js";
+import { inventoryProject } from "./project/project.js";
+import { readProjectJson, resolveProjectPath } from "./project/project-files.js";
 import { scaledImage } from "./sprites.js";
 import { isObject } from "./shared/values.js";
-import { GameStudioProjectError } from "./project-error.js";
-import { COMPILER_EVENT_COMMANDS, eventCatalog } from "./event-definitions.js";
+import { GameStudioProjectError } from "./project/project-error.js";
+import { COMPILER_EVENT_COMMANDS, eventCatalog } from "./events/event-definitions.js";
 const MAX_TILE_DETAILS = 512;
 const DEFAULT_TILE_DETAILS = 64;
 const MAX_PREVIEW_PIXELS = 4_194_304;

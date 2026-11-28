@@ -2,7 +2,7 @@
 // as an MCP error result, with the fields that error carries.
 import { RecordingAccessError } from "../recording-maintenance.js";
 import { EmulatorError, EmulatorTimelineError } from "../emulator.js";
-import { ProjectTransactionError } from "../scene-batch.js";
+import { ProjectTransactionError } from "../authoring/scene-batch.js";
 import { PreviewInputError } from "../web-preview-input.js";
 import { ChromaticDeviceError } from "../chromatic.js";
 import { PlaytestError } from "../playtest-errors.js";

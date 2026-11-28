@@ -23521,18 +23521,18 @@ var StdioServerTransport = class {
   }
 };
 
-// src/scene-batch.js
+// src/authoring/scene-batch.js
 import { lstat as lstat6, readFile as readFile4, rmdir as rmdir2, unlink as unlink4 } from "node:fs/promises";
 import path14 from "node:path";
 import { isDeepStrictEqual } from "node:util";
 
-// src/native-import-files.js
+// src/project/native-import-files.js
 import { randomUUID as randomUUID2 } from "node:crypto";
 import { constants as constants2 } from "node:fs";
 import { link as link2, lstat as lstat3, mkdir as mkdir2, mkdtemp, open as open2, opendir, rename as rename2, rmdir, unlink as unlink2 } from "node:fs/promises";
 import path3 from "node:path";
 
-// src/project-files.js
+// src/project/project-files.js
 import { createHash, randomUUID } from "node:crypto";
 import { constants } from "node:fs";
 import { link, lstat as lstat2, mkdir, open, readFile, realpath as realpath2, rename, rm, unlink } from "node:fs/promises";
@@ -23855,7 +23855,7 @@ async function verifyWindowsPrivatePath(candidate, options = {}) {
   }
 }
 
-// src/project-error.js
+// src/project/project-error.js
 var GameStudioProjectError = class extends Error {
   code;
   resourcePath;
@@ -23875,7 +23875,7 @@ function sameFile(left, right) {
   return left.dev === right.dev && left.ino === right.ino;
 }
 
-// src/project-files.js
+// src/project/project-files.js
 function validateProjectPath(candidate, platform) {
   try {
     assertSafePlatformPath(candidate, platform);
@@ -24512,7 +24512,7 @@ function sha256Hex(value) {
   return createHash2("sha256").update(value).digest("hex");
 }
 
-// src/native-import-files.js
+// src/project/native-import-files.js
 var missing = (error2) => !!error2 && typeof error2 === "object" && "code" in error2 && error2.code === "ENOENT";
 var fail = (code, message2) => {
   throw new GameStudioProjectError(code, message2);
@@ -24955,16 +24955,16 @@ async function readNativeProjectMetadata(root) {
   return values;
 }
 
-// src/actors.js
+// src/authoring/actors.js
 import { lstat as lstat5, unlink as unlink3 } from "node:fs/promises";
 import path7 from "node:path";
 
-// src/project.js
+// src/project/project.js
 import { createHash as createHash3 } from "node:crypto";
 import { access, lstat as lstat4, mkdir as mkdir3, open as open3, readdir, readFile as readFile2, realpath as realpath3, rename as rename3, rm as rm2, stat } from "node:fs/promises";
 import path6 from "node:path";
 
-// src/project-access.js
+// src/project/project-access.js
 var PROJECT_REVISION_ALGORITHM = "sha256-merkle-v2";
 var PUBLIC_REVISION_DIRECTORIES = ["project", "assets"];
 var PROJECT_RESPONSE_LIMITS = Object.freeze({
@@ -25008,7 +25008,7 @@ function isSemanticCursorCurrent(payload, current, query) {
   return isSemanticCursorPayload(payload) && payload.revision === current.revision && payload.revisionAlgorithm === current.revisionAlgorithm && payload.selectionGeneration === current.selectionGeneration && payload.semanticGeneration === current.semanticGeneration && payload.query === query;
 }
 
-// src/resource-codec.js
+// src/project/resource-codec.js
 var ResourceCodecError = class extends Error {
   code;
   constructor(code, message2) {
@@ -25178,7 +25178,7 @@ var FrozenMap = class {
   }
 };
 
-// src/event-definitions.js
+// src/events/event-definitions.js
 import path5 from "node:path";
 import { readdirSync, readFileSync, realpathSync as realpathSync2, statSync } from "node:fs";
 
@@ -25194,8 +25194,8 @@ function enginePath(relative6) {
   return fileURLToPath(engineUrl(relative6));
 }
 
-// src/event-definitions.js
-var EVENT_CATALOG_URL = engineUrl("src/gb-studio-events.json");
+// src/events/event-definitions.js
+var EVENT_CATALOG_URL = engineUrl("src/events/gb-studio-events.json");
 var eventCatalogCache;
 function eventCatalog() {
   eventCatalogCache ??= JSON.parse(readFileSync(EVENT_CATALOG_URL, "utf8"));
@@ -25297,7 +25297,7 @@ function unavailableEventMessage(command, where) {
   return `${where} uses ${command}. ${entry.unavailable} ${deprecatedEventGuidance(command)}`;
 }
 
-// src/native-script-events.js
+// src/events/native-script-events.js
 var SCRIPT_KEYS = /^(?:script|[A-Za-z][A-Za-z0-9]*Script)$/;
 var ACTOR_PROPERTIES = /* @__PURE__ */ new Set([
   "xpos",
@@ -25529,7 +25529,7 @@ function findInvalidNativeScriptEvent(proposed, previous, options = {}) {
   return void 0;
 }
 
-// src/legacy-project-assets.js
+// src/project/legacy-project-assets.js
 function isAssetFolder(folder) {
   return folder === "backgrounds" || folder === "sprites";
 }
@@ -25594,7 +25594,7 @@ function legacyPluginAssetCandidates(discovery) {
   return [...paths.values()].flatMap((candidates) => candidates.length === 1 ? candidates : []);
 }
 
-// src/resource-rules.js
+// src/authoring/resource-rules.js
 function resolveNativeAssetIdentity(source, id3) {
   const indexed = "asset" in source ? source.asset({ assetId: id3 }) : void 0;
   const matches2 = indexed?.matches ?? ("assets" in source ? source.assets.filter((asset) => asset.id === id3) : []);
@@ -25773,7 +25773,7 @@ function validateActorResource(inventory, scene, actor, previous, options = {}) 
   if (invalid3) throw new GameStudioProjectError("INVALID_EVENT", invalid3.message);
 }
 
-// src/project.js
+// src/project/project.js
 var FORBIDDEN_KEYS = /* @__PURE__ */ new Set(["__proto__", "prototype", "constructor"]);
 var IMMUTABLE_RESOURCE_KEYS = /* @__PURE__ */ new Set(["id", "_resourceType", "_index"]);
 var ASSET_EXTENSIONS = /* @__PURE__ */ new Set([".png", ".wav", ".uge", ".mod", ".vgm", ".vgz"]);
@@ -26951,7 +26951,7 @@ async function updateSettings(projectPath, updates, indexedAccess) {
   });
 }
 
-// src/actors.js
+// src/authoring/actors.js
 function mergeResourceObjects(existing, changes) {
   const merged = { ...existing };
   for (const [key, value] of Object.entries(changes)) {
@@ -27286,7 +27286,7 @@ async function deleteActor(projectPath, input, access4) {
   });
 }
 
-// src/collisions.js
+// src/authoring/collisions.js
 import path8 from "node:path";
 var MAXIMUM_SCENE_DIMENSION = 255;
 var MAXIMUM_EDITS = 1024;
@@ -27519,7 +27519,7 @@ async function editCollisions(projectPath, input, access4) {
   });
 }
 
-// src/game-scripts.js
+// src/authoring/game-scripts.js
 import path9 from "node:path";
 var FORBIDDEN_KEYS2 = /* @__PURE__ */ new Set(["__proto__", "prototype", "constructor"]);
 var VALID_DIRECTIONS = /* @__PURE__ */ new Set(["up", "down", "left", "right"]);
@@ -27963,7 +27963,7 @@ async function createSceneTransition(projectPath, input, access4) {
   );
 }
 
-// src/game-variables.js
+// src/authoring/game-variables.js
 import path10 from "node:path";
 var MAXIMUM_AUTOMATIC_VARIABLE_ID = 511;
 var FORBIDDEN_KEYS3 = /* @__PURE__ */ new Set(["__proto__", "prototype", "constructor"]);
@@ -28184,12 +28184,12 @@ async function updateVariable(projectPath, input, access4) {
   };
 }
 
-// src/project-snapshot.js
+// src/project/project-snapshot.js
 import { createHash as createHash5 } from "node:crypto";
 import { readdir as readdir2, readFile as readFile3, realpath as realpath4 } from "node:fs/promises";
 import path12 from "node:path";
 
-// src/project-revision.js
+// src/project/project-revision.js
 import { createHash as createHash4 } from "node:crypto";
 import path11 from "node:path";
 var SHA256_HEX2 = /^[a-f\d]{64}$/u;
@@ -28325,7 +28325,7 @@ function isPublicProjectRevisionPath(relativePath2, descriptorRelativePath) {
   return normalized === descriptor || PUBLIC_REVISION_DIRECTORIES.some((directory) => normalized.startsWith(`${directory}/`));
 }
 
-// src/project-snapshot.js
+// src/project/project-snapshot.js
 var RESOURCE_ORDER = ["scene", "actor", "trigger", "palette", "asset", "variable", "diagnostic"];
 var RESOURCE_KINDS = new Set(RESOURCE_ORDER);
 var MAXIMUM_PAGE_BYTES = 32 * 1024;
@@ -29005,7 +29005,7 @@ async function inspectProject(projectPath, options = {}, indexedAccess) {
   return inspectProjectSnapshot(snapshot, { diagnosticLimit: options.diagnosticLimit });
 }
 
-// src/triggers.js
+// src/authoring/triggers.js
 import path13 from "node:path";
 function findSceneTrigger(scene, triggerId, access4) {
   const trigger = access4 ? access4.trigger(scene.id, triggerId) : scene.triggers.find((candidate) => candidate.id === triggerId);
@@ -29295,7 +29295,7 @@ async function deleteTrigger(projectPath, input, access4) {
   });
 }
 
-// src/scene-batch.js
+// src/authoring/scene-batch.js
 var MAX_BATCH_OPERATIONS = 100;
 var MAX_INSPECTION_RESOURCES = 100;
 var MAX_INSPECTION_EVENTS = 250;
@@ -34401,17 +34401,17 @@ function createMcpPathPrivacy(options) {
   return (value) => redactValue(value, sanitizeString);
 }
 
-// src/project-session.js
+// src/project/project-session.js
 import { realpathSync as realpathSync5, statSync as statSync2 } from "node:fs";
 import { lstat as lstat13, mkdir as mkdir6, open as open7, readdir as readdir7, readFile as readFile8, realpath as realpath12, rmdir as rmdir3, stat as stat5, unlink as unlink5 } from "node:fs/promises";
 import path25 from "node:path";
 
-// src/project-world-index.js
+// src/world/project-world-index.js
 import { createHash as createHash14 } from "node:crypto";
 import { lstat as lstat12, readdir as readdir6, readFile as readFile7, realpath as realpath11, stat as stat4 } from "node:fs/promises";
 import path24 from "node:path";
 
-// src/project-tree-watcher.js
+// src/project/project-tree-watcher.js
 import { EventEmitter } from "node:events";
 import { lstatSync as lstatSync3, readdirSync as readdirSync3, watch } from "node:fs";
 import path21 from "node:path";
@@ -34557,12 +34557,12 @@ function watchProjectTree(root, options, listener) {
   return process.platform === "linux" ? new ProjectTreeWatcher(root, options, listener) : watch(root, options, listener);
 }
 
-// src/world-script-graph.js
+// src/world/world-script-graph.js
 import { createHash as createHash13 } from "node:crypto";
 import { readdir as readdir5, readFile as readFile6, realpath as realpath10 } from "node:fs/promises";
 import path23 from "node:path";
 
-// src/custom-event-dependencies.js
+// src/world/custom-event-dependencies.js
 import { createHash as createHash12 } from "node:crypto";
 
 // src/reviewed-compiler.js
@@ -34679,7 +34679,7 @@ async function observeReviewedCompiler(projectRoot, profiles, configuredRoot, de
   }
 }
 
-// src/custom-event-dependencies.js
+// src/world/custom-event-dependencies.js
 var CUSTOM_EVENT_RESOLUTION_PROFILE = "gb-studio-4.3.2/project-event-exports/v1";
 var EVENT_FILE = /^plugins\/[^/]+\/(?:[^/]+\/)*events\/event[^/]*\.js$/;
 var SHA2562 = /^[a-f0-9]{64}$/;
@@ -34902,7 +34902,7 @@ function extractReviewedEvent(contract, args, children, context) {
 }
 var REVIEWED_CUSTOM_EVENTS = new ReviewedEventRegistry([]);
 
-// src/world-script-graph.js
+// src/world/world-script-graph.js
 var SCRIPT_KEY = /^(?:script|[A-Za-z][A-Za-z0-9]*Script)$/;
 var FORMAL_VARIABLE = /^V\d+$/;
 var LOCAL_VARIABLE = /^L\d+$/;
@@ -35796,7 +35796,7 @@ async function buildWorldScriptGraphInternal(projectRoot, options, resolution, o
   };
 }
 
-// src/project-world-index.js
+// src/world/project-world-index.js
 var ASSET_EXTENSIONS2 = /* @__PURE__ */ new Set([".png", ".wav", ".uge", ".mod", ".vgm", ".vgz"]);
 var MAXIMUM_DIRTY_PATHS = 2048;
 var WATCH_RETRY_MS = 1e3;
@@ -37139,7 +37139,7 @@ var ProjectWorldIndex = class {
   }
 };
 
-// src/project-session.js
+// src/project/project-session.js
 var BLANK_PROJECT_GAME_TYPES = ["TOPDOWN", "PLATFORM", "ADVENTURE", "SHMUP", "POINTNCLICK"];
 var BLANK_PROJECT_COLOR_MODES = ["mono", "mixed", "color"];
 var EXCLUDED_TEMPLATE_DIRECTORIES = /* @__PURE__ */ new Set([".git", ".local", "artifacts", "build", "dist", "node_modules"]);
@@ -38742,7 +38742,7 @@ async function inspectAudioAsset(loaded) {
   return audioResult(loaded.metadata, loaded.assetPath, inspectAudio(type, extension, bytes2));
 }
 
-// src/engine-fields.js
+// src/authoring/engine-fields.js
 import path27 from "node:path";
 var MAX_ENGINE_FIELD_INSPECTION = 250;
 var MAX_ENGINE_FIELD_UPDATES = 100;
@@ -40413,7 +40413,7 @@ function renderContactSheetPng(options) {
   };
 }
 
-// src/event-catalog.js
+// src/events/event-catalog.js
 import path30 from "node:path";
 var EVENT_LIST_LIMIT = 40;
 var EVENT_UNCATEGORIZED = "Uncategorized";
@@ -43428,13 +43428,13 @@ async function deleteAsset(projectRoot, input, access4) {
   return { ...assetResult(loaded.metadata, loaded.assetPath), deleted: true };
 }
 
-// src/dialogue-preview.js
+// src/authoring/dialogue-preview.js
 var import_pngjs7 = __toESM(require_png(), 1);
 import { createHash as createHash21 } from "node:crypto";
 import { lstat as lstat14, mkdir as mkdir10, open as open13, readFile as readFile13, realpath as realpath16 } from "node:fs/promises";
 import path35 from "node:path";
 
-// src/dialogue.js
+// src/authoring/dialogue.js
 var import_pngjs6 = __toESM(require_png(), 1);
 import { readFile as readFile12, realpath as realpath15, stat as stat6 } from "node:fs/promises";
 import path34 from "node:path";
@@ -44053,7 +44053,7 @@ async function analyzeDialogue(projectPath, input = {}, access4) {
   return access4 || input.eventLimit !== void 0 || input.pageLimit !== void 0 ? projectDialogueAnalysis(analysis, input) : analysis;
 }
 
-// src/dialogue-preview.js
+// src/authoring/dialogue-preview.js
 var SCREEN_WIDTH2 = 160;
 var SCREEN_HEIGHT2 = 144;
 var TILE_SIZE3 = 8;
@@ -44388,7 +44388,7 @@ async function previewDialogue(projectPath, input, access4) {
   };
 }
 
-// src/world-queries.js
+// src/world/world-queries.js
 import { createHash as createHash22 } from "node:crypto";
 var MAXIMUM_RELATIONS = 32;
 var MAXIMUM_TRAVERSED_REFERENCES = 1e5;
