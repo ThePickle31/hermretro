@@ -10,11 +10,11 @@ import {
   writeProjectJsonAtomic,
   stableResourceId,
   resourceSlug,
-} from "./project-files.js";
-import { inventoryProject } from "./project.js";
+} from "./project/project-files.js";
+import { inventoryProject } from "./project/project.js";
 import { enginePath } from "./engine-root.js";
 import { isSystemError } from "./shared/files.js";
-import { GameStudioProjectError } from "./project-error.js";
+import { GameStudioProjectError } from "./project/project-error.js";
 import { RESOURCE_ID, assetError, assertDistributedProject, ensureName } from "./asset-common.js";
 
 const AUDIO_FORMATS = {

@@ -3,7 +3,7 @@ import { constants } from "node:fs";
 import { link, lstat, mkdir, mkdtemp, open, opendir, rename, rmdir, unlink } from "node:fs/promises";
 import path from "node:path";
 import { resolveProjectPath } from "./project-files.js";
-import { sha256Hex } from "./shared/bytes.js";
+import { sha256Hex } from "../shared/bytes.js";
 import { GameStudioProjectError } from "./project-error.js";
 const missing = (error) => !!error && typeof error === "object" && "code" in error && error.code === "ENOENT";
 const fail = (code, message) => {

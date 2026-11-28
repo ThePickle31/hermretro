@@ -1,4 +1,4 @@
-// engine/src/project-world-index.js: what a project's events mean can change with its plugins/ files, so every
+// engine/src/world/project-world-index.js: what a project's events mean can change with its plugins/ files, so every
 // change to them moves the semantic generation an edit checks against, and putting the old bytes back moves it
 // again: an edit prepared before is stale either way, never current again. Each step asks for the full rescan
 // (strongRefresh) rather than waiting on the folder watcher, whose events reach macOS later than Linux.
@@ -7,7 +7,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
 
-import { ProjectWorldIndex } from "../../engine/src/project-world-index.js";
+import { ProjectWorldIndex } from "../../engine/src/world/project-world-index.js";
 import { copyStarter } from "./support.mjs";
 
 test("editing a plugin file and putting it back leaves the earlier semantic generation stale", async (t) => {

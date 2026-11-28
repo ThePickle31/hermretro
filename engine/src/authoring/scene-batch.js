@@ -10,7 +10,7 @@ import {
   finalizeNativeReplacement,
   NativeRecoveryConflict,
   NativeImportFileError,
-} from "./native-import-files.js";
+} from "../project/native-import-files.js";
 import { createActorResource, mergeActorChanges } from "./actors.js";
 import { applyCollisionEdits } from "./collisions.js";
 import { applyScriptEdit, buildSceneTransitionEvent, liftTargetEventId } from "./game-scripts.js";
@@ -27,19 +27,19 @@ import {
   withProjectResourceWriteLock,
   withProjectWriteLock,
   writeProjectBytesAtomic,
-} from "./project-files.js";
-import { PROJECT_REVISION_ALGORITHM } from "./project-access.js";
-import { loadProjectSnapshot, projectRevision, projectRevisionBeforeAdditions } from "./project-snapshot.js";
-import { discoverProject, validateNativeSceneUpdate } from "./project.js";
+} from "../project/project-files.js";
+import { PROJECT_REVISION_ALGORITHM } from "../project/project-access.js";
+import { loadProjectSnapshot, projectRevision, projectRevisionBeforeAdditions } from "../project/project-snapshot.js";
+import { discoverProject, validateNativeSceneUpdate } from "../project/project.js";
 import { createTriggerResource, mergeTriggerChanges, validateTriggerResource } from "./triggers.js";
 import {
   explicitlyPatchedNativeScriptValues,
   findInvalidNativeScriptEvent,
   withNativeScriptEventIds,
-} from "./native-script-events.js";
-import { sha256Hex } from "./shared/bytes.js";
-import { isObject } from "./shared/values.js";
-import { GameStudioProjectError } from "./project-error.js";
+} from "../events/native-script-events.js";
+import { sha256Hex } from "../shared/bytes.js";
+import { isObject } from "../shared/values.js";
+import { GameStudioProjectError } from "../project/project-error.js";
 import {
   resolveNativeAssetIdentity,
   IMMUTABLE_KEYS as RESOURCE_IMMUTABLE_KEYS,

@@ -1,18 +1,18 @@
 import path from "node:path";
-import { inventoryProject } from "./project.js";
+import { inventoryProject } from "../project/project.js";
 import {
   readProjectJsonWithRevision,
   resourceRevision,
   withProjectResourceWriteLock,
   writeProjectJsonAtomic,
-} from "./project-files.js";
+} from "../project/project-files.js";
 import {
   assignNativeScriptEventIds,
   explicitlyPatchedNativeScriptValues,
   findInvalidNativeScriptEvent,
-} from "./native-script-events.js";
-import { isObject } from "./shared/values.js";
-import { GameStudioProjectError } from "./project-error.js";
+} from "../events/native-script-events.js";
+import { isObject } from "../shared/values.js";
+import { GameStudioProjectError } from "../project/project-error.js";
 const FORBIDDEN_KEYS = new Set(["__proto__", "prototype", "constructor"]);
 const VALID_DIRECTIONS = new Set(["up", "down", "left", "right"]);
 const MAXIMUM_EVENT_DEPTH = 64;

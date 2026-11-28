@@ -1,11 +1,11 @@
 import { readFile, realpath, stat } from "node:fs/promises";
 import path from "node:path";
 import { PNG } from "pngjs";
-import { PROJECT_RESPONSE_LIMITS } from "./project-access.js";
-import { loadProjectSnapshot } from "./project-snapshot.js";
-import { isObject } from "./shared/values.js";
-import { PNG_SIGNATURE } from "./shared/bytes.js";
-import { GameStudioProjectError } from "./project-error.js";
+import { PROJECT_RESPONSE_LIMITS } from "../project/project-access.js";
+import { loadProjectSnapshot } from "../project/project-snapshot.js";
+import { isObject } from "../shared/values.js";
+import { PNG_SIGNATURE } from "../shared/bytes.js";
+import { GameStudioProjectError } from "../project/project-error.js";
 const TILE_SIZE = 8;
 const SCREEN_WIDTH = 160;
 const SCREEN_HEIGHT = 144;

@@ -1,11 +1,11 @@
 import { createHash } from "node:crypto";
 import { readdir, readFile, realpath } from "node:fs/promises";
 import path from "node:path";
-import { PROJECT_RESPONSE_LIMITS } from "./project-access.js";
-import { resolveProjectPath } from "./project-files.js";
-import { inventoryProject } from "./project.js";
+import { PROJECT_RESPONSE_LIMITS } from "../project/project-access.js";
+import { resolveProjectPath } from "../project/project-files.js";
+import { inventoryProject } from "../project/project.js";
 import { extractReviewedEvent, REVIEWED_CUSTOM_EVENTS } from "./custom-event-dependencies.js";
-import { isObject } from "./shared/values.js";
+import { isObject } from "../shared/values.js";
 const SCRIPT_KEY = /^(?:script|[A-Za-z][A-Za-z0-9]*Script)$/;
 const FORMAL_VARIABLE = /^V\d+$/;
 const LOCAL_VARIABLE = /^L\d+$/;

@@ -1,8 +1,8 @@
 // What the asset tools share: a resource id's form, an asset error, the checks before writing an asset, and finding an
 // asset's metadata. It imports none of the asset modules, so each of them can use it.
-import { GameStudioProjectError } from "./project-error.js";
-import { discoverProject, inventoryProject } from "./project.js";
-import { projectRelativePath, resolveProjectPath, readProjectJson } from "./project-files.js";
+import { GameStudioProjectError } from "./project/project-error.js";
+import { discoverProject, inventoryProject } from "./project/project.js";
+import { projectRelativePath, resolveProjectPath, readProjectJson } from "./project/project-files.js";
 export const RESOURCE_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 export function assetError(code, message, resourcePath) {
   throw new GameStudioProjectError(code, message, resourcePath);

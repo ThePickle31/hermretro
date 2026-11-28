@@ -1,8 +1,8 @@
 import path from "node:path";
 import { SCRIPT_KEYS, MAXIMUM_EVENT_DEPTH } from "./native-script-events.js";
-import { supplementalResources } from "./world-script-graph.js";
-import { isObject } from "./shared/values.js";
-import { GameStudioProjectError } from "./project-error.js";
+import { supplementalResources } from "../world/world-script-graph.js";
+import { isObject } from "../shared/values.js";
+import { GameStudioProjectError } from "../project/project-error.js";
 import { eventCatalog } from "./event-definitions.js";
 
 const EVENT_LIST_LIMIT = 40;

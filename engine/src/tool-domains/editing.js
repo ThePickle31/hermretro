@@ -1,10 +1,10 @@
 // The first editing tools: a scene, an actor, dialogue, the game's settings, and the graphics analysis.
 import { z } from "zod";
-import { createScene, updateScene, createActor, updateDialogue, updateSettings } from "../project.js";
-import { analyzeDialogue } from "../dialogue.js";
+import { createScene, updateScene, createActor, updateDialogue, updateSettings } from "../project/project.js";
+import { analyzeDialogue } from "../authoring/dialogue.js";
 import { analyzeGraphics } from "../graphics.js";
 import { customProperties, dimension, direction, identifier, revision, tileCoordinate } from "./schemas.js";
-import { GameStudioProjectError } from "../project-error.js";
+import { GameStudioProjectError } from "../project/project-error.js";
 import { createOnly, readOnly, updateExisting } from "./annotations.js";
 import { boundedPath } from "./schemas.js";
 
