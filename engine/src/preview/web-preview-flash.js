@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
-import { flashFailureDetails } from "./chromatic-failure-diagnostics.js";
-import { chromaticErrorMessage } from "./chromatic.js";
-import { isObject } from "./shared/values.js";
+import { flashFailureDetails } from "../device/chromatic-failure-diagnostics.js";
+import { chromaticErrorMessage } from "../device/chromatic.js";
+import { isObject } from "../shared/values.js";
 export class PreviewFlashError extends Error {
   code;
   constructor(code, message) {

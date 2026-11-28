@@ -6,7 +6,7 @@ import {
   recordingId,
   savedRecordingKey,
   RECORDING_DRAIN_MS,
-} from "./web-annotations/recording-protocol.js";
+} from "../web-annotations/recording-protocol.js";
 const errorText = (error) => (error instanceof Error ? error.message : String(error)).slice(0, 512);
 /** One async recording, with independent durable ownership and fresh close acknowledgments. */
 export class PreviewRecordingBroker {

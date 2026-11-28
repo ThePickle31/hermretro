@@ -1,8 +1,8 @@
 import path from "node:path";
 import { z } from "zod";
 import { deleteActor, inspectActor, updateActor } from "../authoring/actors.js";
-import { deleteAsset, importAsset, inspectAsset, updateAsset } from "../assets.js";
-import { composeMusic } from "../audio.js";
+import { deleteAsset, importAsset, inspectAsset, updateAsset } from "../assets/assets.js";
+import { composeMusic } from "../assets/audio.js";
 import { editCollisions, inspectCollisions } from "../authoring/collisions.js";
 import { previewDialogue } from "../authoring/dialogue-preview.js";
 import { analyzeDialogue } from "../authoring/dialogue.js";
@@ -16,10 +16,10 @@ import {
   inspectPalettes,
   paintBackgroundPalette,
   updatePalette,
-} from "../palettes.js";
+} from "../graphics/palettes.js";
 import { applySceneBatch, deleteScene, inspectScene } from "../authoring/scene-batch.js";
-import { analyzeSceneGraphics, previewSceneContactSheet, previewSceneGraphics } from "../scene-graphics.js";
-import { inspectSprite, previewSprite, spriteContactSheet, updateSprite } from "../sprites.js";
+import { analyzeSceneGraphics, previewSceneContactSheet, previewSceneGraphics } from "../graphics/scene-graphics.js";
+import { inspectSprite, previewSprite, spriteContactSheet, updateSprite } from "../graphics/sprites.js";
 import { createTrigger, deleteTrigger, inspectTrigger, updateTrigger } from "../authoring/triggers.js";
 import { worldDependencies } from "../world/world-queries.js";
 import { domainSchemas } from "./schemas.js";

@@ -3,19 +3,19 @@ import { lstat, open } from "node:fs/promises";
 import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { PNG } from "pngjs";
-import { createBackgroundMetadata, decodePngBytes, validateBackgroundPng } from "./assets.js";
-import { applyCollisionEdits } from "./authoring/collisions.js";
-import { analyzeGraphicsImage } from "./graphics.js";
+import { createBackgroundMetadata, decodePngBytes, validateBackgroundPng } from "../assets/assets.js";
+import { applyCollisionEdits } from "../authoring/collisions.js";
+import { analyzeGraphicsImage } from "../graphics/graphics.js";
 import {
   applyBackgroundPaletteEdits,
   decodeBackgroundPaletteTiles,
   resolvePaletteSlots,
   resolveUiPalette,
-} from "./palettes.js";
-import { resolveProjectPath, stableResourceId } from "./project/project-files.js";
-import { ProjectWorldIndex } from "./world/project-world-index.js";
-import { decodeResourceBytes } from "./project/resource-codec.js";
-import { applyPreparedProjectTransaction } from "./authoring/scene-batch.js";
+} from "../graphics/palettes.js";
+import { resolveProjectPath, stableResourceId } from "../project/project-files.js";
+import { ProjectWorldIndex } from "../world/project-world-index.js";
+import { decodeResourceBytes } from "../project/resource-codec.js";
+import { applyPreparedProjectTransaction } from "../authoring/scene-batch.js";
 import {
   applyTilemapOperations,
   prepareAtlasPixels,
@@ -29,7 +29,7 @@ import {
   validateRoomDimensions,
 } from "./tilemap-compose.js";
 import { atlasSchema, MAX_TILEMAP_JSON_BYTES, roomSchema, tilemapSchemas } from "./tilemap-schema.js";
-import { sha256Hex } from "./shared/bytes.js";
+import { sha256Hex } from "../shared/bytes.js";
 const MAX_PNG_BYTES = 16 * 1024 * 1024;
 const jsonBytes = (value) => Buffer.from(`${JSON.stringify(value, null, 2)}\n`);
 function parse(schema, value) {

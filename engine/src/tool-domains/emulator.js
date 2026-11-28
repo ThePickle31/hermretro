@@ -1,6 +1,6 @@
 // Running a ROM in the headless emulator: run, replay, step, observe, inspect, listen, and close.
 import { z } from "zod";
-import { displayPng, renderContactSheetPng } from "../contact-sheet.js";
+import { displayPng, renderContactSheetPng } from "../graphics/contact-sheet.js";
 import { EmulatorError } from "../emulator/emulator.js";
 import { domainSchemas, emptyInput, emulatorColorCorrection, pathSchema } from "./schemas.js";
 import { changeSession, closeSession, readOnly, replaceSession } from "./annotations.js";

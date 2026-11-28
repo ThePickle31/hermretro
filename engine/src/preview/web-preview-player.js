@@ -1,9 +1,9 @@
 import { createHash, randomUUID } from "node:crypto";
 import { PreviewRecordingBroker } from "./web-preview-recording.js";
-import { parseRecordingState } from "./web-annotations/recording-protocol.js";
+import { parseRecordingState } from "../web-annotations/recording-protocol.js";
 import { PreviewInputBroker } from "./web-preview-input.js";
-import { parseInputReadiness } from "./web-annotations/input-protocol.js";
-import { MAX_SAVE_STATE_FILE_BYTES } from "./web-annotations/save-state.js";
+import { parseInputReadiness } from "../web-annotations/input-protocol.js";
+import { MAX_SAVE_STATE_FILE_BYTES } from "../web-annotations/save-state.js";
 const VIEW_TTL_MS = 5_000;
 const MAX_TIMEOUT_MS = 15_000;
 const MAX_VIEWS = 8;

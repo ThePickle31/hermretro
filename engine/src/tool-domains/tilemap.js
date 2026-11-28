@@ -1,5 +1,11 @@
-import { compileTilemap, createTilemap, createTilemapAtlas, editTilemap, inspectTilemap } from "../tilemaps.js";
-import { tilemapSchemas } from "../tilemap-schema.js";
+import {
+  compileTilemap,
+  createTilemap,
+  createTilemapAtlas,
+  editTilemap,
+  inspectTilemap,
+} from "../tilemaps/tilemaps.js";
+import { tilemapSchemas } from "../tilemaps/tilemap-schema.js";
 import { createOnly, readOnly, updateExisting } from "./annotations.js";
 /** Fixed native authoring operations; no arbitrary file, script or raster-evaluation surface. */
 export function registerTilemapTools(server, context) {

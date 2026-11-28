@@ -2,7 +2,7 @@ import { open, realpath } from "node:fs/promises";
 import path from "node:path";
 import { PNG } from "pngjs";
 import { includesPalette, MAX_PALETTES, packTilePalettes } from "./graphics-palette-packing.js";
-import { PNG_SIGNATURE } from "./shared/bytes.js";
+import { PNG_SIGNATURE } from "../shared/bytes.js";
 const MAX_IMAGE_BYTES = 24 * 1024 * 1024;
 const MAX_IMAGE_DIMENSION = 4096;
 const MAX_IMAGE_PIXELS = 4096 * 1024;

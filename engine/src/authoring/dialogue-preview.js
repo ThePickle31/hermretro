@@ -3,7 +3,7 @@ import { lstat, mkdir, open, readFile, realpath } from "node:fs/promises";
 import path from "node:path";
 import { PNG } from "pngjs";
 import { prepareDialogue } from "./dialogue.js";
-import { resolveUiPalette } from "../palettes.js";
+import { resolveUiPalette } from "../graphics/palettes.js";
 import { PNG_SIGNATURE } from "../shared/bytes.js";
 import { GameStudioProjectError } from "../project/project-error.js";
 const SCREEN_WIDTH = 160;

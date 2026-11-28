@@ -18,6 +18,12 @@ Every change to the engine raises its version, `version` in `package.json` (2.0.
 version first. A note in this file is not a change to the engine. 2.0.0, the first version named `hermretro-engine`,
 holds every change since ModRetro's 1.0.34.
 
+## 2.0.12
+
+- src/preview/, src/graphics/, src/assets/, src/tilemaps/, src/device/: the preview, graphics, asset, tilemap and
+  Chromatic modules move into a folder by area, the last of the folders: src/ keeps only the server (entry.js,
+  engine-root.js, mcp-path-privacy.js), platform.js and the folders (compare_moves.mjs: moves only)
+
 ## 2.0.11
 
 - src/build/, src/debug/, src/emulator/, src/recording/: the build, debugging, emulator and recording modules move

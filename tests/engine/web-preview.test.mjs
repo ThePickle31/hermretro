@@ -1,4 +1,4 @@
-// engine/src/web-preview.js: the page a running preview assembles from a game's web export, as a browser loads it.
+// engine/src/preview/web-preview.js: the page a running preview assembles from a game's web export, as a browser loads it.
 // Every script the page names is served, and so is every module the annotation scripts import, followed as the browser
 // follows them. tests/repo/test_engine_served_files.py checks the lists and the template; this checks the page itself.
 import assert from "node:assert/strict";
@@ -10,7 +10,7 @@ import test from "node:test";
 
 import * as acorn from "acorn";
 
-import { WebPreviewService } from "../../engine/src/web-preview.js";
+import { WebPreviewService } from "../../engine/src/preview/web-preview.js";
 import { copyStarter } from "./support.mjs";
 
 const REPO = new URL("../../", import.meta.url);

@@ -4,11 +4,11 @@ import path from "node:path";
 import { inflateSync } from "node:zlib";
 import { PNG } from "pngjs";
 import { inspectAudioAsset, isAudioKind, prepareAudioImport } from "./audio.js";
-import { ENGINE_FIELD_RESOURCE_PATH, fieldEntries, selectEngineFields } from "./authoring/engine-fields.js";
-import { analyzeGraphicsImage } from "./graphics.js";
-import { decodeBackgroundPaletteTiles, paletteProject } from "./palettes.js";
-import { applyPreparedProjectTransaction } from "./authoring/scene-batch.js";
-import { projectColorMode } from "./scene-graphics.js";
+import { ENGINE_FIELD_RESOURCE_PATH, fieldEntries, selectEngineFields } from "../authoring/engine-fields.js";
+import { analyzeGraphicsImage } from "../graphics/graphics.js";
+import { decodeBackgroundPaletteTiles, paletteProject } from "../graphics/palettes.js";
+import { applyPreparedProjectTransaction } from "../authoring/scene-batch.js";
+import { projectColorMode } from "../graphics/scene-graphics.js";
 import {
   projectPathExists,
   projectRelativePath,
@@ -16,18 +16,18 @@ import {
   resourceSlug,
   stableResourceId,
   writeProjectJsonAtomic,
-} from "./project/project-files.js";
-import { inventoryProject } from "./project/project.js";
-import { createSpriteResource } from "./sprites.js";
-import { createNativeSpriteMetadata, MAX_NATIVE_METADATA_BYTES } from "./native-sprite-metadata.js";
+} from "../project/project-files.js";
+import { inventoryProject } from "../project/project.js";
+import { createSpriteResource } from "../graphics/sprites.js";
+import { createNativeSpriteMetadata, MAX_NATIVE_METADATA_BYTES } from "../graphics/native-sprite-metadata.js";
 import {
   nativeImportPath,
   readNativeImportSnapshot,
   readNativeProjectMetadata,
-} from "./project/native-import-files.js";
-import { PNG_SIGNATURE } from "./shared/bytes.js";
-import { isSystemError } from "./shared/files.js";
-import { GameStudioProjectError } from "./project/project-error.js";
+} from "../project/native-import-files.js";
+import { PNG_SIGNATURE } from "../shared/bytes.js";
+import { isSystemError } from "../shared/files.js";
+import { GameStudioProjectError } from "../project/project-error.js";
 import { RESOURCE_ID, assetError, assertDistributedProject, ensureName, findAssetMetadata } from "./asset-common.js";
 const MAX_PNG_BYTES = 16 * 1024 * 1024;
 const MAX_PNG_CHUNKS = 4_096;

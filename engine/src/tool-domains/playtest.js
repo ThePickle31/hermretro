@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { constants } from "node:fs";
 import { lstat, open, realpath } from "node:fs/promises";
 import { z } from "zod";
-import { renderContactSheetPng } from "../contact-sheet.js";
+import { renderContactSheetPng } from "../graphics/contact-sheet.js";
 import {
   MAX_EMULATOR_FRAMES,
   MAX_EMULATOR_CLIP_CUTS,

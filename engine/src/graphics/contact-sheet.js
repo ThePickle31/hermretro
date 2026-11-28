@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { PNG } from "pngjs";
 import { chromaticDisplayColor } from "./palettes.js";
-import { PNG_SIGNATURE } from "./shared/bytes.js";
+import { PNG_SIGNATURE } from "../shared/bytes.js";
 export const GAME_BOY_FRAME_WIDTH = 160;
 export const GAME_BOY_FRAME_HEIGHT = 144;
 export const MAX_CONTACT_SHEET_FRAMES = 64;

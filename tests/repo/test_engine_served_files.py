@@ -1,5 +1,5 @@
 """The browser files the engine serves import only files it serves too. The capture page (`ASSETS` in
-`native-device-capture.js`) and the preview (`ANNOTATION_FILES` in `web-preview.js`) each serve their listed files
+`device/native-device-capture.js`) and the preview (`ANNOTATION_FILES` in `preview/web-preview.js`) each serve their listed files
 from one folder URL; a listed module importing anything else fails in the browser with a 404 and never starts.
 
 `engine_served_files.mjs` reads the lists and the imports with the pinned JavaScript parser (tools/engine/npm), so a
@@ -113,17 +113,19 @@ class ServedFiles(unittest.TestCase):
     def test_the_capture_page_serves_its_entry_and_every_module_its_files_import(self):
         page_html = exported("device-capture/native-page.js", "NATIVE_CAPTURE_PAGE")  # what the capture page sends
         entries = [[page, page, source] for page in CAPTURE for source in entry_scripts(page_html)]
-        served = self.served("native-device-capture.js", "ASSETS", SRC, CAPTURE, ignores_query=False, entries=entries)
+        served = self.served(
+            "device/native-device-capture.js", "ASSETS", SRC, CAPTURE, ignores_query=False, entries=entries
+        )
         # The preview's Device view loads the capture client from the capture page's files by a computed URL.
         self.assertIn("device-capture/native-client.js", served)
 
     def test_the_preview_serves_its_entry_and_every_module_its_annotation_files_import(self):
         # The preview writes its page from a template naming its mount (prepareAnnotations).
-        mount = string_constant("web-preview.js", "ANNOTATION_MOUNT")
-        html = (SRC / "web-preview.js").read_text(encoding="utf-8").replace("${ANNOTATION_MOUNT}", mount)
+        mount = string_constant("preview/web-preview.js", "ANNOTATION_MOUNT")
+        html = (SRC / "preview/web-preview.js").read_text(encoding="utf-8").replace("${ANNOTATION_MOUNT}", mount)
         entries = [[ORIGIN, PREVIEW[0], src] for src in entry_scripts(html)]
         folder = SRC / "web-annotations"
-        self.served("web-preview.js", "ANNOTATION_FILES", folder, PREVIEW, ignores_query=True, entries=entries)
+        self.served("preview/web-preview.js", "ANNOTATION_FILES", folder, PREVIEW, ignores_query=True, entries=entries)
 
 
 if __name__ == "__main__":

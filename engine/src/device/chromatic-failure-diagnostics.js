@@ -1,5 +1,5 @@
-import { copyFlashFailureDetails } from "./web-annotations/flash-diagnostics.js";
-import { isObject } from "./shared/values.js";
+import { copyFlashFailureDetails } from "../web-annotations/flash-diagnostics.js";
+import { isObject } from "../shared/values.js";
 const positiveInteger = (value) => Number.isSafeInteger(value) && value > 0;
 const nonnegativeInteger = (value) => Number.isSafeInteger(value) && value >= 0;
 const MAX_TEXT = 2048;

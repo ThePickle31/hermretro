@@ -5,7 +5,7 @@ import { prepareToolchain } from "../build/toolchain-prepare.js";
 import { readPlatformEnvironmentVariable } from "../platform.js";
 import { inventoryProject } from "../project/project.js";
 import { resolveProjectBuildInput, doctor, inspectRom, buildRom } from "../build/build.js";
-import { spritePaletteWarnings } from "../scene-graphics.js";
+import { spritePaletteWarnings } from "../graphics/scene-graphics.js";
 import { authoringWarnings, authoringScripts } from "../events/event-catalog.js";
 import { nativeRomRevision, rememberNativeRom } from "../build/web-build.js";
 import { GameStudioProjectError } from "../project/project-error.js";
