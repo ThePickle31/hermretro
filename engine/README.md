@@ -68,7 +68,7 @@ Four rules keep it that way, each checked:
 - **Paths from `engine-root.js`.** A module that runs in Node takes a path to the engine's own files from
   `engine-root.js` (`enginePath`, `engineUrl`, `ENGINE_ROOT`), never from its own location: in the tests a module runs
   from `src/`, in production from `dist/server.js` (`tests/engine/engine-root.test.mjs`).
-- **No import cycles**: what two modules both need goes in a module neither imports
+- **No import cycles**: modules that need the same code import it from a module that imports none of them
   (`tests/engine/imports.test.mjs`).
 - **One format**, Prettier's (`tools/engine/prettier.json`), so a diff shows only real changes: `python tools/check.py
   fix` applies it (`tools/engine/lint.mjs`, which `python tools/check.py lint` runs).
