@@ -172,7 +172,7 @@ const HISTORY = [
 const PHASED_HISTORY = [
   { role: 'user', text: 'Make a comet dodging game: a little ship, a starfield, comets to avoid.', timestamp: now - 900 },
   { role: 'assistant', text: 'Planning it out first.', timestamp: now - 898, tool_calls: [
-    call('p1', 'skill_view', { name: 'hermretro:authoring' }), call('p2', 'skill_view', { name: 'hermretro:pixel-art' }), call('p3', 'chromatic_project_inspect', {}), call('p4', 'chromatic_project_inventory', {}),
+    call('p1', 'skill_view', { name: 'hermretro:game-development' }), call('p2', 'skill_view', { name: 'hermretro:pixel-art' }), call('p3', 'chromatic_project_inspect', {}), call('p4', 'chromatic_project_inventory', {}),
     call('a1', 'chromatic_asset_import', { assetPath: 'assets/sprites/ship.png', kind: 'sprite' }), call('a2', 'chromatic_asset_import', { assetPath: 'assets/sprites/comet.png', kind: 'sprite' }),
     call('a3', 'chromatic_asset_import', { assetPath: 'assets/backgrounds/asteroid_belt.png', kind: 'background' }), call('a4', 'terminal', { command: 'python tools/draw_cover.py' }),
     call('w1', 'chromatic_scene_update', {}), call('w2', 'chromatic_actor_update', {}), call('w3', 'chromatic_script_edit', {}),

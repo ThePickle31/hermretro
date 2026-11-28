@@ -42,7 +42,7 @@ to obtain or add.
 
 In hermretro, each game is opened and edited in its own conversation, from the
 Build page. Selecting, building and showing it follow
-[hermretro's authoring skill](../../skills/authoring/SKILL.md#select-the-intended-project).
+[hermretro's game-development skill](../../skills/game-development/SKILL.md#select-the-intended-project).
 Keep custom launchers such as `tools/preview.mjs` and project scripts intact;
 the engine does not need to rewrite them to preview your game.
 

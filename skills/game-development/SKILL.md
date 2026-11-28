@@ -1,36 +1,60 @@
 ---
-name: authoring
-description: "Create or edit native game projects, scenes, events, and gameplay for Game Boy or Game Boy Color."
+name: game-development
+description: "Every hermretro tool and how to use it: create or edit Game Boy or Game Boy Color games, their scenes, events, art, sound, builds and playtests."
 version: 1.0.34
 license: MIT
 metadata:
   hermes:
     tags: [chromatic, modretro, game-boy, gb-studio, authoring]
-    related_skills: [hermretro:game-planning, hermretro:pixel-art, hermretro:rom-debugging, hermretro:setup]
+    related_skills: [hermretro:game-planning, hermretro:pixel-art, hermretro:rom-debugging, hermretro:deployment, hermretro:setup]
 ---
 
-# ModRetro Chromatic authoring
+# Game development tools
 
-Work in the creator's genuine `.gbsproj` / `.gbsres` project so the result stays editable in the game editor and builds to a real cartridge.
+Every hermretro tool, what it is for and how to use it. You decide what the game is and how it plays; this guide
+says which tool does each job, the order calls go in, and what a refusal means. Work in the creator's genuine
+`.gbsproj` / `.gbsres` project so the result stays editable in the game editor and builds to a real cartridge.
 
-## Tools for each task
+## The tools, by job
 
-| Task | Tools | Details |
+Each page has one card per tool: what it does, the inputs that matter, where it fits, its refusals and an example.
+Open a page when you reach the step that needs it.
+
+| Job | Tools | Page |
 | --- | --- | --- |
-| Pick or start the game | `chromatic_session_status`, `chromatic_project_select`, `chromatic_project_create`, `chromatic_project_create_blank` | [project selection](references/project-selection.md) |
-| Read game data | `chromatic_project_inspect`, `chromatic_project_inventory`, `chromatic_scene_inspect`, `chromatic_actor_inspect`, `chromatic_trigger_inspect`, `chromatic_script_inspect`, `chromatic_variable_inspect`, `chromatic_collision_inspect`, `chromatic_asset_inspect`, `chromatic_sprite_inspect`, `chromatic_palette_inspect`, `chromatic_tilemap_inspect`, `chromatic_world_dependencies` | [revisions](references/revisions.md) |
-| Scenes, actors, triggers | `chromatic_scene_apply` (inline `operations`, or `operationsPath` for a JSON file), `chromatic_scene_create`, `chromatic_scene_update`, `chromatic_actor_create`, `chromatic_actor_update`, `chromatic_trigger_create` | [resource tools](references/resource-tools.md), [project authoring](references/project-authoring.md) |
-| Events and scripts | `chromatic_event_describe` (any event's args and an example), `chromatic_script_edit`, `chromatic_script_transition` (scene switches), `chromatic_dialogue_update` | [event cookbook](references/event-cookbook.md), [GB Studio behaviours](references/gb-studio-behaviours.md) |
-| Variables, settings, player speed | `chromatic_variable_set`, `chromatic_settings_update`, `chromatic_engine_field_update` | [project authoring](references/project-authoring.md) |
-| Platformer jump, top-down grid, shooter scrolling | `chromatic_engine_field_inspect`, `chromatic_engine_field_update` | [scene types](references/scene-types.md) |
-| Walls and rooms | `chromatic_collision_edit`; `chromatic_tilemap_atlas_create`, `chromatic_tilemap_create`, `chromatic_tilemap_edit` for rooms built from tiles | [tilemaps](references/tilemaps.md) (grid games: which route) |
-| Art | `chromatic_asset_import` (several at once with `assets`, `sprite.paletteIndex`, the `metasprite` profile; returns the graphics analysis), `chromatic_sprite_edit`, `chromatic_palette_create`, `chromatic_palette_assign` | [pixel-art skill](../pixel-art/SKILL.md) |
-| Look at art | `chromatic_sprite_preview`, `chromatic_sprite_contact_sheet` (`scale`), `chromatic_graphics_preview_scene` (`magnification`), all with `colorCorrection: "chromatic"` | [display colours](../pixel-art/references/hardware-and-imports.md#display-colors-the-chromatic-is-the-reference) |
-| Music and sound | `chromatic_music_compose`, `chromatic_asset_import` (`.uge`, `.mod`, `.wav`, `.vgm`), `chromatic_emulator_audio` | [music and sound](references/music-and-sound.md) |
-| Build | `chromatic_rom_build`, `chromatic_rom_inspect` | [building](references/building.md) |
-| Play and check | `chromatic_emulator_run`, `chromatic_emulator_step` (one `inputs` list per sequence, `scale`, `debug` for the live state after it), `chromatic_emulator_observe` (look without advancing), `chromatic_emulator_debug` (live player, actors, dialogue, variables by name; works on the ROM a `chromatic_rom_build` in this engine session returned, unless it had `captureDebugArtifacts: false`), `chromatic_emulator_inspect` | [emulator playtesting](references/emulator-playtesting.md), [stepped playtesting](../rom-debugging/references/stepped-playtesting.md) |
-| Retest after a rebuild | `chromatic_playtest` (replays every test-plan check bound to a recording on the new ROM: passed, sampled, failed or error each); `chromatic_emulator_replay` for one recording | [the test plan, replayed](../rom-debugging/references/recorded-playtesting.md#the-test-plan-replayed), [replay after a rebuild](../rom-debugging/references/recorded-playtesting.md#replay-after-a-rebuild) |
-| Hand the game over | `chromatic_game_info`, `chromatic_present_game`, `chromatic_build_report` | [In hermretro](#in-hermretro) |
+| Pick, start or read the game | `chromatic_session_status`, `chromatic_project_discover`, `chromatic_project_select`, `chromatic_project_create`, `chromatic_project_create_blank`, `chromatic_project_inspect`, `chromatic_project_inventory`, `chromatic_project_refresh`, `chromatic_world_dependencies` | [games and projects](references/tools/project.md) |
+| Scenes, actors, triggers | `chromatic_scene_inspect`, `chromatic_scene_create`, `chromatic_scene_update`, `chromatic_scene_apply`, `chromatic_scene_delete`, `chromatic_actor_inspect`, `chromatic_actor_create`, `chromatic_actor_update`, `chromatic_actor_delete`, `chromatic_trigger_inspect`, `chromatic_trigger_create`, `chromatic_trigger_update`, `chromatic_trigger_delete` | [scenes, actors and triggers](references/tools/scenes.md) |
+| Events, scripts, dialogue | `chromatic_event_describe`, `chromatic_script_inspect`, `chromatic_script_edit`, `chromatic_script_transition`, `chromatic_dialogue_update`, `chromatic_dialogue_analyze`, `chromatic_dialogue_preview` | [scripts, events and dialogue](references/tools/scripts.md) |
+| Variables, settings, movement numbers | `chromatic_variable_inspect`, `chromatic_variable_set`, `chromatic_variable_delete`, `chromatic_settings_update`, `chromatic_engine_field_inspect`, `chromatic_engine_field_update` | [variables, settings and engine fields](references/tools/variables-and-settings.md) |
+| Walls and tile-built rooms | `chromatic_collision_inspect`, `chromatic_collision_edit`, `chromatic_tilemap_atlas_create`, `chromatic_tilemap_create`, `chromatic_tilemap_inspect`, `chromatic_tilemap_edit`, `chromatic_tilemap_compile` | [collision and tilemaps](references/tools/collision-and-tilemaps.md) |
+| Art | `chromatic_graphics_analyze`, `chromatic_asset_import`, `chromatic_asset_inspect`, `chromatic_asset_update`, `chromatic_asset_delete`, `chromatic_sprite_inspect`, `chromatic_sprite_edit`, `chromatic_sprite_preview`, `chromatic_sprite_contact_sheet`, `chromatic_palette_inspect`, `chromatic_palette_create`, `chromatic_palette_update`, `chromatic_palette_assign`, `chromatic_palette_paint`, `chromatic_graphics_analyze_scene`, `chromatic_graphics_preview_scene` | [art](references/tools/art.md) |
+| Music and sound | `chromatic_music_compose` (audio files are imported as art is, and checked in the emulator) | [music and sound](references/tools/sound.md) |
+| Build | `chromatic_rom_build`, `chromatic_rom_inspect`, `chromatic_web_build`, `chromatic_web_preview`, `chromatic_web_preview_close` | [building and the browser preview](references/tools/build.md) |
+| Play and look | `chromatic_emulator_run`, `chromatic_emulator_step`, `chromatic_emulator_observe`, `chromatic_emulator_debug`, `chromatic_emulator_inspect`, `chromatic_emulator_audio`, `chromatic_emulator_status`, `chromatic_emulator_close` | [the emulator](references/tools/emulator.md) |
+| Record, replay, test | `chromatic_emulator_recording`, `chromatic_emulator_checkpoint`, `chromatic_emulator_replay`, `chromatic_playtest`, `chromatic_emulator_review`, `chromatic_emulator_clip` | [recordings and playtests](references/tools/recordings.md) |
+| Hand the game over | `chromatic_game_info`, `chromatic_present_game`, `chromatic_build_report` | [the game card and handing over](references/tools/handing-over.md) |
+| Toolchain | `chromatic_toolchain_doctor`, `chromatic_toolchain_prepare` | [the toolchain](references/tools/toolchain.md) |
+| The physical Chromatic | `chromatic_studio_device_cli`, `chromatic_device`, `chromatic_setup`, `chromatic_device_capture`, `chromatic_play`, `chromatic_flash` | [the physical Chromatic](references/tools/hardware.md) |
+
+## The order calls go in
+
+1. Select or create the game (it is selected for you in a game's own conversation).
+2. Read what you are about to change with the inspect tools; writes are guarded by the revision those reads return.
+3. Change it with the semantic tools.
+4. Build with `chromatic_rom_build`, early and after each meaningful change, and follow its `nextStep`.
+5. Play the exact ROM in the emulator and check what changed; with a test plan, `chromatic_playtest` after every
+   rebuild.
+6. Fill in the game card (`chromatic_game_info`), then `chromatic_present_game`.
+7. End every turn that changed or built the game with one `chromatic_build_report`.
+
+## Refusals any writing tool can give
+
+- `GAME_CHAT_ONLY`, `ONE_GAME_PER_CONVERSATION`: another game; tell the user to open it on the hermretro Build page.
+- `LEASE_REQUIRED`, `PARENT_ONLY`: called from a delegated subagent; do it in the main conversation.
+- `PROJECT_WRITER_BUSY`: another conversation is editing or building this project; wait for it to finish.
+- `IDENTITY_REQUIRED`: called from inside `execute_code`; call the tool directly.
+- A stale revision (`STALE_PROJECT_REVISION`, `STALE_RESOURCE`, `REVISION_MISMATCH`): inspect again and retry with
+  the new revision.
 
 ## Working in the studio
 
@@ -39,7 +63,7 @@ Work in the creator's genuine `.gbsproj` / `.gbsres` project so the result stays
   `tool_call`: one `chromatic_*` call per `tool_call`. No `tool_search` is needed for a name you know. Independent
   `tool_call`s can go in one turn; one that needs another's result (a revision, the emulator's state) waits for the
   next turn.
-- Read the table above, then open a reference page only when you reach the step that needs it, not every page up
+- Read the table above, then open a page only when you reach the step that needs it, not every page up
   front: whatever you load fills the context until a compaction drops it.
 - After a context compaction, your next `chromatic_*` result carries `hermretroContext`: the project, the last
   build, the emulator's ROM and frame, the recording (its path, session and branch) and the skill pages you had
@@ -76,7 +100,7 @@ unknown outcomes first. Do not arbitrarily reload or autoplay.
 
 ## Select the intended project
 
-`chromatic_session_status {}` reports the current selection without granting access. A game's own conversation has its game selected for it. Each hermretro game is opened and edited only in its own conversation: when the user wants another existing game, tell them to open it on the hermretro Build page and continue there (selecting it here is refused with `GAME_CHAT_ONLY`). To start a game, use `chromatic_project_create` without `destinationPath` (it goes in the Studio's games folder; pass an absolute unused destination under an existing canonical parent only for a folder the user names) and `select:true` when continuing in it. `starter` is the only template. Never edit the source template. Discovery grants no access and neither creation nor selection expands an existing authorization boundary. See [project selection](references/project-selection.md) for the authorization rules.
+`chromatic_session_status {}` reports the current selection without granting access. A game's own conversation has its game selected for it. Each hermretro game is opened and edited only in its own conversation: when the user wants another existing game, tell them to open it on the hermretro Build page and continue there (selecting it here is refused with `GAME_CHAT_ONLY`). To start a game, use `chromatic_project_create` (the starter) or `chromatic_project_create_blank` (empty, with the `gameType` and `colorMode` you choose) without `destinationPath` (it goes in the Studio's games folder; pass an absolute unused destination under an existing canonical parent only for a folder the user names) and `select:true` when continuing in it. `starter` is the only template. Never edit the source template. Discovery grants no access and neither creation nor selection expands an existing authorization boundary. See [project selection](references/project-selection.md) for the authorization rules.
 
 ## Author native resources
 
@@ -87,9 +111,9 @@ unknown outcomes first. Do not arbitrarily reload or autoplay.
 
 For example, to make a door go to another room: find both scene IDs, inspect the trigger and destination collision, insert a typed `chromatic_script_transition` using a valid landing tile, then build and directly check that entering and leaving the door works if gameplay verification is in scope.
 
-## Choose the relevant detail
+## Topic pages
 
-Open each page when a step needs it.
+What the tool cards link to, for the detail a step needs.
 
 - [Native resource layout and tool examples](references/project-authoring.md): scenes, actors, events, variables, collision, palettes, settings, and focused edits.
 - [Resource tools](references/resource-tools.md): the authoring tools by resource, relationship queries, `chromatic_scene_apply` batches and operations files.
@@ -113,13 +137,18 @@ Verify the change at the level the request needs: reread the native resources, b
   play run in the main conversation (`PARENT_ONLY`, `LEASE_REQUIRED`).
 - Each game is worked on only in its own conversation: opening another game, or writing its files, is refused
   (`GAME_CHAT_ONLY`, `ONE_GAME_PER_CONVERSATION`); tell the user to open that game on the hermretro Build page.
-  Write files with absolute paths. `PROJECT_WRITER_BUSY` means the game is still busy with an earlier call: wait.
-- `chromatic_project_create` and `chromatic_project_create_blank` without `destinationPath` create
-  `<plugin>/games/<name>`. Created, selected and built projects appear on the Studio's Games page.
+  Pass absolute paths to `write_file` and `patch`; inside a file kept in the game, refer to the game's other files by
+  paths relative to it.
+- `chromatic_project_create` and `chromatic_project_create_blank` without `destinationPath` create the
+  game in a new folder in the Studio's games folder; the result's `projectRoot` gives the project's root.
+  Created, selected and built projects appear on the Studio's Games page.
 - With the plugin setting "Keep the playable copy current" on (the default), each successful
-  `chromatic_rom_build` also refreshes the playable web copy; its result's `player` and `nextStep` say so.
+  `chromatic_rom_build` of the project also refreshes the playable web copy; its result's `player` and
+  `nextStep` say so. A game installed from a link has no web copy (its player plays its `build/game.gb[c]`), and a `sourcePath` build
+  refreshes nothing.
   If `player.ready` is false, say the playable copy could not be updated and why. `chromatic_present_game`
-  returns `BUILD_FIRST` until the copy is the engine's own copy of the current build; its `nextStep` says what to do. An emulator the user already has
+  returns `BUILD_FIRST` until the playable copy (that web copy, or an installed game's ROM) is the current
+  build; its `nextStep` says what to do. An emulator the user already has
   open offers a newer build with a banner. You never see that player: do not claim what it shows.
 - In the player the user can mark part of the screen or press **Ask Hermes**: the frame is saved under
   `<project>/captures/` and a message with `Screenshot: <path>` is put into this game's chat. Open that file.
@@ -136,7 +165,7 @@ Verify the change at the level the request needs: reread the native resources, b
   the latest build; `unfinished` overrides it only when the user asked for the game as it is, or for a report
   that ends the turn with a failure you could not fix or a turn that built nothing. The Build card then shows
   the build as unfinished, with what is not verified.
-  The report needs each open check's result on this ROM (`checks`, agreeing with the last playtest run) and a
+  With a test plan, the report needs each open check's result on this ROM (`checks`, agreeing with the last playtest run) and a
   `difficulty` statement from your own [finishable](../rom-debugging/SKILL.md#finishable) run, or it is refused;
   name that run's recording as `finishRun` (F1 `passed` or `failed` needs it).
   When the ending was unreachable, the run was skipped or the game has no ending, report that (F1 `failed` or
@@ -145,4 +174,6 @@ Verify the change at the level the request needs: reread the native resources, b
   with sensible defaults, record the choice in `docs/game/DECISIONS.md` and end with what you did, never a question.
 - The references say MCP for the engine behind the `chromatic_*` tools.
 - Links into `../<skill>/` are sibling hermretro skills: open them with
-  `skill_view("hermretro:<skill>", file_path="references/<file>")`.
+  `skill_view("hermretro:<skill>", file_path="references/<file>")`. A tool page is
+  `skill_view("hermretro:game-development", file_path="references/tools/<page>.md")`; its links climb from
+  `references/tools/`, so `../../../<skill>/` there is the same sibling skill.

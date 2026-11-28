@@ -55,7 +55,7 @@ missing compiler, optional emulator, or hardware evidence honestly.
 ## Domain references
 
 - [Plugin setup skill](../../setup/SKILL.md) and [platform and setup boundaries](platform-and-setup.md)
-- [ModRetro project authoring skill](../SKILL.md)
+- [Game development skill](../SKILL.md)
 - [Game Boy pixel art skill](../../pixel-art/SKILL.md)
 - [ROM build and debugging skill](../../rom-debugging/SKILL.md)
 - [Chromatic device and deployment skill](../../deployment/SKILL.md)
