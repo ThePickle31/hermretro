@@ -1,10 +1,11 @@
 // The session's tools: its status, and finding, choosing, creating and reading a project.
 import { z } from "zod";
-import { inventoryProjectNormalized, inspectProject } from "../project/project-snapshot.js";
+import { inspectProject } from "../project/project-snapshot.js";
 import { BLANK_PROJECT_GAME_TYPES, BLANK_PROJECT_COLOR_MODES } from "../project/project-session.js";
 import { emptyInput, identifier } from "./schemas.js";
 import { changeSession, createOnly, readOnly } from "./annotations.js";
 import { boundedPath } from "./schemas.js";
+import { inventoryProjectNormalized } from "../project/project-inventory-pages.js";
 
 export function registerSessionTools(server, context) {
   const { session, emulator, safely, ready, selectedProject, selectProject, createProject, runRead } = context;

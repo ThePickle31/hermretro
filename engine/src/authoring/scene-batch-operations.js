@@ -38,7 +38,7 @@ import { createTriggerResource, mergeTriggerChanges, validateTriggerResource } f
 import { liftTargetEventId, applyScriptEdit, buildSceneTransitionEvent } from "./game-scripts.js";
 import { applyVariableUpdate } from "./game-variables.js";
 import { applyCollisionEdits } from "./collisions.js";
-import { validateNativeSceneUpdate } from "../project/project.js";
+import { validateNativeSceneUpdate } from "./scene-edits.js";
 async function stageFile(overlay, relativePath, after) {
   const existing = overlay.staged.get(relativePath);
   if (existing) {

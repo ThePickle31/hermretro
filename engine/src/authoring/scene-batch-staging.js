@@ -10,12 +10,7 @@ import {
   NativeRecoveryConflict,
   NativeImportFileError,
 } from "../project/native-import-files.js";
-import {
-  projectPathExists,
-  writeProjectBytesAtomic,
-  resolveProjectPath,
-  withProjectResourceWriteLock,
-} from "../project/project-files.js";
+import { projectPathExists, writeProjectBytesAtomic, resolveProjectPath } from "../project/project-files.js";
 import {
   projectError,
   assertCompleteDestructiveCoverage,
@@ -29,6 +24,7 @@ import path from "node:path";
 import { projectRevision, projectRevisionBeforeAdditions } from "../project/project-snapshot.js";
 import { GameStudioProjectError } from "../project/project-error.js";
 import { isObject } from "../shared/values.js";
+import { withProjectResourceWriteLock } from "../project/project-locks.js";
 async function restoreOriginalFile(projectRoot, staged) {
   if (staged.replacement) {
     await rollbackNativeReplacement(projectRoot, staged.relativePath, staged.replacement);

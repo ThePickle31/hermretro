@@ -6,7 +6,6 @@ import {
   resolveProjectPath,
   resourceRevision,
   stableResourceId,
-  withProjectResourceWriteLock,
   writeProjectJsonAtomic,
 } from "../project/project-files.js";
 import { inventoryProject } from "../project/project.js";
@@ -19,7 +18,21 @@ import {
   validateResourceName,
   assertSafeResourceProperties,
   validateActorResource,
+  uniqueResourceSymbol,
 } from "./resource-rules.js";
+import {
+  stableId,
+  validateName,
+  safeSlug,
+  walkFiles,
+  readJson,
+  toRelative,
+  mergeObjects,
+  writeJsonAtomic,
+} from "../project/project-io.js";
+import { authoringContext, findScene, availablePath, nextIndex } from "./scene-edits.js";
+import { materializeResource } from "../project/inventory.js";
+import { withProjectResourceWriteLock } from "../project/project-locks.js";
 export function mergeResourceObjects(existing, changes) {
   const merged = { ...existing };
   for (const [key, value] of Object.entries(changes)) {
@@ -365,6 +378,152 @@ export async function deleteActor(projectPath, input, access) {
       actorId: actor.id,
       resourcePath: actor.resourcePath,
       deleted: true,
+    };
+  });
+}
+function actorDefaults(input, id, index, symbol) {
+  const script = [];
+  if (input.dialogue !== undefined) {
+    script.push({
+      id: stableId(id, "script", "0", "EVENT_TEXT"),
+      command: "EVENT_TEXT",
+      args: { text: input.dialogue, avatarId: "" },
+      __type: "event",
+    });
+  }
+  return {
+    _resourceType: "actor",
+    id,
+    _index: index,
+    symbol,
+    prefabId: "",
+    name: input.name.trim(),
+    coordinateType: "tiles",
+    x: input.x ?? 0,
+    y: input.y ?? 0,
+    frame: 0,
+    animate: false,
+    spriteSheetId: input.spriteSheetId ?? "",
+    paletteId: "",
+    direction: input.direction ?? "down",
+    moveSpeed: 1,
+    animSpeed: 15,
+    isPinned: false,
+    persistent: false,
+    collisionGroup: "",
+    collisionExtraFlags: [],
+    prefabScriptOverrides: {},
+    script,
+    startScript: [],
+    updateScript: [],
+    hit1Script: [],
+    hit2Script: [],
+    hit3Script: [],
+  };
+}
+export async function createActor(projectPath, input, indexedAccess) {
+  validateName(input.name, "Actor name");
+  if (input.direction && !["up", "down", "left", "right"].includes(input.direction)) {
+    throw new GameStudioProjectError("INVALID_INPUT", "Actor direction must be up, down, left, or right");
+  }
+  if (input.properties) assertSafeResourceProperties(input.properties, "Actor properties");
+  const inventory = await authoringContext(projectPath, indexedAccess, { includeLegacyDescriptor: false });
+  const scene = findScene(inventory, input.sceneId, indexedAccess);
+  const base = safeSlug(input.name, "actor");
+  const owner = path.join(inventory.projectRoot, scene.resourcePath);
+  return withProjectResourceWriteLock(inventory.projectRoot, owner, async () => {
+    const loaded = await readProjectJsonWithRevision(inventory.projectRoot, owner);
+    let target;
+    let slug = base;
+    let ownerScene;
+    let existingActors;
+    let existingId;
+    let ownerWithActor;
+    if (inventory.format === "distributed") {
+      if (loaded.json.id !== scene.id)
+        throw new GameStudioProjectError("SCENE_NOT_FOUND", `Scene ${scene.id} disappeared during actor creation`);
+      const actorsDirectory = path.join(path.dirname(owner), "actors");
+      existingActors = await Promise.all(
+        (await walkFiles(inventory.projectRoot, actorsDirectory))
+          .filter((filename) => filename.endsWith(".gbsres"))
+          .map(async (filename) =>
+            materializeResource(
+              await readJson(inventory.projectRoot, filename),
+              toRelative(inventory.projectRoot, filename),
+            ),
+          ),
+      );
+      const chosen = await availablePath(inventory.projectRoot, actorsDirectory, base, ".gbsres");
+      target = chosen.absolute;
+      slug = chosen.slug;
+      ownerScene = { ...scene, ...loaded.json, actors: existingActors };
+      existingId = (id) =>
+        existingActors.some((actor) => actor.id === id) ||
+        (indexedAccess
+          ? indexedAccess.resource({ type: "actor", id }) !== undefined
+          : inventory.actors.some((actor) => actor.id === id));
+    } else {
+      target = owner;
+      const originalScenes = Array.isArray(loaded.json.scenes) ? loaded.json.scenes : [];
+      const original = originalScenes.find((value) => isObject(value) && value.id === scene.id);
+      if (!isObject(original))
+        throw new GameStudioProjectError("SCENE_NOT_FOUND", `Scene ${scene.id} disappeared during actor creation`);
+      const originalActors = Array.isArray(original.actors) ? original.actors : [];
+      existingActors = originalActors.filter(isObject).map((actor) => materializeResource(actor, scene.resourcePath));
+      let suffix = 1;
+      while (
+        existingActors.some(
+          (actor) =>
+            safeSlug(actor.name, "actor") === slug ||
+            actor.symbol === `actor_${slug}` ||
+            (input.id === undefined && actor.id === stableId(scene.id, "actor", slug)),
+        )
+      )
+        slug = `${base}_${++suffix}`;
+      ownerScene = { ...scene, ...original, actors: existingActors };
+      existingId = (id) =>
+        originalScenes.some(
+          (value) =>
+            isObject(value) &&
+            Array.isArray(value.actors) &&
+            value.actors.some((actor) => isObject(actor) && actor.id === id),
+        );
+      ownerWithActor = (actor) => ({
+        ...loaded.json,
+        scenes: originalScenes.map((value) =>
+          value === original ? { ...original, actors: [...originalActors, actor] } : value,
+        ),
+      });
+    }
+    const id = input.id ?? stableId(scene.id, "actor", slug);
+    if (existingId(id))
+      throw new GameStudioProjectError("DUPLICATE_RESOURCE_ID", `An actor with id ${id} already exists`);
+    const symbol = uniqueResourceSymbol(
+      "actor",
+      input.name,
+      takenResourceSymbols(await inventoryProject(projectPath, indexedAccess)),
+    );
+    const actor = withNativeScriptEventIds(
+      mergeObjects(actorDefaults(input, id, nextIndex(existingActors), symbol), input.properties ?? {}),
+    );
+    validateActorResource(indexedAccess ?? inventory, ownerScene, actor, undefined, {
+      legacyDescriptor: inventory.format === "legacy" ? loaded.json : undefined,
+    });
+    if ((await resourceRevision(inventory.projectRoot, owner)) !== loaded.revision) {
+      throw new GameStudioProjectError(
+        "STALE_RESOURCE",
+        "The target scene changed before the requested actor creation",
+        owner,
+      );
+    }
+    await writeJsonAtomic(inventory.projectRoot, target, ownerWithActor ? ownerWithActor(actor) : actor);
+    await indexedAccess?.noteCommittedPaths([target]);
+    return {
+      projectPath: inventory.projectPath,
+      projectRoot: inventory.projectRoot,
+      sceneId: scene.id,
+      resourcePath: toRelative(inventory.projectRoot, target),
+      actor,
     };
   });
 }

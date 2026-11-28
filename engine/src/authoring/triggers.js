@@ -20,7 +20,6 @@ import {
   resourceRevision,
   resourceSlug,
   stableResourceId,
-  withProjectResourceWriteLock,
   writeProjectJsonAtomic,
 } from "../project/project-files.js";
 import { inventoryProject } from "../project/project.js";
@@ -38,6 +37,7 @@ import {
   uniqueResourceSymbol,
   validateResourceName,
 } from "./resource-rules.js";
+import { withProjectResourceWriteLock } from "../project/project-locks.js";
 export function findSceneTrigger(scene, triggerId, access) {
   const trigger = access
     ? access.trigger(scene.id, triggerId)

@@ -6,7 +6,8 @@ import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
 
-import { inventoryProjectNormalized, loadProjectSnapshot, projectRevision } from "../../engine/src/project/project-snapshot.js";
+import { inventoryProjectNormalized } from "../../engine/src/project/project-inventory-pages.js";
+import { loadProjectSnapshot, projectRevision } from "../../engine/src/project/project-snapshot.js";
 import { copyStarter } from "./support.mjs";
 
 async function resource(project, relative) {
