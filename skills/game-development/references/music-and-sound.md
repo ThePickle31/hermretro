@@ -89,7 +89,7 @@ Add the result's `playEvent` to a script with its own new `id`, for example firs
 
 ```json
 {"action": "insert", "target": {"sceneId": "<scene id>"}, "index": 0,
- "event": {"id": "<new UUID>", "command": "EVENT_MUSIC_PLAY", "args": {"musicId": "<song id>"}}}
+ "event": {"command": "EVENT_MUSIC_PLAY", "args": {"musicId": "<song id>"}}}
 ```
 
 A sound effect is `{"command": "EVENT_SOUND_PLAY_EFFECT", "args": {"type": "<sound id>", "priority": "medium"}}`.

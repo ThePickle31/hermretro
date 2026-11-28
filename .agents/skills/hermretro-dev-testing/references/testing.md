@@ -239,7 +239,7 @@ worker and broker restarts and watched project folders that are replaced, and `u
 after an update (and that a broker from before it gets nothing dispatched); these stages use the same two
 games. `authoring.py` covers the engine's authoring rules
 (project-unique symbols, scene transactions, script event ids and typed arguments) on a third game of its own, and
-`events.py` the event catalog (against the toolchain's GB Studio), `event_describe`, the authoring skill's cookbook
+`events.py` the event catalog (against the toolchain's GB Studio), `event_describe`, the game-development skill's cookbook
 recipes and `rom_build`'s authoring warnings on a fourth, with `unknown_events.py` (events GB Studio does not have,
 refused on write and failing a build). `golden_path.py` makes one game of its own from a blank project to a presented
 build with its report, in the order of the studio's workflow, as a studio chat with no model (`studio.py`: the

@@ -11,7 +11,9 @@ from tests.acceptance import unknown_events
 from tests.acceptance.fixture import OWNER_E, structured
 
 ROOT = Path(__file__).resolve().parents[2]
-RECIPE_PAGES = [ROOT / "skills" / "authoring" / "references" / page for page in ("event-cookbook.md", "scene-types.md")]
+RECIPE_PAGES = [
+    ROOT / "skills" / "game-development" / "references" / page for page in ("event-cookbook.md", "scene-types.md")
+]
 WARNINGS = {"TEXT_IN_LOGO_SCENE", "TEXT_VARIABLE_TOKEN", "ACTORS_OVER_MENU", "DEPRECATED_EVENT"}
 
 

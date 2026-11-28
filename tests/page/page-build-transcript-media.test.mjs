@@ -28,7 +28,7 @@ await runScenario(async ({ answered, buildScenario, button, check, click, key, m
   scenario.byMethod['session.resume'] = resumeConversation(() => [
     { role: 'user', content: 'make a bird game', timestamp: 2000 },
     { role: 'assistant', content: 'Planning.', timestamp: 2001, tool_calls: [
-      toolCall('p1', 'skill_view', { name: 'hermretro:authoring' }), toolCall('p2', 'skill_view', { name: 'hermretro:pixel-art' }), toolCall('p3', 'chromatic_project_inspect'), toolCall('p4', 'chromatic_project_inventory'),
+      toolCall('p1', 'skill_view', { name: 'hermretro:game-development' }), toolCall('p2', 'skill_view', { name: 'hermretro:pixel-art' }), toolCall('p3', 'chromatic_project_inspect'), toolCall('p4', 'chromatic_project_inventory'),
       toolCall('a1', 'chromatic_asset_import', { assetPath: 'assets/sprites/bird.png' }), toolCall('a2', 'chromatic_sprite_edit'), toolCall('a3', 'terminal', { command: 'python draw.py' }),
       toolCall('w1', 'chromatic_scene_update'), toolCall('w2', 'chromatic_actor_update'),
       toolCall('b1', 'chromatic_rom_build'), toolCall('b2', 'chromatic_emulator_step'), toolCall('r1', 'chromatic_build_report', report)] },

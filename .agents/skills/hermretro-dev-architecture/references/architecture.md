@@ -45,7 +45,7 @@ Every folder in the repository.
 | `engine/CHANGES.md` | hermretro's changes to the engine, one line each, under the engine version that has it (`version` in `engine/package.json`, raised by every change) |
 | `engine/contract/` | The engine's tool contracts and file manifest; with `engine/CHANGES.md`, the record of the engine, outside its manifest and copies |
 | `skills/` | Skills the plugin gives the agent |
-| `skills/authoring/` | Making a game project |
+| `skills/game-development/` | Making a game project |
 | `skills/deployment/` | Getting a game onto a Chromatic |
 | `skills/game-planning/` | Planning a game |
 | `skills/pixel-art/` | Drawing sprites and backgrounds |

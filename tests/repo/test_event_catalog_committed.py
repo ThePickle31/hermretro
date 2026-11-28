@@ -8,7 +8,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-SKILL = ROOT / "skills" / "authoring" / "references"
+SKILL = ROOT / "skills" / "game-development" / "references"
 CATALOG = ROOT / "engine" / "src" / "events" / "gb-studio-events.json"
 CALL_BINDING = re.compile(r"^\$(?:actor|variable)\[[^\]]+\]\$$")
 

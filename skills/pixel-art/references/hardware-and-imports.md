@@ -47,7 +47,7 @@ both source and destination must be confined to the selected distributed GB
 Studio project. Palette indices are stored in the background's native
 hexadecimal byte-run `tileColors` field. For an unbound background, use
 `chromatic_palette_paint` rather than guessing an encoding or replacing unrelated tile
-attributes. For a [bound native tilemap](../../authoring/references/tilemaps.md#replace-selected-cells),
+attributes. For a [bound native tilemap](../../game-development/references/tilemaps.md#replace-selected-cells),
 use `chromatic_tilemap_inspect`, then `chromatic_tilemap_edit` with revisioned `replace_cells` and
 unchanged pixel hashes for a palette-only edit. Resolve the
 actual displayed colors with `chromatic_graphics_analyze_scene`; a monochrome-looking
