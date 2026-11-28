@@ -18,6 +18,10 @@ Every change to the engine raises its version, `version` in `package.json` (2.0.
 version first. A note in this file is not a change to the engine. 2.0.0, the first version named `hermretro-engine`,
 holds every change since ModRetro's 1.0.34.
 
+## 2.0.13
+
+- docs/agent-guide.md, docs/setup.md: link to and name hermretro's game-development skill, renamed from authoring
+
 ## 2.0.12
 
 - src/preview/, src/graphics/, src/assets/, src/tilemaps/, src/device/: the preview, graphics, asset, tilemap and
