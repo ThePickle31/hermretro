@@ -480,6 +480,7 @@ def _publish_approval(args: dict, kwargs: dict):
     nor "always" covers another push. ``check`` changes nothing on GitHub and does not ask."""
     if args.get("action") != "push":
         return None
+    bound = None
     try:
         bound = _bound_game(str(kwargs.get("conversation_id") or ""), str(kwargs.get("session_id") or ""))
         root = Path(bound["projectRoot"]) if bound and isinstance(bound.get("projectRoot"), str) else None
