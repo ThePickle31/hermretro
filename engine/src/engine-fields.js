@@ -1,8 +1,9 @@
 import path from "node:path";
 import { PROJECT_REVISION_ALGORITHM } from "./project-access.js";
 import { readProjectJsonWithRevision, resourceRevision, writeProjectJsonAtomic } from "./project-files.js";
-import { discoverProject, GameStudioProjectError } from "./project.js";
+import { discoverProject } from "./project.js";
 import { isObject } from "./shared/values.js";
+import { GameStudioProjectError } from "./project-error.js";
 export const MAX_ENGINE_FIELD_INSPECTION = 250;
 export const MAX_ENGINE_FIELD_UPDATES = 100;
 export const MAX_ENGINE_FIELD_STRING_LENGTH = 1_024;

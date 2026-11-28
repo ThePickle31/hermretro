@@ -1,7 +1,7 @@
 import { PNG } from "pngjs";
-import { GameStudioProjectError } from "./project.js";
 import { MAX_EDIT_CELLS, MAX_ROOM_CELLS, TILEMAP_TILE_SIZE } from "./tilemap-schema.js";
 import { sha256Hex } from "./shared/bytes.js";
+import { GameStudioProjectError } from "./project-error.js";
 const SOURCE_COLORS = new Set(["071821", "306850", "86c06c", "e0f8cf"]);
 export function tilemapError(code, message) {
   throw new GameStudioProjectError(code, message);

@@ -1,13 +1,12 @@
 import { createHash } from "node:crypto";
 import { lstat, readdir, readFile, realpath, stat } from "node:fs/promises";
 import path from "node:path";
-import { duplicateSymbolDiagnostics } from "./actors.js";
 import { PROJECT_REVISION_ALGORITHM } from "./project-access.js";
 import { isPathWithinRoot } from "./platform.js";
 import { assertWithinProject, projectRelativePath } from "./project-files.js";
 import { ProjectRevisionTree, isPublicProjectRevisionPath } from "./project-revision.js";
 import { inspectProjectSnapshot, inventoryProjectSnapshot } from "./project-snapshot.js";
-import { discoverProject, GameStudioProjectError, scriptSymbolRecord } from "./project.js";
+import { discoverProject, scriptSymbolRecord } from "./project.js";
 import { watchProjectTree } from "./project-tree-watcher.js";
 import { decodeResourceBytes, ResourceCodecError } from "./resource-codec.js";
 import { buildWorldScriptGraph } from "./world-script-graph.js";
@@ -17,6 +16,8 @@ import { legacyPhysicalAssetMetadataLookup, legacyPluginAssetCandidates } from "
 import { PNG_SIGNATURE } from "./shared/bytes.js";
 import { isSystemError } from "./shared/files.js";
 import { FrozenMap, asNumber, asString, deepFreeze, isObject } from "./shared/values.js";
+import { GameStudioProjectError } from "./project-error.js";
+import { duplicateSymbolDiagnostics } from "./resource-rules.js";
 const ASSET_EXTENSIONS = new Set([".png", ".wav", ".uge", ".mod", ".vgm", ".vgz"]);
 const MAXIMUM_DIRTY_PATHS = 2_048;
 const WATCH_RETRY_MS = 1_000;

@@ -31,7 +31,6 @@ import {
   sameBuildSourceObservation,
   verifyBuildDebugAbi,
 } from "./build-provenance.js";
-import { deprecatedEventGuidance, unavailableEventMessage, unknownEventMessage } from "./event-catalog.js";
 import {
   assertSafePlatformPath,
   isPathWithinRoot,
@@ -41,6 +40,7 @@ import {
   verifyWindowsPrivatePath,
 } from "./platform.js";
 import { isSystemError } from "./shared/files.js";
+import { deprecatedEventGuidance, unavailableEventMessage, unknownEventMessage } from "./event-definitions.js";
 const execFileAsync = promisify(execFile);
 const MAX_TIMEOUT_MS = 600_000;
 const DEFAULT_TIMEOUT_MS = 120_000;

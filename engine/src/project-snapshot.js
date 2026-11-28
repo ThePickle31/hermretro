@@ -2,10 +2,11 @@ import { createHash } from "node:crypto";
 import { readdir, readFile, realpath } from "node:fs/promises";
 import path from "node:path";
 import { PROJECT_REVISION_ALGORITHM } from "./project-access.js";
-import { discoverProject, GameStudioProjectError, inventoryProject } from "./project.js";
+import { assertIndexedProjectAccess, discoverProject, inventoryProject } from "./project.js";
 import { ProjectRevisionTree } from "./project-revision.js";
 import { isSystemError } from "./shared/files.js";
 import { FrozenMap, deepFreeze, isObject } from "./shared/values.js";
+import { GameStudioProjectError } from "./project-error.js";
 const RESOURCE_ORDER = ["scene", "actor", "trigger", "palette", "asset", "variable", "diagnostic"];
 const RESOURCE_KINDS = new Set(RESOURCE_ORDER);
 const MAXIMUM_PAGE_BYTES = 32 * 1024;
@@ -720,4 +721,19 @@ export async function inventoryProjectNormalized(projectPath, options = {}, sele
   }
   const snapshot = await loadProjectSnapshot(projectPath, { selectionGeneration });
   return inventoryProjectSnapshot(snapshot, options);
+}
+export async function inspectProject(projectPath, options = {}, indexedAccess) {
+  if (indexedAccess) {
+    assertIndexedProjectAccess(projectPath, indexedAccess);
+    await indexedAccess.strongRefresh();
+    await indexedAccess.ensureFresh();
+    if (options.diagnosticLimit === undefined) return indexedAccess.projectInspection();
+    return inspectProjectSnapshot(await indexedAccess.snapshot(), {
+      diagnosticLimit: options.diagnosticLimit,
+    });
+  }
+  const snapshot = await loadProjectSnapshot(projectPath, {
+    selectionGeneration: options.selectionGeneration,
+  });
+  return inspectProjectSnapshot(snapshot, { diagnosticLimit: options.diagnosticLimit });
 }

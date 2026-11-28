@@ -3,7 +3,7 @@ import { mkdir, open, readFile } from "node:fs/promises";
 import path from "node:path";
 import { PNG } from "pngjs";
 import { contactSheetLayout, renderContactSheetPng } from "./contact-sheet.js";
-import { authoringScripts, COMPILER_EVENT_COMMANDS, eventCatalog } from "./event-catalog.js";
+import { authoringScripts } from "./event-catalog.js";
 import { analyzeGraphics } from "./graphics.js";
 import { SCRIPT_KEYS } from "./native-script-events.js";
 import {
@@ -13,11 +13,14 @@ import {
   HARDWARE_PALETTE_SLOTS,
   resolvePaletteSlots,
   resolveUiPalette,
+  validColors,
 } from "./palettes.js";
-import { GameStudioProjectError, inventoryProject } from "./project.js";
+import { inventoryProject } from "./project.js";
 import { readProjectJson, resolveProjectPath } from "./project-files.js";
 import { scaledImage } from "./sprites.js";
 import { isObject } from "./shared/values.js";
+import { GameStudioProjectError } from "./project-error.js";
+import { COMPILER_EVENT_COMMANDS, eventCatalog } from "./event-definitions.js";
 const MAX_TILE_DETAILS = 512;
 const DEFAULT_TILE_DETAILS = 64;
 const MAX_PREVIEW_PIXELS = 4_194_304;
@@ -726,11 +729,6 @@ export async function analyzeSceneGraphics(projectPath, input, access) {
       ...(spritesTruncated ? { sprites: true } : {}),
     },
   };
-}
-export function validColors(value) {
-  if (!Array.isArray(value) || value.length !== 4) return undefined;
-  const colors = value.map((color) => (typeof color === "string" ? color.replace(/^#/, "").toUpperCase() : ""));
-  return colors.every((color) => /^[\dA-F]{6}$/.test(color)) ? colors : undefined;
 }
 function monoColors(settings) {
   return (

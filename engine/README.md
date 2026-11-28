@@ -49,15 +49,15 @@ into a folder of that name.
 | The server | `entry.js` (the server and the tools it registers itself), `tool-domains/` (the other tools, by domain), `engine-root.js` (paths to the engine's own files) |
 | The project | `project.js`, `project-files.js`, `project-access.js`, `project-snapshot.js`, `project-session.js`, `project-revision.js`, `project-error.js`, `project-tree-watcher.js`, `native-import-files.js`, `resource-codec.js`, `legacy-project-assets.js` |
 | The world index and queries | `project-world-index.js`, `world-queries.js`, `world-script-graph.js`, `custom-event-dependencies.js` |
-| Editing a game | `scene-batch.js`, `actors.js`, `triggers.js`, `collisions.js`, `dialogue.js`, `dialogue-preview.js`, `game-scripts.js`, `game-variables.js`, `engine-fields.js` |
-| Events | `event-catalog.js`, `native-script-events.js`, `gb-studio-events.json` |
+| Editing a game | `scene-batch.js`, `resource-rules.js` (what every resource written must keep), `actors.js`, `triggers.js`, `collisions.js`, `dialogue.js`, `dialogue-preview.js`, `game-scripts.js`, `game-variables.js`, `engine-fields.js` |
+| Events | `event-definitions.js` (GB Studio's catalog, `gb-studio-events.json`, and whether it can build a command), `event-catalog.js` (the event tools), `native-script-events.js` |
 | Building | `build.js`, `build-provenance.js`, `web-build.js`, `compiler-selection.js`, `reviewed-compiler.js`, `toolchain-prepare.js` |
 | Debugging a build | `debug-symbols.js`, `source-debug.js` |
 | The emulator | `emulator.js` (it drives `scripts/emulator_worker.py`), `playtest-errors.js` |
 | Recordings | `recording-common.js`, `recording-archive.js`, `recording-location.js`, `recording-maintenance.js` |
 | The browser preview | `web-preview.js`, `web-preview-*.js`, `loopback-listener.js`, `mcp-path-privacy.js` |
 | Graphics | `graphics.js`, `graphics-palette-packing.js`, `palettes.js`, `sprites.js`, `scene-graphics.js`, `contact-sheet.js`, `native-sprite-metadata.js` |
-| Assets and music | `assets.js`, `audio.js` |
+| Assets and music | `assets.js`, `audio.js`, `asset-common.js` (what both share) |
 | Tilemaps | `tilemaps.js`, `tilemap-compose.js`, `tilemap-schema.js` |
 | The Chromatic | `chromatic.js`, `chromatic-journal.js`, `chromatic-failure-diagnostics.js`, `native-device-capture.js` and the server's side of `device-capture/` (its capture helpers, protocol and schemas) |
 | Shared | `platform.js` (paths and the environment on each system), `shared/` (the helpers many modules use: plain values, files, bytes; it imports only Node's own, and no module declares a copy of one or writes out one of its constants, `tests/engine/shared.test.mjs`) |
@@ -68,7 +68,7 @@ Four rules keep it that way, each checked:
 - **Paths from `engine-root.js`.** A module that runs in Node takes a path to the engine's own files from
   `engine-root.js` (`enginePath`, `engineUrl`, `ENGINE_ROOT`), never from its own location: in the tests a module runs
   from `src/`, in production from `dist/server.js` (`tests/engine/engine-root.test.mjs`).
-- **No import cycles** but the known ones, which the reorganization takes off one by one
+- **No import cycles**: modules that need the same code import it from a module that imports none of them
   (`tests/engine/imports.test.mjs`).
 - **One format**, Prettier's (`tools/engine/prettier.json`), so a diff shows only real changes: `python tools/check.py
   fix` applies it (`tools/engine/lint.mjs`, which `python tools/check.py lint` runs).

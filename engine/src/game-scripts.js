@@ -1,5 +1,5 @@
 import path from "node:path";
-import { GameStudioProjectError, inventoryProject } from "./project.js";
+import { inventoryProject } from "./project.js";
 import {
   readProjectJsonWithRevision,
   resourceRevision,
@@ -12,6 +12,7 @@ import {
   findInvalidNativeScriptEvent,
 } from "./native-script-events.js";
 import { isObject } from "./shared/values.js";
+import { GameStudioProjectError } from "./project-error.js";
 const FORBIDDEN_KEYS = new Set(["__proto__", "prototype", "constructor"]);
 const VALID_DIRECTIONS = new Set(["up", "down", "left", "right"]);
 const MAXIMUM_EVENT_DEPTH = 64;

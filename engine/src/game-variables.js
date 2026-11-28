@@ -1,7 +1,8 @@
 import path from "node:path";
-import { GameStudioProjectError, inventoryProject } from "./project.js";
+import { inventoryProject } from "./project.js";
 import { readProjectJson, resourceRevision, resourceSlug, writeProjectJsonAtomic } from "./project-files.js";
 import { isObject } from "./shared/values.js";
+import { GameStudioProjectError } from "./project-error.js";
 // Match the stock editor's default choices without treating them as a metadata limit.
 const MAXIMUM_AUTOMATIC_VARIABLE_ID = 511;
 const FORBIDDEN_KEYS = new Set(["__proto__", "prototype", "constructor"]);
