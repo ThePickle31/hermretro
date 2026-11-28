@@ -27,17 +27,19 @@
 // What a split of a module shows: declarations moved from one module to another, which a bundle holds in one scope, so
 // the same statements stand in another order under other markers, and the bundler numbers colliding names anew. With
 // --unordered the statements are compared as a list in any order, the modules requested and what is imported as sets,
-// and each binding by what it is, not its name: an import by what it imports (as is the line a bundler writes in each
-// module that imports a CommonJS package, `var import_x = __toESM(require_x(), 1)`), a declaration by its name without
-// the bundler's number (`path51` is `path`), its statement and the statements that use it (each labelled the same way,
-// until the labels settle), and a binding inside a statement by its place there and its name. So two declarations alike
-// in all but their users are told apart, and a group of bindings still alike (the same name, declaration and uses) in
-// either bundle is reported: a reference moved between them, or two of them made one, would not be seen. Left out are
-// the order statements run in at load, which the tests and the real-engine run, loading the bundle, see, and the digits
-// a bound name ends in (a declaration's or one inside a statement): the bundler's number, and digits the source writes
-// too (`u8` and `u32` are both `u`), which a function's name (`.name`) can show. A statement in one bundle and not the
-// other is reported with its module and line, those that differ in themselves first and then those that differ only
-// through a binding they use.
+// and each binding by what it is, not its name: an import by what it imports; the line a bundler writes in each module
+// that imports a CommonJS package (`var import_x = __toESM(require_x(), 1)`) also as an import, of its wrapper
+// (labelled like any declaration), when each use of it reads a property, since the namespace object itself is then
+// never seen; a declaration by its name without the bundler's number (`path51` is `path`), its statement and the
+// statements that use it, each as often as they use it (each labelled the same way, until the labels settle); and a
+// binding inside a statement by its place there and its name. So two declarations alike in all but their users are told
+// apart, and a group of bindings still alike (the same name, declaration and uses) in either bundle is reported: a
+// reference moved between them, or two of them made one, would not be seen. Left out are the order statements run in at
+// load, which the tests and the real-engine run, loading the bundle, see, and the digits a bound name ends in (a
+// declaration's or one inside a statement): the bundler's number, and digits the source writes too (`u8` and `u32` are
+// both `u`), which a function's name (`.name`) can show. A statement in one bundle and not the other is reported with
+// its module and line, those that differ in themselves first and then those that differ only through a binding they
+// use.
 
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -128,17 +130,17 @@ function form(node, named) {
 
 // The program as { requests, imports (sorted, one entry for each binding), statements: [{ module, node, key }] },
 // with identifiers as named() says. An import run only for its effects is in the requests alone.
-// What a bundler writes in each module that imports a CommonJS package: `var import_x = __toESM(require_x(), 1)`. In
-// any order it is an import, of what it requires (the package's wrapper and the call's other arguments).
-function commonJsImport(statement) {
+// What a bundler writes in each module that imports a CommonJS package: `var import_x = __toESM(require_x(), 1)`.
+// Its initializer, or undefined for any other statement.
+function commonJsInit(statement) {
   if (statement.type !== "VariableDeclaration" || statement.declarations.length !== 1) return undefined;
   const [{ id, init }] = statement.declarations;
   const required = init?.type === "CallExpression" && init.callee.type === "Identifier" && init.callee.name === "__toESM" ? init.arguments[0] : undefined;
   if (id.type !== "Identifier" || required?.type !== "CallExpression" || required.callee.type !== "Identifier" || required.arguments.length) return undefined;
-  return JSON.stringify(["commonjs", required.callee.name.replace(/\d+$/, ""), init.arguments.slice(1).map((argument) => form(argument, (identifier) => ["name", identifier.name]))]);
+  return init;
 }
 
-function program(ast, markers, named, { unordered = false } = {}) {
+function program(ast, markers, named, { aliases = new Set() } = {}) {
   const moduleAt = (position) => {
     let name = HEADER;
     for (const mark of markers) {
@@ -159,9 +161,8 @@ function program(ast, markers, named, { unordered = false } = {}) {
       for (const specifier of statement.specifiers) imports.push(JSON.stringify([...importedBy(specifier, statement), named(specifier.local)]));
       continue;
     }
-    const required = unordered ? commonJsImport(statement) : undefined;
-    if (required) {
-      imports.push(JSON.stringify([required, named(statement.declarations[0].id)]));
+    if (aliases.has(statement)) {
+      imports.push(JSON.stringify(["commonjs", form(statement.declarations[0].init, named), named(statement.declarations[0].id)]));
       continue;
     }
     statements.push({ module: moduleAt(statement.start), node: statement, key: JSON.stringify(form(statement, named)) });
@@ -288,6 +289,29 @@ function labels({ ast }, { scope }, rounds = Infinity) {
   const variableOf = new Map();
   const declared = [];
   const scopesIn = new Map();
+  // Where each node stands: an identifier's parent tells how it is used.
+  const parents = new Map();
+  (function walk(node, parent) {
+    if (!node || typeof node.type !== "string") return;
+    parents.set(node, parent);
+    for (const [key, value] of Object.entries(node)) {
+      if (UNCOMPARED.has(key)) continue;
+      for (const child of [value].flat()) if (child && typeof child === "object") walk(child, node);
+    }
+  })(ast, null);
+  // A CommonJS alias merges with the others of its module only when the namespace object itself is never used: each
+  // read takes a property of it. Two aliases of one module are two objects, which `===` or a call taking one tells apart.
+  const aliases = new Set();
+  const aliased = [];
+  const mergeable = (variable) => {
+    const statement = statements[statementAt(variable.identifiers[0].start)];
+    if (!commonJsInit(statement) || statement.declarations[0].id !== variable.identifiers[0]) return false;
+    return variable.references.every((reference) => {
+      if (reference.identifier === variable.identifiers[0]) return true; // its own declaration
+      const parent = parents.get(reference.identifier);
+      return reference.isReadOnly() && parent?.type === "MemberExpression" && parent.object === reference.identifier;
+    });
+  };
   for (const found of manager.scopes) {
     const moduleLevel = found.type === "module" || found.type === "global";
     const owner = moduleLevel ? -1 : statementAt(found.block.start);
@@ -298,7 +322,11 @@ function labels({ ast }, { scope }, rounds = Infinity) {
       for (const identifier of variable.identifiers) if (!variableOf.has(identifier)) variableOf.set(identifier, variable);
       for (const reference of variable.references) variableOf.set(reference.identifier, variable);
       if (definition.type === "ImportBinding") label.set(variable, `import ${JSON.stringify(importedBy(definition.node, definition.parent))}`);
-      else if (moduleLevel && commonJsImport(statements[statementAt(variable.identifiers[0].start)])) label.set(variable, `import ${commonJsImport(statements[statementAt(variable.identifiers[0].start)])}`);
+      else if (moduleLevel && mergeable(variable)) {
+        aliases.add(statements[statementAt(variable.identifiers[0].start)]);
+        aliased.push(variable);
+        label.set(variable, "commonjs");
+      }
       else if (!moduleLevel) label.set(variable, `local ${scopeIndex} ${index} ${variable.name.replace(/\d+$/, "")}`);
       else {
         const at = statementAt(variable.identifiers[0].start);
@@ -310,6 +338,8 @@ function labels({ ast }, { scope }, rounds = Infinity) {
       }
     });
   }
+  // A merged alias's line is an import, not a use of the wrapper it calls: known only once every binding is read.
+  for (const entry of declared) entry.users = entry.users.filter((user) => !aliases.has(statements[user]));
   // A declaration's place among those of its statement: the first, second, ... binding it declares.
   declared.sort((x, y) => x.at - y.at || x.order - y.order);
   declared.forEach((entry, index) => (entry.nth = index > 0 && declared[index - 1].at === entry.at ? declared[index - 1].nth + 1 : 0));
@@ -325,8 +355,11 @@ function labels({ ast }, { scope }, rounds = Infinity) {
   while (round < rounds) {
     const forms = new Map();
     const formOf = (at) => forms.get(at) ?? forms.set(at, hash(JSON.stringify(form(statements[at], named)))).get(at);
-    const next = declared.map((entry) => `declared ${entry.spelling} ${entry.nth} ${formOf(entry.at)} ${hash([...new Set(entry.users.map(formOf))].sort().join(","))}`);
+    const next = declared.map((entry) => `declared ${entry.spelling} ${entry.nth} ${formOf(entry.at)} ${hash(entry.users.map(formOf).sort().join(","))}`);
+    // A merged alias is what it imports: its initializer, the wrapper in it labelled like any declaration.
+    const imported = aliased.map((variable) => `commonjs ${hash(JSON.stringify(form(variable.defs[0].node.init, named)))}`);
     declared.forEach((entry, index) => label.set(entry.variable, next[index]));
+    aliased.forEach((variable, index) => label.set(variable, imported[index]));
     round += 1;
     const now = new Set(next).size;
     if (rounds === Infinity && now === distinct) break;
@@ -336,7 +369,7 @@ function labels({ ast }, { scope }, rounds = Infinity) {
   const classes = new Map();
   for (const { variable } of declared) classes.set(label.get(variable), [...(classes.get(label.get(variable)) ?? []), variable.name]);
   const alike = [...classes.values()].filter((names) => names.length > 1);
-  return { named, rounds: round, alike };
+  return { named, rounds: round, alike, aliases };
 }
 // The statements one program holds more often than the other.
 function surplus(a, b) {
@@ -360,7 +393,7 @@ export function compareBundles(before, after, parsers = loadParsers(), { unorder
   if (unordered) {
     const settled = Math.max(...parsed.map((one) => labels(one, parsers).rounds));
     const labelled = parsed.map((one) => labels(one, parsers, settled));
-    const [x, y] = parsed.map((one, side) => unorderedOf(program(one.ast, one.markers, labelled[side].named, { unordered: true })));
+    const [x, y] = parsed.map((one, side) => unorderedOf(program(one.ast, one.markers, labelled[side].named, { aliases: labelled[side].aliases })));
     // Bindings alike on either side: one bundle's two bindings could be the other's one.
     const alike = { before: labelled[0].alike, after: labelled[1].alike };
     // An import is what it imports: a second name for the same import (each module that uses it has one) is the same.

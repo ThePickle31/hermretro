@@ -5,7 +5,7 @@
  "distribution_directory_name": "engine",
  "file_count": 349,
  "symlink_count": 0,
- "total_bytes": 32259621,
+ "total_bytes": 32259727,
  "suffix_counts": {
   ".js": 163,
   ".md": 60,
@@ -26,7 +26,7 @@
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "41b05cc8af45f013845cfe976ee83aa31bd1013236bb9899d7dc5519c6899b68",
+ "aggregate_sha256": "7758efdcf35f7bd0ca0a8827341b7de407f67300c31cf23cc155471c4b4de057",
  "entries": [
   {
    "path": "LICENSE",
@@ -1319,9 +1319,9 @@
   {
    "path": "src/assets/asset-imports.js",
    "type": "file",
-   "size": 17490,
+   "size": 17550,
    "mode": "0o644",
-   "sha256": "2f3c7018c2c82706a7232afcfa0f59f84f45e3e72edb1ed31a887c643b096d42"
+   "sha256": "dfd0506691668af1b38c51a9b4c2f6d38299839abe7c268d3809209483176bfe"
   },
   {
    "path": "src/assets/assets.js",
@@ -1851,9 +1851,9 @@
   {
    "path": "src/graphics/scene-render.js",
    "type": "file",
-   "size": 12341,
+   "size": 12387,
    "mode": "0o644",
-   "sha256": "cd71eebe2298c7562779050d44ec720f26678cab3642d2f2de7a5f68fa722259"
+   "sha256": "84c4b109fcb88599adc75c673944aec21f5ec0b93f94152d814cd8fcdd16e4b2"
   },
   {
    "path": "src/graphics/sprite-analysis.js",

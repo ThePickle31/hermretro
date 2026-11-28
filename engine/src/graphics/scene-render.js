@@ -1,5 +1,5 @@
-// A scene drawn as the game draws it (graphics_preview_scene): its background, sprites and palettes rendered to a PNG,
-// and a contact sheet of its frames.
+// A scene's static background drawn as the game draws it (graphics_preview_scene): its background PNG with each
+// tile's palette applied, and a contact sheet of the backgrounds of the scenes asked for.
 import { validColors, FALLBACK_PALETTE_COLORS, HARDWARE_PALETTE_SLOTS, chromaticDisplayColor } from "./palettes.js";
 import { PNG } from "pngjs";
 import { readFile, mkdir, open } from "node:fs/promises";

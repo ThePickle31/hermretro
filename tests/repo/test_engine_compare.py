@@ -347,6 +347,38 @@ class EngineCompareTests(unittest.TestCase):
         self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
         self.assertEqual(done.stderr, "")
 
+    def test_unordered_two_commonjs_packages_swapped_differ(self):
+        # Two wrappers of the same name but different modules: their aliases are not interchangeable.
+        common = (
+            'var require_index = () => ({ value: "first" });\nvar require_index2 = () => ({ value: "second" });\n'
+            "var __toESM = (mod) => mod;\nvar import_first = __toESM(require_index(), 1);\n"
+            "var import_second = __toESM(require_index2(), 1);\n"
+        )
+        done = self.compare_unordered(
+            common + "console.log(import_first.value, import_second.value);\n",
+            common + "console.log(import_second.value, import_first.value);\n",
+        )
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertEqual(done.stderr, "")
+
+    def test_unordered_a_commonjs_namespace_object_used_is_compared_as_it_is(self):
+        # Two aliases of one module are two objects: `===` tells them apart, so they are not merged.
+        common = (
+            'var require_index = () => ({ value: "first" });\nvar __toESM = (mod) => ({ default: mod });\n'
+            "var import_first = __toESM(require_index(), 1);\nvar import_second = __toESM(require_index(), 1);\n"
+        )
+        done = self.compare_unordered(
+            common + "console.log(import_first === import_second, import_second.default.value);\n",
+            common + "console.log(import_first === import_first, import_second.default.value);\n",
+        )
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertEqual(done.stderr, "")
+
+    def test_unordered_a_binding_used_twice_is_told_from_one_used_once(self):
+        bundle = "var cache = new Map();\nvar cache2 = new Map();\nconsole.log(cache);\nconsole.log(cache);\nconsole.log(cache2);\n"
+        done = self.compare_unordered(bundle, bundle)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+
     def test_unordered_a_second_copy_of_a_statement_is_named_as_itself(self):
         done = self.compare_unordered('console.log("ready");\n', 'console.log("ready");\nconsole.log("ready");\n')
         self.assertEqual(done.returncode, 1, done.stdout + done.stderr)

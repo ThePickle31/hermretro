@@ -1,5 +1,5 @@
-// Images imported into a project (asset_import): each checked and written beside its record, a batch all or none, and
-// a native asset's own record kept.
+// Assets imported into a project (asset_import): images checked and written beside their record, music and sounds
+// through audio.js's prepareAudioImport, a batch all or none, and a native asset's own record kept.
 import path from "node:path";
 import { assetError, assertDistributedProject, RESOURCE_ID, ensureName } from "./asset-common.js";
 import { open, mkdir, rm } from "node:fs/promises";
