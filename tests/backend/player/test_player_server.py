@@ -12,9 +12,6 @@ import sys
 import tempfile
 import time
 import unittest
-import urllib.error
-import urllib.request
-import uuid
 from pathlib import Path
 from unittest import mock
 
@@ -27,6 +24,7 @@ from backend.player import captures, frame  # noqa: E402 - the repository root g
 from backend.player import server as player_server  # noqa: E402 - the repository root goes on sys.path first
 from backend.player import skins  # noqa: E402 - the repository root goes on sys.path first
 from backend.library import rpcs as library_rpcs  # noqa: E402 - the repository root goes on sys.path first
+from tests.backend.player.http_client import fetch, multipart  # noqa: E402 - the repository root goes on sys.path first
 from tests.support import isolated_home, make_installed_game, make_rom  # noqa: E402 - the repository root goes on sys.path first
 
 PNG = base64.b64decode(
@@ -63,26 +61,6 @@ def make_export(base: Path) -> Path:
     (web / "css" / "style.css").write_text("body{}")
     (web / ".codex-web-build.json").write_text(json.dumps({"sourceRevision": "rev-123"}))
     return root
-
-
-def fetch(url, method="GET", data=None, headers=None):
-    request = urllib.request.Request(url, data=data, method=method, headers=headers or {})
-    try:
-        with urllib.request.urlopen(request, timeout=10) as response:
-            return response.status, response.headers, response.read()
-    except urllib.error.HTTPError as error:
-        with error:
-            return error.code, error.headers, error.read()
-
-
-def multipart(fields):
-    boundary = "----cs" + uuid.uuid4().hex
-    body = b""
-    for name, value, filename, kind in fields:
-        disposition = f'form-data; name="{name}"' + (f'; filename="{filename}"' if filename else "")
-        body += f"--{boundary}\r\nContent-Disposition: {disposition}\r\n".encode()
-        body += (f"Content-Type: {kind}\r\n" if kind else "").encode() + b"\r\n" + value + b"\r\n"
-    return body + f"--{boundary}--\r\n".encode(), f"multipart/form-data; boundary={boundary}"
 
 
 def setUpModule():
