@@ -33,6 +33,7 @@ Open a page when you reach the step that needs it.
 | Play and look | `chromatic_emulator_run`, `chromatic_emulator_step`, `chromatic_emulator_observe`, `chromatic_emulator_debug`, `chromatic_emulator_inspect`, `chromatic_emulator_audio`, `chromatic_emulator_status`, `chromatic_emulator_close` | [the emulator](references/tools/emulator.md) |
 | Record, replay, test | `chromatic_emulator_recording`, `chromatic_emulator_checkpoint`, `chromatic_emulator_replay`, `chromatic_playtest`, `chromatic_emulator_review`, `chromatic_emulator_clip` | [recordings and playtests](references/tools/recordings.md) |
 | Hand the game over | `chromatic_game_info`, `chromatic_present_game`, `chromatic_build_report` | [the game card and handing over](references/tools/handing-over.md) |
+| Publish to GitHub | `chromatic_game_publish` (only through the skill hermretro:hermretro-game-uploading) | [the game card and handing over](references/tools/handing-over.md) |
 | Toolchain | `chromatic_toolchain_doctor`, `chromatic_toolchain_prepare` | [the toolchain](references/tools/toolchain.md) |
 | The physical Chromatic | `chromatic_studio_device_cli`, `chromatic_device`, `chromatic_setup`, `chromatic_device_capture`, `chromatic_play`, `chromatic_flash` | [the physical Chromatic](references/tools/hardware.md) |
 

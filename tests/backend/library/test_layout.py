@@ -101,8 +101,14 @@ class Layout(unittest.TestCase):
         layout.ensure(self.root)
         original = self.card()["id"]
         release.prepare_release(self.root, "0.2.0", "First levels.")
+        payload = release.payload_digest(self.root, source=True)
         release.record_publish(
-            self.root, repo="https://example.invalid/game", commit="c" * 40, version="0.2.0", source=True
+            self.root,
+            repo="https://example.invalid/game",
+            commit="c" * 40,
+            version="0.2.0",
+            source=True,
+            payload=payload,
         )
         source = {
             "canonical": "https://example.invalid/game",

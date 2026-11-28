@@ -59,9 +59,10 @@ Declared by the owning feature in its front door (`EVENTS`), emitted only by it,
   plugin-owned tools that are not engine tools (not in the pinned manifest): `chromatic_studio_device_cli`,
   `chromatic_present_game` (shows the built game in the Studio emulator beside the chat; see
   `.agents/skills/hermretro-dev-page/references/player.md`), `chromatic_game_info` (the game card, below), `chromatic_playtest`
-  (the test plan's bound checks replayed, below) and `chromatic_build_report` (the Build page's build card, below).
+  (the test plan's bound checks replayed, below), `chromatic_build_report` (the Build page's build card, below) and
+  `chromatic_game_publish` (publishing the game to GitHub, below).
 - Skills are loaded as `skill_view("hermretro:<skill>")`:
-  `setup`, `game-planning`, `authoring`, `pixel-art`, `rom-debugging`, `deployment`.
+  `setup`, `game-planning`, `authoring`, `pixel-art`, `rom-debugging`, `deployment`, `hermretro-game-uploading`.
 
 ## Backend RPC (desktop → Python)
 
@@ -591,6 +592,42 @@ reported check to the result that stands: `passed` is refused for `failed`, and 
 `verifiedBy`); `not run` is refused for `passed`, `sampled` or `failed`; `passed` for `sampled` adds a warning, as
 does `passed` for a bound check with no result on this ROM. Each reported check with a result gets
 `playtest: { result, ranAt, verifiedBy? }`.
+
+## Publishing to GitHub (`chromatic_game_publish`)
+
+The chat's own game, with its source, to a public GitHub repository through the user's signed-in `gh`
+(`backend/library/publish.py` and its modules; the skill `hermretro-game-uploading` gives the steps). Main conversation
+only (`PARENT_ONLY`), only from the chat bound to the registered game (`GAME_CHAT_ONLY`). `pre_tool_call` asks Hermes's
+approval for every `push`, whatever `hardware_enabled` says: the message names the game, the repository, the version,
+the licence, the changelog line and the number of files (`library.publish_preview`), and the rule key is
+`hermretro:chromatic_game_publish:<tool call id>`, so no "session" or "always" answer covers another push.
+
+```
+check args   { action: "check", repo?, changes?, bump?, license?, copyright? }
+      result { ok /* nothing blocks */, github: { installed, signedIn, login, name, id },
+               blocking: [FINDING], warnings: [FINDING], files: [path] /* what the commit would hold */,
+               card: { ...games[].card, coverPath }, version, licence, copyright,
+               repo: { name, state: missing|empty|occupied|unknown, available, url?, fullName?, id?, branch?, old?,
+                       status?, retryAfter? },
+               published: PUBLISH | null, nextStep }
+push  args   { action: "push", repo /* owner/name; required on a first publish */, changes /* one line, ≤300 */,
+               bump?: patch|minor|major /* an update's; patch by default */, license?, copyright? /* ≤100, no email */ }
+      result { ok: true, repo, url, branch, commit, version, tag /* v<version> */, files /* count */, nextStep }
+           | { ok: false, code, error, nextStep /* names the skill's step */, problems?: [FINDING], status?, retryAfter? }
+FINDING { code, path, message, status?, retryAfter? }
+PUBLISH .hermretro/publish.json { repo, repoId, branch, tag, commit, version, source: true, payload, t }
+PENDING .hermretro/publish-pending.json { repo, repoId, branch, old, commit, tag, version,
+                                          release: { version, notes, fields: { license, author? }, date }, payload, t }
+```
+
+Codes: `GH_MISSING`, `GH_SIGNED_OUT`, `GITHUB_UNAVAILABLE`; `NOT_READY` (several `problems`: readiness on the private
+copy, `UNREADABLE`, `FILE_TOO_LARGE`, `BAD_NAME`) or a single problem's own code (`NO_README`, `HOME_PATH`, …);
+`NOT_YOURS`, `NO_CHANGES`, `LICENSE_CONFLICT`; `REPO_MISSING`, `REPO_GONE`, `REPO_NOT_EMPTY` (any ref, tags too),
+`REPO_UNKNOWN`, `NO_ACCESS`, `OTHER_REPO`, `BRANCH_CHANGED`, `REMOTE_MOVED`, `TAG_EXISTS`; `PUBLISHED_MEANWHILE` (a
+publish finished while this call waited), `GAME_BUSY`; the git steps' `PUSH_FAILED`, `ATOMIC_UNSUPPORTED`, `TIMEOUT`,
+`GIT`, `NOT_PARENT`, `TREE`, `NO_GIT`; `INVALID_ARGUMENTS`. The version is the card's `gameVersion` on a first
+publish and `next_version(last publish's version, bump)` after; nothing in the game folder changes until GitHub has
+the push.
 
 ## Build history (snapshots)
 

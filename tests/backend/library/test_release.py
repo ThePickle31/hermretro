@@ -54,11 +54,12 @@ class Release(unittest.TestCase):
         self.assertEqual(game_card.load(self.root)["gameVersion"], "0.2.0")
         self.assertEqual((self.root / "README.md").read_text(), "# Release Game\n\nThe agent's own words.\n")
         self.assertIsNone(release.published(self.root), "nothing is recorded before the push succeeds")
-        record = release.record_publish(self.root, repo=REPO, commit="c" * 40, version="0.2.0", source=False)
-        self.assertEqual(release.published(self.root), record)
-        self.assertEqual(
-            (record["source"], record["payload"]), (False, release.payload_digest(self.root, source=False))
+        payload = release.payload_digest(self.root, source=False)
+        record = release.record_publish(
+            self.root, repo=REPO, commit="c" * 40, version="0.2.0", source=False, payload=payload, branch="main"
         )
+        self.assertEqual(release.published(self.root), record)
+        self.assertEqual((record["source"], record["payload"], record["branch"]), (False, payload, "main"))
         self.assertFalse(release.unpublished_changes(self.root))
         (self.root / "project" / "scene.gbsres").write_text('{"changed": true}')
         self.assertFalse(release.unpublished_changes(self.root), "a source edit is not in a game-only publish")
@@ -67,7 +68,34 @@ class Release(unittest.TestCase):
         release.prepare_release(self.root, "0.3.0")
         self.assertRegex((self.root / "CHANGELOG.md").read_text(), r"^# Changelog\n\n## 0\.3\.0 .*\n\n## 0\.2\.0 ")
         with self.assertRaises(ValueError):
-            release.record_publish(self.root, repo=REPO, commit="c", version="1.0", source=True)
+            release.record_publish(self.root, repo=REPO, commit="c", version="1.0", source=True, payload=payload)
+
+    def test_a_versions_entry_is_replaced_with_the_latest_words_and_the_card_gets_its_fields(self):
+        release.prepare_release(self.root, "0.1.0", "The first level.", date="2026-01-02")
+        release.prepare_release(self.root, "0.2.0", "Two levels.", date="2026-02-03")
+        release.prepare_release(
+            self.root, "0.2.0", "Two levels and a boss.", fields={"author": "Ada"}, date="2026-02-04"
+        )
+        self.assertEqual(
+            (self.root / "CHANGELOG.md").read_text(),
+            "# Changelog\n\n## 0.2.0 (2026-02-04)\n\nTwo levels and a boss.\n\n## 0.1.0 (2026-01-02)\n\nThe first level.\n",
+        )
+        release.prepare_release(self.root, "0.1.0", "Only the first level.", date="2026-01-02")
+        self.assertIn("## 0.1.0 (2026-01-02)\n\nOnly the first level.\n", (self.root / "CHANGELOG.md").read_text())
+        self.assertIn(
+            "## 0.2.0 (2026-02-04)\n\nTwo levels and a boss.\n\n## 0.1.0", (self.root / "CHANGELOG.md").read_text()
+        )
+        self.assertEqual(
+            (game_card.load(self.root)["author"], game_card.load(self.root)["gameVersion"]), ("Ada", "0.1.0")
+        )
+
+    def test_a_pending_push_is_kept_apart_from_the_last_publish(self):
+        self.assertIsNone(release.pending(self.root))
+        release.record_pending(self.root, {"repo": "someone/game", "commit": "c" * 40, "version": "0.0.1"})
+        self.assertEqual(release.pending(self.root)["repo"], "someone/game")
+        self.assertIsNone(release.published(self.root), "a push under way is not a publish")
+        release.clear_pending(self.root)
+        self.assertIsNone(release.pending(self.root))
 
     def test_an_install_records_where_it_came_from(self):
         self.assertIsNone(release.installed(self.root))

@@ -20,6 +20,9 @@
 - `installs.py` installs and updates a game from a link (below): `install_source.py` (links), `install_git.py` (git),
   `install_check.py` (what a fetched game must be), `cartridge.py` (a ROM a Chromatic cartridge can hold),
   `install_swap.py` (the update's swap) and `game_workers.py` (the broker's hold on the game).
+- `publish.py` publishes a game with its source to GitHub (below): `publish_copy.py` (the private copy it is made
+  from and the release's writes), `publish_git.py` (the commit and the atomic push), `publish_github.py` (`gh`: the
+  signed-in account, a repository's state) and `publish_tools.py` (`chromatic_game_publish`).
 - `rpcs.py`, `hooks.py` and `tools.py` connect the library to the page and Hermes.
 
 ## What it adds
@@ -28,7 +31,8 @@
 - Tools (`tools.py`): `chromatic_present_game`, `chromatic_game_info`, `chromatic_playtest` (in `playtest_tools.py`:
   binds test-plan checks to recordings and replays them through the engine), `chromatic_build_report` (in
   `report_tools.py`, held to the game's test plan and the last playtest run by `report_plan.py` and `plan_checks.py`,
-  its finishable run's recording read by `finish_run.py`).
+  its finishable run's recording read by `finish_run.py`), `chromatic_game_publish` (in `publish_tools.py`: check and
+  push a publish to GitHub, below).
 - Hooks (`hooks.py`): `pre_llm_call` — tells a game's Build conversation which game it works on; `pre_tool_call` —
   blocks Hermes's `write_file` and `patch` (`file_guard.py`) from writing into a game's `.hermretro/` (wherever a link
   takes it), into a library game's folder from any chat but that game's own conversation, and into a game without its
@@ -41,7 +45,7 @@
 
 ## Front door
 
-`backend.library`: `Registry`, `after_build`, `built_rom_sha256`, `source_digest`, `ROM_STEM`, `canonical_rom`, `plays_game_rom`, `installed_rom`, `install_record`, `is_installed`, `plays_in_shell`, `rom_only_record`, `verified`, `shell_rom`, `no_shell_rom`, `build_allowed`, `record_test_build`, `editable`, `folder_lock`, `game_id`, `valid_id`, `cover_path`, `project_file`, `has_web_export`, `web_dir`, `web_rom`, `file_sha256`, `read_json`, `SELECTORS`, `PNG_MAGIC`. Standard library only (the broker and the player import it).
+`backend.library`: `Registry`, `after_build`, `publish_preview` (what a push would publish, for its approval prompt), `built_rom_sha256`, `source_digest`, `ROM_STEM`, `canonical_rom`, `plays_game_rom`, `installed_rom`, `install_record`, `is_installed`, `plays_in_shell`, `rom_only_record`, `verified`, `shell_rom`, `no_shell_rom`, `build_allowed`, `record_test_build`, `editable`, `folder_lock`, `game_id`, `valid_id`, `cover_path`, `project_file`, `has_web_export`, `web_dir`, `web_rom`, `file_sha256`, `read_json`, `SELECTORS`, `PNG_MAGIC`. Standard library only (the broker and the player import it).
 
 ## Tests
 
@@ -143,11 +147,14 @@ complete card naming a licence whose `LICENSE` it has, a README of its own, a RO
 cartridge and is the one `game.json`'s `romSha256` names, the project for a source publish, nothing `scan` blocks, and
 an install of exactly the published files passing the installer's own checks), and `scan(root, source=...)`
 (`publish_scan.py`: secrets, home-folder paths, files an install would refuse, and the code under `plugins/`).
-`release.py` is what a publish holds and records (nothing reaches the network): `prepare_release(root, version, notes)`
-before the commit (`gameVersion`, one changelog entry), `files(root, source=...)` (exactly what to commit:
-no hidden files, links or linked folders), and after the push `record_publish` (`.hermretro/publish.json`: `{repo,
-commit, version, source, payload, t}`, `payload` being `payload_digest`); `published`, `unpublished_changes` and
-`next_version` read it. `record_install`/`installed` keep where an installed game came from, and `local_edits`
+`release.py` is what a publish holds and records (nothing reaches the network): `prepare_release(root, version, notes,
+fields=, date=)` (the release's writes: `gameVersion` and `fields` in the card, the version's changelog entry, replaced
+when the folder already has one, `organization.tidy` and `layout.ensure`), `files(root, source=...)` (exactly what to
+commit: no hidden files, links or linked folders), and after the push `record_publish` (`.hermretro/publish.json`:
+`{repo, repoId, branch, tag, commit, version, source, payload, t}`, `payload` the `payload_digest` of the copy that went
+out); `published`, `unpublished_changes` and `next_version` read it. `record_pending`, `pending` and `clear_pending`
+keep a push under way (`.hermretro/publish-pending.json`: `{repo, repoId, branch, old, commit, tag, version, release,
+payload, t}`, no credential). `record_install`/`installed` keep where an installed game came from, and `local_edits`
 compares the game's files with its `fingerprint` (`installed_digest`, below).
 
 `licence.py` holds the licences a card may name (`LICENSES`) and the `LICENSE` text of each; `layout.ensure` writes
@@ -317,3 +324,46 @@ Every place each piece touches is in `.agents/skills/hermretro-dev-architecture/
   `tests/backend/library/test_games.py` (its failure message names these places), the `.agents/skills/hermretro-dev-architecture/references/contract.md` games row
   and the `.agents/skills/hermretro-dev-page/references/player.md` games JSON. `rpcs.py` drops `updatedAt` before answering.
 - a hook: `@hook("post_tool_call")` on a callback in `hooks.py` (`needs_ctx=True` for a factory given the ctx). A hook name other features already use is chained after theirs in `backend/features.py` order; a new name goes under `provides_hooks` in `plugin.yaml`.
+
+## Publishing a game to GitHub
+
+`chromatic_game_publish` (`publish_tools.py`) publishes the chat's own game, with its source, to a public GitHub
+repository, step by step as the skill `hermretro-game-uploading` says (`skills/hermretro-game-uploading/SKILL.md`).
+Main conversation only (`PARENT_ONLY`), and only from the chat positively bound to the registered game
+(`host._bound_game`, checked again under the lock: `GAME_CHAT_ONLY`). Every `push` asks Hermes's approval first
+(`host.make_pre_tool_call`, whatever `hardware_enabled` says), with a rule key of its own tool call.
+
+- **GitHub** (`publish_github`): `gh`, found as Node is (`paths.find_command`), on `github.com` only, never
+  prompting, bounded. The token is read once (`gh auth token --hostname github.com`) and passed as `GH_TOKEN` to
+  every later call (`GITHUB_TOKEN` taken out), so `gh api user` describes the account that pushes; of it only `id`,
+  `login` and `name` are kept (an email-shaped name is not used). A repository is `missing` (404), `found` (its id,
+  default branch, push permission) or `unknown` (a 403, a rate limit, a timeout: `status`, `retryAfter`), never
+  guessed. Errors never carry the token.
+- **The private copy** (`publish_copy`): under the game id's lock (`install_swap.id_lock`, as installs, waited for
+  10 seconds at most: `GAME_BUSY`) and, while copying, the folder lock, the files a publish with the source holds are
+  copied with the scan's no-follow reads into `<games>/.hermretro-installs/publish-*/`. The release's writes go there
+  (`release.prepare_release`), then readiness runs on the copy with the library's `lastBuild` (scan, install checks,
+  the ROM the last build of these sources), and a `LICENSE` of the user's own that does not name the licence and
+  holder being published is `LICENSE_CONFLICT`.
+- **The version** comes from the last publish record, never the card: the first is the card's `gameVersion`
+  (`0.0.1` for a new game), each later one `next_version(last, bump)`. The licence is the call's, else the card's,
+  else MIT; the copyright holder the call's, else the card's `author` (an earlier publish's), else the GitHub name,
+  else the login.
+- **The commit** (`publish_git`): a fresh repository beside the copy, its index written from the exact file list
+  (`hash-object --no-filters`, `update-index --index-info`: no ignore rule or attribute applies, deleted files stay
+  deleted), the recorded commit fetched as its only parent, author and committer the GitHub name with
+  `<id>+<login>@users.noreply.github.com`; checked before the push (one parent, exactly the copy's blobs).
+- **The push**: one `--atomic` push of `refs/heads/<branch>` and `refs/tags/v<version>`, the branch leased at the
+  recorded commit (absent on a first publish), the tag leased absent, the token as a one-shot header. A first
+  publish goes only to an existing repository the account may push to with no ref at all (`REPO_MISSING`,
+  `NO_ACCESS`, `REPO_NOT_EMPTY`), on its default branch; an update only to the recorded repository (`OTHER_REPO`,
+  `REPO_GONE`), on the recorded branch while it is the default (`BRANCH_CHANGED`), at the recorded commit
+  (`REMOTE_MOVED`), with a new tag (`TAG_EXISTS`).
+- **Recording**: before the push, the pending record; once GitHub has it, the same release writes in the game, then
+  `record_publish` with the copy's payload digest (an edit made during the upload stays unpublished), then the pending
+  record goes. A call that finds a pending record reconciles it first: both refs at its commit finish it, both as they
+  were drop it, anything else is `REMOTE_MOVED`. A failed push leaves the game folder as it was.
+- **`check`** answers what a push would do (`github`, `blocking`, `warnings`, `files`, `card` with `coverPath`,
+  `version`, `repo` with its `state`, `licence`, `copyright`, `published`); it writes nothing in the game or on
+  GitHub, except finishing the record of an earlier push GitHub accepted. `NO_CHANGES` when nothing changed since
+  the last publish, `NOT_YOURS` for an installed game (remix it first).

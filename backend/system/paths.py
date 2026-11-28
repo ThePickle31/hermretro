@@ -309,6 +309,19 @@ def find_node() -> dict:
     return best or {"found": False, "path": None, "version": None, "required": str(NODE_REQUIRED_MAJOR), "ok": False}
 
 
+def find_command(name: str) -> str | None:
+    """An executable the user installed (``gh``): on PATH, else in the usual install folders, as Node is found (an app
+    started from the Dock or a desktop launcher gets a bare PATH; Apple Silicon Homebrew before Intel's /usr/local)."""
+    found = shutil.which(name)
+    if found:
+        return found
+    for folder in (Path.home() / ".local/bin", Path("/opt/homebrew/bin"), Path("/usr/local/bin"), Path("/usr/bin")):
+        candidate = folder / name
+        if candidate.is_file() and os.access(candidate, os.X_OK):
+            return str(candidate)
+    return None
+
+
 def _recorded() -> dict[str, str]:
     return {e["path"]: e["sha256"] for e in json.loads(ENGINE_MANIFEST.read_text())["entries"]}
 

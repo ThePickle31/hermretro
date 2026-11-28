@@ -38,6 +38,7 @@ GAME_ROMS = (ROM_STEM + ".gbc", ROM_STEM + ".gb")
 STATE_DIR = game_card.RECORD_DIR
 IDENTITY_FILE = "identity.json"
 PUBLISH_FILE = "publish.json"  # release.record_publish
+PENDING_FILE = "publish-pending.json"  # release.record_pending: a push whose outcome is not known yet
 INSTALL_FILE = "install.json"  # release.record_install
 LICENCE_FILE = "licence.json"  # every LICENSE ensure wrote: {sha256: [...]}, the newest last
 MAX_LICENCE_RECORDS = 32
@@ -115,7 +116,7 @@ def new_identity(root: Path, *, fresh_changelog: bool = True) -> str:
     original = {"id": card.get("id"), "version": card.get("gameVersion")} if card.get("id") else None
     identifier = uuid.uuid4().hex
     write_state(root, IDENTITY_FILE, {"id": identifier})
-    for record in (PUBLISH_FILE, INSTALL_FILE):
+    for record in (PUBLISH_FILE, PENDING_FILE, INSTALL_FILE):
         (root / STATE_DIR / record).unlink(missing_ok=True)
     if card:
         game_card.set_fields(root, {"id": identifier, "gameVersion": FIRST_VERSION, "remixOf": original})
