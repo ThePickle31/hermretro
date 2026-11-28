@@ -80,6 +80,10 @@ const FIXTURES = {
     });
     await writeFile(path.join(root, "assets", "orphan.png.gbsres"), "{}");
   },
+  "a collision map larger than its scene": async (root) => {
+    // A valid run of 0x11 tiles in a 4 by 4 scene: one more value than it holds.
+    await edit(await scene(root), (current) => ({ ...current, width: 4, height: 4, collisions: "0011+" }));
+  },
   "a missing start scene": async (root) => {
     await edit(path.join(root, "project", "settings.gbsres"), (s) => ({ ...s, startSceneId: "gone" }));
     await edit(path.join(root, "project.gbsproj"), (d) => ({ ...d, _version: "3.0.0" }));
@@ -129,7 +133,7 @@ for (const [name, mutate] of Object.entries(FIXTURES)) {
 
 test("the projects that reach every check do reach them", async (t) => {
   const codes = new Set();
-  for (const name of ["everything wrong", "a missing start scene", "legacy"]) {
+  for (const name of ["everything wrong", "a collision map larger than its scene", "a missing start scene", "legacy"]) {
     const root = await copy(t, "starter");
     await FIXTURES[name](root);
     for (const { code } of (await inventoryProject(path.join(root, "project.gbsproj"))).diagnostics) codes.add(code);
@@ -139,6 +143,7 @@ test("the projects that reach every check do reach them", async (t) => {
     "ASSET_FILE_MISSING",
     "BACKGROUND_NOT_FOUND",
     "INVALID_COLLISION_MAP",
+    "COLLISION_MAP_TOO_LARGE",
     "SPRITE_NOT_FOUND",
     "ACTOR_OUT_OF_BOUNDS",
     "TRIGGER_OUT_OF_BOUNDS",
@@ -150,4 +155,14 @@ test("the projects that reach every check do reach them", async (t) => {
     "DUPLICATE_SYMBOL",
   ])
     assert.ok(codes.has(code), `a fixture reaches ${code}`);
+});
+
+test("a legacy project's scripts are its descriptor's custom events, under the descriptor's path", async (t) => {
+  const root = await copy(t, "starter");
+  await FIXTURES.legacy(root);
+  const { scripts } = await inventoryProject(path.join(root, "project.gbsproj"));
+  assert.deepEqual(scripts, [
+    { id: "c1", name: "Custom", symbol: "script_dup", resourcePath: "project.gbsproj" },
+    { id: "c2", name: "Other", symbol: "script_dup", resourcePath: "project.gbsproj" },
+  ]);
 });
