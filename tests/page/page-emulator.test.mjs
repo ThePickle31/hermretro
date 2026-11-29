@@ -113,29 +113,32 @@ await runScenario(async helpers => {
       cs: 'annotate', target: { name: 'Sprite 1; tile 00', role: 'game-sprite', metadata: { oam: 1, tile: 0 } }, note: 'The jump is too low', image: 'data:image/png;base64,AAAA' } }))
   })
   await settle()
-  check("an annotation is saved through capture_image and put into the game's chat with the note and screenshot path, not sent", () => {
+  const composer = () => dom.window.document.querySelector('textarea[aria-label="Message Hermes"]')?.value ?? ''
+  check("an annotation is saved through capture_image and opens the game on Build with the note and screenshot path, not sent", () => {
     assert.deepEqual(scenario.paramsByMethod['plugin.hermretro.capture_image'], { id: 'aaa111aaa111', png: 'data:image/png;base64,AAAA' })
-    assert.deepEqual(scenario.calls.map(call => call[0]).slice(0, 3), ['request', 'openSession', 'insert'])
-    assert.deepEqual(scenario.calls[1], ['openSession', 'stored-comet', null])
-    const [, value] = scenario.inserted.at(-1)
+    assert.ok(!scenario.calls.some(call => ['openSession', 'newChat', 'insert'].includes(call[0])), 'no Hermes chat')
+    assert.equal(currentTab(), 'Build')
+    const value = composer()
     assert.match(value, /I marked Sprite 1; tile 00 \(sprite\)/); assert.match(value, /The jump is too low/)
     assert.match(value, /"oam":1/); assert.match(value, /Screenshot: \/home\/u\/ChromaticGames\/CometDrift\/captures\/aaa111aaa111\.png/)
   })
   scenario.byMethod['plugin.hermretro.capture_image'] = () => { throw Object.assign(new Error('unknown method'), { code: -32601 }) }
-  scenario.notices.length = 0; scenario.inserted.length = 0
+  await tab('Emulator')
+  scenario.notices.length = 0
   await act(async () => {
     dom.window.dispatchEvent(new dom.window.MessageEvent('message', { source: frame().contentWindow, data: { cs: 'annotate', target: { name: 'Background' }, note: 'too dark', image: 'data:image/png;base64,AAAA' } }))
   })
   await settle()
   check('without capture_image the note still reaches the chat and the missing screenshot is reported', () => {
-    assert.match(scenario.inserted.at(-1)[1], /too dark/); assert.ok(!/Screenshot:/.test(scenario.inserted.at(-1)[1]))
+    assert.match(composer(), /too dark/); assert.ok(!/Screenshot:/.test(composer()))
     assert.ok(scenario.notices.some(notice => notice.kind === 'warning' && /cannot save screenshots yet/.test(notice.message)))
   })
   await act(async () => {
     dom.window.dispatchEvent(new dom.window.MessageEvent('message', { source: dom.window, data: { cs: 'annotate', target: { name: 'spoof' } } }))
   })
   await settle()
-  check('messages that do not come from the player frame are ignored', () => { assert.ok(!scenario.inserted.some(([, value]) => /spoof/.test(value))) })
+  check('messages that do not come from the player frame are ignored', () => { assert.doesNotMatch(composer(), /spoof/) })
+  await tab('Emulator')
   const rebuilt = { ok: true, game: { id: games[0].id, title: games[0].title, web: { sha256: 'sha-two' } } }
   scenario.gameBuildStatus = answered(rebuilt)
   scenario.byMethod['plugin.hermretro.game_build_status'] = rebuilt

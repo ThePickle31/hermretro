@@ -1,7 +1,7 @@
 // The Games page (Shelf).
 import { Button, Codicon, jsx, jsxs, Tip } from '#sdk'
 import { emit } from '#app/events.js'
-import { sendToGameChat } from '#app/chat-insert.js'
+import { openGameChat } from '#app/chat-insert.js'
 import { Art } from '#shared/ui/art.js'
 import { AsyncButton, PageHead } from '#shared/ui/page.js'
 import { GamesFolder } from './games-folder.js'
@@ -32,25 +32,14 @@ function DeviceStrip({ hardwareOn, onSetUpDevice }) {
       })
 }
 
-/** Install on Chromatic: the flash prompt in the game's own conversation. An installed game's is its Build
- *  conversation only: the game opens on Build with the prompt in its message box (sending it makes and binds the
- *  conversation when it has none), never a new chat nor one it had before Stop editing. */
-export async function requestInstall(ctx, game, go) {
-  const prompt = installPrompt(game)
+/** Install on Chromatic: the flash prompt in the game's Build conversation, not sent. */
+export const requestInstall = (ctx, game) => openGameChat(ctx, game, installPrompt(game))
 
-  if (!game.install) {
-    return sendToGameChat(ctx, game, prompt)
-  }
-
-  emit('games.chatPromptRequested', { game, prompt })
-  go?.('build', game.id)
-}
-
-export function InstallButton({ ctx, game, go, hardwareOn, label = 'Install' }) {
+export function InstallButton({ ctx, game, hardwareOn, label = 'Install' }) {
   return jsx(AsyncButton, {
-    disabled: !hardwareOn || !game.rom || (Boolean(game.install) && !go),
+    disabled: !hardwareOn || !game.rom,
     icon: 'desktop-download',
-    run: () => requestInstall(ctx, game, go),
+    run: () => requestInstall(ctx, game),
     title: !hardwareOn ? 'Needs your Chromatic' : !game.rom ? 'Build it first' : "Puts the flash prompt in this game's chat; Hermes asks before writing",
     variant: 'outline',
     children: label
@@ -188,7 +177,7 @@ export function Games({ shell }) {
       emit('games.coverRequested', { game, prompt: COVER_PROMPT })
       shell.go('build', game.id)
     },
-    onInstall: game => requestInstall(shell.ctx, game, shell.go),
+    onInstall: game => requestInstall(shell.ctx, game),
     onNewGame: () => shell.go('build', 'new'),
     onPlay: shell.play,
     onSetUpDevice: shell.setUpDevice

@@ -5,7 +5,7 @@ import { PlayerNotice } from '#app/player/stage.js'
 import { EmulatorBar } from './emulator-bar.js'
 
 export function Emulator({ shell }) {
-  const { ctx, go, hardwareOn, player } = shell
+  const { ctx, hardwareOn, player } = shell
 
   // Always the player: the user's game, or the demo cartridge when there is nothing of theirs to play.
   return [
@@ -16,7 +16,6 @@ export function Emulator({ shell }) {
         ctx,
         focused: player.focused,
         game: player.game,
-        go,
         hardwareOn,
         onAsk: player.ask,
         onFull: player.fullScreen,

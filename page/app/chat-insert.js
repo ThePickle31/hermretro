@@ -1,7 +1,22 @@
-// "Use in chat": prompts go into a chat's message box, never sent for the user.
+// "Use in chat": prompts go into a chat's message box, never sent for the user. A game's go into its Build conversation.
 import { host } from '#sdk'
-import { STUDIO_PROFILE } from './ids.js'
+import { emit } from './events.js'
+import { DEMO_ID, ROUTE } from './ids.js'
 import { studioTarget } from './routing.js'
+
+// The studio page's `go` while it is mounted, so a game opens on Build in place.
+let openPage = null
+
+/** The studio page lends its `go` while it is mounted; answers the function that takes it back. */
+export function lendGo(go) {
+  openPage = go
+
+  return () => {
+    if (openPage === go) {
+      openPage = null
+    }
+  }
+}
 
 async function insertText(target, text) {
   try {
@@ -87,50 +102,33 @@ export async function sendPromptToChat(ctx, prompt, { fresh = false } = {}) {
   )
 }
 
-/** The game's own conversation: its Build conversation when it has one in this profile, else the chat that last
- *  worked on it (from the games registry); null without either. */
-function gameConversation(game) {
-  const session = game?.session
-
-  if (session?.storedId && session.thisProfile !== false && session.exists !== false) {
-    return { stored: session.storedId, profile: session.profileName ?? null }
+/** Open the game on the Build page, in its own Build conversation: never a Hermes chat. A game without one gets a
+ *  blank conversation, bound to it by the first message. `prompt` goes into that message box, not sent. */
+export function openGameChat(ctx, game, prompt = null) {
+  // The demo cartridge is not one of the user's games and has no Build page.
+  if (game.id === DEMO_ID) {
+    return prompt ? sendPromptToChat(ctx, prompt, { fresh: true }) : undefined
   }
 
-  return game?.chat?.sessionId ? { stored: game.chat.sessionId, profile: game.chat.profile ?? null } : null
-}
-
-/** Open the game's own chat (its Build conversation first); answers its stored session id, or null. */
-export async function openGameChat(game) {
-  const conversation = gameConversation(game)
-  const target = studioTarget()
-  // A chat made in another profile (before chats lived only in hermretro) is not opened there.
-  const inStudio = conversation?.profile ? conversation.profile === STUDIO_PROFILE : true
-  const stored = conversation?.stored
-
-  if (!stored || !target || !inStudio || typeof host.openSession !== 'function') {
-    return null
+  if (prompt) {
+    emit('games.chatPromptRequested', { game, prompt })
   }
 
+  if (openPage) {
+    openPage('build', game.id)
+
+    return undefined
+  }
+
+  // The page is not on screen (the emulator tab beside a chat): it opens on Build with this game selected.
   try {
-    await host.openSession(stored, target.profile ? { profile: target.profile } : {})
-
-    return stored
+    ctx.storage.set('page', 'build')
+    ctx.storage.set('buildSelected', game.id)
   } catch {
-    return null
-  }
-}
-
-/** Text about one game goes into that game's own chat (opened, not sent); without one, into a new hermretro chat,
- *  never the chat the user happens to be in, which may be another game's. */
-export async function sendToGameChat(ctx, game, text) {
-  const stored = await openGameChat(game)
-
-  // Into that chat's own composer by its id: never the active one, which may by then be another game's.
-  if (stored && (await insertWhenMounted(ctx, stored, text))) {
-    promptAdded()
-
-    return
+    // Build opens on what it remembers.
   }
 
-  await sendPromptToChat(ctx, text, { fresh: true })
+  host.navigate(ROUTE)
+
+  return undefined
 }

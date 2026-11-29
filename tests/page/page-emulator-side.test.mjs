@@ -320,9 +320,14 @@ await runScenario(async helpers => {
       dom.window.dispatchEvent(new dom.window.MessageEvent('message', { source: olderFrame, data: { cs: 'snap', id } }))
     }
   }
+  // The hermretro page is not on screen: Ask Hermes opens it on Build with this game selected.
+  await studio.close()
+  scenario.navigations.length = 0; scenario.calls.length = 0
   await click('Ask Hermes', olderSide.node)
-  check('Ask Hermes keeps the chat from the last successful legacy status', () => {
-    assert.deepEqual(scenario.calls.find(call => call[0] === 'openSession'), ['openSession', 'stored-legacy-chat', 'hermretro'])
+  check('Ask Hermes beside the chat opens the game on Build, never a Hermes chat', () => {
+    assert.deepEqual(scenario.navigations, ['/hermretro'])
+    assert.equal(scenario.storage.page, 'build'); assert.equal(scenario.storage.buildSelected, library13[0].id)
+    assert.ok(!scenario.calls.some(call => ['openSession', 'newChat', 'insert'].includes(call[0])))
   })
   legacyStatusError = Object.assign(new Error('unknown method'), { code: -32000 })
   scenario.calls.length = 0
@@ -331,5 +336,4 @@ await runScenario(async helpers => {
     assert.deepEqual(scenario.calls, [['requestProfile', 'hermretro', statusMethod]])
   })
   await olderSide.close()
-  await studio.close()
 })
