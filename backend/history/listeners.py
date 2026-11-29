@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import shutil
 
 from ..system.events import on
 from .rpcs import _snapshots_dir
@@ -18,3 +19,13 @@ def follow_moved_game(old=None, new=None, **_payload):
     before, after = game_dir(_snapshots_dir(), old), game_dir(_snapshots_dir(), new)
     if before.is_dir() and not os.path.lexists(after):
         os.rename(before, after)
+
+
+@on("library.game_deleted")
+def forget_deleted_game(id=None, **_payload):
+    """A deleted game (or its source) leaves no build history: its snapshots are versions of its project."""
+    if not isinstance(id, str) or not id:
+        return
+    folder = game_dir(_snapshots_dir(), id)
+    if folder.is_dir() and not folder.is_symlink():
+        shutil.rmtree(folder)

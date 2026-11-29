@@ -12,6 +12,7 @@ from ..hermes import host
 from ..hermes.declare import rpc
 from ..system import paths
 from . import games as library
+from . import delete_rpcs as _delete_rpcs_mod
 from . import install_rpcs as _install_rpcs_mod
 from . import ownership, play, shelf
 
@@ -216,6 +217,12 @@ def rpc_game_updates(ctx):
 @rpc("game_jobs")
 def rpc_game_jobs(ctx):
     return _install_rpcs_mod.rpc_game_jobs(ctx)
+
+
+# Delete (delete_rpcs.py): studio profile only.
+@rpc("game_delete")
+def rpc_game_delete(ctx):
+    return _delete_rpcs_mod.rpc_game_delete(ctx)
 
 
 @rpc("game_build_status")

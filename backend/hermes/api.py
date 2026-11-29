@@ -11,6 +11,10 @@ from __future__ import annotations
 
 import contextlib
 import importlib
+import os
+import shutil
+import subprocess
+import sys
 from pathlib import Path
 
 # (module, attribute) for every Hermes name used below.
@@ -43,6 +47,7 @@ USED = (
     ("hermes_constants", "profile_tombstone_path"),
     ("hermes_cli.gateway_multiplex_served", "notify_multiplexer_profiles_changed"),
     ("hermes_cli.plugin_events", "broadcast_plugin_event"),
+    ("persistence_assembly", "open_persistence_reader"),  # as `hermes sessions` reads a store
 )
 
 
@@ -253,3 +258,62 @@ def broadcast(event: str, payload: dict) -> None:
         broadcast_plugin_event(PLUGIN_ID, event, payload)
     except Exception:  # noqa: BLE001 - an event is a prompt to read again, never the outcome itself
         pass
+
+
+# -- a profile's chats ---------------------------------------------------------------------------
+
+
+class ChatDeleteError(Exception):
+    """Hermes did not delete a chat (it refused: the chat is busy, or its store is not there)."""
+
+
+def hermes_command() -> list[str]:
+    """How to run Hermes's own CLI from here."""
+    found = shutil.which("hermes")
+    return [found] if found else [sys.executable, "-m", "hermes_cli.main"]
+
+
+def chat_footprints(profile_home: Path, ids) -> dict[str, dict] | None:
+    """For each session id, what deleting it reaches in the profile's store, read with Hermes's own read-only reader:
+    ``{id: {"absent": True}}`` for an id not in the store, else ``{"targets": [...], "busy": bool}``: the rows
+    Hermes's delete takes (``runtime.delete_footprint``: the id, its conversation's segments, its compression chain
+    both ways and its delegates) and whether any of them has work Hermes's idle rule refuses (an admission or a worker
+    not finished). None when the store cannot be read. A profile with no store has no chats."""
+    database = Path(profile_home) / "state.db"
+    if not database.is_file():
+        return {identifier: {"absent": True} for identifier in ids}
+    from persistence_assembly import open_persistence_reader
+
+    try:
+        with open_persistence_reader(database) as reader:
+            found = {}
+            for identifier in ids:
+                if reader.sessions.get(identifier) is None:
+                    found[identifier] = {"absent": True}
+                    continue
+                targets = [str(target) for target in reader.runtime.delete_footprint(identifier, None).targets]
+                busy = any(reader.runtime.pending_ledger_status(target) is not None for target in targets)
+                found[identifier] = {"targets": targets, "busy": busy}
+            return found
+    except Exception:  # noqa: BLE001 - a store that cannot be read makes every chat busy for the caller
+        return None
+
+
+def delete_chat(profile_home: Path, session_id: str) -> None:
+    """Delete one exact chat with Hermes's own ``hermes sessions delete <id> --yes`` in its profile (as the factory
+    reset does): its transcript, its conversation's segments and its delegates, under Hermes's own refusal of a
+    busy chat. Raises ``ChatDeleteError`` when Hermes did not."""
+    try:
+        done = subprocess.run(
+            [*hermes_command(), "sessions", "delete", session_id, "--yes"],
+            env={**os.environ, "HERMES_HOME": str(profile_home)},
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            text=True,
+            timeout=180,
+        )
+    except (OSError, subprocess.TimeoutExpired) as error:
+        raise ChatDeleteError(f"Hermes could not be run ({type(error).__name__}).") from error
+    if done.returncode != 0:
+        tail = " ".join((done.stderr or done.stdout or "").strip().splitlines()[-2:])
+        raise ChatDeleteError(tail or f"hermes sessions delete answered {done.returncode}.")

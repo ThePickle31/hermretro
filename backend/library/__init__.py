@@ -84,6 +84,10 @@ EVENTS = {
         "library entry moved; old=<the library id it had, str>, new=<its library id now, str>, old_root=<the folder it was "
         "in, str>, new_root=<its folder now, str>"
     ),
+    "library.game_deleted": (
+        "Delete removed a game, or a downloaded game's source (its folder or project is in the system trash); "
+        "id=<its library id, str>, root=<its folder, str>, part=<\"everything\" or \"source\", str>"
+    ),
     "library.game_presented": (
         "chromatic_present_game showed a game beside the chat; game=<library id, str>, root=<the project folder, str>"
     ),
