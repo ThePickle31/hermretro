@@ -2,7 +2,8 @@
 import { z } from "zod";
 import { displayPng, renderContactSheetPng } from "../graphics/contact-sheet.js";
 import { EmulatorError } from "../emulator/emulator.js";
-import { domainSchemas, emptyInput, emulatorColorCorrection, pathSchema } from "./schemas.js";
+import { emptyInput, pathSchema } from "./schemas.js";
+import { emulatorSchemas, emulatorColorCorrection } from "./emulator-schemas.js";
 import { changeSession, closeSession, readOnly, replaceSession } from "./annotations.js";
 
 // Two instances of the path schema: the SDK writes a schema used twice in one tool as a $ref to the first use, and
@@ -438,7 +439,7 @@ export function registerEmulatorTools(server, context) {
       title: "Play exact frames and observe the result",
       description:
         "Hold exact button sets for exact native frames and return genuine sampled PNGs. Give buttons and frames for one held set, or inputs for an ordered sequence run in this one call (at most 64 inputs, 3,600 frames and 8 samples in all): send a press, wait and press again as one inputs list, not as repeated identical calls. Each set is complete: buttons persist after the call, the same set does not release/repress them, and [] is neutral. Nothing advances between calls. By default the last frame is sampled and the result is compact; ask for more samples with sampleCount or sample:true, larger images with scale, or every field with detail:'full'. Optional imageLayout:'contact-sheet' lays out the SAME samples with frame/input labels, adding no steps or captures. To see the player, actors, dialogue or variables after the inputs, add debug (emulator_debug's selectors) instead of calling emulator_debug after the step. Errors separate confirmed execution from image delivery: never repeat input merely to recover an image. To look without advancing, use emulator_observe. After emulator_recording stop, steps are refused until emulator_run boots again or emulator_replay, given the recordingPath and branchId stop returned, continues from the recording. colorCorrection:'chromatic' shows color-hardware frames as the Chromatic does.",
-      inputSchema: domainSchemas.emulatorStep,
+      inputSchema: emulatorSchemas.emulatorStep,
       annotations: changeSession,
     },
     async ({ includeImages, imageLayout, scale, colorCorrection, detail, debug, ...options }, extra) => {
@@ -464,7 +465,7 @@ export function registerEmulatorTools(server, context) {
       title: "Observe the current genuine framebuffer",
       description:
         "Return the current real 160×144 framebuffer and frame/input metadata without advancing frames, changing controller state, writing files, or appending recording events. Optional scale enlarges the image; imageLayout:'contact-sheet' labels that same image in memory; the individual PNG remains the default. The result is compact unless detail:'full'. It accepts no actions. Applied input and last-sampled input are reported separately. colorCorrection:'chromatic' shows color-hardware frames as the Chromatic does. Use emulator_step to play.",
-      inputSchema: domainSchemas.emulatorObserve,
+      inputSchema: emulatorSchemas.emulatorObserve,
       annotations: readOnly,
     },
     async (options, extra) => {
@@ -484,7 +485,7 @@ export function registerEmulatorTools(server, context) {
       title: "Inspect bounded emulator state",
       description:
         "Read hardware OAM or bounded memory (up to 2,048 bytes) without advancing frames. The memory and vram views require region, offset and length; vram accepts only region:'vram'. visibleOnly, limit and includeScanlineSummary apply only to the oam view. For variables, scene names, actor positions or dialogue state, use emulator_debug.",
-      inputSchema: domainSchemas.emulatorInspect,
+      inputSchema: emulatorSchemas.emulatorInspect,
       annotations: readOnly,
     },
     async (input) =>

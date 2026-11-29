@@ -15,7 +15,10 @@ import { analyzeSceneGraphics } from "../graphics/scene-graphics.js";
 import { inspectSprite, updateSprite } from "../graphics/sprites.js";
 import { createTrigger, deleteTrigger, inspectTrigger, updateTrigger } from "../authoring/triggers.js";
 import { worldDependencies } from "../world/world-queries.js";
-import { domainSchemas } from "./schemas.js";
+import { worldSchemas } from "./world-schemas.js";
+import { assetSchemas } from "./asset-schemas.js";
+import { graphicsSchemas } from "./graphics-schemas.js";
+import { scriptSchemas } from "./script-schemas.js";
 import { GameStudioProjectError } from "../project/project-error.js";
 import { createOnly, readOnly, updateExisting } from "./annotations.js";
 import { composeMusic } from "../assets/music-compose.js";
@@ -67,7 +70,7 @@ export function registerProjectDomains(server, context) {
       title: "Inspect one scene",
       description:
         "Read a scene and up to 25 actors and 25 triggers. Returns project revision for scene_apply/delete and exact sceneRevision for trigger_create or scene-owned script edits. Scripts are omitted by default; use script_inspect for one event or branch. Check truncated for omissions.",
-      inputSchema: domainSchemas.sceneInspect,
+      inputSchema: worldSchemas.sceneInspect,
       annotations: readOnly,
     },
     async (input) => inspect((project, access) => inspectScene(project.projectPath, input, access)),
@@ -78,7 +81,7 @@ export function registerProjectDomains(server, context) {
       title: "Delete a scene",
       description:
         "Delete an unreferenced scene, or use dryRun to preview. Guard with scene_inspect.revision (the whole-project revision).",
-      inputSchema: domainSchemas.sceneDelete,
+      inputSchema: worldSchemas.sceneDelete,
       annotations: updateExisting,
     },
     async (input) => transact((project, access) => deleteScene(project.projectPath, input, access)),
@@ -89,7 +92,7 @@ export function registerProjectDomains(server, context) {
       title: "Apply a bounded scene transaction",
       description:
         "Apply 1–100 ordered scene, actor, trigger, event, collision, or variable edits. Guard with scene_inspect.revision; dryRun previews without writing. Distributed projects have best-effort rollback, not cross-file atomicity.",
-      inputSchema: domainSchemas.sceneApply,
+      inputSchema: worldSchemas.sceneApply,
       annotations: updateExisting,
     },
     async (input) => transact((project, access) => applySceneBatch(project.projectPath, input, access)),
@@ -99,7 +102,7 @@ export function registerProjectDomains(server, context) {
     {
       title: "Inspect actor",
       description: "Read one scene actor and its current resource revision without modifying the project.",
-      inputSchema: domainSchemas.actorInspect,
+      inputSchema: worldSchemas.actorInspect,
       annotations: readOnly,
     },
     async (input) => inspect((project, access) => inspectActor(project.projectPath, input, access)),
@@ -109,7 +112,7 @@ export function registerProjectDomains(server, context) {
     {
       title: "Update actor",
       description: "Update one existing actor's position, sprite, facing direction, or editable metadata.",
-      inputSchema: domainSchemas.actorUpdate,
+      inputSchema: worldSchemas.actorUpdate,
       annotations: updateExisting,
     },
     async (input) => mutate((project, access) => updateActor(project.projectPath, input, access)),
@@ -119,7 +122,7 @@ export function registerProjectDomains(server, context) {
     {
       title: "Delete actor",
       description: "Delete one unreferenced actor without changing unrelated scene or script resources.",
-      inputSchema: domainSchemas.actorDelete,
+      inputSchema: worldSchemas.actorDelete,
       annotations: updateExisting,
     },
     async (input) => mutate((project, access) => deleteActor(project.projectPath, input, access)),
@@ -129,7 +132,7 @@ export function registerProjectDomains(server, context) {
     {
       title: "Inspect trigger",
       description: "Read one scene trigger, its bounds, scripts, and stable resource revision.",
-      inputSchema: domainSchemas.triggerInspect,
+      inputSchema: worldSchemas.triggerInspect,
       annotations: readOnly,
     },
     async (input) => inspect((project, access) => inspectTrigger(project.projectPath, input, access)),
@@ -140,7 +143,7 @@ export function registerProjectDomains(server, context) {
       title: "Create trigger",
       description:
         "Create a bounded native scene trigger without replacing existing resources. Guard with scene_inspect.sceneRevision.",
-      inputSchema: domainSchemas.triggerCreate,
+      inputSchema: worldSchemas.triggerCreate,
       annotations: createOnly,
     },
     async (input) => mutate((project, access) => createTrigger(project.projectPath, input, access)),
@@ -150,7 +153,7 @@ export function registerProjectDomains(server, context) {
     {
       title: "Update trigger",
       description: "Update an existing trigger's name, position, dimensions, or editable properties.",
-      inputSchema: domainSchemas.triggerUpdate,
+      inputSchema: worldSchemas.triggerUpdate,
       annotations: updateExisting,
     },
     async (input) => mutate((project, access) => updateTrigger(project.projectPath, input, access)),
@@ -160,7 +163,7 @@ export function registerProjectDomains(server, context) {
     {
       title: "Delete trigger",
       description: "Delete one unreferenced trigger while preserving unrelated gameplay resources.",
-      inputSchema: domainSchemas.triggerDelete,
+      inputSchema: worldSchemas.triggerDelete,
       annotations: updateExisting,
     },
     async (input) => mutate((project, access) => deleteTrigger(project.projectPath, input, access)),
@@ -171,7 +174,7 @@ export function registerProjectDomains(server, context) {
       title: "Import an image or audio asset",
       description:
         "Register project-local PNGs, music and sound effects as native assets: one with assetPath and kind, or up to 32 in assets (all or none). Music is a hUGETracker .uge or a four-channel .mod; a sound is a .wav (up to about 3.6 s) or a Game Boy .vgm/.vgz. The tool checks an audio file, writes its sidecar with an ID that stays the same, and returns a playEvent (EVENT_MUSIC_PLAY or EVENT_SOUND_PLAY_EFFECT) to add to a script; to write music from notes, use music_compose. Sprite profiles: static 16x16, directional 48x16, directional_animated 96x16, metasprite (a row of frameWidth x frameHeight frames, e.g. 32x32, built from 8x16 tiles), template. sprite.paletteIndex picks the scene sprite palette slot (0-7) for every tile. Generated profiles need the project's 8x16 sprite mode. A metasprite's collision box covers its whole frame; TOPDOWN sprites (sprite.sceneType, default the project's default scene type) on a 16 px top-down grid get a 16x16 box from the 16-pixel profiles. Each result includes the graphics analysis (status, tile budget as GB Studio compiles it, violations). native_metadata imports a complete sprite PNG/JSON pair: requires sourcePath, sprite.metadataPath, sourceSha256, metadataSha256 and a fresh whole-project expectedRevision. It creates only new outputs, supports dryRun, and returns the complete deterministic ID map with detail:'full'. Source paths stay inside the selected project. Actor rebinding is a separate guarded operation; do not replay an uncertain import.",
-      inputSchema: domainSchemas.assetImport,
+      inputSchema: assetSchemas.assetImport,
       annotations: createOnly,
     },
     async (input) =>
@@ -188,7 +191,7 @@ export function registerProjectDomains(server, context) {
       title: "Inspect an asset",
       description:
         "Read a native background, sprite, song or sound and its sidecar metadata. Provide assetId or assetPath; if both are supplied, they must identify the same asset.",
-      inputSchema: domainSchemas.assetInspect,
+      inputSchema: assetSchemas.assetInspect,
       annotations: readOnly,
     },
     async (input) => inspect((project, access) => inspectAsset(project.projectRoot, input, access)),
@@ -199,7 +202,7 @@ export function registerProjectDomains(server, context) {
       title: "Write a song",
       description:
         "Write an original song from note lists as a hUGETracker .uge under assets/music and register it with an ID that stays the same; returns the ID, the loop length and a playEvent (EVENT_MUSIC_PLAY) to add to a script. Give sections and an order, or bundled for a ready track. Channels: pulse1 (melody), pulse2 (harmony), wave (bass) and noise (drums). Each channel is a list of rows; a note rings until the next note or rest. Example section: {name:'A', pulse1:'C5:2 E5:2 G5:4 . -:3', wave:'C3:4 G2:4', noise:'kick:2 hat:2 snare:2 hat:2'}. Songs loop.",
-      inputSchema: domainSchemas.musicCompose,
+      inputSchema: assetSchemas.musicCompose,
       annotations: updateExisting,
     },
     async (input) =>
@@ -214,7 +217,7 @@ export function registerProjectDomains(server, context) {
       title: "Update image asset",
       description:
         "Update native sidecar properties, or initialize replacement background palette assignments with copyTileColorsFrom and expectedRevision. Palette transfer preserves existing UI cells, requires equal dimensions, and supports dryRun.",
-      inputSchema: domainSchemas.assetUpdate,
+      inputSchema: assetSchemas.assetUpdate,
       annotations: updateExisting,
     },
     async (input) =>
@@ -231,7 +234,7 @@ export function registerProjectDomains(server, context) {
       title: "Delete image asset",
       description:
         "Delete one unreferenced native image and its sidecar. Provide assetId or assetPath; if both are supplied, they must identify the same asset.",
-      inputSchema: domainSchemas.assetDelete,
+      inputSchema: assetSchemas.assetDelete,
       annotations: updateExisting,
     },
     async (input) =>
@@ -246,7 +249,7 @@ export function registerProjectDomains(server, context) {
       title: "Inspect sprite animation",
       description:
         "Inspect genuine sprite states, animation slots, frame counts, object bounds, and optional bounded frame metadata.",
-      inputSchema: domainSchemas.spriteInspect,
+      inputSchema: assetSchemas.spriteInspect,
       annotations: readOnly,
     },
     async (input) => inspect((project, access) => inspectSprite(project.projectRoot, input, access)),
@@ -256,7 +259,7 @@ export function registerProjectDomains(server, context) {
     {
       title: "Update sprite metadata",
       description: "Update native sprite animation speed, collision bounds, state settings, or displayed name.",
-      inputSchema: domainSchemas.spriteUpdate,
+      inputSchema: assetSchemas.spriteUpdate,
       annotations: updateExisting,
     },
     async (input) =>
@@ -271,7 +274,7 @@ export function registerProjectDomains(server, context) {
       title: "Preview authored sprite",
       description:
         "Write one labeled authored sprite frame, enlarged by default and optionally in a palette's sprite colors; this is not an emulator framebuffer. Omit outputPath for a unique capture, or supply a new PNG path.",
-      inputSchema: domainSchemas.spritePreview,
+      inputSchema: assetSchemas.spritePreview,
       annotations: updateExisting,
     },
     async (input) => mutate((project, access) => previewSprite(project.projectRoot, input, access), authoredOutput),
@@ -282,7 +285,7 @@ export function registerProjectDomains(server, context) {
       title: "Preview sprite animation frames",
       description:
         "Write a labeled bounded sprite-source animation sheet, enlarged by default and optionally in a palette's sprite colors, without claiming genuine gameplay-frame provenance.",
-      inputSchema: domainSchemas.spriteContactSheet,
+      inputSchema: assetSchemas.spriteContactSheet,
       annotations: updateExisting,
     },
     async (input) =>
@@ -332,7 +335,7 @@ export function registerProjectDomains(server, context) {
       title: "Create a color palette",
       description:
         "Create one genuine project-global Game Boy Color palette: four RGB colors, or three for a sprite palette.",
-      inputSchema: domainSchemas.paletteCreate,
+      inputSchema: graphicsSchemas.paletteCreate,
       annotations: createOnly,
     },
     async (input) =>
@@ -347,7 +350,7 @@ export function registerProjectDomains(server, context) {
       title: "Update a color palette",
       description:
         "Update an existing shared palette while preserving authored default colors unless explicitly requested.",
-      inputSchema: domainSchemas.paletteUpdate,
+      inputSchema: graphicsSchemas.paletteUpdate,
       annotations: updateExisting,
     },
     async (input) =>
@@ -362,7 +365,7 @@ export function registerProjectDomains(server, context) {
       title: "Assign scene palette",
       description:
         "Assign one actual background or object palette slot while protecting the reserved UI slot by default. A sprite slot returns the three colors sprites show and warns when entry 2 holds a color they never draw.",
-      inputSchema: domainSchemas.scenePaletteAssign,
+      inputSchema: graphicsSchemas.scenePaletteAssign,
       annotations: updateExisting,
     },
     async (input) =>
@@ -377,7 +380,7 @@ export function registerProjectDomains(server, context) {
       title: "Paint background palette tiles",
       description:
         "Change native tile-color assignments on an unbound background without rewriting PNG pixels. For a background bound to a tilemap recipe, use tilemap_inspect then tilemap_edit replace_cells with unchanged pixel hashes; this direct tool does not update the recipe.",
-      inputSchema: domainSchemas.backgroundPalettePaint,
+      inputSchema: graphicsSchemas.backgroundPalettePaint,
       annotations: updateExisting,
     },
     async (input) =>
@@ -392,7 +395,7 @@ export function registerProjectDomains(server, context) {
       title: "Analyze scene graphics budgets",
       description:
         "Analyze authored background tiles, palette slots, sprite metadata, and engine/hardware budgets. Sprite usage estimates do not establish compiled allocation. Static actor scanline estimates exclude the player and do not establish simultaneous visibility; use emulator frames for runtime evidence.",
-      inputSchema: domainSchemas.sceneGraphicsAnalyze,
+      inputSchema: graphicsSchemas.sceneGraphicsAnalyze,
       annotations: readOnly,
     },
     async (input) => inspect((project, access) => analyzeSceneGraphics(project.projectPath, input, access)),
@@ -403,7 +406,7 @@ export function registerProjectDomains(server, context) {
       title: "Preview authored scene colors",
       description:
         "Write a static background color projection for sceneId, or an ordered contact sheet for 1–16 distinct sceneIds. Supply one form and a new PNG path; neither mode overwrites files. Output is enlarged 2x by default (magnification 1–4); columns apply only to sheets. colorCorrection chromatic approximates the Chromatic's display. Actors, UI, camera motion, and runtime gameplay are not shown.",
-      inputSchema: domainSchemas.sceneGraphicsPreview,
+      inputSchema: graphicsSchemas.sceneGraphicsPreview,
       annotations: updateExisting,
     },
     async (input) =>
@@ -429,7 +432,7 @@ export function registerProjectDomains(server, context) {
       title: "Inspect gameplay script",
       description:
         "Read one scene, actor, trigger, or nested event-branch script, named by sceneId with optional actorId, triggerId, scriptKey and branchPath (or the same fields as target). Returns its owner-resource revision for script_edit or script_transition; this differs from the project revision.",
-      inputSchema: domainSchemas.scriptInspect,
+      inputSchema: scriptSchemas.scriptInspect,
       annotations: readOnly,
     },
     async (input) =>
@@ -447,7 +450,7 @@ export function registerProjectDomains(server, context) {
       title: "Edit gameplay script event",
       description:
         "Insert, update, delete, or reorder one native event. Guard with script_inspect.revision for the same target; the returned revision can guard the next edit.",
-      inputSchema: domainSchemas.scriptEdit,
+      inputSchema: scriptSchemas.scriptEdit,
       annotations: updateExisting,
     },
     async (input) => mutate((project, access) => editScript(project.projectPath, liftTargetEventId(input), access)),
@@ -458,7 +461,7 @@ export function registerProjectDomains(server, context) {
       title: "Create a scene transition",
       description:
         "Insert a typed scene-switch event after checking its destination and coordinate bounds. Inspect destination collisions separately for passability. Guard with script_inspect.revision for the same source target.",
-      inputSchema: domainSchemas.scriptTransition,
+      inputSchema: scriptSchemas.scriptTransition,
       annotations: updateExisting,
     },
     async (input) => mutate((project, access) => createSceneTransition(project.projectPath, input, access)),
@@ -469,7 +472,7 @@ export function registerProjectDomains(server, context) {
       title: "Describe GB Studio events",
       description:
         "Look up GB Studio's script events. With no arguments, list the categories; with query, category or includeDeprecated, list matching events (command, name, one-line summary; 40 at a time, nextCursor for more); with events, describe up to 5: every arg with its type, default, allowed values and the conditions under which it is used, child branches, warnings, deprecation with its replacement and how to convert, what the event needs first, and an example to adapt. Read from GB Studio's own event definitions; needs no project.",
-      inputSchema: domainSchemas.eventDescribe,
+      inputSchema: scriptSchemas.eventDescribe,
       annotations: readOnly,
     },
     async (input) => context.safely(() => describeEvents(input)),
@@ -480,7 +483,7 @@ export function registerProjectDomains(server, context) {
       title: "Inspect named game variables",
       description:
         "Read authored global variable metadata and its resource revision. Use emulator_debug for live values; this tool does not read runtime memory.",
-      inputSchema: domainSchemas.variableInspect,
+      inputSchema: scriptSchemas.variableInspect,
       annotations: readOnly,
     },
     async (input) => inspect((project, access) => inspectVariables(project.projectPath, input, access)),
@@ -491,7 +494,7 @@ export function registerProjectDomains(server, context) {
       title: "Create or update a named variable",
       description:
         "Create or update an authored global variable. Provide a name for a new variable; omit its ID or symbol for automatic defaults, or supply a decimal ID and var_<identifier> symbol. Guard with variable_inspect.revision; this does not change live emulator memory.",
-      inputSchema: domainSchemas.variableSet,
+      inputSchema: scriptSchemas.variableSet,
       annotations: updateExisting,
     },
     async (input) =>
@@ -503,7 +506,7 @@ export function registerProjectDomains(server, context) {
       title: "Delete a named variable",
       description:
         "Delete an unreferenced authored global variable; guard with variable_inspect.revision. Use world_dependencies if deletion is blocked. This does not change live emulator memory.",
-      inputSchema: domainSchemas.variableDelete,
+      inputSchema: scriptSchemas.variableDelete,
       annotations: updateExisting,
     },
     async (input) =>
@@ -515,7 +518,7 @@ export function registerProjectDomains(server, context) {
       title: "Inspect native engine field overrides",
       description:
         "Read bounded native engine-field overrides, preserving numeric checkbox values and the resource's exact revision.",
-      inputSchema: domainSchemas.engineFieldInspect,
+      inputSchema: scriptSchemas.engineFieldInspect,
       annotations: readOnly,
     },
     async (input) => inspect((project, access) => inspectEngineFields(project.projectPath, input, access)),
@@ -526,7 +529,7 @@ export function registerProjectDomains(server, context) {
       title: "Update native engine field overrides",
       description:
         "Safely update or append bounded native engine-field overrides with numeric checkbox validation and optional optimistic resource revisions.",
-      inputSchema: domainSchemas.engineFieldUpdate,
+      inputSchema: scriptSchemas.engineFieldUpdate,
       annotations: updateExisting,
     },
     async (input) => mutate((project, access) => updateEngineFields(project.projectPath, input, access)),
@@ -536,7 +539,7 @@ export function registerProjectDomains(server, context) {
     {
       title: "Inspect scene collision tiles",
       description: "Decode a bounded rectangular sample of the selected scene's actual hexadecimal collision grid.",
-      inputSchema: domainSchemas.collisionInspect,
+      inputSchema: worldSchemas.collisionInspect,
       annotations: readOnly,
     },
     async (input) => inspect((project, access) => inspectCollisions(project.projectPath, input, access)),
@@ -547,7 +550,7 @@ export function registerProjectDomains(server, context) {
       title: "Edit scene collision tiles",
       description:
         "Change bounded collision tiles or rectangles in an unbound scene. For a bound tilemap use tilemap_edit to synchronize its recipe. Untouched bytes stay intact; resetInvalid explicitly replaces a malformed grid with zeros before editing.",
-      inputSchema: domainSchemas.collisionEdit,
+      inputSchema: worldSchemas.collisionEdit,
       annotations: updateExisting,
     },
     async (input) => mutate((project, access) => editCollisions(project.projectPath, input, access)),
@@ -558,7 +561,7 @@ export function registerProjectDomains(server, context) {
       title: "Analyze authored dialogue fit",
       description:
         "Measure real selected-font glyph widths, explicit authored pages, dialogue-card layouts, overflow, and optional safe wrapping suggestions.",
-      inputSchema: domainSchemas.dialogueAnalyze,
+      inputSchema: scriptSchemas.dialogueAnalyze,
       annotations: readOnly,
     },
     async (input) => inspect((project, access) => analyzeDialogue(project.projectPath, input, access)),
@@ -569,7 +572,7 @@ export function registerProjectDomains(server, context) {
       title: "Preview authored dialogue",
       description:
         "Write a bounded native-size font-aware static dialogue preview explicitly labeled as not emulator or runtime verified.",
-      inputSchema: domainSchemas.dialoguePreview,
+      inputSchema: scriptSchemas.dialoguePreview,
       annotations: updateExisting,
     },
     async (input) => mutate((project, access) => previewDialogue(project.projectPath, input, access), authoredOutput),
@@ -580,7 +583,7 @@ export function registerProjectDomains(server, context) {
       title: "Inspect indexed gameplay dependencies",
       description:
         "Read gameplay relationships and semantic coverage without changing project files. Page references with cursor and coverage reasons with coverageCursor; both retain totals and generation-bound cursors within 32 KiB. Coverage can be incomplete because of unresolved native references or unsupported custom-event sources, authored contract, or invocation; compiling, retrying or adopting a tilemap cannot establish an unsupported custom-event contract.",
-      inputSchema: domainSchemas.worldDependencies,
+      inputSchema: worldSchemas.worldDependencies,
       annotations: readOnly,
     },
     async (input) => inspect((_project, access) => worldDependencies(access, input)),

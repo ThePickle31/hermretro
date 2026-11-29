@@ -51,7 +51,6 @@ fail = 600
 "engine/src/device/chromatic.js" = "One of the engine's modules over the limit, split by the engine's reorganization"
 "engine/src/device/native-device-capture.js" = "One of the engine's modules over the limit, split by the engine's reorganization"
 "engine/src/emulator/emulator.js" = "One of the engine's modules over the limit, split by the engine's reorganization"
-"engine/src/tool-domains/schemas.js" = "One of the engine's modules over the limit, split by the engine's reorganization"
 "engine/src/web-annotations/flash.js" = "One of the engine's modules over the limit, split by the engine's reorganization"
 "engine/src/web-annotations/player.js" = "One of the engine's modules over the limit, split by the engine's reorganization"
 "engine/src/web-annotations/recording.js" = "One of the engine's modules over the limit, split by the engine's reorganization"

@@ -18,6 +18,12 @@ Every change to the engine raises its version, `version` in `package.json` (2.0.
 version first. A note in this file is not a change to the engine. 2.0.0, the first version named `hermretro-engine`,
 holds every change since ModRetro's 1.0.34.
 
+## 2.0.20
+
+- src/tool-domains/schemas.js: domainSchemas split into one object per area (world-schemas.js, asset-schemas.js,
+  graphics-schemas.js, script-schemas.js, emulator-schemas.js), each with the fields only it uses; register.js and
+  emulator.js read their area's object; every schema's JSON Schema the same
+
 ## 2.0.19
 
 - src/authoring/, src/debug/: dialogue.js and source-debug.js split along their seams into modules under 600 lines

@@ -1,13 +1,13 @@
 {
  "manifest_schema": 1,
  "package_name": "hermretro-engine",
- "package_version": "2.0.19",
+ "package_version": "2.0.20",
  "distribution_directory_name": "engine",
- "file_count": 354,
+ "file_count": 359,
  "symlink_count": 0,
- "total_bytes": 32262652,
+ "total_bytes": 32265564,
  "suffix_counts": {
-  ".js": 168,
+  ".js": 173,
   ".md": 60,
   ".gbsres": 42,
   ".json": 21,
@@ -26,7 +26,7 @@
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "bb205d0cea21765cce59f990d1125f552bc2fb0943915c771141a8a707d7f4ab",
+ "aggregate_sha256": "7fcc9a35d83175db74a7ad32b67501dbc2d02e273ffbd24cef8ac8a1326525b0",
  "entries": [
   {
    "path": "LICENSE",
@@ -38,9 +38,9 @@
   {
    "path": "README.md",
    "type": "file",
-   "size": 13907,
+   "size": 14285,
    "mode": "0o644",
-   "sha256": "21fd46dc7fb3e546f12f373b5aca2547de2593c3ecc6b4045b4e557feb72f557"
+   "sha256": "0cd85e5e97b35f32acc5ae08e4ead63839b3effa8d41ad9ead655ace43d56769"
   },
   {
    "path": "THIRD_PARTY_NOTICES.md",
@@ -115,9 +115,9 @@
   {
    "path": "dist/server.js",
    "type": "file",
-   "size": 2628744,
+   "size": 2629035,
    "mode": "0o644",
-   "sha256": "0a3fa8b54be5d602d405f83e9c6bfd5d67b43690fb4690ac46a829dc6d4298f1"
+   "sha256": "f3f7ca22dfd7ea452f467abef41c16ac7ca57d09590203d823ec8ced0fb3e4c6"
   },
   {
    "path": "docs/agent-guide.md",
@@ -1020,7 +1020,7 @@
    "type": "file",
    "size": 2866,
    "mode": "0o644",
-   "sha256": "452b12e5c82776375d77fe5e4105fcbb5f4fa023c3c0e5eb36c8c2507b7622cf"
+   "sha256": "c2da8c93ecc5fefcd022d850ab6d969188e6ce87f1e95b71506e26ce41a53d8e"
   },
   {
    "path": "scripts/chromatic-runtime.mjs",
@@ -2241,6 +2241,13 @@
    "sha256": "406c7402ef358a920b26bab848c93f9ddeb46d1f843e51e60c6ee9ef73b1443c"
   },
   {
+   "path": "src/tool-domains/asset-schemas.js",
+   "type": "file",
+   "size": 9852,
+   "mode": "0o644",
+   "sha256": "2496e70ce2e536e88c16a479f5c9b049e5baece18d382f621be9c14152a9ec9a"
+  },
+  {
    "path": "src/tool-domains/build.js",
    "type": "file",
    "size": 9527,
@@ -2262,11 +2269,25 @@
    "sha256": "5fd51dafeb6b2fa3293714983711a01721e809383307801141d234dbb046f386"
   },
   {
+   "path": "src/tool-domains/emulator-schemas.js",
+   "type": "file",
+   "size": 5958,
+   "mode": "0o644",
+   "sha256": "10cce1073854955601b250d0424dfc8563d4631b87ead4bcf8fe154a093c9d29"
+  },
+  {
    "path": "src/tool-domains/emulator.js",
    "type": "file",
-   "size": 28072,
+   "size": 28120,
    "mode": "0o644",
-   "sha256": "73bf5b378af54d4ddbfb3a6c069fafa64a0b0358c00f6db85e1096e7bf5d0bee"
+   "sha256": "0da5a12131f22e8cc9c8695babb20cfc6edc39fe8a75d4d1a098591e0e38c2a9"
+  },
+  {
+   "path": "src/tool-domains/graphics-schemas.js",
+   "type": "file",
+   "size": 2673,
+   "mode": "0o644",
+   "sha256": "5e09306e9da0e9a1deebfa1911f7fee0485b61d1c05e8c1383d571de3195a12a"
   },
   {
    "path": "src/tool-domains/playtest.js",
@@ -2278,9 +2299,9 @@
   {
    "path": "src/tool-domains/register.js",
    "type": "file",
-   "size": 28062,
+   "size": 28218,
    "mode": "0o644",
-   "sha256": "c4cfeccc7e6606c61c9ba8d24ec0edb87ce8f7643e6f55b447c5626bbafa12d9"
+   "sha256": "a371119bd18448e7aef6bc9a79b231ad9b7238bdecb9eaed59bc697e28857fed"
   },
   {
    "path": "src/tool-domains/results.js",
@@ -2292,9 +2313,16 @@
   {
    "path": "src/tool-domains/schemas.js",
    "type": "file",
-   "size": 33308,
+   "size": 3253,
    "mode": "0o644",
-   "sha256": "9be724857ca92c21c1adc2b1c41496a8208ec44bd1a6a077a319c36f7ac013fa"
+   "sha256": "ca2e3ffe2c30c7e592953a7cc35cd0859258474157a946e7227bc9856a3e39e4"
+  },
+  {
+   "path": "src/tool-domains/script-schemas.js",
+   "type": "file",
+   "size": 6739,
+   "mode": "0o644",
+   "sha256": "5bbd71cec824ef911811b8da559c2f52b4c3b872733eab4f8a35ff49fea8fdc8"
   },
   {
    "path": "src/tool-domains/session.js",
@@ -2316,6 +2344,13 @@
    "size": 21973,
    "mode": "0o644",
    "sha256": "a0039971d09756d052ffaef3e9aa5e858006475420a45e946cba990ba1916951"
+  },
+  {
+   "path": "src/tool-domains/world-schemas.js",
+   "type": "file",
+   "size": 6872,
+   "mode": "0o644",
+   "sha256": "ec05d7dd6c2d6962ccd2276f96254fdf804f16cd468aa0b565d1ad65e0a7d056"
   },
   {
    "path": "src/web-annotations/audio.js",
