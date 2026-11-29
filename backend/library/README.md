@@ -24,7 +24,12 @@
   the factory reset's pause of them), `install_swap.py` (the reservation and the change of a game's folder),
   `install_carry.py` (carrying the user's files), `install_previous.py` (the previous version kept for Go back),
   `install_updates.py` (the update check and its cache), `game_workers.py` (the broker's hold on the game),
-  `jobs.py` (the long changes, run beside their RPC) and `install_rpcs.py` (the Games page's RPCs for them).
+  `jobs.py` (the long changes, run beside their RPC) and `install_rpcs.py` (the Games page's RPCs for them);
+  `studio_rpcs.py` is what those studio-only RPCs share.
+- Delete (below): `deletion.py` (what each choice moves to the system trash, and its order), `delete_chats.py` (the
+  chats it deletes, as Hermes deletes them) and `delete_rpcs.py` (`game_delete`).
+- Install on Chromatic (below): `flash_rules.py` (which ROM the page may flash), `device_records.py` (the page flash
+  records and flash receipts the broker writes) and `device_rpcs.py` (`device_install`).
 - `publish.py` publishes a game with its source to GitHub (below): `publish_copy.py` (the private copy it is made
   from and the release's writes), `publish_git.py` (the commit and the atomic push), `publish_github.py` (`gh`: the
   signed-in account, a repository's state), `publish_settle.py` (a push whose outcome was not recorded) and
@@ -33,7 +38,7 @@
 
 ## What it adds
 
-- RPCs (`rpcs.py`): `games`, `game_build_status`, `game_thumb`, `player`, `presentations`, `captures`, `capture_image`, `build`; and, handled in `install_rpcs.py` (the studio profile only), `game_inspect`, `game_install`, `game_update`, `game_go_back`, `game_updates`, `game_jobs`.
+- RPCs (`rpcs.py`): `games`, `game_build_status`, `game_thumb`, `player`, `presentations`, `captures`, `capture_image`, `build`; and, the studio profile only, `game_inspect`, `game_install`, `game_update`, `game_go_back`, `game_updates`, `game_jobs` (`install_rpcs.py`), `game_delete` (`delete_rpcs.py`) and `device_install` (`device_rpcs.py`).
 - Tools (`tools.py`): `chromatic_present_game`, `chromatic_game_info`, `chromatic_playtest` (in `playtest_tools.py`:
   binds test-plan checks to recordings and replays them through the engine), `chromatic_build_report` (in
   `report_tools.py`, held to the game's test plan and the last playtest run by `report_plan.py` and `plan_checks.py`,
@@ -47,11 +52,11 @@
   read with Hermes's V4A grammar, a delete or move by its directory entry. Relative and `~` paths are refused (Hermes
   reads them against the chat's own working folder, which is not plugin API), and so is every write while
   `games.json` cannot be read. A terminal command is not parsed, so a shell command is not checked.
-- Events emitted: `library.build_reported` (`game`: the game's id, `None` when the chat has no project; `assets`: the images the card shows, which assets keeps), `library.game_presented`, `library.game_moved` (an installed game's edited copy moved to its own folder, Keep both; `old`, `new`: its library ids). Listens to: none.
+- Events emitted: `library.build_reported` (`game`: the game's id, `None` when the chat has no project; `assets`: the images the card shows, which assets keeps), `library.game_presented`, `library.game_moved` (an installed game's edited copy moved to its own folder, Keep both; `old`, `new`: its library ids), `library.game_deleted` (Delete removed a game or its source; `id`, `root`, `part`). Listens to: none.
 
 ## Front door
 
-`backend.library`: `Registry`, `after_build`, `publish_preview` (what a push would publish, for its approval prompt), `built_rom_sha256`, `source_digest`, `ROM_STEM`, `canonical_rom`, `plays_game_rom`, `installed_rom`, `install_record`, `is_installed`, `plays_in_shell`, `rom_only_record`, `verified`, `shell_rom`, `no_shell_rom`, `build_allowed`, `record_test_build`, `editable`, `folder_lock`, `game_id`, `valid_id`, `cover_path`, `project_file`, `has_web_export`, `web_dir`, `web_rom`, `file_sha256`, `read_json`, `SELECTORS`, `PNG_MAGIC`, and for the factory reset `changes_paused`, `SwapError` and `UPDATE_FILES` (the update cache's files). Standard library only (the broker and the player import it).
+`backend.library`: `Registry`, `after_build`, `publish_preview` (what a push would publish, for its approval prompt), `built_rom_sha256`, `source_digest`, `ROM_STEM`, `canonical_rom`, `plays_game_rom`, `installed_rom`, `install_record`, `is_installed`, `plays_in_shell`, `rom_only_record`, `verified`, `shell_rom`, `no_shell_rom`, `build_allowed`, `record_test_build`, `editable`, `chat_allowed` (whether a game may have a chat), `game_identity`, `game_version`, `GAME_ROMS`, `flash_rules` and `device_records` (the broker's page flash), `folder_lock`, `game_id`, `valid_id`, `cover_path`, `project_file`, `has_web_export`, `web_dir`, `web_rom`, `file_sha256`, `read_json`, `SELECTORS`, `PNG_MAGIC`, and for the factory reset `changes_paused`, `SwapError` and `UPDATE_FILES` (the update cache's files). Standard library only (the broker and the player import it).
 
 ## Tests
 
@@ -80,6 +85,13 @@ Read-only paths use `host.try_connect` to reach an already running broker. The t
   - `session`: the game's Build conversation, `{storedId, profile, createdAt, aliases, plan?, edit?}` (`aliases`:
     up to 16 later session ids of it, since compression rotates them, `plan`: true when it began with Plan first,
     `edit`: true when Edit opened a game with no recorded New Game mode). Absent when the game has none.
+  - `formerSessions`: the bindings it let go of (Stop editing, a replaced conversation), the newest 32, each
+    `{storedId, profile, aliases, until}`; Delete deletes those chats too (`bindings.py`).
+  - `identity`: the game's id (`.hermretro/identity.json`) when it was last recorded. A folder that holds another game
+    now (one whose Delete stopped before its records) gets a new entry: it takes none of the old game's chats or builds
+    (`Registry._entry_at`).
+  A game without its source (`ownership.chat_allowed`) gets no `session` and no `chat`: `bind` refuses it
+  (`NO_SOURCE`), the claims and the chat link take nothing for it; a binding an earlier hermretro made stays, hidden.
 - `presentations`: the last 100 presentations, oldest first: `{gameId, t, note, title, sessionId, conversationId, profile, unfinished?}`.
 - `pending`: pending builds, the Build page's New Game conversations whose project does not exist yet, stored id → `{storedId, profile, createdAt, name, plan}` (the newest `games.MAX_PENDING` are kept). Written by the `build` RPC's `start` (`Registry.build_start`) and removed by its `cancel` (`Registry.build_cancel`) or when the conversation's first project claims it (`claim_pending`).
 
@@ -527,3 +539,34 @@ whether it is public) or `unknown` (a 403, a rate limit, a timeout: `status`, `r
   (no staging or readiness after it could lose it, and no next release is planned), and its `nextStep` reports that
   push. `NO_CHANGES` when nothing changed since
   the last publish, `NOT_YOURS` for an installed game (remix it first).
+
+## Delete
+
+`game_delete` (`delete_rpcs.py`, the logic `deletion.py`): `plan` says what each choice would do, `delete` runs one as
+a job. A game of the user's own, or one downloaded alone, has one choice, everything; one downloaded with its source
+has Game (its ROM: `build/game.gb[c]` and `build/web`), Source (its `.gbsproj` and source folders; only with its
+author's checksum, `rom.published`, and its checked ROM in place) and everything. Every choice also moves the previous
+version kept for Go back. Everything goes to the system trash (`backend/system/trash.py`); there is no permanent
+delete, and a game outside the games folder (`OUTSIDE_GAMES`), one holding another (`NESTED_GAME`) or one with no
+usable trash (`NO_TRASH`) is refused.
+
+The order: reserve the game (`install_swap.reserve`: `GAME_BUSY` while another change, an open chat or a page flash
+holds it), check everything again (`CHANGED` when the game is not the planned one now; Source's checked ROM read again),
+one trash move per path, then the records (everything: `Registry.remove`, the update check's entry, then
+`library.game_deleted`, whose listeners remove the build history and fence the image versions; Game: the recorded
+builds and `testBuild`; Source: `install.json` becomes a game alone, `Registry.forget_game_chats`, then
+`library.game_deleted`), then the chats, last (`delete_chats.py`: the current and former bindings, never another game's
+or a pending one's, each conversation as Hermes's own reader says its delete reaches, each row deleted by its exact id
+through `hermes sessions delete`, read again just before). A full delete keeps the games folder's lock from its first
+move until its records are gone. A stop leaves what moved in the trash and the rest in place: Delete runs again.
+
+## Install on Chromatic
+
+`device_install` (`device_rpcs.py`) is the Games page's button: no chat and no agent turn, hermretro's own confirm
+dialog every time. `flash_rules.py` says which ROM it may flash, from the game's own records (`advisory` for the page,
+`checked` for the broker, which reads the bytes): a game of the user's own its current build, a downloaded game its
+checked ROM exactly (with its source, only with its author's checksum or a build here of those bytes), a remix of a game
+alone its kept ROM. The broker does the rest (`backend/broker/page_flash.py`). `device_records.py` holds what this
+computer knows of the games it put on a Chromatic (`<hermretro home>/device/`): each game's newest page flash, and the
+flash receipts the dialog's `Last flashed from this computer` reads.
+

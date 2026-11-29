@@ -66,8 +66,12 @@ Read CI with `gh pr checks <n>` and `gh run view <run> --log-failed`.
 5. **One studio profile.** The plugin's tools, skills, hooks and prompt register only in the Hermes profile named
    `hermretro`; the page's chats go only there (`HERMRETRO_EVERY_PROFILE=1` in the gateway's environment lifts it
    while developing).
-6. **Hardware.** The hardware tools (`flash`, `play`, `setup`, capture) stay behind the user's `hardware_enabled`
-   setting and Hermes's approval prompt (`pre_tool_call` in `backend/hermes/hooks.py`); tests and CI never run them.
+6. **Hardware.** The hardware actions (`flash`, `play`, `setup`, capture) stay behind the user's `hardware_enabled`
+   setting and go through Hermes's approval prompt (`pre_tool_call` in `backend/hermes/hooks.py`) or, for the Games
+   page's Install on Chromatic, hermretro's own confirm dialog, every time (`backend/library/device_rpcs.py`,
+   `backend/broker/page_flash.py`); tests and CI never run them. Neither stops a process running as the user:
+   Hermes skips its prompt when Approvals are off, and the agent's terminal can run the toolchain's Chromatic CLI
+   directly (a shell command is not checked).
 7. **Never the real Hermes home in tests.** A test that touches state calls `isolated_home(self)` from
    `tests/support.py` in `setUp`; `python tools/check.py unit` runs with an empty home and `TMPDIR` and fails on
    anything written there. The unit tests pass on a machine without Hermes.

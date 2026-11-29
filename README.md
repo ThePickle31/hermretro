@@ -42,7 +42,7 @@ not verified yet. See [what works](#what-works-today).
   and check that **Applies to** is set to `hermretro`, or run `hermes -p hermretro model` in a terminal.
 - **Hardware is optional.** Device detection, streaming, flashing and capture stay off until you turn on
   **Chromatic hardware tools** in the plugin settings, and writing a cartridge, streaming and driver setup ask for your approval first (unless Approvals are
-  turned off in Hermes). Firmware
+  turned off in Hermes); the Games page's **Install on Chromatic** asks in its own dialog every time. Firmware
   and activation stay in ModRetro's own Firmware Updater (the Setup page links its guide). ModRetro publishes its
   device software for macOS and for Linux on x64 and ARM64 (glibc 2.39 or newer). Capturing a real Chromatic's
   video works on macOS only: Linux device capture says it is unavailable. The hardware tools have not been tested on
@@ -98,7 +98,7 @@ itself. An update made elsewhere (a terminal, Capabilities > Plugins) is loaded 
 | hermretro page: Build, Setup, Games, Emulator | Built; see below and `.agents/skills/hermretro-dev-page/SKILL.md` |
 | Playing inside Hermes | The Emulator page runs ModRetro's own player with the game you pick on the Games page (a demo cartridge until you pick one). When a game is ready to try, the agent calls `chromatic_present_game` and the emulator opens in a tab beside the chat |
 | Annotations from the player (Ask Hermes) | Built; not yet verified with a live agent |
-| Hardware (discover, stream, capture, flash) | Off by default, behind a setting and Hermes's approval prompt. Not tested on a device |
+| Hardware (discover, stream, capture, flash) | Off by default, behind a setting and Hermes's approval prompt (the Games page's Install on Chromatic: its own confirm dialog). Not tested on a device |
 
 Tested so far on Linux x64 (including the Desktop install above); macOS (Apple Silicon and Intel) runs the unit tests and a real broker in CI.
 
@@ -118,8 +118,10 @@ Tested so far on Linux x64 (including the Desktop install above); macOS (Apple S
   one segmented control for its pages (it opens on Build):
   - **Setup**: one step per page, advancing by itself as the backend verifies each step; a physical
     Chromatic is optional. A step that breaks later shows a Repair banner on the other pages.
-  - **Games**: your library as cartridges: play, install on a Chromatic (through the chat's approval),
-    open the game's chat, or start a new game on Build.
+  - **Games**: your library as cartridges, in two sections: **My games** and **Downloaded** (games installed from a
+    link). Play, install on a Chromatic (a button and its own confirm dialog, no chat), open the game's chat (a
+    downloaded game without its source has none), delete it to the system trash (a downloaded game's ROM, source or
+    both), or start a new game on Build.
   - **Emulator**: ModRetro's real player, served by the plugin (`backend/player/server.py`).
     Personal finishes use the same `<id>/skin.webp` or `skin.png` and optional `skin.json` under `<hermretro home>/skins/`. A valid personal skin with the same ID overrides the bundled finish and survives plugin updates.
   - **Build**: one game, one conversation with HermRetro. Start with **Build it** or **Plan first**. When a turn has built the game, you play it

@@ -19,7 +19,8 @@ config_schema:
     description: >-
       Allow device discovery, driver setup, streaming to a connected Chromatic, physical capture and
       cartridge flashing. Off by default. Flashing, streaming and driver setup go through Hermes's
-      approval prompt; if you have turned Approvals off in Hermes, they run without asking.
+      approval prompt; if you have turned Approvals off in Hermes, they run without asking. The Games page's
+      Install on Chromatic asks in its own dialog every time.
       Developer Mode activation always happens in ModRetro's own Updater.
   live_player:
     type: bool

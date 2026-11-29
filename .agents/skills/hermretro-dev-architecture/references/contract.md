@@ -49,6 +49,7 @@ Declared by the owning feature in its front door (`EVENTS`), emitted only by it,
 |---|---|---|---|
 | `library.build_reported` | `game` (library id, str; `null` without a project), `assets` (absolute image paths, list of str) | `chromatic_build_report` accepted a build card | assets (keeps the shown images) |
 | `library.game_presented` | `game` (library id, str), `root` (project folder, str) | `chromatic_present_game` showed a game | — |
+| `library.game_deleted` | `id` (library id, str), `root` (its folder, str), `part` (`everything` or `source`, str) | Delete removed a game, or a downloaded game's source (`backend/library/deletion.py`) | history (removes the game's snapshots), assets (fences its images' kept versions) |
 | `library.game_moved` | `old`, `new` (library ids, str), `old_root`, `new_root` (folders, str) | an installed game's update kept the user's edited copy as a game of its own in a new folder (`keep_both`) | history (moves the game's snapshots), assets (moves its images' kept versions) |
 | `setup.tools_removed` | `root` (the emptied download folder, str) | `remove_tools`, or the factory reset's `reset` (`toolchain`), emptied the download folder | — |
 | `setup.studio_profile_ready` | `profile` (profile name, str) | `studio_profile` finished the profile | — |
@@ -135,6 +136,12 @@ Off by default. Setting `hardware_enabled` (plugin settings, `config_schema`) tu
 tools on: `chromatic_device`, `chromatic_setup`, `chromatic_play`, `chromatic_flash`,
 `chromatic_device_capture`. While off they return a denial explaining how to enable them.
 Developer Mode activation always stays in the official ModRetro Updater.
+Each hardware action goes through Hermes's approval prompt (`pre_tool_call`, `backend/hermes/hooks.py`), or, for the
+Games page's Install on Chromatic, through hermretro's own confirm dialog, every time (`device_install`, below): a
+single-use confirmation bound to the profile, the game as reviewed, its ROM's SHA-256 and size, the session and the
+device. No agent tool, skill, chat, the player frame or a capture route reaches `device_install` or the broker's
+`page_flash`. Neither guards against a process running as the user: Hermes skips its prompt when Approvals are off,
+and the agent's terminal can run the toolchain's Chromatic CLI directly.
 The engine's `device` tool (`engine/src/device/chromatic.js`, `ChromaticService`): `status` answers at
 once without touching USB (`{success, sessionId, platform, arch, backend: {supported, target | reason}, drivers,
 acceptingOperations, operations, ...}`); `list_devices` starts a scan and answers `{operationId, state: "running", ...}`;
@@ -359,14 +366,14 @@ instead of throwing.
 | RPC | Params | Result |
 |---|---|---|
 | `games` | none | `{ ok, games[], unavailable[], pending[], demo, device, gamesDir }`: the library (`<hermretro home>/library/games.json`, see `backend/system/paths.py`). Each game (`describe` in `backend/library/shelf.py`): `id, title, projectRoot, kind, state, rom: { path, sha256, size, builtAt } \| null, webExport, web: { sha256, builtAt } \| null, thumb, cover` (whether `thumb` is the cover art), `card` (below, or null), `layout: { ok, problems[], warnings[] }` (the game folder's layout, `backend/library/layout.py`), `install: { source, url, ref, commit, mode, rom, romSha256, installedAt, edited, testBuild, buildAllowed } \| null` (where a game installed from a link came from, `backend/library/installs.py`; `romSha256` the ROM its install checked; `testBuild: { sha256, commit, matches, t } \| null`, the one build here of the commit installed of a game with its source; `buildAllowed`, the user's consent to build it; null for a game made here), `duplicateId` (the other library folders holding a game with this one's id, a folder copied by hand; null when none), `shell` (true for a game the bundled player plays, `backend/library/play.py`: an installed game, or the edited copy kept of one; `rom`, `webExport` and `web` describe the ROM it plays, and a game without its source has only its checked ROM: `state` `romChanged` and no `rom` when that ROM changed), `displayTitle, chat, session, error`; what each means: `.agents/skills/hermretro-dev-page/references/player.md`, "`games` → library". |
-| `game_build_status` | `{ id }` | `{ ok, game: { id, title, projectRoot, rom, webExport, web, chat, session }, device: { hardwareEnabled } }`: one game's artifacts and chat routing, with the same field shapes as `games` (chat title is null). `INVALID` for an invalid id, `NO_GAME` for an absent entry or project folder, `UNAVAILABLE` for a read failure. |
+| `game_build_status` | `{ id }` | `{ ok, game: { id, title, projectRoot, rom, webExport, web, state, section, source, version, flash, chat, session, install }, device: { hardwareEnabled } }`: one game's artifacts and chat routing, with the same field shapes as `games` (chat title is null; `state` reads no source file, so it never says `changed`). `INVALID` for an invalid id, `NO_GAME` for an absent entry or project folder, `UNAVAILABLE` for a read failure. |
 | `game_thumb` | `{ id, png }` | `{ ok }`: stores the first title screen for the shelf and preserves any existing thumbnail |
 | `player` | `{ id? }` (none or `demo`: the demo cartridge) | `{ ok, url, romSha256, title, demo?, skins, skin }` on the loopback player server (`skins`: `{ id, name, swatch }` of each device skin; `skin`: the default) |
-| `presentations` | `{ since?, cursorOnly? }` | `{ ok, now, presentations[] }`. Each record has `{ gameId, title, t, note, sessionId, conversationId, profile, thisProfile, buildConversation }`. With `cursorOnly: true`, returns the backend time and an empty list without reading the library. |
+| `presentations` | `{ since?, cursorOnly? }` | `{ ok, now, presentations[] }`. Each record has `{ gameId, title, t, note, sessionId, conversationId, profile, thisProfile, buildConversation }` (for a game without its source, no `sessionId`, `conversationId` or `buildConversation`: it has no chat). With `cursorOnly: true`, returns the backend time and an empty list without reading the library. |
 | `captures` | `{ id }` | `{ ok, captures[] }`: screenshots and videos saved from the player |
 | `capture_image` | `{ id, png }` | `{ ok, path }`: saves a frame for Ask Hermes / annotate |
 | `builds` | `{ game, stored? }` | `{ ok, builds[] }` newest first, or `NO_GAME`: the game's build history (below) |
-| `build_restore` | `{ game, id, buildRef?, buildAt? }` | `{ ok: true, restored, backup, changed, removed }`. `PARTIAL` returns `ok: false`, the same IDs and counts, and `problems`. Preflight errors are `NO_GAME`, `MISSING`, `INVALID_SNAPSHOT`, `TOO_LARGE` and `BACKUP_FAILED`. |
+| `build_restore` | `{ game, id, buildRef?, buildAt? }` | `{ ok: true, restored, backup, changed, removed }`. `PARTIAL` returns `ok: false`, the same IDs and counts, and `problems`. Preflight errors are `NO_GAME`, `NO_SOURCE` (a game without its source), `MISSING`, `INVALID_SNAPSHOT`, `TOO_LARGE` and `BACKUP_FAILED`. |
 
 | `game_inspect` | `{ link }` | What a game link holds, read synchronously (the page waits up to 660 s): `{ ok, source, commit, title, id, version, format, author, licence, mode, modes, containsCode, rom, cover, readme, problems, warnings, needsBuildConsent, plugins, alreadyInstalled, blocked }` (below, "Downloaded games"). |
 | `game_install` | `{ requestId, source, commit, mode, title, identity, holder?, choice?, expect? }` | `{ ok, job }`: installs exactly `commit` of `source` as `mode` (`game` or `game+source`); with `holder` (a library id) a reviewed update of that game. |
@@ -374,6 +381,8 @@ instead of throwing.
 | `game_go_back` | `{ requestId, id, choice?, expect? }` | `{ ok, job }`: the previous version kept for Go back in place of the game. |
 | `game_updates` | `{}` | `{ ok, checking }`: starts the update check of the downloaded games that are due. |
 | `game_jobs` | `{ ids? }` | `{ ok, jobs: [JOB] }`: the jobs this gateway knows (those named in `ids`), newest first. |
+| `game_delete` | `{ action: "plan", id }` or `{ action: "delete", requestId, id, part, revision }` | The plan, or `{ ok, job }` (kind `delete`): below, "Delete". |
+| `device_install` | `{ action, ... }` | Install on Chromatic: below, "Install on Chromatic". |
 
 `games` can include an empty `games` array in an error reply. Only `ok: true` supplies shelf and ownership data.
 `unavailable` lists the registered game IDs the shelf could not read, and a registered game whose folder is away while
@@ -412,6 +421,44 @@ its `needsChoice` gave. Each failure is `{ ok: false, code, error }`, and the pa
 - **`game_updates`**: one batch at a time (`checking: true` while one runs), each game at most every 15 minutes,
   `git ls-remote` only (and for a GitHub source the new commit's `game.json` read for its version). Each observation
   is the gateway event `plugin.hermretro.updates` (`{ game }`: its game id); the page reads `games` again.
+
+### Delete
+
+`game_delete` (`backend/library/delete_rpcs.py`, the logic `backend/library/deletion.py`), studio profile only.
+- **`plan`** (synchronous, read only): `{ ok, choices: [{ part, ok, code? }], trash: { ok, code?, error? }, chats:
+  [{ profile, ids, targets }], kept: [{ profile, ids, targets }], busy, revision }`. `part` is `everything` (My games,
+  a downloaded game alone) or `game`, `source` and `everything` (downloaded with its source); a choice that cannot run
+  has its `code`: `OUTSIDE_GAMES`, `NESTED_GAME`, `NO_ROM_SHA`, `NO_CHECKED_ROM`. `trash` is `NO_TRASH` when a path
+  cannot go to the system trash. `chats` are the game's conversations as Hermes deletes them (`targets`: every row),
+  `kept` those that reach another game's chat (left whole); `busy` while one has unfinished work or its store cannot
+  be read. `revision` digests the game, its install's commit and mode, and those chats.
+- **`delete`**: a job (kind `delete`, `step` `checking`, `deleting`) that reserves the game, checks everything again
+  (`CHANGED` when it is not the planned game now, `GAME_BUSY`, the codes above, `NO_TRASH`), moves the paths to the
+  trash, changes the records, then deletes the chats. `result`: `{ part, trashed, deleted, kept }` (`deleted` the chat
+  ids it deleted). Failures: `TRASH_FAILED` (`trashed`: what went; nothing else changed), `DELETE_UNFINISHED` (a
+  record could not be removed, after the chats), `CHATS_LEFT` (`left`: the chats Hermes refused, after everything
+  else), each with what it did.
+
+### Install on Chromatic
+
+`device_install` (`backend/library/device_rpcs.py`; the broker's control op `page_flash`, `backend/broker/page_flash.py`),
+studio profile only, every action synchronous, `hardware_enabled` read from its own RPC's profile:
+- `{ action: "devices", game }` → `{ ok, session, devices: [{ choice, player, location }], conflicts, unmatched,
+  diagnostics }`, or `NO_DEVICE` (with the diagnostics), `HARDWARE_DISABLED`, `OPERATION_IN_PROGRESS`, or the game's
+  refusal (`NOT_BUILT`, `CHANGED`, `ROM_CHANGED`, `NO_PROVENANCE`, `NOT_A_ROM`; `backend/library/flash_rules.py`).
+  The page sends it with `timeoutMs: 120000`.
+- `{ action: "confirm", session, choice }` → `{ ok, confirm, title, version, device, sizeBytes, sha256, lastFlashed:
+  { gameVersion, romSha256, device, finishedAt } | null }`: the game read again, and its single-use confirmation (120 s).
+- `{ action: "flash", session, confirm }` → `{ ok, record }`, or `CONFIRM_INVALID`, `CONFIRM_STALE`, `ROM_CHANGED`,
+  `GAME_BUSY`, `HARDWARE_DISABLED`, the engine's refusal.
+- `{ action: "status" }` → `{ ok, session: { game, state } | null, records: { <identity>: RECORD } }`.
+- `{ action: "cancel", session }` → `{ ok, cancelled }`, `FLASH_RUNNING` once it writes.
+- `{ action: "check", game }` → `{ ok, record }`: an `unknown` record asked again; only a terminal answer settles it.
+
+`RECORD` (`<hermretro home>/device/page-flash.json`, `backend/library/device_records.py`): `{ requestId, operationId,
+profile, game, title, version, commit, romSha256, sizeBytes, device, phase, outcome, stage, error?, t }`, `phase`
+`dispatching`, `admitted` or `settled`, `outcome` `succeeded`, `failed`, `refused` or `unknown`. The flash receipts
+(`device/flashes.json`) say what was last flashed from this computer for each game, page or chat.
 
 `captures` reads `<project>/captures/` (the player's screenshots and videos; `backend/library/README.md`, "Captures").
 Save states are the engine's: `<project>/save-states/<build digest>/<sha256>.gbstate.json`, written by its web preview
@@ -791,8 +838,12 @@ One entry of the `games` RPC's `games[]` (`describe` in `backend/library/shelf.p
 |---|---|
 | id, title, displayTitle | The game's id, its project's title, and the card's title when set (else `title`) |
 | projectRoot, kind | The project folder; `gbstudio` (it has a `.gbsproj`) or `gbdk` |
-| state, error | `ready`, `changed` (sources newer than the ROM), `unbuilt` or `failed`; `error` only when `failed` |
-| rom | `{ path, sha256, size, builtAt }` of the game's ROM (`build/game.gbc` or `build/game.gb`, the newer); for a game last built before it had one, the last recorded build's ROM, else the newest in `build/`, else the web export's; or null |
+| state, error | `ready`, `changed` (sources newer than the ROM), `unbuilt`, `failed` or, for a game without its source, `romChanged`; `error` only when `failed` |
+| rom | `{ path, sha256, size, builtAt }` of the game's ROM (`build/game.gbc` or `build/game.gb`, the newer); for a game last built before it had one, the last recorded build's ROM, else the newest in `build/`, else the web export's; or null. A game the bundled player plays has only `build/game.gb[c]`: null without them |
+| section | `downloaded` for a game installed from a link (it has `install`), else `mine` (a remix too) |
+| source | Whether it may have a chat (`ownership.chat_allowed`): false for a game without its source, installed so or kept from one; then `chat` and `session` are null |
+| flash | What Install on Chromatic shows: `{ ok: true }` or `{ ok: false, code }` (`flash_rules.advisory`; the broker checks the ROM itself) |
+| deviceOp | Its newest page flash (`RECORD`, "Install on Chromatic" above), or null |
 | webExport, web | Whether a web export exists; its ROM `{ sha256, builtAt }`, or null |
 | thumb, cover | A data URL for the shelf (the cover, else the captured title screen, else null); whether it is the cover |
 | layout | `layout.check()` (`backend/library/layout.py`): `{ ok, problems, warnings }`, each `{ code, path, message }`; a problem blocks presenting; a warning names what stays local (`UNKNOWN_ENTRY`) or what in `art/` is out of place (`ART_*`) |

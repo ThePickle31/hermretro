@@ -13,7 +13,8 @@ In hermretro:
   consent for any particular action.
 - With hardware on, every `chromatic_flash`, `chromatic_play` and `chromatic_setup` call, and `chromatic_device_capture`
   with `connect` or `start_recording`, goes through Hermes's approval prompt. You cannot approve for the user; a
-  denied or unanswered prompt leaves the tool unrun.
+  denied or unanswered prompt leaves the tool unrun. The Games page's Install on Chromatic is the user's own button,
+  with hermretro's own confirm dialog: no tool reaches it.
 - They run only in the main conversation (`PARENT_ONLY`), one hardware or setup operation at a time on this computer
   (`OPERATION_IN_PROGRESS`, or the engine's `CHROMATIC_BUSY`): read the original operation's status, never start a
   replacement.

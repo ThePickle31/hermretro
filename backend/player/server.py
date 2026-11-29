@@ -337,8 +337,8 @@ class _Handler(BaseHTTPRequestHandler):
                     request = {}
                 generation = request.get("generation") if isinstance(request, dict) else None
                 rom_sha = build_for(identifier, root)["romSha256"]
-                # Installing from inside the player stays off: the Studio's own Install button sends the
-                # flash request to chat, where Hermes's approval applies. Nothing is proxied to a device.
+                # Installing from inside the player stays off: the Studio's own Install on Chromatic is a page
+                # button with hermretro's own confirm dialog (device_install). Nothing is proxied to a device.
                 return self._json(
                     200,
                     {

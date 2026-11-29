@@ -18,8 +18,9 @@ Start with a request like:
 ## Flash from the browser preview
 
 This is the engine's own preview page (a `web_preview` URL). The hermretro
-emulator does not install to a device: its **Install** puts the flash prompt into
-the game's chat, and the agent then flashes it as
+emulator does not install to a device: the Studio's **Install on Chromatic** is the
+user's own button, with hermretro's own confirm dialog and no chat; in a chat, the
+agent flashes it as
 [hermretro's deployment skill](../../skills/deployment/SKILL.md#in-hermretro)
 describes.
 

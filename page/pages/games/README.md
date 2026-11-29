@@ -1,18 +1,21 @@
 # Games
 
-**Shows:** the shelf of cartridges from the `games` RPC (`games-page.js`), one card each with its split
-action and menu (`game-card.js`; the cartridge itself is `cartridge.js`, exported for Build's New Game shelf), the games folder, and the hardware chip. `model.js` is the library model.
+**Shows:** the games from the `games` RPC in two sections (`games-page.js`), each a plain heading over a shelf:
+**My games** (`section` `mine`: the user's own, a remix too, then the Blank cartridge) and **Downloaded** (`section`
+`downloaded`, below), one card each with its split action and menu (`game-card.js`; the cartridge itself is
+`cartridge.js`, exported for Build's New Game shelf), the games folder, and the hardware chip. `model.js` is the library
+model.
 The cards read these fields of each game as the `games` RPC returns it (every field: [.agents/skills/hermretro-dev-architecture/references/contract.md, "The game object"](../../../.agents/skills/hermretro-dev-architecture/references/contract.md#the-game-object)):
 `id`, `title`, `displayTitle`, `state` (the status and the split action; `romChanged`: a game without its source whose checked ROM changed, Play disabled), `error`, `thumb` (the label art),
 `cover` (whether `thumb` is the cover art), `card` (`tagline`, `description`, `genres`, `complete`), `layout`
 (a problem or warning shows the Layout tag, titled with each finding's message), `rom`,
-`webExport`, `install` (an installed game's Install on Chromatic prompt, `installPrompt`, names its ROM and where it came from; `update`, `previous` and `repair` its Downloaded rows), `job` (a change running on it), `chat` and `projectRoot`. A game whose `thumb` is the title screen (`cover` false) gets the
+`webExport`, `install` (`update`, `previous` and `repair` a downloaded game's menu rows), `job` (a change running on it), `section`, `source` (false: a game without its source, with no chat: no Open its chat, cover art, Build or Fix in chat; `chatless`, `#app/chat-insert.js`), `flash` (why Install on Chromatic is disabled), `deviceOp` (its newest write to a Chromatic), `chat` and `projectRoot`. A game whose `thumb` is the title screen (`cover` false) gets the
 "No cover" tag (`.nocover`, in `cartridge.js`, styled in `games.css.js`); the same `Cartridge` draws Build's New
 Game shelf, so a change to it shows on both pages.
 
-**Downloaded** (`install/`): installing and updating games from a link, below the shelf. `install/downloaded.js` is the
-section (its heading and the link field, always shown; the review card; a card for each install still running, which
-has no folder yet; the choice dialog; a visually hidden `aria-live` region announcing what each change is doing).
+**Downloaded** (`install/`): installing and updating games from a link, below My games. `install/downloaded.js` is the
+section (its heading and the link field, always shown; the review card; the downloaded games' cards and a card for each
+install still running, which has no folder yet; the choice dialog; a visually hidden `aria-live` region announcing what each change is doing).
 `install/link-box.js` reads a link (`game_inspect`, waiting up to 11 minutes; only the answer to the latest Read, for the link
 still in the field, is kept). `install/review-card.js` shows what it holds and starts `game_install` (with `holder` for a
 game already installed from the same source: `Update`, or `Installed` at that very commit; from another source the
@@ -31,14 +34,30 @@ downloaded game's card (`game-card.js`): the tag (`Installing…`, `Updating…`
 (`game.job`, or the page's fresher record of it) its split control, menu and cartridge are disabled. All of these RPCs
 go to the hermretro profile only (`callStudioOnly`); the shelf stays on `callStudio`.
 
+**Install on Chromatic** (`device/`): one `startFlash(game, surface)` (`device/flash.js`) for the card's menu, the
+Emulator bar and the tab beside the chat (`InstallButton`): hermretro's own dialog (`device/flash-dialog.js`), asked
+every time, with no chat: finding the Chromatic (`device_install devices`, `timeoutMs` 120000), none found (its
+diagnostics, Try again), one row per device (the only one chosen by itself), then the confirmation (title, version,
+device, ROM size, full SHA-256, `Last flashed from this computer: …`, the erase warning, Install, Cancel; Escape too).
+The card follows the write (`device/use-device-ops.js`: `device_install status` every second while one runs, the card
+busy; its end in `host.notify`; `Install outcome unknown` and Check). Disabled with `Needs your Chromatic`, `Build it
+first`, `Changed since its build`, `ROM changed`, `No checksum from its author` or `Busy`.
+
+**Delete** (`delete/delete-dialog.js`): the menu's Delete reads `game_delete plan` and asks `Delete <title>?` with the
+game's choices (`Delete`, or `Game`, `Source`, `Both`), each that cannot run disabled with its short reason (`No trash for
+this folder` for all of them), and Cancel; a choice is a job (`Deleting…` on the card, its failure told once). Its end
+emits `games.removed`.
+
 **Tabs:** none.
 
 **Gateway events:** hears `plugin.hermretro.job` and `plugin.hermretro.updates` (`install/use-jobs.js` `watchJobs`,
-the page's `register`).
+the page's `register`); a delete's end, heard there, emits `games.removed` with the Studio closed too.
 
 **Events:** emits `games.coverRequested` `{ game, prompt }` when Make cover art (or Finish card) is picked, and
-`games.chatPromptRequested` `{ game, prompt }` (through `openGameChat`, `#app/chat-insert.js`) for Install on Chromatic,
-Fix in chat, Build in chat and Build & play, so Build can draft the message in the game's own Build conversation. The Games page navigates to the selected game or to the New Game form. Listens to none.
+`games.chatPromptRequested` `{ game, prompt }` (through `openGameChat`, `#app/chat-insert.js`) for Fix in chat, Build in
+chat and Build & play, so Build can draft the message in the game's own Build conversation (never for a game without its
+source), and `games.removed` `{ id, part, deleted }` when a delete removed something (the tab beside the chat reads the
+game again). The Games page navigates to the selected game or to the New Game form. Listens to none.
 
 **Slots:** declares `games.cardMenu`: extra items at the end of a game's arrow menu, props
 `{ ctx, game, hardwareOn, item(icon, label, run, { disabled, why }) }` (return `item(...)`; starts empty).
@@ -53,7 +72,10 @@ jobs, the choice, the lost answer), `tests/page/page-games-install-reload.test.m
 `tests/page/page-games-install-studio.test.mjs` (the studio profile only). The Games card is covered in two files: `tests/page/page-games.test.mjs` (the cards' states, the split
 Play/Fix button, the arrow menu with its contributed items, and New Game navigation) and
 `tests/page/page-games-cover-art.test.mjs` (the card's cover art, display title, tagline and genres, and Make cover art for a game without a card);
-`tests/page/registry.test.mjs` (its events and slots); `tests/page/install-prompt.test.mjs` (`installPrompt`).
+`tests/page/registry.test.mjs` (its events and slots); `tests/page/page-games-sections.test.mjs` (the two sections, no
+chat for a game without its source, Delete, and Install on Chromatic followed on the card, through a reload too) and
+`tests/page/page-emulator-chatless.test.mjs` (the players: no Ask Hermes, Install from `game_build_status`, the tab
+closed once the game is gone).
 
 ## Adding a tab here
 
