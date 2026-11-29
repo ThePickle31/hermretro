@@ -10,15 +10,17 @@ only the files its mode publishes taken (``install_check.take_payload``) and che
 
 from __future__ import annotations
 
+import functools
 import shutil
 import tempfile
+import time
 from contextlib import ExitStack, contextmanager
 from pathlib import Path
 
 from ..system import paths
 from . import game_card, install_build, install_check, install_git, layout, release
 from .games import Registry
-from .install_locks import SwapError
+from .install_locks import SwapError, changes_open
 from .install_source import Source, SourceError, resolve, within
 
 CHOICES = ("keep_mine", "take_theirs", "keep_both")
@@ -66,6 +68,19 @@ def entered(manager):
         yield
 
 
+def holding_off_reset(change):
+    """``change`` (an install, an update, a go back) with the factory reset held off from its first step to its last
+    (``install_locks.changes_open``; ``GAME_BUSY`` while a reset runs): a reset that ran while it settled the link or
+    fetched would see its games deleted, then the change put a game back."""
+
+    @functools.wraps(change)
+    def held(*args, **kwargs):
+        with entered(changes_open()):
+            return change(*args, **kwargs)
+
+    return held
+
+
 def check_params(*, choice=None, commit=None, mode=None) -> None:
     if choice is not None and choice not in CHOICES:
         raise InstallError("BAD_CHOICE", f"Choose one of {', '.join(CHOICES)}.")
@@ -81,12 +96,14 @@ def staging(games: Path) -> Path:
     return Path(tempfile.mkdtemp(prefix=".install-", dir=games))
 
 
-def fetch(source: Source, workspace: Path, commit: str | None = None) -> tuple[Path, str, dict]:
+def fetch(source: Source, workspace: Path, commit: str | None = None) -> tuple[Path, str, dict, float]:
     """Fetch ``source`` into ``workspace/clone``, check its tree, check it out and read its card: ``(the game's folder
-    in the checkout, commit, card)``. A ``commit`` the branch is no longer at is refused (``SOURCE_MOVED``): what
+    in the checkout, commit, card, at)``, ``at`` when the remote answered with that commit (what the update cache keeps
+    it as, ``install_updates``). A ``commit`` the branch is no longer at is refused (``SOURCE_MOVED``): what
     installs is what was reviewed. An unsafe tree stops everything before checkout (``NOT_INSTALLABLE``)."""
     checkout = workspace / "clone"
     head = guard(lambda: install_git.fetch(source, checkout))
+    at = time.time()
     if commit is not None and head != commit:
         raise InstallError("SOURCE_MOVED", "The game changed since it was read; read it again.", commit=head)
     entries = guard(lambda: install_git.tree(checkout, source.subdir))
@@ -105,7 +122,7 @@ def fetch(source: Source, workspace: Path, commit: str | None = None) -> tuple[P
     card, problems = install_check.read_card(folder)
     if problems:
         raise InstallError("NOT_INSTALLABLE", "This game cannot be installed.", problems=problems, commit=head)
-    return folder, head, card
+    return folder, head, card, at
 
 
 def payload(folder: Path, game: Path, mode: str | None) -> dict:

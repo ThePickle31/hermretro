@@ -15,9 +15,10 @@ The steps a fetch takes are ``install_steps``'s; an update and a go back are ``i
 installed once per machine: the same game from the same source (the same repository and folder; the branch may
 differ) is an update, from another source it is refused.
 
-Every install of one game id holds that id's lock (``install_locks.id_lock``) from the id check to the registration;
-an update or a go back reserves the game (``install_swap.reserve``: the id lock and the broker's hold), so no
-conversation has the game open while its files change (``GAME_BUSY``). A change of a game the user edited since it
+Every install, update and go back holds the factory reset off from its start to its end
+(``install_steps.holding_off_reset``). Every install of one game id holds that id's lock (``install_locks.id_lock``)
+from the id check to the registration; an update or a go back reserves the game (``install_swap.reserve``: the id lock
+and the broker's hold), so no conversation has the game open while its files change (``GAME_BUSY``). A change of a game the user edited since it
 was installed changes nothing until the user chooses: ``keep_mine``, ``take_theirs`` or ``keep_both``.
 """
 
@@ -56,7 +57,7 @@ def inspect(link, *, registry: Registry | None = None, allow_local: bool = False
     with tempfile.TemporaryDirectory(prefix="hermretro-inspect-") as workspace:
         workspace = Path(workspace)
         try:
-            folder, commit, card = steps.fetch(source, workspace)
+            folder, commit, card, _at = steps.fetch(source, workspace)
         except InstallError as error:
             if error.code != "NOT_INSTALLABLE":
                 raise
@@ -110,6 +111,7 @@ def _copy(source: Path, target: Path) -> None:
         shutil.copy2(source, target, follow_symlinks=False)
 
 
+@steps.holding_off_reset
 def install(
     source,
     commit: str,
@@ -139,7 +141,7 @@ def install(
     step("fetching")
     staging = steps.staging(games)
     try:
-        folder, head, card = steps.fetch(source, staging, commit)
+        folder, head, card, _at = steps.fetch(source, staging, commit)
         identifier = card["id"]
         if identity is not None and identity != identifier:
             raise InstallError("CHANGED", "The game changed since it was read; read it again.")

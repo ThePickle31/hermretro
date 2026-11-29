@@ -79,6 +79,10 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
     assert.ok(button('Cancel', review()))
   })
 
+  await typeInto(field(), 'someone/other-game')
+  check('a review gives way while the field holds another link', () => assert.equal(review(), null))
+  await typeInto(field(), 'someone/space-game')
+
   scenario.byMethod['plugin.hermretro.game_install'] = params => ({ ok: true, job: job({ id: params.requestId, kind: 'install', game: params.identity, title: params.title }) })
   await click('Install game', review())
   await settle()
@@ -104,9 +108,12 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
   scenario.byMethod['plugin.hermretro.game_inspect'] = () => ({ ...READ, alreadyInstalled: [{ id: 'ddd444ddd444', root: '/home/u/games/Comet', title: 'Comet Drift', sameSource: true, mode: 'game', ref: 'main', commit: 'c'.repeat(40) }] })
   await click('Read', section())
   await settle()
-  check('the same source at another commit offers Update', () => {
+  const tags = () => [...review().querySelectorAll('.cs-gst')].map(tag => tag.textContent)
+  check('the same source at another commit offers Update, in the holder\'s mode and its size', () => {
     assert.ok(!button('Update', review()).disabled)
     assert.equal(button('Install game', review()), undefined)
+    assert.ok(!tags().includes('Contains code'), 'a game alone takes none of the code')
+    assert.equal(review().querySelector('.cs-dl-meta').textContent, 'Someone · 0.2.0 · 128 KB · MIT')
   })
   scenario.byMethod['plugin.hermretro.game_install'] = params => ({ ok: true, job: job({ id: params.requestId }) })
   await click('Update', review())
@@ -145,6 +152,21 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
   })
   await click('Cancel', review())
 
+  const withSource = { ...READ, modes: { ...READ.modes, 'game+source': { ok: true, problems: [], size: 140000 } } }
+  scenario.byMethod['plugin.hermretro.game_inspect'] = () => withSource
+  await click('Read', section())
+  await settle()
+  check('both installs offered give both sizes', () => assert.equal(review().querySelector('.cs-dl-meta').textContent, 'Someone · 0.2.0 · 128 KB, 137 KB with source · MIT'))
+  scenario.byMethod['plugin.hermretro.game_inspect'] = () => ({ ...withSource, alreadyInstalled: [{ id: 'ddd444ddd444', sameSource: true, mode: 'game+source', ref: 'main', commit: 'c'.repeat(40) }] })
+  await click('Read', section())
+  await settle()
+  check('an Update that takes the source says it contains code, with the size it installs', () => {
+    assert.ok(!button('Update', review()).disabled)
+    assert.ok(tags().includes('Contains code'))
+    assert.equal(review().querySelector('.cs-dl-meta').textContent, 'Someone · 0.2.0 · 137 KB · MIT')
+  })
+  await click('Cancel', review())
+
   // The shelf: update available, its versions, and the changes in the card's menu.
   scenario.games = answered({ ok: true, games: [installed({ update: { available: true, version: '0.0.1', remoteVersion: '0.0.2' }, previous: { version: '0.0.1', commit: 'b'.repeat(40) } })], unavailable: [], pending: [] })
   await shelf.rerender()
@@ -174,12 +196,15 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
     assert.match(scenario.notices[0].message, /kept at \/games\/\.hermretro-installs\/recovered\/Comet-1/)
     assert.ok(!comet().querySelector('.cs-split .main').disabled)
   })
+  scenario.games = answered({ ok: true, games: [{ ...installed({ previous: { version: '0.0.1', commit: 'b'.repeat(40) } }), job: job({ id: updateJob.requestId, state: 'failed', step: null }) }], unavailable: [], pending: [] })
+  await shelf.rerender()
   scenario.byMethod['plugin.hermretro.game_go_back'] = params => ({ ok: true, job: job({ id: params.requestId, kind: 'go_back' }) })
   await click('Go back to 0.0.1', await menu())
   await settle()
-  check('Go back starts the go back and says so on the card', () => {
+  check('Go back starts the go back and says so on the card, though the shelf still holds the update that ended', () => {
     assert.ok(sent('game_go_back').requestId)
     assert.match(comet().querySelector('.cs-gline').textContent, /Going back…/)
+    assert.ok(comet().querySelector('.cs-split .main').disabled && comet().querySelector('.cs-cart').disabled)
   })
   const goBack = sent('game_go_back')
   await tell(job({ id: goBack.requestId, kind: 'go_back', state: 'needsChoice', step: null, expect: { baseline: { commit: 'c'.repeat(40), mode: 'game' }, previous: 'b'.repeat(40) } }))
@@ -206,13 +231,35 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
   await click('Reinstall', comet().querySelector('.cs-gmenu'))
   check('Reinstall asks for the same commit again', () => assert.equal(sent('game_update').repair, true))
 
-  // An answer lost on the way: the job is found again by its id, or dropped once the gateway does not know it.
+  // An answer lost on the way: the job is read for by its id until it is found, or dropped by an answer asked after
+  // its start that does not know it.
   await tell(job({ id: sent('game_update').requestId, state: 'succeeded', step: null }))
   scenario.byMethod['plugin.hermretro.game_update'] = () => { throw new Error('the connection dropped') }
+  const jobsRead = () => scenario.queries.filter(query => query.key === 'gameJobs').at(-1)
   await click('Reinstall', await menu())
+  await settle()
   const lost = sent('game_update').requestId
-  check('a change whose answer was lost stays followed by its id', () => assert.ok(scenario.storage.gameJobs[lost]))
-  scenario.gameJobs = answered({ ok: true, jobs: [] })
+  check('a change whose answer was lost stays followed by its id, and game_jobs is read until it is known', () => {
+    assert.ok(scenario.storage.gameJobs[lost])
+    assert.equal(jobsRead().refetchInterval, 2_000)
+  })
+  scenario.gameJobs = answered({ ok: true, jobs: [], askedAt: 1 })
   await shelf.rerender()
-  check('a job the gateway does not know (it restarted) is dropped', () => assert.equal(scenario.storage.gameJobs[lost], undefined))
+  check('an answer asked before the start was sent does not drop it', () => assert.ok(scenario.storage.gameJobs[lost]))
+  scenario.notices.length = 0
+  scenario.gameJobs = answered({ ok: true, jobs: [job({ id: lost, state: 'failed', step: null, error: { ok: false, code: 'GAME_BUSY', error: 'This game is open in a conversation.' } })], askedAt: Date.now() + 1 })
+  await shelf.rerender()
+  check('the job is found by its id, and its failure told', () => {
+    assert.match(scenario.notices[0]?.message ?? '', /open in a conversation/)
+    assert.equal(scenario.storage.gameJobs[lost], undefined)
+  })
+  await click('Reinstall', await menu())
+  await settle()
+  const unknown = sent('game_update').requestId
+  scenario.gameJobs = answered({ ok: true, jobs: [], askedAt: Date.now() + 1 })
+  await shelf.rerender()
+  check('a job the gateway does not know (it restarted) is dropped', () => {
+    assert.equal(scenario.storage.gameJobs[unknown], undefined)
+    assert.equal(jobsRead().refetchInterval, false)
+  })
 })

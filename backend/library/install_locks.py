@@ -3,11 +3,13 @@ Standard library only.
 
     id_lock(games, identifier, wait=)   one install, update, go back or publish of a game id at a time
     games_lock(games)                    names and folders in the games folder change one at a time
+    changes_open()                       a change of the library's games: the factory reset waits for its end
     changes_paused()                     the factory reset's games part: no change starts while it runs
 
-Each id lock first takes ``changes.lock`` (in the run folder, ``paths.runtime_dir()``, which the reset keeps) shared,
-without waiting; the reset takes it exclusively, without waiting. So a reset is refused while any install, update, go
-back, publish or update check runs, and none of those starts while a reset deletes the games. The id and games locks
+An install, an update and a go back take ``changes.lock`` (in the run folder, ``paths.runtime_dir()``, which the reset
+keeps) shared from their first step (settling the link) to their last, and each id lock takes it too, without waiting;
+the reset takes it exclusively, without waiting. So a reset is refused while any install, update, go back, publish or
+update check runs, and none of those starts while a reset deletes the games. The id and games locks
 are files in the games folder's own record folder (``<games>/.hermretro-installs/``), outside every game folder, so
 they hold while a game folder is renamed. All are ``fcntl`` file locks, on Linux and macOS alike.
 """
@@ -100,9 +102,16 @@ def games_lock(games: Path):
 @contextmanager
 def changes_open():
     """Hold off the factory reset while a change of the library's games runs (``changes.lock`` shared); ``GAME_BUSY``
-    at once while a reset runs."""
-    with _changes(fcntl.LOCK_SH, RESETTING):
+    at once while a reset runs. Taken again by the same thread, it is already held."""
+    if getattr(_held, "changes", False):
         yield
+        return
+    with _changes(fcntl.LOCK_SH, RESETTING):
+        _held.changes = True
+        try:
+            yield
+        finally:
+            _held.changes = False
 
 
 @contextmanager

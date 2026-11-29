@@ -1,5 +1,6 @@
 """Updating a downloaded game (backend/library/install_update.py): the baseline and its comparison, a choice bound to
-what it was asked about, a reviewed update, Reinstall and the previous version an update keeps.
+what it was asked about, a reviewed update, Reinstall, the previous version an update keeps, and the factory reset held
+off from an install's or an update's first step.
 
 Run alone: python -m unittest tests.backend.library.test_install_update
 """
@@ -13,7 +14,18 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
-from backend.library import install_previous, install_steps, install_updates, layout, release, shelf  # noqa: E402
+from backend.library import (
+    game_card,
+    install_git,
+    install_locks,
+    install_previous,
+    install_steps,
+    install_updates,
+    installs,
+    layout,
+    release,
+    shelf,
+)  # noqa: E402
 from tests.backend.library.test_installs import Base  # noqa: E402 - the repository root goes on sys.path first
 from tests.support import git, make_game_repo  # noqa: E402
 
@@ -56,6 +68,15 @@ class Choosing(Base):
         layout.write_state(root, layout.INSTALL_FILE, record)
         (root / "project" / "scene.gbsres").write_text('{"mine": "more"}')  # edited again while it asked
         self.refused("CHANGED", lambda: self.update(root, choice="keep_both", expect=asked["expect"]))
+
+    def test_keep_both_keeps_the_title_the_user_gave_their_copy(self):
+        repo, _, root = self.edited()
+        game_card.set_fields(root, {"title": "My Space"})
+        self.write_card(repo, title="Space Game Deluxe")  # the publisher renamed theirs
+        self.new_version(repo)
+        remix = Path(self.update(root, choice="keep_both")["remix"])
+        self.assertEqual((remix.name, self.card(remix)["title"]), ("My Space (edited)", "My Space (edited)"))
+        self.assertEqual(self.card(root)["title"], "Space Game Deluxe")
 
     def test_keep_mine_changes_nothing(self):
         repo, _, root = self.edited()
@@ -111,6 +132,40 @@ class Racing(Base):
         self.assertEqual((root / ".hermretro" / "install.json").read_bytes(), before)
         self.assertIs(release.local_edits(root), False)
         self.assertEqual(release.installed(root)["fingerprintVersion"], release.FINGERPRINT_VERSION)
+
+
+class HoldingOffReset(Base):
+    def reset_during_fetch(self, change):
+        """Run ``change()`` with a factory reset tried while its fetch runs: what the reset answered."""
+        real_fetch, outcomes = install_git.fetch, []
+
+        def reset():
+            try:
+                with install_locks.changes_paused():
+                    outcomes.append("reset ran")
+            except install_locks.SwapError as error:
+                outcomes.append(error.code)
+
+        def fetch(*args):
+            thread = threading.Thread(target=reset)
+            thread.start()
+            thread.join()
+            return real_fetch(*args)
+
+        with mock.patch.object(install_git, "fetch", side_effect=fetch):
+            change()
+        return outcomes
+
+    def test_an_install_and_an_update_hold_the_reset_off_from_their_first_step(self):
+        repo, link = make_game_repo(self.repos)
+        found = self.inspect(link)
+        options = {"workers": self.workers, "registry": self.registry, "games_dir": self.games, "allow_local": True}
+        done = []
+        install = lambda: done.append(installs.install(found["source"], found["commit"], **options))  # noqa: E731
+        self.assertEqual(self.reset_during_fetch(install), ["GAME_BUSY"])
+        root = Path(done[0]["root"])
+        self.new_version(repo)
+        self.assertEqual(self.reset_during_fetch(lambda: self.update(root)), ["GAME_BUSY"])
 
 
 class Keeping(Base):

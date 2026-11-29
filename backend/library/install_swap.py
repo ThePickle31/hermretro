@@ -4,7 +4,7 @@ library only.
     with reserve(root, workers):                  the game's id lock (no waiting), then the broker's hold on it
         replace(root, staged, registry, slot=)    an update, Take theirs or Reinstall: the new version in its place
         restore(root, registry, build=)           Go back: the previous version in its place
-        keep_both(root, registry, title=, ...)    the edited copy becomes a game of its own, the other version in place
+        keep_both(root, registry, ...)            the edited copy becomes a game of its own, the other version in place
 
 **The reservation** refuses a game another install, update, go back, publish or delete has (its id lock) and a game a
 conversation has open (the broker's hold, ``GAME_BUSY``), and changes nothing when it does. Inside it the order is
@@ -227,32 +227,35 @@ def _lock_file(folder: Path) -> Path:
 # -- Keep both --------------------------------------------------------------------------------------
 
 
-def keep_both(root: Path, registry, *, title: str, staged: Path | None = None, build=None) -> dict:
+def keep_both(root: Path, registry, *, staged: Path | None = None, build=None) -> dict:
     """The edited game ``root`` becomes a game of its own in place (a remix: ``layout.new_identity``, its changelog
-    kept, its card's title ``<title> (edited)``, with the install record of the version it was edited from as
-    ``imported.json`` and, for a game without its source, its checked ROM as ``kept-rom.json``), moves to the folder
-    ``<title> (edited)`` with its library entry (chat, session, builds) and, through ``library.game_moved``, its history; then the other version takes the old place: ``staged``
-    (an update's), else the previous version's slot (a go back's, whose build record ``build(root)`` gives).
-    ``{remix}``."""
+    kept, its card's title its own, as the user left it, with `` (edited)``, with the install record of the version it
+    was edited from as ``imported.json`` and, for a game without its source, its checked ROM as ``kept-rom.json``),
+    moves to the folder of that title with its library entry (chat, session, builds) and, through
+    ``library.game_moved``, its history; then the other version takes the old place: ``staged`` (an update's), else the
+    previous version's slot (a go back's, whose build record ``build(root)`` gives). The records it rewrites are copied
+    into ``W/records`` first, and put back from there if it fails before the remix has its new name. ``{remix}``."""
     change = Change(root, "update" if staged is not None else "previous version")
     if staged is not None:
         change.take(staged)
     else:
         _take_slot(change)
     identity = layout.game_identity(root)
-    saved = _records(root)
+    title = edited_title(game_card.load(root).get("title") or root.name)
+    saved = {}
     try:  # 0 and 1: the remix's records first, then its own identity
+        saved = _records(change)
         kept_rom = play.rom_only_record(root)
         if kept_rom is not None:
             play.keep_rom(root, kept_rom)
         layout.write_state(root, layout.IMPORTED_FILE, layout.state(root, layout.INSTALL_FILE))
         layout.new_identity(root, fresh_changelog=False)
         if game_card.load(root):  # named apart from the other version on the shelf
-            game_card.set_fields(root, {"title": edited_title(title)})
+            game_card.set_fields(root, {"title": title})
     except Exception as error:
         raise _undo_identity(change, saved, staged is None, error) from error
     with games_lock(change.games):
-        remix = unique_folder(change.games, edited_title(title))
+        remix = unique_folder(change.games, title)
         try:
             os.rename(root, remix)  # 2: the remix to its new name
         except Exception as error:
@@ -290,9 +293,13 @@ def edited_title(title: str) -> str:
 
 
 def _undo_identity(change: Change, saved: dict, from_slot: bool, error) -> SwapError:
-    """A failure before the remix was registered elsewhere: its records put back, the copy is the old game again."""
-    _put_back(saved)
-    if from_slot and _put_slot_back(change):
+    """A failure before the remix was registered elsewhere: its records put back, the copy is the old game again (and a
+    go back's slot goes back to its place). ``RECOVERY_NEEDED`` naming ``W``, which keeps the records' copies, when
+    any of it could not go back."""
+    stuck = _put_back(saved)
+    if from_slot and not stuck:
+        stuck += _put_slot_back(change)
+    if stuck:
         return change.kept(
             f"The {change.what} could not be put in place ({error}), and not all of it could be undone.", error
         )
@@ -310,24 +317,40 @@ def _undo_move(change: Change, remix: Path, saved: dict, from_slot: bool, error)
     return _undo_identity(change, saved, from_slot, error)
 
 
-def _records(root: Path) -> dict:
-    """The files Keep both's records and ``new_identity`` rewrite (its ``ensure`` can write ``LICENSE``), as they are
-    now (None for one that is missing)."""
+def _records(change: Change) -> dict:
+    """The files Keep both's records and ``new_identity`` rewrite (its ``ensure`` can write ``LICENSE``), copied as
+    they are now into ``W/records``: ``{file: its copy}``, the copy None for a file that is missing."""
+    root, place = change.root, change.folder / "records"
     files = [
         root / game_card.CARD_FILE,
         root / "CHANGELOG.md",
         root / licence.LICENSE_FILE,
         *(root / layout.STATE_DIR / name for name in RECORDS),
     ]
-    return {path: (path.read_bytes() if path.is_file() else None) for path in files}
+    saved = {}
+    for path in files:
+        saved[path] = None
+        if path.is_file():
+            copy = place / path.relative_to(root)
+            copy.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(path, copy)
+            saved[path] = copy
+    return saved
 
 
-def _put_back(saved: dict) -> None:
-    for path, data in saved.items():
-        if data is None:
-            path.unlink(missing_ok=True)
-        else:
-            path.write_bytes(data)
+def _put_back(saved: dict) -> list:
+    """Each record as it was, its copy renamed over it (one step: never half written) or, missing before, removed.
+    What could not go back, by name; its copy stays in ``W``."""
+    stuck = []
+    for path, copy in saved.items():
+        try:
+            if copy is None:
+                path.unlink(missing_ok=True)
+            else:
+                os.replace(copy, path)
+        except OSError:
+            stuck.append(path.name)
+    return stuck
 
 
 # -- the games folder ------------------------------------------------------------------------------

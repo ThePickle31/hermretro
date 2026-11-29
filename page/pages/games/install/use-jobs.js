@@ -1,18 +1,20 @@
 // The changes the Games page makes to downloaded games (install, update, go back) as the backend's jobs. Each is
 // started with a request id the page keeps first (ctx.storage), so a lost answer, a reload or a reconnect finds the
 // same job with game_jobs; it is followed through the gateway's job events (watchJobs, for the plugin's whole life) and
-// by reading game_jobs every 2 s while one runs. A job that fails tells its error once; one that asks for a choice
-// waits for it (choice.js).
+// by reading game_jobs every 2 s while one runs or one of the page's is not known yet. A job that fails tells its error
+// once; one that asks for a choice waits for it (choice.js).
 import { atom, host, randomUuid, useEffect, useQuery, useQueryClient, useValue } from '#sdk'
 import { callStudioOnly, describeRequestError, studioError } from '#app/backend.js'
 import { ID } from '#app/ids.js'
 import { StudioProfileMissing } from '#app/routing.js'
 import { RPC_GAME_JOBS } from '#app/rpc.js'
 
-// ctx.storage: { requestId: { method, params } } of the jobs this page started and has not settled yet. OURS holds the
-// same, so what shows them renders again when it changes.
+// ctx.storage: { requestId: { method, params, sentAt? } } of the jobs this page started and has not settled yet
+// (sentAt: when its start was answered, or failed on the way). OURS holds the same, so what shows them renders again
+// when it changes. SENDING: the request ids whose start is on its way now.
 const STARTED = 'gameJobs'
 const OURS = atom(null)
+const SENDING = new Set()
 const JOBS = atom({})
 // Bumped when a job ends or the update check saw something: the shelf reads the library again.
 const STALE = atom(0)
@@ -99,6 +101,7 @@ export async function startJob(ctx, method, params) {
   const requestId = randomUuid()
 
   keep(ctx, { ...started(ctx), [requestId]: { method, params } })
+  SENDING.add(requestId)
 
   let answer
 
@@ -111,6 +114,8 @@ export async function startJob(ctx, method, params) {
     }
 
     return { requestId }
+  } finally {
+    sent(ctx, requestId)
   }
 
   if (answer?.ok === true && answer.job) {
@@ -122,16 +127,41 @@ export async function startJob(ctx, method, params) {
   return { error: answer?.error || 'The change could not start.' }
 }
 
+/** A start that is no longer on its way: from now, a game_jobs answer without its job means the gateway does not
+ *  know it. */
+function sent(ctx, requestId) {
+  SENDING.delete(requestId)
+
+  const ours = started(ctx)[requestId]
+
+  if (ours) {
+    keep(ctx, { ...started(ctx), [requestId]: { ...ours, sentAt: Date.now() } })
+  }
+}
+
+/** Whether a game_jobs answer asked at `askedAt` could have seen the job `requestId` admitted: not while its start is
+ *  on its way, nor before that start was answered. A job not started here could always be seen. */
+function couldSee(ctx, requestId, askedAt) {
+  return !SENDING.has(requestId) && (started(ctx)[requestId]?.sentAt ?? 0) < askedAt
+}
+
 /** The jobs the page knows (`{ requestId: record }`), read from game_jobs when the page mounts and every 2 s while one
- *  runs; jobs the gateway no longer knows (it restarted) are dropped. The shelf is read again whenever a job ends. */
+ *  runs or one this page started is not known yet; jobs the gateway no longer knows (it restarted, or the start never
+ *  reached it) are dropped, by an answer that could have seen them. The shelf is read again whenever a job ends. */
 export function useJobs(ctx, viaProfile, games) {
   const queryClient = useQueryClient()
   const jobs = useValue(JOBS)
   const stale = useValue(STALE)
-  const active = Object.values(jobs).some(running) || (games ?? []).some(game => running(game.job))
+  const ours = useStarted(ctx)
+  const waiting = Object.keys(ours ?? {}).some(requestId => !jobs[requestId])
+  const active = waiting || Object.values(jobs).some(running) || (games ?? []).some(game => running(game.job))
   const known = useQuery({
     queryKey: [ID, 'gameJobs', viaProfile],
-    queryFn: () => callStudioOnly(RPC_GAME_JOBS, {}),
+    queryFn: async () => {
+      const askedAt = Date.now()
+
+      return { ...(await callStudioOnly(RPC_GAME_JOBS, {})), askedAt }
+    },
     refetchOnMount: 'always',
     refetchInterval: active ? 2_000 : false,
     refetchOnWindowFocus: false,
@@ -144,18 +174,20 @@ export function useJobs(ctx, viaProfile, games) {
     }
 
     const ids = new Set(known.data.jobs.map(job => job.id))
+    const askedAt = known.data.askedAt ?? 0
+    const gone = requestId => !ids.has(requestId) && couldSee(ctx, requestId, askedAt)
 
     for (const job of known.data.jobs) {
       record(ctx, job)
     }
 
     for (const requestId of Object.keys(started(ctx))) {
-      if (!ids.has(requestId)) {
+      if (gone(requestId)) {
         forget(ctx, requestId)
       }
     }
 
-    const lost = Object.values(JOBS.get()).filter(job => running(job) && !ids.has(job.id))
+    const lost = Object.values(JOBS.get()).filter(job => running(job) && gone(job.id))
 
     if (lost.length) {
       // The gateway that ran them stopped: what they left is what the shelf shows.
@@ -173,13 +205,10 @@ export function useJobs(ctx, viaProfile, games) {
   return jobs
 }
 
-/** The job a game's card shows: its record here when the page has a fresher one, else the shelf's. */
+/** The job a game's card shows: a running one, from the page or the shelf, else the shelf's (the page's record of it
+ *  when it has a fresher one). */
 export function jobFor(jobs, game) {
-  const shelf = game.job ?? null
-
-  if (shelf && jobs[shelf.id]) {
-    return jobs[shelf.id]
-  }
+  const shelf = game.job ? (jobs[game.job.id] ?? game.job) : null
 
   return Object.values(jobs).find(job => job.game === game.id && running(job)) ?? shelf
 }

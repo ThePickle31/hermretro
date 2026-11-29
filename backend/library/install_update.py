@@ -27,7 +27,6 @@ Go back takes the same reservation and comparison, and restores the slot (``inst
 
 from __future__ import annotations
 
-import time
 from pathlib import Path
 
 from . import game_card, install_build, install_git, install_previous, install_swap, install_updates, layout, release
@@ -54,6 +53,7 @@ def baseline(root: Path, registry) -> dict:
     }
 
 
+@steps.holding_off_reset
 def update(
     root: Path,
     *,
@@ -93,8 +93,8 @@ def update(
     step("fetching")
     staging = steps.staging(root.parent)
     try:
-        folder, head, card = steps.fetch(source, staging, commit)
-        seen = _seen(source, head, card)
+        folder, head, card, at = steps.fetch(source, staging, commit)
+        seen = _seen(source, head, card, at)
         if card["id"] != base["identity"]:
             raise InstallError(
                 "ANOTHER_GAME", "The source now holds a different game; it was not installed over this one."
@@ -117,7 +117,7 @@ def update(
             if asked is not None:
                 return asked
             if base["edited"] and choice == "keep_both":
-                swapped = guard(lambda: install_swap.keep_both(root, registry, title=card["title"], staged=game))
+                swapped = guard(lambda: install_swap.keep_both(root, registry, staged=game))
             else:
                 slot = None if repair else install_previous.slot_record(root, _last_build(registry, root))
                 swapped = guard(lambda: install_swap.replace(root, game, registry, slot=slot))
@@ -127,6 +127,7 @@ def update(
     return steps.built({**steps.done(root, base["mode"], head, changed=True), **swapped}, workers)
 
 
+@steps.holding_off_reset
 def go_back(
     root: Path, *, workers, choice: str | None = None, expect: dict | None = None, registry=None, step=steps.quiet
 ) -> dict:
@@ -150,7 +151,6 @@ def go_back(
     if base["edited"] and choice == "keep_mine":
         return steps.done(root, base["mode"], base["commit"], changed=False)
     step("installing")
-    title = game_card.load(root).get("title") or root.name
     with steps.entered(install_swap.reserve(root, workers)), game_card.folder_lock(root):
         asked = _compare(root, registry, base, {"previous": kept["commit"]})
         if asked is not None:
@@ -163,7 +163,7 @@ def go_back(
             return install_previous.restored_build(restored, again["lastBuild"])
 
         if base["edited"] and choice == "keep_both":
-            swapped = guard(lambda: install_swap.keep_both(root, registry, title=title, build=build))
+            swapped = guard(lambda: install_swap.keep_both(root, registry, build=build))
         else:
             swapped = guard(lambda: install_swap.restore(root, registry, build=build))
     record = release.installed(root)
@@ -199,15 +199,16 @@ def _changed() -> InstallError:
     return InstallError("CHANGED", "The game changed while this was prepared. Nothing was changed; look at it again.")
 
 
-def _seen(source, head: str, card: dict) -> dict:
-    """What a fetch saw of the branch, for the update cache."""
+def _seen(source, head: str, card: dict, at: float) -> dict:
+    """What a fetch saw of the branch, for the update cache: ``at`` when the remote answered, so a check that saw the
+    branch later, while this one checked out and checked its game, keeps what it saw."""
     version = card.get("gameVersion")
     return {
         "canonical": source.canonical,
         "ref": source.ref,
         "commit": head,
         "version": version if isinstance(version, str) and layout.VERSION_PATTERN.match(version) else None,
-        "at": time.time(),
+        "at": at,
     }
 
 

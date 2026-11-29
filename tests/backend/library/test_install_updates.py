@@ -127,6 +127,23 @@ class Checking(Base):
         self.assertEqual(self.entry(root)["seen"]["commit"], newest)
         self.assertFalse(install_updates.update_info(root)["available"])
 
+    def test_a_check_that_saw_a_newer_commit_while_an_update_checked_out_is_kept(self):
+        repo, root = self.installed()
+        self.new_version(repo)
+        real_checkout, newest = install_git.checkout, []
+
+        def checkout(*args):
+            real_checkout(*args)
+            if not newest:  # the branch moves on, and a check sees it, after the update's fetch saw its tip
+                newest.append(self.new_version(repo, "0.3.0", fill=3))
+                with mock.patch.object(install_updates, "FLOOR_SECONDS", -1):
+                    run_batch(self.registry)
+
+        with mock.patch.object(install_git, "checkout", side_effect=checkout):
+            self.update(root)
+        self.assertEqual(self.entry(root)["seen"]["commit"], newest[0])
+        self.assertTrue(install_updates.update_info(root)["available"])
+
     def test_an_unreadable_cache_gives_no_update_field(self):
         _, root = self.installed()
         (paths.library_dir() / install_updates.CACHE).write_text("{not json")

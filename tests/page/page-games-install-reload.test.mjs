@@ -25,7 +25,7 @@ await runScenario(async ({ answered, buildScenario, check, mount, page, scenario
     assert.match(card.querySelector('.cs-gline').textContent, /Installing…/)
     assert.ok(section.querySelector('input[aria-label="Game link"]'), 'the link field shows with no games')
   })
-  scenario.gameJobs = answered({ ok: true, jobs: [] })
+  scenario.gameJobs = answered({ ok: true, jobs: [], askedAt: Date.now() })
   await shelf.rerender()
   check('once the gateway knows it no more (it restarted), the job is dropped and its card goes', () => {
     assert.equal(scenario.storage.gameJobs['install-1'], undefined)

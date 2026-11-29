@@ -21,7 +21,7 @@ from tests.backend.library.swap_fixture import FakeRegistry, SwapCase, files_eve
 class KeepBoth(SwapCase):
     def keep_both(self, registry=None, **options):
         options = {"staged": self.staged, **options} if "build" not in options else options
-        return install_swap.keep_both(self.root, registry or FakeRegistry(), title="Space Game", **options)
+        return install_swap.keep_both(self.root, registry or FakeRegistry(), **options)
 
     def test_the_remix_moves_with_its_library_entry_and_tells_history(self):
         registry = FakeRegistry()
@@ -39,6 +39,13 @@ class KeepBoth(SwapCase):
         self.assertEqual(layout.game_identity(self.root), "ab" * 16)
         self.assertEqual((remix / "docs" / "plan.md").read_text(), "plan")
         self.assertEqual(os.listdir(self.recovered), [])
+
+    def test_the_remix_keeps_the_title_the_user_gave_it(self):
+        game_card.set_fields(self.root, {"title": "My Space"})
+        game_card.set_fields(self.staged, {"title": "Space Game Deluxe"})  # the publisher renamed theirs
+        remix = Path(self.keep_both()["remix"])
+        self.assertEqual((remix.name, self.card(remix)["title"]), ("My Space (edited)", "My Space (edited)"))
+        self.assertEqual(self.card(self.root)["title"], "Space Game Deluxe")
 
     def test_a_long_title_keeps_its_edited_mark_within_the_cards_limit(self):
         long = "A" * 60
@@ -95,7 +102,7 @@ class FailingSteps(SwapCase):
 
         options = {"build": lambda root: None} if from_slot else {"staged": self.staged}
         with mock.patch.object(install_swap.os, "rename", side_effect=rename), self.assertRaises(SwapError) as failed:
-            install_swap.keep_both(self.root, registry or FakeRegistry(), title="Space Game", **options)
+            install_swap.keep_both(self.root, registry or FakeRegistry(), **options)
         return failed.exception
 
     def assert_old_game(self):
@@ -116,6 +123,23 @@ class FailingSteps(SwapCase):
         self.assertEqual((self.root / "LICENSE").read_bytes(), template, "the author's LICENSE is put back too")
         self.assert_old_game()
         self.assertEqual(os.listdir(self.recovered), [])
+
+    def test_a_record_that_cannot_go_back_keeps_its_copy_and_names_it(self):
+        card = (self.root / "game.json").read_bytes()
+
+        def failed_rename(source, target):
+            if source == self.root:  # while the remix moves, its card's place is taken
+                (self.root / "game.json").unlink()
+                (self.root / "game.json").mkdir()
+                return True
+            return False
+
+        failure = self.failing(fail_rename=failed_rename)
+        self.assertEqual(failure.code, "RECOVERY_NEEDED")
+        kept = Path(failure.details["kept"])
+        self.assertEqual((kept / "records" / "game.json").read_bytes(), card)
+        self.assertEqual(layout.game_identity(self.root), "ab" * 16, "the records that could go back went back")
+        self.assertTrue((kept / "incoming" / "game.json").is_file())
 
     def test_a_failed_rename_of_the_remix_puts_it_back(self):
         failure = self.failing(fail_rename=lambda source, target: source == self.root)

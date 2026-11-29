@@ -1,7 +1,8 @@
-// What a game link holds, before anything is installed: its cover, title, author, version, size and licence, what
-// stops each install mode, and Install game / Install game + source (or, for a game already installed from the same
-// source, Update or Installed). Installing is a job (use-jobs.js): the button says so while it runs, the card closes
-// when it succeeds, and a link that moved since it was read disables both until it is read again.
+// What a game link holds, before anything is installed: its cover, title, author, version, the size of what each
+// action installs and licence, what stops each install mode, and Install game / Install game + source (or, for a game
+// already installed from the same source, Update or Installed), with Contains code beside any action that takes the
+// source. Installing is a job (use-jobs.js): the button says so while it runs, the card closes when it succeeds, and a
+// link that moved since it was read disables both until it is read again.
 import { Button, host, jsx, jsxs, useEffect, useState } from '#sdk'
 import { formatBytes } from '#app/format.js'
 import { RPC_GAME_INSTALL } from '#app/rpc.js'
@@ -19,6 +20,21 @@ function blocker(report) {
   }
 
   return report.ok ? null : (report.problems?.[0]?.message ?? 'This game cannot be installed this way.')
+}
+
+const bytes = size => formatBytes(size, size < 1e6 ? { unit: 'KB' } : {})
+
+/** The size of what the card's actions install: the holder's mode for Update or Installed; else the game alone, and
+ *  the game with its source when that is offered too. */
+function sizes(answer, same) {
+  const size = mode => answer.modes?.[mode]?.size
+  const withSource = !answer.blocked && answer.modes?.['game+source']?.ok ? size('game+source') : null
+
+  if (same) {
+    return size(same.mode) ? bytes(size(same.mode)) : null
+  }
+
+  return [size('game') ? bytes(size('game')) : null, withSource ? `${bytes(withSource)} with source` : null].filter(Boolean).join(', ') || null
 }
 
 /** Every finding the read made, once each. */
@@ -76,17 +92,19 @@ export function ReviewCard({ ctx, answer, jobs, games, onClose }) {
       mode
     )
 
+  const current = Boolean(same) && same.ref === answer.source?.ref && same.commit === answer.commit
   const actions = answer.blocked
     ? MODES.map(([mode, label]) => button(mode, label, answer.blocked.error, null))
     : same
-      ? [same.ref === answer.source?.ref && same.commit === answer.commit
+      ? [current
           ? button('installed', 'Installed', 'This version is installed.', null)
           : button(same.mode, 'Update', blocker(answer.modes?.[same.mode]), () => install(same.mode, same))]
       : MODES.map(([mode, label]) => button(mode, label, blocker(answer.modes?.[mode]), () => install(mode)))
-  const code = answer.containsCode
+  // The modes the card's actions install: the source's code is told beside any that takes it.
+  const installs = answer.blocked || current ? [] : same ? [same.mode] : MODES.map(([mode]) => mode)
+  const code = answer.containsCode && installs.includes('game+source')
     ? jsxs('span', { className: 'cs-gst warn', title: (answer.plugins ?? []).join('\n') || undefined, children: [jsx('i', {}), 'Contains code'] }, 'code')
     : null
-  const size = answer.modes?.game?.size
 
   return jsxs('article', {
     'aria-label': answer.title,
@@ -97,12 +115,12 @@ export function ReviewCard({ ctx, answer, jobs, games, onClose }) {
         className: 'cs-col',
         children: [
           jsx('h3', { children: answer.title }),
-          jsx('p', { className: 'cs-dl-meta', children: [answer.author, answer.version, size ? formatBytes(size, size < 1e6 ? { unit: 'KB' } : {}) : null, answer.licence].filter(Boolean).join(' · ') }),
+          jsx('p', { className: 'cs-dl-meta', children: [answer.author, answer.version, sizes(answer, same), answer.licence].filter(Boolean).join(' · ') }),
           answer.blocked ? jsx('p', { className: 'cs-gtag bad', role: 'alert', children: answer.blocked.error }) : null,
           jsx('ul', { className: 'cs-dl-findings', children: findings(answer).map(finding => jsx('li', { children: finding.message }, finding.message ?? finding.code)) }),
           jsxs('div', {
             className: 'cs-dl-actions',
-            children: [...actions, same || answer.blocked ? null : code, jsx(Button, { disabled: busy, onClick: onClose, size: 'sm', variant: 'ghost', children: 'Cancel' }, 'cancel')]
+            children: [...actions, code, jsx(Button, { disabled: busy, onClick: onClose, size: 'sm', variant: 'ghost', children: 'Cancel' }, 'cancel')]
           })
         ]
       })

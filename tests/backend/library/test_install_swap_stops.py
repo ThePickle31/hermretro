@@ -76,7 +76,7 @@ for patch in patches:
 if kind == "replace":
     install_swap.replace(root, staged, Registry(), slot=slot)
 else:
-    install_swap.keep_both(root, Registry(), title="Space Game", staged=staged)
+    install_swap.keep_both(root, Registry(), staged=staged)
 print("finished")
 """
 

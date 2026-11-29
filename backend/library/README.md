@@ -230,10 +230,11 @@ again here: Hermes's helpers are not plugin API). The Games page reaches it thro
 - **`check_update(root)`** reads the branch with `git ls-remote`.
 - **Locks.** Each game id has one install, update, go back or publish at a time (`install_locks.id_lock`,
   `<games>/.hermretro-installs/<id>.lock`, outside every game folder); names and folders in the games folder change
-  under its `games.lock`, so no install claims a game's name while a change has it vacant. Each id lock first takes
-  `changes.lock` (in the run folder) shared, and the factory reset's games part takes it exclusively, both without
-  waiting: a reset is refused (`GAME_BUSY`) while an install, update, go back, publish or update check runs, and none
-  starts while it deletes the games.
+  under its `games.lock`, so no install claims a game's name while a change has it vacant. An install, update and go
+  back take `changes.lock` (in the run folder) shared from their first step (settling the link) to their last
+  (`install_steps.holding_off_reset`), and each id lock takes it too; the factory reset's games part takes it
+  exclusively, all without waiting: a reset is refused (`GAME_BUSY`) while an install, update, go back, publish or
+  update check runs, and none starts while it deletes the games.
 - **The record**, `.hermretro/install.json`: `{source: {canonical, url, ref, subdir}, commit, mode, rom: {path,
   sha256, published}, fingerprint, fingerprintVersion, installedAt}` (`url` carries no credentials; `rom` is the ROM
   the install checked, `published` whether the author's `game.json` named its SHA-256). `installed_digest` (the
@@ -355,15 +356,16 @@ then it moves to its new name and the other version takes the old place.
 
 | Step | What it does | A gateway that stops after it leaves |
 |---|---|---|
-| 0 | `kept-rom.json` (a game alone's checked ROM) and `imported.json` (the install record) written into the game | The old game: both records are ignored while `install.json` exists |
-| 1 | `layout.new_identity(root, fresh_changelog=False)`: a new id, `remixOf`, no `install.json`; its card's title `<Title> (edited)` | The user's remix at its old folder, registered there with its chat and history; the other version in `W/incoming` |
+| 0 | The records steps 0 and 1 rewrite copied into `W/records`; `kept-rom.json` (a game alone's checked ROM) and `imported.json` (the install record) written into the game | The old game: both records are ignored while `install.json` exists |
+| 1 | `layout.new_identity(root, fresh_changelog=False)`: a new id, `remixOf`, no `install.json`; its card's title `<Title> (edited)`, its own title as the user left it | The user's remix at its old folder, registered there with its chat and history; the other version in `W/incoming` |
 | 2 | Under the games lock: rename the remix to `<Title> (edited)` | The remix at its new folder, its library entry still naming the old place, which is empty |
 | 3 | `Registry.move(root, remix)`, then `library.game_moved` | The remix registered with its chat; the old place empty; the other version in `W/incoming` |
 | 4 | Still under the games lock: rename `W/incoming` to the old place | Both games in place; the new one not yet in the library (the next install of its link registers it) |
 | 5 | `upsert(root)` (a go back: with the slot's build record under the checks above); an update retires the previous slot to `W` | Both games registered |
 | 6 | Remove `W` | Done |
 
-A failure in steps 0 to 2 puts the copy's records back (`_records`), and it is the old game again. When the library
+A failure in steps 0 to 2 puts the copy's records back from `W/records` (one rename each), and it is the old game
+again; a record that cannot go back answers `RECOVERY_NEEDED` naming `W`, which keeps its copy. When the library
 cannot follow the remix (step 3), the remix is renamed back to the place its entry names and its records are put
 back, so no other game can take its entry (and with it its chat); when that rename fails too, `RECOVERY_NEEDED` names
 both the remix and `W`. A failure after step 3 leaves the remix as the user's game and answers `RECOVERY_NEEDED`
@@ -385,8 +387,8 @@ under `updates.lock`. `start(registry)` (the `game_updates` RPC, when the Games 
 downloaded game whose `attemptAt` is more than 15 minutes old, writing `attemptAt` as it starts (so a failed check
 counts). A check that fails writes nothing else: an outage changes nothing. A result is kept only while its
 `canonical` and `ref` are the install record's now, replacing a `seen` that is empty, for another branch, or older;
-an update and a Reinstall write what their own fetch saw by the same rule (so installing 0.0.2 never hides a 0.0.3
-seen since, and a reviewed update on `beta` rebinds the entry at once). For HTTPS GitHub sources a commit not seen
+an update and a Reinstall write what their own fetch saw by the same rule, its `at` when the fetch's remote answered
+(so installing 0.0.2 never hides a 0.0.3 seen since, even by a check while the update checked out, and a reviewed update on `beta` rebinds the entry at once). For HTTPS GitHub sources a commit not seen
 before has its version read from `raw.githubusercontent.com` at exactly that commit (`install_git.remote_card`: no
 redirects, 15 s, at most 64 KB + 1 read, the token in a header only when the anonymous read is refused), kept only
 when its card is this game's. The shelf reads only the cache: `install.update: {available, version, remoteVersion}`
