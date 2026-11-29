@@ -30256,10 +30256,7 @@ async function deleteScene(projectPath, input, indexedAccess) {
 }
 
 // src/device/chromatic.js
-import { createHash as createHash9, randomUUID as randomUUID5 } from "node:crypto";
-import { constants as constants5 } from "node:fs";
-import { lstat as lstat9, mkdir as mkdir5, open as open6, opendir as opendir2, realpath as realpath9 } from "node:fs/promises";
-import path25 from "node:path";
+import { createHash as createHash10, randomUUID as randomUUID5 } from "node:crypto";
 import { CHROMATIC_VERSION, selectChromaticTarget } from "../scripts/chromatic-runtime.mjs";
 import {
   runChromaticCaptured,
@@ -30879,39 +30876,8 @@ async function inspectRom(romPath, projectRoot) {
   };
 }
 
-// src/device/chromatic.js
-var ChromaticDeviceError = class extends Error {
-  code;
-  details;
-  constructor(code, message2, details) {
-    super(message2);
-    this.code = code;
-    this.details = details;
-  }
-};
-var MAX_CACHED_OPERATIONS = 64;
-var SELECTION_AGE_MS = 5 * 60 * 1e3;
-var MAX_ROM_BYTES2 = 8 * 1024 * 1024;
-var LIVE_SOURCE = "host-emulation-streamed-to-Chromatic";
-var commandFields = {
-  status: [],
-  list_devices: ["requestId"],
-  observe_devices: ["requestId"],
-  operation_status: ["operationId", "requestId"],
-  install_drivers: ["requestId", "sessionId", "confirm"],
-  detect_cartridge: ["requestId", "deviceToken", "confirm"],
-  flash: ["requestId", "deviceToken", "romPath", "expectedSha256", "expectedSizeBytes", "confirm"],
-  play: [
-    "requestId",
-    "deviceToken",
-    "romPath",
-    "expectedSha256",
-    "expectedSizeBytes",
-    "confirm",
-    "durationSeconds",
-    "saveMode"
-  ]
-};
+// src/device/chromatic-values.js
+import { createHash as createHash9 } from "node:crypto";
 function copy(value) {
   return JSON.parse(JSON.stringify(value));
 }
@@ -30924,13 +30890,21 @@ function canonical(value) {
 function fingerprint(value) {
   return createHash9("sha256").update(canonical(value)).digest("hex");
 }
+
+// src/device/chromatic-errors.js
+var ChromaticDeviceError = class extends Error {
+  code;
+  details;
+  constructor(code, message2, details) {
+    super(message2);
+    this.code = code;
+    this.details = details;
+  }
+};
 function required2(value, name3) {
   if (!value || value.length > 4096 || value.includes("\0"))
     throw new ChromaticDeviceError("CHROMATIC_INVALID_INPUT", `${name3} is required.`);
   return value;
-}
-function vendorEnvelope(value, operation) {
-  return isObject2(value) && value.schema_version === 1 && value.operation === operation && typeof value.ok === "boolean" && Object.hasOwn(value, "result") && Object.hasOwn(value, "error") && (value.ok ? isObject2(value.result) && value.error === null : value.result === null && isObject2(value.error));
 }
 var CARTRIDGE_RECOVERY = "Only ModRetro cartridges are supported. Ask the user to clean the contacts on their cartridge and re-seat it into Chromatic before another authorized attempt.";
 function playerConflictRecovery(player2) {
@@ -31035,6 +31009,11 @@ function chromaticErrorMessage(error2) {
     "$1=[redacted]"
   ).replace(/https?:\/\/\S+/giu, "[URL omitted]").replace(/\b[A-Za-z0-9_-]{40,}\b/gu, "[redacted]").replace(/[\u0000-\u001f\u007f]/gu, " ").slice(0, 1e3);
 }
+
+// src/device/chromatic-vendor.js
+function vendorEnvelope(value, operation) {
+  return isObject2(value) && value.schema_version === 1 && value.operation === operation && typeof value.ok === "boolean" && Object.hasOwn(value, "result") && Object.hasOwn(value, "error") && (value.ok ? isObject2(value.result) && value.error === null : value.result === null && isObject2(value.error));
+}
 var VendorLifecycle = class {
   summary = {
     source: "vendor-reported",
@@ -31105,6 +31084,11 @@ var VendorLifecycle = class {
     return this.summary.error ? void 0 : this.#final;
   }
 };
+
+// src/device/chromatic-saves.js
+import { lstat as lstat9, realpath as realpath9, open as open6, mkdir as mkdir5, opendir as opendir2 } from "node:fs/promises";
+import path25 from "node:path";
+import { constants as constants5 } from "node:fs";
 var SAVE_OWNER = "codex-gb-studio-live-demo-saves-v1";
 var SAVE_MARKER = ".codex-live-demo.json";
 function saveOwned(info, directory) {
@@ -31211,6 +31195,8 @@ async function isolatedLiveSaves(root, sha2562, create) {
     throw new ChromaticDeviceError("CHROMATIC_SAVE_UNSAFE", error2 instanceof Error ? error2.message : String(error2));
   }
 }
+
+// src/device/chromatic-devices.js
 function deviceRows(vendor) {
   const result = vendor.result;
   if (!isObject2(result) || !Array.isArray(result.devices) || result.devices.length > 64 || !Array.isArray(result.unmatched)) {
@@ -31244,6 +31230,31 @@ function discoveryDiagnostics(groups, unmatched, platform) {
   if (unmatched.length) diagnostics.push(associationRecovery(platform, unmatched));
   return diagnostics;
 }
+
+// src/device/chromatic.js
+var MAX_CACHED_OPERATIONS = 64;
+var SELECTION_AGE_MS = 5 * 60 * 1e3;
+var MAX_ROM_BYTES2 = 8 * 1024 * 1024;
+var LIVE_SOURCE = "host-emulation-streamed-to-Chromatic";
+var commandFields = {
+  status: [],
+  list_devices: ["requestId"],
+  observe_devices: ["requestId"],
+  operation_status: ["operationId", "requestId"],
+  install_drivers: ["requestId", "sessionId", "confirm"],
+  detect_cartridge: ["requestId", "deviceToken", "confirm"],
+  flash: ["requestId", "deviceToken", "romPath", "expectedSha256", "expectedSizeBytes", "confirm"],
+  play: [
+    "requestId",
+    "deviceToken",
+    "romPath",
+    "expectedSha256",
+    "expectedSizeBytes",
+    "confirm",
+    "durationSeconds",
+    "saveMode"
+  ]
+};
 var ChromaticService = class {
   sessionId = randomUUID5();
   #options;
@@ -31584,7 +31595,7 @@ var ChromaticService = class {
     const index = operation.commands.length - 1;
     command.streamFiles = lease.prepareCommand(index);
     command.observedOutput = { stdout: 0, stderr: 0 };
-    const empty = { observedBytes: 0, retainedBytes: 0, complete: true, sha256: createHash9("sha256").digest("hex") };
+    const empty = { observedBytes: 0, retainedBytes: 0, complete: true, sha256: createHash10("sha256").digest("hex") };
     command.rawOutput = { stdout: { ...empty }, stderr: { ...empty } };
     command.dispatchAttemptedAt = new Date(this.#now()).toISOString();
     lease.write(this.#snapshot(operation));
@@ -32242,15 +32253,15 @@ function watchProjectTree(root, options, listener) {
 }
 
 // src/world/world-script-graph.js
-import { createHash as createHash12 } from "node:crypto";
+import { createHash as createHash13 } from "node:crypto";
 import { readdir as readdir4, readFile as readFile6, realpath as realpath12 } from "node:fs/promises";
 import path31 from "node:path";
 
 // src/world/custom-event-dependencies.js
-import { createHash as createHash11 } from "node:crypto";
+import { createHash as createHash12 } from "node:crypto";
 
 // src/build/reviewed-compiler.js
-import { createHash as createHash10 } from "node:crypto";
+import { createHash as createHash11 } from "node:crypto";
 import { constants as constants6 } from "node:fs";
 import { lstat as lstat11, open as open7, realpath as realpath11 } from "node:fs/promises";
 import path29 from "node:path";
@@ -32359,7 +32370,7 @@ var MAX_FILE_BYTES = 8 * 1024 * 1024;
 var MAX_TOTAL_BYTES = 16 * 1024 * 1024;
 var MAX_FILES = 128;
 function digest(value) {
-  return createHash10("sha256").update(JSON.stringify(value)).digest("hex");
+  return createHash11("sha256").update(JSON.stringify(value)).digest("hex");
 }
 function compilerProfileValid(profile) {
   return Boolean(profile.id) && profile.files.length > 0 && profile.files.length <= MAX_FILES && profile.files.some((file2) => file2.path === "out/cli/gb-studio-cli.js") && new Set(profile.files.map((file2) => file2.path)).size === profile.files.length && profile.files.every(
@@ -32422,7 +32433,7 @@ async function observeReviewedCompiler(projectRoot, profiles, configuredRoot, de
           return incomplete("Reviewed compiler input changed while reading");
         const observation = {
           bytes: bytes2.length,
-          sha256: createHash10("sha256").update(bytes2).digest("hex"),
+          sha256: createHash11("sha256").update(bytes2).digest("hex"),
           identity: identity6(after)
         };
         reads.set(relative6, observation);
@@ -32484,7 +32495,7 @@ var EVENT_INPUT_PATHS = [
 var EVENT_INPUT_RESOURCE_TYPES = ["settings", "variables", "engineFieldValues"];
 var isEventInput = (name3, file2) => EVENT_INPUT_PREFIXES.some((prefix2) => name3.startsWith(prefix2)) || EVENT_INPUT_PATHS.includes(name3) || compilerResourcePath(name3) && EVENT_INPUT_RESOURCE_TYPES.includes(String(file2?.json?._resourceType));
 function digest2(value) {
-  return createHash11("sha256").update(JSON.stringify(value)).digest("hex");
+  return createHash12("sha256").update(JSON.stringify(value)).digest("hex");
 }
 function bindingValid(binding) {
   return (/^(?:plugins|project|assets)\//.test(binding.path) || /^[^/]+\.gbsproj$/.test(binding.path)) && binding.path.split("/").every((part) => part !== "" && part !== "." && part !== "..") && !/[\\\0]/.test(binding.path) && Number.isSafeInteger(binding.bytes) && binding.bytes >= 0 && SHA256.test(binding.sha256);
@@ -33501,7 +33512,7 @@ async function indexedProjectEngineFields(root, files) {
       if (!file2.identity || file2.identity.size > 1024n * 1024n) return void 0;
       const safe = await resolveProjectPath(root, name3, { mustExist: true, allowRoot: false });
       const bytes2 = await readFile6(safe);
-      if (BigInt(bytes2.length) !== file2.identity.size || createHash12("sha256").update(bytes2).digest("hex") !== file2.sha256)
+      if (BigInt(bytes2.length) !== file2.identity.size || createHash13("sha256").update(bytes2).digest("hex") !== file2.sha256)
         return void 0;
       const schema2 = JSON.parse(bytes2.toString("utf8"));
       if (!isObject2(schema2)) return void 0;
@@ -33668,7 +33679,7 @@ async function buildWorldScriptGraphInternal(projectRoot, options, resolution, o
 }
 
 // src/project/project-inventory-pages.js
-import { createHash as createHash13 } from "node:crypto";
+import { createHash as createHash14 } from "node:crypto";
 import path32 from "node:path";
 var RESOURCE_ORDER = ["scene", "actor", "trigger", "palette", "asset", "variable", "diagnostic"];
 var RESOURCE_KINDS = new Set(RESOURCE_ORDER);
@@ -33727,7 +33738,7 @@ function cursorFilter(options) {
     layout: options.layout ?? "normalized",
     ...query === void 0 ? {} : { query }
   };
-  return createHash13("sha256").update(JSON.stringify(filters)).digest("base64url").slice(0, 16);
+  return createHash14("sha256").update(JSON.stringify(filters)).digest("base64url").slice(0, 16);
 }
 function parseCursor(snapshot, options) {
   if (!options.cursor) return 0;
@@ -34046,7 +34057,7 @@ async function inventoryProjectNormalized(projectPath, options = {}, selectionGe
 }
 
 // src/world/project-file-census.js
-import { createHash as createHash14 } from "node:crypto";
+import { createHash as createHash15 } from "node:crypto";
 import { lstat as lstat12, readdir as readdir5, readFile as readFile7, realpath as realpath13, stat as stat3 } from "node:fs/promises";
 import path33 from "node:path";
 function category(relativePath2, descriptorPath) {
@@ -34202,7 +34213,7 @@ var ProjectFileCensus = class {
       relativePath: relativePath2,
       category: fileCategory,
       identity: { dev: info.dev, ino: info.ino, size: info.size, mtimeNs: info.mtimeNs, ctimeNs: info.ctimeNs },
-      sha256: createHash14("sha256").update(bytes2).digest("hex"),
+      sha256: createHash15("sha256").update(bytes2).digest("hex"),
       ...json2 ? { json: json2 } : {},
       ...pngHeader ? { pngHeader } : {}
     };
@@ -36581,7 +36592,7 @@ import path44 from "node:path";
 import { open as open12, mkdir as mkdir8, rm as rm3 } from "node:fs/promises";
 
 // src/graphics/palettes.js
-import { createHash as createHash15 } from "node:crypto";
+import { createHash as createHash16 } from "node:crypto";
 import { realpath as realpath17 } from "node:fs/promises";
 import path39 from "node:path";
 var HARDWARE_PALETTE_SLOTS = 8;
@@ -36592,7 +36603,7 @@ var PALETTE_INSPECTION_BYTE_LIMIT = 30 * 1024;
 var PALETTE_INSPECTION_CURSOR_QUERY = "palette-inspect-v1";
 async function paletteCursorQuery(projectPath) {
   const canonicalDescriptor = await realpath17(projectPath);
-  return `${PALETTE_INSPECTION_CURSOR_QUERY}:${createHash15("sha256").update(canonicalDescriptor).digest("hex")}`;
+  return `${PALETTE_INSPECTION_CURSOR_QUERY}:${createHash16("sha256").update(canonicalDescriptor).digest("hex")}`;
 }
 async function paletteProject(projectPath, access4) {
   if (access4 === void 0) return inventoryProject(projectPath);
@@ -37789,7 +37800,7 @@ function analyzeGraphicsImage(image, assetPath, options = {}) {
 }
 
 // src/graphics/native-sprite-metadata.js
-import { createHash as createHash16 } from "node:crypto";
+import { createHash as createHash17 } from "node:crypto";
 var MAX_NATIVE_METADATA_BYTES = 2 * 1024 * 1024;
 var NATIVE_SPRITE_LIMITS = {
   states: 32,
@@ -37982,7 +37993,7 @@ function createNativeSpriteMetadata(bytes2, pngBytes, image, output, existingIds
   const source = checked.data;
   if (source.width !== image.width || source.height !== image.height)
     fail2("Native sprite metadata dimensions do not match the paired PNG.");
-  if (source.checksum.toLowerCase() !== createHash16("sha1").update(pngBytes).digest("hex"))
+  if (source.checksum.toLowerCase() !== createHash17("sha1").update(pngBytes).digest("hex"))
     fail2("Native sprite metadata checksum does not match the paired PNG bytes.");
   const sourceIds = /* @__PURE__ */ new Set(), outputIds = /* @__PURE__ */ new Set(), idMap = [];
   const add = (kind, value, pointer) => {
@@ -38032,7 +38043,7 @@ function createNativeSpriteMetadata(bytes2, pngBytes, image, output, existingIds
   source.name = output.name;
   source.symbol = `sprite_${resourceSlug(output.name, "sprite")}`.slice(0, 200);
   source.filename = output.filename;
-  source.checksum = createHash16("sha1").update(pngBytes).digest("hex");
+  source.checksum = createHash17("sha1").update(pngBytes).digest("hex");
   const validOutput = schema.safeParse(source);
   if (!validOutput.success) fail2("Output name, filename or identity is invalid for native sprite metadata.");
   return {
@@ -38479,7 +38490,7 @@ async function updateSprite(projectRoot, input, access4) {
 }
 
 // src/assets/asset-imports.js
-import { createHash as createHash17 } from "node:crypto";
+import { createHash as createHash18 } from "node:crypto";
 
 // src/assets/png.js
 var import_pngjs2 = __toESM(require_png(), 1);
@@ -39171,7 +39182,7 @@ async function prepareImport(root, input, context, access4) {
         width: image.width,
         height: image.height,
         image,
-        checksum: createHash17("sha1").update(bytes2).digest("hex"),
+        checksum: createHash18("sha1").update(bytes2).digest("hex"),
         profile: input.sprite.profile,
         templateAssetId: input.sprite.templateAssetId,
         paletteIndex: input.sprite.paletteIndex,
@@ -39315,7 +39326,7 @@ async function importNativeMetadata(projectRoot, input, access4) {
           sourceSha256: png.identity.sha256,
           metadataSha256: metadata2.identity.sha256,
           outputSha256: png.identity.sha256,
-          outputMetadataSha256: createHash17("sha256").update(outputMetadata).digest("hex")
+          outputMetadataSha256: createHash18("sha256").update(outputMetadata).digest("hex")
         }
       };
     },
@@ -39674,7 +39685,7 @@ async function deleteAsset(projectRoot, input, access4) {
 
 // src/authoring/dialogue-preview.js
 var import_pngjs4 = __toESM(require_png(), 1);
-import { createHash as createHash18 } from "node:crypto";
+import { createHash as createHash19 } from "node:crypto";
 import { lstat as lstat16, mkdir as mkdir9, open as open14, readFile as readFile10, realpath as realpath20 } from "node:fs/promises";
 import path48 from "node:path";
 
@@ -40629,7 +40640,7 @@ async function previewDialogue(projectPath, input, access4) {
     genuineEmulatorFrame: false,
     runtimeVerified: false,
     path: path48.relative(prepared.inventory.projectRoot, destination).split(path48.sep).join("/"),
-    sha256: createHash18("sha256").update(bytes2).digest("hex"),
+    sha256: createHash19("sha256").update(bytes2).digest("hex"),
     width: output.width,
     height: output.height,
     pageCount: pages.length,
@@ -41400,7 +41411,7 @@ async function analyzeSceneGraphics(projectPath, input, access4) {
 }
 
 // src/world/world-queries.js
-import { createHash as createHash19 } from "node:crypto";
+import { createHash as createHash20 } from "node:crypto";
 var MAXIMUM_RELATIONS = 32;
 var MAXIMUM_TRAVERSED_REFERENCES = 1e5;
 var VALID_NODE_TYPES = /* @__PURE__ */ new Set([
@@ -41464,7 +41475,7 @@ function mergeCoverage(original, limitations) {
   return { ...original, complete: false, limitations: unique };
 }
 function queryIdentity(query, direction2, depth) {
-  return createHash19("sha256").update(
+  return createHash20("sha256").update(
     JSON.stringify({
       node: query.node,
       direction: direction2,
@@ -42585,7 +42596,7 @@ import path53 from "node:path";
 
 // src/graphics/contact-sheet.js
 var import_pngjs5 = __toESM(require_png(), 1);
-import { createHash as createHash20 } from "node:crypto";
+import { createHash as createHash21 } from "node:crypto";
 var GAME_BOY_FRAME_WIDTH = 160;
 var MAX_CONTACT_SHEET_FRAMES = 64;
 var MAX_CONTACT_SHEET_MAGNIFICATION = 6;
@@ -42821,7 +42832,7 @@ function renderContactSheetPng(options) {
     if (!Buffer.isBuffer(bytes2) || bytes2.length < 33 || bytes2.length > MAX_CONTACT_SHEET_FRAME_BYTES || !bytes2.subarray(0, PNG_SIGNATURE.length).equals(PNG_SIGNATURE) || bytes2.readUInt32BE(8) !== 13 || bytes2.toString("ascii", 12, 16) !== "IHDR") {
       throw new ContactSheetError("Contact-sheet images must be bounded PNG bytes");
     }
-    if (typeof entry.sha256 !== "string" || !/^[a-f\d]{64}$/u.test(entry.sha256) || createHash20("sha256").update(bytes2).digest("hex") !== entry.sha256) {
+    if (typeof entry.sha256 !== "string" || !/^[a-f\d]{64}$/u.test(entry.sha256) || createHash21("sha256").update(bytes2).digest("hex") !== entry.sha256) {
       throw new ContactSheetError("The contact-sheet image SHA-256 does not match its PNG bytes");
     }
     const width2 = bytes2.readUInt32BE(16);
@@ -42899,7 +42910,7 @@ function renderContactSheetPng(options) {
     throw new ContactSheetError("The contact-sheet PNG exceeds its byte limit");
   return {
     png,
-    sha256: createHash20("sha256").update(png).digest("hex"),
+    sha256: createHash21("sha256").update(png).digest("hex"),
     width,
     height,
     columns,
@@ -42914,13 +42925,13 @@ function renderContactSheetPng(options) {
 }
 
 // src/graphics/scene-render.js
-import { createHash as createHash22 } from "node:crypto";
+import { createHash as createHash23 } from "node:crypto";
 
 // src/graphics/sprite-preview.js
 var import_pngjs6 = __toESM(require_png(), 1);
 import path52 from "node:path";
 import { mkdir as mkdir10, open as open15, readFile as readFile12 } from "node:fs/promises";
-import { createHash as createHash21, randomUUID as randomUUID6 } from "node:crypto";
+import { createHash as createHash22, randomUUID as randomUUID6 } from "node:crypto";
 function compositeFrame2(source, metadata2, frame3) {
   const width = integer2(asNumber2(metadata2.canvasWidth, 16), "sprite canvasWidth", 1, 256);
   const height = integer2(asNumber2(metadata2.canvasHeight, 16), "sprite canvasHeight", 1, 256);
@@ -42993,7 +43004,7 @@ async function writePreview(root, relativeOutput, image) {
     outputPath: projectRelativePath(root, output),
     width: image.width,
     height: image.height,
-    sha256: createHash21("sha256").update(bytes2).digest("hex"),
+    sha256: createHash22("sha256").update(bytes2).digest("hex"),
     provenance: "authored-source-composite",
     emulatorFrame: false,
     label: SOURCE_PREVIEW_LABEL
@@ -43393,7 +43404,7 @@ async function previewSceneContactSheet(projectPath, input, access4) {
       input.colorCorrection
     );
     const png2 = import_pngjs7.PNG.sync.write(image);
-    const sha2562 = createHash22("sha256").update(png2).digest("hex");
+    const sha2562 = createHash23("sha256").update(png2).digest("hex");
     images.push({
       png: png2,
       sha256: sha2562,
@@ -44258,7 +44269,7 @@ function registerSessionTools(server, context) {
 
 // src/authoring/dialogue-edits.js
 import path55 from "node:path";
-import { createHash as createHash23 } from "node:crypto";
+import { createHash as createHash24 } from "node:crypto";
 function findTextEvent(events, eventId) {
   for (const value of events) {
     if (!isObject2(value)) continue;
@@ -44372,7 +44383,7 @@ async function updateDialogue(projectPath, input, indexedAccess) {
 `, "utf8");
     if (await resourceRevision(inventory.projectRoot, target) !== loaded.revision) stale();
     await writeProjectBytesAtomic(inventory.projectRoot, target, output);
-    const revision2 = createHash23("sha256").update(output).digest("hex");
+    const revision2 = createHash24("sha256").update(output).digest("hex");
     await indexedAccess?.noteCommittedPaths([target]);
     return {
       projectPath: inventory.projectPath,
@@ -44681,7 +44692,7 @@ import { detectDependencies, probeDependencies } from "../scripts/dependency-doc
 import { detectDependencies as detectDependencies2, probeDependencies as probeDependencies2 } from "../scripts/dependency-doctor.mjs";
 
 // src/build/build-provenance.js
-import { createHash as createHash24 } from "node:crypto";
+import { createHash as createHash25 } from "node:crypto";
 import { constants as constants7 } from "node:fs";
 import { lstat as lstat17, open as open17, readdir as readdir9, realpath as realpath21 } from "node:fs/promises";
 import path56 from "node:path";
@@ -44721,7 +44732,7 @@ async function hashRegularFile(filename, observation, signal) {
     if (before.dev !== opened.dev || before.ino !== opened.ino || before.size !== opened.size || before.mtimeNs !== opened.mtimeNs || before.ctimeNs !== opened.ctimeNs) {
       throw new Error("Project source changed while its build identity was being collected; retry the build.");
     }
-    const digest3 = createHash24("sha256");
+    const digest3 = createHash25("sha256");
     for await (const chunk of descriptor.createReadStream({ autoClose: false })) {
       signal?.throwIfAborted();
       digest3.update(chunk);
@@ -44769,7 +44780,7 @@ async function captureBuildSourceProvenance(projectPath, compilerPath, signal) {
   signal?.throwIfAborted();
   const project = await realpath21(path56.resolve(projectPath));
   const root = path56.dirname(project);
-  const observation = createHash24("sha256").update("codex-gb-studio\0build-source-observation-v1\0");
+  const observation = createHash25("sha256").update("codex-gb-studio\0build-source-observation-v1\0");
   const publicEntries = [
     { relativePath: path56.basename(project), sha256: await hashRegularFile(project, observation, signal) }
   ];
@@ -44780,7 +44791,7 @@ async function captureBuildSourceProvenance(projectPath, compilerPath, signal) {
   await collectSourceFiles(root, path56.join(root, "plugins"), plugins, observation, signal);
   const projectRevision2 = new ProjectRevisionTree(publicEntries).revision();
   const pluginRevision = new ProjectRevisionTree(plugins).revision();
-  const sourceFingerprint2 = createHash24("sha256").update("codex-gb-studio\0build-source-v1\0").update(projectRevision2).update(pluginRevision).digest("hex");
+  const sourceFingerprint2 = createHash25("sha256").update("codex-gb-studio\0build-source-v1\0").update(projectRevision2).update(pluginRevision).digest("hex");
   const result = {
     formatVersion: 1,
     projectPath: project,
@@ -44860,9 +44871,9 @@ function verifyBuildDebugAbi(headers) {
   const globalHeapWords = supportedGlobalHeap(vm);
   if (!/typedef\s+struct\s+far_ptr_t\s*\{\s*UBYTE\s+bank\s*;\s*void\s*\*\s*ptr\s*;\s*\}\s*far_ptr_t\s*;/.test(bankdata) || !/extern\s+far_ptr_t\s+current_scene\s*;/.test(dataManager) || globalHeapWords === void 0)
     return void 0;
-  const digest3 = createHash24("sha256").update(`${ENGINE_LAYOUT}\0`);
+  const digest3 = createHash25("sha256").update(`${ENGINE_LAYOUT}\0`);
   for (const bytes2 of [headers.bankdata, headers.dataManager, headers.vm]) {
-    digest3.update(createHash24("sha256").update(bytes2).digest());
+    digest3.update(createHash25("sha256").update(bytes2).digest());
   }
   const abi = Object.freeze({ layout: ENGINE_LAYOUT, sha256: digest3.digest("hex") });
   ABI_GLOBAL_HEAPS.set(abi, globalHeapWords);
@@ -44916,7 +44927,7 @@ function authenticatedSourceBuild(build2) {
 import path57 from "node:path";
 import { lstat as lstat18, realpath as realpath22, mkdtemp as mkdtemp2, rm as rm6, readdir as readdir10, readFile as readFile14, mkdir as mkdir12, writeFile } from "node:fs/promises";
 import os2 from "node:os";
-import { createHash as createHash25, randomUUID as randomUUID7 } from "node:crypto";
+import { createHash as createHash26, randomUUID as randomUUID7 } from "node:crypto";
 import { writeFileSync } from "node:fs";
 async function trustedTemporaryParent(candidate, projectRoot) {
   try {
@@ -45029,7 +45040,7 @@ async function sharedBuildToolchain(gbStudioCli) {
     path57.join(studio, "appData", "engine"),
     path57.join(studio, "buildTools", `${process.platform}-${process.arch}`)
   ];
-  const hash2 = createHash25("sha256");
+  const hash2 = createHash26("sha256");
   const add = async (candidate) => {
     const metadata2 = await lstat18(candidate);
     hash2.update(`${candidate}\0`);
@@ -45080,7 +45091,7 @@ async function claimSharedBuildDirectory(projectRoot, projectFile, gbStudioCli) 
   if (toolchain === void 0) return void 0;
   const uid = process.getuid();
   const temporaryParent = await selectTrustedTemporaryParent(projectRoot);
-  const name3 = createHash25("sha256").update(`${uid}\0${projectFile}`).digest("hex").slice(0, 6);
+  const name3 = createHash26("sha256").update(`${uid}\0${projectFile}`).digest("hex").slice(0, 6);
   const directory = path57.join(temporaryParent, `gbs_${name3}`);
   try {
     await mkdir12(directory, { mode: 448 });
@@ -45189,10 +45200,10 @@ async function releaseSharedBuildDirectory(shared, compilerSucceeded) {
 // src/build/build-debug-artifacts.js
 import path58 from "node:path";
 import { lstat as lstat19, realpath as realpath23, readFile as readFile15, mkdir as mkdir13, readdir as readdir11, mkdtemp as mkdtemp3, writeFile as writeFile2, rename as rename5, rm as rm7 } from "node:fs/promises";
-import { createHash as createHash27 } from "node:crypto";
+import { createHash as createHash28 } from "node:crypto";
 
 // src/debug/debug-symbols.js
-import { createHash as createHash26, timingSafeEqual } from "node:crypto";
+import { createHash as createHash27, timingSafeEqual } from "node:crypto";
 var WRAM_START = 49152;
 var WRAM_END = 57343;
 var SCENE_POINTER_BYTES = 3;
@@ -45316,7 +45327,7 @@ function hashDebugRom(rom) {
   if (!(rom instanceof Uint8Array) || rom.byteLength === 0) {
     invalid("A nonempty ROM byte array is required to bind debug symbols");
   }
-  return createHash26("sha256").update(rom).digest("hex");
+  return createHash27("sha256").update(rom).digest("hex");
 }
 function mapScene(definitions, scene) {
   requireNonemptyString(scene.id, "Authored scene ID");
@@ -45568,7 +45579,7 @@ async function sameBuildLiveStateLayout(buildRoot) {
           throw error2;
         }
       }
-      if (createHash27("sha256").update(await secureInternalBuildFile(buildRoot, file2)).digest("hex") !== sha2562)
+      if (createHash28("sha256").update(await secureInternalBuildFile(buildRoot, file2)).digest("hex") !== sha2562)
         return void 0;
     }
     return LIVE_STATE_LAYOUT;
@@ -46450,7 +46461,7 @@ async function buildRom(options) {
 }
 
 // src/build/web-build.js
-import { createHash as createHash30, createHmac as createHmac2, timingSafeEqual as timingSafeEqual3 } from "node:crypto";
+import { createHash as createHash31, createHmac as createHmac2, timingSafeEqual as timingSafeEqual3 } from "node:crypto";
 import { mkdir as mkdir17, mkdtemp as mkdtemp6, readFile as readFile17, readdir as readdir14, realpath as realpath31, rename as rename8, rm as rm11, stat as stat9, writeFile as writeFile4 } from "node:fs/promises";
 import path66 from "node:path";
 
@@ -46590,7 +46601,7 @@ async function findOfficialCli(projectRoot, runtime, configuredRoot) {
 }
 
 // src/build/web-build-signing.js
-import { randomBytes, createHash as createHash28 } from "node:crypto";
+import { randomBytes, createHash as createHash29 } from "node:crypto";
 import { lstat as lstat24, realpath as realpath28, mkdir as mkdir16, open as open18, link as link3, unlink as unlink6 } from "node:fs/promises";
 import path63 from "node:path";
 import { constants as constants8 } from "node:fs";
@@ -46626,7 +46637,7 @@ async function windowsSigningDirectory(toolchainRoot, projectRoot, runtime) {
   } catch {
     return null;
   }
-  const toolchainIdentity = createHash28("sha256").update(path63.win32.normalize(toolchainRoot).toLowerCase()).digest("hex");
+  const toolchainIdentity = createHash29("sha256").update(path63.win32.normalize(toolchainRoot).toLowerCase()).digest("hex");
   let current = localDirectory;
   for (const segment of ["Codex", "GBStudio", "WebPreview", toolchainIdentity]) {
     current = path63.join(current, segment);
@@ -46723,7 +46734,7 @@ async function signingKey(projectRoot, toolchainRoot, runtime) {
 }
 
 // src/build/web-build-artifacts.js
-import { createHash as createHash29, createHmac, timingSafeEqual as timingSafeEqual2 } from "node:crypto";
+import { createHash as createHash30, createHmac, timingSafeEqual as timingSafeEqual2 } from "node:crypto";
 import { createReadStream } from "node:fs";
 import path64 from "node:path";
 import { lstat as lstat25, realpath as realpath29, readdir as readdir12, readFile as readFile16 } from "node:fs/promises";
@@ -46732,12 +46743,12 @@ var MAX_ARTIFACT_BYTES = 128 * 1024 * 1024;
 var MANIFEST_FILENAME = ".codex-web-build.json";
 var WASM_MAGIC = Buffer.from([0, 97, 115, 109]);
 async function hashFile(filePath2) {
-  const digest3 = createHash29("sha256");
+  const digest3 = createHash30("sha256");
   for await (const chunk of createReadStream(filePath2)) digest3.update(chunk);
   return digest3.digest("hex");
 }
 async function compilerBoundKey(attestationKey, cliPath) {
-  const digest3 = createHash29("sha256").update("codex-gb-studio\0compiler\0v1\0");
+  const digest3 = createHash30("sha256").update("codex-gb-studio\0compiler\0v1\0");
   for (const file2 of [cliPath, path64.join(path64.dirname(cliPath), "buildWorker.js")])
     updateHash(digest3, await hashFile(file2).catch(() => "missing"));
   return createHmac("sha256", attestationKey).update("codex-gb-studio\0compiler-bound\0v1\0").update(digest3.digest()).digest();
@@ -46775,7 +46786,7 @@ async function hashSourceDirectory(root, directory, digest3) {
   }
 }
 async function sourceFingerprint(root, projectPath, revision2) {
-  const digest3 = createHash29("sha256").update("codex-gb-studio\0web-export\0v1\0");
+  const digest3 = createHash30("sha256").update("codex-gb-studio\0web-export\0v1\0");
   if (revision2 !== void 0) {
     if (typeof revision2 !== "string" || revision2.length === 0 || revision2.length > 1024 || revision2.includes("\0")) {
       throw new Error("Project revision must be a non-empty string of at most 1024 characters.");
@@ -47095,7 +47106,7 @@ function exportIdentity(manifest) {
   return {
     rom: { ...manifest.files.find((entry) => entry.path === manifest.romPath) },
     index: { ...manifest.files.find((entry) => entry.path === manifest.indexPath) },
-    inventorySha256: createHash30("sha256").update(JSON.stringify(manifest.files)).digest("hex"),
+    inventorySha256: createHash31("sha256").update(JSON.stringify(manifest.files)).digest("hex"),
     files: manifest.files.length,
     logicalBytes: manifest.files.reduce((sum, entry) => sum + entry.sizeBytes, 0)
   };
@@ -47181,7 +47192,7 @@ async function nativeRomFor(root, sourceRevision, attestationKey) {
     const romPath = path66.resolve(root, receipt.romPath);
     if (!isInside2(root, romPath)) return null;
     const bytes2 = await readFile17(romPath);
-    return createHash30("sha256").update(bytes2).digest("hex") === receipt.sha256 ? { sha256: receipt.sha256, bytes: bytes2 } : null;
+    return createHash31("sha256").update(bytes2).digest("hex") === receipt.sha256 ? { sha256: receipt.sha256, bytes: bytes2 } : null;
   } catch {
     return null;
   }
@@ -48690,7 +48701,7 @@ function registerEmulatorTools(server, context) {
 }
 
 // src/tool-domains/playtest.js
-import { createHash as createHash31 } from "node:crypto";
+import { createHash as createHash32 } from "node:crypto";
 import { constants as constants9 } from "node:fs";
 import { lstat as lstat27, open as open19, realpath as realpath32 } from "node:fs/promises";
 var recordingPrefixPinSchema = external_exports.object({
@@ -48768,7 +48779,7 @@ async function reviewedImage(frame3, authorizedRoot) {
     if (count3 !== before.size || after.size !== before.size || after.mtimeMs !== before.mtimeMs || await realpath32(frame3.path) !== path84)
       throw new Error("The recorded review image changed while being read.");
     const bytes2 = buffer.subarray(0, count3);
-    if (bytes2.length < 24 || !bytes2.subarray(0, 8).equals(PNG_SIGNATURE) || bytes2.readUInt32BE(16) !== 160 || bytes2.readUInt32BE(20) !== 144 || createHash31("sha256").update(bytes2).digest("hex") !== frame3.sha256) {
+    if (bytes2.length < 24 || !bytes2.subarray(0, 8).equals(PNG_SIGNATURE) || bytes2.readUInt32BE(16) !== 160 || bytes2.readUInt32BE(20) !== 144 || createHash32("sha256").update(bytes2).digest("hex") !== frame3.sha256) {
       throw new Error("Recorded review image failed PNG/dimension/digest verification.");
     }
     return bytes2;
@@ -51184,7 +51195,7 @@ import { createServer } from "node:http";
 import path76 from "node:path";
 
 // src/preview/web-preview-captures.js
-import { createHash as createHash32, randomUUID as randomUUID10 } from "node:crypto";
+import { createHash as createHash33, randomUUID as randomUUID10 } from "node:crypto";
 import { constants as constants12, openAsBlob } from "node:fs";
 import { link as link5, lstat as lstat30, mkdir as mkdir19, open as open22, realpath as realpath34, unlink as unlink8 } from "node:fs/promises";
 
@@ -51548,7 +51559,7 @@ var PreviewCaptureStore = class {
     let failure, publicationAttempted = false;
     try {
       await this.createTemporary(media, directories);
-      const digest3 = createHash32("sha256");
+      const digest3 = createHash33("sha256");
       let written = 0, prefix2 = Buffer.alloc(0);
       const reader = blob.stream().getReader();
       try {
@@ -51830,7 +51841,7 @@ var PreviewCaptureStore = class {
     try {
       const before = await handle.stat();
       if (!sameVersion(named, before) || before.nlink !== 1 || !before.isFile() || !owned2(before)) unsafe();
-      const digest3 = createHash32("sha256"), buffer = Buffer.alloc(Math.min(64 * 1024, named.size + 1));
+      const digest3 = createHash33("sha256"), buffer = Buffer.alloc(Math.min(64 * 1024, named.size + 1));
       const content = retain ? Buffer.alloc(named.size) : void 0;
       let total = 0, header = Buffer.alloc(0);
       while (total <= named.size) {
@@ -52413,7 +52424,7 @@ function stateResponse(request, response, status, value) {
 import { open as open24, realpath as realpath37, lstat as lstat33 } from "node:fs/promises";
 import { constants as constants14 } from "node:fs";
 import path73 from "node:path";
-import { createHash as createHash34, randomBytes as randomBytes2 } from "node:crypto";
+import { createHash as createHash35, randomBytes as randomBytes2 } from "node:crypto";
 
 // src/preview/web-preview-states.js
 import { randomUUID as randomUUID12 } from "node:crypto";
@@ -52880,7 +52891,7 @@ var PreviewStateStore = class {
 };
 
 // src/preview/web-preview-player.js
-import { createHash as createHash33, randomUUID as randomUUID14 } from "node:crypto";
+import { createHash as createHash34, randomUUID as randomUUID14 } from "node:crypto";
 
 // src/preview/web-preview-input.js
 import { randomUUID as randomUUID13 } from "node:crypto";
@@ -53268,7 +53279,7 @@ var PreviewPlayerControl = class {
     let repeated = false;
     let resultDigest;
     if (poll.result) {
-      resultDigest = createHash33("sha256").update(JSON.stringify(poll.result)).digest("hex");
+      resultDigest = createHash34("sha256").update(JSON.stringify(poll.result)).digest("hex");
       repeated = view?.completed?.id === poll.result.id && view.completed.digest === resultDigest;
       const pending = view?.pending;
       if (!repeated && (!pending || !pending.delivered || pending.command.id !== poll.result.id)) {
@@ -53503,7 +53514,7 @@ async function prepareAnnotations(outputRoot, options, platform, flashEnabled, d
   const assetHashes = [];
   for (const filename of ANNOTATION_FILES) {
     const bytes3 = await readAnnotationFile(assetsRoot, filename, platform);
-    const sha2562 = createHash34("sha256").update(bytes3).digest("hex");
+    const sha2562 = createHash35("sha256").update(bytes3).digest("hex");
     assets.set(filename, { bytes: bytes3, etag: `"sha256-${sha2562}"`, contentType: "text/javascript; charset=utf-8" });
     assetHashes.push({ path: filename, sha256: sha2562 });
   }
@@ -53516,7 +53527,7 @@ async function prepareAnnotations(outputRoot, options, platform, flashEnabled, d
       if (filename.endsWith(".png") ? bytes3.subarray(0, 8).toString("hex") !== "89504e470d0a1a0a" : bytes3.toString("ascii", 0, 4) !== "RIFF" || bytes3.toString("ascii", 8, 12) !== "WEBP") {
         throw new Error(`Device artwork must match its WebP or PNG format: ${filename}`);
       }
-      const sha2562 = createHash34("sha256").update(bytes3).digest("hex");
+      const sha2562 = createHash35("sha256").update(bytes3).digest("hex");
       assets.set(filename, {
         bytes: bytes3,
         etag: `"sha256-${sha2562}"`,
@@ -53540,7 +53551,7 @@ async function prepareAnnotations(outputRoot, options, platform, flashEnabled, d
       readAnnotationFile(outputRoot, context.romPath.split("/").join(path73.sep), platform, 8 * 1024 * 1024),
       readAnnotationFile(outputRoot, path73.join("js", "binjgb.wasm"), platform, 16 * 1024 * 1024)
     ]);
-    if (rom.length < 336 || createHash34("sha256").update(rom).digest("hex") !== context.romSha256) {
+    if (rom.length < 336 || createHash35("sha256").update(rom).digest("hex") !== context.romSha256) {
       throw new Error("Saved states require the verified exported cartridge.");
     }
     if (flashEnabled) {
@@ -53555,7 +53566,7 @@ async function prepareAnnotations(outputRoot, options, platform, flashEnabled, d
         romSizeBytes: rom.length
       };
     }
-    context.runtimeSha256 = createHash34("sha256").update(runtime).digest("hex");
+    context.runtimeSha256 = createHash35("sha256").update(runtime).digest("hex");
     const runtimeName = `binjgb-${context.runtimeSha256}.wasm`;
     assets.set(runtimeName, {
       bytes: runtime,
@@ -53590,19 +53601,19 @@ async function prepareAnnotations(outputRoot, options, platform, flashEnabled, d
       })
     };
   }
-  const reuseKey = createHash34("sha256").update(
+  const reuseKey = createHash35("sha256").update(
     JSON.stringify({
       projectRoot: options.projectRoot,
       context: { ...context, captures: context.captures ? true : void 0, flash: context.flash ? true : void 0 },
-      indexSha256: createHash34("sha256").update(index).digest("hex"),
+      indexSha256: createHash35("sha256").update(index).digest("hex"),
       assets: assetHashes
     })
   ).digest("hex");
-  const fingerprint2 = createHash34("sha256").update(
+  const fingerprint2 = createHash35("sha256").update(
     JSON.stringify({
       version: 1,
       context,
-      indexSha256: createHash34("sha256").update(index).digest("hex"),
+      indexSha256: createHash35("sha256").update(index).digest("hex"),
       assets: assetHashes
     })
   ).digest("hex");
@@ -54860,7 +54871,7 @@ main{display:block;min-height:0;width:100%;padding:var(--cgv-device-top,0px) 0 0
 
 // src/device-capture/native-helper.js
 import { spawn as spawn2 } from "node:child_process";
-import { createHash as createHash35, randomUUID as randomUUID15 } from "node:crypto";
+import { createHash as createHash36, randomUUID as randomUUID15 } from "node:crypto";
 import { constants as constants16 } from "node:fs";
 import { lstat as lstat36, open as open26, realpath as realpath40 } from "node:fs/promises";
 import os4 from "node:os";
@@ -54885,7 +54896,7 @@ async function verifyExecutable(filename, expectedSha256) {
     throw new Error("Native capture helper has unsafe permissions or size.");
   const handle = await open26(filename, constants16.O_RDONLY | constants16.O_NOFOLLOW);
   try {
-    const before = await handle.stat(), digest3 = createHash35("sha256"), buffer = Buffer.alloc(65536);
+    const before = await handle.stat(), digest3 = createHash36("sha256"), buffer = Buffer.alloc(65536);
     let offset = 0;
     if (before.ino !== named.ino || before.dev !== named.dev || before.size !== named.size)
       throw new Error("Native capture helper changed before verification.");
@@ -55292,14 +55303,14 @@ var NativeHelperProcess = class _NativeHelperProcess {
 };
 
 // src/device-capture/linux-helper.js
-import { createHash as createHash39, randomUUID as randomUUID16 } from "node:crypto";
+import { createHash as createHash40, randomUUID as randomUUID16 } from "node:crypto";
 import { constants as constants19 } from "node:fs";
 import { lstat as lstat39, mkdtemp as mkdtemp7, open as open29, realpath as realpath43, unlink as unlink10 } from "node:fs/promises";
 import os6 from "node:os";
 import path80 from "node:path";
 
 // src/device-capture/native-files.js
-import { createHash as createHash36 } from "node:crypto";
+import { createHash as createHash37 } from "node:crypto";
 import { constants as constants17 } from "node:fs";
 import { lstat as lstat37, open as open27, realpath as realpath41 } from "node:fs/promises";
 import path78 from "node:path";
@@ -55501,7 +55512,7 @@ var NativeCaptureFiles = class _NativeCaptureFiles {
       const before = await handle.stat();
       if (!same(before, named) || before.size !== artifact.bytes)
         throw new Error("Native artifact changed before opening.");
-      const digest3 = createHash36("sha256"), buffer = Buffer.alloc(retainBytes ? artifact.bytes : Math.min(64 * 1024, artifact.bytes));
+      const digest3 = createHash37("sha256"), buffer = Buffer.alloc(retainBytes ? artifact.bytes : Math.min(64 * 1024, artifact.bytes));
       let offset = 0;
       while (offset < artifact.bytes) {
         const bufferOffset = retainBytes ? offset : 0;
@@ -55564,7 +55575,7 @@ async function readBoundedCaptureAsset(filename, maximum) {
 }
 
 // src/device-capture/linux-device.js
-import { createHash as createHash37 } from "node:crypto";
+import { createHash as createHash38 } from "node:crypto";
 import { constants as constants18 } from "node:fs";
 import { lstat as lstat38, open as open28, readdir as readdir15, realpath as realpath42 } from "node:fs/promises";
 import path79 from "node:path";
@@ -55644,7 +55655,7 @@ async function scanChromaticVideoNodes() {
     if (node)
       candidates.push({
         ...node,
-        id: `linux-video-${createHash37("sha256").update(JSON.stringify(node)).digest("hex")}`
+        id: `linux-video-${createHash38("sha256").update(JSON.stringify(node)).digest("hex")}`
       });
   }
   return { total: names.length, candidates };
@@ -55670,7 +55681,7 @@ async function openBoundLinuxVideo(node) {
 }
 
 // src/device-capture/linux-frame-stream.js
-import { createHash as createHash38 } from "node:crypto";
+import { createHash as createHash39 } from "node:crypto";
 var LinuxFrameStream = class _LinuxFrameStream {
   receive;
   bytes = Buffer.alloc(0);
@@ -55753,7 +55764,7 @@ var LinuxFrameStream = class _LinuxFrameStream {
       const packet = this.packets.shift();
       const bytes2 = Buffer.from(this.bytes.subarray(0, packet.size));
       this.bytes = this.bytes.subarray(packet.size);
-      const sha2562 = createHash38("sha256").update(bytes2).digest("hex");
+      const sha2562 = createHash39("sha256").update(bytes2).digest("hex");
       if (sha2562 !== packet.sha256 || packet.pts <= this.previousPTS)
         throw new Error("Linux preview packet hash or timestamp did not match.");
       validateNativeJpeg(bytes2, this.dimensions);
@@ -56455,7 +56466,7 @@ var LinuxNativeHelper = class _LinuxNativeHelper {
       frameId,
       basename: basename3,
       bytes: bytes2.length,
-      sha256: createHash39("sha256").update(bytes2).digest("hex"),
+      sha256: createHash40("sha256").update(bytes2).digest("hex"),
       width: frame3.width,
       height: frame3.height,
       sourcePTS: frame3.sourcePTS,
@@ -56526,7 +56537,7 @@ var LinuxNativeHelper = class _LinuxNativeHelper {
         basename: basename3,
         file: file2,
         bytes: 0,
-        digest: createHash39("sha256"),
+        digest: createHash40("sha256"),
         stats: new LinuxPacketStats(),
         requested: Number(duration4),
         started,
@@ -59359,7 +59370,7 @@ import { existsSync as existsSync4 } from "node:fs";
 import { extname as extname4 } from "node:path";
 
 // src/recording/recording-maintenance.js
-import { createHash as createHash42, randomUUID as randomUUID18 } from "node:crypto";
+import { createHash as createHash43, randomUUID as randomUUID18 } from "node:crypto";
 import {
   closeSync as closeSync5,
   constants as constants24,
@@ -59377,7 +59388,7 @@ import {
 import { dirname as dirname2, join as join4, relative as relative4, resolve as resolve2, sep as sep4 } from "node:path";
 
 // src/recording/recording-location.js
-import { createHash as createHash40 } from "node:crypto";
+import { createHash as createHash41 } from "node:crypto";
 import { closeSync as closeSync2, constants as constants21, fstatSync as fstatSync2, lstatSync as lstatSync4, openSync as openSync2, readSync as readSync2, readdirSync as readdirSync4, realpathSync as realpathSync6 } from "node:fs";
 import { basename, dirname, isAbsolute, join, relative, sep } from "node:path";
 var MAX_BYTES2 = 512 * 1024 * 1024;
@@ -59434,7 +59445,7 @@ function recordingInventory(root, resolvePath) {
       const fd = openSync2(path84, constants21.O_RDONLY | (constants21.O_NOFOLLOW ?? 0) | (constants21.O_NONBLOCK ?? 0));
       try {
         if (!unchanged2(before, fstatSync2(fd))) throw new Error("Recording member identity changed");
-        const hash2 = createHash40("sha256");
+        const hash2 = createHash41("sha256");
         const buffer = Buffer.alloc(65536);
         let n;
         let size = 0;
@@ -59496,7 +59507,7 @@ function recordingArchiveOrigin(root, resolvePath) {
 }
 
 // src/recording/recording-archive.js
-import { createHash as createHash41 } from "node:crypto";
+import { createHash as createHash42 } from "node:crypto";
 import { closeSync as closeSync4, constants as constants23, fstatSync as fstatSync4, lstatSync as lstatSync6, openSync as openSync4, readSync as readSync4, realpathSync as realpathSync7 } from "node:fs";
 import { isAbsolute as isAbsolute3, join as join3, relative as relative3, resolve, sep as sep3 } from "node:path";
 
@@ -59846,7 +59857,7 @@ function* journalLines(descriptor, checkCancel) {
   }
 }
 function verifyReadPrefix(descriptor, byteLength, expected, checkCancel) {
-  const hash2 = createHash41("sha256");
+  const hash2 = createHash42("sha256");
   const chunk = Buffer.allocUnsafe(JOURNAL_CHUNK_BYTES);
   let position2 = 0;
   while (position2 < byteLength) {
@@ -59898,7 +59909,7 @@ function readRecording(root, resolvePath, options = {}) {
   let bootFinished = false;
   let final;
   let totalFrames = 0;
-  const eventHasher = createHash41("sha256");
+  const eventHasher = createHash42("sha256");
   let eventBytes = 0;
   let selectedPrefix;
   const flags = constants23.O_RDONLY | (process.platform === "win32" ? 0 : constants23.O_NOFOLLOW ?? 0) | (constants23.O_NONBLOCK ?? 0);
@@ -60303,7 +60314,7 @@ var RecordingMaintenance = class {
       if (record4 === null || typeof record4 !== "object" || Array.isArray(record4) || Object.keys(record4).sort().join(",") !== "pid,schemaVersion,token" || record4.schemaVersion !== 1 || !Number.isSafeInteger(record4.pid) || record4.pid <= 0 || typeof record4.token !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(record4.token)) {
         throw new AccessSnapshotError("invalid-record");
       }
-      const sha2562 = createHash42("sha256").update(raw).digest("hex");
+      const sha2562 = createHash43("sha256").update(raw).digest("hex");
       verifyDirectories();
       if (!same2(st, lstatSync7(path84))) throw new AccessSnapshotError("changed");
       const matchesSavedLease = this.#leased && this.#savedLease !== void 0 && same2(st, this.#savedLease.identity) && sha2562 === this.#savedLease.sha256;
@@ -60384,7 +60395,7 @@ var RecordingMaintenance = class {
     this.#leased = true;
     this.#savedLease = {
       identity: identity6,
-      sha256: createHash42("sha256").update(bytes2).digest("hex"),
+      sha256: createHash43("sha256").update(bytes2).digest("hex"),
       acquiredAt: (/* @__PURE__ */ new Date()).toISOString()
     };
     return () => {
@@ -60822,13 +60833,13 @@ import { existsSync as existsSync2, lstatSync as lstatSync10, realpathSync as re
 import { dirname as dirname4, extname as extname2, relative as relative5, resolve as resolve5 } from "node:path";
 
 // src/emulator/emulator-validation.js
-import { createHash as createHash43 } from "node:crypto";
+import { createHash as createHash44 } from "node:crypto";
 import { lstatSync as lstatSync9, readFileSync as readFileSync2 } from "node:fs";
 import { extname, resolve as resolve4 } from "node:path";
 var LOOK_ONLY_STEP = "A step advances at least one frame and samples its last; to look at the current frame without advancing, use emulator_observe, and to advance without images, set includeImages:false";
 function digestRom(validatedRom) {
   try {
-    return createHash43("sha256").update(readFileSync2(validatedRom)).digest("hex");
+    return createHash44("sha256").update(readFileSync2(validatedRom)).digest("hex");
   } catch (error2) {
     throw new EmulatorError(`The emulator ROM could not be read: ${validatedRom}`, {
       cause: error2
@@ -61394,7 +61405,7 @@ function assertRuntimeAvailable(workerPath, pythonPath, platform) {
 }
 
 // src/emulator/emulator-answers.js
-import { createHash as createHash44 } from "node:crypto";
+import { createHash as createHash45 } from "node:crypto";
 var import_pngjs12 = __toESM(require_png(), 1);
 import { openSync as openSync6, constants as constants26, fstatSync as fstatSync6, readSync as readSync6, closeSync as closeSync6 } from "node:fs";
 function validateReplay(result) {
@@ -61407,7 +61418,7 @@ function validateReplay(result) {
   }
   for (const sample of result.samples) {
     const bytes2 = typeof sample?.pngBase64 === "string" ? Buffer.from(sample.pngBase64, "base64") : Buffer.alloc(0);
-    if (!["expected", "actual", "end"].includes(sample.role) || !Number.isSafeInteger(sample.frame) || bytes2.length < 24 || bytes2.length > MAX_EMULATOR_SAMPLE_BYTES || !bytes2.subarray(0, 8).equals(PNG_SIGNATURE) || bytes2.readUInt32BE(16) !== 160 || bytes2.readUInt32BE(20) !== 144 || createHash44("sha256").update(bytes2).digest("hex") !== sample.sha256) {
+    if (!["expected", "actual", "end"].includes(sample.role) || !Number.isSafeInteger(sample.frame) || bytes2.length < 24 || bytes2.length > MAX_EMULATOR_SAMPLE_BYTES || !bytes2.subarray(0, 8).equals(PNG_SIGNATURE) || bytes2.readUInt32BE(16) !== 160 || bytes2.readUInt32BE(20) !== 144 || createHash45("sha256").update(bytes2).digest("hex") !== sample.sha256) {
       throw new EmulatorError("The replay returned an image that failed PNG dimension or SHA-256 verification");
     }
   }
@@ -61458,11 +61469,11 @@ function validateObservation(paths, result, step) {
       throw new EmulatorError("The sampled framebuffer does not describe the requested controller input");
     }
     const bytes2 = Buffer.from(sample.pngBase64, "base64");
-    if (bytes2.toString("base64") !== sample.pngBase64 || bytes2.length < 24 || bytes2.length > MAX_EMULATOR_SAMPLE_BYTES || !bytes2.subarray(0, 8).equals(PNG_SIGNATURE) || bytes2.readUInt32BE(16) !== 160 || bytes2.readUInt32BE(20) !== 144 || createHash44("sha256").update(bytes2).digest("hex") !== sample.sha256) {
+    if (bytes2.toString("base64") !== sample.pngBase64 || bytes2.length < 24 || bytes2.length > MAX_EMULATOR_SAMPLE_BYTES || !bytes2.subarray(0, 8).equals(PNG_SIGNATURE) || bytes2.readUInt32BE(16) !== 160 || bytes2.readUInt32BE(20) !== 144 || createHash45("sha256").update(bytes2).digest("hex") !== sample.sha256) {
       throw new EmulatorError("The stepped observation failed PNG dimension or SHA-256 verification");
     }
     const decoded = import_pngjs12.PNG.sync.read(bytes2, { checkCRC: true });
-    if (createHash44("sha256").update(decoded.data).digest("hex") !== sample.rgbaSha256) {
+    if (createHash45("sha256").update(decoded.data).digest("hex") !== sample.rgbaSha256) {
       throw new EmulatorError("The stepped observation failed RGBA framebuffer verification");
     }
     if (sample.path !== void 0) {

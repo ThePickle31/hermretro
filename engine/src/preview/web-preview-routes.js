@@ -14,13 +14,13 @@ import {
   MAX_CAPTURE_METADATA_BYTES,
 } from "./web-preview-common.js";
 import { PreviewFlashError } from "./web-preview-flash.js";
-import { ChromaticDeviceError } from "../device/chromatic.js";
 import { MAX_SAVE_STATE_FILE_BYTES } from "../web-annotations/save-state.js";
 import { PreviewPlayerControlError } from "./web-preview-player.js";
 import path from "node:path";
 import { Readable } from "node:stream";
 import { parseRecordingSaved } from "../web-annotations/recording-protocol.js";
 import { pipeline } from "node:stream/promises";
+import { ChromaticDeviceError } from "../device/chromatic-errors.js";
 /** Only this preview's verified ROM is eligible; the browser never supplies a path. */
 export async function serveDevice(request, response, active, relative) {
   const annotations = active.annotations;
