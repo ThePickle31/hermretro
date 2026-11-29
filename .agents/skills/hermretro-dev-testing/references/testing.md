@@ -45,7 +45,9 @@ of its own (`~/.cache/hermretro-dev/checkout` there, with `checkout.lock` beside
 `tools/dev setup` there. Only the unit tests: they run in empty temporary homes, so the host's own hermretro is never
 used.
 
-One-time setup: `python tools/dev setup` (the Python lint and the npm tools for the page checks; Node 22 or newer). The checks never install anything themselves.
+Setup: `python tools/dev setup` (the Python lint and the npm tools for the page and engine checks; Node 22 or newer),
+once per checkout and again whenever a lockfile under `tools/` changes (it installs only what changed). The checks
+never install anything themselves.
 
 ## The engine's tests
 

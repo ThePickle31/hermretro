@@ -617,6 +617,22 @@
         "title": "Record 8× video at native device cadence; keep streaming when recording ends",
         "data-tooltip": "Record 8× video at native device cadence; keep streaming when recording ends"
       },
+      "#settings-dialog": {
+        "open": true
+      },
+      "#settings-connection": {
+        "role": "tab",
+        "aria-selected": "true",
+        "text": "Connection"
+      },
+      "#settings-recording": {
+        "role": "tab",
+        "aria-selected": "false",
+        "text": "Recording"
+      },
+      "#settings-connection-panel": {
+        "role": "tabpanel"
+      },
       "#refresh": {
         "aria-label": "Refresh devices",
         "title": "Refresh available Chromatic devices",
@@ -645,6 +661,10 @@
         "title": "Disconnect and save any recording",
         "data-tooltip": "Disconnect and save any recording",
         "text": "Disconnect"
+      },
+      "#settings-recording-panel": {
+        "hidden": true,
+        "role": "tabpanel"
       }
     }
   },

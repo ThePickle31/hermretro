@@ -28,7 +28,7 @@ Python and page source files warn above 400 lines and fail above 600 (`tools/lay
 ## Commands
 
 ```sh
-python tools/dev setup           # once per checkout: ruff and the npm tools the checks use (Node 22 or newer)
+python tools/dev setup           # once per checkout, again when a tools/ lockfile changes (Node 22 or newer)
 python tools/check.py            # fast checks: unit, bundle, engine, lint, page, scan
 python tools/check.py fix        # automatic lint fixes, the Python formatting and the engine's format
 python tools/check.py full       # plus the real-engine run (its toolchain: hermretro-dev-testing)

@@ -546,6 +546,9 @@
         "title": "Record 8× video at native device cadence; keep streaming when recording ends",
         "data-tooltip": "Record 8× video at native device cadence; keep streaming when recording ends"
       },
+      "#settings-dialog": {
+        "open": true
+      },
       "#refresh": {
         "aria-label": "Refresh devices",
         "title": "Refresh available Chromatic devices",

@@ -51,8 +51,13 @@ async function opened(t, { platform = "linux", trace, hash = "", embedded = fals
       .find(Boolean);
   // A user's click: on a control once it is shown and enabled.
   const click = async (id) => {
-    await until(() => !element(id).hidden && !element(id).disabled, `${id} to be enabled`);
+    await until(() => reachable(element(id)) && !element(id).disabled, `${id} to be shown and enabled`);
     element(id).click();
+  };
+  // A click on a control in Settings, which the user opens first.
+  const inSettings = async (id) => {
+    if (!element("settings-dialog").hasAttribute("open")) await click("settings-open");
+    await click(id);
   };
   // The controls sent have been answered and acted on, and the session is no longer busy (Disconnect is disabled only
   // while it is).
@@ -76,7 +81,29 @@ async function opened(t, { platform = "linux", trace, hash = "", embedded = fals
     roots()
       .map((root) => root.querySelector("dialog.cgv-error"))
       .find(Boolean);
-  return { ...capture, browser, client, changed, page, element, click, answered, shown, s, read, ready, errorShown };
+  return {
+    ...capture,
+    browser,
+    client,
+    changed,
+    page,
+    element,
+    click,
+    inSettings,
+    answered,
+    shown,
+    s,
+    read,
+    ready,
+    errorShown,
+  };
+}
+
+/** Whether the user can reach `control`: neither it nor what holds it hidden, and not in a dialog that is closed. */
+function reachable(control) {
+  for (let at = control; at; at = at.parentElement)
+    if (at.hidden || (at.tagName === "DIALOG" && !at.hasAttribute("open"))) return false;
+  return true;
 }
 
 /** Waits for the error dialog, reads it as a step, and closes it as the user does. */
@@ -89,7 +116,7 @@ async function readError(c, step) {
 
 test("a Linux page: connecting, frames, a screenshot, a recording and disconnecting", async (t) => {
   const c = await opened(t);
-  const { browser, client, element, click, answered, shown, s, read } = c;
+  const { browser, client, element, click, inSettings, answered, shown, s, read } = c;
   await c.ready();
   read("opened");
   await click("empty-settings");
@@ -117,7 +144,7 @@ test("a Linux page: connecting, frames, a screenshot, a recording and disconnect
   await until(() => element("saved").textContent.startsWith("Recording saved."), "the recording saved");
   await shown(2);
   read("the recording saved");
-  await click("disconnect");
+  await inSettings("disconnect");
   await answered();
   await until(() => element("video").hidden, "the frame to clear");
   read("disconnected");
@@ -134,7 +161,7 @@ test("a Linux page: connecting, frames, a screenshot, a recording and disconnect
 
 test("a macOS page: enabling capture, settings, timed frames and the timing diagnostics", async (t) => {
   const c = await opened(t, { platform: "darwin", hash: "#chromatic-timing-v2" });
-  const { browser, element, click, answered, shown, s, read } = c;
+  const { browser, element, click, inSettings, answered, shown, s, read } = c;
   await c.ready();
   read("opened");
   await click("empty-settings");
@@ -160,7 +187,7 @@ test("a macOS page: enabling capture, settings, timed frames and the timing diag
   await click("settings-close");
   await until(() => element("settings-dialog").hasAttribute("open") === false, "settings to close");
   read("settings closed");
-  await click("disconnect");
+  await inSettings("disconnect");
   await answered();
   read("disconnected");
   s.add(
@@ -244,18 +271,18 @@ test("the view inside the player: its toolbar and notices, colors, annotating, h
 
 test("the stage trace: a connection's trace, its end, and the next connection's", async (t) => {
   const c = await opened(t, { trace: true });
-  const { element, click, answered, shown, s, read } = c;
+  const { element, click, inSettings, answered, shown, s, read } = c;
   await c.ready();
   await click("empty-settings");
   await shown(1);
   await until(() => element("video").dataset.captureStageTrace !== undefined, "the stage trace");
   read("connected");
   s.add("the frame's measurements", c.page.diagnostics(element("video")));
-  await click("disconnect");
+  await inSettings("disconnect");
   await answered();
   read("disconnected");
   s.add("the ended trace", c.page.diagnostics(element("video")));
-  await click("connect");
+  await inSettings("connect");
   await shown(2);
   await until(() => element("video").dataset.captureStageTraceEnded !== undefined, "the ended trace kept");
   read("connected again");
@@ -356,10 +383,21 @@ test("the frames the page refuses, and the answers that make it recover", async 
     await shown(frameId);
     read(`${name}: the next frame`);
   }
+  // A 404 or 409 clears the frame and asks for the session's status, and no frame is asked for until it is read.
   for (const status of [404, 409]) {
+    const release = browser.hold("status");
     await refuse({ status });
+    await until(() => element("video").hidden && browser.waiting("status"), `the ${status} answer's status request`);
+    const asked = browser.requests.length;
+    await delay(300);
+    read(`a ${status} answer: the frame cleared, its status awaited`);
+    s.add(
+      `frames asked for while it is awaited`,
+      browser.requests.slice(asked).filter((r) => r.route.startsWith("live-frame")).length,
+    );
+    release();
     await shown(frameId);
-    read(`a ${status} answer: the page asks for its status and shows the frame`);
+    read(`a ${status} answer: the status read, the frame shown`);
   }
   await refuse({ status: 429 });
   await shown(frameId);
