@@ -210,20 +210,31 @@ function DuplicateTag({ folders }) {
   return jsxs('span', { className: 'cs-gst warn', title: folders.join('\n'), children: [jsx('i', {}), 'Same id'] })
 }
 
+const FLASH_TONE = { succeeded: 'good', failed: 'bad', refused: 'bad', unknown: 'bad' }
+
 /** What a change of the game is doing (a job, or its write to a Chromatic), else how its last write ended when
- *  that is unknown, else the update its check saw. */
+ *  that is unknown, else the update its check saw, else how its last write ended. */
 function ChangeTag({ game, job, deviceOp }) {
   if (running(job)) {
     return jsxs('span', { className: 'cs-gst change warn', children: [jsx('i', {}), jobLabel(job)] })
   }
 
-  const flashing = flashLabel(deviceOp)
+  const flashed = flashLabel(deviceOp)
+  const tag = (tone, label) => jsxs('span', { className: `cs-gst change ${tone}`, children: [jsx('i', {}), label] })
 
-  if (flashing) {
-    return jsxs('span', { className: `cs-gst change ${writing(deviceOp) ? 'warn' : 'bad'}`, children: [jsx('i', {}), flashing] })
+  if (writing(deviceOp)) {
+    return tag('warn', flashed)
   }
 
-  return game.install?.update?.available ? jsxs('span', { className: 'cs-gst change good', children: [jsx('i', {}), updateLabel(game.install.update)] }) : null
+  if (deviceOp?.outcome === 'unknown') {
+    return tag('bad', flashed)
+  }
+
+  if (game.install?.update?.available) {
+    return tag('good', updateLabel(game.install.update))
+  }
+
+  return flashed ? tag(FLASH_TONE[deviceOp.outcome] ?? 'bad', flashed) : null
 }
 
 export function GameCard({ ctx, game, job = null, changes = null, deviceOp = null, hardwareOn, onInstall, onCheck, onDelete, onPlay, onMakeCover }) {

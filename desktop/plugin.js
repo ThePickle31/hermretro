@@ -5,8 +5,8 @@
  * Embeds provider logos (page/shared/art/providers/): each belongs to its company, is used only to name its
  * provider and is not covered by the MIT licence; its source is beside it in page/shared/art/providers/index.js.
  * build: esbuild 0.28.2
- * sources: sha256 036efdf4da5afd35e08cb48a0208725d2cf09ddc182b4928d9674cad92e24b6e
- * body: sha256 ac53105d5739f6a5f9a39137826ad94360874f6adcce951e341811f4b04c51d6
+ * sources: sha256 32e5f501f09460433a79559d2ed132184fed95e00b6a108c53041f6c64871983
+ * body: sha256 1f4167c50ef547d361509ec0cde8da74b9e313c25e249197ca4b1fac9a5fa481
  */
 import{atom,Button,Codicon,CopyButton,Dialog,DialogContent,DialogFooter,DialogHeader,DialogTitle,host,Input,ListRow,MessageTextContent,PALETTE_AREA,randomUuid,ROUTES_AREA,SandboxedFrame,ScrollArea,SegmentedControl,
 SIDEBAR_NAV_AREA,Tip,useQuery,useQueryClient,useTheme,useValue}from"@hermes/plugin-sdk";import{createContext,memo,useCallback,useContext,useEffect,useId,useLayoutEffect,useMemo,useRef,useState}from"react";
@@ -1710,18 +1710,20 @@ slots=PAGE_SLOTS}){const list=slots.contributions(name);return list.length?list.
 `cs-cart ${className}`:"cs-cart",disabled,onClick,type:"button",children:[jsx("span",{className:"slot",children:thumb?jsx("img",{alt:game.cover?`${title} cover art`:`${title} title screen`,draggable:false,
 src:thumb}):jsxs("span",{className:"ph",children:[title,note?jsx("small",{children:note},"note"):null]})},"slot"),thumb&&!game.cover?jsxs("span",{className:"nocover",children:[jsx(Codicon,{name:"spark\
 le",size:9}),"No cover"]},"nocover"):null,play?jsx("span",{className:"hov",children:jsx("span",{children:jsx(Codicon,{name:"play",size:22})})},"hov"):null]})}async function askDevice(action,params={},timeoutMs){try{return await callStudioOnly(RPC_DEVICE_INSTALL,{action,...params},timeoutMs)}catch(error){return{ok:false,error:studioError(error,"install on y\
-our Chromatic")}}}var FOLLOW=atom(0);var SEEN=new Map;var SESSION_BUSY=["scanning","dispatching","flashing"];var followFlashes=()=>FOLLOW.set(FOLLOW.get()+1);var writing=record2=>Boolean(record2)&&record2.phase!=="sett\
-led";function flashLabel(record2){if(writing(record2)){return record2.stage?`Installing on Chromatic… (${record2.stage})`:"Installing on Chromatic…"}return record2?.outcome==="unknown"?"Install ou\
-tcome unknown":null}function tell(record2){if(record2.outcome==="succeeded"){host.notify({kind:"success",message:`Installed on Chromatic: ${record2.title??"the game"}`})}else if(record2.outcome==="fai\
-led"||record2.outcome==="refused"){host.notify({kind:"error",message:`Install failed${record2.error?`: ${record2.error}`:"."}`})}}function observe(records){for(const record2 of records){const was=SEEN.
-get(record2.requestId);if(writing(record2)){SEEN.set(record2.requestId,true)}else if(was===true){SEEN.set(record2.requestId,false);tell(record2)}}}function useDeviceOps(games){const queryClient=useQueryClient();
-const follow=useValue(FOLLOW);const shelf=(games??[]).filter(game=>game.deviceOp).map(game=>({...game.deviceOp,game:game.id}));const status=useQuery({queryKey:[ID,"deviceInstall"],queryFn:()=>askDevice(
-"status"),enabled:follow>0||shelf.some(writing),refetchInterval:query=>{const data=query.state.data;const live=Object.values(data?.records??{}).some(writing)||SESSION_BUSY.includes(data?.session?.state);
-return live||shelf.some(writing)?1e3:false},refetchOnWindowFocus:false,retry:false});const fresh=status.data?.ok===true?Object.values(status.data.records??{}).filter(record2=>record2?.game):[];const ops=Object.
-fromEntries([...shelf,...fresh].map(record2=>[record2.game,record2]));useEffect(()=>{if(follow>0){void status.refetch?.()}},[follow]);useEffect(()=>{observe(fresh);if(fresh.some(record2=>record2.phase===
-"settled"&&SEEN.get(record2.requestId)===false)){void queryClient.invalidateQueries({queryKey:[ID,"games"]})}},[status.data]);const check=async game=>{const answer=await askDevice("check",{game:game.id});
-if(answer.ok!==true){host.notify({kind:"error",message:answer.error||"The install could not be checked."})}else if(answer.record?.outcome==="unknown"){host.notify({kind:"info",message:"The install out\
-come is still unknown."})}else if(answer.record){tell(answer.record)}void queryClient.invalidateQueries({queryKey:[ID,"games"]});void status.refetch?.()};return{ops,check}}var FLASH=atom(null);var useFlash=()=>useValue(FLASH);var REASONS={NOT_BUILT:"Build it first",CHANGED:"Changed since its build",ROM_CHANGED:"ROM changed",NO_PROVENANCE:"No checksum from its author",NOT_A_ROM:"\
+our Chromatic")}}}var FOLLOW=atom(0);var FOLLOWED=new Map;var SESSION_BUSY=["scanning","dispatching","flashing"];var ENDED={succeeded:"Installed on Chromatic",failed:"Install failed",refused:"Install failed",unknown:"I\
+nstall outcome unknown"};var followFlashes=()=>FOLLOW.set(FOLLOW.get()+1);function followFlash(record2){if(record2?.requestId){FOLLOWED.set(record2.requestId,writing(record2)?"following":"told")}followFlashes()}
+var writing=record2=>Boolean(record2)&&record2.phase!=="settled";function flashLabel(record2){if(writing(record2)){return record2.stage?`Installing on Chromatic… (${record2.stage})`:"Installing on C\
+hromatic…"}return ENDED[record2?.outcome]??null}function tell(record2){if(record2.outcome==="succeeded"){host.notify({kind:"success",message:`Installed on Chromatic: ${record2.title??"the game"}`})}else if(record2.
+outcome==="failed"||record2.outcome==="refused"){host.notify({kind:"error",message:`Install failed${record2.error?`: ${record2.error}`:"."}`})}}function observe(records){for(const record2 of records){
+const followed=FOLLOWED.get(record2.requestId);if(writing(record2)){if(followed!=="told"){FOLLOWED.set(record2.requestId,"following")}}else if(followed==="following"){FOLLOWED.set(record2.requestId,"t\
+old");tell(record2)}}}function useDeviceOps(games){const queryClient=useQueryClient();const follow=useValue(FOLLOW);const shelf=(games??[]).filter(game=>game.deviceOp).map(game=>({...game.deviceOp,game:game.
+id}));const status=useQuery({queryKey:[ID,"deviceInstall"],queryFn:()=>askDevice("status"),enabled:follow>0||shelf.some(writing),refetchInterval:query=>{const data=query.state.data;const live=Object.values(
+data?.records??{}).some(writing)||SESSION_BUSY.includes(data?.session?.state);return live||shelf.some(writing)?1e3:false},refetchOnWindowFocus:false,retry:false});const fresh=status.data?.ok===true?Object.
+values(status.data.records??{}).filter(record2=>record2?.game):[];const ops=Object.fromEntries([...shelf,...fresh].map(record2=>[record2.game,record2]));useEffect(()=>{if(follow>0){void status.refetch?.()}},
+[follow]);useEffect(()=>{observe(fresh);if(fresh.some(record2=>record2.phase==="settled"&&FOLLOWED.get(record2.requestId)==="told")){void queryClient.invalidateQueries({queryKey:[ID,"games"]})}},[status.
+data]);const check=async game=>{const answer=await askDevice("check",{game:game.id});if(answer.ok!==true){host.notify({kind:"error",message:answer.error||"The install could not be checked."})}else if(answer.
+record?.outcome==="unknown"){host.notify({kind:"info",message:"The install outcome is still unknown."})}else if(answer.record){tell(answer.record)}void queryClient.invalidateQueries({queryKey:[ID,"gam\
+es"]});void status.refetch?.()};return{ops,check}}var FLASH=atom(null);var useFlash=()=>useValue(FLASH);var REASONS={NOT_BUILT:"Build it first",CHANGED:"Changed since its build",ROM_CHANGED:"ROM changed",NO_PROVENANCE:"No checksum from its author",NOT_A_ROM:"\
 Not a cartridge ROM"};function installBlocked(game,{hardwareOn,busy}){if(!hardwareOn){return"Needs your Chromatic"}if(busy){return"Busy"}if(game.flash?.ok===false){return REASONS[game.flash.code]??"No\
 t ready"}return game.flash||game.rom?null:"Build it first"}var current=state=>FLASH.get()===state;function show(state,changes){const next={...state,...changes};FLASH.set(next);return next}async function startFlash(game,surface){
 const state=show({surface,game},{step:"finding"});const found=await askDevice("devices",{game:game.id},12e4);if(!current(state)){if(found.session){void askDevice("cancel",{session:found.session})}return}
@@ -1730,8 +1732,8 @@ FLASH.set(null);host.notify({kind:"error",message:found.error||"Install on Chrom
 []});if(devices.length===1){await chooseDevice(chosen,devices[0].choice)}}async function chooseDevice(state,choice){const reading=show(state,{step:"reading"});const facts=await askDevice("confirm",{session:state.
 session,choice});if(!current(reading)){return}if(facts.ok!==true){closeFlash();host.notify({kind:"error",message:facts.error||"The game could not be read."});return}show(reading,{step:"confirm",facts})}
 async function confirmFlash(state){const sending=show(state,{step:"sending"});const answer=await askDevice("flash",{session:state.session,confirm:state.facts.confirm});if(current(sending)){FLASH.set(null)}
-followFlashes();if(answer.ok!==true){host.notify({kind:"error",message:answer.error||"Install failed."})}}function closeFlash(){const state=FLASH.get();if(!state||state.step==="sending"){return}FLASH.
-set(null);if(state.session){void askDevice("cancel",{session:state.session})}}var STARTED="gameJobs";var OURS=atom(null);var SENDING=new Set;var JOBS=atom({});var STALE=atom(0);var LABELS={install:"Installing…",update:"Updating…",go_back:"Going back…",delete:"Deleting…"};
+followFlash(answer.record);if(answer.ok!==true){host.notify({kind:"error",message:answer.error||"Install failed."})}}function closeFlash(){const state=FLASH.get();if(!state||state.step==="sending"){return}
+FLASH.set(null);if(state.session){void askDevice("cancel",{session:state.session})}}var STARTED="gameJobs";var OURS=atom(null);var SENDING=new Set;var JOBS=atom({});var STALE=atom(0);var LABELS={install:"Installing…",update:"Updating…",go_back:"Going back…",delete:"Deleting…"};
 var jobLabel=job=>LABELS[job?.kind]??"Working…";var running=job=>job?.state==="running";function watchJobs(ctx){const listen=typeof ctx.onEvent==="function"?ctx.onEvent:typeof host.onEvent==="functi\
 on"?host.onEvent:null;if(!listen){return}listen("plugin.hermretro.job",event=>{if(event?.payload?.id){record(ctx,event.payload)}});listen("plugin.hermretro.updates",()=>STALE.set(STALE.get()+1))}function record(ctx,job){
 const before=JOBS.get()[job.id];JOBS.set({...JOBS.get(),[job.id]:job});if(!running(job)&&before?.state!==job.state){STALE.set(STALE.get()+1);removed(job);settle(ctx,job)}}function removed(job){const done=job.
@@ -1786,12 +1788,13 @@ panded":open,"aria-haspopup":"menu","aria-label":`More for ${title}`,className:`
 n-down",size:12})}),open&&!busy?jsx("div",{"aria-label":`${title} actions`,className:"cs-gmenu",role:"menu",children:rows}):null]})}function LayoutTag({layout}){const findings2=[...layout?.problems??[],
 ...layout?.warnings??[]];if(!findings2.length){return null}return jsxs("span",{className:`cs-gst ${layout.problems?.length?"bad":"warn"}`,title:findings2.map(item=>item.message||item.path||item.code).
 join("\n"),children:[jsx("i",{}),"Layout"]})}function DuplicateTag({folders}){if(!folders?.length){return null}return jsxs("span",{className:"cs-gst warn",title:folders.join("\n"),children:[jsx("i",{}),
-"Same id"]})}function ChangeTag({game,job,deviceOp}){if(running(job)){return jsxs("span",{className:"cs-gst change warn",children:[jsx("i",{}),jobLabel(job)]})}const flashing=flashLabel(deviceOp);if(flashing){
-return jsxs("span",{className:`cs-gst change ${writing(deviceOp)?"warn":"bad"}`,children:[jsx("i",{}),flashing]})}return game.install?.update?.available?jsxs("span",{className:"cs-gst change good",children:[
-jsx("i",{}),updateLabel(game.install.update)]}):null}function GameCard({ctx,game,job=null,changes=null,deviceOp=null,hardwareOn,onInstall,onCheck,onDelete,onPlay,onMakeCover}){const title=game.displayTitle||
-game.title;const card=game.card??null;const busy=running(job)||writing(deviceOp);const hasBuild=!["unbuilt","failed","romChanged"].includes(game.state);const playable=hasBuild&&!busy;const[tone,status]=GAME_STATUS[game.
-state]??GAME_STATUS.unbuilt;const meta=gameMeta(game,{kind:false});const built=meta[meta.length-1];return jsxs("article",{className:"cs-gcard",children:[jsx(Cartridge,{disabled:!playable,game,label:playable?
-`Play ${title}`:title,note:hasBuild?"Title screen after first play":"No build yet",onClick:()=>onPlay(game.id),play:playable,title}),jsxs("div",{className:"info",children:[jsx("h3",{title,children:title}),
+"Same id"]})}var FLASH_TONE={succeeded:"good",failed:"bad",refused:"bad",unknown:"bad"};function ChangeTag({game,job,deviceOp}){if(running(job)){return jsxs("span",{className:"cs-gst change warn",children:[
+jsx("i",{}),jobLabel(job)]})}const flashed=flashLabel(deviceOp);const tag=(tone,label3)=>jsxs("span",{className:`cs-gst change ${tone}`,children:[jsx("i",{}),label3]});if(writing(deviceOp)){return tag(
+"warn",flashed)}if(deviceOp?.outcome==="unknown"){return tag("bad",flashed)}if(game.install?.update?.available){return tag("good",updateLabel(game.install.update))}return flashed?tag(FLASH_TONE[deviceOp.
+outcome]??"bad",flashed):null}function GameCard({ctx,game,job=null,changes=null,deviceOp=null,hardwareOn,onInstall,onCheck,onDelete,onPlay,onMakeCover}){const title=game.displayTitle||game.title;const card=game.
+card??null;const busy=running(job)||writing(deviceOp);const hasBuild=!["unbuilt","failed","romChanged"].includes(game.state);const playable=hasBuild&&!busy;const[tone,status]=GAME_STATUS[game.state]??
+GAME_STATUS.unbuilt;const meta=gameMeta(game,{kind:false});const built=meta[meta.length-1];return jsxs("article",{className:"cs-gcard",children:[jsx(Cartridge,{disabled:!playable,game,label:playable?`\
+Play ${title}`:title,note:hasBuild?"Title screen after first play":"No build yet",onClick:()=>onPlay(game.id),play:playable,title}),jsxs("div",{className:"info",children:[jsx("h3",{title,children:title}),
 game.state==="failed"&&game.error?jsx("p",{className:"cs-gtag bad",title:game.error,children:game.error}):card?.tagline?jsx("p",{className:"cs-gtag",title:[card.description||card.tagline,card.genres?.
 length?card.genres.join(" · "):null].filter(Boolean).join("\n"),children:card.tagline}):jsx("p",{className:"cs-gtag none",children:"No description yet"}),jsxs("div",{className:"cs-gline",title:meta.join(
 " · "),children:[jsxs("span",{className:`cs-gst ${tone}`,children:[jsx("i",{}),status]}),jsx("span",{children:built}),jsx(ChangeTag,{deviceOp,game,job}),jsx(LayoutTag,{layout:game.layout}),jsx(DuplicateTag,
@@ -1807,19 +1810,20 @@ choice.part,plan.choices.length===1)},choice.part)}):[];return jsx(Dialog,{open:
 children:[jsx(DialogHeader,{children:jsx(DialogTitle,{children:`Delete ${title}?`})}),plan?null:jsx(Working,{quiet:true,children:"Reading the game…"}),jsx(DialogFooter,{children:[...buttons,jsx(Button,
 {onClick:()=>DELETE.set(null),size:"sm",variant:"outline",children:"Cancel"},"cancel")]})]}):null})}var deviceName=device=>[`Player ${device?.player??"?"}`,device?.location].filter(Boolean).join(" · ");function lastFlashedLine(last){if(!last){return null}const what=last.gameVersion??String(last.romSha256??
 "").slice(0,12);const where=last.device?.player?` (Player ${last.device.player})`:"";return`Last flashed from this computer: ${what}${where}`}function Fact({label:label3,value,mono=false}){return jsxs(
-"div",{className:"cs-flash-fact",children:[jsx("dt",{children:label3}),jsx("dd",{className:mono?"mono":void 0,children:value})]})}function body(state){if(state.step==="finding"){return jsx(Working,{children:"\
-Looking for your Chromatic…"})}if(state.step==="none"){return jsxs("div",{className:"cs-col",children:[jsx("p",{children:"No Chromatic found"}),state.diagnostics?.length?jsx("ul",{className:"cs-flas\
-h-notes",children:state.diagnostics.map((note,index)=>jsx("li",{children:note?.message??String(note)},index))}):null]})}if(state.step==="choose"){return jsx("div",{className:"cs-flash-devices",role:"l\
-ist",children:state.devices.map(device=>jsx(Button,{onClick:()=>void chooseDevice(state,device.choice),role:"listitem",size:"sm",variant:"outline",children:deviceName(device)},device.choice))})}if(state.
-step==="confirm"||state.step==="sending"){const facts=state.facts;return jsxs("div",{className:"cs-col",children:[jsxs("dl",{className:"cs-flash-facts",children:[jsx(Fact,{label:"Version",value:facts.
-version??"—"}),jsx(Fact,{label:"Device",value:deviceName(facts.device)}),jsx(Fact,{label:"ROM size",value:formatBytes(facts.sizeBytes,{unit:"KB"})}),jsx(Fact,{label:"SHA-256",mono:true,value:facts.sha256})]}),
-facts.lastFlashed?jsx("p",{className:"cs-faint",children:lastFlashedLine(facts.lastFlashed)}):null,jsx("p",{className:"cs-flash-warn",role:"note",children:"This erases the game data on the cartridge, \
-saves included."})]})}return jsx(Working,{children:"Reading the game…"})}function actions(state){const cancel=jsx(Button,{disabled:state.step==="sending",onClick:closeFlash,size:"sm",variant:"outlin\
-e",children:"Cancel"},"cancel");if(state.step==="none"){return[jsx(Button,{onClick:()=>void startFlash(state.game,state.surface),size:"sm",variant:"default",children:"Try again"},"again"),cancel]}if(state.
-step==="confirm"||state.step==="sending"){return[jsx(Button,{disabled:state.step==="sending",onClick:()=>void confirmFlash(state),size:"sm",variant:"default",children:"Install"},"install"),cancel]}return[
-cancel]}function FlashDialog({surface}){const state=useFlash();const open=Boolean(state&&state.surface===surface);return jsx(Dialog,{open,onOpenChange:next=>{if(!next){closeFlash()}},children:open?jsxs(
-DialogContent,{className:"cs-flash",children:[jsx(DialogHeader,{children:jsx(DialogTitle,{children:state.facts?.title||state.game.displayTitle||state.game.title})}),body(state),jsx(DialogFooter,{children:actions(
-state)})]}):null})}var CHOICES=[["keep_mine","Keep mine"],["take_theirs","Take theirs"],["keep_both","Keep both"]];function changedSince(game,job,jobs){const baseline=job.expect?.baseline??{};const now=game?jobFor(jobs,
+"div",{className:"cs-flash-fact",children:[jsx("dt",{children:label3}),jsx("dd",{className:mono?"mono":void 0,children:value})]})}function Notes({diagnostics}){return diagnostics?.length?jsx("ul",{className:"\
+cs-flash-notes",children:diagnostics.map((note,index)=>jsx("li",{children:note?.message??String(note)},index))}):null}function body(state){if(state.step==="finding"){return jsx(Working,{children:"Look\
+ing for your Chromatic…"})}if(state.step==="none"){return jsxs("div",{className:"cs-col",children:[jsx("p",{children:"No Chromatic found"}),jsx(Notes,{diagnostics:state.diagnostics})]})}if(state.step===
+"choose"){return jsxs("div",{className:"cs-col",children:[jsx("div",{className:"cs-flash-devices",role:"list",children:state.devices.map(device=>jsx(Button,{onClick:()=>void chooseDevice(state,device.
+choice),role:"listitem",size:"sm",variant:"outline",children:deviceName(device)},device.choice))}),jsx(Notes,{diagnostics:state.diagnostics})]})}if(state.step==="confirm"||state.step==="sending"){const facts=state.
+facts;return jsxs("div",{className:"cs-col",children:[jsxs("dl",{className:"cs-flash-facts",children:[jsx(Fact,{label:"Version",value:facts.version??"—"}),jsx(Fact,{label:"Device",value:deviceName(facts.
+device)}),jsx(Fact,{label:"ROM size",value:formatBytes(facts.sizeBytes,{unit:"KB"})}),jsx(Fact,{label:"SHA-256",mono:true,value:facts.sha256})]}),facts.lastFlashed?jsx("p",{className:"cs-faint",children:lastFlashedLine(
+facts.lastFlashed)}):null,jsx("p",{className:"cs-flash-warn",role:"note",children:"This erases the game data on the cartridge, saves included."}),jsx(Notes,{diagnostics:state.diagnostics})]})}return jsxs(
+"div",{className:"cs-col",children:[jsx(Working,{children:"Reading the game…"}),jsx(Notes,{diagnostics:state.diagnostics})]})}function actions(state){const cancel=jsx(Button,{disabled:state.step==="\
+sending",onClick:closeFlash,size:"sm",variant:"outline",children:"Cancel"},"cancel");if(state.step==="none"){return[jsx(Button,{onClick:()=>void startFlash(state.game,state.surface),size:"sm",variant:"\
+default",children:"Try again"},"again"),cancel]}if(state.step==="confirm"||state.step==="sending"){return[jsx(Button,{disabled:state.step==="sending",onClick:()=>void confirmFlash(state),size:"sm",variant:"\
+default",children:"Install"},"install"),cancel]}return[cancel]}function FlashDialog({surface}){const state=useFlash();const open=Boolean(state&&state.surface===surface);return jsx(Dialog,{open,onOpenChange:next=>{
+if(!next){closeFlash()}},children:open?jsxs(DialogContent,{className:"cs-flash",children:[jsx(DialogHeader,{children:jsx(DialogTitle,{children:state.facts?.title||state.game.displayTitle||state.game.title})}),
+body(state),jsx(DialogFooter,{children:actions(state)})]}):null})}var CHOICES=[["keep_mine","Keep mine"],["take_theirs","Take theirs"],["keep_both","Keep both"]];function changedSince(game,job,jobs){const baseline=job.expect?.baseline??{};const now=game?jobFor(jobs,
 game):null;return!game||running(now)&&now.id!==job.id||game.install?.commit!==baseline.commit||game.install?.mode!==baseline.mode}function ChoiceDialog({ctx,jobs,games}){const ours=useStarted(ctx);const job=Object.
 values(jobs).find(record2=>record2.state==="needsChoice"&&ours[record2.id])??null;const game=job?games.find(item=>item.id===job.game)??null:null;const stale=job?changedSince(game,job,jobs):false;useEffect(
 ()=>{if(job&&stale){forget(ctx,job.id)}},[job?.id,stale]);const choose=async choice=>{const asked2=ours[job.id];forget(ctx,job.id);if(choice==="keep_mine"||!asked2){return}const started3=await startJob(
@@ -4651,7 +4655,7 @@ window.removeEventListener("keydown",tab,true);before?.focus?.()}},[shown]);useE
 event.target===event.currentTarget){close()}},children:jsx("div",{"aria-label":"hermretro update","aria-modal":"true",className:"cs-upd-dlg",ref:box,role:"dialog",tabIndex:-1,children:content(update,closable?
 close:null)})})}function parts(version){const match=/^v?(\d+)\.(\d+)\.(\d+)$/.exec(String(version??"").trim());return match?match.slice(1).map(Number):null}function isNewer(a,b){const[x,y]=[parts(a),parts(b)];if(!x||
 !y){return false}const index=x.findIndex((n,i)=>n!==y[i]);return index!==-1&&x[index]>y[index]}function releasesBetween(releases,from,to=null){return(Array.isArray(releases)?releases:[]).filter(release=>isNewer(
-release.version,from)&&(!to||!isNewer(release.version,to)))}var CHECK_EVERY_MS=30*6e4;var MARKER_FRESH_MS=15*6e4;var BUSY_EVERY_MS=5e3;var installingSentence=verb=>`The game tools are being installed. You can ${verb} when that finishes.`;var SEEN2="updateLater";
+release.version,from)&&(!to||!isNewer(release.version,to)))}var CHECK_EVERY_MS=30*6e4;var MARKER_FRESH_MS=15*6e4;var BUSY_EVERY_MS=5e3;var installingSentence=verb=>`The game tools are being installed. You can ${verb} when that finishes.`;var SEEN="updateLater";
 function stored2(ctx,key){try{return ctx.storage.get(key,null)}catch{return null}}function pendingUpdate(ctx){const pending=stored2(ctx,UPDATE_PENDING);return pending&&typeof pending==="object"?pending:
 null}function takeMarker(ctx){const marker=stored2(ctx,UPDATE_MARKER);if(marker){remember3(ctx,UPDATE_MARKER,null)}return marker&&Date.now()-Number(marker.at??0)<MARKER_FRESH_MS?marker:null}function remember3(ctx,key,value){
 try{ctx.storage.set(key,value)}catch{}}function queuedSentence(chats,installing){if(installing){return"The game tools are being installed. The update starts as soon as that finishes."}return chats.length===
@@ -4662,7 +4666,7 @@ in-update",profile],queryFn:async()=>{const target2=await installTarget(installe
 row:null}},enabled:running2&&Boolean(profile),refetchInterval:CHECK_EVERY_MS,staleTime:CHECK_EVERY_MS/2,refetchOnWindowFocus:false,retry:false});const releases=useQuery({queryKey:[ID,"releases"],queryFn:async()=>(await callBackend(
 RPC_RELEASES,{},3e4)).data,enabled:running2&&Boolean(profile),refetchInterval:CHECK_EVERY_MS,staleTime:CHECK_EVERY_MS/2,refetchOnWindowFocus:false,retry:false});const[state,setState]=useState(()=>{const marker=takeMarker(
 ctx);if(marker){return{phase:marker.restart?"restart":"done",step:0,announce:Boolean(marker.restart),restartFor:"hermes",from:marker.from??null}}const pending=pendingUpdate(ctx);return pending?{phase:"\
-partial",step:0,error:pending.error??null}:{phase:"idle",step:0}});const[open,setOpen]=useState(()=>state.phase==="done");const[seen,setSeen]=useState(()=>stored2(ctx,SEEN2));const stale=Boolean(status.
+partial",step:0,error:pending.error??null}:{phase:"idle",step:0}});const[open,setOpen]=useState(()=>state.phase==="done");const[seen,setSeen]=useState(()=>stored2(ctx,SEEN));const stale=Boolean(status.
 data?.restart_needed);const busy=useRef(false);const auto=useRef({tried:false,after:-1});const studioExists=Boolean(status.data?.profile?.is_studio||status.data?.profile?.studio?.exists);useEffect(()=>{
 if(state.announce){host.notify({kind:"warning",message:`hermretro was updated. ${RESTART_ADVICE.hermes} to finish loading it.`})}},[]);const row=check.data?.row??null;const target=check.data?.target??
 null;const published=releases.data?.ok?releases.data.releases:[];const notes=releasesBetween(published,version);const latest=notes[0]?.version??null;const ready=Boolean(target)&&(row?.update_available===
@@ -4671,9 +4675,9 @@ true||notes.length>0&&Boolean(row)&&!row.pinned_sha);const updateTarget=row?.upd
 studioExists)),enabled:running2&&(ready&&state.phase==="idle"||state.phase==="partial"||outside),refetchInterval:BUSY_EVERY_MS,retry:false});const fresher=state.raced&&(building.dataUpdatedAt??0)>state.
 racedAt;const chats=!fresher&&state.raced||(Array.isArray(building.data)?building.data:[]);useEffect(()=>{if(fresher){setState(current2=>({...current2,raced:void 0,racedAt:void 0}))}},[fresher]);const blockedFor=verb=>installing?
 installingSentence(verb):installError||(chats.length?busySentence(chats,verb):null);const blocked=blockedFor("update");const later2=()=>{const value={version:latest,target:updateTarget};setSeen(value);
-remember3(ctx,SEEN2,value)};const start=async(options={})=>{if(busy.current||!target){return}setOpen(true);if(blocked){if(!installError){setState(current2=>({...current2,queued:options}))}return}busy.
-current=true;setUpdating(true);setState({phase:"updating",step:0});const resume=Boolean(pendingUpdate(ctx));let outcome;try{let studio=null;try{studio=await studioReloadTarget(studioExists)}catch(error){
-outcome={kind:"failed",error:`Could not reach the hermretro profile (${String(error?.message??error)})`}}outcome??=await runUpdate({install:target,studio,options,resume,busy:()=>busyChats(studio),confirmInstallIdle,
+remember3(ctx,SEEN,value)};const start=async(options={})=>{if(busy.current||!target){return}setOpen(true);if(blocked){if(!installError){setState(current2=>({...current2,queued:options}))}return}busy.current=
+true;setUpdating(true);setState({phase:"updating",step:0});const resume=Boolean(pendingUpdate(ctx));let outcome;try{let studio=null;try{studio=await studioReloadTarget(studioExists)}catch(error){outcome=
+{kind:"failed",error:`Could not reach the hermretro profile (${String(error?.message??error)})`}}outcome??=await runUpdate({install:target,studio,options,resume,busy:()=>busyChats(studio),confirmInstallIdle,
 onStep:step=>setState(current2=>({...current2,step})),onWaiting:waiting=>setState(current2=>({...current2,waiting})),installed:()=>remember3(ctx,UPDATE_PENDING,{at:Date.now(),error:null}),refused:()=>remember3(
 ctx,UPDATE_PENDING,null),remember:marker=>{remember3(ctx,UPDATE_PENDING,null);remember3(ctx,UPDATE_MARKER,{...marker,from:version})}})}finally{busy.current=false;setUpdating(false)}void queryClient.invalidateQueries(
 {queryKey:[ID]});const half=outcome.kind==="partial"||pendingUpdate(ctx)&&["failed","blocked"].includes(outcome.kind);if(half){remember3(ctx,UPDATE_PENDING,{at:Date.now(),error:outcome.error??null});setState(

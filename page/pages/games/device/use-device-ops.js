@@ -1,18 +1,31 @@
 // The cartridge writes Install on Chromatic started, followed on the games' cards: each game's newest page flash
 // (`deviceOp` in the games RPC, fresher from `device_install status`), read every second while one is written (a
-// reload, or another window, finds it again: the broker keeps it); its end told once with host.notify; and Check for
-// an outcome the engine could not confirm.
+// reload, or another window, finds it again: the broker keeps it), its card saying how it ended; its end told once
+// with host.notify, for a flash this page started or saw written even when it first sees it ended; and Check for an
+// outcome the engine could not confirm.
 import { atom, host, useEffect, useQuery, useQueryClient, useValue } from '#sdk'
 import { ID } from '#app/ids.js'
 import { askDevice } from './ask.js'
 
 // Bumped when a flash was just sent: read the status at once, before the shelf knows of it.
 const FOLLOW = atom(0)
-// requestId → whether this page last saw it being written, so each end is told once.
-const SEEN = new Map()
+// requestId → 'following' (this page started it, or saw it written) or 'told' (its end was told), so each end is
+// told once.
+const FOLLOWED = new Map()
 const SESSION_BUSY = ['scanning', 'dispatching', 'flashing']
+const ENDED = { succeeded: 'Installed on Chromatic', failed: 'Install failed', refused: 'Install failed', unknown: 'Install outcome unknown' }
 
 export const followFlashes = () => FOLLOW.set(FOLLOW.get() + 1)
+
+/** The flash this page just sent (`device_install flash`'s record): followed to its end, which is told once; one that
+ *  ended in the answer itself was told by the sender. */
+export function followFlash(record) {
+  if (record?.requestId) {
+    FOLLOWED.set(record.requestId, writing(record) ? 'following' : 'told')
+  }
+
+  followFlashes()
+}
 
 export const writing = record => Boolean(record) && record.phase !== 'settled'
 
@@ -22,7 +35,7 @@ export function flashLabel(record) {
     return record.stage ? `Installing on Chromatic… (${record.stage})` : 'Installing on Chromatic…'
   }
 
-  return record?.outcome === 'unknown' ? 'Install outcome unknown' : null
+  return ENDED[record?.outcome] ?? null
 }
 
 function tell(record) {
@@ -33,15 +46,17 @@ function tell(record) {
   }
 }
 
-/** Each record's end, told once: one this page saw being written and now settled. */
+/** Each record's end, told once: one this page started or saw being written, now settled. */
 function observe(records) {
   for (const record of records) {
-    const was = SEEN.get(record.requestId)
+    const followed = FOLLOWED.get(record.requestId)
 
     if (writing(record)) {
-      SEEN.set(record.requestId, true)
-    } else if (was === true) {
-      SEEN.set(record.requestId, false)
+      if (followed !== 'told') {
+        FOLLOWED.set(record.requestId, 'following')
+      }
+    } else if (followed === 'following') {
+      FOLLOWED.set(record.requestId, 'told')
       tell(record)
     }
   }
@@ -78,7 +93,7 @@ export function useDeviceOps(games) {
   useEffect(() => {
     observe(fresh)
 
-    if (fresh.some(record => record.phase === 'settled' && SEEN.get(record.requestId) === false)) {
+    if (fresh.some(record => record.phase === 'settled' && FOLLOWED.get(record.requestId) === 'told')) {
       void queryClient.invalidateQueries({ queryKey: [ID, 'games'] })
     }
   }, [status.data])

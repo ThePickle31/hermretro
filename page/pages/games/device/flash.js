@@ -6,7 +6,7 @@
 // here: the backend reads it from the game's own records.
 import { atom, host, useValue } from '#sdk'
 import { askDevice } from './ask.js'
-import { followFlashes } from './use-device-ops.js'
+import { followFlash } from './use-device-ops.js'
 
 // { surface, game, step, session?, devices?, diagnostics?, facts? }; step: finding, none, choose, reading,
 // confirm, sending.
@@ -110,7 +110,7 @@ export async function confirmFlash(state) {
     FLASH.set(null)
   }
 
-  followFlashes()
+  followFlash(answer.record)
 
   if (answer.ok !== true) {
     host.notify({ kind: 'error', message: answer.error || 'Install failed.' })

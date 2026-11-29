@@ -203,19 +203,19 @@ await runScenario(async helpers => {
     asked.push(params)
     if (params.action === 'devices') {
       discoveryTimeout = scenario.timeoutByMethod['plugin.hermretro.device_install']
-      return { ok: true, session: 'session-1', devices: [{ choice: '1', player: 1, location: '1-2.3' }], diagnostics: [] }
+      return { ok: true, session: 'session-1', devices: [{ choice: '1', player: 1, location: '1-2.3' }], diagnostics: [{ code: 'CHROMATIC_PLAYER_AMBIGUOUS', message: 'Player 2 is used by more than one Chromatic.' }] }
     }
     if (params.action === 'confirm') {
       return { ok: true, confirm: 'confirm-1', title: 'Comet Drift', version: '0.1.0', device: { player: 1, location: '1-2.3' }, sizeBytes: 262144,
         sha256: 'ab'.repeat(32), lastFlashed: { gameVersion: '0.0.9', romSha256: 'cd'.repeat(32), device: { player: 1 } } }
     }
-    if (params.action === 'flash') return { ok: true, record: { phase: 'admitted', game: games[0].id } }
+    if (params.action === 'flash') return { ok: true, record: { requestId: 'hermretro-page-9', phase: 'admitted', game: games[0].id, title: 'Comet Drift' } }
     return { ok: true, session: null, records: {} }
   }
   await click('Install on Chromatic', await openGameMenu(cometCard()))
   await settle()
   const flashDialog = () => dom.window.document.querySelector('[role="dialog"] .cs-flash')
-  check('Install on Chromatic asks in its own dialog, with no chat; the one device found is chosen by itself', () => {
+  check('Install on Chromatic asks in its own dialog, with no chat; the one device found is chosen by itself, the scan\'s diagnostics still shown', () => {
     assert.equal(currentTab(), 'Games')
     assert.deepEqual(asked.map(params => params.action), ['devices', 'confirm'])
     assert.equal(asked[0].game, games.find(game => game.title === 'Comet Drift').id)
@@ -223,7 +223,7 @@ await runScenario(async helpers => {
     assert.equal(discoveryTimeout, 120000, 'the scan is given past the default request budget')
     assert.deepEqual(asked[1], { action: 'confirm', session: 'session-1', choice: '1' })
     const shown = flashDialog()?.textContent ?? ''
-    for (const fact of ['Comet Drift', '0.1.0', 'Player 1 · 1-2.3', '256 KB', 'ab'.repeat(32), 'Last flashed from this computer: 0.0.9 (Player 1)', 'This erases the game data on the cartridge, saves included.']) {
+    for (const fact of ['Comet Drift', '0.1.0', 'Player 1 · 1-2.3', '256 KB', 'ab'.repeat(32), 'Last flashed from this computer: 0.0.9 (Player 1)', 'This erases the game data on the cartridge, saves included.', 'Player 2 is used by more than one Chromatic.']) {
       assert.ok(shown.includes(fact), `the dialog names ${fact}`)
     }
     assert.ok(!scenario.calls.some(call => /openSession|newChat|insert/.test(call[0])), 'no chat and no agent turn')
@@ -234,6 +234,16 @@ await runScenario(async helpers => {
     assert.deepEqual(asked.find(params => params.action === 'flash'), { action: 'flash', session: 'session-1', confirm: 'confirm-1' })
     assert.ok(!flashDialog())
   })
+  const comet = games.find(game => game.title === 'Comet Drift')
+  scenario.deviceInstall = answered({ ok: true, session: null, records: { x: { requestId: 'hermretro-page-9', game: comet.id, title: 'Comet Drift', phase: 'settled', outcome: 'failed', error: 'device.program_failed' } } })
+  await studio.rerender()
+  await settle()
+  check('a flash this page started that it first sees ended is told once, and its card says how it ended', () => {
+    assert.equal(scenario.notices.filter(notice => /Install failed: device\.program_failed/.test(notice.message)).length, 1)
+    assert.match(cometCard().textContent, /Install failed/)
+  })
+  await studio.rerender()
+  check('and only once', () => { assert.equal(scenario.notices.filter(notice => /Install failed/.test(notice.message)).length, 1) })
   scenario.games = { isError: true, isFetching: false, error: Object.assign(new Error('unknown method'), { code: -32601 }) }
   await studio.rerender()
   check('a backend without the games RPC is reported honestly', () => { assert.match(text(), /cannot list your games yet/) })

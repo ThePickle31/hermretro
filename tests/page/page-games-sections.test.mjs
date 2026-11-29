@@ -132,9 +132,10 @@ await runScenario(async ({ act, answered, buildScenario, check, click, complete,
   scenario.games = library([MINE, REMIX, { ...ALONE, deviceOp: settled }, BOTH])
   await shelf.rerender()
   await settle()
-  check('its end is told once', () => {
+  check('its end is told once, and its card says so', () => {
     assert.equal(scenario.notices.filter(notice => /Installed on Chromatic: Alone/.test(notice.message)).length, 1)
     assert.doesNotMatch(cardOf('Alone').textContent, /Installing/)
+    assert.match(cardOf('Alone').textContent, /Installed on Chromatic/)
   })
   await shelf.rerender()
   check('and only once', () => { assert.equal(scenario.notices.filter(notice => /Installed on Chromatic/.test(notice.message)).length, 1) })

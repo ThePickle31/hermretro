@@ -38,9 +38,11 @@ go to the hermretro profile only (`callStudioOnly`); the shelf stays on `callStu
 Emulator bar and the tab beside the chat (`InstallButton`): hermretro's own dialog (`device/flash-dialog.js`), asked
 every time, with no chat: finding the Chromatic (`device_install devices`, `timeoutMs` 120000), none found (its
 diagnostics, Try again), one row per device (the only one chosen by itself), then the confirmation (title, version,
-device, ROM size, full SHA-256, `Last flashed from this computer: …`, the erase warning, Install, Cancel; Escape too).
-The card follows the write (`device/use-device-ops.js`: `device_install status` every second while one runs, the card
-busy; its end in `host.notify`; `Install outcome unknown` and Check). Disabled with `Needs your Chromatic`, `Build it
+device, ROM size, full SHA-256, `Last flashed from this computer: …`, the erase warning, Install, Cancel; Escape too);
+the scan's diagnostics show at every step after it. The card follows the write (`device/use-device-ops.js`:
+`device_install status` every second while one runs, the card busy; its end in `host.notify` once, for a write this
+page started even when it first sees it ended; `Installed on Chromatic`, `Install failed`, or `Install outcome unknown`
+and Check, on its card). Disabled with `Needs your Chromatic`, `Build it
 first`, `Changed since its build`, `ROM changed`, `No checksum from its author` or `Busy`.
 
 **Delete** (`delete/delete-dialog.js`): the menu's Delete reads `game_delete plan` and asks `Delete <title>?` with the
