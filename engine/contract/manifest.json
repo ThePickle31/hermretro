@@ -1,13 +1,13 @@
 {
  "manifest_schema": 1,
  "package_name": "hermretro-engine",
- "package_version": "2.0.35",
+ "package_version": "2.0.36",
  "distribution_directory_name": "engine",
- "file_count": 393,
+ "file_count": 395,
  "symlink_count": 0,
- "total_bytes": 32309106,
+ "total_bytes": 32311622,
  "suffix_counts": {
-  ".js": 207,
+  ".js": 209,
   ".md": 60,
   ".gbsres": 42,
   ".json": 21,
@@ -26,7 +26,7 @@
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "3c5deb9ccbadf73317e1d131bbcba19467e1d899d5468bdc887846f6284b3ae0",
+ "aggregate_sha256": "c998a656461a9581797dd5e649b3ee903ac661abaffbd177d39d09aacdbafb84",
  "entries": [
   {
    "path": "LICENSE",
@@ -38,9 +38,9 @@
   {
    "path": "README.md",
    "type": "file",
-   "size": 16482,
+   "size": 16642,
    "mode": "0o644",
-   "sha256": "f63ff6deb64a2bf58cd6f8cbd4eb0515ed98a45c614d61612fea56780c4a18f8"
+   "sha256": "ad2c0e004a14b664be2ce9a62c76cb3b2a51424d193355efc22b2b4bfd3ea73d"
   },
   {
    "path": "THIRD_PARTY_NOTICES.md",
@@ -115,9 +115,9 @@
   {
    "path": "dist/server.js",
    "type": "file",
-   "size": 2638932,
+   "size": 2639385,
    "mode": "0o644",
-   "sha256": "05b7c1dbe8e369e6deb9f71cf8426dbd21061d52a1f388d7f329695af4f4537a"
+   "sha256": "d557ec7e39d31c890fed0824fbde6b4f71fc8c462cc18e187bcac4aecd889a8a"
   },
   {
    "path": "docs/agent-guide.md",
@@ -1020,7 +1020,7 @@
    "type": "file",
    "size": 2866,
    "mode": "0o644",
-   "sha256": "f927185fa87634c98b1d00790add856d3a3f3a4f3dc7b45a7a2e9c4d8a12a572"
+   "sha256": "d55aca989ffac2a263a9e432bdb844d16e02d65194bfc2ee18a8cfb9d8809a5a"
   },
   {
    "path": "scripts/chromatic-runtime.mjs",
@@ -1793,6 +1793,13 @@
    "sha256": "7ab9f70549424ecc928e9f20c2697f8afd5275f4b91ad148dc654e6eb82cece6"
   },
   {
+   "path": "src/device-capture/linux-ffmpeg.js",
+   "type": "file",
+   "size": 1916,
+   "mode": "0o644",
+   "sha256": "40bc68cf899d3eb3fd111f819c1ba589c36d1ff76c6dceea5972e05ab0779dad"
+  },
+  {
    "path": "src/device-capture/linux-frame-stream.js",
    "type": "file",
    "size": 5396,
@@ -1802,9 +1809,9 @@
   {
    "path": "src/device-capture/linux-helper.js",
    "type": "file",
-   "size": 25008,
+   "size": 20509,
    "mode": "0o644",
-   "sha256": "d5188f9446397092e71dc1c55405c7ab86ab61b379e644b1111fb2ce0c518784"
+   "sha256": "52c0332946986738919684191e939d430bcd239ccff0d059d6c2da3cb31314db"
   },
   {
    "path": "src/device-capture/linux-packet-stats.js",
@@ -1819,6 +1826,13 @@
    "size": 4844,
    "mode": "0o644",
    "sha256": "0016df40bb2b0d8bdf593e65a8e47aa09785902b3e667452a1ccc5586ea8bef9"
+  },
+  {
+   "path": "src/device-capture/linux-recording.js",
+   "type": "file",
+   "size": 4486,
+   "mode": "0o644",
+   "sha256": "7301a988e3e30618de48d233f657fdd597455c1a087187ee447138a8f4f36658"
   },
   {
    "path": "src/device-capture/native-cache-metrics.js",

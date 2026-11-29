@@ -175,6 +175,18 @@ test("a recording runs until it is stopped, the preview starts again, and a sess
   await pin("recording");
 });
 
+test("a recording never replaces a file: a capture ID used before is refused", async (t) => {
+  const { call, pin, connect, process } = await session(t, { nodes: [videoNode(0)] });
+  await connect();
+  await call("start_recording", { durationMs: 5000, captureId: CAPTURE });
+  await process("recording").packet();
+  await call("stop_recording");
+  await call("start_recording", { durationMs: 5000, captureId: CAPTURE });
+  await call("status");
+  await call("close");
+  await pin("recording-reused-id");
+});
+
 test("a recording past its byte limit keeps its partial file and ends the connection", async (t) => {
   const { transcript, call, pin, connect, process } = await session(t, { nodes: [videoNode(0)] });
   await connect();

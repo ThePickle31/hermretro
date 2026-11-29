@@ -34,7 +34,7 @@ class InstallScanTests(unittest.TestCase):
     def test_capture_reads_the_inherited_descriptor_through_dev_fd(self):
         for rel in (
             "engine/dist/server.js",
-            "engine/src/device-capture/linux-helper.js",
+            "engine/src/device-capture/linux-ffmpeg.js",
         ):
             self.assertEqual((ROOT / rel).read_text(encoding="utf-8").count('"-i", "/dev/fd/6"'), 2, rel)
 
