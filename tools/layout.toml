@@ -56,4 +56,3 @@ fail = 600
 "engine/src/web-annotations/recording.js" = "One of the engine's modules over the limit, split by the engine's reorganization"
 "engine/src/web-annotations/view.js" = "One of the engine's modules over the limit, split by the engine's reorganization"
 "engine/src/world/project-world-index.js" = "One of the engine's modules over the limit, split by the engine's reorganization"
-"engine/src/world/world-script-graph.js" = "One of the engine's modules over the limit, split by the engine's reorganization"
