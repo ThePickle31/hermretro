@@ -18,6 +18,14 @@ Every change to the engine raises its version, `version` in `package.json` (2.0.
 version first. A note in this file is not a change to the engine. 2.0.0, the first version named `hermretro-engine`,
 holds every change since ModRetro's 1.0.34.
 
+## 2.0.34
+
+- world/project-world-index.js, world/world-reference-maps.js: a warm world index rebuilds its reference maps whenever
+  its graph was rebuilt whole, so an actor or trigger added after it read the project is in its scene's dependencies,
+  and references to it from unchanged scripts resolve (world_dependencies left them out until a full refresh); a
+  graph that replaced only the changed owners' parts says so, and the graph and the maps share one rule for which
+  references those owners replace
+
 ## 2.0.33
 
 - src/device/native-device-capture.js: the device capture service split by concern, each piece moved as it was with

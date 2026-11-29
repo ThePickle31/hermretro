@@ -119,6 +119,14 @@ async function listed(value, root) {
   return text;
 }
 
+/** A value with every list in one order: a warm update appends what it replaced, so only a list's contents compare. */
+const unordered = (value) => {
+  if (Array.isArray(value)) return value.map(unordered).sort((a, b) => (JSON.stringify(a) < JSON.stringify(b) ? -1 : 1));
+  if (value && typeof value === "object")
+    return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, unordered(item)]));
+  return value;
+};
+
 test("the world index answers as expected after it reads a project and after each kind of change", async (t) => {
   const root = await craftedProject(t);
   const index = new ProjectWorldIndex(path.join(root, "project.gbsproj"), 1, { watcherFactory: quietWatcher });
@@ -126,7 +134,16 @@ test("the world index answers as expected after it reads a project and after eac
   const step = async (name) => {
     const text = await listed(await answers(index, root), root);
     await matches(name, text);
-    return JSON.parse(text);
+    const { stats, revision, ...warm } = JSON.parse(text);
+    const fresh = new ProjectWorldIndex(path.join(root, "project.gbsproj"), 1, { watcherFactory: quietWatcher });
+    try {
+      await fresh.ensureFresh();
+      const { stats: _, revision: __, ...read } = JSON.parse(await listed(await answers(fresh, root), root));
+      assert.deepEqual(unordered(warm), unordered(read), `after ${name} the index answers as an index that reads the project afresh`);
+    } finally {
+      fresh.dispose();
+    }
+    return { stats, revision, ...warm };
   };
 
   await index.ensureFresh();
@@ -171,12 +188,46 @@ test("the world index answers as expected after it reads a project and after eac
   await write(root, "project/scenes/third/scene.gbsres", { ...third, id: "00000000-0000-4000-8000-000000000003", name: "Third", symbol: "scene_third" });
   await write(root, "project/scenes/third/actors/e.gbsres", actor("00000000-0000-4000-8000-0000000000f6", "e", [], { x: 99 }));
   await index.noteCommittedPaths(["project/scenes/third"]);
-  const warm = await step("8-scene-folder-added");
+  await step("8-scene-folder-added");
+
+  const u = "project/scenes/second/triggers/u.gbsres";
+  const trigger = (id) => ({
+    _resourceType: "trigger",
+    id,
+    _index: 0,
+    symbol: "trigger_u",
+    prefabId: "",
+    name: "u",
+    x: 2,
+    y: 2,
+    width: 1,
+    height: 1,
+    script: [event("u1", "EVENT_SET_VALUE", { variable: "1" })],
+    prefabScriptOverrides: {},
+  });
+  await write(root, u, trigger("00000000-0000-4000-8000-0000000000a8"));
+  await index.noteCommittedPaths([u]);
+  await step("9-trigger-added");
+
+  // An edit in place that gives the trigger another ID: its scene's edge to it is replaced with its own references.
+  await write(root, u, trigger("00000000-0000-4000-8000-0000000000a9"));
+  await index.noteCommittedPaths([u]);
+  await step("10-trigger-renumbered");
+
+  // An actor whose script moves an actor that does not exist yet, then that actor: the first one's reference resolves.
+  const f = "project/scenes/start/actors/f.gbsres";
+  await write(root, f, actor("00000000-0000-4000-8000-0000000000f7", "f", [event("f1", "EVENT_ACTOR_MOVE_TO", { actorId: "00000000-0000-4000-8000-0000000000f8" })]));
+  await index.noteCommittedPaths([f]);
+  await step("11-actor-awaiting-its-target");
+  const g = "project/scenes/start/actors/g.gbsres";
+  await write(root, g, actor("00000000-0000-4000-8000-0000000000f8", "g", []));
+  await index.noteCommittedPaths([g]);
+  const warm = await step("12-awaited-actor-added");
 
   // A full rescan reads every file again (its stats count that) and answers as the changes before it left the index.
   await index.strongRefresh();
   const { stats, ...rescanned } = JSON.parse(await listed(await answers(index, root), root));
-  await matches("9-rescanned-stats", `${JSON.stringify(stats, null, 1)}\n`);
+  await matches("13-rescanned-stats", `${JSON.stringify(stats, null, 1)}\n`);
   const { stats: _, ...updated } = warm;
   assert.deepEqual(rescanned, updated, "a full rescan answers as the warm updates did");
 });

@@ -1,11 +1,11 @@
 {
  "manifest_schema": 1,
  "package_name": "hermretro-engine",
- "package_version": "2.0.33",
+ "package_version": "2.0.34",
  "distribution_directory_name": "engine",
  "file_count": 393,
  "symlink_count": 0,
- "total_bytes": 32305902,
+ "total_bytes": 32306583,
  "suffix_counts": {
   ".js": 207,
   ".md": 60,
@@ -26,7 +26,7 @@
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "84582419db18866c19f63a8800559819ece3d22cf5b3044de8077ff5405227ce",
+ "aggregate_sha256": "9528bf29422a4e9b46abd46535c230d6cad3dedd5e78b0ea71eca8535631954f",
  "entries": [
   {
    "path": "LICENSE",
@@ -115,9 +115,9 @@
   {
    "path": "dist/server.js",
    "type": "file",
-   "size": 2638201,
+   "size": 2638220,
    "mode": "0o644",
-   "sha256": "81c480dede10e8f4c846d1f39156f8d43e5f862e4ef545e49d40e6cd8101e99a"
+   "sha256": "5a962c3fe4bd07554ccee4c62389e62b39d0a198d07bc85b837b25a2266045f0"
   },
   {
    "path": "docs/agent-guide.md",
@@ -1020,7 +1020,7 @@
    "type": "file",
    "size": 2866,
    "mode": "0o644",
-   "sha256": "f3d60113112248c4b05c62b743b32999a2c744a4a4c0e7e8ecedf5d0da3690cd"
+   "sha256": "c36a68a44e9c21e094f2994993808c829d8049ad43a1cf091b35e280f69fd82d"
   },
   {
    "path": "scripts/chromatic-runtime.mjs",
@@ -2698,9 +2698,9 @@
   {
    "path": "src/world/project-world-index.js",
    "type": "file",
-   "size": 22543,
+   "size": 22410,
    "mode": "0o644",
-   "sha256": "54ebaa9010c4ca32c04995f2ecf21ddadeee907fd123533dcd83c3dd79a2ad4f"
+   "sha256": "8c173b5710cf5f5c8c5ddb6caeaf966460d0081d773839ad40c64d5b4a81da7e"
   },
   {
    "path": "src/world/script-graph-events.js",
@@ -2719,9 +2719,9 @@
   {
    "path": "src/world/script-graph.js",
    "type": "file",
-   "size": 6952,
+   "size": 7381,
    "mode": "0o644",
-   "sha256": "eaca509862cf89f5dacedfb2ca81342827dc54b5824fa5f967e66da83fd9d0f0"
+   "sha256": "6770716f322a3d364a848e517834dda8b6fb6f9f803fe72e1bf7592769353707"
   },
   {
    "path": "src/world/world-queries.js",
@@ -2733,16 +2733,16 @@
   {
    "path": "src/world/world-reference-maps.js",
    "type": "file",
-   "size": 2628,
+   "size": 2934,
    "mode": "0o644",
-   "sha256": "e022d6bb1493df4a0553e7635404a91ebdeb6915aa30473218ce377a84d2abc4"
+   "sha256": "1978d13de1564121ffc2add6976d991cf15182635bcd97ded0a861553aca61e2"
   },
   {
    "path": "src/world/world-script-graph.js",
    "type": "file",
-   "size": 13624,
+   "size": 13684,
    "mode": "0o644",
-   "sha256": "00df059e84834843af41d19216425427b58ecc4a5dfc61226a547ead9868754d"
+   "sha256": "05373f7594e4a0b5b82e72c8487ba3337deb71177da4aada72eab4a69f86c605"
   },
   {
    "path": "third-party/chromatic-cli/NOTICE.md",
