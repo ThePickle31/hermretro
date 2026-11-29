@@ -9,9 +9,10 @@ There is no put-back here: the system's own (Finder's Put Back, a file manager's
 - the home trash ``$XDG_DATA_HOME/Trash`` (``~/.local/share/Trash``) for a path on its disk; otherwise, on the
   path's disk (its top directory ``$topdir``), ``$topdir/.Trash/$uid`` when ``$topdir/.Trash`` is a real directory with
   the sticky bit, else ``$topdir/.Trash-$uid``;
-- every trash directory used, the home trash too, and its ``info/`` and ``files/``, is a directory the user owns, mode
-  0700, reached without following a link (one that is not falls back to ``.Trash-$uid``; a disk that cannot keep an
-  owner and a mode, exFAT, has no usable trash);
+- every trash directory used, the home trash too, and its ``info/`` and ``files/``, is a directory the user owns that
+  no one else may write to (made with mode 0700; a desktop's own home trash is often 0755), reached without following a
+  link (one that is not falls back to ``.Trash-$uid``; a disk that cannot keep an owner and a mode, exFAT, has no
+  usable trash);
 - the name is reserved first: ``info/<name>.trashinfo`` is created exclusively (``Path=`` percent-encoded, relative to
   ``$topdir`` in a top directory's trash; ``DeletionDate=`` in local time), then the path is renamed onto a
   placeholder made for it at ``files/<name>`` (an empty folder, or an empty file), which is all a rename may replace.
@@ -161,8 +162,8 @@ def _device(path: Path) -> int | None:
 
 
 def _usable(trash: Path) -> Path:
-    """``trash`` with its ``info/`` and ``files/``, made when missing (mode 0700), each a directory the user owns,
-    mode 0700, reached without a link; ``NO_TRASH`` naming the first that is not."""
+    """``trash`` with its ``info/`` and ``files/``, made when missing (mode 0700), each a directory the user owns that
+    no group or other user may write to, reached without a link; ``NO_TRASH`` naming the first that is not."""
     for folder in (trash, trash / "info", trash / "files"):
         if not os.path.lexists(folder):
             try:
@@ -176,7 +177,7 @@ def _usable(trash: Path) -> Path:
             info = os.lstat(folder)
         except OSError as error:
             raise TrashError("NO_TRASH", f"The trash {folder} could not be read ({error.strerror}).") from error
-        if not stat.S_ISDIR(info.st_mode) or info.st_uid != os.getuid() or stat.S_IMODE(info.st_mode) != 0o700:
+        if not stat.S_ISDIR(info.st_mode) or info.st_uid != os.getuid() or info.st_mode & (stat.S_IWGRP | stat.S_IWOTH):
             raise TrashError("NO_TRASH", f"{folder} is not a trash folder only you can use.")
     return trash
 

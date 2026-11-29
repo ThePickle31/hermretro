@@ -82,9 +82,11 @@ class HomeTrash(FreedesktopCase):
         self.assertEqual(os.listdir(self.trash / "info"), [])
         self.assertEqual(os.listdir(self.trash / "files"), [])
 
-    def test_the_home_trash_must_be_the_users_own_and_no_link(self):
+    def test_the_home_trash_must_be_the_users_own_no_one_elses_to_write_and_no_link(self):
         Freedesktop.destination(self.game())
-        os.chmod(self.trash, 0o755)
+        os.chmod(self.trash, 0o755)  # a desktop's own home trash: only its owner writes to it
+        self.assertTrue(trash.destination(self.games / "Space Game")["ok"])
+        os.chmod(self.trash, 0o775)
         self.assertEqual(trash.destination(self.games / "Space Game")["code"], "NO_TRASH")
         os.chmod(self.trash, 0o700)
         (self.trash / "files").rename(self.home.base / "elsewhere")
