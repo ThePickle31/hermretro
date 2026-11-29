@@ -1,6 +1,8 @@
 // The Install on Chromatic dialog (flash.js holds its state): finding the device, none found, several to choose
 // from, and the confirmation naming the game, its version, the device, the ROM's size and full SHA-256, what was
-// last flashed from this computer, and that the cartridge's game data is erased. Shown on the surface that opened it.
+// last flashed from this computer, and that the cartridge's game data is erased. The scan's diagnostics (another
+// device with the same player number, a USB function not matched to a device) show at every step after it, the only
+// device chosen by itself too. Shown on the surface that opened it.
 import { Button, Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, jsx, jsxs } from '#sdk'
 import { formatBytes } from '#app/format.js'
 import { Working } from '#shared/ui/working.js'
@@ -24,28 +26,33 @@ function Fact({ label, value, mono = false }) {
   return jsxs('div', { className: 'cs-flash-fact', children: [jsx('dt', { children: label }), jsx('dd', { className: mono ? 'mono' : undefined, children: value })] })
 }
 
+/** The scan's diagnostics, or nothing. */
+function Notes({ diagnostics }) {
+  return diagnostics?.length ? jsx('ul', { className: 'cs-flash-notes', children: diagnostics.map((note, index) => jsx('li', { children: note?.message ?? String(note) }, index)) }) : null
+}
+
 function body(state) {
   if (state.step === 'finding') {
     return jsx(Working, { children: 'Looking for your Chromatic…' })
   }
 
   if (state.step === 'none') {
-    return jsxs('div', {
-      className: 'cs-col',
-      children: [
-        jsx('p', { children: 'No Chromatic found' }),
-        state.diagnostics?.length ? jsx('ul', { className: 'cs-flash-notes', children: state.diagnostics.map((note, index) => jsx('li', { children: note?.message ?? String(note) }, index)) }) : null
-      ]
-    })
+    return jsxs('div', { className: 'cs-col', children: [jsx('p', { children: 'No Chromatic found' }), jsx(Notes, { diagnostics: state.diagnostics })] })
   }
 
   if (state.step === 'choose') {
-    return jsx('div', {
-      className: 'cs-flash-devices',
-      role: 'list',
-      children: state.devices.map(device =>
-        jsx(Button, { onClick: () => void chooseDevice(state, device.choice), role: 'listitem', size: 'sm', variant: 'outline', children: deviceName(device) }, device.choice)
-      )
+    return jsxs('div', {
+      className: 'cs-col',
+      children: [
+        jsx('div', {
+          className: 'cs-flash-devices',
+          role: 'list',
+          children: state.devices.map(device =>
+            jsx(Button, { onClick: () => void chooseDevice(state, device.choice), role: 'listitem', size: 'sm', variant: 'outline', children: deviceName(device) }, device.choice)
+          )
+        }),
+        jsx(Notes, { diagnostics: state.diagnostics })
+      ]
     })
   }
 
@@ -65,12 +72,13 @@ function body(state) {
           ]
         }),
         facts.lastFlashed ? jsx('p', { className: 'cs-faint', children: lastFlashedLine(facts.lastFlashed) }) : null,
-        jsx('p', { className: 'cs-flash-warn', role: 'note', children: 'This erases the game data on the cartridge, saves included.' })
+        jsx('p', { className: 'cs-flash-warn', role: 'note', children: 'This erases the game data on the cartridge, saves included.' }),
+        jsx(Notes, { diagnostics: state.diagnostics })
       ]
     })
   }
 
-  return jsx(Working, { children: 'Reading the game…' })
+  return jsxs('div', { className: 'cs-col', children: [jsx(Working, { children: 'Reading the game…' }), jsx(Notes, { diagnostics: state.diagnostics })] })
 }
 
 function actions(state) {
