@@ -8,5 +8,6 @@
 "an unknown onDivergence": {"refused":"EmulatorError: onDivergence must be stop or continue"},
 "a cancelled replay": {"refused":"EmulatorError: The emulator replay request was cancelled before execution"},
 "a replay the worker answers with no replay": {"refused":"EmulatorError: The replay returned an inconsistent report"},
+"a replay whose image is no PNG": {"refused":"EmulatorError: The replay returned an image that failed PNG dimension or SHA-256 verification"},
 "active after": {"returned":true}
 }

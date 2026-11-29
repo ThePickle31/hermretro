@@ -1,6 +1,6 @@
-// What the emulator checks before it asks the worker and after it answers: frame counts, integers, button sets, a
-// step's inputs and timeline actions, a replay's and an observation's execution, the frames a step samples, a ROM's
-// digest and a recording package's protection.
+// What the emulator checks before it asks the worker: frame counts, integers, button sets, a step's inputs and timeline
+// actions, an inspection's bounds, a recording review's options, a clip's frames, a replay's options and an input, a
+// ROM's digest and a recording package's protection. What it checks of the worker's answers is in emulator-answers.js.
 import { createHash } from "node:crypto";
 import { lstatSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
