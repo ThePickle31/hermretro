@@ -83,6 +83,33 @@ class HomeTrash(FreedesktopCase):
         self.assertEqual(os.listdir(self.trash / "info"), [])
         self.assertEqual(os.listdir(self.trash / "files"), [])
 
+    def test_a_disk_error_while_reserving_a_name_leaves_no_record_or_placeholder(self):
+        class Full:  # the record's file is made, then the disk is full
+            def __init__(self, handle, _mode):
+                self.handle = handle
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_failure):
+                os.close(self.handle)
+
+            def write(self, _data):
+                raise OSError(28, "No space left on device")
+
+        folder = self.game()
+        for failing in (
+            mock.patch.object(trash.os, "fdopen", Full),
+            mock.patch.object(trash, "_placeholder", side_effect=OSError(28, "No space left on device")),
+        ):
+            with failing, self.assertRaises(TrashError) as failed:
+                Freedesktop.move(folder)
+            self.assertEqual(failed.exception.code, "TRASH_FAILED")
+            self.assertIn("No space left on device", failed.exception.message)
+            self.assertTrue(folder.is_dir())
+            self.assertEqual(os.listdir(self.trash / "info"), [])
+            self.assertEqual(os.listdir(self.trash / "files"), [])
+
     def test_the_home_trash_must_be_the_users_own_no_one_elses_to_write_and_no_link(self):
         Freedesktop._trash_for(self.game(), make=True)
         os.chmod(self.trash, 0o755)  # a desktop's own home trash: only its owner writes to it

@@ -2,6 +2,7 @@
 game for Delete to run again, a failed record step does not stop the others or the chats, and a full delete leaves no
 Chromatic record of the game."""
 
+import os
 import sys
 import unittest
 from pathlib import Path
@@ -39,6 +40,40 @@ class FailedMove(DeleteCase):
         done = self.delete(game, root, "everything")
         self.assertEqual(done["trashed"], [str(root)])
         self.assertEqual(done["deleted"], ["chat-1"])
+
+    def test_a_disk_error_after_the_first_move_names_what_moved(self):
+        game, root = make_installed_game(self.home)
+        slot = self.slot(root)
+        real = trash._placeholder
+
+        def placeholder(files_fd, name, folder):
+            if name == root.name:  # the slot is in the trash; there is no room for the game's entry
+                raise OSError(28, "No space left on device")
+            return real(files_fd, name, folder)
+
+        with mock.patch.object(trash, "_placeholder", placeholder):
+            failed = self.refused("TRASH_FAILED", game, root, "everything")
+        self.assertEqual(failed.details["trashed"], [str(slot)])
+        self.assertEqual(failed.details["part"], "everything")  # the page reads the game again
+        self.assertIn("No space left on device", failed.message)
+        self.assertTrue(root.is_dir())
+        self.assertEqual(self.trashed(), {slot.name})
+        self.assertEqual(os.listdir(self.trash.parent / "info"), [f"{slot.name}.trashinfo"])  # none left for the game
+
+    def test_any_disk_error_from_the_trash_names_what_moved(self):
+        game, root = make_installed_game(self.home)
+        slot = self.slot(root)
+        real = trash.move
+
+        def move(path):
+            if path == root:
+                raise OSError(5, "Input/output error")
+            return real(path)
+
+        with mock.patch.object(trash, "move", move):
+            failed = self.refused("TRASH_FAILED", game, root, "everything")
+        self.assertEqual(failed.details["trashed"], [str(slot)])
+        self.assertTrue(failed.message.startswith(f"{root} could not be moved to the trash."))
 
 
 class FailedRecord(DeleteCase):

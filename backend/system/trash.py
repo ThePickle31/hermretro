@@ -91,16 +91,19 @@ class Freedesktop:
         try:
             for number in range(1, NAMES + 1):
                 name = path.name if number == 1 else f"{path.name}.{number}"
-                if not _reserve_info(info_fd, name, record):
-                    continue
-                if not _placeholder(files_fd, name, folder):
-                    os.unlink(f"{name}.trashinfo", dir_fd=info_fd)
+                try:
+                    taken = _take_name(info_fd, files_fd, name, record, folder)
+                except OSError as error:  # a full disk, say: what it reserved is gone again
+                    raise TrashError(
+                        "TRASH_FAILED", f"{path} could not be moved to the trash ({error.strerror})."
+                    ) from error
+                if not taken:
                     continue
                 try:
                     os.rename(path, name, dst_dir_fd=files_fd)
                 except OSError as error:
                     _remove_placeholder(files_fd, name, folder)
-                    os.unlink(f"{name}.trashinfo", dir_fd=info_fd)
+                    _remove_info(info_fd, name)
                     raise TrashError(
                         "TRASH_FAILED", f"{path} could not be moved to the trash ({error.strerror})."
                     ) from error
@@ -204,6 +207,21 @@ def _trash_info(path: Path, topdir: Path | None) -> bytes:
     return f"[Trash Info]\nPath={urllib.parse.quote(shown, safe='/')}\nDeletionDate={when}\n".encode()
 
 
+def _take_name(info_fd: int, files_fd: int, name: str, record: bytes, folder: bool) -> bool:
+    """``name`` reserved in the trash: its ``.trashinfo``, then the placeholder the rename replaces. False when another
+    has either; neither False nor an ``OSError`` leaves anything of this reservation."""
+    if not _reserve_info(info_fd, name, record):
+        return False
+    try:
+        made = _placeholder(files_fd, name, folder)
+    except OSError:
+        _remove_info(info_fd, name)
+        raise
+    if not made:
+        _remove_info(info_fd, name)
+    return made
+
+
 def _reserve_info(info_fd: int, name: str, record: bytes) -> bool:
     try:
         handle = os.open(
@@ -211,9 +229,20 @@ def _reserve_info(info_fd: int, name: str, record: bytes) -> bool:
         )
     except FileExistsError:
         return False
-    with os.fdopen(handle, "wb") as stream:
-        stream.write(record)
+    try:
+        with os.fdopen(handle, "wb") as stream:
+            stream.write(record)
+    except OSError:
+        _remove_info(info_fd, name)
+        raise
     return True
+
+
+def _remove_info(info_fd: int, name: str) -> None:
+    try:
+        os.unlink(f"{name}.trashinfo", dir_fd=info_fd)
+    except OSError:
+        pass
 
 
 def _placeholder(files_fd: int, name: str, folder: bool) -> bool:

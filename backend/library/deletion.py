@@ -259,9 +259,10 @@ def _move(paths: list[Path], trashed: list[str], part: str) -> None:
             continue
         try:
             trash.move(path)
-        except trash.TrashError as error:
+        except (trash.TrashError, OSError) as error:  # a disk error too: what moved before it is named all the same
+            why = error.message if isinstance(error, trash.TrashError) else f"{path} could not be moved to the trash."
             moved = f" Already in the trash: {', '.join(trashed)}." if trashed else ""
             raise DeleteError(
-                "TRASH_FAILED", f"{error.message} Nothing else was changed.{moved}", part=part, trashed=trashed
+                "TRASH_FAILED", f"{why} Nothing else was changed.{moved}", part=part, trashed=trashed
             ) from error
         trashed.append(str(path))
