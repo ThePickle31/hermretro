@@ -1,0 +1,103 @@
+{
+ "transcript": [
+  {
+   "request": "list"
+  },
+  {
+   "error": {
+    "message": "Cannot query the selected Chromatic video node. Check Linux USB/video access. [video4linux2,v4l2 @ 0x1] Permission denied\n"
+   }
+  },
+  {
+   "request": "list"
+  },
+  {
+   "error": {
+    "message": "The Linux video query returned no supported formats. Device availability is unconfirmed; reconnect or check the device before another attempt."
+   }
+  },
+  {
+   "request": "close"
+  },
+  {
+   "event": {
+    "event": "closed",
+    "sessionId": "<session-id>",
+    "stateSequence": 1,
+    "devicesReleased": true
+   }
+  },
+  {
+   "answer": null
+  }
+ ],
+ "launched": [
+  {
+   "purpose": "video-capabilities",
+   "executable": "/test-only/ffmpeg",
+   "args": [
+    "-hide_banner",
+    "-loglevel",
+    "info",
+    "-nostats",
+    "-xerror",
+    "-max_alloc",
+    "67108864",
+    "-nostdin",
+    "-f",
+    "v4l2",
+    "-list_formats",
+    "all",
+    "-i",
+    "/dev/fd/6"
+   ],
+   "pipes": [
+    "1"
+   ],
+   "deviceFd": 100,
+   "inputs": [],
+   "stops": 0,
+   "closed": true
+  },
+  {
+   "purpose": "video-capabilities",
+   "executable": "/test-only/ffmpeg",
+   "args": [
+    "-hide_banner",
+    "-loglevel",
+    "info",
+    "-nostats",
+    "-xerror",
+    "-max_alloc",
+    "67108864",
+    "-nostdin",
+    "-f",
+    "v4l2",
+    "-list_formats",
+    "all",
+    "-i",
+    "/dev/fd/6"
+   ],
+   "pipes": [
+    "1"
+   ],
+   "deviceFd": 101,
+   "inputs": [],
+   "stops": 0,
+   "closed": true
+  }
+ ],
+ "descriptors": [
+  {
+   "node": "video0",
+   "fd": 100,
+   "closed": true
+  },
+  {
+   "node": "video0",
+   "fd": 101,
+   "closed": true
+  }
+ ],
+ "files": []
+}

@@ -1,0 +1,2144 @@
+{
+ "transcript": [
+  {
+   "request": "list"
+  },
+  {
+   "answer": {
+    "sessionId": "<session-id>",
+    "stateSequence": 1,
+    "inventoryId": "<uuid-1>",
+    "permissions": {
+     "video": "not_required",
+     "audio": "not_supported"
+    },
+    "videoDevices": [
+     {
+      "deviceId": "linux-video-0000000000000000000000000000000000000000000000000000000000000000",
+      "label": "Chromatic 0",
+      "player": "Player 2",
+      "formats": []
+     }
+    ],
+    "audioDevices": [],
+    "counts": {
+     "video": {
+      "total": 1,
+      "unlabeled": 0,
+      "unsupported": 0,
+      "omitted": 0
+     },
+     "audio": {
+      "total": 0,
+      "unlabeled": 0,
+      "unsupported": 0,
+      "omitted": 0
+     }
+    }
+   }
+  },
+  {
+   "request": "connect",
+   "fields": {
+    "inventoryId": "<uuid-1>",
+    "selection": {
+     "videoDeviceId": "linux-video-0000000000000000000000000000000000000000000000000000000000000000"
+    }
+   }
+  },
+  {
+   "answer": {
+    "sessionId": "<session-id>",
+    "stateSequence": 2,
+    "connection": "connected",
+    "selection": {
+     "videoDeviceId": "linux-video-0000000000000000000000000000000000000000000000000000000000000000",
+     "videoLabel": "Chromatic 0",
+     "player": "Player 2"
+    },
+    "permissions": {
+     "video": "not_required",
+     "audio": "not_supported"
+    },
+    "source": {
+     "width": 16,
+     "height": 16,
+     "firstPTS": 0.016667,
+     "lastPTS": 0.016667,
+     "videoSamples": 1,
+     "audioSamples": 0
+    },
+    "recording": null,
+    "latestFrame": null,
+    "lastError": null,
+    "processes": [
+     {
+      "purpose": "video-capabilities",
+      "pid": 4000,
+      "startedAt": "<time>",
+      "spawnObserved": true,
+      "streamsSettled": true,
+      "stderr": "[video4linux2,v4l2 @ 0x1] Compressed:       mjpeg :          Motion-JPEG : 160x144\n",
+      "exitCode": 0,
+      "signal": null,
+      "exitedAt": "<time>",
+      "closedAt": "<time>"
+     },
+     {
+      "purpose": "preview",
+      "pid": 4001,
+      "startedAt": "<time>",
+      "spawnObserved": true,
+      "streamsSettled": false,
+      "stderr": ""
+     }
+    ],
+    "sampleEvidence": "encoded-output",
+    "sourceGeneration": 1,
+    "sourceClock": "ffmpeg-relative-input"
+   }
+  },
+  {
+   "request": "start_recording",
+   "fields": {
+    "durationMs": 5000,
+    "captureId": "<uuid-2>"
+   }
+  },
+  {
+   "event": {
+    "event": "status",
+    "status": {
+     "sessionId": "<session-id>",
+     "stateSequence": 3,
+     "connection": "disconnected",
+     "selection": {
+      "videoDeviceId": "linux-video-0000000000000000000000000000000000000000000000000000000000000000",
+      "videoLabel": "Chromatic 0",
+      "player": "Player 2"
+     },
+     "permissions": {
+      "video": "not_required",
+      "audio": "not_supported"
+     },
+     "source": null,
+     "recording": null,
+     "latestFrame": null,
+     "lastError": null,
+     "processes": [
+      {
+       "purpose": "video-capabilities",
+       "pid": 4000,
+       "startedAt": "<time>",
+       "spawnObserved": true,
+       "streamsSettled": true,
+       "stderr": "[video4linux2,v4l2 @ 0x1] Compressed:       mjpeg :          Motion-JPEG : 160x144\n",
+       "exitCode": 0,
+       "signal": null,
+       "exitedAt": "<time>",
+       "closedAt": "<time>"
+      },
+      {
+       "purpose": "preview",
+       "pid": 4001,
+       "startedAt": "<time>",
+       "spawnObserved": true,
+       "streamsSettled": true,
+       "stderr": "",
+       "exitCode": 0,
+       "signal": null,
+       "exitedAt": "<time>",
+       "closedAt": "<time>"
+      }
+     ],
+     "sampleEvidence": "encoded-output",
+     "sourceGeneration": 1,
+     "sourceClock": "ffmpeg-relative-input"
+    }
+   }
+  },
+  {
+   "answer": {
+    "sessionId": "<session-id>",
+    "stateSequence": 4,
+    "connection": "connected",
+    "selection": {
+     "videoDeviceId": "linux-video-0000000000000000000000000000000000000000000000000000000000000000",
+     "videoLabel": "Chromatic 0",
+     "player": "Player 2"
+    },
+    "permissions": {
+     "video": "not_required",
+     "audio": "not_supported"
+    },
+    "source": {
+     "width": 16,
+     "height": 16,
+     "firstPTS": 0.016667,
+     "lastPTS": 0.016667,
+     "videoSamples": 1,
+     "audioSamples": 0
+    },
+    "recording": {
+     "captureId": "<uuid-2>",
+     "state": "recording",
+     "durationMs": "<durationMs>",
+     "requestedDurationMs": 5000,
+     "deadlineUnixMs": "<deadlineUnixMs>",
+     "videoSamples": 0,
+     "audioSamples": 0,
+     "droppedVideoSamples": null,
+     "droppedAudioSamples": 0
+    },
+    "latestFrame": null,
+    "lastError": null,
+    "processes": [
+     {
+      "purpose": "video-capabilities",
+      "pid": 4000,
+      "startedAt": "<time>",
+      "spawnObserved": true,
+      "streamsSettled": true,
+      "stderr": "[video4linux2,v4l2 @ 0x1] Compressed:       mjpeg :          Motion-JPEG : 160x144\n",
+      "exitCode": 0,
+      "signal": null,
+      "exitedAt": "<time>",
+      "closedAt": "<time>"
+     },
+     {
+      "purpose": "preview",
+      "pid": 4001,
+      "startedAt": "<time>",
+      "spawnObserved": true,
+      "streamsSettled": true,
+      "stderr": "",
+      "exitCode": 0,
+      "signal": null,
+      "exitedAt": "<time>",
+      "closedAt": "<time>"
+     },
+     {
+      "purpose": "recording",
+      "pid": 4002,
+      "startedAt": "<time>",
+      "spawnObserved": true,
+      "streamsSettled": false,
+      "stderr": ""
+     }
+    ],
+    "sampleEvidence": "encoded-output",
+    "sourceGeneration": 2,
+    "sourceClock": "ffmpeg-relative-input"
+   }
+  },
+  {
+   "request": "status"
+  },
+  {
+   "answer": {
+    "sessionId": "<session-id>",
+    "stateSequence": 6,
+    "connection": "connected",
+    "selection": {
+     "videoDeviceId": "linux-video-0000000000000000000000000000000000000000000000000000000000000000",
+     "videoLabel": "Chromatic 0",
+     "player": "Player 2"
+    },
+    "permissions": {
+     "video": "not_required",
+     "audio": "not_supported"
+    },
+    "source": {
+     "width": 16,
+     "height": 16,
+     "firstPTS": 0.016667,
+     "lastPTS": 0.016667,
+     "videoSamples": 1,
+     "audioSamples": 0
+    },
+    "recording": {
+     "captureId": "<uuid-2>",
+     "state": "recording",
+     "durationMs": "<durationMs>",
+     "requestedDurationMs": 5000,
+     "deadlineUnixMs": "<deadlineUnixMs>",
+     "videoSamples": 3,
+     "audioSamples": 0,
+     "droppedVideoSamples": null,
+     "droppedAudioSamples": 0
+    },
+    "latestFrame": {
+     "frameId": 2,
+     "basename": "preview-<uuid-3>.jpeg",
+     "bytes": 287,
+     "sha256": "<the JPEG frame>",
+     "width": 16,
+     "height": 16,
+     "sourcePTS": 0.016667,
+     "format": "jpeg"
+    },
+    "lastError": null,
+    "processes": [
+     {
+      "purpose": "video-capabilities",
+      "pid": 4000,
+      "startedAt": "<time>",
+      "spawnObserved": true,
+      "streamsSettled": true,
+      "stderr": "[video4linux2,v4l2 @ 0x1] Compressed:       mjpeg :          Motion-JPEG : 160x144\n",
+      "exitCode": 0,
+      "signal": null,
+      "exitedAt": "<time>",
+      "closedAt": "<time>"
+     },
+     {
+      "purpose": "preview",
+      "pid": 4001,
+      "startedAt": "<time>",
+      "spawnObserved": true,
+      "streamsSettled": true,
+      "stderr": "",
+      "exitCode": 0,
+      "signal": null,
+      "exitedAt": "<time>",
+      "closedAt": "<time>"
+     },
+     {
+      "purpose": "recording",
+      "pid": 4002,
+      "startedAt": "<time>",
+      "spawnObserved": true,
+      "streamsSettled": false,
+      "stderr": ""
+     }
+    ],
+    "sampleEvidence": "encoded-output",
+    "sourceGeneration": 2,
+    "sourceClock": "ffmpeg-relative-input"
+   }
+  },
+  {
+   "request": "stop_recording"
+  },
+  {
+   "event": {
+    "event": "recording_finished",
+    "sessionId": "<session-id>",
+    "stateSequence": 7,
+    "recording": {
+     "captureId": "<uuid-2>",
+     "state": "complete",
+     "basename": "capture-<uuid-2>.webm",
+     "format": "webm",
+     "bytes": 87,
+     "sha256": "4429e0c2809108426c6e485aed4ed4b89a64d5c035df7dd442a1a520ad6b598f",
+     "durationMs": "<durationMs>",
+     "requestedDurationMs": 5000,
+     "videoSamples": 3,
+     "audioSamples": 0,
+     "droppedVideoSamples": null,
+     "droppedAudioSamples": 0,
+     "reason": "stop",
+     "error": null,
+     "devicesReleased": true,
+     "processes": [
+      {
+       "purpose": "video-capabilities",
+       "pid": 4000,
+       "startedAt": "<time>",
+       "spawnObserved": true,
+       "streamsSettled": true,
+       "stderr": "[video4linux2,v4l2 @ 0x1] Compressed:       mjpeg :          Motion-JPEG : 160x144\n",
+       "exitCode": 0,
+       "signal": null,
+       "exitedAt": "<time>",
+       "closedAt": "<time>"
+      },
+      {
+       "purpose": "preview",
+       "pid": 4001,
+       "startedAt": "<time>",
+       "spawnObserved": true,
+       "streamsSettled": true,
+       "stderr": "",
+       "exitCode": 0,
+       "signal": null,
+       "exitedAt": "<time>",
+       "closedAt": "<time>"
+      },
+      {
+       "purpose": "recording",
+       "pid": 4002,
+       "startedAt": "<time>",
+       "spawnObserved": true,
+       "streamsSettled": true,
+       "stderr": "",
+       "exitCode": 0,
+       "signal": null,
+       "exitedAt": "<time>",
+       "closedAt": "<time>"
+      }
+     ],
+     "sampleEvidence": "encoded-output",
+     "encodedDurationMs": 50.001,
+     "sourceGeneration": 2,
+     "sourceClock": "ffmpeg-relative-input"
+    }
+   }
+  },
+  {
+   "event": {
+    "event": "status",
+    "status": {
+     "sessionId": "<session-id>",
+     "stateSequence": 8,
+     "connection": "disconnected",
+     "selection": {
+      "videoDeviceId": "linux-video-0000000000000000000000000000000000000000000000000000000000000000",
+      "videoLabel": "Chromatic 0",
+      "player": "Player 2"
+     },
+     "permissions": {
+      "video": "not_required",
+      "audio": "not_supported"
+     },
+     "source": null,
+     "recording": {
+      "captureId": "<uuid-2>",
+      "state": "complete",
+      "basename": "capture-<uuid-2>.webm",
+      "format": "webm",
+      "bytes": 87,
+      "sha256": "4429e0c2809108426c6e485aed4ed4b89a64d5c035df7dd442a1a520ad6b598f",
+      "durationMs": "<durationMs>",
+      "requestedDurationMs": 5000,
+      "videoSamples": 3,
+      "audioSamples": 0,
+      "droppedVideoSamples": null,
+      "droppedAudioSamples": 0,
+      "reason": "stop",
+      "error": null,
+      "devicesReleased": true,
+      "processes": [
+       {
+        "purpose": "video-capabilities",
+        "pid": 4000,
+        "startedAt": "<time>",
+        "spawnObserved": true,
+        "streamsSettled": true,
+        "stderr": "[video4linux2,v4l2 @ 0x1] Compressed:       mjpeg :          Motion-JPEG : 160x144\n",
+        "exitCode": 0,
+        "signal": null,
+        "exitedAt": "<time>",
+        "closedAt": "<time>"
+       },
+       {
+        "purpose": "preview",
+        "pid": 4001,
+        "startedAt": "<time>",
+        "spawnObserved": true,
+        "streamsSettled": true,
+        "stderr": "",
+        "exitCode": 0,
+        "signal": null,
+        "exitedAt": "<time>",
+        "closedAt": "<time>"
+       },
+       {
+        "purpose": "recording",
+        "pid": 4002,
+        "startedAt": "<time>",
+        "spawnObserved": true,
+        "streamsSettled": true,
+        "stderr": "",
+        "exitCode": 0,
+        "signal": null,
+        "exitedAt": "<time>",
+        "closedAt": "<time>"
+       }
+      ],
+      "sampleEvidence": "encoded-output",
+      "encodedDurationMs": 50.001,
+      "sourceGeneration": 2,
+      "sourceClock": "ffmpeg-relative-input"
+     },
+     "latestFrame": null,
+     "lastError": null,
+     "processes": [
+      {
+       "purpose": "video-capabilities",
+       "pid": 4000,
+       "startedAt": "<time>",
+       "spawnObserved": true,
+       "streamsSettled": true,
+       "stderr": "[video4linux2,v4l2 @ 0x1] Compressed:       mjpeg :          Motion-JPEG : 160x144\n",
+       "exitCode": 0,
+       "signal": null,
+       "exitedAt": "<time>",
+       "closedAt": "<time>"
+      },
+      {
+       "purpose": "preview",
+       "pid": 4001,
+       "startedAt": "<time>",
+       "spawnObserved": true,
+       "streamsSettled": true,
+       "stderr": "",
+       "exitCode": 0,
+       "signal": null,
+       "exitedAt": "<time>",
+       "closedAt": "<time>"
+      },
+      {
+       "purpose": "recording",
+       "pid": 4002,
+       "startedAt": "<time>",
+       "spawnObserved": true,
+       "streamsSettled": true,
+       "stderr": "",
+       "exitCode": 0,
+       "signal": null,
+       "exitedAt": "<time>",
+       "closedAt": "<time>"
+      }
+     ],
+     "sampleEvidence": "encoded-output",
+     "sourceGeneration": 2,
+     "sourceClock": "ffmpeg-relative-input"
+    }
+   }
+  },
+  {
+   "answer": {
+    "sessionId": "<session-id>",
+    "stateSequence": 9,
+    "connection": "connected",
+    "selection": {
+     "videoDeviceId": "linux-video-0000000000000000000000000000000000000000000000000000000000000000",
+     "videoLabel": "Chromatic 0",
+     "player": "Player 2"
+    },
+    "permissions": {
+     "video": "not_required",
+     "audio": "not_supported"
+    },
+    "source": {
+     "width": 16,
+     "height": 16,
+     "firstPTS": 0.016667,
+     "lastPTS": 0.016667,
+     "videoSamples": 1,
+     "audioSamples": 0
+    },
+    "recording": {
+     "captureId": "<uuid-2>",
+     "state": "complete",
+     "basename": "capture-<uuid-2>.webm",
+     "format": "webm",
+     "bytes": 87,
+     "sha256": "4429e0c2809108426c6e485aed4ed4b89a64d5c035df7dd442a1a520ad6b598f",
+     "durationMs": "<durationMs>",
+     "requestedDurationMs": 5000,
+     "videoSamples": 3,
+     "audioSamples": 0,
+     "droppedVideoSamples": null,
+     "droppedAudioSamples": 0,
+     "reason": "stop",
+     "error": null,
+     "devicesReleased": true,
+     "processes": [
+      {
+       "purpose": "video-capabilities",
+       "pid": 4000,
+       "startedAt": "<time>",
+       "spawnObserved": true,
+       "streamsSettled": true,
+       "stderr": "[video4linux2,v4l2 @ 0x1] Compressed:       mjpeg :          Motion-JPEG : 160x144\n",
+       "exitCode": 0,
+       "signal": null,
+       "exitedAt": "<time>",
+       "closedAt": "<time>"
+      },
+      {
+       "purpose": "preview",
+       "pid": 4001,
+       "startedAt": "<time>",
+       "spawnObserved": true,
+       "streamsSettled": true,
+       "stderr": "",
+       "exitCode": 0,
+       "signal": null,
+       "exitedAt": "<time>",
+       "closedAt": "<time>"
+      },
+      {
+       "purpose": "recording",
+       "pid": 4002,
+       "startedAt": "<time>",
+       "spawnObserved": true,
+       "streamsSettled": true,
+       "stderr": "",
+       "exitCode": 0,
+       "signal": null,
+       "exitedAt": "<time>",
+       "closedAt": "<time>"
+      }
+     ],
+     "sampleEvidence": "encoded-output",
+     "encodedDurationMs": 50.001,
+     "sourceGeneration": 2,
+     "sourceClock": "ffmpeg-relative-input"
+    },
+    "latestFrame": null,
+    "lastError": null,
+    "processes": [
+     {
+      "purpose": "video-capabilities",
+      "pid": 4000,
+      "startedAt": "<time>",
+      "spawnObserved": true,
+      "streamsSettled": true,
+      "stderr": "[video4linux2,v4l2 @ 0x1] Compressed:       mjpeg :          Motion-JPEG : 160x144\n",
+      "exitCode": 0,
+      "signal": null,
+      "exitedAt": "<time>",
+      "closedAt": "<time>"
+     },
+     {
+      "purpose": "preview",
+      "pid": 4001,
+      "startedAt": "<time>",
+      "spawnObserved": true,
+      "streamsSettled": true,
+      "stderr": "",
+      "exitCode": 0,
+      "signal": null,
+      "exitedAt": "<time>",
+      "closedAt": "<time>"
+     },
+     {
+      "purpose": "recording",
+      "pid": 4002,
+      "startedAt": "<time>",
+      "spawnObserved": true,
+      "streamsSettled": true,
+      "stderr": "",
+      "exitCode": 0,
+      "signal": null,
+      "exitedAt": "<time>",
+      "closedAt": "<time>"
+     },
+     {
+      "purpose": "preview",
+      "pid": 4003,
+      "startedAt": "<time>",
+      "spawnObserved": true,
+      "streamsSettled": false,
+      "stderr": ""
+     }
+    ],
+    "sampleEvidence": "encoded-output",
+    "sourceGeneration": 3,
+    "sourceClock": "ffmpeg-relative-input"
+   }
+  },
+  {
+   "request": "start_recording",
+   "fields": {
+    "durationMs": 5000,
+    "captureId": "<uuid-4>"
+   }
+  },
+  {
+   "event": {
+    "event": "status",
+    "status": {
+     "sessionId": "<session-id>",
+     "stateSequence": 10,
+     "connection": "disconnected",
+     "selection": {
+      "videoDeviceId": "linux-video-0000000000000000000000000000000000000000000000000000000000000000",
+      "videoLabel": "Chromatic 0",
+      "player": "Player 2"
+     },
+     "permissions": {
+      "video": "not_required",
+      "audio": "not_supported"
+     },
+     "source": null,
+     "recording": {
+      "captureId": "<uuid-2>",
+      "state": "complete",
+      "basename": "capture-<uuid-2>.webm",
+      "format": "webm",
+      "bytes": 87,
+      "sha256": "4429e0c2809108426c6e485aed4ed4b89a64d5c035df7dd442a1a520ad6b598f",
+      "durationMs": "<durationMs>",
+      "requestedDurationMs": 5000,
+      "videoSamples": 3,
+      "audioSamples": 0,
+      "droppedVideoSamples": null,
+      "droppedAudioSamples": 0,
+      "reason": "stop",
+      "error": null,
+      "devicesReleased": true,
+      "processes": [
+       {
+        "purpose": "video-capabilities",
+        "pid": 4000,
+        "startedAt": "<time>",
+        "spawnObserved": true,
+        "streamsSettled": true,
+        "stderr": "[video4linux2,v4l2 @ 0x1] Compressed:       mjpeg :          Motion-JPEG : 160x144\n",
+        "exitCode": 0,
+        "signal": null,
+        "exitedAt": "<time>",
+        "closedAt": "<time>"
+       },
+       {
+        "purpose": "preview",
+        "pid": 4001,
+        "startedAt": "<time>",
+        "spawnObserved": true,
+        "streamsSettled": true,
+        "stderr": "",
+        "exitCode": 0,
+        "signal": null,
+        "exitedAt": "<time>",
+        "closedAt": "<time>"
+       },
+       {
+        "purpose": "recording",
+        "pid": 4002,
+        "startedAt": "<time>",
+        "spawnObserved": true,
+        "streamsSettled": true,
+        "stderr": "",
+        "exitCode": 0,
+        "signal": null,
+        "exitedAt": "<time>",
+        "closedAt": "<time>"
+       }
+      ],
+      "sampleEvidence": "encoded-output",
+      "encodedDurationMs": 50.001,
+      "sourceGeneration": 2,
+      "sourceClock": "ffmpeg-relative-input"
+     },
+     "latestFrame": null,
+     "lastError": null,
+     "processes": [
+      {
+       "purpose": "video-capabilities",
+       "pid": 4000,
+       "startedAt": "<time>",
+       "spawnObserved": true,
+       "streamsSettled": true,
+       "stderr": "[video4linux2,v4l2 @ 0x1] Compressed:       mjpeg :          Motion-JPEG : 160x144\n",
+       "exitCode": 0,
+       "signal": null,
+       "exitedAt": "<time>",
+       "closedAt": "<time>"
+      },
+      {
+       "purpose": "preview",
+       "pid": 4001,
+       "startedAt": "<time>",
+       "spawnObserved": true,
+       "streamsSettled": true,
+       "stderr": "",
+       "exitCode": 0,
+       "signal": null,
+       "exitedAt": "<time>",
+       "closedAt": "<time>"
+      },
+      {
+       "purpose": "recording",
+       "pid": 4002,
+       "startedAt": "<time>",
+       "spawnObserved": true,
+       "streamsSettled": true,
+       "stderr": "",
+       "exitCode": 0,
+       "signal": null,
+       "exitedAt": "<time>",
+       "closedAt": "<time>"
+      },
+      {
+       "purpose": "preview",
+       "pid": 4003,
+       "startedAt": "<time>",
+       "spawnObserved": true,
+       "streamsSettled": true,
+       "stderr": "",
+       "exitCode": 0,
+       "signal": null,
+       "exitedAt": "<time>",
+       "closedAt": "<time>"
+      }
+     ],
+     "sampleEvidence": "encoded-output",
+     "sourceGeneration": 3,
+     "sourceClock": "ffmpeg-relative-input"
+    }
+   }
+  },
+  {
+   "answer": {
+    "sessionId": "<session-id>",
+    "stateSequence": 11,
+    "connection": "connected",
+    "selection": {
+     "videoDeviceId": "linux-video-0000000000000000000000000000000000000000000000000000000000000000",
+     "videoLabel": "Chromatic 0",
+     "player": "Player 2"
+    },
+    "permissions": {
+     "video": "not_required",
+     "audio": "not_supported"
+    },
+    "source": {
+     "width": 16,
+     "height": 16,
+     "firstPTS": 0.016667,
+     "lastPTS": 0.016667,
+     "videoSamples": 1,
+     "audioSamples": 0
+    },
+    "recording": {
+     "captureId": "<uuid-4>",
+     "state": "recording",
+     "durationMs": "<durationMs>",
+     "requestedDurationMs": 5000,
+     "deadlineUnixMs": "<deadlineUnixMs>",
+     "videoSamples": 0,
+     "audioSamples": 0,
+     "droppedVideoSamples": null,
+     "droppedAudioSamples": 0
+    },
+    "latestFrame": null,
+    "lastError": null,
+    "processes": [
+     {
+      "purpose": "video-capabilities",
+      "pid": 4000,
+      "startedAt": "<time>",
+      "spawnObserved": true,
+      "streamsSettled": true,
+      "stderr": "[video4linux2,v4l2 @ 0x1] Compressed:       mjpeg :          Motion-JPEG : 160x144\n",
+      "exitCode": 0,
+      "signal": null,
+      "exitedAt": "<time>",
+      "closedAt": "<time>"
+     },
+     {
+      "purpose": "preview",
+      "pid": 4001,
+      "startedAt": "<time>",
+      "spawnObserved": true,
+      "streamsSettled": true,
+      "stderr": "",
+      "exitCode": 0,
+      "signal": null,
+      "exitedAt": "<time>",
+      "closedAt": "<time>"
+     },
+     {
+      "purpose": "recording",
+      "pid": 4002,
+      "startedAt": "<time>",
+      "spawnObserved": true,
+      "streamsSettled": true,
+      "stderr": "",
+      "exitCode": 0,
+      "signal": null,
+      "exitedAt": "<time>",
+      "closedAt": "<time>"
+     },
+     {
+      "purpose": "preview",
+      "pid": 4003,
+      "startedAt": "<time>",
+      "spawnObserved": true,
+      "streamsSettled": true,
+      "stderr": "",
+      "exitCode": 0,
+      "signal": null,
+      "exitedAt": "<time>",
+      "closedAt": "<time>"
+     },
+     {
+      "purpose": "recording",
+      "pid": 4004,
+      "startedAt": "<time>",
+      "spawnObserved": true,
+      "streamsSettled": false,
+      "stderr": ""
+     }
+    ],
+    "sampleEvidence": "encoded-output",
+    "sourceGeneration": 4,
+    "sourceClock": "ffmpeg-relative-input"
+   }
+  },
+  {
+   "request": "disconnect"
+  },
+  {
+   "event": {
+    "event": "recording_finished",
+    "sessionId": "<session-id>",
+    "stateSequence": 12,
+    "recording": {
+     "captureId": "<uuid-4>",
+     "state": "complete",
+     "basename": "capture-<uuid-4>.webm",
+     "format": "webm",
+     "bytes": 29,
+     "sha256": "<a WebM packet>",
+     "durationMs": "<durationMs>",
+     "requestedDurationMs": 5000,
+     "videoSamples": 1,
+     "audioSamples": 0,
+     "droppedVideoSamples": null,
+     "droppedAudioSamples": 0,
+     "reason": "disconnect",
+     "error": null,
+     "devicesReleased": true,
+     "processes": [
+      {
+       "purpose": "video-capabilities",
+       "pid": 4000,
+       "startedAt": "<time>",
+       "spawnObserved": true,
+       "streamsSettled": true,
+       "stderr": "[video4linux2,v4l2 @ 0x1] Compressed:       mjpeg :          Motion-JPEG : 160x144\n",
+       "exitCode": 0,
+       "signal": null,
+       "exitedAt": "<time>",
+       "closedAt": "<time>"
+      },
+      {
+       "purpose": "preview",
+       "pid": 4001,
+       "startedAt": "<time>",
+       "spawnObserved": true,
+       "streamsSettled": true,
+       "stderr": "",
+       "exitCode": 0,
+       "signal": null,
+       "exitedAt": "<time>",
+       "closedAt": "<time>"
+      },
+      {
+       "purpose": "recording",
+       "pid": 4002,
+       "startedAt": "<time>",
+       "spawnObserved": true,
+       "streamsSettled": true,
+       "stderr": "",
+       "exitCode": 0,
+       "signal": null,
+       "exitedAt": "<time>",
+       "closedAt": "<time>"
+      },
+      {
+       "purpose": "preview",
+       "pid": 4003,
+       "startedAt": "<time>",
+       "spawnObserved": true,
+       "streamsSettled": true,
+       "stderr": "",
+       "exitCode": 0,
+       "signal": null,
+       "exitedAt": "<time>",
+       "closedAt": "<time>"
+      },
+      {
+       "purpose": "recording",
+       "pid": 4004,
+       "startedAt": "<time>",
+       "spawnObserved": true,
+       "streamsSettled": true,
+       "stderr": "",
+       "exitCode": 0,
+       "signal": null,
+       "exitedAt": "<time>",
+       "closedAt": "<time>"
+      }
+     ],
+     "sampleEvidence": "encoded-output",
+     "encodedDurationMs": 16.667,
+     "sourceGeneration": 4,
+     "sourceClock": "ffmpeg-relative-input"
+    }
+   }
+  },
+  {
+   "event": {
+    "event": "status",
+    "status": {
+     "sessionId": "<session-id>",
+     "stateSequence": 13,
+     "connection": "disconnected",
+     "selection": {
+      "videoDeviceId": "linux-video-0000000000000000000000000000000000000000000000000000000000000000",
+      "videoLabel": "Chromatic 0",
+      "player": "Player 2"
+     },
+     "permissions": {
+      "video": "not_required",
+      "audio": "not_supported"
+     },
+     "source": null,
+     "recording": {
+      "captureId": "<uuid-4>",
+      "state": "complete",
+      "basename": "capture-<uuid-4>.webm",
+      "format": "webm",
+      "bytes": 29,
+      "sha256": "<a WebM packet>",
+      "durationMs": "<durationMs>",
+      "requestedDurationMs": 5000,
+      "videoSamples": 1,
+      "audioSamples": 0,
+      "droppedVideoSamples": null,
+      "droppedAudioSamples": 0,
+      "reason": "disconnect",
+      "error": null,
+      "devicesReleased": true,
+      "processes": [
+       {
+        "purpose": "video-capabilities",
+        "pid": 4000,
+        "startedAt": "<time>",
+        "spawnObserved": true,
+        "streamsSettled": true,
+        "stderr": "[video4linux2,v4l2 @ 0x1] Compressed:       mjpeg :          Motion-JPEG : 160x144\n",
+        "exitCode": 0,
+        "signal": null,
+        "exitedAt": "<time>",
+        "closedAt": "<time>"
+       },
+       {
+        "purpose": "preview",
+        "pid": 4001,
+        "startedAt": "<time>",
+        "spawnObserved": true,
+        "streamsSettled": true,
+        "stderr": "",
+        "exitCode": 0,
+        "signal": null,
+        "exitedAt": "<time>",
+        "closedAt": "<time>"
+       },
+       {
+        "purpose": "recording",
+        "pid": 4002,
+        "startedAt": "<time>",
+        "spawnObserved": true,
+        "streamsSettled": true,
+        "stderr": "",
+        "exitCode": 0,
+        "signal": null,
+        "exitedAt": "<time>",
+        "closedAt": "<time>"
+       },
+       {
+        "purpose": "preview",
+        "pid": 4003,
+        "startedAt": "<time>",
+        "spawnObserved": true,
+        "streamsSettled": true,
+        "stderr": "",
+        "exitCode": 0,
+        "signal": null,
+        "exitedAt": "<time>",
+        "closedAt": "<time>"
+       },
+       {
+        "purpose": "recording",
+        "pid": 4004,
+        "startedAt": "<time>",
+        "spawnObserved": true,
+        "streamsSettled": true,
+        "stderr": "",
+        "exitCode": 0,
+        "signal": null,
+        "exitedAt": "<time>",
+        "closedAt": "<time>"
+       }
+      ],
+      "sampleEvidence": "encoded-output",
+      "encodedDurationMs": 16.667,
+      "sourceGeneration": 4,
+      "sourceClock": "ffmpeg-relative-input"
+     },
+     "latestFrame": null,
+     "lastError": null,
+     "processes": [
+      {
+       "purpose": "video-capabilities",
+       "pid": 4000,
+       "startedAt": "<time>",
+       "spawnObserved": true,
+       "streamsSettled": true,
+       "stderr": "[video4linux2,v4l2 @ 0x1] Compressed:       mjpeg :          Motion-JPEG : 160x144\n",
+       "exitCode": 0,
+       "signal": null,
+       "exitedAt": "<time>",
+       "closedAt": "<time>"
+      },
+      {
+       "purpose": "preview",
+       "pid": 4001,
+       "startedAt": "<time>",
+       "spawnObserved": true,
+       "streamsSettled": true,
+       "stderr": "",
+       "exitCode": 0,
+       "signal": null,
+       "exitedAt": "<time>",
+       "closedAt": "<time>"
+      },
+      {
+       "purpose": "recording",
+       "pid": 4002,
+       "startedAt": "<time>",
+       "spawnObserved": true,
+       "streamsSettled": true,
+       "stderr": "",
+       "exitCode": 0,
+       "signal": null,
+       "exitedAt": "<time>",
+       "closedAt": "<time>"
+      },
+      {
+       "purpose": "preview",
+       "pid": 4003,
+       "startedAt": "<time>",
+       "spawnObserved": true,
+       "streamsSettled": true,
+       "stderr": "",
+       "exitCode": 0,
+       "signal": null,
+       "exitedAt": "<time>",
+       "closedAt": "<time>"
+      },
+      {
+       "purpose": "recording",
+       "pid": 4004,
+       "startedAt": "<time>",
+       "spawnObserved": true,
+       "streamsSettled": true,
+       "stderr": "",
+       "exitCode": 0,
+       "signal": null,
+       "exitedAt": "<time>",
+       "closedAt": "<time>"
+      }
+     ],
+     "sampleEvidence": "encoded-output",
+     "sourceGeneration": 4,
+     "sourceClock": "ffmpeg-relative-input"
+    }
+   }
+  },
+  {
+   "answer": {
+    "sessionId": "<session-id>",
+    "stateSequence": 14,
+    "connection": "disconnected",
+    "selection": {
+     "videoDeviceId": "linux-video-0000000000000000000000000000000000000000000000000000000000000000",
+     "videoLabel": "Chromatic 0",
+     "player": "Player 2"
+    },
+    "permissions": {
+     "video": "not_required",
+     "audio": "not_supported"
+    },
+    "source": null,
+    "recording": {
+     "captureId": "<uuid-4>",
+     "state": "complete",
+     "basename": "capture-<uuid-4>.webm",
+     "format": "webm",
+     "bytes": 29,
+     "sha256": "<a WebM packet>",
+     "durationMs": "<durationMs>",
+     "requestedDurationMs": 5000,
+     "videoSamples": 1,
+     "audioSamples": 0,
+     "droppedVideoSamples": null,
+     "droppedAudioSamples": 0,
+     "reason": "disconnect",
+     "error": null,
+     "devicesReleased": true,
+     "processes": [
+      {
+       "purpose": "video-capabilities",
+       "pid": 4000,
+       "startedAt": "<time>",
+       "spawnObserved": true,
+       "streamsSettled": true,
+       "stderr": "[video4linux2,v4l2 @ 0x1] Compressed:       mjpeg :          Motion-JPEG : 160x144\n",
+       "exitCode": 0,
+       "signal": null,
+       "exitedAt": "<time>",
+       "closedAt": "<time>"
+      },
+      {
+       "purpose": "preview",
+       "pid": 4001,
+       "startedAt": "<time>",
+       "spawnObserved": true,
+       "streamsSettled": true,
+       "stderr": "",
+       "exitCode": 0,
+       "signal": null,
+       "exitedAt": "<time>",
+       "closedAt": "<time>"
+      },
+      {
+       "purpose": "recording",
+       "pid": 4002,
+       "startedAt": "<time>",
+       "spawnObserved": true,
+       "streamsSettled": true,
+       "stderr": "",
+       "exitCode": 0,
+       "signal": null,
+       "exitedAt": "<time>",
+       "closedAt": "<time>"
+      },
+      {
+       "purpose": "preview",
+       "pid": 4003,
+       "startedAt": "<time>",
+       "spawnObserved": true,
+       "streamsSettled": true,
+       "stderr": "",
+       "exitCode": 0,
+       "signal": null,
+       "exitedAt": "<time>",
+       "closedAt": "<time>"
+      },
+      {
+       "purpose": "recording",
+       "pid": 4004,
+       "startedAt": "<time>",
+       "spawnObserved": true,
+       "streamsSettled": true,
+       "stderr": "",
+       "exitCode": 0,
+       "signal": null,
+       "exitedAt": "<time>",
+       "closedAt": "<time>"
+      }
+     ],
+     "sampleEvidence": "encoded-output",
+     "encodedDurationMs": 16.667,
+     "sourceGeneration": 4,
+     "sourceClock": "ffmpeg-relative-input"
+    },
+    "latestFrame": null,
+    "lastError": null,
+    "processes": [
+     {
+      "purpose": "video-capabilities",
+      "pid": 4000,
+      "startedAt": "<time>",
+      "spawnObserved": true,
+      "streamsSettled": true,
+      "stderr": "[video4linux2,v4l2 @ 0x1] Compressed:       mjpeg :          Motion-JPEG : 160x144\n",
+      "exitCode": 0,
+      "signal": null,
+      "exitedAt": "<time>",
+      "closedAt": "<time>"
+     },
+     {
+      "purpose": "preview",
+      "pid": 4001,
+      "startedAt": "<time>",
+      "spawnObserved": true,
+      "streamsSettled": true,
+      "stderr": "",
+      "exitCode": 0,
+      "signal": null,
+      "exitedAt": "<time>",
+      "closedAt": "<time>"
+     },
+     {
+      "purpose": "recording",
+      "pid": 4002,
+      "startedAt": "<time>",
+      "spawnObserved": true,
+      "streamsSettled": true,
+      "stderr": "",
+      "exitCode": 0,
+      "signal": null,
+      "exitedAt": "<time>",
+      "closedAt": "<time>"
+     },
+     {
+      "purpose": "preview",
+      "pid": 4003,
+      "startedAt": "<time>",
+      "spawnObserved": true,
+      "streamsSettled": true,
+      "stderr": "",
+      "exitCode": 0,
+      "signal": null,
+      "exitedAt": "<time>",
+      "closedAt": "<time>"
+     },
+     {
+      "purpose": "recording",
+      "pid": 4004,
+      "startedAt": "<time>",
+      "spawnObserved": true,
+      "streamsSettled": true,
+      "stderr": "",
+      "exitCode": 0,
+      "signal": null,
+      "exitedAt": "<time>",
+      "closedAt": "<time>"
+     }
+    ],
+    "sampleEvidence": "encoded-output",
+    "sourceGeneration": 4,
+    "sourceClock": "ffmpeg-relative-input"
+   }
+  },
+  {
+   "request": "list"
+  },
+  {
+   "answer": {
+    "sessionId": "<session-id>",
+    "stateSequence": 15,
+    "inventoryId": "<uuid-5>",
+    "permissions": {
+     "video": "not_required",
+     "audio": "not_supported"
+    },
+    "videoDevices": [
+     {
+      "deviceId": "linux-video-0000000000000000000000000000000000000000000000000000000000000000",
+      "label": "Chromatic 0",
+      "player": "Player 2",
+      "formats": []
+     }
+    ],
+    "audioDevices": [],
+    "counts": {
+     "video": {
+      "total": 1,
+      "unlabeled": 0,
+      "unsupported": 0,
+      "omitted": 0
+     },
+     "audio": {
+      "total": 0,
+      "unlabeled": 0,
+      "unsupported": 0,
+      "omitted": 0
+     }
+    }
+   }
+  },
+  {
+   "request": "connect",
+   "fields": {
+    "inventoryId": "<uuid-5>",
+    "selection": {
+     "videoDeviceId": "linux-video-0000000000000000000000000000000000000000000000000000000000000000"
+    }
+   }
+  },
+  {
+   "answer": {
+    "sessionId": "<session-id>",
+    "stateSequence": 16,
+    "connection": "connected",
+    "selection": {
+     "videoDeviceId": "linux-video-0000000000000000000000000000000000000000000000000000000000000000",
+     "videoLabel": "Chromatic 0",
+     "player": "Player 2"
+    },
+    "permissions": {
+     "video": "not_required",
+     "audio": "not_supported"
+    },
+    "source": {
+     "width": 16,
+     "height": 16,
+     "firstPTS": 0.016667,
+     "lastPTS": 0.016667,
+     "videoSamples": 1,
+     "audioSamples": 0
+    },
+    "recording": {
+     "captureId": "<uuid-4>",
+     "state": "complete",
+     "basename": "capture-<uuid-4>.webm",
+     "format": "webm",
+     "bytes": 29,
+     "sha256": "<a WebM packet>",
+     "durationMs": "<durationMs>",
+     "requestedDurationMs": 5000,
+     "videoSamples": 1,
+     "audioSamples": 0,
+     "droppedVideoSamples": null,
+     "droppedAudioSamples": 0,
+     "reason": "disconnect",
+     "error": null,
+     "devicesReleased": true,
+     "processes": [
+      {
+       "purpose": "video-capabilities",
+       "pid": 4000,
+       "startedAt": "<time>",
+       "spawnObserved": true,
+       "streamsSettled": true,
+       "stderr": "[video4linux2,v4l2 @ 0x1] Compressed:       mjpeg :          Motion-JPEG : 160x144\n",
+       "exitCode": 0,
+       "signal": null,
+       "exitedAt": "<time>",
+       "closedAt": "<time>"
+      },
+      {
+       "purpose": "preview",
+       "pid": 4001,
+       "startedAt": "<time>",
+       "spawnObserved": true,
+       "streamsSettled": true,
+       "stderr": "",
+       "exitCode": 0,
+       "signal": null,
+       "exitedAt": "<time>",
+       "closedAt": "<time>"
+      },
+      {
+       "purpose": "recording",
+       "pid": 4002,
+       "startedAt": "<time>",
+       "spawnObserved": true,
+       "streamsSettled": true,
+       "stderr": "",
+       "exitCode": 0,
+       "signal": null,
+       "exitedAt": "<time>",
+       "closedAt": "<time>"
+      },
+      {
+       "purpose": "preview",
+       "pid": 4003,
+       "startedAt": "<time>",
+       "spawnObserved": true,
+       "streamsSettled": true,
+       "stderr": "",
+       "exitCode": 0,
+       "signal": null,
+       "exitedAt": "<time>",
+       "closedAt": "<time>"
+      },
+      {
+       "purpose": "recording",
+       "pid": 4004,
+       "startedAt": "<time>",
+       "spawnObserved": true,
+       "streamsSettled": true,
+       "stderr": "",
+       "exitCode": 0,
+       "signal": null,
+       "exitedAt": "<time>",
+       "closedAt": "<time>"
+      }
+     ],
+     "sampleEvidence": "encoded-output",
+     "encodedDurationMs": 16.667,
+     "sourceGeneration": 4,
+     "sourceClock": "ffmpeg-relative-input"
+    },
+    "latestFrame": null,
+    "lastError": null,
+    "processes": [
+     {
+      "purpose": "video-capabilities",
+      "pid": 4000,
+      "startedAt": "<time>",
+      "spawnObserved": true,
+      "streamsSettled": true,
+      "stderr": "[video4linux2,v4l2 @ 0x1] Compressed:       mjpeg :          Motion-JPEG : 160x144\n",
+      "exitCode": 0,
+      "signal": null,
+      "exitedAt": "<time>",
+      "closedAt": "<time>"
+     },
+     {
+      "purpose": "preview",
+      "pid": 4001,
+      "startedAt": "<time>",
+      "spawnObserved": true,
+      "streamsSettled": true,
+      "stderr": "",
+      "exitCode": 0,
+      "signal": null,
+      "exitedAt": "<time>",
+      "closedAt": "<time>"
+     },
+     {
+      "purpose": "recording",
+      "pid": 4002,
+      "startedAt": "<time>",
+      "spawnObserved": true,
+      "streamsSettled": true,
+      "stderr": "",
+      "exitCode": 0,
+      "signal": null,
+      "exitedAt": "<time>",
+      "closedAt": "<time>"
+     },
+     {
+      "purpose": "preview",
+      "pid": 4003,
+      "startedAt": "<time>",
+      "spawnObserved": true,
+      "streamsSettled": true,
+      "stderr": "",
+      "exitCode": 0,
+      "signal": null,
+      "exitedAt": "<time>",
+      "closedAt": "<time>"
+     },
+     {
+      "purpose": "recording",
+      "pid": 4004,
+      "startedAt": "<time>",
+      "spawnObserved": true,
+      "streamsSettled": true,
+      "stderr": "",
+      "exitCode": 0,
+      "signal": null,
+      "exitedAt": "<time>",
+      "closedAt": "<time>"
+     },
+     {
+      "purpose": "video-capabilities",
+      "pid": 4005,
+      "startedAt": "<time>",
+      "spawnObserved": true,
+      "streamsSettled": true,
+      "stderr": "[video4linux2,v4l2 @ 0x1] Compressed:       mjpeg :          Motion-JPEG : 160x144\n",
+      "exitCode": 0,
+      "signal": null,
+      "exitedAt": "<time>",
+      "closedAt": "<time>"
+     },
+     {
+      "purpose": "preview",
+      "pid": 4006,
+      "startedAt": "<time>",
+      "spawnObserved": true,
+      "streamsSettled": false,
+      "stderr": ""
+     }
+    ],
+    "sampleEvidence": "encoded-output",
+    "sourceGeneration": 5,
+    "sourceClock": "ffmpeg-relative-input"
+   }
+  },
+  {
+   "request": "start_recording",
+   "fields": {
+    "durationMs": 5000,
+    "captureId": "<uuid-6>"
+   }
+  },
+  {
+   "error": {
+    "message": "Connect before recording; at most two recordings are allowed per session."
+   }
+  },
+  {
+   "request": "close"
+  },
+  {
+   "event": {
+    "event": "status",
+    "status": {
+     "sessionId": "<session-id>",
+     "stateSequence": 17,
+     "connection": "disconnected",
+     "selection": {
+      "videoDeviceId": "linux-video-0000000000000000000000000000000000000000000000000000000000000000",
+      "videoLabel": "Chromatic 0",
+      "player": "Player 2"
+     },
+     "permissions": {
+      "video": "not_required",
+      "audio": "not_supported"
+     },
+     "source": null,
+     "recording": {
+      "captureId": "<uuid-4>",
+      "state": "complete",
+      "basename": "capture-<uuid-4>.webm",
+      "format": "webm",
+      "bytes": 29,
+      "sha256": "<a WebM packet>",
+      "durationMs": "<durationMs>",
+      "requestedDurationMs": 5000,
+      "videoSamples": 1,
+      "audioSamples": 0,
+      "droppedVideoSamples": null,
+      "droppedAudioSamples": 0,
+      "reason": "disconnect",
+      "error": null,
+      "devicesReleased": true,
+      "processes": [
+       {
+        "purpose": "video-capabilities",
+        "pid": 4000,
+        "startedAt": "<time>",
+        "spawnObserved": true,
+        "streamsSettled": true,
+        "stderr": "[video4linux2,v4l2 @ 0x1] Compressed:       mjpeg :          Motion-JPEG : 160x144\n",
+        "exitCode": 0,
+        "signal": null,
+        "exitedAt": "<time>",
+        "closedAt": "<time>"
+       },
+       {
+        "purpose": "preview",
+        "pid": 4001,
+        "startedAt": "<time>",
+        "spawnObserved": true,
+        "streamsSettled": true,
+        "stderr": "",
+        "exitCode": 0,
+        "signal": null,
+        "exitedAt": "<time>",
+        "closedAt": "<time>"
+       },
+       {
+        "purpose": "recording",
+        "pid": 4002,
+        "startedAt": "<time>",
+        "spawnObserved": true,
+        "streamsSettled": true,
+        "stderr": "",
+        "exitCode": 0,
+        "signal": null,
+        "exitedAt": "<time>",
+        "closedAt": "<time>"
+       },
+       {
+        "purpose": "preview",
+        "pid": 4003,
+        "startedAt": "<time>",
+        "spawnObserved": true,
+        "streamsSettled": true,
+        "stderr": "",
+        "exitCode": 0,
+        "signal": null,
+        "exitedAt": "<time>",
+        "closedAt": "<time>"
+       },
+       {
+        "purpose": "recording",
+        "pid": 4004,
+        "startedAt": "<time>",
+        "spawnObserved": true,
+        "streamsSettled": true,
+        "stderr": "",
+        "exitCode": 0,
+        "signal": null,
+        "exitedAt": "<time>",
+        "closedAt": "<time>"
+       }
+      ],
+      "sampleEvidence": "encoded-output",
+      "encodedDurationMs": 16.667,
+      "sourceGeneration": 4,
+      "sourceClock": "ffmpeg-relative-input"
+     },
+     "latestFrame": null,
+     "lastError": null,
+     "processes": [
+      {
+       "purpose": "video-capabilities",
+       "pid": 4000,
+       "startedAt": "<time>",
+       "spawnObserved": true,
+       "streamsSettled": true,
+       "stderr": "[video4linux2,v4l2 @ 0x1] Compressed:       mjpeg :          Motion-JPEG : 160x144\n",
+       "exitCode": 0,
+       "signal": null,
+       "exitedAt": "<time>",
+       "closedAt": "<time>"
+      },
+      {
+       "purpose": "preview",
+       "pid": 4001,
+       "startedAt": "<time>",
+       "spawnObserved": true,
+       "streamsSettled": true,
+       "stderr": "",
+       "exitCode": 0,
+       "signal": null,
+       "exitedAt": "<time>",
+       "closedAt": "<time>"
+      },
+      {
+       "purpose": "recording",
+       "pid": 4002,
+       "startedAt": "<time>",
+       "spawnObserved": true,
+       "streamsSettled": true,
+       "stderr": "",
+       "exitCode": 0,
+       "signal": null,
+       "exitedAt": "<time>",
+       "closedAt": "<time>"
+      },
+      {
+       "purpose": "preview",
+       "pid": 4003,
+       "startedAt": "<time>",
+       "spawnObserved": true,
+       "streamsSettled": true,
+       "stderr": "",
+       "exitCode": 0,
+       "signal": null,
+       "exitedAt": "<time>",
+       "closedAt": "<time>"
+      },
+      {
+       "purpose": "recording",
+       "pid": 4004,
+       "startedAt": "<time>",
+       "spawnObserved": true,
+       "streamsSettled": true,
+       "stderr": "",
+       "exitCode": 0,
+       "signal": null,
+       "exitedAt": "<time>",
+       "closedAt": "<time>"
+      },
+      {
+       "purpose": "video-capabilities",
+       "pid": 4005,
+       "startedAt": "<time>",
+       "spawnObserved": true,
+       "streamsSettled": true,
+       "stderr": "[video4linux2,v4l2 @ 0x1] Compressed:       mjpeg :          Motion-JPEG : 160x144\n",
+       "exitCode": 0,
+       "signal": null,
+       "exitedAt": "<time>",
+       "closedAt": "<time>"
+      },
+      {
+       "purpose": "preview",
+       "pid": 4006,
+       "startedAt": "<time>",
+       "spawnObserved": true,
+       "streamsSettled": true,
+       "stderr": "",
+       "exitCode": 0,
+       "signal": null,
+       "exitedAt": "<time>",
+       "closedAt": "<time>"
+      }
+     ],
+     "sampleEvidence": "encoded-output",
+     "sourceGeneration": 5,
+     "sourceClock": "ffmpeg-relative-input"
+    }
+   }
+  },
+  {
+   "event": {
+    "event": "closed",
+    "sessionId": "<session-id>",
+    "stateSequence": 18,
+    "devicesReleased": true
+   }
+  },
+  {
+   "answer": null
+  }
+ ],
+ "launched": [
+  {
+   "purpose": "video-capabilities",
+   "executable": "/test-only/ffmpeg",
+   "args": [
+    "-hide_banner",
+    "-loglevel",
+    "info",
+    "-nostats",
+    "-xerror",
+    "-max_alloc",
+    "67108864",
+    "-nostdin",
+    "-f",
+    "v4l2",
+    "-list_formats",
+    "all",
+    "-i",
+    "/dev/fd/6"
+   ],
+   "pipes": [
+    "1"
+   ],
+   "deviceFd": 100,
+   "inputs": [],
+   "stops": 0,
+   "closed": true
+  },
+  {
+   "purpose": "preview",
+   "executable": "/test-only/ffmpeg",
+   "args": [
+    "-hide_banner",
+    "-loglevel",
+    "info",
+    "-nostats",
+    "-xerror",
+    "-max_alloc",
+    "67108864",
+    "-copyts",
+    "-start_at_zero",
+    "-f",
+    "v4l2",
+    "-i",
+    "/dev/fd/6",
+    "-map",
+    "0:v:0",
+    "-an",
+    "-c:v",
+    "mjpeg",
+    "-q:v",
+    "3",
+    "-pix_fmt",
+    "yuvj420p",
+    "-enc_time_base",
+    "1:1000000",
+    "-fps_mode",
+    "passthrough",
+    "-f",
+    "tee",
+    "[f=image2pipe:flush_packets=1]pipe:1|[f=framehash:hash=sha256:format_version=1:flush_packets=1]pipe:3"
+   ],
+   "pipes": [
+    "1",
+    "3"
+   ],
+   "deviceFd": 101,
+   "inputs": [],
+   "stops": 1,
+   "closed": true
+  },
+  {
+   "purpose": "recording",
+   "executable": "/test-only/ffmpeg",
+   "args": [
+    "-hide_banner",
+    "-loglevel",
+    "info",
+    "-nostats",
+    "-xerror",
+    "-max_alloc",
+    "67108864",
+    "-copyts",
+    "-start_at_zero",
+    "-f",
+    "v4l2",
+    "-i",
+    "/dev/fd/6",
+    "-map",
+    "0:v:0",
+    "-an",
+    "-vf",
+    "scale=iw*8:ih*8:flags=neighbor",
+    "-c:v",
+    "libvpx",
+    "-deadline",
+    "realtime",
+    "-cpu-used",
+    "8",
+    "-b:v",
+    "8M",
+    "-enc_time_base",
+    "1:1000000",
+    "-fps_mode",
+    "passthrough",
+    "-f",
+    "tee",
+    "[f=webm]pipe:4|[f=framehash:hash=sha256:format_version=1:flush_packets=1]pipe:5",
+    "-map",
+    "0:v:0",
+    "-an",
+    "-c:v",
+    "mjpeg",
+    "-q:v",
+    "3",
+    "-pix_fmt",
+    "yuvj420p",
+    "-enc_time_base",
+    "1:1000000",
+    "-fps_mode",
+    "passthrough",
+    "-f",
+    "tee",
+    "[f=image2pipe:flush_packets=1]pipe:1|[f=framehash:hash=sha256:format_version=1:flush_packets=1]pipe:3"
+   ],
+   "pipes": [
+    "1",
+    "3",
+    "4",
+    "5"
+   ],
+   "deviceFd": 102,
+   "inputs": [],
+   "stops": 1,
+   "closed": true
+  },
+  {
+   "purpose": "preview",
+   "executable": "/test-only/ffmpeg",
+   "args": [
+    "-hide_banner",
+    "-loglevel",
+    "info",
+    "-nostats",
+    "-xerror",
+    "-max_alloc",
+    "67108864",
+    "-copyts",
+    "-start_at_zero",
+    "-f",
+    "v4l2",
+    "-i",
+    "/dev/fd/6",
+    "-map",
+    "0:v:0",
+    "-an",
+    "-c:v",
+    "mjpeg",
+    "-q:v",
+    "3",
+    "-pix_fmt",
+    "yuvj420p",
+    "-enc_time_base",
+    "1:1000000",
+    "-fps_mode",
+    "passthrough",
+    "-f",
+    "tee",
+    "[f=image2pipe:flush_packets=1]pipe:1|[f=framehash:hash=sha256:format_version=1:flush_packets=1]pipe:3"
+   ],
+   "pipes": [
+    "1",
+    "3"
+   ],
+   "deviceFd": 103,
+   "inputs": [],
+   "stops": 1,
+   "closed": true
+  },
+  {
+   "purpose": "recording",
+   "executable": "/test-only/ffmpeg",
+   "args": [
+    "-hide_banner",
+    "-loglevel",
+    "info",
+    "-nostats",
+    "-xerror",
+    "-max_alloc",
+    "67108864",
+    "-copyts",
+    "-start_at_zero",
+    "-f",
+    "v4l2",
+    "-i",
+    "/dev/fd/6",
+    "-map",
+    "0:v:0",
+    "-an",
+    "-vf",
+    "scale=iw*8:ih*8:flags=neighbor",
+    "-c:v",
+    "libvpx",
+    "-deadline",
+    "realtime",
+    "-cpu-used",
+    "8",
+    "-b:v",
+    "8M",
+    "-enc_time_base",
+    "1:1000000",
+    "-fps_mode",
+    "passthrough",
+    "-f",
+    "tee",
+    "[f=webm]pipe:4|[f=framehash:hash=sha256:format_version=1:flush_packets=1]pipe:5",
+    "-map",
+    "0:v:0",
+    "-an",
+    "-c:v",
+    "mjpeg",
+    "-q:v",
+    "3",
+    "-pix_fmt",
+    "yuvj420p",
+    "-enc_time_base",
+    "1:1000000",
+    "-fps_mode",
+    "passthrough",
+    "-f",
+    "tee",
+    "[f=image2pipe:flush_packets=1]pipe:1|[f=framehash:hash=sha256:format_version=1:flush_packets=1]pipe:3"
+   ],
+   "pipes": [
+    "1",
+    "3",
+    "4",
+    "5"
+   ],
+   "deviceFd": 104,
+   "inputs": [],
+   "stops": 1,
+   "closed": true
+  },
+  {
+   "purpose": "video-capabilities",
+   "executable": "/test-only/ffmpeg",
+   "args": [
+    "-hide_banner",
+    "-loglevel",
+    "info",
+    "-nostats",
+    "-xerror",
+    "-max_alloc",
+    "67108864",
+    "-nostdin",
+    "-f",
+    "v4l2",
+    "-list_formats",
+    "all",
+    "-i",
+    "/dev/fd/6"
+   ],
+   "pipes": [
+    "1"
+   ],
+   "deviceFd": 105,
+   "inputs": [],
+   "stops": 0,
+   "closed": true
+  },
+  {
+   "purpose": "preview",
+   "executable": "/test-only/ffmpeg",
+   "args": [
+    "-hide_banner",
+    "-loglevel",
+    "info",
+    "-nostats",
+    "-xerror",
+    "-max_alloc",
+    "67108864",
+    "-copyts",
+    "-start_at_zero",
+    "-f",
+    "v4l2",
+    "-i",
+    "/dev/fd/6",
+    "-map",
+    "0:v:0",
+    "-an",
+    "-c:v",
+    "mjpeg",
+    "-q:v",
+    "3",
+    "-pix_fmt",
+    "yuvj420p",
+    "-enc_time_base",
+    "1:1000000",
+    "-fps_mode",
+    "passthrough",
+    "-f",
+    "tee",
+    "[f=image2pipe:flush_packets=1]pipe:1|[f=framehash:hash=sha256:format_version=1:flush_packets=1]pipe:3"
+   ],
+   "pipes": [
+    "1",
+    "3"
+   ],
+   "deviceFd": 106,
+   "inputs": [],
+   "stops": 1,
+   "closed": true
+  }
+ ],
+ "descriptors": [
+  {
+   "node": "video0",
+   "fd": 100,
+   "closed": true
+  },
+  {
+   "node": "video0",
+   "fd": 101,
+   "closed": true
+  },
+  {
+   "node": "video0",
+   "fd": 102,
+   "closed": true
+  },
+  {
+   "node": "video0",
+   "fd": 103,
+   "closed": true
+  },
+  {
+   "node": "video0",
+   "fd": 104,
+   "closed": true
+  },
+  {
+   "node": "video0",
+   "fd": 105,
+   "closed": true
+  },
+  {
+   "node": "video0",
+   "fd": 106,
+   "closed": true
+  }
+ ],
+ "files": [
+  {
+   "name": "capture-<uuid-2>.webm",
+   "bytes": 87,
+   "sha256": "4429e0c2809108426c6e485aed4ed4b89a64d5c035df7dd442a1a520ad6b598f"
+  },
+  {
+   "name": "capture-<uuid-4>.webm",
+   "bytes": 29,
+   "sha256": "<a WebM packet>"
+  },
+  {
+   "name": "preview-<uuid-3>.jpeg",
+   "bytes": 287,
+   "sha256": "<the JPEG frame>"
+  }
+ ]
+}
