@@ -5,8 +5,8 @@
  * Embeds provider logos (page/shared/art/providers/): each belongs to its company, is used only to name its
  * provider and is not covered by the MIT licence; its source is beside it in page/shared/art/providers/index.js.
  * build: esbuild 0.28.2
- * sources: sha256 c9a9c38cffd99fe00960699454dbef7c45a9e550a73687e3cd668c3bf05152bf
- * body: sha256 6810e210a42677c98adaae0dd54dda4677aee082fdf95f210a5b69addf7afcb2
+ * sources: sha256 a3f819e87811ac7761c975aaa395c7a62e85e9f7086dd6a3beebcdb775e5fa03
+ * body: sha256 c11801115229aaf0e58ef133b45351ed4586e7472ecf0393b76ad56bd0be0799
  */
 import{atom,Button,Codicon,CopyButton,Dialog,DialogContent,DialogFooter,DialogHeader,DialogTitle,host,Input,ListRow,MessageTextContent,PALETTE_AREA,randomUuid,ROUTES_AREA,SandboxedFrame,ScrollArea,SegmentedControl,
 SIDEBAR_NAV_AREA,Tip,useQuery,useQueryClient,useTheme,useValue}from"@hermes/plugin-sdk";import{createContext,memo,useCallback,useContext,useEffect,useId,useLayoutEffect,useMemo,useRef,useState}from"react";
@@ -1684,6 +1684,7 @@ button.cs-hwchip:hover { background: var(--ui-bg-quaternary); color: var(--ui-te
 `;var DEVICE_CSS=`
 /* games: My games, and the Install on Chromatic and Delete dialogs (device/, delete/) */
 .cs-mine { display: flex; flex-direction: column; gap: 14px; }
+.cs-sr { clip: rect(0 0 0 0); height: 1px; overflow: hidden; position: absolute; white-space: nowrap; width: 1px; }
 .cs-flash .cs-col { gap: 10px; }
 .cs-flash-facts { display: grid; gap: 6px 14px; grid-template-columns: max-content minmax(0, 1fr); margin: 0; }
 .cs-flash-fact { display: contents; }
@@ -1863,23 +1864,25 @@ ls are on"})]}):jsxs("div",{className:"cs-dev",children:[jsx("span",{className:"
 size:"sm",variant:"outline",children:"Set up my Chromatic"})]})}function InstallButton({ctx,game,hardwareOn,label:label3="Install"}){const{ops}=useDeviceOps([game]);const blocked=installBlocked(game,{
 hardwareOn,busy:running(game.job)||writing(ops[game.id]??game.deviceOp)});return[jsx(AsyncButton,{disabled:Boolean(blocked),icon:"desktop-download",run:()=>startFlash(game,"bar"),title:blocked??void 0,
 variant:"outline",children:label3},"install"),jsx(FlashDialog,{surface:"bar"},"dialog")]}function DeviceChip({hardwareOn,onSetUpDevice}){return hardwareOn?jsxs("span",{className:"cs-hwchip on",children:[
-jsx("i",{}),"Chromatic tools on"]}):jsxs("button",{className:"cs-hwchip",onClick:onSetUpDevice,type:"button",children:[jsx("i",{}),"Emulator only · Set up my Chromatic"]})}function NewGameCard({onNewGame}){
-return jsxs("article",{className:"cs-gcard",children:[jsx("button",{"aria-label":"New game",className:"cs-cart ghost",onClick:onNewGame,type:"button",children:jsx("span",{className:"slot",children:jsxs(
-"span",{className:"cs-col",style:{alignItems:"center",gap:8},children:[jsx(Codicon,{name:"add",size:26}),jsx("span",{className:"cs-eyebrow",children:"New game"})]})})}),jsxs("div",{className:"info",children:[
-jsx("h3",{style:{color:"var(--ui-text-tertiary)"},children:"Blank cartridge"}),jsx("p",{className:"cs-gtag none",children:"Make a new game with Hermes"})]})]})}function GamesPage({ctx,games,jobs={},device={
-ops:{},check:null},libraryError,hardwareOn,onPlay,onNewGame,onSetUpDevice,onMakeCover}){const list=games.data?.games;const folder=jsx(GamesFolder,{ctx,path:games.data?.gamesDir},"folder");const changes=gameChanges(
-ctx);const newGame=jsxs(Button,{onClick:onNewGame,size:"sm",variant:"default",children:[jsx(Codicon,{name:"add",size:14}),"New game"]});const dialogs=[jsx(FlashDialog,{surface:"shelf"},"flash"),jsx(DeleteDialog,
-{ctx},"delete")];const card=game=>jsx(GameCard,{ctx,game,job:jobFor(jobs,game),changes,deviceOp:device.ops[game.id]??game.deviceOp??null,hardwareOn,onCheck:device.check,onDelete:askDelete,onInstall:game2=>startFlash(
-game2,"shelf"),onMakeCover,onPlay},game.id);const downloaded=jsx(Downloaded,{ctx,cards:(list??[]).filter(game=>game.section==="downloaded").map(card),games:list??[],jobs},"downloaded");const notice=libraryError?
-jsx(Lede,{children:libraryError}):null;if(libraryError&&!list?.length){return[jsx(PageHead,{title:"Your games"},"head"),jsxs("div",{className:"cs-col",style:{gap:12,maxWidth:"72ch"},children:[jsx("div",
-{role:"alert",children:notice}),jsx("div",{children:newGame})]},"err")]}if(!list){return[jsx(PageHead,{title:"Your games"},"head"),jsx(Working,{quiet:true,children:"Reading your games…"},"wait")]}if(!list.
-length){return[jsx(DeviceStrip,{hardwareOn,onSetUpDevice},"dev"),jsxs("div",{className:"cs-empty",children:[jsxs("div",{className:"cs-col",children:[jsx("h2",{className:"cs-word cs-title",children:"No\
- games yet"}),jsx(Lede,{children:"Games you make with Hermes land here, ready to play in the emulator or install on your Chromatic."}),jsx("div",{className:"cs-actions",children:jsx(Button,{onClick:onNewGame,
-size:"sm",variant:"default",children:"Create a new game"})}),jsx("p",{className:"cs-faint",children:"Already have a GB Studio project? Ask Hermes to select it and it shows up here."}),folder]}),jsx(Art,
-{})]},"empty"),downloaded,...dialogs]}return[jsx(PageHead,{title:"Your games",children:[jsx(DeviceChip,{hardwareOn,onSetUpDevice},"hw"),jsx("span",{style:{display:"contents"},children:newGame},"new")]},
-"head"),notice?jsx("div",{role:"alert",children:notice},"err"):null,jsxs("section",{"aria-label":"My games",className:"cs-mine",children:[jsx("h3",{className:"cs-dl-title",children:"My games"}),jsxs("\
-div",{className:"cs-shelf",children:[...list.filter(game=>game.section!=="downloaded").map(card),jsx(NewGameCard,{onNewGame},"new")]})]},"mine"),downloaded,folder,...dialogs]}function Games({shell}){const unavailable=shell.
-games.data?.unavailable;const partialError=Array.isArray(unavailable)&&unavailable.length?"Some games could not be read.":null;const jobs=useJobs(shell.ctx,shell.viaProfile,shell.games.data?.games);const device=useDeviceOps(
+jsx("i",{}),"Chromatic tools on"]}):jsxs("button",{className:"cs-hwchip",onClick:onSetUpDevice,type:"button",children:[jsx("i",{}),"Emulator only · Set up my Chromatic"]})}function FlashAnnouncer({games,
+ops}){const said=games.map(game=>[game,flashLabel(ops[game.id]??game.deviceOp)]).filter(([,label3])=>label3);return jsx("div",{"aria-live":"polite",className:"cs-sr",children:said.map(([game,label3])=>`${game.
+displayTitle||game.title}: ${label3}`).join(". ")})}function NewGameCard({onNewGame}){return jsxs("article",{className:"cs-gcard",children:[jsx("button",{"aria-label":"New game",className:"cs-cart gho\
+st",onClick:onNewGame,type:"button",children:jsx("span",{className:"slot",children:jsxs("span",{className:"cs-col",style:{alignItems:"center",gap:8},children:[jsx(Codicon,{name:"add",size:26}),jsx("sp\
+an",{className:"cs-eyebrow",children:"New game"})]})})}),jsxs("div",{className:"info",children:[jsx("h3",{style:{color:"var(--ui-text-tertiary)"},children:"Blank cartridge"}),jsx("p",{className:"cs-gt\
+ag none",children:"Make a new game with Hermes"})]})]})}function GamesPage({ctx,games,jobs={},device={ops:{},check:null},libraryError,hardwareOn,onPlay,onNewGame,onSetUpDevice,onMakeCover}){const list=games.
+data?.games;const folder=jsx(GamesFolder,{ctx,path:games.data?.gamesDir},"folder");const changes=gameChanges(ctx);const newGame=jsxs(Button,{onClick:onNewGame,size:"sm",variant:"default",children:[jsx(
+Codicon,{name:"add",size:14}),"New game"]});const dialogs=[jsx(FlashDialog,{surface:"shelf"},"flash"),jsx(DeleteDialog,{ctx},"delete"),jsx(FlashAnnouncer,{games:list??[],ops:device.ops},"announce")];const card=game=>jsx(
+GameCard,{ctx,game,job:jobFor(jobs,game),changes,deviceOp:device.ops[game.id]??game.deviceOp??null,hardwareOn,onCheck:device.check,onDelete:askDelete,onInstall:game2=>startFlash(game2,"shelf"),onMakeCover,
+onPlay},game.id);const downloaded=jsx(Downloaded,{ctx,cards:(list??[]).filter(game=>game.section==="downloaded").map(card),games:list??[],jobs},"downloaded");const notice=libraryError?jsx(Lede,{children:libraryError}):
+null;if(libraryError&&!list?.length){return[jsx(PageHead,{title:"Your games"},"head"),jsxs("div",{className:"cs-col",style:{gap:12,maxWidth:"72ch"},children:[jsx("div",{role:"alert",children:notice}),
+jsx("div",{children:newGame})]},"err")]}if(!list){return[jsx(PageHead,{title:"Your games"},"head"),jsx(Working,{quiet:true,children:"Reading your games…"},"wait")]}if(!list.length){return[jsx(DeviceStrip,
+{hardwareOn,onSetUpDevice},"dev"),jsxs("div",{className:"cs-empty",children:[jsxs("div",{className:"cs-col",children:[jsx("h2",{className:"cs-word cs-title",children:"No games yet"}),jsx(Lede,{children:"\
+Games you make with Hermes land here, ready to play in the emulator or install on your Chromatic."}),jsx("div",{className:"cs-actions",children:jsx(Button,{onClick:onNewGame,size:"sm",variant:"default",
+children:"Create a new game"})}),jsx("p",{className:"cs-faint",children:"Already have a GB Studio project? Ask Hermes to select it and it shows up here."}),folder]}),jsx(Art,{})]},"empty"),downloaded,
+...dialogs]}return[jsx(PageHead,{title:"Your games",children:[jsx(DeviceChip,{hardwareOn,onSetUpDevice},"hw"),jsx("span",{style:{display:"contents"},children:newGame},"new")]},"head"),notice?jsx("div",
+{role:"alert",children:notice},"err"):null,jsxs("section",{"aria-label":"My games",className:"cs-mine",children:[jsx("h3",{className:"cs-dl-title",children:"My games"}),jsxs("div",{className:"cs-shelf",
+children:[...list.filter(game=>game.section!=="downloaded").map(card),jsx(NewGameCard,{onNewGame},"new")]})]},"mine"),downloaded,folder,...dialogs]}function Games({shell}){const unavailable=shell.games.
+data?.unavailable;const partialError=Array.isArray(unavailable)&&unavailable.length?"Some games could not be read.":null;const jobs=useJobs(shell.ctx,shell.viaProfile,shell.games.data?.games);const device=useDeviceOps(
 shell.games.data?.games);useUpdateCheck(shell.viaProfile);return jsx(GamesPage,{ctx:shell.ctx,games:shell.games,jobs,device,libraryError:shell.libraryError||partialError,hardwareOn:shell.hardwareOn,onMakeCover:game=>{
 emit("games.coverRequested",{game,prompt:COVER_PROMPT});shell.go("build",game.id)},onNewGame:()=>shell.go("build","new"),onPlay:shell.play,onSetUpDevice:shell.setUpDevice})}var INSTALL_CSS=`
 /* games: the Downloaded section (install/) */

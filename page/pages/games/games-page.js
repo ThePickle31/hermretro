@@ -11,7 +11,7 @@ import { COVER_PROMPT, GameCard } from './game-card.js'
 import { askDelete, DeleteDialog } from './delete/delete-dialog.js'
 import { FlashDialog } from './device/flash-dialog.js'
 import { installBlocked, startFlash } from './device/flash.js'
-import { useDeviceOps, writing } from './device/use-device-ops.js'
+import { flashLabel, useDeviceOps, writing } from './device/use-device-ops.js'
 import { Downloaded, gameChanges } from './install/downloaded.js'
 import { jobFor, running, useJobs } from './install/use-jobs.js'
 import { useUpdateCheck } from './install/use-updates.js'
@@ -49,6 +49,13 @@ function DeviceChip({ hardwareOn, onSetUpDevice }) {
     : jsxs('button', { className: 'cs-hwchip', onClick: onSetUpDevice, type: 'button', children: [jsx('i', {}), 'Emulator only · Set up my Chromatic'] })
 }
 
+/** What each game's write to a Chromatic is doing, for a screen reader (visually hidden). */
+function FlashAnnouncer({ games, ops }) {
+  const said = games.map(game => [game, flashLabel(ops[game.id] ?? game.deviceOp)]).filter(([, label]) => label)
+
+  return jsx('div', { 'aria-live': 'polite', className: 'cs-sr', children: said.map(([game, label]) => `${game.displayTitle || game.title}: ${label}`).join('. ') })
+}
+
 /** The ghost cartridge that starts a new game, last on My games. */
 function NewGameCard({ onNewGame }) {
   return jsxs('article', {
@@ -84,7 +91,11 @@ export function GamesPage({ ctx, games, jobs = {}, device = { ops: {}, check: nu
   const folder = jsx(GamesFolder, { ctx, path: games.data?.gamesDir }, 'folder')
   const changes = gameChanges(ctx)
   const newGame = jsxs(Button, { onClick: onNewGame, size: 'sm', variant: 'default', children: [jsx(Codicon, { name: 'add', size: 14 }), 'New game'] })
-  const dialogs = [jsx(FlashDialog, { surface: 'shelf' }, 'flash'), jsx(DeleteDialog, { ctx }, 'delete')]
+  const dialogs = [
+    jsx(FlashDialog, { surface: 'shelf' }, 'flash'),
+    jsx(DeleteDialog, { ctx }, 'delete'),
+    jsx(FlashAnnouncer, { games: list ?? [], ops: device.ops }, 'announce')
+  ]
   const card = game =>
     jsx(GameCard, {
       ctx,

@@ -8,7 +8,7 @@ import { atom, host, useValue } from '#sdk'
 import { askDevice } from './ask.js'
 import { followFlashes } from './use-device-ops.js'
 
-// { surface, game, step, session?, devices?, diagnostics?, facts?, error? }; step: finding, none, choose, reading,
+// { surface, game, step, session?, devices?, diagnostics?, facts? }; step: finding, none, choose, reading,
 // confirm, sending.
 const FLASH = atom(null)
 

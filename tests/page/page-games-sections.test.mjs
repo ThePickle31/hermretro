@@ -117,6 +117,7 @@ await runScenario(async ({ act, answered, buildScenario, check, click, complete,
   const deviceQuery = () => scenario.queries.filter(query => query.key === 'deviceInstall').at(-1)
   check('a write shows on its card and keeps the card busy; the page reads its status every second', () => {
     assert.match(cardOf('Alone').textContent, /Installing on Chromatic… \(write\)/)
+    assert.ok([...doc.querySelectorAll('[aria-live="polite"]')].some(node => /Alone: Installing on Chromatic/.test(node.textContent)), 'announced')
     assert.ok(cardOf('Alone').querySelector('.cs-split .caret').disabled)
     assert.equal(deviceQuery().enabled, true)
     assert.equal(deviceQuery().refetchInterval({ state: { data: scenario.deviceInstall.data } }), 1000)
