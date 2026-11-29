@@ -1,13 +1,14 @@
 // Run alone: node tests/page/page-games-legacy.test.mjs [path to a node_modules folder]
-// The page against a gateway still running 0.0.12 (an update keeps it until Hermes restarts): its library rows carry
-// neither `source` nor `install`, and every one is a game of the user's own, so each keeps its chat on Games and its
-// place on Build. A row that says it has no source (`source: false`, or an install of the game alone from a gateway
-// older than `source`) still has none. (A tab's id-and-title game before its status: page-emulator-chatless.)
+// The page against a gateway still running the release before installs (an update keeps it until Hermes restarts):
+// its library rows carry neither `source` nor `install`, and every one is a game of the user's own, so each keeps its
+// chat on Games and its place on Build. A row that says it has no source (`source: false`, or an install of the game
+// alone from a gateway older than `source`) still has none. (A tab's id-and-title game before its status:
+// page-emulator-chatless.)
 import assert from 'node:assert/strict'
 
 import { runScenario } from './harness.mjs'
 
-// A row as 0.0.12's games RPC answers it (backend/library/games.py describe() and rpcs.py games at v0.0.12).
+// A row as that release's games RPC answers it (backend/library/games.py describe() and rpcs.py games at its tag).
 const legacy = (id, title, fields = {}) => ({
   id, title, projectRoot: `/home/u/ChromaticGames/${title}`, kind: 'gbstudio', state: 'unbuilt', rom: null, webExport: false, web: null,
   thumb: null, cover: false, card: null, displayTitle: title, chat: null, session: null, error: null, ...fields
@@ -25,7 +26,7 @@ await runScenario(async ({ answered, buildScenario, check, mount, page, scenario
   const view = await mount(page)
   await settle()
 
-  check('Build opens the remembered game of the user\'s own from a 0.0.12 row', () => {
+  check('Build opens the remembered game of the user\'s own from a row of that release', () => {
     assert.equal(view.node.querySelector('.cs-b-sw h2')?.textContent, 'Comet')
   })
 

@@ -104,9 +104,8 @@ export async function sendPromptToChat(ctx, prompt, { fresh = false } = {}) {
 
 /** Whether a library game's source is known to be there (`source` in the games and game_build_status answers). From a
  *  gateway older than that field, a game read from the library is a game installed without its source when its
- *  install record says so; from one older than installs (0.0.12), every game read from the library (its
- *  `projectRoot`) is the user's own. A game known only by its id and title (a tab beside a chat before its status) is
- *  not. */
+ *  install record says so; from the release before installs, every game read from the library (its `projectRoot`)
+ *  is the user's own. A game known only by its id and title (a tab beside a chat before its status) is not. */
 function hasSource(game) {
   if (typeof game.source === 'boolean') {
     return game.source
