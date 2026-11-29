@@ -12,6 +12,8 @@ import {
   MAX_EMULATOR_CHECKPOINT_LABEL_LENGTH,
   MAX_EMULATOR_FRAMES,
   MAX_EMULATOR_CLIP_CUTS,
+  MAX_EMULATOR_CLIP_FRAMES,
+  MAX_EMULATOR_MONTAGE_SECONDS,
   MAX_EMULATOR_RECORDING_BYTES,
   MAX_EMULATOR_RECORDING_EVENTS,
   MAX_EMULATOR_RECORDING_FRAMES,
@@ -412,8 +414,7 @@ export function registerPlaytestTools(server, context) {
     "emulator_clip",
     {
       title: "Extract a supporting playtest clip",
-      description:
-        "Extract a GIF from genuine retained recorded frames without reopening or advancing a ROM. Restore maintenance-archived recordings first with emulator_recording. Requires exact retained endpoints, at most 600 selected frame occurrences and 60 seconds of native game time. Sparse samples are held, never interpolated; output never overwrites files. Returns source/output timing, gaps and digest.",
+      description: `Extract a GIF from genuine retained recorded frames without reopening or advancing a ROM. Restore maintenance-archived recordings first with emulator_recording. Requires exact retained endpoints, at most ${MAX_EMULATOR_CLIP_FRAMES} selected frame occurrences and ${MAX_EMULATOR_MONTAGE_SECONDS} seconds of native game time. Sparse samples are held, never interpolated; output never overwrites files. Returns source/output timing, gaps and digest.`,
       inputSchema: z
         .object({
           outputPath: boundedPath.describe(
