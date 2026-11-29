@@ -18,6 +18,13 @@ Every change to the engine raises its version, `version` in `package.json` (2.0.
 version first. A note in this file is not a change to the engine. 2.0.0, the first version named `hermretro-engine`,
 holds every change since ModRetro's 1.0.34.
 
+## 2.0.21
+
+- src/world/world-script-graph.js: the graph builder's closure split into ScriptGraph (script-graph.js, its state
+  while built), the event walk (script-graph-events.js, with the reviewed and native events each a function of its
+  own), the structural scan (script-graph-structural.js) and native-event-commands.js; the same graph, by
+  tests/engine/world-script-graph.test.mjs
+
 ## 2.0.20
 
 - src/tool-domains/schemas.js: domainSchemas split into one object per area (world-schemas.js, asset-schemas.js,

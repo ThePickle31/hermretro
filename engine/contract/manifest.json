@@ -1,13 +1,13 @@
 {
  "manifest_schema": 1,
  "package_name": "hermretro-engine",
- "package_version": "2.0.20",
+ "package_version": "2.0.21",
  "distribution_directory_name": "engine",
- "file_count": 359,
+ "file_count": 363,
  "symlink_count": 0,
- "total_bytes": 32265564,
+ "total_bytes": 32270251,
  "suffix_counts": {
-  ".js": 173,
+  ".js": 177,
   ".md": 60,
   ".gbsres": 42,
   ".json": 21,
@@ -26,7 +26,7 @@
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "7fcc9a35d83175db74a7ad32b67501dbc2d02e273ffbd24cef8ac8a1326525b0",
+ "aggregate_sha256": "cde842b383bf1289fcf30b13e303481b2f6d192ed1c1c003cff1c60f4a9402d9",
  "entries": [
   {
    "path": "LICENSE",
@@ -38,9 +38,9 @@
   {
    "path": "README.md",
    "type": "file",
-   "size": 14285,
+   "size": 14507,
    "mode": "0o644",
-   "sha256": "0cd85e5e97b35f32acc5ae08e4ead63839b3effa8d41ad9ead655ace43d56769"
+   "sha256": "85e635e0c6680f898f58c39e538df67f928a2d2cb6db6899c6250ef261660428"
   },
   {
    "path": "THIRD_PARTY_NOTICES.md",
@@ -115,9 +115,9 @@
   {
    "path": "dist/server.js",
    "type": "file",
-   "size": 2629035,
+   "size": 2630447,
    "mode": "0o644",
-   "sha256": "f3f7ca22dfd7ea452f467abef41c16ac7ca57d09590203d823ec8ced0fb3e4c6"
+   "sha256": "88fe868e895581702c36fc2811e815f0f18c12e4b6a52b15d399984da65ddea9"
   },
   {
    "path": "docs/agent-guide.md",
@@ -1020,7 +1020,7 @@
    "type": "file",
    "size": 2866,
    "mode": "0o644",
-   "sha256": "c2da8c93ecc5fefcd022d850ab6d969188e6ce87f1e95b71506e26ce41a53d8e"
+   "sha256": "88f6caf13b353ea179aca7a4d05d4ce3a625951d9acab251ce1ffee11c992b6e"
   },
   {
    "path": "scripts/chromatic-runtime.mjs",
@@ -2486,11 +2486,39 @@
    "sha256": "7b20b803a646b72cee7cf7426795145c8222cfe441f728ee7ad7a500010736b4"
   },
   {
+   "path": "src/world/native-event-commands.js",
+   "type": "file",
+   "size": 3687,
+   "mode": "0o644",
+   "sha256": "5d9478fc0fd092446ee4d1848d31945adfd78c418eae080c9e26e5c98de2c96c"
+  },
+  {
    "path": "src/world/project-world-index.js",
    "type": "file",
    "size": 55304,
    "mode": "0o644",
    "sha256": "f9eacfe967fc274bfa767fc617a29ef1014a24cbe0fab91ebec4955c2e4cd441"
+  },
+  {
+   "path": "src/world/script-graph-events.js",
+   "type": "file",
+   "size": 22541,
+   "mode": "0o644",
+   "sha256": "2e9b4be98b541b9e0a11f3a1658be99942c49538320270c797d65dcc8180435f"
+  },
+  {
+   "path": "src/world/script-graph-structural.js",
+   "type": "file",
+   "size": 2971,
+   "mode": "0o644",
+   "sha256": "9fcf46d929be36ea3a81b758426f610bd55b2d1a81e7d50244917d4fec1d3b5b"
+  },
+  {
+   "path": "src/world/script-graph.js",
+   "type": "file",
+   "size": 6952,
+   "mode": "0o644",
+   "sha256": "eaca509862cf89f5dacedfb2ca81342827dc54b5824fa5f967e66da83fd9d0f0"
   },
   {
    "path": "src/world/world-queries.js",
@@ -2502,9 +2530,9 @@
   {
    "path": "src/world/world-script-graph.js",
    "type": "file",
-   "size": 46722,
+   "size": 13624,
    "mode": "0o644",
-   "sha256": "d845db2eedc75fdff3a861ade9c4e9df426e12aa92e73fc72d86bcc6880f0429"
+   "sha256": "00df059e84834843af41d19216425427b58ecc4a5dfc61226a547ead9868754d"
   },
   {
    "path": "third-party/chromatic-cli/NOTICE.md",
