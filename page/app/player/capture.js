@@ -1,7 +1,7 @@
 // Frames from the player: saved captures, annotations and Ask Hermes.
 import { host } from '#sdk'
 import { callStudio, studioError } from '#app/backend.js'
-import { openGameChat } from '#app/chat-insert.js'
+import { chatless, openGameChat } from '#app/chat-insert.js'
 import { RPC_CAPTURE_IMAGE } from '#app/rpc.js'
 
 /** Save a frame into the game's captures folder; the path goes into the chat text. */
@@ -41,7 +41,7 @@ export function annotationText(game, data, path) {
 
 /** An annotation from the player: save the marked frame, then put the note into the game's chat. */
 export async function annotateGame(ctx, game, data) {
-  if (!game) {
+  if (!game || chatless(game)) {
     return
   }
 
@@ -56,7 +56,7 @@ export async function annotateGame(ctx, game, data) {
 
 /** Ask Hermes: the current frame and a line about it go into the game's chat, not sent. */
 export async function askAboutGame(ctx, game, snap) {
-  if (!game) {
+  if (!game || chatless(game)) {
     return
   }
 

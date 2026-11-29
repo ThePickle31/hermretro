@@ -197,14 +197,43 @@ await runScenario(async helpers => {
   scenario.status = answered({ ...complete, hardware_enabled: true })
   await studio.rerender()
   scenario.calls.length = 0; scenario.inserted.length = 0
+  const asked = []
+  let discoveryTimeout = null
+  scenario.byMethod['plugin.hermretro.device_install'] = params => {
+    asked.push(params)
+    if (params.action === 'devices') {
+      discoveryTimeout = scenario.timeoutByMethod['plugin.hermretro.device_install']
+      return { ok: true, session: 'session-1', devices: [{ choice: '1', player: 1, location: '1-2.3' }], diagnostics: [] }
+    }
+    if (params.action === 'confirm') {
+      return { ok: true, confirm: 'confirm-1', title: 'Comet Drift', version: '0.1.0', device: { player: 1, location: '1-2.3' }, sizeBytes: 262144,
+        sha256: 'ab'.repeat(32), lastFlashed: { gameVersion: '0.0.9', romSha256: 'cd'.repeat(32), device: { player: 1 } } }
+    }
+    if (params.action === 'flash') return { ok: true, record: { phase: 'admitted', game: games[0].id } }
+    return { ok: true, session: null, records: {} }
+  }
   await click('Install on Chromatic', await openGameMenu(cometCard()))
   await settle()
-  check("Install puts the flash prompt, naming the game, in its Build conversation (the chat's approval gate applies)", () => {
-    assert.equal(currentTab(), 'Build'); assert.equal(dom.window.document.querySelector('.cs-b-sw h2')?.textContent, 'Comet Drift')
-    assert.ok(!scenario.calls.some(call => /openSession|newChat|insert/.test(call[0])))
-    assert.match(composer(), /^Flash the built ROM of "Comet Drift" \(\/home\/u\/ChromaticGames\/CometDrift\) to the connected Chromatic cartridge/)
+  const flashDialog = () => dom.window.document.querySelector('[role="dialog"] .cs-flash')
+  check('Install on Chromatic asks in its own dialog, with no chat; the one device found is chosen by itself', () => {
+    assert.equal(currentTab(), 'Games')
+    assert.deepEqual(asked.map(params => params.action), ['devices', 'confirm'])
+    assert.equal(asked[0].game, games.find(game => game.title === 'Comet Drift').id)
+    assert.ok(!('romPath' in asked[0]), 'the page never names the ROM')
+    assert.equal(discoveryTimeout, 120000, 'the scan is given past the default request budget')
+    assert.deepEqual(asked[1], { action: 'confirm', session: 'session-1', choice: '1' })
+    const shown = flashDialog()?.textContent ?? ''
+    for (const fact of ['Comet Drift', '0.1.0', 'Player 1 · 1-2.3', '256 KB', 'ab'.repeat(32), 'Last flashed from this computer: 0.0.9 (Player 1)', 'This erases the game data on the cartridge, saves included.']) {
+      assert.ok(shown.includes(fact), `the dialog names ${fact}`)
+    }
+    assert.ok(!scenario.calls.some(call => /openSession|newChat|insert/.test(call[0])), 'no chat and no agent turn')
   })
-  await tab('Games')
+  await click('Install', flashDialog())
+  await settle()
+  check('Install sends that one confirmation, and the dialog closes', () => {
+    assert.deepEqual(asked.find(params => params.action === 'flash'), { action: 'flash', session: 'session-1', confirm: 'confirm-1' })
+    assert.ok(!flashDialog())
+  })
   scenario.games = { isError: true, isFetching: false, error: Object.assign(new Error('unknown method'), { code: -32601 }) }
   await studio.rerender()
   check('a backend without the games RPC is reported honestly', () => { assert.match(text(), /cannot list your games yet/) })

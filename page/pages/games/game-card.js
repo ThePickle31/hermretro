@@ -1,10 +1,12 @@
 // One cartridge on the Games shelf, with its actions.
 import { Codicon, host, jsx, jsxs, Tip, useEffect, useRef, useState } from '#sdk'
-import { openGameChat } from '#app/chat-insert.js'
+import { chatless, openGameChat } from '#app/chat-insert.js'
 import { buildPrompt } from '#app/game-prompts.js'
 import { AGENT } from '#app/ids.js'
 import { Slot } from '#app/slots.js'
 import { Cartridge } from './cartridge.js'
+import { installBlocked } from './device/flash.js'
+import { flashLabel, writing } from './device/use-device-ops.js'
 import { jobLabel, running } from './install/use-jobs.js'
 import { updateLabel } from './install/use-updates.js'
 import { fixPrompt, gameMeta } from './model.js'
@@ -20,10 +22,15 @@ const GAME_STATUS = {
   romChanged: ['bad', 'ROM changed']
 }
 
-/** The one action a game needs next: Play, or Build & play / Fix in chat / Build in chat. */
+/** The one action a game needs next: Play, or Build & play / Fix in chat / Build in chat (a game without its source
+ *  has no chat: Play, disabled while it has no ROM to play). */
 function primaryAction(ctx, game, onPlay) {
   if (game.state === 'romChanged') {
     return { icon: 'play', label: 'Play', tone: 'outline', disabled: true, title: 'ROM changed since it was installed', run: () => null }
+  }
+
+  if (chatless(game) && game.state !== 'ready') {
+    return { icon: 'play', label: 'Play', tone: 'outline', disabled: true, title: 'No ROM to play', run: () => null }
   }
 
   if (game.state === 'failed') {
@@ -71,7 +78,7 @@ function changeRows(game, changes, item) {
 
 /** A1 "split Play": the game's next action and, behind the arrow, everything else it can do. While a change of the
  *  game runs (`busy`), none of it can be used. */
-function GameActions({ ctx, game, busy, changes, hardwareOn, onInstall, onPlay, onMakeCover }) {
+function GameActions({ ctx, game, busy, changes, deviceOp, hardwareOn, onInstall, onCheck, onDelete, onPlay, onMakeCover }) {
   const [open, setOpen] = useState(false)
   const [pending, setPending] = useState(false)
   const wrap = useRef(null)
@@ -79,6 +86,8 @@ function GameActions({ ctx, game, busy, changes, hardwareOn, onInstall, onPlay, 
   const action = primaryAction(ctx, game, onPlay)
   const built = !['failed', 'unbuilt', 'romChanged'].includes(game.state)
   const card = game.card ?? null
+  const chat = !chatless(game)
+  const blocked = installBlocked(game, { hardwareOn, busy })
 
   useEffect(() => {
     if (!open) {
@@ -142,15 +151,12 @@ function GameActions({ ctx, game, busy, changes, hardwareOn, onInstall, onPlay, 
   const rows = [
     ...changeRows(game, changes, item),
     game.state === 'changed' && game.webExport ? item('play', 'Play last build', () => onPlay(game.id)) : null,
-    built
-      ? item('desktop-download', 'Install on Chromatic', () => onInstall(game), {
-          disabled: !hardwareOn || !game.rom,
-          why: !hardwareOn ? 'Needs your Chromatic' : !game.rom ? 'Build it first' : "Puts the flash prompt in its chat; Hermes asks before writing"
-        })
-      : null,
-    item('comment-discussion', 'Open its chat', () => openGameChat(ctx, game)),
-    !card?.complete && onMakeCover ? item('sparkle', game.cover ? 'Finish card' : 'Make cover art', () => onMakeCover(game)) : null,
+    built ? item('desktop-download', 'Install on Chromatic', () => onInstall(game), { disabled: Boolean(blocked), why: blocked ?? undefined }) : null,
+    deviceOp?.outcome === 'unknown' && onCheck ? item('question', 'Check', () => onCheck(game)) : null,
+    chat ? item('comment-discussion', 'Open its chat', () => openGameChat(ctx, game)) : null,
+    chat && !card?.complete && onMakeCover ? item('sparkle', game.cover ? 'Finish card' : 'Make cover art', () => onMakeCover(game)) : null,
     game.projectRoot ? item('folder-opened', 'Show in folder', () => revealGame(ctx, game)) : null,
+    onDelete ? item('trash', 'Delete', () => onDelete(game), { disabled: busy, why: busy ? 'Busy' : undefined }) : null,
     // What other pages add to this menu (games/index.js declares the slot).
     jsx(Slot, { name: 'games.cardMenu', props: { ctx, game, hardwareOn, item } }, 'more')
   ].filter(Boolean)
@@ -204,19 +210,26 @@ function DuplicateTag({ folders }) {
   return jsxs('span', { className: 'cs-gst warn', title: folders.join('\n'), children: [jsx('i', {}), 'Same id'] })
 }
 
-/** What a downloaded game's change is doing, else the update its check saw. */
-function ChangeTag({ game, job }) {
+/** What a change of the game is doing (a job, or its write to a Chromatic), else how its last write ended when
+ *  that is unknown, else the update its check saw. */
+function ChangeTag({ game, job, deviceOp }) {
   if (running(job)) {
     return jsxs('span', { className: 'cs-gst change warn', children: [jsx('i', {}), jobLabel(job)] })
+  }
+
+  const flashing = flashLabel(deviceOp)
+
+  if (flashing) {
+    return jsxs('span', { className: `cs-gst change ${writing(deviceOp) ? 'warn' : 'bad'}`, children: [jsx('i', {}), flashing] })
   }
 
   return game.install?.update?.available ? jsxs('span', { className: 'cs-gst change good', children: [jsx('i', {}), updateLabel(game.install.update)] }) : null
 }
 
-export function GameCard({ ctx, game, job = null, changes = null, hardwareOn, onInstall, onPlay, onMakeCover }) {
+export function GameCard({ ctx, game, job = null, changes = null, deviceOp = null, hardwareOn, onInstall, onCheck, onDelete, onPlay, onMakeCover }) {
   const title = game.displayTitle || game.title
   const card = game.card ?? null
-  const busy = running(job)
+  const busy = running(job) || writing(deviceOp)
   const hasBuild = !['unbuilt', 'failed', 'romChanged'].includes(game.state)
   const playable = hasBuild && !busy
   const [tone, status] = GAME_STATUS[game.state] ?? GAME_STATUS.unbuilt
@@ -250,14 +263,14 @@ export function GameCard({ ctx, game, job = null, changes = null, hardwareOn, on
             children: [
               jsxs('span', { className: `cs-gst ${tone}`, children: [jsx('i', {}), status] }),
               jsx('span', { children: built }),
-              jsx(ChangeTag, { game, job }),
+              jsx(ChangeTag, { deviceOp, game, job }),
               jsx(LayoutTag, { layout: game.layout }),
               jsx(DuplicateTag, { folders: game.duplicateId })
             ]
           })
         ]
       }),
-      jsx(GameActions, { ctx, game, busy, changes, hardwareOn, onInstall, onMakeCover, onPlay })
+      jsx(GameActions, { ctx, game, busy, changes, deviceOp, hardwareOn, onCheck, onDelete, onInstall, onMakeCover, onPlay })
     ]
   })
 }

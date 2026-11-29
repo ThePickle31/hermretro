@@ -1,18 +1,23 @@
 // Build's own Page: the Build page, or what it needs first when there is no hermretro profile. Its own file (not
 // index.js) so a tab can import it.
-import { jsx } from '#sdk'
+import { jsx, useMemo } from '#sdk'
+import { chatless } from '#app/chat-insert.js'
 import { studioTarget } from '#app/routing.js'
 import { BuildPage } from './build-page.js'
 import { StudioNeeded } from './studio-needed.js'
 
 export function Build({ shell }) {
+  // A game without its source has no chat, so no place on Build: a selection or a go('build', id) of it, or one
+  // remembered, falls back to New game as for a game that is gone.
+  const games = useMemo(() => shell.gameList.filter(game => !chatless(game)), [shell.gameList])
+
   // Build chats run only in the hermretro profile: without it there is nothing to fall back to.
   if (!studioTarget()) {
     return jsx(StudioNeeded, { status: shell.status }, 'studio-needed')
   }
   return jsx(BuildPage, {
     ctx: shell.ctx,
-    games: shell.gameList,
+    games,
     loaded: Boolean(shell.games.data) && !shell.games.isError,
     libraryError: shell.libraryError,
     localPending: shell.buildPending,

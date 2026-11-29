@@ -1,6 +1,7 @@
 // The Emulator page: the bar above the player and the captures strip.
 import { Button, Codicon, jsx, jsxs, Tip, useQuery } from '#sdk'
 import { callStudio, studioError } from '#app/backend.js'
+import { chatless } from '#app/chat-insert.js'
 import { DEMO_ID, ID } from '#app/ids.js'
 import { RPC_CAPTURES } from '#app/rpc.js'
 import { Slot } from '#app/slots.js'
@@ -82,7 +83,7 @@ export function EmulatorBar({ ctx, game, player, focused, hardwareOn, rebuilt, c
             children: jsxs('span', { className: focused ? 'cs-rp-focus on' : 'cs-rp-focus', children: [jsx('i', {}), jsx('span', { className: 'cs-lbl', children: 'Keyboard' })] })
           }),
           game && !onDemo ? jsx(Slot, { name: 'emulator.barActions', props: { ctx, game, hardwareOn } }) : null,
-          jsx(AsyncButton, { disabled: !player?.data?.url, icon: 'comment-discussion', run: onAsk, title: "Puts this frame and a note into the game's chat, not sent", variant: 'ghost', children: 'Ask Hermes' }),
+          chatless(game) ? null : jsx(AsyncButton, { disabled: !player?.data?.url, icon: 'comment-discussion', run: onAsk, title: "Puts this frame and a note into the game's chat, not sent", variant: 'ghost', children: 'Ask Hermes' }),
           jsx(Tip, {
             label: 'Screenshots and videos of this game',
             children: jsx('span', {

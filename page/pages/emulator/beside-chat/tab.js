@@ -1,6 +1,7 @@
 // The emulator tab beside the chat.
 import { Codicon, host, jsx, jsxs, useEffect, useQuery, useRef, useState, useValue } from '#sdk'
-import { callBackend } from '#app/backend.js'
+import { callBackend, readGamesShelf } from '#app/backend.js'
+import { on } from '#app/events.js'
 import { DEMO_GAME, DEMO_ID, ID } from '#app/ids.js'
 import { RPC_PLAYER } from '#app/rpc.js'
 import { readSideBuildStatus } from '#app/player/build-status.js'
@@ -76,6 +77,36 @@ function SideEmulator({ ctx, initialGame, paneId }) {
     retry: false
   })
   const lastCheck = useRef({ checking, tick })
+  const gone = buildStatus.data?.code === 'NO_GAME'
+  // A game whose ROM is gone (Delete Game) has nothing to play: its player is read again (the frame unloads and the
+  // player's answer says why), and again once it has a ROM.
+  const empty = Boolean(buildStatus.data?.game) && !buildStatus.data.game.webExport
+
+  // A delete reads the game again at once (the tab also reads it whenever it becomes visible).
+  useEffect(() => on('games.removed', removed => removed?.id === gameId && void buildStatus.refetch?.()), [gameId])
+
+  // A game gone from the library closes its tab, unless the shelf lists it as away while a change moves its folder.
+  useEffect(() => {
+    if (!gone) {
+      return undefined
+    }
+
+    let stopped = false
+
+    readGamesShelf()
+      .then(shelf => {
+        const listed = shelf.games.some(item => item?.id === gameId) || (shelf.unavailable ?? []).includes(gameId)
+
+        if (!stopped && !listed) {
+          sideTabs.get(gameId)?.()
+        }
+      })
+      .catch(() => {})
+
+    return () => {
+      stopped = true
+    }
+  }, [gone])
 
   useEffect(() => {
     const previous = lastCheck.current
@@ -111,7 +142,7 @@ function SideEmulator({ ctx, initialGame, paneId }) {
 
   const note = presentation?.note && noteHidden !== presentation.seq ? presentation.note : null
   const player = useQuery({
-    queryKey: [ID, 'player', 'side', gameId, reload],
+    queryKey: [ID, 'player', 'side', gameId, reload, empty],
     queryFn: async () => (await callBackend(RPC_PLAYER, { id: gameId }, 30_000)).data,
     enabled: live,
     staleTime: Infinity,

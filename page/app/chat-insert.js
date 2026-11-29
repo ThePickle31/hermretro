@@ -102,12 +102,21 @@ export async function sendPromptToChat(ctx, prompt, { fresh = false } = {}) {
   )
 }
 
+/** Whether a library game has no chat at all: one without its source (`source` false in the games RPC). The demo
+ *  cartridge keeps its Ask Hermes, which opens a fresh general chat. */
+export const chatless = game => Boolean(game) && game.id !== DEMO_ID && game.source === false
+
 /** Open the game on the Build page, in its own Build conversation: never a Hermes chat. A game without one gets a
- *  blank conversation, bound to it by the first message. `prompt` goes into that message box, not sent. */
+ *  blank conversation, bound to it by the first message. `prompt` goes into that message box, not sent. A game
+ *  without its source has no chat: nothing opens. */
 export function openGameChat(ctx, game, prompt = null) {
   // The demo cartridge is not one of the user's games and has no Build page.
   if (game.id === DEMO_ID) {
     return prompt ? sendPromptToChat(ctx, prompt, { fresh: true }) : undefined
+  }
+
+  if (chatless(game)) {
+    return undefined
   }
 
   if (prompt) {

@@ -9,7 +9,7 @@ import { jsx, jsxs } from 'react/jsx-runtime'
 
 export const scenario = {
   status: null, doctor: null, activity: null, queries: [], notices: [], navigations: [], storage: {},
-  fns: {}, byMethod: {}, inserted: [], paramsByMethod: {}, ambient: null, routes: [], byProfile: {}, calls: [],
+  fns: {}, byMethod: {}, inserted: [], paramsByMethod: {}, timeoutByMethod: {}, ambient: null, routes: [], byProfile: {}, calls: [],
   // What the page copied (ctx.os.writeClipboard, in order) and showed (host.notify: { kind, message }).
   clipboard: [],
   // Gateway event listeners (host.onEvent) and the workspace tabs a plugin opened (host.openWorkspace).
@@ -33,10 +33,11 @@ export const host = {
     profile: { get: () => scenario.appProfile ?? 'default' }
   },
   // The profile the app is on.
-  request: async (method, params) => {
+  request: async (method, params, timeoutMs) => {
     scenario.calls.push(['request', method])
     scenario.lastParams = params
     scenario.paramsByMethod[method] = params
+    scenario.timeoutByMethod[method] = timeoutMs
     if (method in scenario.byMethod) {
       const answer = scenario.byMethod[method]
       return typeof answer === 'function' ? answer(params) : answer
