@@ -5,7 +5,7 @@
  "distribution_directory_name": "engine",
  "file_count": 383,
  "symlink_count": 0,
- "total_bytes": 32295758,
+ "total_bytes": 32295751,
  "suffix_counts": {
   ".js": 197,
   ".md": 60,
@@ -26,7 +26,7 @@
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "2361b748ee82ab208adc7ea22f2dd3d6648258c0f4cec0c9353e5f09c5a93b0d",
+ "aggregate_sha256": "3bc28683b573d183b167fda7a24c8bd82c9d18f339c40ce2178a741b517fe7fb",
  "entries": [
   {
    "path": "LICENSE",
@@ -1704,9 +1704,9 @@
   {
    "path": "src/device/native-capture-http.js",
    "type": "file",
-   "size": 5512,
+   "size": 5505,
    "mode": "0o644",
-   "sha256": "278b173c21527d5e65f3f3a6d35c12079ebe665bc02a70227cc9dcfa76e3ff40"
+   "sha256": "f65d3646ccb576a2dc135b13a93969a749ead070f05ba23c184500b5edc5d103"
   },
   {
    "path": "src/device/native-device-capture.js",

@@ -68,7 +68,7 @@ export const controlSchema = z
     tab: z.enum(["connection", "recording"]).optional(),
   })
   .strict();
-export const afterIdentitySchema = z
+const afterIdentitySchema = z
   .object({
     nativeSessionId: z.string().uuid(),
     frameId: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER),
