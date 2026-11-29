@@ -1,4 +1,3 @@
-import { spawn } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
 import {
   accessSync,
@@ -14,9 +13,9 @@ import {
   statSync,
 } from "node:fs";
 import { basename, dirname, extname, isAbsolute, relative, resolve } from "node:path";
-import { createInterface } from "node:readline";
 import { PNG } from "pngjs";
 import { RecordingMaintenance } from "../recording/recording-maintenance.js";
+import { EmulatorWorker } from "./emulator-worker.js";
 import {
   assertSafePlatformPath,
   isPathWithinRoot,
@@ -59,10 +58,6 @@ import {
   stepInputs,
   assertRecordingPackageProtection,
 } from "./emulator-validation.js";
-/** The worker's refusal once its recording is finalized (stopped, or failed at a limit), and how to go on. */
-const FINALIZED_RECORDING = "This recording is finalized; restart the ROM before advancing or changing inputs";
-const FINALIZED_RECORDING_RECOVERY =
-  "A finalized recording (stopped, or failed at a recording limit) ends its session's play: boot again with emulator_run (restart:true, or recording:{} to record a new attempt), or continue from where it ended with emulator_replay, passing the recordingPath and branchId that emulator_recording returned for it";
 /** A persistent, root-bounded session around an optional PyBoy installation. */
 export class EmulatorService {
   projectRoot;
@@ -70,10 +65,7 @@ export class EmulatorService {
   #workerPath;
   #requestTimeoutMs;
   #platform;
-  #pending = new Map();
-  #diagnostics = [];
   #worker;
-  #responses;
   #nextRequestId = 1;
   #activeRomPath;
   #activeRomDigest;
@@ -154,12 +146,7 @@ export class EmulatorService {
   }
   /** True only while a successfully opened ROM still has a live worker. */
   get active() {
-    return (
-      this.#activeRomPath !== undefined &&
-      this.#worker !== undefined &&
-      this.#worker.exitCode === null &&
-      this.#worker.signalCode === null
-    );
+    return this.#activeRomPath !== undefined && this.#worker !== undefined && this.#worker.running;
   }
   async run(romPath, options = {}, signal) {
     if (signal?.aborted) throw new EmulatorError("The emulator open request was cancelled before execution");
@@ -390,7 +377,7 @@ export class EmulatorService {
         // concurrent caller which already closed the same worker.
       } finally {
         if (this.#worker === worker) await this.close();
-        else await this.#terminateWorker(worker);
+        else await worker.terminate();
       }
       return state === undefined ? { cancelled: true, closed: true } : { ...state, cancelled: true, closed: true };
     })();
@@ -433,7 +420,7 @@ export class EmulatorService {
       localTransports: {
         workerAttached: this.#worker !== undefined,
         workerTransportsAwaitingClose: this.#recordingWorkers.size,
-        pendingRequests: this.#pending.size,
+        pendingRequests: this.#worker?.pendingRequests ?? 0,
         emulatorActive: this.active,
       },
     };
@@ -445,7 +432,7 @@ export class EmulatorService {
   async recordingMaintain(options) {
     if (!["archive", "retrieve", "restore"].includes(options.action))
       throw new EmulatorError("Unknown recording maintenance action");
-    if (this.#worker !== undefined || this.#pending.size || this.#releaseRecordingAccess !== undefined) {
+    if (this.#worker !== undefined || this.#releaseRecordingAccess !== undefined) {
       throw new EmulatorError("Close the emulator and settle its transports before recording maintenance");
     }
     const release = this.#recordingMaintenance.acquire();
@@ -973,8 +960,8 @@ export class EmulatorService {
         if (this.#worker === worker) await this.#request("close", {});
       } finally {
         if (this.#worker === worker) this.#clearActiveSession();
-        worker.stdin.end();
-        await this.#terminateWorker(worker, true);
+        worker.end();
+        await worker.terminate(true);
         await this.#releaseRecordingLease();
       }
     });
@@ -1129,34 +1116,6 @@ export class EmulatorService {
       ...(options.branchId === undefined ? {} : { branchId: options.branchId }),
     };
   }
-  async #terminateWorker(worker, grace = false) {
-    if (worker.exitCode !== null || worker.signalCode !== null) return;
-    await new Promise((resolveExit) => {
-      let killed = false;
-      const kill = setTimeout(
-        () => {
-          killed = true;
-          worker.kill("SIGKILL");
-        },
-        grace ? 2_000 : 1_000,
-      );
-      kill.unref();
-      const terminate = grace ? setTimeout(() => worker.kill("SIGTERM"), 1_000) : undefined;
-      terminate?.unref();
-      if (!grace) worker.kill("SIGTERM");
-      const finished = () => {
-        clearTimeout(kill);
-        if (terminate !== undefined) clearTimeout(terminate);
-        if (killed) this.#diagnostics.push("The emulator required forced process cleanup");
-        resolveExit();
-      };
-      worker.once("exit", finished);
-      if (worker.exitCode !== null || worker.signalCode !== null) {
-        worker.off("exit", finished);
-        finished();
-      }
-    });
-  }
   #recordWorkerFailure(message) {
     const root = this.#activeRecordingPath;
     if (!this.#recordingRequested || root === undefined) return;
@@ -1233,51 +1192,24 @@ export class EmulatorService {
         { cause: error },
       );
     }
-    this.#diagnostics.length = 0;
     const environment = sanitizeSubprocessEnvironment({ ...process.env, PYTHONUNBUFFERED: "1" }, this.#platform);
     if (process.getuid) this.#releaseRecordingAccess ??= this.#recordingMaintenance.acquire();
-    // Isolated Python ignores bytecode environment flags; avoid writing into external runtimes explicitly.
-    const worker = spawn(this.#pythonPath, ["-I", "-B", "-u", this.#workerPath, "--root", this.projectRoot], {
-      cwd: dirname(this.#workerPath),
-      stdio: ["pipe", "pipe", "pipe"],
-      shell: false,
-      windowsHide: true,
-      env: environment,
+    let transportClosed;
+    const closed = new Promise((done) => (transportClosed = done));
+    const worker = new EmulatorWorker({
+      pythonPath: this.#pythonPath,
+      workerPath: this.#workerPath,
+      projectRoot: this.projectRoot,
+      environment,
+      onClose: () => {
+        this.#recordingWorkers.delete(worker);
+        transportClosed();
+      },
+      onEnd: (error) => this.#failWorker(worker, error),
     });
     this.#worker = worker;
     this.#recordingWorkers.add(worker);
-    const closed = new Promise((done) =>
-      worker.once("close", () => {
-        this.#recordingWorkers.delete(worker);
-        done();
-      }),
-    );
     this.#recordingWorkerClosed = Promise.all([this.#recordingWorkerClosed, closed]).then(() => undefined);
-    this.#responses = createInterface({ input: worker.stdout, crlfDelay: Infinity });
-    this.#responses.on("line", (line) => this.#handleResponse(line));
-    worker.stderr.setEncoding("utf8");
-    worker.stderr.on("data", (chunk) => {
-      this.#diagnostics.push(chunk.trim());
-      if (this.#diagnostics.length > 8) {
-        this.#diagnostics.shift();
-      }
-    });
-    worker.once("error", (error) => {
-      this.#failWorker(
-        worker,
-        new EmulatorError(`Could not start the optional PyBoy emulator: ${error.message}`, {
-          cause: error,
-        }),
-      );
-    });
-    worker.once("exit", (code, signal) => {
-      const details = this.#diagnostics.filter(Boolean).join(" ");
-      const reason = signal === null ? `exit code ${String(code)}` : `signal ${signal}`;
-      this.#failWorker(
-        worker,
-        new EmulatorError(`The PyBoy emulator stopped (${reason})${details.length > 0 ? `: ${details}` : ""}`),
-      );
-    });
     return worker;
   }
   #failWorker(worker, error) {
@@ -1287,87 +1219,7 @@ export class EmulatorService {
     if (!this.#expectedExits.has(worker)) this.#recordWorkerFailure(error.message);
     this.#clearActiveSession();
     this.#worker = undefined;
-    this.#responses?.close();
-    this.#responses = undefined;
-    for (const [id, request] of this.#pending) {
-      clearTimeout(request.timeout);
-      this.#pending.delete(id);
-      request.reject(error);
-    }
-  }
-  #handleResponse(line) {
-    let response;
-    try {
-      response = JSON.parse(line);
-    } catch {
-      this.#diagnostics.push(`Unexpected emulator output: ${line.slice(0, 300)}`);
-      return;
-    }
-    if (typeof response.id !== "number") {
-      return;
-    }
-    const request = this.#pending.get(response.id);
-    if (request === undefined) {
-      return;
-    }
-    clearTimeout(request.timeout);
-    this.#pending.delete(response.id);
-    if (response.error !== undefined) {
-      const reported =
-        typeof response.error.message === "string"
-          ? response.error.message
-          : "The PyBoy emulator reported an unknown error";
-      const message = reported === FINALIZED_RECORDING ? `${reported}. ${FINALIZED_RECORDING_RECOVERY}` : reported;
-      const details = response.error;
-      if (
-        typeof details.failedActionIndex === "number" &&
-        typeof details.advancedFrames === "number" &&
-        typeof details.startFrame === "number" &&
-        typeof details.frame === "number" &&
-        Array.isArray(details.activeButtons) &&
-        details.activeButtons.every((button) => EMULATOR_BUTTONS.includes(button))
-      ) {
-        request.reject(
-          new EmulatorTimelineError(message, {
-            failedActionIndex: details.failedActionIndex,
-            advancedFrames: details.advancedFrames,
-            startFrame: details.startFrame,
-            frame: details.frame,
-            activeButtons: details.activeButtons,
-            ...(details.recordingSpan !== undefined ? { recordingSpan: details.recordingSpan } : {}),
-            ...(Array.isArray(details.sampledButtons) ? { sampledButtons: details.sampledButtons } : {}),
-            ...(Array.isArray(details.appliedButtons) &&
-            details.appliedButtons.length <= 8 &&
-            details.appliedButtons.every((button) => EMULATOR_BUTTONS.includes(button)) &&
-            new Set(details.appliedButtons).size === details.appliedButtons.length
-              ? { appliedButtons: details.appliedButtons }
-              : {}),
-          }),
-        );
-      } else {
-        const error = new EmulatorError(message);
-        if (details.executionStatus === "pre-execution-rejected")
-          error.execution = { status: "pre-execution-rejected" };
-        if (details.executionStatus === "unknown") {
-          error.execution = { status: "unknown" };
-          const prefix = details.confirmedPrefix;
-          if (
-            prefix !== null &&
-            typeof prefix === "object" &&
-            Number.isSafeInteger(prefix.startFrame) &&
-            prefix.startFrame >= 0 &&
-            Number.isSafeInteger(prefix.frame) &&
-            prefix.frame >= prefix.startFrame &&
-            prefix.advancedFrames === prefix.frame - prefix.startFrame
-          ) {
-            error.execution.confirmedPrefix = prefix;
-          }
-        }
-        request.reject(error);
-      }
-    } else {
-      request.resolve(response.result);
-    }
+    worker.fail(error);
   }
   async #request(method, params, timeoutMs = this.#requestTimeoutMs, { keepSession = false } = {}) {
     const artifactOnly =
@@ -1378,34 +1230,12 @@ export class EmulatorService {
     }
     const worker = this.#startWorker();
     const id = this.#nextRequestId++;
-    const result = await new Promise((resolveRequest, rejectRequest) => {
-      const timeout = setTimeout(() => {
-        if (keepSession) {
-          // A late answer to this request is ignored; a worker that never answers fails the next request instead.
-          this.#pending.delete(id);
-          rejectRequest(new EmulatorError(`The emulator ${method} request timed out; the session is still running`));
-          return;
-        }
-        const error = new EmulatorError(`The emulator ${method} request timed out`);
+    return worker.request(id, method, params, timeoutMs, {
+      keepSession,
+      onLost: (error) => {
         this.#failWorker(worker, error);
-        void this.#terminateWorker(worker);
-      }, timeoutMs);
-      timeout.unref();
-      this.#pending.set(id, {
-        resolve: resolveRequest,
-        reject: rejectRequest,
-        timeout,
-      });
-      worker.stdin.write(`${JSON.stringify({ id, method, params })}\n`, (error) => {
-        if (error !== null && error !== undefined) {
-          const failure = new EmulatorError(`Could not contact the PyBoy emulator: ${error.message}`, {
-            cause: error,
-          });
-          this.#failWorker(worker, failure);
-          void this.#terminateWorker(worker);
-        }
-      });
+        void worker.terminate();
+      },
     });
-    return result;
   }
 }

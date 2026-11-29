@@ -18,6 +18,13 @@ Every change to the engine raises its version, `version` in `package.json` (2.0.
 version first. A note in this file is not a change to the engine. 2.0.0, the first version named `hermretro-engine`,
 holds every change since ModRetro's 1.0.34.
 
+## 2.0.24
+
+- src/emulator/emulator.js: the worker process and its line protocol (the spawn, requests matched to answers by id, a
+  worker's error read into the error the tools report, its stderr diagnostics, termination) moved into EmulatorWorker
+  in emulator-worker.js; the service keeps which worker is current, closing and the recording lease. Pinned first by
+  tests/engine/emulator-worker.test.mjs with a stand-in worker
+
 ## 2.0.23
 
 - src/emulator/emulator.js: its limits (emulator-limits.js) and errors (emulator-errors.js) moved to modules of their
