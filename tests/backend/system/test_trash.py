@@ -84,6 +84,24 @@ class HomeTrash(FreedesktopCase):
         self.assertEqual(os.listdir(self.trash / "info"), [])
         self.assertEqual(os.listdir(self.trash / "files"), [])
 
+    def test_a_reservation_that_cannot_be_removed_again_is_named_with_the_systems_reason(self):
+        folder = self.game()
+        read_only = OSError(30, "Read-only file system")  # the disk turned read-only after the name was reserved
+        with (
+            mock.patch.object(trash.os, "rename", side_effect=read_only),
+            mock.patch.object(trash.os, "rmdir", side_effect=read_only),
+            mock.patch.object(trash.os, "unlink", side_effect=read_only),
+            self.assertRaises(TrashError) as failed,
+        ):
+            Freedesktop.move(folder)
+        self.assertEqual(failed.exception.code, "TRASH_FAILED")
+        self.assertEqual(
+            failed.exception.message,
+            f"{folder} could not be moved to the trash (Read-only file system). Left empty in the trash: "
+            f"{self.trash / 'files' / 'Space Game'}, {self.trash / 'info' / 'Space Game.trashinfo'}.",
+        )
+        self.assertTrue(folder.is_dir())
+
     def test_a_disk_error_while_reserving_a_name_leaves_no_record_or_placeholder(self):
         class Full:  # the record's file is made, then the disk is full
             def __init__(self, handle, _mode):

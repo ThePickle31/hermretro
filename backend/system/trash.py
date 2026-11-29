@@ -17,7 +17,8 @@ There is no put-back here: the system's own (Finder's Put Back, a file manager's
 - the name is reserved first: ``info/<name>.trashinfo`` is created exclusively (``Path=`` percent-encoded, relative to
   ``$topdir`` in a top directory's trash; ``DeletionDate=`` in local time), then the path is renamed onto a
   placeholder made for it at ``files/<name>`` (an empty folder, or an empty file), which is all a rename may replace.
-  A clash on either name takes the next name; a failed rename removes both. Only a rename, never a copy.
+  A clash on either name takes the next name; a failed rename removes both, and the error names what of them could not
+  be removed (empty, safe to delete). Only a rename, never a copy.
 
 **macOS**, ``NSFileManager``'s ``trashItemAtURL:resultingItemURL:error:`` through ``ctypes`` (libobjc and Foundation):
 each volume's trash and Finder's Put Back are the system's. Each ``objc_msgSend`` is cast to its exact signature, the
@@ -88,25 +89,24 @@ class Freedesktop:
         folder = stat.S_ISDIR(info.st_mode)
         record = _trash_info(path, topdir)
         info_fd, files_fd = _open_dir(trash / "info"), _open_dir(trash / "files")
+        left = []  # what a failed reservation could not remove again, by its place in the trash
         try:
             for number in range(1, NAMES + 1):
                 name = path.name if number == 1 else f"{path.name}.{number}"
                 try:
-                    taken = _take_name(info_fd, files_fd, name, record, folder)
-                except OSError as error:  # a full disk, say: what it reserved is gone again
-                    raise TrashError(
-                        "TRASH_FAILED", f"{path} could not be moved to the trash ({error.strerror})."
-                    ) from error
+                    taken = _take_name(info_fd, files_fd, name, record, folder, left)
+                except OSError as error:  # a full disk, say: what it reserved is gone again, or named
+                    raise _failed(path, error, trash, left) from error
+                if left:
+                    raise _failed(path, None, trash, left)
                 if not taken:
                     continue
                 try:
                     os.rename(path, name, dst_dir_fd=files_fd)
                 except OSError as error:
-                    _remove_placeholder(files_fd, name, folder)
-                    _remove_info(info_fd, name)
-                    raise TrashError(
-                        "TRASH_FAILED", f"{path} could not be moved to the trash ({error.strerror})."
-                    ) from error
+                    _remove_placeholder(files_fd, name, folder, left)
+                    _remove_info(info_fd, name, left)
+                    raise _failed(path, error, trash, left) from error
                 return trash / "files" / name
             raise TrashError("TRASH_FAILED", f"The trash at {trash} has no free name for {path.name}.")
         finally:
@@ -207,22 +207,30 @@ def _trash_info(path: Path, topdir: Path | None) -> bytes:
     return f"[Trash Info]\nPath={urllib.parse.quote(shown, safe='/')}\nDeletionDate={when}\n".encode()
 
 
-def _take_name(info_fd: int, files_fd: int, name: str, record: bytes, folder: bool) -> bool:
+def _failed(path: Path, error: OSError | None, trash: Path, left: list) -> TrashError:
+    """``TRASH_FAILED`` for ``path``: the system's reason, and what of the reservation stayed in the trash."""
+    why = f" ({error.strerror})" if error is not None else ""
+    stayed = f" Left empty in the trash: {', '.join(str(trash / entry) for entry in left)}." if left else ""
+    return TrashError("TRASH_FAILED", f"{path} could not be moved to the trash{why}.{stayed}")
+
+
+def _take_name(info_fd: int, files_fd: int, name: str, record: bytes, folder: bool, left: list) -> bool:
     """``name`` reserved in the trash: its ``.trashinfo``, then the placeholder the rename replaces. False when another
-    has either; neither False nor an ``OSError`` leaves anything of this reservation."""
-    if not _reserve_info(info_fd, name, record):
+    has either; neither False nor an ``OSError`` leaves anything of this reservation but what could not be removed
+    again, added to ``left``."""
+    if not _reserve_info(info_fd, name, record, left):
         return False
     try:
         made = _placeholder(files_fd, name, folder)
     except OSError:
-        _remove_info(info_fd, name)
+        _remove_info(info_fd, name, left)
         raise
     if not made:
-        _remove_info(info_fd, name)
+        _remove_info(info_fd, name, left)
     return made
 
 
-def _reserve_info(info_fd: int, name: str, record: bytes) -> bool:
+def _reserve_info(info_fd: int, name: str, record: bytes, left: list) -> bool:
     try:
         handle = os.open(
             f"{name}.trashinfo", os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600, dir_fd=info_fd
@@ -233,16 +241,18 @@ def _reserve_info(info_fd: int, name: str, record: bytes) -> bool:
         with os.fdopen(handle, "wb") as stream:
             stream.write(record)
     except OSError:
-        _remove_info(info_fd, name)
+        _remove_info(info_fd, name, left)
         raise
     return True
 
 
-def _remove_info(info_fd: int, name: str) -> None:
+def _remove_info(info_fd: int, name: str, left: list) -> None:
     try:
         os.unlink(f"{name}.trashinfo", dir_fd=info_fd)
-    except OSError:
+    except FileNotFoundError:
         pass
+    except OSError:
+        left.append(f"info/{name}.trashinfo")
 
 
 def _placeholder(files_fd: int, name: str, folder: bool) -> bool:
@@ -257,14 +267,16 @@ def _placeholder(files_fd: int, name: str, folder: bool) -> bool:
     return True
 
 
-def _remove_placeholder(files_fd: int, name: str, folder: bool) -> None:
+def _remove_placeholder(files_fd: int, name: str, folder: bool, left: list) -> None:
     try:
         if folder:
             os.rmdir(name, dir_fd=files_fd)
         else:
             os.unlink(name, dir_fd=files_fd)
-    except OSError:
+    except FileNotFoundError:
         pass
+    except OSError:
+        left.append(f"files/{name}")
 
 
 # -- macOS: NSFileManager ---------------------------------------------------------------------------
