@@ -1,16 +1,23 @@
 // Run alone: node tests/page/page-games-removed.test.mjs [path to a node_modules folder]
 // A delete that ends while Build is on screen, not the Games page: the Studio reads the library and the games' build
-// status again at once, for a delete that finished and for one that failed after moving something; and a game
-// installed again after its delete shows none of the deleted copy's install on Chromatic.
+// status again at once, for a delete that finished and for one that failed after moving something, and Build never
+// opens the deleted chat again though the library it holds still names it; and a game installed again after its
+// delete shows none of the deleted copy's install on Chromatic.
 import assert from 'node:assert/strict'
 
 import { runScenario } from './harness.mjs'
 
 await runScenario(async ({ act, answered, buildScenario, check, complete, emit, mount, page, scenario, settle, tab }) => {
-  buildScenario()
-  scenario.games = answered({ ok: true, games: [], unavailable: [], pending: [], device: { hardwareEnabled: false, skipped: true } })
+  // Build shows the game's own chat, open.
+  const open = { id: 'aaa111aaa111', title: 'Comet Drift', source: true, projectRoot: '/g/Comet', kind: 'gbstudio', state: 'ready', rom: null,
+    webExport: false, thumb: null, chat: null, error: null, session: { storedId: 'st-comet', thisProfile: true, exists: true } }
+  buildScenario({ selected: open.id })
+  scenario.games = answered({ ok: true, games: [open], unavailable: [], pending: [], device: { hardwareEnabled: false, skipped: true } })
+  scenario.byMethod['session.resume'] = params => ({ session_id: `rt-of-${params.session_id}`, running: false, messages: [] })
   const shown = await mount(page)
   await settle()
+  const resumed = () => scenario.calls.filter(call => call[0] === 'request' && call[1] === 'session.resume').length
+  check('Build opens the game\'s chat', () => { assert.equal(resumed(), 1) })
   const reread = () => scenario.invalidated.filter(key => Array.isArray(key) && ['games', 'gameBuildStatus'].includes(key[1])).map(key => key[1])
   const job = (id, fields) => ({ type: 'plugin.hermretro.job', payload: { id, kind: 'delete', game: 'aaa111aaa111', title: 'Comet Drift', ...fields } })
 
@@ -20,6 +27,9 @@ await runScenario(async ({ act, answered, buildScenario, check, complete, emit, 
   check('a delete that finished while Build is shown reads the library and the build status again', () => {
     assert.ok(reread().includes('games') && reread().includes('gameBuildStatus'), reread().join(', '))
   })
+  await shown.rerender()
+  await settle()
+  check('and Build, whose library still names the deleted chat, does not open it again', () => { assert.equal(resumed(), 1) })
 
   scenario.invalidated.length = 0
   await act(async () => { emit(job('job-2', { state: 'running', step: 'deleting' })) })
