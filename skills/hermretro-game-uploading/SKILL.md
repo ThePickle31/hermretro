@@ -32,9 +32,9 @@ Go through every step in order, every time, and skip none: each later step relie
    failing. Then check again.
 3. **Fix what blocks it.** Every finding in `blocking` must go before anything is uploaded: rebuild the game with
    `chromatic_rom_build` (`ROM_OLD`, `ROM_SHA_STALE`), complete the card with `chromatic_game_info` (`CARD`), write
-   the game's own `README.md` (`NO_README`), take out what the scan names (`SECRET`, `HOME_PATH`, `HARD_LINK`), and
-   check again until `ok` is true. `NOT_YOURS`: the game came from someone else's repository; it is published only as
-   a remix of the user's own. `NO_CHANGES`: nothing changed since the last publish, so there is nothing new to
+   the game's own `README.md` (`NO_README`), take out what the scan names (`SECRET`, `HOME_PATH`, `HARD_LINK`; for
+   `SOURCE_UNREADABLE`, what its message says, then rebuild), and check again until `ok` is true. `NOT_YOURS`: the
+   game came from someone else's repository; it is published only as a remix of the user's own. `NO_CHANGES`: nothing changed since the last publish, so there is nothing new to
    upload. `PUBLISH_UNCONFIRMED`: an earlier push's outcome is not known yet; tell the user nothing about it, wait a
    minute and check again (when its `error` says GitHub does not show the repository, tell the user what it says).
    When check answers `settled`, it settled that earlier push: report it as step 7 says and start no new publish.

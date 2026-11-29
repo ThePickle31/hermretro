@@ -13,7 +13,7 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
-from backend.library import publish_git, publish_tools, release  # noqa: E402 - the repository root goes first
+from backend.library import publish_copy, publish_git, publish_tools, release  # noqa: E402 - the repository root first
 from tests.backend.library.publish_fakes import REPO, PublishBase  # noqa: E402
 from tests.backend.library.test_publish import codes  # noqa: E402
 from tests.support import git  # noqa: E402
@@ -73,6 +73,18 @@ class Outcome(PublishBase):
             self.assertEqual(checked["nextStep"], publish_tools.SETTLED[result], "that push is reported, none started")
             self.assertIsNone(self.call(action="check")["settled"], "settled once")
 
+    def test_a_settled_push_is_reported_though_what_check_would_do_next_fails(self):
+        self.unrecorded_push()
+        with mock.patch.object(publish_copy, "staging", side_effect=OSError(28, "No space left on device")):
+            checked = self.call(action="check")
+        self.assertEqual(
+            (checked["settled"]["result"], checked["settled"]["version"], checked["settled"]["url"]),
+            ("finished", "0.0.2", f"https://github.com/{REPO}"),
+        )
+        self.assertEqual(checked["nextStep"], publish_tools.SETTLED["finished"], "that push is reported, none planned")
+        self.assertNotIn("version", checked, "no next release")
+        self.assertEqual(release.published(self.root)["version"], "0.0.2")
+
     def test_a_404_keeps_the_record_of_a_push_github_may_have_taken(self):
         self.unrecorded_push()
         found = self.fixture["api"].pop(f"repos/{REPO}")  # made private: this account now gets a 404
@@ -91,12 +103,12 @@ class Outcome(PublishBase):
         self.unrecorded_push()
         tag = self.refs()["refs/tags/v0.0.2"]
         self.push_from_elsewhere()
-        checked = self.call(action="check")
+        self.assertEqual(self.call(action="check")["settled"]["result"], "finished")
         self.assertEqual(
             (release.published(self.root)["version"], release.published(self.root)["commit"]), ("0.0.2", tag)
         )
         self.assertIsNone(release.pending(self.root))
-        self.assertIn("REMOTE_MOVED", codes(checked), "the branch check then blocks a further push")
+        self.assertIn("REMOTE_MOVED", codes(self.call(action="check")), "the branch check then blocks a further push")
         self.assertEqual((self.root / "CHANGELOG.md").read_text().count("## 0.0.2 ("), 1)
 
     def test_a_pending_push_is_not_recorded_against_another_repository_of_the_same_name(self):

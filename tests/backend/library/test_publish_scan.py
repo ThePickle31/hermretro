@@ -1,5 +1,6 @@
 """The pre-publish scan (backend/library/publish_scan.py): secrets, home-folder paths and what an install would refuse,
-in exactly the files a publish holds, read safely.
+in exactly the files a publish holds, read safely; and the snapshot's source digest (backend/library/publish_copy.py),
+which reads the build's other sources just as safely.
 
 Run alone: python -m unittest tests.backend.library.test_publish_scan
 """
@@ -13,7 +14,7 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
-from backend.library import install_check, publish_copy, publish_ready, release  # noqa: E402 - the root goes first
+from backend.library import freshness, install_check, publish_copy, publish_ready, release  # noqa: E402 - root first
 from tests.backend.library.test_publish_ready import Base, codes  # noqa: E402
 from tests.support import make_rom  # noqa: E402
 
@@ -108,9 +109,11 @@ class LinksMetadataAndSize(Base):
         found = publish_ready.scan(self.root, source=True)["blocking"]
         self.assertEqual([(item["code"], item["path"]) for item in found], [("HARD_LINK", "project/notes.gbsres")])
         copy = self.home.base / "copy"
-        problems, _sources = publish_copy.snapshot(self.root, copy)
+        with mock.patch.object(freshness, "file_sha256", side_effect=AssertionError("reopened")):
+            problems, sources = publish_copy.snapshot(self.root, copy)
         self.assertEqual([(item["code"], item["path"]) for item in problems], [("HARD_LINK", "project/notes.gbsres")])
         self.assertFalse((copy / "project" / "notes.gbsres").exists(), "its bytes are never copied")
+        self.assertIsNone(sources, "nor reopened for the digest")
 
     def test_binary_files_have_their_metadata_strings_scanned(self):
         token = "gh" + "p_" + "a1B2c3D4" * 5
@@ -153,6 +156,52 @@ class LinksMetadataAndSize(Base):
             problems, _sources = publish_copy.snapshot(self.root, self.home.base / "copy-2")
         self.assertEqual(codes(problems), ["TOO_MANY"])
         self.assertFalse((self.home.base / "copy-2").exists(), "nothing is written")
+
+
+class SourceDigest(Base):
+    """The source digest a publish's ROM is judged by: the build's sources the publish leaves out are read like the
+    ones it holds, and one that cannot be leaves it unknown."""
+
+    outside = LinksMetadataAndSize.outside
+
+    def digest(self) -> tuple[list[str], str | None]:
+        with mock.patch.object(freshness, "file_sha256", side_effect=AssertionError("read outside the safe reader")):
+            problems, sources = publish_copy.snapshot(self.root, self.home.base / f"copy-{time.monotonic_ns()}")
+        return [(item["code"], item["path"]) for item in problems], sources
+
+    def test_the_leftovers_count_in_the_digest_as_a_build_reads_them(self):
+        (self.root / "project" / "scene.gbsres.bak").write_text("{}")
+        self.assertEqual(self.digest(), ([], freshness.source_digest(self.root)))
+
+    def test_a_leftover_that_is_a_hard_link_or_too_large_leaves_the_digest_unknown(self):
+        leftover = self.root / "project" / "scene.gbsres.bak"
+        os.link(self.outside("my bank pin is 1234"), leftover)
+        self.assertEqual(self.digest(), ([("SOURCE_UNREADABLE", "project/scene.gbsres.bak")], None))
+        leftover.unlink()
+        leftover.write_bytes(b"x" * 4096)
+        with mock.patch.object(publish_copy, "MAX_UNPUBLISHED_BYTES", 4000):
+            self.assertEqual(self.digest(), ([("SOURCE_UNREADABLE", "project/scene.gbsres.bak")], None))
+        real = publish_copy.read
+
+        def over_the_limit(root, name):  # the leftover past the per-file limit, the rest as they are
+            return (None, 4096) if name.endswith(".bak") else real(root, name)
+
+        with mock.patch.object(publish_copy, "read", over_the_limit):
+            self.assertEqual(self.digest(), ([("SOURCE_UNREADABLE", "project/scene.gbsres.bak")], None))
+
+    def test_a_linked_source_folder_or_file_leaves_the_digest_unknown(self):
+        elsewhere = self.home.base / "elsewhere"
+        (elsewhere / "sprites").mkdir(parents=True)
+        (elsewhere / "sprites" / "ship.png").write_bytes(b"\x89PNG")
+        (self.root / "assets").symlink_to(elsewhere)  # a build reads it, a publish holds none of it
+        self.assertEqual(self.digest(), ([("SOURCE_UNREADABLE", "assets/")], None))
+        (self.root / "assets").unlink()
+        (self.root / "assets").mkdir()
+        (self.root / "assets" / "sprites").symlink_to(elsewhere / "sprites")
+        self.assertEqual(self.digest(), ([("SOURCE_UNREADABLE", "assets/sprites/")], None))
+        (self.root / "assets" / "sprites").unlink()
+        (self.root / "assets" / "ship.png").symlink_to(elsewhere / "sprites" / "ship.png")
+        self.assertEqual(self.digest(), ([("SOURCE_UNREADABLE", "assets/ship.png")], None))
 
 
 if __name__ == "__main__":

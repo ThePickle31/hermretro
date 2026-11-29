@@ -136,19 +136,26 @@ def source_digest(root: Path) -> str | None:
     return None if files is None else digest_of(root, files)
 
 
-def digest_of(root: Path, files: list[Path], read: dict[str, str] | None = None) -> str:
-    """``source_digest`` of the listed ``files`` (``source_files``); ``read`` holds the SHA-256 of those the caller
-    already read, by their path in the game (a publish's copy: ``publish_copy.snapshot``)."""
-    root, read = Path(root), read or {}
-    digest = hashlib.sha256(b"hermretro\0export-sources\0v1\0")
+def digest_of(root: Path, files: list[Path]) -> str:
+    """``source_digest`` of the listed ``files`` (``source_files``): each regular file by its path in the game and its
+    SHA-256 (``digest_from``); a link, or a file gone meanwhile, does not count."""
+    root, hashes = Path(root), []
     for path in files:
-        relative = path.relative_to(root).as_posix()
         try:
             if path.is_symlink() or not path.is_file():
                 continue
-            digest.update(relative.encode() + b"\0" + (read.get(relative) or file_sha256(path)).encode() + b"\0")
+            hashes.append((path.relative_to(root).as_posix(), file_sha256(path)))
         except OSError:
             continue
+    return digest_from(hashes)
+
+
+def digest_from(hashes: list[tuple[str, str]]) -> str:
+    """``source_digest`` of ``(path in the game, SHA-256)`` pairs in ``source_files`` order, from bytes a caller already
+    read (a publish's copy: ``publish_copy.snapshot``)."""
+    digest = hashlib.sha256(b"hermretro\0export-sources\0v1\0")
+    for relative, sha256 in hashes:
+        digest.update(relative.encode() + b"\0" + sha256.encode() + b"\0")
     return digest.hexdigest()
 
 

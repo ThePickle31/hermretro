@@ -348,9 +348,11 @@ whether it is public) or `unknown` (a 403, a rate limit, a timeout: `status`, `r
   (a hard link is `HARD_LINK`; past an install's limits for those files it stops before the write that would cross
   one: `TOO_MANY`, `TOO_LARGE`) into `<games>/.hermretro-installs/publish-*/`. The release's writes go there
   (`release.prepare_release`), then readiness runs on the copy with the library's `lastBuild` (scan, install checks,
-  the ROM the last build of the game's sources, by the source digest the copy gave), and a `LICENSE` hermretro does
-  not write (the user's own, or the one a remix inherited) that does not name the licence and a holder being published
-  is `LICENSE_CONFLICT`.
+  the ROM the last build of the game's sources, by the source digest the copy gave: the copied files' bytes and the
+  leftovers read with the same no-follow reads, 50 MB of them at most; a linked source folder or file, a hard link,
+  or one too large or unreadable leaves it unknown, `SOURCE_UNREADABLE`), and a `LICENSE` hermretro does not write
+  (the user's own, or the one a remix inherited) that does not state the licence, or whose copyright line (CC0: its
+  waiver) names another holder than the one being published (`licence.holders`), is `LICENSE_CONFLICT`.
 - **The version** comes from the last publish record, never the card: the first is the card's `gameVersion`
   (`0.0.1` for a new game), each later one `next_version(last, bump)`. The licence is the call's, else the card's,
   else MIT; the copyright holder the call's; else, when the game's own `LICENSE` goes out as it is
@@ -380,5 +382,7 @@ whether it is public) or `unknown` (a 403, a rate limit, a timeout: `status`, `r
   `version`, `repo` with its `state`, `licence`, `copyright`, `licenceKept`, `published`, `settled`), given the
   options the push will get (`changes` is scanned too); it writes nothing in the game or on
   GitHub, except finishing the record of an earlier push GitHub accepted. `settled` is the earlier push it settled
-  (`finished` or `dropped`, its repository, version and link), and its `nextStep` then reports that push. `NO_CHANGES` when nothing changed since
+  (`finished` or `dropped`, its repository, version and link): a check that settles one answers only that, at once
+  (no staging or readiness after it could lose it, and no next release is planned), and its `nextStep` reports that
+  push. `NO_CHANGES` when nothing changed since
   the last publish, `NOT_YOURS` for an installed game (remix it first).

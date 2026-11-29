@@ -8,6 +8,7 @@ its address (the Creative Commons licences let a work give their URI instead of 
 
 from __future__ import annotations
 
+import re
 import time
 from pathlib import Path
 
@@ -88,6 +89,15 @@ LICENSES = {
 }
 
 
+# The statement of a licence's text that names its holder: a line that is a copyright notice (``Copyright (c) <year>
+# <holder>``, the sign ``(c)``, ``(C)``, ``©`` or none, a year, a range or a list of them, or none), and for CC0 its
+# waiver (``To the extent possible under law, <holder> has waived``).
+_COPYRIGHT = re.compile(r"copyright\b\s*(?:(?:\(c\)|©)\s*)*(?:\d{4}(?:\s*[-–,]\s*\d{4})*,?\s+)?(?P<holder>.*)", re.I)
+_WAIVER = re.compile(r"to the extent possible under law,\s+(?P<holder>.+?)\s+has waived", re.I)
+# What may close a copyright line after the holder: an email address, "All rights reserved", punctuation.
+_AFTER_HOLDER = re.compile(r"(?:\s*<[^<>]*>)?(?:[\s.,;]*all rights reserved)?[\s.,;]*$", re.I)
+
+
 def problem(value) -> str | None:
     """Why ``value`` is not a licence a game may name, or None."""
     if isinstance(value, str) and value in LICENSES:
@@ -117,17 +127,33 @@ def text(root: Path, card: dict) -> str | None:
 
 
 def agrees(written: str, key: str, holder: str) -> bool:
-    """Whether a ``LICENSE`` someone wrote states the licence ``key`` and the copyright ``holder``: it names the holder
-    and the licence (MIT's own name, a Creative Commons licence's short name or address, CC0, or all rights
-    reserved), letter case aside."""
-    if key not in LICENSES or not holder.strip():  # an empty name is in every text: it states no holder
+    """Whether a ``LICENSE`` someone wrote states the licence ``key`` and the copyright ``holder``: it names the licence
+    (MIT's own name, a Creative Commons licence's short name or address, CC0, or all rights reserved), and the holder
+    its statement names (``holders``: a copyright line, CC0's waiver) is ``holder``, letter case and spacing aside. A
+    name found anywhere else in the text never counts."""
+    if key not in LICENSES or not _plain(holder):
         return False
     _template, fields = LICENSES[key]
     marks = {"MIT": ["mit license"], "CC0-1.0": ["cc0"], "All-Rights-Reserved": ["all rights reserved"]}.get(
         key, [fields.get("short", "").lower(), fields.get("url", "").lower()]
     )
     text = " ".join(written.split()).lower()
-    return " ".join(holder.split()).lower() in text and any(mark and mark in text for mark in marks)
+    return _plain(holder) in holders(written, key) and any(mark and mark in text for mark in marks)
+
+
+def holders(written: str, key: str) -> set[str]:
+    """The holders a ``LICENSE`` text of the licence ``key`` names where that licence's own text does (``LICENSES``):
+    CC0's waiver, every other's copyright lines; each without the year, an email address or "All rights reserved",
+    letter case and spacing aside."""
+    if key == "CC0-1.0":
+        found = [match["holder"] for match in _WAIVER.finditer(" ".join(written.split()))]
+    else:
+        found = [match["holder"] for line in written.splitlines() if (match := _COPYRIGHT.match(line.strip()))]
+    return {name for name in (_plain(_AFTER_HOLDER.sub("", holder)) for holder in found) if name}
+
+
+def _plain(name: str) -> str:
+    return " ".join(name.split()).casefold().rstrip(".")
 
 
 def _year(created) -> int:

@@ -95,9 +95,10 @@ def check(root: Path, game, options: Options) -> dict:
     """``{ok, github, blocking, warnings, files, card, version, repo, licence, copyright, licenceKept, published,
     settled}``: what a push with these options would do (module docstring); ``licenceKept``: the game's own
     ``LICENSE`` (a remix keeps the one it inherited) goes out as it is, with its holder; ``settled``: the earlier push
-    this check settled (``publish_settle.settle``), else None. ``game()`` is the chat's bound library entry (None once
-    the chat no longer is the game's). Writes nothing in the game but the record of an earlier push GitHub
-    accepted."""
+    this check settled (``publish_settle.settle``), else None. A check that settles one answers only that (``{ok:
+    false, github, blocking: [], warnings: [], published, settled}``) at once: nothing after it can lose it, and no
+    next release is planned. ``game()`` is the chat's bound library entry (None once the chat no longer is the
+    game's). Writes nothing in the game but the record of an earlier push GitHub accepted."""
     root = Path(root)
     blocking, account, settled = [], None, None
     try:
@@ -114,6 +115,9 @@ def check(root: Path, game, options: Options) -> dict:
             except PublishError as error:
                 blocking.append(_finding(error.code, "", error.message, **error.details))
         record = release.published(root)
+        if settled:
+            return {"ok": False, "github": github, "blocking": [], "warnings": [], "published": record,
+                    "settled": settled}  # fmt: skip
         plan = _plan(root, record, account, options)
         blocking += _game_findings(root, record, plan, options)
         with publish_copy.staging(root) as work:

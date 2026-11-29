@@ -611,8 +611,10 @@ check args   { action: "check", repo?, changes?, bump?, license?, copyright? }
                repo: { name, state: missing|empty|occupied|unknown, available, url?, fullName?, id?, branch?, old?,
                        status?, retryAfter? },
                published: PUBLISH | null,
-               settled: { result: finished|dropped, repo, version, tag, commit, url } | null
-                        /* an earlier push this check settled; nextStep then reports it */, nextStep }
+               settled: { result: finished|dropped, repo, version, tag, commit, url } | null, nextStep }
+           | { ok: false, github, blocking: [], warnings: [], published, settled /* an earlier push this check
+               settled: it answers only that, at once, and nextStep reports it; no next release is planned */,
+               nextStep }
 push  args   { action: "push", repo /* owner/name; required on a first publish */, changes /* one line, ≤300 */,
                bump?: patch|minor|major /* an update's; patch by default */, license?, copyright? /* ≤100, no email */ }
       result { ok: true, repo, url, branch, commit, version, tag /* v<version> */, files /* count */, nextStep }
@@ -626,8 +628,10 @@ PENDING .hermretro/publish-pending.json { repo, repoId, branch, old, commit, tag
 
 Codes: `GH_MISSING`, `GH_SIGNED_OUT`, `GITHUB_UNAVAILABLE`; `NOT_READY` (several `problems`: readiness on the private
 copy, `UNREADABLE`, `FILE_TOO_LARGE`, `HARD_LINK`, `TOO_MANY`, `TOO_LARGE` (counting exactly the files the publish
-holds), `BAD_NAME`) or a single problem's own code (`NO_README`, `HOME_PATH`, `SECRET`, …); `NOT_YOURS`,
-`NO_CHANGES`, `LICENSE_CONFLICT` (the game's own `LICENSE` does not name the licence and copyright being published);
+holds), `SOURCE_UNREADABLE` (a source a build reads that the publish cannot hold or read safely: a linked source
+folder or file, a hard link, a leftover too large, so the ROM cannot be held to the sources), `BAD_NAME`) or a single problem's own code (`NO_README`, `HOME_PATH`, `SECRET`, …); `NOT_YOURS`,
+`NO_CHANGES`, `LICENSE_CONFLICT` (the game's own `LICENSE` does not state the licence being published, or its
+copyright line, CC0's waiver, names another holder than `copyright`);
 `REPO_MISSING`, `REPO_GONE`, `REPO_NOT_EMPTY` (any ref, tags too), `REPO_UNKNOWN`, `NO_ACCESS`, `OTHER_ACCOUNT` (not
 a repository of the signed-in account itself: an organization's or another account's), `REPO_PRIVATE`,
 `REPO_RENAMED` (GitHub's name for it is `fullName`), `OTHER_REPO`, `BRANCH_CHANGED`, `REMOTE_MOVED`, `TAG_EXISTS`;

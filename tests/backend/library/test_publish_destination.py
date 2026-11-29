@@ -100,6 +100,22 @@ class OwnLicence(PublishBase):
             ((self.root / "LICENSE").read_text(), game_card.load(self.root)["author"]), (own, "Someone Else")
         )
 
+    def test_a_licence_agrees_only_with_the_holder_its_copyright_line_names(self):
+        self.github_repo()
+        self.fixture["api"]["user"]["body"]["name"] = "Li"  # "li" is in "MIT License"
+        self.write_fixture()
+        (self.root / "LICENSE").write_text("MIT License\n\nCopyright (c) 2026 Someone Else\n\nPermission is granted.\n")
+        checked = self.call(action="check", repo=REPO, changes="First release.")
+        self.assertEqual(checked["copyright"], "Li")
+        self.assertIn("LICENSE_CONFLICT", codes(checked), "a name in the wording is not the holder")
+        for key, (template, fields) in licence.LICENSES.items():
+            written = template.format(title="Space Game", holder="Ann Lee", year=2026, **fields)
+            self.assertTrue(licence.agrees(written, key, "ann  LEE"), key)
+            for other in ("Ann", "Lee", "Space Game", "Li", "Ann Lee Jr"):
+                self.assertFalse(licence.agrees(written, key, other), (key, other))
+        notice = "Space Game\nCopyright (C) 2019-2026, Ann Lee <ann@example.invalid>. All Rights Reserved.\n"
+        self.assertTrue(licence.agrees(notice, "All-Rights-Reserved", "Ann Lee"))
+
 
 class RemixCopyright(PublishBase):
     def remix(self) -> None:

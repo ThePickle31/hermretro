@@ -196,10 +196,10 @@ class Updates(PublishBase):
         self.assertEqual(failed["code"], "ADAPTER_ERROR")
         self.assertEqual(release.published(self.root)["version"], "0.0.1")
         self.assertIsNotNone(release.pending(self.root))
-        checked = self.call(action="check")
+        self.assertEqual(self.call(action="check")["settled"]["result"], "finished")
         self.assertEqual(release.published(self.root)["version"], "0.0.2")
         self.assertIsNone(release.pending(self.root))
-        self.assertIn("NO_CHANGES", codes(checked))
+        self.assertIn("NO_CHANGES", codes(self.call(action="check")))
         self.assertEqual(release.published(self.root)["commit"], self.refs()["refs/heads/main"])
 
     def test_a_push_git_called_failed_after_it_reached_github_counts(self):
