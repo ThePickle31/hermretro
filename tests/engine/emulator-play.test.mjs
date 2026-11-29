@@ -2,7 +2,7 @@
 // worker and request timeout), a ROM opened with the stand-in worker (emulator-fixture.mjs) and opened again, the input
 // and replay checks, and what a step that failed tells of its execution and its images. Each outcome is compared with
 // its expected copy in tests/engine/emulator-play/ (expected.mjs).
-import { chmod, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { chmod, mkdir, mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
@@ -50,7 +50,8 @@ test("a service is made from its project, Python, worker and request timeout", a
       if (value !== undefined) process.env[name] = value;
     });
   }
-  const root = await mkdtemp(path.join(tmpdir(), "hermretro-emulator-made-"));
+  // As the service keeps its project: the real path (on macOS the temporary folder is reached through a link).
+  const root = await realpath(await mkdtemp(path.join(tmpdir(), "hermretro-emulator-made-")));
   t.after(() => rm(root, { recursive: true, force: true }));
   await writeFile(path.join(root, "not-a-folder"), "");
   const python = path.join(root, "python");
