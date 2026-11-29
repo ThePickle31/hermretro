@@ -390,7 +390,7 @@ class Updating(Base):
         (root / "docs").mkdir()
         (root / "docs" / "plan.md").write_text("plan")
         self.new_version(repo)
-        with mock.patch("backend.library.install_swap.emit") as emitted:
+        with mock.patch("backend.library.install_swap.emit", return_value=0) as emitted:
             result = self.update(root, choice="keep_both")
         remix = Path(result["remix"])
         self.assertEqual(remix.name, "Space Game (edited)")

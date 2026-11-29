@@ -28,7 +28,6 @@ class KeepBoth(SwapCase):
         with mock.patch.object(install_swap, "emit", return_value=0) as emitted:
             result = self.keep_both(registry)
         remix = Path(result["remix"])
-        self.assertNotIn("warning", result)
         self.assertEqual(remix.name, "Space Game (edited)")
         self.assertEqual(self.card(remix)["title"], "Space Game (edited)")  # named apart from the other on the shelf
         self.assertEqual(self.card(self.root)["title"], "Space Game")
@@ -46,16 +45,32 @@ class KeepBoth(SwapCase):
         self.assertEqual((remix / "docs" / "plan.md").read_text(), "plan")
         self.assertEqual(os.listdir(self.recovered), [])
 
-    def test_history_that_could_not_follow_the_remix_is_told_and_the_change_finishes(self):
-        with mock.patch.object(install_swap, "emit", return_value=1):  # a listener of library.game_moved failed
-            result = self.keep_both()
-        remix = Path(result["remix"])
+    def test_history_that_could_not_follow_the_remix_moves_everything_back(self):
+        registry = FakeRegistry()
+        with mock.patch.object(install_swap, "emit", side_effect=[1, 0]) as emitted:  # a listener failed, then not
+            with self.assertRaises(SwapError) as failed:
+                self.keep_both(registry)
+        self.assertEqual(failed.exception.code, "SWAP_FAILED")
+        remix = self.games / "Space Game (edited)"
+        self.assertEqual([call[0] for call in registry.calls], ["move", "move"])
+        self.assertEqual(registry.calls[1][1:], (str(remix), str(self.root)))  # its library entry back with it
         self.assertEqual(
-            result["warning"],
-            f"Your edited copy is now {remix}, but its build history or image versions could not move with it.",
-        )
-        self.assertEqual(layout.game_identity(self.root), "ab" * 16)  # the other version is in place all the same
+            emitted.call_args_list[1].kwargs,
+            {"old": "new-id", "new": "old-id", "old_root": str(remix), "new_root": str(self.root), "identity": emitted.call_args_list[1].kwargs["identity"]},
+        )  # fmt: skip
+        self.assertNotEqual(emitted.call_args_list[1].kwargs["identity"], "ab" * 16)  # the remix's, which it labelled
+        self.assertEqual((self.root / "docs" / "plan.md").read_text(), "plan")
+        self.assertEqual(layout.game_identity(self.root), "ab" * 16)
+        self.assertIsNotNone(release.installed(self.root))
         self.assertEqual(os.listdir(self.recovered), [])
+
+    def test_history_that_cannot_go_back_either_keeps_the_other_version_out_of_the_old_place(self):
+        with mock.patch.object(install_swap, "emit", return_value=1), self.assertRaises(SwapError) as failed:
+            self.keep_both()
+        self.assertEqual(failed.exception.code, "RECOVERY_NEEDED")
+        self.assertIn(str(self.games / "Space Game (edited)"), failed.exception.message)
+        self.assertEqual((self.root / "docs" / "plan.md").read_text(), "plan")  # the edited copy, not the update
+        self.assertTrue((Path(failed.exception.details["kept"]) / "incoming" / "game.json").is_file())
 
     def test_the_remix_keeps_the_title_the_user_gave_it(self):
         game_card.set_fields(self.root, {"title": "My Space"})

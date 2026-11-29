@@ -7,7 +7,7 @@ Game images for the Build page: the asset viewer's RPCs (`rpcs.py`), how a proje
 - RPCs (`rpcs.py`): `asset`, `asset_info`, `asset_restore`, `assets`.
 - Tools: none.
 - Hooks (`hooks.py`): `post_llm_call` — keeps images a reply delivered; `post_tool_call` — keeps images a tool looked at (runs before build history's snapshot).
-- Events emitted: `assets.image_restored`. Listens to (`listeners.py`): `library.build_reported` — keeps the images a build card shows; `library.game_moved` — an installed game's edited copy that became a game of its own takes its images' kept versions to its new folder (`moved.py`; never those a fence of its old folder holds); `library.game_deleted` — a fence for the deleted game's folder (`fence.py`): the next game there starts with none of its images' versions.
+- Events emitted: `assets.image_restored`. Listens to (`listeners.py`): `library.build_reported` — keeps the images a build card shows; `library.game_moved` — an installed game's edited copy that became a game of its own takes its images' kept versions to its new folder, and back when Keep both is undone (`moved.py`; never those a fence of its old folder holds); `library.game_deleted` — a fence for the deleted game's folder (`fence.py`): the next game there starts with none of its images' versions.
 
 ## Project files
 

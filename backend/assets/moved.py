@@ -2,7 +2,11 @@
 ``library.game_moved``). Versions are filed by the folder an image is shown from and the image's own path
 (``versions._versions_dir``), so each image of the moved game takes its versions from its old path to its new one;
 the game that took the old folder starts with none. Versions a fence of the old folder holds (``fence.stale``: a
-game deleted from it before) are no one's, and never move into a folder no fence covers."""
+game deleted from it before) are no one's, and never move into a folder no fence covers.
+
+Each image's versions move in one rename. One that fails raises, and those moved so far stay at their new place: the
+same move the other way (``move_game_versions(new_root, old_root)``, once the game is back in ``old_root``, Keep both
+undone) takes them back."""
 
 from __future__ import annotations
 

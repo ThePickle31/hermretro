@@ -301,22 +301,4 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
     assert.equal(scenario.storage.gameJobs[unknown], undefined)
     assert.equal(jobsRead().refetchInterval, false)
   })
-
-  // Keep both that finished but left the edited copy's history behind says so, once.
-  scenario.byMethod['plugin.hermretro.game_go_back'] = params => ({ ok: true, job: job({ id: params.requestId, kind: 'go_back' }) })
-  await click('Go back', await menu())
-  await settle()
-  await tell(job({ id: sent('game_go_back').requestId, kind: 'go_back', state: 'needsChoice', step: null, expect: { baseline: { commit: 'c'.repeat(40), mode: 'game' }, previous: 'b'.repeat(40) } }))
-  await settle()
-  await click('Keep both', dialog())
-  await settle()
-  const kept = sent('game_go_back')
-  scenario.notices.length = 0
-  const left = { ok: true, remix: '/games/Comet (edited)', warning: 'Your edited copy is now /games/Comet (edited), but its build history or image versions could not move with it.' }
-  await tell(job({ id: kept.requestId, kind: 'go_back', state: 'succeeded', step: null, result: left }))
-  await tell(job({ id: kept.requestId, kind: 'go_back', state: 'succeeded', step: null, result: left }))
-  check('a Keep both that left its history behind tells its warning once', () => {
-    assert.equal(kept.choice, 'keep_both')
-    assert.deepEqual(scenario.notices.map(notice => [notice.kind, notice.message]), [['warning', left.warning]])
-  })
 })

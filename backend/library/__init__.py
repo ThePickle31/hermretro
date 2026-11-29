@@ -88,7 +88,7 @@ EVENTS = {
         "keep_both): its "
         "library entry moved; old=<the library id it had, str>, new=<its library id now, str>, old_root=<the folder it was "
         "in, str>, new_root=<its folder now, str>, identity=<the game id it had before it became a game of its own, str "
-        "or None>"
+        "or None>. When a listener fails, the copy moves back and this is told again the other way"
     ),
     "library.game_deleted": (
         "Delete removed a game, or a downloaded game's source (its folder or project is in the system trash); "

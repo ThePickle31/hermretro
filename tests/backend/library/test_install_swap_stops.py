@@ -66,6 +66,7 @@ patches = [
     mock.patch.object(install_swap, "carry", side_effect=carry),
     mock.patch.object(install_swap.os, "replace", side_effect=replace),
     mock.patch.object(install_swap.os, "rename", side_effect=rename),
+    mock.patch.object(install_swap, "emit", return_value=0),  # the listeners: test_install_keep_both_transfers
 ]
 named = {"keep_previous": (install_swap, "_keep_previous"), "drop": (install_swap.Change, "drop"),
          "new_identity": (install_swap.layout, "new_identity"), "unique_folder": (install_swap, "unique_folder")}

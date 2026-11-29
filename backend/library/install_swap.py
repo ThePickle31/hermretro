@@ -234,8 +234,9 @@ def keep_both(root: Path, registry, *, staged: Path | None = None, build=None) -
     moves to the folder of that title with its library entry (chat, session, builds) and, through
     ``library.game_moved``, its history; then the other version takes the old place: ``staged`` (an update's), else the
     previous version's slot (a go back's, whose build record ``build(root)`` gives). The records it rewrites are copied
-    into ``W/records`` first, and put back from there if it fails before the remix has its new name. ``{remix}``, with
-    a ``warning`` sentence when its history or image versions stayed behind."""
+    into ``W/records`` first, and put back from there if it fails before the remix is registered at its new name, or
+    when a listener of ``library.game_moved`` fails: then everything moves back (``_undo_transfer``), so the other
+    version takes the old place only once the remix's history and image versions are its own. ``{remix}``."""
     stored = game_card.load(root).get("title")  # read before anything moves: a card edited by hand may hold anything
     title = edited_title(stored if isinstance(stored, str) and stored.strip() else root.name)
     change = Change(root, "update" if staged is not None else "previous version")
@@ -266,16 +267,10 @@ def keep_both(root: Path, registry, *, staged: Path | None = None, build=None) -
             moved = registry.move(str(root), str(remix))  # 3: its library entry follows it
         except Exception as error:
             raise _undo_move(change, remix, saved, staged is None, error) from error
-        left = 0
-        if moved:
-            left = emit(  # its build history and image versions, each moved whole or not at all
-                "library.game_moved",
-                old=moved[0],
-                new=moved[1],
-                old_root=str(root),
-                new_root=str(remix),
-                identity=identity,
-            )
+        if moved and emit(  # its build history and image versions, each moved whole or not at all
+            "library.game_moved", old=moved[0], new=moved[1], old_root=str(root), new_root=str(remix), identity=identity
+        ):
+            raise _undo_transfer(change, registry, remix, moved, saved, staged is None)
         try:
             os.rename(change.incoming, root)  # 4: the other version in the old place
         except Exception as error:
@@ -293,9 +288,6 @@ def keep_both(root: Path, registry, *, staged: Path | None = None, build=None) -
             f"Both games are in place ({root} and your edited copy {remix}), but the change could not finish.", error
         ) from error
     change.drop()  # 6
-    if left:
-        sentence = f"Your edited copy is now {remix}, but its build history or image versions could not move with it."
-        return {"remix": str(remix), "warning": sentence}
     return {"remix": str(remix)}
 
 
@@ -328,6 +320,43 @@ def _undo_move(change: Change, remix: Path, saved: dict, from_slot: bool, error)
     except OSError:
         return change.kept(f"Your edited copy is at {remix}, but the library could not record it there.", error)
     return _undo_identity(change, saved, from_slot, error)
+
+
+def _undo_transfer(change: Change, registry, remix: Path, moved: tuple, saved: dict, from_slot: bool) -> SwapError:
+    """A listener of ``library.game_moved`` failed (step 3): everything goes back in reverse, and it is the old game
+    again. The remix to the old place, its library entry with it, its records; then what the listeners moved, through
+    the same event the other way (its history under the old library id and game id, its image versions under the old
+    place). ``RECOVERY_NEEDED`` naming where each part is when any of it cannot go back; the other version stays in
+    ``W`` either way."""
+    error = RuntimeError("its build history or image versions could not move with your edited copy")
+    identity = layout.game_identity(remix)
+    try:
+        os.rename(remix, change.root)
+    except OSError as failure:
+        return change.kept(
+            f"Your edited copy is now {remix}, but its build history or image versions could not move with it.", failure
+        )
+    try:
+        registry.move(str(remix), str(change.root))
+    except Exception as failure:
+        return change.kept(
+            f"Your edited copy is back at {change.root}, but the library still names it at {remix}.", failure
+        )
+    if _put_back(saved) or emit(
+        "library.game_moved",
+        old=moved[1],
+        new=moved[0],
+        old_root=str(remix),
+        new_root=str(change.root),
+        identity=identity,
+    ):
+        return change.kept(
+            f"The {change.what} could not be put in place ({error}), and not all of it could be undone: your edited "
+            f"copy is back at {change.root}, and some of its build history or image versions may still be filed under "
+            f"{remix}.",
+            error,
+        )
+    return _undo_identity(change, {}, from_slot, error)
 
 
 def _records(change: Change) -> dict:
