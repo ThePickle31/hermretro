@@ -1,0 +1,12 @@
+{
+"a recorded session": {"returned":{"method":"open","params":{"romPath":"<root>/roms/game.gb","initialFrames":120,"recording":{"outputPath":"<root>/artifacts/attempt"}}}},
+"a step the worker stops in": {"refused":"EmulatorError: The PyBoy emulator stopped (exit code 4): lost in the step"},
+"the attempt's journal": {"returned":["The PyBoy emulator stopped (exit code 4): lost in the step"]},
+"with only the lease": {"returned":{"lease":{"status":"present-unverified","relation":"matches-this-services-saved-lease"},"leaseCapabilityRetained":true,"maintenanceIncomplete":false,"localTransports":{"workerAttached":false,"workerTransportsAwaitingClose":0,"pendingRequests":0,"emulatorActive":false}}},
+"maintenance with only the lease": {"refused":"EmulatorError: Close the emulator and settle its transports before recording maintenance"},
+"closed after the stop": {},
+"after that close": {"returned":{"lease":{"status":"absent-observed","missing":"lease-file"},"leaseCapabilityRetained":false,"maintenanceIncomplete":false,"localTransports":{"workerAttached":false,"workerTransportsAwaitingClose":0,"pendingRequests":0,"emulatorActive":false}}},
+"another recorded session": {"returned":{"method":"open","params":{"romPath":"<root>/roms/game.gb","initialFrames":120,"recording":{"outputPath":"<root>/artifacts/again"}}}},
+"closed": {},
+"the closed attempt's journal": {"returned":[]}
+}

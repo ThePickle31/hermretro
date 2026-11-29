@@ -18,6 +18,14 @@ Every change to the engine raises its version, `version` in `package.json` (2.0.
 version first. A note in this file is not a change to the engine. 2.0.0, the first version named `hermretro-engine`,
 holds every change since ModRetro's 1.0.34.
 
+## 2.0.28
+
+- src/emulator/emulator.js: the recording access (the lease a worker's start takes, the transports it waits for, the
+  diagnostic, maintenance and the worker journal) moved into RecordingAccess in emulator-recording-access.js, the
+  runtime availability check into emulator-runtime.js, the timeline checkpoints' checks into emulator-validation.js
+  and a clip's destination into EmulatorPaths; emulator.js is under 600 lines. The same behaviour, by
+  tests/engine/emulator-access.test.mjs
+
 ## 2.0.27
 
 - src/emulator/emulator.js: the service's runtime (its project, worker, Python and timeout) moved into

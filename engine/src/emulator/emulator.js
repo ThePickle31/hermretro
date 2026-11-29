@@ -1,12 +1,12 @@
-import { accessSync, appendFileSync, constants, existsSync, lstatSync, realpathSync, statSync } from "node:fs";
-import { extname, resolve } from "node:path";
+import { existsSync } from "node:fs";
+import { extname } from "node:path";
 import { RecordingMaintenance } from "../recording/recording-maintenance.js";
 import { EmulatorWorker } from "./emulator-worker.js";
+import { RecordingAccess, appendWorkerFailure } from "./emulator-recording-access.js";
 import { EmulatorPaths } from "./emulator-paths.js";
-import { emulatorProcess, emulatorProjectRoot } from "./emulator-runtime.js";
-import { isPathWithinRoot, sanitizeSubprocessEnvironment } from "../platform.js";
+import { assertRuntimeAvailable, emulatorProcess, emulatorProjectRoot } from "./emulator-runtime.js";
+import { sanitizeSubprocessEnvironment } from "../platform.js";
 import {
-  MAX_EMULATOR_TIMELINE_CHECKPOINTS,
   MAX_EMULATOR_RECENT_FRAMES,
   MAX_EMULATOR_REVIEW_METADATA_BYTES,
   MAX_EMULATOR_REPLAY_MS,
@@ -18,12 +18,12 @@ import {
   validateFrames,
   validateTimelineActions,
   stepInputs,
-  assertRecordingPackageProtection,
   checkInspection,
   checkReviewOptions,
   checkClipFrames,
   checkReplayOptions,
   checkInput,
+  checkTimelineCheckpoints,
 } from "./emulator-validation.js";
 import {
   validateReplay,
@@ -52,16 +52,13 @@ export class EmulatorService {
   #checkpointRecordings = new Map();
   #expectedExits = new WeakSet();
   #workerClosures = new WeakMap();
-  #recordingMaintenance;
-  #releaseRecordingAccess;
-  #recordingWorkerClosed = Promise.resolve();
-  #recordingWorkers = new Set();
+  #access;
   #replaySource;
   constructor(options = {}) {
     this.#platform = options.platform ?? process.platform;
     this.projectRoot = emulatorProjectRoot(options);
-    this.#recordingMaintenance = new RecordingMaintenance(this.projectRoot);
-    this.#paths = new EmulatorPaths(this.projectRoot, this.#platform, this.#recordingMaintenance);
+    this.#access = new RecordingAccess(new RecordingMaintenance(this.projectRoot));
+    this.#paths = new EmulatorPaths(this.projectRoot, this.#platform, this.#access.maintenance);
     ({
       workerPath: this.#workerPath,
       pythonPath: this.#pythonPath,
@@ -312,43 +309,18 @@ export class EmulatorService {
     return this.#request("recording_status", this.#recordingSelection(options));
   }
   recordingAccessDiagnostic() {
-    return {
-      ...this.#recordingMaintenance.accessDiagnostic(),
-      localTransports: {
-        workerAttached: this.#worker !== undefined,
-        workerTransportsAwaitingClose: this.#recordingWorkers.size,
-        pendingRequests: this.#worker?.pendingRequests ?? 0,
-        emulatorActive: this.active,
-      },
-    };
+    return this.#access.diagnostic({
+      workerAttached: this.#worker !== undefined,
+      pendingRequests: this.#worker?.pendingRequests ?? 0,
+      emulatorActive: this.active,
+    });
   }
   async recordingExport(options = {}) {
     return this.#request("recording_export", this.#recordingSelection(options));
   }
   /** Maintain finalized recording storage without starting an emulator. */
   async recordingMaintain(options) {
-    if (!["archive", "retrieve", "restore"].includes(options.action))
-      throw new EmulatorError("Unknown recording maintenance action");
-    if (this.#worker !== undefined || this.#releaseRecordingAccess !== undefined) {
-      throw new EmulatorError("Close the emulator and settle its transports before recording maintenance");
-    }
-    const release = this.#recordingMaintenance.acquire();
-    let result;
-    try {
-      result = this.#recordingMaintenance[options.action](options.recordingPath);
-    } catch (error) {
-      try {
-        release();
-      } catch (closure) {
-        throw new EmulatorError(
-          `${error instanceof Error ? error.message : String(error)}; ${closure instanceof Error ? closure.message : String(closure)}`,
-          { cause: error },
-        );
-      }
-      throw error;
-    }
-    release();
-    return result;
+    return this.#access.maintain(options, this.#worker !== undefined);
   }
   /** Read only already committed inputs and sampled PNGs; never capture or tick. */
   async recordingReview(options) {
@@ -383,20 +355,7 @@ export class EmulatorService {
     }
     const selection = this.#recordingSelection(options);
     const recordingRoot = String(selection.recordingPath);
-    if (this.#recordingMaintenance.isArchived(recordingRoot))
-      throw new EmulatorError(
-        "Restore an archived recording before creating derived clips; archive bytes are immutable",
-      );
-    if (isPathWithinRoot(recordingRoot, outputPath, this.#platform)) {
-      assertRecordingPackageProtection(recordingRoot);
-    } else {
-      const generatedRoot = this.#paths.artifactsRoot();
-      if (!isPathWithinRoot(generatedRoot, outputPath, this.#platform)) {
-        throw new EmulatorError(
-          "Clips must be written inside their recording directory or the authorized artifacts directory",
-        );
-      }
-    }
+    this.#paths.assertClipDestination(recordingRoot, outputPath);
     checkClipFrames(options);
     return this.#request("clip", {
       ...selection,
@@ -488,28 +447,7 @@ export class EmulatorService {
     return this.#request("timeline", { actions });
   }
   async captureTimeline(checkpoints) {
-    if (
-      !Array.isArray(checkpoints) ||
-      checkpoints.length < 1 ||
-      checkpoints.length > MAX_EMULATOR_TIMELINE_CHECKPOINTS
-    ) {
-      throw new EmulatorError(
-        `An emulator capture timeline requires between 1 and ${MAX_EMULATOR_TIMELINE_CHECKPOINTS} checkpoints`,
-      );
-    }
-    const actions = [];
-    const validatedCheckpoints = checkpoints.map((checkpoint, index) => {
-      if (checkpoint === null || typeof checkpoint !== "object" || !Array.isArray(checkpoint.actions)) {
-        throw new EmulatorError(`Emulator checkpoint ${index} requires an actions array`);
-      }
-      actions.push(...checkpoint.actions);
-      const outputPath = this.#paths.resolve(checkpoint.outputPath, { existing: false });
-      if (extname(outputPath).toLowerCase() !== ".png") {
-        throw new EmulatorError("Emulator timeline screenshots must use the .png extension");
-      }
-      return { actions: checkpoint.actions, outputPath };
-    });
-    validateTimelineActions(actions, { requireActions: false });
+    const validatedCheckpoints = checkTimelineCheckpoints(this.#paths, checkpoints);
     return this.#request("capture_timeline", {
       checkpoints: validatedCheckpoints,
     });
@@ -530,7 +468,7 @@ export class EmulatorService {
     const worker = this.#worker;
     if (worker === undefined) {
       this.#clearActiveSession();
-      await this.#releaseRecordingLease();
+      await this.#access.release();
       return;
     }
     const existing = this.#workerClosures.get(worker);
@@ -544,7 +482,7 @@ export class EmulatorService {
         if (this.#worker === worker) this.#clearActiveSession();
         worker.end();
         await worker.terminate(true);
-        await this.#releaseRecordingLease();
+        await this.#access.release();
       }
     });
     this.#workerClosures.set(worker, closing);
@@ -552,30 +490,6 @@ export class EmulatorService {
       await closing;
     } finally {
       if (this.#workerClosures.get(worker) === closing) this.#workerClosures.delete(worker);
-    }
-  }
-  async #releaseRecordingLease() {
-    const release = this.#releaseRecordingAccess;
-    if (!release) return;
-    let timer;
-    try {
-      await Promise.race([
-        this.#recordingWorkerClosed,
-        new Promise((_, reject) => {
-          timer = setTimeout(
-            () => reject(new EmulatorError("Recording transport closure is unresolved; access lease retained")),
-            2000,
-          );
-        }),
-      ]);
-      if (this.#recordingWorkers.size !== 0)
-        throw new EmulatorError("Worker transport closure changed; access lease retained");
-      if (this.#releaseRecordingAccess === release) {
-        release();
-        this.#releaseRecordingAccess = undefined;
-      }
-    } finally {
-      if (timer) clearTimeout(timer);
     }
   }
   #sessionBinding() {
@@ -621,41 +535,17 @@ export class EmulatorService {
   #recordWorkerFailure(message) {
     const root = this.#activeRecordingPath;
     if (!this.#recordingRequested || root === undefined) return;
-    try {
-      if (!existsSync(root) || realpathSync(root) !== root || !statSync(root).isDirectory()) return;
-      const path = resolve(root, "worker-failures.jsonl");
-      if (existsSync(path) && (lstatSync(path).isSymbolicLink() || statSync(path).size > 8_192)) return;
-      appendFileSync(path, `${JSON.stringify({ at: new Date().toISOString(), message: message.slice(0, 2000) })}\n`, {
-        mode: 0o600,
-      });
-    } catch {
-      // The append-only worker journal still identifies an unfinished attempt.
-      // Cleanup must not be prevented by a full disk or inaccessible artifact.
-    }
+    appendWorkerFailure(root, message);
   }
   #startWorker() {
     if (this.#worker !== undefined) {
       return this.#worker;
     }
-    if (this.#recordingWorkers.size !== 0)
+    if (this.#access.transportsAwaitingClose !== 0)
       throw new EmulatorError("Previous worker transport closure is unresolved; replacement is refused");
-    if (!existsSync(this.#workerPath)) {
-      throw new EmulatorError(`The bundled emulator worker is missing: ${this.#workerPath}`);
-    }
-    try {
-      accessSync(this.#pythonPath, constants.X_OK);
-    } catch (error) {
-      const setupCommand =
-        this.#platform === "win32" ? "powershell -NoProfile -File scripts/setup.ps1" : "sh scripts/setup.sh";
-      throw new EmulatorError(
-        `The direct-play PyBoy runtime is unavailable. From a trusted compiled package, run ${setupCommand} doctor, ` +
-          "then plan --components emulator with a separate owned --root. Apply requires explicit setup consent; binding prepared dependencies is a separate action. " +
-          "Alternatively, configure GB_STUDIO_PYTHON as an absolute Python executable with verified PyBoy and Pillow.",
-        { cause: error },
-      );
-    }
+    assertRuntimeAvailable(this.#workerPath, this.#pythonPath, this.#platform);
     const environment = sanitizeSubprocessEnvironment({ ...process.env, PYTHONUNBUFFERED: "1" }, this.#platform);
-    if (process.getuid) this.#releaseRecordingAccess ??= this.#recordingMaintenance.acquire();
+    this.#access.acquire();
     let transportClosed;
     const closed = new Promise((done) => (transportClosed = done));
     const worker = new EmulatorWorker({
@@ -664,14 +554,13 @@ export class EmulatorService {
       projectRoot: this.projectRoot,
       environment,
       onClose: () => {
-        this.#recordingWorkers.delete(worker);
+        this.#access.closed(worker);
         transportClosed();
       },
       onEnd: (error) => this.#failWorker(worker, error),
     });
     this.#worker = worker;
-    this.#recordingWorkers.add(worker);
-    this.#recordingWorkerClosed = Promise.all([this.#recordingWorkerClosed, closed]).then(() => undefined);
+    this.#access.opened(worker, closed);
     return worker;
   }
   #failWorker(worker, error) {
