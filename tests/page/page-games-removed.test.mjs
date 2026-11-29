@@ -1,8 +1,8 @@
 // Run alone: node tests/page/page-games-removed.test.mjs [path to a node_modules folder]
 // A delete that ends while Build is on screen, not the Games page: the Studio reads the library and the games' build
 // status again at once, for a delete that finished and for one that failed after moving something, and Build never
-// opens the deleted chat again though the library it holds still names it; and a game installed again after its
-// delete shows none of the deleted copy's install on Chromatic.
+// opens the deleted chat again though the library it holds still names it; and a game installed again after a delete
+// that ended with the Studio closed shows none of the deleted copy's install on Chromatic.
 import assert from 'node:assert/strict'
 
 import { runScenario } from './harness.mjs'
@@ -14,7 +14,7 @@ await runScenario(async ({ act, answered, buildScenario, check, complete, emit, 
   buildScenario({ selected: open.id })
   scenario.games = answered({ ok: true, games: [open], unavailable: [], pending: [], device: { hardwareEnabled: false, skipped: true } })
   scenario.byMethod['session.resume'] = params => ({ session_id: `rt-of-${params.session_id}`, running: false, messages: [] })
-  const shown = await mount(page)
+  let shown = await mount(page)
   await settle()
   const resumed = () => scenario.calls.filter(call => call[0] === 'request' && call[1] === 'session.resume').length
   check('Build opens the game\'s chat', () => { assert.equal(resumed(), 1) })
@@ -47,17 +47,23 @@ await runScenario(async ({ act, answered, buildScenario, check, complete, emit, 
   const shelf = deviceOp => answered({ ok: true, games: [{ ...comet, deviceOp }], unavailable: [], pending: [], device: { hardwareEnabled: true, skipped: false } })
   scenario.status = answered({ ...complete, hardware_enabled: true })
   scenario.games = shelf(settled)
-  scenario.deviceInstall = answered({ ok: true, session: null, records: { x: settled } })
+  let cachedUnder = null // the status read is cached under the key it was read with, as the query client keeps it
+  scenario.deviceInstall = key => {
+    cachedUnder ??= JSON.stringify(key)
+    return JSON.stringify(key) === cachedUnder ? answered({ ok: true, session: null, records: { x: settled } }) : undefined
+  }
   await tab('Games')
   await settle()
   const card = () => [...shown.node.querySelectorAll('.cs-gcard')].find(node => node.querySelector('h3')?.textContent === 'Comet Drift')?.textContent ?? ''
   check('its card says it was installed on Chromatic', () => { assert.match(card(), /Installed on Chromatic/) })
+  await shown.close() // the user went to a Hermes chat: the Studio is not mounted when the delete ends
   await act(async () => { emit(job('job-3', { state: 'succeeded', result: { part: 'everything', trashed: ['/g/Comet'], deleted: [], kept: [] } })) })
   scenario.games = shelf(null)
-  await shown.rerender()
+  shown = await mount(page)
   await settle()
-  check('installed again after its delete, its card shows none of the deleted copy\'s install', () => {
-    assert.doesNotMatch(card(), /Installed on Chromatic/)
+  check('installed again after a delete that ended with the Studio closed, its card is there with none of the deleted copy\'s install', () => {
+    assert.equal(card() !== '', true)
+    assert.equal(/Installed on Chromatic|Install outcome|Check/.test(card()), false, card())
   })
   await shown.close()
 })

@@ -9,6 +9,9 @@ import { askDevice } from './ask.js'
 
 // Bumped when a flash was just sent: read the status at once, before the shelf knows of it.
 const FOLLOW = atom(0)
+// Bumped by every games.removed, heard for the plugin's whole life (the page's listens): the status read before it may
+// be a deleted copy's, so it is read under a new key, and a game installed again into that folder never shows it.
+const REMOVED = atom(0)
 // requestId → 'following' (this page started it, or saw it written) or 'told' (its end was told), so each end is
 // told once.
 const FOLLOWED = new Map()
@@ -16,6 +19,8 @@ const SESSION_BUSY = ['scanning', 'dispatching', 'flashing']
 const ENDED = { succeeded: 'Installed on Chromatic', failed: 'Install failed', refused: 'Install failed', unknown: 'Install outcome unknown' }
 
 export const followFlashes = () => FOLLOW.set(FOLLOW.get() + 1)
+
+export const forgetDeviceStatus = () => REMOVED.set(REMOVED.get() + 1)
 
 /** The flash this page just sent (`device_install flash`'s record): followed to its end, which is told once; one that
  *  ended in the answer itself was told by the sender. */
@@ -67,9 +72,10 @@ function observe(records) {
 export function useDeviceOps(games) {
   const queryClient = useQueryClient()
   const follow = useValue(FOLLOW)
+  const removals = useValue(REMOVED)
   const shelf = (games ?? []).filter(game => game.deviceOp).map(game => ({ ...game.deviceOp, game: game.id }))
   const status = useQuery({
-    queryKey: [ID, 'deviceInstall'],
+    queryKey: [ID, 'deviceInstall', removals],
     queryFn: () => askDevice('status'),
     enabled: follow > 0 || shelf.some(writing),
     refetchInterval: query => {

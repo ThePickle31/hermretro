@@ -60,8 +60,10 @@ the page's `register`); a delete's end, heard there, emits `games.removed` with 
 `games.chatPromptRequested` `{ game, prompt }` (through `openGameChat`, `#app/chat-insert.js`) for Fix in chat, Build in
 chat and Build & play, so Build can draft the message in the game's own Build conversation (never for a game without its
 source), and `games.removed` `{ id, part, deleted }` when a delete removed something (the Studio reads the library
-again whichever page is shown and forgets the Chromatic writes' status it read, `#app/removed-games.js`; Build lets go of the deleted chats; the tab beside the chat
-reads the game again). The Games page navigates to the selected game or to the New Game form. Listens to none.
+again whichever page is shown, `#app/removed-games.js`; Build lets go of the deleted chats; the tab beside the chat
+reads the game again). The Games page navigates to the selected game or to the New Game form. Listens to its own
+`games.removed` for the plugin's whole life (`listens`): the Chromatic writes' status is read under a new key, so a game
+installed again into the deleted one's folder shows none of the deleted copy's install (`device/use-device-ops.js`).
 
 **Slots:** declares `games.cardMenu`: extra items at the end of a game's arrow menu, props
 `{ ctx, game, hardwareOn, item(icon, label, run, { disabled, why }) }` (return `item(...)`; starts empty).
