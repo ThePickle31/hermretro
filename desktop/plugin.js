@@ -5,8 +5,8 @@
  * Embeds provider logos (page/shared/art/providers/): each belongs to its company, is used only to name its
  * provider and is not covered by the MIT licence; its source is beside it in page/shared/art/providers/index.js.
  * build: esbuild 0.28.2
- * sources: sha256 8f9450c034aba81f976a607b1aaf07fa26313701b3eeb5212320613ea5a90738
- * body: sha256 884ea18a8847983dcaadb58ee44cb021af0688eee666768632520688e11c8811
+ * sources: sha256 401edabd339e7a30189868ba304073802b4145a685ce6a6a6a88e763579dea75
+ * body: sha256 72bfb9ee44a9dc306817e6bbf00b12758ebbd05ef476b8837735f0f83c72131a
  */
 import{atom,Button,Codicon,CopyButton,Dialog,DialogContent,DialogFooter,DialogHeader,DialogTitle,host,Input,ListRow,MessageTextContent,PALETTE_AREA,randomUuid,ROUTES_AREA,SandboxedFrame,ScrollArea,SegmentedControl,
 SIDEBAR_NAV_AREA,Tip,useQuery,useQueryClient,useTheme,useValue}from"@hermes/plugin-sdk";import{createContext,memo,useCallback,useContext,useEffect,useId,useLayoutEffect,useMemo,useRef,useState}from"react";
@@ -1762,21 +1762,22 @@ values(jobs).find(record2=>record2.state==="needsChoice"&&ours[record2.id])??nul
 ctx,asked2.method,{...asked2.params,choice,expect:job.expect});if(started3.error){host.notify({kind:"error",message:started3.error})}};return jsx(Dialog,{open:Boolean(job&&!stale),onOpenChange:open=>{
 if(!open&&job){forget(ctx,job.id)}},children:jsxs(DialogContent,{className:"cs-dl-choice",children:[jsx(DialogHeader,{children:jsx(DialogTitle,{children:"You edited this game"})}),jsx(DialogFooter,{children:CHOICES.
 map(([choice,label2])=>jsx(Button,{onClick:()=>void choose(choice),size:"sm",variant:choice==="keep_mine"?"outline":"default",children:label2},choice))})]})})}var READ_TIMEOUT_MS=66e4;function useLinkReview(){const[link,setLink]=useState("");const[reading,setReading]=useState(null);const[review,setReview]=useState(null);const current=useRef("");const presses=useRef(
-0);const change=value=>{current.current=value;setLink(value)};const read=async()=>{const asked2=current.current.trim();if(!asked2){return}const press=++presses.current;let found;setReading(asked2);try{
-found={link:asked2,answer:await callStudioOnly(RPC_GAME_INSPECT,{link:asked2},READ_TIMEOUT_MS)}}catch(error){found={link:asked2,error:studioError(error,"read game links")}}if(press!==presses.current){
-return}setReading(null);if(current.current.trim()===asked2){setReview(found)}};const shown=review?.link===link.trim()?review:null;return{link,change,reading,read,review:shown,close:()=>setReview(null)}}
-function LinkBox({review}){const busy=review.reading!==null&&review.reading===review.link.trim();return jsxs("div",{className:"cs-dl-link",children:[jsx("input",{"aria-label":"Game link",onChange:event=>review.
-change(event.target.value),onKeyDown:event=>{if(event.key==="Enter"){event.preventDefault();if(!busy){void review.read()}}},placeholder:"Game link",spellCheck:false,value:review.link}),jsx(Button,{disabled:busy||
-!review.link.trim(),onClick:()=>void review.read(),size:"sm",variant:"outline",children:busy?"Reading…":"Read"})]})}var MODES=[["game","Install game"],["game+source","Install game + source"]];function blocker(report){if(!report){return"This game has no source to install."}return report.ok?null:report.problems?.[0]?.
+0);const change=value=>{current.current=value;setLink(value);setReview(shown=>shown&&shown.link!==value.trim()?null:shown)};const read=async()=>{const asked2=current.current.trim();if(!asked2){return}
+const press=++presses.current;let found;setReading(asked2);try{found={link:asked2,answer:await callStudioOnly(RPC_GAME_INSPECT,{link:asked2},READ_TIMEOUT_MS)}}catch(error){found={link:asked2,error:studioError(
+error,"read game links")}}if(press!==presses.current){return}setReading(null);if(current.current.trim()===asked2){setReview(found)}};return{link,change,reading,read,review,close:()=>setReview(null)}}function LinkBox({
+review}){const busy=review.reading!==null&&review.reading===review.link.trim();return jsxs("div",{className:"cs-dl-link",children:[jsx("input",{"aria-label":"Game link",onChange:event=>review.change(event.
+target.value),onKeyDown:event=>{if(event.key==="Enter"){event.preventDefault();if(!busy){void review.read()}}},placeholder:"Game link",spellCheck:false,value:review.link}),jsx(Button,{disabled:busy||!review.
+link.trim(),onClick:()=>void review.read(),size:"sm",variant:"outline",children:busy?"Reading…":"Read"})]})}var MODES=[["game","Install game"],["game+source","Install game + source"]];function blocker(report){if(!report){return"This game has no source to install."}return report.ok?null:report.problems?.[0]?.
 message??"This game cannot be installed this way."}var bytes=size=>formatBytes(size,size<1e6?{unit:"KB"}:{});function sizes(answer,same){const size=mode=>answer.modes?.[mode]?.size;const withSource=!answer.
 blocked&&answer.modes?.["game+source"]?.ok?size("game+source"):null;if(same){return size(same.mode)?bytes(size(same.mode)):null}return[size("game")?bytes(size("game")):null,withSource?`${bytes(withSource)}\
  with source`:null].filter(Boolean).join(", ")||null}function findings(answer){const seen=new Set;const all=[...answer.problems??[],...Object.values(answer.modes??{}).flatMap(report=>report?.problems??
 []),...answer.warnings??[]];return all.filter(finding=>{const key=finding.message??finding.code;return seen.has(key)?false:seen.add(key)})}function ReviewCard({ctx,answer,jobs,games,onClose}){const[asked2,
 setAsked]=useState(null);const job=asked2?jobs[asked2.requestId]:null;const holders=answer.alreadyInstalled??[];const same=holders.find(holder=>holder.sameSource)??null;const holderGame=same?games.find(
 game=>game.id===same.id):null;const holderJob=holderGame?jobFor(jobs,holderGame):null;const moved=job?.state==="failed"&&job.error?.code==="SOURCE_MOVED";const busy=running(job)||running(holderJob);useEffect(
-()=>{if(job?.state==="succeeded"||job?.state==="needsChoice"){onClose()}},[job?.state]);const install=async(mode,holder=null)=>{const params={source:answer.source,commit:answer.commit,mode,title:answer.
-title,identity:answer.id};const started3=await startJob(ctx,RPC_GAME_INSTALL,holder?{...params,holder:holder.id}:params);if(started3.error){host.notify({kind:"error",message:started3.error})}else{setAsked(
-{requestId:started3.job?.id??started3.requestId,mode})}};const button=(mode,label2,why,run)=>jsx("span",{title:why??void 0,children:jsx(Button,{disabled:Boolean(why)||busy||moved,onClick:run,size:"sm",
+()=>{const already=asked2?null:Object.values(jobs).find(each=>each.kind==="install"&&each.game===answer.id&&running(each));if(already){setAsked({requestId:already.id,mode:null})}},[jobs]);useEffect(()=>{
+if(job?.state==="succeeded"||job?.state==="needsChoice"){onClose()}},[job?.state]);const install=async(mode,holder=null)=>{const params={source:answer.source,commit:answer.commit,mode,title:answer.title,
+identity:answer.id};const started3=await startJob(ctx,RPC_GAME_INSTALL,holder?{...params,holder:holder.id}:params);if(started3.error){host.notify({kind:"error",message:started3.error})}else{setAsked({
+requestId:started3.job?.id??started3.requestId,mode})}};const button=(mode,label2,why,run)=>jsx("span",{title:why??void 0,children:jsx(Button,{disabled:Boolean(why)||busy||moved,onClick:run,size:"sm",
 variant:mode==="game"?"default":"outline",children:running(job)&&asked2?.mode===mode?jobLabel(job):label2})},mode);const current=Boolean(same)&&same.ref===answer.source?.ref&&same.commit===answer.commit;
 const actions=answer.blocked?MODES.map(([mode,label2])=>button(mode,label2,answer.blocked.error,null)):same?[current?button("installed","Installed","This version is installed.",null):button(same.mode,
 "Update",blocker(answer.modes?.[same.mode]),()=>install(same.mode,same))]:MODES.map(([mode,label2])=>button(mode,label2,blocker(answer.modes?.[mode]),()=>install(mode)));const installs=answer.blocked||
@@ -1784,8 +1785,8 @@ current?[]:same?[same.mode]:MODES.map(([mode])=>mode);const code=answer.contains
 children:[jsx("i",{}),"Contains code"]},"code"):null;return jsxs("article",{"aria-label":answer.title,className:"cs-dl-review",children:[answer.cover?jsx("img",{alt:`${answer.title} cover art`,className:"\
 cover",src:answer.cover}):null,jsxs("div",{className:"cs-col",children:[jsx("h3",{children:answer.title}),jsx("p",{className:"cs-dl-meta",children:[answer.author,answer.version,sizes(answer,same),answer.
 licence].filter(Boolean).join(" · ")}),answer.blocked?jsx("p",{className:"cs-gtag bad",role:"alert",children:answer.blocked.error}):null,jsx("ul",{className:"cs-dl-findings",children:findings(answer).
-map(finding=>jsx("li",{children:finding.message},finding.message??finding.code))}),jsxs("div",{className:"cs-dl-actions",children:[...actions,code,jsx(Button,{disabled:busy,onClick:onClose,size:"sm",variant:"\
-ghost",children:"Cancel"},"cancel")]})]})]})}async function changeGame(ctx,method,params){const started3=await startJob(ctx,method,params);if(started3.error){host.notify({kind:"error",message:started3.error})}}var gameChanges=ctx=>({update:game=>changeGame(
+map(finding=>jsx("li",{children:finding.message},finding.message??finding.code))}),jsxs("div",{className:"cs-dl-actions",children:[...actions,running(job)&&!asked2.mode?jsxs("span",{className:"cs-gst",
+children:[jsx("i",{}),jobLabel(job)]},"job"):null,code,jsx(Button,{disabled:busy,onClick:onClose,size:"sm",variant:"ghost",children:"Cancel"},"cancel")]})]})]})}async function changeGame(ctx,method,params){const started3=await startJob(ctx,method,params);if(started3.error){host.notify({kind:"error",message:started3.error})}}var gameChanges=ctx=>({update:game=>changeGame(
 ctx,RPC_GAME_UPDATE,{id:game.id}),goBack:game=>changeGame(ctx,RPC_GAME_GO_BACK,{id:game.id}),reinstall:game=>changeGame(ctx,RPC_GAME_UPDATE,{id:game.id,repair:true})});function Read({review}){const read=review.
 review;if(!read){return null}const error=read.error??(read.answer?.ok===false&&!read.answer.problems?read.answer.error:null);if(error){return jsx("p",{className:"cs-gtag bad",role:"alert",children:error})}
 if(read.answer?.ok===false){return jsx("ul",{className:"cs-dl-findings",role:"alert",children:read.answer.problems.map(problem=>jsx("li",{children:problem.message},problem.message))})}return null}function Installing({

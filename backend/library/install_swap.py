@@ -235,13 +235,14 @@ def keep_both(root: Path, registry, *, staged: Path | None = None, build=None) -
     ``library.game_moved``, its history; then the other version takes the old place: ``staged`` (an update's), else the
     previous version's slot (a go back's, whose build record ``build(root)`` gives). The records it rewrites are copied
     into ``W/records`` first, and put back from there if it fails before the remix has its new name. ``{remix}``."""
+    stored = game_card.load(root).get("title")  # read before anything moves: a card edited by hand may hold anything
+    title = edited_title(stored if isinstance(stored, str) and stored.strip() else root.name)
     change = Change(root, "update" if staged is not None else "previous version")
     if staged is not None:
         change.take(staged)
     else:
         _take_slot(change)
     identity = layout.game_identity(root)
-    title = edited_title(game_card.load(root).get("title") or root.name)
     saved = {}
     try:  # 0 and 1: the remix's records first, then its own identity
         saved = _records(change)

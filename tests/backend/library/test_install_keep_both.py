@@ -47,6 +47,12 @@ class KeepBoth(SwapCase):
         self.assertEqual((remix.name, self.card(remix)["title"]), ("My Space (edited)", "My Space (edited)"))
         self.assertEqual(self.card(self.root)["title"], "Space Game Deluxe")
 
+    def test_a_title_edited_by_hand_into_something_else_names_the_remix_after_its_folder(self):
+        game_card.set_fields(self.root, {"title": {"not": "text"}})
+        remix = Path(self.keep_both()["remix"])
+        self.assertEqual(remix.name, f"{self.root.name} (edited)")
+        self.assertEqual(os.listdir(self.recovered), [])
+
     def test_a_long_title_keeps_its_edited_mark_within_the_cards_limit(self):
         long = "A" * 60
         self.assertEqual(install_swap.edited_title(long), "A" * 51 + " (edited)")

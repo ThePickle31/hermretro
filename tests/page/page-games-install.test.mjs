@@ -80,8 +80,12 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
   })
 
   await typeInto(field(), 'someone/other-game')
-  check('a review gives way while the field holds another link', () => assert.equal(review(), null))
+  check('a review gives way when the field holds another link', () => assert.equal(review(), null))
   await typeInto(field(), 'someone/space-game')
+  check('and stays gone when the field holds its link again: it is read again', () => assert.equal(review(), null))
+  await click('Read', section())
+  await act(async () => { replies.at(-1).resolve(READ) })
+  await settle()
 
   scenario.byMethod['plugin.hermretro.game_install'] = params => ({ ok: true, job: job({ id: params.requestId, kind: 'install', game: params.identity, title: params.title }) })
   await click('Install game', review())
@@ -96,6 +100,21 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
     assert.ok(button('Cancel', review()).disabled)
     assert.match(section().querySelector('[aria-live="polite"]').textContent, /Space Game: Installing…/)
     assert.equal(scenario.queries.filter(query => query.key === 'gameJobs').at(-1).refetchInterval, 2_000, 'read every 2 s while it runs')
+  })
+  await typeInto(field(), 'someone/other-game')
+  await typeInto(field(), 'someone/space-game')
+  check('an edit while it installs drops the review and keeps the install in sight', () => {
+    assert.equal(review(), null)
+    assert.match(section().textContent, /Installing…/)
+  })
+  await click('Read', section())
+  await act(async () => { replies.at(-1).resolve(READ) })
+  await settle()
+  check('read again while it installs, the card shows the install and offers no second one', () => {
+    assert.ok(button('Install game', review())?.disabled)
+    assert.ok(button('Install game + source', review())?.disabled)
+    assert.match(review().textContent, /Installing…/)
+    assert.equal(section().querySelector('.cs-gcard'), null, 'one card for it')
   })
   await tell(job({ id: installJob.requestId, kind: 'install', game: 'ab'.repeat(16), title: 'Space Game', state: 'succeeded', step: null, result: { ok: true } }))
   await settle()
@@ -236,6 +255,13 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
   await tell(job({ id: sent('game_update').requestId, state: 'succeeded', step: null }))
   scenario.byMethod['plugin.hermretro.game_update'] = () => { throw new Error('the connection dropped') }
   const jobsRead = () => scenario.queries.filter(query => query.key === 'gameJobs').at(-1)
+  // game_jobs read through the page's own query, so each answer carries the time the page asked it.
+  const askJobs = async jobs => {
+    scenario.byMethod['plugin.hermretro.game_jobs'] = () => ({ ok: true, jobs })
+    return answered(await scenario.fns.gameJobs())
+  }
+  const early = await askJobs([])
+  await new Promise(resolve => setTimeout(resolve, 5))
   await click('Reinstall', await menu())
   await settle()
   const lost = sent('game_update').requestId
@@ -243,11 +269,12 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
     assert.ok(scenario.storage.gameJobs[lost])
     assert.equal(jobsRead().refetchInterval, 2_000)
   })
-  scenario.gameJobs = answered({ ok: true, jobs: [], askedAt: 1 })
+  scenario.gameJobs = early
   await shelf.rerender()
   check('an answer asked before the start was sent does not drop it', () => assert.ok(scenario.storage.gameJobs[lost]))
   scenario.notices.length = 0
-  scenario.gameJobs = answered({ ok: true, jobs: [job({ id: lost, state: 'failed', step: null, error: { ok: false, code: 'GAME_BUSY', error: 'This game is open in a conversation.' } })], askedAt: Date.now() + 1 })
+  await new Promise(resolve => setTimeout(resolve, 5))
+  scenario.gameJobs = await askJobs([job({ id: lost, state: 'failed', step: null, error: { ok: false, code: 'GAME_BUSY', error: 'This game is open in a conversation.' } })])
   await shelf.rerender()
   check('the job is found by its id, and its failure told', () => {
     assert.match(scenario.notices[0]?.message ?? '', /open in a conversation/)
@@ -256,7 +283,8 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
   await click('Reinstall', await menu())
   await settle()
   const unknown = sent('game_update').requestId
-  scenario.gameJobs = answered({ ok: true, jobs: [], askedAt: Date.now() + 1 })
+  await new Promise(resolve => setTimeout(resolve, 5))
+  scenario.gameJobs = await askJobs([])
   await shelf.rerender()
   check('a job the gateway does not know (it restarted) is dropped', () => {
     assert.equal(scenario.storage.gameJobs[unknown], undefined)

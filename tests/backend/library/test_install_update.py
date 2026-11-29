@@ -161,7 +161,10 @@ class HoldingOffReset(Base):
         found = self.inspect(link)
         options = {"workers": self.workers, "registry": self.registry, "games_dir": self.games, "allow_local": True}
         done = []
-        install = lambda: done.append(installs.install(found["source"], found["commit"], **options))  # noqa: E731
+
+        def install():
+            done.append(installs.install(found["source"], found["commit"], **options))
+
         self.assertEqual(self.reset_during_fetch(install), ["GAME_BUSY"])
         root = Path(done[0]["root"])
         self.new_version(repo)

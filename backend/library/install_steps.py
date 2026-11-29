@@ -98,12 +98,13 @@ def staging(games: Path) -> Path:
 
 def fetch(source: Source, workspace: Path, commit: str | None = None) -> tuple[Path, str, dict, float]:
     """Fetch ``source`` into ``workspace/clone``, check its tree, check it out and read its card: ``(the game's folder
-    in the checkout, commit, card, at)``, ``at`` when the remote answered with that commit (what the update cache keeps
-    it as, ``install_updates``). A ``commit`` the branch is no longer at is refused (``SOURCE_MOVED``): what
-    installs is what was reviewed. An unsafe tree stops everything before checkout (``NOT_INSTALLABLE``)."""
+    in the checkout, commit, card, at)``, ``at`` when the fetch asked the remote, no later than it saw that commit
+    (what the update cache keeps it as, ``install_updates``: a check that saw the branch during the clone's transfer
+    keeps what it saw). A ``commit`` the branch is no longer at is refused (``SOURCE_MOVED``): what installs is what
+    was reviewed. An unsafe tree stops everything before checkout (``NOT_INSTALLABLE``)."""
     checkout = workspace / "clone"
-    head = guard(lambda: install_git.fetch(source, checkout))
     at = time.time()
+    head = guard(lambda: install_git.fetch(source, checkout))
     if commit is not None and head != commit:
         raise InstallError("SOURCE_MOVED", "The game changed since it was read; read it again.", commit=head)
     entries = guard(lambda: install_git.tree(checkout, source.subdir))
