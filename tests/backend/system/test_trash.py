@@ -42,6 +42,7 @@ class HomeTrash(FreedesktopCase):
     def test_a_folder_goes_to_the_home_trash_with_its_record(self):
         folder = self.game()
         self.assertEqual(Freedesktop.destination(folder), self.trash)
+        self.assertFalse(self.trash.exists())  # a probe makes nothing
         moved = Freedesktop.move(folder)
         self.assertEqual(moved, self.trash / "files" / "Space Game")
         self.assertFalse(folder.exists())
@@ -61,7 +62,7 @@ class HomeTrash(FreedesktopCase):
         self.assertFalse(rom.exists())
 
     def test_a_clash_on_either_name_takes_the_next_and_replaces_nothing(self):
-        Freedesktop.destination(self.game())  # makes the trash
+        Freedesktop._trash_for(self.game(), make=True)  # makes the trash
         (self.trash / "info" / "Space Game.trashinfo").write_text("someone else's")
         (self.trash / "files" / "Space Game.2").mkdir()
         (self.trash / "files" / "Space Game.2" / "theirs").write_text("keep")
@@ -83,7 +84,7 @@ class HomeTrash(FreedesktopCase):
         self.assertEqual(os.listdir(self.trash / "files"), [])
 
     def test_the_home_trash_must_be_the_users_own_no_one_elses_to_write_and_no_link(self):
-        Freedesktop.destination(self.game())
+        Freedesktop._trash_for(self.game(), make=True)
         os.chmod(self.trash, 0o755)  # a desktop's own home trash: only its owner writes to it
         self.assertTrue(trash.destination(self.games / "Space Game")["ok"])
         os.chmod(self.trash, 0o775)
@@ -151,7 +152,10 @@ class TopDirectoryTrash(FreedesktopCase):
             return info
 
         with mock.patch.object(trash.os, "lstat", lstat):
-            answer = trash.destination(self.game)
+            with self.assertRaises(TrashError) as refused:
+                Freedesktop.move(self.game)  # the probe cannot know before the trash is made
+            answer = trash.destination(self.game)  # once made, it says so too
+        self.assertEqual(refused.exception.code, "NO_TRASH")
         self.assertEqual(answer["code"], "NO_TRASH")
         self.assertTrue(self.game.is_dir())
 

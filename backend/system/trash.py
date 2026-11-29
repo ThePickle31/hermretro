@@ -1,6 +1,7 @@
 """The system trash: where Delete puts a game's files, so nothing it removes is gone for good. Standard library only.
 
-    destination(path)   {ok: True, trash} where the path would go, or {ok: False, code: "NO_TRASH", error} why not
+    destination(path)   {ok: True, trash} where the path would go, or {ok: False, code: "NO_TRASH", error} why not;
+                        it makes nothing: a trash folder not there yet only needs a folder it can be made in
     move(path)          move it there: the path it now has; ``TrashError`` (``NO_TRASH``, ``TRASH_FAILED``) if not
 
 There is no put-back here: the system's own (Finder's Put Back, a file manager's Restore) reads what this leaves.
@@ -47,8 +48,8 @@ class TrashError(Exception):
 
 
 def destination(path: Path) -> dict:
-    """Where ``path`` would go: ``{ok: True, trash}``, or ``{ok: False, code: "NO_TRASH", error}``. Changes nothing
-    but making a trash folder the system would make for it."""
+    """Where ``path`` would go: ``{ok: True, trash}``, or ``{ok: False, code: "NO_TRASH", error}``. Changes nothing:
+    a trash folder not made yet is checked by the folder it would be made in."""
     try:
         return {"ok": True, "trash": str(_system().destination(Path(path)))}
     except TrashError as error:
@@ -75,11 +76,11 @@ class Freedesktop:
 
     @classmethod
     def destination(cls, path: Path) -> Path:
-        return cls._trash_for(path)[0]
+        return cls._trash_for(path, make=False)[0]
 
     @classmethod
     def move(cls, path: Path) -> Path:
-        trash, topdir = cls._trash_for(path)
+        trash, topdir = cls._trash_for(path, make=True)
         try:
             info = os.lstat(path)
         except OSError as error:
@@ -110,15 +111,15 @@ class Freedesktop:
             os.close(files_fd)
 
     @classmethod
-    def _trash_for(cls, path: Path) -> tuple[Path, Path | None]:
-        """``(the trash directory, its top directory or None for the home trash)``, made and checked."""
+    def _trash_for(cls, path: Path, *, make: bool) -> tuple[Path, Path | None]:
+        """``(the trash directory, its top directory or None for the home trash)``, checked, and made when ``make``."""
         try:
             device = os.lstat(path).st_dev
         except OSError as error:
             raise TrashError("NO_TRASH", f"{path} could not be read ({error.strerror}).") from error
         home = cls.home_trash()
         if _device(_existing(home)) == device:
-            _usable(home)
+            _usable(home, make=make)
             return home, None
         topdir = mount_point(path)
         uid = os.getuid()
@@ -130,10 +131,10 @@ class Freedesktop:
             sticky = False
         if sticky:
             try:
-                return _usable(shared / str(uid)), topdir
+                return _usable(shared / str(uid), make=make), topdir
             except TrashError:
                 pass  # the specification's fallback
-        return _usable(topdir / f".Trash-{uid}"), topdir
+        return _usable(topdir / f".Trash-{uid}", make=make), topdir
 
 
 def mount_point(path: Path) -> Path:
@@ -161,10 +162,16 @@ def _device(path: Path) -> int | None:
         return None
 
 
-def _usable(trash: Path) -> Path:
-    """``trash`` with its ``info/`` and ``files/``, made when missing (mode 0700), each a directory the user owns that
-    no group or other user may write to, reached without a link; ``NO_TRASH`` naming the first that is not."""
+def _usable(trash: Path, *, make: bool) -> Path:
+    """``trash`` with its ``info/`` and ``files/``, each a directory the user owns that no group or other user may
+    write to, reached without a link; ``NO_TRASH`` naming the first that is not. One missing is made (mode 0700) when
+    ``make``; else the folder it would be made in must be one the user may write in."""
     for folder in (trash, trash / "info", trash / "files"):
+        if not os.path.lexists(folder) and not make:
+            parent = _existing(folder)
+            if not (os.path.isdir(parent) and os.access(parent, os.W_OK | os.X_OK)):
+                raise TrashError("NO_TRASH", f"The trash {folder} could not be made in {parent}.")
+            return trash
         if not os.path.lexists(folder):
             try:
                 folder.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -248,7 +255,7 @@ class Mac:
 
     @classmethod
     def destination(cls, path: Path) -> Path:
-        found, error = cls._calls().trash_folder(str(path))
+        found, error = cls._calls().trash_folder(str(path))  # the system's own trash for it, made by no one here
         if found is None:
             raise TrashError("NO_TRASH", f"There is no trash for {path} ({error}).")
         return Path(found)
@@ -336,7 +343,7 @@ class _Foundation:
                 (ctypes.c_ulong, NS_TRASH_DIRECTORY),
                 (ctypes.c_ulong, NS_USER_DOMAIN_MASK),
                 (ctypes.c_void_p, self._url(path)),
-                (ctypes.c_bool, True),
+                (ctypes.c_bool, False),  # a probe: create:NO
                 (ctypes.POINTER(ctypes.c_void_p), ctypes.byref(error)),
             )
             if not found:
