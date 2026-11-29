@@ -11,8 +11,9 @@ chats are left alone.
 **As Hermes deletes them.** Each id's footprint comes from Hermes's own reader (``api.chat_footprints``: the rows its
 delete takes, segments, compression chain both ways and delegates); ids whose footprints overlap are one
 conversation. A conversation whose footprint reaches an id left out above is kept whole (``kept``): deleting it would
-delete another game's chat. A conversation is busy while any of its rows has unfinished work; a store that cannot be
-read makes all of them busy.
+delete another game's chat. A conversation is busy while any of its rows has what Hermes's idle rule refuses; a store
+that cannot be read makes all of them busy, and a Hermes too old to read it (``api.ChatReaderMissing``) makes them
+``tooOld``: whether they work cannot be known there, so Delete waits for an update of Hermes.
 
 **Deleting.** One conversation at a time, each row by its exact id (``api.delete_chat``, Hermes's own CLI): just
 before, the footprint of its ids is read again, and only when it is still within what was reviewed. A row already
@@ -67,14 +68,20 @@ def _wanted(data: dict, identifier: str, home_of) -> dict[Path, set[str]]:
 
 
 def reviewed(data: dict, identifier: str, home_of) -> dict:
-    """The game ``identifier``'s conversations in the registry snapshot ``data``: ``{chats, kept, busy}``. ``chats``
-    and ``kept`` are lists of ``{profile, ids, targets}`` (``ids`` the bound ids it holds, ``targets`` every row
-    Hermes deletes with them, sorted), ``busy`` whether any of ``chats`` has unfinished work or could not be read.
-    ``home_of(profile)`` is the profile home of a binding's profile identity."""
+    """The game ``identifier``'s conversations in the registry snapshot ``data``: ``{chats, kept, busy, tooOld}``.
+    ``chats`` and ``kept`` are lists of ``{profile, ids, targets}`` (``ids`` the bound ids it holds, ``targets`` every
+    row Hermes deletes with them, sorted), ``busy`` whether any of ``chats`` has unfinished work or could not be read,
+    ``tooOld`` whether this Hermes cannot read them. ``home_of(profile)`` is the profile home of a binding's profile
+    identity."""
     others = _others(data, identifier)
-    chats, kept, busy = [], [], False
+    chats, kept, busy, too_old = [], [], False, False
     for home, ids in sorted(_wanted(data, identifier, home_of).items()):
-        found = api.chat_footprints(home, sorted(ids))
+        try:
+            found = api.chat_footprints(home, sorted(ids))
+        except api.ChatReaderMissing:
+            chats.append({"profile": str(home), "ids": sorted(ids), "targets": sorted(ids)})
+            too_old = True
+            continue
         if found is None:
             chats.append({"profile": str(home), "ids": sorted(ids), "targets": sorted(ids)})
             busy = True
@@ -86,7 +93,7 @@ def reviewed(data: dict, identifier: str, home_of) -> dict:
             else:
                 chats.append(shown)
                 busy = busy or conversation["busy"]
-    return {"chats": chats, "kept": kept, "busy": busy}
+    return {"chats": chats, "kept": kept, "busy": busy, "tooOld": too_old}
 
 
 def _conversations(found: dict) -> list[dict]:
@@ -122,7 +129,10 @@ def delete(chats: list[dict]) -> tuple[list[str], list[str]]:
 def _present(home: Path, reviewed_rows: set[str], rows: set[str]) -> set[str] | None:
     """Which of ``rows`` are in the store now, when what deleting them takes is still within ``reviewed_rows``; None
     when it grew (or the store cannot be read): nothing of it is deleted then."""
-    found = api.chat_footprints(home, sorted(rows))
+    try:
+        found = api.chat_footprints(home, sorted(rows))
+    except api.ChatReaderMissing:
+        return None
     if found is None:
         return None
     present = {identifier for identifier, footprint in found.items() if not footprint.get("absent")}

@@ -9,13 +9,15 @@ from backend.hermes import api
 
 class FakeHermes:
     """Each profile's sessions: ``rows[profile home][id] = the rows deleting it takes`` (Hermes's footprint), with
-    ``busy`` ids and ``refuse`` ids its delete refuses; ``deleted`` what was deleted, in order."""
+    ``busy`` ids and ``refuse`` ids its delete refuses; ``deleted`` what was deleted, in order. ``too_old``: a Hermes
+    without the store's reader."""
 
     def __init__(self):
         self.rows: dict[Path, dict[str, list[str]]] = {}
         self.busy: set[str] = set()
         self.refuse: set[str] = set()
         self.unreadable = False
+        self.too_old = False
         self.deleted: list[str] = []
 
     def add(self, home: Path, identifier: str, *also: str) -> None:
@@ -25,6 +27,8 @@ class FakeHermes:
             rows[row] = footprint
 
     def footprints(self, home, ids):
+        if self.too_old:
+            raise api.ChatReaderMissing("This Hermes cannot read its chats.")
         if self.unreadable:
             return None
         rows = self.rows.get(Path(home), {})

@@ -5,8 +5,8 @@
  * Embeds provider logos (page/shared/art/providers/): each belongs to its company, is used only to name its
  * provider and is not covered by the MIT licence; its source is beside it in page/shared/art/providers/index.js.
  * build: esbuild 0.28.2
- * sources: sha256 a3f819e87811ac7761c975aaa395c7a62e85e9f7086dd6a3beebcdb775e5fa03
- * body: sha256 c11801115229aaf0e58ef133b45351ed4586e7472ecf0393b76ad56bd0be0799
+ * sources: sha256 fabbb5c337752ca5fea8bdf79169ac9a6f4171f4a7447fcfc00a60e81fc68243
+ * body: sha256 d502263a30e238dbd3c50f629f7bdb94e76091968b20925709dc797a35a55fcb
  */
 import{atom,Button,Codicon,CopyButton,Dialog,DialogContent,DialogFooter,DialogHeader,DialogTitle,host,Input,ListRow,MessageTextContent,PALETTE_AREA,randomUuid,ROUTES_AREA,SandboxedFrame,ScrollArea,SegmentedControl,
 SIDEBAR_NAV_AREA,Tip,useQuery,useQueryClient,useTheme,useValue}from"@hermes/plugin-sdk";import{createContext,memo,useCallback,useContext,useEffect,useId,useLayoutEffect,useMemo,useRef,useState}from"react";
@@ -1796,14 +1796,14 @@ length?card.genres.join(" · "):null].filter(Boolean).join("\n"),children:card.t
 {folders:game.duplicateId})]})]}),jsx(GameActions,{ctx,game,busy,changes,deviceOp,hardwareOn,onCheck,onDelete,onInstall,onMakeCover,onPlay})]})}var DELETE=atom(null);var REASONS2={OUTSIDE_GAMES:"Not in the games folder",NESTED_GAME:"Holds another game",NO_ROM_SHA:"No checksum from its author",NO_CHECKED_ROM:"Its checked ROM is gone"};async function askDelete(game){
 const state={game,plan:null};DELETE.set(state);let plan;try{plan=await callStudioOnly(RPC_GAME_DELETE,{action:"plan",id:game.id})}catch(error){plan={ok:false,error:studioError(error,"delete games")}}if(DELETE.
 get()!==state){return}if(plan?.ok!==true){DELETE.set(null);host.notify({kind:"error",message:plan?.error||"The game could not be read."});return}DELETE.set({game,plan})}var label=(part,single)=>single?
-"Delete":{game:"Game",source:"Source",everything:"Both"}[part];function why(choice,plan){if(plan.trash?.ok===false){return"No trash for this folder"}if(plan.busy){return"Busy"}return choice.ok?null:REASONS2[choice.
-code]??"Not now"}function DeleteDialog({ctx}){const state=useValue(DELETE);const plan=state?.plan;const title=state?state.game.displayTitle||state.game.title:"";const choose=async part=>{DELETE.set(null);
-const started3=await startJob(ctx,RPC_GAME_DELETE,{action:"delete",id:state.game.id,part,revision:plan.revision});if(started3.error){host.notify({kind:"error",message:started3.error})}};const buttons=plan?
-plan.choices.map(choice=>{const reason=why(choice,plan);return jsx(Button,{disabled:Boolean(reason),onClick:()=>void choose(choice.part),size:"sm",title:reason??void 0,variant:"destructive",children:reason?
-jsxs("span",{children:[label(choice.part,plan.choices.length===1),jsx("em",{className:"cs-why",children:reason})]}):label(choice.part,plan.choices.length===1)},choice.part)}):[];return jsx(Dialog,{open:Boolean(
-state),onOpenChange:open=>{if(!open){DELETE.set(null)}},children:state?jsxs(DialogContent,{className:"cs-delete",children:[jsx(DialogHeader,{children:jsx(DialogTitle,{children:`Delete ${title}?`})}),plan?
-null:jsx(Working,{quiet:true,children:"Reading the game…"}),jsx(DialogFooter,{children:[...buttons,jsx(Button,{onClick:()=>DELETE.set(null),size:"sm",variant:"outline",children:"Cancel"},"cancel")]})]}):
-null})}var deviceName=device=>[`Player ${device?.player??"?"}`,device?.location].filter(Boolean).join(" · ");function lastFlashedLine(last){if(!last){return null}const what=last.gameVersion??String(last.romSha256??
+"Delete":{game:"Game",source:"Source",everything:"Both"}[part];function why(choice,plan){if(plan.trash?.ok===false){return"No trash for this folder"}if(plan.hermes?.ok===false){return"Update Hermes to\
+ delete a game with chats"}if(plan.busy){return"Busy"}return choice.ok?null:REASONS2[choice.code]??"Not now"}function DeleteDialog({ctx}){const state=useValue(DELETE);const plan=state?.plan;const title=state?
+state.game.displayTitle||state.game.title:"";const choose=async part=>{DELETE.set(null);const started3=await startJob(ctx,RPC_GAME_DELETE,{action:"delete",id:state.game.id,part,revision:plan.revision});
+if(started3.error){host.notify({kind:"error",message:started3.error})}};const buttons=plan?plan.choices.map(choice=>{const reason=why(choice,plan);return jsx(Button,{disabled:Boolean(reason),onClick:()=>void choose(
+choice.part),size:"sm",title:reason??void 0,variant:"destructive",children:reason?jsxs("span",{children:[label(choice.part,plan.choices.length===1),jsx("em",{className:"cs-why",children:reason})]}):label(
+choice.part,plan.choices.length===1)},choice.part)}):[];return jsx(Dialog,{open:Boolean(state),onOpenChange:open=>{if(!open){DELETE.set(null)}},children:state?jsxs(DialogContent,{className:"cs-delete",
+children:[jsx(DialogHeader,{children:jsx(DialogTitle,{children:`Delete ${title}?`})}),plan?null:jsx(Working,{quiet:true,children:"Reading the game…"}),jsx(DialogFooter,{children:[...buttons,jsx(Button,
+{onClick:()=>DELETE.set(null),size:"sm",variant:"outline",children:"Cancel"},"cancel")]})]}):null})}var deviceName=device=>[`Player ${device?.player??"?"}`,device?.location].filter(Boolean).join(" · ");function lastFlashedLine(last){if(!last){return null}const what=last.gameVersion??String(last.romSha256??
 "").slice(0,12);const where=last.device?.player?` (Player ${last.device.player})`:"";return`Last flashed from this computer: ${what}${where}`}function Fact({label:label3,value,mono=false}){return jsxs(
 "div",{className:"cs-flash-fact",children:[jsx("dt",{children:label3}),jsx("dd",{className:mono?"mono":void 0,children:value})]})}function body(state){if(state.step==="finding"){return jsx(Working,{children:"\
 Looking for your Chromatic…"})}if(state.step==="none"){return jsxs("div",{className:"cs-col",children:[jsx("p",{children:"No Chromatic found"}),state.diagnostics?.length?jsx("ul",{className:"cs-flas\
