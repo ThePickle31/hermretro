@@ -1,6 +1,6 @@
 // engine/src/emulator/emulator.js: the paths the emulator takes, a screenshot's, a timeline's, a recording's and a ROM's,
-// each kept inside the project, refused when unsafe, redirected out of it, of the wrong kind or already there, and the
-// recording folders it selects. Each call's outcome (the refusal, or the request as it reached the stand-in worker,
+// each kept inside the project, refused when unsafe, redirected out of it or of the wrong kind (a recording's output
+// also when it is already there), and the recording folders it selects. Each call's outcome (the refusal, or the request as it reached the stand-in worker,
 // emulator-fixture.mjs) is compared with its expected copy in tests/engine/emulator-paths/ (expected.mjs).
 import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -43,6 +43,7 @@ async function project(t) {
   const outside = await mkdtemp(path.join(tmpdir(), "hermretro-emulator-outside-"));
   t.after(() => rm(outside, { recursive: true, force: true }));
   await writeFile(path.join(root, "roms/game.gb"), "not really a ROM");
+  await writeFile(path.join(outside, "game.gb"), "a ROM outside the project");
   await writeFile(path.join(root, "roms/notes.txt"), "a note");
   await writeFile(path.join(root, "artifacts/old-recording/recording.json"), "{}");
   await writeFile(path.join(root, "shots/taken.png"), "");
@@ -50,10 +51,10 @@ async function project(t) {
   await mkdir(path.join(root, "artifacts/existing-attempt"));
   await emulator.recordingStatus({ recordingPath: path.join(root, "ok") });
   // The folder the temporary ones are made in last: <root> and <outside> are inside it.
-  return { emulator, root, names: [[root, "<root>"], [outside, "<outside>"], [path.dirname(root), "<tmp>"]] };
+  return { emulator, root, outside, names: [[root, "<root>"], [outside, "<outside>"], [path.dirname(root), "<tmp>"]] };
 }
 
-test("a screenshot's and a timeline's paths stay new, inside the project and of their kind", async (t) => {
+test("a screenshot's and a timeline's paths stay inside the project and of their kind", async (t) => {
   const { emulator, root, names } = await project(t);
   const capture = (outputPath) => () => emulator.capture(outputPath);
   const timeline = (outputPath) => () => emulator.captureTimeline([{ actions: [{ type: "step", frames: 1 }], outputPath }]);
@@ -107,7 +108,7 @@ test("a recording folder is selected inside the project, and must be a folder", 
 });
 
 test("a ROM must be a .gb or .gbc file in the project, and a recording's folder new and outside any other", async (t) => {
-  const { emulator, names } = await project(t);
+  const { emulator, outside, names } = await project(t);
   const run = (romPath, options) => () => emulator.run(romPath, options);
   const record = (recording) => run("roms/game.gb", { recording });
   await matches(
@@ -118,7 +119,7 @@ test("a ROM must be a .gb or .gbc file in the project, and a recording's folder 
         ["a ROM not there", run("roms/none.gb")],
         ["a ROM that is a folder", run("roms/folder.gb")],
         ["a ROM that is not .gb", run("roms/notes.txt")],
-        ["a ROM outside", run("../game.gb")],
+        ["a ROM outside", run(path.join(outside, "game.gb"))],
         ["a ROM through a link out", run("away/game.gb")],
         ["a recording that is not an object", record("yes")],
         ["a recording that is a list", record([])],

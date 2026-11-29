@@ -23,7 +23,8 @@ holds every change since ModRetro's 1.0.34.
 - src/emulator/emulator.js: the paths it takes (a ROM, a screenshot's or a recording's output, a recording folder, the
   artifacts folder, where a new recording may go, the recording options) moved into EmulatorPaths in
   emulator-paths.js, and the observation check into emulator-validation.js; the same refusals and requests, by
-  tests/engine/emulator-paths.test.mjs
+  tests/engine/emulator-paths.test.mjs; a successful observation by the real-engine tests/acceptance/tool_friction.py,
+  and its early refusal by tests/engine/emulator-checks.test.mjs
 
 ## 2.0.25
 
