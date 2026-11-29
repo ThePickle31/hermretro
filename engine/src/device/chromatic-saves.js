@@ -1,5 +1,6 @@
-// Where a live session's saves go: a folder of the project's own, marked as the session's, kept apart from every other
-// save, and checked to be the same folder each time.
+// Where a live session's battery saves are kept: a folder under the authorized project for the exact ROM (by its
+// SHA-256), marked with its owner, schema and ROM, kept apart from every other save and checked to be the same folder
+// each time. A later session of the same ROM from the same project plays on with those saves.
 import { lstat, realpath, open, mkdir, opendir } from "node:fs/promises";
 import path from "node:path";
 import { constants } from "node:fs";

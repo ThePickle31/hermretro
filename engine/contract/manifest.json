@@ -5,7 +5,7 @@
  "distribution_directory_name": "engine",
  "file_count": 379,
  "symlink_count": 0,
- "total_bytes": 32292227,
+ "total_bytes": 32292495,
  "suffix_counts": {
   ".js": 193,
   ".md": 60,
@@ -26,7 +26,7 @@
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "a04a399908df4df1590be1d0003e1d2d5f48b5d623cb004c511414374b30aa03",
+ "aggregate_sha256": "5b85dccbf3ef6e2fea9cb6b1ab36134b874a0514246b7c94241f49005a76f483",
  "entries": [
   {
    "path": "LICENSE",
@@ -38,9 +38,9 @@
   {
    "path": "README.md",
    "type": "file",
-   "size": 15519,
+   "size": 15545,
    "mode": "0o644",
-   "sha256": "1218724de6f34039e2bf6556871d7466c7cd9a8fcc8a941af1238e7118b0a09e"
+   "sha256": "b7939652328e5e23483b1d4644c34f06c7b4d4d9b04839c98d140be51ee0c43d"
   },
   {
    "path": "THIRD_PARTY_NOTICES.md",
@@ -1627,9 +1627,9 @@
   {
    "path": "src/device/chromatic-devices.js",
    "type": "file",
-   "size": 2446,
+   "size": 2534,
    "mode": "0o644",
-   "sha256": "ab1fe0db01c33cc02abd1b4aa55877e5a0ca4ecff07d97d3eff70bd88164a821"
+   "sha256": "4a6caf0520259a910574055d6e5ac5f12fc9f53c5443584fc2b72aabc7a5012b"
   },
   {
    "path": "src/device/chromatic-errors.js",
@@ -1655,9 +1655,9 @@
   {
    "path": "src/device/chromatic-saves.js",
    "type": "file",
-   "size": 5421,
+   "size": 5575,
    "mode": "0o644",
-   "sha256": "969db318781f9820f93fb1a9a186f76a84ab3f2fecb4a2d9b96668b84c550f35"
+   "sha256": "1d87ffbb90f34209225e6925cdb98efd96c37f3ec0da89de99eac30cc35c79a9"
   },
   {
    "path": "src/device/chromatic-values.js",
