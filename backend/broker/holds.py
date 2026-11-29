@@ -24,6 +24,9 @@ BUSY = (
 )
 
 
+FLASHING = "This game is being installed on your Chromatic. Wait for it to finish, then try again. Nothing was changed."
+
+
 class HoldsMixin:
     """The Broker's game holds (its ``held_roots``: real game folder -> when the hold ends, monotonic)."""
 
@@ -49,6 +52,8 @@ class HoldsMixin:
             held = self._live_holds()
             if root in held:
                 raise Denied("GAME_BUSY", BUSY)
+            if self.flashing(root):  # the Games page writes it to a cartridge (page_flash.py)
+                raise Denied("GAME_BUSY", FLASHING)
             for lane in self.lanes.values():
                 if root not in (lane.selected_root, lane.engine_workspace):
                     continue

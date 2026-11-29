@@ -13,6 +13,7 @@ from ..hermes.declare import rpc
 from ..system import paths
 from . import games as library
 from . import delete_rpcs as _delete_rpcs_mod
+from . import device_rpcs as _device_rpcs_mod
 from . import install_rpcs as _install_rpcs_mod
 from . import ownership, play, shelf
 
@@ -223,6 +224,12 @@ def rpc_game_jobs(ctx):
 @rpc("game_delete")
 def rpc_game_delete(ctx):
     return _delete_rpcs_mod.rpc_game_delete(ctx)
+
+
+# Install on Chromatic (device_rpcs.py): studio profile only.
+@rpc("device_install")
+def rpc_device_install(ctx):
+    return _device_rpcs_mod.rpc_device_install(ctx)
 
 
 @rpc("game_build_status")

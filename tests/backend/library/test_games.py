@@ -291,6 +291,7 @@ class GamesRpc(unittest.TestCase):
                 "section",
                 "source",
                 "flash",
+                "deviceOp",
             },
             "the games RPC's keys changed: change describe (backend/library/shelf.py), this set, the "
             ".agents/skills/hermretro-dev-architecture/references/contract.md games row and the .agents/skills/hermretro-dev-page/references/player.md games JSON together "

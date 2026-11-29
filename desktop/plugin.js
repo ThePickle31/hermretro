@@ -5,8 +5,8 @@
  * Embeds provider logos (page/shared/art/providers/): each belongs to its company, is used only to name its
  * provider and is not covered by the MIT licence; its source is beside it in page/shared/art/providers/index.js.
  * build: esbuild 0.28.2
- * sources: sha256 ca3c7652cca78ac4e91326b7bac3f07a581e31a2a1788cefaf80f1e715610e51
- * body: sha256 8edb99248014946c93fe1877e056d4607b5496c680db36ae1c8a80c5ff4b80cf
+ * sources: sha256 43c06719732165c080f4bc9e167c1a63394a8228419c6ec1fee73c0c71153054
+ * body: sha256 34a411406d9b62507bcb00ed5290df7612eccd9747e3d291cf43b77ad6c68edb
  */
 import{atom,Button,Codicon,CopyButton,Dialog,DialogContent,DialogFooter,DialogHeader,DialogTitle,host,Input,ListRow,MessageTextContent,PALETTE_AREA,randomUuid,ROUTES_AREA,SandboxedFrame,ScrollArea,SegmentedControl,
 SIDEBAR_NAV_AREA,Tip,useQuery,useQueryClient,useTheme,useValue}from"@hermes/plugin-sdk";import{createContext,memo,useCallback,useContext,useEffect,useId,useLayoutEffect,useMemo,useRef,useState}from"react";
@@ -117,17 +117,18 @@ verflow: ellipsis; white-space: nowrap; }
 .cs-b-shelf-more:hover, .cs-b-shelf-more:focus-visible { border-color: var(--ui-accent); color: var(--ui-accent); }
 .cs-b-shelf-more:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 4px; }
 `;var RPC_NAMES=Object.freeze({activity:`plugin.${ID}.activity`,asset:`plugin.${ID}.asset`,asset_info:`plugin.${ID}.asset_info`,asset_restore:`plugin.${ID}.asset_restore`,assets:`plugin.${ID}.assets`,build:`\
-plugin.${ID}.build`,build_restore:`plugin.${ID}.build_restore`,builds:`plugin.${ID}.builds`,capture_image:`plugin.${ID}.capture_image`,captures:`plugin.${ID}.captures`,doctor:`plugin.${ID}.doctor`,game_build_status:`\
-plugin.${ID}.game_build_status`,game_delete:`plugin.${ID}.game_delete`,game_go_back:`plugin.${ID}.game_go_back`,game_inspect:`plugin.${ID}.game_inspect`,game_install:`plugin.${ID}.game_install`,game_jobs:`\
-plugin.${ID}.game_jobs`,game_thumb:`plugin.${ID}.game_thumb`,game_update:`plugin.${ID}.game_update`,game_updates:`plugin.${ID}.game_updates`,games:`plugin.${ID}.games`,install:`plugin.${ID}.install`,player:`\
-plugin.${ID}.player`,presentations:`plugin.${ID}.presentations`,releases:`plugin.${ID}.releases`,remove_tools:`plugin.${ID}.remove_tools`,reset:`plugin.${ID}.reset`,reset_plan:`plugin.${ID}.reset_plan`,
-status:`plugin.${ID}.status`,studio_claude_sign_in:`plugin.${ID}.studio_claude_sign_in`,studio_profile:`plugin.${ID}.studio_profile`});var RPC_ACTIVITY=RPC_NAMES.activity;var RPC_ASSET=RPC_NAMES.asset;
-var RPC_ASSET_INFO=RPC_NAMES.asset_info;var RPC_ASSET_RESTORE=RPC_NAMES.asset_restore;var RPC_ASSETS=RPC_NAMES.assets;var RPC_BUILD=RPC_NAMES.build;var RPC_BUILD_RESTORE=RPC_NAMES.build_restore;var RPC_BUILDS=RPC_NAMES.
-builds;var RPC_CAPTURE_IMAGE=RPC_NAMES.capture_image;var RPC_CAPTURES=RPC_NAMES.captures;var RPC_DOCTOR=RPC_NAMES.doctor;var RPC_GAME_BUILD_STATUS=RPC_NAMES.game_build_status;var RPC_GAME_DELETE=RPC_NAMES.
-game_delete;var RPC_GAME_GO_BACK=RPC_NAMES.game_go_back;var RPC_GAME_INSPECT=RPC_NAMES.game_inspect;var RPC_GAME_INSTALL=RPC_NAMES.game_install;var RPC_GAME_JOBS=RPC_NAMES.game_jobs;var RPC_GAME_THUMB=RPC_NAMES.
-game_thumb;var RPC_GAME_UPDATE=RPC_NAMES.game_update;var RPC_GAME_UPDATES=RPC_NAMES.game_updates;var RPC_GAMES=RPC_NAMES.games;var RPC_INSTALL=RPC_NAMES.install;var RPC_PLAYER=RPC_NAMES.player;var RPC_PRESENTATIONS=RPC_NAMES.
-presentations;var RPC_RELEASES=RPC_NAMES.releases;var RPC_REMOVE_TOOLS=RPC_NAMES.remove_tools;var RPC_RESET=RPC_NAMES.reset;var RPC_RESET_PLAN=RPC_NAMES.reset_plan;var RPC_STATUS=RPC_NAMES.status;var RPC_STUDIO_CLAUDE_SIGN_IN=RPC_NAMES.
-studio_claude_sign_in;var RPC_STUDIO_PROFILE=RPC_NAMES.studio_profile;var routing={route:null,profile:null,scannedAt:0,studio:false,ambientStudio:false};var StudioProfileMissing=class extends Error{constructor(){super("The hermretro profile is not set up. Repair it from\
+plugin.${ID}.build`,build_restore:`plugin.${ID}.build_restore`,builds:`plugin.${ID}.builds`,capture_image:`plugin.${ID}.capture_image`,captures:`plugin.${ID}.captures`,device_install:`plugin.${ID}.dev\
+ice_install`,doctor:`plugin.${ID}.doctor`,game_build_status:`plugin.${ID}.game_build_status`,game_delete:`plugin.${ID}.game_delete`,game_go_back:`plugin.${ID}.game_go_back`,game_inspect:`plugin.${ID}.\
+game_inspect`,game_install:`plugin.${ID}.game_install`,game_jobs:`plugin.${ID}.game_jobs`,game_thumb:`plugin.${ID}.game_thumb`,game_update:`plugin.${ID}.game_update`,game_updates:`plugin.${ID}.game_up\
+dates`,games:`plugin.${ID}.games`,install:`plugin.${ID}.install`,player:`plugin.${ID}.player`,presentations:`plugin.${ID}.presentations`,releases:`plugin.${ID}.releases`,remove_tools:`plugin.${ID}.rem\
+ove_tools`,reset:`plugin.${ID}.reset`,reset_plan:`plugin.${ID}.reset_plan`,status:`plugin.${ID}.status`,studio_claude_sign_in:`plugin.${ID}.studio_claude_sign_in`,studio_profile:`plugin.${ID}.studio_p\
+rofile`});var RPC_ACTIVITY=RPC_NAMES.activity;var RPC_ASSET=RPC_NAMES.asset;var RPC_ASSET_INFO=RPC_NAMES.asset_info;var RPC_ASSET_RESTORE=RPC_NAMES.asset_restore;var RPC_ASSETS=RPC_NAMES.assets;var RPC_BUILD=RPC_NAMES.
+build;var RPC_BUILD_RESTORE=RPC_NAMES.build_restore;var RPC_BUILDS=RPC_NAMES.builds;var RPC_CAPTURE_IMAGE=RPC_NAMES.capture_image;var RPC_CAPTURES=RPC_NAMES.captures;var RPC_DEVICE_INSTALL=RPC_NAMES.device_install;
+var RPC_DOCTOR=RPC_NAMES.doctor;var RPC_GAME_BUILD_STATUS=RPC_NAMES.game_build_status;var RPC_GAME_DELETE=RPC_NAMES.game_delete;var RPC_GAME_GO_BACK=RPC_NAMES.game_go_back;var RPC_GAME_INSPECT=RPC_NAMES.
+game_inspect;var RPC_GAME_INSTALL=RPC_NAMES.game_install;var RPC_GAME_JOBS=RPC_NAMES.game_jobs;var RPC_GAME_THUMB=RPC_NAMES.game_thumb;var RPC_GAME_UPDATE=RPC_NAMES.game_update;var RPC_GAME_UPDATES=RPC_NAMES.
+game_updates;var RPC_GAMES=RPC_NAMES.games;var RPC_INSTALL=RPC_NAMES.install;var RPC_PLAYER=RPC_NAMES.player;var RPC_PRESENTATIONS=RPC_NAMES.presentations;var RPC_RELEASES=RPC_NAMES.releases;var RPC_REMOVE_TOOLS=RPC_NAMES.
+remove_tools;var RPC_RESET=RPC_NAMES.reset;var RPC_RESET_PLAN=RPC_NAMES.reset_plan;var RPC_STATUS=RPC_NAMES.status;var RPC_STUDIO_CLAUDE_SIGN_IN=RPC_NAMES.studio_claude_sign_in;var RPC_STUDIO_PROFILE=RPC_NAMES.
+studio_profile;var routing={route:null,profile:null,scannedAt:0,studio:false,ambientStudio:false};var StudioProfileMissing=class extends Error{constructor(){super("The hermretro profile is not set up. Repair it from\
  the Build page or Setup.");this.code="STUDIO_PROFILE_MISSING"}};function studioTarget(){if(routing.studio&&routing.route){return{route:routing.route,profile:STUDIO_PROFILE}}return routing.ambientStudio||
 activeProfile()===STUDIO_PROFILE?{route:null,profile:null}:null}function activeProfile(){try{return host.state.profile?.get?.()??null}catch{return null}}function forgetRoute(){routing.route=null;routing.
 profile=null;routing.studio=false}var ROUTE_SCAN_EVERY_MS=3e4;function routeProfile(route){return typeof route==="string"?route:route?.targetProfile??route?.profile??null}async function findRoute(){if(typeof host.

@@ -14,6 +14,7 @@ export const RPC_NAMES = Object.freeze({
   builds: `plugin.${ID}.builds`,
   capture_image: `plugin.${ID}.capture_image`,
   captures: `plugin.${ID}.captures`,
+  device_install: `plugin.${ID}.device_install`,
   doctor: `plugin.${ID}.doctor`,
   game_build_status: `plugin.${ID}.game_build_status`,
   game_delete: `plugin.${ID}.game_delete`,
@@ -47,6 +48,7 @@ export const RPC_BUILD_RESTORE = RPC_NAMES.build_restore // backend/history/rpcs
 export const RPC_BUILDS = RPC_NAMES.builds // backend/history/rpcs.py
 export const RPC_CAPTURE_IMAGE = RPC_NAMES.capture_image // backend/library/rpcs.py
 export const RPC_CAPTURES = RPC_NAMES.captures // backend/library/rpcs.py
+export const RPC_DEVICE_INSTALL = RPC_NAMES.device_install // backend/library/rpcs.py
 export const RPC_DOCTOR = RPC_NAMES.doctor // backend/setup/rpcs.py
 export const RPC_GAME_BUILD_STATUS = RPC_NAMES.game_build_status // backend/library/rpcs.py
 export const RPC_GAME_DELETE = RPC_NAMES.game_delete // backend/library/rpcs.py

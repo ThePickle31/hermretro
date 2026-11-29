@@ -4,7 +4,18 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from . import flash_rules, freshness, game_card, install_build, install_previous, install_updates, layout, ownership
+from ..system import paths
+from . import (
+    device_records,
+    flash_rules,
+    freshness,
+    game_card,
+    install_build,
+    install_previous,
+    install_updates,
+    layout,
+    ownership,
+)
 from . import play, project, release
 
 # A failed build's error, as recorded in lastBuild and answered by the games RPC.
@@ -111,6 +122,7 @@ def describe(entry: dict, identifier: str, root: Path, thumb) -> dict:
         "layout": layout.check(root),
         "install": installed_from(root),
         "displayTitle": (card or {}).get("title") or game["title"],
+        "deviceOp": device_records.page_record(paths.device_dir(), layout.game_identity(root)),
         "error": (str(last.get("error") or "The build failed."))[:ERROR_CHARS] if state == "failed" else None,
         "updatedAt": project.timestamp(entry.get("updatedAt"), None),
     }

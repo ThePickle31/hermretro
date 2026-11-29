@@ -23,6 +23,9 @@ def bare_broker(**fields):
     broker.settled = threading.Condition(broker.table_lock)
     broker.events = []
     broker.trace = lambda **record: broker.events.append(record)
+    # The Games page's Install on Chromatic (page_flash.py): no session, nothing flashing.
+    broker.page_lock, broker.page_session, broker.page_engine = threading.RLock(), None, None
+    broker.flashing_roots = set()
     for name, value in fields.items():
         setattr(broker, name, value)
     # Kept notices are read from the run folder a test gives (state_dir); with none, there are none.
