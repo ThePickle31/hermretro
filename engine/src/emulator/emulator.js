@@ -48,7 +48,7 @@ import {
 } from "./emulator-limits.js";
 import { EmulatorError, EmulatorTimelineError } from "./emulator-errors.js";
 import {
-  romDigest,
+  digestRom,
   validateReplay,
   sampleFrames,
   validateButtonSet,
@@ -173,7 +173,7 @@ export class EmulatorService {
       throw new EmulatorError("The restart option must be a boolean");
     }
     const recording = this.#validateRecordingOptions(options.recording);
-    const romDigest = romDigest(validatedRom);
+    const romDigest = digestRom(validatedRom);
     this.#assertWorkerOpen();
     if (
       options.restart !== true &&
@@ -237,7 +237,7 @@ export class EmulatorService {
         : options,
     );
     const recording = this.#validateRecordingOptions(options.recording ?? {});
-    const romDigest = romDigest(validatedRom);
+    const romDigest = digestRom(validatedRom);
     this.#assertWorkerOpen();
     const replayed = await this.#openSession(
       "replay",
@@ -273,7 +273,7 @@ export class EmulatorService {
   }
   /** The SHA-256 of the ROM run and replay would open for romPath, validated as they validate it. */
   romSha256(romPath) {
-    return romDigest(this.#resolveRom(romPath));
+    return digestRom(this.#resolveRom(romPath));
   }
   #resolveRom(romPath) {
     const validatedRom = this.#resolvePath(romPath, { existing: true });

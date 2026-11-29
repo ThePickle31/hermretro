@@ -16,7 +16,7 @@ import {
 } from "./emulator-limits.js";
 const LOOK_ONLY_STEP =
   "A step advances at least one frame and samples its last; to look at the current frame without advancing, use emulator_observe, and to advance without images, set includeImages:false";
-export function romDigest(validatedRom) {
+export function digestRom(validatedRom) {
   try {
     return createHash("sha256").update(readFileSync(validatedRom)).digest("hex");
   } catch (error) {

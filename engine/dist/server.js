@@ -60553,7 +60553,7 @@ import { createHash as createHash43 } from "node:crypto";
 import { lstatSync as lstatSync8, readFileSync as readFileSync2 } from "node:fs";
 import { resolve as resolve3 } from "node:path";
 var LOOK_ONLY_STEP = "A step advances at least one frame and samples its last; to look at the current frame without advancing, use emulator_observe, and to advance without images, set includeImages:false";
-function romDigest(validatedRom) {
+function digestRom(validatedRom) {
   try {
     return createHash43("sha256").update(readFileSync2(validatedRom)).digest("hex");
   } catch (error2) {
@@ -60846,9 +60846,9 @@ var EmulatorService = class {
       throw new EmulatorError("The restart option must be a boolean");
     }
     const recording = this.#validateRecordingOptions(options.recording);
-    const romDigest2 = romDigest2(validatedRom);
+    const romDigest = digestRom(validatedRom);
     this.#assertWorkerOpen();
-    if (options.restart !== true && recording === void 0 && this.active && this.#activeRomPath === validatedRom && this.#activeRomDigest === romDigest2 && (options.cgb === void 0 || options.cgb === this.#activeColorMode)) {
+    if (options.restart !== true && recording === void 0 && this.active && this.#activeRomPath === validatedRom && this.#activeRomDigest === romDigest && (options.cgb === void 0 || options.cgb === this.#activeColorMode)) {
       return this.status();
     }
     const opened = await this.#openSession(
@@ -60860,7 +60860,7 @@ var EmulatorService = class {
         ...recording === void 0 ? {} : { recording },
         ...options.symbols === void 0 ? {} : { symbols: options.symbols }
       },
-      { validatedRom, romDigest: romDigest2, recording, signal }
+      { validatedRom, romDigest, recording, signal }
     );
     if (recording !== void 0) this.#replaySource = void 0;
     return opened;
@@ -60890,7 +60890,7 @@ var EmulatorService = class {
       options.recordingPath === void 0 && this.#replaySource !== void 0 ? { ...this.#replaySource, ...options.branchId === void 0 ? {} : { branchId: options.branchId } } : options
     );
     const recording = this.#validateRecordingOptions(options.recording ?? {});
-    const romDigest2 = romDigest2(validatedRom);
+    const romDigest = digestRom(validatedRom);
     this.#assertWorkerOpen();
     const replayed = await this.#openSession(
       "replay",
@@ -60905,7 +60905,7 @@ var EmulatorService = class {
       },
       {
         validatedRom,
-        romDigest: romDigest2,
+        romDigest,
         recording,
         signal,
         timeoutMs: Math.max(this.#requestTimeoutMs, MAX_EMULATOR_REPLAY_MS)
@@ -60923,7 +60923,7 @@ var EmulatorService = class {
   }
   /** The SHA-256 of the ROM run and replay would open for romPath, validated as they validate it. */
   romSha256(romPath) {
-    return romDigest(this.#resolveRom(romPath));
+    return digestRom(this.#resolveRom(romPath));
   }
   #resolveRom(romPath) {
     const validatedRom = this.#resolvePath(romPath, { existing: true });
@@ -60933,7 +60933,7 @@ var EmulatorService = class {
     return validatedRom;
   }
   /** End the current session and start the worker's next one: a ROM opened or a recording replayed. */
-  async #openSession(method, params, { validatedRom, romDigest: romDigest2, recording, signal, timeoutMs }) {
+  async #openSession(method, params, { validatedRom, romDigest, recording, signal, timeoutMs }) {
     const generation = ++this.#sessionGeneration;
     const previous = this.#sessionBinding();
     const previousWorker = this.#worker;
@@ -60959,7 +60959,7 @@ var EmulatorService = class {
         throw new EmulatorError("The emulator open request was cancelled or superseded");
       }
       this.#activeRomPath = validatedRom;
-      this.#activeRomDigest = romDigest2;
+      this.#activeRomDigest = romDigest;
       this.#activeColorMode = state3.cgb;
       if (state3.recording !== void 0) {
         this.#activeRecordingPath = state3.recording.recordingPath;
