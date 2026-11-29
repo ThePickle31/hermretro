@@ -18,6 +18,13 @@ Every change to the engine raises its version, `version` in `package.json` (2.0.
 version first. A note in this file is not a change to the engine. 2.0.0, the first version named `hermretro-engine`,
 holds every change since ModRetro's 1.0.34.
 
+## 2.0.27
+
+- src/emulator/emulator.js: the service's runtime (its project, worker, Python and timeout) moved into
+  emulator-runtime.js, the replay and input checks and a failed step's description into functions, and the checks of
+  the worker's answers out of emulator-validation.js into emulator-answers.js; the same behaviour, by
+  tests/engine/emulator-play.test.mjs
+
 ## 2.0.26
 
 - src/emulator/emulator.js: the paths it takes (a ROM, a screenshot's or a recording's output, a recording folder, the

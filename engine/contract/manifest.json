@@ -1,13 +1,13 @@
 {
  "manifest_schema": 1,
  "package_name": "hermretro-engine",
- "package_version": "2.0.26",
+ "package_version": "2.0.27",
  "distribution_directory_name": "engine",
- "file_count": 371,
+ "file_count": 373,
  "symlink_count": 0,
- "total_bytes": 32281987,
+ "total_bytes": 32284864,
  "suffix_counts": {
-  ".js": 185,
+  ".js": 187,
   ".md": 60,
   ".gbsres": 42,
   ".json": 21,
@@ -26,7 +26,7 @@
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "0279b26c56c0d1a5320a566c4f63e8dbcc8eecf52fae7e68b799875f6e5e0d11",
+ "aggregate_sha256": "25b82008fbad5536552f8426d9495cac83f80b25789a7aa58c96752cf25f625a",
  "entries": [
   {
    "path": "LICENSE",
@@ -38,9 +38,9 @@
   {
    "path": "README.md",
    "type": "file",
-   "size": 15039,
+   "size": 15164,
    "mode": "0o644",
-   "sha256": "dae244d8cfceb170b3dea15f7d9de0f85ec5b4ed44d5e85d0ee01821f35cc7b7"
+   "sha256": "96053a7f2142dce9e164a3f6106a39d6c95048536fa86ce0a80695ee0ffbd4da"
   },
   {
    "path": "THIRD_PARTY_NOTICES.md",
@@ -115,9 +115,9 @@
   {
    "path": "dist/server.js",
    "type": "file",
-   "size": 2633113,
+   "size": 2633904,
    "mode": "0o644",
-   "sha256": "35b90f659d1aec24848bc508b68ecaaf0295c687cb37d674b5be78c6133d68a0"
+   "sha256": "bf001a61992f8f0cf43012a50df58c00fa31b84b6537dcee6f115d40ecdd930f"
   },
   {
    "path": "docs/agent-guide.md",
@@ -1020,7 +1020,7 @@
    "type": "file",
    "size": 2866,
    "mode": "0o644",
-   "sha256": "6e251347434b508eb017ef95edbaba6aec6fe3abf1928cd2c3a5e00ab44f8389"
+   "sha256": "8eebcf6e1710a294f0f5071ef77e01e18a587122bafed1ff2bd9fff911034851"
   },
   {
    "path": "scripts/chromatic-runtime.mjs",
@@ -1772,6 +1772,13 @@
    "sha256": "169e6fec5e87ef1dc29007acb27daf88eaaeb554e564ac0dd7b8fb17f2703db6"
   },
   {
+   "path": "src/emulator/emulator-answers.js",
+   "type": "file",
+   "size": 10197,
+   "mode": "0o644",
+   "sha256": "bda80acab9280eca9bf1c0ba99e186d5bff134ac888fe2b579b4e88bf5e1556b"
+  },
+  {
    "path": "src/emulator/emulator-errors.js",
    "type": "file",
    "size": 998,
@@ -1793,6 +1800,13 @@
    "sha256": "692b78799be287cb546e05558bfaeedd603f898b69fcecf63fa31eba59d344c2"
   },
   {
+   "path": "src/emulator/emulator-runtime.js",
+   "type": "file",
+   "size": 3558,
+   "mode": "0o644",
+   "sha256": "b81234ff194ddb2b434e1574d95f2d664c55382ac055898414fb2b392dfb99b5"
+  },
+  {
    "path": "src/emulator/emulator-session.js",
    "type": "file",
    "size": 13199,
@@ -1802,9 +1816,9 @@
   {
    "path": "src/emulator/emulator-validation.js",
    "type": "file",
-   "size": 24289,
+   "size": 18288,
    "mode": "0o644",
-   "sha256": "f5068af1dd02b4b55a78d30a4990c974bf9da41ebed6489d3b06f6ec2f28ecd2"
+   "sha256": "8a34e71bb8155e162923e3cb5899c37e81db85d183e4a451372760f336a1a77b"
   },
   {
    "path": "src/emulator/emulator-worker.js",
@@ -1816,9 +1830,9 @@
   {
    "path": "src/emulator/emulator.js",
    "type": "file",
-   "size": 35221,
+   "size": 29428,
    "mode": "0o644",
-   "sha256": "e9466ac9a4881ef094626158f3a46187e90f548ed638c7cc41804735d9c91e7b"
+   "sha256": "ef7aee7e679151c3dfb3ae58c29b22fa4e776d2782ecc4007baab607c7fb630b"
   },
   {
    "path": "src/emulator/playtest-errors.js",

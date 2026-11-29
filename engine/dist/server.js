@@ -2990,7 +2990,7 @@ var require_compile = __commonJS({
       const schOrFunc = root.refs[ref];
       if (schOrFunc)
         return schOrFunc;
-      let _sch = resolve6.call(this, root, ref);
+      let _sch = resolve7.call(this, root, ref);
       if (_sch === void 0) {
         const schema2 = (_a = root.localRefs) === null || _a === void 0 ? void 0 : _a[ref];
         const { schemaId } = this.opts;
@@ -3017,7 +3017,7 @@ var require_compile = __commonJS({
     function sameSchemaEnv(s1, s2) {
       return s1.schema === s2.schema && s1.root === s2.root && s1.baseId === s2.baseId;
     }
-    function resolve6(root, ref) {
+    function resolve7(root, ref) {
       let sch;
       while (typeof (sch = this.refs[ref]) == "string")
         ref = sch;
@@ -3842,7 +3842,7 @@ var require_fast_uri = __commonJS({
       }
       return uri;
     }
-    function resolve6(baseURI, relativeURI, options) {
+    function resolve7(baseURI, relativeURI, options) {
       const schemelessOptions = options ? Object.assign({ scheme: "null" }, options) : { scheme: "null" };
       const {
         parsed: baseParsed,
@@ -4204,7 +4204,7 @@ var require_fast_uri = __commonJS({
     var fastUri = {
       SCHEMES,
       normalize,
-      resolve: resolve6,
+      resolve: resolve7,
       resolveComponent,
       equal,
       serialize,
@@ -21394,7 +21394,7 @@ var Protocol = class {
           return;
         }
         const pollInterval = task2.pollInterval ?? this._options?.defaultTaskPollInterval ?? 1e3;
-        await new Promise((resolve6) => setTimeout(resolve6, pollInterval));
+        await new Promise((resolve7) => setTimeout(resolve7, pollInterval));
         options?.signal?.throwIfAborted();
       }
     } catch (error2) {
@@ -21411,7 +21411,7 @@ var Protocol = class {
    */
   request(request, resultSchema, options) {
     const { relatedRequestId, resumptionToken, onresumptiontoken, task, relatedTask } = options ?? {};
-    return new Promise((resolve6, reject2) => {
+    return new Promise((resolve7, reject2) => {
       const earlyReject = (error2) => {
         reject2(error2);
       };
@@ -21489,7 +21489,7 @@ var Protocol = class {
           if (!parseResult.success) {
             reject2(parseResult.error);
           } else {
-            resolve6(parseResult.data);
+            resolve7(parseResult.data);
           }
         } catch (error2) {
           reject2(error2);
@@ -21750,12 +21750,12 @@ var Protocol = class {
       }
     } catch {
     }
-    return new Promise((resolve6, reject2) => {
+    return new Promise((resolve7, reject2) => {
       if (signal.aborted) {
         reject2(new McpError(ErrorCode.InvalidRequest, "Request cancelled"));
         return;
       }
-      const timeoutId = setTimeout(resolve6, interval);
+      const timeoutId = setTimeout(resolve7, interval);
       signal.addEventListener("abort", () => {
         clearTimeout(timeoutId);
         reject2(new McpError(ErrorCode.InvalidRequest, "Request cancelled"));
@@ -22846,7 +22846,7 @@ var McpServer = class {
     let task = createTaskResult.task;
     const pollInterval = task.pollInterval ?? 5e3;
     while (task.status !== "completed" && task.status !== "failed" && task.status !== "cancelled") {
-      await new Promise((resolve6) => setTimeout(resolve6, pollInterval));
+      await new Promise((resolve7) => setTimeout(resolve7, pollInterval));
       const updatedTask = await extra.taskStore.getTask(taskId);
       if (!updatedTask) {
         throw new McpError(ErrorCode.InternalError, `Task ${taskId} not found during polling`);
@@ -23510,12 +23510,12 @@ var StdioServerTransport = class {
     this.onclose?.();
   }
   send(message2) {
-    return new Promise((resolve6) => {
+    return new Promise((resolve7) => {
       const json2 = serializeMessage(message2);
       if (this._stdout.write(json2)) {
-        resolve6();
+        resolve7();
       } else {
-        this._stdout.once("drain", resolve6);
+        this._stdout.once("drain", resolve7);
       }
     });
   }
@@ -29871,8 +29871,8 @@ function boundedLimit(value, fallback, maximum, label) {
 async function withProjectMutation(projectRoot, action, options = {}) {
   const previous = projectMutationQueues.get(projectRoot) ?? Promise.resolve();
   let release;
-  const pending = new Promise((resolve6) => {
-    release = resolve6;
+  const pending = new Promise((resolve7) => {
+    release = resolve7;
   });
   const tail = previous.catch(() => void 0).then(() => pending);
   projectMutationQueues.set(projectRoot, tail);
@@ -45918,11 +45918,11 @@ function processRunning(child) {
 }
 async function waitForProcessExit(child, timeoutMs) {
   if (!processRunning(child)) return true;
-  return new Promise((resolve6) => {
+  return new Promise((resolve7) => {
     const finish = (exited) => {
       clearTimeout(timer);
       child.off("exit", exitedListener);
-      resolve6(exited);
+      resolve7(exited);
     };
     const exitedListener = () => finish(true);
     const timer = setTimeout(() => finish(!processRunning(child)), timeoutMs);
@@ -46041,13 +46041,13 @@ async function runBuildCommand(command, args, options) {
   let closed = false;
   let forcedSettlement = false;
   let resolveClosed;
-  const childClosed = new Promise((resolve6) => {
-    resolveClosed = resolve6;
+  const childClosed = new Promise((resolve7) => {
+    resolveClosed = resolve7;
   });
   let resolveExecution;
   let rejectExecution;
-  const execution = new Promise((resolve6, reject2) => {
-    resolveExecution = resolve6;
+  const execution = new Promise((resolve7, reject2) => {
+    resolveExecution = resolve7;
     rejectExecution = reject2;
   });
   const finishExecution = (exitCode, signal, warning) => {
@@ -47010,7 +47010,7 @@ async function retryPlatformRename(projectRoot, source, destination, runtime, ex
       const retryable = isSystemError(error2, "EPERM") || isSystemError(error2, "EBUSY") || isSystemError(error2, "EACCES") || isSystemError(error2, "ENOTEMPTY");
       if (runtime.platform !== "win32" || !retryable || attempt + 1 >= attempts) throw error2;
       const delay3 = runtime.retryDelayMs * (attempt + 1);
-      if (delay3 > 0) await new Promise((resolve6) => setTimeout(resolve6, delay3));
+      if (delay3 > 0) await new Promise((resolve7) => setTimeout(resolve7, delay3));
     }
   }
 }
@@ -51148,7 +51148,7 @@ var PreviewRecordingBroker = class {
         );
         if (acknowledged && !this.busy) return;
         if (this.mono() >= close.deadline) throw new Error("Browser recording close acknowledgement is UNKNOWN.");
-        await new Promise((resolve6) => setTimeout(resolve6, 50));
+        await new Promise((resolve7) => setTimeout(resolve7, 50));
       }
     };
     try {
@@ -52238,10 +52238,10 @@ var PreviewFlashControl = class {
 
 // src/preview/loopback-listener.js
 async function listenLoopback(server, closedPort) {
-  const listen = (port) => new Promise((resolve6, reject2) => {
+  const listen = (port) => new Promise((resolve7, reject2) => {
     const ready = () => {
       server.off("error", failed);
-      resolve6();
+      resolve7();
     };
     const failed = (error2) => {
       server.off("error", failed);
@@ -53004,7 +53004,7 @@ var PreviewInputBroker = class {
       deliverBy: Date.now() + 2e3,
       leaseUntil: 0
     };
-    return new Promise((resolve6, reject2) => {
+    return new Promise((resolve7, reject2) => {
       const abort = () => this.cancel("The caller cancelled the browser input command.");
       const op = {
         viewId,
@@ -53012,7 +53012,7 @@ var PreviewInputBroker = class {
         delivered: false,
         cancelled: false,
         uncertain: false,
-        resolve: resolve6,
+        resolve: resolve7,
         reject: reject2,
         detach: () => signal?.removeEventListener("abort", abort),
         drains: []
@@ -53129,12 +53129,12 @@ var PreviewInputBroker = class {
         "The original browser has unresolved input release; its owner is retained.",
         op.command.id
       );
-    await new Promise((resolve6, reject2) => {
+    await new Promise((resolve7, reject2) => {
       const timer = setTimeout(() => this.expire(op), 1500);
       op.drains.push({
         resolve: () => {
           clearTimeout(timer);
-          resolve6();
+          resolve7();
         },
         reject: (error2) => {
           clearTimeout(timer);
@@ -53335,12 +53335,12 @@ var PreviewPlayerControl = class {
     if (view.pending) fail4("BUSY", "This browser view already has a save-state request in progress.");
     const command = { id: randomUUID14(), action };
     if (savedState !== void 0) command.state = savedState;
-    return new Promise((resolve6, reject2) => {
+    return new Promise((resolve7, reject2) => {
       const pending = {
         command,
         delivered: false,
         deadline: Date.now() + timeoutMs,
-        resolve: resolve6,
+        resolve: resolve7,
         reject: reject2,
         timer: setTimeout(() => {
           this.timeout(view, pending);
@@ -54464,7 +54464,7 @@ var WebPreviewService = class {
       await listenLoopback(server, this.#closedPort);
       const address = server.address();
       if (address === null || typeof address === "string" || address.address !== LOOPBACK_ADDRESS) {
-        await new Promise((resolve6) => server.close(() => resolve6()));
+        await new Promise((resolve7) => server.close(() => resolve7()));
         throw new Error("The game web preview could not bind its loopback listener.");
       }
       const status = {
@@ -54546,8 +54546,8 @@ var WebPreviewService = class {
   async #serialize(operation) {
     const previous = this.#operation;
     let release;
-    this.#operation = new Promise((resolve6) => {
-      release = resolve6;
+    this.#operation = new Promise((resolve7) => {
+      release = resolve7;
     });
     await previous;
     try {
@@ -54629,9 +54629,9 @@ var WebPreviewService = class {
     } finally {
       if (this.#disposed) active.annotations?.players?.recording?.dispose();
     }
-    const listener = new Promise((resolve6, rejectStop) => {
+    const listener = new Promise((resolve7, rejectStop) => {
       active.server.close((error2) => {
-        error2 ? rejectStop(error2) : resolve6();
+        error2 ? rejectStop(error2) : resolve7();
       });
       active.server.closeAllConnections();
     });
@@ -54942,7 +54942,7 @@ var NativeHelperProcess = class _NativeHelperProcess {
   }
   /** Test seam accepts an inert in-memory process adapter; production uses only launch(). */
   static async attach(child, onEvent) {
-    return new Promise((resolve6, reject2) => {
+    return new Promise((resolve7, reject2) => {
       let owner3, startup = Buffer.alloc(0), startupStderr = 0, settled = false, exited = false;
       let exitCode = null, exitSignal = null;
       const fail6 = (error2) => {
@@ -55058,7 +55058,7 @@ var NativeHelperProcess = class _NativeHelperProcess {
           settled = true;
           clearTimeout(timer);
           if (exited) owner3.observeExit(exitCode, exitSignal);
-          resolve6(owner3);
+          resolve7(owner3);
           if (startup.length > newline + 1) owner3.consume(startup.subarray(newline + 1));
         } catch {
           fail6(new NativeHelperError("Native capture helper returned an invalid startup message.", false));
@@ -55191,7 +55191,7 @@ var NativeHelperProcess = class _NativeHelperProcess {
     if ("requestId" in fields2 || "action" in fields2) throw new Error("Reserved native request fields.");
     const bytes2 = Buffer.from(JSON.stringify({ requestId: requestId2, action, ...fields2 }) + "\n");
     if (bytes2.length > MAX_REQUEST) throw new Error("Native capture request exceeds its bound.");
-    return new Promise((resolve6, reject2) => {
+    return new Promise((resolve7, reject2) => {
       const timer = setTimeout(
         () => {
           this.fail(
@@ -55204,7 +55204,7 @@ var NativeHelperProcess = class _NativeHelperProcess {
         action === "request_permission" ? 6e4 : 3e4
       );
       timer.unref?.();
-      this.pending = { id: requestId2, resolve: resolve6, reject: reject2, timer };
+      this.pending = { id: requestId2, resolve: resolve7, reject: reject2, timer };
       this.child.stdin.write(bytes2, (error2) => {
         if (error2) this.fail(new NativeHelperError("Native capture request could not be delivered.", true));
       });
@@ -55272,15 +55272,15 @@ var NativeHelperProcess = class _NativeHelperProcess {
       }
       this.child.stdin.end();
       if (!this.processClosed)
-        await new Promise((resolve6) => {
+        await new Promise((resolve7) => {
           const completed = () => {
             clearTimeout(timer);
-            resolve6();
+            resolve7();
           };
           const timer = setTimeout(() => {
             this.child.removeListener("close", completed);
             this.fail(new NativeHelperError("Native capture shutdown was not confirmed.", true));
-            resolve6();
+            resolve7();
           }, 5e3);
           timer.unref?.();
           this.child.once("close", completed);
@@ -55864,11 +55864,11 @@ var LinuxCaptureProcess = class _LinuxCaptureProcess {
       this.record.exitedAt = (/* @__PURE__ */ new Date()).toISOString();
     });
     const close = new Promise(
-      (resolve6) => child.once("close", () => {
+      (resolve7) => child.once("close", () => {
         this.closed = true;
         this.record.closedAt = (/* @__PURE__ */ new Date()).toISOString();
         clearTimeout(this.escalation);
-        resolve6();
+        resolve7();
       })
     );
     let stderrBytes = 0;
@@ -55932,10 +55932,10 @@ var LinuxCaptureProcess = class _LinuxCaptureProcess {
     try {
       return await Promise.race([
         this.finished,
-        new Promise((resolve6, reject2) => {
+        new Promise((resolve7, reject2) => {
           timer = setTimeout(() => {
             this.abort(new Error("Linux capture operation timed out."));
-            this.stop().then(resolve6, reject2);
+            this.stop().then(resolve7, reject2);
           }, maximumMs);
         })
       ]);
@@ -56177,8 +56177,8 @@ var LinuxNativeHelper = class _LinuxNativeHelper {
       throw new Error("The previous Linux producer must close before another can start.");
     const node = this.node, fd = await this.io.open(node);
     let resolveFirst;
-    const first = new Promise((resolve6) => {
-      resolveFirst = resolve6;
+    const first = new Promise((resolve7) => {
+      resolveFirst = resolve7;
     });
     let producer;
     const preview = new LinuxFrameStream((frame3) => {
@@ -57287,7 +57287,7 @@ var NativeDeviceCaptureService = class {
         frameWaiters: /* @__PURE__ */ new Set()
       };
       if (this.disposed || !this.options.isSelected(projectRoot, generation)) {
-        await new Promise((resolve6) => server.close(() => resolve6()));
+        await new Promise((resolve7) => server.close(() => resolve7()));
         throw new Error("Capture selection changed while opening.");
       }
       this.active = a;
@@ -57717,7 +57717,7 @@ var NativeDeviceCaptureService = class {
   }
   waitFrameChange(a, req, res, delay3) {
     if (a.frameWaiters.size >= MAX_FRAME_WAITERS) throw new HttpError(429, "Too many pending frame requests.");
-    return new Promise((resolve6) => {
+    return new Promise((resolve7) => {
       let settled = false, timer;
       const socket = req.socket;
       const finish = (open31) => {
@@ -57728,7 +57728,7 @@ var NativeDeviceCaptureService = class {
         res.off("close", closed);
         req.off("aborted", closed);
         socket.off("close", closed);
-        resolve6(open31);
+        resolve7(open31);
       };
       const changed = () => finish(true), closed = () => finish(false);
       a.frameWaiters.add(changed);
@@ -58174,8 +58174,8 @@ var NativeDeviceCaptureService = class {
   async shutdown(a) {
     if (a.closing) return a.closing;
     let ready;
-    a.closeReady = new Promise((resolve6) => {
-      ready = resolve6;
+    a.closeReady = new Promise((resolve7) => {
+      ready = resolve7;
     });
     a.closing = (async () => {
       if (a.polling) clearTimeout(a.polling);
@@ -58231,19 +58231,19 @@ var NativeDeviceCaptureService = class {
       } catch (error2) {
         remember(error2);
       }
-      const listenerClosed = new Promise((resolve6) => {
+      const listenerClosed = new Promise((resolve7) => {
         const timer = setTimeout(() => a.server.closeAllConnections(), 5e3);
         timer.unref?.();
         try {
           a.server.close((error2) => {
             clearTimeout(timer);
             if (error2) remember(error2);
-            resolve6();
+            resolve7();
           });
         } catch (error2) {
           clearTimeout(timer);
           remember(error2);
-          resolve6();
+          resolve7();
         }
         try {
           a.server.closeIdleConnections();
@@ -59355,8 +59355,8 @@ async function createSourceDebugContext(options) {
 }
 
 // src/emulator/emulator.js
-import { accessSync, appendFileSync, constants as constants26, existsSync as existsSync2, lstatSync as lstatSync10, realpathSync as realpathSync10, statSync as statSync4 } from "node:fs";
-import { basename as basename2, dirname as dirname5, extname as extname2, isAbsolute as isAbsolute4, resolve as resolve5 } from "node:path";
+import { accessSync, appendFileSync, constants as constants26, existsSync as existsSync3, lstatSync as lstatSync10, realpathSync as realpathSync11, statSync as statSync5 } from "node:fs";
+import { extname as extname3, resolve as resolve6 } from "node:path";
 
 // src/recording/recording-maintenance.js
 import { createHash as createHash42, randomUUID as randomUUID18 } from "node:crypto";
@@ -60717,9 +60717,8 @@ import { existsSync, lstatSync as lstatSync9, realpathSync as realpathSync9, sta
 import { dirname as dirname4, extname, relative as relative5, resolve as resolve4 } from "node:path";
 
 // src/emulator/emulator-validation.js
-var import_pngjs12 = __toESM(require_png(), 1);
 import { createHash as createHash43 } from "node:crypto";
-import { closeSync as closeSync6, constants as constants25, fstatSync as fstatSync6, lstatSync as lstatSync8, openSync as openSync6, readFileSync as readFileSync2, readSync as readSync6 } from "node:fs";
+import { lstatSync as lstatSync8, readFileSync as readFileSync2 } from "node:fs";
 import { resolve as resolve3 } from "node:path";
 var LOOK_ONLY_STEP = "A step advances at least one frame and samples its last; to look at the current frame without advancing, use emulator_observe, and to advance without images, set includeImages:false";
 function digestRom(validatedRom) {
@@ -60729,21 +60728,6 @@ function digestRom(validatedRom) {
     throw new EmulatorError(`The emulator ROM could not be read: ${validatedRom}`, {
       cause: error2
     });
-  }
-}
-function validateReplay(result) {
-  const replay = result?.replay;
-  if (replay === null || typeof replay !== "object" || !["matched", "diverged"].includes(replay.status) || replay.status === "diverged" !== (replay.divergence !== void 0) || !Number.isSafeInteger(replay.comparedFrames) || !Number.isSafeInteger(replay.replayedActions) || replay.replayedActions > replay.toActionIndex || !["every-frame", "partial", "retained-frames"].includes(replay.coverage) || typeof replay.deterministic !== "boolean" || typeof replay.source?.recordingPath !== "string" || !Number.isSafeInteger(replay.source.actionCount) || replay.toActionIndex > replay.source.actionCount) {
-    throw new EmulatorError("The replay returned an inconsistent report");
-  }
-  if (!Array.isArray(result.samples) || result.samples.length < 1 || result.samples.length > 3) {
-    throw new EmulatorError("The replay did not return its bounded images");
-  }
-  for (const sample of result.samples) {
-    const bytes2 = typeof sample?.pngBase64 === "string" ? Buffer.from(sample.pngBase64, "base64") : Buffer.alloc(0);
-    if (!["expected", "actual", "end"].includes(sample.role) || !Number.isSafeInteger(sample.frame) || bytes2.length < 24 || bytes2.length > MAX_EMULATOR_SAMPLE_BYTES || !bytes2.subarray(0, 8).equals(PNG_SIGNATURE) || bytes2.readUInt32BE(16) !== 160 || bytes2.readUInt32BE(20) !== 144 || createHash43("sha256").update(bytes2).digest("hex") !== sample.sha256) {
-      throw new EmulatorError("The replay returned an image that failed PNG dimension or SHA-256 verification");
-    }
   }
 }
 function stepInputs(options) {
@@ -60804,31 +60788,9 @@ function stepInputs(options) {
   }
   return { inputs, frames };
 }
-function sampleFrames(startFrame, inputs) {
-  const frames = [];
-  let inputStart = startFrame;
-  for (const [inputIndex, input] of inputs.entries()) {
-    for (let index = 1; index <= input.samples; index += 1) {
-      frames.push({ frame: inputStart + Math.floor(index * input.frames / input.samples), inputIndex });
-    }
-    inputStart += input.frames;
-  }
-  return frames;
-}
 function validateButtonSet(buttons) {
   if (!Array.isArray(buttons) || buttons.length > EMULATOR_BUTTONS.length || buttons.some((button) => !EMULATOR_BUTTONS.includes(button)) || new Set(buttons).size !== buttons.length) {
     throw new EmulatorError("Buttons must be a complete unique set of Game Boy buttons; use [] for neutral input");
-  }
-}
-function validateObservationExecution(result, step) {
-  const sameButtons = (left, right) => [...left].sort().join(",") === [...right].sort().join(",");
-  if (result === null || typeof result !== "object" || result.paused !== true || result.clock?.mode !== "paused" || !Number.isSafeInteger(result.startFrame) || result.startFrame < 0 || !Number.isSafeInteger(result.frame) || result.frame !== result.startFrame + result.advancedFrames || result.advancedFrames !== (step?.frames ?? 0)) {
-    throw new EmulatorError("The stepped observation returned inconsistent native-frame or paused-state evidence");
-  }
-  validateButtonSet(result.activeButtons);
-  validateButtonSet(result.appliedButtons);
-  if (!sameButtons(result.appliedButtons, result.activeButtons) || step !== void 0 && !sameButtons(result.appliedButtons, step.inputs.at(-1).buttons)) {
-    throw new EmulatorError("The stepped observation returned inconsistent applied controller input");
   }
 }
 function validateInteger(value, name3, minimum, maximum) {
@@ -61056,64 +61018,32 @@ function checkClipFrames(options) {
     }
   }
 }
-function validateObservation(paths, result, step) {
-  validateObservationExecution(result, step);
-  validateButtonSet(result.sampledButtons);
-  if (result.width !== 160 || result.height !== 144) {
-    throw new EmulatorError("The stepped observation must contain native 160\xD7144 framebuffers");
+function checkReplayOptions(options) {
+  if (options === null || typeof options !== "object" || Array.isArray(options) || Object.keys(options).some(
+    (key) => !["recordingPath", "sessionId", "branchId", "toActionIndex", "onDivergence", "recording", "symbols"].includes(
+      key
+    )
+  )) {
+    throw new EmulatorError(
+      "Replay accepts recordingPath, sessionId, branchId, toActionIndex, onDivergence, recording and symbols"
+    );
   }
-  const sameButtons = (left, right) => [...left].sort().join(",") === [...right].sort().join(",");
-  const expected = step === void 0 ? [{ frame: result.startFrame }] : sampleFrames(result.startFrame, step.inputs);
-  const count3 = expected.length;
-  if (!Array.isArray(result.samples) || result.samples.length !== count3) {
-    throw new EmulatorError("The stepped observation did not return the requested bounded samples");
+  if (options.sessionId !== void 0 && (typeof options.sessionId !== "string" || !/^[0-9a-f]{32}$/u.test(options.sessionId))) {
+    throw new EmulatorError("Replay sessionId must be a recording's 32-character session id");
   }
-  for (const [index, sample] of result.samples.entries()) {
-    if (sample === null || typeof sample !== "object" || sample.frame !== expected[index].frame || sample.inputIndex !== expected[index].inputIndex || sample.width !== 160 || sample.height !== 144 || typeof sample.pngBase64 !== "string" || sample.pngBase64.length > Math.ceil(MAX_EMULATOR_SAMPLE_BYTES / 3) * 4 || !/^[A-Za-z0-9+/]*={0,2}$/u.test(sample.pngBase64) || typeof sample.sha256 !== "string" || !/^[0-9a-f]{64}$/u.test(sample.sha256) || typeof sample.rgbaSha256 !== "string" || !/^[0-9a-f]{64}$/u.test(sample.rgbaSha256)) {
-      throw new EmulatorError("The stepped observation returned invalid sample metadata");
-    }
-    validateButtonSet(sample.sampledButtons);
-    if (index === count3 - 1 && !sameButtons(result.sampledButtons, sample.sampledButtons)) {
-      throw new EmulatorError("The observation's sampled buttons disagree with its final framebuffer sample");
-    }
-    if (step !== void 0 && !sameButtons(sample.sampledButtons, step.inputs[sample.inputIndex].buttons)) {
-      throw new EmulatorError("The sampled framebuffer does not describe the requested controller input");
-    }
-    const bytes2 = Buffer.from(sample.pngBase64, "base64");
-    if (bytes2.toString("base64") !== sample.pngBase64 || bytes2.length < 24 || bytes2.length > MAX_EMULATOR_SAMPLE_BYTES || !bytes2.subarray(0, 8).equals(PNG_SIGNATURE) || bytes2.readUInt32BE(16) !== 160 || bytes2.readUInt32BE(20) !== 144 || createHash43("sha256").update(bytes2).digest("hex") !== sample.sha256) {
-      throw new EmulatorError("The stepped observation failed PNG dimension or SHA-256 verification");
-    }
-    const decoded = import_pngjs12.PNG.sync.read(bytes2, { checkCRC: true });
-    if (createHash43("sha256").update(decoded.data).digest("hex") !== sample.rgbaSha256) {
-      throw new EmulatorError("The stepped observation failed RGBA framebuffer verification");
-    }
-    if (sample.path !== void 0) {
-      const filename = paths.resolve(sample.path, { existing: true });
-      const descriptor = openSync6(
-        filename,
-        constants25.O_RDONLY | (constants25.O_NOFOLLOW ?? 0) | (constants25.O_NONBLOCK ?? 0)
-      );
-      try {
-        const before = fstatSync6(descriptor);
-        if (!before.isFile() || before.size > MAX_EMULATOR_SAMPLE_BYTES) {
-          throw new EmulatorError("The retained stepped framebuffer exceeds its regular-file byte limit");
-        }
-        const buffer = Buffer.alloc(bytes2.length + 1);
-        let count4 = 0;
-        while (count4 < buffer.length) {
-          const read = readSync6(descriptor, buffer, count4, buffer.length - count4, count4);
-          if (read === 0) break;
-          count4 += read;
-        }
-        const after = fstatSync6(descriptor);
-        if (count4 !== bytes2.length || !buffer.subarray(0, count4).equals(bytes2) || before.size !== after.size || before.mtimeMs !== after.mtimeMs || paths.resolve(sample.path, { existing: true }) !== filename) {
-          throw new EmulatorError("The retained stepped framebuffer differs from the returned image");
-        }
-      } finally {
-        closeSync6(descriptor);
-      }
-      sample.path = filename;
-    }
+}
+function checkInput(button, action, frames) {
+  if (!EMULATOR_BUTTONS.includes(button)) {
+    throw new EmulatorError(`Unknown Game Boy input button: ${String(button)}`);
+  }
+  if (action !== "press" && action !== "release" && action !== "tap") {
+    throw new EmulatorError(`Unknown Game Boy input action: ${String(action)}`);
+  }
+  if (frames !== void 0) {
+    validateFrames(frames);
+  }
+  if (frames !== void 0 && action !== "tap") {
+    throw new EmulatorError("A frame count is only supported for tap input actions");
   }
 }
 
@@ -61242,6 +61172,199 @@ var EmulatorPaths = class {
   }
 };
 
+// src/emulator/emulator-runtime.js
+import { existsSync as existsSync2, realpathSync as realpathSync10, statSync as statSync4 } from "node:fs";
+import { basename as basename2, dirname as dirname5, extname as extname2, isAbsolute as isAbsolute4, resolve as resolve5 } from "node:path";
+function emulatorProjectRoot(options) {
+  let projectRoot;
+  const configuredRoot = options.projectRoot ?? process.env.GB_STUDIO_PROJECT_ROOT ?? process.cwd();
+  try {
+    projectRoot = realpathSync10(resolve5(configuredRoot));
+    if (!statSync4(projectRoot).isDirectory()) {
+      throw new Error("not a directory");
+    }
+  } catch (error2) {
+    throw new EmulatorError(`The emulator project root does not exist: ${configuredRoot}`, {
+      cause: error2
+    });
+  }
+  return projectRoot;
+}
+function emulatorProcess(options, platform) {
+  const bundledWorker = enginePath("scripts/emulator_worker.py");
+  const workerPath = resolve5(options.workerPath ?? bundledWorker);
+  const packageRoot = dirname5(dirname5(bundledWorker));
+  const configuredToolchain = options.toolchainRoot ?? process.env.GB_STUDIO_TOOLCHAIN_ROOT;
+  let toolchainRoot = packageRoot;
+  if (configuredToolchain) {
+    try {
+      toolchainRoot = realpathSync10(resolve5(configuredToolchain));
+      if (!statSync4(toolchainRoot).isDirectory()) {
+        throw new Error("not a directory");
+      }
+      const localDirectory = resolve5(toolchainRoot, ".local");
+      if (existsSync2(localDirectory)) {
+        const canonicalLocal = realpathSync10(localDirectory);
+        if (canonicalLocal !== localDirectory) {
+          if (basename2(canonicalLocal) !== ".local" || !statSync4(canonicalLocal).isDirectory()) {
+            throw new Error("invalid linked .local directory");
+          }
+          toolchainRoot = dirname5(canonicalLocal);
+        }
+      }
+    } catch (error2) {
+      if (error2 && typeof error2 === "object" && "code" in error2 && error2.code === "ENOENT") {
+        toolchainRoot = resolve5(configuredToolchain);
+      } else {
+        throw new EmulatorError(`The emulator toolchain root is invalid: ${configuredToolchain}`, { cause: error2 });
+      }
+    }
+  }
+  const configuredPython = options.pythonPath ?? process.env.GB_STUDIO_PYTHON ?? runtimeExecutablePaths(toolchainRoot, platform).emulatorPython;
+  if (!isAbsolute4(configuredPython)) {
+    throw new EmulatorError("The emulator Python executable must be an absolute path");
+  }
+  if (platform === "win32" && extname2(configuredPython).toLowerCase() !== ".exe") {
+    throw new EmulatorError("The Windows emulator Python executable must be an absolute .exe path");
+  }
+  const pythonPath = resolve5(configuredPython);
+  const requestTimeoutMs = options.requestTimeoutMs ?? 6e4;
+  if (!Number.isSafeInteger(requestTimeoutMs) || requestTimeoutMs < 1) {
+    throw new EmulatorError("Emulator requestTimeoutMs must be a positive integer");
+  }
+  return { workerPath, pythonPath, requestTimeoutMs };
+}
+
+// src/emulator/emulator-answers.js
+import { createHash as createHash44 } from "node:crypto";
+var import_pngjs12 = __toESM(require_png(), 1);
+import { openSync as openSync6, constants as constants25, fstatSync as fstatSync6, readSync as readSync6, closeSync as closeSync6 } from "node:fs";
+function validateReplay(result) {
+  const replay = result?.replay;
+  if (replay === null || typeof replay !== "object" || !["matched", "diverged"].includes(replay.status) || replay.status === "diverged" !== (replay.divergence !== void 0) || !Number.isSafeInteger(replay.comparedFrames) || !Number.isSafeInteger(replay.replayedActions) || replay.replayedActions > replay.toActionIndex || !["every-frame", "partial", "retained-frames"].includes(replay.coverage) || typeof replay.deterministic !== "boolean" || typeof replay.source?.recordingPath !== "string" || !Number.isSafeInteger(replay.source.actionCount) || replay.toActionIndex > replay.source.actionCount) {
+    throw new EmulatorError("The replay returned an inconsistent report");
+  }
+  if (!Array.isArray(result.samples) || result.samples.length < 1 || result.samples.length > 3) {
+    throw new EmulatorError("The replay did not return its bounded images");
+  }
+  for (const sample of result.samples) {
+    const bytes2 = typeof sample?.pngBase64 === "string" ? Buffer.from(sample.pngBase64, "base64") : Buffer.alloc(0);
+    if (!["expected", "actual", "end"].includes(sample.role) || !Number.isSafeInteger(sample.frame) || bytes2.length < 24 || bytes2.length > MAX_EMULATOR_SAMPLE_BYTES || !bytes2.subarray(0, 8).equals(PNG_SIGNATURE) || bytes2.readUInt32BE(16) !== 160 || bytes2.readUInt32BE(20) !== 144 || createHash44("sha256").update(bytes2).digest("hex") !== sample.sha256) {
+      throw new EmulatorError("The replay returned an image that failed PNG dimension or SHA-256 verification");
+    }
+  }
+}
+function sampleFrames(startFrame, inputs) {
+  const frames = [];
+  let inputStart = startFrame;
+  for (const [inputIndex, input] of inputs.entries()) {
+    for (let index = 1; index <= input.samples; index += 1) {
+      frames.push({ frame: inputStart + Math.floor(index * input.frames / input.samples), inputIndex });
+    }
+    inputStart += input.frames;
+  }
+  return frames;
+}
+function validateObservationExecution(result, step) {
+  const sameButtons = (left, right) => [...left].sort().join(",") === [...right].sort().join(",");
+  if (result === null || typeof result !== "object" || result.paused !== true || result.clock?.mode !== "paused" || !Number.isSafeInteger(result.startFrame) || result.startFrame < 0 || !Number.isSafeInteger(result.frame) || result.frame !== result.startFrame + result.advancedFrames || result.advancedFrames !== (step?.frames ?? 0)) {
+    throw new EmulatorError("The stepped observation returned inconsistent native-frame or paused-state evidence");
+  }
+  validateButtonSet(result.activeButtons);
+  validateButtonSet(result.appliedButtons);
+  if (!sameButtons(result.appliedButtons, result.activeButtons) || step !== void 0 && !sameButtons(result.appliedButtons, step.inputs.at(-1).buttons)) {
+    throw new EmulatorError("The stepped observation returned inconsistent applied controller input");
+  }
+}
+function validateObservation(paths, result, step) {
+  validateObservationExecution(result, step);
+  validateButtonSet(result.sampledButtons);
+  if (result.width !== 160 || result.height !== 144) {
+    throw new EmulatorError("The stepped observation must contain native 160\xD7144 framebuffers");
+  }
+  const sameButtons = (left, right) => [...left].sort().join(",") === [...right].sort().join(",");
+  const expected = step === void 0 ? [{ frame: result.startFrame }] : sampleFrames(result.startFrame, step.inputs);
+  const count3 = expected.length;
+  if (!Array.isArray(result.samples) || result.samples.length !== count3) {
+    throw new EmulatorError("The stepped observation did not return the requested bounded samples");
+  }
+  for (const [index, sample] of result.samples.entries()) {
+    if (sample === null || typeof sample !== "object" || sample.frame !== expected[index].frame || sample.inputIndex !== expected[index].inputIndex || sample.width !== 160 || sample.height !== 144 || typeof sample.pngBase64 !== "string" || sample.pngBase64.length > Math.ceil(MAX_EMULATOR_SAMPLE_BYTES / 3) * 4 || !/^[A-Za-z0-9+/]*={0,2}$/u.test(sample.pngBase64) || typeof sample.sha256 !== "string" || !/^[0-9a-f]{64}$/u.test(sample.sha256) || typeof sample.rgbaSha256 !== "string" || !/^[0-9a-f]{64}$/u.test(sample.rgbaSha256)) {
+      throw new EmulatorError("The stepped observation returned invalid sample metadata");
+    }
+    validateButtonSet(sample.sampledButtons);
+    if (index === count3 - 1 && !sameButtons(result.sampledButtons, sample.sampledButtons)) {
+      throw new EmulatorError("The observation's sampled buttons disagree with its final framebuffer sample");
+    }
+    if (step !== void 0 && !sameButtons(sample.sampledButtons, step.inputs[sample.inputIndex].buttons)) {
+      throw new EmulatorError("The sampled framebuffer does not describe the requested controller input");
+    }
+    const bytes2 = Buffer.from(sample.pngBase64, "base64");
+    if (bytes2.toString("base64") !== sample.pngBase64 || bytes2.length < 24 || bytes2.length > MAX_EMULATOR_SAMPLE_BYTES || !bytes2.subarray(0, 8).equals(PNG_SIGNATURE) || bytes2.readUInt32BE(16) !== 160 || bytes2.readUInt32BE(20) !== 144 || createHash44("sha256").update(bytes2).digest("hex") !== sample.sha256) {
+      throw new EmulatorError("The stepped observation failed PNG dimension or SHA-256 verification");
+    }
+    const decoded = import_pngjs12.PNG.sync.read(bytes2, { checkCRC: true });
+    if (createHash44("sha256").update(decoded.data).digest("hex") !== sample.rgbaSha256) {
+      throw new EmulatorError("The stepped observation failed RGBA framebuffer verification");
+    }
+    if (sample.path !== void 0) {
+      const filename = paths.resolve(sample.path, { existing: true });
+      const descriptor = openSync6(
+        filename,
+        constants25.O_RDONLY | (constants25.O_NOFOLLOW ?? 0) | (constants25.O_NONBLOCK ?? 0)
+      );
+      try {
+        const before = fstatSync6(descriptor);
+        if (!before.isFile() || before.size > MAX_EMULATOR_SAMPLE_BYTES) {
+          throw new EmulatorError("The retained stepped framebuffer exceeds its regular-file byte limit");
+        }
+        const buffer = Buffer.alloc(bytes2.length + 1);
+        let count4 = 0;
+        while (count4 < buffer.length) {
+          const read = readSync6(descriptor, buffer, count4, buffer.length - count4, count4);
+          if (read === 0) break;
+          count4 += read;
+        }
+        const after = fstatSync6(descriptor);
+        if (count4 !== bytes2.length || !buffer.subarray(0, count4).equals(bytes2) || before.size !== after.size || before.mtimeMs !== after.mtimeMs || paths.resolve(sample.path, { existing: true }) !== filename) {
+          throw new EmulatorError("The retained stepped framebuffer differs from the returned image");
+        }
+      } finally {
+        closeSync6(descriptor);
+      }
+      sample.path = filename;
+    }
+  }
+}
+function describeStepFailure(error2, step, execution) {
+  const failure = error2 instanceof EmulatorError ? error2 : new EmulatorError(error2 instanceof Error ? error2.message : String(error2), { cause: error2 });
+  if (failure.execution?.status === "unknown") {
+    execution = { ...failure.execution, requestedFrames: step?.frames };
+  } else if (error2 instanceof EmulatorTimelineError && Number.isSafeInteger(error2.startFrame) && error2.startFrame >= 0 && Number.isSafeInteger(error2.frame) && error2.frame >= error2.startFrame && error2.advancedFrames === error2.frame - error2.startFrame && Number.isSafeInteger(step?.frames) && error2.advancedFrames <= step.frames) {
+    execution = {
+      status: error2.advancedFrames === step.frames ? "completed" : "known-partial",
+      requestedFrames: step.frames,
+      ...step.inputs.length > 1 && Number.isSafeInteger(error2.failedActionIndex) ? { failedInputIndex: error2.failedActionIndex } : {},
+      startFrame: error2.startFrame,
+      frame: error2.frame,
+      advancedFrames: error2.advancedFrames,
+      ...error2.appliedButtons === void 0 ? {} : { appliedButtons: error2.appliedButtons },
+      ...error2.sampledButtons === void 0 ? {} : { sampledButtons: error2.sampledButtons },
+      ...error2.recordingSpan === void 0 ? {} : { recordingSpan: error2.recordingSpan }
+    };
+  } else if (failure.execution?.status === "pre-execution-rejected") {
+    execution = { status: "pre-execution-rejected", requestedFrames: step?.frames };
+  }
+  failure.execution = execution;
+  failure.imageDelivery = {
+    status: execution.status === "pre-execution-rejected" ? "not-attempted" : execution.status === "unknown" ? "unavailable" : "failed",
+    ...execution.status === "pre-execution-rejected" ? {} : {
+      recovery: "Inspect emulator_status and recover images with emulator_observe or emulator_review. Do not repeat input to repair an image response."
+    }
+  };
+  return { failure, execution };
+}
+
 // src/emulator/emulator.js
 var EmulatorService = class {
   projectRoot;
@@ -61270,60 +61393,14 @@ var EmulatorService = class {
   #replaySource;
   constructor(options = {}) {
     this.#platform = options.platform ?? process.platform;
-    const configuredRoot = options.projectRoot ?? process.env.GB_STUDIO_PROJECT_ROOT ?? process.cwd();
-    try {
-      this.projectRoot = realpathSync10(resolve5(configuredRoot));
-      if (!statSync4(this.projectRoot).isDirectory()) {
-        throw new Error("not a directory");
-      }
-    } catch (error2) {
-      throw new EmulatorError(`The emulator project root does not exist: ${configuredRoot}`, {
-        cause: error2
-      });
-    }
+    this.projectRoot = emulatorProjectRoot(options);
     this.#recordingMaintenance = new RecordingMaintenance(this.projectRoot);
     this.#paths = new EmulatorPaths(this.projectRoot, this.#platform, this.#recordingMaintenance);
-    const bundledWorker = enginePath("scripts/emulator_worker.py");
-    this.#workerPath = resolve5(options.workerPath ?? bundledWorker);
-    const packageRoot = dirname5(dirname5(bundledWorker));
-    const configuredToolchain = options.toolchainRoot ?? process.env.GB_STUDIO_TOOLCHAIN_ROOT;
-    let toolchainRoot = packageRoot;
-    if (configuredToolchain) {
-      try {
-        toolchainRoot = realpathSync10(resolve5(configuredToolchain));
-        if (!statSync4(toolchainRoot).isDirectory()) {
-          throw new Error("not a directory");
-        }
-        const localDirectory = resolve5(toolchainRoot, ".local");
-        if (existsSync2(localDirectory)) {
-          const canonicalLocal = realpathSync10(localDirectory);
-          if (canonicalLocal !== localDirectory) {
-            if (basename2(canonicalLocal) !== ".local" || !statSync4(canonicalLocal).isDirectory()) {
-              throw new Error("invalid linked .local directory");
-            }
-            toolchainRoot = dirname5(canonicalLocal);
-          }
-        }
-      } catch (error2) {
-        if (error2 && typeof error2 === "object" && "code" in error2 && error2.code === "ENOENT") {
-          toolchainRoot = resolve5(configuredToolchain);
-        } else {
-          throw new EmulatorError(`The emulator toolchain root is invalid: ${configuredToolchain}`, { cause: error2 });
-        }
-      }
-    }
-    const configuredPython = options.pythonPath ?? process.env.GB_STUDIO_PYTHON ?? runtimeExecutablePaths(toolchainRoot, this.#platform).emulatorPython;
-    if (!isAbsolute4(configuredPython)) {
-      throw new EmulatorError("The emulator Python executable must be an absolute path");
-    }
-    if (this.#platform === "win32" && extname2(configuredPython).toLowerCase() !== ".exe") {
-      throw new EmulatorError("The Windows emulator Python executable must be an absolute .exe path");
-    }
-    this.#pythonPath = resolve5(configuredPython);
-    this.#requestTimeoutMs = options.requestTimeoutMs ?? 6e4;
-    if (!Number.isSafeInteger(this.#requestTimeoutMs) || this.#requestTimeoutMs < 1) {
-      throw new EmulatorError("Emulator requestTimeoutMs must be a positive integer");
-    }
+    ({
+      workerPath: this.#workerPath,
+      pythonPath: this.#pythonPath,
+      requestTimeoutMs: this.#requestTimeoutMs
+    } = emulatorProcess(options, this.#platform));
   }
   /** True only while a successfully opened ROM still has a live worker. */
   get active() {
@@ -61363,18 +61440,7 @@ var EmulatorService = class {
   /** Boot a ROM as a recorded attempt booted and play its inputs again; the session stays open where it ends. */
   async replay(romPath, options = {}, signal) {
     if (signal?.aborted) throw new EmulatorError("The emulator replay request was cancelled before execution");
-    if (options === null || typeof options !== "object" || Array.isArray(options) || Object.keys(options).some(
-      (key) => !["recordingPath", "sessionId", "branchId", "toActionIndex", "onDivergence", "recording", "symbols"].includes(
-        key
-      )
-    )) {
-      throw new EmulatorError(
-        "Replay accepts recordingPath, sessionId, branchId, toActionIndex, onDivergence, recording and symbols"
-      );
-    }
-    if (options.sessionId !== void 0 && (typeof options.sessionId !== "string" || !/^[0-9a-f]{32}$/u.test(options.sessionId))) {
-      throw new EmulatorError("Replay sessionId must be a recording's 32-character session id");
-    }
+    checkReplayOptions(options);
     const validatedRom = this.#paths.rom(romPath);
     if (options.toActionIndex !== void 0)
       validateInteger(options.toActionIndex, "toActionIndex", 0, Number.MAX_SAFE_INTEGER);
@@ -61614,7 +61680,7 @@ var EmulatorService = class {
   }
   async clip(options) {
     const outputPath = this.#paths.resolve(options.outputPath, { existing: false });
-    if (extname2(outputPath).toLowerCase() !== ".gif" || existsSync2(outputPath)) {
+    if (extname3(outputPath).toLowerCase() !== ".gif" || existsSync3(outputPath)) {
       throw new EmulatorError("A clip requires a new .gif output path; existing files are never overwritten");
     }
     const selection = this.#recordingSelection(options);
@@ -61680,33 +61746,8 @@ var EmulatorService = class {
       execution.sampledButtons = result.sampledButtons;
       return { ...result, execution };
     } catch (error2) {
-      const failure = error2 instanceof EmulatorError ? error2 : new EmulatorError(error2 instanceof Error ? error2.message : String(error2), { cause: error2 });
-      if (failure.execution?.status === "unknown") {
-        execution = { ...failure.execution, requestedFrames: step?.frames };
-      } else if (error2 instanceof EmulatorTimelineError && Number.isSafeInteger(error2.startFrame) && error2.startFrame >= 0 && Number.isSafeInteger(error2.frame) && error2.frame >= error2.startFrame && error2.advancedFrames === error2.frame - error2.startFrame && Number.isSafeInteger(step?.frames) && error2.advancedFrames <= step.frames) {
-        execution = {
-          status: error2.advancedFrames === step.frames ? "completed" : "known-partial",
-          requestedFrames: step.frames,
-          ...step.inputs.length > 1 && Number.isSafeInteger(error2.failedActionIndex) ? { failedInputIndex: error2.failedActionIndex } : {},
-          startFrame: error2.startFrame,
-          frame: error2.frame,
-          advancedFrames: error2.advancedFrames,
-          ...error2.appliedButtons === void 0 ? {} : { appliedButtons: error2.appliedButtons },
-          ...error2.sampledButtons === void 0 ? {} : { sampledButtons: error2.sampledButtons },
-          ...error2.recordingSpan === void 0 ? {} : { recordingSpan: error2.recordingSpan }
-        };
-      } else if (failure.execution?.status === "pre-execution-rejected") {
-        execution = { status: "pre-execution-rejected", requestedFrames: step?.frames };
-      }
-      failure.execution = execution;
-      failure.imageDelivery = {
-        status: execution.status === "pre-execution-rejected" ? "not-attempted" : execution.status === "unknown" ? "unavailable" : "failed",
-        ...execution.status === "pre-execution-rejected" ? {} : {
-          recovery: "Inspect emulator_status and recover images with emulator_observe or emulator_review. Do not repeat input to repair an image response."
-        }
-      };
-      operationFailure = failure;
-      throw failure;
+      ({ failure: operationFailure, execution } = describeStepFailure(error2, step, execution));
+      throw operationFailure;
     } finally {
       signal?.removeEventListener("abort", cancel);
       try {
@@ -61726,18 +61767,7 @@ var EmulatorService = class {
     return result;
   }
   async input(button, action, frames) {
-    if (!EMULATOR_BUTTONS.includes(button)) {
-      throw new EmulatorError(`Unknown Game Boy input button: ${String(button)}`);
-    }
-    if (action !== "press" && action !== "release" && action !== "tap") {
-      throw new EmulatorError(`Unknown Game Boy input action: ${String(action)}`);
-    }
-    if (frames !== void 0) {
-      validateFrames(frames);
-    }
-    if (frames !== void 0 && action !== "tap") {
-      throw new EmulatorError("A frame count is only supported for tap input actions");
-    }
+    checkInput(button, action, frames);
     return this.#request("input", {
       button,
       action,
@@ -61746,7 +61776,7 @@ var EmulatorService = class {
   }
   async capture(outputPath) {
     const validatedOutput = this.#paths.resolve(outputPath, { existing: false });
-    if (extname2(validatedOutput).toLowerCase() !== ".png") {
+    if (extname3(validatedOutput).toLowerCase() !== ".png") {
       throw new EmulatorError("Emulator screenshots must use the .png extension");
     }
     return this.#request("screenshot", { outputPath: validatedOutput });
@@ -61768,7 +61798,7 @@ var EmulatorService = class {
       }
       actions.push(...checkpoint.actions);
       const outputPath = this.#paths.resolve(checkpoint.outputPath, { existing: false });
-      if (extname2(outputPath).toLowerCase() !== ".png") {
+      if (extname3(outputPath).toLowerCase() !== ".png") {
         throw new EmulatorError("Emulator timeline screenshots must use the .png extension");
       }
       return { actions: checkpoint.actions, outputPath };
@@ -61883,9 +61913,9 @@ var EmulatorService = class {
     const root = this.#activeRecordingPath;
     if (!this.#recordingRequested || root === void 0) return;
     try {
-      if (!existsSync2(root) || realpathSync10(root) !== root || !statSync4(root).isDirectory()) return;
-      const path84 = resolve5(root, "worker-failures.jsonl");
-      if (existsSync2(path84) && (lstatSync10(path84).isSymbolicLink() || statSync4(path84).size > 8192)) return;
+      if (!existsSync3(root) || realpathSync11(root) !== root || !statSync5(root).isDirectory()) return;
+      const path84 = resolve6(root, "worker-failures.jsonl");
+      if (existsSync3(path84) && (lstatSync10(path84).isSymbolicLink() || statSync5(path84).size > 8192)) return;
       appendFileSync(path84, `${JSON.stringify({ at: (/* @__PURE__ */ new Date()).toISOString(), message: message2.slice(0, 2e3) })}
 `, {
         mode: 384
@@ -61899,7 +61929,7 @@ var EmulatorService = class {
     }
     if (this.#recordingWorkers.size !== 0)
       throw new EmulatorError("Previous worker transport closure is unresolved; replacement is refused");
-    if (!existsSync2(this.#workerPath)) {
+    if (!existsSync3(this.#workerPath)) {
       throw new EmulatorError(`The bundled emulator worker is missing: ${this.#workerPath}`);
     }
     try {
