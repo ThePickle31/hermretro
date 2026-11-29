@@ -2,10 +2,10 @@
 // as an MCP error result, with the fields that error carries.
 import { RecordingAccessError } from "../recording/recording-maintenance.js";
 import { PreviewInputError } from "../preview/web-preview-input.js";
-import { ChromaticDeviceError } from "../device/chromatic.js";
 import { PlaytestError } from "../emulator/playtest-errors.js";
 import { ProjectTransactionError } from "../authoring/scene-batch-common.js";
 import { EmulatorError, EmulatorTimelineError } from "../emulator/emulator-errors.js";
+import { ChromaticDeviceError } from "../device/chromatic-errors.js";
 function toRecord(value) {
   if (typeof value === "object" && value !== null && !Array.isArray(value)) {
     return value;

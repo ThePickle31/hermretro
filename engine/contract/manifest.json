@@ -1,13 +1,13 @@
 {
  "manifest_schema": 1,
  "package_name": "hermretro-engine",
- "package_version": "2.0.28",
+ "package_version": "2.0.29",
  "distribution_directory_name": "engine",
- "file_count": 374,
+ "file_count": 379,
  "symlink_count": 0,
- "total_bytes": 32289853,
+ "total_bytes": 32292227,
  "suffix_counts": {
-  ".js": 188,
+  ".js": 193,
   ".md": 60,
   ".gbsres": 42,
   ".json": 21,
@@ -26,7 +26,7 @@
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "5b9cf58ecdff04e4a8ba8dbd700e9e07d17c943eac25aeeec0cd3c355d63f910",
+ "aggregate_sha256": "a04a399908df4df1590be1d0003e1d2d5f48b5d623cb004c511414374b30aa03",
  "entries": [
   {
    "path": "LICENSE",
@@ -38,9 +38,9 @@
   {
    "path": "README.md",
    "type": "file",
-   "size": 15246,
+   "size": 15519,
    "mode": "0o644",
-   "sha256": "7baf6aad4a361c4190fe77cb1fde42418120d7e9b2a466a7d278cf558c6a49cb"
+   "sha256": "1218724de6f34039e2bf6556871d7466c7cd9a8fcc8a941af1238e7118b0a09e"
   },
   {
    "path": "THIRD_PARTY_NOTICES.md",
@@ -115,9 +115,9 @@
   {
    "path": "dist/server.js",
    "type": "file",
-   "size": 2635797,
+   "size": 2636031,
    "mode": "0o644",
-   "sha256": "bc243942ce6f7be353c72cae7503e2b4e293ec1748ac377cc7844e3e021f2738"
+   "sha256": "647fa28eecd06ab7ecbc620da8614e2cc953a48e3c50492921ca150a5eb53b4c"
   },
   {
    "path": "docs/agent-guide.md",
@@ -1020,7 +1020,7 @@
    "type": "file",
    "size": 2866,
    "mode": "0o644",
-   "sha256": "0357f9b6c4200f1233587bca53d60c88d53a7d9317355f6ad353925569999bda"
+   "sha256": "ce739998bb814f20789d3d5fd59ef9299c615d512fe279a09741e22af9e025ed"
   },
   {
    "path": "scripts/chromatic-runtime.mjs",
@@ -1625,6 +1625,20 @@
    "sha256": "4392882b414b6b2c6e2902b44bfd7421d7a668a8530ef88e122dd071cacdd524"
   },
   {
+   "path": "src/device/chromatic-devices.js",
+   "type": "file",
+   "size": 2446,
+   "mode": "0o644",
+   "sha256": "ab1fe0db01c33cc02abd1b4aa55877e5a0ca4ecff07d97d3eff70bd88164a821"
+  },
+  {
+   "path": "src/device/chromatic-errors.js",
+   "type": "file",
+   "size": 8469,
+   "mode": "0o644",
+   "sha256": "4b0671e3136423b611991d7b44035737b73b8e3aced4d57b38f13f834fa11932"
+  },
+  {
    "path": "src/device/chromatic-failure-diagnostics.js",
    "type": "file",
    "size": 4203,
@@ -1639,11 +1653,32 @@
    "sha256": "e8b830bf632857ce19efb434714ee2f892dcc7b0979d920a6fb9a8532ffbc179"
   },
   {
+   "path": "src/device/chromatic-saves.js",
+   "type": "file",
+   "size": 5421,
+   "mode": "0o644",
+   "sha256": "969db318781f9820f93fb1a9a186f76a84ab3f2fecb4a2d9b96668b84c550f35"
+  },
+  {
+   "path": "src/device/chromatic-values.js",
+   "type": "file",
+   "size": 735,
+   "mode": "0o644",
+   "sha256": "af4151d288d7454088cd82af7246bbc6f438c5f8324c8bb1484ae80baa18654d"
+  },
+  {
+   "path": "src/device/chromatic-vendor.js",
+   "type": "file",
+   "size": 2879,
+   "mode": "0o644",
+   "sha256": "29792d12d8a70025abc5de779a3df90566a196d7f5f15cccc711e36f4d7ab933"
+  },
+  {
    "path": "src/device/chromatic.js",
    "type": "file",
-   "size": 55645,
+   "size": 37541,
    "mode": "0o644",
-   "sha256": "86fe3574b1268ce5c6d7c4a423b477a8ec19a0a617d4dd09991cc7b181424d20"
+   "sha256": "7ae03c7a0e7114c23f0268dfe6dd69925aec609ccad0db653acae8c81be7ff19"
   },
   {
    "path": "src/device/native-device-capture.js",
@@ -2019,9 +2054,9 @@
   {
    "path": "src/preview/web-preview-flash.js",
    "type": "file",
-   "size": 18551,
+   "size": 18558,
    "mode": "0o644",
-   "sha256": "97d836be5a68fcd004b48aae73a22ad9053afd424ee72365fb40b4696f78b058"
+   "sha256": "c759eaa0e3c1c204fe53fbbd59c4eb5f9ff375856300c31480d6d04f1df24334"
   },
   {
    "path": "src/preview/web-preview-input.js",
@@ -2068,9 +2103,9 @@
   {
    "path": "src/preview/web-preview-routes.js",
    "type": "file",
-   "size": 20338,
+   "size": 20345,
    "mode": "0o644",
-   "sha256": "b4af4ed68131dc457d96c4031c212ec5001b3d455ea5874ff606f21bbcd7a108"
+   "sha256": "de8d39ca03a1f3ff721e789fc6d02881a2744434f60928316ee5e1b2d3ec95c8"
   },
   {
    "path": "src/preview/web-preview-states.js",
@@ -2362,9 +2397,9 @@
   {
    "path": "src/tool-domains/results.js",
    "type": "file",
-   "size": 7881,
+   "size": 7888,
    "mode": "0o644",
-   "sha256": "1e4de44f62bb7a1e57070213e6a0c5ecba99ea1da01ff2679e0115b80acc5cce"
+   "sha256": "93d851c7b216f72652a899332a5487d94b82524be0cde068b5e7d4971e79526a"
   },
   {
    "path": "src/tool-domains/schemas.js",

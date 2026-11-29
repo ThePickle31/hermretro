@@ -18,6 +18,13 @@ Every change to the engine raises its version, `version` in `package.json` (2.0.
 version first. A note in this file is not a change to the engine. 2.0.0, the first version named `hermretro-engine`,
 holds every change since ModRetro's 1.0.34.
 
+## 2.0.29
+
+- src/device/chromatic.js: its errors and recovery messages (chromatic-errors.js), the vendor tool's envelope and
+  lifecycle (chromatic-vendor.js), a live session's save isolation (chromatic-saves.js), the device rows
+  (chromatic-devices.js) and its value helpers (chromatic-values.js) moved to modules of their own, their declarations
+  as they are (compare_bundles.mjs --unordered: the same statements)
+
 ## 2.0.28
 
 - src/emulator/emulator.js: the recording access (the lease a worker's start takes, the transports it waits for, the
