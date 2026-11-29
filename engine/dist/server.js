@@ -3267,8 +3267,8 @@ var require_utils = __commonJS({
       }
       return ind;
     }
-    function removeDotSegments(path84) {
-      let input = path84;
+    function removeDotSegments(path86) {
+      let input = path86;
       const output = [];
       let nextSlash = -1;
       let len = 0;
@@ -3673,8 +3673,8 @@ var require_schemes = __commonJS({
       }
       if (wsComponent.resourceName) {
         const queryIndex = wsComponent.resourceName.indexOf("?");
-        const path84 = queryIndex === -1 ? wsComponent.resourceName : wsComponent.resourceName.slice(0, queryIndex);
-        wsComponent.path = path84 && path84 !== "/" ? path84 : void 0;
+        const path86 = queryIndex === -1 ? wsComponent.resourceName : wsComponent.resourceName.slice(0, queryIndex);
+        wsComponent.path = path86 && path86 !== "/" ? path86 : void 0;
         wsComponent.query = queryIndex === -1 ? void 0 : wsComponent.resourceName.slice(queryIndex + 1);
         wsComponent.resourceName = void 0;
       }
@@ -9284,7 +9284,7 @@ var require_png = __commonJS({
 // src/entry.js
 import { readFileSync as readFileSync3 } from "node:fs";
 import os7 from "node:os";
-import path83 from "node:path";
+import path85 from "node:path";
 import { pathToFileURL as pathToFileURL2 } from "node:url";
 
 // node_modules/zod/v3/external.js
@@ -9765,8 +9765,8 @@ function getErrorMap() {
 
 // node_modules/zod/v3/helpers/parseUtil.js
 var makeIssue = (params) => {
-  const { data, path: path84, errorMaps, issueData } = params;
-  const fullPath = [...path84, ...issueData.path || []];
+  const { data, path: path86, errorMaps, issueData } = params;
+  const fullPath = [...path86, ...issueData.path || []];
   const fullIssue = {
     ...issueData,
     path: fullPath
@@ -9882,11 +9882,11 @@ var errorUtil;
 
 // node_modules/zod/v3/types.js
 var ParseInputLazyPath = class {
-  constructor(parent, value, path84, key) {
+  constructor(parent, value, path86, key) {
     this._cachedPath = [];
     this.parent = parent;
     this.data = value;
-    this._path = path84;
+    this._path = path86;
     this._key = key;
   }
   get path() {
@@ -13523,10 +13523,10 @@ function assignProp(target, prop, value) {
     configurable: true
   });
 }
-function getElementAtPath(obj2, path84) {
-  if (!path84)
+function getElementAtPath(obj2, path86) {
+  if (!path86)
     return obj2;
-  return path84.reduce((acc, key) => acc?.[key], obj2);
+  return path86.reduce((acc, key) => acc?.[key], obj2);
 }
 function promiseAllObject(promisesObj) {
   const keys = Object.keys(promisesObj);
@@ -13846,11 +13846,11 @@ function aborted(x, startIndex = 0) {
   }
   return false;
 }
-function prefixIssues(path84, issues) {
+function prefixIssues(path86, issues) {
   return issues.map((iss) => {
     var _a;
     (_a = iss).path ?? (_a.path = []);
-    iss.path.unshift(path84);
+    iss.path.unshift(path86);
     return iss;
   });
 }
@@ -17261,11 +17261,11 @@ function normalizeObjectSchema(schema2) {
   }
   return void 0;
 }
-function getDotPath(path84) {
-  if (path84.length === 0) {
+function getDotPath(path86) {
+  if (path86.length === 0) {
     return "object root";
   }
-  return path84.reduce((acc, seg, index) => {
+  return path86.reduce((acc, seg, index) => {
     if (index === 0) {
       return String(seg);
     }
@@ -48793,12 +48793,12 @@ var recordingReviewToolSchema = external_exports.object({
 }).strict();
 async function reviewedImage(frame3, authorizedRoot) {
   const root = await realpath32(authorizedRoot);
-  const path84 = await realpath32(frame3.path);
+  const path86 = await realpath32(frame3.path);
   const entry = await lstat27(frame3.path);
-  if (!isPathWithinRoot(root, path84) || entry.isSymbolicLink() || !entry.isFile() || entry.size > 1024 * 1024) {
+  if (!isPathWithinRoot(root, path86) || entry.isSymbolicLink() || !entry.isFile() || entry.size > 1024 * 1024) {
     throw new Error("Review images must be bounded regular files inside the authorized workspace.");
   }
-  const file2 = await open19(path84, constants9.O_RDONLY | (constants9.O_NOFOLLOW ?? 0) | (constants9.O_NONBLOCK ?? 0));
+  const file2 = await open19(path86, constants9.O_RDONLY | (constants9.O_NOFOLLOW ?? 0) | (constants9.O_NONBLOCK ?? 0));
   try {
     const before = await file2.stat();
     if (!before.isFile() || before.size > 1024 * 1024)
@@ -48811,7 +48811,7 @@ async function reviewedImage(frame3, authorizedRoot) {
       count3 += read.bytesRead;
     }
     const after = await file2.stat();
-    if (count3 !== before.size || after.size !== before.size || after.mtimeMs !== before.mtimeMs || await realpath32(frame3.path) !== path84)
+    if (count3 !== before.size || after.size !== before.size || after.mtimeMs !== before.mtimeMs || await realpath32(frame3.path) !== path86)
       throw new Error("The recorded review image changed while being read.");
     const bytes2 = buffer.subarray(0, count3);
     if (bytes2.length < 24 || !bytes2.subarray(0, 8).equals(PNG_SIGNATURE) || bytes2.readUInt32BE(16) !== 160 || bytes2.readUInt32BE(20) !== 144 || createHash32("sha256").update(bytes2).digest("hex") !== frame3.sha256) {
@@ -54703,11 +54703,10 @@ var WebPreviewService = class {
 };
 
 // src/device/native-device-capture.js
-import { randomBytes as randomBytes4, randomUUID as randomUUID17, timingSafeEqual as timingSafeEqual5 } from "node:crypto";
+import { randomBytes as randomBytes4, randomUUID as randomUUID18 } from "node:crypto";
 import { createServer as createServer2 } from "node:http";
 import { readFile as readFile18 } from "node:fs/promises";
-import path81 from "node:path";
-import { pipeline as pipeline3 } from "node:stream/promises";
+import path83 from "node:path";
 
 // src/web-annotations/device-colors.js
 var DEVICE_COLORS = [
@@ -54876,33 +54875,6 @@ main{min-height:100svh;display:flex;flex-direction:column;justify-content:safe c
 <dialog id="settings-dialog" class="cgv-dialog settings" aria-labelledby="settings-title"><div class="settings-header"><h2 id="settings-title">Capture settings</h2><button id="settings-close" class="icon-button" type="button" aria-label="Close settings" title="Close settings">\xD7</button></div><div class="settings-tabs" role="tablist" aria-label="Capture settings"><button id="settings-connection" type="button" role="tab" aria-controls="settings-connection-panel" aria-selected="true">Connection</button><button id="settings-recording" type="button" role="tab" aria-controls="settings-recording-panel" aria-selected="false" tabindex="-1">Recording</button></div><section id="settings-connection-panel" role="tabpanel" aria-labelledby="settings-connection"><div class="connection-content"><div id="capture-consent-help"></div><div id="capture-device-field" class="settings-field"><div class="settings-field-head"><label id="device-label">Device</label><button id="refresh" type="button" title="Refresh available Chromatic devices" aria-label="Refresh devices"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5M6 7a7 7 0 0 1 12-1l2 3M4 15l2 3a7 7 0 0 0 12-1"/></svg>Refresh</button></div><div class="device-picker"><select id="camera" hidden tabindex="-1" aria-hidden="true"><option value="">Select device</option></select><button id="device-picker-trigger" class="device-picker-trigger" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="device-picker-list" aria-labelledby="device-label device-picker-value"><span id="device-picker-value">Select device</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></button><div id="device-picker-list" class="device-picker-list" role="listbox" aria-labelledby="device-label" hidden></div><div id="single-device" class="single-device" hidden></div></div></div><p id="connection-hint" class="connection-hint" role="status"></p><p id="audio-hint" role="status"></p><p id="guidance" role="status"></p><small id="details"></small></div><div class="cgv-dialog-actions settings-actions"><button id="connect" data-primary="true" type="button" title="Connect the selected Chromatic">Connect</button><button id="disconnect" type="button" title="Disconnect and save any recording" hidden>Disconnect</button></div></section><section id="settings-recording-panel" role="tabpanel" aria-labelledby="settings-recording" hidden><div class="settings-field"><label for="duration">Recording length</label><div class="duration"><input id="duration" type="number" min="1" max="600" step="1" value="180" title="Default 3 minutes; maximum 10 minutes"><span>seconds</span></div></div><p class="limits">Up to 10 minutes or 128 MiB. Keep this page visible while recording. Stopping disconnects the device.</p></section></dialog>
 <div id="saved" role="status" hidden></div>
 </main><script type="module" src="./device-capture/native-entry.js"></script></body></html>`;
-
-// src/device-capture/native-page.js
-var NATIVE_CAPTURE_PAGE = DEVICE_CAPTURE_PAGE.replace(
-  '<h2 id="settings-title">',
-  '<h2 id="settings-title" tabindex="-1">'
-).replace(
-  '<video id="video" autoplay muted playsinline aria-label="Selected Chromatic live feed"></video>',
-  '<img id="video" alt="Live feed from the selected Chromatic" style="display:block;width:100%;height:100%;object-fit:contain;image-rendering:pixelated" hidden><div id="device-empty" style="position:absolute;inset:0;display:grid;align-content:center;gap:8px;padding:14px;text-align:center;background:#f4f4f6;color:#36363c;line-height:1.4;font-size:12px"><span id="device-empty-message">Device capture is off.</span><button id="empty-settings" type="button" style="font:inherit;border:0;border-radius:7px;padding:7px;background:#fff;color:#36363c">Enable capture\u2026</button></div>'
-).replace(
-  '<div id="capture-consent-help"></div>',
-  '<div id="capture-consent-help"><p id="capture-permission-help" class="limits">Allow camera and microphone access to use live capture.</p><p id="permission-status" role="status" class="limits"></p></div>'
-).replace(
-  '<div class="cgv-dialog-actions settings-actions">',
-  '<div class="cgv-dialog-actions settings-actions"><button id="capture-enable" data-primary="true" type="button">Enable capture</button>'
-).replace("Keep this page visible while recording.", "Recording continues when this view is hidden.").replace('<p class="live-note">Live feed from your Chromatic \u2014 use the device controls.</p>', "");
-var NATIVE_CAPTURE_VIEW = NATIVE_CAPTURE_PAGE.slice(NATIVE_CAPTURE_PAGE.indexOf("<style>"), NATIVE_CAPTURE_PAGE.indexOf("</style>") + 8) + NATIVE_CAPTURE_PAGE.slice(NATIVE_CAPTURE_PAGE.indexOf("<main "), NATIVE_CAPTURE_PAGE.indexOf("</main>") + 7) + `<style>
-:host{display:block;color:var(--cgv-ink,#27272b);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-main{display:block;min-height:0;width:100%;padding:var(--cgv-device-top,0px) 0 0}.feed-title{display:none}
-.capture-layout{display:block;container-type:normal;width:100%;max-width:none;margin:0}.capture-layout::before{display:none}
-.preview{position:relative;width:100%;max-width:none;margin:0}
-.toolbar{position:absolute;bottom:100%;width:100%;height:44px;margin:0 0 8px}.toolbar .icon-button{width:44px}
-@media(max-width:360px){.toolbar .icon-button{width:36px}}
-.capture-notices{display:grid;gap:6px;text-align:center;overflow-wrap:anywhere}
-.capture-notices #state,.capture-notices .view-feedback,.capture-notices #recovery,.capture-notices #screenshot-recovery{position:static;min-height:0;margin:0;padding:8px 10px;border-radius:8px;background:var(--cgv-ink,#27272b);color:var(--cgv-background,#fff);box-shadow:0 4px 16px #0002;font-size:11px;line-height:1.4;font-weight:400;cursor:pointer}
-.capture-notices #state:empty,.capture-notices .view-feedback:empty{display:none}
-.capture-notices #saved{position:static;transform:none;box-sizing:border-box;width:100%;text-align:left}
-</style>`;
 
 // src/device-capture/native-helper.js
 import { spawn as spawn2 } from "node:child_process";
@@ -55337,13 +55309,6 @@ var NativeHelperProcess = class _NativeHelperProcess {
   }
 };
 
-// src/device-capture/linux-helper.js
-import { createHash as createHash40, randomUUID as randomUUID16 } from "node:crypto";
-import { constants as constants19 } from "node:fs";
-import { lstat as lstat39, mkdtemp as mkdtemp7, open as open29, realpath as realpath43, unlink as unlink10 } from "node:fs/promises";
-import os6 from "node:os";
-import path80 from "node:path";
-
 // src/device-capture/native-files.js
 import { createHash as createHash37 } from "node:crypto";
 import { constants as constants17 } from "node:fs";
@@ -55608,6 +55573,682 @@ async function readBoundedCaptureAsset(filename, maximum) {
     await file2.close();
   }
 }
+
+// src/device/native-capture-http.js
+var MAX_REQUEST2 = 16 * 1024;
+var HttpError = class extends Error {
+  status;
+  constructor(status, message2) {
+    super(message2);
+    this.status = status;
+  }
+};
+function json(res, status, value) {
+  res.statusCode = status;
+  res.setHeader("Content-Type", "application/json; charset=utf-8");
+  res.end(JSON.stringify(value));
+}
+function single(req, name3) {
+  return req.rawHeaders.filter((value, index) => index % 2 === 0 && value.toLowerCase() === name3).length === 1;
+}
+async function readBody(req) {
+  const length = req.headers["content-length"];
+  if (!single(req, "content-length") || typeof length !== "string" || !/^[0-9]+$/.test(length) || Number(length) < 1 || Number(length) > MAX_REQUEST2 || req.headers["transfer-encoding"] !== void 0)
+    throw new HttpError(413, "A bounded Content-Length is required.");
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of req) {
+    size += chunk.length;
+    if (size > Number(length)) throw new HttpError(413, "Request exceeds its bound.");
+    chunks.push(chunk);
+  }
+  if (size !== Number(length)) throw new HttpError(400, "Incomplete request.");
+  try {
+    return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(Buffer.concat(chunks)));
+  } catch {
+    throw new HttpError(400, "Invalid JSON.");
+  }
+}
+var controlSchema = external_exports.object({
+  sessionId: external_exports.string().uuid(),
+  generation: external_exports.number().int().nonnegative(),
+  action: external_exports.enum([
+    "list_devices",
+    "permission_status",
+    "open_settings",
+    "connect",
+    "disconnect",
+    "screenshot",
+    "live_frame",
+    "start_recording",
+    "stop_recording",
+    "close",
+    "enable",
+    "disable"
+  ]),
+  durationMs: external_exports.number().int().min(1e3).max(6e5).optional(),
+  inventoryId: external_exports.string().uuid().optional(),
+  selection: nativeSelectionSchema.optional(),
+  audio: external_exports.boolean().optional(),
+  tab: external_exports.enum(["connection", "recording"]).optional()
+}).strict();
+var afterIdentitySchema = external_exports.object({
+  nativeSessionId: external_exports.string().uuid(),
+  frameId: external_exports.number().int().min(0).max(Number.MAX_SAFE_INTEGER),
+  sha256: external_exports.string().regex(/^[a-f0-9]{64}$/),
+  connectionId: external_exports.string().uuid().optional(),
+  sourceGeneration: external_exports.number().int().min(0).max(Number.MAX_SAFE_INTEGER).optional(),
+  previewSequence: external_exports.number().int().min(1).max(Number.MAX_SAFE_INTEGER).optional()
+}).strict();
+function frameHeaders(res, frame3) {
+  const image = frame3.metadata;
+  res.setHeader("X-Chromatic-Native-Session-Id", image.sessionId);
+  res.setHeader("X-Chromatic-State-Sequence", String(image.stateSequence));
+  res.setHeader("X-Chromatic-Frame-Id", String(image.frameId));
+  res.setHeader("X-Chromatic-Source-Pts", String(image.sourcePTS));
+  res.setHeader("X-Chromatic-Frame-Sha256", image.sha256);
+  res.setHeader("X-Chromatic-Frame-Width", String(image.width));
+  res.setHeader("X-Chromatic-Frame-Height", String(image.height));
+  res.setHeader("X-Chromatic-Read-Duration-Ms", String(frame3.readDurationMs));
+  if (frame3.cachePublishedAtMs !== void 0 && Number.isFinite(frame3.cachePublishedAtMs) && frame3.cachePublishedAtMs >= 0)
+    res.setHeader("X-Chromatic-Cache-Published-At-Ms", String(frame3.cachePublishedAtMs));
+  res.setHeader("Server-Timing", `native-file;dur=${frame3.readDurationMs.toFixed(3)}`);
+  if (image.connectionId !== void 0) res.setHeader("X-Chromatic-Connection-Id", image.connectionId);
+  if (image.previewSequence !== void 0) res.setHeader("X-Chromatic-Preview-Sequence", String(image.previewSequence));
+  if (image.sourceGeneration !== void 0)
+    res.setHeader("X-Chromatic-Source-Generation", String(image.sourceGeneration));
+  if (image.sourceClock !== void 0) res.setHeader("X-Chromatic-Source-Clock", image.sourceClock);
+  if (image.timing) {
+    res.setHeader("X-Chromatic-Timing-Clock", image.timing.clock);
+    res.setHeader("X-Chromatic-Callback-Received-At-Ms", String(image.timing.callbackReceivedAtMs));
+    res.setHeader("X-Chromatic-Encode-Started-At-Ms", String(image.timing.encodeStartedAtMs));
+    res.setHeader("X-Chromatic-Encode-Finished-At-Ms", String(image.timing.encodeFinishedAtMs));
+    res.setHeader("X-Chromatic-Published-At-Ms", String(image.timing.publishedAtMs));
+    const timing = image.timing;
+    for (const [header, value] of [
+      ["Preview-Queued-At-Ms", timing.previewQueuedAtMs],
+      ["Hash-Finished-At-Ms", timing.hashFinishedAtMs],
+      ["File-Written-At-Ms", timing.fileWrittenAtMs]
+    ])
+      if (value !== void 0) res.setHeader(`X-Chromatic-${header}`, String(value));
+  }
+}
+function afterIdentity(req) {
+  const name3 = "x-chromatic-after-identity", raw = req.headers[name3];
+  if (raw === void 0) return;
+  if (!single(req, name3) || typeof raw !== "string" || raw.length > 512)
+    throw new HttpError(400, "Invalid previous frame identity.");
+  let value;
+  try {
+    value = JSON.parse(raw);
+  } catch {
+    throw new HttpError(400, "Invalid previous frame identity.");
+  }
+  const parsed = afterIdentitySchema.safeParse(value);
+  if (!parsed.success) throw new HttpError(400, "Invalid previous frame identity.");
+  return parsed.data;
+}
+
+// src/device/native-capture-frames.js
+var MAX_FRAME_WAITERS = 4;
+async function readImage(a, action) {
+  const helper = a.helper, raw = await helper.request(action);
+  const record4 = raw && typeof raw === "object" ? raw : void 0;
+  const hasLease = !!record4 && Object.hasOwn(record4, "leaseId");
+  const parsedLease = hasLease ? external_exports.string().uuid().safeParse(record4.leaseId) : void 0;
+  let frame3, failed = false, firstError;
+  try {
+    const image = nativeImageSchema.parse(raw);
+    if (image.sessionId !== helper.ready.sessionId) throw new Error("Native image belongs to another session.");
+    if (image.format !== (action === "live_frame" ? "jpeg" : "png"))
+      throw new Error(action === "live_frame" ? "Native preview must be JPEG." : "Native screenshots must be PNG.");
+    const started = performance.now(), bytes2 = await a.files.image(image);
+    if (image.format === "png") validatePng(bytes2, { width: image.width, height: image.height });
+    const metadata2 = { ...image };
+    delete metadata2.leaseId;
+    frame3 = { bytes: bytes2, metadata: metadata2, readDurationMs: performance.now() - started };
+  } catch (error2) {
+    failed = true;
+    firstError = error2;
+  }
+  if (hasLease) {
+    try {
+      if (!parsedLease?.success) throw new Error("Native frame lease ID is invalid.");
+      const leaseId = parsedLease.data;
+      if (record4.sessionId !== helper.ready.sessionId)
+        throw new Error("Native frame lease belongs to another session.");
+      const released = nativeFrameReleaseSchema.parse(await helper.request("release_frame", { leaseId }));
+      if (released.sessionId !== helper.ready.sessionId || released.leaseId !== leaseId || typeof record4.stateSequence !== "number" || released.stateSequence < record4.stateSequence)
+        throw new Error("Native frame release identity did not match.");
+    } catch (error2) {
+      const releaseError = error2 instanceof Error ? error2.message : String(error2);
+      a.frameReleaseFailure = {
+        ...parsedLease?.success ? { leaseId: parsedLease.data } : {},
+        error: releaseError,
+        uncertain: true
+      };
+      a.latest = void 0;
+      a.enabled = false;
+      wakeFrameWaiters(a);
+      const primary = failed ? firstError instanceof Error ? firstError.message : String(firstError) : "Native frame release was not confirmed.";
+      throw new NativeHelperError(
+        `${primary} Frame release is uncertain: ${releaseError}`,
+        true,
+        "FRAME_RELEASE_UNCONFIRMED"
+      );
+    }
+  }
+  if (failed) throw firstError;
+  return frame3;
+}
+function wakeFrameWaiters(a) {
+  for (const wake of [...a.frameWaiters]) wake();
+}
+function waitFrameChange(a, req, res, delay3) {
+  if (a.frameWaiters.size >= MAX_FRAME_WAITERS) throw new HttpError(429, "Too many pending frame requests.");
+  return new Promise((resolve7) => {
+    let settled = false, timer;
+    const socket = req.socket;
+    const finish = (open31) => {
+      if (settled) return;
+      settled = true;
+      if (timer) clearTimeout(timer);
+      a.frameWaiters.delete(changed);
+      res.off("close", closed);
+      req.off("aborted", closed);
+      socket.off("close", closed);
+      resolve7(open31);
+    };
+    const changed = () => finish(true), closed = () => finish(false);
+    a.frameWaiters.add(changed);
+    res.once("close", closed);
+    req.once("aborted", closed);
+    socket.once("close", closed);
+    timer = setTimeout(() => finish(true), delay3);
+    timer.unref?.();
+    if (res.destroyed || req.aborted || socket.destroyed) finish(false);
+  });
+}
+function frameMatchesStatus(status, image) {
+  return status?.connection === "connected" && !!status.latestFrame && status.sessionId === image.sessionId && status.latestFrame.connectionId === image.connectionId && status.sourceGeneration === image.sourceGeneration;
+}
+
+// src/device/native-capture-control.js
+import { randomUUID as randomUUID16 } from "node:crypto";
+
+// src/device/native-capture-recording.js
+var SESSION_BYTES = 256 * 1024 * 1024;
+async function publishRecording(a, result, metadata2) {
+  const recording = a.recordings.get(result.captureId);
+  if (!recording) return;
+  if (recording.native) {
+    if (JSON.stringify(recording.native) !== JSON.stringify(result))
+      throw new Error("Native recording has conflicting final receipts.");
+    return;
+  }
+  recording.native = result;
+  recording.state = "finishing";
+  if (recording.timer) clearTimeout(recording.timer);
+  try {
+    result = nativeRecordingSchema.parse(result);
+    if (!result.basename || !result.sha256 || !result.bytes)
+      throw new Error(result.error?.message ?? "No native video file was finalized.");
+    if (result.state !== "complete") {
+      const retained = await a.files.verifiedFile(result);
+      recording.retainedPath = retained.path;
+      await retained.handle.close();
+      throw new Error(
+        result.error?.message ?? "Native recording is partial. Its original file is retained; inspect the recording status."
+      );
+    }
+    if (a.totalBytes + result.bytes > SESSION_BYTES) throw new Error("Session publication quota exceeded.");
+    const file2 = await a.files.verifiedFile(result);
+    a.totalBytes += result.bytes;
+    try {
+      let offset = 0, sequence2 = 0;
+      const buffer = Buffer.alloc(Math.min(1024 * 1024, file2.bytes));
+      while (offset < file2.bytes) {
+        const { bytesRead } = await file2.handle.read(buffer, 0, Math.min(buffer.length, file2.bytes - offset), offset);
+        if (!bytesRead) throw new Error("Native video changed during publication.");
+        await a.store.appendVideo(
+          result.captureId,
+          sequence2++,
+          result.format === "webm" ? "video/webm" : "video/mp4",
+          buffer.subarray(0, bytesRead)
+        );
+        offset += bytesRead;
+      }
+      const capture = await a.store.finishVideo(result.captureId, metadata2(result));
+      if (capture.sha256 !== result.sha256) throw new Error("Published video did not match the native final receipt.");
+      recording.result = capture;
+      recording.state = "complete";
+      a.captures.set(capture.id, capture);
+    } finally {
+      await file2.handle.close();
+    }
+  } catch (error2) {
+    recording.state = result.state === "partial" ? "partial" : "failed";
+    recording.error = error2 instanceof Error ? error2.message : String(error2);
+    a.error = recording.error;
+  }
+}
+
+// src/device/native-capture-control.js
+var CaptureDisabledError = class extends Error {
+  constructor() {
+    super("Enable device capture in Settings \u2192 Connection first.");
+  }
+};
+async function connectDevice(a, configuration, enableGeneration, { permissionRequired, current }) {
+  if (!configuration || !a.devices || configuration.inventoryId !== a.devices.inventoryId || !a.devicesAt || Date.now() - a.devicesAt >= 6e4)
+    throw new Error("Refresh devices and use the exact selection from the current list.");
+  const s = nativeSelectionSchema.parse(configuration.selection);
+  if (!a.devices.videoDevices.some((d) => d.deviceId === s.videoId && d.label === s.videoLabel) || s.audioId && !a.devices.audioDevices.some((d) => d.deviceId === s.audioId && d.label === s.audioLabel))
+    throw new Error("The selection is not in this session's current device list.");
+  if (s.audioId && !permissionRequired)
+    throw new Error("USB audio capture is not supported on Linux in this build. Use video only.");
+  if (s.audioId) {
+    const observationBefore = a.observation;
+    const fresh = nativeStatusSchema.parse(await a.helper.request("permission_status"));
+    current();
+    if (!a.enabled || enableGeneration !== a.enableGeneration) throw new CaptureDisabledError();
+    if (!a.devicesAt || Date.now() - a.devicesAt >= 6e4)
+      throw new Error("Refresh devices and use the exact selection from the current list.");
+    if (a.observation === observationBefore) a.observation = fresh;
+    if (fresh.permissions.audio !== "authorized") {
+      if (a.observation !== fresh && a.observation?.permissions.audio === "authorized")
+        throw new Error("USB audio permission changed while connecting. Refresh Connection settings and try again.");
+      throw new Error("Enable USB audio in Connection settings to request microphone permission.");
+    }
+  }
+  a.observation = nativeStatusSchema.parse(
+    await a.helper.request("connect", {
+      inventoryId: configuration.inventoryId,
+      selection: { videoDeviceId: s.videoId, ...s.audioId ? { audioDeviceId: s.audioId } : {} },
+      previewFps: permissionRequired ? 60 : 10
+    })
+  );
+  if (!a.enabled || enableGeneration !== a.enableGeneration) {
+    a.observation = nativeStatusSchema.parse(await a.helper.request("disconnect"));
+    throw new CaptureDisabledError();
+  }
+  if (a.observation.connection !== "connected" || a.observation.selection?.videoDeviceId !== s.videoId || a.observation.selection?.audioDeviceId !== s.audioId)
+    throw new Error("The native connection did not match the selected Chromatic.");
+}
+function startRecording(a, durationMs, enableGeneration, status) {
+  if (a.observation?.connection !== "connected") throw new Error("Connect your Chromatic before recording.");
+  if ([...a.recordings.values()].some((r) => ["starting", "recording", "finishing"].includes(r.state)))
+    throw new Error("A recording is already active or finishing.");
+  if (a.recordings.size >= 2 || SESSION_BYTES - a.totalBytes < NATIVE_LIMITS.maxRecordingBytes)
+    throw new Error("This session reached its recording quota. Save your captures and close the session.");
+  const captureId = randomUUID16(), duration4 = durationMs ?? 18e4;
+  const recording = {
+    captureId,
+    state: "starting",
+    durationMs: duration4,
+    deadline: new Date(Date.now() + duration4).toISOString()
+  };
+  a.recordings.set(captureId, recording);
+  recording.timer = setTimeout(() => {
+    if (["starting", "recording", "finishing"].includes(recording.state)) {
+      recording.state = "failed";
+      recording.error = "Native recording deadline passed without a final receipt.";
+      a.error = recording.error;
+      void a.helper?.close().catch(() => {
+      });
+    }
+  }, duration4 + 2e4);
+  recording.timer.unref?.();
+  void a.helper.request("start_recording", { captureId, durationMs: duration4 }).then((value) => {
+    a.observation = nativeStatusSchema.parse(value);
+    if (!a.enabled || enableGeneration !== a.enableGeneration) {
+      a.revokePending = true;
+      throw new CaptureDisabledError();
+    }
+    if (a.observation.recording?.captureId !== captureId) throw new Error("Native recording ID did not match.");
+    if (recording.state === "starting") recording.state = "recording";
+  }).catch((error2) => {
+    recording.state = "failed";
+    recording.error = error2 instanceof Error ? error2.message : String(error2);
+    a.error = recording.error;
+    clearTimeout(recording.timer);
+  }).finally(() => {
+    a.working = false;
+  });
+  return {
+    success: true,
+    accepted: true,
+    captureId,
+    deadline: recording.deadline,
+    status: status(captureId)
+  };
+}
+
+// src/device-capture/service-stage-trace.js
+var CAPACITY = 60;
+var WIDTH_MS = 1e3;
+var count2 = (value) => typeof value === "number" && Number.isSafeInteger(value) && value >= 0 ? value : null;
+var duration3 = (value) => Number.isFinite(value) && value >= 0 ? value : null;
+var ServiceStageTrace = class {
+  startedAtMs;
+  startedAfterUnattributedTransition;
+  buckets = /* @__PURE__ */ new Map();
+  latestMs;
+  endedAtMs;
+  endReason;
+  inFlight;
+  lastNative;
+  counterRegression = false;
+  clockAnomaly = false;
+  evictedBuckets = 0;
+  overflow = false;
+  identity;
+  constructor(serviceSessionId, serviceGeneration, status, startedAtMs, startedAfterUnattributedTransition = false) {
+    this.startedAtMs = startedAtMs;
+    this.startedAfterUnattributedTransition = startedAfterUnattributedTransition;
+    if (!Number.isFinite(startedAtMs) || startedAtMs < 0 || !Number.isSafeInteger(Math.floor(startedAtMs)) || status.connection !== "connected" || !status.latestFrame)
+      throw new Error("Trace requires a connected frame and monotonic start.");
+    this.latestMs = startedAtMs;
+    this.identity = {
+      serviceSessionId,
+      serviceGeneration,
+      nativeSessionId: status.sessionId,
+      connectionId: status.latestFrame.connectionId ?? null,
+      sourceGeneration: status.sourceGeneration ?? null
+    };
+  }
+  matches(status) {
+    return status.connection === "connected" && !!status.latestFrame && status.sessionId === this.identity.nativeSessionId && (status.latestFrame.connectionId ?? null) === this.identity.connectionId && (status.sourceGeneration ?? null) === this.identity.sourceGeneration;
+  }
+  matchesImage(image) {
+    return image.sessionId === this.identity.nativeSessionId && (image.connectionId ?? null) === this.identity.connectionId && (image.sourceGeneration ?? null) === this.identity.sourceGeneration;
+  }
+  get ended() {
+    return this.endedAtMs !== void 0;
+  }
+  advance(now) {
+    const elapsed = now - this.startedAtMs, index = Math.floor(elapsed / WIDTH_MS);
+    if (!Number.isFinite(now) || now < this.latestMs || !Number.isSafeInteger(Math.floor(now)) || !Number.isSafeInteger(Math.floor(elapsed)) || !Number.isSafeInteger(index)) {
+      this.clockAnomaly = true;
+      return false;
+    }
+    this.latestMs = now;
+    const first = Math.max(0, index - CAPACITY + 1);
+    for (const key of this.buckets.keys())
+      if (key < first) {
+        this.buckets.delete(key);
+        this.evictedBuckets++;
+      }
+    return true;
+  }
+  bucket(now) {
+    if (this.ended || !this.advance(now)) return;
+    const index = Math.floor((now - this.startedAtMs) / WIDTH_MS);
+    let bucket = this.buckets.get(index);
+    if (!bucket) {
+      bucket = {
+        index,
+        statusStarts: 0,
+        statusCompletions: 0,
+        statusFailures: 0,
+        acquisitionStarts: 0,
+        acquisitionCompletions: 0,
+        acquisitionFailures: 0,
+        verifiedPublications: 0,
+        identityMismatches: 0,
+        maxStatusMs: null,
+        maxAcquisitionMs: null,
+        maxFileReadMs: null,
+        firstNativeSample: null,
+        lastNativeSample: null,
+        firstPublication: null,
+        lastPublication: null
+      };
+      this.buckets.set(index, bucket);
+    }
+    return bucket;
+  }
+  increment(bucket, key) {
+    if (bucket[key] === Number.MAX_SAFE_INTEGER) this.overflow = true;
+    else bucket[key]++;
+  }
+  begin(phase, now) {
+    const bucket = this.bucket(now);
+    if (!bucket) return;
+    if (this.inFlight) {
+      this.overflow = true;
+      return;
+    }
+    this.increment(bucket, phase === "status" ? "statusStarts" : "acquisitionStarts");
+    this.inFlight = { phase, startedAtMs: now };
+  }
+  finish(phase, success, now, fileReadMs) {
+    const bucket = this.bucket(now);
+    if (!bucket) return;
+    if (!this.inFlight || this.inFlight.phase !== phase) {
+      this.overflow = true;
+      return;
+    }
+    const elapsed = duration3(now - this.inFlight.startedAtMs);
+    this.inFlight = void 0;
+    this.increment(
+      bucket,
+      phase === "status" ? success ? "statusCompletions" : "statusFailures" : success ? "acquisitionCompletions" : "acquisitionFailures"
+    );
+    if (elapsed !== null) {
+      const key = phase === "status" ? "maxStatusMs" : "maxAcquisitionMs";
+      bucket[key] = Math.max(bucket[key] ?? 0, elapsed);
+    }
+    if (phase === "acquisition" && fileReadMs !== void 0) {
+      const read = duration3(fileReadMs);
+      if (read !== null) bucket.maxFileReadMs = Math.max(bucket.maxFileReadMs ?? 0, read);
+    }
+  }
+  sample(status, now, observedVia = "status-response") {
+    if (!this.matches(status)) return;
+    const bucket = this.bucket(now);
+    if (!bucket) return;
+    const stats = status.previewStats;
+    const sample = {
+      atMs: now,
+      observedVia,
+      videoSamples: count2(status.source?.videoSamples),
+      encodedFrames: count2(stats?.encodedFrames),
+      replacedSamples: count2(stats?.replacedSamples),
+      workerInFlightReplacements: count2(stats?.workerInFlightReplacements),
+      cadenceWaitReplacements: count2(stats?.cadenceWaitReplacements),
+      otherReplacements: count2(stats?.otherReplacements),
+      nativeDroppedVideoSamples: count2(stats?.nativeDroppedVideoSamples)
+    };
+    if (this.lastNative)
+      for (const key of [
+        "videoSamples",
+        "encodedFrames",
+        "replacedSamples",
+        "workerInFlightReplacements",
+        "cadenceWaitReplacements",
+        "otherReplacements",
+        "nativeDroppedVideoSamples"
+      ]) {
+        const before = this.lastNative[key], after = sample[key];
+        if (before !== null && after !== null && after < before) this.counterRegression = true;
+      }
+    bucket.firstNativeSample ??= sample;
+    bucket.lastNativeSample = sample;
+    this.lastNative = sample;
+  }
+  publish(image, now) {
+    if (!this.matchesImage(image)) return;
+    const bucket = this.bucket(now);
+    if (!bucket) return;
+    this.increment(bucket, "verifiedPublications");
+    const anchor = {
+      atMs: now,
+      frameId: image.frameId,
+      previewSequence: image.previewSequence ?? null,
+      nativeCallbackAtMs: image.timing?.callbackReceivedAtMs ?? null,
+      nativePublishedAtMs: image.timing?.publishedAtMs ?? null
+    };
+    bucket.firstPublication ??= anchor;
+    bucket.lastPublication = anchor;
+  }
+  mismatch(now) {
+    const bucket = this.bucket(now);
+    if (bucket) this.increment(bucket, "identityMismatches");
+  }
+  end(reason, now) {
+    if (this.ended) return;
+    if (!this.advance(now)) now = this.latestMs;
+    this.endedAtMs = now;
+    this.endReason = reason;
+  }
+  snapshot(now) {
+    if (!this.ended && !this.advance(now)) now = this.latestMs;
+    const through = this.endedAtMs ?? this.latestMs, index = Math.floor((through - this.startedAtMs) / WIDTH_MS), first = Math.max(0, index - CAPACITY + 1);
+    const connectionContinuity = this.identity.connectionId !== null ? this.identity.sourceGeneration !== null ? "connection-id-and-source-generation" : "connection-id" : this.identity.sourceGeneration !== null ? "source-generation" : "unverified";
+    return {
+      version: 1,
+      state: this.ended ? "ended" : "active",
+      clock: "service-performance-now",
+      clockAlignment: "not-aligned-to-native-or-browser",
+      scope: "Sparse service events and native counters sampled when status is observed; missing buckets are unobserved, not zero. Native timestamps are same-frame anchors only. Stage maximum durations are attributed to the bucket where the operation completed, including operations started in an earlier bucket.",
+      durationAttribution: "completion-bucket",
+      identity: { ...this.identity },
+      connectionContinuity,
+      startedAfterUnattributedTransition: this.startedAfterUnattributedTransition,
+      startedAtMs: this.startedAtMs,
+      observedThroughMs: through,
+      endedAtMs: this.endedAtMs ?? null,
+      endReason: this.endReason ?? null,
+      bucketWidthMs: WIDTH_MS,
+      capacity: CAPACITY,
+      firstRetainedIndex: first,
+      lastRetainedIndex: index,
+      evictedBuckets: this.evictedBuckets,
+      evictionUnit: "materialized-event-buckets",
+      firstEdgePartial: true,
+      lastEdgePartial: true,
+      clockAnomaly: this.clockAnomaly,
+      counterRegression: this.counterRegression,
+      overflow: this.overflow,
+      inFlight: this.inFlight ? { ...this.inFlight, ageMs: duration3(through - this.inFlight.startedAtMs) } : null,
+      buckets: [...this.buckets.values()].sort((a, b) => a.index - b.index).map((value) => ({
+        ...value,
+        firstNativeSample: value.firstNativeSample && { ...value.firstNativeSample },
+        lastNativeSample: value.lastNativeSample && { ...value.lastNativeSample },
+        firstPublication: value.firstPublication && { ...value.firstPublication },
+        lastPublication: value.lastPublication && { ...value.lastPublication }
+      }))
+    };
+  }
+};
+
+// src/device/native-capture-trace.js
+function traced(a, fn) {
+  if (!a.diagnosticTraceEnabled || a.traceFailed) return;
+  try {
+    fn();
+  } catch {
+    a.traceFailed = true;
+  }
+}
+function observeTrace(a, status, now, observedVia = "status-response", sample = true) {
+  if (!a.diagnosticTraceEnabled || a.traceFailed || a.closing || a.revoked) return;
+  traced(a, () => {
+    const watermark = a.traceWatermark;
+    if (watermark?.sessionId === status.sessionId && status.stateSequence < watermark.stateSequence) return;
+    a.traceWatermark = { sessionId: status.sessionId, stateSequence: status.stateSequence };
+    const remember = () => {
+      const previous = a.tracePendingObservation?.status;
+      if (!previous || previous.sessionId !== status.sessionId || status.stateSequence >= previous.stateSequence)
+        a.tracePendingObservation = { status, observedVia };
+    };
+    if (a.traceAwaitingPassive) {
+      remember();
+      return;
+    }
+    const end = (reason) => {
+      const old = a.stageTrace;
+      if (old && !old.ended && a.passive) {
+        a.traceAwaitingPassive = true;
+        a.traceTransitionPending = true;
+        remember();
+      }
+      old?.end(reason, now);
+    };
+    if (!a.enabled || status.connection !== "connected") {
+      end(
+        !a.enabled ? "capture-disabled" : status.connection === "disconnected" ? "disconnected" : status.connection === "failed" ? "failed" : "control-transition"
+      );
+      return;
+    }
+    if (!status.latestFrame) {
+      end("identity-unavailable");
+      return;
+    }
+    if (!a.stageTrace || a.stageTrace.ended || !a.stageTrace.matches(status)) {
+      end("connection-change");
+      if (a.traceAwaitingPassive) return;
+      if (a.passive) {
+        a.traceAwaitingPassive = true;
+        a.traceTransitionPending = true;
+        remember();
+        return;
+      }
+      if (a.stageTrace) a.previousStageTrace = a.stageTrace;
+      a.stageTrace = new ServiceStageTrace(a.sessionId, a.generation, status, now, a.traceTransitionPending === true);
+      a.traceTransitionPending = false;
+    }
+    if (sample) a.stageTrace.sample(status, now, observedVia);
+  });
+}
+
+// src/device/native-capture-events.js
+function takeHelperEvent(a, event, { observe, metadata: metadata2 }) {
+  if (event.event === "fatal") {
+    a.nativeFailure = { ...event.error, devicesReleased: false };
+    a.error = event.error.message;
+    a.enabled = false;
+    a.latest = void 0;
+    a.cacheMetrics?.end("failed", performance.now());
+    if (a.diagnosticTraceEnabled) traced(a, () => a.stageTrace?.end("failed", performance.now()));
+    if (a.observation)
+      a.observation = { ...a.observation, connection: "failed", latestFrame: null, lastError: event.error };
+    wakeFrameWaiters(a);
+    for (const recording of a.recordings.values())
+      if (["starting", "recording", "finishing"].includes(recording.state)) {
+        recording.state = "failed";
+        recording.uncertain = true;
+        recording.error = event.error.message;
+        clearTimeout(recording.timer);
+      }
+  } else if (event.event === "status") {
+    a.observation = event.status;
+    if (a.diagnosticTraceEnabled) observe(event.status, performance.now(), "native-status-event");
+    if (a.latest && !frameMatchesStatus(event.status, a.latest.metadata)) a.latest = void 0;
+    if (event.status.connection !== "connected")
+      a.cacheMetrics?.end(
+        event.status.connection === "disconnected" ? "disconnected" : event.status.connection === "failed" ? "failed" : "control-transition",
+        performance.now()
+      );
+    wakeFrameWaiters(a);
+  } else if (event.event === "closed") {
+    if (!event.devicesReleased) a.error = "Native device release was not confirmed.";
+  } else
+    a.publishing = (a.publishing ?? Promise.resolve()).then(() => publishRecording(a, event.recording, metadata2)).catch((error2) => {
+      a.error = String(error2 instanceof Error ? error2.message : error2);
+    });
+}
+
+// src/device/native-capture-launch.js
+import path81 from "node:path";
+
+// src/device-capture/linux-helper.js
+import { createHash as createHash40, randomUUID as randomUUID17 } from "node:crypto";
+import { constants as constants19 } from "node:fs";
+import { lstat as lstat39, mkdtemp as mkdtemp7, open as open29, realpath as realpath43, unlink as unlink10 } from "node:fs/promises";
+import os6 from "node:os";
+import path80 from "node:path";
 
 // src/device-capture/linux-device.js
 import { createHash as createHash38 } from "node:crypto";
@@ -56063,7 +56704,7 @@ var LinuxNativeHelper = class _LinuxNativeHelper {
     this.ready = {
       event: "ready",
       protocolVersion: 1,
-      sessionId: randomUUID16(),
+      sessionId: randomUUID17(),
       stateSequence: 0,
       sessionDir: directory,
       platform: "Linux",
@@ -56195,7 +56836,7 @@ var LinuxNativeHelper = class _LinuxNativeHelper {
     this.nodes = new Map(accepted.slice(0, 4).map((node) => [node.id, node]));
     this.inventory = {
       ...this.next(),
-      inventoryId: randomUUID16(),
+      inventoryId: randomUUID17(),
       permissions,
       videoDevices: [...this.nodes.values()].map((node) => ({
         deviceId: node.id,
@@ -56474,7 +57115,7 @@ var LinuxNativeHelper = class _LinuxNativeHelper {
         throw result.error ?? new Error("Linux PNG encoding failed.");
       bytes2 = Buffer.concat(chunks);
     }
-    const basename3 = `${png ? "snapshot" : "preview"}-${randomUUID16()}.${png ? "png" : "jpeg"}`;
+    const basename3 = `${png ? "snapshot" : "preview"}-${randomUUID17()}.${png ? "png" : "jpeg"}`;
     const file2 = await open29(
       path80.join(this.ready.sessionDir, basename3),
       constants19.O_WRONLY | constants19.O_CREAT | constants19.O_EXCL | constants19.O_NOFOLLOW,
@@ -56647,6 +57288,41 @@ var LinuxNativeHelper = class _LinuxNativeHelper {
   }
 };
 
+// src/device/native-capture-launch.js
+async function launchNativeHelper(options, onEvent) {
+  if (options.helperFactory) return options.helperFactory(onEvent);
+  if ((options.platform ?? process.platform) === "linux") {
+    if (!options.linuxHelperManifest || !["arm64", "x64"].includes(process.arch))
+      throw new Error("This build does not contain a capture backend for this Linux architecture.");
+    const pin = (file2) => external_exports.object({ file: external_exports.literal(file2), sha256: external_exports.string().regex(/^[a-f0-9]{64}$/) }).strict();
+    const bytes3 = await readBoundedCaptureAsset(options.linuxHelperManifest, 4096);
+    const manifest2 = external_exports.object({
+      protocolVersion: external_exports.literal(1),
+      architectures: external_exports.object({ arm64: pin("arm64/ffmpeg"), x64: pin("x64/ffmpeg") }).strict()
+    }).strict().parse(JSON.parse(bytes3.toString("utf8")));
+    const selected = manifest2.architectures[process.arch];
+    return LinuxNativeHelper.launch({
+      executable: path81.join(path81.dirname(options.linuxHelperManifest), selected.file),
+      sha256: selected.sha256,
+      onEvent
+    });
+  }
+  if ((options.platform ?? process.platform) !== "darwin")
+    throw new Error("Native device capture is currently available on macOS only. Emulator capture remains available.");
+  if (!options.helperManifest) throw new Error("The verified native capture helper is not included in this build.");
+  const bytes2 = await readBoundedCaptureAsset(options.helperManifest, 4096);
+  const manifest = external_exports.object({
+    protocolVersion: external_exports.literal(1),
+    file: external_exports.literal("chromatic-capture-helper"),
+    sha256: external_exports.string().regex(/^[a-f0-9]{64}$/)
+  }).strict().parse(JSON.parse(bytes2.toString("utf8")));
+  return NativeHelperProcess.launch({
+    executable: path81.join(path81.dirname(options.helperManifest), manifest.file),
+    sha256: manifest.sha256,
+    onEvent
+  });
+}
+
 // src/device-capture/native-cache-metrics.js
 var LIMIT2 = 4096;
 var WINDOW_MS = 6e4;
@@ -56805,423 +57481,304 @@ var NativeCacheMetrics = class _NativeCacheMetrics {
   }
 };
 
-// src/device-capture/service-stage-trace.js
-var CAPACITY = 60;
-var WIDTH_MS = 1e3;
-var count2 = (value) => typeof value === "number" && Number.isSafeInteger(value) && value >= 0 ? value : null;
-var duration3 = (value) => Number.isFinite(value) && value >= 0 ? value : null;
-var ServiceStageTrace = class {
-  startedAtMs;
-  startedAfterUnattributedTransition;
-  buckets = /* @__PURE__ */ new Map();
-  latestMs;
-  endedAtMs;
-  endReason;
-  inFlight;
-  lastNative;
-  counterRegression = false;
-  clockAnomaly = false;
-  evictedBuckets = 0;
-  overflow = false;
-  identity;
-  constructor(serviceSessionId, serviceGeneration, status, startedAtMs, startedAfterUnattributedTransition = false) {
-    this.startedAtMs = startedAtMs;
-    this.startedAfterUnattributedTransition = startedAfterUnattributedTransition;
-    if (!Number.isFinite(startedAtMs) || startedAtMs < 0 || !Number.isSafeInteger(Math.floor(startedAtMs)) || status.connection !== "connected" || !status.latestFrame)
-      throw new Error("Trace requires a connected frame and monotonic start.");
-    this.latestMs = startedAtMs;
-    this.identity = {
-      serviceSessionId,
-      serviceGeneration,
-      nativeSessionId: status.sessionId,
-      connectionId: status.latestFrame.connectionId ?? null,
-      sourceGeneration: status.sourceGeneration ?? null
-    };
-  }
-  matches(status) {
-    return status.connection === "connected" && !!status.latestFrame && status.sessionId === this.identity.nativeSessionId && (status.latestFrame.connectionId ?? null) === this.identity.connectionId && (status.sourceGeneration ?? null) === this.identity.sourceGeneration;
-  }
-  matchesImage(image) {
-    return image.sessionId === this.identity.nativeSessionId && (image.connectionId ?? null) === this.identity.connectionId && (image.sourceGeneration ?? null) === this.identity.sourceGeneration;
-  }
-  get ended() {
-    return this.endedAtMs !== void 0;
-  }
-  advance(now) {
-    const elapsed = now - this.startedAtMs, index = Math.floor(elapsed / WIDTH_MS);
-    if (!Number.isFinite(now) || now < this.latestMs || !Number.isSafeInteger(Math.floor(now)) || !Number.isSafeInteger(Math.floor(elapsed)) || !Number.isSafeInteger(index)) {
-      this.clockAnomaly = true;
-      return false;
-    }
-    this.latestMs = now;
-    const first = Math.max(0, index - CAPACITY + 1);
-    for (const key of this.buckets.keys())
-      if (key < first) {
-        this.buckets.delete(key);
-        this.evictedBuckets++;
-      }
-    return true;
-  }
-  bucket(now) {
-    if (this.ended || !this.advance(now)) return;
-    const index = Math.floor((now - this.startedAtMs) / WIDTH_MS);
-    let bucket = this.buckets.get(index);
-    if (!bucket) {
-      bucket = {
-        index,
-        statusStarts: 0,
-        statusCompletions: 0,
-        statusFailures: 0,
-        acquisitionStarts: 0,
-        acquisitionCompletions: 0,
-        acquisitionFailures: 0,
-        verifiedPublications: 0,
-        identityMismatches: 0,
-        maxStatusMs: null,
-        maxAcquisitionMs: null,
-        maxFileReadMs: null,
-        firstNativeSample: null,
-        lastNativeSample: null,
-        firstPublication: null,
-        lastPublication: null
-      };
-      this.buckets.set(index, bucket);
-    }
-    return bucket;
-  }
-  increment(bucket, key) {
-    if (bucket[key] === Number.MAX_SAFE_INTEGER) this.overflow = true;
-    else bucket[key]++;
-  }
-  begin(phase, now) {
-    const bucket = this.bucket(now);
-    if (!bucket) return;
-    if (this.inFlight) {
-      this.overflow = true;
-      return;
-    }
-    this.increment(bucket, phase === "status" ? "statusStarts" : "acquisitionStarts");
-    this.inFlight = { phase, startedAtMs: now };
-  }
-  finish(phase, success, now, fileReadMs) {
-    const bucket = this.bucket(now);
-    if (!bucket) return;
-    if (!this.inFlight || this.inFlight.phase !== phase) {
-      this.overflow = true;
-      return;
-    }
-    const elapsed = duration3(now - this.inFlight.startedAtMs);
-    this.inFlight = void 0;
-    this.increment(
-      bucket,
-      phase === "status" ? success ? "statusCompletions" : "statusFailures" : success ? "acquisitionCompletions" : "acquisitionFailures"
-    );
-    if (elapsed !== null) {
-      const key = phase === "status" ? "maxStatusMs" : "maxAcquisitionMs";
-      bucket[key] = Math.max(bucket[key] ?? 0, elapsed);
-    }
-    if (phase === "acquisition" && fileReadMs !== void 0) {
-      const read = duration3(fileReadMs);
-      if (read !== null) bucket.maxFileReadMs = Math.max(bucket.maxFileReadMs ?? 0, read);
-    }
-  }
-  sample(status, now, observedVia = "status-response") {
-    if (!this.matches(status)) return;
-    const bucket = this.bucket(now);
-    if (!bucket) return;
-    const stats = status.previewStats;
-    const sample = {
-      atMs: now,
-      observedVia,
-      videoSamples: count2(status.source?.videoSamples),
-      encodedFrames: count2(stats?.encodedFrames),
-      replacedSamples: count2(stats?.replacedSamples),
-      workerInFlightReplacements: count2(stats?.workerInFlightReplacements),
-      cadenceWaitReplacements: count2(stats?.cadenceWaitReplacements),
-      otherReplacements: count2(stats?.otherReplacements),
-      nativeDroppedVideoSamples: count2(stats?.nativeDroppedVideoSamples)
-    };
-    if (this.lastNative)
-      for (const key of [
-        "videoSamples",
-        "encodedFrames",
-        "replacedSamples",
-        "workerInFlightReplacements",
-        "cadenceWaitReplacements",
-        "otherReplacements",
-        "nativeDroppedVideoSamples"
-      ]) {
-        const before = this.lastNative[key], after = sample[key];
-        if (before !== null && after !== null && after < before) this.counterRegression = true;
-      }
-    bucket.firstNativeSample ??= sample;
-    bucket.lastNativeSample = sample;
-    this.lastNative = sample;
-  }
-  publish(image, now) {
-    if (!this.matchesImage(image)) return;
-    const bucket = this.bucket(now);
-    if (!bucket) return;
-    this.increment(bucket, "verifiedPublications");
-    const anchor = {
-      atMs: now,
-      frameId: image.frameId,
-      previewSequence: image.previewSequence ?? null,
-      nativeCallbackAtMs: image.timing?.callbackReceivedAtMs ?? null,
-      nativePublishedAtMs: image.timing?.publishedAtMs ?? null
-    };
-    bucket.firstPublication ??= anchor;
-    bucket.lastPublication = anchor;
-  }
-  mismatch(now) {
-    const bucket = this.bucket(now);
-    if (bucket) this.increment(bucket, "identityMismatches");
-  }
-  end(reason, now) {
-    if (this.ended) return;
-    if (!this.advance(now)) now = this.latestMs;
-    this.endedAtMs = now;
-    this.endReason = reason;
-  }
-  snapshot(now) {
-    if (!this.ended && !this.advance(now)) now = this.latestMs;
-    const through = this.endedAtMs ?? this.latestMs, index = Math.floor((through - this.startedAtMs) / WIDTH_MS), first = Math.max(0, index - CAPACITY + 1);
-    const connectionContinuity = this.identity.connectionId !== null ? this.identity.sourceGeneration !== null ? "connection-id-and-source-generation" : "connection-id" : this.identity.sourceGeneration !== null ? "source-generation" : "unverified";
-    return {
-      version: 1,
-      state: this.ended ? "ended" : "active",
-      clock: "service-performance-now",
-      clockAlignment: "not-aligned-to-native-or-browser",
-      scope: "Sparse service events and native counters sampled when status is observed; missing buckets are unobserved, not zero. Native timestamps are same-frame anchors only. Stage maximum durations are attributed to the bucket where the operation completed, including operations started in an earlier bucket.",
-      durationAttribution: "completion-bucket",
-      identity: { ...this.identity },
-      connectionContinuity,
-      startedAfterUnattributedTransition: this.startedAfterUnattributedTransition,
-      startedAtMs: this.startedAtMs,
-      observedThroughMs: through,
-      endedAtMs: this.endedAtMs ?? null,
-      endReason: this.endReason ?? null,
-      bucketWidthMs: WIDTH_MS,
-      capacity: CAPACITY,
-      firstRetainedIndex: first,
-      lastRetainedIndex: index,
-      evictedBuckets: this.evictedBuckets,
-      evictionUnit: "materialized-event-buckets",
-      firstEdgePartial: true,
-      lastEdgePartial: true,
-      clockAnomaly: this.clockAnomaly,
-      counterRegression: this.counterRegression,
-      overflow: this.overflow,
-      inFlight: this.inFlight ? { ...this.inFlight, ageMs: duration3(through - this.inFlight.startedAtMs) } : null,
-      buckets: [...this.buckets.values()].sort((a, b) => a.index - b.index).map((value) => ({
-        ...value,
-        firstNativeSample: value.firstNativeSample && { ...value.firstNativeSample },
-        lastNativeSample: value.lastNativeSample && { ...value.lastNativeSample },
-        firstPublication: value.firstPublication && { ...value.firstPublication },
-        lastPublication: value.lastPublication && { ...value.lastPublication }
-      }))
-    };
-  }
-};
-
-// src/device/native-capture-http.js
-var MAX_REQUEST2 = 16 * 1024;
-var HttpError = class extends Error {
-  status;
-  constructor(status, message2) {
-    super(message2);
-    this.status = status;
-  }
-};
-function json(res, status, value) {
-  res.statusCode = status;
-  res.setHeader("Content-Type", "application/json; charset=utf-8");
-  res.end(JSON.stringify(value));
-}
-function single(req, name3) {
-  return req.rawHeaders.filter((value, index) => index % 2 === 0 && value.toLowerCase() === name3).length === 1;
-}
-async function readBody(req) {
-  const length = req.headers["content-length"];
-  if (!single(req, "content-length") || typeof length !== "string" || !/^[0-9]+$/.test(length) || Number(length) < 1 || Number(length) > MAX_REQUEST2 || req.headers["transfer-encoding"] !== void 0)
-    throw new HttpError(413, "A bounded Content-Length is required.");
-  const chunks = [];
-  let size = 0;
-  for await (const chunk of req) {
-    size += chunk.length;
-    if (size > Number(length)) throw new HttpError(413, "Request exceeds its bound.");
-    chunks.push(chunk);
-  }
-  if (size !== Number(length)) throw new HttpError(400, "Incomplete request.");
+// src/device/native-capture-poll.js
+async function readStatusAndFrame(a, { observe, current }) {
+  const cycleStarted = performance.now();
+  let metrics;
   try {
-    return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(Buffer.concat(chunks)));
-  } catch {
-    throw new HttpError(400, "Invalid JSON.");
-  }
-}
-var controlSchema = external_exports.object({
-  sessionId: external_exports.string().uuid(),
-  generation: external_exports.number().int().nonnegative(),
-  action: external_exports.enum([
-    "list_devices",
-    "permission_status",
-    "open_settings",
-    "connect",
-    "disconnect",
-    "screenshot",
-    "live_frame",
-    "start_recording",
-    "stop_recording",
-    "close",
-    "enable",
-    "disable"
-  ]),
-  durationMs: external_exports.number().int().min(1e3).max(6e5).optional(),
-  inventoryId: external_exports.string().uuid().optional(),
-  selection: nativeSelectionSchema.optional(),
-  audio: external_exports.boolean().optional(),
-  tab: external_exports.enum(["connection", "recording"]).optional()
-}).strict();
-var afterIdentitySchema = external_exports.object({
-  nativeSessionId: external_exports.string().uuid(),
-  frameId: external_exports.number().int().min(0).max(Number.MAX_SAFE_INTEGER),
-  sha256: external_exports.string().regex(/^[a-f0-9]{64}$/),
-  connectionId: external_exports.string().uuid().optional(),
-  sourceGeneration: external_exports.number().int().min(0).max(Number.MAX_SAFE_INTEGER).optional(),
-  previewSequence: external_exports.number().int().min(1).max(Number.MAX_SAFE_INTEGER).optional()
-}).strict();
-function frameHeaders(res, frame3) {
-  const image = frame3.metadata;
-  res.setHeader("X-Chromatic-Native-Session-Id", image.sessionId);
-  res.setHeader("X-Chromatic-State-Sequence", String(image.stateSequence));
-  res.setHeader("X-Chromatic-Frame-Id", String(image.frameId));
-  res.setHeader("X-Chromatic-Source-Pts", String(image.sourcePTS));
-  res.setHeader("X-Chromatic-Frame-Sha256", image.sha256);
-  res.setHeader("X-Chromatic-Frame-Width", String(image.width));
-  res.setHeader("X-Chromatic-Frame-Height", String(image.height));
-  res.setHeader("X-Chromatic-Read-Duration-Ms", String(frame3.readDurationMs));
-  if (frame3.cachePublishedAtMs !== void 0 && Number.isFinite(frame3.cachePublishedAtMs) && frame3.cachePublishedAtMs >= 0)
-    res.setHeader("X-Chromatic-Cache-Published-At-Ms", String(frame3.cachePublishedAtMs));
-  res.setHeader("Server-Timing", `native-file;dur=${frame3.readDurationMs.toFixed(3)}`);
-  if (image.connectionId !== void 0) res.setHeader("X-Chromatic-Connection-Id", image.connectionId);
-  if (image.previewSequence !== void 0) res.setHeader("X-Chromatic-Preview-Sequence", String(image.previewSequence));
-  if (image.sourceGeneration !== void 0)
-    res.setHeader("X-Chromatic-Source-Generation", String(image.sourceGeneration));
-  if (image.sourceClock !== void 0) res.setHeader("X-Chromatic-Source-Clock", image.sourceClock);
-  if (image.timing) {
-    res.setHeader("X-Chromatic-Timing-Clock", image.timing.clock);
-    res.setHeader("X-Chromatic-Callback-Received-At-Ms", String(image.timing.callbackReceivedAtMs));
-    res.setHeader("X-Chromatic-Encode-Started-At-Ms", String(image.timing.encodeStartedAtMs));
-    res.setHeader("X-Chromatic-Encode-Finished-At-Ms", String(image.timing.encodeFinishedAtMs));
-    res.setHeader("X-Chromatic-Published-At-Ms", String(image.timing.publishedAtMs));
-    const timing = image.timing;
-    for (const [header, value] of [
-      ["Preview-Queued-At-Ms", timing.previewQueuedAtMs],
-      ["Hash-Finished-At-Ms", timing.hashFinishedAtMs],
-      ["File-Written-At-Ms", timing.fileWrittenAtMs]
-    ])
-      if (value !== void 0) res.setHeader(`X-Chromatic-${header}`, String(value));
-  }
-}
-function afterIdentity(req) {
-  const name3 = "x-chromatic-after-identity", raw = req.headers[name3];
-  if (raw === void 0) return;
-  if (!single(req, name3) || typeof raw !== "string" || raw.length > 512)
-    throw new HttpError(400, "Invalid previous frame identity.");
-  let value;
-  try {
-    value = JSON.parse(raw);
-  } catch {
-    throw new HttpError(400, "Invalid previous frame identity.");
-  }
-  const parsed = afterIdentitySchema.safeParse(value);
-  if (!parsed.success) throw new HttpError(400, "Invalid previous frame identity.");
-  return parsed.data;
-}
-
-// src/device/native-capture-frames.js
-var MAX_FRAME_WAITERS = 4;
-async function readImage(a, action) {
-  const helper = a.helper, raw = await helper.request(action);
-  const record4 = raw && typeof raw === "object" ? raw : void 0;
-  const hasLease = !!record4 && Object.hasOwn(record4, "leaseId");
-  const parsedLease = hasLease ? external_exports.string().uuid().safeParse(record4.leaseId) : void 0;
-  let frame3, failed = false, firstError;
-  try {
-    const image = nativeImageSchema.parse(raw);
-    if (image.sessionId !== helper.ready.sessionId) throw new Error("Native image belongs to another session.");
-    if (image.format !== (action === "live_frame" ? "jpeg" : "png"))
-      throw new Error(action === "live_frame" ? "Native preview must be JPEG." : "Native screenshots must be PNG.");
-    const started = performance.now(), bytes2 = await a.files.image(image);
-    if (image.format === "png") validatePng(bytes2, { width: image.width, height: image.height });
-    const metadata2 = { ...image };
-    delete metadata2.leaseId;
-    frame3 = { bytes: bytes2, metadata: metadata2, readDurationMs: performance.now() - started };
-  } catch (error2) {
-    failed = true;
-    firstError = error2;
-  }
-  if (hasLease) {
+    const statusStarted = performance.now(), statusTrace = a.stageTrace, readingStatus = !a.revokePending;
+    if (a.diagnosticTraceEnabled && readingStatus) traced(a, () => statusTrace?.begin("status", statusStarted));
     try {
-      if (!parsedLease?.success) throw new Error("Native frame lease ID is invalid.");
-      const leaseId = parsedLease.data;
-      if (record4.sessionId !== helper.ready.sessionId)
-        throw new Error("Native frame lease belongs to another session.");
-      const released = nativeFrameReleaseSchema.parse(await helper.request("release_frame", { leaseId }));
-      if (released.sessionId !== helper.ready.sessionId || released.leaseId !== leaseId || typeof record4.stateSequence !== "number" || released.stateSequence < record4.stateSequence)
-        throw new Error("Native frame release identity did not match.");
+      if (a.revokePending) {
+        a.observation = nativeStatusSchema.parse(await a.helper.request("disconnect"));
+        a.revokePending = false;
+      } else a.observation = nativeStatusSchema.parse(await a.helper.request("status"));
     } catch (error2) {
-      const releaseError = error2 instanceof Error ? error2.message : String(error2);
-      a.frameReleaseFailure = {
-        ...parsedLease?.success ? { leaseId: parsedLease.data } : {},
-        error: releaseError,
-        uncertain: true
-      };
-      a.latest = void 0;
-      a.enabled = false;
-      wakeFrameWaiters(a);
-      const primary = failed ? firstError instanceof Error ? firstError.message : String(firstError) : "Native frame release was not confirmed.";
-      throw new NativeHelperError(
-        `${primary} Frame release is uncertain: ${releaseError}`,
-        true,
-        "FRAME_RELEASE_UNCONFIRMED"
+      if (a.diagnosticTraceEnabled && readingStatus)
+        traced(a, () => statusTrace?.finish("status", false, performance.now()));
+      throw error2;
+    }
+    const statusFinished = performance.now();
+    if (a.diagnosticTraceEnabled && readingStatus) traced(a, () => statusTrace?.finish("status", true, statusFinished));
+    if (a.diagnosticTraceEnabled) observe(a.observation, statusFinished);
+    if (a.observation.lastError) a.error = a.observation.lastError.message;
+    if (a.observation.connection !== "connected" || !a.enabled) {
+      a.cacheMetrics?.end(
+        !a.enabled ? "capture-disabled" : a.observation.connection === "disconnected" ? "disconnected" : a.observation.connection === "failed" ? "failed" : "control-transition",
+        statusFinished
       );
+      a.latest = void 0;
+      wakeFrameWaiters(a);
+    } else if (!a.observation.latestFrame) {
+      a.latest = void 0;
+      wakeFrameWaiters(a);
+    } else if (!a.frameReleaseFailure) {
+      if (a.latest && !frameMatchesStatus(a.observation, a.latest.metadata)) {
+        a.latest = void 0;
+        wakeFrameWaiters(a);
+      }
+      if (!a.cacheMetrics || !a.cacheMetrics.matchesStatus(a.observation) || a.cacheMetrics.restartable()) {
+        a.cacheMetrics?.end("connection-change", statusFinished);
+        a.cacheMetrics = NativeCacheMetrics.forStatus(a.observation, statusFinished);
+      }
+      metrics = a.cacheMetrics;
+      metrics?.sample("status", statusFinished - statusStarted, statusFinished);
+      if (a.observation.latestFrame.frameId !== a.latest?.metadata.frameId || a.observation.latestFrame.connectionId !== a.latest?.metadata.connectionId) {
+        const selectedStatus = a.observation, acquisitionStarted = performance.now(), acquisitionTrace = a.stageTrace;
+        metrics?.attempted(acquisitionStarted);
+        if (a.diagnosticTraceEnabled) traced(a, () => acquisitionTrace?.begin("acquisition", acquisitionStarted));
+        let frame3;
+        try {
+          frame3 = await readImage(a, "live_frame");
+        } catch (error2) {
+          const failedAt = performance.now();
+          if (a.diagnosticTraceEnabled) traced(a, () => acquisitionTrace?.finish("acquisition", false, failedAt));
+          metrics?.failed(failedAt);
+          if (a.frameReleaseFailure) {
+            metrics?.end("failed", failedAt);
+            if (a.diagnosticTraceEnabled) traced(a, () => acquisitionTrace?.end("failed", failedAt));
+          }
+          throw error2;
+        }
+        const completed = performance.now();
+        if (a.diagnosticTraceEnabled)
+          traced(a, () => acquisitionTrace?.finish("acquisition", true, completed, frame3.readDurationMs));
+        metrics?.sample("acquisition", completed - acquisitionStarted, completed);
+        metrics?.sample("fileRead", frame3.readDurationMs, completed);
+        metrics?.validated(frame3.metadata, completed);
+        if (!a.revoked && !a.closing && a.enabled && current()) {
+          if (frameMatchesStatus(selectedStatus, frame3.metadata) && frameMatchesStatus(a.observation, frame3.metadata)) {
+            a.frameIdentityFailure = void 0;
+            const publishedAt = a.diagnosticTraceEnabled ? performance.now() : completed;
+            if (a.diagnosticTraceEnabled && Number.isFinite(publishedAt) && publishedAt >= 0)
+              frame3.cachePublishedAtMs = publishedAt;
+            a.latest = frame3;
+            if (a.diagnosticTraceEnabled) traced(a, () => acquisitionTrace?.publish(frame3.metadata, publishedAt));
+            metrics?.published(frame3.metadata, completed);
+            wakeFrameWaiters(a);
+          } else {
+            if (a.diagnosticTraceEnabled) traced(a, () => acquisitionTrace?.mismatch(completed));
+            metrics?.identityMismatch(completed);
+            a.frameIdentityFailure = {
+              code: "FRAME_IDENTITY_MISMATCH",
+              message: "The native frame identity did not match connected status; the frame was not published."
+            };
+            if (a.latest && !frameMatchesStatus(a.observation, a.latest.metadata)) a.latest = void 0;
+            wakeFrameWaiters(a);
+          }
+        }
+      }
+    }
+  } catch (error2) {
+    if (!a.revoked && !(error2 instanceof NativeHelperError && error2.code === "NO_VIDEO_FRAME"))
+      a.error = error2 instanceof Error ? error2.message : String(error2);
+  } finally {
+    const now = performance.now();
+    metrics?.sample("poll", now - cycleStarted, now);
+    a.working = false;
+    a.passive = void 0;
+    if (a.diagnosticTraceEnabled) {
+      const pending = a.tracePendingObservation;
+      a.tracePendingObservation = void 0;
+      a.traceAwaitingPassive = false;
+      if (pending) observe(pending.status, now, pending.observedVia, false);
     }
   }
-  if (failed) throw firstError;
-  return frame3;
-}
-function wakeFrameWaiters(a) {
-  for (const wake of [...a.frameWaiters]) wake();
-}
-function waitFrameChange(a, req, res, delay3) {
-  if (a.frameWaiters.size >= MAX_FRAME_WAITERS) throw new HttpError(429, "Too many pending frame requests.");
-  return new Promise((resolve7) => {
-    let settled = false, timer;
-    const socket = req.socket;
-    const finish = (open31) => {
-      if (settled) return;
-      settled = true;
-      if (timer) clearTimeout(timer);
-      a.frameWaiters.delete(changed);
-      res.off("close", closed);
-      req.off("aborted", closed);
-      socket.off("close", closed);
-      resolve7(open31);
-    };
-    const changed = () => finish(true), closed = () => finish(false);
-    a.frameWaiters.add(changed);
-    res.once("close", closed);
-    req.once("aborted", closed);
-    socket.once("close", closed);
-    timer = setTimeout(() => finish(true), delay3);
-    timer.unref?.();
-    if (res.destroyed || req.aborted || socket.destroyed) finish(false);
-  });
 }
 
-// src/device/native-device-capture.js
-var SESSION_BYTES = 256 * 1024 * 1024;
+// src/device/native-capture-shutdown.js
+async function releaseSession(a, ready) {
+  if (a.polling) clearTimeout(a.polling);
+  await a.starting?.catch(() => {
+  });
+  let failure, failed = false;
+  const remember = (error2) => {
+    if (!failed) {
+      failed = true;
+      failure = error2;
+    }
+  };
+  if (a.passive) {
+    let timer;
+    try {
+      await Promise.race([
+        a.passive,
+        new Promise((_, reject2) => {
+          timer = setTimeout(
+            () => reject2(
+              new NativeHelperError(
+                "The native preview read did not settle within the shutdown grace period.",
+                true,
+                "PASSIVE_READ_UNSETTLED"
+              )
+            ),
+            2e3
+          );
+        })
+      ]);
+    } catch (error2) {
+      remember(error2);
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  }
+  try {
+    await a.helper?.close();
+  } catch (error2) {
+    remember(error2);
+  }
+  try {
+    await a.publishing;
+  } catch (error2) {
+    remember(error2);
+  }
+  a.revoked = true;
+  a.enabled = false;
+  a.latest = void 0;
+  for (const r of a.recordings.values()) if (r.timer) clearTimeout(r.timer);
+  try {
+    await a.store.closeVideoUploads();
+  } catch (error2) {
+    remember(error2);
+  }
+  const listenerClosed = new Promise((resolve7) => {
+    const timer = setTimeout(() => a.server.closeAllConnections(), 5e3);
+    timer.unref?.();
+    try {
+      a.server.close((error2) => {
+        clearTimeout(timer);
+        if (error2) remember(error2);
+        resolve7();
+      });
+    } catch (error2) {
+      clearTimeout(timer);
+      remember(error2);
+      resolve7();
+    }
+    try {
+      a.server.closeIdleConnections();
+    } catch (error2) {
+      remember(error2);
+    }
+  });
+  if (failed)
+    a.error = `Native shutdown is unconfirmed: ${failure instanceof Error ? failure.message : String(failure)} This session remains reserved; do not start a replacement capture.`;
+  ready({ failed, ...failed ? { error: a.error } : {} });
+  await listenerClosed;
+  return { failed, failure };
+}
+
+// src/device/native-capture-status.js
+function sessionStatus(a, { capabilities, url, synthetic, supported }, captureId, includeTrace) {
+  const recording = captureId ? a.recordings.get(captureId) : [...a.recordings.values()].at(-1);
+  const describe2 = (r) => r && {
+    captureId: r.captureId,
+    state: r.state,
+    durationMs: r.durationMs,
+    deadline: r.deadline,
+    result: r.result,
+    error: r.error,
+    uncertain: r.uncertain,
+    native: r.native,
+    retainedPath: r.retainedPath
+  };
+  let trace, previousTrace;
+  if (includeTrace) {
+    if (!a.diagnosticTraceEnabled) trace = { state: "unavailable", reason: "disabled" };
+    else if (a.traceFailed) trace = { state: "unavailable", reason: "instrumentation-failed" };
+    else if (!a.stageTrace)
+      trace = {
+        state: "unavailable",
+        reason: a.frameReleaseFailure ? "unconfirmed-frame-release" : a.traceAwaitingPassive ? "awaiting-prior-operation" : "no-connected-frame"
+      };
+    else
+      try {
+        const now = performance.now();
+        trace = a.stageTrace.snapshot(now);
+        previousTrace = a.previousStageTrace?.snapshot(now);
+      } catch {
+        a.traceFailed = true;
+        trace = { state: "unavailable", reason: "instrumentation-failed" };
+        previousTrace = void 0;
+      }
+  }
+  return {
+    active: true,
+    source: "physical-uvc",
+    ...capabilities,
+    sessionId: a.sessionId,
+    generation: a.generation,
+    url,
+    enabled: a.enabled,
+    diagnosticTraceEnabled: a.diagnosticTraceEnabled,
+    ...includeTrace ? {
+      diagnosticTrace: trace,
+      ...previousTrace ? { previousDiagnosticTrace: previousTrace } : {},
+      ...a.traceTransitionPending && !a.frameReleaseFailure ? {
+        diagnosticTraceTransition: {
+          state: a.traceAwaitingPassive ? "awaiting-prior-operation" : "awaiting-next-identified-status",
+          coverage: "unattributed"
+        }
+      } : {}
+    } : {},
+    synthetic,
+    supported,
+    observation: a.observation,
+    devices: a.devices,
+    devicesListedAt: a.devicesAt,
+    busy: a.working && !a.passive,
+    error: a.error,
+    nativeFailure: a.nativeFailure,
+    frameReleaseFailure: a.frameReleaseFailure,
+    frameIdentityFailure: a.frameIdentityFailure,
+    settingsRequest: a.settingsRequest,
+    settingsTab: a.settingsTab,
+    recording: describe2(recording),
+    latestCompletedRecording: describe2([...a.recordings.values()].reverse().find((r) => r.result)),
+    savedCaptures: a.captures.size,
+    savedBytes: a.totalBytes,
+    closing: !!a.closing,
+    revoked: a.revoked,
+    lastCapture: [...a.captures.values()].at(-1),
+    latestFrame: a.latest?.metadata,
+    previewCacheMetrics: a.cacheMetrics?.snapshot(performance.now()),
+    selectionEvidence: "Native device labels and source timestamps; cartridge ROM and game render FPS are not authenticated."
+  };
+}
+
+// src/device/native-capture-view.js
+import { timingSafeEqual as timingSafeEqual5 } from "node:crypto";
+import path82 from "node:path";
+import { pipeline as pipeline3 } from "node:stream/promises";
+
+// src/device-capture/native-page.js
+var NATIVE_CAPTURE_PAGE = DEVICE_CAPTURE_PAGE.replace(
+  '<h2 id="settings-title">',
+  '<h2 id="settings-title" tabindex="-1">'
+).replace(
+  '<video id="video" autoplay muted playsinline aria-label="Selected Chromatic live feed"></video>',
+  '<img id="video" alt="Live feed from the selected Chromatic" style="display:block;width:100%;height:100%;object-fit:contain;image-rendering:pixelated" hidden><div id="device-empty" style="position:absolute;inset:0;display:grid;align-content:center;gap:8px;padding:14px;text-align:center;background:#f4f4f6;color:#36363c;line-height:1.4;font-size:12px"><span id="device-empty-message">Device capture is off.</span><button id="empty-settings" type="button" style="font:inherit;border:0;border-radius:7px;padding:7px;background:#fff;color:#36363c">Enable capture\u2026</button></div>'
+).replace(
+  '<div id="capture-consent-help"></div>',
+  '<div id="capture-consent-help"><p id="capture-permission-help" class="limits">Allow camera and microphone access to use live capture.</p><p id="permission-status" role="status" class="limits"></p></div>'
+).replace(
+  '<div class="cgv-dialog-actions settings-actions">',
+  '<div class="cgv-dialog-actions settings-actions"><button id="capture-enable" data-primary="true" type="button">Enable capture</button>'
+).replace("Keep this page visible while recording.", "Recording continues when this view is hidden.").replace('<p class="live-note">Live feed from your Chromatic \u2014 use the device controls.</p>', "");
+var NATIVE_CAPTURE_VIEW = NATIVE_CAPTURE_PAGE.slice(NATIVE_CAPTURE_PAGE.indexOf("<style>"), NATIVE_CAPTURE_PAGE.indexOf("</style>") + 8) + NATIVE_CAPTURE_PAGE.slice(NATIVE_CAPTURE_PAGE.indexOf("<main "), NATIVE_CAPTURE_PAGE.indexOf("</main>") + 7) + `<style>
+:host{display:block;color:var(--cgv-ink,#27272b);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main{display:block;min-height:0;width:100%;padding:var(--cgv-device-top,0px) 0 0}.feed-title{display:none}
+.capture-layout{display:block;container-type:normal;width:100%;max-width:none;margin:0}.capture-layout::before{display:none}
+.preview{position:relative;width:100%;max-width:none;margin:0}
+.toolbar{position:absolute;bottom:100%;width:100%;height:44px;margin:0 0 8px}.toolbar .icon-button{width:44px}
+@media(max-width:360px){.toolbar .icon-button{width:36px}}
+.capture-notices{display:grid;gap:6px;text-align:center;overflow-wrap:anywhere}
+.capture-notices #state,.capture-notices .view-feedback,.capture-notices #recovery,.capture-notices #screenshot-recovery{position:static;min-height:0;margin:0;padding:8px 10px;border-radius:8px;background:var(--cgv-ink,#27272b);color:var(--cgv-background,#fff);box-shadow:0 4px 16px #0002;font-size:11px;line-height:1.4;font-weight:400;cursor:pointer}
+.capture-notices #state:empty,.capture-notices .view-feedback:empty{display:none}
+.capture-notices #saved{position:static;transform:none;box-sizing:border-box;width:100%;text-align:left}
+</style>`;
+
+// src/device/native-capture-view.js
 var NEXT_FRAME_WAIT_MS = 250;
 var ASSETS = [
   "device-capture/native-client.js",
@@ -57237,20 +57794,261 @@ var ASSETS = [
   "web-annotations/view.js",
   "web-annotations/device-colors.js"
 ];
-var CaptureDisabledError = class extends Error {
-  constructor() {
-    super("Enable device capture in Settings \u2192 Connection first.");
+var NativeCaptureView = class {
+  #service;
+  constructor(service) {
+    this.#service = service;
+  }
+  #newerFrame(a, after) {
+    this.#service.current(a);
+    if (!a.enabled || a.observation?.connection !== "connected" || !a.observation.latestFrame || !a.latest)
+      throw new HttpError(404, "No native frame has arrived.");
+    const frame3 = a.latest, image = frame3.metadata;
+    if (!frameMatchesStatus(a.observation, image))
+      throw new HttpError(409, "The native connection changed while reading a frame.");
+    if (!after) return frame3;
+    if (after.nativeSessionId !== image.sessionId || after.connectionId !== image.connectionId || after.sourceGeneration !== image.sourceGeneration || after.previewSequence === void 0 !== (image.previewSequence === void 0))
+      throw new HttpError(409, "The previous frame belongs to a different connection.");
+    const previous = after.previewSequence ?? after.frameId, current = image.previewSequence ?? image.frameId;
+    if (current < previous) throw new HttpError(409, "The native preview sequence regressed.");
+    if (current > previous) return frame3;
+    if (after.frameId !== image.frameId || after.sha256 !== image.sha256)
+      throw new HttpError(409, "The previous frame identity changed.");
+    return;
+  }
+  #validateFrameResponse(a, frame3) {
+    this.#service.current(a);
+    if (!a.enabled || a.observation?.connection !== "connected" || !a.observation.latestFrame || !a.latest)
+      throw new HttpError(409, "The native connection changed while reading a frame.");
+    if (!frameMatchesStatus(a.observation, frame3.metadata) || frame3.metadata.sessionId !== a.latest.metadata.sessionId || frame3.metadata.connectionId !== a.latest.metadata.connectionId || frame3.metadata.sourceGeneration !== a.latest.metadata.sourceGeneration)
+      throw new HttpError(409, "The native connection changed while reading a frame.");
+  }
+  async #waitNextFrame(a, req, res, after) {
+    const deadline = performance.now() + NEXT_FRAME_WAIT_MS;
+    let waitDurationMs = 0;
+    for (; ; ) {
+      const frame3 = this.#newerFrame(a, after);
+      if (frame3) return { frame: frame3, abandoned: false, waitDurationMs };
+      const remaining = deadline - performance.now();
+      if (req.method === "HEAD" || remaining <= 0) return { abandoned: false, waitDurationMs };
+      const started = performance.now(), open31 = await waitFrameChange(a, req, res, remaining);
+      waitDurationMs += Math.max(0, performance.now() - started);
+      if (!open31) return { abandoned: true, waitDurationMs };
+    }
+  }
+  // Optional diagnostic sample. Never compete for the helper's single IPC
+  // slot: a busy poll or control simply leaves this sample unavailable.
+  async #frameClock(a, frame3) {
+    if (!this.#service.permissionRequired) return { reason: "unsupported" };
+    if (!a.helper || !a.enabled || a.observation?.connection !== "connected" || !frame3.metadata.connectionId || !frame3.metadata.timing)
+      return { reason: "invalid" };
+    if (a.working) return { reason: "busy" };
+    a.working = true;
+    const work = (async () => {
+      try {
+        const parsed = nativeClockSchema.safeParse(await a.helper.request("clock"));
+        if (!parsed.success || parsed.data.sessionId !== frame3.metadata.sessionId || parsed.data.uptimeMs < frame3.metadata.timing.publishedAtMs)
+          return { reason: "invalid" };
+        return { clock: parsed.data.uptimeMs };
+      } catch {
+        return { reason: "error" };
+      } finally {
+        a.working = false;
+        a.passive = void 0;
+      }
+    })();
+    a.passive = work.then(() => {
+    });
+    return work;
+  }
+  async handle(req, res, a) {
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("Referrer-Policy", "no-referrer");
+    res.setHeader("Cache-Control", "no-store");
+    res.setHeader("Cross-Origin-Resource-Policy", "same-origin");
+    res.setHeader("X-Frame-Options", "DENY");
+    res.setHeader(
+      "Content-Security-Policy",
+      "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' blob:; media-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+    );
+    res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+    const origin = `http://127.0.0.1:${a.port}`;
+    if (!single(req, "host") || req.headers.host !== `127.0.0.1:${a.port}` || req.headers.origin !== void 0 && (!single(req, "origin") || req.headers.origin !== origin) || req.headers["sec-fetch-site"] !== void 0 && !["same-origin", "none"].includes(String(req.headers["sec-fetch-site"])))
+      throw new HttpError(403, "Local same-origin requests only.");
+    const match = /^\/([a-f0-9]{64})\/(.*)$/.exec(req.url ?? "");
+    if (!match || !timingSafeEqual5(Buffer.from(match[1]), Buffer.from(a.token))) throw new HttpError(404, "Not found.");
+    const route = match[2];
+    if (/[?#%\\]/.test(route)) throw new HttpError(404, "Not found.");
+    this.#service.current(a);
+    await this.#serveRoute(req, res, a, route, origin);
+  }
+  /** The selected emulator's authenticated listener can host this same view. No second device owner or cross-origin browser access. */
+  async servePreview(req, res, projectRoot, generation, route, origin) {
+    try {
+      const authority = new URL(origin);
+      if (authority.protocol !== "http:" || authority.hostname !== "127.0.0.1" || !single(req, "host") || req.headers.host !== authority.host || req.headers.origin !== void 0 && (!single(req, "origin") || req.headers.origin !== origin) || req.headers["sec-fetch-site"] !== void 0 && !["same-origin", "none"].includes(String(req.headers["sec-fetch-site"])))
+        throw new HttpError(403, "Local same-origin requests only.");
+      if (!this.#service.options.isSelected(projectRoot, generation) || /[?#%\\]/.test(route) || !(["status", "control", "live-frame", "live-frame-timed", "live-frame-next", "live-frame-next-timed"].includes(
+        route
+      ) || ASSETS.includes(route) || DEVICE_CAPTURE_IMAGES.includes(route) || /^captures\/[a-f0-9-]{36}(?:\/metadata)?$/.test(route)))
+        throw new HttpError(404, "Not found.");
+      await this.#service.open(projectRoot, generation);
+      const a = this.#service.active;
+      this.#service.current(a);
+      if (a.projectRoot !== projectRoot || a.generation !== generation)
+        throw new HttpError(409, "Capture selection changed.");
+      if (a.requests >= 16) throw new HttpError(503, "Capture server is busy.");
+      a.requests++;
+      try {
+        await this.#serveRoute(req, res, a, route, origin);
+      } finally {
+        a.requests--;
+      }
+    } catch (error2) {
+      if (res.headersSent) res.destroy();
+      else
+        json(res, error2 instanceof HttpError ? error2.status : error2 instanceof external_exports.ZodError ? 400 : 500, {
+          error: error2 instanceof HttpError ? error2.message : "The local capture request failed."
+        });
+    }
+  }
+  async #serveRoute(req, res, a, route, origin) {
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("Referrer-Policy", "no-referrer");
+    res.setHeader("Cache-Control", "no-store");
+    res.setHeader("Cross-Origin-Resource-Policy", "same-origin");
+    res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+    if (req.method === "GET" || req.method === "HEAD") {
+      if (route === "status") {
+        json(res, 200, this.#service.status());
+        return;
+      }
+      let bytes2, type;
+      if (route === "") {
+        bytes2 = Buffer.from(
+          this.#service.options.reviewFixture ? NATIVE_CAPTURE_PAGE.replace(
+            "</main>",
+            '<aside style="position:fixed;z-index:110;bottom:8px;left:12px;right:12px;padding:5px 10px;text-align:center;font:11px system-ui;background:#fffce8;color:#4e4216;border:1px solid #dccf86;border-radius:8px">Synthetic native UI review \xB7 no camera, microphone, or physical device</aside></main>'
+          ) : NATIVE_CAPTURE_PAGE
+        );
+        type = "text/html; charset=utf-8";
+      } else if (a.assets.has(route)) {
+        bytes2 = a.assets.get(route);
+        type = DEVICE_CAPTURE_IMAGES.includes(route) ? route.endsWith(".png") ? "image/png" : "image/webp" : "text/javascript; charset=utf-8";
+      } else if (["live-frame", "live-frame-timed", "live-frame-next", "live-frame-next-timed"].includes(route)) {
+        const next = route === "live-frame-next" || route === "live-frame-next-timed";
+        let frame3;
+        if (next) {
+          const after = afterIdentity(req), result = await this.#waitNextFrame(a, req, res, after);
+          if (result.abandoned || res.destroyed || req.aborted) return;
+          res.setHeader("X-Chromatic-Wait-Duration-Ms", String(result.waitDurationMs));
+          const selected = result.frame ?? this.#newerFrame(a, after);
+          if (!selected) {
+            res.statusCode = 204;
+            res.end();
+            return;
+          }
+          frame3 = selected;
+        } else {
+          if (!a.enabled || !a.latest || !frameMatchesStatus(a.observation, a.latest.metadata))
+            throw new HttpError(404, "No native frame has arrived.");
+          frame3 = a.latest;
+        }
+        if ((route === "live-frame-timed" || route === "live-frame-next-timed") && req.method === "GET") {
+          const clock = await this.#frameClock(a, frame3);
+          this.#validateFrameResponse(a, frame3);
+          if (clock.clock !== void 0) res.setHeader("X-Chromatic-Clock-Sample-Ms", String(clock.clock));
+          else if (next && clock.reason) res.setHeader("X-Chromatic-Clock-Unavailable-Reason", clock.reason);
+        }
+        if (next) this.#validateFrameResponse(a, frame3);
+        bytes2 = frame3.bytes;
+        type = "image/jpeg";
+        frameHeaders(res, frame3);
+      } else if (/^captures\/[a-f0-9-]{36}(?:\/metadata)?$/.test(route)) {
+        if (a.reads >= 2) throw new HttpError(429, "Two capture reads are already active.");
+        a.reads++;
+        try {
+          const [, id3, part] = route.split("/");
+          if (!a.captures.has(id3)) throw new HttpError(404, "Capture not found.");
+          const file2 = await a.store.open(id3, part === "metadata" ? "metadata" : "media");
+          if (!file2) throw new HttpError(404, "Capture not found.");
+          try {
+            this.#service.current(a);
+            res.setHeader("Content-Type", file2.mimeType);
+            res.setHeader("Content-Length", file2.bytes);
+            if (file2.record.kind === "video" && part !== "metadata")
+              res.setHeader("Content-Disposition", `attachment; filename="${path82.basename(file2.record.path)}"`);
+            if (req.method === "HEAD") res.end();
+            else await pipeline3(file2.handle.createReadStream({ start: 0, end: file2.bytes - 1, autoClose: false }), res);
+          } finally {
+            await file2.handle.close();
+          }
+          return;
+        } finally {
+          a.reads--;
+        }
+      } else throw new HttpError(404, "Not found.");
+      res.setHeader("Content-Type", type);
+      res.setHeader("Content-Length", bytes2.length);
+      res.end(req.method === "HEAD" ? void 0 : bytes2);
+      return;
+    }
+    if (req.method !== "POST") throw new HttpError(405, "Use GET, HEAD or POST.");
+    if (req.headers.origin !== origin) throw new HttpError(403, "POST requires the exact local Origin.");
+    if (!single(req, "content-type") || req.headers["content-type"] !== "application/json" || req.headers["content-encoding"] !== void 0)
+      throw new HttpError(415, "Unencoded JSON required.");
+    if (route !== "control") throw new HttpError(404, "Not found.");
+    const value = controlSchema.parse(await readBody(req));
+    this.#service.current(a);
+    if (value.sessionId !== a.sessionId || value.generation !== a.generation)
+      throw new HttpError(409, "Capture session identity changed.");
+    if (value.action === "enable" || value.action === "disable") {
+      if (value.durationMs !== void 0 || value.selection !== void 0 || value.inventoryId !== void 0)
+        throw new HttpError(400, "Unexpected settings fields.");
+      json(res, 200, await this.#service.setEnabled(value.action === "enable", value.audio ?? false));
+      return;
+    }
+    if (value.tab !== void 0 && value.action !== "open_settings")
+      throw new HttpError(400, "tab applies only to open_settings.");
+    if (value.audio !== void 0) throw new HttpError(400, "Audio permission applies only to Enable device capture.");
+    if (value.action === "connect" ? !value.inventoryId || !value.selection : value.inventoryId !== void 0 || value.selection !== void 0)
+      throw new HttpError(400, "Current inventory and selection are required only for connect.");
+    if (value.action === "close") {
+      if (value.durationMs !== void 0) throw new HttpError(400, "durationMs applies only to recording.");
+      const closing = this.#service.shutdown(a);
+      void closing.catch(() => {
+      });
+      const ready = await a.closeReady;
+      if (!res.destroyed)
+        json(res, 200, {
+          success: !ready.failed,
+          ...ready.failed ? { uncertain: true, error: ready.error } : {},
+          listenerClosurePending: true,
+          status: this.#service.status()
+        });
+      return;
+    }
+    json(
+      res,
+      200,
+      await this.#service.control(
+        value.action,
+        value.durationMs,
+        value.inventoryId && value.selection ? { inventoryId: value.inventoryId, selection: value.selection } : void 0,
+        value.tab
+      )
+    );
   }
 };
-function frameMatchesStatus(status, image) {
-  return status?.connection === "connected" && !!status.latestFrame && status.sessionId === image.sessionId && status.latestFrame.connectionId === image.connectionId && status.sourceGeneration === image.sourceGeneration;
-}
+
+// src/device/native-device-capture.js
 var NativeDeviceCaptureService = class {
   options;
   active;
   opening = false;
   disposed = false;
   closedPort;
+  #view = new NativeCaptureView(this);
   constructor(options) {
     this.options = options;
   }
@@ -57282,80 +58080,17 @@ var NativeDeviceCaptureService = class {
         diagnosticTraceEnabled: false,
         ...includeTrace ? { diagnosticTrace: { state: "unavailable", reason: "no-session" } } : {}
       };
-    const recording = captureId ? a.recordings.get(captureId) : [...a.recordings.values()].at(-1);
-    const describe2 = (r) => r && {
-      captureId: r.captureId,
-      state: r.state,
-      durationMs: r.durationMs,
-      deadline: r.deadline,
-      result: r.result,
-      error: r.error,
-      uncertain: r.uncertain,
-      native: r.native,
-      retainedPath: r.retainedPath
-    };
-    let trace, previousTrace;
-    if (includeTrace) {
-      if (!a.diagnosticTraceEnabled) trace = { state: "unavailable", reason: "disabled" };
-      else if (a.traceFailed) trace = { state: "unavailable", reason: "instrumentation-failed" };
-      else if (!a.stageTrace)
-        trace = {
-          state: "unavailable",
-          reason: a.frameReleaseFailure ? "unconfirmed-frame-release" : a.traceAwaitingPassive ? "awaiting-prior-operation" : "no-connected-frame"
-        };
-      else
-        try {
-          const now = performance.now();
-          trace = a.stageTrace.snapshot(now);
-          previousTrace = a.previousStageTrace?.snapshot(now);
-        } catch {
-          a.traceFailed = true;
-          trace = { state: "unavailable", reason: "instrumentation-failed" };
-          previousTrace = void 0;
-        }
-    }
-    return {
-      active: true,
-      source: "physical-uvc",
-      ...capabilities,
-      sessionId: a.sessionId,
-      generation: a.generation,
-      url: this.url(a),
-      enabled: a.enabled,
-      diagnosticTraceEnabled: a.diagnosticTraceEnabled,
-      ...includeTrace ? {
-        diagnosticTrace: trace,
-        ...previousTrace ? { previousDiagnosticTrace: previousTrace } : {},
-        ...a.traceTransitionPending && !a.frameReleaseFailure ? {
-          diagnosticTraceTransition: {
-            state: a.traceAwaitingPassive ? "awaiting-prior-operation" : "awaiting-next-identified-status",
-            coverage: "unattributed"
-          }
-        } : {}
-      } : {},
-      synthetic: this.options.reviewFixture === true,
-      supported: this.availability().supported,
-      observation: a.observation,
-      devices: a.devices,
-      devicesListedAt: a.devicesAt,
-      busy: a.working && !a.passive,
-      error: a.error,
-      nativeFailure: a.nativeFailure,
-      frameReleaseFailure: a.frameReleaseFailure,
-      frameIdentityFailure: a.frameIdentityFailure,
-      settingsRequest: a.settingsRequest,
-      settingsTab: a.settingsTab,
-      recording: describe2(recording),
-      latestCompletedRecording: describe2([...a.recordings.values()].reverse().find((r) => r.result)),
-      savedCaptures: a.captures.size,
-      savedBytes: a.totalBytes,
-      closing: !!a.closing,
-      revoked: a.revoked,
-      lastCapture: [...a.captures.values()].at(-1),
-      latestFrame: a.latest?.metadata,
-      previewCacheMetrics: a.cacheMetrics?.snapshot(performance.now()),
-      selectionEvidence: "Native device labels and source timestamps; cartridge ROM and game render FPS are not authenticated."
-    };
+    return sessionStatus(
+      a,
+      {
+        capabilities,
+        url: this.url(a),
+        synthetic: this.options.reviewFixture === true,
+        supported: this.availability().supported
+      },
+      captureId,
+      includeTrace
+    );
   }
   url(a) {
     return `http://127.0.0.1:${a.port}/${a.token}/`;
@@ -57390,11 +58125,11 @@ var NativeDeviceCaptureService = class {
     try {
       if (!this.options.isSelected(projectRoot, generation)) throw new Error("Select a project first.");
       const assets = /* @__PURE__ */ new Map();
-      for (const name3 of ASSETS) assets.set(name3, await readFile18(path81.join(this.options.assetsRoot, name3)));
-      const artRoot = this.options.deviceAssetsRoot ?? path81.resolve(this.options.assetsRoot, "../assets/devices");
+      for (const name3 of ASSETS) assets.set(name3, await readFile18(path83.join(this.options.assetsRoot, name3)));
+      const artRoot = this.options.deviceAssetsRoot ?? path83.resolve(this.options.assetsRoot, "../assets/devices");
       for (const name3 of DEVICE_CAPTURE_IMAGES) {
         const data = await readBoundedCaptureAsset(
-          path81.join(artRoot, deviceArtworkFile(path81.basename(name3))),
+          path83.join(artRoot, deviceArtworkFile(path83.basename(name3))),
           3 * 1024 * 1024
         );
         if (!data || data.length > 3 * 1024 * 1024 || data.subarray(0, 8).toString("hex") !== "89504e470d0a1a0a" && (data.toString("ascii", 0, 4) !== "RIFF" || data.toString("ascii", 8, 12) !== "WEBP"))
@@ -57421,7 +58156,7 @@ var NativeDeviceCaptureService = class {
         };
         res.once("close", release);
         res.once("finish", release);
-        void this.handle(req, res, a).catch((error2) => {
+        void this.#view.handle(req, res, a).catch((error2) => {
           if (res.headersSent) res.destroy();
           else
             json(res, error2 instanceof HttpError ? error2.status : error2 instanceof external_exports.ZodError ? 400 : 500, {
@@ -57436,7 +58171,7 @@ var NativeDeviceCaptureService = class {
       await listenLoopback(server, this.closedPort);
       const address = server.address();
       if (!address || typeof address === "string") throw new Error("Could not open local capture view.");
-      const sessionId = randomUUID17();
+      const sessionId = randomUUID18();
       a = {
         server,
         port: address.port,
@@ -57472,63 +58207,9 @@ var NativeDeviceCaptureService = class {
       this.opening = false;
     }
   }
-  trace(a, fn) {
-    if (!a.diagnosticTraceEnabled || a.traceFailed) return;
-    try {
-      fn();
-    } catch {
-      a.traceFailed = true;
-    }
-  }
-  observeTrace(a, status, now, observedVia = "status-response", sample = true) {
-    if (!a.diagnosticTraceEnabled || a.traceFailed || a.closing || a.revoked || this.active !== a) return;
-    this.trace(a, () => {
-      const watermark = a.traceWatermark;
-      if (watermark?.sessionId === status.sessionId && status.stateSequence < watermark.stateSequence) return;
-      a.traceWatermark = { sessionId: status.sessionId, stateSequence: status.stateSequence };
-      const remember = () => {
-        const previous = a.tracePendingObservation?.status;
-        if (!previous || previous.sessionId !== status.sessionId || status.stateSequence >= previous.stateSequence)
-          a.tracePendingObservation = { status, observedVia };
-      };
-      if (a.traceAwaitingPassive) {
-        remember();
-        return;
-      }
-      const end = (reason) => {
-        const old = a.stageTrace;
-        if (old && !old.ended && a.passive) {
-          a.traceAwaitingPassive = true;
-          a.traceTransitionPending = true;
-          remember();
-        }
-        old?.end(reason, now);
-      };
-      if (!a.enabled || status.connection !== "connected") {
-        end(
-          !a.enabled ? "capture-disabled" : status.connection === "disconnected" ? "disconnected" : status.connection === "failed" ? "failed" : "control-transition"
-        );
-        return;
-      }
-      if (!status.latestFrame) {
-        end("identity-unavailable");
-        return;
-      }
-      if (!a.stageTrace || a.stageTrace.ended || !a.stageTrace.matches(status)) {
-        end("connection-change");
-        if (a.traceAwaitingPassive) return;
-        if (a.passive) {
-          a.traceAwaitingPassive = true;
-          a.traceTransitionPending = true;
-          remember();
-          return;
-        }
-        if (a.stageTrace) a.previousStageTrace = a.stageTrace;
-        a.stageTrace = new ServiceStageTrace(a.sessionId, a.generation, status, now, a.traceTransitionPending === true);
-        a.traceTransitionPending = false;
-      }
-      if (sample) a.stageTrace.sample(status, now, observedVia);
-    });
+  /** Session `a`'s trace observes `status` while `a` is the service's session. */
+  #observeTrace(a, status, now, observedVia, sample) {
+    if (this.active === a) observeTrace(a, status, now, observedVia, sample);
   }
   async ensure(a) {
     this.current(a);
@@ -57537,75 +58218,12 @@ var NativeDeviceCaptureService = class {
     a.starting = (async () => {
       const onEvent = (event) => {
         if (this.active !== a || a.revoked) return;
-        if (event.event === "fatal") {
-          a.nativeFailure = { ...event.error, devicesReleased: false };
-          a.error = event.error.message;
-          a.enabled = false;
-          a.latest = void 0;
-          a.cacheMetrics?.end("failed", performance.now());
-          if (a.diagnosticTraceEnabled) this.trace(a, () => a.stageTrace?.end("failed", performance.now()));
-          if (a.observation)
-            a.observation = { ...a.observation, connection: "failed", latestFrame: null, lastError: event.error };
-          wakeFrameWaiters(a);
-          for (const recording of a.recordings.values())
-            if (["starting", "recording", "finishing"].includes(recording.state)) {
-              recording.state = "failed";
-              recording.uncertain = true;
-              recording.error = event.error.message;
-              clearTimeout(recording.timer);
-            }
-        } else if (event.event === "status") {
-          a.observation = event.status;
-          if (a.diagnosticTraceEnabled) this.observeTrace(a, event.status, performance.now(), "native-status-event");
-          if (a.latest && !frameMatchesStatus(event.status, a.latest.metadata)) a.latest = void 0;
-          if (event.status.connection !== "connected")
-            a.cacheMetrics?.end(
-              event.status.connection === "disconnected" ? "disconnected" : event.status.connection === "failed" ? "failed" : "control-transition",
-              performance.now()
-            );
-          wakeFrameWaiters(a);
-        } else if (event.event === "closed") {
-          if (!event.devicesReleased) a.error = "Native device release was not confirmed.";
-        } else
-          a.publishing = (a.publishing ?? Promise.resolve()).then(() => this.finish(a, event.recording)).catch((error2) => {
-            a.error = String(error2 instanceof Error ? error2.message : error2);
-          });
+        takeHelperEvent(a, event, {
+          observe: (status, now, observedVia) => this.#observeTrace(a, status, now, observedVia),
+          metadata: (value) => this.metadata(a, value)
+        });
       };
-      if (this.options.helperFactory) a.helper = await this.options.helperFactory(onEvent);
-      else if ((this.options.platform ?? process.platform) === "linux") {
-        if (!this.options.linuxHelperManifest || !["arm64", "x64"].includes(process.arch))
-          throw new Error("This build does not contain a capture backend for this Linux architecture.");
-        const pin = (file2) => external_exports.object({ file: external_exports.literal(file2), sha256: external_exports.string().regex(/^[a-f0-9]{64}$/) }).strict();
-        const bytes2 = await readBoundedCaptureAsset(this.options.linuxHelperManifest, 4096);
-        const manifest = external_exports.object({
-          protocolVersion: external_exports.literal(1),
-          architectures: external_exports.object({ arm64: pin("arm64/ffmpeg"), x64: pin("x64/ffmpeg") }).strict()
-        }).strict().parse(JSON.parse(bytes2.toString("utf8")));
-        const selected = manifest.architectures[process.arch];
-        a.helper = await LinuxNativeHelper.launch({
-          executable: path81.join(path81.dirname(this.options.linuxHelperManifest), selected.file),
-          sha256: selected.sha256,
-          onEvent
-        });
-      } else {
-        if ((this.options.platform ?? process.platform) !== "darwin")
-          throw new Error(
-            "Native device capture is currently available on macOS only. Emulator capture remains available."
-          );
-        if (!this.options.helperManifest)
-          throw new Error("The verified native capture helper is not included in this build.");
-        const bytes2 = await readBoundedCaptureAsset(this.options.helperManifest, 4096);
-        const manifest = external_exports.object({
-          protocolVersion: external_exports.literal(1),
-          file: external_exports.literal("chromatic-capture-helper"),
-          sha256: external_exports.string().regex(/^[a-f0-9]{64}$/)
-        }).strict().parse(JSON.parse(bytes2.toString("utf8")));
-        a.helper = await NativeHelperProcess.launch({
-          executable: path81.join(path81.dirname(this.options.helperManifest), manifest.file),
-          sha256: manifest.sha256,
-          onEvent
-        });
-      }
+      a.helper = await launchNativeHelper(this.options, onEvent);
       try {
         a.files = await NativeCaptureFiles.create(a.helper.ready.sessionDir);
         this.current(a);
@@ -57652,180 +58270,16 @@ var NativeDeviceCaptureService = class {
     }
     if (a.helper && !a.working) {
       a.working = true;
-      const passive = Promise.resolve().then(async () => {
-        const cycleStarted = performance.now();
-        let metrics;
-        try {
-          const statusStarted = performance.now(), statusTrace = a.stageTrace, readingStatus = !a.revokePending;
-          if (a.diagnosticTraceEnabled && readingStatus)
-            this.trace(a, () => statusTrace?.begin("status", statusStarted));
-          try {
-            if (a.revokePending) {
-              a.observation = nativeStatusSchema.parse(await a.helper.request("disconnect"));
-              a.revokePending = false;
-            } else a.observation = nativeStatusSchema.parse(await a.helper.request("status"));
-          } catch (error2) {
-            if (a.diagnosticTraceEnabled && readingStatus)
-              this.trace(a, () => statusTrace?.finish("status", false, performance.now()));
-            throw error2;
-          }
-          const statusFinished = performance.now();
-          if (a.diagnosticTraceEnabled && readingStatus)
-            this.trace(a, () => statusTrace?.finish("status", true, statusFinished));
-          if (a.diagnosticTraceEnabled) this.observeTrace(a, a.observation, statusFinished);
-          if (a.observation.lastError) a.error = a.observation.lastError.message;
-          if (a.observation.connection !== "connected" || !a.enabled) {
-            a.cacheMetrics?.end(
-              !a.enabled ? "capture-disabled" : a.observation.connection === "disconnected" ? "disconnected" : a.observation.connection === "failed" ? "failed" : "control-transition",
-              statusFinished
-            );
-            a.latest = void 0;
-            wakeFrameWaiters(a);
-          } else if (!a.observation.latestFrame) {
-            a.latest = void 0;
-            wakeFrameWaiters(a);
-          } else if (!a.frameReleaseFailure) {
-            if (a.latest && !frameMatchesStatus(a.observation, a.latest.metadata)) {
-              a.latest = void 0;
-              wakeFrameWaiters(a);
-            }
-            if (!a.cacheMetrics || !a.cacheMetrics.matchesStatus(a.observation) || a.cacheMetrics.restartable()) {
-              a.cacheMetrics?.end("connection-change", statusFinished);
-              a.cacheMetrics = NativeCacheMetrics.forStatus(a.observation, statusFinished);
-            }
-            metrics = a.cacheMetrics;
-            metrics?.sample("status", statusFinished - statusStarted, statusFinished);
-            if (a.observation.latestFrame.frameId !== a.latest?.metadata.frameId || a.observation.latestFrame.connectionId !== a.latest?.metadata.connectionId) {
-              const selectedStatus = a.observation, acquisitionStarted = performance.now(), acquisitionTrace = a.stageTrace;
-              metrics?.attempted(acquisitionStarted);
-              if (a.diagnosticTraceEnabled)
-                this.trace(a, () => acquisitionTrace?.begin("acquisition", acquisitionStarted));
-              let frame3;
-              try {
-                frame3 = await readImage(a, "live_frame");
-              } catch (error2) {
-                const failedAt = performance.now();
-                if (a.diagnosticTraceEnabled)
-                  this.trace(a, () => acquisitionTrace?.finish("acquisition", false, failedAt));
-                metrics?.failed(failedAt);
-                if (a.frameReleaseFailure) {
-                  metrics?.end("failed", failedAt);
-                  if (a.diagnosticTraceEnabled) this.trace(a, () => acquisitionTrace?.end("failed", failedAt));
-                }
-                throw error2;
-              }
-              const completed = performance.now();
-              if (a.diagnosticTraceEnabled)
-                this.trace(a, () => acquisitionTrace?.finish("acquisition", true, completed, frame3.readDurationMs));
-              metrics?.sample("acquisition", completed - acquisitionStarted, completed);
-              metrics?.sample("fileRead", frame3.readDurationMs, completed);
-              metrics?.validated(frame3.metadata, completed);
-              if (!a.revoked && !a.closing && a.enabled && this.active === a && this.options.isSelected(a.projectRoot, a.generation)) {
-                if (frameMatchesStatus(selectedStatus, frame3.metadata) && frameMatchesStatus(a.observation, frame3.metadata)) {
-                  a.frameIdentityFailure = void 0;
-                  const publishedAt = a.diagnosticTraceEnabled ? performance.now() : completed;
-                  if (a.diagnosticTraceEnabled && Number.isFinite(publishedAt) && publishedAt >= 0)
-                    frame3.cachePublishedAtMs = publishedAt;
-                  a.latest = frame3;
-                  if (a.diagnosticTraceEnabled)
-                    this.trace(a, () => acquisitionTrace?.publish(frame3.metadata, publishedAt));
-                  metrics?.published(frame3.metadata, completed);
-                  wakeFrameWaiters(a);
-                } else {
-                  if (a.diagnosticTraceEnabled) this.trace(a, () => acquisitionTrace?.mismatch(completed));
-                  metrics?.identityMismatch(completed);
-                  a.frameIdentityFailure = {
-                    code: "FRAME_IDENTITY_MISMATCH",
-                    message: "The native frame identity did not match connected status; the frame was not published."
-                  };
-                  if (a.latest && !frameMatchesStatus(a.observation, a.latest.metadata)) a.latest = void 0;
-                  wakeFrameWaiters(a);
-                }
-              }
-            }
-          }
-        } catch (error2) {
-          if (!a.revoked && !(error2 instanceof NativeHelperError && error2.code === "NO_VIDEO_FRAME"))
-            a.error = error2 instanceof Error ? error2.message : String(error2);
-        } finally {
-          const now = performance.now();
-          metrics?.sample("poll", now - cycleStarted, now);
-          a.working = false;
-          a.passive = void 0;
-          if (a.diagnosticTraceEnabled) {
-            const pending = a.tracePendingObservation;
-            a.tracePendingObservation = void 0;
-            a.traceAwaitingPassive = false;
-            if (pending) this.observeTrace(a, pending.status, now, pending.observedVia, false);
-          }
-        }
-      });
+      const passive = Promise.resolve().then(
+        () => readStatusAndFrame(a, {
+          observe: (status, now, observedVia, sample) => this.#observeTrace(a, status, now, observedVia, sample),
+          current: () => this.active === a && this.options.isSelected(a.projectRoot, a.generation)
+        })
+      );
       a.passive = passive;
       await passive;
     }
     this.schedule(a, Math.max(0, this.pollInterval(a) - (performance.now() - started)));
-  }
-  newerFrame(a, after) {
-    this.current(a);
-    if (!a.enabled || a.observation?.connection !== "connected" || !a.observation.latestFrame || !a.latest)
-      throw new HttpError(404, "No native frame has arrived.");
-    const frame3 = a.latest, image = frame3.metadata;
-    if (!frameMatchesStatus(a.observation, image))
-      throw new HttpError(409, "The native connection changed while reading a frame.");
-    if (!after) return frame3;
-    if (after.nativeSessionId !== image.sessionId || after.connectionId !== image.connectionId || after.sourceGeneration !== image.sourceGeneration || after.previewSequence === void 0 !== (image.previewSequence === void 0))
-      throw new HttpError(409, "The previous frame belongs to a different connection.");
-    const previous = after.previewSequence ?? after.frameId, current = image.previewSequence ?? image.frameId;
-    if (current < previous) throw new HttpError(409, "The native preview sequence regressed.");
-    if (current > previous) return frame3;
-    if (after.frameId !== image.frameId || after.sha256 !== image.sha256)
-      throw new HttpError(409, "The previous frame identity changed.");
-    return;
-  }
-  validateFrameResponse(a, frame3) {
-    this.current(a);
-    if (!a.enabled || a.observation?.connection !== "connected" || !a.observation.latestFrame || !a.latest)
-      throw new HttpError(409, "The native connection changed while reading a frame.");
-    if (!frameMatchesStatus(a.observation, frame3.metadata) || frame3.metadata.sessionId !== a.latest.metadata.sessionId || frame3.metadata.connectionId !== a.latest.metadata.connectionId || frame3.metadata.sourceGeneration !== a.latest.metadata.sourceGeneration)
-      throw new HttpError(409, "The native connection changed while reading a frame.");
-  }
-  async waitNextFrame(a, req, res, after) {
-    const deadline = performance.now() + NEXT_FRAME_WAIT_MS;
-    let waitDurationMs = 0;
-    for (; ; ) {
-      const frame3 = this.newerFrame(a, after);
-      if (frame3) return { frame: frame3, abandoned: false, waitDurationMs };
-      const remaining = deadline - performance.now();
-      if (req.method === "HEAD" || remaining <= 0) return { abandoned: false, waitDurationMs };
-      const started = performance.now(), open31 = await waitFrameChange(a, req, res, remaining);
-      waitDurationMs += Math.max(0, performance.now() - started);
-      if (!open31) return { abandoned: true, waitDurationMs };
-    }
-  }
-  // Optional diagnostic sample. Never compete for the helper's single IPC
-  // slot: a busy poll or control simply leaves this sample unavailable.
-  async frameClock(a, frame3) {
-    if (!this.permissionRequired) return { reason: "unsupported" };
-    if (!a.helper || !a.enabled || a.observation?.connection !== "connected" || !frame3.metadata.connectionId || !frame3.metadata.timing)
-      return { reason: "invalid" };
-    if (a.working) return { reason: "busy" };
-    a.working = true;
-    const work = (async () => {
-      try {
-        const parsed = nativeClockSchema.safeParse(await a.helper.request("clock"));
-        if (!parsed.success || parsed.data.sessionId !== frame3.metadata.sessionId || parsed.data.uptimeMs < frame3.metadata.timing.publishedAtMs)
-          return { reason: "invalid" };
-        return { clock: parsed.data.uptimeMs };
-      } catch {
-        return { reason: "error" };
-      } finally {
-        a.working = false;
-        a.passive = void 0;
-      }
-    })();
-    a.passive = work.then(() => {
-    });
-    return work;
   }
   async waitForPassive(a) {
     const passive = a.passive;
@@ -57893,94 +58347,17 @@ var NativeDeviceCaptureService = class {
         );
       if (["connect", "screenshot", "live_frame", "start_recording"].includes(action) && !a.enabled)
         throw new CaptureDisabledError();
-      if (action === "connect") {
-        if (!configuration || !a.devices || configuration.inventoryId !== a.devices.inventoryId || !a.devicesAt || Date.now() - a.devicesAt >= 6e4)
-          throw new Error("Refresh devices and use the exact selection from the current list.");
-        const s = nativeSelectionSchema.parse(configuration.selection);
-        if (!a.devices.videoDevices.some((d) => d.deviceId === s.videoId && d.label === s.videoLabel) || s.audioId && !a.devices.audioDevices.some((d) => d.deviceId === s.audioId && d.label === s.audioLabel))
-          throw new Error("The selection is not in this session's current device list.");
-        if (s.audioId && !this.permissionRequired)
-          throw new Error("USB audio capture is not supported on Linux in this build. Use video only.");
-        if (s.audioId) {
-          const observationBefore = a.observation;
-          const fresh = nativeStatusSchema.parse(await a.helper.request("permission_status"));
-          this.current(a);
-          if (!a.enabled || enableGeneration !== a.enableGeneration) throw new CaptureDisabledError();
-          if (!a.devicesAt || Date.now() - a.devicesAt >= 6e4)
-            throw new Error("Refresh devices and use the exact selection from the current list.");
-          if (a.observation === observationBefore) a.observation = fresh;
-          if (fresh.permissions.audio !== "authorized") {
-            if (a.observation !== fresh && a.observation?.permissions.audio === "authorized")
-              throw new Error(
-                "USB audio permission changed while connecting. Refresh Connection settings and try again."
-              );
-            throw new Error("Enable USB audio in Connection settings to request microphone permission.");
-          }
-        }
-        a.observation = nativeStatusSchema.parse(
-          await a.helper.request("connect", {
-            inventoryId: configuration.inventoryId,
-            selection: { videoDeviceId: s.videoId, ...s.audioId ? { audioDeviceId: s.audioId } : {} },
-            previewFps: this.permissionRequired ? 60 : 10
-          })
-        );
-        if (!a.enabled || enableGeneration !== a.enableGeneration) {
-          a.observation = nativeStatusSchema.parse(await a.helper.request("disconnect"));
-          throw new CaptureDisabledError();
-        }
-        if (a.observation.connection !== "connected" || a.observation.selection?.videoDeviceId !== s.videoId || a.observation.selection?.audioDeviceId !== s.audioId)
-          throw new Error("The native connection did not match the selected Chromatic.");
-      } else if (action === "start_recording") {
-        if (a.observation?.connection !== "connected") throw new Error("Connect your Chromatic before recording.");
-        if ([...a.recordings.values()].some((r) => ["starting", "recording", "finishing"].includes(r.state)))
-          throw new Error("A recording is already active or finishing.");
-        if (a.recordings.size >= 2 || SESSION_BYTES - a.totalBytes < NATIVE_LIMITS.maxRecordingBytes)
-          throw new Error("This session reached its recording quota. Save your captures and close the session.");
-        const captureId = randomUUID17(), duration4 = durationMs ?? 18e4;
-        const recording = {
-          captureId,
-          state: "starting",
-          durationMs: duration4,
-          deadline: new Date(Date.now() + duration4).toISOString()
-        };
-        a.recordings.set(captureId, recording);
-        recording.timer = setTimeout(() => {
-          if (["starting", "recording", "finishing"].includes(recording.state)) {
-            recording.state = "failed";
-            recording.error = "Native recording deadline passed without a final receipt.";
-            a.error = recording.error;
-            void a.helper?.close().catch(() => {
-            });
-          }
-        }, duration4 + 2e4);
-        recording.timer.unref?.();
-        void a.helper.request("start_recording", { captureId, durationMs: duration4 }).then((value) => {
-          a.observation = nativeStatusSchema.parse(value);
-          if (!a.enabled || enableGeneration !== a.enableGeneration) {
-            a.revokePending = true;
-            throw new CaptureDisabledError();
-          }
-          if (a.observation.recording?.captureId !== captureId) throw new Error("Native recording ID did not match.");
-          if (recording.state === "starting") recording.state = "recording";
-        }).catch((error2) => {
-          recording.state = "failed";
-          recording.error = error2 instanceof Error ? error2.message : String(error2);
-          a.error = recording.error;
-          clearTimeout(recording.timer);
-        }).finally(() => {
-          a.working = false;
+      if (action === "connect")
+        await connectDevice(a, configuration, enableGeneration, {
+          permissionRequired: this.permissionRequired,
+          current: () => this.current(a)
         });
-        return {
-          success: true,
-          accepted: true,
-          captureId,
-          deadline: recording.deadline,
-          status: this.status(captureId)
-        };
-      } else if (action === "screenshot" || action === "live_frame") {
+      else if (action === "start_recording")
+        return startRecording(a, durationMs, enableGeneration, (captureId) => this.status(captureId));
+      else if (action === "screenshot" || action === "live_frame") {
         const frame3 = await readImage(a, action), image = frame3.metadata, bytes2 = frame3.bytes;
         if (action === "live_frame") {
-          const id3 = randomUUID17();
+          const id3 = randomUUID18();
           a.frames.set(id3, frame3);
           while (a.frames.size > 2) a.frames.delete(a.frames.keys().next().value);
           return {
@@ -58012,7 +58389,7 @@ var NativeDeviceCaptureService = class {
         if (action === "disconnect") {
           const now = performance.now();
           a.cacheMetrics?.end("control-transition", now);
-          if (a.diagnosticTraceEnabled) this.trace(a, () => a.stageTrace?.end("control-transition", now));
+          if (a.diagnosticTraceEnabled) traced(a, () => a.stageTrace?.end("control-transition", now));
         }
         wakeFrameWaiters(a);
         a.observation = nativeStatusSchema.parse(await a.helper.request(action));
@@ -58023,7 +58400,7 @@ var NativeDeviceCaptureService = class {
       if (a.frameReleaseFailure) {
         const now = performance.now();
         a.cacheMetrics?.end("failed", now);
-        if (a.diagnosticTraceEnabled) this.trace(a, () => a.stageTrace?.end("failed", now));
+        if (a.diagnosticTraceEnabled) traced(a, () => a.stageTrace?.end("failed", now));
       }
       a.error = error2 instanceof Error ? error2.message : String(error2);
       return {
@@ -58048,61 +58425,6 @@ var NativeDeviceCaptureService = class {
       nativeSessionId: a.helper?.ready.sessionId,
       authentication: "Native source timestamps and selected device labels only; cartridge ROM is unknown."
     };
-  }
-  async finish(a, result) {
-    const recording = a.recordings.get(result.captureId);
-    if (!recording) return;
-    if (recording.native) {
-      if (JSON.stringify(recording.native) !== JSON.stringify(result))
-        throw new Error("Native recording has conflicting final receipts.");
-      return;
-    }
-    recording.native = result;
-    recording.state = "finishing";
-    if (recording.timer) clearTimeout(recording.timer);
-    try {
-      result = nativeRecordingSchema.parse(result);
-      if (!result.basename || !result.sha256 || !result.bytes)
-        throw new Error(result.error?.message ?? "No native video file was finalized.");
-      if (result.state !== "complete") {
-        const retained = await a.files.verifiedFile(result);
-        recording.retainedPath = retained.path;
-        await retained.handle.close();
-        throw new Error(
-          result.error?.message ?? "Native recording is partial. Its original file is retained; inspect the recording status."
-        );
-      }
-      if (a.totalBytes + result.bytes > SESSION_BYTES) throw new Error("Session publication quota exceeded.");
-      const file2 = await a.files.verifiedFile(result);
-      a.totalBytes += result.bytes;
-      try {
-        let offset = 0, sequence2 = 0;
-        const buffer = Buffer.alloc(Math.min(1024 * 1024, file2.bytes));
-        while (offset < file2.bytes) {
-          const { bytesRead } = await file2.handle.read(buffer, 0, Math.min(buffer.length, file2.bytes - offset), offset);
-          if (!bytesRead) throw new Error("Native video changed during publication.");
-          await a.store.appendVideo(
-            result.captureId,
-            sequence2++,
-            result.format === "webm" ? "video/webm" : "video/mp4",
-            buffer.subarray(0, bytesRead)
-          );
-          offset += bytesRead;
-        }
-        const capture = await a.store.finishVideo(result.captureId, this.metadata(a, result));
-        if (capture.sha256 !== result.sha256)
-          throw new Error("Published video did not match the native final receipt.");
-        recording.result = capture;
-        recording.state = "complete";
-        a.captures.set(capture.id, capture);
-      } finally {
-        await file2.handle.close();
-      }
-    } catch (error2) {
-      recording.state = result.state === "partial" ? "partial" : "failed";
-      recording.error = error2 instanceof Error ? error2.message : String(error2);
-      a.error = recording.error;
-    }
   }
   async setEnabled(enabled, includeAudio = false) {
     const a = this.active;
@@ -58129,7 +58451,7 @@ var NativeDeviceCaptureService = class {
       a.revokePending = true;
       const now = performance.now();
       a.cacheMetrics?.end("capture-disabled", now);
-      if (a.diagnosticTraceEnabled) this.trace(a, () => a.stageTrace?.end("capture-disabled", now));
+      if (a.diagnosticTraceEnabled) traced(a, () => a.stageTrace?.end("capture-disabled", now));
       wakeFrameWaiters(a);
       if (a.working) return { success: true, accepted: true, status: this.status() };
     }
@@ -58227,83 +58549,7 @@ var NativeDeviceCaptureService = class {
       ready = resolve7;
     });
     a.closing = (async () => {
-      if (a.polling) clearTimeout(a.polling);
-      await a.starting?.catch(() => {
-      });
-      let failure, failed = false;
-      const remember = (error2) => {
-        if (!failed) {
-          failed = true;
-          failure = error2;
-        }
-      };
-      if (a.passive) {
-        let timer;
-        try {
-          await Promise.race([
-            a.passive,
-            new Promise((_, reject2) => {
-              timer = setTimeout(
-                () => reject2(
-                  new NativeHelperError(
-                    "The native preview read did not settle within the shutdown grace period.",
-                    true,
-                    "PASSIVE_READ_UNSETTLED"
-                  )
-                ),
-                2e3
-              );
-            })
-          ]);
-        } catch (error2) {
-          remember(error2);
-        } finally {
-          if (timer) clearTimeout(timer);
-        }
-      }
-      try {
-        await a.helper?.close();
-      } catch (error2) {
-        remember(error2);
-      }
-      try {
-        await a.publishing;
-      } catch (error2) {
-        remember(error2);
-      }
-      a.revoked = true;
-      a.enabled = false;
-      a.latest = void 0;
-      for (const r of a.recordings.values()) if (r.timer) clearTimeout(r.timer);
-      try {
-        await a.store.closeVideoUploads();
-      } catch (error2) {
-        remember(error2);
-      }
-      const listenerClosed = new Promise((resolve7) => {
-        const timer = setTimeout(() => a.server.closeAllConnections(), 5e3);
-        timer.unref?.();
-        try {
-          a.server.close((error2) => {
-            clearTimeout(timer);
-            if (error2) remember(error2);
-            resolve7();
-          });
-        } catch (error2) {
-          clearTimeout(timer);
-          remember(error2);
-          resolve7();
-        }
-        try {
-          a.server.closeIdleConnections();
-        } catch (error2) {
-          remember(error2);
-        }
-      });
-      if (failed)
-        a.error = `Native shutdown is unconfirmed: ${failure instanceof Error ? failure.message : String(failure)} This session remains reserved; do not start a replacement capture.`;
-      ready({ failed, ...failed ? { error: a.error } : {} });
-      await listenerClosed;
+      const { failed, failure } = await releaseSession(a, ready);
       this.closedPort = a.port;
       if (failed) {
         a.error = `Native shutdown is unconfirmed: ${failure instanceof Error ? failure.message : String(failure)} This session remains reserved; do not start a replacement capture.`;
@@ -58313,193 +58559,19 @@ var NativeDeviceCaptureService = class {
     })();
     const now = performance.now();
     a.cacheMetrics?.end("shutdown-started", now);
-    if (a.diagnosticTraceEnabled) this.trace(a, () => a.stageTrace?.end("shutdown-started", now));
+    if (a.diagnosticTraceEnabled) traced(a, () => a.stageTrace?.end("shutdown-started", now));
     wakeFrameWaiters(a);
     return a.closing;
   }
-  async handle(req, res, a) {
-    res.setHeader("X-Content-Type-Options", "nosniff");
-    res.setHeader("Referrer-Policy", "no-referrer");
-    res.setHeader("Cache-Control", "no-store");
-    res.setHeader("Cross-Origin-Resource-Policy", "same-origin");
-    res.setHeader("X-Frame-Options", "DENY");
-    res.setHeader(
-      "Content-Security-Policy",
-      "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' blob:; media-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
-    );
-    res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
-    const origin = `http://127.0.0.1:${a.port}`;
-    if (!single(req, "host") || req.headers.host !== `127.0.0.1:${a.port}` || req.headers.origin !== void 0 && (!single(req, "origin") || req.headers.origin !== origin) || req.headers["sec-fetch-site"] !== void 0 && !["same-origin", "none"].includes(String(req.headers["sec-fetch-site"])))
-      throw new HttpError(403, "Local same-origin requests only.");
-    const match = /^\/([a-f0-9]{64})\/(.*)$/.exec(req.url ?? "");
-    if (!match || !timingSafeEqual5(Buffer.from(match[1]), Buffer.from(a.token))) throw new HttpError(404, "Not found.");
-    const route = match[2];
-    if (/[?#%\\]/.test(route)) throw new HttpError(404, "Not found.");
-    this.current(a);
-    await this.serveRoute(req, res, a, route, origin);
-  }
   /** The selected emulator's authenticated listener can host this same view. No second device owner or cross-origin browser access. */
-  async servePreview(req, res, projectRoot, generation, route, origin) {
-    try {
-      const authority = new URL(origin);
-      if (authority.protocol !== "http:" || authority.hostname !== "127.0.0.1" || !single(req, "host") || req.headers.host !== authority.host || req.headers.origin !== void 0 && (!single(req, "origin") || req.headers.origin !== origin) || req.headers["sec-fetch-site"] !== void 0 && !["same-origin", "none"].includes(String(req.headers["sec-fetch-site"])))
-        throw new HttpError(403, "Local same-origin requests only.");
-      if (!this.options.isSelected(projectRoot, generation) || /[?#%\\]/.test(route) || !(["status", "control", "live-frame", "live-frame-timed", "live-frame-next", "live-frame-next-timed"].includes(
-        route
-      ) || ASSETS.includes(route) || DEVICE_CAPTURE_IMAGES.includes(route) || /^captures\/[a-f0-9-]{36}(?:\/metadata)?$/.test(route)))
-        throw new HttpError(404, "Not found.");
-      await this.open(projectRoot, generation);
-      const a = this.active;
-      this.current(a);
-      if (a.projectRoot !== projectRoot || a.generation !== generation)
-        throw new HttpError(409, "Capture selection changed.");
-      if (a.requests >= 16) throw new HttpError(503, "Capture server is busy.");
-      a.requests++;
-      try {
-        await this.serveRoute(req, res, a, route, origin);
-      } finally {
-        a.requests--;
-      }
-    } catch (error2) {
-      if (res.headersSent) res.destroy();
-      else
-        json(res, error2 instanceof HttpError ? error2.status : error2 instanceof external_exports.ZodError ? 400 : 500, {
-          error: error2 instanceof HttpError ? error2.message : "The local capture request failed."
-        });
-    }
-  }
-  async serveRoute(req, res, a, route, origin) {
-    res.setHeader("X-Content-Type-Options", "nosniff");
-    res.setHeader("Referrer-Policy", "no-referrer");
-    res.setHeader("Cache-Control", "no-store");
-    res.setHeader("Cross-Origin-Resource-Policy", "same-origin");
-    res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
-    if (req.method === "GET" || req.method === "HEAD") {
-      if (route === "status") {
-        json(res, 200, this.status());
-        return;
-      }
-      let bytes2, type;
-      if (route === "") {
-        bytes2 = Buffer.from(
-          this.options.reviewFixture ? NATIVE_CAPTURE_PAGE.replace(
-            "</main>",
-            '<aside style="position:fixed;z-index:110;bottom:8px;left:12px;right:12px;padding:5px 10px;text-align:center;font:11px system-ui;background:#fffce8;color:#4e4216;border:1px solid #dccf86;border-radius:8px">Synthetic native UI review \xB7 no camera, microphone, or physical device</aside></main>'
-          ) : NATIVE_CAPTURE_PAGE
-        );
-        type = "text/html; charset=utf-8";
-      } else if (a.assets.has(route)) {
-        bytes2 = a.assets.get(route);
-        type = DEVICE_CAPTURE_IMAGES.includes(route) ? route.endsWith(".png") ? "image/png" : "image/webp" : "text/javascript; charset=utf-8";
-      } else if (["live-frame", "live-frame-timed", "live-frame-next", "live-frame-next-timed"].includes(route)) {
-        const next = route === "live-frame-next" || route === "live-frame-next-timed";
-        let frame3;
-        if (next) {
-          const after = afterIdentity(req), result = await this.waitNextFrame(a, req, res, after);
-          if (result.abandoned || res.destroyed || req.aborted) return;
-          res.setHeader("X-Chromatic-Wait-Duration-Ms", String(result.waitDurationMs));
-          const selected = result.frame ?? this.newerFrame(a, after);
-          if (!selected) {
-            res.statusCode = 204;
-            res.end();
-            return;
-          }
-          frame3 = selected;
-        } else {
-          if (!a.enabled || !a.latest || !frameMatchesStatus(a.observation, a.latest.metadata))
-            throw new HttpError(404, "No native frame has arrived.");
-          frame3 = a.latest;
-        }
-        if ((route === "live-frame-timed" || route === "live-frame-next-timed") && req.method === "GET") {
-          const clock = await this.frameClock(a, frame3);
-          this.validateFrameResponse(a, frame3);
-          if (clock.clock !== void 0) res.setHeader("X-Chromatic-Clock-Sample-Ms", String(clock.clock));
-          else if (next && clock.reason) res.setHeader("X-Chromatic-Clock-Unavailable-Reason", clock.reason);
-        }
-        if (next) this.validateFrameResponse(a, frame3);
-        bytes2 = frame3.bytes;
-        type = "image/jpeg";
-        frameHeaders(res, frame3);
-      } else if (/^captures\/[a-f0-9-]{36}(?:\/metadata)?$/.test(route)) {
-        if (a.reads >= 2) throw new HttpError(429, "Two capture reads are already active.");
-        a.reads++;
-        try {
-          const [, id3, part] = route.split("/");
-          if (!a.captures.has(id3)) throw new HttpError(404, "Capture not found.");
-          const file2 = await a.store.open(id3, part === "metadata" ? "metadata" : "media");
-          if (!file2) throw new HttpError(404, "Capture not found.");
-          try {
-            this.current(a);
-            res.setHeader("Content-Type", file2.mimeType);
-            res.setHeader("Content-Length", file2.bytes);
-            if (file2.record.kind === "video" && part !== "metadata")
-              res.setHeader("Content-Disposition", `attachment; filename="${path81.basename(file2.record.path)}"`);
-            if (req.method === "HEAD") res.end();
-            else await pipeline3(file2.handle.createReadStream({ start: 0, end: file2.bytes - 1, autoClose: false }), res);
-          } finally {
-            await file2.handle.close();
-          }
-          return;
-        } finally {
-          a.reads--;
-        }
-      } else throw new HttpError(404, "Not found.");
-      res.setHeader("Content-Type", type);
-      res.setHeader("Content-Length", bytes2.length);
-      res.end(req.method === "HEAD" ? void 0 : bytes2);
-      return;
-    }
-    if (req.method !== "POST") throw new HttpError(405, "Use GET, HEAD or POST.");
-    if (req.headers.origin !== origin) throw new HttpError(403, "POST requires the exact local Origin.");
-    if (!single(req, "content-type") || req.headers["content-type"] !== "application/json" || req.headers["content-encoding"] !== void 0)
-      throw new HttpError(415, "Unencoded JSON required.");
-    if (route !== "control") throw new HttpError(404, "Not found.");
-    const value = controlSchema.parse(await readBody(req));
-    this.current(a);
-    if (value.sessionId !== a.sessionId || value.generation !== a.generation)
-      throw new HttpError(409, "Capture session identity changed.");
-    if (value.action === "enable" || value.action === "disable") {
-      if (value.durationMs !== void 0 || value.selection !== void 0 || value.inventoryId !== void 0)
-        throw new HttpError(400, "Unexpected settings fields.");
-      json(res, 200, await this.setEnabled(value.action === "enable", value.audio ?? false));
-      return;
-    }
-    if (value.tab !== void 0 && value.action !== "open_settings")
-      throw new HttpError(400, "tab applies only to open_settings.");
-    if (value.audio !== void 0) throw new HttpError(400, "Audio permission applies only to Enable device capture.");
-    if (value.action === "connect" ? !value.inventoryId || !value.selection : value.inventoryId !== void 0 || value.selection !== void 0)
-      throw new HttpError(400, "Current inventory and selection are required only for connect.");
-    if (value.action === "close") {
-      if (value.durationMs !== void 0) throw new HttpError(400, "durationMs applies only to recording.");
-      const closing = this.shutdown(a);
-      void closing.catch(() => {
-      });
-      const ready = await a.closeReady;
-      if (!res.destroyed)
-        json(res, 200, {
-          success: !ready.failed,
-          ...ready.failed ? { uncertain: true, error: ready.error } : {},
-          listenerClosurePending: true,
-          status: this.status()
-        });
-      return;
-    }
-    json(
-      res,
-      200,
-      await this.control(
-        value.action,
-        value.durationMs,
-        value.inventoryId && value.selection ? { inventoryId: value.inventoryId, selection: value.selection } : void 0,
-        value.tab
-      )
-    );
+  servePreview(req, res, projectRoot, generation, route, origin) {
+    return this.#view.servePreview(req, res, projectRoot, generation, route, origin);
   }
 };
 
 // src/debug/source-debug.js
 import { realpath as realpath45 } from "node:fs/promises";
-import path82 from "node:path";
+import path84 from "node:path";
 
 // src/debug/source-debug-error.js
 var SourceDebugError = class extends Error {
@@ -58988,7 +59060,7 @@ var SourceDebugContext = class _SourceDebugContext {
         receipt.artifacts.sourceDebugUnavailableReason ?? "The same-build engine layout is unsupported for source debugging."
       );
     if (options.projectPath && !samePath3(
-      await realpath45(path82.resolve(path82.dirname(receipt.source.projectPath), options.projectPath)),
+      await realpath45(path84.resolve(path84.dirname(receipt.source.projectPath), options.projectPath)),
       receipt.source.projectPath
     )) {
       fail5("SOURCE_DEBUG_PROJECT_MISMATCH", "The captured build belongs to a different selected project.");
@@ -59012,7 +59084,7 @@ var SourceDebugContext = class _SourceDebugContext {
         "Authored sources or project plugins changed after this build. Rebuild before enabling source-aware debugging."
       );
     }
-    const root = path82.dirname(receipt.source.projectPath);
+    const root = path84.dirname(receipt.source.projectPath);
     const [rom, noi, globals] = await Promise.all([
       authenticatedFile(root, receipt.outputPath, receipt.artifacts.romSha256),
       authenticatedFile(root, receipt.artifacts.noiPath, receipt.artifacts.noiSha256),
@@ -59100,7 +59172,7 @@ var SourceDebugContext = class _SourceDebugContext {
       );
     }
     await this.#validateSource();
-    const root = path82.dirname(this.projectPath);
+    const root = path84.dirname(this.projectPath);
     await Promise.all([
       authenticatedFile(root, this.#receipt.outputPath, this.#receipt.artifacts.romSha256),
       authenticatedFile(root, this.#receipt.artifacts.noiPath, this.#receipt.artifacts.noiSha256),
@@ -59408,7 +59480,7 @@ import { existsSync as existsSync4 } from "node:fs";
 import { extname as extname4 } from "node:path";
 
 // src/recording/recording-maintenance.js
-import { createHash as createHash43, randomUUID as randomUUID18 } from "node:crypto";
+import { createHash as createHash43, randomUUID as randomUUID19 } from "node:crypto";
 import {
   closeSync as closeSync5,
   constants as constants24,
@@ -59431,7 +59503,7 @@ import { closeSync as closeSync2, constants as constants21, fstatSync as fstatSy
 import { basename, dirname, isAbsolute, join, relative, sep } from "node:path";
 var MAX_BYTES2 = 512 * 1024 * 1024;
 var MAX_ENTRIES = 2e4;
-var inside = (root, path84) => path84 === root || path84.startsWith(root + sep);
+var inside = (root, path86) => path86 === root || path86.startsWith(root + sep);
 function unchanged2(a, b) {
   return ["dev", "ino", "mode", "uid", "gid", "nlink", "size", "mtimeMs", "ctimeMs"].every((key) => a[key] === b[key]);
 }
@@ -59440,11 +59512,11 @@ function owned3(st) {
     throw new Error("Recording archive requires owned paths without special or writable-by-others permission bits");
   }
 }
-function bytes(path84, maximum) {
-  const before = lstatSync4(path84);
+function bytes(path86, maximum) {
+  const before = lstatSync4(path86);
   owned3(before);
   if (!before.isFile() || before.nlink !== 1 || before.size > maximum) throw new Error("Invalid archive metadata file");
-  const fd = openSync2(path84, constants21.O_RDONLY | (constants21.O_NOFOLLOW ?? 0) | (constants21.O_NONBLOCK ?? 0));
+  const fd = openSync2(path86, constants21.O_RDONLY | (constants21.O_NOFOLLOW ?? 0) | (constants21.O_NONBLOCK ?? 0));
   try {
     if (!unchanged2(before, fstatSync2(fd))) throw new Error("Archive metadata identity changed");
     const out = Buffer.alloc(before.size + 1);
@@ -59454,7 +59526,7 @@ function bytes(path84, maximum) {
       size += n;
       if (size > before.size) throw new Error("Archive metadata grew");
     }
-    if (size !== before.size || !unchanged2(before, fstatSync2(fd)) || !unchanged2(before, lstatSync4(path84)))
+    if (size !== before.size || !unchanged2(before, fstatSync2(fd)) || !unchanged2(before, lstatSync4(path86)))
       throw new Error("Archive metadata changed");
     return out.subarray(0, size);
   } finally {
@@ -59467,20 +59539,20 @@ function recordingInventory(root, resolvePath) {
   const rows = [];
   let total = 0;
   let count3 = 0;
-  const visit = (path84) => {
-    const before = lstatSync4(path84);
+  const visit = (path86) => {
+    const before = lstatSync4(path86);
     owned3(before);
     if (++count3 > MAX_ENTRIES) throw new Error("Recording member limit exceeded");
-    const name3 = relative(root, path84);
+    const name3 = relative(root, path86);
     if (before.isDirectory()) {
       rows.push([name3, "directory", before.mode & 4095]);
-      for (const child of readdirSync4(path84).sort((a, b) => Buffer.compare(Buffer.from(a), Buffer.from(b))))
-        visit(join(path84, child));
+      for (const child of readdirSync4(path86).sort((a, b) => Buffer.compare(Buffer.from(a), Buffer.from(b))))
+        visit(join(path86, child));
     } else {
       if (!before.isFile() || before.nlink !== 1) throw new Error("Recording contains a linked or non-regular member");
       total += before.size;
       if (total > MAX_BYTES2) throw new Error("Recording archive byte limit exceeded");
-      const fd = openSync2(path84, constants21.O_RDONLY | (constants21.O_NOFOLLOW ?? 0) | (constants21.O_NONBLOCK ?? 0));
+      const fd = openSync2(path86, constants21.O_RDONLY | (constants21.O_NOFOLLOW ?? 0) | (constants21.O_NONBLOCK ?? 0));
       try {
         if (!unchanged2(before, fstatSync2(fd))) throw new Error("Recording member identity changed");
         const hash2 = createHash41("sha256");
@@ -59498,7 +59570,7 @@ function recordingInventory(root, resolvePath) {
         closeSync2(fd);
       }
     }
-    if (!unchanged2(before, lstatSync4(path84))) throw new Error("Recording changed during inventory");
+    if (!unchanged2(before, lstatSync4(path86))) throw new Error("Recording changed during inventory");
   };
   visit(root);
   for (const marker of [".gitignore", ".npmignore"])
@@ -59736,14 +59808,14 @@ function canonicalEventPayload(line) {
   return Buffer.from(result, "utf8");
 }
 function inside2(root, value) {
-  const path84 = relative2(root, value);
-  return path84 === "" || !isAbsolute2(path84) && path84 !== ".." && !path84.startsWith(`..${sep2}`);
+  const path86 = relative2(root, value);
+  return path86 === "" || !isAbsolute2(path86) && path86 !== ".." && !path86.startsWith(`..${sep2}`);
 }
-function boundedReadFile(path84, maximum, label = "Recording metadata") {
-  const before = lstatSync5(path84);
+function boundedReadFile(path86, maximum, label = "Recording metadata") {
+  const before = lstatSync5(path86);
   if (!before.isFile() || before.isSymbolicLink()) throw new Error(`${label} must be a regular file`);
   if (before.size > maximum) throw new Error(`${label} exceeds its byte limit`);
-  const fd = openSync3(path84, constants22.O_RDONLY | (constants22.O_NOFOLLOW ?? 0) | (constants22.O_NONBLOCK ?? 0));
+  const fd = openSync3(path86, constants22.O_RDONLY | (constants22.O_NOFOLLOW ?? 0) | (constants22.O_NONBLOCK ?? 0));
   try {
     const opened = fstatSync3(fd);
     if (!opened.isFile() || opened.dev !== before.dev || opened.ino !== before.ino)
@@ -59760,7 +59832,7 @@ function boundedReadFile(path84, maximum, label = "Recording metadata") {
       chunks.push(buffer.subarray(0, count3));
     }
     const after = fstatSync3(fd);
-    const pathAfter = lstatSync5(path84);
+    const pathAfter = lstatSync5(path86);
     if (after.size !== size || after.dev !== pathAfter.dev || after.ino !== pathAfter.ino || !pathAfter.isFile() || pathAfter.isSymbolicLink() || opened.size !== after.size || opened.mtimeMs !== after.mtimeMs) {
       throw new Error(`${label} changed while being read`);
     }
@@ -59777,12 +59849,12 @@ function directoryBytes(root) {
     if (!identity6.isDirectory() || identity6.isSymbolicLink())
       throw new Error("Recording files and directories must not be symbolic links");
     for (const name3 of readdirSync5(directory)) {
-      const path84 = join2(directory, name3);
-      const stat10 = lstatSync5(path84);
+      const path86 = join2(directory, name3);
+      const stat10 = lstatSync5(path86);
       count3 += 1;
       if (count3 > MAX_RECORDING_EVENTS) throw new RecordingLimitError("Recording storage exceeds the supported limit");
       if (stat10.isSymbolicLink()) throw new Error("Recording files and directories must not be symbolic links");
-      if (stat10.isDirectory()) walk(path84);
+      if (stat10.isDirectory()) walk(path86);
       else if (stat10.isFile()) total += stat10.size;
       else throw new Error("Recording artifacts must be regular files");
       if (total > MAX_RECORDING_BYTES) throw new RecordingLimitError("Recording storage exceeds the supported limit");
@@ -59809,9 +59881,9 @@ function artifactUsage(root, resolvePath) {
     const bytes2 = boundedReadFile(ledger, 1024 * 1024, "The derived-artifact ledger");
     for (const line of bytes2.toString("utf8").split(/\r?\n/).filter(Boolean)) {
       const row = JSON.parse(line);
-      const path84 = resolvePath(row.path, { existing: false });
+      const path86 = resolvePath(row.path, { existing: false });
       const size = boundedInteger(row.bytes, "derived artifact size", 0, MAX_RECORDING_BYTES);
-      if (!inside2(root, path84) && !(originalRoot && inside2(originalRoot, path84))) total += size;
+      if (!inside2(root, path86) && !(originalRoot && inside2(originalRoot, path86))) total += size;
     }
   }
   return total;
@@ -60187,10 +60259,10 @@ function readRecording(root, resolvePath, options = {}) {
 // src/recording/recording-maintenance.js
 var POINTER = ".recording-archive.json";
 var MAX_ENTRIES2 = 2e4;
-var inside3 = (root, path84) => path84 === root || path84.startsWith(root + sep4);
-var absent2 = (path84) => {
+var inside3 = (root, path86) => path86 === root || path86.startsWith(root + sep4);
+var absent2 = (path86) => {
   try {
-    lstatSync7(path84);
+    lstatSync7(path86);
     return false;
   } catch (error2) {
     if (error2.code === "ENOENT") return true;
@@ -60205,14 +60277,14 @@ function owned4(entry) {
     throw new Error("Recording maintenance requires owned paths without special or writable-by-others permission bits");
   }
 }
-function file(path84, maximum, expected) {
-  const before = lstatSync7(path84);
+function file(path86, maximum, expected) {
+  const before = lstatSync7(path86);
   owned4(before);
   if (expected !== void 0 && !same2(expected, before)) throw new Error("Recording file changed before opening");
   if (!before.isFile() || before.isSymbolicLink() || before.nlink !== 1 || before.size > maximum) {
     throw new Error("Unsafe or oversized recording maintenance file");
   }
-  const fd = openSync5(path84, constants24.O_RDONLY | (constants24.O_NOFOLLOW ?? 0) | (constants24.O_NONBLOCK ?? 0));
+  const fd = openSync5(path86, constants24.O_RDONLY | (constants24.O_NOFOLLOW ?? 0) | (constants24.O_NONBLOCK ?? 0));
   try {
     if (!same2(before, fstatSync5(fd))) throw new Error("Recording file identity changed");
     const buffer = Buffer.alloc(before.size + 1);
@@ -60223,7 +60295,7 @@ function file(path84, maximum, expected) {
       if (size > before.size) throw new Error("Recording file grew");
     }
     const bytes2 = buffer.subarray(0, size);
-    if (bytes2.length !== before.size || !same2(before, fstatSync5(fd)) || !same2(before, lstatSync7(path84))) {
+    if (bytes2.length !== before.size || !same2(before, fstatSync5(fd)) || !same2(before, lstatSync7(path86))) {
       throw new Error("Recording file changed during reading");
     }
     return bytes2;
@@ -60273,7 +60345,7 @@ var RecordingMaintenance = class {
   project;
   #leased = false;
   #incomplete = false;
-  #serviceInstanceId = randomUUID18();
+  #serviceInstanceId = randomUUID19();
   #createdAt = (/* @__PURE__ */ new Date()).toISOString();
   #lastAcquisitionFailure;
   #savedLease;
@@ -60309,7 +60381,7 @@ var RecordingMaintenance = class {
       }
     };
     try {
-      for (const [label, path85] of [
+      for (const [label, path87] of [
         ["authorized-root", this.project],
         ["artifacts", join4(this.project, "artifacts")],
         ["access-directory", join4(this.project, "artifacts", ".recording-access")]
@@ -60317,30 +60389,30 @@ var RecordingMaintenance = class {
         stage = label;
         let st2;
         try {
-          st2 = lstatSync7(path85);
+          st2 = lstatSync7(path87);
         } catch (error2) {
           if (error2.code !== "ENOENT" || label === "authorized-root") throw error2;
           verifyDirectories();
           return { ...common, lease: { status: "absent-observed", missing: label } };
         }
-        if (!st2.isDirectory() || st2.isSymbolicLink() || realpathSync8(path85) !== path85 || st2.uid !== process.getuid() || (st2.mode & 3602) !== 0)
+        if (!st2.isDirectory() || st2.isSymbolicLink() || realpathSync8(path87) !== path87 || st2.uid !== process.getuid() || (st2.mode & 3602) !== 0)
           throw new AccessSnapshotError("unsafe-path");
-        directories.push({ path: path85, stat: st2 });
+        directories.push({ path: path87, stat: st2 });
       }
       stage = "lease-file";
-      const path84 = join4(this.project, "artifacts", ".recording-access", "lease.json");
+      const path86 = join4(this.project, "artifacts", ".recording-access", "lease.json");
       let st;
       try {
-        st = lstatSync7(path84);
+        st = lstatSync7(path86);
       } catch (error2) {
         if (error2.code !== "ENOENT") throw error2;
         verifyDirectories();
         return { ...common, lease: { status: "absent-observed", missing: "lease-file" } };
       }
-      if (!st.isFile() || st.isSymbolicLink() || st.nlink !== 1 || st.uid !== process.getuid() || (st.mode & 4095) !== 384 || st.size > 4096 || realpathSync8(path84) !== path84)
+      if (!st.isFile() || st.isSymbolicLink() || st.nlink !== 1 || st.uid !== process.getuid() || (st.mode & 4095) !== 384 || st.size > 4096 || realpathSync8(path86) !== path86)
         throw new AccessSnapshotError("unsafe-file");
-      const raw = file(path84, 4096, st);
-      if (!same2(st, lstatSync7(path84))) throw new AccessSnapshotError("changed");
+      const raw = file(path86, 4096, st);
+      if (!same2(st, lstatSync7(path86))) throw new AccessSnapshotError("changed");
       stage = "lease-schema";
       let parsed;
       try {
@@ -60354,7 +60426,7 @@ var RecordingMaintenance = class {
       }
       const sha2562 = createHash43("sha256").update(raw).digest("hex");
       verifyDirectories();
-      if (!same2(st, lstatSync7(path84))) throw new AccessSnapshotError("changed");
+      if (!same2(st, lstatSync7(path86))) throw new AccessSnapshotError("changed");
       const matchesSavedLease = this.#leased && this.#savedLease !== void 0 && same2(st, this.#savedLease.identity) && sha2562 === this.#savedLease.sha256;
       return {
         ...common,
@@ -60382,10 +60454,10 @@ var RecordingMaintenance = class {
   }
   resolvePath = (value, { existing }) => {
     if (typeof value !== "string") throw new Error("A recording path is required");
-    const path84 = resolve2(this.project, value);
-    if (!inside3(this.project, path84)) throw new Error("Recording path is outside the authorized project");
+    const path86 = resolve2(this.project, value);
+    if (!inside3(this.project, path86)) throw new Error("Recording path is outside the authorized project");
     let part = this.project;
-    for (const segment of relative4(this.project, path84).split(sep4).filter(Boolean)) {
+    for (const segment of relative4(this.project, path86).split(sep4).filter(Boolean)) {
       part = join4(part, segment);
       if (absent2(part)) {
         if (existing) throw new Error("Recording path is missing");
@@ -60395,18 +60467,18 @@ var RecordingMaintenance = class {
       owned4(st);
       if (st.isSymbolicLink() || realpathSync8(part) !== part) throw new Error("Recording path is redirected");
     }
-    return path84;
+    return path86;
   };
-  #directory(path84) {
-    this.resolvePath(path84, { existing: true });
-    if (!lstatSync7(path84).isDirectory()) throw new Error("Expected a recording directory");
+  #directory(path86) {
+    this.resolvePath(path86, { existing: true });
+    if (!lstatSync7(path86).isDirectory()) throw new Error("Expected a recording directory");
   }
-  #protectedDirectory(path84) {
-    this.resolvePath(path84, { existing: false });
-    if (absent2(path84)) mkdirSync2(path84, { mode: 448 });
-    this.#directory(path84);
+  #protectedDirectory(path86) {
+    this.resolvePath(path86, { existing: false });
+    if (absent2(path86)) mkdirSync2(path86, { mode: 448 });
+    this.#directory(path86);
     for (const marker of [".gitignore", ".npmignore"]) {
-      const name3 = join4(path84, marker);
+      const name3 = join4(path86, marker);
       if (absent2(name3)) writeFileSync2(name3, "*\n", { flag: "wx", mode: 384 });
       if (!file(name3, 2).equals(Buffer.from("*\n"))) throw new Error("Recording package-protection marker differs");
     }
@@ -60420,16 +60492,16 @@ var RecordingMaintenance = class {
     this.#directory(artifacts);
     const root = join4(artifacts, ".recording-access");
     this.#protectedDirectory(root);
-    const path84 = join4(root, "lease.json");
-    const bytes2 = Buffer.from(JSON.stringify({ schemaVersion: 1, pid: process.pid, token: randomUUID18() }) + "\n");
+    const path86 = join4(root, "lease.json");
+    const bytes2 = Buffer.from(JSON.stringify({ schemaVersion: 1, pid: process.pid, token: randomUUID19() }) + "\n");
     try {
-      writeFileSync2(path84, bytes2, { flag: "wx", mode: 384 });
+      writeFileSync2(path86, bytes2, { flag: "wx", mode: 384 });
     } catch (error2) {
       const failure = new RecordingAccessError(error2);
       this.#lastAcquisitionFailure = failure.failure;
       throw failure;
     }
-    const identity6 = lstatSync7(path84);
+    const identity6 = lstatSync7(path86);
     this.#leased = true;
     this.#savedLease = {
       identity: identity6,
@@ -60439,9 +60511,9 @@ var RecordingMaintenance = class {
     return () => {
       if (this.#incomplete)
         throw new Error("Recording maintenance is incomplete; access lease retained for reconciliation");
-      if (!same2(identity6, lstatSync7(path84)) || !file(path84, 4096).equals(bytes2))
+      if (!same2(identity6, lstatSync7(path86)) || !file(path86, 4096).equals(bytes2))
         throw new Error("Recording access lease changed; closure is unresolved");
-      unlinkSync2(path84);
+      unlinkSync2(path86);
       this.#leased = false;
       this.#savedLease = void 0;
     };
@@ -60497,8 +60569,8 @@ var RecordingMaintenance = class {
     }
     return absent2(join4(original, POINTER)) ? original : this.retrieve(original).archivePath;
   }
-  isArchived(path84) {
-    return inside3(this.#archiveRoot(), path84);
+  isArchived(path86) {
+    return inside3(this.#archiveRoot(), path86);
   }
   archive(recordingPath2) {
     if (!this.#leased) throw new Error("Recording maintenance requires exclusive access");
@@ -60511,7 +60583,7 @@ var RecordingMaintenance = class {
     this.#protectedDirectory(archiveRoot);
     if (lstatSync7(original).dev !== lstatSync7(archiveRoot).dev)
       throw new Error("Archive must remain on the same filesystem");
-    const container = join4(archiveRoot, randomUUID18());
+    const container = join4(archiveRoot, randomUUID19());
     mkdirSync2(container, { mode: 448 });
     this.#protectedDirectory(container);
     const archivePath = join4(container, "recording");
@@ -60888,9 +60960,9 @@ var RecordingAccess = class {
 function appendWorkerFailure(root, message2) {
   try {
     if (!existsSync(root) || realpathSync9(root) !== root || !statSync3(root).isDirectory()) return;
-    const path84 = resolve3(root, "worker-failures.jsonl");
-    if (existsSync(path84) && (lstatSync8(path84).isSymbolicLink() || statSync3(path84).size > 8192)) return;
-    appendFileSync(path84, `${JSON.stringify({ at: (/* @__PURE__ */ new Date()).toISOString(), message: message2.slice(0, 2e3) })}
+    const path86 = resolve3(root, "worker-failures.jsonl");
+    if (existsSync(path86) && (lstatSync8(path86).isSymbolicLink() || statSync3(path86).size > 8192)) return;
+    appendFileSync(path86, `${JSON.stringify({ at: (/* @__PURE__ */ new Date()).toISOString(), message: message2.slice(0, 2e3) })}
 `, {
       mode: 384
     });
@@ -60899,7 +60971,7 @@ function appendWorkerFailure(root, message2) {
 }
 
 // src/emulator/emulator-paths.js
-import { randomUUID as randomUUID19 } from "node:crypto";
+import { randomUUID as randomUUID20 } from "node:crypto";
 import { existsSync as existsSync2, lstatSync as lstatSync10, realpathSync as realpathSync10, statSync as statSync4 } from "node:fs";
 import { dirname as dirname4, extname as extname2, relative as relative5, resolve as resolve5 } from "node:path";
 
@@ -60988,9 +61060,9 @@ function validateInteger(value, name3, minimum, maximum) {
 function assertRecordingPackageProtection(recordingRoot) {
   try {
     for (const name3 of [".gitignore", ".npmignore"]) {
-      const path84 = resolve4(recordingRoot, name3);
-      const entry = lstatSync9(path84);
-      if (entry.isSymbolicLink() || !entry.isFile() || entry.size !== 2 || !readFileSync2(path84).equals(Buffer.from("*\n"))) {
+      const path86 = resolve4(recordingRoot, name3);
+      const entry = lstatSync9(path86);
+      if (entry.isSymbolicLink() || !entry.isFile() || entry.size !== 2 || !readFileSync2(path86).equals(Buffer.from("*\n"))) {
         throw new Error("recording package-protection marker changed");
       }
     }
@@ -61265,17 +61337,17 @@ var EmulatorPaths = class {
     this.#platform = platform;
     this.#maintenance = maintenance;
   }
-  resolve(path84, options) {
-    if (typeof path84 !== "string" || path84.trim().length === 0) {
+  resolve(path86, options) {
+    if (typeof path86 !== "string" || path86.trim().length === 0) {
       throw new EmulatorError("An emulator ROM or output path must be a non-empty string");
     }
     try {
-      assertSafePlatformPath(path84, this.#platform);
+      assertSafePlatformPath(path86, this.#platform);
     } catch (error2) {
       const reason = error2 instanceof Error ? error2.message : String(error2);
       throw new EmulatorError(`The emulator path is not safe: ${reason}`, { cause: error2 });
     }
-    const candidate = resolve5(this.projectRoot, path84);
+    const candidate = resolve5(this.projectRoot, path86);
     let resolvedPath;
     try {
       if (options.existing) {
@@ -61312,8 +61384,8 @@ var EmulatorPaths = class {
     }
     return validatedRom;
   }
-  recordingDirectory(path84) {
-    const resolved = this.resolve(path84, { existing: false });
+  recordingDirectory(path86) {
+    const resolved = this.resolve(path86, { existing: false });
     if (!existsSync2(resolved) || !statSync4(resolved).isDirectory()) {
       throw new EmulatorError("recordingPath must name an existing recording directory");
     }
@@ -61370,7 +61442,7 @@ var EmulatorPaths = class {
       if (bound === void 0) throw new EmulatorError(`Unknown recording option: ${key}`);
       validateInteger(item, key, bound[0], bound[1]);
     }
-    const outputPath = this.resolve(value.outputPath ?? `artifacts/playtests/session-${randomUUID19()}`, {
+    const outputPath = this.resolve(value.outputPath ?? `artifacts/playtests/session-${randomUUID20()}`, {
       existing: false
     });
     if (existsSync2(outputPath))
@@ -62594,7 +62666,7 @@ function createToolResults(redactPaths) {
 var SERVER_NAME = "hermretro-engine";
 var SERVER_TITLE = "hermretro engine";
 var SERVER_VERSION = JSON.parse(readFileSync3(engineUrl("package.json"), "utf8")).version;
-var DEVICE_ASSETS = process.env.CHROMATIC_DEVICE_SKINS ? path83.resolve(process.env.CHROMATIC_DEVICE_SKINS) : enginePath("../player/skins/");
+var DEVICE_ASSETS = process.env.CHROMATIC_DEVICE_SKINS ? path85.resolve(process.env.CHROMATIC_DEVICE_SKINS) : enginePath("../player/skins/");
 var TOOL_DOMAINS = [
   registerSessionTools,
   registerEditingTools,
@@ -62795,7 +62867,7 @@ async function main() {
   await server.connect(transport);
 }
 var entrypoint = process.argv[1];
-if (entrypoint && import.meta.url === pathToFileURL2(path83.resolve(entrypoint)).href) {
+if (entrypoint && import.meta.url === pathToFileURL2(path85.resolve(entrypoint)).href) {
   main().catch((error2) => {
     const message2 = error2 instanceof Error ? error2.message : String(error2);
     process.stderr.write(`${SERVER_NAME}: ${message2}
