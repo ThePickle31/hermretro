@@ -60760,6 +60760,34 @@ var EmulatorWorker = class {
   }
 };
 
+// src/emulator/emulator-protocol.js
+var WORKER_METHODS = Object.freeze([
+  "open",
+  "replay",
+  "state",
+  "close",
+  "control",
+  "play_step",
+  "step",
+  "input",
+  "timeline",
+  "capture_timeline",
+  "observe",
+  "screenshot",
+  "inspect",
+  "audio",
+  "recent_frames",
+  "checkpoint_save",
+  "checkpoint_restore",
+  "recording_status",
+  "recording_export",
+  "recording_review",
+  "recording_stop",
+  "clip"
+]);
+var OPENING_METHODS = Object.freeze(["open", "replay"]);
+var RECORDING_METHODS = Object.freeze(["recording_status", "recording_export", "recording_review", "clip"]);
+
 // src/emulator/emulator-recording-access.js
 import { appendFileSync, existsSync, lstatSync as lstatSync8, realpathSync as realpathSync9, statSync as statSync3 } from "node:fs";
 import { resolve as resolve3 } from "node:path";
@@ -62075,8 +62103,8 @@ var EmulatorService = class {
     worker.fail(error2);
   }
   async #request(method, params, timeoutMs = this.#requestTimeoutMs, { keepSession = false } = {}) {
-    const artifactOnly = ["recording_status", "recording_export", "recording_review", "clip"].includes(method) && typeof params.recordingPath === "string";
-    if (method !== "open" && method !== "replay" && !artifactOnly && this.#worker === void 0) {
+    const artifactOnly = RECORDING_METHODS.includes(method) && typeof params.recordingPath === "string";
+    if (!OPENING_METHODS.includes(method) && !artifactOnly && this.#worker === void 0) {
       throw new EmulatorError("No emulator session is running; run a ROM first");
     }
     const worker = this.#startWorker();

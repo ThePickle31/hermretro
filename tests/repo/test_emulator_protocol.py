@@ -1,10 +1,11 @@
 """The emulator worker's protocol and limits have one definition on the engine's side, and the worker agrees with it.
 
-`engine/src/emulator/emulator-limits.js` defines the limits the service checks; `scripts/emulator_worker.py` (one file,
+`engine/src/emulator/emulator-limits.js` defines the limits the service checks, and `emulator-protocol.js` the methods it
+sends; `scripts/emulator_worker.py` (one file,
 run with `python -I`, its own digest recorded in every recording) keeps its own copy of those it enforces. Each limit
 the two share must have one value, and each JavaScript limit is either shared or named here as the service's own. The
 methods the service sends (`#request` and `#openSession` in `emulator/emulator.js`) must be the methods the worker
-answers, no more and no fewer.
+answers, no more and no fewer, and those `emulator-protocol.js` lists.
 
 The JavaScript is read by Node: the limits by importing their module, the requests with the pinned parser
 (tools/engine/npm), so a comment never counts."""
@@ -26,6 +27,7 @@ from backend.system.paths import ENGINE_ROOT  # noqa: E402 - the repository root
 
 WORKER = ENGINE_ROOT / "scripts" / "emulator_worker.py"
 LIMITS = ENGINE_ROOT / "src" / "emulator" / "emulator-limits.js"
+PROTOCOL = ENGINE_ROOT / "src" / "emulator" / "emulator-protocol.js"
 SERVICE = ENGINE_ROOT / "src" / "emulator" / "emulator.js"
 ACORN = ROOT / "tools" / "engine" / "npm" / "node_modules" / "acorn" / "dist" / "acorn.mjs"
 
@@ -118,6 +120,19 @@ class EmulatorProtocolTests(unittest.TestCase):
                 text=True,
             ).stdout
         )
+        cls.protocol = json.loads(
+            subprocess.run(
+                [
+                    node,
+                    "--input-type=module",
+                    "-e",
+                    f"console.log(JSON.stringify(await import({json.dumps(PROTOCOL.as_uri())})))",
+                ],
+                check=True,
+                capture_output=True,
+                text=True,
+            ).stdout
+        )
         cls.requested = set(
             json.loads(
                 subprocess.run(
@@ -172,6 +187,13 @@ class EmulatorProtocolTests(unittest.TestCase):
                         answered |= value
         self.assertNotIn("<not a literal>", self.requested)
         self.assertEqual(self.requested, answered)
+        self.assertEqual(set(self.protocol["WORKER_METHODS"]), answered)
+        self.assertEqual(len(self.protocol["WORKER_METHODS"]), len(set(self.protocol["WORKER_METHODS"])))
+
+    def test_the_opening_and_recording_methods_are_methods_the_worker_answers(self) -> None:
+        methods = set(self.protocol["WORKER_METHODS"])
+        self.assertLessEqual(set(self.protocol["OPENING_METHODS"]), methods)
+        self.assertLessEqual(set(self.protocol["RECORDING_METHODS"]), methods)
 
 
 if __name__ == "__main__":

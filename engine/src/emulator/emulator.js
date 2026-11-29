@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import { extname } from "node:path";
 import { RecordingMaintenance } from "../recording/recording-maintenance.js";
 import { EmulatorWorker } from "./emulator-worker.js";
+import { OPENING_METHODS, RECORDING_METHODS } from "./emulator-protocol.js";
 import { RecordingAccess, appendWorkerFailure } from "./emulator-recording-access.js";
 import { EmulatorPaths } from "./emulator-paths.js";
 import { assertRuntimeAvailable, emulatorProcess, emulatorProjectRoot } from "./emulator-runtime.js";
@@ -573,10 +574,8 @@ export class EmulatorService {
     worker.fail(error);
   }
   async #request(method, params, timeoutMs = this.#requestTimeoutMs, { keepSession = false } = {}) {
-    const artifactOnly =
-      ["recording_status", "recording_export", "recording_review", "clip"].includes(method) &&
-      typeof params.recordingPath === "string";
-    if (method !== "open" && method !== "replay" && !artifactOnly && this.#worker === undefined) {
+    const artifactOnly = RECORDING_METHODS.includes(method) && typeof params.recordingPath === "string";
+    if (!OPENING_METHODS.includes(method) && !artifactOnly && this.#worker === undefined) {
       throw new EmulatorError("No emulator session is running; run a ROM first");
     }
     const worker = this.#startWorker();

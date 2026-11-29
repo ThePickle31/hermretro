@@ -18,6 +18,12 @@ Every change to the engine raises its version, `version` in `package.json` (2.0.
 version first. A note in this file is not a change to the engine. 2.0.0, the first version named `hermretro-engine`,
 holds every change since ModRetro's 1.0.34.
 
+## 2.0.32
+
+- src/emulator/emulator-protocol.js: one definition of the worker protocol's methods (those the service sends, those
+  that open a worker, those that read a recording without a session), read by the service's request in place of its
+  inline lists; tests/repo/test_emulator_protocol.py holds the worker's dispatch and its limits to it
+
 ## 2.0.31
 
 - src/device/native-device-capture.js: its loopback routes' helpers (a bounded body, a single header, the control and
