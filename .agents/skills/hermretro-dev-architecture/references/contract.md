@@ -74,7 +74,9 @@ A disabled or missing backend answers JSON-RPC error `-32601`.
 Which profile the page asks is chosen by what the handler reads, not by its feature: one reading the Build
 conversations or the plugin data folder (`host._data_dir()`, one per profile: history snapshots, asset versions) is
 called with `callStudioOnly` (the hermretro profile only: `build`, `builds`, `build_restore`, `asset`, `asset_info`,
-`asset_restore`, `assets`); the others with `callStudio` or `callBackend` (`page/app/backend.js`).
+`asset_restore`, `assets`, and the downloaded games' `game_inspect`, `game_install`, `game_update`, `game_go_back`,
+`game_updates`, `game_jobs`, which answer `NOT_STUDIO` in any other profile); the others with `callStudio` or
+`callBackend` (`page/app/backend.js`).
 The page's copy of these names, `RPC_<NAME>` from `page/app/rpc.js`, is generated from the `@rpc` declarations into
 `page/app/rpc-names.js` by `tools/bundle/rpc_names.py` (`node tools/bundle/bundle.mjs` runs it; the bundle check
 fails when it is stale); the agent tool names it reacts to are in
@@ -366,12 +368,50 @@ instead of throwing.
 | `builds` | `{ game, stored? }` | `{ ok, builds[] }` newest first, or `NO_GAME`: the game's build history (below) |
 | `build_restore` | `{ game, id, buildRef?, buildAt? }` | `{ ok: true, restored, backup, changed, removed }`. `PARTIAL` returns `ok: false`, the same IDs and counts, and `problems`. Preflight errors are `NO_GAME`, `MISSING`, `INVALID_SNAPSHOT`, `TOO_LARGE` and `BACKUP_FAILED`. |
 
+| `game_inspect` | `{ link }` | What a game link holds, read synchronously (the page waits up to 660 s): `{ ok, source, commit, title, id, version, format, author, licence, mode, modes, containsCode, rom, cover, readme, problems, warnings, needsBuildConsent, plugins, alreadyInstalled, blocked }` (below, "Downloaded games"). |
+| `game_install` | `{ requestId, source, commit, mode, title, identity, holder?, choice?, expect? }` | `{ ok, job }`: installs exactly `commit` of `source` as `mode` (`game` or `game+source`); with `holder` (a library id) a reviewed update of that game. |
+| `game_update` | `{ requestId, id, choice?, expect?, repair? }` | `{ ok, job }`: the game's update (its branch's tip), or with `repair` its Reinstall. |
+| `game_go_back` | `{ requestId, id, choice?, expect? }` | `{ ok, job }`: the previous version kept for Go back in place of the game. |
+| `game_updates` | `{}` | `{ ok, checking }`: starts the update check of the downloaded games that are due. |
+| `game_jobs` | `{ ids? }` | `{ ok, jobs: [JOB] }`: the jobs this gateway knows (those named in `ids`), newest first. |
+
 `games` can include an empty `games` array in an error reply. Only `ok: true` supplies shelf and ownership data.
-`unavailable` lists the registered game IDs the shelf could not read.
+`unavailable` lists the registered game IDs the shelf could not read, and a registered game whose folder is away while
+a job changes it (it is not removed).
 Each public pending record has `storedId`, `name` (up to 120 characters or null), `createdAt`
 (finite seconds or null), and `exists`.
 The `build` start reply includes `pending.storedId`, `pending.name`, and the registry's `pending.createdAt` before Desktop sends the first message.
 `game_build_status` also returns `UNAVAILABLE` if an existing web export's ROM cannot be read.
+
+### Downloaded games
+
+Handled in `backend/library/install_rpcs.py` (`backend/library/README.md`, "Installing a game from a link" and
+"Updating, going back and the update check"). Params are checked first: `BAD_PARAMS`, `BAD_MODE`, `BAD_CHOICE`,
+`BAD_COMMIT`; an unknown or missing game is `NO_GAME`. A choice (`take_theirs`, `keep_both`) is sent with the `expect`
+its `needsChoice` gave. Each failure is `{ ok: false, code, error }`, and the page shows `error` as it is.
+
+- **`game_inspect`**: `modes` is `{ game: REPORT, "game+source": REPORT | null }` (null without a `.gbsproj`), each
+  `REPORT` `{ ok, problems, size }`; `ok: false` (with `problems`) when the link holds no game this hermretro reads;
+  each `alreadyInstalled` holder is `{ root, id, title, sameSource, mode, ref, commit }`; `blocked` is `{ code:
+  "ALREADY_HAVE", error }` for the same game from another source, else null. `containsCode`: the source has plugins
+  (listed in `plugins`) or its own engine.
+- **A job**: the RPC answers at once with its record, `JOB` = `{ id, kind, game, title, state, step, result?, error?,
+  choices?, expect? }`: `kind` `install`, `update` or `go_back`; `game` the library id (an install's: the game id read,
+  as it has no folder yet); `state` `running` (`step`: `fetching`, `checking`, `installing`), `needsChoice` (`choices`
+  and `expect`: `{ baseline, source, commit }` for an update, `{ baseline, previous }` for a go back), `succeeded`
+  (`result`: the install's `{ ok, root, title, mode, commit, changed, testBuildDue, kept?, remix? }`) or `failed`
+  (`error`: `{ ok: false, code, error, kept? }`). The same `requestId` with the same params is the same job (running or
+  ended); with others it is `REQUEST_REUSED`. Each step and end is the gateway event `plugin.hermretro.job` (the
+  record as its payload). Jobs live in memory: after a gateway restart `game_jobs` knows none.
+- **Codes a job ends with**: `SOURCE_MOVED` (the branch moved since it was read), `NOT_INSTALLABLE` (`problems`),
+  `NO_SOURCE`, `MODE_DIFFERS`, `ALREADY_HAVE`, `ANOTHER_GAME`, `CHANGED` (the game changed since the change was read or
+  asked; nothing changed), `GAME_BUSY` (another change has it, a conversation has it open, or a reset runs),
+  `RESTARTING`, `NO_PREVIOUS`, `MOVED` (Reinstall of a branch that moved: update it instead), `SWAP_FAILED` (nothing
+  was changed), `RECOVERY_NEEDED` (`kept`: the folder that holds what the user may need, named in `error`),
+  `IO_ERROR`, `INTERNAL`.
+- **`game_updates`**: one batch at a time (`checking: true` while one runs), each game at most every 15 minutes,
+  `git ls-remote` only (and for a GitHub source the new commit's `game.json` read for its version). Each observation
+  is the gateway event `plugin.hermretro.updates` (`{ game }`: its game id); the page reads `games` again.
 
 `captures` reads `<project>/captures/` (the player's screenshots and videos; `backend/library/README.md`, "Captures").
 Save states are the engine's: `<project>/save-states/<build digest>/<sha256>.gbstate.json`, written by its web preview
@@ -757,7 +797,9 @@ One entry of the `games` RPC's `games[]` (`describe` in `backend/library/shelf.p
 | thumb, cover | A data URL for the shelf (the cover, else the captured title screen, else null); whether it is the cover |
 | layout | `layout.check()` (`backend/library/layout.py`): `{ ok, problems, warnings }`, each `{ code, path, message }`; a problem blocks presenting; a warning names what stays local (`UNKNOWN_ENTRY`) or what in `art/` is out of place (`ART_*`) |
 | duplicateId | `shelf.mark_duplicates()`: an array of the absolute paths of the other library folders whose game has this one's id (`.hermretro/identity.json`; one folder reached two ways counts once), or null; the card shows a Same id tag naming them |
-| install | `shelf.installed_from()`: for a game installed from a link, `source` (its canonical repository and folder), `url`, `ref` (its branch), `commit` (installed), `mode` (`game` or `game+source`), `rom` (the ROM the install checked, relative; a game alone's `rom` above is that file), `installedAt` (seconds) and `edited` (its files changed since); null for a game made here. On disk, `.hermretro/install.json`: `backend/library/README.md`, "Installing a game from a link" |
+| install | `shelf.installed_from()`: for a game installed from a link, `source` (its canonical repository and folder), `url`, `ref` (its branch), `commit` (installed), `mode` (`game` or `game+source`), `rom` (the ROM the install checked, relative; a game alone's `rom` above is that file), `installedAt` (seconds), `edited` (its files changed since), `update` (`{ available, version, remoteVersion }` from the update check's cache, null when it cannot be read), `previous` (`{ version, commit }` of the version Go back restores, or null) and `repair` (its checked ROM is missing: Reinstall); null for a game made here. On disk, `.hermretro/install.json`: `backend/library/README.md`, "Installing a game from a link" |
+| version | The card's `gameVersion` (`1.2.3`), or null |
+| job | The game's running change (else its newest) this gateway knows: a `JOB` ("Downloaded games" above), or null |
 | card | `game_card.public()` (`backend/library/game_card.py`), or null without `game.json`: `title`, `tagline`, `description`, `about` (text or null), `genres`, `tags` (lists of text), `controls` (`{ button: what it does }`, `{}` when none), `license` (one of `licence.LICENSES`, or null when the card names none or not one of those), `complete`, `missing` (the fields still needed to present), `hasCover`, `coverForBuild` (the ROM sha the cover was set for, or null) |
 | chat | `{ sessionId, title, conversationId, profile, thisProfile }` of the chat working on it (the last to select it), or null |
 | session | The Build conversation bound to it: `{ storedId, createdAt, thisProfile, profileName, exists }`, or null |
