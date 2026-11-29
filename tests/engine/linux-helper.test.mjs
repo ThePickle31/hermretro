@@ -4,7 +4,7 @@
 // from run to run (ids, times, durations, the session's folder) normalized.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { mkdtemp, readFile, readdir, realpath, rm } from "node:fs/promises";
+import { mkdtemp, readFile, readdir, realpath, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
@@ -108,7 +108,8 @@ async function session(t, options) {
     const files = [];
     for (const name of await readdir(directory)) {
       const bytes = await readFile(path.join(directory, name));
-      files.push({ name: normalize(name), bytes: bytes.length, sha256: MEDIA.get(sha256(bytes)) ?? sha256(bytes) });
+      const mode = ((await stat(path.join(directory, name))).mode & 0o777).toString(8);
+      files.push({ name: normalize(name), mode, bytes: bytes.length, sha256: MEDIA.get(sha256(bytes)) ?? sha256(bytes) });
     }
     files.sort((a, b) => (a.name < b.name ? -1 : 1));
     await matches(name, `${JSON.stringify({ ...JSON.parse(text), files }, null, 1)}\n`);
@@ -212,10 +213,18 @@ test("a session takes at most its screenshot limit", async (t) => {
 test("a recording that reaches its duration finishes on its own", async (t) => {
   const { helper, transcript, call, pin, connect, process, device } = await session(t, { nodes: [videoNode(0)] });
   await connect();
-  await call("start_recording", { durationMs: 1000, captureId: CAPTURE });
+  const before = Date.now();
+  const started = await call("start_recording", { durationMs: 1000, captureId: CAPTURE });
+  const after = Date.now();
+  // The times the copy normalizes: the deadline is the request's time plus its duration, and the recording ran for it.
+  assert.ok(started.recording.deadlineUnixMs >= before + 1000 && started.recording.deadlineUnixMs <= after + 1000);
+  assert.ok(started.recording.durationMs >= 0 && started.recording.durationMs < 1000);
   await process("recording").packet();
   await process("recording").packet();
   await until(() => transcript.some((item) => item.event?.event === "recording_finished"), "the recording's end");
+  const finished = transcript.find((item) => item.event?.event === "recording_finished").event.recording;
+  // A timer can fire a fraction of a millisecond before performance.now() reaches its deadline.
+  assert.ok(finished.durationMs >= 990 && finished.durationMs <= 1000 + 15000, `${finished.durationMs} ms`);
   await until(() => helper.connection === "connected" && device.launched.at(-1).purpose === "preview", "the preview");
   await call("status");
   await call("close");

@@ -15,8 +15,8 @@
     "videoDevices": [
      {
       "deviceId": "linux-video-0000000000000000000000000000000000000000000000000000000000000000",
-      "label": "Chromatic 0",
-      "player": "Player 2",
+      "label": "Chromatic - Player 01",
+      "player": "01",
       "formats": []
      }
     ],
@@ -53,8 +53,8 @@
     "connection": "connected",
     "selection": {
      "videoDeviceId": "linux-video-0000000000000000000000000000000000000000000000000000000000000000",
-     "videoLabel": "Chromatic 0",
-     "player": "Player 2"
+     "videoLabel": "Chromatic - Player 01",
+     "player": "01"
     },
     "permissions": {
      "video": "not_required",
@@ -726,8 +726,8 @@
      "connection": "disconnected",
      "selection": {
       "videoDeviceId": "linux-video-0000000000000000000000000000000000000000000000000000000000000000",
-      "videoLabel": "Chromatic 0",
-      "player": "Player 2"
+      "videoLabel": "Chromatic - Player 01",
+      "player": "01"
      },
      "permissions": {
       "video": "not_required",
@@ -2372,161 +2372,193 @@
  "files": [
   {
    "name": "snapshot-<uuid-10>.png",
+   "mode": "600",
    "bytes": 84,
    "sha256": "<the PNG screenshot>"
   },
   {
    "name": "snapshot-<uuid-11>.png",
+   "mode": "600",
    "bytes": 84,
    "sha256": "<the PNG screenshot>"
   },
   {
    "name": "snapshot-<uuid-12>.png",
+   "mode": "600",
    "bytes": 84,
    "sha256": "<the PNG screenshot>"
   },
   {
    "name": "snapshot-<uuid-13>.png",
+   "mode": "600",
    "bytes": 84,
    "sha256": "<the PNG screenshot>"
   },
   {
    "name": "snapshot-<uuid-14>.png",
+   "mode": "600",
    "bytes": 84,
    "sha256": "<the PNG screenshot>"
   },
   {
    "name": "snapshot-<uuid-15>.png",
+   "mode": "600",
    "bytes": 84,
    "sha256": "<the PNG screenshot>"
   },
   {
    "name": "snapshot-<uuid-16>.png",
+   "mode": "600",
    "bytes": 84,
    "sha256": "<the PNG screenshot>"
   },
   {
    "name": "snapshot-<uuid-17>.png",
+   "mode": "600",
    "bytes": 84,
    "sha256": "<the PNG screenshot>"
   },
   {
    "name": "snapshot-<uuid-18>.png",
+   "mode": "600",
    "bytes": 84,
    "sha256": "<the PNG screenshot>"
   },
   {
    "name": "snapshot-<uuid-19>.png",
+   "mode": "600",
    "bytes": 84,
    "sha256": "<the PNG screenshot>"
   },
   {
    "name": "snapshot-<uuid-20>.png",
+   "mode": "600",
    "bytes": 84,
    "sha256": "<the PNG screenshot>"
   },
   {
    "name": "snapshot-<uuid-21>.png",
+   "mode": "600",
    "bytes": 84,
    "sha256": "<the PNG screenshot>"
   },
   {
    "name": "snapshot-<uuid-22>.png",
+   "mode": "600",
    "bytes": 84,
    "sha256": "<the PNG screenshot>"
   },
   {
    "name": "snapshot-<uuid-23>.png",
+   "mode": "600",
    "bytes": 84,
    "sha256": "<the PNG screenshot>"
   },
   {
    "name": "snapshot-<uuid-24>.png",
+   "mode": "600",
    "bytes": 84,
    "sha256": "<the PNG screenshot>"
   },
   {
    "name": "snapshot-<uuid-25>.png",
+   "mode": "600",
    "bytes": 84,
    "sha256": "<the PNG screenshot>"
   },
   {
    "name": "snapshot-<uuid-26>.png",
+   "mode": "600",
    "bytes": 84,
    "sha256": "<the PNG screenshot>"
   },
   {
    "name": "snapshot-<uuid-27>.png",
+   "mode": "600",
    "bytes": 84,
    "sha256": "<the PNG screenshot>"
   },
   {
    "name": "snapshot-<uuid-28>.png",
+   "mode": "600",
    "bytes": 84,
    "sha256": "<the PNG screenshot>"
   },
   {
    "name": "snapshot-<uuid-29>.png",
+   "mode": "600",
    "bytes": 84,
    "sha256": "<the PNG screenshot>"
   },
   {
    "name": "snapshot-<uuid-2>.png",
+   "mode": "600",
    "bytes": 84,
    "sha256": "<the PNG screenshot>"
   },
   {
    "name": "snapshot-<uuid-30>.png",
+   "mode": "600",
    "bytes": 84,
    "sha256": "<the PNG screenshot>"
   },
   {
    "name": "snapshot-<uuid-31>.png",
+   "mode": "600",
    "bytes": 84,
    "sha256": "<the PNG screenshot>"
   },
   {
    "name": "snapshot-<uuid-32>.png",
+   "mode": "600",
    "bytes": 84,
    "sha256": "<the PNG screenshot>"
   },
   {
    "name": "snapshot-<uuid-33>.png",
+   "mode": "600",
    "bytes": 84,
    "sha256": "<the PNG screenshot>"
   },
   {
    "name": "snapshot-<uuid-3>.png",
+   "mode": "600",
    "bytes": 84,
    "sha256": "<the PNG screenshot>"
   },
   {
    "name": "snapshot-<uuid-4>.png",
+   "mode": "600",
    "bytes": 84,
    "sha256": "<the PNG screenshot>"
   },
   {
    "name": "snapshot-<uuid-5>.png",
+   "mode": "600",
    "bytes": 84,
    "sha256": "<the PNG screenshot>"
   },
   {
    "name": "snapshot-<uuid-6>.png",
+   "mode": "600",
    "bytes": 84,
    "sha256": "<the PNG screenshot>"
   },
   {
    "name": "snapshot-<uuid-7>.png",
+   "mode": "600",
    "bytes": 84,
    "sha256": "<the PNG screenshot>"
   },
   {
    "name": "snapshot-<uuid-8>.png",
+   "mode": "600",
    "bytes": 84,
    "sha256": "<the PNG screenshot>"
   },
   {
    "name": "snapshot-<uuid-9>.png",
+   "mode": "600",
    "bytes": 84,
    "sha256": "<the PNG screenshot>"
   }

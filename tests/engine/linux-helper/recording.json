@@ -15,8 +15,8 @@
     "videoDevices": [
      {
       "deviceId": "linux-video-0000000000000000000000000000000000000000000000000000000000000000",
-      "label": "Chromatic 0",
-      "player": "Player 2",
+      "label": "Chromatic - Player 01",
+      "player": "01",
       "formats": []
      }
     ],
@@ -53,8 +53,8 @@
     "connection": "connected",
     "selection": {
      "videoDeviceId": "linux-video-0000000000000000000000000000000000000000000000000000000000000000",
-     "videoLabel": "Chromatic 0",
-     "player": "Player 2"
+     "videoLabel": "Chromatic - Player 01",
+     "player": "01"
     },
     "permissions": {
      "video": "not_required",
@@ -114,8 +114,8 @@
      "connection": "disconnected",
      "selection": {
       "videoDeviceId": "linux-video-0000000000000000000000000000000000000000000000000000000000000000",
-      "videoLabel": "Chromatic 0",
-      "player": "Player 2"
+      "videoLabel": "Chromatic - Player 01",
+      "player": "01"
      },
      "permissions": {
       "video": "not_required",
@@ -164,8 +164,8 @@
     "connection": "connected",
     "selection": {
      "videoDeviceId": "linux-video-0000000000000000000000000000000000000000000000000000000000000000",
-     "videoLabel": "Chromatic 0",
-     "player": "Player 2"
+     "videoLabel": "Chromatic - Player 01",
+     "player": "01"
     },
     "permissions": {
      "video": "not_required",
@@ -241,8 +241,8 @@
     "connection": "connected",
     "selection": {
      "videoDeviceId": "linux-video-0000000000000000000000000000000000000000000000000000000000000000",
-     "videoLabel": "Chromatic 0",
-     "player": "Player 2"
+     "videoLabel": "Chromatic - Player 01",
+     "player": "01"
     },
     "permissions": {
      "video": "not_required",
@@ -395,8 +395,8 @@
      "connection": "disconnected",
      "selection": {
       "videoDeviceId": "linux-video-0000000000000000000000000000000000000000000000000000000000000000",
-      "videoLabel": "Chromatic 0",
-      "player": "Player 2"
+      "videoLabel": "Chromatic - Player 01",
+      "player": "01"
      },
      "permissions": {
       "video": "not_required",
@@ -515,8 +515,8 @@
     "connection": "connected",
     "selection": {
      "videoDeviceId": "linux-video-0000000000000000000000000000000000000000000000000000000000000000",
-     "videoLabel": "Chromatic 0",
-     "player": "Player 2"
+     "videoLabel": "Chromatic - Player 01",
+     "player": "01"
     },
     "permissions": {
      "video": "not_required",
@@ -658,8 +658,8 @@
      "connection": "disconnected",
      "selection": {
       "videoDeviceId": "linux-video-0000000000000000000000000000000000000000000000000000000000000000",
-      "videoLabel": "Chromatic 0",
-      "player": "Player 2"
+      "videoLabel": "Chromatic - Player 01",
+      "player": "01"
      },
      "permissions": {
       "video": "not_required",
@@ -790,8 +790,8 @@
     "connection": "connected",
     "selection": {
      "videoDeviceId": "linux-video-0000000000000000000000000000000000000000000000000000000000000000",
-     "videoLabel": "Chromatic 0",
-     "player": "Player 2"
+     "videoLabel": "Chromatic - Player 01",
+     "player": "01"
     },
     "permissions": {
      "video": "not_required",
@@ -983,8 +983,8 @@
      "connection": "disconnected",
      "selection": {
       "videoDeviceId": "linux-video-0000000000000000000000000000000000000000000000000000000000000000",
-      "videoLabel": "Chromatic 0",
-      "player": "Player 2"
+      "videoLabel": "Chromatic - Player 01",
+      "player": "01"
      },
      "permissions": {
       "video": "not_required",
@@ -1151,8 +1151,8 @@
     "connection": "disconnected",
     "selection": {
      "videoDeviceId": "linux-video-0000000000000000000000000000000000000000000000000000000000000000",
-     "videoLabel": "Chromatic 0",
-     "player": "Player 2"
+     "videoLabel": "Chromatic - Player 01",
+     "player": "01"
     },
     "permissions": {
      "video": "not_required",
@@ -1326,8 +1326,8 @@
     "videoDevices": [
      {
       "deviceId": "linux-video-0000000000000000000000000000000000000000000000000000000000000000",
-      "label": "Chromatic 0",
-      "player": "Player 2",
+      "label": "Chromatic - Player 01",
+      "player": "01",
       "formats": []
      }
     ],
@@ -1364,8 +1364,8 @@
     "connection": "connected",
     "selection": {
      "videoDeviceId": "linux-video-0000000000000000000000000000000000000000000000000000000000000000",
-     "videoLabel": "Chromatic 0",
-     "player": "Player 2"
+     "videoLabel": "Chromatic - Player 01",
+     "player": "01"
     },
     "permissions": {
      "video": "not_required",
@@ -1575,8 +1575,8 @@
      "connection": "disconnected",
      "selection": {
       "videoDeviceId": "linux-video-0000000000000000000000000000000000000000000000000000000000000000",
-      "videoLabel": "Chromatic 0",
-      "player": "Player 2"
+      "videoLabel": "Chromatic - Player 01",
+      "player": "01"
      },
      "permissions": {
       "video": "not_required",
@@ -2127,16 +2127,19 @@
  "files": [
   {
    "name": "capture-<uuid-2>.webm",
+   "mode": "600",
    "bytes": 87,
    "sha256": "4429e0c2809108426c6e485aed4ed4b89a64d5c035df7dd442a1a520ad6b598f"
   },
   {
    "name": "capture-<uuid-4>.webm",
+   "mode": "600",
    "bytes": 29,
    "sha256": "<a WebM packet>"
   },
   {
    "name": "preview-<uuid-3>.jpeg",
+   "mode": "600",
    "bytes": 287,
    "sha256": "<the JPEG frame>"
   }
