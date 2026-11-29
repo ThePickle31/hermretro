@@ -291,7 +291,10 @@ class Installing(Base):
         again = self.install(link)  # the same game from the same source is an update
         self.assertEqual((again["root"], again["changed"]), (first["root"], False))
         _, elsewhere = make_game_repo(self.repos, name="copy")
-        self.assertEqual(self.inspect(elsewhere)["alreadyInstalled"][0]["sameSource"], False)
+        found = self.inspect(elsewhere)
+        self.assertEqual(found["alreadyInstalled"][0]["sameSource"], False)
+        self.assertEqual(found["blocked"], {"code": "ALREADY_HAVE", "error": installs.ALREADY_HAVE})
+        self.assertIsNone(self.inspect(link)["blocked"])  # the same source is an update
         self.assertEqual(
             self.refused("ALREADY_HAVE", lambda: self.install(elsewhere)).details["alreadyInstalled"][0]["root"],
             first["root"],

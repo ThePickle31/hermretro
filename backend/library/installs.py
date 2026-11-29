@@ -40,12 +40,14 @@ from .install_swap import unique_folder
 from .install_updates import remote_tip
 
 MAX_README_CHARS = 64 * 1024
+ALREADY_HAVE = "You already have this game from another source. Remix it to keep both."
 
 
 def inspect(link, *, registry: Registry | None = None, allow_local: bool = False) -> dict:
     """What the link holds now, read from a fetch in a temporary folder outside the games: ``{ok, source, commit,
     title, id, version, format, author, licence, mode, modes, containsCode, rom, cover, readme, problems, warnings,
-    needsBuildConsent, plugins, alreadyInstalled}``. ``ok`` false (with ``problems``) when it holds no game this
+    needsBuildConsent, plugins, alreadyInstalled, blocked}`` (``blocked``: why it cannot install at all, the same game
+    from another source, ``ALREADY_HAVE``; else None). ``ok`` false (with ``problems``) when it holds no game this
     hermretro reads; otherwise ``modes`` says what each install mode would take: ``{game: REPORT, "game+source":
     REPORT | null}`` (null when it has no source), each ``REPORT`` ``{ok, problems, size}``, so a game whose source
     is broken can still install alone. ``source`` (``{canonical, url, ref, subdir}``) and ``commit`` are what
@@ -64,6 +66,7 @@ def inspect(link, *, registry: Registry | None = None, allow_local: bool = False
         with_source = _review(folder, workspace / "game+source", "game+source") if project else None
         reported = (with_source or alone)[1]
         plugins = with_source[1].get("plugins", []) if with_source else []
+        holders = _holders(steps.registry_of(registry), card["id"], source)
         return {
             "ok": True,
             "source": source.record(),
@@ -84,7 +87,10 @@ def inspect(link, *, registry: Registry | None = None, allow_local: bool = False
             "warnings": reported.get("warnings", []),
             "needsBuildConsent": project,
             "plugins": plugins,
-            "alreadyInstalled": _holders(steps.registry_of(registry), card["id"], source),
+            "alreadyInstalled": holders,
+            "blocked": {"code": "ALREADY_HAVE", "error": ALREADY_HAVE}
+            if holders and not any(holder["sameSource"] for holder in holders)
+            else None,
         }
 
 
@@ -142,11 +148,7 @@ def install(
             if holders:
                 same = [holder for holder in holders if holder["sameSource"]]
                 if not same:
-                    raise InstallError(
-                        "ALREADY_HAVE",
-                        "You already have this game from another source. Remix it to keep both.",
-                        alreadyInstalled=holders,
-                    )
+                    raise InstallError("ALREADY_HAVE", ALREADY_HAVE, alreadyInstalled=holders)
                 return update(
                     same[0]["root"],
                     source=source,
