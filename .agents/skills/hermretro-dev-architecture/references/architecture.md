@@ -63,7 +63,7 @@ Every folder in the repository.
 | `tools/bundle/` | Builds page/ into the generated files and lints it (ESLint config and the boundary rules) |
 | `tools/ci/` | Clean install, toolchain preparation and Hermes API checks used by CI |
 | `tools/engine/` | Engine helpers: manifest, schema reconciliation, the event catalog, the bundle built from the engine's modules (`bundle.mjs`) the module-by-module comparison of two bundles (`compare_bundles.mjs`), and the proof that a reorganisation of `src/` only moved whole modules (`compare_moves.mjs`: each module after paired with one of the same code before, and every path it names reaching the pair of what it reached; a declaration moved between modules needs a proof of its own) |
-| `tools/engine/npm/` | Pinned npm tools for building and comparing the engine's bundle: its esbuild, the packages it includes, and acorn and eslint-scope |
+| `tools/engine/npm/` | Pinned npm tools for building and comparing the engine's bundle: its esbuild, the packages it includes, acorn and eslint-scope; and jsdom, for the engine's tests of the capture page's client |
 | `tools/debug/` | Debugging helpers for a running gateway |
 | `tools/dev/` | The development loop against the local Hermes: live checkout, plugin reload, page watch and live preview, and the sandbox (a private Hermes with a scripted model and a headless browser) (python tools/dev) |
 | `tools/npm/` | Pinned npm tools for development only |

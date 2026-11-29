@@ -1,0 +1,662 @@
+[
+  {
+    "step": "connected",
+    "value": {
+      "#capture-app": {
+        "aria-label": "Chromatic device capture"
+      },
+      "#device-view": {
+        "aria-label": "Physical Chromatic"
+      },
+      "#sound": {
+        "disabled": true,
+        "aria-label": "USB audio capture is not supported on Linux in this build.",
+        "aria-pressed": "true",
+        "title": "Unmute selected device audio",
+        "data-tooltip": "USB audio capture is not supported on Linux in this build."
+      },
+      "#play": {
+        "disabled": true,
+        "aria-label": "Playback controls are available in emulation",
+        "title": "Playback controls are available in emulation",
+        "data-tooltip": "Playback controls are available in emulation"
+      },
+      "#annotate": {
+        "aria-label": "Annotate the live device view",
+        "title": "Annotate the live device view",
+        "data-tooltip": "Annotate the live device view"
+      },
+      "#settings-open": {
+        "aria-label": "Capture settings",
+        "title": "Capture settings",
+        "data-tooltip": "Capture settings",
+        "text": "⋯"
+      },
+      "#device-shell": {
+        "aria-hidden": "true",
+        "src": "./assets/devices/chromatic-codex.webp"
+      },
+      "#video": {
+        "src": "<a frame>",
+        "data": {
+          "captureMetrics": "<measurement>",
+          "nativeSessionId": "<native-session>",
+          "frameId": "1",
+          "frameSha256": "798823acb665a2e1257c18ced921e6ede0a146beab8b09c70efa8f58a530f361",
+          "sourcePts": "1",
+          "transferMs": "<ms>",
+          "transferScope": "fetch-to-body-includes-service-wait",
+          "serviceWaitMs": "<ms>",
+          "decodeMs": "<ms>",
+          "connectionId": "<connection>",
+          "previewSequence": "1"
+        }
+      },
+      "#device-empty": {
+        "hidden": true
+      },
+      "#device-empty-message": {
+        "text": "Connect your Chromatic to see its live view."
+      },
+      "#empty-settings": {
+        "text": "Connect"
+      },
+      "#skin-codex": {
+        "aria-label": "DevDay Edition",
+        "aria-pressed": "true",
+        "title": "DevDay Edition",
+        "data-tooltip": "DevDay Edition"
+      },
+      "#skin-transparent-green": {
+        "aria-label": "Transparent Green",
+        "aria-pressed": "false",
+        "title": "Transparent Green",
+        "data-tooltip": "Transparent Green"
+      },
+      "#skin-transparent-red": {
+        "aria-label": "Transparent Red",
+        "aria-pressed": "false",
+        "title": "Transparent Red",
+        "data-tooltip": "Transparent Red"
+      },
+      "#skin-transparent-smoke": {
+        "aria-label": "Transparent Smoke",
+        "aria-pressed": "false",
+        "title": "Transparent Smoke",
+        "data-tooltip": "Transparent Smoke"
+      },
+      "#skin-transparent-purple": {
+        "aria-label": "Transparent Purple",
+        "aria-pressed": "false",
+        "title": "Transparent Purple",
+        "data-tooltip": "Transparent Purple"
+      },
+      "#skin-supply-co": {
+        "aria-label": "Supply Co. Edition",
+        "aria-pressed": "false",
+        "title": "Supply Co. Edition",
+        "data-tooltip": "Supply Co. Edition"
+      },
+      "#skin-cloud": {
+        "aria-label": "Cloud",
+        "aria-pressed": "false",
+        "title": "Cloud",
+        "data-tooltip": "Cloud"
+      },
+      "#skin-midnight": {
+        "aria-label": "Midnight",
+        "aria-pressed": "false",
+        "title": "Midnight",
+        "data-tooltip": "Midnight"
+      },
+      "#skin-wave": {
+        "aria-label": "Wave",
+        "aria-pressed": "false",
+        "title": "Wave",
+        "data-tooltip": "Wave"
+      },
+      "#skin-leaf": {
+        "aria-label": "Leaf",
+        "aria-pressed": "false",
+        "title": "Leaf",
+        "data-tooltip": "Leaf"
+      },
+      "#skin-inferno": {
+        "aria-label": "Inferno",
+        "aria-pressed": "false",
+        "title": "Inferno",
+        "data-tooltip": "Inferno"
+      },
+      "#skin-volt": {
+        "aria-label": "Volt",
+        "aria-pressed": "false",
+        "title": "Volt",
+        "data-tooltip": "Volt"
+      },
+      "#skin-bubblegum": {
+        "aria-label": "Bubblegum",
+        "aria-pressed": "false",
+        "title": "Bubblegum",
+        "data-tooltip": "Bubblegum"
+      },
+      "#screenshot": {
+        "aria-label": "Screenshot",
+        "title": "Save the current physical-device frame as PNG",
+        "data-tooltip": "Save the current physical-device frame as PNG"
+      },
+      "#record": {
+        "aria-label": "Record physical feed",
+        "title": "Record 8× video at native device cadence; keep streaming when recording ends",
+        "data-tooltip": "Record 8× video at native device cadence; keep streaming when recording ends"
+      },
+      "#stop": {
+        "hidden": true,
+        "aria-label": "Stop recording",
+        "title": "Stop and save the recording; keep the live stream connected",
+        "data-tooltip": "Stop and save the recording; keep the live stream connected"
+      },
+      "#state": {
+        "role": "status",
+        "data-recording": "false"
+      },
+      "#view-feedback": {
+        "role": "status"
+      },
+      "#recovery": {
+        "hidden": true,
+        "role": "status",
+        "text": "A partial recording was saved. Ask Hermes to recover it."
+      },
+      "#screenshot-recovery": {
+        "hidden": true,
+        "role": "status"
+      },
+      "#settings-dialog": {
+        "open": false
+      },
+      "#settings-title": {
+        "text": "Capture settings"
+      },
+      "#settings-close": {
+        "aria-label": "Close settings",
+        "title": "Close settings",
+        "data-tooltip": "Close settings",
+        "text": "×"
+      },
+      "#settings-connection": {
+        "role": "tab",
+        "aria-selected": "true",
+        "text": "Connection"
+      },
+      "#settings-recording": {
+        "role": "tab",
+        "aria-selected": "false",
+        "text": "Recording"
+      },
+      "#settings-connection-panel": {
+        "role": "tabpanel"
+      },
+      "#capture-consent-help": {},
+      "#capture-permission-help": {
+        "hidden": true,
+        "text": "Allow camera and microphone access to use live capture."
+      },
+      "#permission-status": {
+        "hidden": true,
+        "role": "status"
+      },
+      "#capture-device-field": {},
+      "#device-label": {
+        "text": "Device"
+      },
+      "#refresh": {
+        "disabled": true,
+        "aria-label": "Refresh devices",
+        "title": "Refresh available Chromatic devices",
+        "data-tooltip": "Refresh available Chromatic devices",
+        "text": "Refresh"
+      },
+      "#camera": {
+        "hidden": true,
+        "disabled": true,
+        "value": "video-1",
+        "aria-hidden": "true",
+        "text": "Select deviceChromatic - Player 01"
+      },
+      "#device-picker-trigger": {
+        "hidden": true,
+        "disabled": true
+      },
+      "#device-picker-value": {
+        "text": "Chromatic - Player 01"
+      },
+      "#device-picker-list": {
+        "hidden": true,
+        "role": "listbox",
+        "text": "Chromatic - Player 01"
+      },
+      "#single-device": {
+        "text": "Chromatic - Player 01"
+      },
+      "#connection-hint": {
+        "role": "status"
+      },
+      "#audio-hint": {
+        "role": "status"
+      },
+      "#guidance": {
+        "role": "status",
+        "text": "USB audio is not available on Linux."
+      },
+      "#details": {},
+      "#capture-enable": {
+        "hidden": true,
+        "text": "Enable capture",
+        "data": {
+          "primary": "true"
+        }
+      },
+      "#connect": {
+        "hidden": true,
+        "title": "Connect the selected Chromatic",
+        "data-tooltip": "Connect the selected Chromatic",
+        "text": "Connect",
+        "data": {
+          "primary": "true"
+        }
+      },
+      "#disconnect": {
+        "title": "Disconnect and save any recording",
+        "data-tooltip": "Disconnect and save any recording",
+        "text": "Disconnect"
+      },
+      "#settings-recording-panel": {
+        "hidden": true,
+        "role": "tabpanel"
+      },
+      "#duration": {
+        "value": "180",
+        "title": "Default 3 minutes; maximum 10 minutes"
+      },
+      "#saved": {
+        "hidden": true,
+        "role": "status"
+      },
+      "#cgv-preview-error-heading": {},
+      "#cgv-preview-error-summary": {},
+      "#cgv-tooltip": {
+        "hidden": true,
+        "role": "tooltip"
+      },
+      "dialog.cgv-dialog cgv-error": {
+        "open": false,
+        "role": "alertdialog",
+        "data": {
+          "previewError": "true"
+        }
+      }
+    }
+  },
+  {
+    "step": "a status while connecting",
+    "value": {
+      "#annotate": {
+        "disabled": true,
+        "aria-label": "Annotate the live device view",
+        "title": "Annotate the live device view",
+        "data-tooltip": "Annotate the live device view"
+      },
+      "#video": {
+        "hidden": true,
+        "data": {
+          "captureMetrics": "<measurement>"
+        }
+      },
+      "#device-empty": {},
+      "#screenshot": {
+        "disabled": true,
+        "aria-label": "Screenshot",
+        "title": "Save the current physical-device frame as PNG",
+        "data-tooltip": "Save the current physical-device frame as PNG"
+      },
+      "#record": {
+        "disabled": true,
+        "aria-label": "Record physical feed",
+        "title": "Record 8× video at native device cadence; keep streaming when recording ends",
+        "data-tooltip": "Record 8× video at native device cadence; keep streaming when recording ends"
+      },
+      "#state": {
+        "role": "status",
+        "data-recording": "false",
+        "text": "Connecting to your Chromatic…"
+      },
+      "#refresh": {
+        "aria-label": "Refresh devices",
+        "title": "Refresh available Chromatic devices",
+        "data-tooltip": "Refresh available Chromatic devices",
+        "text": "Refresh"
+      },
+      "#camera": {
+        "hidden": true,
+        "value": "video-1",
+        "aria-hidden": "true",
+        "text": "Select deviceChromatic - Player 01"
+      },
+      "#device-picker-trigger": {
+        "hidden": true
+      },
+      "#connect": {
+        "title": "Connect the selected Chromatic",
+        "data-tooltip": "Connect the selected Chromatic",
+        "text": "Connect",
+        "data": {
+          "primary": "true"
+        }
+      },
+      "#disconnect": {
+        "hidden": true,
+        "title": "Disconnect and save any recording",
+        "data-tooltip": "Disconnect and save any recording",
+        "text": "Disconnect"
+      }
+    }
+  },
+  {
+    "step": "connected again",
+    "value": {
+      "#annotate": {
+        "aria-label": "Annotate the live device view",
+        "title": "Annotate the live device view",
+        "data-tooltip": "Annotate the live device view"
+      },
+      "#video": {
+        "src": "<a frame>",
+        "data": {
+          "captureMetrics": "<measurement>",
+          "nativeSessionId": "<native-session>",
+          "frameId": "1",
+          "frameSha256": "798823acb665a2e1257c18ced921e6ede0a146beab8b09c70efa8f58a530f361",
+          "sourcePts": "1",
+          "transferMs": "<ms>",
+          "transferScope": "fetch-to-body-includes-service-wait",
+          "serviceWaitMs": "<ms>",
+          "decodeMs": "<ms>",
+          "connectionId": "<connection>",
+          "previewSequence": "1"
+        }
+      },
+      "#device-empty": {
+        "hidden": true
+      },
+      "#screenshot": {
+        "aria-label": "Screenshot",
+        "title": "Save the current physical-device frame as PNG",
+        "data-tooltip": "Save the current physical-device frame as PNG"
+      },
+      "#record": {
+        "aria-label": "Record physical feed",
+        "title": "Record 8× video at native device cadence; keep streaming when recording ends",
+        "data-tooltip": "Record 8× video at native device cadence; keep streaming when recording ends"
+      },
+      "#state": {
+        "role": "status",
+        "data-recording": "false"
+      },
+      "#refresh": {
+        "disabled": true,
+        "aria-label": "Refresh devices",
+        "title": "Refresh available Chromatic devices",
+        "data-tooltip": "Refresh available Chromatic devices",
+        "text": "Refresh"
+      },
+      "#camera": {
+        "hidden": true,
+        "disabled": true,
+        "value": "video-1",
+        "aria-hidden": "true",
+        "text": "Select deviceChromatic - Player 01"
+      },
+      "#device-picker-trigger": {
+        "hidden": true,
+        "disabled": true
+      },
+      "#connect": {
+        "hidden": true,
+        "title": "Connect the selected Chromatic",
+        "data-tooltip": "Connect the selected Chromatic",
+        "text": "Connect",
+        "data": {
+          "primary": "true"
+        }
+      },
+      "#disconnect": {
+        "title": "Disconnect and save any recording",
+        "data-tooltip": "Disconnect and save any recording",
+        "text": "Disconnect"
+      }
+    }
+  },
+  {
+    "step": "a status saying the frame cannot be verified",
+    "value": {
+      "#video": {
+        "hidden": true,
+        "data": {
+          "captureMetrics": "<measurement>"
+        }
+      },
+      "#cgv-preview-error-heading": {
+        "text": "Live video unavailable"
+      },
+      "#cgv-preview-error-summary": {
+        "text": "The device video could not be verified. Reconnect your Chromatic."
+      },
+      "dialog.cgv-dialog cgv-error": {
+        "open": true,
+        "role": "alertdialog",
+        "data": {
+          "previewError": "true"
+        }
+      }
+    }
+  },
+  {
+    "step": "verified again",
+    "value": {
+      "#video": {
+        "src": "<a frame>",
+        "data": {
+          "captureMetrics": "<measurement>",
+          "nativeSessionId": "<native-session>",
+          "frameId": "1",
+          "frameSha256": "798823acb665a2e1257c18ced921e6ede0a146beab8b09c70efa8f58a530f361",
+          "sourcePts": "1",
+          "transferMs": "<ms>",
+          "transferScope": "fetch-to-body-includes-service-wait",
+          "serviceWaitMs": "<ms>",
+          "decodeMs": "<ms>",
+          "connectionId": "<connection>",
+          "previewSequence": "1"
+        }
+      },
+      "dialog.cgv-dialog cgv-error": {
+        "open": false,
+        "role": "alertdialog",
+        "data": {
+          "previewError": "true"
+        }
+      }
+    }
+  },
+  {
+    "step": "a status no longer active",
+    "value": {
+      "#video": {
+        "hidden": true,
+        "data": {
+          "captureMetrics": "<measurement>"
+        }
+      },
+      "#state": {
+        "role": "status",
+        "data-recording": "false",
+        "text": "Device view disconnected — reopen it to connect."
+      },
+      "#connection-hint": {
+        "role": "status",
+        "text": "Reopen the device view to connect."
+      },
+      "#capture-enable": {
+        "hidden": true,
+        "disabled": true,
+        "text": "Enable capture",
+        "data": {
+          "primary": "true"
+        }
+      }
+    }
+  },
+  {
+    "step": "active again",
+    "value": {
+      "#video": {
+        "src": "<a frame>",
+        "data": {
+          "captureMetrics": "<measurement>",
+          "nativeSessionId": "<native-session>",
+          "frameId": "1",
+          "frameSha256": "798823acb665a2e1257c18ced921e6ede0a146beab8b09c70efa8f58a530f361",
+          "sourcePts": "1",
+          "transferMs": "<ms>",
+          "transferScope": "fetch-to-body-includes-service-wait",
+          "serviceWaitMs": "<ms>",
+          "decodeMs": "<ms>",
+          "connectionId": "<connection>",
+          "previewSequence": "1"
+        }
+      },
+      "#state": {
+        "role": "status",
+        "data-recording": "false"
+      },
+      "#connection-hint": {
+        "role": "status"
+      },
+      "#capture-enable": {
+        "hidden": true,
+        "text": "Enable capture",
+        "data": {
+          "primary": "true"
+        }
+      }
+    }
+  },
+  {
+    "step": "the helper failed",
+    "value": {
+      "#annotate": {
+        "disabled": true,
+        "aria-label": "Annotate the live device view",
+        "title": "Annotate the live device view",
+        "data-tooltip": "Annotate the live device view"
+      },
+      "#video": {
+        "hidden": true,
+        "data": {
+          "captureMetrics": "<measurement>"
+        }
+      },
+      "#device-empty": {},
+      "#device-empty-message": {
+        "text": "Device capture is off."
+      },
+      "#screenshot": {
+        "disabled": true,
+        "aria-label": "Screenshot",
+        "title": "Save the current physical-device frame as PNG",
+        "data-tooltip": "Save the current physical-device frame as PNG"
+      },
+      "#record": {
+        "disabled": true,
+        "aria-label": "Record physical feed",
+        "title": "Record 8× video at native device cadence; keep streaming when recording ends",
+        "data-tooltip": "Record 8× video at native device cadence; keep streaming when recording ends"
+      },
+      "#connect": {
+        "disabled": true,
+        "title": "Connect the selected Chromatic",
+        "data-tooltip": "Connect the selected Chromatic",
+        "text": "Connect",
+        "data": {
+          "primary": "true"
+        }
+      },
+      "#disconnect": {
+        "hidden": true,
+        "title": "Disconnect and save any recording",
+        "data-tooltip": "Disconnect and save any recording",
+        "text": "Disconnect"
+      },
+      "#duration": {
+        "disabled": true,
+        "value": "180",
+        "title": "Default 3 minutes; maximum 10 minutes"
+      },
+      "#cgv-preview-error-heading": {
+        "text": "Device capture needs attention"
+      },
+      "#cgv-preview-error-summary": {
+        "text": "The capture action could not finish. Copy the error for help."
+      },
+      "dialog.cgv-dialog cgv-error": {
+        "open": true,
+        "role": "alertdialog",
+        "data": {
+          "previewError": "true"
+        }
+      }
+    }
+  },
+  {
+    "step": "after the failure",
+    "value": {
+      "dialog.cgv-dialog cgv-error": {
+        "open": false,
+        "role": "alertdialog",
+        "data": {
+          "previewError": "true"
+        }
+      }
+    }
+  },
+  {
+    "step": "controls sent",
+    "value": [
+      {
+        "method": "POST",
+        "route": "control",
+        "body": {
+          "sessionId": "<id-1>",
+          "generation": 1,
+          "action": "list_devices"
+        },
+        "status": 200
+      },
+      {
+        "method": "POST",
+        "route": "control",
+        "body": {
+          "sessionId": "<id-1>",
+          "generation": 1,
+          "action": "connect",
+          "inventoryId": "<inventory>",
+          "selection": {
+            "videoId": "video-1",
+            "videoLabel": "Chromatic - Player 01"
+          }
+        },
+        "status": 200
+      }
+    ]
+  }
+]

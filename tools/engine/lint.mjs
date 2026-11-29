@@ -26,6 +26,14 @@ export const BROWSER = [
   'engine/src/web-annotations/**/*.js',
   'engine/src/device-capture/device-picker.js',
   'engine/src/device-capture/native-client.js',
+  'engine/src/device-capture/native-client-colors.js',
+  'engine/src/device-capture/native-client-feed.js',
+  'engine/src/device-capture/native-client-frame.js',
+  'engine/src/device-capture/native-client-metrics.js',
+  'engine/src/device-capture/native-client-notices.js',
+  'engine/src/device-capture/native-client-settings.js',
+  'engine/src/device-capture/native-client-stage-trace.js',
+  'engine/src/device-capture/native-client-view.js',
   'engine/src/device-capture/native-entry.js',
   'engine/src/device-capture/native-timing-diagnostics.js'
 ]

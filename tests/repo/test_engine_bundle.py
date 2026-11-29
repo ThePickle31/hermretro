@@ -314,8 +314,12 @@ class EnginePackagesTests(unittest.TestCase):
                 self.assertIn(name, pinned)
                 for field in ("version", "resolved", "integrity"):
                     self.assertEqual(pinned[name].get(field), package.get(field))
-        # Anything else is a build tool or what one needs.
-        tools, needed = ["node_modules/esbuild", "node_modules/acorn", "node_modules/eslint-scope"], set()
+        # Anything else is a build tool, the browser the engine's tests run its browser scripts in (jsdom), or what one
+        # needs.
+        tools, needed = (
+            ["node_modules/esbuild", "node_modules/acorn", "node_modules/eslint-scope", "node_modules/jsdom"],
+            set(),
+        )
         while tools:
             name = tools.pop()
             if name in needed:
