@@ -1,10 +1,14 @@
 // A stand-in for scripts/emulator_worker.py that speaks its line protocol: one JSON request a line on stdin, one JSON
 // answer a line on stdout. What it answers to recording_status is named by the recording folder's name; `state` answers
-// unless an earlier request asked it not to. The emulator's tests start it in place of Python (emulator-worker.test.mjs).
+// unless an earlier request asked it not to; `close` leaves a mark in the project before it ends. The emulator's tests
+// start it in place of Python (emulator-worker.test.mjs).
+import { writeFileSync } from "node:fs";
 import { createInterface } from "node:readline";
 import path from "node:path";
 
 const FINALIZED = "This recording is finalized; restart the ROM before advancing or changing inputs";
+// The project folder the service passes as `--root <folder>`.
+const root = process.argv[process.argv.indexOf("--root") + 1];
 let silentState = false;
 const answer = (value) => process.stdout.write(`${JSON.stringify(value)}\n`);
 const fail = (id, error) => answer({ id, error });
@@ -73,6 +77,8 @@ createInterface({ input: process.stdin, crlfDelay: Infinity }).on("line", (line)
   else if (method === "state") {
     if (!silentState) answer({ id, result: { id, state: "idle" } });
   } else if (method === "close") {
+    // What the test reads to know the close request itself came, not only the end of the input.
+    writeFileSync(path.join(root, "closed-by-request"), "");
     answer({ id, result: { closed: true } });
     process.exit(0);
   } else fail(id, { message: `The stand-in worker does not answer ${method}` });

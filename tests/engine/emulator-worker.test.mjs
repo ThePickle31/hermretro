@@ -5,7 +5,7 @@
 // worker, or, when asked to keep the session, only itself. The worker is fake-emulator-worker.mjs, started in place of
 // Python, so no ROM runs and PyBoy is not needed.
 import assert from "node:assert/strict";
-import { chmod, mkdir, mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
+import { access, chmod, mkdir, mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
@@ -31,19 +31,27 @@ const SCENARIOS = [
   "silent-state",
 ];
 
+/** A path as one literal word for the shell: single quotes, each quote in it closed, escaped and reopened. */
+const shellWord = (value) => `'${value.replaceAll("'", "'\\''")}'`;
+
 /** A service whose "Python" starts the fake worker, over a project with one folder for each of its scenarios. */
 async function service(t, requestTimeoutMs = 5_000) {
   const root = await realpath(await mkdtemp(path.join(tmpdir(), "hermretro-emulator-worker-")));
+  let emulator;
+  // The service gives its recording lease back (a file in the project) as it closes: the project goes after, whatever
+  // the close or the setup did.
+  t.after(async () => {
+    try {
+      await emulator?.close();
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
   for (const name of SCENARIOS) await mkdir(path.join(root, name));
   const python = path.join(root, "python");
-  await writeFile(python, `#!/bin/sh\nexec ${JSON.stringify(process.execPath)} ${JSON.stringify(WORKER)}\n`);
+  await writeFile(python, `#!/bin/sh\nexec ${shellWord(process.execPath)} ${shellWord(WORKER)} "$@"\n`);
   await chmod(python, 0o700);
-  const emulator = new EmulatorService({ projectRoot: root, pythonPath: python, workerPath: WORKER, requestTimeoutMs });
-  // The service gives its recording lease back (a file in the project) as it closes: the project goes after.
-  t.after(async () => {
-    await emulator.close();
-    await rm(root, { recursive: true, force: true });
-  });
+  emulator = new EmulatorService({ projectRoot: root, pythonPath: python, workerPath: WORKER, requestTimeoutMs });
   return { emulator, root };
 }
 
@@ -183,5 +191,7 @@ test("closing sends the worker its close and waits for it to end", async (t) => 
   const { emulator, root } = await service(t);
   await status(emulator, root, "ok");
   await emulator.close();
+  await access(path.join(root, "closed-by-request"));
+  assert.equal(emulator.recordingAccessDiagnostic().localTransports.workerTransportsAwaitingClose, 0);
   await assert.rejects(emulator.status(), /No emulator session is running; run a ROM first/);
 });
