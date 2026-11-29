@@ -439,18 +439,14 @@ def make_installed_game(
     return identifier, root
 
 
-def bind_before(registry, identifier: str, stored: str) -> None:
-    """The binding of ``identifier`` to the conversation ``stored`` as an earlier hermretro made it, written straight
-    into the library: a game installed without its source kept one it may no longer get (``bindings.bind``
-    refuses it)."""
+def bind_before(registry, identifier: str, stored: str, profile: str | None = None) -> None:
+    """The binding of ``identifier`` to the conversation ``stored`` (in ``profile``, else this one) as an earlier
+    hermretro made it, written straight into the library: a game installed without its source kept one it may no
+    longer get (``bindings.bind`` refuses it)."""
+    profile = profile or hermes_host._profile_identity()
     with registry._locked():
         data = registry.load()
         entry = data["games"][identifier]
-        entry["session"] = {
-            "storedId": stored,
-            "profile": hermes_host._profile_identity(),
-            "createdAt": 1.0,
-            "aliases": [],
-        }
-        entry["chat"] = {"conversationId": stored, "sessionId": stored, "profile": hermes_host._profile_identity()}
+        entry["session"] = {"storedId": stored, "profile": profile, "createdAt": 1.0, "aliases": []}
+        entry["chat"] = {"conversationId": stored, "sessionId": stored, "profile": profile}
         registry._save(data)

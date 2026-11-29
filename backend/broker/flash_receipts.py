@@ -71,6 +71,12 @@ class FlashReceiptsMixin:
         result = snapshot.get("result")
         return result if isinstance(result, dict) else {}
 
+    def _status(self) -> dict:
+        with self.page_lock:
+            session = self.page_session
+            shown = {"game": session["game"], "state": session["state"]} if session else None
+        return {"ok": True, "session": shown, "records": library.device_records.page_records(self.device_dir)}
+
     def _check(self, request: dict) -> dict:
         """Ask a fresh worker how the ``unknown`` flash of the game ``identity`` ended; only a terminal answer
         settles it."""

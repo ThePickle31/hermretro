@@ -15,9 +15,20 @@ from backend.system.trash import Freedesktop, TrashError  # noqa: E402
 from tests.support import isolated_home  # noqa: E402
 
 
-class HomeTrash(unittest.TestCase):
+class FreedesktopCase(unittest.TestCase):
+    """The freedesktop trash on any system: ``trash.destination`` and ``trash.move`` reach it on macOS too, never the
+    system's own trash."""
+
     def setUp(self):
         self.home = isolated_home(self)
+        patch = mock.patch.object(trash, "_system", lambda: Freedesktop)
+        patch.start()
+        self.addCleanup(patch.stop)
+
+
+class HomeTrash(FreedesktopCase):
+    def setUp(self):
+        super().setUp()
         self.trash = Path(os.environ["XDG_DATA_HOME"]) / "Trash"
         self.games = self.home.base / "games"
         self.games.mkdir()
@@ -92,11 +103,11 @@ class HomeTrash(unittest.TestCase):
         self.assertTrue(target.is_dir())
 
 
-class TopDirectoryTrash(unittest.TestCase):
+class TopDirectoryTrash(FreedesktopCase):
     """A path on another disk than the home trash goes to that disk's own trash."""
 
     def setUp(self):
-        self.home = isolated_home(self)
+        super().setUp()
         self.top = self.home.base / "disk"
         (self.top / "games" / "Space Game").mkdir(parents=True)
         self.game = self.top / "games" / "Space Game"

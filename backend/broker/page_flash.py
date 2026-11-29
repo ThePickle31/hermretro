@@ -220,7 +220,13 @@ class PageFlashMixin(FlashReceiptsMixin):
         entry = self.games.get(session["game"]) or {}
         with self.page_lock:
             token = secrets.token_urlsafe(32)
-            session["confirm"] = {"token": token, "expires": time.monotonic() + CONFIRM_SECONDS, "row": row, **found}
+            session["confirm"] = {
+                "token": token,
+                "expires": time.monotonic() + CONFIRM_SECONDS,
+                "row": row,
+                "title": entry.get("title"),
+                **found,
+            }
             session["last"] = time.monotonic()
         device = {"player": row.get("player"), "location": location(row.get("location"))}
         return {
@@ -266,14 +272,13 @@ class PageFlashMixin(FlashReceiptsMixin):
 
     def _dispatch(self, session: dict, bound: dict) -> dict:
         request_id = f"hermretro-page-{secrets.token_hex(12)}"
-        entry = self.games.get(session["game"]) or {}
         row = bound["row"]
         record = {
             "requestId": request_id,
             "operationId": None,
             "profile": session["profile"],
             "game": session["game"],
-            "title": entry.get("title"),
+            "title": bound["title"],
             "version": bound["version"],
             "commit": bound["commit"],
             "romSha256": bound["sha256"],
@@ -303,7 +308,10 @@ class PageFlashMixin(FlashReceiptsMixin):
             self._write_record(bound["identity"], record)
             facts = {key: record[key] for key in ("title", "commit", "romSha256", "sizeBytes")}
             facts.update(identity=bound["identity"], gameVersion=bound["version"], via="page")
-            library.device_records.bind(self.device_dir, request_id, facts, answer, dispatched)
+            try:
+                library.device_records.bind(self.device_dir, request_id, facts, answer, dispatched)
+            except OSError as error:  # the write goes on: only its receipt is missing
+                self.trace(event="flash_receipt_failed", error=str(error)[:200])
             with self.page_lock:
                 session["state"] = "flashing"
             threading.Thread(
@@ -317,26 +325,31 @@ class PageFlashMixin(FlashReceiptsMixin):
         return {"ok": False, "code": code, "error": message, "record": record}
 
     def _follow(self, session: dict, identity: str, record: dict) -> None:
-        """Poll the flash until it ends, then settle it and end the session."""
+        """Poll the flash until it ends, then settle it and end the session, whatever happens meanwhile."""
         engine, snapshot, outcome = self.page_engine, {}, "unknown"
-        while engine is not None and engine.alive():
-            time.sleep(POLL_EVERY)
-            try:
-                snapshot = structured_of(
-                    engine.call_tool(
-                        "device", {"command": "operation_status", "requestId": record["requestId"]}, timeout=30
+        try:
+            while engine is not None and engine.alive():
+                time.sleep(POLL_EVERY)
+                try:
+                    snapshot = structured_of(
+                        engine.call_tool(
+                            "device", {"command": "operation_status", "requestId": record["requestId"]}, timeout=30
+                        )
                     )
-                )
-            except EngineError:
-                continue
-            state = snapshot.get("state")
-            if state in TERMINAL or state == "unresolved":
-                outcome = state if state in TERMINAL else "unknown"
-                break
-            if snapshot.get("stage") != record.get("stage"):
-                record["stage"] = snapshot.get("stage")
-                self._write_record(identity, record)
-        self._settle(session, identity, record, outcome, snapshot)
+                except EngineError:
+                    continue
+                state = snapshot.get("state")
+                if state in TERMINAL or state == "unresolved":
+                    outcome = state if state in TERMINAL else "unknown"
+                    break
+                if snapshot.get("stage") != record.get("stage"):
+                    record["stage"] = snapshot.get("stage")
+                    self._write_record(identity, record)
+        except Exception as error:  # noqa: BLE001 - an unexpected answer leaves the outcome unknown, never a session open
+            self.trace(event="page_flash_follow_failed", error=f"{type(error).__name__}: {error}"[:200])
+            outcome = "unknown"
+        finally:
+            self._settle(session, identity, record, outcome, snapshot)
 
     def _settle(self, session: dict, identity: str, record: dict, outcome: str, snapshot: dict) -> None:
         record.update(phase=library.device_records.SETTLED, outcome=outcome, stage=None, t=time.time())
@@ -382,12 +395,6 @@ class PageFlashMixin(FlashReceiptsMixin):
                 return {"ok": True, "cancelled": True}
         self._end_session(session)
         return {"ok": True, "cancelled": True}
-
-    def _status(self) -> dict:
-        with self.page_lock:
-            session = self.page_session
-            shown = {"game": session["game"], "state": session["state"]} if session else None
-        return {"ok": True, "session": shown, "records": library.device_records.page_records(self.device_dir)}
 
 
 def _still_running(engine) -> bool:
