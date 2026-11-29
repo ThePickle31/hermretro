@@ -259,13 +259,14 @@ async function reviewedRegistry(root) {
         { key: "sceneId", type: "scene" },
         { key: "true", type: "events" },
       ],
+      // A call naming a scene the project lacks also names a native local of an actor it lacks: one review resolves
+      // and one does not.
       extract: (input) => ({
         status: "complete",
         effects: [
           { kind: "variable", id: input.variable, access: "write" },
           { kind: "resource", type: "scene", id: input.sceneId, relation: "shows-scene" },
-          { kind: "resource", type: "variable", id: "L0", ownerId: "00000000-0000-4000-8000-0000000000a1", sceneId: "12f07015-0a42-504a-8d39-3f689e13ad3a", relation: "native-local" },
-          { kind: "resource", type: "variable", id: "L1", ownerId: "nobody", sceneId: "12f07015-0a42-504a-8d39-3f689e13ad3a", relation: "native-local" },
+          { kind: "resource", type: "variable", id: "L0", ownerId: input.sceneId === SECOND ? ACTOR_A : "nobody", sceneId: START, relation: "native-local" },
           { kind: "resource", type: "actor", id: "$self$", relation: "acts-on" },
         ],
         childBranches: ["true"],
@@ -301,7 +302,7 @@ test("the crafted project's graph within tight limits is as expected", async (t)
   const root = await craftedProject(t);
   await matchesExpected(
     "crafted-limits",
-    await buildWorldScriptGraph(root, { maxEventDepth: 1, maxEventsPerOwner: 12, maxCustomScriptDepth: 0 }),
+    await buildWorldScriptGraph(root, { maxEventDepth: 1, maxEventsPerOwner: 16, maxCustomScriptDepth: 0 }),
   );
 });
 
@@ -315,8 +316,11 @@ test("an edit to one actor rebuilds only its part of the graph, as expected", as
   b.prefabId = "";
   await write(root, changed, b);
   const after = await inventoryProject(path.join(root, "project.gbsproj"));
+  const walked = [];
+  const onOwnerWalk = (owner) => walked.push(owner.resourcePath);
   await matchesExpected(
     "crafted-partial",
-    await buildWorldScriptGraph(root, { inventory: after, previousGraph, changedPaths: [changed] }),
+    await buildWorldScriptGraph(root, { inventory: after, previousGraph, changedPaths: [changed], onOwnerWalk }),
   );
+  assert.deepEqual(walked, [changed], "only the changed actor's scripts are walked again");
 });

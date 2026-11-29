@@ -166,5 +166,5 @@
 {"code":"UNVERIFIED_CUSTOM_EVENT_CONTRACT","message":"EVENT_SWITCH_SCENE: Unreviewed project event exports may replace this handler","resourcePath":"project/scenes/start/triggers/t.gbsres","owner":{"sceneId":"12f07015-0a42-504a-8d39-3f689e13ad3a","resourceType":"trigger","resourceId":"00000000-0000-4000-8000-0000000000d4","resourcePath":"project/scenes/start/triggers/t.gbsres"}},
 {"code":"UNVERIFIED_CUSTOM_EVENT_CONTRACT","message":"EVENT_SET_VALUE: Unreviewed project event exports may replace this handler","resourcePath":"project/scenes/start/triggers/t.gbsres","owner":{"sceneId":"12f07015-0a42-504a-8d39-3f689e13ad3a","resourceType":"trigger","resourceId":"00000000-0000-4000-8000-0000000000d4","resourcePath":"project/scenes/start/triggers/t.gbsres"}}
 ], "complete":false},
-"customEventFingerprint":"06ecd98c3ae57c92e0d83f7cd4f68bf5e5159b388af7b82e63427244fbd94e28"
+"customEventFingerprint":"8943de4eaf932a8b6efee657809fb563b67e09d91de124add383a0944dc25e2e"
 }
