@@ -63,6 +63,34 @@ class MovedGame(unittest.TestCase):
         listeners.follow_moved_game(old="a" * 12, new="b" * 12, old_root=str(old_root), new_root=str(new_root))
         self.assertFalse(self.folder(new_root, image).exists())
 
+    def test_versions_moved_into_a_fenced_place_are_the_moved_games_and_move_back(self):
+        old_root, new_root = self.home.base / "Space Game", self.home.base / "Space Game (edited)"
+        (new_root / "assets").mkdir(parents=True)
+        image = new_root / "assets" / "hero.png"
+        image.write_bytes(b"png")
+        kept = self.folder(old_root, old_root / "assets" / "hero.png")
+        kept.mkdir(parents=True)
+        (kept / "1.png").write_bytes(b"v1")
+        os.utime(kept / "1.png", (time.time() - 60,) * 2)  # kept before another game was deleted from the new place
+        left = self.folder(new_root, new_root / "assets" / "foe.png")  # that deleted game's, at the new place
+        left.mkdir(parents=True)
+        (left / "1.png").write_bytes(b"theirs")
+        os.utime(left / "1.png", (time.time() - 60,) * 2)
+        fence.fence(os.path.realpath(new_root), time.time() - 30)
+        (new_root / "assets" / "foe.png").write_bytes(b"png")
+        listeners.follow_moved_game(old_root=str(old_root), new_root=str(new_root))
+        moved = self.folder(new_root, image)
+        self.assertFalse(fence.stale(moved, Path(os.path.realpath(new_root))))
+        self.assertEqual(versions._kept_versions(moved), [moved / "1.png"])
+        # the game goes back (Keep both undone): its versions with it, the deleted game's never
+        (old_root / "assets").mkdir(parents=True)
+        for name in ("hero.png", "foe.png"):
+            os.rename(new_root / "assets" / name, old_root / "assets" / name)
+        listeners.follow_moved_game(old_root=str(new_root), new_root=str(old_root))
+        self.assertEqual(versions._kept_versions(kept), [kept / "1.png"])
+        self.assertTrue(left.is_dir())
+        self.assertFalse(self.folder(old_root, old_root / "assets" / "foe.png").exists())
+
 
 if __name__ == "__main__":
     unittest.main()

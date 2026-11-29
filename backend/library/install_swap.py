@@ -324,7 +324,8 @@ def _undo_move(change: Change, remix: Path, saved: dict, from_slot: bool, error)
 
 def _undo_transfer(change: Change, registry, remix: Path, moved: tuple, saved: dict, from_slot: bool) -> SwapError:
     """A listener of ``library.game_moved`` failed (step 3): everything goes back in reverse, and it is the old game
-    again. The remix to the old place, its library entry with it, its records; then what the listeners moved, through
+    again. The remix to the old place, its records (its identity before its library entry, which takes the identity on
+    disk), its library entry; then what the listeners moved, through
     the same event the other way (its history under the old library id and game id, its image versions under the old
     place). ``RECOVERY_NEEDED`` naming where each part is when any of it cannot go back; the other version stays in
     ``W`` either way."""
@@ -336,13 +337,14 @@ def _undo_transfer(change: Change, registry, remix: Path, moved: tuple, saved: d
         return change.kept(
             f"Your edited copy is now {remix}, but its build history or image versions could not move with it.", failure
         )
+    stuck = _put_back(saved)
     try:
         registry.move(str(remix), str(change.root))
     except Exception as failure:
         return change.kept(
             f"Your edited copy is back at {change.root}, but the library still names it at {remix}.", failure
         )
-    if _put_back(saved) or emit(
+    if stuck or emit(
         "library.game_moved",
         old=moved[1],
         new=moved[0],

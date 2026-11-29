@@ -7,13 +7,14 @@ Run alone: python -m unittest tests.backend.library.test_install_keep_both_trans
 
 import os
 import sys
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
-from backend.assets import versions  # noqa: E402 - the repository root goes first
+from backend.assets import fence, versions  # noqa: E402 - the repository root goes first
 from backend.hermes import host  # noqa: E402
 from backend.history import rpcs, snapshots  # noqa: E402
 from backend.library import install_swap, layout  # noqa: E402
@@ -58,6 +59,9 @@ class Transfers(SwapCase):
         self.assertEqual(layout.game_identity(self.root), "ab" * 16)
         self.assertFalse((self.games / "Space Game (edited)").exists())
         self.assertEqual([game["id"] for game in self.registry.library()], [self.old_id])
+        entry = self.registry.load()["games"][self.old_id]
+        self.assertEqual(entry["identity"], "ab" * 16)  # so the next build keeps its entry, its chats and builds
+        self.assertEqual(self.registry.upsert(str(self.root))["addedAt"], entry["addedAt"])
         self.assertEqual(self.builds(self.old_id), ["3000", "2000", "1000"])
         self.assertEqual(list(rpcs._snapshots_dir().rglob("snapshot.json.moved*")), [])
         self.assertEqual([self.versions(self.root, name).is_dir() for name in IMAGES], [True, True])
@@ -111,6 +115,25 @@ class Transfers(SwapCase):
 
         failure = self.failed_keep_both(mock.patch.object(os, "rename", side_effect=rename))
         self.assert_put_back_then_kept_whole(failure)
+
+    def test_versions_moved_into_a_fenced_place_go_back(self):
+        remix = os.path.realpath(self.games) + "/Space Game (edited)"
+        for name in IMAGES:  # kept before another game was deleted from the folder the remix gets
+            os.utime(self.versions(self.root, name) / "1.png", (time.time() - 60,) * 2)
+        fence.fence(remix, time.time() - 30)
+        real, written = snapshots._write_json, []
+
+        def write(path, value):
+            written.append(path)
+            if len(written) == 2:
+                raise OSError(28, "No space left on device")
+            real(path, value)
+
+        failure = self.failed_keep_both(mock.patch.object(snapshots, "_write_json", side_effect=write))
+        self.assert_put_back_then_kept_whole(failure)  # back with the old game, then to the remix Keep both made
+        for name in IMAGES:
+            self.assertFalse(fence.stale(self.versions(remix, name), Path(remix)), "never hidden by that fence")
+            self.assertEqual(len(versions._kept_versions(self.versions(remix, name))), 1)
 
     def test_a_reversal_that_fails_too_names_each_part_and_leaves_the_old_place_to_the_copy(self):
         real_write, real_rename, base, moves = snapshots._write_json, os.rename, host._data_dir() / "asset-versions", []
