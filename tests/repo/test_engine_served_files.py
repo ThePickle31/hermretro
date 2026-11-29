@@ -1,5 +1,5 @@
 """The browser files the engine serves import only files it serves too. The capture page (`ASSETS` in
-`device/native-device-capture.js`) and the preview (`ANNOTATION_FILES` in `preview/web-preview-annotations.js`) each serve their listed files
+`device/native-capture-view.js`) and the preview (`ANNOTATION_FILES` in `preview/web-preview-annotations.js`) each serve their listed files
 from one folder URL; a listed module importing anything else fails in the browser with a 404 and never starts.
 
 `engine_served_files.mjs` reads the lists and the imports with the pinned JavaScript parser (tools/engine/npm), so a
@@ -39,7 +39,7 @@ ORIGIN = "https://engine.invalid/capability-9f2c71/"
 PREVIEW = [ORIGIN + "codex-annotations/"]
 CAPTURE = [ORIGIN, ORIGIN + "codex-device-view/"]
 # A name both routers serve: plain segments, none starting with a dot (web-preview-router.js and
-# native-device-capture.js refuse those and any of ?#%\).
+# native-capture-view.js refuse those and any of ?#%\).
 SERVABLE = re.compile(r"[A-Za-z0-9_-][A-Za-z0-9._-]*(?:/[A-Za-z0-9_-][A-Za-z0-9._-]*)*")
 
 
@@ -114,7 +114,7 @@ class ServedFiles(unittest.TestCase):
         page_html = exported("device-capture/native-page.js", "NATIVE_CAPTURE_PAGE")  # what the capture page sends
         entries = [[page, page, source] for page in CAPTURE for source in entry_scripts(page_html)]
         served = self.served(
-            "device/native-device-capture.js", "ASSETS", SRC, CAPTURE, ignores_query=False, entries=entries
+            "device/native-capture-view.js", "ASSETS", SRC, CAPTURE, ignores_query=False, entries=entries
         )
         # The preview's Device view loads the capture client from the capture page's files by a computed URL.
         self.assertIn("device-capture/native-client.js", served)

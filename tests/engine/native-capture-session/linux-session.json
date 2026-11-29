@@ -1,0 +1,3470 @@
+[
+  {
+    "step": "before opening",
+    "value": {
+      "availability": {
+        "supported": true
+      },
+      "busy": false,
+      "status": {
+        "active": false,
+        "source": "physical-uvc",
+        "backend": "native-linux",
+        "permissionRequired": false,
+        "audioSupported": false,
+        "diagnosticTraceEnabled": false
+      },
+      "traced": {
+        "active": false,
+        "source": "physical-uvc",
+        "backend": "native-linux",
+        "permissionRequired": false,
+        "audioSupported": false,
+        "diagnosticTraceEnabled": false,
+        "diagnosticTrace": {
+          "state": "unavailable",
+          "reason": "no-session"
+        }
+      }
+    }
+  },
+  {
+    "step": "open",
+    "value": {
+      "active": true,
+      "source": "physical-uvc",
+      "backend": "native-linux",
+      "permissionRequired": false,
+      "audioSupported": false,
+      "sessionId": "<id-1>",
+      "generation": 1,
+      "url": "<view>/",
+      "enabled": true,
+      "diagnosticTraceEnabled": false,
+      "synthetic": false,
+      "supported": true,
+      "busy": false,
+      "settingsRequest": 0,
+      "settingsTab": "connection",
+      "savedCaptures": 0,
+      "savedBytes": 0,
+      "closing": false,
+      "revoked": false,
+      "selectionEvidence": "Native device labels and source timestamps; cartridge ROM and game render FPS are not authenticated."
+    }
+  },
+  {
+    "step": "open again",
+    "value": {
+      "active": true,
+      "source": "physical-uvc",
+      "backend": "native-linux",
+      "permissionRequired": false,
+      "audioSupported": false,
+      "sessionId": "<id-1>",
+      "generation": 1,
+      "url": "<view>/",
+      "enabled": true,
+      "diagnosticTraceEnabled": false,
+      "synthetic": false,
+      "supported": true,
+      "busy": false,
+      "settingsRequest": 0,
+      "settingsTab": "connection",
+      "savedCaptures": 0,
+      "savedBytes": 0,
+      "closing": false,
+      "revoked": false,
+      "selectionEvidence": "Native device labels and source timestamps; cartridge ROM and game render FPS are not authenticated."
+    }
+  },
+  {
+    "step": "open another project",
+    "value": {
+      "rejected": "Close the existing capture session before changing projects."
+    }
+  },
+  {
+    "step": "connect before listing devices",
+    "value": {
+      "success": false,
+      "error": "Refresh devices and use the exact selection from the current list.",
+      "uncertain": false,
+      "status": {
+        "active": true,
+        "source": "physical-uvc",
+        "backend": "native-linux",
+        "permissionRequired": false,
+        "audioSupported": false,
+        "sessionId": "<id-1>",
+        "generation": 1,
+        "url": "<view>/",
+        "enabled": true,
+        "diagnosticTraceEnabled": false,
+        "synthetic": false,
+        "supported": true,
+        "busy": true,
+        "error": "Refresh devices and use the exact selection from the current list.",
+        "settingsRequest": 0,
+        "settingsTab": "connection",
+        "savedCaptures": 0,
+        "savedBytes": 0,
+        "closing": false,
+        "revoked": false,
+        "selectionEvidence": "Native device labels and source timestamps; cartridge ROM and game render FPS are not authenticated."
+      }
+    }
+  },
+  {
+    "step": "list devices",
+    "value": {
+      "success": true,
+      "devices": {
+        "sessionId": "<native-session>",
+        "stateSequence": "<n>",
+        "inventoryId": "<inventory>",
+        "permissions": {
+          "video": "not_required",
+          "audio": "not_supported"
+        },
+        "videoDevices": [
+          {
+            "deviceId": "video-1",
+            "label": "Chromatic - Player 01",
+            "player": "01",
+            "formats": [
+              {
+                "width": 160,
+                "height": 144,
+                "minFps": 1,
+                "maxFps": 60
+              }
+            ]
+          }
+        ],
+        "audioDevices": [
+          {
+            "deviceId": "audio-1",
+            "label": "Microphone (Chromatic - Player 01)",
+            "player": "01"
+          }
+        ],
+        "counts": {
+          "video": {
+            "total": 1,
+            "unlabeled": 0,
+            "unsupported": 0,
+            "omitted": 0
+          },
+          "audio": {
+            "total": 1,
+            "unlabeled": 0,
+            "unsupported": 0,
+            "omitted": 0
+          }
+        }
+      },
+      "status": {
+        "active": true,
+        "source": "physical-uvc",
+        "backend": "native-linux",
+        "permissionRequired": false,
+        "audioSupported": false,
+        "sessionId": "<id-1>",
+        "generation": 1,
+        "url": "<view>/",
+        "enabled": true,
+        "diagnosticTraceEnabled": false,
+        "synthetic": false,
+        "supported": true,
+        "devices": {
+          "sessionId": "<native-session>",
+          "stateSequence": "<n>",
+          "inventoryId": "<inventory>",
+          "permissions": {
+            "video": "not_required",
+            "audio": "not_supported"
+          },
+          "videoDevices": [
+            {
+              "deviceId": "video-1",
+              "label": "Chromatic - Player 01",
+              "player": "01",
+              "formats": [
+                {
+                  "width": 160,
+                  "height": 144,
+                  "minFps": 1,
+                  "maxFps": 60
+                }
+              ]
+            }
+          ],
+          "audioDevices": [
+            {
+              "deviceId": "audio-1",
+              "label": "Microphone (Chromatic - Player 01)",
+              "player": "01"
+            }
+          ],
+          "counts": {
+            "video": {
+              "total": 1,
+              "unlabeled": 0,
+              "unsupported": 0,
+              "omitted": 0
+            },
+            "audio": {
+              "total": 1,
+              "unlabeled": 0,
+              "unsupported": 0,
+              "omitted": 0
+            }
+          }
+        },
+        "devicesListedAt": "<n>",
+        "busy": true,
+        "settingsRequest": 0,
+        "settingsTab": "connection",
+        "savedCaptures": 0,
+        "savedBytes": 0,
+        "closing": false,
+        "revoked": false,
+        "selectionEvidence": "Native device labels and source timestamps; cartridge ROM and game render FPS are not authenticated."
+      }
+    }
+  },
+  {
+    "step": "connect",
+    "value": {
+      "success": true,
+      "status": {
+        "active": true,
+        "source": "physical-uvc",
+        "backend": "native-linux",
+        "permissionRequired": false,
+        "audioSupported": false,
+        "sessionId": "<id-1>",
+        "generation": 1,
+        "url": "<view>/",
+        "enabled": true,
+        "diagnosticTraceEnabled": false,
+        "synthetic": false,
+        "supported": true,
+        "observation": {
+          "sessionId": "<native-session>",
+          "stateSequence": "<n>",
+          "connection": "connected",
+          "selection": {
+            "videoDeviceId": "video-1",
+            "videoLabel": "Chromatic - Player 01",
+            "player": "01"
+          },
+          "permissions": {
+            "video": "not_required",
+            "audio": "not_supported"
+          },
+          "source": null,
+          "recording": null,
+          "latestFrame": {
+            "frameId": 1,
+            "basename": "frame-1.jpg",
+            "bytes": 287,
+            "sha256": "798823acb665a2e1257c18ced921e6ede0a146beab8b09c70efa8f58a530f361",
+            "width": 16,
+            "height": 16,
+            "sourcePTS": 1,
+            "format": "jpeg",
+            "connectionId": "<connection>",
+            "previewSequence": 1
+          },
+          "lastError": null
+        },
+        "devices": {
+          "sessionId": "<native-session>",
+          "stateSequence": "<n>",
+          "inventoryId": "<inventory>",
+          "permissions": {
+            "video": "not_required",
+            "audio": "not_supported"
+          },
+          "videoDevices": [
+            {
+              "deviceId": "video-1",
+              "label": "Chromatic - Player 01",
+              "player": "01",
+              "formats": [
+                {
+                  "width": 160,
+                  "height": 144,
+                  "minFps": 1,
+                  "maxFps": 60
+                }
+              ]
+            }
+          ],
+          "audioDevices": [
+            {
+              "deviceId": "audio-1",
+              "label": "Microphone (Chromatic - Player 01)",
+              "player": "01"
+            }
+          ],
+          "counts": {
+            "video": {
+              "total": 1,
+              "unlabeled": 0,
+              "unsupported": 0,
+              "omitted": 0
+            },
+            "audio": {
+              "total": 1,
+              "unlabeled": 0,
+              "unsupported": 0,
+              "omitted": 0
+            }
+          }
+        },
+        "devicesListedAt": "<n>",
+        "busy": true,
+        "settingsRequest": 0,
+        "settingsTab": "connection",
+        "savedCaptures": 0,
+        "savedBytes": 0,
+        "closing": false,
+        "revoked": false,
+        "selectionEvidence": "Native device labels and source timestamps; cartridge ROM and game render FPS are not authenticated."
+      }
+    }
+  },
+  {
+    "step": "status with a frame",
+    "value": {
+      "active": true,
+      "source": "physical-uvc",
+      "backend": "native-linux",
+      "permissionRequired": false,
+      "audioSupported": false,
+      "sessionId": "<id-1>",
+      "generation": 1,
+      "url": "<view>/",
+      "enabled": true,
+      "diagnosticTraceEnabled": false,
+      "synthetic": false,
+      "supported": true,
+      "observation": {
+        "sessionId": "<native-session>",
+        "stateSequence": "<n>",
+        "connection": "connected",
+        "selection": {
+          "videoDeviceId": "video-1",
+          "videoLabel": "Chromatic - Player 01",
+          "player": "01"
+        },
+        "permissions": {
+          "video": "not_required",
+          "audio": "not_supported"
+        },
+        "source": null,
+        "recording": null,
+        "latestFrame": {
+          "frameId": 1,
+          "basename": "frame-1.jpg",
+          "bytes": 287,
+          "sha256": "798823acb665a2e1257c18ced921e6ede0a146beab8b09c70efa8f58a530f361",
+          "width": 16,
+          "height": 16,
+          "sourcePTS": 1,
+          "format": "jpeg",
+          "connectionId": "<connection>",
+          "previewSequence": 1
+        },
+        "lastError": null
+      },
+      "devices": {
+        "sessionId": "<native-session>",
+        "stateSequence": "<n>",
+        "inventoryId": "<inventory>",
+        "permissions": {
+          "video": "not_required",
+          "audio": "not_supported"
+        },
+        "videoDevices": [
+          {
+            "deviceId": "video-1",
+            "label": "Chromatic - Player 01",
+            "player": "01",
+            "formats": [
+              {
+                "width": 160,
+                "height": 144,
+                "minFps": 1,
+                "maxFps": 60
+              }
+            ]
+          }
+        ],
+        "audioDevices": [
+          {
+            "deviceId": "audio-1",
+            "label": "Microphone (Chromatic - Player 01)",
+            "player": "01"
+          }
+        ],
+        "counts": {
+          "video": {
+            "total": 1,
+            "unlabeled": 0,
+            "unsupported": 0,
+            "omitted": 0
+          },
+          "audio": {
+            "total": 1,
+            "unlabeled": 0,
+            "unsupported": 0,
+            "omitted": 0
+          }
+        }
+      },
+      "devicesListedAt": "<n>",
+      "busy": false,
+      "settingsRequest": 0,
+      "settingsTab": "connection",
+      "savedCaptures": 0,
+      "savedBytes": 0,
+      "closing": false,
+      "revoked": false,
+      "latestFrame": {
+        "sessionId": "<native-session>",
+        "stateSequence": "<n>",
+        "frameId": 1,
+        "basename": "frame-1.jpg",
+        "bytes": 287,
+        "sha256": "798823acb665a2e1257c18ced921e6ede0a146beab8b09c70efa8f58a530f361",
+        "width": 16,
+        "height": 16,
+        "sourcePTS": 1,
+        "format": "jpeg",
+        "connectionId": "<connection>",
+        "previewSequence": 1
+      },
+      "previewCacheMetrics": {
+        "clock": "service-performance-now",
+        "clockAlignment": "not-aligned-to-browser-or-native",
+        "nativeSessionId": "<native-session>",
+        "connectionId": "<connection>",
+        "scope": "single-connection service preview cache; window edges are censored; sequence gaps are encoded previews not observed in this cache, not source drops",
+        "publicationRatesFps": {},
+        "timings": {
+          "status": {},
+          "acquisition": {},
+          "fileRead": {},
+          "poll": {}
+        },
+        "timingScope": "status and poll include only connected, enabled cycles with an observed status frame; disabled, disconnected, pre-first-frame, failed-status and skipped-busy cycles are excluded. Status includes helper IPC and parsing; acquisition includes helper acquire, verified file read, and lease release; fileRead is its verified-read subset; poll covers the full included service cycle"
+      },
+      "selectionEvidence": "Native device labels and source timestamps; cartridge ROM and game render FPS are not authenticated."
+    }
+  },
+  {
+    "step": "GET status",
+    "value": {
+      "status": 200,
+      "headers": {
+        "x-content-type-options": "nosniff",
+        "referrer-policy": "no-referrer",
+        "cache-control": "no-store",
+        "cross-origin-resource-policy": "same-origin",
+        "x-frame-options": "DENY",
+        "content-security-policy": "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' blob:; media-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "permissions-policy": "camera=(), microphone=(), geolocation=()",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "body": {
+        "active": true,
+        "source": "physical-uvc",
+        "backend": "native-linux",
+        "permissionRequired": false,
+        "audioSupported": false,
+        "sessionId": "<id-1>",
+        "generation": 1,
+        "url": "<view>/",
+        "enabled": true,
+        "diagnosticTraceEnabled": false,
+        "synthetic": false,
+        "supported": true,
+        "observation": {
+          "sessionId": "<native-session>",
+          "stateSequence": "<n>",
+          "connection": "connected",
+          "selection": {
+            "videoDeviceId": "video-1",
+            "videoLabel": "Chromatic - Player 01",
+            "player": "01"
+          },
+          "permissions": {
+            "video": "not_required",
+            "audio": "not_supported"
+          },
+          "source": null,
+          "recording": null,
+          "latestFrame": {
+            "frameId": 1,
+            "basename": "frame-1.jpg",
+            "bytes": 287,
+            "sha256": "798823acb665a2e1257c18ced921e6ede0a146beab8b09c70efa8f58a530f361",
+            "width": 16,
+            "height": 16,
+            "sourcePTS": 1,
+            "format": "jpeg",
+            "connectionId": "<connection>",
+            "previewSequence": 1
+          },
+          "lastError": null
+        },
+        "devices": {
+          "sessionId": "<native-session>",
+          "stateSequence": "<n>",
+          "inventoryId": "<inventory>",
+          "permissions": {
+            "video": "not_required",
+            "audio": "not_supported"
+          },
+          "videoDevices": [
+            {
+              "deviceId": "video-1",
+              "label": "Chromatic - Player 01",
+              "player": "01",
+              "formats": [
+                {
+                  "width": 160,
+                  "height": 144,
+                  "minFps": 1,
+                  "maxFps": 60
+                }
+              ]
+            }
+          ],
+          "audioDevices": [
+            {
+              "deviceId": "audio-1",
+              "label": "Microphone (Chromatic - Player 01)",
+              "player": "01"
+            }
+          ],
+          "counts": {
+            "video": {
+              "total": 1,
+              "unlabeled": 0,
+              "unsupported": 0,
+              "omitted": 0
+            },
+            "audio": {
+              "total": 1,
+              "unlabeled": 0,
+              "unsupported": 0,
+              "omitted": 0
+            }
+          }
+        },
+        "devicesListedAt": "<n>",
+        "busy": false,
+        "settingsRequest": 0,
+        "settingsTab": "connection",
+        "savedCaptures": 0,
+        "savedBytes": 0,
+        "closing": false,
+        "revoked": false,
+        "latestFrame": {
+          "sessionId": "<native-session>",
+          "stateSequence": "<n>",
+          "frameId": 1,
+          "basename": "frame-1.jpg",
+          "bytes": 287,
+          "sha256": "798823acb665a2e1257c18ced921e6ede0a146beab8b09c70efa8f58a530f361",
+          "width": 16,
+          "height": 16,
+          "sourcePTS": 1,
+          "format": "jpeg",
+          "connectionId": "<connection>",
+          "previewSequence": 1
+        },
+        "previewCacheMetrics": {
+          "clock": "service-performance-now",
+          "clockAlignment": "not-aligned-to-browser-or-native",
+          "nativeSessionId": "<native-session>",
+          "connectionId": "<connection>",
+          "scope": "single-connection service preview cache; window edges are censored; sequence gaps are encoded previews not observed in this cache, not source drops",
+          "publicationRatesFps": {},
+          "timings": {
+            "status": {},
+            "acquisition": {},
+            "fileRead": {},
+            "poll": {}
+          },
+          "timingScope": "status and poll include only connected, enabled cycles with an observed status frame; disabled, disconnected, pre-first-frame, failed-status and skipped-busy cycles are excluded. Status includes helper IPC and parsing; acquisition includes helper acquire, verified file read, and lease release; fileRead is its verified-read subset; poll covers the full included service cycle"
+        },
+        "selectionEvidence": "Native device labels and source timestamps; cartridge ROM and game render FPS are not authenticated."
+      }
+    }
+  },
+  {
+    "step": "GET live-frame",
+    "value": {
+      "status": 200,
+      "headers": {
+        "x-content-type-options": "nosniff",
+        "referrer-policy": "no-referrer",
+        "cache-control": "no-store",
+        "cross-origin-resource-policy": "same-origin",
+        "x-frame-options": "DENY",
+        "content-security-policy": "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' blob:; media-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "permissions-policy": "camera=(), microphone=(), geolocation=()",
+        "x-chromatic-native-session-id": "<native-session>",
+        "x-chromatic-state-sequence": "<varies>",
+        "x-chromatic-frame-id": "1",
+        "x-chromatic-source-pts": "1",
+        "x-chromatic-frame-sha256": "798823acb665a2e1257c18ced921e6ede0a146beab8b09c70efa8f58a530f361",
+        "x-chromatic-frame-width": "16",
+        "x-chromatic-frame-height": "16",
+        "x-chromatic-read-duration-ms": "<varies>",
+        "server-timing": "<varies>",
+        "x-chromatic-connection-id": "<connection>",
+        "x-chromatic-preview-sequence": "1",
+        "content-type": "image/jpeg"
+      },
+      "body": "<the JPEG frame>"
+    }
+  },
+  {
+    "step": "HEAD live-frame",
+    "value": {
+      "status": 200,
+      "headers": {
+        "x-content-type-options": "nosniff",
+        "referrer-policy": "no-referrer",
+        "cache-control": "no-store",
+        "cross-origin-resource-policy": "same-origin",
+        "x-frame-options": "DENY",
+        "content-security-policy": "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' blob:; media-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "permissions-policy": "camera=(), microphone=(), geolocation=()",
+        "x-chromatic-native-session-id": "<native-session>",
+        "x-chromatic-state-sequence": "<varies>",
+        "x-chromatic-frame-id": "1",
+        "x-chromatic-source-pts": "1",
+        "x-chromatic-frame-sha256": "798823acb665a2e1257c18ced921e6ede0a146beab8b09c70efa8f58a530f361",
+        "x-chromatic-frame-width": "16",
+        "x-chromatic-frame-height": "16",
+        "x-chromatic-read-duration-ms": "<varies>",
+        "server-timing": "<varies>",
+        "x-chromatic-connection-id": "<connection>",
+        "x-chromatic-preview-sequence": "1",
+        "content-type": "image/jpeg"
+      }
+    }
+  },
+  {
+    "step": "GET live-frame-next, nothing newer",
+    "value": {
+      "status": 204,
+      "headers": {
+        "x-content-type-options": "nosniff",
+        "referrer-policy": "no-referrer",
+        "cache-control": "no-store",
+        "cross-origin-resource-policy": "same-origin",
+        "x-frame-options": "DENY",
+        "content-security-policy": "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' blob:; media-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "permissions-policy": "camera=(), microphone=(), geolocation=()",
+        "x-chromatic-wait-duration-ms": "<varies>"
+      }
+    }
+  },
+  {
+    "step": "GET live-frame-next, a newer frame",
+    "value": {
+      "status": 200,
+      "headers": {
+        "x-content-type-options": "nosniff",
+        "referrer-policy": "no-referrer",
+        "cache-control": "no-store",
+        "cross-origin-resource-policy": "same-origin",
+        "x-frame-options": "DENY",
+        "content-security-policy": "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' blob:; media-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "permissions-policy": "camera=(), microphone=(), geolocation=()",
+        "x-chromatic-wait-duration-ms": "<varies>",
+        "x-chromatic-native-session-id": "<native-session>",
+        "x-chromatic-state-sequence": "<varies>",
+        "x-chromatic-frame-id": "2",
+        "x-chromatic-source-pts": "2",
+        "x-chromatic-frame-sha256": "798823acb665a2e1257c18ced921e6ede0a146beab8b09c70efa8f58a530f361",
+        "x-chromatic-frame-width": "16",
+        "x-chromatic-frame-height": "16",
+        "x-chromatic-read-duration-ms": "<varies>",
+        "server-timing": "<varies>",
+        "x-chromatic-connection-id": "<connection>",
+        "x-chromatic-preview-sequence": "2",
+        "content-type": "image/jpeg"
+      },
+      "body": "<the JPEG frame>"
+    }
+  },
+  {
+    "step": "GET live-frame-next, a bad identity",
+    "value": {
+      "status": 400,
+      "headers": {
+        "x-content-type-options": "nosniff",
+        "referrer-policy": "no-referrer",
+        "cache-control": "no-store",
+        "cross-origin-resource-policy": "same-origin",
+        "x-frame-options": "DENY",
+        "content-security-policy": "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' blob:; media-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "permissions-policy": "camera=(), microphone=(), geolocation=()",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "body": {
+        "error": "Invalid previous frame identity."
+      }
+    }
+  },
+  {
+    "step": "GET live-frame-timed on Linux",
+    "value": {
+      "status": 200,
+      "headers": {
+        "x-content-type-options": "nosniff",
+        "referrer-policy": "no-referrer",
+        "cache-control": "no-store",
+        "cross-origin-resource-policy": "same-origin",
+        "x-frame-options": "DENY",
+        "content-security-policy": "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' blob:; media-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "permissions-policy": "camera=(), microphone=(), geolocation=()",
+        "x-chromatic-native-session-id": "<native-session>",
+        "x-chromatic-state-sequence": "<varies>",
+        "x-chromatic-frame-id": "2",
+        "x-chromatic-source-pts": "2",
+        "x-chromatic-frame-sha256": "798823acb665a2e1257c18ced921e6ede0a146beab8b09c70efa8f58a530f361",
+        "x-chromatic-frame-width": "16",
+        "x-chromatic-frame-height": "16",
+        "x-chromatic-read-duration-ms": "<varies>",
+        "server-timing": "<varies>",
+        "x-chromatic-connection-id": "<connection>",
+        "x-chromatic-preview-sequence": "2",
+        "content-type": "image/jpeg"
+      },
+      "body": "<the JPEG frame>"
+    }
+  },
+  {
+    "step": "screenshot",
+    "value": {
+      "success": true,
+      "capture": {
+        "id": "<id-2>",
+        "kind": "screenshot",
+        "mimeType": "image/png",
+        "bytes": 84,
+        "sha256": "1a6ba148cd4e118c5bb0c3c12084fb54c262230bf0eaef3ce000e5f3fa96670e",
+        "createdAt": "<time>",
+        "path": "<project>/captures/<session-digest>/<id-2>.png",
+        "metadataPath": "<project>/captures/<session-digest>/<id-2>.json",
+        "url": "<view>/captures/<id-2>"
+      },
+      "image": {
+        "data": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAQAQMAAAAlPW0iAAAAA1BMVEUgQICC9rcfAAAADElEQVQI12NgIA0AAAAwAAHHqoWOAAAAAElFTkSuQmCC",
+        "mimeType": "image/png"
+      },
+      "status": {
+        "active": true,
+        "source": "physical-uvc",
+        "backend": "native-linux",
+        "permissionRequired": false,
+        "audioSupported": false,
+        "sessionId": "<id-1>",
+        "generation": 1,
+        "url": "<view>/",
+        "enabled": true,
+        "diagnosticTraceEnabled": false,
+        "synthetic": false,
+        "supported": true,
+        "observation": {
+          "sessionId": "<native-session>",
+          "stateSequence": "<n>",
+          "connection": "connected",
+          "selection": {
+            "videoDeviceId": "video-1",
+            "videoLabel": "Chromatic - Player 01",
+            "player": "01"
+          },
+          "permissions": {
+            "video": "not_required",
+            "audio": "not_supported"
+          },
+          "source": null,
+          "recording": null,
+          "latestFrame": {
+            "frameId": 2,
+            "basename": "frame-2.jpg",
+            "bytes": 287,
+            "sha256": "798823acb665a2e1257c18ced921e6ede0a146beab8b09c70efa8f58a530f361",
+            "width": 16,
+            "height": 16,
+            "sourcePTS": 2,
+            "format": "jpeg",
+            "connectionId": "<connection>",
+            "previewSequence": 2
+          },
+          "lastError": null
+        },
+        "devices": {
+          "sessionId": "<native-session>",
+          "stateSequence": "<n>",
+          "inventoryId": "<inventory>",
+          "permissions": {
+            "video": "not_required",
+            "audio": "not_supported"
+          },
+          "videoDevices": [
+            {
+              "deviceId": "video-1",
+              "label": "Chromatic - Player 01",
+              "player": "01",
+              "formats": [
+                {
+                  "width": 160,
+                  "height": 144,
+                  "minFps": 1,
+                  "maxFps": 60
+                }
+              ]
+            }
+          ],
+          "audioDevices": [
+            {
+              "deviceId": "audio-1",
+              "label": "Microphone (Chromatic - Player 01)",
+              "player": "01"
+            }
+          ],
+          "counts": {
+            "video": {
+              "total": 1,
+              "unlabeled": 0,
+              "unsupported": 0,
+              "omitted": 0
+            },
+            "audio": {
+              "total": 1,
+              "unlabeled": 0,
+              "unsupported": 0,
+              "omitted": 0
+            }
+          }
+        },
+        "devicesListedAt": "<n>",
+        "busy": true,
+        "settingsRequest": 0,
+        "settingsTab": "connection",
+        "savedCaptures": 1,
+        "savedBytes": 84,
+        "closing": false,
+        "revoked": false,
+        "lastCapture": {
+          "id": "<id-2>",
+          "kind": "screenshot",
+          "mimeType": "image/png",
+          "bytes": 84,
+          "sha256": "1a6ba148cd4e118c5bb0c3c12084fb54c262230bf0eaef3ce000e5f3fa96670e",
+          "createdAt": "<time>",
+          "path": "<project>/captures/<session-digest>/<id-2>.png",
+          "metadataPath": "<project>/captures/<session-digest>/<id-2>.json"
+        },
+        "latestFrame": {
+          "sessionId": "<native-session>",
+          "stateSequence": "<n>",
+          "frameId": 2,
+          "basename": "frame-2.jpg",
+          "bytes": 287,
+          "sha256": "798823acb665a2e1257c18ced921e6ede0a146beab8b09c70efa8f58a530f361",
+          "width": 16,
+          "height": 16,
+          "sourcePTS": 2,
+          "format": "jpeg",
+          "connectionId": "<connection>",
+          "previewSequence": 2
+        },
+        "previewCacheMetrics": {
+          "clock": "service-performance-now",
+          "clockAlignment": "not-aligned-to-browser-or-native",
+          "nativeSessionId": "<native-session>",
+          "connectionId": "<connection>",
+          "scope": "single-connection service preview cache; window edges are censored; sequence gaps are encoded previews not observed in this cache, not source drops",
+          "publicationRatesFps": {},
+          "timings": {
+            "status": {},
+            "acquisition": {},
+            "fileRead": {},
+            "poll": {}
+          },
+          "timingScope": "status and poll include only connected, enabled cycles with an observed status frame; disabled, disconnected, pre-first-frame, failed-status and skipped-busy cycles are excluded. Status includes helper IPC and parsing; acquisition includes helper acquire, verified file read, and lease release; fileRead is its verified-read subset; poll covers the full included service cycle"
+        },
+        "selectionEvidence": "Native device labels and source timestamps; cartridge ROM and game render FPS are not authenticated."
+      }
+    }
+  },
+  {
+    "step": "GET the screenshot",
+    "value": {
+      "status": 200,
+      "headers": {
+        "x-content-type-options": "nosniff",
+        "referrer-policy": "no-referrer",
+        "cache-control": "no-store",
+        "cross-origin-resource-policy": "same-origin",
+        "x-frame-options": "DENY",
+        "content-security-policy": "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' blob:; media-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "permissions-policy": "camera=(), microphone=(), geolocation=()",
+        "content-type": "image/png"
+      },
+      "body": "<the PNG screenshot>"
+    }
+  },
+  {
+    "step": "GET its metadata",
+    "value": {
+      "status": 200,
+      "headers": {
+        "x-content-type-options": "nosniff",
+        "referrer-policy": "no-referrer",
+        "cache-control": "no-store",
+        "cross-origin-resource-policy": "same-origin",
+        "x-frame-options": "DENY",
+        "content-security-policy": "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' blob:; media-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "permissions-policy": "camera=(), microphone=(), geolocation=()",
+        "content-type": "application/json"
+      },
+      "body": {
+        "format": "modretro-physical-capture",
+        "version": 1,
+        "id": "<id-2>",
+        "kind": "screenshot",
+        "mimeType": "image/png",
+        "bytes": 84,
+        "sha256": "1a6ba148cd4e118c5bb0c3c12084fb54c262230bf0eaef3ce000e5f3fa96670e",
+        "createdAt": "<time>",
+        "identity": {
+          "source": "physical-uvc",
+          "sessionId": "<id-1>",
+          "generation": 1
+        },
+        "metadata": {
+          "sessionId": "<id-1>",
+          "stateSequence": "<n>",
+          "frameId": 2,
+          "basename": "shot-1.png",
+          "bytes": 84,
+          "sha256": "1a6ba148cd4e118c5bb0c3c12084fb54c262230bf0eaef3ce000e5f3fa96670e",
+          "width": 16,
+          "height": 16,
+          "sourcePTS": 2,
+          "format": "png",
+          "connectionId": "<connection>",
+          "source": "physical-uvc",
+          "synthetic": false,
+          "generation": 1,
+          "nativeSessionId": "<native-session>",
+          "authentication": "Native source timestamps and selected device labels only; cartridge ROM is unknown."
+        }
+      }
+    }
+  },
+  {
+    "step": "read the screenshot",
+    "value": {
+      "success": true,
+      "capture": {
+        "id": "<id-2>",
+        "kind": "screenshot",
+        "mimeType": "image/png",
+        "bytes": 84,
+        "sha256": "1a6ba148cd4e118c5bb0c3c12084fb54c262230bf0eaef3ce000e5f3fa96670e",
+        "createdAt": "<time>",
+        "path": "<project>/captures/<session-digest>/<id-2>.png",
+        "metadataPath": "<project>/captures/<session-digest>/<id-2>.json",
+        "url": "<view>/captures/<id-2>"
+      },
+      "image": {
+        "data": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAQAQMAAAAlPW0iAAAAA1BMVEUgQICC9rcfAAAADElEQVQI12NgIA0AAAAwAAHHqoWOAAAAAElFTkSuQmCC",
+        "mimeType": "image/png"
+      },
+      "status": {
+        "active": true,
+        "source": "physical-uvc",
+        "backend": "native-linux",
+        "permissionRequired": false,
+        "audioSupported": false,
+        "sessionId": "<id-1>",
+        "generation": 1,
+        "url": "<view>/",
+        "enabled": true,
+        "diagnosticTraceEnabled": false,
+        "synthetic": false,
+        "supported": true,
+        "observation": {
+          "sessionId": "<native-session>",
+          "stateSequence": "<n>",
+          "connection": "connected",
+          "selection": {
+            "videoDeviceId": "video-1",
+            "videoLabel": "Chromatic - Player 01",
+            "player": "01"
+          },
+          "permissions": {
+            "video": "not_required",
+            "audio": "not_supported"
+          },
+          "source": null,
+          "recording": null,
+          "latestFrame": {
+            "frameId": 2,
+            "basename": "frame-2.jpg",
+            "bytes": 287,
+            "sha256": "798823acb665a2e1257c18ced921e6ede0a146beab8b09c70efa8f58a530f361",
+            "width": 16,
+            "height": 16,
+            "sourcePTS": 2,
+            "format": "jpeg",
+            "connectionId": "<connection>",
+            "previewSequence": 2
+          },
+          "lastError": null
+        },
+        "devices": {
+          "sessionId": "<native-session>",
+          "stateSequence": "<n>",
+          "inventoryId": "<inventory>",
+          "permissions": {
+            "video": "not_required",
+            "audio": "not_supported"
+          },
+          "videoDevices": [
+            {
+              "deviceId": "video-1",
+              "label": "Chromatic - Player 01",
+              "player": "01",
+              "formats": [
+                {
+                  "width": 160,
+                  "height": 144,
+                  "minFps": 1,
+                  "maxFps": 60
+                }
+              ]
+            }
+          ],
+          "audioDevices": [
+            {
+              "deviceId": "audio-1",
+              "label": "Microphone (Chromatic - Player 01)",
+              "player": "01"
+            }
+          ],
+          "counts": {
+            "video": {
+              "total": 1,
+              "unlabeled": 0,
+              "unsupported": 0,
+              "omitted": 0
+            },
+            "audio": {
+              "total": 1,
+              "unlabeled": 0,
+              "unsupported": 0,
+              "omitted": 0
+            }
+          }
+        },
+        "devicesListedAt": "<n>",
+        "busy": false,
+        "settingsRequest": 0,
+        "settingsTab": "connection",
+        "savedCaptures": 1,
+        "savedBytes": 84,
+        "closing": false,
+        "revoked": false,
+        "lastCapture": {
+          "id": "<id-2>",
+          "kind": "screenshot",
+          "mimeType": "image/png",
+          "bytes": 84,
+          "sha256": "1a6ba148cd4e118c5bb0c3c12084fb54c262230bf0eaef3ce000e5f3fa96670e",
+          "createdAt": "<time>",
+          "path": "<project>/captures/<session-digest>/<id-2>.png",
+          "metadataPath": "<project>/captures/<session-digest>/<id-2>.json"
+        },
+        "latestFrame": {
+          "sessionId": "<native-session>",
+          "stateSequence": "<n>",
+          "frameId": 2,
+          "basename": "frame-2.jpg",
+          "bytes": 287,
+          "sha256": "798823acb665a2e1257c18ced921e6ede0a146beab8b09c70efa8f58a530f361",
+          "width": 16,
+          "height": 16,
+          "sourcePTS": 2,
+          "format": "jpeg",
+          "connectionId": "<connection>",
+          "previewSequence": 2
+        },
+        "previewCacheMetrics": {
+          "clock": "service-performance-now",
+          "clockAlignment": "not-aligned-to-browser-or-native",
+          "nativeSessionId": "<native-session>",
+          "connectionId": "<connection>",
+          "scope": "single-connection service preview cache; window edges are censored; sequence gaps are encoded previews not observed in this cache, not source drops",
+          "publicationRatesFps": {},
+          "timings": {
+            "status": {},
+            "acquisition": {},
+            "fileRead": {},
+            "poll": {}
+          },
+          "timingScope": "status and poll include only connected, enabled cycles with an observed status frame; disabled, disconnected, pre-first-frame, failed-status and skipped-busy cycles are excluded. Status includes helper IPC and parsing; acquisition includes helper acquire, verified file read, and lease release; fileRead is its verified-read subset; poll covers the full included service cycle"
+        },
+        "selectionEvidence": "Native device labels and source timestamps; cartridge ROM and game render FPS are not authenticated."
+      }
+    }
+  },
+  {
+    "step": "live frame",
+    "value": {
+      "success": true,
+      "frameId": "<id-3>",
+      "frameMetadata": {
+        "sessionId": "<native-session>",
+        "stateSequence": "<n>",
+        "frameId": 2,
+        "basename": "frame-2.jpg",
+        "bytes": 287,
+        "sha256": "798823acb665a2e1257c18ced921e6ede0a146beab8b09c70efa8f58a530f361",
+        "width": 16,
+        "height": 16,
+        "sourcePTS": 2,
+        "format": "jpeg",
+        "connectionId": "<connection>",
+        "previewSequence": 2
+      },
+      "image": {
+        "data": "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDABALDA4MChAODQ4SERATGCgaGBYWGDEjJR0oOjM9PDkzODdASFxOQERXRTc4UG1RV19iZ2hnPk1xeXBkeFxlZ2P/2wBDARESEhgVGC8aGi9jQjhCY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2P/wAARCAAQABADASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAP/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFQEBAQAAAAAAAAAAAAAAAAAAAwX/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIRAxEAPwCwCWN//9k=",
+        "mimeType": "image/jpeg"
+      },
+      "status": {
+        "active": true,
+        "source": "physical-uvc",
+        "backend": "native-linux",
+        "permissionRequired": false,
+        "audioSupported": false,
+        "sessionId": "<id-1>",
+        "generation": 1,
+        "url": "<view>/",
+        "enabled": true,
+        "diagnosticTraceEnabled": false,
+        "synthetic": false,
+        "supported": true,
+        "observation": {
+          "sessionId": "<native-session>",
+          "stateSequence": "<n>",
+          "connection": "connected",
+          "selection": {
+            "videoDeviceId": "video-1",
+            "videoLabel": "Chromatic - Player 01",
+            "player": "01"
+          },
+          "permissions": {
+            "video": "not_required",
+            "audio": "not_supported"
+          },
+          "source": null,
+          "recording": null,
+          "latestFrame": {
+            "frameId": 2,
+            "basename": "frame-2.jpg",
+            "bytes": 287,
+            "sha256": "798823acb665a2e1257c18ced921e6ede0a146beab8b09c70efa8f58a530f361",
+            "width": 16,
+            "height": 16,
+            "sourcePTS": 2,
+            "format": "jpeg",
+            "connectionId": "<connection>",
+            "previewSequence": 2
+          },
+          "lastError": null
+        },
+        "devices": {
+          "sessionId": "<native-session>",
+          "stateSequence": "<n>",
+          "inventoryId": "<inventory>",
+          "permissions": {
+            "video": "not_required",
+            "audio": "not_supported"
+          },
+          "videoDevices": [
+            {
+              "deviceId": "video-1",
+              "label": "Chromatic - Player 01",
+              "player": "01",
+              "formats": [
+                {
+                  "width": 160,
+                  "height": 144,
+                  "minFps": 1,
+                  "maxFps": 60
+                }
+              ]
+            }
+          ],
+          "audioDevices": [
+            {
+              "deviceId": "audio-1",
+              "label": "Microphone (Chromatic - Player 01)",
+              "player": "01"
+            }
+          ],
+          "counts": {
+            "video": {
+              "total": 1,
+              "unlabeled": 0,
+              "unsupported": 0,
+              "omitted": 0
+            },
+            "audio": {
+              "total": 1,
+              "unlabeled": 0,
+              "unsupported": 0,
+              "omitted": 0
+            }
+          }
+        },
+        "devicesListedAt": "<n>",
+        "busy": true,
+        "settingsRequest": 0,
+        "settingsTab": "connection",
+        "savedCaptures": 1,
+        "savedBytes": 84,
+        "closing": false,
+        "revoked": false,
+        "lastCapture": {
+          "id": "<id-2>",
+          "kind": "screenshot",
+          "mimeType": "image/png",
+          "bytes": 84,
+          "sha256": "1a6ba148cd4e118c5bb0c3c12084fb54c262230bf0eaef3ce000e5f3fa96670e",
+          "createdAt": "<time>",
+          "path": "<project>/captures/<session-digest>/<id-2>.png",
+          "metadataPath": "<project>/captures/<session-digest>/<id-2>.json"
+        },
+        "latestFrame": {
+          "sessionId": "<native-session>",
+          "stateSequence": "<n>",
+          "frameId": 2,
+          "basename": "frame-2.jpg",
+          "bytes": 287,
+          "sha256": "798823acb665a2e1257c18ced921e6ede0a146beab8b09c70efa8f58a530f361",
+          "width": 16,
+          "height": 16,
+          "sourcePTS": 2,
+          "format": "jpeg",
+          "connectionId": "<connection>",
+          "previewSequence": 2
+        },
+        "previewCacheMetrics": {
+          "clock": "service-performance-now",
+          "clockAlignment": "not-aligned-to-browser-or-native",
+          "nativeSessionId": "<native-session>",
+          "connectionId": "<connection>",
+          "scope": "single-connection service preview cache; window edges are censored; sequence gaps are encoded previews not observed in this cache, not source drops",
+          "publicationRatesFps": {},
+          "timings": {
+            "status": {},
+            "acquisition": {},
+            "fileRead": {},
+            "poll": {}
+          },
+          "timingScope": "status and poll include only connected, enabled cycles with an observed status frame; disabled, disconnected, pre-first-frame, failed-status and skipped-busy cycles are excluded. Status includes helper IPC and parsing; acquisition includes helper acquire, verified file read, and lease release; fileRead is its verified-read subset; poll covers the full included service cycle"
+        },
+        "selectionEvidence": "Native device labels and source timestamps; cartridge ROM and game render FPS are not authenticated."
+      }
+    }
+  },
+  {
+    "step": "read the live frame",
+    "value": {
+      "success": true,
+      "frameId": "<id-3>",
+      "frameMetadata": {
+        "sessionId": "<native-session>",
+        "stateSequence": "<n>",
+        "frameId": 2,
+        "basename": "frame-2.jpg",
+        "bytes": 287,
+        "sha256": "798823acb665a2e1257c18ced921e6ede0a146beab8b09c70efa8f58a530f361",
+        "width": 16,
+        "height": 16,
+        "sourcePTS": 2,
+        "format": "jpeg",
+        "connectionId": "<connection>",
+        "previewSequence": 2
+      },
+      "image": {
+        "data": "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDABALDA4MChAODQ4SERATGCgaGBYWGDEjJR0oOjM9PDkzODdASFxOQERXRTc4UG1RV19iZ2hnPk1xeXBkeFxlZ2P/2wBDARESEhgVGC8aGi9jQjhCY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2P/wAARCAAQABADASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAP/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFQEBAQAAAAAAAAAAAAAAAAAAAwX/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIRAxEAPwCwCWN//9k=",
+        "mimeType": "image/jpeg"
+      },
+      "status": {
+        "active": true,
+        "source": "physical-uvc",
+        "backend": "native-linux",
+        "permissionRequired": false,
+        "audioSupported": false,
+        "sessionId": "<id-1>",
+        "generation": 1,
+        "url": "<view>/",
+        "enabled": true,
+        "diagnosticTraceEnabled": false,
+        "synthetic": false,
+        "supported": true,
+        "observation": {
+          "sessionId": "<native-session>",
+          "stateSequence": "<n>",
+          "connection": "connected",
+          "selection": {
+            "videoDeviceId": "video-1",
+            "videoLabel": "Chromatic - Player 01",
+            "player": "01"
+          },
+          "permissions": {
+            "video": "not_required",
+            "audio": "not_supported"
+          },
+          "source": null,
+          "recording": null,
+          "latestFrame": {
+            "frameId": 2,
+            "basename": "frame-2.jpg",
+            "bytes": 287,
+            "sha256": "798823acb665a2e1257c18ced921e6ede0a146beab8b09c70efa8f58a530f361",
+            "width": 16,
+            "height": 16,
+            "sourcePTS": 2,
+            "format": "jpeg",
+            "connectionId": "<connection>",
+            "previewSequence": 2
+          },
+          "lastError": null
+        },
+        "devices": {
+          "sessionId": "<native-session>",
+          "stateSequence": "<n>",
+          "inventoryId": "<inventory>",
+          "permissions": {
+            "video": "not_required",
+            "audio": "not_supported"
+          },
+          "videoDevices": [
+            {
+              "deviceId": "video-1",
+              "label": "Chromatic - Player 01",
+              "player": "01",
+              "formats": [
+                {
+                  "width": 160,
+                  "height": 144,
+                  "minFps": 1,
+                  "maxFps": 60
+                }
+              ]
+            }
+          ],
+          "audioDevices": [
+            {
+              "deviceId": "audio-1",
+              "label": "Microphone (Chromatic - Player 01)",
+              "player": "01"
+            }
+          ],
+          "counts": {
+            "video": {
+              "total": 1,
+              "unlabeled": 0,
+              "unsupported": 0,
+              "omitted": 0
+            },
+            "audio": {
+              "total": 1,
+              "unlabeled": 0,
+              "unsupported": 0,
+              "omitted": 0
+            }
+          }
+        },
+        "devicesListedAt": "<n>",
+        "busy": false,
+        "settingsRequest": 0,
+        "settingsTab": "connection",
+        "savedCaptures": 1,
+        "savedBytes": 84,
+        "closing": false,
+        "revoked": false,
+        "lastCapture": {
+          "id": "<id-2>",
+          "kind": "screenshot",
+          "mimeType": "image/png",
+          "bytes": 84,
+          "sha256": "1a6ba148cd4e118c5bb0c3c12084fb54c262230bf0eaef3ce000e5f3fa96670e",
+          "createdAt": "<time>",
+          "path": "<project>/captures/<session-digest>/<id-2>.png",
+          "metadataPath": "<project>/captures/<session-digest>/<id-2>.json"
+        },
+        "latestFrame": {
+          "sessionId": "<native-session>",
+          "stateSequence": "<n>",
+          "frameId": 2,
+          "basename": "frame-2.jpg",
+          "bytes": 287,
+          "sha256": "798823acb665a2e1257c18ced921e6ede0a146beab8b09c70efa8f58a530f361",
+          "width": 16,
+          "height": 16,
+          "sourcePTS": 2,
+          "format": "jpeg",
+          "connectionId": "<connection>",
+          "previewSequence": 2
+        },
+        "previewCacheMetrics": {
+          "clock": "service-performance-now",
+          "clockAlignment": "not-aligned-to-browser-or-native",
+          "nativeSessionId": "<native-session>",
+          "connectionId": "<connection>",
+          "scope": "single-connection service preview cache; window edges are censored; sequence gaps are encoded previews not observed in this cache, not source drops",
+          "publicationRatesFps": {},
+          "timings": {
+            "status": {},
+            "acquisition": {},
+            "fileRead": {},
+            "poll": {}
+          },
+          "timingScope": "status and poll include only connected, enabled cycles with an observed status frame; disabled, disconnected, pre-first-frame, failed-status and skipped-busy cycles are excluded. Status includes helper IPC and parsing; acquisition includes helper acquire, verified file read, and lease release; fileRead is its verified-read subset; poll covers the full included service cycle"
+        },
+        "selectionEvidence": "Native device labels and source timestamps; cartridge ROM and game render FPS are not authenticated."
+      }
+    }
+  },
+  {
+    "step": "read a capture that is not there",
+    "value": {
+      "success": false,
+      "error": "No completed capture is available for that ID.",
+      "status": {
+        "active": true,
+        "source": "physical-uvc",
+        "backend": "native-linux",
+        "permissionRequired": false,
+        "audioSupported": false,
+        "sessionId": "<id-1>",
+        "generation": 1,
+        "url": "<view>/",
+        "enabled": true,
+        "diagnosticTraceEnabled": false,
+        "synthetic": false,
+        "supported": true,
+        "observation": {
+          "sessionId": "<native-session>",
+          "stateSequence": "<n>",
+          "connection": "connected",
+          "selection": {
+            "videoDeviceId": "video-1",
+            "videoLabel": "Chromatic - Player 01",
+            "player": "01"
+          },
+          "permissions": {
+            "video": "not_required",
+            "audio": "not_supported"
+          },
+          "source": null,
+          "recording": null,
+          "latestFrame": {
+            "frameId": 2,
+            "basename": "frame-2.jpg",
+            "bytes": 287,
+            "sha256": "798823acb665a2e1257c18ced921e6ede0a146beab8b09c70efa8f58a530f361",
+            "width": 16,
+            "height": 16,
+            "sourcePTS": 2,
+            "format": "jpeg",
+            "connectionId": "<connection>",
+            "previewSequence": 2
+          },
+          "lastError": null
+        },
+        "devices": {
+          "sessionId": "<native-session>",
+          "stateSequence": "<n>",
+          "inventoryId": "<inventory>",
+          "permissions": {
+            "video": "not_required",
+            "audio": "not_supported"
+          },
+          "videoDevices": [
+            {
+              "deviceId": "video-1",
+              "label": "Chromatic - Player 01",
+              "player": "01",
+              "formats": [
+                {
+                  "width": 160,
+                  "height": 144,
+                  "minFps": 1,
+                  "maxFps": 60
+                }
+              ]
+            }
+          ],
+          "audioDevices": [
+            {
+              "deviceId": "audio-1",
+              "label": "Microphone (Chromatic - Player 01)",
+              "player": "01"
+            }
+          ],
+          "counts": {
+            "video": {
+              "total": 1,
+              "unlabeled": 0,
+              "unsupported": 0,
+              "omitted": 0
+            },
+            "audio": {
+              "total": 1,
+              "unlabeled": 0,
+              "unsupported": 0,
+              "omitted": 0
+            }
+          }
+        },
+        "devicesListedAt": "<n>",
+        "busy": false,
+        "settingsRequest": 0,
+        "settingsTab": "connection",
+        "savedCaptures": 1,
+        "savedBytes": 84,
+        "closing": false,
+        "revoked": false,
+        "lastCapture": {
+          "id": "<id-2>",
+          "kind": "screenshot",
+          "mimeType": "image/png",
+          "bytes": 84,
+          "sha256": "1a6ba148cd4e118c5bb0c3c12084fb54c262230bf0eaef3ce000e5f3fa96670e",
+          "createdAt": "<time>",
+          "path": "<project>/captures/<session-digest>/<id-2>.png",
+          "metadataPath": "<project>/captures/<session-digest>/<id-2>.json"
+        },
+        "latestFrame": {
+          "sessionId": "<native-session>",
+          "stateSequence": "<n>",
+          "frameId": 2,
+          "basename": "frame-2.jpg",
+          "bytes": 287,
+          "sha256": "798823acb665a2e1257c18ced921e6ede0a146beab8b09c70efa8f58a530f361",
+          "width": 16,
+          "height": 16,
+          "sourcePTS": 2,
+          "format": "jpeg",
+          "connectionId": "<connection>",
+          "previewSequence": 2
+        },
+        "previewCacheMetrics": {
+          "clock": "service-performance-now",
+          "clockAlignment": "not-aligned-to-browser-or-native",
+          "nativeSessionId": "<native-session>",
+          "connectionId": "<connection>",
+          "scope": "single-connection service preview cache; window edges are censored; sequence gaps are encoded previews not observed in this cache, not source drops",
+          "publicationRatesFps": {},
+          "timings": {
+            "status": {},
+            "acquisition": {},
+            "fileRead": {},
+            "poll": {}
+          },
+          "timingScope": "status and poll include only connected, enabled cycles with an observed status frame; disabled, disconnected, pre-first-frame, failed-status and skipped-busy cycles are excluded. Status includes helper IPC and parsing; acquisition includes helper acquire, verified file read, and lease release; fileRead is its verified-read subset; poll covers the full included service cycle"
+        },
+        "selectionEvidence": "Native device labels and source timestamps; cartridge ROM and game render FPS are not authenticated."
+      }
+    }
+  },
+  {
+    "step": "record for 999 ms",
+    "value": {
+      "rejected": "durationMs is valid only for recording, from 1000 to 600000."
+    }
+  },
+  {
+    "step": "a duration for a screenshot",
+    "value": {
+      "rejected": "durationMs is valid only for recording, from 1000 to 600000."
+    }
+  },
+  {
+    "step": "start recording",
+    "value": {
+      "success": true,
+      "accepted": true,
+      "captureId": "<id-4>",
+      "deadline": "<time>",
+      "status": {
+        "active": true,
+        "source": "physical-uvc",
+        "backend": "native-linux",
+        "permissionRequired": false,
+        "audioSupported": false,
+        "sessionId": "<id-1>",
+        "generation": 1,
+        "url": "<view>/",
+        "enabled": true,
+        "diagnosticTraceEnabled": false,
+        "synthetic": false,
+        "supported": true,
+        "observation": {
+          "sessionId": "<native-session>",
+          "stateSequence": "<n>",
+          "connection": "connected",
+          "selection": {
+            "videoDeviceId": "video-1",
+            "videoLabel": "Chromatic - Player 01",
+            "player": "01"
+          },
+          "permissions": {
+            "video": "not_required",
+            "audio": "not_supported"
+          },
+          "source": null,
+          "recording": null,
+          "latestFrame": {
+            "frameId": 2,
+            "basename": "frame-2.jpg",
+            "bytes": 287,
+            "sha256": "798823acb665a2e1257c18ced921e6ede0a146beab8b09c70efa8f58a530f361",
+            "width": 16,
+            "height": 16,
+            "sourcePTS": 2,
+            "format": "jpeg",
+            "connectionId": "<connection>",
+            "previewSequence": 2
+          },
+          "lastError": null
+        },
+        "devices": {
+          "sessionId": "<native-session>",
+          "stateSequence": "<n>",
+          "inventoryId": "<inventory>",
+          "permissions": {
+            "video": "not_required",
+            "audio": "not_supported"
+          },
+          "videoDevices": [
+            {
+              "deviceId": "video-1",
+              "label": "Chromatic - Player 01",
+              "player": "01",
+              "formats": [
+                {
+                  "width": 160,
+                  "height": 144,
+                  "minFps": 1,
+                  "maxFps": 60
+                }
+              ]
+            }
+          ],
+          "audioDevices": [
+            {
+              "deviceId": "audio-1",
+              "label": "Microphone (Chromatic - Player 01)",
+              "player": "01"
+            }
+          ],
+          "counts": {
+            "video": {
+              "total": 1,
+              "unlabeled": 0,
+              "unsupported": 0,
+              "omitted": 0
+            },
+            "audio": {
+              "total": 1,
+              "unlabeled": 0,
+              "unsupported": 0,
+              "omitted": 0
+            }
+          }
+        },
+        "devicesListedAt": "<n>",
+        "busy": true,
+        "settingsRequest": 0,
+        "settingsTab": "connection",
+        "recording": {
+          "captureId": "<id-4>",
+          "state": "starting",
+          "durationMs": 1000,
+          "deadline": "<time>"
+        },
+        "savedCaptures": 1,
+        "savedBytes": 84,
+        "closing": false,
+        "revoked": false,
+        "lastCapture": {
+          "id": "<id-2>",
+          "kind": "screenshot",
+          "mimeType": "image/png",
+          "bytes": 84,
+          "sha256": "1a6ba148cd4e118c5bb0c3c12084fb54c262230bf0eaef3ce000e5f3fa96670e",
+          "createdAt": "<time>",
+          "path": "<project>/captures/<session-digest>/<id-2>.png",
+          "metadataPath": "<project>/captures/<session-digest>/<id-2>.json"
+        },
+        "latestFrame": {
+          "sessionId": "<native-session>",
+          "stateSequence": "<n>",
+          "frameId": 2,
+          "basename": "frame-2.jpg",
+          "bytes": 287,
+          "sha256": "798823acb665a2e1257c18ced921e6ede0a146beab8b09c70efa8f58a530f361",
+          "width": 16,
+          "height": 16,
+          "sourcePTS": 2,
+          "format": "jpeg",
+          "connectionId": "<connection>",
+          "previewSequence": 2
+        },
+        "previewCacheMetrics": {
+          "clock": "service-performance-now",
+          "clockAlignment": "not-aligned-to-browser-or-native",
+          "nativeSessionId": "<native-session>",
+          "connectionId": "<connection>",
+          "scope": "single-connection service preview cache; window edges are censored; sequence gaps are encoded previews not observed in this cache, not source drops",
+          "publicationRatesFps": {},
+          "timings": {
+            "status": {},
+            "acquisition": {},
+            "fileRead": {},
+            "poll": {}
+          },
+          "timingScope": "status and poll include only connected, enabled cycles with an observed status frame; disabled, disconnected, pre-first-frame, failed-status and skipped-busy cycles are excluded. Status includes helper IPC and parsing; acquisition includes helper acquire, verified file read, and lease release; fileRead is its verified-read subset; poll covers the full included service cycle"
+        },
+        "selectionEvidence": "Native device labels and source timestamps; cartridge ROM and game render FPS are not authenticated."
+      }
+    }
+  },
+  {
+    "step": "start a second recording",
+    "value": {
+      "success": false,
+      "error": "A recording is already active or finishing.",
+      "uncertain": false,
+      "status": {
+        "active": true,
+        "source": "physical-uvc",
+        "backend": "native-linux",
+        "permissionRequired": false,
+        "audioSupported": false,
+        "sessionId": "<id-1>",
+        "generation": 1,
+        "url": "<view>/",
+        "enabled": true,
+        "diagnosticTraceEnabled": false,
+        "synthetic": false,
+        "supported": true,
+        "observation": {
+          "sessionId": "<native-session>",
+          "stateSequence": "<n>",
+          "connection": "connected",
+          "selection": {
+            "videoDeviceId": "video-1",
+            "videoLabel": "Chromatic - Player 01",
+            "player": "01"
+          },
+          "permissions": {
+            "video": "not_required",
+            "audio": "not_supported"
+          },
+          "source": null,
+          "recording": {
+            "captureId": "<id-4>",
+            "state": "recording",
+            "durationMs": 0,
+            "requestedDurationMs": 1000,
+            "deadlineUnixMs": "<n>",
+            "videoSamples": 0,
+            "audioSamples": 0,
+            "droppedVideoSamples": 0,
+            "droppedAudioSamples": 0
+          },
+          "latestFrame": {
+            "frameId": 2,
+            "basename": "frame-2.jpg",
+            "bytes": 287,
+            "sha256": "798823acb665a2e1257c18ced921e6ede0a146beab8b09c70efa8f58a530f361",
+            "width": 16,
+            "height": 16,
+            "sourcePTS": 2,
+            "format": "jpeg",
+            "connectionId": "<connection>",
+            "previewSequence": 2
+          },
+          "lastError": null
+        },
+        "devices": {
+          "sessionId": "<native-session>",
+          "stateSequence": "<n>",
+          "inventoryId": "<inventory>",
+          "permissions": {
+            "video": "not_required",
+            "audio": "not_supported"
+          },
+          "videoDevices": [
+            {
+              "deviceId": "video-1",
+              "label": "Chromatic - Player 01",
+              "player": "01",
+              "formats": [
+                {
+                  "width": 160,
+                  "height": 144,
+                  "minFps": 1,
+                  "maxFps": 60
+                }
+              ]
+            }
+          ],
+          "audioDevices": [
+            {
+              "deviceId": "audio-1",
+              "label": "Microphone (Chromatic - Player 01)",
+              "player": "01"
+            }
+          ],
+          "counts": {
+            "video": {
+              "total": 1,
+              "unlabeled": 0,
+              "unsupported": 0,
+              "omitted": 0
+            },
+            "audio": {
+              "total": 1,
+              "unlabeled": 0,
+              "unsupported": 0,
+              "omitted": 0
+            }
+          }
+        },
+        "devicesListedAt": "<n>",
+        "busy": true,
+        "error": "A recording is already active or finishing.",
+        "settingsRequest": 0,
+        "settingsTab": "connection",
+        "recording": {
+          "captureId": "<id-4>",
+          "state": "recording",
+          "durationMs": 1000,
+          "deadline": "<time>"
+        },
+        "savedCaptures": 1,
+        "savedBytes": 84,
+        "closing": false,
+        "revoked": false,
+        "lastCapture": {
+          "id": "<id-2>",
+          "kind": "screenshot",
+          "mimeType": "image/png",
+          "bytes": 84,
+          "sha256": "1a6ba148cd4e118c5bb0c3c12084fb54c262230bf0eaef3ce000e5f3fa96670e",
+          "createdAt": "<time>",
+          "path": "<project>/captures/<session-digest>/<id-2>.png",
+          "metadataPath": "<project>/captures/<session-digest>/<id-2>.json"
+        },
+        "latestFrame": {
+          "sessionId": "<native-session>",
+          "stateSequence": "<n>",
+          "frameId": 2,
+          "basename": "frame-2.jpg",
+          "bytes": 287,
+          "sha256": "798823acb665a2e1257c18ced921e6ede0a146beab8b09c70efa8f58a530f361",
+          "width": 16,
+          "height": 16,
+          "sourcePTS": 2,
+          "format": "jpeg",
+          "connectionId": "<connection>",
+          "previewSequence": 2
+        },
+        "previewCacheMetrics": {
+          "clock": "service-performance-now",
+          "clockAlignment": "not-aligned-to-browser-or-native",
+          "nativeSessionId": "<native-session>",
+          "connectionId": "<connection>",
+          "scope": "single-connection service preview cache; window edges are censored; sequence gaps are encoded previews not observed in this cache, not source drops",
+          "publicationRatesFps": {},
+          "timings": {
+            "status": {},
+            "acquisition": {},
+            "fileRead": {},
+            "poll": {}
+          },
+          "timingScope": "status and poll include only connected, enabled cycles with an observed status frame; disabled, disconnected, pre-first-frame, failed-status and skipped-busy cycles are excluded. Status includes helper IPC and parsing; acquisition includes helper acquire, verified file read, and lease release; fileRead is its verified-read subset; poll covers the full included service cycle"
+        },
+        "selectionEvidence": "Native device labels and source timestamps; cartridge ROM and game render FPS are not authenticated."
+      }
+    }
+  },
+  {
+    "step": "the recording's status",
+    "value": {
+      "active": true,
+      "source": "physical-uvc",
+      "backend": "native-linux",
+      "permissionRequired": false,
+      "audioSupported": false,
+      "sessionId": "<id-1>",
+      "generation": 1,
+      "url": "<view>/",
+      "enabled": true,
+      "diagnosticTraceEnabled": false,
+      "synthetic": false,
+      "supported": true,
+      "observation": {
+        "sessionId": "<native-session>",
+        "stateSequence": "<n>",
+        "connection": "connected",
+        "selection": {
+          "videoDeviceId": "video-1",
+          "videoLabel": "Chromatic - Player 01",
+          "player": "01"
+        },
+        "permissions": {
+          "video": "not_required",
+          "audio": "not_supported"
+        },
+        "source": null,
+        "recording": null,
+        "latestFrame": {
+          "frameId": 2,
+          "basename": "frame-2.jpg",
+          "bytes": 287,
+          "sha256": "798823acb665a2e1257c18ced921e6ede0a146beab8b09c70efa8f58a530f361",
+          "width": 16,
+          "height": 16,
+          "sourcePTS": 2,
+          "format": "jpeg",
+          "connectionId": "<connection>",
+          "previewSequence": 2
+        },
+        "lastError": null
+      },
+      "devices": {
+        "sessionId": "<native-session>",
+        "stateSequence": "<n>",
+        "inventoryId": "<inventory>",
+        "permissions": {
+          "video": "not_required",
+          "audio": "not_supported"
+        },
+        "videoDevices": [
+          {
+            "deviceId": "video-1",
+            "label": "Chromatic - Player 01",
+            "player": "01",
+            "formats": [
+              {
+                "width": 160,
+                "height": 144,
+                "minFps": 1,
+                "maxFps": 60
+              }
+            ]
+          }
+        ],
+        "audioDevices": [
+          {
+            "deviceId": "audio-1",
+            "label": "Microphone (Chromatic - Player 01)",
+            "player": "01"
+          }
+        ],
+        "counts": {
+          "video": {
+            "total": 1,
+            "unlabeled": 0,
+            "unsupported": 0,
+            "omitted": 0
+          },
+          "audio": {
+            "total": 1,
+            "unlabeled": 0,
+            "unsupported": 0,
+            "omitted": 0
+          }
+        }
+      },
+      "devicesListedAt": "<n>",
+      "busy": false,
+      "error": "A recording is already active or finishing.",
+      "settingsRequest": 0,
+      "settingsTab": "connection",
+      "recording": {
+        "captureId": "<id-4>",
+        "state": "complete",
+        "durationMs": 1000,
+        "deadline": "<time>",
+        "result": {
+          "id": "<id-5>",
+          "kind": "video",
+          "mimeType": "video/mp4",
+          "bytes": 64,
+          "sha256": "fb1319412b2223932fb342c9e547ac1d8e990098798812491d618d12b91e3015",
+          "createdAt": "<time>",
+          "path": "<project>/captures/<session-digest>/<id-5>.mp4",
+          "metadataPath": "<project>/captures/<session-digest>/<id-5>.json"
+        },
+        "native": {
+          "captureId": "<id-4>",
+          "state": "complete",
+          "basename": "recording-2.mp4",
+          "bytes": 64,
+          "sha256": "fb1319412b2223932fb342c9e547ac1d8e990098798812491d618d12b91e3015",
+          "format": "mp4",
+          "durationMs": 1000,
+          "requestedDurationMs": 1000,
+          "videoSamples": 60,
+          "audioSamples": 0,
+          "droppedVideoSamples": 0,
+          "droppedAudioSamples": 0,
+          "reason": "duration",
+          "error": null,
+          "devicesReleased": true
+        }
+      },
+      "latestCompletedRecording": {
+        "captureId": "<id-4>",
+        "state": "complete",
+        "durationMs": 1000,
+        "deadline": "<time>",
+        "result": {
+          "id": "<id-5>",
+          "kind": "video",
+          "mimeType": "video/mp4",
+          "bytes": 64,
+          "sha256": "fb1319412b2223932fb342c9e547ac1d8e990098798812491d618d12b91e3015",
+          "createdAt": "<time>",
+          "path": "<project>/captures/<session-digest>/<id-5>.mp4",
+          "metadataPath": "<project>/captures/<session-digest>/<id-5>.json"
+        },
+        "native": {
+          "captureId": "<id-4>",
+          "state": "complete",
+          "basename": "recording-2.mp4",
+          "bytes": 64,
+          "sha256": "fb1319412b2223932fb342c9e547ac1d8e990098798812491d618d12b91e3015",
+          "format": "mp4",
+          "durationMs": 1000,
+          "requestedDurationMs": 1000,
+          "videoSamples": 60,
+          "audioSamples": 0,
+          "droppedVideoSamples": 0,
+          "droppedAudioSamples": 0,
+          "reason": "duration",
+          "error": null,
+          "devicesReleased": true
+        }
+      },
+      "savedCaptures": 2,
+      "savedBytes": 148,
+      "closing": false,
+      "revoked": false,
+      "lastCapture": {
+        "id": "<id-5>",
+        "kind": "video",
+        "mimeType": "video/mp4",
+        "bytes": 64,
+        "sha256": "fb1319412b2223932fb342c9e547ac1d8e990098798812491d618d12b91e3015",
+        "createdAt": "<time>",
+        "path": "<project>/captures/<session-digest>/<id-5>.mp4",
+        "metadataPath": "<project>/captures/<session-digest>/<id-5>.json"
+      },
+      "latestFrame": {
+        "sessionId": "<native-session>",
+        "stateSequence": "<n>",
+        "frameId": 2,
+        "basename": "frame-2.jpg",
+        "bytes": 287,
+        "sha256": "798823acb665a2e1257c18ced921e6ede0a146beab8b09c70efa8f58a530f361",
+        "width": 16,
+        "height": 16,
+        "sourcePTS": 2,
+        "format": "jpeg",
+        "connectionId": "<connection>",
+        "previewSequence": 2
+      },
+      "previewCacheMetrics": {
+        "clock": "service-performance-now",
+        "clockAlignment": "not-aligned-to-browser-or-native",
+        "nativeSessionId": "<native-session>",
+        "connectionId": "<connection>",
+        "scope": "single-connection service preview cache; window edges are censored; sequence gaps are encoded previews not observed in this cache, not source drops",
+        "publicationRatesFps": {},
+        "timings": {
+          "status": {},
+          "acquisition": {},
+          "fileRead": {},
+          "poll": {}
+        },
+        "timingScope": "status and poll include only connected, enabled cycles with an observed status frame; disabled, disconnected, pre-first-frame, failed-status and skipped-busy cycles are excluded. Status includes helper IPC and parsing; acquisition includes helper acquire, verified file read, and lease release; fileRead is its verified-read subset; poll covers the full included service cycle"
+      },
+      "selectionEvidence": "Native device labels and source timestamps; cartridge ROM and game render FPS are not authenticated."
+    }
+  },
+  {
+    "step": "read the latest recording",
+    "value": {
+      "success": true,
+      "capture": {
+        "id": "<id-5>",
+        "kind": "video",
+        "mimeType": "video/mp4",
+        "bytes": 64,
+        "sha256": "fb1319412b2223932fb342c9e547ac1d8e990098798812491d618d12b91e3015",
+        "createdAt": "<time>",
+        "path": "<project>/captures/<session-digest>/<id-5>.mp4",
+        "metadataPath": "<project>/captures/<session-digest>/<id-5>.json",
+        "url": "<view>/captures/<id-5>"
+      },
+      "status": {
+        "active": true,
+        "source": "physical-uvc",
+        "backend": "native-linux",
+        "permissionRequired": false,
+        "audioSupported": false,
+        "sessionId": "<id-1>",
+        "generation": 1,
+        "url": "<view>/",
+        "enabled": true,
+        "diagnosticTraceEnabled": false,
+        "synthetic": false,
+        "supported": true,
+        "observation": {
+          "sessionId": "<native-session>",
+          "stateSequence": "<n>",
+          "connection": "connected",
+          "selection": {
+            "videoDeviceId": "video-1",
+            "videoLabel": "Chromatic - Player 01",
+            "player": "01"
+          },
+          "permissions": {
+            "video": "not_required",
+            "audio": "not_supported"
+          },
+          "source": null,
+          "recording": null,
+          "latestFrame": {
+            "frameId": 2,
+            "basename": "frame-2.jpg",
+            "bytes": 287,
+            "sha256": "798823acb665a2e1257c18ced921e6ede0a146beab8b09c70efa8f58a530f361",
+            "width": 16,
+            "height": 16,
+            "sourcePTS": 2,
+            "format": "jpeg",
+            "connectionId": "<connection>",
+            "previewSequence": 2
+          },
+          "lastError": null
+        },
+        "devices": {
+          "sessionId": "<native-session>",
+          "stateSequence": "<n>",
+          "inventoryId": "<inventory>",
+          "permissions": {
+            "video": "not_required",
+            "audio": "not_supported"
+          },
+          "videoDevices": [
+            {
+              "deviceId": "video-1",
+              "label": "Chromatic - Player 01",
+              "player": "01",
+              "formats": [
+                {
+                  "width": 160,
+                  "height": 144,
+                  "minFps": 1,
+                  "maxFps": 60
+                }
+              ]
+            }
+          ],
+          "audioDevices": [
+            {
+              "deviceId": "audio-1",
+              "label": "Microphone (Chromatic - Player 01)",
+              "player": "01"
+            }
+          ],
+          "counts": {
+            "video": {
+              "total": 1,
+              "unlabeled": 0,
+              "unsupported": 0,
+              "omitted": 0
+            },
+            "audio": {
+              "total": 1,
+              "unlabeled": 0,
+              "unsupported": 0,
+              "omitted": 0
+            }
+          }
+        },
+        "devicesListedAt": "<n>",
+        "busy": false,
+        "error": "A recording is already active or finishing.",
+        "settingsRequest": 0,
+        "settingsTab": "connection",
+        "recording": {
+          "captureId": "<id-4>",
+          "state": "complete",
+          "durationMs": 1000,
+          "deadline": "<time>",
+          "result": {
+            "id": "<id-5>",
+            "kind": "video",
+            "mimeType": "video/mp4",
+            "bytes": 64,
+            "sha256": "fb1319412b2223932fb342c9e547ac1d8e990098798812491d618d12b91e3015",
+            "createdAt": "<time>",
+            "path": "<project>/captures/<session-digest>/<id-5>.mp4",
+            "metadataPath": "<project>/captures/<session-digest>/<id-5>.json"
+          },
+          "native": {
+            "captureId": "<id-4>",
+            "state": "complete",
+            "basename": "recording-2.mp4",
+            "bytes": 64,
+            "sha256": "fb1319412b2223932fb342c9e547ac1d8e990098798812491d618d12b91e3015",
+            "format": "mp4",
+            "durationMs": 1000,
+            "requestedDurationMs": 1000,
+            "videoSamples": 60,
+            "audioSamples": 0,
+            "droppedVideoSamples": 0,
+            "droppedAudioSamples": 0,
+            "reason": "duration",
+            "error": null,
+            "devicesReleased": true
+          }
+        },
+        "latestCompletedRecording": {
+          "captureId": "<id-4>",
+          "state": "complete",
+          "durationMs": 1000,
+          "deadline": "<time>",
+          "result": {
+            "id": "<id-5>",
+            "kind": "video",
+            "mimeType": "video/mp4",
+            "bytes": 64,
+            "sha256": "fb1319412b2223932fb342c9e547ac1d8e990098798812491d618d12b91e3015",
+            "createdAt": "<time>",
+            "path": "<project>/captures/<session-digest>/<id-5>.mp4",
+            "metadataPath": "<project>/captures/<session-digest>/<id-5>.json"
+          },
+          "native": {
+            "captureId": "<id-4>",
+            "state": "complete",
+            "basename": "recording-2.mp4",
+            "bytes": 64,
+            "sha256": "fb1319412b2223932fb342c9e547ac1d8e990098798812491d618d12b91e3015",
+            "format": "mp4",
+            "durationMs": 1000,
+            "requestedDurationMs": 1000,
+            "videoSamples": 60,
+            "audioSamples": 0,
+            "droppedVideoSamples": 0,
+            "droppedAudioSamples": 0,
+            "reason": "duration",
+            "error": null,
+            "devicesReleased": true
+          }
+        },
+        "savedCaptures": 2,
+        "savedBytes": 148,
+        "closing": false,
+        "revoked": false,
+        "lastCapture": {
+          "id": "<id-5>",
+          "kind": "video",
+          "mimeType": "video/mp4",
+          "bytes": 64,
+          "sha256": "fb1319412b2223932fb342c9e547ac1d8e990098798812491d618d12b91e3015",
+          "createdAt": "<time>",
+          "path": "<project>/captures/<session-digest>/<id-5>.mp4",
+          "metadataPath": "<project>/captures/<session-digest>/<id-5>.json"
+        },
+        "latestFrame": {
+          "sessionId": "<native-session>",
+          "stateSequence": "<n>",
+          "frameId": 2,
+          "basename": "frame-2.jpg",
+          "bytes": 287,
+          "sha256": "798823acb665a2e1257c18ced921e6ede0a146beab8b09c70efa8f58a530f361",
+          "width": 16,
+          "height": 16,
+          "sourcePTS": 2,
+          "format": "jpeg",
+          "connectionId": "<connection>",
+          "previewSequence": 2
+        },
+        "previewCacheMetrics": {
+          "clock": "service-performance-now",
+          "clockAlignment": "not-aligned-to-browser-or-native",
+          "nativeSessionId": "<native-session>",
+          "connectionId": "<connection>",
+          "scope": "single-connection service preview cache; window edges are censored; sequence gaps are encoded previews not observed in this cache, not source drops",
+          "publicationRatesFps": {},
+          "timings": {
+            "status": {},
+            "acquisition": {},
+            "fileRead": {},
+            "poll": {}
+          },
+          "timingScope": "status and poll include only connected, enabled cycles with an observed status frame; disabled, disconnected, pre-first-frame, failed-status and skipped-busy cycles are excluded. Status includes helper IPC and parsing; acquisition includes helper acquire, verified file read, and lease release; fileRead is its verified-read subset; poll covers the full included service cycle"
+        },
+        "selectionEvidence": "Native device labels and source timestamps; cartridge ROM and game render FPS are not authenticated."
+      }
+    }
+  },
+  {
+    "step": "GET the recording",
+    "value": {
+      "status": 200,
+      "headers": {
+        "x-content-type-options": "nosniff",
+        "referrer-policy": "no-referrer",
+        "cache-control": "no-store",
+        "cross-origin-resource-policy": "same-origin",
+        "x-frame-options": "DENY",
+        "content-security-policy": "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' blob:; media-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "permissions-policy": "camera=(), microphone=(), geolocation=()",
+        "content-type": "video/mp4",
+        "content-disposition": "attachment; filename=\"<id-5>.mp4\""
+      },
+      "body": "<the MP4 recording>"
+    }
+  },
+  {
+    "step": "stop recording",
+    "value": {
+      "success": true,
+      "status": {
+        "active": true,
+        "source": "physical-uvc",
+        "backend": "native-linux",
+        "permissionRequired": false,
+        "audioSupported": false,
+        "sessionId": "<id-1>",
+        "generation": 1,
+        "url": "<view>/",
+        "enabled": true,
+        "diagnosticTraceEnabled": false,
+        "synthetic": false,
+        "supported": true,
+        "observation": {
+          "sessionId": "<native-session>",
+          "stateSequence": "<n>",
+          "connection": "connected",
+          "selection": {
+            "videoDeviceId": "video-1",
+            "videoLabel": "Chromatic - Player 01",
+            "player": "01"
+          },
+          "permissions": {
+            "video": "not_required",
+            "audio": "not_supported"
+          },
+          "source": null,
+          "recording": null,
+          "latestFrame": {
+            "frameId": 2,
+            "basename": "frame-2.jpg",
+            "bytes": 287,
+            "sha256": "798823acb665a2e1257c18ced921e6ede0a146beab8b09c70efa8f58a530f361",
+            "width": 16,
+            "height": 16,
+            "sourcePTS": 2,
+            "format": "jpeg",
+            "connectionId": "<connection>",
+            "previewSequence": 2
+          },
+          "lastError": null
+        },
+        "devices": {
+          "sessionId": "<native-session>",
+          "stateSequence": "<n>",
+          "inventoryId": "<inventory>",
+          "permissions": {
+            "video": "not_required",
+            "audio": "not_supported"
+          },
+          "videoDevices": [
+            {
+              "deviceId": "video-1",
+              "label": "Chromatic - Player 01",
+              "player": "01",
+              "formats": [
+                {
+                  "width": 160,
+                  "height": 144,
+                  "minFps": 1,
+                  "maxFps": 60
+                }
+              ]
+            }
+          ],
+          "audioDevices": [
+            {
+              "deviceId": "audio-1",
+              "label": "Microphone (Chromatic - Player 01)",
+              "player": "01"
+            }
+          ],
+          "counts": {
+            "video": {
+              "total": 1,
+              "unlabeled": 0,
+              "unsupported": 0,
+              "omitted": 0
+            },
+            "audio": {
+              "total": 1,
+              "unlabeled": 0,
+              "unsupported": 0,
+              "omitted": 0
+            }
+          }
+        },
+        "devicesListedAt": "<n>",
+        "busy": true,
+        "settingsRequest": 0,
+        "settingsTab": "connection",
+        "recording": {
+          "captureId": "<id-4>",
+          "state": "complete",
+          "durationMs": 1000,
+          "deadline": "<time>",
+          "result": {
+            "id": "<id-5>",
+            "kind": "video",
+            "mimeType": "video/mp4",
+            "bytes": 64,
+            "sha256": "fb1319412b2223932fb342c9e547ac1d8e990098798812491d618d12b91e3015",
+            "createdAt": "<time>",
+            "path": "<project>/captures/<session-digest>/<id-5>.mp4",
+            "metadataPath": "<project>/captures/<session-digest>/<id-5>.json"
+          },
+          "native": {
+            "captureId": "<id-4>",
+            "state": "complete",
+            "basename": "recording-2.mp4",
+            "bytes": 64,
+            "sha256": "fb1319412b2223932fb342c9e547ac1d8e990098798812491d618d12b91e3015",
+            "format": "mp4",
+            "durationMs": 1000,
+            "requestedDurationMs": 1000,
+            "videoSamples": 60,
+            "audioSamples": 0,
+            "droppedVideoSamples": 0,
+            "droppedAudioSamples": 0,
+            "reason": "duration",
+            "error": null,
+            "devicesReleased": true
+          }
+        },
+        "latestCompletedRecording": {
+          "captureId": "<id-4>",
+          "state": "complete",
+          "durationMs": 1000,
+          "deadline": "<time>",
+          "result": {
+            "id": "<id-5>",
+            "kind": "video",
+            "mimeType": "video/mp4",
+            "bytes": 64,
+            "sha256": "fb1319412b2223932fb342c9e547ac1d8e990098798812491d618d12b91e3015",
+            "createdAt": "<time>",
+            "path": "<project>/captures/<session-digest>/<id-5>.mp4",
+            "metadataPath": "<project>/captures/<session-digest>/<id-5>.json"
+          },
+          "native": {
+            "captureId": "<id-4>",
+            "state": "complete",
+            "basename": "recording-2.mp4",
+            "bytes": 64,
+            "sha256": "fb1319412b2223932fb342c9e547ac1d8e990098798812491d618d12b91e3015",
+            "format": "mp4",
+            "durationMs": 1000,
+            "requestedDurationMs": 1000,
+            "videoSamples": 60,
+            "audioSamples": 0,
+            "droppedVideoSamples": 0,
+            "droppedAudioSamples": 0,
+            "reason": "duration",
+            "error": null,
+            "devicesReleased": true
+          }
+        },
+        "savedCaptures": 2,
+        "savedBytes": 148,
+        "closing": false,
+        "revoked": false,
+        "lastCapture": {
+          "id": "<id-5>",
+          "kind": "video",
+          "mimeType": "video/mp4",
+          "bytes": 64,
+          "sha256": "fb1319412b2223932fb342c9e547ac1d8e990098798812491d618d12b91e3015",
+          "createdAt": "<time>",
+          "path": "<project>/captures/<session-digest>/<id-5>.mp4",
+          "metadataPath": "<project>/captures/<session-digest>/<id-5>.json"
+        },
+        "latestFrame": {
+          "sessionId": "<native-session>",
+          "stateSequence": "<n>",
+          "frameId": 2,
+          "basename": "frame-2.jpg",
+          "bytes": 287,
+          "sha256": "798823acb665a2e1257c18ced921e6ede0a146beab8b09c70efa8f58a530f361",
+          "width": 16,
+          "height": 16,
+          "sourcePTS": 2,
+          "format": "jpeg",
+          "connectionId": "<connection>",
+          "previewSequence": 2
+        },
+        "previewCacheMetrics": {
+          "clock": "service-performance-now",
+          "clockAlignment": "not-aligned-to-browser-or-native",
+          "nativeSessionId": "<native-session>",
+          "connectionId": "<connection>",
+          "scope": "single-connection service preview cache; window edges are censored; sequence gaps are encoded previews not observed in this cache, not source drops",
+          "publicationRatesFps": {},
+          "timings": {
+            "status": {},
+            "acquisition": {},
+            "fileRead": {},
+            "poll": {}
+          },
+          "timingScope": "status and poll include only connected, enabled cycles with an observed status frame; disabled, disconnected, pre-first-frame, failed-status and skipped-busy cycles are excluded. Status includes helper IPC and parsing; acquisition includes helper acquire, verified file read, and lease release; fileRead is its verified-read subset; poll covers the full included service cycle"
+        },
+        "selectionEvidence": "Native device labels and source timestamps; cartridge ROM and game render FPS are not authenticated."
+      }
+    }
+  },
+  {
+    "step": "open settings",
+    "value": {
+      "success": true,
+      "status": {
+        "active": true,
+        "source": "physical-uvc",
+        "backend": "native-linux",
+        "permissionRequired": false,
+        "audioSupported": false,
+        "sessionId": "<id-1>",
+        "generation": 1,
+        "url": "<view>/",
+        "enabled": true,
+        "diagnosticTraceEnabled": false,
+        "synthetic": false,
+        "supported": true,
+        "observation": {
+          "sessionId": "<native-session>",
+          "stateSequence": "<n>",
+          "connection": "connected",
+          "selection": {
+            "videoDeviceId": "video-1",
+            "videoLabel": "Chromatic - Player 01",
+            "player": "01"
+          },
+          "permissions": {
+            "video": "not_required",
+            "audio": "not_supported"
+          },
+          "source": null,
+          "recording": null,
+          "latestFrame": {
+            "frameId": 2,
+            "basename": "frame-2.jpg",
+            "bytes": 287,
+            "sha256": "798823acb665a2e1257c18ced921e6ede0a146beab8b09c70efa8f58a530f361",
+            "width": 16,
+            "height": 16,
+            "sourcePTS": 2,
+            "format": "jpeg",
+            "connectionId": "<connection>",
+            "previewSequence": 2
+          },
+          "lastError": null
+        },
+        "devices": {
+          "sessionId": "<native-session>",
+          "stateSequence": "<n>",
+          "inventoryId": "<inventory>",
+          "permissions": {
+            "video": "not_required",
+            "audio": "not_supported"
+          },
+          "videoDevices": [
+            {
+              "deviceId": "video-1",
+              "label": "Chromatic - Player 01",
+              "player": "01",
+              "formats": [
+                {
+                  "width": 160,
+                  "height": 144,
+                  "minFps": 1,
+                  "maxFps": 60
+                }
+              ]
+            }
+          ],
+          "audioDevices": [
+            {
+              "deviceId": "audio-1",
+              "label": "Microphone (Chromatic - Player 01)",
+              "player": "01"
+            }
+          ],
+          "counts": {
+            "video": {
+              "total": 1,
+              "unlabeled": 0,
+              "unsupported": 0,
+              "omitted": 0
+            },
+            "audio": {
+              "total": 1,
+              "unlabeled": 0,
+              "unsupported": 0,
+              "omitted": 0
+            }
+          }
+        },
+        "devicesListedAt": "<n>",
+        "busy": false,
+        "settingsRequest": 1,
+        "settingsTab": "recording",
+        "recording": {
+          "captureId": "<id-4>",
+          "state": "complete",
+          "durationMs": 1000,
+          "deadline": "<time>",
+          "result": {
+            "id": "<id-5>",
+            "kind": "video",
+            "mimeType": "video/mp4",
+            "bytes": 64,
+            "sha256": "fb1319412b2223932fb342c9e547ac1d8e990098798812491d618d12b91e3015",
+            "createdAt": "<time>",
+            "path": "<project>/captures/<session-digest>/<id-5>.mp4",
+            "metadataPath": "<project>/captures/<session-digest>/<id-5>.json"
+          },
+          "native": {
+            "captureId": "<id-4>",
+            "state": "complete",
+            "basename": "recording-2.mp4",
+            "bytes": 64,
+            "sha256": "fb1319412b2223932fb342c9e547ac1d8e990098798812491d618d12b91e3015",
+            "format": "mp4",
+            "durationMs": 1000,
+            "requestedDurationMs": 1000,
+            "videoSamples": 60,
+            "audioSamples": 0,
+            "droppedVideoSamples": 0,
+            "droppedAudioSamples": 0,
+            "reason": "duration",
+            "error": null,
+            "devicesReleased": true
+          }
+        },
+        "latestCompletedRecording": {
+          "captureId": "<id-4>",
+          "state": "complete",
+          "durationMs": 1000,
+          "deadline": "<time>",
+          "result": {
+            "id": "<id-5>",
+            "kind": "video",
+            "mimeType": "video/mp4",
+            "bytes": 64,
+            "sha256": "fb1319412b2223932fb342c9e547ac1d8e990098798812491d618d12b91e3015",
+            "createdAt": "<time>",
+            "path": "<project>/captures/<session-digest>/<id-5>.mp4",
+            "metadataPath": "<project>/captures/<session-digest>/<id-5>.json"
+          },
+          "native": {
+            "captureId": "<id-4>",
+            "state": "complete",
+            "basename": "recording-2.mp4",
+            "bytes": 64,
+            "sha256": "fb1319412b2223932fb342c9e547ac1d8e990098798812491d618d12b91e3015",
+            "format": "mp4",
+            "durationMs": 1000,
+            "requestedDurationMs": 1000,
+            "videoSamples": 60,
+            "audioSamples": 0,
+            "droppedVideoSamples": 0,
+            "droppedAudioSamples": 0,
+            "reason": "duration",
+            "error": null,
+            "devicesReleased": true
+          }
+        },
+        "savedCaptures": 2,
+        "savedBytes": 148,
+        "closing": false,
+        "revoked": false,
+        "lastCapture": {
+          "id": "<id-5>",
+          "kind": "video",
+          "mimeType": "video/mp4",
+          "bytes": 64,
+          "sha256": "fb1319412b2223932fb342c9e547ac1d8e990098798812491d618d12b91e3015",
+          "createdAt": "<time>",
+          "path": "<project>/captures/<session-digest>/<id-5>.mp4",
+          "metadataPath": "<project>/captures/<session-digest>/<id-5>.json"
+        },
+        "latestFrame": {
+          "sessionId": "<native-session>",
+          "stateSequence": "<n>",
+          "frameId": 2,
+          "basename": "frame-2.jpg",
+          "bytes": 287,
+          "sha256": "798823acb665a2e1257c18ced921e6ede0a146beab8b09c70efa8f58a530f361",
+          "width": 16,
+          "height": 16,
+          "sourcePTS": 2,
+          "format": "jpeg",
+          "connectionId": "<connection>",
+          "previewSequence": 2
+        },
+        "previewCacheMetrics": {
+          "clock": "service-performance-now",
+          "clockAlignment": "not-aligned-to-browser-or-native",
+          "nativeSessionId": "<native-session>",
+          "connectionId": "<connection>",
+          "scope": "single-connection service preview cache; window edges are censored; sequence gaps are encoded previews not observed in this cache, not source drops",
+          "publicationRatesFps": {},
+          "timings": {
+            "status": {},
+            "acquisition": {},
+            "fileRead": {},
+            "poll": {}
+          },
+          "timingScope": "status and poll include only connected, enabled cycles with an observed status frame; disabled, disconnected, pre-first-frame, failed-status and skipped-busy cycles are excluded. Status includes helper IPC and parsing; acquisition includes helper acquire, verified file read, and lease release; fileRead is its verified-read subset; poll covers the full included service cycle"
+        },
+        "selectionEvidence": "Native device labels and source timestamps; cartridge ROM and game render FPS are not authenticated."
+      }
+    }
+  },
+  {
+    "step": "connect with USB audio on Linux",
+    "value": {
+      "success": false,
+      "error": "USB audio capture is not supported on Linux in this build. Use video only.",
+      "uncertain": false,
+      "status": {
+        "active": true,
+        "source": "physical-uvc",
+        "backend": "native-linux",
+        "permissionRequired": false,
+        "audioSupported": false,
+        "sessionId": "<id-1>",
+        "generation": 1,
+        "url": "<view>/",
+        "enabled": true,
+        "diagnosticTraceEnabled": false,
+        "synthetic": false,
+        "supported": true,
+        "observation": {
+          "sessionId": "<native-session>",
+          "stateSequence": "<n>",
+          "connection": "connected",
+          "selection": {
+            "videoDeviceId": "video-1",
+            "videoLabel": "Chromatic - Player 01",
+            "player": "01"
+          },
+          "permissions": {
+            "video": "not_required",
+            "audio": "not_supported"
+          },
+          "source": null,
+          "recording": null,
+          "latestFrame": {
+            "frameId": 2,
+            "basename": "frame-2.jpg",
+            "bytes": 287,
+            "sha256": "798823acb665a2e1257c18ced921e6ede0a146beab8b09c70efa8f58a530f361",
+            "width": 16,
+            "height": 16,
+            "sourcePTS": 2,
+            "format": "jpeg",
+            "connectionId": "<connection>",
+            "previewSequence": 2
+          },
+          "lastError": null
+        },
+        "devices": {
+          "sessionId": "<native-session>",
+          "stateSequence": "<n>",
+          "inventoryId": "<inventory>",
+          "permissions": {
+            "video": "not_required",
+            "audio": "not_supported"
+          },
+          "videoDevices": [
+            {
+              "deviceId": "video-1",
+              "label": "Chromatic - Player 01",
+              "player": "01",
+              "formats": [
+                {
+                  "width": 160,
+                  "height": 144,
+                  "minFps": 1,
+                  "maxFps": 60
+                }
+              ]
+            }
+          ],
+          "audioDevices": [
+            {
+              "deviceId": "audio-1",
+              "label": "Microphone (Chromatic - Player 01)",
+              "player": "01"
+            }
+          ],
+          "counts": {
+            "video": {
+              "total": 1,
+              "unlabeled": 0,
+              "unsupported": 0,
+              "omitted": 0
+            },
+            "audio": {
+              "total": 1,
+              "unlabeled": 0,
+              "unsupported": 0,
+              "omitted": 0
+            }
+          }
+        },
+        "devicesListedAt": "<n>",
+        "busy": true,
+        "error": "USB audio capture is not supported on Linux in this build. Use video only.",
+        "settingsRequest": 1,
+        "settingsTab": "recording",
+        "recording": {
+          "captureId": "<id-4>",
+          "state": "complete",
+          "durationMs": 1000,
+          "deadline": "<time>",
+          "result": {
+            "id": "<id-5>",
+            "kind": "video",
+            "mimeType": "video/mp4",
+            "bytes": 64,
+            "sha256": "fb1319412b2223932fb342c9e547ac1d8e990098798812491d618d12b91e3015",
+            "createdAt": "<time>",
+            "path": "<project>/captures/<session-digest>/<id-5>.mp4",
+            "metadataPath": "<project>/captures/<session-digest>/<id-5>.json"
+          },
+          "native": {
+            "captureId": "<id-4>",
+            "state": "complete",
+            "basename": "recording-2.mp4",
+            "bytes": 64,
+            "sha256": "fb1319412b2223932fb342c9e547ac1d8e990098798812491d618d12b91e3015",
+            "format": "mp4",
+            "durationMs": 1000,
+            "requestedDurationMs": 1000,
+            "videoSamples": 60,
+            "audioSamples": 0,
+            "droppedVideoSamples": 0,
+            "droppedAudioSamples": 0,
+            "reason": "duration",
+            "error": null,
+            "devicesReleased": true
+          }
+        },
+        "latestCompletedRecording": {
+          "captureId": "<id-4>",
+          "state": "complete",
+          "durationMs": 1000,
+          "deadline": "<time>",
+          "result": {
+            "id": "<id-5>",
+            "kind": "video",
+            "mimeType": "video/mp4",
+            "bytes": 64,
+            "sha256": "fb1319412b2223932fb342c9e547ac1d8e990098798812491d618d12b91e3015",
+            "createdAt": "<time>",
+            "path": "<project>/captures/<session-digest>/<id-5>.mp4",
+            "metadataPath": "<project>/captures/<session-digest>/<id-5>.json"
+          },
+          "native": {
+            "captureId": "<id-4>",
+            "state": "complete",
+            "basename": "recording-2.mp4",
+            "bytes": 64,
+            "sha256": "fb1319412b2223932fb342c9e547ac1d8e990098798812491d618d12b91e3015",
+            "format": "mp4",
+            "durationMs": 1000,
+            "requestedDurationMs": 1000,
+            "videoSamples": 60,
+            "audioSamples": 0,
+            "droppedVideoSamples": 0,
+            "droppedAudioSamples": 0,
+            "reason": "duration",
+            "error": null,
+            "devicesReleased": true
+          }
+        },
+        "savedCaptures": 2,
+        "savedBytes": 148,
+        "closing": false,
+        "revoked": false,
+        "lastCapture": {
+          "id": "<id-5>",
+          "kind": "video",
+          "mimeType": "video/mp4",
+          "bytes": 64,
+          "sha256": "fb1319412b2223932fb342c9e547ac1d8e990098798812491d618d12b91e3015",
+          "createdAt": "<time>",
+          "path": "<project>/captures/<session-digest>/<id-5>.mp4",
+          "metadataPath": "<project>/captures/<session-digest>/<id-5>.json"
+        },
+        "latestFrame": {
+          "sessionId": "<native-session>",
+          "stateSequence": "<n>",
+          "frameId": 2,
+          "basename": "frame-2.jpg",
+          "bytes": 287,
+          "sha256": "798823acb665a2e1257c18ced921e6ede0a146beab8b09c70efa8f58a530f361",
+          "width": 16,
+          "height": 16,
+          "sourcePTS": 2,
+          "format": "jpeg",
+          "connectionId": "<connection>",
+          "previewSequence": 2
+        },
+        "previewCacheMetrics": {
+          "clock": "service-performance-now",
+          "clockAlignment": "not-aligned-to-browser-or-native",
+          "nativeSessionId": "<native-session>",
+          "connectionId": "<connection>",
+          "scope": "single-connection service preview cache; window edges are censored; sequence gaps are encoded previews not observed in this cache, not source drops",
+          "publicationRatesFps": {},
+          "timings": {
+            "status": {},
+            "acquisition": {},
+            "fileRead": {},
+            "poll": {}
+          },
+          "timingScope": "status and poll include only connected, enabled cycles with an observed status frame; disabled, disconnected, pre-first-frame, failed-status and skipped-busy cycles are excluded. Status includes helper IPC and parsing; acquisition includes helper acquire, verified file read, and lease release; fileRead is its verified-read subset; poll covers the full included service cycle"
+        },
+        "selectionEvidence": "Native device labels and source timestamps; cartridge ROM and game render FPS are not authenticated."
+      }
+    }
+  },
+  {
+    "step": "enable on Linux",
+    "value": {
+      "success": false,
+      "error": "Linux capture has no Enable step. Use Connect or Disconnect; USB audio is not supported in this build.",
+      "status": {
+        "active": true,
+        "source": "physical-uvc",
+        "backend": "native-linux",
+        "permissionRequired": false,
+        "audioSupported": false,
+        "sessionId": "<id-1>",
+        "generation": 1,
+        "url": "<view>/",
+        "enabled": true,
+        "diagnosticTraceEnabled": false,
+        "synthetic": false,
+        "supported": true,
+        "observation": {
+          "sessionId": "<native-session>",
+          "stateSequence": "<n>",
+          "connection": "connected",
+          "selection": {
+            "videoDeviceId": "video-1",
+            "videoLabel": "Chromatic - Player 01",
+            "player": "01"
+          },
+          "permissions": {
+            "video": "not_required",
+            "audio": "not_supported"
+          },
+          "source": null,
+          "recording": null,
+          "latestFrame": {
+            "frameId": 2,
+            "basename": "frame-2.jpg",
+            "bytes": 287,
+            "sha256": "798823acb665a2e1257c18ced921e6ede0a146beab8b09c70efa8f58a530f361",
+            "width": 16,
+            "height": 16,
+            "sourcePTS": 2,
+            "format": "jpeg",
+            "connectionId": "<connection>",
+            "previewSequence": 2
+          },
+          "lastError": null
+        },
+        "devices": {
+          "sessionId": "<native-session>",
+          "stateSequence": "<n>",
+          "inventoryId": "<inventory>",
+          "permissions": {
+            "video": "not_required",
+            "audio": "not_supported"
+          },
+          "videoDevices": [
+            {
+              "deviceId": "video-1",
+              "label": "Chromatic - Player 01",
+              "player": "01",
+              "formats": [
+                {
+                  "width": 160,
+                  "height": 144,
+                  "minFps": 1,
+                  "maxFps": 60
+                }
+              ]
+            }
+          ],
+          "audioDevices": [
+            {
+              "deviceId": "audio-1",
+              "label": "Microphone (Chromatic - Player 01)",
+              "player": "01"
+            }
+          ],
+          "counts": {
+            "video": {
+              "total": 1,
+              "unlabeled": 0,
+              "unsupported": 0,
+              "omitted": 0
+            },
+            "audio": {
+              "total": 1,
+              "unlabeled": 0,
+              "unsupported": 0,
+              "omitted": 0
+            }
+          }
+        },
+        "devicesListedAt": "<n>",
+        "busy": false,
+        "error": "USB audio capture is not supported on Linux in this build. Use video only.",
+        "settingsRequest": 1,
+        "settingsTab": "recording",
+        "recording": {
+          "captureId": "<id-4>",
+          "state": "complete",
+          "durationMs": 1000,
+          "deadline": "<time>",
+          "result": {
+            "id": "<id-5>",
+            "kind": "video",
+            "mimeType": "video/mp4",
+            "bytes": 64,
+            "sha256": "fb1319412b2223932fb342c9e547ac1d8e990098798812491d618d12b91e3015",
+            "createdAt": "<time>",
+            "path": "<project>/captures/<session-digest>/<id-5>.mp4",
+            "metadataPath": "<project>/captures/<session-digest>/<id-5>.json"
+          },
+          "native": {
+            "captureId": "<id-4>",
+            "state": "complete",
+            "basename": "recording-2.mp4",
+            "bytes": 64,
+            "sha256": "fb1319412b2223932fb342c9e547ac1d8e990098798812491d618d12b91e3015",
+            "format": "mp4",
+            "durationMs": 1000,
+            "requestedDurationMs": 1000,
+            "videoSamples": 60,
+            "audioSamples": 0,
+            "droppedVideoSamples": 0,
+            "droppedAudioSamples": 0,
+            "reason": "duration",
+            "error": null,
+            "devicesReleased": true
+          }
+        },
+        "latestCompletedRecording": {
+          "captureId": "<id-4>",
+          "state": "complete",
+          "durationMs": 1000,
+          "deadline": "<time>",
+          "result": {
+            "id": "<id-5>",
+            "kind": "video",
+            "mimeType": "video/mp4",
+            "bytes": 64,
+            "sha256": "fb1319412b2223932fb342c9e547ac1d8e990098798812491d618d12b91e3015",
+            "createdAt": "<time>",
+            "path": "<project>/captures/<session-digest>/<id-5>.mp4",
+            "metadataPath": "<project>/captures/<session-digest>/<id-5>.json"
+          },
+          "native": {
+            "captureId": "<id-4>",
+            "state": "complete",
+            "basename": "recording-2.mp4",
+            "bytes": 64,
+            "sha256": "fb1319412b2223932fb342c9e547ac1d8e990098798812491d618d12b91e3015",
+            "format": "mp4",
+            "durationMs": 1000,
+            "requestedDurationMs": 1000,
+            "videoSamples": 60,
+            "audioSamples": 0,
+            "droppedVideoSamples": 0,
+            "droppedAudioSamples": 0,
+            "reason": "duration",
+            "error": null,
+            "devicesReleased": true
+          }
+        },
+        "savedCaptures": 2,
+        "savedBytes": 148,
+        "closing": false,
+        "revoked": false,
+        "lastCapture": {
+          "id": "<id-5>",
+          "kind": "video",
+          "mimeType": "video/mp4",
+          "bytes": 64,
+          "sha256": "fb1319412b2223932fb342c9e547ac1d8e990098798812491d618d12b91e3015",
+          "createdAt": "<time>",
+          "path": "<project>/captures/<session-digest>/<id-5>.mp4",
+          "metadataPath": "<project>/captures/<session-digest>/<id-5>.json"
+        },
+        "latestFrame": {
+          "sessionId": "<native-session>",
+          "stateSequence": "<n>",
+          "frameId": 2,
+          "basename": "frame-2.jpg",
+          "bytes": 287,
+          "sha256": "798823acb665a2e1257c18ced921e6ede0a146beab8b09c70efa8f58a530f361",
+          "width": 16,
+          "height": 16,
+          "sourcePTS": 2,
+          "format": "jpeg",
+          "connectionId": "<connection>",
+          "previewSequence": 2
+        },
+        "previewCacheMetrics": {
+          "clock": "service-performance-now",
+          "clockAlignment": "not-aligned-to-browser-or-native",
+          "nativeSessionId": "<native-session>",
+          "connectionId": "<connection>",
+          "scope": "single-connection service preview cache; window edges are censored; sequence gaps are encoded previews not observed in this cache, not source drops",
+          "publicationRatesFps": {},
+          "timings": {
+            "status": {},
+            "acquisition": {},
+            "fileRead": {},
+            "poll": {}
+          },
+          "timingScope": "status and poll include only connected, enabled cycles with an observed status frame; disabled, disconnected, pre-first-frame, failed-status and skipped-busy cycles are excluded. Status includes helper IPC and parsing; acquisition includes helper acquire, verified file read, and lease release; fileRead is its verified-read subset; poll covers the full included service cycle"
+        },
+        "selectionEvidence": "Native device labels and source timestamps; cartridge ROM and game render FPS are not authenticated."
+      }
+    }
+  },
+  {
+    "step": "disconnect",
+    "value": {
+      "success": true,
+      "status": {
+        "active": true,
+        "source": "physical-uvc",
+        "backend": "native-linux",
+        "permissionRequired": false,
+        "audioSupported": false,
+        "sessionId": "<id-1>",
+        "generation": 1,
+        "url": "<view>/",
+        "enabled": true,
+        "diagnosticTraceEnabled": false,
+        "synthetic": false,
+        "supported": true,
+        "observation": {
+          "sessionId": "<native-session>",
+          "stateSequence": "<n>",
+          "connection": "disconnected",
+          "selection": null,
+          "permissions": {
+            "video": "not_required",
+            "audio": "not_supported"
+          },
+          "source": null,
+          "recording": null,
+          "latestFrame": null,
+          "lastError": null
+        },
+        "devices": {
+          "sessionId": "<native-session>",
+          "stateSequence": "<n>",
+          "inventoryId": "<inventory>",
+          "permissions": {
+            "video": "not_required",
+            "audio": "not_supported"
+          },
+          "videoDevices": [
+            {
+              "deviceId": "video-1",
+              "label": "Chromatic - Player 01",
+              "player": "01",
+              "formats": [
+                {
+                  "width": 160,
+                  "height": 144,
+                  "minFps": 1,
+                  "maxFps": 60
+                }
+              ]
+            }
+          ],
+          "audioDevices": [
+            {
+              "deviceId": "audio-1",
+              "label": "Microphone (Chromatic - Player 01)",
+              "player": "01"
+            }
+          ],
+          "counts": {
+            "video": {
+              "total": 1,
+              "unlabeled": 0,
+              "unsupported": 0,
+              "omitted": 0
+            },
+            "audio": {
+              "total": 1,
+              "unlabeled": 0,
+              "unsupported": 0,
+              "omitted": 0
+            }
+          }
+        },
+        "devicesListedAt": "<n>",
+        "busy": true,
+        "settingsRequest": 1,
+        "settingsTab": "recording",
+        "recording": {
+          "captureId": "<id-4>",
+          "state": "complete",
+          "durationMs": 1000,
+          "deadline": "<time>",
+          "result": {
+            "id": "<id-5>",
+            "kind": "video",
+            "mimeType": "video/mp4",
+            "bytes": 64,
+            "sha256": "fb1319412b2223932fb342c9e547ac1d8e990098798812491d618d12b91e3015",
+            "createdAt": "<time>",
+            "path": "<project>/captures/<session-digest>/<id-5>.mp4",
+            "metadataPath": "<project>/captures/<session-digest>/<id-5>.json"
+          },
+          "native": {
+            "captureId": "<id-4>",
+            "state": "complete",
+            "basename": "recording-2.mp4",
+            "bytes": 64,
+            "sha256": "fb1319412b2223932fb342c9e547ac1d8e990098798812491d618d12b91e3015",
+            "format": "mp4",
+            "durationMs": 1000,
+            "requestedDurationMs": 1000,
+            "videoSamples": 60,
+            "audioSamples": 0,
+            "droppedVideoSamples": 0,
+            "droppedAudioSamples": 0,
+            "reason": "duration",
+            "error": null,
+            "devicesReleased": true
+          }
+        },
+        "latestCompletedRecording": {
+          "captureId": "<id-4>",
+          "state": "complete",
+          "durationMs": 1000,
+          "deadline": "<time>",
+          "result": {
+            "id": "<id-5>",
+            "kind": "video",
+            "mimeType": "video/mp4",
+            "bytes": 64,
+            "sha256": "fb1319412b2223932fb342c9e547ac1d8e990098798812491d618d12b91e3015",
+            "createdAt": "<time>",
+            "path": "<project>/captures/<session-digest>/<id-5>.mp4",
+            "metadataPath": "<project>/captures/<session-digest>/<id-5>.json"
+          },
+          "native": {
+            "captureId": "<id-4>",
+            "state": "complete",
+            "basename": "recording-2.mp4",
+            "bytes": 64,
+            "sha256": "fb1319412b2223932fb342c9e547ac1d8e990098798812491d618d12b91e3015",
+            "format": "mp4",
+            "durationMs": 1000,
+            "requestedDurationMs": 1000,
+            "videoSamples": 60,
+            "audioSamples": 0,
+            "droppedVideoSamples": 0,
+            "droppedAudioSamples": 0,
+            "reason": "duration",
+            "error": null,
+            "devicesReleased": true
+          }
+        },
+        "savedCaptures": 2,
+        "savedBytes": 148,
+        "closing": false,
+        "revoked": false,
+        "lastCapture": {
+          "id": "<id-5>",
+          "kind": "video",
+          "mimeType": "video/mp4",
+          "bytes": 64,
+          "sha256": "fb1319412b2223932fb342c9e547ac1d8e990098798812491d618d12b91e3015",
+          "createdAt": "<time>",
+          "path": "<project>/captures/<session-digest>/<id-5>.mp4",
+          "metadataPath": "<project>/captures/<session-digest>/<id-5>.json"
+        },
+        "previewCacheMetrics": {
+          "clock": "service-performance-now",
+          "clockAlignment": "not-aligned-to-browser-or-native",
+          "nativeSessionId": "<native-session>",
+          "connectionId": "<connection>",
+          "endReason": "control-transition",
+          "scope": "single-connection service preview cache; window edges are censored; sequence gaps are encoded previews not observed in this cache, not source drops",
+          "publicationRatesFps": {},
+          "timings": {
+            "status": {},
+            "acquisition": {},
+            "fileRead": {},
+            "poll": {}
+          },
+          "timingScope": "status and poll include only connected, enabled cycles with an observed status frame; disabled, disconnected, pre-first-frame, failed-status and skipped-busy cycles are excluded. Status includes helper IPC and parsing; acquisition includes helper acquire, verified file read, and lease release; fileRead is its verified-read subset; poll covers the full included service cycle"
+        },
+        "selectionEvidence": "Native device labels and source timestamps; cartridge ROM and game render FPS are not authenticated."
+      }
+    }
+  },
+  {
+    "step": "close",
+    "value": {
+      "success": true,
+      "status": {
+        "active": false,
+        "source": "physical-uvc",
+        "backend": "native-linux",
+        "permissionRequired": false,
+        "audioSupported": false,
+        "diagnosticTraceEnabled": false
+      }
+    }
+  },
+  {
+    "step": "after closing",
+    "value": {
+      "busy": false,
+      "status": {
+        "active": false,
+        "source": "physical-uvc",
+        "backend": "native-linux",
+        "permissionRequired": false,
+        "audioSupported": false,
+        "diagnosticTraceEnabled": false
+      },
+      "close": {
+        "success": true,
+        "status": {
+          "active": false,
+          "source": "physical-uvc",
+          "backend": "native-linux",
+          "permissionRequired": false,
+          "audioSupported": false,
+          "diagnosticTraceEnabled": false
+        }
+      }
+    }
+  },
+  {
+    "step": "the helper's requests",
+    "value": [
+      "list",
+      {
+        "connect": {
+          "inventoryId": "<inventory>",
+          "selection": {
+            "videoDeviceId": "video-1"
+          },
+          "previewFps": 10
+        }
+      },
+      "live_frame",
+      {
+        "release_frame": {
+          "leaseId": "<id-6>"
+        }
+      },
+      "live_frame",
+      {
+        "release_frame": {
+          "leaseId": "<id-7>"
+        }
+      },
+      "screenshot",
+      "live_frame",
+      {
+        "release_frame": {
+          "leaseId": "<id-8>"
+        }
+      },
+      {
+        "start_recording": {
+          "captureId": "<id-4>",
+          "durationMs": 1000
+        }
+      },
+      "stop_recording",
+      "disconnect",
+      "close"
+    ]
+  }
+]

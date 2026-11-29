@@ -1,13 +1,13 @@
 {
  "manifest_schema": 1,
  "package_name": "hermretro-engine",
- "package_version": "2.0.32",
+ "package_version": "2.0.33",
  "distribution_directory_name": "engine",
- "file_count": 384,
+ "file_count": 393,
  "symlink_count": 0,
- "total_bytes": 32298905,
+ "total_bytes": 32305902,
  "suffix_counts": {
-  ".js": 198,
+  ".js": 207,
   ".md": 60,
   ".gbsres": 42,
   ".json": 21,
@@ -26,7 +26,7 @@
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "70f2b3099258c87d661f74d5880bcdc1bf93153c2d03ee24f50734f44c69135a",
+ "aggregate_sha256": "84582419db18866c19f63a8800559819ece3d22cf5b3044de8077ff5405227ce",
  "entries": [
   {
    "path": "LICENSE",
@@ -38,9 +38,9 @@
   {
    "path": "README.md",
    "type": "file",
-   "size": 15912,
+   "size": 16482,
    "mode": "0o644",
-   "sha256": "a210740e3c87562442dfa3e34b0185273bc8eeb4b9104ad4c5dffd4e2bb9a72d"
+   "sha256": "f63ff6deb64a2bf58cd6f8cbd4eb0515ed98a45c614d61612fea56780c4a18f8"
   },
   {
    "path": "THIRD_PARTY_NOTICES.md",
@@ -115,9 +115,9 @@
   {
    "path": "dist/server.js",
    "type": "file",
-   "size": 2637710,
+   "size": 2638201,
    "mode": "0o644",
-   "sha256": "9be969f3aabb2e5870e3f0b7b66e3f004ca3edaa0a899f51462c46148417f8ea"
+   "sha256": "81c480dede10e8f4c846d1f39156f8d43e5f862e4ef545e49d40e6cd8101e99a"
   },
   {
    "path": "docs/agent-guide.md",
@@ -1020,7 +1020,7 @@
    "type": "file",
    "size": 2866,
    "mode": "0o644",
-   "sha256": "b1a09971f1674707c4079a3934cc4d9f9b80cc39a357f19691654b876a8788b6"
+   "sha256": "f3d60113112248c4b05c62b743b32999a2c744a4a4c0e7e8ecedf5d0da3690cd"
   },
   {
    "path": "scripts/chromatic-runtime.mjs",
@@ -1695,11 +1695,25 @@
    "sha256": "454f0e4f115461b513c6cde91d57b132f95818d34231f826719af6758819d084"
   },
   {
+   "path": "src/device/native-capture-control.js",
+   "type": "file",
+   "size": 5745,
+   "mode": "0o644",
+   "sha256": "604192ced35a12336f35b055a8595676c7fd2ee151981f2ca2609eedb479982c"
+  },
+  {
+   "path": "src/device/native-capture-events.js",
+   "type": "file",
+   "size": 2472,
+   "mode": "0o644",
+   "sha256": "5eeeaf124ada9c3e592e07dab1ba9edd3f21fe59adea97ec3a7284b4a3004b0e"
+  },
+  {
    "path": "src/device/native-capture-frames.js",
    "type": "file",
-   "size": 4135,
+   "size": 4593,
    "mode": "0o644",
-   "sha256": "33b6a9e3dc83ee57c4b3d44ea59ba0dcacf6cb951a7211180ce7f23a08706879"
+   "sha256": "33e5545932412663a0196782c2c0fc99358609ae4e55846d0c5e2a9f25961b71"
   },
   {
    "path": "src/device/native-capture-http.js",
@@ -1709,11 +1723,60 @@
    "sha256": "f65d3646ccb576a2dc135b13a93969a749ead070f05ba23c184500b5edc5d103"
   },
   {
+   "path": "src/device/native-capture-launch.js",
+   "type": "file",
+   "size": 2405,
+   "mode": "0o644",
+   "sha256": "c0efcef15aaf4d7f1687b95c9bf6fea75ca9ad6f230981a3bcaa639ddb0c17a2"
+  },
+  {
+   "path": "src/device/native-capture-poll.js",
+   "type": "file",
+   "size": 6368,
+   "mode": "0o644",
+   "sha256": "a4e4559df6ba54fd48c57696507d6558f4b5762b80db7094e2ff1538f15378c5"
+  },
+  {
+   "path": "src/device/native-capture-recording.js",
+   "type": "file",
+   "size": 2941,
+   "mode": "0o644",
+   "sha256": "c8d548f06569e8f9644393afe6f87dfc4065f5ca770aee37a3369a296c2cbe09"
+  },
+  {
+   "path": "src/device/native-capture-shutdown.js",
+   "type": "file",
+   "size": 2954,
+   "mode": "0o644",
+   "sha256": "c54d125d44c0e998b0383eb44631155a91ded78ae7bf82d33c0218c7ebceee7e"
+  },
+  {
+   "path": "src/device/native-capture-status.js",
+   "type": "file",
+   "size": 3441,
+   "mode": "0o644",
+   "sha256": "328ca91e8f615e86c8e4ca510e5284e652a0ea925b6a7e78448c106818e782fc"
+  },
+  {
+   "path": "src/device/native-capture-trace.js",
+   "type": "file",
+   "size": 3359,
+   "mode": "0o644",
+   "sha256": "209fca4bd43567dcaa29475cdbb070bd5e62dbc98eaa0288ad7ce7abeaae5be1"
+  },
+  {
+   "path": "src/device/native-capture-view.js",
+   "type": "file",
+   "size": 15784,
+   "mode": "0o644",
+   "sha256": "710eabda3e30d3327f0a5e5fa3461711d22edda6dbd2d9b83ba11d53eff1196b"
+  },
+  {
    "path": "src/device/native-device-capture.js",
    "type": "file",
-   "size": 63038,
+   "size": 23047,
    "mode": "0o644",
-   "sha256": "dd134f79ec6c8cb08a742f2ca77e036ea1a4a01c712af89c0051445ee50d3593"
+   "sha256": "9ba32f0e3cea0f1f0f97456a0ce8611235d1e15c58e7107e412483462acccf8f"
   },
   {
    "path": "src/device-capture/device-picker.js",

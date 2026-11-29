@@ -1,5 +1,6 @@
 // How the capture service hands a frame to its waiters: an image read from the helper's lease and released, the waiters
-// woken when a frame or the session changes, and a wait for the frame after a given one.
+// woken when a frame or the session changes, a wait for the frame after a given one, and whether a frame is the one a
+// status shows.
 import { z } from "zod";
 import { NativeHelperError } from "../device-capture/native-helper.js";
 import { nativeFrameReleaseSchema, nativeImageSchema } from "../device-capture/native-protocol.js";
@@ -98,4 +99,14 @@ export function waitFrameChange(a, req, res, delay) {
     timer.unref?.();
     if (res.destroyed || req.aborted || socket.destroyed) finish(false);
   });
+}
+/** Whether `image` is the frame `status` shows: the same native session, connection and source generation. */
+export function frameMatchesStatus(status, image) {
+  return (
+    status?.connection === "connected" &&
+    !!status.latestFrame &&
+    status.sessionId === image.sessionId &&
+    status.latestFrame.connectionId === image.connectionId &&
+    status.sourceGeneration === image.sourceGeneration
+  );
 }

@@ -1,0 +1,954 @@
+[
+  {
+    "step": "another host",
+    "value": {
+      "status": 403,
+      "headers": {
+        "x-content-type-options": "nosniff",
+        "referrer-policy": "no-referrer",
+        "cache-control": "no-store",
+        "cross-origin-resource-policy": "same-origin",
+        "x-frame-options": "DENY",
+        "content-security-policy": "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' blob:; media-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "permissions-policy": "camera=(), microphone=(), geolocation=()",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "body": {
+        "error": "Local same-origin requests only."
+      }
+    }
+  },
+  {
+    "step": "another origin",
+    "value": {
+      "status": 403,
+      "headers": {
+        "x-content-type-options": "nosniff",
+        "referrer-policy": "no-referrer",
+        "cache-control": "no-store",
+        "cross-origin-resource-policy": "same-origin",
+        "x-frame-options": "DENY",
+        "content-security-policy": "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' blob:; media-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "permissions-policy": "camera=(), microphone=(), geolocation=()",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "body": {
+        "error": "Local same-origin requests only."
+      }
+    }
+  },
+  {
+    "step": "a cross-site fetch",
+    "value": {
+      "status": 403,
+      "headers": {
+        "x-content-type-options": "nosniff",
+        "referrer-policy": "no-referrer",
+        "cache-control": "no-store",
+        "cross-origin-resource-policy": "same-origin",
+        "x-frame-options": "DENY",
+        "content-security-policy": "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' blob:; media-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "permissions-policy": "camera=(), microphone=(), geolocation=()",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "body": {
+        "error": "Local same-origin requests only."
+      }
+    }
+  },
+  {
+    "step": "another token",
+    "value": {
+      "status": 404,
+      "headers": {
+        "x-content-type-options": "nosniff",
+        "referrer-policy": "no-referrer",
+        "cache-control": "no-store",
+        "cross-origin-resource-policy": "same-origin",
+        "x-frame-options": "DENY",
+        "content-security-policy": "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' blob:; media-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "permissions-policy": "camera=(), microphone=(), geolocation=()",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "body": {
+        "error": "Not found."
+      }
+    }
+  },
+  {
+    "step": "no token",
+    "value": {
+      "status": 404,
+      "headers": {
+        "x-content-type-options": "nosniff",
+        "referrer-policy": "no-referrer",
+        "cache-control": "no-store",
+        "cross-origin-resource-policy": "same-origin",
+        "x-frame-options": "DENY",
+        "content-security-policy": "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' blob:; media-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "permissions-policy": "camera=(), microphone=(), geolocation=()",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "body": {
+        "error": "Not found."
+      }
+    }
+  },
+  {
+    "step": "an escaped route",
+    "value": {
+      "status": 404,
+      "headers": {
+        "x-content-type-options": "nosniff",
+        "referrer-policy": "no-referrer",
+        "cache-control": "no-store",
+        "cross-origin-resource-policy": "same-origin",
+        "x-frame-options": "DENY",
+        "content-security-policy": "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' blob:; media-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "permissions-policy": "camera=(), microphone=(), geolocation=()",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "body": {
+        "error": "Not found."
+      }
+    }
+  },
+  {
+    "step": "a route not served",
+    "value": {
+      "status": 404,
+      "headers": {
+        "x-content-type-options": "nosniff",
+        "referrer-policy": "no-referrer",
+        "cache-control": "no-store",
+        "cross-origin-resource-policy": "same-origin",
+        "x-frame-options": "DENY",
+        "content-security-policy": "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' blob:; media-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "permissions-policy": "camera=(), microphone=(), geolocation=()",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "body": {
+        "error": "Not found."
+      }
+    }
+  },
+  {
+    "step": "a frame before any arrived",
+    "value": {
+      "status": 404,
+      "headers": {
+        "x-content-type-options": "nosniff",
+        "referrer-policy": "no-referrer",
+        "cache-control": "no-store",
+        "cross-origin-resource-policy": "same-origin",
+        "x-frame-options": "DENY",
+        "content-security-policy": "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' blob:; media-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "permissions-policy": "camera=(), microphone=(), geolocation=()",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "body": {
+        "error": "No native frame has arrived."
+      }
+    }
+  },
+  {
+    "step": "a capture not saved",
+    "value": {
+      "status": 404,
+      "headers": {
+        "x-content-type-options": "nosniff",
+        "referrer-policy": "no-referrer",
+        "cache-control": "no-store",
+        "cross-origin-resource-policy": "same-origin",
+        "x-frame-options": "DENY",
+        "content-security-policy": "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' blob:; media-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "permissions-policy": "camera=(), microphone=(), geolocation=()",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "body": {
+        "error": "Capture not found."
+      }
+    }
+  },
+  {
+    "step": "PUT",
+    "value": {
+      "status": 405,
+      "headers": {
+        "x-content-type-options": "nosniff",
+        "referrer-policy": "no-referrer",
+        "cache-control": "no-store",
+        "cross-origin-resource-policy": "same-origin",
+        "x-frame-options": "DENY",
+        "content-security-policy": "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' blob:; media-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "permissions-policy": "camera=(), microphone=(), geolocation=()",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "body": {
+        "error": "Use GET, HEAD or POST."
+      }
+    }
+  },
+  {
+    "step": "a POST without an origin",
+    "value": {
+      "status": 403,
+      "headers": {
+        "x-content-type-options": "nosniff",
+        "referrer-policy": "no-referrer",
+        "cache-control": "no-store",
+        "cross-origin-resource-policy": "same-origin",
+        "x-frame-options": "DENY",
+        "content-security-policy": "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' blob:; media-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "permissions-policy": "camera=(), microphone=(), geolocation=()",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "body": {
+        "error": "POST requires the exact local Origin."
+      }
+    }
+  },
+  {
+    "step": "a POST of text",
+    "value": {
+      "status": 415,
+      "headers": {
+        "x-content-type-options": "nosniff",
+        "referrer-policy": "no-referrer",
+        "cache-control": "no-store",
+        "cross-origin-resource-policy": "same-origin",
+        "x-frame-options": "DENY",
+        "content-security-policy": "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' blob:; media-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "permissions-policy": "camera=(), microphone=(), geolocation=()",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "body": {
+        "error": "Unencoded JSON required."
+      }
+    }
+  },
+  {
+    "step": "a POST without a length",
+    "value": {
+      "status": 413,
+      "headers": {
+        "x-content-type-options": "nosniff",
+        "referrer-policy": "no-referrer",
+        "cache-control": "no-store",
+        "cross-origin-resource-policy": "same-origin",
+        "x-frame-options": "DENY",
+        "content-security-policy": "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' blob:; media-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "permissions-policy": "camera=(), microphone=(), geolocation=()",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "body": {
+        "error": "A bounded Content-Length is required."
+      }
+    }
+  },
+  {
+    "step": "a POST to status",
+    "value": {
+      "status": 404,
+      "headers": {
+        "x-content-type-options": "nosniff",
+        "referrer-policy": "no-referrer",
+        "cache-control": "no-store",
+        "cross-origin-resource-policy": "same-origin",
+        "x-frame-options": "DENY",
+        "content-security-policy": "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' blob:; media-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "permissions-policy": "camera=(), microphone=(), geolocation=()",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "body": {
+        "error": "Not found."
+      }
+    }
+  },
+  {
+    "step": "a POST that is not JSON",
+    "value": {
+      "status": 400,
+      "headers": {
+        "x-content-type-options": "nosniff",
+        "referrer-policy": "no-referrer",
+        "cache-control": "no-store",
+        "cross-origin-resource-policy": "same-origin",
+        "x-frame-options": "DENY",
+        "content-security-policy": "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' blob:; media-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "permissions-policy": "camera=(), microphone=(), geolocation=()",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "body": {
+        "error": "Invalid JSON."
+      }
+    }
+  },
+  {
+    "step": "another session",
+    "value": {
+      "status": 409,
+      "headers": {
+        "x-content-type-options": "nosniff",
+        "referrer-policy": "no-referrer",
+        "cache-control": "no-store",
+        "cross-origin-resource-policy": "same-origin",
+        "x-frame-options": "DENY",
+        "content-security-policy": "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' blob:; media-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "permissions-policy": "camera=(), microphone=(), geolocation=()",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "body": {
+        "error": "Capture session identity changed."
+      }
+    }
+  },
+  {
+    "step": "an action not known",
+    "value": {
+      "status": 400,
+      "headers": {
+        "x-content-type-options": "nosniff",
+        "referrer-policy": "no-referrer",
+        "cache-control": "no-store",
+        "cross-origin-resource-policy": "same-origin",
+        "x-frame-options": "DENY",
+        "content-security-policy": "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' blob:; media-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "permissions-policy": "camera=(), microphone=(), geolocation=()",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "body": {
+        "error": "The local capture request failed."
+      }
+    }
+  },
+  {
+    "step": "enable with a duration",
+    "value": {
+      "status": 400,
+      "headers": {
+        "x-content-type-options": "nosniff",
+        "referrer-policy": "no-referrer",
+        "cache-control": "no-store",
+        "cross-origin-resource-policy": "same-origin",
+        "x-frame-options": "DENY",
+        "content-security-policy": "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' blob:; media-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "permissions-policy": "camera=(), microphone=(), geolocation=()",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "body": {
+        "error": "Unexpected settings fields."
+      }
+    }
+  },
+  {
+    "step": "a tab for listing",
+    "value": {
+      "status": 400,
+      "headers": {
+        "x-content-type-options": "nosniff",
+        "referrer-policy": "no-referrer",
+        "cache-control": "no-store",
+        "cross-origin-resource-policy": "same-origin",
+        "x-frame-options": "DENY",
+        "content-security-policy": "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' blob:; media-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "permissions-policy": "camera=(), microphone=(), geolocation=()",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "body": {
+        "error": "tab applies only to open_settings."
+      }
+    }
+  },
+  {
+    "step": "audio for listing",
+    "value": {
+      "status": 400,
+      "headers": {
+        "x-content-type-options": "nosniff",
+        "referrer-policy": "no-referrer",
+        "cache-control": "no-store",
+        "cross-origin-resource-policy": "same-origin",
+        "x-frame-options": "DENY",
+        "content-security-policy": "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' blob:; media-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "permissions-policy": "camera=(), microphone=(), geolocation=()",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "body": {
+        "error": "Audio permission applies only to Enable device capture."
+      }
+    }
+  },
+  {
+    "step": "connect without a selection",
+    "value": {
+      "status": 400,
+      "headers": {
+        "x-content-type-options": "nosniff",
+        "referrer-policy": "no-referrer",
+        "cache-control": "no-store",
+        "cross-origin-resource-policy": "same-origin",
+        "x-frame-options": "DENY",
+        "content-security-policy": "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' blob:; media-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "permissions-policy": "camera=(), microphone=(), geolocation=()",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "body": {
+        "error": "Current inventory and selection are required only for connect."
+      }
+    }
+  },
+  {
+    "step": "close with a duration",
+    "value": {
+      "status": 400,
+      "headers": {
+        "x-content-type-options": "nosniff",
+        "referrer-policy": "no-referrer",
+        "cache-control": "no-store",
+        "cross-origin-resource-policy": "same-origin",
+        "x-frame-options": "DENY",
+        "content-security-policy": "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' blob:; media-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "permissions-policy": "camera=(), microphone=(), geolocation=()",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "body": {
+        "error": "durationMs applies only to recording."
+      }
+    }
+  },
+  {
+    "step": "open settings",
+    "value": {
+      "status": 200,
+      "headers": {
+        "x-content-type-options": "nosniff",
+        "referrer-policy": "no-referrer",
+        "cache-control": "no-store",
+        "cross-origin-resource-policy": "same-origin",
+        "x-frame-options": "DENY",
+        "content-security-policy": "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' blob:; media-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "permissions-policy": "camera=(), microphone=(), geolocation=()",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "body": {
+        "success": true,
+        "status": {
+          "active": true,
+          "source": "physical-uvc",
+          "backend": "native-linux",
+          "permissionRequired": false,
+          "audioSupported": false,
+          "sessionId": "<id-1>",
+          "generation": 1,
+          "url": "<view>/",
+          "enabled": true,
+          "diagnosticTraceEnabled": false,
+          "synthetic": false,
+          "supported": true,
+          "busy": false,
+          "settingsRequest": 1,
+          "settingsTab": "recording",
+          "savedCaptures": 0,
+          "savedBytes": 0,
+          "closing": false,
+          "revoked": false,
+          "selectionEvidence": "Native device labels and source timestamps; cartridge ROM and game render FPS are not authenticated."
+        }
+      }
+    }
+  },
+  {
+    "step": "list devices",
+    "value": {
+      "status": 200,
+      "headers": {
+        "x-content-type-options": "nosniff",
+        "referrer-policy": "no-referrer",
+        "cache-control": "no-store",
+        "cross-origin-resource-policy": "same-origin",
+        "x-frame-options": "DENY",
+        "content-security-policy": "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' blob:; media-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "permissions-policy": "camera=(), microphone=(), geolocation=()",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "body": {
+        "success": true,
+        "devices": {
+          "sessionId": "<native-session>",
+          "stateSequence": "<n>",
+          "inventoryId": "<inventory>",
+          "permissions": {
+            "video": "not_required",
+            "audio": "not_supported"
+          },
+          "videoDevices": [
+            {
+              "deviceId": "video-1",
+              "label": "Chromatic - Player 01",
+              "player": "01",
+              "formats": [
+                {
+                  "width": 160,
+                  "height": 144,
+                  "minFps": 1,
+                  "maxFps": 60
+                }
+              ]
+            }
+          ],
+          "audioDevices": [
+            {
+              "deviceId": "audio-1",
+              "label": "Microphone (Chromatic - Player 01)",
+              "player": "01"
+            }
+          ],
+          "counts": {
+            "video": {
+              "total": 1,
+              "unlabeled": 0,
+              "unsupported": 0,
+              "omitted": 0
+            },
+            "audio": {
+              "total": 1,
+              "unlabeled": 0,
+              "unsupported": 0,
+              "omitted": 0
+            }
+          }
+        },
+        "status": {
+          "active": true,
+          "source": "physical-uvc",
+          "backend": "native-linux",
+          "permissionRequired": false,
+          "audioSupported": false,
+          "sessionId": "<id-1>",
+          "generation": 1,
+          "url": "<view>/",
+          "enabled": true,
+          "diagnosticTraceEnabled": false,
+          "synthetic": false,
+          "supported": true,
+          "devices": {
+            "sessionId": "<native-session>",
+            "stateSequence": "<n>",
+            "inventoryId": "<inventory>",
+            "permissions": {
+              "video": "not_required",
+              "audio": "not_supported"
+            },
+            "videoDevices": [
+              {
+                "deviceId": "video-1",
+                "label": "Chromatic - Player 01",
+                "player": "01",
+                "formats": [
+                  {
+                    "width": 160,
+                    "height": 144,
+                    "minFps": 1,
+                    "maxFps": 60
+                  }
+                ]
+              }
+            ],
+            "audioDevices": [
+              {
+                "deviceId": "audio-1",
+                "label": "Microphone (Chromatic - Player 01)",
+                "player": "01"
+              }
+            ],
+            "counts": {
+              "video": {
+                "total": 1,
+                "unlabeled": 0,
+                "unsupported": 0,
+                "omitted": 0
+              },
+              "audio": {
+                "total": 1,
+                "unlabeled": 0,
+                "unsupported": 0,
+                "omitted": 0
+              }
+            }
+          },
+          "devicesListedAt": "<n>",
+          "busy": true,
+          "settingsRequest": 1,
+          "settingsTab": "recording",
+          "savedCaptures": 0,
+          "savedBytes": 0,
+          "closing": false,
+          "revoked": false,
+          "selectionEvidence": "Native device labels and source timestamps; cartridge ROM and game render FPS are not authenticated."
+        }
+      }
+    }
+  },
+  {
+    "step": "connect",
+    "value": {
+      "status": 200,
+      "headers": {
+        "x-content-type-options": "nosniff",
+        "referrer-policy": "no-referrer",
+        "cache-control": "no-store",
+        "cross-origin-resource-policy": "same-origin",
+        "x-frame-options": "DENY",
+        "content-security-policy": "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' blob:; media-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "permissions-policy": "camera=(), microphone=(), geolocation=()",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "body": {
+        "success": true,
+        "status": {
+          "active": true,
+          "source": "physical-uvc",
+          "backend": "native-linux",
+          "permissionRequired": false,
+          "audioSupported": false,
+          "sessionId": "<id-1>",
+          "generation": 1,
+          "url": "<view>/",
+          "enabled": true,
+          "diagnosticTraceEnabled": false,
+          "synthetic": false,
+          "supported": true,
+          "observation": {
+            "sessionId": "<native-session>",
+            "stateSequence": "<n>",
+            "connection": "connected",
+            "selection": {
+              "videoDeviceId": "video-1",
+              "videoLabel": "Chromatic - Player 01",
+              "player": "01"
+            },
+            "permissions": {
+              "video": "not_required",
+              "audio": "not_supported"
+            },
+            "source": null,
+            "recording": null,
+            "latestFrame": {
+              "frameId": 1,
+              "basename": "frame-1.jpg",
+              "bytes": 287,
+              "sha256": "798823acb665a2e1257c18ced921e6ede0a146beab8b09c70efa8f58a530f361",
+              "width": 16,
+              "height": 16,
+              "sourcePTS": 1,
+              "format": "jpeg",
+              "connectionId": "<connection>",
+              "previewSequence": 1
+            },
+            "lastError": null
+          },
+          "devices": {
+            "sessionId": "<native-session>",
+            "stateSequence": "<n>",
+            "inventoryId": "<inventory>",
+            "permissions": {
+              "video": "not_required",
+              "audio": "not_supported"
+            },
+            "videoDevices": [
+              {
+                "deviceId": "video-1",
+                "label": "Chromatic - Player 01",
+                "player": "01",
+                "formats": [
+                  {
+                    "width": 160,
+                    "height": 144,
+                    "minFps": 1,
+                    "maxFps": 60
+                  }
+                ]
+              }
+            ],
+            "audioDevices": [
+              {
+                "deviceId": "audio-1",
+                "label": "Microphone (Chromatic - Player 01)",
+                "player": "01"
+              }
+            ],
+            "counts": {
+              "video": {
+                "total": 1,
+                "unlabeled": 0,
+                "unsupported": 0,
+                "omitted": 0
+              },
+              "audio": {
+                "total": 1,
+                "unlabeled": 0,
+                "unsupported": 0,
+                "omitted": 0
+              }
+            }
+          },
+          "devicesListedAt": "<n>",
+          "busy": true,
+          "settingsRequest": 1,
+          "settingsTab": "recording",
+          "savedCaptures": 0,
+          "savedBytes": 0,
+          "closing": false,
+          "revoked": false,
+          "selectionEvidence": "Native device labels and source timestamps; cartridge ROM and game render FPS are not authenticated."
+        }
+      }
+    }
+  },
+  {
+    "step": "enable on Linux",
+    "value": {
+      "status": 200,
+      "headers": {
+        "x-content-type-options": "nosniff",
+        "referrer-policy": "no-referrer",
+        "cache-control": "no-store",
+        "cross-origin-resource-policy": "same-origin",
+        "x-frame-options": "DENY",
+        "content-security-policy": "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' blob:; media-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "permissions-policy": "camera=(), microphone=(), geolocation=()",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "body": {
+        "success": false,
+        "error": "Linux capture has no Enable step. Use Connect or Disconnect; USB audio is not supported in this build.",
+        "status": {
+          "active": true,
+          "source": "physical-uvc",
+          "backend": "native-linux",
+          "permissionRequired": false,
+          "audioSupported": false,
+          "sessionId": "<id-1>",
+          "generation": 1,
+          "url": "<view>/",
+          "enabled": true,
+          "diagnosticTraceEnabled": false,
+          "synthetic": false,
+          "supported": true,
+          "observation": {
+            "sessionId": "<native-session>",
+            "stateSequence": "<n>",
+            "connection": "connected",
+            "selection": {
+              "videoDeviceId": "video-1",
+              "videoLabel": "Chromatic - Player 01",
+              "player": "01"
+            },
+            "permissions": {
+              "video": "not_required",
+              "audio": "not_supported"
+            },
+            "source": null,
+            "recording": null,
+            "latestFrame": {
+              "frameId": 1,
+              "basename": "frame-1.jpg",
+              "bytes": 287,
+              "sha256": "798823acb665a2e1257c18ced921e6ede0a146beab8b09c70efa8f58a530f361",
+              "width": 16,
+              "height": 16,
+              "sourcePTS": 1,
+              "format": "jpeg",
+              "connectionId": "<connection>",
+              "previewSequence": 1
+            },
+            "lastError": null
+          },
+          "devices": {
+            "sessionId": "<native-session>",
+            "stateSequence": "<n>",
+            "inventoryId": "<inventory>",
+            "permissions": {
+              "video": "not_required",
+              "audio": "not_supported"
+            },
+            "videoDevices": [
+              {
+                "deviceId": "video-1",
+                "label": "Chromatic - Player 01",
+                "player": "01",
+                "formats": [
+                  {
+                    "width": 160,
+                    "height": 144,
+                    "minFps": 1,
+                    "maxFps": 60
+                  }
+                ]
+              }
+            ],
+            "audioDevices": [
+              {
+                "deviceId": "audio-1",
+                "label": "Microphone (Chromatic - Player 01)",
+                "player": "01"
+              }
+            ],
+            "counts": {
+              "video": {
+                "total": 1,
+                "unlabeled": 0,
+                "unsupported": 0,
+                "omitted": 0
+              },
+              "audio": {
+                "total": 1,
+                "unlabeled": 0,
+                "unsupported": 0,
+                "omitted": 0
+              }
+            }
+          },
+          "devicesListedAt": "<n>",
+          "busy": false,
+          "settingsRequest": 1,
+          "settingsTab": "recording",
+          "savedCaptures": 0,
+          "savedBytes": 0,
+          "closing": false,
+          "revoked": false,
+          "selectionEvidence": "Native device labels and source timestamps; cartridge ROM and game render FPS are not authenticated."
+        }
+      }
+    }
+  },
+  {
+    "step": "close",
+    "value": {
+      "status": 200,
+      "headers": {
+        "x-content-type-options": "nosniff",
+        "referrer-policy": "no-referrer",
+        "cache-control": "no-store",
+        "cross-origin-resource-policy": "same-origin",
+        "x-frame-options": "DENY",
+        "content-security-policy": "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' blob:; media-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "permissions-policy": "camera=(), microphone=(), geolocation=()",
+        "content-type": "application/json; charset=utf-8"
+      },
+      "body": {
+        "success": true,
+        "listenerClosurePending": true,
+        "status": {
+          "active": true,
+          "source": "physical-uvc",
+          "backend": "native-linux",
+          "permissionRequired": false,
+          "audioSupported": false,
+          "sessionId": "<id-1>",
+          "generation": 1,
+          "url": "<view>/",
+          "enabled": false,
+          "diagnosticTraceEnabled": false,
+          "synthetic": false,
+          "supported": true,
+          "observation": {
+            "sessionId": "<native-session>",
+            "stateSequence": "<n>",
+            "connection": "connected",
+            "selection": {
+              "videoDeviceId": "video-1",
+              "videoLabel": "Chromatic - Player 01",
+              "player": "01"
+            },
+            "permissions": {
+              "video": "not_required",
+              "audio": "not_supported"
+            },
+            "source": null,
+            "recording": null,
+            "latestFrame": {
+              "frameId": 1,
+              "basename": "frame-1.jpg",
+              "bytes": 287,
+              "sha256": "798823acb665a2e1257c18ced921e6ede0a146beab8b09c70efa8f58a530f361",
+              "width": 16,
+              "height": 16,
+              "sourcePTS": 1,
+              "format": "jpeg",
+              "connectionId": "<connection>",
+              "previewSequence": 1
+            },
+            "lastError": null
+          },
+          "devices": {
+            "sessionId": "<native-session>",
+            "stateSequence": "<n>",
+            "inventoryId": "<inventory>",
+            "permissions": {
+              "video": "not_required",
+              "audio": "not_supported"
+            },
+            "videoDevices": [
+              {
+                "deviceId": "video-1",
+                "label": "Chromatic - Player 01",
+                "player": "01",
+                "formats": [
+                  {
+                    "width": 160,
+                    "height": 144,
+                    "minFps": 1,
+                    "maxFps": 60
+                  }
+                ]
+              }
+            ],
+            "audioDevices": [
+              {
+                "deviceId": "audio-1",
+                "label": "Microphone (Chromatic - Player 01)",
+                "player": "01"
+              }
+            ],
+            "counts": {
+              "video": {
+                "total": 1,
+                "unlabeled": 0,
+                "unsupported": 0,
+                "omitted": 0
+              },
+              "audio": {
+                "total": 1,
+                "unlabeled": 0,
+                "unsupported": 0,
+                "omitted": 0
+              }
+            }
+          },
+          "devicesListedAt": "<n>",
+          "busy": false,
+          "settingsRequest": 1,
+          "settingsTab": "recording",
+          "savedCaptures": 0,
+          "savedBytes": 0,
+          "closing": true,
+          "revoked": true,
+          "selectionEvidence": "Native device labels and source timestamps; cartridge ROM and game render FPS are not authenticated."
+        }
+      }
+    }
+  },
+  {
+    "step": "after closing",
+    "value": {
+      "active": false,
+      "source": "physical-uvc",
+      "backend": "native-linux",
+      "permissionRequired": false,
+      "audioSupported": false,
+      "diagnosticTraceEnabled": false
+    }
+  }
+]
