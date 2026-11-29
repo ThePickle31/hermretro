@@ -47,7 +47,7 @@
         "permissions-policy": "camera=(), microphone=(), geolocation=()",
         "content-type": "text/javascript; charset=utf-8"
       },
-      "body": "<bytes>"
+      "body": "<its source file>"
     }
   },
   {
@@ -80,7 +80,7 @@
         "permissions-policy": "camera=(), microphone=(), geolocation=()",
         "content-type": "image/webp"
       },
-      "body": "<bytes>"
+      "body": "<its source file>"
     }
   },
   {
@@ -97,7 +97,7 @@
         "permissions-policy": "camera=(), microphone=(), geolocation=()",
         "content-type": "image/webp"
       },
-      "body": "<bytes>"
+      "body": "<its source file>"
     }
   }
 ]

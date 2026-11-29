@@ -128,18 +128,27 @@ test("a frame read for one connection is not published once the status shows ano
   await service.control("list_devices");
   await service.control(...connect());
   await until(frame(service, 1), "the first frame");
-  // A poll selects frame 2 from its status; while it reads the frame, the helper reconnects and says so.
-  const release = helper().hold("live_frame");
-  await helper().publish();
-  await until(() => helper().held > 0, "a poll's read of frame 2");
-  helper().connectionId = RECONNECTION;
-  await helper().publish();
-  helper().onEvent({ event: "status", status: helper().status() });
-  release();
-  await until(() => service.status().frameIdentityFailure, "the mismatch");
-  s.add("the frame not published", service.status());
+  // A poll selects a frame from its status; while it reads that frame, the helper reconnects (to `connection`) and says
+  // so. Read after the reconnect (`answered` false), the frame is the new connection's, which the poll did not select;
+  // read before it, the frame is the old connection's, which the status no longer shows. Neither is published.
+  const reconnectDuring = async (connection, answered) => {
+    const release = helper().hold("live_frame", { answered });
+    await helper().publish();
+    await until(() => helper().held > 0, "a poll's frame read");
+    helper().connectionId = connection;
+    await helper().publish();
+    helper().onEvent({ event: "status", status: helper().status() });
+    release();
+    await until(() => service.status().frameIdentityFailure, "the mismatch");
+  };
+  await reconnectDuring(RECONNECTION, false);
+  s.add("a frame of the new connection, read for the old", service.status());
   await until(frame(service, 3), "the new connection's frame");
   s.add("the next poll's frame", service.status());
+  await reconnectDuring(CONNECTION, true);
+  s.add("a frame of the old connection, read before the reconnect", service.status());
+  await until(frame(service, 5), "the frame after the second reconnect");
+  s.add("the next poll's frame, again", service.status());
   s.add("close", await service.control("close"));
   await s.check("frame-identity");
 });

@@ -86,10 +86,13 @@ export class StandInHelper {
       ...(this.timed ? { timing: TIMING } : {}),
     };
   }
-  /** Keeps each request for `command` waiting (a poll's status read, say) until the function returned is called. */
-  hold(command) {
+  /**
+   * Keeps each request for `command` waiting (a poll's status read, say) until the function returned is called: its
+   * answer made when it is let go, or, `answered`, made first and held back.
+   */
+  hold(command, { answered = false } = {}) {
     let release;
-    this.#holds.set(command, new Promise((resolve) => (release = resolve)));
+    this.#holds.set(command, { answered, until: new Promise((resolve) => (release = resolve)) });
     return () => {
       this.#holds.delete(command);
       release();
@@ -97,11 +100,17 @@ export class StandInHelper {
   }
   async request(command, payload) {
     this.log.push(payload === undefined ? command : { [command]: payload });
-    if (this.#holds.has(command)) {
-      this.held++;
-      await this.#holds.get(command);
-      this.held--;
-    }
+    const hold = this.#holds.get(command);
+    if (!hold) return this.#answer(command, payload);
+    this.held++;
+    const answer = hold.answered ? this.#answer(command, payload) : undefined;
+    // An answer made first must not fail unseen while it waits: it is read once the hold ends.
+    answer?.catch(() => {});
+    await hold.until;
+    this.held--;
+    return answer ?? this.#answer(command, payload);
+  }
+  async #answer(command, payload) {
     if (this.failures.has(command)) throw this.failures.get(command);
     if (command === "status" || command === "permission_status" || command === "stop_recording") return this.status();
     if (command === "list")

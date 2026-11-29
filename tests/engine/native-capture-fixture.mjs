@@ -112,14 +112,15 @@ const VARYING_HEADERS = new Set([
 /**
  * An HTTP request to the session's loopback view (`route` under its token), the browser's headers given: `host` and,
  * with a body, `origin`, `content-type` and `content-length`, each changed or left out (`undefined`) by `headers`.
- * The answer: its status, its security and Chromatic headers, and its body (JSON, the page, a known medium, or `<bytes>`).
+ * The answer: its status, its security and Chromatic headers, and its body (JSON, the page, a known medium, or `<bytes>`),
+ * and with `raw` the body's bytes as well.
  */
 export function call(service, route, options) {
   return callAt(service.status().url, route, options);
 }
 
 /** `call` for a view at `base`, a URL ending in `/` (the emulator's listener, say). */
-export function callAt(base, route, { method = "GET", headers = {}, body, path: requestPath } = {}) {
+export function callAt(base, route, { method = "GET", headers = {}, body, path: requestPath, raw = false } = {}) {
   const view = new URL(base);
   const data = body === undefined ? undefined : Buffer.from(typeof body === "string" ? body : JSON.stringify(body));
   const sent = {
@@ -139,7 +140,10 @@ export function callAt(base, route, { method = "GET", headers = {}, body, path: 
       (incoming) => {
         const chunks = [];
         incoming.on("data", (chunk) => chunks.push(chunk));
-        incoming.on("end", () => resolve(answer(incoming, Buffer.concat(chunks))));
+        incoming.on("end", () => {
+          const bytes = Buffer.concat(chunks);
+          resolve({ ...answer(incoming, bytes), ...(raw ? { bytes } : {}) });
+        });
       },
     );
     outgoing.on("error", reject);

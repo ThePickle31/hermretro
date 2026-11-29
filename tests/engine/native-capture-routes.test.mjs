@@ -3,15 +3,30 @@
 // same-origin requests on its own host and token, and a control only as exact local JSON for the current session; the
 // page, its scripts and the device artwork are served, and a control posted to it is the service's. Each scenario's
 // answers are compared with their expected copy in tests/engine/native-capture-routes/ (expected.mjs).
+import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
+import path from "node:path";
 import test from "node:test";
+import { fileURLToPath } from "node:url";
 
 import { DEVICE_CAPTURE_IMAGES } from "../../engine/src/device-capture/page.js";
+import { deviceArtworkFile } from "../../engine/src/preview/web-preview-annotations.js";
 import { expectedCopies } from "./expected.mjs";
 import { call, callAt, captureService, steps, until } from "./native-capture-fixture.mjs";
 import { VIDEO } from "./native-capture-helper.mjs";
 
 const matches = expectedCopies(new URL("./native-capture-routes/", import.meta.url));
+const REPOSITORY = fileURLToPath(new URL("../../", import.meta.url));
+const CLIENT = "engine/src/device-capture/native-client.js";
+const artwork = (image) => `player/skins/${deviceArtworkFile(path.basename(image))}`;
+
+/** A file's answer (a `raw` call), its body compared with the repository's file `source`, which it must be. */
+async function served(answering, source) {
+  const { bytes, body, ...answer } = await answering;
+  if (!bytes.length) return answer;
+  const same = bytes.equals(await readFile(path.join(REPOSITORY, source)));
+  return { ...answer, body: same ? "<its source file>" : `<not ${source}: ${body}>` };
+}
 
 test("the session's view refuses what is not a same-origin request for the current session", async (t) => {
   const { service, projectRoot, normalize } = await captureService(t);
@@ -61,9 +76,10 @@ test("the session's view serves its page, scripts and device artwork", async (t)
   await synthetic.service.open(synthetic.projectRoot, 1);
   s.add("the page", await call(service, ""));
   s.add("the synthetic review's page", await call(synthetic.service, ""));
-  s.add("its client script", await call(service, "device-capture/native-client.js"));
-  s.add("HEAD its client script", await call(service, "device-capture/native-client.js", { method: "HEAD" }));
-  for (const image of DEVICE_CAPTURE_IMAGES.slice(0, 2)) s.add(image, await call(service, image));
+  s.add("its client script", await served(call(service, "device-capture/native-client.js", { raw: true }), CLIENT));
+  const head = call(service, "device-capture/native-client.js", { method: "HEAD", raw: true });
+  s.add("HEAD its client script", await served(head, CLIENT));
+  for (const image of DEVICE_CAPTURE_IMAGES.slice(0, 2)) s.add(image, await served(call(service, image, { raw: true }), artwork(image)));
   await s.check("assets");
 });
 
@@ -73,14 +89,15 @@ test("the emulator's listener serves the same view for the selected project only
   let generation = 1;
   const listener = createServer((request, response) => {
     const route = request.url.slice("/device/".length);
-    void service.servePreview(request, response, projectRoot, generation, route, `http://${request.headers.host}`);
+    void service.servePreview(request, response, projectRoot, generation, route, `http://127.0.0.1:${listener.address().port}`);
   });
   await new Promise((resolve) => listener.listen(0, "127.0.0.1", resolve));
   t.after(() => new Promise((resolve) => listener.close(resolve)));
   const base = `http://127.0.0.1:${listener.address().port}/device/`;
   s.add("status, which opens the session", await callAt(base, "status"));
-  s.add("its client script", await callAt(base, "device-capture/native-client.js"));
+  s.add("its client script", await served(callAt(base, "device-capture/native-client.js", { raw: true }), CLIENT));
   s.add("another host", await callAt(base, "status", { headers: { host: "localhost" } }));
+  s.add("another port", await callAt(base, "status", { headers: { host: "127.0.0.1:1" } }));
   s.add("a route not served", await callAt(base, "nothing"));
   s.add("an escaped route", await callAt(base, "status%20"));
   const { sessionId } = service.status();
