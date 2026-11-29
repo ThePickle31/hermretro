@@ -9,11 +9,15 @@ import {
   EMULATOR_BUTTONS,
   EMULATOR_CLOCK_HZ,
   EMULATOR_DOTS_PER_FRAME,
+  MAX_EMULATOR_BRANCH_ID_LENGTH,
+  MAX_EMULATOR_CHECKPOINT_LABEL_LENGTH,
   MAX_EMULATOR_CLIP_CUTS,
   MAX_EMULATOR_CLIP_FRAMES,
   MAX_EMULATOR_FRAMES,
   MAX_EMULATOR_INSPECTION_BYTES,
+  MAX_EMULATOR_MONTAGE_SECONDS,
   MAX_EMULATOR_OAM_OBJECTS,
+  MAX_EMULATOR_OUTCOME_REASON_LENGTH,
   MAX_EMULATOR_RECORDING_BYTES,
   MAX_EMULATOR_RECORDING_EVENTS,
   MAX_EMULATOR_RECORDING_FRAMES,
@@ -294,7 +298,7 @@ export function checkReviewOptions(options) {
   }
   if (
     typeof options.branchId !== "string" ||
-    options.branchId.length > 100 ||
+    options.branchId.length > MAX_EMULATOR_BRANCH_ID_LENGTH ||
     !/^branch-[0-9]{4,}$/u.test(options.branchId)
   ) {
     throw new EmulatorError("Recording review requires an exact branchId");
@@ -349,8 +353,8 @@ export function checkReviewOptions(options) {
   validateInteger(maxImages, "Review image limit", 1, MAX_EMULATOR_REVIEW_IMAGES);
   return maxImages;
 }
-/** A clip's frames: a start and an end within the recording, a frame limit, or a montage of ordered cuts of at most 60
- * seconds of game time. */
+/** A clip's frames: a start and an end within the recording, a frame limit, or a montage of ordered cuts within the
+ * montage's seconds of game time. */
 export function checkClipFrames(options) {
   for (const [name, value] of [
     ["Clip start frame", options.startFrame],
@@ -384,8 +388,10 @@ export function checkClipFrames(options) {
       validateInteger(cut.endFrame, "Cut end frame", cut.startFrame, MAX_EMULATOR_RECORDING_FRAMES);
       periods += cut.endFrame - cut.startFrame + 1;
     }
-    if (periods * EMULATOR_DOTS_PER_FRAME > 60 * EMULATOR_CLOCK_HZ) {
-      throw new EmulatorError("A montage may contain at most 60 seconds of native game time");
+    if (periods * EMULATOR_DOTS_PER_FRAME > MAX_EMULATOR_MONTAGE_SECONDS * EMULATOR_CLOCK_HZ) {
+      throw new EmulatorError(
+        `A montage may contain at most ${MAX_EMULATOR_MONTAGE_SECONDS} seconds of native game time`,
+      );
     }
   }
 }
@@ -450,4 +456,27 @@ export function checkTimelineCheckpoints(paths, checkpoints) {
   });
   validateTimelineActions(actions, { requireActions: false });
   return validatedCheckpoints;
+}
+/** A checkpoint's label, when given: a string of at most the label length. */
+export function checkCheckpointLabel(label) {
+  if (label !== undefined && (typeof label !== "string" || label.length > MAX_EMULATOR_CHECKPOINT_LABEL_LENGTH)) {
+    throw new EmulatorError(
+      `Checkpoint labels must contain at most ${MAX_EMULATOR_CHECKPOINT_LABEL_LENGTH} characters`,
+    );
+  }
+}
+/** A recording stop's outcome and its reason, each when given: an outcome the worker records, a reason of at most the
+ * reason length. */
+export function checkRecordingOutcome(options) {
+  if (options.outcome !== undefined && !["passed", "failed", "needs-review", "cancelled"].includes(options.outcome)) {
+    throw new EmulatorError("Unknown recording outcome");
+  }
+  if (
+    options.reason !== undefined &&
+    (typeof options.reason !== "string" || options.reason.length > MAX_EMULATOR_OUTCOME_REASON_LENGTH)
+  ) {
+    throw new EmulatorError(
+      `Recording outcome reason must contain at most ${MAX_EMULATOR_OUTCOME_REASON_LENGTH} characters`,
+    );
+  }
 }

@@ -18,6 +18,12 @@ Every change to the engine raises its version, `version` in `package.json` (2.0.
 version first. A note in this file is not a change to the engine. 2.0.0, the first version named `hermretro-engine`,
 holds every change since ModRetro's 1.0.34.
 
+## 2.0.35
+
+- emulator/emulator-limits.js, scripts/emulator_worker.py: the montage duration cap and the branch ID, checkpoint
+  label and outcome reason lengths each named once on both sides and held equal by the protocol test (values
+  unchanged); the checkpoint label and recording outcome checks move to emulator-validation.js
+
 ## 2.0.34
 
 - world/project-world-index.js, world/world-reference-maps.js: a warm world index rebuilds its reference maps whenever

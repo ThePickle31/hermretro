@@ -25,6 +25,8 @@ import {
   checkReplayOptions,
   checkInput,
   checkTimelineCheckpoints,
+  checkCheckpointLabel,
+  checkRecordingOutcome,
 } from "./emulator-validation.js";
 import {
   validateReplay,
@@ -289,9 +291,7 @@ export class EmulatorService {
     return this.#request(WORKER_METHODS.recentFrames, { ...options });
   }
   async checkpointSave(options = {}) {
-    if (options.label !== undefined && (typeof options.label !== "string" || options.label.length > 160)) {
-      throw new EmulatorError("Checkpoint labels must contain at most 160 characters");
-    }
+    checkCheckpointLabel(options.label);
     const checkpoint = await this.#request(WORKER_METHODS.checkpointSave, { ...options });
     this.#checkpointRecordings.set(checkpoint.checkpointId, checkpoint.recordingPath);
     return checkpoint;
@@ -341,12 +341,7 @@ export class EmulatorService {
     return result;
   }
   async recordingStop(options = {}) {
-    if (options.outcome !== undefined && !["passed", "failed", "needs-review", "cancelled"].includes(options.outcome)) {
-      throw new EmulatorError("Unknown recording outcome");
-    }
-    if (options.reason !== undefined && (typeof options.reason !== "string" || options.reason.length > 2000)) {
-      throw new EmulatorError("Recording outcome reason must contain at most 2000 characters");
-    }
+    checkRecordingOutcome(options);
     return this.#request(WORKER_METHODS.recordingStop, { ...options });
   }
   async clip(options) {

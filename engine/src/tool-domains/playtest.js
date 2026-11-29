@@ -8,6 +8,8 @@ import { boundedPath, identifier, imageLayoutSchema, liveStateSelectors } from "
 import { PNG_SIGNATURE } from "../shared/bytes.js";
 import { changeSession, readOnly } from "./annotations.js";
 import {
+  MAX_EMULATOR_BRANCH_ID_LENGTH,
+  MAX_EMULATOR_CHECKPOINT_LABEL_LENGTH,
   MAX_EMULATOR_FRAMES,
   MAX_EMULATOR_CLIP_CUTS,
   MAX_EMULATOR_RECORDING_BYTES,
@@ -37,7 +39,7 @@ const recordingReviewShape = {
     .describe("Exact sessionId from emulator_step's recordingSpan."),
   branchId: z
     .string()
-    .max(100)
+    .max(MAX_EMULATOR_BRANCH_ID_LENGTH)
     .regex(/^branch-[0-9]{4,}$/u)
     .describe("Exact branchId from the same recordingSpan."),
   fromActionIndex: z
@@ -283,7 +285,7 @@ export function registerPlaytestTools(server, context) {
             .string()
             .trim()
             .min(1)
-            .max(160)
+            .max(MAX_EMULATOR_CHECKPOINT_LABEL_LENGTH)
             .optional()
             .describe("Save only; an optional label for the new checkpoint."),
         })
