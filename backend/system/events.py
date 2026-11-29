@@ -57,11 +57,15 @@ def _load_listeners() -> None:
                     logger.exception("hermretro: the listeners of %s could not be loaded", feature)
 
 
-def emit(name: str, **payload) -> None:
-    """Tell every listener of ``name``. Never raises because of a listener."""
+def emit(name: str, **payload) -> int:
+    """Tell every listener of ``name``. Never raises because of a listener: returns how many failed (logged), for an
+    emitter whose step is not done until each listener has done its part (Delete)."""
     _load_listeners()
+    failed = 0
     for listener in list(_listeners.get(name, ())):
         try:
             listener(**payload)
         except Exception:
+            failed += 1
             logger.exception("hermretro: a listener of %s failed", name)
+    return failed

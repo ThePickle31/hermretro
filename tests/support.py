@@ -36,7 +36,8 @@ def isolated_home(test) -> SimpleNamespace:
     new temp folder, undone by the test's cleanups. Returns ``base`` (the temp folder), ``home`` (the
     ``HERMRETRO_HOME``), ``data`` (what ``host._data_dir()`` returns, created; its profile home is
     ``data.parents[1]``, so session lookups read nothing real either) and ``runtime`` (its own short
-    ``HERMRETRO_RUNTIME_DIR`` under /tmp, removed afterwards)."""
+    ``HERMRETRO_RUNTIME_DIR`` under /tmp, removed afterwards); ``XDG_DATA_HOME`` is ``base/data``, so the home trash
+    is ``base/data/Trash``."""
     return test.enterContext(home_isolation())
 
 
@@ -52,7 +53,8 @@ def home_isolation():
         # to the shared /tmp/hermretro-<uid> for a deep home, and an inherited HERMRETRO_RUNTIME_DIR would win).
         runtime = tempfile.mkdtemp(prefix="hrt-", dir="/tmp")
         environ = {key: value for key, value in os.environ.items() if key not in FOLDER_OVERRIDES}
-        environ.update(HERMRETRO_HOME=str(home), HERMRETRO_RUNTIME_DIR=runtime)
+        # The system trash too (backend/system/trash.py): a delete a test runs on Linux goes to its own home trash.
+        environ.update(HERMRETRO_HOME=str(home), HERMRETRO_RUNTIME_DIR=runtime, XDG_DATA_HOME=str(base / "data"))
         try:
             with mock.patch.dict(os.environ, environ, clear=True), throwaway_profile(base):
                 yield SimpleNamespace(base=base, home=home, data=data, runtime=Path(runtime))
