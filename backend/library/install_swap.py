@@ -34,7 +34,14 @@ STATE = ".hermretro-installs"
 MAX_FOLDER_CHARS = 60
 _held = threading.local()
 # Records an update never carries: each belongs to the files it was made for (the LICENSE hermretro wrote, too).
-RECORDS = (layout.IDENTITY_FILE, layout.INSTALL_FILE, layout.PUBLISH_FILE, layout.LICENCE_FILE, play.KEPT_ROM_FILE)
+RECORDS = (
+    layout.IDENTITY_FILE,
+    layout.INSTALL_FILE,
+    layout.PUBLISH_FILE,
+    layout.PENDING_FILE,
+    layout.LICENCE_FILE,
+    play.KEPT_ROM_FILE,
+)
 # build/ entries an update never carries: the game's ROM comes with the update and web/ is made again from it.
 _FRESH_BUILD = frozenset({*(name.rsplit("/", 1)[1] for name in layout.GAME_ROMS), "web"})
 
@@ -212,10 +219,11 @@ def _folder(path: Path) -> bool:
 
 
 @contextmanager
-def id_lock(games: Path, identifier: str):
-    """One install or update of a game id at a time on this machine (a file lock in the games folder's own record
-    folder, outside every game folder, so it holds while a game folder is renamed). Taken again by the same thread,
-    it is already held."""
+def id_lock(games: Path, identifier: str, *, wait: float | None = None):
+    """One install, update or publish of a game id at a time on this machine (a file lock in the games folder's own
+    record folder, outside every game folder, so it holds while a game folder is renamed). Taken again by the same
+    thread, it is already held. ``wait``: give up after that many seconds (``SwapError`` ``GAME_BUSY``) instead of
+    waiting for as long as it takes."""
     held = _held.__dict__.setdefault("ids", set())
     key = (os.path.realpath(games), identifier)
     if key in held:
@@ -224,13 +232,28 @@ def id_lock(games: Path, identifier: str):
     folder = Path(games) / STATE
     folder.mkdir(exist_ok=True)
     with open(folder / f"{identifier}.lock", "a+") as handle:
-        fcntl.flock(handle, fcntl.LOCK_EX)
+        _take(handle, wait)
         held.add(key)
         try:
             yield
         finally:
             held.discard(key)
             fcntl.flock(handle, fcntl.LOCK_UN)
+
+
+def _take(handle, wait: float | None) -> None:
+    if wait is None:
+        fcntl.flock(handle, fcntl.LOCK_EX)
+        return
+    deadline = time.monotonic() + wait
+    while True:
+        try:
+            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            return
+        except BlockingIOError:
+            if time.monotonic() >= deadline:
+                raise SwapError("GAME_BUSY", "Another install, update or publish of this game is running.") from None
+            time.sleep(0.1)
 
 
 @contextmanager

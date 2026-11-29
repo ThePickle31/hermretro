@@ -1,10 +1,10 @@
 # The game card and handing the game over
 
 These tools hand a built, tested game to the user: the game card the Games page shows, the hermretro emulator
-beside the chat, and the build card that ends the turn on the Build page. They are hermretro's own tools: they read
-the game's files and the library, never call the engine and never touch a device. Each runs only in the main
-conversation (`PARENT_ONLY` from a delegated subagent) and only on this chat's own game (`GAME_CHAT_ONLY`,
-`ONE_GAME_PER_CONVERSATION` for another one).
+beside the chat, the build card that ends the turn on the Build page, and publishing it to GitHub. They are
+hermretro's own tools: they read the game's files and the library, never call the engine and never touch a device
+(publishing also reaches GitHub). Each runs only in the main conversation (`PARENT_ONLY` from a delegated subagent)
+and only on this chat's own game (`GAME_CHAT_ONLY`, `ONE_GAME_PER_CONVERSATION` for another one).
 
 ## `chromatic_game_info`
 
@@ -78,3 +78,33 @@ it took on their own evidence.
 - **More:** [report against the plan](../../../game-planning/SKILL.md#workflow) (step 6),
   [finishable](../../../rom-debugging/SKILL.md#finishable),
   [the test plan, replayed](../../../rom-debugging/references/recorded-playtesting.md#the-test-plan-replayed).
+
+## `chromatic_game_publish`
+
+Publishes the game with its source to a public GitHub repository, through the GitHub CLI (`gh`) the user signed in
+with. Use it only by following the skill
+[hermretro-game-uploading](../../../hermretro-game-uploading/SKILL.md), step by step: never `git push` by hand.
+
+- **Inputs:** `action` `check` or `push`. `check` changes nothing on GitHub: `github` (installed, signed in, the
+  login), `blocking` and `warnings` (each `{code, path, message}`), `files`, `card` with `coverPath`, `version` (the
+  first publish keeps the card's, `0.0.1` for a new game; each update raises the last one), `repo` (`name`, the
+  recorded one or `<login>/<the title>`; `state` `missing`, `empty`, `occupied` or `unknown`; `available`), `licence`,
+  `copyright` and `licenceKept` (the game's own `LICENSE`, such as the one a remix keeps, goes out as it is), and
+  `settled` (an earlier push this check settled: `finished` or `dropped`; report it, start no new one). Given
+  the options push will get, `check` answers and scans exactly what that push would publish. `push` takes `repo` (`owner/name`, required on a first publish), `changes` (the changelog line,
+  required, one line), `bump` (an update's: `patch` by default, `minor`, `major`), and `license` and `copyright` only
+  when the user chose them. It asks the user's approval in Hermes's prompt, then answers `{ok, repo, url, branch,
+  commit, version, tag, files}`.
+- **Use it:** after the user asked to publish, in the skill's order: check, fix what blocks it, check with the
+  planned options and show its summary and ask, create a missing repository with `gh repo create <repo> --public`, push, give the link.
+- **Refusals:** each names the skill's step in `nextStep`. `GH_MISSING`, `GH_SIGNED_OUT` (the user runs
+  `gh auth login`), `GITHUB_UNAVAILABLE` (try again later); `NOT_READY` with `problems` (a build, the card, the README, the scan); `NOT_YOURS` (an installed
+  game: remix it first); `NO_CHANGES`; `LICENSE_CONFLICT` (the game's own `LICENSE` states another licence or name:
+  ask the user, never delete it); `REPO_MISSING` (create it), `REPO_NOT_EMPTY` (choose another name), `OTHER_ACCOUNT`
+  (only a repository of the signed-in account itself), `REPO_PRIVATE`, `REPO_RENAMED`, `NO_ACCESS`, `REPO_UNKNOWN` (GitHub did not
+  answer: `status`, `retryAfter`); `REMOTE_MOVED`, `BRANCH_CHANGED`, `TAG_EXISTS`, `OTHER_REPO`, `REPO_GONE`
+  (someone else changed the repository: stop and tell the user); `PUBLISH_UNCONFIRMED` (whether GitHub took the push
+  is not known: check again before telling the user anything); `PUSH_FAILED` and the other git codes (nothing was
+  published; the game is as it was).
+- **Example:** `chromatic_game_publish {"action": "push", "repo": "pixel-maker/Space-Game", "changes": "First release: four meteor fields and a space station."}`
+- **More:** [the publishing steps](../../../hermretro-game-uploading/SKILL.md#steps).

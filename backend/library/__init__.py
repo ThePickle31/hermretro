@@ -27,7 +27,7 @@ from .install_build import record_test_build
 from .play import is_installed, no_shell_rom, plays_in_shell, rom_only_record, shell_rom, verified
 from .project import ROM_STEM, built_rom_sha256, canonical_rom
 from .release import installed as install_record
-from .release import installed_rom
+from .release import installed_rom, publish_preview
 
 __all__ = [
     "PNG_MAGIC",
@@ -52,6 +52,7 @@ __all__ = [
     "plays_game_rom",
     "plays_in_shell",
     "project_file",
+    "publish_preview",
     "read_json",
     "record_test_build",
     "rom_only_record",

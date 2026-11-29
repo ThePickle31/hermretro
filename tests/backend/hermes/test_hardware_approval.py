@@ -1,4 +1,5 @@
-"""host.make_pre_tool_call: hardware tools go through Hermes's approval prompt while hardware is on.
+"""host.make_pre_tool_call: hardware tools go through Hermes's approval prompt while hardware is on, and every push to
+GitHub (chromatic_game_publish) goes through it whatever hardware says.
 
 Run alone: python -m unittest tests.backend.hermes.test_hardware_approval
 """
@@ -6,6 +7,8 @@ Run alone: python -m unittest tests.backend.hermes.test_hardware_approval
 import unittest
 
 from backend.hermes import contracts, host
+from backend.library import release
+from tests.support import isolated_home, make_library_game
 
 
 class _Ctx:
@@ -62,3 +65,41 @@ class HardwareApproval(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PublishApproval(unittest.TestCase):
+    """A push to GitHub asks every time, hardware or not, naming what goes out; check never asks."""
+
+    def setUp(self):
+        self.home = isolated_home(self)
+        _, self.root = make_library_game(self.home, "Space Game", chat="chat-1")
+
+    def ask(self, args, call="call-1", hardware=False):
+        hook = host.make_pre_tool_call(_Ctx(hardware))
+        return hook(tool_name="chromatic_game_publish", args=args, conversation_id="chat-1", session_id="chat-1",
+                    tool_call_id=call)  # fmt: skip
+
+    def test_a_push_asks_with_its_repo_version_licence_changelog_and_files_and_a_key_for_that_call_only(self):
+        args = {"action": "push", "repo": "pixel-maker/Space-Game", "changes": "First release."}
+        for hardware in (False, True):
+            answer = self.ask(args, hardware=hardware)
+            self.assertEqual(answer["action"], "approve")
+        message = answer["message"]
+        files = len(set(release.files(self.root, source=True)) | {"LICENSE"})
+        for part in ("pixel-maker/Space-Game", "version: 0.0.1", "licence: MIT", '"First release."', f"files: {files}"):
+            self.assertIn(part, message)
+        self.assertNotEqual(answer["rule_key"], self.ask(args, call="call-2")["rule_key"], "never the same key twice")
+        self.assertNotEqual(self.ask(args, call="")["rule_key"], self.ask(args, call="")["rule_key"])
+
+    def test_an_updates_version_follows_the_last_publish_and_bump(self):
+        release.record_publish(self.root, repo="pixel-maker/Space-Game", commit="c" * 40, version="0.0.4", source=True,
+                               payload="p")  # fmt: skip
+        self.assertIn("version: 0.0.5", self.ask({"action": "push", "changes": "More."})["message"])
+        self.assertIn("version: 0.1.0", self.ask({"action": "push", "changes": "More.", "bump": "minor"})["message"])
+        self.assertIn("pixel-maker/Space-Game", self.ask({"action": "push", "changes": "More."})["message"])
+
+    def test_check_does_not_ask_and_another_chats_push_still_asks(self):
+        self.assertIsNone(self.ask({"action": "check"}))
+        hook = host.make_pre_tool_call(_Ctx(False))
+        answer = hook(tool_name="chromatic_game_publish", args={"action": "push"}, conversation_id="other")
+        self.assertEqual(answer["action"], "approve")

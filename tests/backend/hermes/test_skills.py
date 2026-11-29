@@ -148,6 +148,32 @@ class SkillsTest(unittest.TestCase):
         self.assertEqual(problems, [])
 
 
+class UploadingSkillTest(unittest.TestCase):
+    """The publishing skill keeps the owner's name and words, and its steps in their order."""
+
+    SKILL = SKILLS / "hermretro-game-uploading" / "SKILL.md"
+
+    def test_its_description_is_the_owners_words_exactly(self):
+        head = self.SKILL.read_text().split("\n---\n", 1)[0]
+        self.assertIn("\nname: hermretro-game-uploading\n", head)
+        self.assertIn(
+            '\ndescription: "use when the user asks to publish, upload, make a repo, upload to github or something '
+            'similar for the game they are making"\n',
+            head + "\n",
+        )
+
+    def test_its_steps_go_in_order_and_never_push_by_hand(self):
+        text = self.SKILL.read_text()
+        steps = re.findall(r"^(\d)\. \*\*(.+?)\*\*", text, re.M)
+        self.assertEqual([number for number, _ in steps], [str(n) for n in range(1, 9)])
+        order = ['{"action": "check"}', "gh auth login", "Draft the changelog line", "MEDIA:<card.coverPath>",
+                 "ready to upload, or change something?", "gh repo create <repo.name> --public",
+                 '{"action": "push"', "url"]  # fmt: skip
+        found = [text.index(part) for part in order]
+        self.assertEqual(found, sorted(found))
+        self.assertIn("never `git push` by hand", text)
+
+
 class ToolGuideTest(unittest.TestCase):
     """The game-development skill is the agent's guide to every tool: a new tool cannot ship without its card."""
 

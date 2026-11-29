@@ -1,13 +1,18 @@
 """What a publish of a game holds and what it records, for publishing it (the game alone, or with its source),
 updating it and installing it elsewhere. Standard library only; nothing here reaches the network.
 
-A publish goes: ``publish_ready.readiness`` (may it be published?), ``prepare_release`` (the version and the changelog
-entry, before the files are committed), ``files`` (exactly what to commit), then after a successful push
-``record_publish``. ``unpublished_changes`` compares the folder with what was published. An install records where
-it came from with ``record_install``; a remix is ``layout.new_identity`` on the copy.
+A publish (``publish.py``) goes: ``prepare_release`` (the release's writes: version, changelog entry, licence and
+author, ``organization.tidy``) on a private copy of the game, ``publish_ready.readiness`` (may it be published?) and
+``files`` (exactly what to commit) on that copy, then, once GitHub accepted the push, the same ``prepare_release`` on
+the game and ``record_publish`` with the copy's ``payload_digest``. ``unpublished_changes`` compares the folder with
+what was published. An install records where it came from with ``record_install``; a remix is
+``layout.new_identity`` on the copy.
 
 Records, in ``.hermretro/`` (never published):
-    publish.json  {repo, commit, version, source, payload, t}  the last publish; ``payload`` is ``payload_digest``
+    publish.json  {repo, repoId, branch, commit, version, tag, source, payload, t}  the last publish; ``payload`` is
+                  ``payload_digest`` of what it held
+    publish-pending.json  {repo, repoId, branch, old, commit, tag, version, release, payload, t}  a push under way:
+                  written before it, removed once its outcome is known (``publish.py`` reconciles one left behind)
     install.json  {source: {canonical, url, ref, subdir}, commit, mode, rom: {path, sha256}, fingerprint, installedAt,
                   sourceDigest?, buildConsent?, testBuild?}  where an installed game came from (installs.py); a game
                   with its source also has the digest of the source as installed and, once the user allowed it and
@@ -23,9 +28,9 @@ import os
 import time
 from pathlib import Path
 
-from . import game_card, layout, licence
+from . import game_card, layout, licence, organization, publish_github
 from .freshness import source_digest
-from .layout import INSTALL_FILE, PUBLISH_FILE
+from .layout import INSTALL_FILE, PENDING_FILE, PUBLISH_FILE
 from .project import GAME_FILES, SAVE_LEFTOVERS, file_sha256, project_file
 
 VERSION_PARTS = ("major", "minor", "patch")
@@ -95,41 +100,83 @@ def next_version(version: str, part: str = "patch") -> str:
     ]
 
 
+def first_version(card: dict) -> str:
+    """The version a game's first publish gets: its card's ``gameVersion`` (a new game's ``layout.FIRST_VERSION``)."""
+    version = card.get("gameVersion")
+    return version if isinstance(version, str) and layout.VERSION_PATTERN.match(version) else layout.FIRST_VERSION
+
+
+def publish_preview(root: Path, args: dict) -> dict:
+    """What a push of ``chromatic_game_publish`` with ``args`` would publish, read without the network (its approval
+    prompt's words): ``{repo, version, licence, files}``; ``repo`` None when neither recorded nor validly given."""
+    root = Path(root)
+    record, card = published(root), game_card.load(root)
+    bump = args.get("bump") if args.get("bump") in VERSION_PARTS else "patch"
+    named = args.get("license") if licence.problem(args.get("license")) is None else None
+    given = args.get("repo") if publish_github.valid_repo(args.get("repo")) else None
+    return {
+        "repo": (record or {}).get("repo") or given,
+        "version": next_version(record["version"], bump) if record else first_version(card),
+        "licence": named or licence.chosen(card) or licence.DEFAULT,
+        "files": len(set(files(root, source=True)) | {licence.LICENSE_FILE}),
+    }
+
+
 @game_card.locked
-def prepare_release(root: Path, version: str, notes: str = "") -> None:
-    """Make the folder say ``version`` before it is committed: the card's ``gameVersion`` and a ``CHANGELOG.md``
-    entry (once, however often it is called)."""
+def prepare_release(root: Path, version: str, notes: str = "", *, fields: dict | None = None, date: str = "") -> None:
+    """The release's writes, before its files are committed: the card's ``gameVersion`` and ``fields`` (``license``,
+    ``author``), the ``CHANGELOG.md`` entry for ``version`` (``date``, else today; added first, once: ``with_entry``),
+    ``organization.tidy``'s line endings and ``layout.ensure`` (its ``LICENSE``). The same call gives the same bytes,
+    so it is made on a copy of the game first and on the game itself once the push succeeded (again, should recording
+    it fail: the entry is not added twice)."""
     root = Path(root)
     if not layout.VERSION_PATTERN.match(version):
         raise ValueError(f"Not a version: {version!r}.")
     if game_card.load(root):
-        game_card.set_fields(root, {"gameVersion": version})
+        game_card.set_fields(root, {**(fields or {}), "gameVersion": version})
     try:
         changelog = (root / "CHANGELOG.md").read_text(encoding="utf-8")
     except FileNotFoundError:
         changelog = layout.CHANGELOG_HEAD
-    if f"\n## {version} (" not in changelog:
-        head, _, rest = changelog.partition("\n")
-        entry = f"\n## {version} ({time.strftime('%Y-%m-%d')})\n" + (f"\n{notes.strip()}\n" if notes.strip() else "")
-        layout.write_text(root / "CHANGELOG.md", head + "\n" + entry + rest)
+    entry = f"## {version} ({date or time.strftime('%Y-%m-%d')})\n" + (f"\n{notes.strip()}\n" if notes.strip() else "")
+    layout.write_text(root / "CHANGELOG.md", with_entry(changelog, entry))
+    organization.tidy(root)
     layout.ensure(root)
+
+
+def with_entry(changelog: str, entry: str) -> str:
+    """``changelog`` with ``entry`` first, under the title, unless it already holds that very entry (the same heading,
+    date and words: this release's writes made again, as recovering a push GitHub accepted does). It never replaces
+    another section, though it names the same version (a remix keeps the one it inherited)."""
+    lines = changelog.splitlines(keepends=True)
+    heading = entry.splitlines(keepends=True)[0]
+    for start, line in enumerate(lines):
+        if line == heading:
+            end = next((index for index in range(start + 1, len(lines)) if lines[index].startswith("## ")), len(lines))
+            if "".join(lines[start:end]).strip() == entry.strip():
+                return changelog
+    head, _, rest = changelog.partition("\n")
+    return head + "\n\n" + entry + rest
 
 
 # -- what was published and installed ------------------------------------------------------
 
 
 @game_card.locked
-def record_publish(root: Path, *, repo: str, commit: str, version: str, source: bool) -> dict:
-    """Record a successful publish (after the push): where, which commit, which version, with or without the
-    source, and the digest of what it held. Returns the record."""
+def record_publish(root: Path, *, repo: str, commit: str, version: str, source: bool, payload: str, **where) -> dict:
+    """Record a successful publish (after the push): where (``repo``, and ``where``'s ``repoId``, ``branch``,
+    ``tag``), which commit, which version, with or without the source, and ``payload``, the ``payload_digest`` of what
+    it held (taken from the copy that was pushed, so an edit made while it uploaded stays unpublished). Returns the
+    record."""
     if not layout.VERSION_PATTERN.match(version):
         raise ValueError(f"Not a version: {version!r}.")
     record = {
         "repo": repo,
+        **where,
         "commit": commit,
         "version": version,
         "source": bool(source),
-        "payload": payload_digest(root, source=bool(source)),
+        "payload": payload,
         "t": time.time(),
     }
     layout.write_state(root, PUBLISH_FILE, record)
@@ -139,6 +186,22 @@ def record_publish(root: Path, *, repo: str, commit: str, version: str, source: 
 def published(root: Path) -> dict | None:
     """The last publish (``record_publish``), or None when the game was never published."""
     return layout.state(root, PUBLISH_FILE) or None
+
+
+@game_card.locked
+def record_pending(root: Path, pending: dict) -> None:
+    """Keep the push about to be made (``publish-pending.json``; no credential in it)."""
+    layout.write_state(root, PENDING_FILE, {**pending, "t": time.time()})
+
+
+def pending(root: Path) -> dict | None:
+    """The push a publish left without knowing its outcome, or None."""
+    return layout.state(root, PENDING_FILE) or None
+
+
+@game_card.locked
+def clear_pending(root: Path) -> None:
+    (Path(root) / layout.STATE_DIR / PENDING_FILE).unlink(missing_ok=True)
 
 
 def unpublished_changes(root: Path) -> bool | None:

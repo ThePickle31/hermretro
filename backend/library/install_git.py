@@ -43,7 +43,7 @@ _AUTH_REFUSED = (
     "returned error: 404",
 )
 # Configuration every command runs with, whatever the repository's own says.
-_SAFE_CONFIG = (
+SAFE_CONFIG = (
     "-c", "core.hooksPath=" + os.devnull,
     "-c", "core.fsmonitor=false",
     "-c", "core.symlinks=false",
@@ -100,9 +100,8 @@ def run_git(args: list[str], *, cwd: Path, timeout: int = QUICK_TIMEOUT, url: st
             token = _github_token()
             if token is None:
                 break
-            pair = base64.b64encode(f"x-access-token:{token}".encode()).decode()
-            extra = {f"http.{GITHUB}.extraheader": f"AUTHORIZATION: basic {pair}", "http.followRedirects": "false"}
-        code, output, message = _run([git, *_SAFE_CONFIG, *args], cwd, git_environment(extra), timeout)
+            extra = token_config(token)
+        code, output, message = run_command([git, *SAFE_CONFIG, *args], cwd, git_environment(extra), timeout)
         if code == 0:
             return output
         error = message
@@ -111,15 +110,27 @@ def run_git(args: list[str], *, cwd: Path, timeout: int = QUICK_TIMEOUT, url: st
     raise SourceError("GIT", error or "git failed.")
 
 
-def _run(command: list[str], cwd: Path, environment: dict, timeout: int) -> tuple[int, str, str]:
-    """``(exit code, output, error text)``; the output is read from a file so a huge one is never held whole."""
-    with tempfile.TemporaryFile() as out, tempfile.TemporaryFile() as err:
+def token_config(token: str) -> dict:
+    """The git configuration that sends ``token`` to GitHub as a one-shot header (``git_environment``'s ``extra``: it
+    reaches git through its environment, never its arguments, the URL or a file), with redirects off."""
+    pair = base64.b64encode(f"x-access-token:{token}".encode()).decode()
+    return {f"http.{GITHUB}.extraheader": f"AUTHORIZATION: basic {pair}", "http.followRedirects": "false"}
+
+
+def run_command(
+    command: list[str], cwd: Path, environment: dict, timeout: int, stdin: bytes | None = None
+) -> tuple[int, str, str]:
+    """``(exit code, output, error text)`` of one command, ``stdin`` its input; the output is read from a file so a
+    huge one is never held whole. Raises ``SourceError`` (``TIMEOUT``, ``NO_GIT``, ``OUTPUT``)."""
+    with tempfile.TemporaryFile() as given, tempfile.TemporaryFile() as out, tempfile.TemporaryFile() as err:
+        given.write(stdin or b"")
+        given.seek(0)
         try:
             completed = subprocess.run(
                 command,
                 cwd=str(cwd),
                 env=environment,
-                stdin=subprocess.DEVNULL,
+                stdin=given,
                 stdout=out,
                 stderr=err,
                 timeout=timeout,
