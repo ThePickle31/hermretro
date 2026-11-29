@@ -47,7 +47,6 @@ USED = (
     ("hermes_constants", "profile_tombstone_path"),
     ("hermes_cli.gateway_multiplex_served", "notify_multiplexer_profiles_changed"),
     ("hermes_cli.plugin_events", "broadcast_plugin_event"),
-    ("persistence_assembly", "open_persistence_reader"),  # as `hermes sessions` reads a store
 )
 
 
@@ -278,12 +277,16 @@ def chat_footprints(profile_home: Path, ids) -> dict[str, dict] | None:
     ``{id: {"absent": True}}`` for an id not in the store, else ``{"targets": [...], "busy": bool}``: the rows
     Hermes's delete takes (``runtime.delete_footprint``: the id, its conversation's segments, its compression chain
     both ways and its delegates) and whether any of them has work Hermes's idle rule refuses (an admission or a worker
-    not finished). None when the store cannot be read. A profile with no store has no chats."""
+    not finished). None when the store cannot be read, or this Hermes has no such reader (one older than its
+    ``persistence_assembly``, which the oldest Hermes CI checks against predates: not in ``USED``). A profile with no
+    store has no chats."""
     database = Path(profile_home) / "state.db"
     if not database.is_file():
         return {identifier: {"absent": True} for identifier in ids}
-    from persistence_assembly import open_persistence_reader
-
+    try:
+        from persistence_assembly import open_persistence_reader
+    except ImportError:
+        return None
     try:
         with open_persistence_reader(database) as reader:
             found = {}
