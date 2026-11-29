@@ -12,7 +12,7 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 from backend.broker.broker import Denied, Lane  # noqa: E402 - the repository root goes on sys.path first
-from backend.broker import holds  # noqa: E402
+from backend.broker import holds, lifecycle  # noqa: E402
 from tests.backend.broker.bare import bare_broker  # noqa: E402
 from tests.support import isolated_home  # noqa: E402
 
@@ -77,6 +77,26 @@ class Holds(unittest.TestCase):
         self.op("hold_game")
         with mock.patch.object(holds.time, "monotonic", return_value=holds.time.monotonic() + holds.HOLD_SECONDS + 1):
             self.broker.refuse_held(self.lane("later", selected=False), self.root)
+
+    def test_a_live_hold_keeps_the_broker_from_stopping(self):
+        self.broker.install_busy = lambda: False
+        self.broker.connections, self.broker.broker_idle, self.broker.lane_idle, self.broker.last_activity = 0, 0, 60, 0
+        self.op("hold_game")
+        with self.assertRaises(Denied) as refused:
+            self.broker.shutdown(force=False)  # Setup's Remove downloaded tools, another copy of the plugin
+        self.assertEqual(refused.exception.code, "BUSY")
+        self.broker.housekeeping()
+        self.assertFalse(self.broker.stopping.is_set(), "the idle exit waits for the hold")
+        self.enterContext(mock.patch.object(lifecycle, "RETIRE_RECHECK", 0.01))
+        with self.assertRaises(Denied) as retiring:
+            self.broker.retire()  # a client of newer code: it waits for the hold
+        self.assertEqual(retiring.exception.code, "RETIRING")
+        self.assertFalse(self.broker.stopping.wait(0.1))
+        with self.assertRaises(Denied) as restarting:
+            self.op("hold_game")  # a retiring broker takes no new hold
+        self.assertEqual(restarting.exception.code, "RESTARTING")
+        self.op("release_game")
+        self.assertTrue(self.broker.stopping.wait(5))
 
     def test_a_relative_root_is_refused(self):
         with self.assertRaises(Denied) as refused:

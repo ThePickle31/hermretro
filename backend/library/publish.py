@@ -2,7 +2,7 @@
 be published, where, as which version; it changes nothing in the game or on GitHub) and ``push``. Standard library
 only; the network is reached only through ``publish_github`` (``gh``) and ``publish_git`` (git).
 
-A push works on a private copy (``publish_copy``). Under the game id's lock (``install_swap.id_lock``, which installs
+A push works on a private copy (``publish_copy``). Under the game id's lock (``install_locks.id_lock``, which installs
 and updates of the same id take) and, while copying, the game folder's lock, the files a publish holds are copied with
 the scan's no-follow reads into a staging folder in ``<games>/.hermretro-installs/``. The release's writes
 (``release.prepare_release``: version, changelog entry, licence and author, ``organization.tidy``) are made there,
@@ -32,7 +32,7 @@ from pathlib import Path
 
 from . import (
     game_card,
-    install_swap,
+    install_locks,
     layout,
     licence,
     publish_copy,
@@ -354,9 +354,9 @@ def _entry(game) -> dict:
 def _game_lock(root: Path):
     identifier = layout.game_identity(root) or "unknown"
     try:
-        with install_swap.id_lock(root.parent, identifier, wait=LOCK_WAIT):
+        with install_locks.id_lock(root.parent, identifier, wait=LOCK_WAIT):
             yield
-    except install_swap.SwapError as error:
+    except install_locks.SwapError as error:
         raise PublishError(error.code, error.message) from error
 
 

@@ -1,0 +1,154 @@
+"""Updating a downloaded game (backend/library/install_update.py): the baseline and its comparison, a choice bound to
+what it was asked about, a reviewed update, Reinstall and the previous version an update keeps.
+
+Run alone: python -m unittest tests.backend.library.test_install_update
+"""
+
+import json
+import sys
+import threading
+import unittest
+from pathlib import Path
+from unittest import mock
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
+
+from backend.library import install_previous, install_steps, install_updates, layout, release, shelf  # noqa: E402
+from tests.backend.library.test_installs import Base  # noqa: E402 - the repository root goes on sys.path first
+from tests.support import git, make_game_repo  # noqa: E402
+
+
+class Choosing(Base):
+    def edited(self, **game):
+        repo, link = make_game_repo(self.repos, source=True, **game)
+        root = Path(self.install(link)["root"])
+        (root / "project" / "scene.gbsres").write_text('{"mine": true}')
+        return repo, link, root
+
+    def test_the_shelfs_update_asks_about_the_tip_and_installs_exactly_that(self):
+        repo, _, root = self.edited()
+        tip = self.new_version(repo)
+        asked = self.update(root)
+        self.assertEqual((asked["needsChoice"], asked["expect"]["commit"]), (True, tip))
+        self.new_version(repo, "0.3.0", fill=3)  # the branch moves while the choice is open
+        self.refused("SOURCE_MOVED", lambda: self.update(root, choice="take_theirs", expect=asked["expect"]))
+        self.assertEqual((root / "project" / "scene.gbsres").read_text(), '{"mine": true}')
+
+    def test_a_reviewed_update_is_bound_to_the_reviewed_source_and_commit(self):
+        repo, _, root = self.edited()
+        git(repo, "checkout", "-q", "-b", "beta")
+        beta = self.new_version(repo, "0.5.0")
+        git(repo, "checkout", "-q", "main")
+        self.new_version(repo, "0.2.0")  # main moves too: the choice must not follow it
+        source = {**release.installed(root)["source"], "ref": "beta"}  # the link the user reviewed, on beta
+        asked = self.update(root, source=source, commit=beta)
+        self.assertEqual((asked["expect"]["source"]["ref"], asked["expect"]["commit"]), ("beta", beta))
+        done = self.update(root, choice="take_theirs", expect=asked["expect"])
+        self.assertEqual((done["commit"], release.installed(root)["source"]["ref"]), (beta, "beta"))
+
+    def test_a_choice_for_a_game_changed_since_is_refused(self):
+        repo, _, root = self.edited()
+        self.new_version(repo)
+        asked = self.update(root)
+        record = release.installed(root)
+        layout.write_state(root, layout.INSTALL_FILE, {**record, "mode": "game"})  # Delete Source kept the commit
+        self.refused("CHANGED", lambda: self.update(root, choice="take_theirs", expect=asked["expect"]))
+        layout.write_state(root, layout.INSTALL_FILE, record)
+        (root / "project" / "scene.gbsres").write_text('{"mine": "more"}')  # edited again while it asked
+        self.refused("CHANGED", lambda: self.update(root, choice="keep_both", expect=asked["expect"]))
+
+    def test_keep_mine_changes_nothing(self):
+        repo, _, root = self.edited()
+        self.new_version(repo)
+        self.assertFalse(self.update(root, choice="keep_mine")["changed"])
+        self.assertEqual((root / "project" / "scene.gbsres").read_text(), '{"mine": true}')
+
+
+class Racing(Base):
+    def test_an_update_that_lands_while_another_is_staged_refuses_the_second(self):
+        repo, link = make_game_repo(self.repos)
+        root = Path(self.install(link)["root"])
+        tip = self.new_version(repo)
+        real_finish, raced = install_steps.finish, []
+
+        def finish(game, source, commit, report, mode, allow_build=False):
+            real_finish(game, source, commit, report, mode, allow_build)
+            if not raced:  # the second update runs to its end while the first one is staged
+                raced.append(True)
+                thread = threading.Thread(target=lambda: raced.append(self.update(root)))
+                thread.start()
+                thread.join()
+
+        with mock.patch.object(install_steps, "finish", side_effect=finish):
+            self.refused("CHANGED", lambda: self.update(root))
+        self.assertEqual((raced[1]["commit"], release.installed(root)["commit"]), (tip, tip))
+
+    def test_an_untouched_game_edited_while_its_update_is_fetched_asks_first(self):
+        repo, link = make_game_repo(self.repos, source=True)
+        root = Path(self.install(link)["root"])
+        tip = self.new_version(repo)
+        real_finish = install_steps.finish
+
+        def finish(*args, **kwargs):
+            real_finish(*args, **kwargs)
+            (root / "project" / "scene.gbsres").write_text('{"mine": true}')
+
+        with mock.patch.object(install_steps, "finish", side_effect=finish):
+            asked = self.update(root)
+        self.assertEqual((asked["needsChoice"], asked["expect"]["commit"]), (True, tip))
+        self.assertIs(asked["expect"]["baseline"]["edited"], True)  # the game as it is now, which the choice re-reads
+        self.assertEqual((root / "project" / "scene.gbsres").read_text(), '{"mine": true}')
+
+    def test_the_read_before_reserving_writes_nothing(self):
+        _, link = make_game_repo(self.repos)
+        root = Path(self.install(link)["root"])
+        record = release.installed(root)
+        older = {key: value for key, value in record.items() if key != "fingerprintVersion"}
+        older["fingerprint"] = release.installed_digest(root, mode="game", version=2)
+        layout.write_state(root, layout.INSTALL_FILE, older)  # an untouched install an older hermretro recorded
+        before = (root / ".hermretro" / "install.json").read_bytes()
+        self.assertIs(release.local_edits(root, upgrade=False), False)
+        self.assertEqual((root / ".hermretro" / "install.json").read_bytes(), before)
+        self.assertIs(release.local_edits(root), False)
+        self.assertEqual(release.installed(root)["fingerprintVersion"], release.FINGERPRINT_VERSION)
+
+
+class Keeping(Base):
+    def test_an_update_keeps_the_old_version_for_go_back(self):
+        repo, link = make_game_repo(self.repos)
+        root = Path(self.install(link)["root"])
+        first = release.installed(root)["commit"]
+        self.new_version(repo)
+        self.update(root)
+        self.assertEqual(shelf.installed_from(root)["previous"], {"version": "0.1.0", "commit": first})
+        slot = install_previous.slot_folder(self.games, "ab" * 16)
+        self.assertEqual(release.installed(slot)["commit"], first)
+        self.assertEqual(json.loads((slot / "game.json").read_text())["gameVersion"], "0.1.0")
+
+    def test_reinstall_puts_a_deleted_rom_back_and_keeps_no_previous_version(self):
+        _, link = make_game_repo(self.repos, source=True)
+        root = Path(self.install(link)["root"])
+        (root / "build" / "game.gbc").unlink()  # Delete Game removed it (its source stays)
+        self.assertTrue(shelf.installed_from(root)["repair"])
+        self.assertIs(self.update(root)["changed"], False)  # an ordinary update at that commit changes nothing
+        done = self.update(root, repair=True)
+        self.assertTrue(done["changed"])
+        self.assertTrue((root / "build" / "game.gbc").is_file())
+        self.assertFalse(shelf.installed_from(root)["repair"])
+        self.assertIsNone(shelf.installed_from(root)["previous"])
+        self.assertFalse(install_previous.slot_folder(self.games, "ab" * 16).exists())
+
+    def test_reinstall_of_a_moved_branch_says_so_and_shows_the_update_at_once(self):
+        repo, link = make_game_repo(self.repos, source=True)
+        root = Path(self.install(link)["root"])
+        (root / "build" / "game.gbc").unlink()
+        tip = self.new_version(repo)
+        self.assertEqual(self.refused("MOVED", lambda: self.update(root, repair=True)).details["commit"], tip)
+        self.assertEqual(
+            install_updates.update_info(root), {"available": True, "version": "0.1.0", "remoteVersion": "0.2.0"}
+        )
+        self.assertFalse((root / "build" / "game.gbc").exists())
+
+
+if __name__ == "__main__":
+    unittest.main()

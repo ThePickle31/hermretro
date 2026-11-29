@@ -14,7 +14,7 @@ from contextlib import closing
 from pathlib import Path
 
 from ..hermes import api as hermes_api
-from ..library import Registry
+from ..library import UPDATE_FILES, Registry, SwapError, changes_paused
 from ..player import DEMO_ID
 from ..system import paths
 from . import downloads, studio_profile, trees
@@ -26,9 +26,9 @@ PARTS = ("games", "history", "chats", "settings", "toolchain", "logs", "links")
 CAPTURES = "captures"
 # The broker's own logs in its run folder (its socket, token and lock stay).
 LOGS = ("broker.stderr.log", "broker.stderr.log.1", "trace.jsonl", "trace.jsonl.1")
-# What the library folder holds of the games (a folder the user configured may hold more). Its captures/ (the demo
-# cartridge's) belong to Logs & captures.
-LIBRARY = ("games.json", "games.lock", "thumbs")
+# What the library folder holds of the games (a folder the user configured may hold more): the registry, the
+# thumbnails and the update cache. Its captures/ (the demo cartridge's) belong to Logs & captures.
+LIBRARY = ("games.json", "games.lock", "thumbs", *UPDATE_FILES)
 # Where Hermes keeps the plugin's settings: `settings`, and `config` (the older place it still reads a setting from).
 SETTINGS_KEYS = ("settings", "config")
 
@@ -322,6 +322,17 @@ def clear(part: str, data: Path, homes: list[Path]) -> dict:
                 "partly": cleared,
             }
         return {"ok": True, "removed_bytes": 0}
+    if part == "games":
+        # No install, update, go back, publish or update check runs while the games go, and none starts.
+        try:
+            with changes_paused():
+                return _clear_stages(part, data)
+        except SwapError as busy:
+            return {"ok": False, "code": busy.code, "error": busy.message}
+    return _clear_stages(part, data)
+
+
+def _clear_stages(part: str, data: Path) -> dict:
     try:
         stages = _stages(part, data)
     except Refused as refused:

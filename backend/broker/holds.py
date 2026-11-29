@@ -5,7 +5,8 @@ Control ops ``hold_game {root}`` and ``release_game {root}``. A hold is refused 
 conversation's worker has the game selected (or, for a game installed without its source, as its workspace) and is
 alive (working on it, or open and idle: its engine still holds the old files), and it forgets the selection of a
 worker that is gone, so nothing points at the old folder. A hold lasts at most ``HOLD_SECONDS`` (a gateway that
-stopped mid-update does not keep the game shut). Releasing it closes the worker of any conversation that opened the
+stopped mid-update does not keep the game shut); while one lasts the broker does not stop (a plain shutdown is
+``BUSY``, retirement waits, the idle exit waits), and a retiring broker takes no new one (``RESTARTING``). Releasing it closes the worker of any conversation that opened the
 game meanwhile and forgets its selection, so the next call opens the new files. ``refuse_held`` runs before every
 tool call. Stdlib only and no Hermes imports: the broker runs as ``python -m backend.broker``.
 """
@@ -43,6 +44,8 @@ class HoldsMixin:
         (Stop editing) is closed first, once its work has settled, so it does not keep the game busy."""
         self._close_detached(root)
         with self.table_lock:
+            if self.retiring:  # it waits for the holds it has; a new one waits for the next broker
+                raise Denied("RESTARTING", self.restart_message() + " Nothing was changed; try again in a moment.")
             held = self._live_holds()
             if root in held:
                 raise Denied("GAME_BUSY", BUSY)

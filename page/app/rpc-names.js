@@ -16,7 +16,13 @@ export const RPC_NAMES = Object.freeze({
   captures: `plugin.${ID}.captures`,
   doctor: `plugin.${ID}.doctor`,
   game_build_status: `plugin.${ID}.game_build_status`,
+  game_go_back: `plugin.${ID}.game_go_back`,
+  game_inspect: `plugin.${ID}.game_inspect`,
+  game_install: `plugin.${ID}.game_install`,
+  game_jobs: `plugin.${ID}.game_jobs`,
   game_thumb: `plugin.${ID}.game_thumb`,
+  game_update: `plugin.${ID}.game_update`,
+  game_updates: `plugin.${ID}.game_updates`,
   games: `plugin.${ID}.games`,
   install: `plugin.${ID}.install`,
   player: `plugin.${ID}.player`,
@@ -42,7 +48,13 @@ export const RPC_CAPTURE_IMAGE = RPC_NAMES.capture_image // backend/library/rpcs
 export const RPC_CAPTURES = RPC_NAMES.captures // backend/library/rpcs.py
 export const RPC_DOCTOR = RPC_NAMES.doctor // backend/setup/rpcs.py
 export const RPC_GAME_BUILD_STATUS = RPC_NAMES.game_build_status // backend/library/rpcs.py
+export const RPC_GAME_GO_BACK = RPC_NAMES.game_go_back // backend/library/rpcs.py
+export const RPC_GAME_INSPECT = RPC_NAMES.game_inspect // backend/library/rpcs.py
+export const RPC_GAME_INSTALL = RPC_NAMES.game_install // backend/library/rpcs.py
+export const RPC_GAME_JOBS = RPC_NAMES.game_jobs // backend/library/rpcs.py
 export const RPC_GAME_THUMB = RPC_NAMES.game_thumb // backend/library/rpcs.py
+export const RPC_GAME_UPDATE = RPC_NAMES.game_update // backend/library/rpcs.py
+export const RPC_GAME_UPDATES = RPC_NAMES.game_updates // backend/library/rpcs.py
 export const RPC_GAMES = RPC_NAMES.games // backend/library/rpcs.py
 export const RPC_INSTALL = RPC_NAMES.install // backend/setup/rpcs.py
 export const RPC_PLAYER = RPC_NAMES.player // backend/library/rpcs.py

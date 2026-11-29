@@ -1,5 +1,5 @@
 """Reading GitHub through gh (backend/library/publish_github.py), the repository a first publish suggests
-(publish.suggested_repo), and the game id's lock a publish waits for only so long (install_swap.id_lock).
+(publish.suggested_repo), and the game id's lock a publish waits for only so long (install_locks.id_lock).
 
 Run alone: python -m unittest tests.backend.library.test_publish_github
 """
@@ -12,8 +12,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
-from backend.library import install_swap, publish, publish_github  # noqa: E402 - the repository root goes first
+from backend.library import install_locks, publish, publish_github  # noqa: E402 - the repository root goes first
 from tests.backend.library.publish_fakes import ACCOUNT, REPO, TOKEN, PublishBase  # noqa: E402
+from tests.support import isolated_home  # noqa: E402
 
 
 class Identity(PublishBase):
@@ -84,12 +85,15 @@ class Names(unittest.TestCase):
 
 
 class BoundedLock(unittest.TestCase):
+    def setUp(self):
+        isolated_home(self)  # every id lock holds the factory reset off through the run folder's changes.lock
+
     def test_a_publish_waits_for_the_games_lock_only_so_long(self):
         with tempfile.TemporaryDirectory() as games:
             held, release = threading.Event(), threading.Event()
 
             def other():
-                with install_swap.id_lock(Path(games), "ab" * 16):
+                with install_locks.id_lock(Path(games), "ab" * 16):
                     held.set()
                     release.wait(10)
 
@@ -97,14 +101,14 @@ class BoundedLock(unittest.TestCase):
             thread.start()
             held.wait(10)
             try:
-                with self.assertRaises(install_swap.SwapError) as caught:
-                    with install_swap.id_lock(Path(games), "ab" * 16, wait=0.2):
+                with self.assertRaises(install_locks.SwapError) as caught:
+                    with install_locks.id_lock(Path(games), "ab" * 16, wait=0.2):
                         pass
                 self.assertEqual(caught.exception.code, "GAME_BUSY")
             finally:
                 release.set()
                 thread.join()
-            with install_swap.id_lock(Path(games), "ab" * 16, wait=0.2):
+            with install_locks.id_lock(Path(games), "ab" * 16, wait=0.2):
                 pass
 
 

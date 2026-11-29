@@ -130,11 +130,12 @@ class LifecycleMixin:
 
     # -- stopping ----------------------------------------------------------------------
     def shutdown(self, force: bool) -> dict:
-        """A plain stop (Setup's Remove downloaded tools, another copy of the plugin): refused while any work runs or a
-        worker lives, unless forced. An installer whose exit is unconfirmed counts as busy too. Decided under the
-        admission lock, so nothing is admitted once it agreed."""
+        """A plain stop (Setup's Remove downloaded tools, another copy of the plugin): refused while any work runs, a
+        worker lives or a game is held for a change of its files (``holds.py``), unless forced. An installer whose exit
+        is unconfirmed counts as busy too. Decided under the admission lock, so nothing is admitted once it agreed."""
         with self.table_lock:
             busy = self.running or any(l.inflight or (l.engine and l.engine.alive()) for l in self.lanes.values())
+            busy = busy or bool(self._live_holds())
             if not force and (busy or self.install_busy()):
                 raise Denied("BUSY", "Conversations still have live Chromatic workers.")
             self.stopping.set()
@@ -159,14 +160,16 @@ class LifecycleMixin:
         raise Denied("RETIRING", self.restart_message())
 
     def _retirement_waits(self) -> tuple[str | None, list[Lane]]:
-        """What a retiring broker waits for (under table_lock): its running work and the page's install, then engine
-        work whose outcome is unknown and recordings calls started, as (reason, []); else (None, the lanes whose
-        browser preview closes itself first: the engine saves its recording, input and states, and refuses while a
-        person records or saves in it)."""
+        """What a retiring broker waits for (under table_lock): its running work, the page's install and a game held for
+        a change of its files, then engine work whose outcome is unknown and recordings calls started, as (reason,
+        []); else (None, the lanes whose browser preview closes itself first: the engine saves its recording, input and
+        states, and refuses while a person records or saves in it)."""
         if self.running:
             return "running", []
         if self.install_busy():
             return "install", []
+        if self._live_holds():  # a game's files are being changed: the next broker must find it held
+            return "held", []
         now = time.monotonic()
         if now - self.retire_started >= RETIRE_PATIENCE:
             return None, []

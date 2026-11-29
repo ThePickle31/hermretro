@@ -118,7 +118,7 @@ class InstalledMixin:
             raise Denied("INVALID_ARGUMENTS", "test_build takes the game's absolute folder.")
         root = os.path.realpath(root)
         project = library.project_file(Path(root))
-        if self.games.game_for_root(root) is None or not library.is_installed(Path(root)) or project is None:
+        if self.games.game_for_root(root) is None or library.install_record(Path(root)) is None or project is None:
             raise Denied("NOT_INSTALLED_WITH_SOURCE", "test_build builds a library game installed with its source.")
         self._take_hold(root, seconds=BUILD_HOLD_SECONDS)  # GAME_BUSY while anything else has it
         try:

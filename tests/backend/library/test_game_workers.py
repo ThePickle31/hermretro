@@ -33,23 +33,31 @@ class Workers(unittest.TestCase):
     def setUp(self):
         self.home = isolated_home(self)
 
-    def test_no_broker_means_nothing_is_open(self):
-        with mock.patch.object(game_workers.host, "try_connect", return_value=(None, None)):
-            game_workers.BrokerWorkers().hold(self.home.base)
-
-    def test_the_hold_is_asked_for_and_a_busy_game_refused(self):
+    def test_a_hold_reaches_a_broker_started_for_it_and_a_release_needs_none(self):
         client = Client({"ok": True})
-        with mock.patch.object(game_workers.host, "try_connect", return_value=(client, None)):
+        with mock.patch.object(game_workers.host, "ensure_broker", return_value=client) as started:
             game_workers.BrokerWorkers().hold(self.home.base)
+        started.assert_called_once_with()  # a broker that starts meanwhile still finds the game held
+        with mock.patch.object(game_workers.host, "try_connect", return_value=(None, None)):
+            game_workers.BrokerWorkers().release(self.home.base)  # no broker: no hold left to release
+        with mock.patch.object(game_workers.host, "try_connect", return_value=(client, None)):
             game_workers.BrokerWorkers().release(self.home.base)
         self.assertEqual([r["op"] for r in client.requests], ["hold_game", "release_game"])
+
+    def test_a_busy_game_and_an_unreachable_broker_are_refused(self):
         busy = Client({"ok": False, "denied": {"code": "GAME_BUSY", "message": "open"}})
         with (
-            mock.patch.object(game_workers.host, "try_connect", return_value=(busy, None)),
+            mock.patch.object(game_workers.host, "ensure_broker", return_value=busy),
             self.assertRaises(game_workers.WorkersBusy) as refused,
         ):
             game_workers.BrokerWorkers().hold(self.home.base)
         self.assertEqual((refused.exception.code, refused.exception.message), ("GAME_BUSY", "open"))
+        with (
+            mock.patch.object(game_workers.host, "ensure_broker", side_effect=game_workers.host.BrokerUnavailable("x")),
+            self.assertRaises(game_workers.WorkersBusy) as refused,
+        ):
+            game_workers.BrokerWorkers().hold(self.home.base)
+        self.assertEqual(refused.exception.code, "BROKER")
 
 
 if __name__ == "__main__":

@@ -13,10 +13,11 @@ Records, in ``.hermretro/`` (never published):
                   ``payload_digest`` of what it held
     publish-pending.json  {repo, repoId, branch, old, commit, tag, version, release, payload, t}  a push under way:
                   written before it, removed once its outcome is known (``publish.py`` reconciles one left behind)
-    install.json  {source: {canonical, url, ref, subdir}, commit, mode, rom: {path, sha256}, fingerprint, installedAt,
-                  sourceDigest?, buildConsent?, testBuild?}  where an installed game came from (installs.py); a game
-                  with its source also has the digest of the source as installed and, once the user allowed it and
-                  it was built here, ``install_build``'s records
+    install.json  {source: {canonical, url, ref, subdir}, commit, mode, rom: {path, sha256, published?}, fingerprint,
+                  installedAt, sourceDigest?, buildConsent?, testBuild?}  where an installed game came from
+                  (installs.py); ``rom.published``: its author's game.json named the ROM's SHA-256 (``romSha256``, checked
+                  equal); a game with its source also has the digest of the source as installed and, once the user
+                  allowed it and it was built here, ``install_build``'s records
 """
 
 from __future__ import annotations
@@ -217,16 +218,19 @@ def unpublished_changes(root: Path) -> bool | None:
 def record_install(root: Path, *, source: dict, commit: str, mode: str, rom: dict) -> dict:
     """Record where an installed game came from (``installs.py``): ``source`` is ``Source.record()`` (``{canonical,
     url, ref, subdir}``, no credentials), ``commit`` the commit installed, ``mode`` ``game`` or ``game+source``,
-    ``rom`` the ROM that was checked (``{path, sha256}``, ``path`` relative to the game) and ``fingerprint`` the
-    ``installed_digest`` of the files as installed (``fingerprintVersion``), which tells an untouched install from one
-    edited since."""
+    ``rom`` the ROM that was checked (``{path, sha256, published?}``, ``path`` relative to the game; ``published``
+    whether its author's ``game.json`` named that SHA-256) and ``fingerprint`` the ``installed_digest`` of the files as
+    installed (``fingerprintVersion``), which tells an untouched install from one edited since."""
     if mode not in INSTALL_MODES:
         raise ValueError(f"Not an install mode: {mode!r}.")
+    checked = {"path": rom["path"], "sha256": rom["sha256"]}
+    if "published" in rom:
+        checked["published"] = rom["published"] is True
     record = {
         "source": dict(source),
         "commit": commit,
         "mode": mode,
-        "rom": {"path": rom["path"], "sha256": rom["sha256"]},
+        "rom": checked,
         "fingerprint": installed_digest(root, mode=mode),
         "fingerprintVersion": FINGERPRINT_VERSION,
         "installedAt": time.time(),
@@ -239,7 +243,17 @@ def record_install(root: Path, *, source: dict, commit: str, mode: str, rom: dic
 
 def installed(root: Path) -> dict | None:
     """Where an installed game came from (``record_install``), or None for a game made here."""
-    record = layout.state(root, INSTALL_FILE)
+    return _install_record(root, INSTALL_FILE)
+
+
+def imported(root: Path) -> dict | None:
+    """For a remix of an installed game (its edited copy, made a game of its own by Keep both), the install record of
+    the version it was edited from (``imported.json``): its files are still someone else's. None for any other game."""
+    return _install_record(root, layout.IMPORTED_FILE)
+
+
+def _install_record(root: Path, name: str) -> dict | None:
+    record = layout.state(root, name)
     if not isinstance(record.get("source"), dict) or record.get("mode") not in INSTALL_MODES:
         return None
     return record
@@ -295,8 +309,10 @@ def _card_digest(root: Path) -> str:
     return hashlib.sha256(json.dumps(kept, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
 
 
-def local_edits(root: Path) -> bool | None:
-    """Whether an installed game's files changed since it was installed; None for a game that was not installed."""
+def local_edits(root: Path, *, upgrade: bool = True) -> bool | None:
+    """Whether an installed game's files changed since it was installed; None for a game that was not installed.
+    ``upgrade``: an untouched install an older hermretro recorded gets this one's fingerprint (False: nothing is
+    written, as an update's read before it reserves the game needs)."""
     record = installed(root)
     if record is None:
         return None
@@ -305,7 +321,8 @@ def local_edits(root: Path) -> bool | None:
         return installed_digest(root, mode=record["mode"]) != record.get("fingerprint")
     if version != 2 or not _matches_v2(root, record):
         return True
-    _upgrade_fingerprint(root, record)  # an untouched install recorded by an older hermretro
+    if upgrade:
+        _upgrade_fingerprint(root, record)  # an untouched install recorded by an older hermretro
     return False
 
 

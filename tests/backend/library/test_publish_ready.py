@@ -19,7 +19,7 @@ from backend.hermes import host  # noqa: E402 - the repository root goes on sys.
 from backend.library import (
     build_record,
     game_card,
-    install_swap,
+    install_carry,
     installs,
     layout,
     licence,
@@ -293,7 +293,7 @@ class Licence(Base):
         (old / layout.STATE_DIR).mkdir(parents=True)
         (old / layout.STATE_DIR / layout.LICENCE_FILE).write_text('{"sha256": ["x"]}')
         new.mkdir()
-        install_swap.carry(old, new, [], [])
+        install_carry.carry(old, new, [], [])
         self.assertFalse((new / layout.STATE_DIR / layout.LICENCE_FILE).exists())
 
 

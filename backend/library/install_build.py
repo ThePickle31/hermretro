@@ -6,6 +6,9 @@ it (``allow``): ``install.json``'s ``buildConsent: {commit, digest, at}`` names 
 its source as installed (``sourceDigest``); an update installs another commit, so it asks again. The user's own edits
 since do not undo it: what they add is theirs.
 
+A remix of a game installed with its source (Keep both) keeps the install record of the version it was edited from
+(``imported.json``): it may be built only with that version's consent, by the same check, and never with more.
+
 Once allowed, the broker builds it once (``test_build``, ``backend/broker/installed.py``) while the game is held, and
 records ``testBuild: {sha256, commit, matches, t}`` under that hold: the ROM it built, the commit it was built from,
 and whether it is the ROM the game was installed with (``rom.sha256``, the author's ``romSha256`` the install
@@ -19,7 +22,7 @@ from pathlib import Path
 
 from . import game_card, layout
 from .layout import INSTALL_FILE
-from .release import installed
+from .release import imported, installed
 
 
 @game_card.locked
@@ -32,9 +35,9 @@ def allow(root: Path) -> dict:
 
 
 def allowed(root: Path) -> bool:
-    """Whether a game made here, or one installed with its source whose consent is for the commit installed, may be
-    built. A game installed without its source never is: it has nothing to build."""
-    record = installed(root)
+    """Whether a game made here, or one installed with its source (or a remix of one, ``imported``) whose consent is
+    for the commit installed, may be built. A game installed without its source never is: it has nothing to build."""
+    record = installed(root) or imported(root)
     if record is None:
         return True
     if record["mode"] != "game+source":

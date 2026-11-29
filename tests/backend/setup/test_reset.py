@@ -4,6 +4,7 @@ import json
 import os
 import sqlite3
 import sys
+import threading
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -11,6 +12,7 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 from backend.hermes import host as hermes_host  # noqa: E402 - the repository root goes on sys.path first
+from backend.library import install_locks  # noqa: E402 - the repository root goes on sys.path first
 from backend.library.games import VERSION  # noqa: E402 - the repository root goes on sys.path first
 from backend.setup import reset, reset_rpcs, studio_profile  # noqa: E402 - the repository root goes on sys.path first
 from backend.system import paths  # noqa: E402 - the repository root goes on sys.path first
@@ -24,6 +26,26 @@ def write(path: Path, size: int = 10) -> Path:
 
 
 CAPTURES_DEMO = Path("captures") / "demo" / "shot.png"
+
+
+def in_thread(step):
+    """``step()`` on another thread (the locks are file locks, one per open file): its answer, or its error raised
+    here."""
+    done = []
+
+    def run():
+        try:
+            done.append(("answer", step()))
+        except Exception as error:  # noqa: BLE001 - raised again on the test's thread
+            done.append(("error", error))
+
+    thread = threading.Thread(target=run)
+    thread.start()
+    thread.join()
+    kind, value = done[0]
+    if kind == "error":
+        raise value
+    return value
 
 
 class Reset(unittest.TestCase):
@@ -86,6 +108,26 @@ class Reset(unittest.TestCase):
         self.assertTrue((self.elsewhere / "owl.gbsproj").is_file())
         self.assertTrue((self.data / "snapshots").is_dir())
         self.assertTrue((self.cache / "toolchain").is_dir())
+
+    def test_games_also_drop_the_update_cache(self):
+        library = self.places.home / "library"
+        for name in ("updates.json", "updates.lock", "updates.batch.lock"):
+            write(library / name, 2)
+        self.assertTrue(reset.clear("games", self.data, [])["ok"])
+        self.assertEqual(list(library.iterdir()), [])
+
+    def test_games_are_refused_while_a_change_or_an_update_check_runs_and_none_starts_meanwhile(self):
+        for name, held in (
+            ("an install or update", lambda: install_locks.id_lock(self.games, "ab" * 16)),
+            ("an update check", install_locks.changes_open),
+        ):
+            with self.subTest(name), held():
+                answer = in_thread(lambda: reset.clear("games", self.data, []))
+                self.assertEqual(answer["code"], "GAME_BUSY")
+                self.assertTrue((self.frog / "frog.gbsproj").is_file())
+        with install_locks.changes_paused(), self.assertRaises(install_locks.SwapError) as refused:
+            in_thread(lambda: install_locks.id_lock(self.games, "ab" * 16).__enter__())
+        self.assertEqual(refused.exception.message, install_locks.RESETTING)
 
     def test_a_games_folder_the_user_configured_loses_only_hermretros_games(self):
         write(self.games / "notes.txt", 2)

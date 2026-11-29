@@ -178,8 +178,10 @@ class ControlMixin(InstallMixin):
                 self._release_root(self.lanes[owner])
                 del self.lanes[owner]
             any_live = any(l.engine and l.engine.alive() for l in self.lanes.values())
+            held = bool(self._live_holds())  # a game whose files are being changed stays held by this broker
         if (
             not any_live
+            and not held
             and not self.install_busy()
             and self.connections == 0
             and now - self.last_activity >= self.broker_idle

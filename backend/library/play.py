@@ -6,7 +6,7 @@ export is GB Studio's ``index.html`` with the project's settings in it, and GB S
 lets a project put its author's script there, so a copy built here from imported source could still run that author's
 JavaScript in the player. A game made here plays its web export.
 
-A game without its source (installed so, or the edited copy an update kept of one, ``keep_rom``) is its checked ROM
+A game without its source (installed so, or the edited copy Keep both kept of one, ``keep_rom``) is its checked ROM
 and nothing else: it plays, and is flashed, only while that file is still the bytes its record names
 (``rom_only_record``). Every ROM the shell plays is read once (``verified``: a regular file in the game's folder,
 reached through no link, at most a cartridge's size) and those very bytes are hashed and served.
@@ -32,8 +32,10 @@ GAME_ROMS = (ROM_STEM + ".gbc", ROM_STEM + ".gb")
 
 
 def is_installed(root: Path) -> bool:
-    """Whether the game was installed from a link (``release.installed``), with its source or without."""
-    return release.installed(root) is not None
+    """Whether the game's files came from a link: installed from one (``release.installed``), with its source or
+    without, or the edited copy an update or a go back kept of one (``release.imported``). Either way it plays in the
+    shell and never gets a browser copy."""
+    return release.installed(root) is not None or release.imported(root) is not None
 
 
 def rom_only_record(root: Path) -> dict | None:

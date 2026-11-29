@@ -12,6 +12,7 @@ from ..hermes import host
 from ..hermes.declare import rpc
 from ..system import paths
 from . import games as library
+from . import install_rpcs as _install_rpcs_mod
 from . import play, shelf
 
 logger = host.logger
@@ -159,6 +160,7 @@ def rpc_games(ctx):
             registry = host._registry()
             snapshot = _seed_library(registry, registry.load())
             listed, unavailable = registry.library_listing(snapshot=snapshot)
+            _install_rpcs_mod.with_jobs(listed, unavailable, snapshot["games"])
             pending = registry.pending(host._profile_identity(), snapshot=snapshot)
             _route_games(listed, snapshot["games"], pending, lookup_titles=True)
             for game in listed:
@@ -179,6 +181,37 @@ def rpc_games(ctx):
             return {"ok": False, "error": f"{type(error).__name__}: {error}", "games": [], "demo": _demo_entry()}
 
     return games
+
+
+# Downloaded games (install_rpcs.py): studio profile only.
+@rpc("game_inspect")
+def rpc_game_inspect(ctx):
+    return _install_rpcs_mod.rpc_game_inspect(ctx)
+
+
+@rpc("game_install")
+def rpc_game_install(ctx):
+    return _install_rpcs_mod.rpc_game_install(ctx)
+
+
+@rpc("game_update")
+def rpc_game_update(ctx):
+    return _install_rpcs_mod.rpc_game_update(ctx)
+
+
+@rpc("game_go_back")
+def rpc_game_go_back(ctx):
+    return _install_rpcs_mod.rpc_game_go_back(ctx)
+
+
+@rpc("game_updates")
+def rpc_game_updates(ctx):
+    return _install_rpcs_mod.rpc_game_updates(ctx)
+
+
+@rpc("game_jobs")
+def rpc_game_jobs(ctx):
+    return _install_rpcs_mod.rpc_game_jobs(ctx)
 
 
 @rpc("game_build_status")

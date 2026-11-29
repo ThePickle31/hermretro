@@ -1,6 +1,9 @@
 """The git steps of an install: fetch a game bounded before anything is checked out, list its tree, check it out,
 and read a repository's branches. Standard library only; ``git`` is the only network access.
 
+``remote_card`` reads one file, a GitHub game's ``game.json`` at an exact commit, over HTTPS without git, so an update
+check can name the new version without downloading the game.
+
 The rules follow Hermes's own install from git (its helpers are not plugin API, so they are written again here): git
 never prompts and never reads the user's git configuration, hooks or credential helpers; every step has a timeout and
 its output is capped; a clone is anonymous first, and only one GitHub refused is retried with the user's GitHub token
@@ -20,8 +23,12 @@ import shutil
 import subprocess
 import tempfile
 import unicodedata
+import urllib.error
+import urllib.parse
+import urllib.request
 from pathlib import Path
 
+from .game_card import MAX_CARD_BYTES
 from .install_source import GITHUB, Source, SourceError
 
 CLONE_TIMEOUT = 300
@@ -29,6 +36,8 @@ QUICK_TIMEOUT = 60
 MAX_OUTPUT_BYTES = 4 * 1024 * 1024
 MAX_FILE_BYTES = 20 * 1024 * 1024
 MAX_TREE_ENTRIES = 20_000
+RAW = "https://raw.githubusercontent.com/"
+CARD_TIMEOUT = 15
 _COMMIT_CHARS = frozenset("0123456789abcdef")
 # What git prints when a remote wants credentials it was not given (GitHub answers a private repository it will not
 # show with "not found").
@@ -317,3 +326,42 @@ def remote_commit(source: Source) -> str:
 
 def _finding(code: str, path: str, message: str) -> dict:
     return {"code": code, "path": path, "message": message}
+
+
+# -- a remote game's card ----------------------------------------------------------------------------
+
+
+class _NoRedirects(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *_args, **_kwargs):
+        return None  # a redirect is an answer of its own (an error), never followed
+
+
+def remote_card(source: Source, commit: str, *, opener=None) -> bytes | None:
+    """The bytes of ``game.json`` (at most 64 KB + 1, read before anything parses them) in an HTTPS GitHub source's
+    folder at exactly ``commit``, from ``raw.githubusercontent.com``: no git, no redirects, ``CARD_TIMEOUT`` seconds.
+    Refused anonymously, it is asked once more with the user's GitHub token in a header, as ``run_git`` does. None for
+    any other source and on any failure."""
+    if not source.url.startswith(GITHUB) or not is_commit(commit):
+        return None
+    repository = source.url[len(GITHUB) :].removesuffix("/").removesuffix(".git")
+    if repository.count("/") != 1:
+        return None
+    path = "/".join(part for part in (source.subdir, "game.json") if part)
+    url = f"{RAW}{repository}/{commit}/{urllib.parse.quote(path)}"
+    opener = opener or urllib.request.build_opener(_NoRedirects)
+    token = None
+    for attempt in range(2):
+        if attempt:
+            token = _github_token()
+            if token is None:
+                return None
+        request = urllib.request.Request(url, headers={"Authorization": f"token {token}"} if token else {})
+        try:
+            with opener.open(request, timeout=CARD_TIMEOUT) as response:
+                return response.read(MAX_CARD_BYTES + 1)
+        except urllib.error.HTTPError as error:
+            if error.code not in (401, 403, 404):
+                return None
+        except (OSError, ValueError):
+            return None
+    return None

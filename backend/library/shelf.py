@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from . import freshness, game_card, install_build, layout, play, project, release
+from . import freshness, game_card, install_build, install_previous, install_updates, layout, play, project, release
 
 # A failed build's error, as recorded in lastBuild and answered by the games RPC.
 ERROR_CHARS = 240
@@ -101,32 +101,45 @@ def describe(entry: dict, identifier: str, root: Path, thumb) -> dict:
         "layout": layout.check(root),
         "install": installed_from(root),
         "displayTitle": (card or {}).get("title") or game["title"],
+        "version": game_version(root),
         "error": (str(last.get("error") or "The build failed."))[:ERROR_CHARS] if state == "failed" else None,
         "updatedAt": project.timestamp(entry.get("updatedAt"), None),
     }
 
 
+def game_version(root: Path) -> str | None:
+    """The card's ``gameVersion`` (``1.2.3``), or None."""
+    version = game_card.load(root).get("gameVersion")
+    return version if isinstance(version, str) and layout.VERSION_PATTERN.match(version) else None
+
+
 def installed_from(root: Path) -> dict | None:
     """Where a game installed from a link came from (``release.installed``), for the page: ``{source, url, ref,
-    commit, mode, rom, romSha256, installedAt, edited, testBuild, buildAllowed}`` (``rom``/``romSha256``: the ROM its
-    install checked, relative, and its SHA-256; ``testBuild``: the build here of the commit installed,
-    ``install_build``, or None; ``buildAllowed``: whether the user allowed building it here); None for a game made
-    here."""
+    commit, mode, rom, romSha256, installedAt, edited, testBuild, buildAllowed, update, previous, repair}``
+    (``rom``/``romSha256``: the ROM its install checked, relative, and its SHA-256; ``testBuild``: the build here of
+    the commit installed, ``install_build``, or None; ``buildAllowed``: whether the user allowed building it here;
+    ``update``: what the update cache saw, ``install_updates.update_info``; ``previous``: the version Go back
+    restores, ``install_previous.shown``; ``repair``: its checked ROM is missing, so Reinstall puts it back); None
+    for a game made here. Read from the game's records and the update cache only: no network."""
     record = release.installed(root)
     if record is None:
         return None
+    rom = (record.get("rom") or {}).get("path")
     return {
         "source": record["source"].get("canonical"),
         "url": record["source"].get("url"),
         "ref": record["source"].get("ref"),
         "commit": record.get("commit"),
         "mode": record["mode"],
-        "rom": (record.get("rom") or {}).get("path"),
+        "rom": rom,
         "installedAt": project.timestamp(record.get("installedAt"), None),
         "edited": release.local_edits(root) is True,
         "romSha256": (record.get("rom") or {}).get("sha256"),  # what the install checked, the author's romSha256
         "testBuild": install_build.test_build(root),
         "buildAllowed": install_build.allowed(root) if record["mode"] == "game+source" else False,
+        "update": install_updates.update_info(root),
+        "previous": install_previous.shown(root),
+        "repair": not (isinstance(rom, str) and (Path(root) / rom).is_file()),
     }
 
 

@@ -6,6 +6,8 @@ and hooks.py are never imported from here.
 """
 
 from .game_card import cover_path, folder_lock
+from .install_locks import SwapError, changes_paused
+from .install_updates import FILES as UPDATE_FILES
 from .games import (
     PNG_MAGIC,
     SELECTORS,
@@ -33,11 +35,14 @@ __all__ = [
     "PNG_MAGIC",
     "ROM_STEM",
     "SELECTORS",
+    "UPDATE_FILES",
     "Registry",
+    "SwapError",
     "after_build",
     "build_allowed",
     "built_rom_sha256",
     "canonical_rom",
+    "changes_paused",
     "cover_path",
     "editable",
     "engine_path",
@@ -71,7 +76,8 @@ EVENTS = {
         "assets=[the absolute image paths it shows, list of str]"
     ),
     "library.game_moved": (
-        "An installed game's edited copy became a game of its own in a new folder (an update's keep_both): its "
+        "An installed game's edited copy became a game of its own in a new folder (an update's or a go back's "
+        "keep_both): its "
         "library entry moved; old=<the library id it had, str>, new=<its library id now, str>, old_root=<the folder it was "
         "in, str>, new_root=<its folder now, str>"
     ),
