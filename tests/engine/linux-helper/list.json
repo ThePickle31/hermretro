@@ -1,0 +1,334 @@
+{
+ "transcript": [
+  {
+   "request": "list"
+  },
+  {
+   "answer": {
+    "sessionId": "<session-id>",
+    "stateSequence": 1,
+    "inventoryId": "<uuid-1>",
+    "permissions": {
+     "video": "not_required",
+     "audio": "not_supported"
+    },
+    "videoDevices": [
+     {
+      "deviceId": "linux-video-0000000000000000000000000000000000000000000000000000000000000000",
+      "label": "Chromatic - Player 01",
+      "player": "01",
+      "formats": []
+     },
+     {
+      "deviceId": "linux-video-0000000000000000000000000000000000000000000000000000000000000002",
+      "label": "Chromatic - Player 01",
+      "player": "01",
+      "formats": []
+     },
+     {
+      "deviceId": "linux-video-0000000000000000000000000000000000000000000000000000000000000003",
+      "label": "Chromatic - Player 02",
+      "player": "02",
+      "formats": []
+     },
+     {
+      "deviceId": "linux-video-0000000000000000000000000000000000000000000000000000000000000004",
+      "label": "Chromatic - Player 01",
+      "player": "01",
+      "formats": []
+     }
+    ],
+    "audioDevices": [],
+    "counts": {
+     "video": {
+      "total": 12,
+      "unlabeled": 0,
+      "unsupported": 4,
+      "omitted": 4
+     },
+     "audio": {
+      "total": 0,
+      "unlabeled": 0,
+      "unsupported": 0,
+      "omitted": 0
+     }
+    }
+   }
+  },
+  {
+   "request": "close"
+  },
+  {
+   "event": {
+    "event": "closed",
+    "sessionId": "<session-id>",
+    "stateSequence": 2,
+    "devicesReleased": true
+   }
+  },
+  {
+   "answer": null
+  }
+ ],
+ "launched": [
+  {
+   "purpose": "video-capabilities",
+   "executable": "/test-only/ffmpeg",
+   "args": [
+    "-hide_banner",
+    "-loglevel",
+    "info",
+    "-nostats",
+    "-xerror",
+    "-max_alloc",
+    "67108864",
+    "-nostdin",
+    "-f",
+    "v4l2",
+    "-list_formats",
+    "all",
+    "-i",
+    "/dev/fd/6"
+   ],
+   "pipes": [
+    "1"
+   ],
+   "deviceFd": 100,
+   "inputs": [],
+   "stops": 0,
+   "closed": true
+  },
+  {
+   "purpose": "video-capabilities",
+   "executable": "/test-only/ffmpeg",
+   "args": [
+    "-hide_banner",
+    "-loglevel",
+    "info",
+    "-nostats",
+    "-xerror",
+    "-max_alloc",
+    "67108864",
+    "-nostdin",
+    "-f",
+    "v4l2",
+    "-list_formats",
+    "all",
+    "-i",
+    "/dev/fd/6"
+   ],
+   "pipes": [
+    "1"
+   ],
+   "deviceFd": 101,
+   "inputs": [],
+   "stops": 0,
+   "closed": true
+  },
+  {
+   "purpose": "video-capabilities",
+   "executable": "/test-only/ffmpeg",
+   "args": [
+    "-hide_banner",
+    "-loglevel",
+    "info",
+    "-nostats",
+    "-xerror",
+    "-max_alloc",
+    "67108864",
+    "-nostdin",
+    "-f",
+    "v4l2",
+    "-list_formats",
+    "all",
+    "-i",
+    "/dev/fd/6"
+   ],
+   "pipes": [
+    "1"
+   ],
+   "deviceFd": 102,
+   "inputs": [],
+   "stops": 0,
+   "closed": true
+  },
+  {
+   "purpose": "video-capabilities",
+   "executable": "/test-only/ffmpeg",
+   "args": [
+    "-hide_banner",
+    "-loglevel",
+    "info",
+    "-nostats",
+    "-xerror",
+    "-max_alloc",
+    "67108864",
+    "-nostdin",
+    "-f",
+    "v4l2",
+    "-list_formats",
+    "all",
+    "-i",
+    "/dev/fd/6"
+   ],
+   "pipes": [
+    "1"
+   ],
+   "deviceFd": 103,
+   "inputs": [],
+   "stops": 0,
+   "closed": true
+  },
+  {
+   "purpose": "video-capabilities",
+   "executable": "/test-only/ffmpeg",
+   "args": [
+    "-hide_banner",
+    "-loglevel",
+    "info",
+    "-nostats",
+    "-xerror",
+    "-max_alloc",
+    "67108864",
+    "-nostdin",
+    "-f",
+    "v4l2",
+    "-list_formats",
+    "all",
+    "-i",
+    "/dev/fd/6"
+   ],
+   "pipes": [
+    "1"
+   ],
+   "deviceFd": 104,
+   "inputs": [],
+   "stops": 0,
+   "closed": true
+  },
+  {
+   "purpose": "video-capabilities",
+   "executable": "/test-only/ffmpeg",
+   "args": [
+    "-hide_banner",
+    "-loglevel",
+    "info",
+    "-nostats",
+    "-xerror",
+    "-max_alloc",
+    "67108864",
+    "-nostdin",
+    "-f",
+    "v4l2",
+    "-list_formats",
+    "all",
+    "-i",
+    "/dev/fd/6"
+   ],
+   "pipes": [
+    "1"
+   ],
+   "deviceFd": 105,
+   "inputs": [],
+   "stops": 0,
+   "closed": true
+  },
+  {
+   "purpose": "video-capabilities",
+   "executable": "/test-only/ffmpeg",
+   "args": [
+    "-hide_banner",
+    "-loglevel",
+    "info",
+    "-nostats",
+    "-xerror",
+    "-max_alloc",
+    "67108864",
+    "-nostdin",
+    "-f",
+    "v4l2",
+    "-list_formats",
+    "all",
+    "-i",
+    "/dev/fd/6"
+   ],
+   "pipes": [
+    "1"
+   ],
+   "deviceFd": 106,
+   "inputs": [],
+   "stops": 0,
+   "closed": true
+  },
+  {
+   "purpose": "video-capabilities",
+   "executable": "/test-only/ffmpeg",
+   "args": [
+    "-hide_banner",
+    "-loglevel",
+    "info",
+    "-nostats",
+    "-xerror",
+    "-max_alloc",
+    "67108864",
+    "-nostdin",
+    "-f",
+    "v4l2",
+    "-list_formats",
+    "all",
+    "-i",
+    "/dev/fd/6"
+   ],
+   "pipes": [
+    "1"
+   ],
+   "deviceFd": 107,
+   "inputs": [],
+   "stops": 0,
+   "closed": true
+  }
+ ],
+ "descriptors": [
+  {
+   "node": "video0",
+   "fd": 100,
+   "closed": true
+  },
+  {
+   "node": "video1",
+   "fd": 101,
+   "closed": true
+  },
+  {
+   "node": "video2",
+   "fd": 102,
+   "closed": true
+  },
+  {
+   "node": "video3",
+   "fd": 103,
+   "closed": true
+  },
+  {
+   "node": "video4",
+   "fd": 104,
+   "closed": true
+  },
+  {
+   "node": "video5",
+   "fd": 105,
+   "closed": true
+  },
+  {
+   "node": "video6",
+   "fd": 106,
+   "closed": true
+  },
+  {
+   "node": "video7",
+   "fd": 107,
+   "closed": true
+  }
+ ],
+ "files": []
+}

@@ -7,11 +7,17 @@ import { NativeHelperError, verifyExecutable } from "./native-helper.js";
 import { NativeCaptureFiles } from "./native-files.js";
 import { scanChromaticVideoNodes, openBoundLinuxVideo } from "./linux-device.js";
 import { LinuxFrameStream } from "./linux-frame-stream.js";
-import { LinuxPacketStats } from "./linux-packet-stats.js";
 import { LinuxCaptureProcess } from "./linux-process.js";
+import { QUERY_ARGS, SCREENSHOT_ARGS, producerArgs } from "./linux-ffmpeg.js";
+import {
+  finishedRecording,
+  openRecording,
+  recordingProgress,
+  recordingWriter,
+  unstartedRecording,
+} from "./linux-recording.js";
 import { NATIVE_LIMITS } from "./native-protocol.js";
 const permissions = { video: "not_required", audio: "not_supported" };
-const prefix = ["-hide_banner", "-loglevel", "info", "-nostats", "-xerror", "-max_alloc", "67108864"];
 const deviceAccess = { scan: scanChromaticVideoNodes, open: openBoundLinuxVideo, launch: LinuxCaptureProcess.launch };
 /** Linux implementation of the same capture protocol, using a pinned V4L2/VP8 executable. */
 export class LinuxNativeHelper {
@@ -103,21 +109,7 @@ export class LinuxNativeHelper {
             audioSamples: 0,
           }
         : null,
-      recording:
-        r?.final ??
-        (r
-          ? {
-              captureId: r.id,
-              state: "recording",
-              durationMs: Math.min(performance.now() - r.started, r.requested + 15000),
-              requestedDurationMs: r.requested,
-              deadlineUnixMs: r.deadline,
-              videoSamples: r.stats.count,
-              audioSamples: 0,
-              droppedVideoSamples: null,
-              droppedAudioSamples: 0,
-            }
-          : null),
+      recording: r?.final ?? (r ? recordingProgress(r) : null),
       latestFrame: this.latestImage
         ? {
             frameId: this.latestImage.frameId,
@@ -146,7 +138,7 @@ export class LinuxNativeHelper {
       process = this.remember(
         this.io.launch(
           this.executable,
-          [...prefix, "-nostdin", "-f", "v4l2", "-list_formats", "all", "-i", "/dev/fd/6"],
+          QUERY_ARGS,
           "video-capabilities",
           {
             1: (bytes) => {
@@ -244,65 +236,12 @@ export class LinuxNativeHelper {
       this.latest = frame;
       resolveFirst();
     });
-    const args = [...prefix, "-copyts", "-start_at_zero", "-f", "v4l2", "-i", "/dev/fd/6"];
+    const args = producerArgs(Boolean(recording));
     const pipes = { 1: (bytes) => preview.pushBytes(bytes), 3: (bytes) => preview.pushMetadata(bytes) };
     if (recording) {
-      args.push(
-        "-map",
-        "0:v:0",
-        "-an",
-        "-vf",
-        "scale=iw*8:ih*8:flags=neighbor",
-        "-c:v",
-        "libvpx",
-        "-deadline",
-        "realtime",
-        "-cpu-used",
-        "8",
-        "-b:v",
-        "8M",
-        "-enc_time_base",
-        "1:1000000",
-        "-fps_mode",
-        "passthrough",
-        "-f",
-        "tee",
-        "[f=webm]pipe:4|[f=framehash:hash=sha256:format_version=1:flush_packets=1]pipe:5",
-      );
-      pipes[4] = async (bytes) => {
-        if (recording.bytes + bytes.length > NATIVE_LIMITS.maxRecordingBytes) {
-          recording.reason = "limit";
-          throw new Error("Linux recording reached its byte limit; its partial file is retained.");
-        }
-        let offset = 0;
-        while (offset < bytes.length) {
-          const result = await recording.file.write(bytes, offset, bytes.length - offset);
-          if (!result.bytesWritten) throw new Error("Linux recording write stopped.");
-          recording.digest.update(bytes.subarray(offset, offset + result.bytesWritten));
-          recording.bytes += result.bytesWritten;
-          offset += result.bytesWritten;
-        }
-      };
+      pipes[4] = recordingWriter(recording);
       pipes[5] = (bytes) => recording.stats.push(bytes);
     }
-    args.push(
-      "-map",
-      "0:v:0",
-      "-an",
-      "-c:v",
-      "mjpeg",
-      "-q:v",
-      "3",
-      "-pix_fmt",
-      "yuvj420p",
-      "-enc_time_base",
-      "1:1000000",
-      "-fps_mode",
-      "passthrough",
-      "-f",
-      "tee",
-      "[f=image2pipe:flush_packets=1]pipe:1|[f=framehash:hash=sha256:format_version=1:flush_packets=1]pipe:3",
-    );
     try {
       this.assertOpen();
       if (recording && performance.now() >= recording.expires)
@@ -404,32 +343,7 @@ export class LinuxNativeHelper {
           r.error ??= failure;
         }
         await r.file.close();
-        const durationMs = Math.min(Math.max(0, performance.now() - r.started), r.requested + 15000);
-        r.final = {
-          captureId: r.id,
-          state: r.error ? (r.bytes ? "partial" : "failed") : "complete",
-          basename: r.bytes ? r.basename : null,
-          format: "webm",
-          bytes: r.bytes,
-          sha256: r.bytes ? r.digest.digest("hex") : null,
-          durationMs,
-          requestedDurationMs: r.requested,
-          videoSamples: r.stats.count,
-          audioSamples: 0,
-          droppedVideoSamples: null,
-          droppedAudioSamples: 0,
-          reason: r.reason === "limit" ? "limit" : reason,
-          error: r.error ? { code: "LINUX_RECORDING_FAILED", message: r.error.message.slice(0, 2000) } : null,
-          devicesReleased: true,
-          processes: this.processes.map((record) => ({ ...record })),
-          sampleEvidence: "encoded-output",
-          encodedDurationMs: Math.max(
-            0,
-            ((r.stats.lastPTS ?? 0) - (r.stats.firstPTS ?? 0) + r.stats.lastDuration) * 1000,
-          ),
-          sourceGeneration: r.generation,
-          sourceClock: "ffmpeg-relative-input",
-        };
+        r.final = finishedRecording(r, reason, this.processes);
         this.events({ event: "recording_finished", ...this.next(), recording: r.final });
       }
       if (error) this.lastError = { code: "LINUX_CAPTURE_FAILED", message: error.message.slice(0, 2000) };
@@ -452,22 +366,7 @@ export class LinuxNativeHelper {
       const process = this.remember(
         this.io.launch(
           this.executable,
-          [
-            ...prefix,
-            "-f",
-            "image2pipe",
-            "-c:v",
-            "mjpeg",
-            "-i",
-            "pipe:0",
-            "-frames:v",
-            "1",
-            "-c:v",
-            "png",
-            "-f",
-            "image2pipe",
-            "pipe:1",
-          ],
+          SCREENSHOT_ARGS,
           "screenshot",
           {
             1: (chunk) => {
@@ -588,25 +487,13 @@ export class LinuxNativeHelper {
       await this.finishProducer(this.producer, "stop");
       this.assertOpen();
       if (performance.now() >= expires) throw new Error("Recording deadline expired during preview closure.");
-      const basename = `capture-${id}.webm`,
-        file = await open(
-          path.join(this.ready.sessionDir, basename),
-          constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | constants.O_NOFOLLOW,
-          0o600,
-        );
-      const r = {
+      const r = await openRecording(this.ready.sessionDir, {
         id,
-        basename,
-        file,
-        bytes: 0,
-        digest: createHash("sha256"),
-        stats: new LinuxPacketStats(),
-        requested: Number(duration),
+        duration: Number(duration),
         started,
         deadline,
         expires,
-        reason: "stop",
-      };
+      });
       this.recording = r;
       this.recordings++;
       r.timer = setTimeout(() => {
@@ -618,29 +505,8 @@ export class LinuxNativeHelper {
       } catch (error) {
         clearTimeout(r.timer);
         if (!r.final && !this.producer && !(error instanceof NativeHelperError && error.uncertain)) {
-          await file.close();
-          r.final = {
-            captureId: r.id,
-            state: "failed",
-            basename: null,
-            format: "webm",
-            bytes: 0,
-            sha256: null,
-            durationMs: Math.min(performance.now() - started, r.requested + 15000),
-            requestedDurationMs: r.requested,
-            videoSamples: 0,
-            audioSamples: 0,
-            droppedVideoSamples: null,
-            droppedAudioSamples: 0,
-            reason: "error",
-            error: {
-              code: "LINUX_RECORDING_NOT_STARTED",
-              message: String(error instanceof Error ? error.message : error).slice(0, 2000),
-            },
-            devicesReleased: true,
-            sampleEvidence: "encoded-output",
-            processes: this.processes.map((record) => ({ ...record })),
-          };
+          await r.file.close();
+          r.final = unstartedRecording(r, error, this.processes);
           this.events({ event: "recording_finished", ...this.next(), recording: r.final });
         }
         throw error;

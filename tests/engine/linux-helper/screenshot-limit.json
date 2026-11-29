@@ -1,0 +1,2566 @@
+{
+ "transcript": [
+  {
+   "request": "list"
+  },
+  {
+   "answer": {
+    "sessionId": "<session-id>",
+    "stateSequence": 1,
+    "inventoryId": "<uuid-1>",
+    "permissions": {
+     "video": "not_required",
+     "audio": "not_supported"
+    },
+    "videoDevices": [
+     {
+      "deviceId": "linux-video-0000000000000000000000000000000000000000000000000000000000000000",
+      "label": "Chromatic - Player 01",
+      "player": "01",
+      "formats": []
+     }
+    ],
+    "audioDevices": [],
+    "counts": {
+     "video": {
+      "total": 1,
+      "unlabeled": 0,
+      "unsupported": 0,
+      "omitted": 0
+     },
+     "audio": {
+      "total": 0,
+      "unlabeled": 0,
+      "unsupported": 0,
+      "omitted": 0
+     }
+    }
+   }
+  },
+  {
+   "request": "connect",
+   "fields": {
+    "inventoryId": "<uuid-1>",
+    "selection": {
+     "videoDeviceId": "linux-video-0000000000000000000000000000000000000000000000000000000000000000"
+    }
+   }
+  },
+  {
+   "answer": {
+    "sessionId": "<session-id>",
+    "stateSequence": 2,
+    "connection": "connected",
+    "selection": {
+     "videoDeviceId": "linux-video-0000000000000000000000000000000000000000000000000000000000000000",
+     "videoLabel": "Chromatic - Player 01",
+     "player": "01"
+    },
+    "permissions": {
+     "video": "not_required",
+     "audio": "not_supported"
+    },
+    "source": {
+     "width": 16,
+     "height": 16,
+     "firstPTS": 0.016667,
+     "lastPTS": 0.016667,
+     "videoSamples": 1,
+     "audioSamples": 0
+    },
+    "recording": null,
+    "latestFrame": null,
+    "lastError": null,
+    "processes": [
+     {
+      "purpose": "video-capabilities",
+      "pid": 4000,
+      "startedAt": "<time>",
+      "spawnObserved": true,
+      "streamsSettled": true,
+      "stderr": "[video4linux2,v4l2 @ 0x1] Compressed:       mjpeg :          Motion-JPEG : 160x144\n",
+      "exitCode": 0,
+      "signal": null,
+      "exitedAt": "<time>",
+      "closedAt": "<time>"
+     },
+     {
+      "purpose": "preview",
+      "pid": 4001,
+      "startedAt": "<time>",
+      "spawnObserved": true,
+      "streamsSettled": false,
+      "stderr": ""
+     }
+    ],
+    "sampleEvidence": "encoded-output",
+    "sourceGeneration": 1,
+    "sourceClock": "ffmpeg-relative-input"
+   }
+  },
+  {
+   "request": "screenshot"
+  },
+  {
+   "answer": {
+    "sessionId": "<session-id>",
+    "stateSequence": 3,
+    "frameId": 1,
+    "basename": "snapshot-<uuid-2>.png",
+    "bytes": 84,
+    "sha256": "<the PNG screenshot>",
+    "width": 16,
+    "height": 16,
+    "sourcePTS": 0.016667,
+    "format": "png",
+    "sourceGeneration": 1,
+    "sourceClock": "ffmpeg-relative-input"
+   }
+  },
+  {
+   "request": "screenshot"
+  },
+  {
+   "answer": {
+    "sessionId": "<session-id>",
+    "stateSequence": 4,
+    "frameId": 1,
+    "basename": "snapshot-<uuid-3>.png",
+    "bytes": 84,
+    "sha256": "<the PNG screenshot>",
+    "width": 16,
+    "height": 16,
+    "sourcePTS": 0.016667,
+    "format": "png",
+    "sourceGeneration": 1,
+    "sourceClock": "ffmpeg-relative-input"
+   }
+  },
+  {
+   "request": "screenshot"
+  },
+  {
+   "answer": {
+    "sessionId": "<session-id>",
+    "stateSequence": 5,
+    "frameId": 1,
+    "basename": "snapshot-<uuid-4>.png",
+    "bytes": 84,
+    "sha256": "<the PNG screenshot>",
+    "width": 16,
+    "height": 16,
+    "sourcePTS": 0.016667,
+    "format": "png",
+    "sourceGeneration": 1,
+    "sourceClock": "ffmpeg-relative-input"
+   }
+  },
+  {
+   "request": "screenshot"
+  },
+  {
+   "answer": {
+    "sessionId": "<session-id>",
+    "stateSequence": 6,
+    "frameId": 1,
+    "basename": "snapshot-<uuid-5>.png",
+    "bytes": 84,
+    "sha256": "<the PNG screenshot>",
+    "width": 16,
+    "height": 16,
+    "sourcePTS": 0.016667,
+    "format": "png",
+    "sourceGeneration": 1,
+    "sourceClock": "ffmpeg-relative-input"
+   }
+  },
+  {
+   "request": "screenshot"
+  },
+  {
+   "answer": {
+    "sessionId": "<session-id>",
+    "stateSequence": 7,
+    "frameId": 1,
+    "basename": "snapshot-<uuid-6>.png",
+    "bytes": 84,
+    "sha256": "<the PNG screenshot>",
+    "width": 16,
+    "height": 16,
+    "sourcePTS": 0.016667,
+    "format": "png",
+    "sourceGeneration": 1,
+    "sourceClock": "ffmpeg-relative-input"
+   }
+  },
+  {
+   "request": "screenshot"
+  },
+  {
+   "answer": {
+    "sessionId": "<session-id>",
+    "stateSequence": 8,
+    "frameId": 1,
+    "basename": "snapshot-<uuid-7>.png",
+    "bytes": 84,
+    "sha256": "<the PNG screenshot>",
+    "width": 16,
+    "height": 16,
+    "sourcePTS": 0.016667,
+    "format": "png",
+    "sourceGeneration": 1,
+    "sourceClock": "ffmpeg-relative-input"
+   }
+  },
+  {
+   "request": "screenshot"
+  },
+  {
+   "answer": {
+    "sessionId": "<session-id>",
+    "stateSequence": 9,
+    "frameId": 1,
+    "basename": "snapshot-<uuid-8>.png",
+    "bytes": 84,
+    "sha256": "<the PNG screenshot>",
+    "width": 16,
+    "height": 16,
+    "sourcePTS": 0.016667,
+    "format": "png",
+    "sourceGeneration": 1,
+    "sourceClock": "ffmpeg-relative-input"
+   }
+  },
+  {
+   "request": "screenshot"
+  },
+  {
+   "answer": {
+    "sessionId": "<session-id>",
+    "stateSequence": 10,
+    "frameId": 1,
+    "basename": "snapshot-<uuid-9>.png",
+    "bytes": 84,
+    "sha256": "<the PNG screenshot>",
+    "width": 16,
+    "height": 16,
+    "sourcePTS": 0.016667,
+    "format": "png",
+    "sourceGeneration": 1,
+    "sourceClock": "ffmpeg-relative-input"
+   }
+  },
+  {
+   "request": "screenshot"
+  },
+  {
+   "answer": {
+    "sessionId": "<session-id>",
+    "stateSequence": 11,
+    "frameId": 1,
+    "basename": "snapshot-<uuid-10>.png",
+    "bytes": 84,
+    "sha256": "<the PNG screenshot>",
+    "width": 16,
+    "height": 16,
+    "sourcePTS": 0.016667,
+    "format": "png",
+    "sourceGeneration": 1,
+    "sourceClock": "ffmpeg-relative-input"
+   }
+  },
+  {
+   "request": "screenshot"
+  },
+  {
+   "answer": {
+    "sessionId": "<session-id>",
+    "stateSequence": 12,
+    "frameId": 1,
+    "basename": "snapshot-<uuid-11>.png",
+    "bytes": 84,
+    "sha256": "<the PNG screenshot>",
+    "width": 16,
+    "height": 16,
+    "sourcePTS": 0.016667,
+    "format": "png",
+    "sourceGeneration": 1,
+    "sourceClock": "ffmpeg-relative-input"
+   }
+  },
+  {
+   "request": "screenshot"
+  },
+  {
+   "answer": {
+    "sessionId": "<session-id>",
+    "stateSequence": 13,
+    "frameId": 1,
+    "basename": "snapshot-<uuid-12>.png",
+    "bytes": 84,
+    "sha256": "<the PNG screenshot>",
+    "width": 16,
+    "height": 16,
+    "sourcePTS": 0.016667,
+    "format": "png",
+    "sourceGeneration": 1,
+    "sourceClock": "ffmpeg-relative-input"
+   }
+  },
+  {
+   "request": "screenshot"
+  },
+  {
+   "answer": {
+    "sessionId": "<session-id>",
+    "stateSequence": 14,
+    "frameId": 1,
+    "basename": "snapshot-<uuid-13>.png",
+    "bytes": 84,
+    "sha256": "<the PNG screenshot>",
+    "width": 16,
+    "height": 16,
+    "sourcePTS": 0.016667,
+    "format": "png",
+    "sourceGeneration": 1,
+    "sourceClock": "ffmpeg-relative-input"
+   }
+  },
+  {
+   "request": "screenshot"
+  },
+  {
+   "answer": {
+    "sessionId": "<session-id>",
+    "stateSequence": 15,
+    "frameId": 1,
+    "basename": "snapshot-<uuid-14>.png",
+    "bytes": 84,
+    "sha256": "<the PNG screenshot>",
+    "width": 16,
+    "height": 16,
+    "sourcePTS": 0.016667,
+    "format": "png",
+    "sourceGeneration": 1,
+    "sourceClock": "ffmpeg-relative-input"
+   }
+  },
+  {
+   "request": "screenshot"
+  },
+  {
+   "answer": {
+    "sessionId": "<session-id>",
+    "stateSequence": 16,
+    "frameId": 1,
+    "basename": "snapshot-<uuid-15>.png",
+    "bytes": 84,
+    "sha256": "<the PNG screenshot>",
+    "width": 16,
+    "height": 16,
+    "sourcePTS": 0.016667,
+    "format": "png",
+    "sourceGeneration": 1,
+    "sourceClock": "ffmpeg-relative-input"
+   }
+  },
+  {
+   "request": "screenshot"
+  },
+  {
+   "answer": {
+    "sessionId": "<session-id>",
+    "stateSequence": 17,
+    "frameId": 1,
+    "basename": "snapshot-<uuid-16>.png",
+    "bytes": 84,
+    "sha256": "<the PNG screenshot>",
+    "width": 16,
+    "height": 16,
+    "sourcePTS": 0.016667,
+    "format": "png",
+    "sourceGeneration": 1,
+    "sourceClock": "ffmpeg-relative-input"
+   }
+  },
+  {
+   "request": "screenshot"
+  },
+  {
+   "answer": {
+    "sessionId": "<session-id>",
+    "stateSequence": 18,
+    "frameId": 1,
+    "basename": "snapshot-<uuid-17>.png",
+    "bytes": 84,
+    "sha256": "<the PNG screenshot>",
+    "width": 16,
+    "height": 16,
+    "sourcePTS": 0.016667,
+    "format": "png",
+    "sourceGeneration": 1,
+    "sourceClock": "ffmpeg-relative-input"
+   }
+  },
+  {
+   "request": "screenshot"
+  },
+  {
+   "answer": {
+    "sessionId": "<session-id>",
+    "stateSequence": 19,
+    "frameId": 1,
+    "basename": "snapshot-<uuid-18>.png",
+    "bytes": 84,
+    "sha256": "<the PNG screenshot>",
+    "width": 16,
+    "height": 16,
+    "sourcePTS": 0.016667,
+    "format": "png",
+    "sourceGeneration": 1,
+    "sourceClock": "ffmpeg-relative-input"
+   }
+  },
+  {
+   "request": "screenshot"
+  },
+  {
+   "answer": {
+    "sessionId": "<session-id>",
+    "stateSequence": 20,
+    "frameId": 1,
+    "basename": "snapshot-<uuid-19>.png",
+    "bytes": 84,
+    "sha256": "<the PNG screenshot>",
+    "width": 16,
+    "height": 16,
+    "sourcePTS": 0.016667,
+    "format": "png",
+    "sourceGeneration": 1,
+    "sourceClock": "ffmpeg-relative-input"
+   }
+  },
+  {
+   "request": "screenshot"
+  },
+  {
+   "answer": {
+    "sessionId": "<session-id>",
+    "stateSequence": 21,
+    "frameId": 1,
+    "basename": "snapshot-<uuid-20>.png",
+    "bytes": 84,
+    "sha256": "<the PNG screenshot>",
+    "width": 16,
+    "height": 16,
+    "sourcePTS": 0.016667,
+    "format": "png",
+    "sourceGeneration": 1,
+    "sourceClock": "ffmpeg-relative-input"
+   }
+  },
+  {
+   "request": "screenshot"
+  },
+  {
+   "answer": {
+    "sessionId": "<session-id>",
+    "stateSequence": 22,
+    "frameId": 1,
+    "basename": "snapshot-<uuid-21>.png",
+    "bytes": 84,
+    "sha256": "<the PNG screenshot>",
+    "width": 16,
+    "height": 16,
+    "sourcePTS": 0.016667,
+    "format": "png",
+    "sourceGeneration": 1,
+    "sourceClock": "ffmpeg-relative-input"
+   }
+  },
+  {
+   "request": "screenshot"
+  },
+  {
+   "answer": {
+    "sessionId": "<session-id>",
+    "stateSequence": 23,
+    "frameId": 1,
+    "basename": "snapshot-<uuid-22>.png",
+    "bytes": 84,
+    "sha256": "<the PNG screenshot>",
+    "width": 16,
+    "height": 16,
+    "sourcePTS": 0.016667,
+    "format": "png",
+    "sourceGeneration": 1,
+    "sourceClock": "ffmpeg-relative-input"
+   }
+  },
+  {
+   "request": "screenshot"
+  },
+  {
+   "answer": {
+    "sessionId": "<session-id>",
+    "stateSequence": 24,
+    "frameId": 1,
+    "basename": "snapshot-<uuid-23>.png",
+    "bytes": 84,
+    "sha256": "<the PNG screenshot>",
+    "width": 16,
+    "height": 16,
+    "sourcePTS": 0.016667,
+    "format": "png",
+    "sourceGeneration": 1,
+    "sourceClock": "ffmpeg-relative-input"
+   }
+  },
+  {
+   "request": "screenshot"
+  },
+  {
+   "answer": {
+    "sessionId": "<session-id>",
+    "stateSequence": 25,
+    "frameId": 1,
+    "basename": "snapshot-<uuid-24>.png",
+    "bytes": 84,
+    "sha256": "<the PNG screenshot>",
+    "width": 16,
+    "height": 16,
+    "sourcePTS": 0.016667,
+    "format": "png",
+    "sourceGeneration": 1,
+    "sourceClock": "ffmpeg-relative-input"
+   }
+  },
+  {
+   "request": "screenshot"
+  },
+  {
+   "answer": {
+    "sessionId": "<session-id>",
+    "stateSequence": 26,
+    "frameId": 1,
+    "basename": "snapshot-<uuid-25>.png",
+    "bytes": 84,
+    "sha256": "<the PNG screenshot>",
+    "width": 16,
+    "height": 16,
+    "sourcePTS": 0.016667,
+    "format": "png",
+    "sourceGeneration": 1,
+    "sourceClock": "ffmpeg-relative-input"
+   }
+  },
+  {
+   "request": "screenshot"
+  },
+  {
+   "answer": {
+    "sessionId": "<session-id>",
+    "stateSequence": 27,
+    "frameId": 1,
+    "basename": "snapshot-<uuid-26>.png",
+    "bytes": 84,
+    "sha256": "<the PNG screenshot>",
+    "width": 16,
+    "height": 16,
+    "sourcePTS": 0.016667,
+    "format": "png",
+    "sourceGeneration": 1,
+    "sourceClock": "ffmpeg-relative-input"
+   }
+  },
+  {
+   "request": "screenshot"
+  },
+  {
+   "answer": {
+    "sessionId": "<session-id>",
+    "stateSequence": 28,
+    "frameId": 1,
+    "basename": "snapshot-<uuid-27>.png",
+    "bytes": 84,
+    "sha256": "<the PNG screenshot>",
+    "width": 16,
+    "height": 16,
+    "sourcePTS": 0.016667,
+    "format": "png",
+    "sourceGeneration": 1,
+    "sourceClock": "ffmpeg-relative-input"
+   }
+  },
+  {
+   "request": "screenshot"
+  },
+  {
+   "answer": {
+    "sessionId": "<session-id>",
+    "stateSequence": 29,
+    "frameId": 1,
+    "basename": "snapshot-<uuid-28>.png",
+    "bytes": 84,
+    "sha256": "<the PNG screenshot>",
+    "width": 16,
+    "height": 16,
+    "sourcePTS": 0.016667,
+    "format": "png",
+    "sourceGeneration": 1,
+    "sourceClock": "ffmpeg-relative-input"
+   }
+  },
+  {
+   "request": "screenshot"
+  },
+  {
+   "answer": {
+    "sessionId": "<session-id>",
+    "stateSequence": 30,
+    "frameId": 1,
+    "basename": "snapshot-<uuid-29>.png",
+    "bytes": 84,
+    "sha256": "<the PNG screenshot>",
+    "width": 16,
+    "height": 16,
+    "sourcePTS": 0.016667,
+    "format": "png",
+    "sourceGeneration": 1,
+    "sourceClock": "ffmpeg-relative-input"
+   }
+  },
+  {
+   "request": "screenshot"
+  },
+  {
+   "answer": {
+    "sessionId": "<session-id>",
+    "stateSequence": 31,
+    "frameId": 1,
+    "basename": "snapshot-<uuid-30>.png",
+    "bytes": 84,
+    "sha256": "<the PNG screenshot>",
+    "width": 16,
+    "height": 16,
+    "sourcePTS": 0.016667,
+    "format": "png",
+    "sourceGeneration": 1,
+    "sourceClock": "ffmpeg-relative-input"
+   }
+  },
+  {
+   "request": "screenshot"
+  },
+  {
+   "answer": {
+    "sessionId": "<session-id>",
+    "stateSequence": 32,
+    "frameId": 1,
+    "basename": "snapshot-<uuid-31>.png",
+    "bytes": 84,
+    "sha256": "<the PNG screenshot>",
+    "width": 16,
+    "height": 16,
+    "sourcePTS": 0.016667,
+    "format": "png",
+    "sourceGeneration": 1,
+    "sourceClock": "ffmpeg-relative-input"
+   }
+  },
+  {
+   "request": "screenshot"
+  },
+  {
+   "answer": {
+    "sessionId": "<session-id>",
+    "stateSequence": 33,
+    "frameId": 1,
+    "basename": "snapshot-<uuid-32>.png",
+    "bytes": 84,
+    "sha256": "<the PNG screenshot>",
+    "width": 16,
+    "height": 16,
+    "sourcePTS": 0.016667,
+    "format": "png",
+    "sourceGeneration": 1,
+    "sourceClock": "ffmpeg-relative-input"
+   }
+  },
+  {
+   "request": "screenshot"
+  },
+  {
+   "answer": {
+    "sessionId": "<session-id>",
+    "stateSequence": 34,
+    "frameId": 1,
+    "basename": "snapshot-<uuid-33>.png",
+    "bytes": 84,
+    "sha256": "<the PNG screenshot>",
+    "width": 16,
+    "height": 16,
+    "sourcePTS": 0.016667,
+    "format": "png",
+    "sourceGeneration": 1,
+    "sourceClock": "ffmpeg-relative-input"
+   }
+  },
+  {
+   "request": "screenshot"
+  },
+  {
+   "error": {
+    "message": "Screenshot limit reached."
+   }
+  },
+  {
+   "request": "close"
+  },
+  {
+   "event": {
+    "event": "status",
+    "status": {
+     "sessionId": "<session-id>",
+     "stateSequence": 35,
+     "connection": "disconnected",
+     "selection": {
+      "videoDeviceId": "linux-video-0000000000000000000000000000000000000000000000000000000000000000",
+      "videoLabel": "Chromatic - Player 01",
+      "player": "01"
+     },
+     "permissions": {
+      "video": "not_required",
+      "audio": "not_supported"
+     },
+     "source": null,
+     "recording": null,
+     "latestFrame": null,
+     "lastError": null,
+     "processes": [
+      {
+       "purpose": "video-capabilities",
+       "pid": 4000,
+       "startedAt": "<time>",
+       "spawnObserved": true,
+       "streamsSettled": true,
+       "stderr": "[video4linux2,v4l2 @ 0x1] Compressed:       mjpeg :          Motion-JPEG : 160x144\n",
+       "exitCode": 0,
+       "signal": null,
+       "exitedAt": "<time>",
+       "closedAt": "<time>"
+      },
+      {
+       "purpose": "preview",
+       "pid": 4001,
+       "startedAt": "<time>",
+       "spawnObserved": true,
+       "streamsSettled": true,
+       "stderr": "",
+       "exitCode": 0,
+       "signal": null,
+       "exitedAt": "<time>",
+       "closedAt": "<time>"
+      },
+      {
+       "purpose": "screenshot",
+       "pid": 4002,
+       "startedAt": "<time>",
+       "spawnObserved": true,
+       "streamsSettled": true,
+       "stderr": "",
+       "exitCode": 0,
+       "signal": null,
+       "exitedAt": "<time>",
+       "closedAt": "<time>"
+      },
+      {
+       "purpose": "screenshot",
+       "pid": 4003,
+       "startedAt": "<time>",
+       "spawnObserved": true,
+       "streamsSettled": true,
+       "stderr": "",
+       "exitCode": 0,
+       "signal": null,
+       "exitedAt": "<time>",
+       "closedAt": "<time>"
+      },
+      {
+       "purpose": "screenshot",
+       "pid": 4004,
+       "startedAt": "<time>",
+       "spawnObserved": true,
+       "streamsSettled": true,
+       "stderr": "",
+       "exitCode": 0,
+       "signal": null,
+       "exitedAt": "<time>",
+       "closedAt": "<time>"
+      },
+      {
+       "purpose": "screenshot",
+       "pid": 4005,
+       "startedAt": "<time>",
+       "spawnObserved": true,
+       "streamsSettled": true,
+       "stderr": "",
+       "exitCode": 0,
+       "signal": null,
+       "exitedAt": "<time>",
+       "closedAt": "<time>"
+      },
+      {
+       "purpose": "screenshot",
+       "pid": 4006,
+       "startedAt": "<time>",
+       "spawnObserved": true,
+       "streamsSettled": true,
+       "stderr": "",
+       "exitCode": 0,
+       "signal": null,
+       "exitedAt": "<time>",
+       "closedAt": "<time>"
+      },
+      {
+       "purpose": "screenshot",
+       "pid": 4007,
+       "startedAt": "<time>",
+       "spawnObserved": true,
+       "streamsSettled": true,
+       "stderr": "",
+       "exitCode": 0,
+       "signal": null,
+       "exitedAt": "<time>",
+       "closedAt": "<time>"
+      },
+      {
+       "purpose": "screenshot",
+       "pid": 4008,
+       "startedAt": "<time>",
+       "spawnObserved": true,
+       "streamsSettled": true,
+       "stderr": "",
+       "exitCode": 0,
+       "signal": null,
+       "exitedAt": "<time>",
+       "closedAt": "<time>"
+      },
+      {
+       "purpose": "screenshot",
+       "pid": 4009,
+       "startedAt": "<time>",
+       "spawnObserved": true,
+       "streamsSettled": true,
+       "stderr": "",
+       "exitCode": 0,
+       "signal": null,
+       "exitedAt": "<time>",
+       "closedAt": "<time>"
+      },
+      {
+       "purpose": "screenshot",
+       "pid": 4010,
+       "startedAt": "<time>",
+       "spawnObserved": true,
+       "streamsSettled": true,
+       "stderr": "",
+       "exitCode": 0,
+       "signal": null,
+       "exitedAt": "<time>",
+       "closedAt": "<time>"
+      },
+      {
+       "purpose": "screenshot",
+       "pid": 4011,
+       "startedAt": "<time>",
+       "spawnObserved": true,
+       "streamsSettled": true,
+       "stderr": "",
+       "exitCode": 0,
+       "signal": null,
+       "exitedAt": "<time>",
+       "closedAt": "<time>"
+      },
+      {
+       "purpose": "screenshot",
+       "pid": 4012,
+       "startedAt": "<time>",
+       "spawnObserved": true,
+       "streamsSettled": true,
+       "stderr": "",
+       "exitCode": 0,
+       "signal": null,
+       "exitedAt": "<time>",
+       "closedAt": "<time>"
+      },
+      {
+       "purpose": "screenshot",
+       "pid": 4013,
+       "startedAt": "<time>",
+       "spawnObserved": true,
+       "streamsSettled": true,
+       "stderr": "",
+       "exitCode": 0,
+       "signal": null,
+       "exitedAt": "<time>",
+       "closedAt": "<time>"
+      },
+      {
+       "purpose": "screenshot",
+       "pid": 4014,
+       "startedAt": "<time>",
+       "spawnObserved": true,
+       "streamsSettled": true,
+       "stderr": "",
+       "exitCode": 0,
+       "signal": null,
+       "exitedAt": "<time>",
+       "closedAt": "<time>"
+      },
+      {
+       "purpose": "screenshot",
+       "pid": 4015,
+       "startedAt": "<time>",
+       "spawnObserved": true,
+       "streamsSettled": true,
+       "stderr": "",
+       "exitCode": 0,
+       "signal": null,
+       "exitedAt": "<time>",
+       "closedAt": "<time>"
+      },
+      {
+       "purpose": "screenshot",
+       "pid": 4016,
+       "startedAt": "<time>",
+       "spawnObserved": true,
+       "streamsSettled": true,
+       "stderr": "",
+       "exitCode": 0,
+       "signal": null,
+       "exitedAt": "<time>",
+       "closedAt": "<time>"
+      },
+      {
+       "purpose": "screenshot",
+       "pid": 4017,
+       "startedAt": "<time>",
+       "spawnObserved": true,
+       "streamsSettled": true,
+       "stderr": "",
+       "exitCode": 0,
+       "signal": null,
+       "exitedAt": "<time>",
+       "closedAt": "<time>"
+      },
+      {
+       "purpose": "screenshot",
+       "pid": 4018,
+       "startedAt": "<time>",
+       "spawnObserved": true,
+       "streamsSettled": true,
+       "stderr": "",
+       "exitCode": 0,
+       "signal": null,
+       "exitedAt": "<time>",
+       "closedAt": "<time>"
+      },
+      {
+       "purpose": "screenshot",
+       "pid": 4019,
+       "startedAt": "<time>",
+       "spawnObserved": true,
+       "streamsSettled": true,
+       "stderr": "",
+       "exitCode": 0,
+       "signal": null,
+       "exitedAt": "<time>",
+       "closedAt": "<time>"
+      },
+      {
+       "purpose": "screenshot",
+       "pid": 4020,
+       "startedAt": "<time>",
+       "spawnObserved": true,
+       "streamsSettled": true,
+       "stderr": "",
+       "exitCode": 0,
+       "signal": null,
+       "exitedAt": "<time>",
+       "closedAt": "<time>"
+      },
+      {
+       "purpose": "screenshot",
+       "pid": 4021,
+       "startedAt": "<time>",
+       "spawnObserved": true,
+       "streamsSettled": true,
+       "stderr": "",
+       "exitCode": 0,
+       "signal": null,
+       "exitedAt": "<time>",
+       "closedAt": "<time>"
+      },
+      {
+       "purpose": "screenshot",
+       "pid": 4022,
+       "startedAt": "<time>",
+       "spawnObserved": true,
+       "streamsSettled": true,
+       "stderr": "",
+       "exitCode": 0,
+       "signal": null,
+       "exitedAt": "<time>",
+       "closedAt": "<time>"
+      },
+      {
+       "purpose": "screenshot",
+       "pid": 4023,
+       "startedAt": "<time>",
+       "spawnObserved": true,
+       "streamsSettled": true,
+       "stderr": "",
+       "exitCode": 0,
+       "signal": null,
+       "exitedAt": "<time>",
+       "closedAt": "<time>"
+      },
+      {
+       "purpose": "screenshot",
+       "pid": 4024,
+       "startedAt": "<time>",
+       "spawnObserved": true,
+       "streamsSettled": true,
+       "stderr": "",
+       "exitCode": 0,
+       "signal": null,
+       "exitedAt": "<time>",
+       "closedAt": "<time>"
+      },
+      {
+       "purpose": "screenshot",
+       "pid": 4025,
+       "startedAt": "<time>",
+       "spawnObserved": true,
+       "streamsSettled": true,
+       "stderr": "",
+       "exitCode": 0,
+       "signal": null,
+       "exitedAt": "<time>",
+       "closedAt": "<time>"
+      },
+      {
+       "purpose": "screenshot",
+       "pid": 4026,
+       "startedAt": "<time>",
+       "spawnObserved": true,
+       "streamsSettled": true,
+       "stderr": "",
+       "exitCode": 0,
+       "signal": null,
+       "exitedAt": "<time>",
+       "closedAt": "<time>"
+      },
+      {
+       "purpose": "screenshot",
+       "pid": 4027,
+       "startedAt": "<time>",
+       "spawnObserved": true,
+       "streamsSettled": true,
+       "stderr": "",
+       "exitCode": 0,
+       "signal": null,
+       "exitedAt": "<time>",
+       "closedAt": "<time>"
+      },
+      {
+       "purpose": "screenshot",
+       "pid": 4028,
+       "startedAt": "<time>",
+       "spawnObserved": true,
+       "streamsSettled": true,
+       "stderr": "",
+       "exitCode": 0,
+       "signal": null,
+       "exitedAt": "<time>",
+       "closedAt": "<time>"
+      },
+      {
+       "purpose": "screenshot",
+       "pid": 4029,
+       "startedAt": "<time>",
+       "spawnObserved": true,
+       "streamsSettled": true,
+       "stderr": "",
+       "exitCode": 0,
+       "signal": null,
+       "exitedAt": "<time>",
+       "closedAt": "<time>"
+      },
+      {
+       "purpose": "screenshot",
+       "pid": 4030,
+       "startedAt": "<time>",
+       "spawnObserved": true,
+       "streamsSettled": true,
+       "stderr": "",
+       "exitCode": 0,
+       "signal": null,
+       "exitedAt": "<time>",
+       "closedAt": "<time>"
+      },
+      {
+       "purpose": "screenshot",
+       "pid": 4031,
+       "startedAt": "<time>",
+       "spawnObserved": true,
+       "streamsSettled": true,
+       "stderr": "",
+       "exitCode": 0,
+       "signal": null,
+       "exitedAt": "<time>",
+       "closedAt": "<time>"
+      },
+      {
+       "purpose": "screenshot",
+       "pid": 4032,
+       "startedAt": "<time>",
+       "spawnObserved": true,
+       "streamsSettled": true,
+       "stderr": "",
+       "exitCode": 0,
+       "signal": null,
+       "exitedAt": "<time>",
+       "closedAt": "<time>"
+      },
+      {
+       "purpose": "screenshot",
+       "pid": 4033,
+       "startedAt": "<time>",
+       "spawnObserved": true,
+       "streamsSettled": true,
+       "stderr": "",
+       "exitCode": 0,
+       "signal": null,
+       "exitedAt": "<time>",
+       "closedAt": "<time>"
+      }
+     ],
+     "sampleEvidence": "encoded-output",
+     "sourceGeneration": 1,
+     "sourceClock": "ffmpeg-relative-input"
+    }
+   }
+  },
+  {
+   "event": {
+    "event": "closed",
+    "sessionId": "<session-id>",
+    "stateSequence": 36,
+    "devicesReleased": true
+   }
+  },
+  {
+   "answer": null
+  }
+ ],
+ "launched": [
+  {
+   "purpose": "video-capabilities",
+   "executable": "/test-only/ffmpeg",
+   "args": [
+    "-hide_banner",
+    "-loglevel",
+    "info",
+    "-nostats",
+    "-xerror",
+    "-max_alloc",
+    "67108864",
+    "-nostdin",
+    "-f",
+    "v4l2",
+    "-list_formats",
+    "all",
+    "-i",
+    "/dev/fd/6"
+   ],
+   "pipes": [
+    "1"
+   ],
+   "deviceFd": 100,
+   "inputs": [],
+   "stops": 0,
+   "closed": true
+  },
+  {
+   "purpose": "preview",
+   "executable": "/test-only/ffmpeg",
+   "args": [
+    "-hide_banner",
+    "-loglevel",
+    "info",
+    "-nostats",
+    "-xerror",
+    "-max_alloc",
+    "67108864",
+    "-copyts",
+    "-start_at_zero",
+    "-f",
+    "v4l2",
+    "-i",
+    "/dev/fd/6",
+    "-map",
+    "0:v:0",
+    "-an",
+    "-c:v",
+    "mjpeg",
+    "-q:v",
+    "3",
+    "-pix_fmt",
+    "yuvj420p",
+    "-enc_time_base",
+    "1:1000000",
+    "-fps_mode",
+    "passthrough",
+    "-f",
+    "tee",
+    "[f=image2pipe:flush_packets=1]pipe:1|[f=framehash:hash=sha256:format_version=1:flush_packets=1]pipe:3"
+   ],
+   "pipes": [
+    "1",
+    "3"
+   ],
+   "deviceFd": 101,
+   "inputs": [],
+   "stops": 1,
+   "closed": true
+  },
+  {
+   "purpose": "screenshot",
+   "executable": "/test-only/ffmpeg",
+   "args": [
+    "-hide_banner",
+    "-loglevel",
+    "info",
+    "-nostats",
+    "-xerror",
+    "-max_alloc",
+    "67108864",
+    "-f",
+    "image2pipe",
+    "-c:v",
+    "mjpeg",
+    "-i",
+    "pipe:0",
+    "-frames:v",
+    "1",
+    "-c:v",
+    "png",
+    "-f",
+    "image2pipe",
+    "pipe:1"
+   ],
+   "pipes": [
+    "1"
+   ],
+   "deviceFd": null,
+   "inputs": [
+    "<the JPEG frame>"
+   ],
+   "stops": 0,
+   "closed": true
+  },
+  {
+   "purpose": "screenshot",
+   "executable": "/test-only/ffmpeg",
+   "args": [
+    "-hide_banner",
+    "-loglevel",
+    "info",
+    "-nostats",
+    "-xerror",
+    "-max_alloc",
+    "67108864",
+    "-f",
+    "image2pipe",
+    "-c:v",
+    "mjpeg",
+    "-i",
+    "pipe:0",
+    "-frames:v",
+    "1",
+    "-c:v",
+    "png",
+    "-f",
+    "image2pipe",
+    "pipe:1"
+   ],
+   "pipes": [
+    "1"
+   ],
+   "deviceFd": null,
+   "inputs": [
+    "<the JPEG frame>"
+   ],
+   "stops": 0,
+   "closed": true
+  },
+  {
+   "purpose": "screenshot",
+   "executable": "/test-only/ffmpeg",
+   "args": [
+    "-hide_banner",
+    "-loglevel",
+    "info",
+    "-nostats",
+    "-xerror",
+    "-max_alloc",
+    "67108864",
+    "-f",
+    "image2pipe",
+    "-c:v",
+    "mjpeg",
+    "-i",
+    "pipe:0",
+    "-frames:v",
+    "1",
+    "-c:v",
+    "png",
+    "-f",
+    "image2pipe",
+    "pipe:1"
+   ],
+   "pipes": [
+    "1"
+   ],
+   "deviceFd": null,
+   "inputs": [
+    "<the JPEG frame>"
+   ],
+   "stops": 0,
+   "closed": true
+  },
+  {
+   "purpose": "screenshot",
+   "executable": "/test-only/ffmpeg",
+   "args": [
+    "-hide_banner",
+    "-loglevel",
+    "info",
+    "-nostats",
+    "-xerror",
+    "-max_alloc",
+    "67108864",
+    "-f",
+    "image2pipe",
+    "-c:v",
+    "mjpeg",
+    "-i",
+    "pipe:0",
+    "-frames:v",
+    "1",
+    "-c:v",
+    "png",
+    "-f",
+    "image2pipe",
+    "pipe:1"
+   ],
+   "pipes": [
+    "1"
+   ],
+   "deviceFd": null,
+   "inputs": [
+    "<the JPEG frame>"
+   ],
+   "stops": 0,
+   "closed": true
+  },
+  {
+   "purpose": "screenshot",
+   "executable": "/test-only/ffmpeg",
+   "args": [
+    "-hide_banner",
+    "-loglevel",
+    "info",
+    "-nostats",
+    "-xerror",
+    "-max_alloc",
+    "67108864",
+    "-f",
+    "image2pipe",
+    "-c:v",
+    "mjpeg",
+    "-i",
+    "pipe:0",
+    "-frames:v",
+    "1",
+    "-c:v",
+    "png",
+    "-f",
+    "image2pipe",
+    "pipe:1"
+   ],
+   "pipes": [
+    "1"
+   ],
+   "deviceFd": null,
+   "inputs": [
+    "<the JPEG frame>"
+   ],
+   "stops": 0,
+   "closed": true
+  },
+  {
+   "purpose": "screenshot",
+   "executable": "/test-only/ffmpeg",
+   "args": [
+    "-hide_banner",
+    "-loglevel",
+    "info",
+    "-nostats",
+    "-xerror",
+    "-max_alloc",
+    "67108864",
+    "-f",
+    "image2pipe",
+    "-c:v",
+    "mjpeg",
+    "-i",
+    "pipe:0",
+    "-frames:v",
+    "1",
+    "-c:v",
+    "png",
+    "-f",
+    "image2pipe",
+    "pipe:1"
+   ],
+   "pipes": [
+    "1"
+   ],
+   "deviceFd": null,
+   "inputs": [
+    "<the JPEG frame>"
+   ],
+   "stops": 0,
+   "closed": true
+  },
+  {
+   "purpose": "screenshot",
+   "executable": "/test-only/ffmpeg",
+   "args": [
+    "-hide_banner",
+    "-loglevel",
+    "info",
+    "-nostats",
+    "-xerror",
+    "-max_alloc",
+    "67108864",
+    "-f",
+    "image2pipe",
+    "-c:v",
+    "mjpeg",
+    "-i",
+    "pipe:0",
+    "-frames:v",
+    "1",
+    "-c:v",
+    "png",
+    "-f",
+    "image2pipe",
+    "pipe:1"
+   ],
+   "pipes": [
+    "1"
+   ],
+   "deviceFd": null,
+   "inputs": [
+    "<the JPEG frame>"
+   ],
+   "stops": 0,
+   "closed": true
+  },
+  {
+   "purpose": "screenshot",
+   "executable": "/test-only/ffmpeg",
+   "args": [
+    "-hide_banner",
+    "-loglevel",
+    "info",
+    "-nostats",
+    "-xerror",
+    "-max_alloc",
+    "67108864",
+    "-f",
+    "image2pipe",
+    "-c:v",
+    "mjpeg",
+    "-i",
+    "pipe:0",
+    "-frames:v",
+    "1",
+    "-c:v",
+    "png",
+    "-f",
+    "image2pipe",
+    "pipe:1"
+   ],
+   "pipes": [
+    "1"
+   ],
+   "deviceFd": null,
+   "inputs": [
+    "<the JPEG frame>"
+   ],
+   "stops": 0,
+   "closed": true
+  },
+  {
+   "purpose": "screenshot",
+   "executable": "/test-only/ffmpeg",
+   "args": [
+    "-hide_banner",
+    "-loglevel",
+    "info",
+    "-nostats",
+    "-xerror",
+    "-max_alloc",
+    "67108864",
+    "-f",
+    "image2pipe",
+    "-c:v",
+    "mjpeg",
+    "-i",
+    "pipe:0",
+    "-frames:v",
+    "1",
+    "-c:v",
+    "png",
+    "-f",
+    "image2pipe",
+    "pipe:1"
+   ],
+   "pipes": [
+    "1"
+   ],
+   "deviceFd": null,
+   "inputs": [
+    "<the JPEG frame>"
+   ],
+   "stops": 0,
+   "closed": true
+  },
+  {
+   "purpose": "screenshot",
+   "executable": "/test-only/ffmpeg",
+   "args": [
+    "-hide_banner",
+    "-loglevel",
+    "info",
+    "-nostats",
+    "-xerror",
+    "-max_alloc",
+    "67108864",
+    "-f",
+    "image2pipe",
+    "-c:v",
+    "mjpeg",
+    "-i",
+    "pipe:0",
+    "-frames:v",
+    "1",
+    "-c:v",
+    "png",
+    "-f",
+    "image2pipe",
+    "pipe:1"
+   ],
+   "pipes": [
+    "1"
+   ],
+   "deviceFd": null,
+   "inputs": [
+    "<the JPEG frame>"
+   ],
+   "stops": 0,
+   "closed": true
+  },
+  {
+   "purpose": "screenshot",
+   "executable": "/test-only/ffmpeg",
+   "args": [
+    "-hide_banner",
+    "-loglevel",
+    "info",
+    "-nostats",
+    "-xerror",
+    "-max_alloc",
+    "67108864",
+    "-f",
+    "image2pipe",
+    "-c:v",
+    "mjpeg",
+    "-i",
+    "pipe:0",
+    "-frames:v",
+    "1",
+    "-c:v",
+    "png",
+    "-f",
+    "image2pipe",
+    "pipe:1"
+   ],
+   "pipes": [
+    "1"
+   ],
+   "deviceFd": null,
+   "inputs": [
+    "<the JPEG frame>"
+   ],
+   "stops": 0,
+   "closed": true
+  },
+  {
+   "purpose": "screenshot",
+   "executable": "/test-only/ffmpeg",
+   "args": [
+    "-hide_banner",
+    "-loglevel",
+    "info",
+    "-nostats",
+    "-xerror",
+    "-max_alloc",
+    "67108864",
+    "-f",
+    "image2pipe",
+    "-c:v",
+    "mjpeg",
+    "-i",
+    "pipe:0",
+    "-frames:v",
+    "1",
+    "-c:v",
+    "png",
+    "-f",
+    "image2pipe",
+    "pipe:1"
+   ],
+   "pipes": [
+    "1"
+   ],
+   "deviceFd": null,
+   "inputs": [
+    "<the JPEG frame>"
+   ],
+   "stops": 0,
+   "closed": true
+  },
+  {
+   "purpose": "screenshot",
+   "executable": "/test-only/ffmpeg",
+   "args": [
+    "-hide_banner",
+    "-loglevel",
+    "info",
+    "-nostats",
+    "-xerror",
+    "-max_alloc",
+    "67108864",
+    "-f",
+    "image2pipe",
+    "-c:v",
+    "mjpeg",
+    "-i",
+    "pipe:0",
+    "-frames:v",
+    "1",
+    "-c:v",
+    "png",
+    "-f",
+    "image2pipe",
+    "pipe:1"
+   ],
+   "pipes": [
+    "1"
+   ],
+   "deviceFd": null,
+   "inputs": [
+    "<the JPEG frame>"
+   ],
+   "stops": 0,
+   "closed": true
+  },
+  {
+   "purpose": "screenshot",
+   "executable": "/test-only/ffmpeg",
+   "args": [
+    "-hide_banner",
+    "-loglevel",
+    "info",
+    "-nostats",
+    "-xerror",
+    "-max_alloc",
+    "67108864",
+    "-f",
+    "image2pipe",
+    "-c:v",
+    "mjpeg",
+    "-i",
+    "pipe:0",
+    "-frames:v",
+    "1",
+    "-c:v",
+    "png",
+    "-f",
+    "image2pipe",
+    "pipe:1"
+   ],
+   "pipes": [
+    "1"
+   ],
+   "deviceFd": null,
+   "inputs": [
+    "<the JPEG frame>"
+   ],
+   "stops": 0,
+   "closed": true
+  },
+  {
+   "purpose": "screenshot",
+   "executable": "/test-only/ffmpeg",
+   "args": [
+    "-hide_banner",
+    "-loglevel",
+    "info",
+    "-nostats",
+    "-xerror",
+    "-max_alloc",
+    "67108864",
+    "-f",
+    "image2pipe",
+    "-c:v",
+    "mjpeg",
+    "-i",
+    "pipe:0",
+    "-frames:v",
+    "1",
+    "-c:v",
+    "png",
+    "-f",
+    "image2pipe",
+    "pipe:1"
+   ],
+   "pipes": [
+    "1"
+   ],
+   "deviceFd": null,
+   "inputs": [
+    "<the JPEG frame>"
+   ],
+   "stops": 0,
+   "closed": true
+  },
+  {
+   "purpose": "screenshot",
+   "executable": "/test-only/ffmpeg",
+   "args": [
+    "-hide_banner",
+    "-loglevel",
+    "info",
+    "-nostats",
+    "-xerror",
+    "-max_alloc",
+    "67108864",
+    "-f",
+    "image2pipe",
+    "-c:v",
+    "mjpeg",
+    "-i",
+    "pipe:0",
+    "-frames:v",
+    "1",
+    "-c:v",
+    "png",
+    "-f",
+    "image2pipe",
+    "pipe:1"
+   ],
+   "pipes": [
+    "1"
+   ],
+   "deviceFd": null,
+   "inputs": [
+    "<the JPEG frame>"
+   ],
+   "stops": 0,
+   "closed": true
+  },
+  {
+   "purpose": "screenshot",
+   "executable": "/test-only/ffmpeg",
+   "args": [
+    "-hide_banner",
+    "-loglevel",
+    "info",
+    "-nostats",
+    "-xerror",
+    "-max_alloc",
+    "67108864",
+    "-f",
+    "image2pipe",
+    "-c:v",
+    "mjpeg",
+    "-i",
+    "pipe:0",
+    "-frames:v",
+    "1",
+    "-c:v",
+    "png",
+    "-f",
+    "image2pipe",
+    "pipe:1"
+   ],
+   "pipes": [
+    "1"
+   ],
+   "deviceFd": null,
+   "inputs": [
+    "<the JPEG frame>"
+   ],
+   "stops": 0,
+   "closed": true
+  },
+  {
+   "purpose": "screenshot",
+   "executable": "/test-only/ffmpeg",
+   "args": [
+    "-hide_banner",
+    "-loglevel",
+    "info",
+    "-nostats",
+    "-xerror",
+    "-max_alloc",
+    "67108864",
+    "-f",
+    "image2pipe",
+    "-c:v",
+    "mjpeg",
+    "-i",
+    "pipe:0",
+    "-frames:v",
+    "1",
+    "-c:v",
+    "png",
+    "-f",
+    "image2pipe",
+    "pipe:1"
+   ],
+   "pipes": [
+    "1"
+   ],
+   "deviceFd": null,
+   "inputs": [
+    "<the JPEG frame>"
+   ],
+   "stops": 0,
+   "closed": true
+  },
+  {
+   "purpose": "screenshot",
+   "executable": "/test-only/ffmpeg",
+   "args": [
+    "-hide_banner",
+    "-loglevel",
+    "info",
+    "-nostats",
+    "-xerror",
+    "-max_alloc",
+    "67108864",
+    "-f",
+    "image2pipe",
+    "-c:v",
+    "mjpeg",
+    "-i",
+    "pipe:0",
+    "-frames:v",
+    "1",
+    "-c:v",
+    "png",
+    "-f",
+    "image2pipe",
+    "pipe:1"
+   ],
+   "pipes": [
+    "1"
+   ],
+   "deviceFd": null,
+   "inputs": [
+    "<the JPEG frame>"
+   ],
+   "stops": 0,
+   "closed": true
+  },
+  {
+   "purpose": "screenshot",
+   "executable": "/test-only/ffmpeg",
+   "args": [
+    "-hide_banner",
+    "-loglevel",
+    "info",
+    "-nostats",
+    "-xerror",
+    "-max_alloc",
+    "67108864",
+    "-f",
+    "image2pipe",
+    "-c:v",
+    "mjpeg",
+    "-i",
+    "pipe:0",
+    "-frames:v",
+    "1",
+    "-c:v",
+    "png",
+    "-f",
+    "image2pipe",
+    "pipe:1"
+   ],
+   "pipes": [
+    "1"
+   ],
+   "deviceFd": null,
+   "inputs": [
+    "<the JPEG frame>"
+   ],
+   "stops": 0,
+   "closed": true
+  },
+  {
+   "purpose": "screenshot",
+   "executable": "/test-only/ffmpeg",
+   "args": [
+    "-hide_banner",
+    "-loglevel",
+    "info",
+    "-nostats",
+    "-xerror",
+    "-max_alloc",
+    "67108864",
+    "-f",
+    "image2pipe",
+    "-c:v",
+    "mjpeg",
+    "-i",
+    "pipe:0",
+    "-frames:v",
+    "1",
+    "-c:v",
+    "png",
+    "-f",
+    "image2pipe",
+    "pipe:1"
+   ],
+   "pipes": [
+    "1"
+   ],
+   "deviceFd": null,
+   "inputs": [
+    "<the JPEG frame>"
+   ],
+   "stops": 0,
+   "closed": true
+  },
+  {
+   "purpose": "screenshot",
+   "executable": "/test-only/ffmpeg",
+   "args": [
+    "-hide_banner",
+    "-loglevel",
+    "info",
+    "-nostats",
+    "-xerror",
+    "-max_alloc",
+    "67108864",
+    "-f",
+    "image2pipe",
+    "-c:v",
+    "mjpeg",
+    "-i",
+    "pipe:0",
+    "-frames:v",
+    "1",
+    "-c:v",
+    "png",
+    "-f",
+    "image2pipe",
+    "pipe:1"
+   ],
+   "pipes": [
+    "1"
+   ],
+   "deviceFd": null,
+   "inputs": [
+    "<the JPEG frame>"
+   ],
+   "stops": 0,
+   "closed": true
+  },
+  {
+   "purpose": "screenshot",
+   "executable": "/test-only/ffmpeg",
+   "args": [
+    "-hide_banner",
+    "-loglevel",
+    "info",
+    "-nostats",
+    "-xerror",
+    "-max_alloc",
+    "67108864",
+    "-f",
+    "image2pipe",
+    "-c:v",
+    "mjpeg",
+    "-i",
+    "pipe:0",
+    "-frames:v",
+    "1",
+    "-c:v",
+    "png",
+    "-f",
+    "image2pipe",
+    "pipe:1"
+   ],
+   "pipes": [
+    "1"
+   ],
+   "deviceFd": null,
+   "inputs": [
+    "<the JPEG frame>"
+   ],
+   "stops": 0,
+   "closed": true
+  },
+  {
+   "purpose": "screenshot",
+   "executable": "/test-only/ffmpeg",
+   "args": [
+    "-hide_banner",
+    "-loglevel",
+    "info",
+    "-nostats",
+    "-xerror",
+    "-max_alloc",
+    "67108864",
+    "-f",
+    "image2pipe",
+    "-c:v",
+    "mjpeg",
+    "-i",
+    "pipe:0",
+    "-frames:v",
+    "1",
+    "-c:v",
+    "png",
+    "-f",
+    "image2pipe",
+    "pipe:1"
+   ],
+   "pipes": [
+    "1"
+   ],
+   "deviceFd": null,
+   "inputs": [
+    "<the JPEG frame>"
+   ],
+   "stops": 0,
+   "closed": true
+  },
+  {
+   "purpose": "screenshot",
+   "executable": "/test-only/ffmpeg",
+   "args": [
+    "-hide_banner",
+    "-loglevel",
+    "info",
+    "-nostats",
+    "-xerror",
+    "-max_alloc",
+    "67108864",
+    "-f",
+    "image2pipe",
+    "-c:v",
+    "mjpeg",
+    "-i",
+    "pipe:0",
+    "-frames:v",
+    "1",
+    "-c:v",
+    "png",
+    "-f",
+    "image2pipe",
+    "pipe:1"
+   ],
+   "pipes": [
+    "1"
+   ],
+   "deviceFd": null,
+   "inputs": [
+    "<the JPEG frame>"
+   ],
+   "stops": 0,
+   "closed": true
+  },
+  {
+   "purpose": "screenshot",
+   "executable": "/test-only/ffmpeg",
+   "args": [
+    "-hide_banner",
+    "-loglevel",
+    "info",
+    "-nostats",
+    "-xerror",
+    "-max_alloc",
+    "67108864",
+    "-f",
+    "image2pipe",
+    "-c:v",
+    "mjpeg",
+    "-i",
+    "pipe:0",
+    "-frames:v",
+    "1",
+    "-c:v",
+    "png",
+    "-f",
+    "image2pipe",
+    "pipe:1"
+   ],
+   "pipes": [
+    "1"
+   ],
+   "deviceFd": null,
+   "inputs": [
+    "<the JPEG frame>"
+   ],
+   "stops": 0,
+   "closed": true
+  },
+  {
+   "purpose": "screenshot",
+   "executable": "/test-only/ffmpeg",
+   "args": [
+    "-hide_banner",
+    "-loglevel",
+    "info",
+    "-nostats",
+    "-xerror",
+    "-max_alloc",
+    "67108864",
+    "-f",
+    "image2pipe",
+    "-c:v",
+    "mjpeg",
+    "-i",
+    "pipe:0",
+    "-frames:v",
+    "1",
+    "-c:v",
+    "png",
+    "-f",
+    "image2pipe",
+    "pipe:1"
+   ],
+   "pipes": [
+    "1"
+   ],
+   "deviceFd": null,
+   "inputs": [
+    "<the JPEG frame>"
+   ],
+   "stops": 0,
+   "closed": true
+  },
+  {
+   "purpose": "screenshot",
+   "executable": "/test-only/ffmpeg",
+   "args": [
+    "-hide_banner",
+    "-loglevel",
+    "info",
+    "-nostats",
+    "-xerror",
+    "-max_alloc",
+    "67108864",
+    "-f",
+    "image2pipe",
+    "-c:v",
+    "mjpeg",
+    "-i",
+    "pipe:0",
+    "-frames:v",
+    "1",
+    "-c:v",
+    "png",
+    "-f",
+    "image2pipe",
+    "pipe:1"
+   ],
+   "pipes": [
+    "1"
+   ],
+   "deviceFd": null,
+   "inputs": [
+    "<the JPEG frame>"
+   ],
+   "stops": 0,
+   "closed": true
+  },
+  {
+   "purpose": "screenshot",
+   "executable": "/test-only/ffmpeg",
+   "args": [
+    "-hide_banner",
+    "-loglevel",
+    "info",
+    "-nostats",
+    "-xerror",
+    "-max_alloc",
+    "67108864",
+    "-f",
+    "image2pipe",
+    "-c:v",
+    "mjpeg",
+    "-i",
+    "pipe:0",
+    "-frames:v",
+    "1",
+    "-c:v",
+    "png",
+    "-f",
+    "image2pipe",
+    "pipe:1"
+   ],
+   "pipes": [
+    "1"
+   ],
+   "deviceFd": null,
+   "inputs": [
+    "<the JPEG frame>"
+   ],
+   "stops": 0,
+   "closed": true
+  },
+  {
+   "purpose": "screenshot",
+   "executable": "/test-only/ffmpeg",
+   "args": [
+    "-hide_banner",
+    "-loglevel",
+    "info",
+    "-nostats",
+    "-xerror",
+    "-max_alloc",
+    "67108864",
+    "-f",
+    "image2pipe",
+    "-c:v",
+    "mjpeg",
+    "-i",
+    "pipe:0",
+    "-frames:v",
+    "1",
+    "-c:v",
+    "png",
+    "-f",
+    "image2pipe",
+    "pipe:1"
+   ],
+   "pipes": [
+    "1"
+   ],
+   "deviceFd": null,
+   "inputs": [
+    "<the JPEG frame>"
+   ],
+   "stops": 0,
+   "closed": true
+  },
+  {
+   "purpose": "screenshot",
+   "executable": "/test-only/ffmpeg",
+   "args": [
+    "-hide_banner",
+    "-loglevel",
+    "info",
+    "-nostats",
+    "-xerror",
+    "-max_alloc",
+    "67108864",
+    "-f",
+    "image2pipe",
+    "-c:v",
+    "mjpeg",
+    "-i",
+    "pipe:0",
+    "-frames:v",
+    "1",
+    "-c:v",
+    "png",
+    "-f",
+    "image2pipe",
+    "pipe:1"
+   ],
+   "pipes": [
+    "1"
+   ],
+   "deviceFd": null,
+   "inputs": [
+    "<the JPEG frame>"
+   ],
+   "stops": 0,
+   "closed": true
+  },
+  {
+   "purpose": "screenshot",
+   "executable": "/test-only/ffmpeg",
+   "args": [
+    "-hide_banner",
+    "-loglevel",
+    "info",
+    "-nostats",
+    "-xerror",
+    "-max_alloc",
+    "67108864",
+    "-f",
+    "image2pipe",
+    "-c:v",
+    "mjpeg",
+    "-i",
+    "pipe:0",
+    "-frames:v",
+    "1",
+    "-c:v",
+    "png",
+    "-f",
+    "image2pipe",
+    "pipe:1"
+   ],
+   "pipes": [
+    "1"
+   ],
+   "deviceFd": null,
+   "inputs": [
+    "<the JPEG frame>"
+   ],
+   "stops": 0,
+   "closed": true
+  }
+ ],
+ "descriptors": [
+  {
+   "node": "video0",
+   "fd": 100,
+   "closed": true
+  },
+  {
+   "node": "video0",
+   "fd": 101,
+   "closed": true
+  }
+ ],
+ "files": [
+  {
+   "name": "snapshot-<uuid-10>.png",
+   "mode": "600",
+   "bytes": 84,
+   "sha256": "<the PNG screenshot>"
+  },
+  {
+   "name": "snapshot-<uuid-11>.png",
+   "mode": "600",
+   "bytes": 84,
+   "sha256": "<the PNG screenshot>"
+  },
+  {
+   "name": "snapshot-<uuid-12>.png",
+   "mode": "600",
+   "bytes": 84,
+   "sha256": "<the PNG screenshot>"
+  },
+  {
+   "name": "snapshot-<uuid-13>.png",
+   "mode": "600",
+   "bytes": 84,
+   "sha256": "<the PNG screenshot>"
+  },
+  {
+   "name": "snapshot-<uuid-14>.png",
+   "mode": "600",
+   "bytes": 84,
+   "sha256": "<the PNG screenshot>"
+  },
+  {
+   "name": "snapshot-<uuid-15>.png",
+   "mode": "600",
+   "bytes": 84,
+   "sha256": "<the PNG screenshot>"
+  },
+  {
+   "name": "snapshot-<uuid-16>.png",
+   "mode": "600",
+   "bytes": 84,
+   "sha256": "<the PNG screenshot>"
+  },
+  {
+   "name": "snapshot-<uuid-17>.png",
+   "mode": "600",
+   "bytes": 84,
+   "sha256": "<the PNG screenshot>"
+  },
+  {
+   "name": "snapshot-<uuid-18>.png",
+   "mode": "600",
+   "bytes": 84,
+   "sha256": "<the PNG screenshot>"
+  },
+  {
+   "name": "snapshot-<uuid-19>.png",
+   "mode": "600",
+   "bytes": 84,
+   "sha256": "<the PNG screenshot>"
+  },
+  {
+   "name": "snapshot-<uuid-20>.png",
+   "mode": "600",
+   "bytes": 84,
+   "sha256": "<the PNG screenshot>"
+  },
+  {
+   "name": "snapshot-<uuid-21>.png",
+   "mode": "600",
+   "bytes": 84,
+   "sha256": "<the PNG screenshot>"
+  },
+  {
+   "name": "snapshot-<uuid-22>.png",
+   "mode": "600",
+   "bytes": 84,
+   "sha256": "<the PNG screenshot>"
+  },
+  {
+   "name": "snapshot-<uuid-23>.png",
+   "mode": "600",
+   "bytes": 84,
+   "sha256": "<the PNG screenshot>"
+  },
+  {
+   "name": "snapshot-<uuid-24>.png",
+   "mode": "600",
+   "bytes": 84,
+   "sha256": "<the PNG screenshot>"
+  },
+  {
+   "name": "snapshot-<uuid-25>.png",
+   "mode": "600",
+   "bytes": 84,
+   "sha256": "<the PNG screenshot>"
+  },
+  {
+   "name": "snapshot-<uuid-26>.png",
+   "mode": "600",
+   "bytes": 84,
+   "sha256": "<the PNG screenshot>"
+  },
+  {
+   "name": "snapshot-<uuid-27>.png",
+   "mode": "600",
+   "bytes": 84,
+   "sha256": "<the PNG screenshot>"
+  },
+  {
+   "name": "snapshot-<uuid-28>.png",
+   "mode": "600",
+   "bytes": 84,
+   "sha256": "<the PNG screenshot>"
+  },
+  {
+   "name": "snapshot-<uuid-29>.png",
+   "mode": "600",
+   "bytes": 84,
+   "sha256": "<the PNG screenshot>"
+  },
+  {
+   "name": "snapshot-<uuid-2>.png",
+   "mode": "600",
+   "bytes": 84,
+   "sha256": "<the PNG screenshot>"
+  },
+  {
+   "name": "snapshot-<uuid-30>.png",
+   "mode": "600",
+   "bytes": 84,
+   "sha256": "<the PNG screenshot>"
+  },
+  {
+   "name": "snapshot-<uuid-31>.png",
+   "mode": "600",
+   "bytes": 84,
+   "sha256": "<the PNG screenshot>"
+  },
+  {
+   "name": "snapshot-<uuid-32>.png",
+   "mode": "600",
+   "bytes": 84,
+   "sha256": "<the PNG screenshot>"
+  },
+  {
+   "name": "snapshot-<uuid-33>.png",
+   "mode": "600",
+   "bytes": 84,
+   "sha256": "<the PNG screenshot>"
+  },
+  {
+   "name": "snapshot-<uuid-3>.png",
+   "mode": "600",
+   "bytes": 84,
+   "sha256": "<the PNG screenshot>"
+  },
+  {
+   "name": "snapshot-<uuid-4>.png",
+   "mode": "600",
+   "bytes": 84,
+   "sha256": "<the PNG screenshot>"
+  },
+  {
+   "name": "snapshot-<uuid-5>.png",
+   "mode": "600",
+   "bytes": 84,
+   "sha256": "<the PNG screenshot>"
+  },
+  {
+   "name": "snapshot-<uuid-6>.png",
+   "mode": "600",
+   "bytes": 84,
+   "sha256": "<the PNG screenshot>"
+  },
+  {
+   "name": "snapshot-<uuid-7>.png",
+   "mode": "600",
+   "bytes": 84,
+   "sha256": "<the PNG screenshot>"
+  },
+  {
+   "name": "snapshot-<uuid-8>.png",
+   "mode": "600",
+   "bytes": 84,
+   "sha256": "<the PNG screenshot>"
+  },
+  {
+   "name": "snapshot-<uuid-9>.png",
+   "mode": "600",
+   "bytes": 84,
+   "sha256": "<the PNG screenshot>"
+  }
+ ]
+}

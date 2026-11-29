@@ -18,6 +18,12 @@ Every change to the engine raises its version, `version` in `package.json` (2.0.
 version first. A note in this file is not a change to the engine. 2.0.0, the first version named `hermretro-engine`,
 holds every change since ModRetro's 1.0.34.
 
+## 2.0.36
+
+- device-capture/linux-helper.js: its FFmpeg command lines in linux-ffmpeg.js and a recording's file, writer and
+  reports in linux-recording.js (behaviour unchanged, pinned by tests/engine/linux-helper.test.mjs); linux-helper.js
+  under 600 lines
+
 ## 2.0.35
 
 - emulator/emulator-limits.js, scripts/emulator_worker.py: the montage duration cap and the branch ID, checkpoint

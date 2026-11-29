@@ -1,0 +1,80 @@
+{
+ "transcript": [
+  {
+   "request": "list"
+  },
+  {
+   "event": {
+    "event": "fatal",
+    "sessionId": "<session-id>",
+    "error": {
+     "code": "LINUX_CLOSE_UNKNOWN",
+     "message": "Linux video descriptor closure is unconfirmed."
+    },
+    "devicesReleased": false
+   }
+  },
+  {
+   "error": {
+    "message": "Linux video descriptor closure is unconfirmed.",
+    "code": "LINUX_CLOSE_UNKNOWN",
+    "uncertain": true
+   }
+  },
+  {
+   "request": "status"
+  },
+  {
+   "error": {
+    "message": "Linux capture is closing."
+   }
+  },
+  {
+   "request": "close"
+  },
+  {
+   "error": {
+    "message": "Linux video descriptor closure is unconfirmed.",
+    "code": "LINUX_CLOSE_UNKNOWN",
+    "uncertain": true
+   }
+  }
+ ],
+ "launched": [
+  {
+   "purpose": "video-capabilities",
+   "executable": "/test-only/ffmpeg",
+   "args": [
+    "-hide_banner",
+    "-loglevel",
+    "info",
+    "-nostats",
+    "-xerror",
+    "-max_alloc",
+    "67108864",
+    "-nostdin",
+    "-f",
+    "v4l2",
+    "-list_formats",
+    "all",
+    "-i",
+    "/dev/fd/6"
+   ],
+   "pipes": [
+    "1"
+   ],
+   "deviceFd": 100,
+   "inputs": [],
+   "stops": 1,
+   "closed": true
+  }
+ ],
+ "descriptors": [
+  {
+   "node": "video0",
+   "fd": 100,
+   "closed": false
+  }
+ ],
+ "files": []
+}
