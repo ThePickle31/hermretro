@@ -50,24 +50,18 @@ function findings(answer) {
 }
 
 export function ReviewCard({ ctx, answer, jobs, games, onClose }) {
-  // { requestId, mode }: the install this card started, or (mode null) one of this game that was already running
-  // when the card was shown, which it follows the same way.
+  // { requestId, mode }: the install this card started. Only its outcome closes the card or stops its actions; any
+  // install of this game running now (another window's, or one started before this card was read) shows as progress
+  // and blocks a second one.
   const [asked, setAsked] = useState(null)
   const job = asked ? jobs[asked.requestId] : null
+  const live = Object.values(jobs).find(each => each.kind === 'install' && each.game === answer.id && running(each)) ?? null
   const holders = answer.alreadyInstalled ?? []
   const same = holders.find(holder => holder.sameSource) ?? null
   const holderGame = same ? games.find(game => game.id === same.id) : null
   const holderJob = holderGame ? jobFor(jobs, holderGame) : null
   const moved = job?.state === 'failed' && job.error?.code === 'SOURCE_MOVED'
-  const busy = running(job) || running(holderJob)
-
-  useEffect(() => {
-    const already = asked ? null : Object.values(jobs).find(each => each.kind === 'install' && each.game === answer.id && running(each))
-
-    if (already) {
-      setAsked({ requestId: already.id, mode: null })
-    }
-  }, [jobs])
+  const busy = running(job) || running(holderJob) || Boolean(live)
 
   useEffect(() => {
     if (job?.state === 'succeeded' || job?.state === 'needsChoice') {
@@ -130,7 +124,7 @@ export function ReviewCard({ ctx, answer, jobs, games, onClose }) {
           jsx('ul', { className: 'cs-dl-findings', children: findings(answer).map(finding => jsx('li', { children: finding.message }, finding.message ?? finding.code)) }),
           jsxs('div', {
             className: 'cs-dl-actions',
-            children: [...actions, running(job) && !asked.mode ? jsxs('span', { className: 'cs-gst', children: [jsx('i', {}), jobLabel(job)] }, 'job') : null, code, jsx(Button, { disabled: busy, onClick: onClose, size: 'sm', variant: 'ghost', children: 'Cancel' }, 'cancel')]
+            children: [...actions, live && !(running(job) && live.id === job.id) ? jsxs('span', { className: 'cs-gst', children: [jsx('i', {}), jobLabel(live)] }, 'job') : null, code, jsx(Button, { disabled: busy, onClick: onClose, size: 'sm', variant: 'ghost', children: 'Cancel' }, 'cancel')]
           })
         ]
       })

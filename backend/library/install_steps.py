@@ -98,15 +98,19 @@ def staging(games: Path) -> Path:
 
 def fetch(source: Source, workspace: Path, commit: str | None = None) -> tuple[Path, str, dict, float]:
     """Fetch ``source`` into ``workspace/clone``, check its tree, check it out and read its card: ``(the game's folder
-    in the checkout, commit, card, at)``, ``at`` when the fetch asked the remote, no later than it saw that commit
-    (what the update cache keeps it as, ``install_updates``: a check that saw the branch during the clone's transfer
-    keeps what it saw). A ``commit`` the branch is no longer at is refused (``SOURCE_MOVED``): what installs is what
-    was reviewed. An unsafe tree stops everything before checkout (``NOT_INSTALLABLE``)."""
+    in the checkout, commit, card, at)``. The branch's tip is read first (``ls-remote``, as the update check reads it)
+    and ``at`` is when that answer came, so the update cache orders it with the checks' own answers
+    (``install_updates``); the clone must then hold exactly that commit (``SOURCE_MOVED`` if the branch moved while it
+    fetched). A ``commit`` the branch is no longer at is refused (``SOURCE_MOVED``): what installs is what was
+    reviewed. An unsafe tree stops everything before checkout (``NOT_INSTALLABLE``)."""
     checkout = workspace / "clone"
+    seen = guard(lambda: install_git.remote_commit(source))
     at = time.time()
+    if commit is not None and seen != commit:
+        raise InstallError("SOURCE_MOVED", "The game changed since it was read; read it again.", commit=seen)
     head = guard(lambda: install_git.fetch(source, checkout))
-    if commit is not None and head != commit:
-        raise InstallError("SOURCE_MOVED", "The game changed since it was read; read it again.", commit=head)
+    if head != seen:
+        raise InstallError("SOURCE_MOVED", "The game changed while it was fetched; try again.", commit=head)
     entries = guard(lambda: install_git.tree(checkout, source.subdir))
     if not entries:
         raise InstallError(

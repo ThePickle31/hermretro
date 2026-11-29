@@ -116,11 +116,22 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
     assert.match(review().textContent, /Installing…/)
     assert.equal(section().querySelector('.cs-gcard'), null, 'one card for it')
   })
-  await tell(job({ id: installJob.requestId, kind: 'install', game: 'ab'.repeat(16), title: 'Space Game', state: 'succeeded', step: null, result: { ok: true } }))
+  await tell(job({ id: installJob.requestId, kind: 'install', game: 'ab'.repeat(16), title: 'Space Game', state: 'failed', step: null, error: { ok: false, code: 'SOURCE_MOVED', error: 'The game changed since it was read; read it again.' } }))
   await settle()
-  check('a finished install closes the review card and is no longer followed', () => {
+  check('an install this card did not start never decides it: its failure leaves the card\'s actions free', () => {
+    assert.ok(!button('Install game', review()).disabled)
+    assert.doesNotMatch(review().textContent, /Installing…/)
+    assert.equal(scenario.storage.gameJobs[installJob.requestId], undefined, 'and it is no longer followed')
+  })
+  scenario.byMethod['plugin.hermretro.game_install'] = params => ({ ok: true, job: job({ id: params.requestId, kind: 'install', game: params.identity, title: params.title }) })
+  await click('Install game', review())
+  await settle()
+  const ownJob = sent('game_install')
+  await tell(job({ id: ownJob.requestId, kind: 'install', game: 'ab'.repeat(16), title: 'Space Game', state: 'succeeded', step: null, result: { ok: true } }))
+  await settle()
+  check('its own install finished closes the review card, and it is no longer followed', () => {
     assert.equal(review(), null)
-    assert.equal(scenario.storage.gameJobs[installJob.requestId], undefined)
+    assert.equal(scenario.storage.gameJobs[ownJob.requestId], undefined)
   })
 
   // A link to a game already installed: Update or Installed, or the other source's refusal.

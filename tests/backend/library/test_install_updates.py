@@ -162,6 +162,24 @@ class Checking(Base):
         self.assertEqual(self.entry(root)["seen"]["commit"], newest[0])
         self.assertTrue(install_updates.update_info(root)["available"])
 
+    def test_an_update_that_read_the_tip_after_a_check_wins_over_it(self):
+        repo, root = self.installed()
+        self.new_version(repo)
+        real_tip, newest = install_git.remote_commit, []
+
+        def remote_commit(source):
+            if not newest:  # a check sees the branch, then it moves on before the update reads its tip
+                newest.append(None)  # the check's own read of the tip comes back here: let it through
+                with mock.patch.object(install_updates, "FLOOR_SECONDS", -1):
+                    run_batch(self.registry)
+                newest[0] = self.new_version(repo, "0.3.0", fill=3)
+            return real_tip(source)
+
+        with mock.patch.object(install_git, "remote_commit", side_effect=remote_commit):
+            self.update(root)
+        self.assertEqual(self.entry(root)["seen"]["commit"], newest[0])
+        self.assertFalse(install_updates.update_info(root)["available"], "never 0.3.0 → 0.2.0")
+
     def test_an_unreadable_cache_gives_no_update_field(self):
         _, root = self.installed()
         (paths.library_dir() / install_updates.CACHE).write_text("{not json")
