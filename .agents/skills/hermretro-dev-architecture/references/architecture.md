@@ -146,8 +146,8 @@ Other modules worth knowing: `backend/library/studio_rpcs.py` (what the Games pa
 profile check, the params, a job under a request id), `backend/library/deletion.py`, `delete_records.py` and `delete_chats.py`
 (Delete: the trash, then the records, then the chats, as Hermes deletes them), `backend/library/flash_rules.py` (which ROM Install on
 Chromatic may flash), `backend/library/device_records.py` (the page flash records and flash receipts),
-`backend/broker/page_flash.py` and `flash_receipts.py` (the broker's Install on Chromatic: its session, single-use
-confirmation, followed write and Check), `backend/library/jobs.py` (the long changes to one game, run beside the RPC that starts
+`backend/broker/page_flash.py`, `flash_follow.py` and `flash_receipts.py` (the broker's Install on Chromatic: its
+session, single-use confirmation, followed write and Check), `backend/library/jobs.py` (the long changes to one game, run beside the RPC that starts
 them, in memory: one admission per request id, the RPC's context carried to the job's thread),
 `backend/library/install_swap.py` (`reserve(root, workers)`: a game's id lock without waiting, then the broker's hold;
 and the change of a game's folder in its own `recovered/` folder), `backend/library/install_previous.py` (the previous

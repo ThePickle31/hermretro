@@ -18,11 +18,12 @@ the game again under ``table_lock``: ``CONFIRM_STALE`` (another version or commi
 of it (an update, go back, Keep both or delete) is ``GAME_BUSY``. The engine checks the bytes against the same SHA-256
 and size before and after enumeration, and the vendor CLI once more.
 
-**Its end**: the poller asks ``operation_status`` until it is terminal (``succeeded``, ``failed``) or ``unresolved``
-(the engine finished its attempt but could not confirm its child closed: ``unknown``); a worker that exits first is
-``unknown`` too. Then the flashing mark and the device lock are released (a reservation the engine kept still refuses
-the next device write, in its own journal) and the worker is closed; one whose exit is unconfirmed is kept, and the
-broker does not stop until it is gone (``page_flash_busy``). A session not flashing ends 120 s after its last step.
+**Its end** (``flash_follow.py``): the poller asks ``operation_status`` until it is terminal (``succeeded``, ``failed``)
+or ``unresolved`` (``unknown``); a worker that exits first is ``unknown`` too. Then, whatever a record write does, the
+flashing mark and the device lock are released (a reservation the engine kept still refuses the next device write, in
+its own journal) and the worker is closed; one whose exit is unconfirmed is kept, and the broker does not stop until it
+is gone (``page_flash_busy``). A session not flashing ends 120 s after its last step, and one whose dispatch failed
+before the write at once. A stop or retirement agreed before ``flash`` reaches the lifecycle lock refuses it.
 """
 
 from __future__ import annotations
@@ -34,17 +35,16 @@ import time
 from pathlib import Path
 
 from .. import library
-from .engine import EngineError
-from .flash_receipts import NO_DEVICE, TERMINAL, WORKER, FlashReceiptsMixin, device_error, location, structured_of
+from .flash_follow import FlashFollowMixin
+from .flash_receipts import NO_DEVICE, WORKER, location
 from .lane import Denied
 
 CONFIRM_SECONDS = 120.0
 SESSION_IDLE = 120.0
-POLL_EVERY = 1.0
 BUSY_STATES = ("scanning", "dispatching", "flashing")
 
 
-class PageFlashMixin(FlashReceiptsMixin):
+class PageFlashMixin(FlashFollowMixin):
     """The Broker's Install on Chromatic for the Games page (its ``page_session``, ``page_engine``,
     ``flashing_roots``)."""
 
@@ -256,7 +256,9 @@ class PageFlashMixin(FlashReceiptsMixin):
                 raise Denied("CONFIRM_INVALID", "This confirmation is no longer valid. Start the install again.")
             session["confirm"], session["state"] = None, "dispatching"  # used once; from here cancel is refused
         try:
-            with self.table_lock:
+            with self.table_lock:  # the broker's life is decided under it: a stop agreed before this one sees it
+                if self.retiring or self.stopping.is_set():
+                    raise Denied("RESTARTING", "hermretro's game tools are restarting. Try again in a moment.")
                 if session["root"] in self._live_holds():
                     raise Denied("GAME_BUSY", "This game is being changed. Try again when that has finished.")
                 root, now = self._game_now(session["game"])
@@ -265,101 +267,10 @@ class PageFlashMixin(FlashReceiptsMixin):
                 if (now["sha256"], now["sizeBytes"]) != (bound["sha256"], bound["sizeBytes"]):
                     raise Denied("ROM_CHANGED", "This game's ROM changed since you confirmed. Start the install again.")
                 self.flashing_roots.add(root)
-        except Denied:
+        except Exception:  # a refusal, or the library or the ROM unreadable: nothing was written
             self._end_session(session)
             raise
         return self._dispatch(session, bound)
-
-    def _dispatch(self, session: dict, bound: dict) -> dict:
-        request_id = f"hermretro-page-{secrets.token_hex(12)}"
-        row = bound["row"]
-        record = {
-            "requestId": request_id,
-            "operationId": None,
-            "profile": session["profile"],
-            "game": session["game"],
-            "title": bound["title"],
-            "version": bound["version"],
-            "commit": bound["commit"],
-            "romSha256": bound["sha256"],
-            "sizeBytes": bound["sizeBytes"],
-            "device": {"player": row.get("player"), "location": location(row.get("location"))},
-            "phase": "dispatching",
-            "outcome": None,
-            "stage": None,
-            "t": time.time(),
-        }
-        self._write_record(bound["identity"], record)
-        dispatched = time.time()
-        arguments = {
-            "deviceToken": row["deviceToken"],
-            "romPath": bound["relative"],
-            "expectedSha256": bound["sha256"],
-            "expectedSizeBytes": bound["sizeBytes"],
-            "requestId": request_id,
-            "confirm": True,
-        }
-        try:
-            answer = structured_of(self.page_engine.call_tool("flash", arguments, timeout=60))
-        except EngineError:
-            answer = {}
-        if answer.get("state") == "running":
-            record.update(phase="admitted", operationId=answer.get("operationId"), stage=answer.get("stage"))
-            self._write_record(bound["identity"], record)
-            facts = {key: record[key] for key in ("title", "commit", "romSha256", "sizeBytes")}
-            facts.update(identity=bound["identity"], gameVersion=bound["version"], via="page")
-            try:
-                library.device_records.bind(self.device_dir, request_id, facts, answer, dispatched)
-            except OSError as error:  # the write goes on: only its receipt is missing
-                self.trace(event="flash_receipt_failed", error=str(error)[:200])
-            with self.page_lock:
-                session["state"] = "flashing"
-            threading.Thread(
-                target=self._follow, args=(session, bound["identity"], record), name="hermretro-page-flash", daemon=True
-            ).start()
-            self.trace(event="page_flash_admitted")
-            return {"ok": True, "record": record}
-        outcome = "refused" if answer.get("operationStarted") is False else "unknown"
-        self._settle(session, bound["identity"], record, outcome, answer)
-        code, message = device_error(answer, "The install could not be started.")
-        return {"ok": False, "code": code, "error": message, "record": record}
-
-    def _follow(self, session: dict, identity: str, record: dict) -> None:
-        """Poll the flash until it ends, then settle it and end the session, whatever happens meanwhile."""
-        engine, snapshot, outcome = self.page_engine, {}, "unknown"
-        try:
-            while engine is not None and engine.alive():
-                time.sleep(POLL_EVERY)
-                try:
-                    snapshot = structured_of(
-                        engine.call_tool(
-                            "device", {"command": "operation_status", "requestId": record["requestId"]}, timeout=30
-                        )
-                    )
-                except EngineError:
-                    continue
-                state = snapshot.get("state")
-                if state in TERMINAL or state == "unresolved":
-                    outcome = state if state in TERMINAL else "unknown"
-                    break
-                if snapshot.get("stage") != record.get("stage"):
-                    record["stage"] = snapshot.get("stage")
-                    self._write_record(identity, record)
-        except Exception as error:  # noqa: BLE001 - an unexpected answer leaves the outcome unknown, never a session open
-            self.trace(event="page_flash_follow_failed", error=f"{type(error).__name__}: {error}"[:200])
-            outcome = "unknown"
-        finally:
-            self._settle(session, identity, record, outcome, snapshot)
-
-    def _settle(self, session: dict, identity: str, record: dict, outcome: str, snapshot: dict) -> None:
-        record.update(phase=library.device_records.SETTLED, outcome=outcome, stage=None, t=time.time())
-        if outcome == "failed":
-            record["error"] = device_error(snapshot, "The install failed.")[1]
-        self._write_record(identity, record)
-        if snapshot:
-            library.device_records.settle(self.device_dir, snapshot, self._known)
-        self.trace(event="page_flash_settled", outcome=outcome)
-        self._end_session(session)
 
     def _end_session(self, session: dict) -> None:
         """Release what the session holds: the game's flashing mark, the device lock, its worker."""

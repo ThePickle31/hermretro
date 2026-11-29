@@ -16,69 +16,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 from backend.broker import page_flash  # noqa: E402 - the repository root goes on sys.path first
 from backend.broker.lane import Denied, Lane  # noqa: E402
-from backend.hermes import host as hermes_host  # noqa: E402
 from backend.library import device_records, layout  # noqa: E402
-from tests.backend.broker.bare import bare_broker  # noqa: E402
 from tests.backend.broker.page_device import FakeDevice, now_iso  # noqa: E402
-from tests.support import isolated_home, make_installed_game, make_rom  # noqa: E402
-
-PROFILE = "/profiles/hermretro/plugin-data/hermretro"
-REAL_MONOTONIC = time.monotonic
-
-
-class PageFlashCase(unittest.TestCase):
-    def setUp(self):
-        self.home = isolated_home(self)
-        self.enterContext(mock.patch.object(page_flash, "POLL_EVERY", 0.01))
-        self.game, self.root = make_installed_game(self.home)
-        self.identity = layout.game_identity(self.root)
-        self.devices = [FakeDevice()]
-        self.broker = self.make_broker()
-
-    def make_broker(self):
-        broker = bare_broker(
-            games=hermes_host._registry(),
-            hardware_lock=threading.Lock(),
-            prepare_lock=threading.Lock(),
-            install={"state": "idle"},
-            install_lock=threading.Lock(),
-            install_engine=None,
-            last_activity=0.0,
-        )
-        broker.page_flash_init(self.home.base / "device")
-        broker.new_engine = lambda _name, workspace=None: self.devices.pop(0) if self.devices else FakeDevice()
-        return broker
-
-    def act(self, action, **fields):
-        return self.broker.page_flash({"action": action, **fields})
-
-    def opened(self, **fields):
-        answer = self.act(
-            "devices", game=self.game, root=str(self.root), profile=PROFILE, hardware_enabled=True, **fields
-        )
-        self.assertTrue(answer["ok"], answer)
-        return answer
-
-    def confirmed(self):
-        session = self.opened()["session"]
-        answer = self.act("confirm", session=session, choice="1", profile=PROFILE)
-        self.assertTrue(answer["ok"], answer)
-        return session, answer
-
-    def flash(self, session, confirm, hardware_enabled=True):
-        return self.act("flash", session=session, confirm=confirm, profile=PROFILE, hardware_enabled=hardware_enabled)
-
-    def settled(self, seconds=5.0):
-        deadline = time.monotonic() + seconds
-        while self.broker.page_session is not None and time.monotonic() < deadline:
-            time.sleep(0.01)
-        self.assertIsNone(self.broker.page_session, "the flash did not end")
-        return device_records.page_record(self.broker.device_dir, self.identity)
-
-    def refused(self, code, call):
-        with self.assertRaises(Denied) as refused:
-            call()
-        self.assertEqual(refused.exception.code, code, str(refused.exception))
+from tests.backend.broker.page_flash_case import PROFILE, REAL_MONOTONIC, PageFlashCase  # noqa: E402
+from tests.support import make_rom  # noqa: E402
 
 
 class Flow(PageFlashCase):
