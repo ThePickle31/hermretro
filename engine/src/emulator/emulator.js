@@ -1,38 +1,14 @@
-import { createHash, randomUUID } from "node:crypto";
-import {
-  accessSync,
-  appendFileSync,
-  closeSync,
-  constants,
-  existsSync,
-  fstatSync,
-  lstatSync,
-  openSync,
-  readSync,
-  realpathSync,
-  statSync,
-} from "node:fs";
-import { basename, dirname, extname, isAbsolute, relative, resolve } from "node:path";
-import { PNG } from "pngjs";
+import { accessSync, appendFileSync, constants, existsSync, lstatSync, realpathSync, statSync } from "node:fs";
+import { basename, dirname, extname, isAbsolute, resolve } from "node:path";
 import { RecordingMaintenance } from "../recording/recording-maintenance.js";
 import { EmulatorWorker } from "./emulator-worker.js";
-import {
-  assertSafePlatformPath,
-  isPathWithinRoot,
-  runtimeExecutablePaths,
-  sanitizeSubprocessEnvironment,
-} from "../platform.js";
+import { EmulatorPaths } from "./emulator-paths.js";
+import { isPathWithinRoot, runtimeExecutablePaths, sanitizeSubprocessEnvironment } from "../platform.js";
 import { enginePath } from "../engine-root.js";
-import { PNG_SIGNATURE } from "../shared/bytes.js";
 import {
-  MAX_EMULATOR_FRAMES,
   MAX_EMULATOR_TIMELINE_CHECKPOINTS,
-  MAX_EMULATOR_RECORDING_BYTES,
-  MAX_EMULATOR_RECORDING_FRAMES,
-  MAX_EMULATOR_RECORDING_WALL_MS,
   MAX_EMULATOR_RECENT_FRAMES,
   MAX_EMULATOR_REVIEW_METADATA_BYTES,
-  MAX_EMULATOR_SAMPLE_BYTES,
   MAX_EMULATOR_REPLAY_MS,
   EMULATOR_BUTTONS,
 } from "./emulator-limits.js";
@@ -40,8 +16,6 @@ import { EmulatorError, EmulatorTimelineError } from "./emulator-errors.js";
 import {
   digestRom,
   validateReplay,
-  sampleFrames,
-  validateButtonSet,
   validateObservationExecution,
   validateInteger,
   validateFrames,
@@ -51,6 +25,7 @@ import {
   checkInspection,
   checkReviewOptions,
   checkClipFrames,
+  validateObservation,
 } from "./emulator-validation.js";
 /** A persistent, root-bounded session around an optional PyBoy installation. */
 export class EmulatorService {
@@ -60,6 +35,7 @@ export class EmulatorService {
   #requestTimeoutMs;
   #platform;
   #worker;
+  #paths;
   #nextRequestId = 1;
   #activeRomPath;
   #activeRomDigest;
@@ -91,6 +67,7 @@ export class EmulatorService {
       });
     }
     this.#recordingMaintenance = new RecordingMaintenance(this.projectRoot);
+    this.#paths = new EmulatorPaths(this.projectRoot, this.#platform, this.#recordingMaintenance);
     const bundledWorker = enginePath("scripts/emulator_worker.py");
     this.#workerPath = resolve(options.workerPath ?? bundledWorker);
     const packageRoot = dirname(dirname(bundledWorker));
@@ -144,7 +121,7 @@ export class EmulatorService {
   }
   async run(romPath, options = {}, signal) {
     if (signal?.aborted) throw new EmulatorError("The emulator open request was cancelled before execution");
-    const validatedRom = this.#resolveRom(romPath);
+    const validatedRom = this.#paths.rom(romPath);
     const initialFrames = options.initialFrames ?? 120;
     validateFrames(initialFrames, 0);
     if (options.cgb !== undefined && typeof options.cgb !== "boolean") {
@@ -153,7 +130,7 @@ export class EmulatorService {
     if (options.restart !== undefined && typeof options.restart !== "boolean") {
       throw new EmulatorError("The restart option must be a boolean");
     }
-    const recording = this.#validateRecordingOptions(options.recording);
+    const recording = this.#paths.recordingOptions(options.recording);
     const romDigest = digestRom(validatedRom);
     this.#assertWorkerOpen();
     if (
@@ -204,7 +181,7 @@ export class EmulatorService {
     ) {
       throw new EmulatorError("Replay sessionId must be a recording's 32-character session id");
     }
-    const validatedRom = this.#resolveRom(romPath);
+    const validatedRom = this.#paths.rom(romPath);
     if (options.toActionIndex !== undefined)
       validateInteger(options.toActionIndex, "toActionIndex", 0, Number.MAX_SAFE_INTEGER);
     if (options.onDivergence !== undefined && !["stop", "continue"].includes(options.onDivergence)) {
@@ -217,7 +194,7 @@ export class EmulatorService {
         ? { ...this.#replaySource, ...(options.branchId === undefined ? {} : { branchId: options.branchId }) }
         : options,
     );
-    const recording = this.#validateRecordingOptions(options.recording ?? {});
+    const recording = this.#paths.recordingOptions(options.recording ?? {});
     const romDigest = digestRom(validatedRom);
     this.#assertWorkerOpen();
     const replayed = await this.#openSession(
@@ -254,14 +231,7 @@ export class EmulatorService {
   }
   /** The SHA-256 of the ROM run and replay would open for romPath, validated as they validate it. */
   romSha256(romPath) {
-    return digestRom(this.#resolveRom(romPath));
-  }
-  #resolveRom(romPath) {
-    const validatedRom = this.#resolvePath(romPath, { existing: true });
-    if (![".gb", ".gbc"].includes(extname(validatedRom).toLowerCase())) {
-      throw new EmulatorError("The emulator requires an existing .gb or .gbc ROM");
-    }
-    return validatedRom;
+    return digestRom(this.#paths.rom(romPath));
   }
   /** End the current session and start the worker's next one: a ROM opened or a recording replayed. */
   async #openSession(method, params, { validatedRom, romDigest, recording, signal, timeoutMs }) {
@@ -402,7 +372,7 @@ export class EmulatorService {
     const origin = options.recordingPath ?? this.#checkpointRecordings.get(options.checkpointId);
     return this.#request("checkpoint_restore", {
       checkpointId: options.checkpointId,
-      ...(origin === undefined ? {} : { recordingPath: this.#resolveDirectory(origin) }),
+      ...(origin === undefined ? {} : { recordingPath: this.#paths.recordingDirectory(origin) }),
     });
   }
   async recordingStatus(options = {}) {
@@ -474,7 +444,7 @@ export class EmulatorService {
     return this.#request("recording_stop", { ...options });
   }
   async clip(options) {
-    const outputPath = this.#resolvePath(options.outputPath, { existing: false });
+    const outputPath = this.#paths.resolve(options.outputPath, { existing: false });
     if (extname(outputPath).toLowerCase() !== ".gif" || existsSync(outputPath)) {
       throw new EmulatorError("A clip requires a new .gif output path; existing files are never overwritten");
     }
@@ -487,7 +457,7 @@ export class EmulatorService {
     if (isPathWithinRoot(recordingRoot, outputPath, this.#platform)) {
       assertRecordingPackageProtection(recordingRoot);
     } else {
-      const generatedRoot = this.#unredirectedArtifactsRoot();
+      const generatedRoot = this.#paths.artifactsRoot();
       if (!isPathWithinRoot(generatedRoot, outputPath, this.#platform)) {
         throw new EmulatorError(
           "Clips must be written inside their recording directory or the authorized artifacts directory",
@@ -539,7 +509,7 @@ export class EmulatorService {
       };
       if (signal?.aborted) throw new EmulatorError("The stepped action completed before cancellation cleanup");
       // Preserve execution above even if subsequent image validation/read fails.
-      this.#validateObservation(result, step);
+      validateObservation(result, step, this.#paths);
       execution.sampledButtons = result.sampledButtons;
       return { ...result, execution };
     } catch (error) {
@@ -609,96 +579,8 @@ export class EmulatorService {
   /** Encode the current framebuffer in memory, without ticking or journaling. */
   async observe() {
     const result = await this.#request("observe", {});
-    this.#validateObservation(result);
+    validateObservation(result, this.#paths);
     return result;
-  }
-  #validateObservation(result, step) {
-    validateObservationExecution(result, step);
-    validateButtonSet(result.sampledButtons);
-    if (result.width !== 160 || result.height !== 144) {
-      throw new EmulatorError("The stepped observation must contain native 160×144 framebuffers");
-    }
-    const sameButtons = (left, right) => [...left].sort().join(",") === [...right].sort().join(",");
-    const expected = step === undefined ? [{ frame: result.startFrame }] : sampleFrames(result.startFrame, step.inputs);
-    const count = expected.length;
-    if (!Array.isArray(result.samples) || result.samples.length !== count) {
-      throw new EmulatorError("The stepped observation did not return the requested bounded samples");
-    }
-    for (const [index, sample] of result.samples.entries()) {
-      if (
-        sample === null ||
-        typeof sample !== "object" ||
-        sample.frame !== expected[index].frame ||
-        sample.inputIndex !== expected[index].inputIndex ||
-        sample.width !== 160 ||
-        sample.height !== 144 ||
-        typeof sample.pngBase64 !== "string" ||
-        sample.pngBase64.length > Math.ceil(MAX_EMULATOR_SAMPLE_BYTES / 3) * 4 ||
-        !/^[A-Za-z0-9+/]*={0,2}$/u.test(sample.pngBase64) ||
-        typeof sample.sha256 !== "string" ||
-        !/^[0-9a-f]{64}$/u.test(sample.sha256) ||
-        typeof sample.rgbaSha256 !== "string" ||
-        !/^[0-9a-f]{64}$/u.test(sample.rgbaSha256)
-      ) {
-        throw new EmulatorError("The stepped observation returned invalid sample metadata");
-      }
-      validateButtonSet(sample.sampledButtons);
-      if (index === count - 1 && !sameButtons(result.sampledButtons, sample.sampledButtons)) {
-        throw new EmulatorError("The observation's sampled buttons disagree with its final framebuffer sample");
-      }
-      if (step !== undefined && !sameButtons(sample.sampledButtons, step.inputs[sample.inputIndex].buttons)) {
-        throw new EmulatorError("The sampled framebuffer does not describe the requested controller input");
-      }
-      const bytes = Buffer.from(sample.pngBase64, "base64");
-      if (
-        bytes.toString("base64") !== sample.pngBase64 ||
-        bytes.length < 24 ||
-        bytes.length > MAX_EMULATOR_SAMPLE_BYTES ||
-        !bytes.subarray(0, 8).equals(PNG_SIGNATURE) ||
-        bytes.readUInt32BE(16) !== 160 ||
-        bytes.readUInt32BE(20) !== 144 ||
-        createHash("sha256").update(bytes).digest("hex") !== sample.sha256
-      ) {
-        throw new EmulatorError("The stepped observation failed PNG dimension or SHA-256 verification");
-      }
-      const decoded = PNG.sync.read(bytes, { checkCRC: true });
-      if (createHash("sha256").update(decoded.data).digest("hex") !== sample.rgbaSha256) {
-        throw new EmulatorError("The stepped observation failed RGBA framebuffer verification");
-      }
-      if (sample.path !== undefined) {
-        const filename = this.#resolvePath(sample.path, { existing: true });
-        const descriptor = openSync(
-          filename,
-          constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0) | (constants.O_NONBLOCK ?? 0),
-        );
-        try {
-          const before = fstatSync(descriptor);
-          if (!before.isFile() || before.size > MAX_EMULATOR_SAMPLE_BYTES) {
-            throw new EmulatorError("The retained stepped framebuffer exceeds its regular-file byte limit");
-          }
-          const buffer = Buffer.alloc(bytes.length + 1);
-          let count = 0;
-          while (count < buffer.length) {
-            const read = readSync(descriptor, buffer, count, buffer.length - count, count);
-            if (read === 0) break;
-            count += read;
-          }
-          const after = fstatSync(descriptor);
-          if (
-            count !== bytes.length ||
-            !buffer.subarray(0, count).equals(bytes) ||
-            before.size !== after.size ||
-            before.mtimeMs !== after.mtimeMs ||
-            this.#resolvePath(sample.path, { existing: true }) !== filename
-          ) {
-            throw new EmulatorError("The retained stepped framebuffer differs from the returned image");
-          }
-        } finally {
-          closeSync(descriptor);
-        }
-        sample.path = filename;
-      }
-    }
   }
   async input(button, action, frames) {
     if (!EMULATOR_BUTTONS.includes(button)) {
@@ -720,7 +602,7 @@ export class EmulatorService {
     });
   }
   async capture(outputPath) {
-    const validatedOutput = this.#resolvePath(outputPath, { existing: false });
+    const validatedOutput = this.#paths.resolve(outputPath, { existing: false });
     if (extname(validatedOutput).toLowerCase() !== ".png") {
       throw new EmulatorError("Emulator screenshots must use the .png extension");
     }
@@ -746,7 +628,7 @@ export class EmulatorService {
         throw new EmulatorError(`Emulator checkpoint ${index} requires an actions array`);
       }
       actions.push(...checkpoint.actions);
-      const outputPath = this.#resolvePath(checkpoint.outputPath, { existing: false });
+      const outputPath = this.#paths.resolve(checkpoint.outputPath, { existing: false });
       if (extname(outputPath).toLowerCase() !== ".png") {
         throw new EmulatorError("Emulator timeline screenshots must use the .png extension");
       }
@@ -846,86 +728,6 @@ export class EmulatorService {
     this.#activeRecordingPath = undefined;
     this.#recordingRequested = false;
   }
-  #validateRecordingOptions(value) {
-    if (value === undefined || value === false) return undefined;
-    if (value === null || typeof value !== "object" || Array.isArray(value)) {
-      throw new EmulatorError("The recording option must be an object or false");
-    }
-    const bounds = {
-      sampleEveryFrames: [1, MAX_EMULATOR_FRAMES],
-      recentFrameCount: [1, MAX_EMULATOR_RECENT_FRAMES],
-      maxBytes: [64 * 1024, MAX_EMULATOR_RECORDING_BYTES],
-      maxFrames: [1, MAX_EMULATOR_RECORDING_FRAMES],
-      maxWallTimeMs: [1, MAX_EMULATOR_RECORDING_WALL_MS],
-    };
-    for (const [key, item] of Object.entries(value)) {
-      if (key === "outputPath") continue;
-      const bound = bounds[key];
-      if (bound === undefined) throw new EmulatorError(`Unknown recording option: ${key}`);
-      validateInteger(item, key, bound[0], bound[1]);
-    }
-    const outputPath = this.#resolvePath(value.outputPath ?? `artifacts/playtests/session-${randomUUID()}`, {
-      existing: false,
-    });
-    if (existsSync(outputPath))
-      throw new EmulatorError("A recording output directory must be new; existing attempts are never overwritten");
-    this.#assertRecordingDestination(outputPath);
-    return { ...value, outputPath };
-  }
-  /** Recordings, archives and archive references are inventoried byte for byte: a new recording goes outside them. */
-  #assertRecordingDestination(outputPath) {
-    const refused = new EmulatorError(
-      "A recording output directory must not be inside another recording, the recording archives or an archived recording's reference",
-    );
-    if (
-      this.#recordingMaintenance.isArchived(outputPath) ||
-      isPathWithinRoot(resolve(this.projectRoot, "artifacts", ".recording-access"), outputPath, this.#platform)
-    )
-      throw refused;
-    for (
-      let folder = dirname(outputPath);
-      isPathWithinRoot(this.projectRoot, folder, this.#platform);
-      folder = dirname(folder)
-    ) {
-      if (existsSync(resolve(folder, "recording.json")) || existsSync(resolve(folder, ".recording-archive.json")))
-        throw refused;
-      if (folder === this.projectRoot) break;
-    }
-  }
-  #resolveDirectory(path) {
-    const resolved = this.#resolvePath(path, { existing: false });
-    if (!existsSync(resolved) || !statSync(resolved).isDirectory()) {
-      throw new EmulatorError("recordingPath must name an existing recording directory");
-    }
-    return existsSync(resolve(resolved, ".recording-archive.json")) || this.#recordingMaintenance.isArchived(resolved)
-      ? this.#recordingMaintenance.resolveRecording(resolved)
-      : resolved;
-  }
-  #unredirectedArtifactsRoot() {
-    const lexicalRoot = resolve(this.projectRoot, "artifacts");
-    try {
-      const entry = lstatSync(lexicalRoot);
-      if (entry.isSymbolicLink() || !entry.isDirectory()) {
-        throw new EmulatorError(
-          "The top-level artifacts directory must not be a symbolic link, junction, or redirected path",
-        );
-      }
-    } catch (error) {
-      if (!(error instanceof Error && "code" in error && error.code === "ENOENT")) throw error;
-    }
-    const canonicalRoot = this.#resolvePath(lexicalRoot, { existing: false });
-    // Both directions express equality using the selected platform's drive,
-    // separator, and case rules. Never bless a redirected packaged directory.
-    if (
-      !isPathWithinRoot(lexicalRoot, canonicalRoot, this.#platform) ||
-      !isPathWithinRoot(canonicalRoot, lexicalRoot, this.#platform)
-    ) {
-      throw new EmulatorError(
-        "The top-level artifacts directory must not be a symbolic link, junction, or redirected path",
-      );
-    }
-    return lexicalRoot;
-  }
   #recordingSelection(options) {
     const selected = options.recordingPath ?? this.#activeRecordingPath ?? this.#lastRecordingPath;
     if (selected === undefined)
@@ -937,7 +739,7 @@ export class EmulatorService {
       throw new EmulatorError("Invalid recording branch ID");
     }
     return {
-      recordingPath: this.#resolveDirectory(selected),
+      recordingPath: this.#paths.recordingDirectory(selected),
       ...(options.branchId === undefined ? {} : { branchId: options.branchId }),
     };
   }
@@ -955,46 +757,6 @@ export class EmulatorService {
       // The append-only worker journal still identifies an unfinished attempt.
       // Cleanup must not be prevented by a full disk or inaccessible artifact.
     }
-  }
-  #resolvePath(path, options) {
-    if (typeof path !== "string" || path.trim().length === 0) {
-      throw new EmulatorError("An emulator ROM or output path must be a non-empty string");
-    }
-    try {
-      assertSafePlatformPath(path, this.#platform);
-    } catch (error) {
-      const reason = error instanceof Error ? error.message : String(error);
-      throw new EmulatorError(`The emulator path is not safe: ${reason}`, { cause: error });
-    }
-    const candidate = resolve(this.projectRoot, path);
-    let resolvedPath;
-    try {
-      if (options.existing) {
-        resolvedPath = realpathSync(candidate);
-        if (!statSync(resolvedPath).isFile()) {
-          throw new Error("not a regular file");
-        }
-      } else {
-        let ancestor = candidate;
-        while (!existsSync(ancestor)) {
-          const parent = dirname(ancestor);
-          if (parent === ancestor) {
-            throw new Error("no existing parent directory");
-          }
-          ancestor = parent;
-        }
-        const resolvedAncestor = realpathSync(ancestor);
-        resolvedPath = resolve(resolvedAncestor, relative(ancestor, candidate));
-      }
-    } catch (error) {
-      throw new EmulatorError(`The emulator path is not accessible: ${candidate}`, {
-        cause: error,
-      });
-    }
-    if (!isPathWithinRoot(this.projectRoot, resolvedPath, this.#platform)) {
-      throw new EmulatorError(`The emulator path must remain inside ${this.projectRoot}`);
-    }
-    return resolvedPath;
   }
   #startWorker() {
     if (this.#worker !== undefined) {

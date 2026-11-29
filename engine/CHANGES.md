@@ -18,6 +18,13 @@ Every change to the engine raises its version, `version` in `package.json` (2.0.
 version first. A note in this file is not a change to the engine. 2.0.0, the first version named `hermretro-engine`,
 holds every change since ModRetro's 1.0.34.
 
+## 2.0.26
+
+- src/emulator/emulator.js: the paths it takes (a ROM, a screenshot's or a recording's output, a recording folder, the
+  artifacts folder, where a new recording may go, the recording options) moved into EmulatorPaths in
+  emulator-paths.js, and the observation check into emulator-validation.js; the same refusals and requests, by
+  tests/engine/emulator-paths.test.mjs
+
 ## 2.0.25
 
 - src/emulator/emulator.js: the inspection, recording review and clip tools' input checks moved into
