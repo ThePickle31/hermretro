@@ -20,9 +20,10 @@ holds every change since ModRetro's 1.0.34.
 
 ## 2.0.32
 
-- src/emulator/emulator-protocol.js: one definition of the worker protocol's methods (those the service sends, those
-  that open a worker, those that read a recording without a session), read by the service's request in place of its
-  inline lists; tests/repo/test_emulator_protocol.py holds the worker's dispatch and its limits to it
+- src/emulator/emulator-protocol.js: one definition of the worker protocol's methods: each method the service sends,
+  named once and sent by that name, those that open a worker and those that read a recording without a session, read by
+  the service's request in place of its inline lists; tests/repo/test_emulator_protocol.py holds the worker's dispatch
+  and its limits to it
 
 ## 2.0.31
 

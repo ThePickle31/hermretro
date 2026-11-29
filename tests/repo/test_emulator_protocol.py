@@ -1,11 +1,12 @@
 """The emulator worker's protocol and limits have one definition on the engine's side, and the worker agrees with it.
 
 `engine/src/emulator/emulator-limits.js` defines the limits the service checks, and `emulator-protocol.js` the methods it
-sends; `scripts/emulator_worker.py` (one file,
-run with `python -I`, its own digest recorded in every recording) keeps its own copy of those it enforces. Each limit
-the two share must have one value, and each JavaScript limit is either shared or named here as the service's own. The
-methods the service sends (`#request` and `#openSession` in `emulator/emulator.js`) must be the methods the worker
-answers, no more and no fewer, and those `emulator-protocol.js` lists.
+sends; `scripts/emulator_worker.py` (one file, run with `python -I`, its own digest recorded in every recording) keeps
+its own copy of those it enforces. Each limit the two share must have one value, and each JavaScript limit is either
+shared, held inline by the worker (its comparison checked where the worker makes it), or named here as the service's
+own. The service sends each method (`#request` and `#openSession` in `emulator/emulator.js`) by its name in
+`WORKER_METHODS`, uses every name there, and those methods are the ones the worker's `dispatch` routes, no more and no
+fewer.
 
 The JavaScript is read by Node: the limits by importing their module, the requests with the pinned parser
 (tools/engine/npm), so a comment never counts."""
@@ -57,7 +58,11 @@ SHARED = {
 SERVICE_ONLY = {
     "MAX_EMULATOR_SAMPLE_BYTES": "the bytes of one sample image the service reads back",
     "MAX_EMULATOR_REPLAY_MS": "how long the service waits for a replay's answer",
-    "MAX_EMULATOR_CLIP_CUTS": "the worker writes this one inline (`len(requested_cuts) <= 16`), checked below",
+}
+# The limits the worker writes inline: the function it checks the limit in, and the list it bounds there
+# (`1 <= len(<list>) <= <limit>`).
+INLINE = {
+    "MAX_EMULATOR_CLIP_CUTS": ("clip", "requested_cuts"),
 }
 REQUESTS = r"""
 import { readFileSync } from "node:fs";
@@ -72,7 +77,9 @@ const methods = new Set();
     const [first] = node.arguments;
     // #openSession hands on the method it was given (open or replay, each counted where it is given).
     const forwarded = within === "openSession" && first?.type === "Identifier" && first.name === "method";
-    if (!forwarded) methods.add(first?.type === "Literal" && typeof first.value === "string" ? first.value : "<not a literal>");
+    const named = first?.type === "MemberExpression" && !first.computed && first.object.type === "Identifier"
+      && first.object.name === "WORKER_METHODS" && first.property.type === "Identifier";
+    if (!forwarded) methods.add(named ? first.property.name : "<not a WORKER_METHODS name>");
   }
   for (const [key, value] of Object.entries(node)) if (key !== "loc") for (const c of [value].flat()) if (c && typeof c === "object") walk(c, within);
 })(tree);
@@ -157,7 +164,7 @@ class EmulatorProtocolTests(unittest.TestCase):
                     continue
 
     def test_every_javascript_limit_is_shared_or_the_services_own(self) -> None:
-        self.assertEqual(set(self.limits), set(SHARED) | set(SERVICE_ONLY))
+        self.assertEqual(set(self.limits), set(SHARED) | set(INLINE) | set(SERVICE_ONLY))
 
     def test_each_shared_limit_has_one_value(self) -> None:
         for javascript, python in SHARED.items():
@@ -166,32 +173,75 @@ class EmulatorProtocolTests(unittest.TestCase):
                 theirs = self.worker[python]
                 self.assertEqual(set(ours) if isinstance(ours, list) else ours, theirs)
 
-    def test_the_worker_writes_the_clip_cut_limit_the_service_checks(self) -> None:
-        self.assertIn(
-            f"1 <= len(requested_cuts) <= {self.limits['MAX_EMULATOR_CLIP_CUTS']}", WORKER.read_text(encoding="utf-8")
-        )
+    def test_each_inline_limit_is_the_one_the_worker_compares_with(self) -> None:
+        for javascript, (function, bounded) in INLINE.items():
+            with self.subTest(javascript):
+                definition = self._function(function)
+                bounds = [
+                    node.comparators[1].value
+                    for node in ast.walk(definition)
+                    if isinstance(node, ast.Compare)
+                    and isinstance(node.left, ast.Constant)
+                    and node.left.value == 1
+                    and [type(op) for op in node.ops] == [ast.LtE, ast.LtE]
+                    and isinstance(node.comparators[0], ast.Call)
+                    and ast.unparse(node.comparators[0]) == f"len({bounded})"
+                    and isinstance(node.comparators[1], ast.Constant)
+                ]
+                self.assertEqual(bounds, [self.limits[javascript]])
 
-    def test_the_service_sends_exactly_the_methods_the_worker_answers(self) -> None:
-        # The methods `dispatch` answers, the one place the worker reads a request's method.
-        dispatch = next(
-            node for node in ast.walk(self.tree) if isinstance(node, ast.FunctionDef) and node.name == "dispatch"
-        )
+    def _function(self, name: str) -> ast.FunctionDef:
+        return next(node for node in ast.walk(self.tree) if isinstance(node, ast.FunctionDef) and node.name == name)
+
+    def _answered(self) -> set[str]:
+        """The methods `dispatch` routes: each `if method == "x"` branch that returns, and each `if method in {...}`
+        branch whose handler table, `{...}[method]`, has exactly those keys."""
         answered = set()
-        for node in ast.walk(dispatch):
-            if isinstance(node, ast.Compare) and isinstance(node.left, ast.Name) and node.left.id == "method":
-                for comparator in node.comparators:
-                    value = _value(comparator, {}) if isinstance(comparator, (ast.Constant, ast.Set)) else None
-                    if isinstance(value, str):
-                        answered.add(value)
-                    elif isinstance(value, set):
-                        answered |= value
-        self.assertNotIn("<not a literal>", self.requested)
-        self.assertEqual(self.requested, answered)
-        self.assertEqual(set(self.protocol["WORKER_METHODS"]), answered)
-        self.assertEqual(len(self.protocol["WORKER_METHODS"]), len(set(self.protocol["WORKER_METHODS"])))
+        for statement in self._function("dispatch").body:
+            if not isinstance(statement, ast.If):
+                continue
+            test = statement.test
+            self.assertTrue(
+                isinstance(test, ast.Compare)
+                and isinstance(test.left, ast.Name)
+                and test.left.id == "method"
+                and len(test.ops) == 1,
+                f"dispatch tests something other than one comparison of its method: {ast.unparse(test)}",
+            )
+            self.assertTrue(
+                any(isinstance(node, ast.Return) for node in ast.walk(statement)),
+                f"dispatch's branch for {ast.unparse(test)} returns no answer",
+            )
+            value = _value(test.comparators[0], {})
+            if isinstance(test.ops[0], ast.Eq) and isinstance(value, str):
+                answered.add(value)
+            elif isinstance(test.ops[0], ast.In) and isinstance(value, set):
+                tables = [
+                    node.value
+                    for node in ast.walk(statement)
+                    if isinstance(node, ast.Subscript)
+                    and isinstance(node.slice, ast.Name)
+                    and node.slice.id == "method"
+                    and isinstance(node.value, ast.Dict)
+                ]
+                self.assertEqual(len(tables), 1, f"dispatch's branch for {ast.unparse(test)} has no one handler table")
+                self.assertEqual({_value(key, {}) for key in tables[0].keys}, value)
+                answered |= value
+            else:
+                self.fail(f"dispatch compares its method in a way this test does not read: {ast.unparse(test)}")
+        return answered
+
+    def test_the_service_sends_each_method_by_its_protocol_name(self) -> None:
+        self.assertNotIn("<not a WORKER_METHODS name>", self.requested)
+        self.assertEqual(self.requested, set(self.protocol["WORKER_METHODS"]))
+
+    def test_the_protocol_names_exactly_the_methods_the_worker_answers(self) -> None:
+        methods = list(self.protocol["WORKER_METHODS"].values())
+        self.assertEqual(len(methods), len(set(methods)))
+        self.assertEqual(set(methods), self._answered())
 
     def test_the_opening_and_recording_methods_are_methods_the_worker_answers(self) -> None:
-        methods = set(self.protocol["WORKER_METHODS"])
+        methods = set(self.protocol["WORKER_METHODS"].values())
         self.assertLessEqual(set(self.protocol["OPENING_METHODS"]), methods)
         self.assertLessEqual(set(self.protocol["RECORDING_METHODS"]), methods)
 
