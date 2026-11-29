@@ -5,8 +5,8 @@
  * Embeds provider logos (page/shared/art/providers/): each belongs to its company, is used only to name its
  * provider and is not covered by the MIT licence; its source is beside it in page/shared/art/providers/index.js.
  * build: esbuild 0.28.2
- * sources: sha256 32e5f501f09460433a79559d2ed132184fed95e00b6a108c53041f6c64871983
- * body: sha256 1f4167c50ef547d361509ec0cde8da74b9e313c25e249197ca4b1fac9a5fa481
+ * sources: sha256 cd2a8df40e2f32f9a2056cb60a53ab710d572322809009761b06e7d97a917ee9
+ * body: sha256 ef7ea1073de847d01216ddc0343f3ba09c3a91c3654679a687e9a8c359e9179c
  */
 import{atom,Button,Codicon,CopyButton,Dialog,DialogContent,DialogFooter,DialogHeader,DialogTitle,host,Input,ListRow,MessageTextContent,PALETTE_AREA,randomUuid,ROUTES_AREA,SandboxedFrame,ScrollArea,SegmentedControl,
 SIDEBAR_NAV_AREA,Tip,useQuery,useQueryClient,useTheme,useValue}from"@hermes/plugin-sdk";import{createContext,memo,useCallback,useContext,useEffect,useId,useLayoutEffect,useMemo,useRef,useState}from"react";
@@ -43,9 +43,9 @@ fresh=false}={}){const target=studioTarget();if(!target){const copied2=await ctx
 null,prompt)){promptAdded();return}const focused=host.state.focusedSessionId.get();if(focused&&await insertText(focused,prompt)){promptAdded();return}}if(typeof host.newChat==="function"){try{profile?
 host.newChat(profile):host.newChat();if(await insertWhenMounted(ctx,"new",prompt)){promptAdded();return}}catch{}}const copied=await ctx.os.writeClipboard(prompt).catch(()=>false);host.notify(copied?{kind:"\
 info",message:"Prompt copied — paste it into a chat to use it."}:{kind:"warning",message:"Could not reach a chat composer or the clipboard. Copy the prompt from the page."})}function hasSource(game){
-if(typeof game.source==="boolean"){return game.source}return"install"in game&&game.install?.mode!=="game"}var chatless=game=>Boolean(game)&&game.id!==DEMO_ID&&!hasSource(game);function openGameChat(ctx,game,prompt=null){
-if(game.id===DEMO_ID){return prompt?sendPromptToChat(ctx,prompt,{fresh:true}):void 0}if(chatless(game)){return void 0}if(prompt){emit("games.chatPromptRequested",{game,prompt})}if(openPage){openPage("\
-build",game.id);return void 0}try{ctx.storage.set("page","build");ctx.storage.set("buildSelected",game.id)}catch{}host.navigate(ROUTE);return void 0}var ASSETS_CSS=`
+if(typeof game.source==="boolean"){return game.source}if("install"in game){return game.install?.mode!=="game"}return typeof game.projectRoot==="string"}var chatless=game=>Boolean(game)&&game.id!==DEMO_ID&&
+!hasSource(game);function openGameChat(ctx,game,prompt=null){if(game.id===DEMO_ID){return prompt?sendPromptToChat(ctx,prompt,{fresh:true}):void 0}if(chatless(game)){return void 0}if(prompt){emit("game\
+s.chatPromptRequested",{game,prompt})}if(openPage){openPage("build",game.id);return void 0}try{ctx.storage.set("page","build");ctx.storage.set("buildSelected",game.id)}catch{}host.navigate(ROUTE);return void 0}var ASSETS_CSS=`
 /* images */
 .cs-b-strip { align-items: center; display: inline-flex; flex-wrap: wrap; gap: 6px; }
 .cs-b-more { color: var(--ui-text-quaternary); font-size: 11px; }
