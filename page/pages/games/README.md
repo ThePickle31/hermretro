@@ -13,7 +13,7 @@ Game shelf, so a change to it shows on both pages.
 **Tabs:** none.
 
 **Events:** emits `games.coverRequested` `{ game, prompt }` when Make cover art (or Finish card) is picked, and
-`games.chatPromptRequested` `{ game, prompt }` (through `openGameChat`, `app/chat-insert.js`) for Install on Chromatic,
+`games.chatPromptRequested` `{ game, prompt }` (through `openGameChat`, `#app/chat-insert.js`) for Install on Chromatic,
 Fix in chat, Build in chat and Build & play, so Build can draft the message in the game's own Build conversation. The Games page navigates to the selected game or to the New Game form. Listens to none.
 
 **Slots:** declares `games.cardMenu`: extra items at the end of a game's arrow menu, props
