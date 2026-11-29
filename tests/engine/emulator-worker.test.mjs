@@ -142,7 +142,9 @@ test("a worker that stops fails what was waiting with its last stderr, and the n
 });
 
 test("a request that times out ends the worker, unless it keeps the session", async (t) => {
-  const { emulator, root } = await emulatorWithStandIn(t, { folders: SCENARIOS, requestTimeoutMs: 300 });
+  // Long enough for a worker to start on a slow machine (each request here but the silent ones starts or reaches one in
+  // time), so only the requests that get no answer run out of it.
+  const { emulator, root } = await emulatorWithStandIn(t, { folders: SCENARIOS, requestTimeoutMs: 3_000 });
   assert.deepEqual(await refusal(status(emulator, root, "silent")), {
     name: "EmulatorError",
     timeline: false,
