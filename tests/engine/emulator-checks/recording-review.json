@@ -17,7 +17,7 @@
 "frames past the recording limit": {"refused":"EmulatorError: fromFrame must be an integer between 0 and 216000"},
 "frames": {"sent":{"method":"recording_review","params":{"recordingPath":"<root>/artifacts/rec","branchId":"branch-0001","sessionId":"0123456789abcdef0123456789abcdef","fromActionIndex":0,"toActionIndex":10,"maxImages":4,"fromFrame":10,"toFrame":20}}},
 "a null pin": {"refused":"EmulatorError: A recording prefix pin requires eventCount, eventDigest, byteLength, and sha256"},
-"a pin missing a field": {"refused":"EmulatorError: Recording prefix digests must be lowercase SHA-256 values"},
+"a pin missing a field": {"refused":"EmulatorError: A recording prefix pin requires eventCount, eventDigest, byteLength, and sha256"},
 "a pin with an extra field": {"refused":"EmulatorError: A recording prefix pin requires eventCount, eventDigest, byteLength, and sha256"},
 "a pin of no events": {"refused":"EmulatorError: Prefix event count must be an integer between 1 and 250000"},
 "a pin too long": {"refused":"EmulatorError: Prefix byte length must be an integer between 1 and 536870912"},

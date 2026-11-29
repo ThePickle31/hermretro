@@ -1,5 +1,5 @@
 // engine/src/emulator/emulator.js: what the emulator's inspection, recording review and clip tools check before they
-// ask the worker, and what they send it when the checks pass. Each call's outcome (the refusal, or the request as it
+// ask the worker, and what they send it when the checks pass (an inspection with a worker running, as in play). Each call's outcome (the refusal, or the request as it
 // reached the stand-in worker, emulator-fixture.mjs) is compared with its expected copy in
 // tests/engine/emulator-checks/ (expected.mjs).
 import { writeFile } from "node:fs/promises";
@@ -22,7 +22,7 @@ async function outcome(call, root) {
   } catch (error) {
     result = { refused: `${error.name}: ${error.message}` };
   }
-  return JSON.parse(JSON.stringify(result).split(root).join("<root>"));
+  return JSON.parse(JSON.stringify(result).split(JSON.stringify(root).slice(1, -1)).join("<root>"));
 }
 
 /** Every case's outcome as JSON, a case a line. */
@@ -33,7 +33,9 @@ async function listed(cases, root) {
 }
 
 test("an inspection is checked before it is sent", async (t) => {
-  const { emulator, root } = await emulatorWithStandIn(t);
+  const { emulator, root } = await emulatorWithStandIn(t, { folders: ["ok"] });
+  // A worker running (a recording's status starts one), so an inspection that passes its checks reaches it.
+  await emulator.recordingStatus({ recordingPath: path.join(root, "ok") });
   const inspect = (options) => () => emulator.inspect(options);
   const memory = (extra) => inspect({ view: "memory", region: "wram", offset: 0, length: 16, ...extra });
   await matches(
@@ -101,7 +103,7 @@ test("a recording review is checked before it is sent", async (t) => {
         ["frames past the recording limit", review({ ...base, fromFrame: 216_001, toFrame: 216_002 })],
         ["frames", review({ ...base, fromFrame: 10, toFrame: 20 })],
         ["a null pin", review({ ...base, prefixPin: null })],
-        ["a pin missing a field", review({ ...base, prefixPin: { ...PIN, sha256: undefined } })],
+        ["a pin missing a field", review({ ...base, prefixPin: (({ sha256: _, ...rest }) => rest)(PIN) })],
         ["a pin with an extra field", review({ ...base, prefixPin: { ...PIN, extra: 1 } })],
         ["a pin of no events", review({ ...base, prefixPin: { ...PIN, eventCount: 0 } })],
         ["a pin too long", review({ ...base, prefixPin: { ...PIN, byteLength: 512 * 1024 * 1024 + 1 } })],
