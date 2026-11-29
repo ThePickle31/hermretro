@@ -3,7 +3,6 @@ nothing when they refuse, and the order (moves, then records, then chats). The t
 Hermes and the broker are fakes (delete_fakes.py)."""
 
 import json
-import os
 import sys
 import threading
 import unittest
@@ -14,7 +13,7 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 from backend.hermes import host as hermes_host  # noqa: E402 - the repository root goes on sys.path first
-from backend.library import deletion, install_updates, layout, play  # noqa: E402
+from backend.library import delete_records, deletion, install_updates, layout, play  # noqa: E402
 from backend.library.install_locks import SwapError, id_lock  # noqa: E402
 from backend.system import trash  # noqa: E402
 from tests.backend.library.delete_case import DeleteCase  # noqa: E402
@@ -50,7 +49,7 @@ class Everything(DeleteCase):
             data[identity] = {"attemptAt": 1, "seen": None}
         self.assertEqual([choice["part"] for choice in self.plan(game, root)["choices"]], ["everything"])
         done = self.delete(game, root, "everything")
-        self.assertEqual(done["trashed"], [str(root), str(slot)])
+        self.assertEqual(done["trashed"], [str(slot), str(root)])  # the previous version first
         self.assertFalse(slot.exists())
         self.assertNotIn(identity, install_updates.read())
 
@@ -141,7 +140,7 @@ class GameAndSource(DeleteCase):
         layout.write_state(self.root, layout.INSTALL_FILE, {**record, "testBuild": {"commit": record["commit"]}})
         done = self.delete(self.game, self.root, "game")
         self.assertEqual(
-            done["trashed"], [str(build / "game.gbc"), str(build / "game.gb"), str(build / "web"), str(slot)]
+            done["trashed"], [str(slot), str(build / "game.gbc"), str(build / "game.gb"), str(build / "web")]
         )
         self.assertEqual(done["deleted"], [])
         self.assertTrue((build / "notes.txt").is_file())
@@ -157,7 +156,7 @@ class GameAndSource(DeleteCase):
         slot = self.slot(self.root)
         done = self.delete(self.game, self.root, "source")
         self.assertEqual(
-            done["trashed"], [*(str(self.root / name) for name in ("space-game.gbsproj", "project")), str(slot)]
+            done["trashed"], [str(slot), *(str(self.root / name) for name in ("space-game.gbsproj", "project"))]
         )
         self.assertEqual(done["deleted"], ["their-chat"])
         record = layout.state(self.root, layout.INSTALL_FILE)
@@ -308,7 +307,7 @@ class Failures(DeleteCase):
     def test_a_failed_listener_is_unfinished_after_the_chats(self):
         game, root = make_library_game(self.home, chat="chat-1")
         self.hermes.add(self.profile_home, "chat-1")
-        with mock.patch.object(deletion, "emit", return_value=1):
+        with mock.patch.object(delete_records, "emit", return_value=1):
             failed = self.refused("DELETE_UNFINISHED", game, root, "everything")
         self.assertEqual(failed.details["deleted"], ["chat-1"])
         self.assertFalse(root.exists())

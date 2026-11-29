@@ -9,23 +9,30 @@
 | Downloaded, game + source | ``game`` (its ROM), ``source`` (its project), ``everything`` |
 
 - ``everything``: the game's folder to the trash; its library entry, thumbnail and presentations, the update check's
-  entry, its build history and image versions (``library.game_deleted``'s listeners); its chats.
+  entry, its Chromatic records (page flash and receipts), its build history and image versions
+  (``library.game_deleted``'s listeners); its chats.
 - ``game``: ``build/game.gb``, ``build/game.gbc`` and ``build/web`` to the trash (other ``build/`` entries stay, as an
   update keeps them); the library forgets its builds and ``install.json`` its ``testBuild``: the game is ``unbuilt``
   until Reinstall, Update or a build here. The source, card and chat stay.
 - ``source``: the ``.gbsproj`` and the source folders to the trash; ``install.json`` becomes a game installed alone.
   Only with its author's checksum (``rom.published``, else ``NO_ROM_SHA``) and its checked ROM in place (else
   ``NO_CHECKED_ROM``). Its chats and history go.
-- every choice: the previous version kept for Go back goes to the trash too, so Go back never brings back what was
-  deleted.
+- every choice: the previous version kept for Go back goes to the trash first, so Go back never brings back what was
+  deleted, and a failed move leaves the game's own files in place for Delete to run again. Only an installed game's
+  own: while another library game is a copy of it (the same game id, ``shelf.mark_duplicates``), its previous version,
+  update check entry and Chromatic records are that copy's too, and stay.
+
+**What it may touch** (``boundary``, ``_linked``): a real folder directly in the games folder at its real path, every
+path to move reached without a link (the previous version's from the games folder), and no other library game in any
+of them (``OUTSIDE_GAMES``, ``NESTED_GAME``). A game refused so is not probed for a trash; the probe makes no folder.
 
 **The order**: nothing changes before the game is reserved (``install_swap.reserve``: ``GAME_BUSY`` while another
 change, a chat that has it open, or a flash holds it) and every check passes again there (``CHANGED`` when the plan
 the user saw is not this game now); then one trash move per path (a failure is ``TRASH_FAILED``: records and chats are
-as they were); then the records; then the chats, last. So no record changes before every move, and no chat is deleted
-while the game's files are in place. A stop leaves what moved in the trash and the rest in place: Delete runs again.
-A full delete keeps the games folder's lock from its first move until its records are gone, so no install takes the
-folder name while the old game's records still name it.
+as they were); then the records (``delete_records.py``; a failed step does not stop the others); then the chats, last.
+So no record changes before every move, and no chat is deleted while the game's files are in place. A stop leaves what
+moved in the trash and the rest in place: Delete runs again. A full delete keeps the games folder's lock from its
+first move until its records are gone, so no install takes the folder name while the old game's records still name it.
 """
 
 from __future__ import annotations
@@ -36,8 +43,7 @@ import os
 from pathlib import Path
 
 from ..system import trash
-from ..system.events import emit
-from . import delete_chats, game_card, install_previous, install_updates, layout, ownership, play, release
+from . import delete_chats, delete_records, install_previous, layout, ownership, play, release
 from .install_locks import games_lock
 from .install_swap import reserve
 
@@ -67,13 +73,25 @@ class DeleteError(Exception):
 # -- what each choice moves -------------------------------------------------------------------------
 
 
-def _slot(root: Path) -> Path | None:
+def shared(identifier: str, root: Path, data: dict) -> bool:
+    """Whether another game of the library (``data``) is a copy of this one: another folder with its game id."""
     identity = layout.game_identity(root)
-    return install_previous.slot_folder(root.parent, identity) if identity else None
+    return identity is not None and any(
+        other != identifier and real != root and layout.game_identity(real) == identity
+        for other, _entry, real in ownership.root_index(data["games"]).values()
+    )
 
 
-def paths_for(root: Path, part: str) -> list[Path]:
-    """What ``part`` moves to the trash, in order, of what is there now (the previous version kept last)."""
+def own_slot(identifier: str, root: Path, data: dict) -> Path | None:
+    """The previous version an installed game keeps for Go back, while it is this game's alone; else None."""
+    identity = layout.game_identity(root)
+    if identity is None or release.installed(root) is None or shared(identifier, root, data):
+        return None
+    return install_previous.slot_folder(root.parent, identity)
+
+
+def paths_for(root: Path, part: str, slot: Path | None) -> list[Path]:
+    """What ``part`` moves to the trash, in order, of what is there now: the previous version ``slot`` first."""
     root = Path(root)
     if part == "everything":
         moved = [root]
@@ -81,8 +99,7 @@ def paths_for(root: Path, part: str) -> list[Path]:
         moved = [root / name for name in (*layout.GAME_ROMS, "build/web")]
     else:
         moved = [*sorted(root.glob("*.gbsproj")), *(root / name for name in layout.SOURCE_FOLDERS)]
-    slot = _slot(root)
-    return [path for path in (*moved, *([slot] if slot else [])) if os.path.lexists(path)]
+    return [path for path in (*([slot] if slot else []), *moved) if os.path.lexists(path)]
 
 
 def choices(root: Path) -> list[dict]:
@@ -107,27 +124,32 @@ def _source_choice(root: Path, record: dict) -> dict:
 # -- what Delete may touch --------------------------------------------------------------------------
 
 
-def boundary(root: Path, games: Path, data: dict, identifier: str) -> str | None:
+def boundary(root: Path, games: Path, data: dict, identifier: str, slot: Path | None) -> str | None:
     """Why Delete may not touch ``root`` (``OUTSIDE_GAMES``, ``NESTED_GAME``), or None: a real folder directly in the
-    games folder at its real path, reached without a link, holding no other library game."""
+    games folder at its real path, reached without a link, holding no other library game; and so is the previous
+    version ``slot``, reached from the games folder without a link."""
     root = Path(root)
     if os.path.islink(root) or not root.is_dir() or Path(os.path.realpath(root)) != root:
         return "OUTSIDE_GAMES"
     if root.parent != Path(os.path.realpath(games)) or os.path.islink(root / layout.STATE_DIR):
         return "OUTSIDE_GAMES"
+    if slot is not None and _linked(root.parent, [slot]):
+        return "OUTSIDE_GAMES"
     for other, _entry, real in ownership.root_index(data["games"]).values():
         if other != identifier and real != root and real.is_relative_to(root):
+            return "NESTED_GAME"
+        if slot is not None and real.is_relative_to(slot):
             return "NESTED_GAME"
     return None
 
 
-def _linked(root: Path, paths: list[Path]) -> bool:
-    """Whether a path to move is reached through a link inside the game (the path itself may be one: a link is
+def _linked(base: Path, paths: list[Path]) -> bool:
+    """Whether a path to move is reached through a link under ``base`` (the path itself may be one: a link is
     moved as the link)."""
     for path in paths:
-        if path.is_relative_to(root):
-            for parent in path.relative_to(root).parents:
-                if str(parent) != "." and os.path.islink(root / parent):
+        if path.is_relative_to(base):
+            for parent in path.relative_to(base).parents:
+                if str(parent) != "." and os.path.islink(base / parent):
                     return True
     return False
 
@@ -141,22 +163,12 @@ def plan(identifier: str, root: Path, data: dict, *, games: Path, home_of) -> di
     cannot read the game's chats). Read only."""
     root = Path(root)
     record = release.installed(root) or {}
-    found = choices(root)
-    refused = boundary(root, games, data, identifier) or (
-        "OUTSIDE_GAMES"
-        if _linked(root, [path for choice in found for path in paths_for(root, choice["part"])])
-        else None
-    )
+    found, slot = choices(root), own_slot(identifier, root, data)
+    moved = {path for choice in found for path in paths_for(root, choice["part"], slot)}
+    refused = boundary(root, games, data, identifier, slot) or ("OUTSIDE_GAMES" if _linked(root, list(moved)) else None)
     if refused is not None:
-        found = [{"part": choice["part"], "ok": False, "code": refused} for choice in found]
-    no_trash = next(
-        (
-            answer
-            for path in {path for choice in found for path in paths_for(root, choice["part"])}
-            if not (answer := trash.destination(path))["ok"]
-        ),
-        None,
-    )
+        found, moved = [{"part": choice["part"], "ok": False, "code": refused} for choice in found], set()
+    no_trash = next((answer for path in moved if not (answer := trash.destination(path))["ok"]), None)
     chats = delete_chats.reviewed(data, identifier, home_of)
     revision = {
         "libraryId": identifier,
@@ -170,7 +182,9 @@ def plan(identifier: str, root: Path, data: dict, *, games: Path, home_of) -> di
         "choices": found,
         "trash": {"ok": True} if no_trash is None else {"ok": False, "code": "NO_TRASH", "error": no_trash["error"]},
         "hermes": (
-            {"ok": False, "code": "HERMES_TOO_OLD", "error": REASONS["HERMES_TOO_OLD"]} if chats["tooOld"] else {"ok": True}
+            {"ok": False, "code": "HERMES_TOO_OLD", "error": REASONS["HERMES_TOO_OLD"]}
+            if chats["tooOld"]
+            else {"ok": True}
         ),
         "chats": chats["chats"],
         "kept": chats["kept"],
@@ -182,6 +196,9 @@ def plan(identifier: str, root: Path, data: dict, *, games: Path, home_of) -> di
 # -- the delete ---------------------------------------------------------------------------------------
 
 
+DONE = {"everything": "The game is", "game": "Its ROM is", "source": "Its source is"}
+
+
 def delete(
     identifier: str, root: Path, part: str, revision: str, *, registry, workers, games: Path, home_of, step
 ) -> dict:
@@ -190,7 +207,8 @@ def delete(
     root = Path(root)
     step("checking")
     with reserve(root, workers):
-        now = plan(identifier, root, registry.load(), games=games, home_of=home_of)
+        data = registry.load()
+        now = plan(identifier, root, data, games=games, home_of=home_of)
         if now["revision"] != revision:
             raise DeleteError("CHANGED", "This game changed since you chose. Look again, then delete.")
         if not now["hermes"]["ok"]:
@@ -205,29 +223,31 @@ def delete(
         if not now["trash"]["ok"]:
             raise DeleteError("NO_TRASH", now["trash"]["error"])
         edited = part == "source" and release.local_edits(root, upgrade=False) is True  # measured with its source
-        identity = layout.game_identity(root)
+        facts = {"identity": layout.game_identity(root), "shared": shared(identifier, root, data), "edited": edited}
+        moving = paths_for(root, part, own_slot(identifier, root, data))
         step("deleting")
         trashed: list[str] = []
         if part == "everything":
             with games_lock(games):  # no install takes the folder's name until its records are gone
-                _move(paths_for(root, part), trashed)
-                unfinished = _forget_game(identifier, identity, root, registry)
+                _move(moving, trashed)
+                unfinished = delete_records.forget(identifier, root, part, registry, **facts)
         else:
-            _move(paths_for(root, part), trashed)
-            unfinished = _forget_part(identifier, root, part, registry, edited=edited)
+            _move(moving, trashed)
+            unfinished = delete_records.forget(identifier, root, part, registry, **facts)
         deleted, left = delete_chats.delete(now["chats"]) if part != "game" else ([], [])
     result = {"part": part, "trashed": trashed, "deleted": deleted, "kept": [chat["ids"] for chat in now["kept"]]}
+    chats_left = f"{len(left)} of its chats could not be deleted. Delete them from the sidebar."
     if unfinished:
         raise DeleteError(
-            "DELETE_UNFINISHED", f"The game is in the trash, but {unfinished} could not be removed.", **result
-        )
-    if left:
-        raise DeleteError(
-            "CHATS_LEFT",
-            f"{len(left)} of its chats could not be deleted. Delete them from the sidebar.",
+            "DELETE_UNFINISHED",
+            f"{DONE[part]} in the trash, but {', '.join(unfinished)} could not be removed."
+            + (f" {chats_left}" if left else ""),
+            unfinished=unfinished,
             left=left,
             **result,
         )
+    if left:
+        raise DeleteError("CHATS_LEFT", chats_left, left=left, **result)
     return result
 
 
@@ -244,33 +264,3 @@ def _move(paths: list[Path], trashed: list[str]) -> None:
                 "TRASH_FAILED", f"{error.message} Nothing else was changed.{moved}", trashed=trashed
             ) from error
         trashed.append(str(path))
-
-
-def _forget_game(identifier: str, identity: str | None, root: Path, registry) -> str | None:
-    """A full delete's records; each step is safe to repeat. What could not be removed, else None."""
-    registry.remove(identifier)
-    if identity:
-        install_updates.forget(identity)
-    failed = emit("library.game_deleted", id=identifier, root=str(root), part="everything")
-    return "its history or image versions" if failed else None
-
-
-def _forget_part(identifier: str, root: Path, part: str, registry, *, edited: bool) -> str | None:
-    record = release.installed(root)
-    if part == "game":
-        registry.forget_builds(str(root))
-        if record is not None:
-            _rewrite_install(root, {key: value for key, value in record.items() if key != "testBuild"})
-        return None
-    kept = {key: value for key, value in record.items() if key not in ("buildConsent", "testBuild", "sourceDigest")}
-    kept["mode"] = "game"
-    kept["fingerprint"] = None if edited else release.installed_digest(root, mode="game")
-    _rewrite_install(root, kept)
-    registry.forget_game_chats(identifier)
-    failed = emit("library.game_deleted", id=identifier, root=str(root), part="source")
-    return "its history or image versions" if failed else None
-
-
-@game_card.locked
-def _rewrite_install(root: Path, record: dict) -> None:
-    layout.write_state(root, layout.INSTALL_FILE, record)

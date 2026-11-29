@@ -143,8 +143,8 @@ modules that log with `logging.getLogger(__name__)` (`backend/player/server.py`,
 pull request body. The rest log through `host.logger` and keep its name.
 
 Other modules worth knowing: `backend/library/studio_rpcs.py` (what the Games page's studio-only RPCs share: the
-profile check, the params, a job under a request id), `backend/library/deletion.py` and `delete_chats.py` (Delete: the
-trash, then the records, then the chats, as Hermes deletes them), `backend/library/flash_rules.py` (which ROM Install on
+profile check, the params, a job under a request id), `backend/library/deletion.py`, `delete_records.py` and `delete_chats.py`
+(Delete: the trash, then the records, then the chats, as Hermes deletes them), `backend/library/flash_rules.py` (which ROM Install on
 Chromatic may flash), `backend/library/device_records.py` (the page flash records and flash receipts),
 `backend/broker/page_flash.py` and `flash_receipts.py` (the broker's Install on Chromatic: its session, single-use
 confirmation, followed write and Check), `backend/library/jobs.py` (the long changes to one game, run beside the RPC that starts

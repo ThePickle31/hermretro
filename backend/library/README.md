@@ -26,10 +26,11 @@
   `install_updates.py` (the update check and its cache), `game_workers.py` (the broker's hold on the game),
   `jobs.py` (the long changes, run beside their RPC) and `install_rpcs.py` (the Games page's RPCs for them);
   `studio_rpcs.py` is what those studio-only RPCs share.
-- Delete (below): `deletion.py` (what each choice moves to the system trash, and its order), `delete_chats.py` (the
-  chats it deletes, as Hermes deletes them) and `delete_rpcs.py` (`game_delete`).
+- Delete (below): `deletion.py` (what each choice moves to the system trash, and its order), `delete_records.py` (the
+  records each choice removes), `delete_chats.py` (the chats it deletes, as Hermes deletes them) and `delete_rpcs.py`
+  (`game_delete`).
 - Install on Chromatic (below): `flash_rules.py` (which ROM the page may flash), `device_records.py` (the page flash
-  records and flash receipts the broker writes) and `device_rpcs.py` (`device_install`).
+  records and flash receipts the broker writes, which Delete empties of a deleted game) and `device_rpcs.py` (`device_install`).
 - `publish.py` publishes a game with its source to GitHub (below): `publish_copy.py` (the private copy it is made
   from and the release's writes), `publish_git.py` (the commit and the atomic push), `publish_github.py` (`gh`: the
   signed-in account, a repository's state), `publish_settle.py` (a push whose outcome was not recorded) and
@@ -545,20 +546,25 @@ whether it is public) or `unknown` (a 403, a rate limit, a timeout: `status`, `r
 `game_delete` (`delete_rpcs.py`, the logic `deletion.py`): `plan` says what each choice would do, `delete` runs one as
 a job. A game of the user's own, or one downloaded alone, has one choice, everything; one downloaded with its source
 has Game (its ROM: `build/game.gb[c]` and `build/web`), Source (its `.gbsproj` and source folders; only with its
-author's checksum, `rom.published`, and its checked ROM in place) and everything. Every choice also moves the previous
-version kept for Go back. Everything goes to the system trash (`backend/system/trash.py`); there is no permanent
-delete, and a game outside the games folder (`OUTSIDE_GAMES`), one holding another (`NESTED_GAME`) or one with no
-usable trash (`NO_TRASH`) is refused.
+author's checksum, `rom.published`, and its checked ROM in place) and everything. Every choice also moves, first, the
+previous version an installed game keeps for Go back, while no other library game is a copy of it (the same game id):
+a copy's Delete leaves that, the update check's entry and the Chromatic records to the other. Everything goes to the
+system trash (`backend/system/trash.py`; the plan's probe makes no trash folder); there is no permanent delete, and a
+game outside the games folder or reached through a link, its previous version's too (`OUTSIDE_GAMES`), one holding
+another (`NESTED_GAME`), one with no usable trash (`NO_TRASH`) or one with chats this Hermes is too old to read
+(`HERMES_TOO_OLD`) is refused.
 
 The order: reserve the game (`install_swap.reserve`: `GAME_BUSY` while another change, an open chat or a page flash
 holds it), check everything again (`CHANGED` when the game is not the planned one now; Source's checked ROM read again),
-one trash move per path, then the records (everything: `Registry.remove`, the update check's entry, then
-`library.game_deleted`, whose listeners remove the build history and fence the image versions; Game: the recorded
-builds and `testBuild`; Source: `install.json` becomes a game alone, `Registry.forget_game_chats`, then
-`library.game_deleted`), then the chats, last (`delete_chats.py`: the current and former bindings, never another game's
-or a pending one's, each conversation as Hermes's own reader says its delete reaches, each row deleted by its exact id
-through `hermes sessions delete`, read again just before). A full delete keeps the games folder's lock from its first
-move until its records are gone. A stop leaves what moved in the trash and the rest in place: Delete runs again.
+one trash move per path, then the records (`delete_records.py`; everything: `Registry.remove`, the update check's
+entry, the Chromatic records (`device_records.forget`), then `library.game_deleted`, whose listeners remove the build
+history and fence the image versions; Game: the recorded builds and `testBuild`; Source: `install.json` becomes a game
+alone, `Registry.forget_game_chats`, then `library.game_deleted`; a failed step does not stop the others and ends the
+job `DELETE_UNFINISHED`, naming it), then the chats, last (`delete_chats.py`: the current and former bindings, never
+another game's or a pending one's, each conversation as Hermes's own reader says its delete reaches, each row deleted
+by its exact id through `hermes sessions delete`, read again just before). A full delete keeps the games folder's lock
+from its first move until its records are gone. A failed move or a stop leaves what moved in the trash and the rest in
+place: the game's folder moves last, so its card stays and Delete runs again.
 
 ## Install on Chromatic
 

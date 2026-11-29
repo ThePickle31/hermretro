@@ -436,8 +436,9 @@ its `needsChoice` gave. Each failure is `{ ok: false, code, error }`, and the pa
 - **`delete`**: a job (kind `delete`, `step` `checking`, `deleting`) that reserves the game, checks everything again
   (`CHANGED` when it is not the planned game now, `HERMES_TOO_OLD`, `GAME_BUSY`, the codes above, `NO_TRASH`), moves the paths to the
   trash, changes the records, then deletes the chats. `result`: `{ part, trashed, deleted, kept }` (`deleted` the chat
-  ids it deleted). Failures: `TRASH_FAILED` (`trashed`: what went; nothing else changed), `DELETE_UNFINISHED` (a
-  record could not be removed, after the chats), `CHATS_LEFT` (`left`: the chats Hermes refused, after everything
+  ids it deleted). Failures: `TRASH_FAILED` (`trashed`: what went; nothing else changed; the game's folder moves
+  last, so Delete runs again), `DELETE_UNFINISHED` (`unfinished`: the record steps that failed, the others and the
+  chats done; `left` too when chats were refused), `CHATS_LEFT` (`left`: the chats Hermes refused, after everything
   else), each with what it did.
 
 ### Install on Chromatic
