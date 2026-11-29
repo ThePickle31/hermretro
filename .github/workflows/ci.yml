@@ -28,9 +28,9 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
-  # The oldest Hermes this plugin supports (plugin.yaml requires_hermes), v0.23.1. Its install scanner and
+  # The oldest Hermes this plugin supports (plugin.yaml requires_hermes), v0.23.3. Its install scanner and
   # validator decide whether users can install a commit.
-  HERMES_REF: 3b421578588243f920886e6fe79a6faa87ea026e
+  HERMES_REF: caafe5389ae585ef77387a962aee05b1bcf17029
 
 jobs:
   base:

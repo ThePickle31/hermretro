@@ -54,7 +54,6 @@ REASONS = {
     "NO_ROM_SHA": "Its author published no checksum for its ROM, so the game would have no checked ROM to play.",
     "NO_CHECKED_ROM": "Its checked ROM is missing or changed. Reinstall it first.",
     "NOT_INSTALLED": "Only a game downloaded with its source has a game and a source to delete apart.",
-    "HERMES_TOO_OLD": "Update Hermes to delete a game that has chats.",
 }
 
 
@@ -159,8 +158,7 @@ def _linked(base: Path, paths: list[Path]) -> bool:
 
 def plan(identifier: str, root: Path, data: dict, *, games: Path, home_of) -> dict:
     """What deleting the game ``identifier`` (in ``root``; ``data`` the registry snapshot) would do:
-    ``{choices, trash, hermes, chats, kept, busy, revision}`` (``hermes`` is ``HERMES_TOO_OLD`` when this Hermes
-    cannot read the game's chats). Read only."""
+    ``{choices, trash, chats, kept, busy, revision}``. Read only."""
     root = Path(root)
     record = release.installed(root) or {}
     found, slot = choices(root), own_slot(identifier, root, data)
@@ -181,11 +179,6 @@ def plan(identifier: str, root: Path, data: dict, *, games: Path, home_of) -> di
     return {
         "choices": found,
         "trash": {"ok": True} if no_trash is None else {"ok": False, "code": "NO_TRASH", "error": no_trash["error"]},
-        "hermes": (
-            {"ok": False, "code": "HERMES_TOO_OLD", "error": REASONS["HERMES_TOO_OLD"]}
-            if chats["tooOld"]
-            else {"ok": True}
-        ),
         "chats": chats["chats"],
         "kept": chats["kept"],
         "busy": chats["busy"],
@@ -211,8 +204,6 @@ def delete(
         now = plan(identifier, root, data, games=games, home_of=home_of)
         if now["revision"] != revision:
             raise DeleteError("CHANGED", "This game changed since you chose. Look again, then delete.")
-        if not now["hermes"]["ok"]:
-            raise DeleteError("HERMES_TOO_OLD", REASONS["HERMES_TOO_OLD"])
         if now["busy"]:
             raise DeleteError("GAME_BUSY", "A chat of this game is still working. Try again when it has finished.")
         chosen = next((choice for choice in now["choices"] if choice["part"] == part), None)

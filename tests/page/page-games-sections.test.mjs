@@ -105,11 +105,7 @@ await runScenario(async ({ act, answered, buildScenario, check, click, complete,
   await settle()
   check('with no usable trash every choice is disabled', () => { assert.deepEqual(dialogButtons(), [['DeleteNo trash for this folder', true], ['Cancel', false]]) })
   await click('Cancel', dialog())
-  plans[ALONE.id] = { ...plans[ALONE.id], trash: { ok: true }, hermes: { ok: false, code: 'HERMES_TOO_OLD', error: 'Update Hermes to delete a game that has chats.' } }
-  await click('Delete', await menu('Alone'))
-  await settle()
-  check('a Hermes too old to read its chats says to update it, not Busy', () => { assert.deepEqual(dialogButtons(), [['DeleteUpdate Hermes to delete a game with chats', true], ['Cancel', false]]) })
-  await click('Cancel', dialog())
+  plans[ALONE.id] = { ...plans[ALONE.id], trash: { ok: true } }
   await act(async () => { emit({ type: 'plugin.hermretro.job', payload: { id: deletes[0].requestId, kind: 'delete', game: BOTH.id, title: 'Both', state: 'failed', error: { ok: false, code: 'CHATS_LEFT', error: '1 of its chats could not be deleted. Delete them from the sidebar.', part: 'source', trashed: ['/p'], deleted: [], left: ['c'] } } }) })
   check('a delete that failed is told once, with its sentence', () => {
     assert.ok(scenario.notices.some(notice => notice.kind === 'error' && /could not be deleted/.test(notice.message)))

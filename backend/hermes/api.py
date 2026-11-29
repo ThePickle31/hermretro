@@ -49,6 +49,7 @@ USED = (
     ("hermes_constants", "profile_tombstone_path"),
     ("hermes_cli.gateway_multiplex_served", "notify_multiplexer_profiles_changed"),
     ("hermes_cli.plugin_events", "broadcast_plugin_event"),
+    ("persistence_assembly", "open_persistence_reader"),
 )
 
 
@@ -274,26 +275,19 @@ def hermes_command() -> list[str]:
     return [found] if found else [sys.executable, "-m", "hermes_cli.main"]
 
 
-class ChatReaderMissing(Exception):
-    """This Hermes has no reader of its session store (one older than its ``persistence_assembly``, which the oldest
-    Hermes CI checks against predates: not in ``USED``), so whether a chat is working cannot be known."""
-
-
 def chat_footprints(profile_home: Path, ids) -> dict[str, dict] | None:
     """For each session id, what deleting it reaches in the profile's store, read with Hermes's own read-only reader:
     ``{id: {"absent": True}}`` for an id not in the store, else ``{"targets": [...], "busy": bool}``: the rows
     Hermes's delete takes (``runtime.delete_footprint``: the id, its conversation's segments, its compression chain
     both ways and its delegates) and whether any of them has what Hermes's idle rule (``require_idle``) refuses: an
     admission or a worker not finished, a live turn lease or compression lock (``_guarded``). None when the store
-    cannot be read; ``ChatReaderMissing`` when this Hermes has no such reader. A profile with no store has no chats."""
+    cannot be read. A profile with no store has no chats."""
     database = Path(profile_home) / "state.db"
     if not database.is_file():
         return {identifier: {"absent": True} for identifier in ids}
     try:
         from persistence_assembly import open_persistence_reader
-    except ImportError:
-        raise ChatReaderMissing("This Hermes cannot read its chats.") from None
-    try:
+
         with open_persistence_reader(database) as reader:
             found = {}
             for identifier in ids:

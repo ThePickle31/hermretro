@@ -425,16 +425,15 @@ its `needsChoice` gave. Each failure is `{ ok: false, code, error }`, and the pa
 ### Delete
 
 `game_delete` (`backend/library/delete_rpcs.py`, the logic `backend/library/deletion.py`), studio profile only.
-- **`plan`** (synchronous, read only): `{ ok, choices: [{ part, ok, code? }], trash: { ok, code?, error? }, hermes:
-  { ok, code?, error? }, chats: [{ profile, ids, targets }], kept: [{ profile, ids, targets }], busy, revision }`. `part` is `everything` (My games,
+- **`plan`** (synchronous, read only): `{ ok, choices: [{ part, ok, code? }], trash: { ok, code?, error? },
+  chats: [{ profile, ids, targets }], kept: [{ profile, ids, targets }], busy, revision }`. `part` is `everything` (My games,
   a downloaded game alone) or `game`, `source` and `everything` (downloaded with its source); a choice that cannot run
   has its `code`: `OUTSIDE_GAMES`, `NESTED_GAME`, `NO_ROM_SHA`, `NO_CHECKED_ROM`. `trash` is `NO_TRASH` when a path
-  cannot go to the system trash; `hermes` is `HERMES_TOO_OLD` when the game has chats and this Hermes has no reader of
-  its session store (update Hermes to delete it). `chats` are the game's conversations as Hermes deletes them
+  cannot go to the system trash. `chats` are the game's conversations as Hermes deletes them
   (`targets`: every row), `kept` those that reach another game's chat (left whole); `busy` while one has what Hermes's
   idle rule refuses (unfinished work, a live turn lease or compression lock) or its store cannot be read. `revision` digests the game, its install's commit and mode, and those chats.
 - **`delete`**: a job (kind `delete`, `step` `checking`, `deleting`) that reserves the game, checks everything again
-  (`CHANGED` when it is not the planned game now, `HERMES_TOO_OLD`, `GAME_BUSY`, the codes above, `NO_TRASH`), moves the paths to the
+  (`CHANGED` when it is not the planned game now, `GAME_BUSY`, the codes above, `NO_TRASH`), moves the paths to the
   trash, changes the records, then deletes the chats. `result`: `{ part, trashed, deleted, kept }` (`deleted` the chat
   ids it deleted). Failures: `TRASH_FAILED` (any move that failed, a disk error too; `part`, `trashed`: what went; nothing else changed but an
   empty trash entry it could not remove again, which `error` names; the game's folder moves last, so Delete runs again), `DELETE_UNFINISHED` (`unfinished`: the record steps that failed, the others and the

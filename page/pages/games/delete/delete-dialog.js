@@ -53,10 +53,6 @@ function why(choice, plan) {
     return 'No trash for this folder'
   }
 
-  if (plan.hermes?.ok === false) {
-    return 'Update Hermes to delete a game with chats'
-  }
-
   if (plan.busy) {
     return 'Busy'
   }

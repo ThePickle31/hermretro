@@ -555,8 +555,7 @@ previous version an installed game keeps for Go back, while no other library gam
 a copy's Delete leaves that, the update check's entry and the Chromatic records to the other. Everything goes to the
 system trash (`backend/system/trash.py`; the plan's probe makes no trash folder); there is no permanent delete, and a
 game outside the games folder or reached through a link, its previous version's too (`OUTSIDE_GAMES`), one holding
-another (`NESTED_GAME`), one with no usable trash (`NO_TRASH`) or one with chats this Hermes is too old to read
-(`HERMES_TOO_OLD`) is refused.
+another (`NESTED_GAME`) or one with no usable trash (`NO_TRASH`) is refused.
 
 The order: reserve the game (`install_swap.reserve`: `GAME_BUSY` while another change, an open chat or a page flash
 holds it), check everything again (`CHANGED` when the game is not the planned one now; Source's checked ROM read again),

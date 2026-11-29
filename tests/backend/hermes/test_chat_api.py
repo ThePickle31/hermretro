@@ -92,10 +92,9 @@ class ChatFootprints(unittest.TestCase):
         (self.profile / "state.db").write_bytes(b"")  # a store without the guard tables
         self.assertIsNone(self.read(FakeStore({"root"}, {"root": ["root"]}), ["root"]))
 
-    def test_a_hermes_without_the_reader_is_too_old(self):
+    def test_a_hermes_without_the_reader_is_none(self):
         with mock.patch.dict(sys.modules, {"persistence_assembly": None}):
-            with self.assertRaises(api.ChatReaderMissing):
-                api.chat_footprints(self.profile, ["root"])
+            self.assertIsNone(api.chat_footprints(self.profile, ["root"]))
 
     def test_an_id_not_in_the_store_is_absent(self):
         self.assertEqual(self.read(FakeStore(set(), {}), ["gone"]), {"gone": {"absent": True}})
