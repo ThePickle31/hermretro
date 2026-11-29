@@ -1,0 +1,8 @@
+{
+"a recorded session": {"returned":{"method":"open","params":{"romPath":"<root>/roms/game.gb","initialFrames":120,"recording":{"outputPath":"<root>/artifacts/attempt"}}}},
+"a step the worker stops in": {"refused":"EmulatorError: The PyBoy emulator stopped (exit code 4): lost in the step"},
+"the attempt's journal": {"returned":["The PyBoy emulator stopped (exit code 4): lost in the step"]},
+"another recorded session": {"returned":{"method":"open","params":{"romPath":"<root>/roms/game.gb","initialFrames":120,"recording":{"outputPath":"<root>/artifacts/again"}}}},
+"closed": {},
+"the closed attempt's journal": {"returned":[]}
+}

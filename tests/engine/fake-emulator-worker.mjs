@@ -1,10 +1,10 @@
 // A stand-in for scripts/emulator_worker.py that speaks its line protocol: one JSON request a line on stdin, one JSON
 // answer a line on stdout. What it answers to recording_status is named by the recording folder's name, to play_step
-// by the step's frames, and to a replay to action 4 (another is answered as any request is); `state` answers unless an
-// earlier request asked it not to; `close` leaves a mark in the project before it ends; any other request is answered
-// with its method and parameters, as they reached the worker. The emulator's tests start it in place of Python
-// (emulator-fixture.mjs).
-import { writeFileSync } from "node:fs";
+// by the step's frames, and to a replay to action 4 (another is answered as any request is); an open with a recording
+// makes its folder; `state` answers unless an earlier request asked it not to; `close` leaves a mark in the project
+// before it ends; any other request is answered with its method and parameters, as they reached the worker. The
+// emulator's tests start it in place of Python (emulator-fixture.mjs).
+import { mkdirSync, writeFileSync } from "node:fs";
 import { createInterface } from "node:readline";
 import path from "node:path";
 
@@ -97,6 +97,11 @@ const steps = {
     }),
   8: (id) => fail(id, { message: "Refused before the step ran", executionStatus: "pre-execution-rejected" }),
   9: (id) => fail(id, { message: "The step failed" }),
+  // A worker that stops in the middle of a step.
+  13: () => {
+    process.stderr.write("lost in the step\n");
+    setTimeout(() => process.exit(4), 50);
+  },
   // A step that ran to its end, answered with no image to show for it.
   12: (id) =>
     answer({
@@ -146,6 +151,10 @@ createInterface({ input: process.stdin, crlfDelay: Infinity }).on("line", (line)
   if (scenario) scenario(id, params);
   else if (method === "state") {
     if (!silentState) answer({ id, result: { id, state: "idle" } });
+  } else if (method === "open") {
+    // A recorded open makes the recording's folder, as the worker does, before it answers.
+    if (params.recording?.outputPath) mkdirSync(params.recording.outputPath, { recursive: true });
+    answer({ id, result: { method, params } });
   } else if (method === "close") {
     // What the test reads to know the close request itself came, not only the end of the input.
     writeFileSync(path.join(root, "closed-by-request"), "");
