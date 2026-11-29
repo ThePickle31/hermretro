@@ -61056,7 +61056,7 @@ function checkClipFrames(options) {
     }
   }
 }
-function validateObservation(result, step, paths) {
+function validateObservation(paths, result, step) {
   validateObservationExecution(result, step);
   validateButtonSet(result.sampledButtons);
   if (result.width !== 160 || result.height !== 144) {
@@ -61676,7 +61676,7 @@ var EmulatorService = class {
         ...result.recordingSpan === void 0 ? {} : { recordingSpan: result.recordingSpan }
       };
       if (signal?.aborted) throw new EmulatorError("The stepped action completed before cancellation cleanup");
-      validateObservation(result, step, this.#paths);
+      validateObservation(this.#paths, result, step);
       execution.sampledButtons = result.sampledButtons;
       return { ...result, execution };
     } catch (error2) {
@@ -61722,7 +61722,7 @@ var EmulatorService = class {
   /** Encode the current framebuffer in memory, without ticking or journaling. */
   async observe() {
     const result = await this.#request("observe", {});
-    validateObservation(result, this.#paths);
+    validateObservation(this.#paths, result);
     return result;
   }
   async input(button, action, frames) {

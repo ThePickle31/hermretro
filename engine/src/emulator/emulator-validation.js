@@ -464,7 +464,7 @@ export function checkClipFrames(options) {
     }
   }
 }
-export function validateObservation(result, step, paths) {
+export function validateObservation(paths, result, step) {
   validateObservationExecution(result, step);
   validateButtonSet(result.sampledButtons);
   if (result.width !== 160 || result.height !== 144) {

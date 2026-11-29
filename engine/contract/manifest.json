@@ -26,7 +26,7 @@
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "5fa9cbf591f8a8b68132aa1c394f16f2534753c402f5da5fd3d4893ad607ca91",
+ "aggregate_sha256": "0279b26c56c0d1a5320a566c4f63e8dbcc8eecf52fae7e68b799875f6e5e0d11",
  "entries": [
   {
    "path": "LICENSE",
@@ -117,7 +117,7 @@
    "type": "file",
    "size": 2633113,
    "mode": "0o644",
-   "sha256": "e591a8d1a9869ef86056538a7f4593e103ccb5c0717917c5df20e8c254e0317a"
+   "sha256": "35b90f659d1aec24848bc508b68ecaaf0295c687cb37d674b5be78c6133d68a0"
   },
   {
    "path": "docs/agent-guide.md",
@@ -1804,7 +1804,7 @@
    "type": "file",
    "size": 24289,
    "mode": "0o644",
-   "sha256": "d9ef0d6de50e8cdb1087d9e11355209a4cc5ce8bb37de83d0121375e253f31d2"
+   "sha256": "f5068af1dd02b4b55a78d30a4990c974bf9da41ebed6489d3b06f6ec2f28ecd2"
   },
   {
    "path": "src/emulator/emulator-worker.js",
@@ -1818,7 +1818,7 @@
    "type": "file",
    "size": 35221,
    "mode": "0o644",
-   "sha256": "f211573a6c73c67151f25ea5481a379cfe674b6e9cccde3789ad0604f6f8b431"
+   "sha256": "e9466ac9a4881ef094626158f3a46187e90f548ed638c7cc41804735d9c91e7b"
   },
   {
    "path": "src/emulator/playtest-errors.js",
