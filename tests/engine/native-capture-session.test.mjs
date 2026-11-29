@@ -1,5 +1,5 @@
 // engine/src/device/native-device-capture.js: a device capture session from opening to closing, with a stand-in for
-// the native helper (native-capture-fixture.mjs): a Linux session (devices, a connection, preview frames, a screenshot,
+// the native helper (native-capture-helper.mjs): a Linux session (devices, a connection, preview frames, a screenshot,
 // a live frame, a recording and its receipt, settings, disconnecting and closing), a macOS session (enabling capture
 // and its permissions, USB audio, timed frames, turning capture off), and the ways a session fails (a frame release not
 // confirmed, a frame from another connection, the helper failing, a partial or conflicting receipt, a selection the
@@ -12,22 +12,8 @@ import path from "node:path";
 import test from "node:test";
 
 import { expectedCopies } from "./expected.mjs";
-import {
-  AUDIO,
-  CONNECTION,
-  INVENTORY,
-  JPEG,
-  NATIVE_SESSION,
-  RECONNECTION,
-  VIDEO,
-  call,
-  captureService,
-  retried,
-  settled,
-  sha256,
-  steps,
-  until,
-} from "./native-capture-fixture.mjs";
+import { call, captureService, retried, settled, steps, until } from "./native-capture-fixture.mjs";
+import { AUDIO, CONNECTION, INVENTORY, JPEG, NATIVE_SESSION, RECONNECTION, VIDEO, sha256 } from "./native-capture-helper.mjs";
 
 const matches = expectedCopies(new URL("./native-capture-session/", import.meta.url));
 const connect = (selection = VIDEO, inventoryId = INVENTORY) => ["connect", undefined, { inventoryId, selection }];
