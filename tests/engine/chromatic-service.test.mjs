@@ -1,7 +1,8 @@
 // engine/src/device/chromatic.js: the Chromatic device service with a stand-in for the vendor tool (the service takes
-// its executor as an option), so no device or vendor binary is touched. A device listing is run once for each way a
-// vendor run can end: a good answer, the vendor's own error with and without its recovery, a nonzero exit, output that
-// is cut short, truncated, not UTF-8 or not JSON, a process that never started, and a wrong envelope. Each settled
+// its executor as an option), so no device or vendor binary is touched. A device listing is run once for each of the
+// representative ways a vendor run ends: a good answer, the vendor's own error with and without its recovery, a nonzero exit, output that
+// is cut short, truncated, not UTF-8 or not JSON, a run stopped by a signal, a process that never started, and a wrong
+// envelope. (A play's JSONL stream and a Windows elevated run are not reached here.) Each settled
 // operation is compared with its expected copy in tests/engine/chromatic-service/ (expected.mjs).
 import { mkdtemp, realpath, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -71,6 +72,7 @@ const SCENARIOS = {
   "output truncated": run(listed, { stream: { truncated: true } }),
   "output not UTF-8": run(listed, { stream: { utf8Valid: false } }),
   "output not JSON": run("not json"),
+  "a run stopped by a signal": run(listed, { process: { exit: { code: null, signal: "SIGTERM" }, close: { code: null, signal: "SIGTERM" } } }),
   "a wrong envelope": run({ schema_version: 2, operation: "list-devices", ok: true, result: {}, error: null }),
   "a device list of the wrong shape": run(envelope({ ok: true, result: { devices: "none", unmatched: [] }, error: null })),
   "a process that never started": () =>
@@ -114,7 +116,7 @@ async function settled(service, input) {
   return operation;
 }
 
-test("a device listing tells how its vendor run ended, for every way it can end", async (t) => {
+test("a device listing tells how its vendor run ended, for representative ways it ends", async (t) => {
   const outcomes = [];
   for (const [name, execute] of Object.entries(SCENARIOS)) {
     const state = await stateRoot(t);
@@ -125,7 +127,7 @@ test("a device listing tells how its vendor run ended, for every way it can end"
     } catch (error) {
       outcome = { refused: `${error.name}: ${error.message}` };
     }
-    service.close();
+    await service.close();
     outcomes.push(`${JSON.stringify(name)}: ${JSON.stringify(comparable(outcome, state))}`);
   }
   await matches("listings", `{\n${outcomes.join(",\n")}\n}\n`);
@@ -172,7 +174,7 @@ test("a flash or a play is refused when its ROM binding or play time is not one 
     } catch (error) {
       return { refused: `${error.code}: ${error.message}` };
     } finally {
-      service.close();
+      await service.close();
     }
   };
   const cases = [

@@ -23,7 +23,9 @@ holds every change since ModRetro's 1.0.34.
 - src/device/chromatic.js: a vendor run's result read into its answer or error (readVendorResult, in
   chromatic-vendor.js), an operation's snapshot and a flash's or play's ROM and play checks (chromatic-operations.js)
   and the host's support (chromatic-host.js) moved out of ChromaticService; chromatic.js is under 600 lines. The same
-  behaviour, by tests/engine/chromatic-service.test.mjs with a stand-in vendor tool
+  behaviour, by tests/engine/chromatic-service.test.mjs with a stand-in vendor tool: device listings over
+  representative vendor outcomes, the status and the input refusals (a play's JSONL stream and a Windows elevated run
+  are not reached there)
 
 ## 2.0.29
 
