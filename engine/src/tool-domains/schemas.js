@@ -1,7 +1,7 @@
 // The fields the tools' input schemas share: identifiers, paths, names, tile positions, dimensions, revisions, colour
-// correction, image layouts, live-state selectors and a script's target. The project and emulator tools registered in
-// register.js and emulator.js take their input schemas from world-, asset-, graphics-, script- and emulator-schemas.js;
-// the other tools write theirs beside their definitions.
+// correction, image layouts, live-state selectors and a script's target. Most of the project tools in register.js, and
+// the emulator's step, observe and inspect, take their input schemas from world-, asset-, graphics-, script- and
+// emulator-schemas.js; the tilemap tools' are in tilemaps/tilemap-schema.js, and the rest are beside their definitions.
 import { z } from "zod";
 export const emptyInput = z.object({}).strict();
 export const identifier = z.string().trim().min(1).max(256);
