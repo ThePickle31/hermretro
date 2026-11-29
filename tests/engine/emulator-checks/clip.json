@@ -17,6 +17,8 @@
 "a null cut": {"refused":"EmulatorError: Each montage cut requires only startFrame and endFrame"},
 "a cut that ends before it starts": {"refused":"EmulatorError: Cut end frame must be an integer between 5 and 216000"},
 "cuts longer than 60 seconds": {"refused":"EmulatorError: A montage may contain at most 60 seconds of native game time"},
+"cuts of 3583 frames": {"sent":{"method":"clip","params":{"recordingPath":"<root>/artifacts/rec","outputPath":"<root>/artifacts/clips/new.gif","cuts":[{"startFrame":0,"endFrame":1000},{"startFrame":2000,"endFrame":4581}]}}},
+"cuts of 3584 frames": {"refused":"EmulatorError: A montage may contain at most 60 seconds of native game time"},
 "cuts": {"sent":{"method":"clip","params":{"recordingPath":"<root>/artifacts/rec","outputPath":"<root>/artifacts/clips/new.gif","cuts":[{"startFrame":0,"endFrame":10},{"startFrame":20,"endFrame":30}]}}},
 "the fewest options": {"sent":{"method":"clip","params":{"recordingPath":"<root>/artifacts/rec","outputPath":"<root>/artifacts/clips/new.gif"}}}
 }

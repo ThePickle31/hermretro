@@ -147,6 +147,9 @@ test("a clip is checked before it is sent", async (t) => {
         ["a null cut", clip({ cuts: [null] })],
         ["a cut that ends before it starts", clip({ cuts: [cut(5, 4)] })],
         ["cuts longer than 60 seconds", clip({ cuts: [cut(0, 3_000), cut(4_000, 7_000)] })],
+        // 60 seconds of game time are 3583.6 frames: 3583 fit, 3584 do not.
+        ["cuts of 3583 frames", clip({ cuts: [cut(0, 1_000), cut(2_000, 4_581)] })],
+        ["cuts of 3584 frames", clip({ cuts: [cut(0, 1_000), cut(2_000, 4_582)] })],
         ["cuts", clip({ cuts: [cut(0, 10), cut(20, 30)] })],
         ["the fewest options", clip({})],
       ],
