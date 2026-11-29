@@ -30257,13 +30257,11 @@ async function deleteScene(projectPath, input, indexedAccess) {
 
 // src/device/chromatic.js
 import { createHash as createHash10, randomUUID as randomUUID5 } from "node:crypto";
-import { CHROMATIC_VERSION, selectChromaticTarget } from "../scripts/chromatic-runtime.mjs";
+import { CHROMATIC_VERSION, selectChromaticTarget as selectChromaticTarget2 } from "../scripts/chromatic-runtime.mjs";
 import {
   runChromaticCaptured,
   ChromaticNotStartedError,
-  CHROMATIC_LIVE_DEFAULT_DURATION_SECONDS,
-  CHROMATIC_LIVE_MIN_DURATION_SECONDS,
-  CHROMATIC_LIVE_MAX_DURATION_SECONDS
+  CHROMATIC_LIVE_DEFAULT_DURATION_SECONDS as CHROMATIC_LIVE_DEFAULT_DURATION_SECONDS2
 } from "../scripts/chromatic.mjs";
 
 // src/device/chromatic-journal.js
@@ -31084,6 +31082,112 @@ var VendorLifecycle = class {
     return this.summary.error ? void 0 : this.#final;
   }
 };
+function readVendorResult(result, { command, args, lifecycle, operation, platform }) {
+  command.process = result;
+  if (result.error && result.close && result.pid === void 0 && !result.spawn && !result.exit && !command.events.some((event) => event.type === "spawn" || event.type === "exit" || event.pid !== void 0)) {
+    command.processStart = "not-started";
+  }
+  let parsed;
+  try {
+    parsed = lifecycle ? lifecycle.finish() : JSON.parse(result.stdout.text);
+    if (lifecycle?.summary.error) command.jsonError = lifecycle.summary.error;
+    if (isObject2(parsed)) {
+      if (result.elevation?.method === "windows-run-as") command.elevationResponse = parsed;
+      else command.vendor = parsed;
+    }
+  } catch (error2) {
+    command.jsonError = error2 instanceof Error ? error2.message : String(error2);
+  }
+  if (result.elevation?.method === "windows-run-as" && result.error && !result.spawn && !result.pid && result.close) {
+    command.elevatedClosure = "not-started";
+  }
+  const complete = ["stdout", "stderr"].every((name3) => {
+    const stream = result[name3];
+    const raw = command.rawOutput[name3];
+    return !stream.error && stream.endObserved && stream.closeObserved && raw.complete && raw.observedBytes === stream.bytes;
+  });
+  if (!complete || result.observationErrors.length)
+    throw new ChromaticDeviceError(
+      "CHROMATIC_CAPTURE_INCOMPLETE",
+      "The original process result or output retention is incomplete. Any dispatched device change remains unverified; no retry was run."
+    );
+  if (lifecycle && (lifecycle.summary.error || lifecycle.summary.observedBytes !== result.stdout.bytes)) {
+    throw new ChromaticDeviceError(
+      "CHROMATIC_RESPONSE_UNSUPPORTED",
+      lifecycle.summary.error ?? "Vendor JSONL byte capture is incomplete. The original run was not repeated."
+    );
+  }
+  if (result.elevation?.method === "windows-run-as") {
+    const binding = result.elevation;
+    if (!isObject2(parsed) || parsed.schemaVersion !== 1 || parsed.source !== "codex-chromatic-uac" || binding.operationId !== operation.operationId || parsed.operationId !== operation.operationId || args[0] !== "install-drivers" || !/^[a-f0-9]{64}$/u.test(binding.sha256 ?? "") || parsed.executable !== binding.requestedExecutable || parsed.sha256 !== binding.sha256 || canonical(parsed.args) !== canonical(binding.requestedArgs) || parsed.vendorStdout !== "unobserved" || parsed.vendorStderr !== "unobserved" || parsed.handlesDisposed !== true || parsed.disposalError !== void 0 || result.stdout.truncated || !result.stdout.utf8Valid) {
+      throw new ChromaticDeviceError(
+        "CHROMATIC_ELEVATION_UNRESOLVED",
+        "The OS elevation result is missing or inconsistent. The vendor process remains unresolved; preserve this operation and do not retry."
+      );
+    }
+    const beforeRequest = parsed.phase === "verify" && parsed.launchAttempted === false;
+    const dismissed = parsed.phase === "request" && parsed.launchAttempted === true && isObject2(parsed.error) && parsed.error.nativeErrorCode === 1223;
+    if ((beforeRequest || dismissed) && isObject2(parsed.error) && !Object.hasOwn(parsed, "vendorPid") && !Object.hasOwn(parsed, "vendorExitCode")) {
+      command.elevatedClosure = "not-started";
+      throw new ChromaticDeviceError(
+        dismissed ? "CHROMATIC_ELEVATION_CANCELLED" : "CHROMATIC_ELEVATION_REFUSED",
+        dismissed ? "Windows administrator consent was cancelled. No driver command started." : "The bundled driver command failed validation before Windows consent. No driver command started."
+      );
+    }
+    if (parsed.phase !== "closed" || parsed.launchAttempted !== true || parsed.error !== void 0 || !Number.isSafeInteger(parsed.vendorPid) || Number(parsed.vendorPid) <= 0 || !Number.isSafeInteger(parsed.vendorExitCode) || typeof parsed.startObservedAt !== "string" || !Number.isFinite(Date.parse(parsed.startObservedAt)) || typeof parsed.exitObservedAt !== "string" || !Number.isFinite(Date.parse(parsed.exitObservedAt)) || Date.parse(parsed.exitObservedAt) < Date.parse(parsed.startObservedAt)) {
+      throw new ChromaticDeviceError(
+        "CHROMATIC_ELEVATION_UNRESOLVED",
+        "Windows did not return a complete observed vendor exit. Keep the original operation; do not infer completion from the broker closing."
+      );
+    }
+    command.elevatedClosure = "vendor-exit-observed";
+    if (parsed.vendorExitCode !== 0 || result.error || !result.spawn || !result.pid || !result.exit || result.exit.code !== 0 || result.exit.signal !== null || result.close.code !== 0 || result.close.signal !== null) {
+      throw new ChromaticDeviceError(
+        "CHROMATIC_VENDOR_FAILED",
+        "The elevated driver command or its OS broker failed. Its observed exit is retained; vendor console output is unavailable and no retry was run."
+      );
+    }
+    return parsed;
+  }
+  if (!result.error && result.spawn && result.pid && result.exit && result.close && result.exit.signal === null && result.close.signal === null && Number.isInteger(result.exit.code) && result.exit.code === result.close.code && (lifecycle || !result.stdout.truncated && result.stdout.utf8Valid) && vendorEnvelope(parsed, args[0]) && !parsed.ok) {
+    const error2 = parsed.error;
+    const vendorCode = typeof error2.code === "string" && /^[a-zA-Z0-9_.-]{1,128}$/u.test(error2.code) ? error2.code : void 0;
+    const recovery = vendorRecovery(error2, args[0], platform);
+    throw new ChromaticDeviceError(
+      result.exit.code === 0 ? "CHROMATIC_VENDOR_ERROR" : "CHROMATIC_VENDOR_FAILED",
+      recovery?.message ?? chromaticErrorMessage(error2),
+      {
+        commandIndex: operation.commands.length - 1,
+        ...vendorCode ? { vendorCode } : {},
+        ...recovery ? { recovery } : {}
+      }
+    );
+  }
+  if (result.error || !result.spawn || !result.pid || !result.exit || result.exit.code !== 0 || result.exit.signal !== null || result.close.code !== 0 || result.close.signal !== null) {
+    throw new ChromaticDeviceError(
+      "CHROMATIC_VENDOR_FAILED",
+      "The original vendor command did not complete successfully. Its output, errors and process boundaries are retained; no retry or reset was run.",
+      { commandIndex: operation.commands.length - 1 }
+    );
+  }
+  if (!lifecycle && (result.stdout.truncated || !result.stdout.utf8Valid))
+    throw new ChromaticDeviceError(
+      "CHROMATIC_RESPONSE_UNVERIFIED",
+      "The vendor process closed, but its response exceeds the parse bound or is not valid UTF-8. Raw output is retained separately; a dispatched cartridge write is not known to be untouched."
+    );
+  if (!vendorEnvelope(parsed, args[0]))
+    throw new ChromaticDeviceError(
+      "CHROMATIC_RESPONSE_UNSUPPORTED",
+      "The vendor response did not match the supported JSON envelope. The original output is retained; no follow-up command was run."
+    );
+  if (!parsed.ok) {
+    const error2 = parsed.error;
+    throw new ChromaticDeviceError("CHROMATIC_VENDOR_ERROR", chromaticErrorMessage(error2), {
+      commandIndex: operation.commands.length - 1
+    });
+  }
+  return parsed;
+}
 
 // src/device/chromatic-saves.js
 import { lstat as lstat9, realpath as realpath9, open as open6, mkdir as mkdir5, opendir as opendir2 } from "node:fs/promises";
@@ -31231,11 +31335,111 @@ function discoveryDiagnostics(groups, unmatched, platform) {
   return diagnostics;
 }
 
+// src/device/chromatic-operations.js
+import {
+  CHROMATIC_LIVE_MAX_DURATION_SECONDS,
+  CHROMATIC_LIVE_MIN_DURATION_SECONDS,
+  CHROMATIC_LIVE_DEFAULT_DURATION_SECONDS
+} from "../scripts/chromatic.mjs";
+var MAX_ROM_BYTES2 = 8 * 1024 * 1024;
+var LIVE_SOURCE = "host-emulation-streamed-to-Chromatic";
+function operationSnapshot(operation, sessionId) {
+  const { settled: _settled, ...result } = operation;
+  const writeDispatched = operation.commands.some(
+    (command) => command.args[0] === "write-homebrew" && command.dispatchAttemptedAt && command.processStart !== "not-started"
+  );
+  return copy({
+    ...result,
+    sessionId,
+    automaticRetry: false,
+    ...operation.command === "play" ? { source: LIVE_SOURCE } : {},
+    cartridgeWrite: !writeDispatched ? "not-dispatched" : operation.success ? "vendor-reported-success" : "outcome-unverified",
+    processClosure: operation.commands.map((command) => {
+      const launch = command.process ?? command.events.find((event) => event.type === "started");
+      const elevation = isObject2(launch?.elevation) ? launch.elevation : void 0;
+      return {
+        command: command.args[0],
+        scope: elevation?.method === "windows-run-as" ? "os-broker" : elevation?.method === "polkit" ? "polkit-or-vendor" : launch ? "vendor" : "unobserved",
+        ...launch?.pid !== void 0 ? { pid: launch.pid } : {},
+        ...command.process?.exit ? { exit: command.process.exit } : {},
+        ...command.process?.close ? { close: command.process.close } : {},
+        ...command.processStart ? { processStart: command.processStart } : {},
+        ...elevation?.method === "windows-run-as" ? {
+          vendor: {
+            scope: "os-broker-observation",
+            closure: command.elevatedClosure ?? "unresolved",
+            ...command.elevatedClosure === "vendor-exit-observed" ? {
+              pid: command.elevationResponse?.vendorPid,
+              exitCode: command.elevationResponse?.vendorExitCode,
+              exitObservedAt: command.elevationResponse?.exitObservedAt
+            } : {},
+            stdout: "unobserved",
+            stderr: "unobserved"
+          }
+        } : {}
+      };
+    })
+  });
+}
+function checkRomInput(input, root) {
+  if (input.command === "flash" || input.command === "play") {
+    required2(input.romPath, "romPath");
+    required2(root, "authorized project or workspace root");
+    if (!/^[a-f0-9]{64}$/u.test(input.expectedSha256 ?? "") || !Number.isSafeInteger(input.expectedSizeBytes) || input.expectedSizeBytes < 336 || input.expectedSizeBytes > MAX_ROM_BYTES2) {
+      throw new ChromaticDeviceError(
+        "CHROMATIC_INVALID_ROM_BINDING",
+        "Use the exact SHA-256 and sizeBytes returned by rom_inspect for the selected ROM (at most 8 MiB)."
+      );
+    }
+  }
+  if (input.command === "play") {
+    const duration4 = input.durationSeconds === void 0 ? CHROMATIC_LIVE_DEFAULT_DURATION_SECONDS : input.durationSeconds;
+    if (!Number.isFinite(duration4) || duration4 < CHROMATIC_LIVE_MIN_DURATION_SECONDS || duration4 > CHROMATIC_LIVE_MAX_DURATION_SECONDS || input.saveMode !== void 0 && input.saveMode !== "none" && input.saveMode !== "isolated") {
+      throw new ChromaticDeviceError(
+        "CHROMATIC_INVALID_INPUT",
+        "Play requires 0.1\u2013300 emulation seconds and saveMode none or isolated."
+      );
+    }
+  }
+}
+
+// src/device/chromatic-host.js
+import { selectChromaticTarget } from "../scripts/chromatic-runtime.mjs";
+function hostSupport(options) {
+  const platform = options.platform ?? process.platform;
+  const arch = options.arch ?? process.arch;
+  let backend;
+  try {
+    backend = {
+      supported: true,
+      target: selectChromaticTarget(options),
+      verification: "performed-before-each-vendor-command"
+    };
+  } catch (error2) {
+    backend = { supported: false, reason: error2 instanceof Error ? error2.message : String(error2) };
+  }
+  return {
+    platform,
+    arch,
+    backend,
+    pluginPlatformSupport: platform === "win32" ? arch === "x64" ? "experimental" : "unsupported" : "separate-from-vendor-binary-availability",
+    drivers: {
+      status: platform === "darwin" ? "not_required" : "not_checked",
+      requirement: platform === "darwin" ? "No vendor driver installation is required on macOS." : platform === "linux" ? "The plugin requests OS consent through pkexec to run the bundled udev-rule installer. A desktop polkit agent is required; no terminal/password fallback is used." : platform === "win32" ? "The plugin requests Windows administrator consent for the bundled Gowin driver command. Its result reports the observed vendor exit status; vendor console output and driver health are not available through this route." : "No supported vendor driver setup is available for this platform.",
+      statusProbeAvailable: false
+    },
+    runtimePrerequisites: platform === "win32" ? {
+      status: "not_checked",
+      required: ["VCRUNTIME140.dll", "Universal C Runtime"],
+      bundled: false,
+      note: "These Windows prerequisites must be available before the vendor executable can start. Driver setup does not install them."
+    } : { status: "described-by-backend-target" }
+  };
+}
+
 // src/device/chromatic.js
 var MAX_CACHED_OPERATIONS = 64;
 var SELECTION_AGE_MS = 5 * 60 * 1e3;
-var MAX_ROM_BYTES2 = 8 * 1024 * 1024;
-var LIVE_SOURCE = "host-emulation-streamed-to-Chromatic";
 var commandFields = {
   status: [],
   list_devices: ["requestId"],
@@ -31290,57 +31494,10 @@ var ChromaticService = class {
       throw error2;
     }
   }
-  #snapshot(operation) {
-    const { settled: _settled, ...result } = operation;
-    const writeDispatched = operation.commands.some(
-      (command) => command.args[0] === "write-homebrew" && command.dispatchAttemptedAt && command.processStart !== "not-started"
-    );
-    return copy({
-      ...result,
-      sessionId: this.sessionId,
-      automaticRetry: false,
-      ...operation.command === "play" ? { source: LIVE_SOURCE } : {},
-      cartridgeWrite: !writeDispatched ? "not-dispatched" : operation.success ? "vendor-reported-success" : "outcome-unverified",
-      processClosure: operation.commands.map((command) => {
-        const launch = command.process ?? command.events.find((event) => event.type === "started");
-        const elevation = isObject2(launch?.elevation) ? launch.elevation : void 0;
-        return {
-          command: command.args[0],
-          scope: elevation?.method === "windows-run-as" ? "os-broker" : elevation?.method === "polkit" ? "polkit-or-vendor" : launch ? "vendor" : "unobserved",
-          ...launch?.pid !== void 0 ? { pid: launch.pid } : {},
-          ...command.process?.exit ? { exit: command.process.exit } : {},
-          ...command.process?.close ? { close: command.process.close } : {},
-          ...command.processStart ? { processStart: command.processStart } : {},
-          ...elevation?.method === "windows-run-as" ? {
-            vendor: {
-              scope: "os-broker-observation",
-              closure: command.elevatedClosure ?? "unresolved",
-              ...command.elevatedClosure === "vendor-exit-observed" ? {
-                pid: command.elevationResponse?.vendorPid,
-                exitCode: command.elevationResponse?.vendorExitCode,
-                exitObservedAt: command.elevationResponse?.exitObservedAt
-              } : {},
-              stdout: "unobserved",
-              stderr: "unobserved"
-            }
-          } : {}
-        };
-      })
-    });
-  }
   status() {
-    const platform = this.#options.platform ?? process.platform;
-    const arch = this.#options.arch ?? process.arch;
-    let backend;
-    try {
-      backend = {
-        supported: true,
-        target: selectChromaticTarget(this.#options),
-        verification: "performed-before-each-vendor-command"
-      };
-    } catch (error2) {
-      backend = { supported: false, reason: error2 instanceof Error ? error2.message : String(error2) };
-    }
+    const { platform, arch, backend, pluginPlatformSupport, drivers, runtimePrerequisites } = hostSupport(
+      this.#options
+    );
     return {
       success: true,
       sessionId: this.sessionId,
@@ -31348,22 +31505,15 @@ var ChromaticService = class {
       platform,
       arch,
       backend,
-      pluginPlatformSupport: platform === "win32" ? arch === "x64" ? "experimental" : "unsupported" : "separate-from-vendor-binary-availability",
+      pluginPlatformSupport,
       drivers: {
-        status: platform === "darwin" ? "not_required" : "not_checked",
-        requirement: platform === "darwin" ? "No vendor driver installation is required on macOS." : platform === "linux" ? "The plugin requests OS consent through pkexec to run the bundled udev-rule installer. A desktop polkit agent is required; no terminal/password fallback is used." : platform === "win32" ? "The plugin requests Windows administrator consent for the bundled Gowin driver command. Its result reports the observed vendor exit status; vendor console output and driver health are not available through this route." : "No supported vendor driver setup is available for this platform.",
-        statusProbeAvailable: false,
+        ...drivers,
         ...this.#lastDriverOperation ? { lastAttempt: this.#operationStatus(this.#lastDriverOperation) } : {}
       },
-      runtimePrerequisites: platform === "win32" ? {
-        status: "not_checked",
-        required: ["VCRUNTIME140.dll", "Universal C Runtime"],
-        bundled: false,
-        note: "These Windows prerequisites must be available before the vendor executable can start. Driver setup does not install them."
-      } : { status: "described-by-backend-target" },
+      runtimePrerequisites,
       acceptingOperations: this.#accepting,
       retainedReservation: this.#journalAccess(() => this.#journal.current()) ?? null,
-      ...this.#active ? { activeOperation: this.#snapshot(this.#active) } : {},
+      ...this.#active ? { activeOperation: operationSnapshot(this.#active, this.sessionId) } : {},
       operations: [...this.#operations.values()].map(
         ({ operationId, command, requestId: requestId2, state: state3, createdAt, finishedAt }) => ({
           operationId,
@@ -31410,7 +31560,7 @@ var ChromaticService = class {
             "CHROMATIC_REQUEST_REUSED",
             "This requestId belongs to different arguments; its original operation is unchanged."
           );
-        return this.#snapshot(this.#operations.get(previous.operationId));
+        return operationSnapshot(this.#operations.get(previous.operationId), this.sessionId);
       }
       const saved = this.#journalAccess(() => this.#journal.read(fingerprint(["chromatic-request", requestId2])));
       if (saved) {
@@ -31447,25 +31597,7 @@ var ChromaticService = class {
           "Discover devices again and explicitly choose the intended device. No current selection is available."
         );
     }
-    if (input.command === "flash" || input.command === "play") {
-      required2(input.romPath, "romPath");
-      required2(root, "authorized project or workspace root");
-      if (!/^[a-f0-9]{64}$/u.test(input.expectedSha256 ?? "") || !Number.isSafeInteger(input.expectedSizeBytes) || input.expectedSizeBytes < 336 || input.expectedSizeBytes > MAX_ROM_BYTES2) {
-        throw new ChromaticDeviceError(
-          "CHROMATIC_INVALID_ROM_BINDING",
-          "Use the exact SHA-256 and sizeBytes returned by rom_inspect for the selected ROM (at most 8 MiB)."
-        );
-      }
-    }
-    if (input.command === "play") {
-      const duration4 = input.durationSeconds === void 0 ? CHROMATIC_LIVE_DEFAULT_DURATION_SECONDS : input.durationSeconds;
-      if (!Number.isFinite(duration4) || duration4 < CHROMATIC_LIVE_MIN_DURATION_SECONDS || duration4 > CHROMATIC_LIVE_MAX_DURATION_SECONDS || input.saveMode !== void 0 && input.saveMode !== "none" && input.saveMode !== "isolated") {
-        throw new ChromaticDeviceError(
-          "CHROMATIC_INVALID_INPUT",
-          "Play requires 0.1\u2013300 emulation seconds and saveMode none or isolated."
-        );
-      }
-    }
+    checkRomInput(input, root);
     const operation = {
       operationId: input.requestId ? fingerprint(["chromatic-request", input.requestId]) : randomUUID5(),
       inputFingerprint: fingerprint({ input, root }),
@@ -31481,7 +31613,7 @@ var ChromaticService = class {
       this.#leases.set(
         operation.operationId,
         this.#journalAccess(
-          () => this.#journal.acquire(operation.operationId, this.sessionId, this.#snapshot(operation))
+          () => this.#journal.acquire(operation.operationId, this.sessionId, operationSnapshot(operation, this.sessionId))
         )
       );
     } catch (error2) {
@@ -31532,7 +31664,7 @@ var ChromaticService = class {
         operation.success = false;
       }
       try {
-        this.#leases.get(operation.operationId)?.finish(this.#snapshot(operation), !unclosed);
+        this.#leases.get(operation.operationId)?.finish(operationSnapshot(operation, this.sessionId), !unclosed);
       } catch (error2) {
         operation.state = "unresolved";
         operation.success = false;
@@ -31542,11 +31674,11 @@ var ChromaticService = class {
       if (operation.state !== "unresolved") this.#active = void 0;
       this.#trimMemoryHistory();
     });
-    return this.#snapshot(operation);
+    return operationSnapshot(operation, this.sessionId);
   }
   #operationStatus(id3) {
     const operation = this.#operations.get(id3);
-    if (operation) return this.#snapshot(operation);
+    if (operation) return operationSnapshot(operation, this.sessionId);
     const saved = this.#journalAccess(() => this.#journal.read(id3));
     if (!saved)
       throw new ChromaticDeviceError(
@@ -31598,20 +31730,20 @@ var ChromaticService = class {
     const empty = { observedBytes: 0, retainedBytes: 0, complete: true, sha256: createHash10("sha256").digest("hex") };
     command.rawOutput = { stdout: { ...empty }, stderr: { ...empty } };
     command.dispatchAttemptedAt = new Date(this.#now()).toISOString();
-    lease.write(this.#snapshot(operation));
+    lease.write(operationSnapshot(operation, this.sessionId));
     let result;
     try {
       result = await this.#execute(
         args,
         (event) => {
           command.events.push(copy(event));
-          lease.write(this.#snapshot(operation));
+          lease.write(operationSnapshot(operation, this.sessionId));
         },
         (stream, bytes2) => {
           command.rawOutput[stream] = lease.output(index, stream, bytes2);
           command.observedOutput[stream] += bytes2.length;
           if (stream === "stdout") lifecycle?.push(bytes2);
-          lease.write(this.#snapshot(operation));
+          lease.write(operationSnapshot(operation, this.sessionId));
         },
         { operationId: operation.operationId }
       );
@@ -31620,110 +31752,13 @@ var ChromaticService = class {
         command.processStart = "not-started";
       throw error2;
     }
-    command.process = result;
-    if (result.error && result.close && result.pid === void 0 && !result.spawn && !result.exit && !command.events.some((event) => event.type === "spawn" || event.type === "exit" || event.pid !== void 0)) {
-      command.processStart = "not-started";
-    }
-    let parsed;
-    try {
-      parsed = lifecycle ? lifecycle.finish() : JSON.parse(result.stdout.text);
-      if (lifecycle?.summary.error) command.jsonError = lifecycle.summary.error;
-      if (isObject2(parsed)) {
-        if (result.elevation?.method === "windows-run-as") command.elevationResponse = parsed;
-        else command.vendor = parsed;
-      }
-    } catch (error2) {
-      command.jsonError = error2 instanceof Error ? error2.message : String(error2);
-    }
-    if (result.elevation?.method === "windows-run-as" && result.error && !result.spawn && !result.pid && result.close) {
-      command.elevatedClosure = "not-started";
-    }
-    const complete = ["stdout", "stderr"].every((name3) => {
-      const stream = result[name3];
-      const raw = command.rawOutput[name3];
-      return !stream.error && stream.endObserved && stream.closeObserved && raw.complete && raw.observedBytes === stream.bytes;
+    return readVendorResult(result, {
+      command,
+      args,
+      lifecycle,
+      operation,
+      platform: this.#options.platform ?? process.platform
     });
-    if (!complete || result.observationErrors.length)
-      throw new ChromaticDeviceError(
-        "CHROMATIC_CAPTURE_INCOMPLETE",
-        "The original process result or output retention is incomplete. Any dispatched device change remains unverified; no retry was run."
-      );
-    if (lifecycle && (lifecycle.summary.error || lifecycle.summary.observedBytes !== result.stdout.bytes)) {
-      throw new ChromaticDeviceError(
-        "CHROMATIC_RESPONSE_UNSUPPORTED",
-        lifecycle.summary.error ?? "Vendor JSONL byte capture is incomplete. The original run was not repeated."
-      );
-    }
-    if (result.elevation?.method === "windows-run-as") {
-      const binding = result.elevation;
-      if (!isObject2(parsed) || parsed.schemaVersion !== 1 || parsed.source !== "codex-chromatic-uac" || binding.operationId !== operation.operationId || parsed.operationId !== operation.operationId || args[0] !== "install-drivers" || !/^[a-f0-9]{64}$/u.test(binding.sha256 ?? "") || parsed.executable !== binding.requestedExecutable || parsed.sha256 !== binding.sha256 || canonical(parsed.args) !== canonical(binding.requestedArgs) || parsed.vendorStdout !== "unobserved" || parsed.vendorStderr !== "unobserved" || parsed.handlesDisposed !== true || parsed.disposalError !== void 0 || result.stdout.truncated || !result.stdout.utf8Valid) {
-        throw new ChromaticDeviceError(
-          "CHROMATIC_ELEVATION_UNRESOLVED",
-          "The OS elevation result is missing or inconsistent. The vendor process remains unresolved; preserve this operation and do not retry."
-        );
-      }
-      const beforeRequest = parsed.phase === "verify" && parsed.launchAttempted === false;
-      const dismissed = parsed.phase === "request" && parsed.launchAttempted === true && isObject2(parsed.error) && parsed.error.nativeErrorCode === 1223;
-      if ((beforeRequest || dismissed) && isObject2(parsed.error) && !Object.hasOwn(parsed, "vendorPid") && !Object.hasOwn(parsed, "vendorExitCode")) {
-        command.elevatedClosure = "not-started";
-        throw new ChromaticDeviceError(
-          dismissed ? "CHROMATIC_ELEVATION_CANCELLED" : "CHROMATIC_ELEVATION_REFUSED",
-          dismissed ? "Windows administrator consent was cancelled. No driver command started." : "The bundled driver command failed validation before Windows consent. No driver command started."
-        );
-      }
-      if (parsed.phase !== "closed" || parsed.launchAttempted !== true || parsed.error !== void 0 || !Number.isSafeInteger(parsed.vendorPid) || Number(parsed.vendorPid) <= 0 || !Number.isSafeInteger(parsed.vendorExitCode) || typeof parsed.startObservedAt !== "string" || !Number.isFinite(Date.parse(parsed.startObservedAt)) || typeof parsed.exitObservedAt !== "string" || !Number.isFinite(Date.parse(parsed.exitObservedAt)) || Date.parse(parsed.exitObservedAt) < Date.parse(parsed.startObservedAt)) {
-        throw new ChromaticDeviceError(
-          "CHROMATIC_ELEVATION_UNRESOLVED",
-          "Windows did not return a complete observed vendor exit. Keep the original operation; do not infer completion from the broker closing."
-        );
-      }
-      command.elevatedClosure = "vendor-exit-observed";
-      if (parsed.vendorExitCode !== 0 || result.error || !result.spawn || !result.pid || !result.exit || result.exit.code !== 0 || result.exit.signal !== null || result.close.code !== 0 || result.close.signal !== null) {
-        throw new ChromaticDeviceError(
-          "CHROMATIC_VENDOR_FAILED",
-          "The elevated driver command or its OS broker failed. Its observed exit is retained; vendor console output is unavailable and no retry was run."
-        );
-      }
-      return parsed;
-    }
-    if (!result.error && result.spawn && result.pid && result.exit && result.close && result.exit.signal === null && result.close.signal === null && Number.isInteger(result.exit.code) && result.exit.code === result.close.code && (lifecycle || !result.stdout.truncated && result.stdout.utf8Valid) && vendorEnvelope(parsed, args[0]) && !parsed.ok) {
-      const error2 = parsed.error;
-      const vendorCode = typeof error2.code === "string" && /^[a-zA-Z0-9_.-]{1,128}$/u.test(error2.code) ? error2.code : void 0;
-      const recovery = vendorRecovery(error2, args[0], this.#options.platform ?? process.platform);
-      throw new ChromaticDeviceError(
-        result.exit.code === 0 ? "CHROMATIC_VENDOR_ERROR" : "CHROMATIC_VENDOR_FAILED",
-        recovery?.message ?? chromaticErrorMessage(error2),
-        {
-          commandIndex: operation.commands.length - 1,
-          ...vendorCode ? { vendorCode } : {},
-          ...recovery ? { recovery } : {}
-        }
-      );
-    }
-    if (result.error || !result.spawn || !result.pid || !result.exit || result.exit.code !== 0 || result.exit.signal !== null || result.close.code !== 0 || result.close.signal !== null) {
-      throw new ChromaticDeviceError(
-        "CHROMATIC_VENDOR_FAILED",
-        "The original vendor command did not complete successfully. Its output, errors and process boundaries are retained; no retry or reset was run.",
-        { commandIndex: operation.commands.length - 1 }
-      );
-    }
-    if (!lifecycle && (result.stdout.truncated || !result.stdout.utf8Valid))
-      throw new ChromaticDeviceError(
-        "CHROMATIC_RESPONSE_UNVERIFIED",
-        "The vendor process closed, but its response exceeds the parse bound or is not valid UTF-8. Raw output is retained separately; a dispatched cartridge write is not known to be untouched."
-      );
-    if (!vendorEnvelope(parsed, args[0]))
-      throw new ChromaticDeviceError(
-        "CHROMATIC_RESPONSE_UNSUPPORTED",
-        "The vendor response did not match the supported JSON envelope. The original output is retained; no follow-up command was run."
-      );
-    if (!parsed.ok) {
-      const error2 = parsed.error;
-      throw new ChromaticDeviceError("CHROMATIC_VENDOR_ERROR", chromaticErrorMessage(error2), {
-        commandIndex: operation.commands.length - 1
-      });
-    }
-    return parsed;
   }
   async #freshDevice(operation, selected) {
     const vendor = await this.#vendor(operation, ["list-devices", "--format", "json", "--yes"]);
@@ -31748,7 +31783,7 @@ var ChromaticService = class {
     };
   }
   async #perform(operation, input, root, selected) {
-    selectChromaticTarget(this.#options);
+    selectChromaticTarget2(this.#options);
     if (input.command === "list_devices" || input.command === "observe_devices") {
       const vendor2 = await this.#vendor(operation, ["list-devices", "--format", "json", "--yes"]);
       const groups = groupDevicesByPlayer(deviceRows(vendor2));
@@ -31848,7 +31883,7 @@ var ChromaticService = class {
       );
     if (input.command === "play" && input.saveMode === "isolated") {
       operation.saveDirectory = await isolatedLiveSaves(root, rom.sha256, true);
-      this.#leases.get(operation.operationId).write(this.#snapshot(operation));
+      this.#leases.get(operation.operationId).write(operationSnapshot(operation, this.sessionId));
     }
     if (selected.expiresAt <= this.#now())
       throw new ChromaticDeviceError(
@@ -31856,7 +31891,7 @@ var ChromaticService = class {
         "The device selection expired before dispatch. Discover it again before a new explicit attempt."
       );
     if (input.command === "play") {
-      const durationSeconds = input.durationSeconds === void 0 ? CHROMATIC_LIVE_DEFAULT_DURATION_SECONDS : input.durationSeconds;
+      const durationSeconds = input.durationSeconds === void 0 ? CHROMATIC_LIVE_DEFAULT_DURATION_SECONDS2 : input.durationSeconds;
       const vendor2 = await this.#vendor(operation, [
         "live-demo",
         rom.path,
@@ -43940,7 +43975,7 @@ function registerProjectDomains(server, context) {
 
 // src/tool-domains/chromatic.js
 import {
-  CHROMATIC_LIVE_DEFAULT_DURATION_SECONDS as CHROMATIC_LIVE_DEFAULT_DURATION_SECONDS2,
+  CHROMATIC_LIVE_DEFAULT_DURATION_SECONDS as CHROMATIC_LIVE_DEFAULT_DURATION_SECONDS3,
   CHROMATIC_LIVE_MIN_DURATION_SECONDS as CHROMATIC_LIVE_MIN_DURATION_SECONDS2,
   CHROMATIC_LIVE_MAX_DURATION_SECONDS as CHROMATIC_LIVE_MAX_DURATION_SECONDS2
 } from "../scripts/chromatic.mjs";
@@ -44097,7 +44132,7 @@ function registerChromaticTools(server, context) {
         expectedSha256: external_exports.string().regex(/^[a-f0-9]{64}$/u),
         expectedSizeBytes: external_exports.number().int().min(336).max(8 * 1024 * 1024),
         durationSeconds: external_exports.number().min(CHROMATIC_LIVE_MIN_DURATION_SECONDS2).max(CHROMATIC_LIVE_MAX_DURATION_SECONDS2).optional().describe(
-          `Requested emulation seconds; defaults to ${CHROMATIC_LIVE_DEFAULT_DURATION_SECONDS2}. Completion requires observing the original process close.`
+          `Requested emulation seconds; defaults to ${CHROMATIC_LIVE_DEFAULT_DURATION_SECONDS3}. Completion requires observing the original process close.`
         ),
         saveMode: external_exports.enum(["none", "isolated"]).optional().describe(
           "Default none disables save loading/writing. Isolated reuses battery saves only for this exact ROM SHA-256 under the authorized root."

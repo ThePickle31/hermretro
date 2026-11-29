@@ -1,0 +1,11 @@
+{
+"status": {"returned":{"success":true,"sessionId":"<id-1>","bundledVersion":"1.2.1","platform":"linux","arch":"x64","backend":{"supported":true,"target":"linux-x64-gnu","verification":"performed-before-each-vendor-command"},"pluginPlatformSupport":"separate-from-vendor-binary-availability","drivers":{"status":"not_checked","requirement":"The plugin requests OS consent through pkexec to run the bundled udev-rule installer. A desktop polkit agent is required; no terminal/password fallback is used.","statusProbeAvailable":false},"runtimePrerequisites":{"status":"described-by-backend-target"},"acceptingOperations":true,"retainedReservation":null,"operations":[],"retention":"The recent operation list is a bounded memory cache. Explicit action request IDs and results remain in the external journal; successful background observations retain only the latest scan on disk; failed observations remain available by their original operation IDs. A retained reservation blocks new device operations and is not proof of a live or closed process. Never delete it or retry automatically."}},
+"an unknown command": {"refused":"CHROMATIC_INVALID_INPUT: Use only the fields documented for this Chromatic command."},
+"a field the command does not take": {"refused":"CHROMATIC_INVALID_INPUT: Use only the fields documented for this Chromatic command."},
+"an operation's status by neither id": {"refused":"CHROMATIC_INVALID_INPUT: Provide either operationId or requestId."},
+"an operation's status by both ids": {"refused":"CHROMATIC_INVALID_INPUT: Provide either operationId or requestId."},
+"a detection without a requestId": {"refused":"CHROMATIC_INVALID_INPUT: requestId is required."},
+"a detection not confirmed": {"refused":"CHROMATIC_CONFIRMATION_REQUIRED: Obtain explicit permission for this specific system or device change, then set confirm:true."},
+"a detection of no selected device": {"refused":"CHROMATIC_SELECTION_EXPIRED: Discover devices again and explicitly choose the intended device. No current selection is available."},
+"driver setup in another session": {"refused":"CHROMATIC_SESSION_CHANGED: Read current device status before confirming driver setup in this session."}
+}
