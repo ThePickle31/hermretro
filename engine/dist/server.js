@@ -60920,6 +60920,150 @@ function validateTimelineActions(actions, options) {
     }
   }
 }
+function checkInspection(options) {
+  if (options === null || typeof options !== "object") {
+    throw new EmulatorError("Emulator inspection requires a bounded inspection view");
+  }
+  switch (options.view) {
+    case "oam": {
+      if (options.limit !== void 0 && (!Number.isSafeInteger(options.limit) || options.limit < 1 || options.limit > MAX_EMULATOR_OAM_OBJECTS)) {
+        throw new EmulatorError(`OAM inspection limits must be integers between 1 and ${MAX_EMULATOR_OAM_OBJECTS}`);
+      }
+      for (const value of [options.visibleOnly, options.includeScanlineSummary]) {
+        if (value !== void 0 && typeof value !== "boolean") {
+          throw new EmulatorError("OAM inspection flags must be boolean values");
+        }
+      }
+      break;
+    }
+    case "memory":
+    case "vram": {
+      if (!["vram", "wram", "oam", "hram"].includes(options.region)) {
+        throw new EmulatorError("Memory inspection requires a named VRAM, WRAM, OAM, or HRAM region");
+      }
+      if (options.view === "vram" && options.region !== "vram") {
+        throw new EmulatorError("The VRAM inspection view only permits the VRAM region");
+      }
+      if (!Number.isSafeInteger(options.offset) || options.offset < 0) {
+        throw new EmulatorError("Memory inspection offsets must be non-negative integers");
+      }
+      if (!Number.isSafeInteger(options.length) || options.length < 1 || options.length > MAX_EMULATOR_INSPECTION_BYTES) {
+        throw new EmulatorError(`Memory inspections must return between 1 and ${MAX_EMULATOR_INSPECTION_BYTES} bytes`);
+      }
+      const regionSize = { vram: 8192, wram: 8192, oam: 160, hram: 127 }[options.region];
+      if (options.offset + options.length > regionSize) {
+        throw new EmulatorError(`The requested byte range exceeds the ${options.region} region`);
+      }
+      if (options.bank !== void 0) {
+        if (!Number.isSafeInteger(options.bank) || options.bank < 0) {
+          throw new EmulatorError("Memory bank selections must be non-negative integers");
+        }
+        if (options.region !== "vram" && options.region !== "wram") {
+          throw new EmulatorError("Only VRAM and WRAM regions support bank selection");
+        }
+        const maximumBank = options.region === "vram" ? 1 : 7;
+        if (options.bank > maximumBank) {
+          throw new EmulatorError(`The ${options.region} bank must be between 0 and ${maximumBank}`);
+        }
+        if (options.region === "wram" && options.offset + options.length > 4096) {
+          throw new EmulatorError("A banked WRAM inspection must remain inside one 4 KiB bank");
+        }
+      }
+      break;
+    }
+    default:
+      throw new EmulatorError("Unsupported emulator inspection view");
+  }
+}
+function checkReviewOptions(options) {
+  if (options === null || typeof options !== "object" || Array.isArray(options)) {
+    throw new EmulatorError("Recording review requires an options object");
+  }
+  const allowed = /* @__PURE__ */ new Set([
+    "recordingPath",
+    "sessionId",
+    "branchId",
+    "fromActionIndex",
+    "toActionIndex",
+    "fromFrame",
+    "toFrame",
+    "prefixPin",
+    "maxImages"
+  ]);
+  if (Object.keys(options).some((key) => !allowed.has(key))) throw new EmulatorError("Unknown recording review option");
+  if (typeof options.sessionId !== "string" || !/^[0-9a-f]{32}$/u.test(options.sessionId)) {
+    throw new EmulatorError("Recording review requires an exact sessionId");
+  }
+  if (typeof options.branchId !== "string" || options.branchId.length > 100 || !/^branch-[0-9]{4,}$/u.test(options.branchId)) {
+    throw new EmulatorError("Recording review requires an exact branchId");
+  }
+  validateInteger(options.fromActionIndex, "fromActionIndex", 0, Number.MAX_SAFE_INTEGER);
+  validateInteger(options.toActionIndex, "toActionIndex", 0, Number.MAX_SAFE_INTEGER);
+  if (options.toActionIndex < options.fromActionIndex || options.toActionIndex - options.fromActionIndex > MAX_EMULATOR_REVIEW_ACTIONS) {
+    throw new EmulatorError(
+      `Review requires an ordered interval of at most ${MAX_EMULATOR_REVIEW_ACTIONS} normalized actions; narrow the interval`
+    );
+  }
+  if (options.fromFrame === void 0 !== (options.toFrame === void 0)) {
+    throw new EmulatorError("Review frame bounds must be supplied together");
+  }
+  if (options.fromFrame !== void 0 && options.toFrame !== void 0) {
+    validateInteger(options.fromFrame, "fromFrame", 0, MAX_EMULATOR_RECORDING_FRAMES);
+    validateInteger(options.toFrame, "toFrame", 0, MAX_EMULATOR_RECORDING_FRAMES);
+    if (options.toFrame < options.fromFrame || options.toFrame - options.fromFrame > MAX_EMULATOR_FRAMES) {
+      throw new EmulatorError(
+        `Review requires an ordered interval of at most ${MAX_EMULATOR_FRAMES} native frames; narrow the interval`
+      );
+    }
+  }
+  if (options.prefixPin !== void 0) {
+    const pin = options.prefixPin;
+    if (pin === null || typeof pin !== "object" || Array.isArray(pin) || Object.keys(pin).length !== 4 || Object.keys(pin).some((key) => !["eventCount", "eventDigest", "byteLength", "sha256"].includes(key))) {
+      throw new EmulatorError("A recording prefix pin requires eventCount, eventDigest, byteLength, and sha256");
+    }
+    validateInteger(pin.eventCount, "Prefix event count", 1, MAX_EMULATOR_RECORDING_EVENTS);
+    validateInteger(pin.byteLength, "Prefix byte length", 1, MAX_EMULATOR_RECORDING_BYTES);
+    if (typeof pin.eventDigest !== "string" || !/^[0-9a-f]{64}$/u.test(pin.eventDigest) || typeof pin.sha256 !== "string" || !/^[0-9a-f]{64}$/u.test(pin.sha256)) {
+      throw new EmulatorError("Recording prefix digests must be lowercase SHA-256 values");
+    }
+  }
+  const maxImages = options.maxImages === void 0 ? 4 : options.maxImages;
+  validateInteger(maxImages, "Review image limit", 1, MAX_EMULATOR_REVIEW_IMAGES);
+  return maxImages;
+}
+function checkClipFrames(options) {
+  for (const [name3, value] of [
+    ["Clip start frame", options.startFrame],
+    ["Clip end frame", options.endFrame]
+  ]) {
+    if (value !== void 0) validateInteger(value, name3, 0, MAX_EMULATOR_RECORDING_FRAMES);
+  }
+  if (options.maxFrames !== void 0)
+    validateInteger(options.maxFrames, "Clip frame limit", 1, MAX_EMULATOR_CLIP_FRAMES);
+  if (options.startFrame !== void 0 && options.endFrame !== void 0 && options.endFrame < options.startFrame) {
+    throw new EmulatorError("Clip endFrame must not precede startFrame");
+  }
+  if (options.cuts !== void 0) {
+    if (options.startFrame !== void 0 || options.endFrame !== void 0) {
+      throw new EmulatorError("Clip cuts cannot be combined with startFrame or endFrame");
+    }
+    if (!Array.isArray(options.cuts) || options.cuts.length < 1 || options.cuts.length > MAX_EMULATOR_CLIP_CUTS) {
+      throw new EmulatorError(`A montage requires 1\u2013${MAX_EMULATOR_CLIP_CUTS} ordered cuts`);
+    }
+    let periods = 0;
+    for (const cut of options.cuts) {
+      if (cut === null || typeof cut !== "object" || Array.isArray(cut) || Object.keys(cut).some((key) => !["startFrame", "endFrame"].includes(key))) {
+        throw new EmulatorError("Each montage cut requires only startFrame and endFrame");
+      }
+      validateInteger(cut.startFrame, "Cut start frame", 0, MAX_EMULATOR_RECORDING_FRAMES);
+      validateInteger(cut.endFrame, "Cut end frame", cut.startFrame, MAX_EMULATOR_RECORDING_FRAMES);
+      periods += cut.endFrame - cut.startFrame + 1;
+    }
+    if (periods * EMULATOR_DOTS_PER_FRAME > 60 * EMULATOR_CLOCK_HZ) {
+      throw new EmulatorError("A montage may contain at most 60 seconds of native game time");
+    }
+  }
+}
 
 // src/emulator/emulator.js
 var EmulatorService = class {
@@ -61272,60 +61416,7 @@ var EmulatorService = class {
   }
   /** Read only already committed inputs and sampled PNGs; never capture or tick. */
   async recordingReview(options) {
-    if (options === null || typeof options !== "object" || Array.isArray(options)) {
-      throw new EmulatorError("Recording review requires an options object");
-    }
-    const allowed = /* @__PURE__ */ new Set([
-      "recordingPath",
-      "sessionId",
-      "branchId",
-      "fromActionIndex",
-      "toActionIndex",
-      "fromFrame",
-      "toFrame",
-      "prefixPin",
-      "maxImages"
-    ]);
-    if (Object.keys(options).some((key) => !allowed.has(key)))
-      throw new EmulatorError("Unknown recording review option");
-    if (typeof options.sessionId !== "string" || !/^[0-9a-f]{32}$/u.test(options.sessionId)) {
-      throw new EmulatorError("Recording review requires an exact sessionId");
-    }
-    if (typeof options.branchId !== "string" || options.branchId.length > 100 || !/^branch-[0-9]{4,}$/u.test(options.branchId)) {
-      throw new EmulatorError("Recording review requires an exact branchId");
-    }
-    validateInteger(options.fromActionIndex, "fromActionIndex", 0, Number.MAX_SAFE_INTEGER);
-    validateInteger(options.toActionIndex, "toActionIndex", 0, Number.MAX_SAFE_INTEGER);
-    if (options.toActionIndex < options.fromActionIndex || options.toActionIndex - options.fromActionIndex > MAX_EMULATOR_REVIEW_ACTIONS) {
-      throw new EmulatorError(
-        `Review requires an ordered interval of at most ${MAX_EMULATOR_REVIEW_ACTIONS} normalized actions; narrow the interval`
-      );
-    }
-    if (options.fromFrame === void 0 !== (options.toFrame === void 0)) {
-      throw new EmulatorError("Review frame bounds must be supplied together");
-    }
-    if (options.fromFrame !== void 0 && options.toFrame !== void 0) {
-      validateInteger(options.fromFrame, "fromFrame", 0, MAX_EMULATOR_RECORDING_FRAMES);
-      validateInteger(options.toFrame, "toFrame", 0, MAX_EMULATOR_RECORDING_FRAMES);
-      if (options.toFrame < options.fromFrame || options.toFrame - options.fromFrame > MAX_EMULATOR_FRAMES) {
-        throw new EmulatorError(
-          `Review requires an ordered interval of at most ${MAX_EMULATOR_FRAMES} native frames; narrow the interval`
-        );
-      }
-    }
-    if (options.prefixPin !== void 0) {
-      const pin = options.prefixPin;
-      if (pin === null || typeof pin !== "object" || Array.isArray(pin) || Object.keys(pin).length !== 4 || Object.keys(pin).some((key) => !["eventCount", "eventDigest", "byteLength", "sha256"].includes(key))) {
-        throw new EmulatorError("A recording prefix pin requires eventCount, eventDigest, byteLength, and sha256");
-      }
-      validateInteger(pin.eventCount, "Prefix event count", 1, MAX_EMULATOR_RECORDING_EVENTS);
-      validateInteger(pin.byteLength, "Prefix byte length", 1, MAX_EMULATOR_RECORDING_BYTES);
-      if (typeof pin.eventDigest !== "string" || !/^[0-9a-f]{64}$/u.test(pin.eventDigest) || typeof pin.sha256 !== "string" || !/^[0-9a-f]{64}$/u.test(pin.sha256)) {
-        throw new EmulatorError("Recording prefix digests must be lowercase SHA-256 values");
-      }
-    }
-    const maxImages = options.maxImages === void 0 ? 4 : options.maxImages;
-    validateInteger(maxImages, "Review image limit", 1, MAX_EMULATOR_REVIEW_IMAGES);
+    const maxImages = checkReviewOptions(options);
     const result = await this.#request("recording_review", {
       ...this.#recordingSelection(options),
       sessionId: options.sessionId,
@@ -61370,37 +61461,7 @@ var EmulatorService = class {
         );
       }
     }
-    for (const [name3, value] of [
-      ["Clip start frame", options.startFrame],
-      ["Clip end frame", options.endFrame]
-    ]) {
-      if (value !== void 0) validateInteger(value, name3, 0, MAX_EMULATOR_RECORDING_FRAMES);
-    }
-    if (options.maxFrames !== void 0)
-      validateInteger(options.maxFrames, "Clip frame limit", 1, MAX_EMULATOR_CLIP_FRAMES);
-    if (options.startFrame !== void 0 && options.endFrame !== void 0 && options.endFrame < options.startFrame) {
-      throw new EmulatorError("Clip endFrame must not precede startFrame");
-    }
-    if (options.cuts !== void 0) {
-      if (options.startFrame !== void 0 || options.endFrame !== void 0) {
-        throw new EmulatorError("Clip cuts cannot be combined with startFrame or endFrame");
-      }
-      if (!Array.isArray(options.cuts) || options.cuts.length < 1 || options.cuts.length > MAX_EMULATOR_CLIP_CUTS) {
-        throw new EmulatorError(`A montage requires 1\u2013${MAX_EMULATOR_CLIP_CUTS} ordered cuts`);
-      }
-      let periods = 0;
-      for (const cut of options.cuts) {
-        if (cut === null || typeof cut !== "object" || Array.isArray(cut) || Object.keys(cut).some((key) => !["startFrame", "endFrame"].includes(key))) {
-          throw new EmulatorError("Each montage cut requires only startFrame and endFrame");
-        }
-        validateInteger(cut.startFrame, "Cut start frame", 0, MAX_EMULATOR_RECORDING_FRAMES);
-        validateInteger(cut.endFrame, "Cut end frame", cut.startFrame, MAX_EMULATOR_RECORDING_FRAMES);
-        periods += cut.endFrame - cut.startFrame + 1;
-      }
-      if (periods * EMULATOR_DOTS_PER_FRAME > 60 * EMULATOR_CLOCK_HZ) {
-        throw new EmulatorError("A montage may contain at most 60 seconds of native game time");
-      }
-    }
+    checkClipFrames(options);
     return this.#request("clip", {
       ...selection,
       outputPath,
@@ -61607,61 +61668,7 @@ var EmulatorService = class {
   }
   /** keepSession: a timeout fails this read only, leaving the session running (a diagnostic read after a step). */
   async inspect(options, { keepSession = false } = {}) {
-    if (options === null || typeof options !== "object") {
-      throw new EmulatorError("Emulator inspection requires a bounded inspection view");
-    }
-    switch (options.view) {
-      case "oam": {
-        if (options.limit !== void 0 && (!Number.isSafeInteger(options.limit) || options.limit < 1 || options.limit > MAX_EMULATOR_OAM_OBJECTS)) {
-          throw new EmulatorError(`OAM inspection limits must be integers between 1 and ${MAX_EMULATOR_OAM_OBJECTS}`);
-        }
-        for (const value of [options.visibleOnly, options.includeScanlineSummary]) {
-          if (value !== void 0 && typeof value !== "boolean") {
-            throw new EmulatorError("OAM inspection flags must be boolean values");
-          }
-        }
-        break;
-      }
-      case "memory":
-      case "vram": {
-        if (!["vram", "wram", "oam", "hram"].includes(options.region)) {
-          throw new EmulatorError("Memory inspection requires a named VRAM, WRAM, OAM, or HRAM region");
-        }
-        if (options.view === "vram" && options.region !== "vram") {
-          throw new EmulatorError("The VRAM inspection view only permits the VRAM region");
-        }
-        if (!Number.isSafeInteger(options.offset) || options.offset < 0) {
-          throw new EmulatorError("Memory inspection offsets must be non-negative integers");
-        }
-        if (!Number.isSafeInteger(options.length) || options.length < 1 || options.length > MAX_EMULATOR_INSPECTION_BYTES) {
-          throw new EmulatorError(
-            `Memory inspections must return between 1 and ${MAX_EMULATOR_INSPECTION_BYTES} bytes`
-          );
-        }
-        const regionSize = { vram: 8192, wram: 8192, oam: 160, hram: 127 }[options.region];
-        if (options.offset + options.length > regionSize) {
-          throw new EmulatorError(`The requested byte range exceeds the ${options.region} region`);
-        }
-        if (options.bank !== void 0) {
-          if (!Number.isSafeInteger(options.bank) || options.bank < 0) {
-            throw new EmulatorError("Memory bank selections must be non-negative integers");
-          }
-          if (options.region !== "vram" && options.region !== "wram") {
-            throw new EmulatorError("Only VRAM and WRAM regions support bank selection");
-          }
-          const maximumBank = options.region === "vram" ? 1 : 7;
-          if (options.bank > maximumBank) {
-            throw new EmulatorError(`The ${options.region} bank must be between 0 and ${maximumBank}`);
-          }
-          if (options.region === "wram" && options.offset + options.length > 4096) {
-            throw new EmulatorError("A banked WRAM inspection must remain inside one 4 KiB bank");
-          }
-        }
-        break;
-      }
-      default:
-        throw new EmulatorError("Unsupported emulator inspection view");
-    }
+    checkInspection(options);
     return this.#request("inspect", { ...options }, this.#requestTimeoutMs, { keepSession });
   }
   /** The APU's registers on the current frame, without ticking. */
