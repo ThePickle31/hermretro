@@ -29,7 +29,7 @@ const { createSlots, PAGE_SLOTS, Slot } = await import('../../page/app/slots.js'
 const { PageView } = await import('../../page/app/page-view.js')
 const { composeStyles } = await import('../../page/app/style.js')
 const { InstallButton } = await import('../../page/pages/games/games-page.js')
-const { BUILD_INJECT, BUILD_PRESENTED } = await import('../../page/pages/build/chat/store.js')
+const { BUILD_CHATS, BUILD_INJECT, BUILD_PRESENTED, buildRuntime } = await import('../../page/pages/build/chat/store.js')
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
 const Text = text => () => jsx('span', { children: text })
@@ -153,7 +153,7 @@ test('a listener that throws is logged and never stops the others', () => {
   assert.ok(logged[0].includes('a listener of "a.done" failed'))
 })
 
-test('pages listen for their whole life: a cover request, an install request and a presentation reach Build', () => {
+test('pages listen for their whole life: a cover request, an install request, a presentation and a delete reach Build', () => {
   startPages({})
   startPages({}) // registering again replaces the listeners: nothing is handled twice
 
@@ -168,6 +168,17 @@ test('pages listen for their whole life: a cover request, an install request and
 
   emit('emulator.presented', { gameId: 'frog', seq: 3, note: 'try it', t: 5 })
   assert.deepEqual(BUILD_PRESENTED.get().frog, { seq: 3, note: 'try it', t: 5 })
+
+  // A delete's chats: Build lets go of them, never opening them again; another game's chat stays.
+  BUILD_CHATS.set({ 'st-9': { stored: 'st-9', runtime: 'rt-9', items: [] }, 'st-1': { stored: 'st-1', runtime: 'rt-1', items: [] } })
+  buildRuntime.set('rt-9', 'st-9')
+  buildRuntime.set('rt-1', 'st-1')
+  emit('games.removed', { id: 'frog', part: 'everything', deleted: ['st-9'] })
+  const gone = BUILD_CHATS.get()['st-9']
+  assert.equal(gone.deleted === true && gone.missing === true && gone.runtime === null, true)
+  assert.equal(buildRuntime.has('rt-9'), false)
+  assert.equal(BUILD_CHATS.get()['st-1'].runtime, 'rt-1')
+  assert.equal(buildRuntime.get('rt-1'), 'st-1')
 })
 
 // Filling a real slot changes only `expected` in the `filled` assertion below (a new, empty slot only the declared list); the

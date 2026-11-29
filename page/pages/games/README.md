@@ -45,8 +45,9 @@ first`, `Changed since its build`, `ROM changed`, `No checksum from its author` 
 
 **Delete** (`delete/delete-dialog.js`): the menu's Delete reads `game_delete plan` and asks `Delete <title>?` with the
 game's choices (`Delete`, or `Game`, `Source`, `Both`), each that cannot run disabled with its short reason (`No trash for
-this folder` for all of them), and Cancel; a choice is a job (`Deleting…` on the card, its failure told once). Its end
-emits `games.removed`.
+this folder` for all of them; `Update Hermes to delete a game with chats` when this Hermes cannot read them), and
+Cancel; a choice is a job (`Deleting…` on the card, its failure told once). Its end emits `games.removed`, a failure
+that moved something too.
 
 **Tabs:** none.
 
@@ -56,8 +57,9 @@ the page's `register`); a delete's end, heard there, emits `games.removed` with 
 **Events:** emits `games.coverRequested` `{ game, prompt }` when Make cover art (or Finish card) is picked, and
 `games.chatPromptRequested` `{ game, prompt }` (through `openGameChat`, `#app/chat-insert.js`) for Fix in chat, Build in
 chat and Build & play, so Build can draft the message in the game's own Build conversation (never for a game without its
-source), and `games.removed` `{ id, part, deleted }` when a delete removed something (the tab beside the chat reads the
-game again). The Games page navigates to the selected game or to the New Game form. Listens to none.
+source), and `games.removed` `{ id, part, deleted }` when a delete removed something (the Studio reads the library
+again whichever page is shown, `#app/removed-games.js`; Build lets go of the deleted chats; the tab beside the chat
+reads the game again). The Games page navigates to the selected game or to the New Game form. Listens to none.
 
 **Slots:** declares `games.cardMenu`: extra items at the end of a game's arrow menu, props
 `{ ctx, game, hardwareOn, item(icon, label, run, { disabled, why }) }` (return `item(...)`; starts empty).

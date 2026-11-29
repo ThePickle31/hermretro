@@ -2,8 +2,9 @@
 // Its react-query surface: useQuery(options) records the query (scenario.queries, scenario.fns[key]) and answers
 // scenario[queryKey[1]] (pending until a test sets it; queryFn never runs; a function there is called with the whole
 // queryKey, so a per-game query answers per game: scenario.player = key => answered(...key[3])); useQueryClient() gives
-// invalidateQueries (a no-op) and setQueryData(queryKey, value or updater) / getQueryData(queryKey) over one cache,
-// scenario.queryData (a Map keyed by JSON.stringify(queryKey)). Anything else from react-query is not here: add it.
+// invalidateQueries (recorded in scenario.invalidated, its queryKey each time; nothing is read again) and
+// setQueryData(queryKey, value or updater) / getQueryData(queryKey) over one cache, scenario.queryData (a Map keyed by
+// JSON.stringify(queryKey)). Anything else from react-query is not here: add it.
 import { useSyncExternalStore } from 'react'
 import { jsx, jsxs } from 'react/jsx-runtime'
 
@@ -14,8 +15,9 @@ export const scenario = {
   clipboard: [],
   // Gateway event listeners (host.onEvent) and the workspace tabs a plugin opened (host.openWorkspace).
   events: {}, workspaces: [],
-  // The query client's cache (setQueryData / getQueryData), keyed by JSON.stringify(queryKey).
-  queryData: new Map()
+  // The query client's cache (setQueryData / getQueryData), keyed by JSON.stringify(queryKey), and the keys it was
+  // asked to read again (invalidateQueries), in order.
+  queryData: new Map(), invalidated: []
 }
 
 // Deliver a gateway event the way the app's tap does (contrib/events.ts): by type, then '*'.
@@ -114,7 +116,7 @@ export const useQuery = options => {
 }
 
 export const useQueryClient = () => ({
-  invalidateQueries: () => {},
+  invalidateQueries: options => { scenario.invalidated.push(options?.queryKey ?? null) },
   cancelQueries: async () => {},
   getQueryData: queryKey => scenario.queryData.get(JSON.stringify(queryKey)),
   setQueryData: (queryKey, value) => {

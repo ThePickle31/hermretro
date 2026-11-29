@@ -121,7 +121,7 @@ export function BuildPage({ ctx, games, selection, onSelect, pendingGames, local
   const startingGame = startingGames.has(game?.id)
 
   useEffect(() => {
-    if (!stored || chat?.runtime || chat?.opening || chat?.failure) {
+    if (!stored || chat?.runtime || chat?.opening || chat?.failure || chat?.deleted) {
       return
     }
 

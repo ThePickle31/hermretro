@@ -44,6 +44,7 @@ import { StudioNav } from './nav.js'
 import { NotRunning } from './not-running.js'
 import { BackgroundLayer } from './background-layer.js'
 import { PageView } from './page-view.js'
+import { useRemovedGames } from './removed-games.js'
 import { flagsOn } from './flags.js'
 import { pageById, visiblePages } from './registry.js'
 import { UpdateChip } from './update/chip.js'
@@ -291,6 +292,7 @@ export function StudioPage({ ctx }) {
   const goRef = useRef(go)
   goRef.current = go
   useEffect(() => lendGo((id, selection) => goRef.current(id, selection)), [])
+  useRemovedGames()
 
   const refresh = () => {
     routing.scannedAt = 0 // look through the profiles again
