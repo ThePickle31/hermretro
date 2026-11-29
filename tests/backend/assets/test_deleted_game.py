@@ -41,6 +41,16 @@ class DeletedGame(unittest.TestCase):
         self.assertEqual(versions._versions_dir(self.image, self.root), folder)
         self.assertFalse(folder.exists())
 
+    def test_a_fenced_folder_that_cannot_be_removed_is_never_shown(self):
+        folder = self.base / versions._digest(f"{self.root}\0{self.image}")
+        self.kept(folder, "1.png", time.time() - 60)
+        listeners.fence_deleted_game(root=str(self.root))
+        os.chmod(folder, 0o500)  # its files cannot be removed
+        self.addCleanup(os.chmod, folder, 0o700)
+        with self.assertRaises(OSError):
+            versions._versions_dir(self.image, self.root)
+        self.assertEqual(versions.older_versions(self.image, self.root), 0)
+
     def test_a_renamed_images_versions_too(self):
         renamed = self.root / "assets" / "sprites" / "old-name.png"  # an image the deleted game renamed away
         folder = self.base / versions._digest(f"{self.root}\0{renamed}")

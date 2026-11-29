@@ -1,7 +1,8 @@
 """A game's kept image versions follow it to a new folder (an installed game's edited copy that became a game of its own,
 ``library.game_moved``). Versions are filed by the folder an image is shown from and the image's own path
 (``versions._versions_dir``), so each image of the moved game takes its versions from its old path to its new one;
-the game that took the old folder starts with none."""
+the game that took the old folder starts with none. Versions a fence of the old folder holds (``fence.stale``: a
+game deleted from it before) are no one's, and never move into a folder no fence covers."""
 
 from __future__ import annotations
 
@@ -9,7 +10,7 @@ import os
 from pathlib import Path
 
 from ..hermes import host
-from . import versions
+from . import fence, versions
 
 
 def move_game_versions(old_root: str, new_root: str) -> int:
@@ -29,8 +30,10 @@ def move_game_versions(old_root: str, new_root: str) -> int:
             relative = image.relative_to(new)
             before = base / versions._digest(f"{old}\0{old / relative}")
             after = base / versions._digest(f"{new}\0{image}")
-            if before.is_dir() and not os.path.lexists(after):
-                with versions._version_lock(image):
+            if not before.is_dir():
+                continue
+            with versions._version_lock(old / relative), versions._version_lock(image):
+                if before.is_dir() and not os.path.lexists(after) and not fence.stale(before, old):
                     os.rename(before, after)
-                moved += 1
+                    moved += 1
     return moved

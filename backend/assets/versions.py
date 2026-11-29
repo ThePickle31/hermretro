@@ -218,11 +218,12 @@ def _version_lock(real: Path):
 def _versions_dir(real: Path, root: Path) -> Path:
     """Where the kept versions of ``real`` live as an image shown from ``root`` (``_image_root``): filed under the
     game that owns it, so a folder that later becomes a game of its own starts with none of the outer game's, and a
-    game deleted from ``root`` leaves none to the next one there (``fence.stale``: that folder is removed)."""
+    game deleted from ``root`` leaves none to the next one there (``fence.stale``: that folder is removed; one that
+    cannot be is an ``OSError``, never shown)."""
     base = host._data_dir() / "asset-versions"
     folder = base / _digest(f"{root}\0{real}")
     if folder.is_dir() and fence.stale(folder, root):
-        shutil.rmtree(folder, ignore_errors=True)
+        shutil.rmtree(folder)
     if not folder.exists():
         _adopt_path_versions(base / _digest(str(real)), folder, real, root)
     return folder

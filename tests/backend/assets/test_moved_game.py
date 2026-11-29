@@ -6,12 +6,13 @@ Run alone: python -m unittest tests.backend.assets.test_moved_game
 
 import os
 import sys
+import time
 import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
-from backend.assets import listeners, versions  # noqa: E402 - the repository root goes on sys.path first
+from backend.assets import fence, listeners, versions  # noqa: E402 - the repository root goes on sys.path first
 from backend.hermes import host  # noqa: E402
 from tests.support import isolated_home  # noqa: E402
 
@@ -48,6 +49,19 @@ class MovedGame(unittest.TestCase):
             folder.mkdir(parents=True)
         listeners.follow_moved_game(old_root=str(old_root), new_root=str(new_root))
         self.assertTrue(self.folder(old_root, old_root / "x.png").is_dir())
+
+    def test_a_deleted_games_versions_at_the_old_place_never_follow(self):
+        old_root, new_root = self.home.base / "Space Game", self.home.base / "Space Game (edited)"
+        (new_root / "assets").mkdir(parents=True)
+        image = new_root / "assets" / "hero.png"
+        image.write_bytes(b"png")
+        kept = self.folder(old_root, old_root / "assets" / "hero.png")  # left by a game deleted from that folder
+        kept.mkdir(parents=True)
+        (kept / "1.png").write_bytes(b"v1")
+        os.utime(kept / "1.png", (time.time() - 60,) * 2)
+        fence.fence(os.path.realpath(old_root), time.time())
+        listeners.follow_moved_game(old="a" * 12, new="b" * 12, old_root=str(old_root), new_root=str(new_root))
+        self.assertFalse(self.folder(new_root, image).exists())
 
 
 if __name__ == "__main__":
