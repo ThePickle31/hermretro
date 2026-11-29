@@ -1,8 +1,8 @@
 // A stand-in for scripts/emulator_worker.py that speaks its line protocol: one JSON request a line on stdin, one JSON
-// answer a line on stdout. What it answers to recording_status is named by the recording folder's name (another
-// folder's is answered as any request is); `state` answers unless an earlier request asked it not to; `close` leaves a
-// mark in the project before it ends; any other request is answered with its method and parameters, as they reached
-// the worker. The emulator's tests start it in place of Python (emulator-fixture.mjs).
+// answer a line on stdout. What it answers to recording_status is named by the recording folder's name, and to
+// play_step by the step's frames (another is answered as any request is); `state` answers unless an earlier request
+// asked it not to; `close` leaves a mark in the project before it ends; any other request is answered with its method
+// and parameters, as they reached the worker. The emulator's tests start it in place of Python (emulator-fixture.mjs).
 import { writeFileSync } from "node:fs";
 import { createInterface } from "node:readline";
 import path from "node:path";
@@ -72,9 +72,39 @@ const scenarios = {
   },
 };
 
+// What it answers to play_step is named by the step's frames in all.
+const steps = {
+  5: (id) =>
+    fail(id, {
+      message: "The step stopped part way",
+      failedActionIndex: 0,
+      advancedFrames: 2,
+      startFrame: 100,
+      frame: 102,
+      activeButtons: ["a"],
+      appliedButtons: ["a"],
+      sampledButtons: ["a"],
+      recordingSpan: { from: 100, to: 102 },
+    }),
+  6: (id) =>
+    fail(id, { message: "The step stopped at its end", failedActionIndex: 0, advancedFrames: 6, startFrame: 0, frame: 6, activeButtons: [] }),
+  7: (id) =>
+    fail(id, {
+      message: "The worker lost track of the step",
+      executionStatus: "unknown",
+      confirmedPrefix: { startFrame: 0, frame: 3, advancedFrames: 3 },
+    }),
+  8: (id) => fail(id, { message: "Refused before the step ran", executionStatus: "pre-execution-rejected" }),
+  9: (id) => fail(id, { message: "The step failed" }),
+  11: (id) =>
+    fail(id, { message: "The second input stopped", failedActionIndex: 1, advancedFrames: 7, startFrame: 0, frame: 7, activeButtons: [] }),
+};
+
 createInterface({ input: process.stdin, crlfDelay: Infinity }).on("line", (line) => {
   const { id, method, params } = JSON.parse(line);
-  const scenario = method === "recording_status" && scenarios[path.basename(params.recordingPath)];
+  const scenario =
+    (method === "recording_status" && scenarios[path.basename(params.recordingPath)]) ||
+    (method === "play_step" && steps[params.inputs.reduce((total, input) => total + input.frames, 0)]);
   if (scenario) scenario(id, params);
   else if (method === "state") {
     if (!silentState) answer({ id, result: { id, state: "idle" } });

@@ -1,0 +1,15 @@
+{
+"a step with no session": {"refused":"EmulatorError: No emulator session is running; run a ROM first","execution":{"status":"pre-execution-rejected","requestedFrames":1},"imageDelivery":{"status":"not-attempted"}},
+"active before": {"returned":false},
+"a ROM": {"returned":{"method":"open","params":{"romPath":"<root>/roms/game.gb","initialFrames":120}}},
+"active after": {"returned":true},
+"the same ROM again": {"returned":{"id":2,"state":"idle"}},
+"the same ROM restarted": {"returned":{"method":"open","params":{"romPath":"<root>/roms/game.gb","initialFrames":120}}},
+"the same ROM in color": {"returned":{"method":"open","params":{"romPath":"<root>/roms/game.gb","initialFrames":30,"cgb":true}}},
+"initialFrames -1": {"refused":"EmulatorError: Emulator frame counts must be integers between 0 and 3600"},
+"cgb not a boolean": {"refused":"EmulatorError: The cgb option must be a boolean"},
+"restart not a boolean": {"refused":"EmulatorError: The restart option must be a boolean"},
+"a cancelled open": {"refused":"EmulatorError: The emulator open request was cancelled before execution"},
+"closed": {},
+"active once closed": {"returned":false}
+}

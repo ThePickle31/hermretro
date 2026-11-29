@@ -1,0 +1,13 @@
+{
+"a project": {"returned":{"projectRoot":"<root>","active":false}},
+"a project that is not there": {"refused":"EmulatorError: The emulator project root does not exist: <root>/none"},
+"a project that is a file": {"refused":"EmulatorError: The emulator project root does not exist: <root>/not-a-folder"},
+"a relative Python": {"refused":"EmulatorError: The emulator Python executable must be an absolute path"},
+"a toolchain that is a file": {"refused":"EmulatorError: The emulator toolchain root is invalid: <root>/not-a-folder"},
+"a toolchain not there yet": {"returned":{"projectRoot":"<root>","active":false}},
+"a toolchain": {"returned":{"projectRoot":"<root>","active":false}},
+"a request timeout of 0": {"refused":"EmulatorError: Emulator requestTimeoutMs must be a positive integer"},
+"a request timeout of 1.5": {"refused":"EmulatorError: Emulator requestTimeoutMs must be a positive integer"},
+"a worker not there": {"refused":"EmulatorError: The bundled emulator worker is missing: <root>/none.py"},
+"a Python that does not run": {"refused":"EmulatorError: The direct-play PyBoy runtime is unavailable. From a trusted compiled package, run sh scripts/setup.sh doctor, then plan --components emulator with a separate owned --root. Apply requires explicit setup consent; binding prepared dependencies is a separate action. Alternatively, configure GB_STUDIO_PYTHON as an absolute Python executable with verified PyBoy and Pillow."}
+}
