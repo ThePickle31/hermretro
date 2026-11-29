@@ -22,7 +22,7 @@ class DeviceInstall(unittest.TestCase):
         self.asked = []
         self.answer = {"ok": True}
         self.enterContext(mock.patch.object(hermes_host, "ensure_broker", lambda: nullcontext()))
-        self.enterContext(mock.patch.object(device_rpcs, "page_flash", self.broker))
+        self.enterContext(mock.patch.object(device_rpcs, "page_flash_request", self.broker))
         self.hardware = True
         self.studio = mock.Mock(profile_name="hermretro")
         self.studio.get_config = lambda key, default=None: self.hardware if key == "hardware_enabled" else default

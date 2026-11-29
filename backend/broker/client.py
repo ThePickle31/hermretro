@@ -330,7 +330,7 @@ def test_build(client: BrokerClient, root: str) -> dict:
     return client.request({"op": "test_build", "root": root})
 
 
-def page_flash(client: BrokerClient, action: str, **fields) -> dict:
+def page_flash_request(client: BrokerClient, action: str, **fields) -> dict:
     """The Games page's Install on Chromatic (``backend/broker/page_flash.py``): the action's answer, or ``{ok:
     False, denied: {code, message}}``."""
     return client.request({"op": "page_flash", "action": action, **fields})

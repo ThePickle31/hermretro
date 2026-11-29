@@ -14,7 +14,7 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
-from backend.broker import page_flash  # noqa: E402 - the repository root goes on sys.path first
+import backend.broker.page_flash as page_flash  # noqa: E402 - the repository root goes on sys.path first
 from backend.broker.lane import Denied, Lane  # noqa: E402
 from backend.library import device_records, layout  # noqa: E402
 from tests.backend.broker.page_device import FakeDevice, now_iso  # noqa: E402

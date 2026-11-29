@@ -15,7 +15,7 @@ The ROM is never named here: the broker reads it from the game's own records (``
 
 from __future__ import annotations
 
-from ..broker import page_flash
+from ..broker import page_flash_request
 from ..hermes import host
 from . import flash_rules, layout
 from .studio_rpcs import answered_with_ctx, bad, game_param, game_root
@@ -28,7 +28,7 @@ def _broker(action: str, **fields) -> dict:
     try:
         client = host.ensure_broker()
         with client:
-            answer = page_flash(client, action, **fields)
+            answer = page_flash_request(client, action, **fields)
     except (host.BrokerUnavailable, OSError, ValueError) as error:
         return {"ok": False, "code": "BROKER", "error": f"hermretro's game tools could not be reached: {error}"}
     denied = answer.get("denied")
