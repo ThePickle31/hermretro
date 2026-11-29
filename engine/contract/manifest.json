@@ -5,7 +5,7 @@
  "distribution_directory_name": "engine",
  "file_count": 393,
  "symlink_count": 0,
- "total_bytes": 32306693,
+ "total_bytes": 32306583,
  "suffix_counts": {
   ".js": 207,
   ".md": 60,
@@ -26,7 +26,7 @@
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "ea76b6aae23674324ab62b35d190bf1f5de7df79cfe0fb02a08673d8ce9ae3fe",
+ "aggregate_sha256": "9528bf29422a4e9b46abd46535c230d6cad3dedd5e78b0ea71eca8535631954f",
  "entries": [
   {
    "path": "LICENSE",
@@ -115,9 +115,9 @@
   {
    "path": "dist/server.js",
    "type": "file",
-   "size": 2638505,
+   "size": 2638220,
    "mode": "0o644",
-   "sha256": "96fa0efe3de013a4b94f8b4fe620554d844b06bf00ad2eabdb146ce1fa985a09"
+   "sha256": "5a962c3fe4bd07554ccee4c62389e62b39d0a198d07bc85b837b25a2266045f0"
   },
   {
    "path": "docs/agent-guide.md",
@@ -2698,9 +2698,9 @@
   {
    "path": "src/world/project-world-index.js",
    "type": "file",
-   "size": 22543,
+   "size": 22410,
    "mode": "0o644",
-   "sha256": "54ebaa9010c4ca32c04995f2ecf21ddadeee907fd123533dcd83c3dd79a2ad4f"
+   "sha256": "8c173b5710cf5f5c8c5ddb6caeaf966460d0081d773839ad40c64d5b4a81da7e"
   },
   {
    "path": "src/world/script-graph-events.js",
@@ -2740,9 +2740,9 @@
   {
    "path": "src/world/world-script-graph.js",
    "type": "file",
-   "size": 13376,
+   "size": 13684,
    "mode": "0o644",
-   "sha256": "39e57620645afe175939c038eae983e881172d6b8bc27379ce3805b6a0bd63c5"
+   "sha256": "05373f7594e4a0b5b82e72c8487ba3337deb71177da4aada72eab4a69f86c605"
   },
   {
    "path": "third-party/chromatic-cli/NOTICE.md",

@@ -33604,7 +33604,8 @@ async function buildWorldScriptGraph(projectRoot, options = {}) {
         ],
         nodes: [...retainedNodes, ...addedNodes],
         coverage: { complete: limitations.length === 0, limitations },
-        customEventFingerprint: resolution.fingerprint
+        customEventFingerprint: resolution.fingerprint,
+        partial: true
       };
     }
   }
@@ -35340,14 +35341,8 @@ var ProjectWorldIndex = class {
       this.semanticGeneration += 1;
     }
     this.coverage = this.#graph.coverage;
-    if (!this.#reviewedCustomEvents.needsDependencyRefresh(this.#census.files, changedPaths) && previousGraph && changedPaths.length > 0 && changedPaths.every((relative6) => {
-      const file2 = this.#census.files.get(relative6);
-      return file2?.category === "actor" || file2?.category === "trigger";
-    })) {
-      this.#references.replaceOwners(this.#graph, changedPaths);
-      return;
-    }
-    this.#references.rebuild(this.#graph);
+    if (this.#graph.partial) this.#references.replaceOwners(this.#graph, changedPaths);
+    else this.#references.rebuild(this.#graph);
   }
 };
 

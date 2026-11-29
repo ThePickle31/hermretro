@@ -565,18 +565,9 @@ export class ProjectWorldIndex {
       this.semanticGeneration += 1;
     }
     this.coverage = this.#graph.coverage;
-    if (
-      !this.#reviewedCustomEvents.needsDependencyRefresh(this.#census.files, changedPaths) &&
-      previousGraph &&
-      changedPaths.length > 0 &&
-      changedPaths.every((relative) => {
-        const file = this.#census.files.get(relative);
-        return file?.category === "actor" || file?.category === "trigger";
-      })
-    ) {
-      this.#references.replaceOwners(this.#graph, changedPaths);
-      return;
-    }
-    this.#references.rebuild(this.#graph);
+    // A graph rebuilt whole can resolve references any owner holds (to an actor just added, say): only a graph that
+    // replaced the changed owners' parts in the previous one lets the maps do the same.
+    if (this.#graph.partial) this.#references.replaceOwners(this.#graph, changedPaths);
+    else this.#references.rebuild(this.#graph);
   }
 }

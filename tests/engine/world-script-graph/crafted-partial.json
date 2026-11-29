@@ -215,5 +215,5 @@
 {"code":"UNRESOLVED_FORMAL_VARIABLE","message":"Reusable-script variable V3 cannot be resolved statically","resourcePath":"project/scenes/start/actors/a.gbsres","owner":{"sceneId":"12f07015-0a42-504a-8d39-3f689e13ad3a","resourceType":"actor","resourceId":"00000000-0000-4000-8000-0000000000a1","resourcePath":"project/scenes/start/actors/a.gbsres"}},
 {"code":"UNKNOWN_CUSTOM_COMMAND","message":"Custom command EVENT_REVIEWED has unverified runtime semantics","resourcePath":"project/scenes/start/actors/a.gbsres","owner":{"sceneId":"12f07015-0a42-504a-8d39-3f689e13ad3a","resourceType":"actor","resourceId":"00000000-0000-4000-8000-0000000000a1","resourcePath":"project/scenes/start/actors/a.gbsres"}}
 ], "complete":false},
-"customEventFingerprint":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+"customEventFingerprint":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945","partial":true
 }

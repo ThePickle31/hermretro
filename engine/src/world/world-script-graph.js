@@ -109,6 +109,9 @@ async function indexedProjectEngineFields(root, files) {
   }
   return fields;
 }
+/** The project's world script graph. Given the previous graph and the paths that changed since, when those are actors
+ * and triggers edited in place it replaces only their parts of the previous graph and says so with `partial: true`;
+ * otherwise it builds the whole graph again. */
 export async function buildWorldScriptGraph(projectRoot, options = {}) {
   const registry = options.reviewedCustomEvents ?? REVIEWED_CUSTOM_EVENTS;
   const files =
@@ -167,6 +170,7 @@ export async function buildWorldScriptGraph(projectRoot, options = {}) {
         nodes: [...retainedNodes, ...addedNodes],
         coverage: { complete: limitations.length === 0, limitations },
         customEventFingerprint: resolution.fingerprint,
+        partial: true,
       };
     }
   }

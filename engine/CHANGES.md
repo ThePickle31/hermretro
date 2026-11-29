@@ -20,9 +20,11 @@ holds every change since ModRetro's 1.0.34.
 
 ## 2.0.34
 
-- world/world-reference-maps.js, world/script-graph.js: a warm world index updated for a new actor or trigger keeps
-  its scene's contains edge (world_dependencies omitted the new child until a full refresh); the graph and the index
-  share one rule for which references a changed resource replaces
+- world/project-world-index.js, world/world-reference-maps.js: a warm world index rebuilds its reference maps whenever
+  its graph was rebuilt whole, so an actor or trigger added after it read the project is in its scene's dependencies,
+  and references to it from unchanged scripts resolve (world_dependencies left them out until a full refresh); a
+  graph that replaced only the changed owners' parts says so, and the graph and the maps share one rule for which
+  references those owners replace
 
 ## 2.0.33
 
