@@ -382,7 +382,8 @@ again; a record that cannot go back answers `RECOVERY_NEEDED` naming `W`, which 
 cannot follow the remix (step 3), the remix is renamed back to the place its entry names and its records are put
 back, so no other game can take its entry (and with it its chat); when that rename fails too, `RECOVERY_NEEDED` names
 both the remix and `W`. A failure after step 3 leaves the remix as the user's game and answers `RECOVERY_NEEDED`
-naming what is not yet in place.
+naming what is not yet in place. A listener of `library.game_moved` that fails (its build history, moved whole or not
+at all, or its image versions) stops nothing: the change finishes, and its result's `warning` says what stayed behind.
 
 ### The previous version
 

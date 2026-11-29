@@ -234,7 +234,8 @@ def keep_both(root: Path, registry, *, staged: Path | None = None, build=None) -
     moves to the folder of that title with its library entry (chat, session, builds) and, through
     ``library.game_moved``, its history; then the other version takes the old place: ``staged`` (an update's), else the
     previous version's slot (a go back's, whose build record ``build(root)`` gives). The records it rewrites are copied
-    into ``W/records`` first, and put back from there if it fails before the remix has its new name. ``{remix}``."""
+    into ``W/records`` first, and put back from there if it fails before the remix has its new name. ``{remix}``, with
+    a ``warning`` sentence when its history or image versions stayed behind."""
     stored = game_card.load(root).get("title")  # read before anything moves: a card edited by hand may hold anything
     title = edited_title(stored if isinstance(stored, str) and stored.strip() else root.name)
     change = Change(root, "update" if staged is not None else "previous version")
@@ -265,8 +266,9 @@ def keep_both(root: Path, registry, *, staged: Path | None = None, build=None) -
             moved = registry.move(str(root), str(remix))  # 3: its library entry follows it
         except Exception as error:
             raise _undo_move(change, remix, saved, staged is None, error) from error
+        left = 0
         if moved:
-            emit(
+            left = emit(  # its build history and image versions, each moved whole or not at all
                 "library.game_moved",
                 old=moved[0],
                 new=moved[1],
@@ -291,6 +293,9 @@ def keep_both(root: Path, registry, *, staged: Path | None = None, build=None) -
             f"Both games are in place ({root} and your edited copy {remix}), but the change could not finish.", error
         ) from error
     change.drop()  # 6
+    if left:
+        sentence = f"Your edited copy is now {remix}, but its build history or image versions could not move with it."
+        return {"remix": str(remix), "warning": sentence}
     return {"remix": str(remix)}
 
 

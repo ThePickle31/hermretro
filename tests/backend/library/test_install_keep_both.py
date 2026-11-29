@@ -25,9 +25,10 @@ class KeepBoth(SwapCase):
 
     def test_the_remix_moves_with_its_library_entry_and_tells_history(self):
         registry = FakeRegistry()
-        with mock.patch.object(install_swap, "emit") as emitted:
+        with mock.patch.object(install_swap, "emit", return_value=0) as emitted:
             result = self.keep_both(registry)
         remix = Path(result["remix"])
+        self.assertNotIn("warning", result)
         self.assertEqual(remix.name, "Space Game (edited)")
         self.assertEqual(self.card(remix)["title"], "Space Game (edited)")  # named apart from the other on the shelf
         self.assertEqual(self.card(self.root)["title"], "Space Game")
@@ -43,6 +44,17 @@ class KeepBoth(SwapCase):
         self.assertNotEqual(layout.game_identity(remix), "ab" * 16)
         self.assertEqual(layout.game_identity(self.root), "ab" * 16)
         self.assertEqual((remix / "docs" / "plan.md").read_text(), "plan")
+        self.assertEqual(os.listdir(self.recovered), [])
+
+    def test_history_that_could_not_follow_the_remix_is_told_and_the_change_finishes(self):
+        with mock.patch.object(install_swap, "emit", return_value=1):  # a listener of library.game_moved failed
+            result = self.keep_both()
+        remix = Path(result["remix"])
+        self.assertEqual(
+            result["warning"],
+            f"Your edited copy is now {remix}, but its build history or image versions could not move with it.",
+        )
+        self.assertEqual(layout.game_identity(self.root), "ab" * 16)  # the other version is in place all the same
         self.assertEqual(os.listdir(self.recovered), [])
 
     def test_the_remix_keeps_the_title_the_user_gave_it(self):

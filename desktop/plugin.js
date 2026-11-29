@@ -5,8 +5,8 @@
  * Embeds provider logos (page/shared/art/providers/): each belongs to its company, is used only to name its
  * provider and is not covered by the MIT licence; its source is beside it in page/shared/art/providers/index.js.
  * build: esbuild 0.28.2
- * sources: sha256 bec6df39d67e41a848c3279befd07e1676bcceea57afb3cb65874f7222f1294f
- * body: sha256 a38f76934951588ef0308420f9b0c47b73d30aed8e2727ec134982e564f22ee2
+ * sources: sha256 6b0d2ddaefdcb6cd8dce999ed1da73224dd1d9a95d9f42c14ad24aacc4e0d511
+ * body: sha256 eade8549665a88071fa5b3826361e6b68b62adf58f4c0cdd4457e8263dec0be4
  */
 import{atom,Button,Codicon,CopyButton,Dialog,DialogContent,DialogFooter,DialogHeader,DialogTitle,host,Input,ListRow,MessageTextContent,PALETTE_AREA,randomUuid,ROUTES_AREA,SandboxedFrame,ScrollArea,SegmentedControl,
 SIDEBAR_NAV_AREA,Tip,useQuery,useQueryClient,useTheme,useValue}from"@hermes/plugin-sdk";import{createContext,memo,useCallback,useContext,useEffect,useId,useLayoutEffect,useMemo,useRef,useState}from"react";
@@ -1738,21 +1738,21 @@ var jobLabel=job=>LABELS[job?.kind]??"Working…";var running=job=>job?.state===
 on"?host.onEvent:null;if(!listen){return}listen("plugin.hermretro.job",event=>{if(event?.payload?.id){record(ctx,event.payload)}});listen("plugin.hermretro.updates",()=>STALE.set(STALE.get()+1))}function record(ctx,job){
 const before=JOBS.get()[job.id];JOBS.set({...JOBS.get(),[job.id]:job});if(!running(job)&&before?.state!==job.state){STALE.set(STALE.get()+1);removed(job);settle(ctx,job)}}function removed(job){const done=job.
 kind==="delete"?job.result??job.error:null;if(done?.part&&(job.state==="succeeded"||done.trashed?.length)){emit("games.removed",{id:job.game,part:done.part,deleted:done.deleted??[]})}}function settle(ctx,job){
-if(!started(ctx)[job.id]){return}if(job.state==="failed"){host.notify({kind:"error",message:job.error?.error||"The change did not finish."})}if(job.state!=="needsChoice"){forget(ctx,job.id)}}function started(ctx){
-if(OURS.get()===null){OURS.set(ctx.storage.get(STARTED,{})??{})}return OURS.get()}function keep(ctx,next){ctx.storage.set(STARTED,next);OURS.set(next)}function forget(ctx,requestId){const{[requestId]:_gone,
-...rest}=started(ctx);keep(ctx,rest)}function useStarted(ctx){started(ctx);return useValue(OURS)}async function startJob(ctx,method,params){const requestId=randomUuid();keep(ctx,{...started(ctx),[requestId]:{
-method,params}});SENDING.add(requestId);let answer;try{answer=await callStudioOnly(method,{...params,requestId})}catch(error){if(error instanceof StudioProfileMissing||describeRequestError(error).notLoaded){
-forget(ctx,requestId);return{error:studioError(error,"install games")}}return{requestId}}finally{sent(ctx,requestId)}if(answer?.ok===true&&answer.job){record(ctx,answer.job);return{job:answer.job}}forget(
-ctx,requestId);return{error:answer?.error||"The change could not start."}}function sent(ctx,requestId){SENDING.delete(requestId);const ours=started(ctx)[requestId];if(ours){keep(ctx,{...started(ctx),[requestId]:{
-...ours,sentAt:Date.now()}})}}function couldSee(ctx,requestId,askedAt){return!SENDING.has(requestId)&&(started(ctx)[requestId]?.sentAt??0)<askedAt}function useJobs(ctx,viaProfile,games){const queryClient=useQueryClient();
-const jobs=useValue(JOBS);const stale=useValue(STALE);const ours=useStarted(ctx);const waiting=Object.keys(ours??{}).some(requestId=>!jobs[requestId]);const active=waiting||Object.values(jobs).some(running)||
-(games??[]).some(game=>running(game.job));const known=useQuery({queryKey:[ID,"gameJobs",viaProfile],queryFn:async()=>{const askedAt=Date.now();return{...await callStudioOnly(RPC_GAME_JOBS,{}),askedAt}},
-refetchOnMount:"always",refetchInterval:active?2e3:false,refetchOnWindowFocus:false,retry:false});useEffect(()=>{if(known.data?.ok!==true||!Array.isArray(known.data.jobs)){return}const ids=new Set(known.
-data.jobs.map(job=>job.id));const askedAt=known.data.askedAt??0;const gone=requestId=>!ids.has(requestId)&&couldSee(ctx,requestId,askedAt);for(const job of known.data.jobs){record(ctx,job)}for(const requestId of Object.
-keys(started(ctx))){if(gone(requestId)){forget(ctx,requestId)}}const lost=Object.values(JOBS.get()).filter(job=>running(job)&&gone(job.id));if(lost.length){JOBS.set(Object.fromEntries(Object.entries(JOBS.
-get()).filter(([id])=>!lost.some(job=>job.id===id))));STALE.set(STALE.get()+1)}},[known.data]);useEffect(()=>{if(stale){void queryClient.invalidateQueries({queryKey:[ID,"games"]});void queryClient.invalidateQueries(
-{queryKey:[ID,"gameBuildStatus"]})}},[stale]);return jobs}function jobFor(jobs,game){const shelf=game.job?jobs[game.job.id]??game.job:null;return Object.values(jobs).find(job=>job.game===game.id&&running(
-job))??shelf}var HOUR_MS=36e5;function useUpdateCheck(viaProfile){const queryClient=useQueryClient();const check=useQuery({queryKey:[ID,"gameUpdates",viaProfile],queryFn:()=>callStudioOnly(RPC_GAME_UPDATES,{}),refetchOnMount:"\
+if(!started(ctx)[job.id]){return}if(job.state==="failed"){host.notify({kind:"error",message:job.error?.error||"The change did not finish."})}else if(job.state==="succeeded"&&job.result?.warning){host.
+notify({kind:"warning",message:job.result.warning})}if(job.state!=="needsChoice"){forget(ctx,job.id)}}function started(ctx){if(OURS.get()===null){OURS.set(ctx.storage.get(STARTED,{})??{})}return OURS.
+get()}function keep(ctx,next){ctx.storage.set(STARTED,next);OURS.set(next)}function forget(ctx,requestId){const{[requestId]:_gone,...rest}=started(ctx);keep(ctx,rest)}function useStarted(ctx){started(
+ctx);return useValue(OURS)}async function startJob(ctx,method,params){const requestId=randomUuid();keep(ctx,{...started(ctx),[requestId]:{method,params}});SENDING.add(requestId);let answer;try{answer=
+await callStudioOnly(method,{...params,requestId})}catch(error){if(error instanceof StudioProfileMissing||describeRequestError(error).notLoaded){forget(ctx,requestId);return{error:studioError(error,"i\
+nstall games")}}return{requestId}}finally{sent(ctx,requestId)}if(answer?.ok===true&&answer.job){record(ctx,answer.job);return{job:answer.job}}forget(ctx,requestId);return{error:answer?.error||"The cha\
+nge could not start."}}function sent(ctx,requestId){SENDING.delete(requestId);const ours=started(ctx)[requestId];if(ours){keep(ctx,{...started(ctx),[requestId]:{...ours,sentAt:Date.now()}})}}function couldSee(ctx,requestId,askedAt){
+return!SENDING.has(requestId)&&(started(ctx)[requestId]?.sentAt??0)<askedAt}function useJobs(ctx,viaProfile,games){const queryClient=useQueryClient();const jobs=useValue(JOBS);const stale=useValue(STALE);
+const ours=useStarted(ctx);const waiting=Object.keys(ours??{}).some(requestId=>!jobs[requestId]);const active=waiting||Object.values(jobs).some(running)||(games??[]).some(game=>running(game.job));const known=useQuery(
+{queryKey:[ID,"gameJobs",viaProfile],queryFn:async()=>{const askedAt=Date.now();return{...await callStudioOnly(RPC_GAME_JOBS,{}),askedAt}},refetchOnMount:"always",refetchInterval:active?2e3:false,refetchOnWindowFocus:false,
+retry:false});useEffect(()=>{if(known.data?.ok!==true||!Array.isArray(known.data.jobs)){return}const ids=new Set(known.data.jobs.map(job=>job.id));const askedAt=known.data.askedAt??0;const gone=requestId=>!ids.
+has(requestId)&&couldSee(ctx,requestId,askedAt);for(const job of known.data.jobs){record(ctx,job)}for(const requestId of Object.keys(started(ctx))){if(gone(requestId)){forget(ctx,requestId)}}const lost=Object.
+values(JOBS.get()).filter(job=>running(job)&&gone(job.id));if(lost.length){JOBS.set(Object.fromEntries(Object.entries(JOBS.get()).filter(([id])=>!lost.some(job=>job.id===id))));STALE.set(STALE.get()+1)}},
+[known.data]);useEffect(()=>{if(stale){void queryClient.invalidateQueries({queryKey:[ID,"games"]});void queryClient.invalidateQueries({queryKey:[ID,"gameBuildStatus"]})}},[stale]);return jobs}function jobFor(jobs,game){
+const shelf=game.job?jobs[game.job.id]??game.job:null;return Object.values(jobs).find(job=>job.game===game.id&&running(job))??shelf}var HOUR_MS=36e5;function useUpdateCheck(viaProfile){const queryClient=useQueryClient();const check=useQuery({queryKey:[ID,"gameUpdates",viaProfile],queryFn:()=>callStudioOnly(RPC_GAME_UPDATES,{}),refetchOnMount:"\
 always",refetchInterval:HOUR_MS,refetchOnWindowFocus:false,retry:false});useEffect(()=>{if(check.data){void queryClient.invalidateQueries({queryKey:[ID,"games"]})}},[check.data])}function updateLabel(update){
 const{version,remoteVersion}=update??{};return version&&remoteVersion&&version!==remoteVersion?`Update available: ${version} → ${remoteVersion}`:"Update available"}function formatBytes(bytes2,{approx=false,unit=null}={}){if(unit==="MB"){bytes2=bytes2||0}if(!Number.isFinite(bytes2)||bytes2<0){return""}const mb=bytes2/1e6;const text2=unit==="MB"?`${Math.round(mb).
 toLocaleString()} MB`:unit==="KB"?`${Math.max(1,Math.round(bytes2/1024))} KB`:mb>=1e3?`${(mb/1e3).toFixed(1)} GB`:mb>=100?`${Math.round(mb)} MB`:`${mb.toFixed(1)} MB`;return approx?`≈ ${text2}`:text2}

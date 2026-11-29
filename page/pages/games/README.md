@@ -23,7 +23,7 @@ game already installed from the same source: `Update`, or `Installed` at that ve
 change is a job (`install/use-jobs.js`): its `requestId` is kept in `ctx.storage` (`gameJobs`, with what was sent) before it
 is asked, `plugin.hermretro.job` events (heard from `register`, for the plugin's whole life) and `game_jobs` (when the
 page opens, and every 2 s while one runs) follow it, a failure's sentence (a `RECOVERY_NEEDED` one names where the copy
-is) is told once with `host.notify`, a job the gateway no longer knows is dropped, and the shelf is read again when one
+is), or a finished one's `warning` (Keep both that left the copy's history behind), is told once with `host.notify`, a job the gateway no longer knows is dropped, and the shelf is read again when one
 ends. `install/choice.js` asks an edited game's update or go back (`needsChoice`): Keep mine changes nothing, Take theirs and
 Keep both send the change again with `choice` and the `expect` it was asked with; it closes by itself when the game's
 job or installed version changes. `install/use-updates.js` asks `game_updates` when the page opens and every hour

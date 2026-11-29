@@ -64,7 +64,8 @@ function removed(job) {
   }
 }
 
-/** A job of this page's that ended: its failure told once; settled, unless it waits for the user's choice. */
+/** A job of this page's that ended: its failure, or what a finished one left behind, told once; settled, unless it
+ *  waits for the user's choice. */
 function settle(ctx, job) {
   if (!started(ctx)[job.id]) {
     return
@@ -72,6 +73,8 @@ function settle(ctx, job) {
 
   if (job.state === 'failed') {
     host.notify({ kind: 'error', message: job.error?.error || 'The change did not finish.' })
+  } else if (job.state === 'succeeded' && job.result?.warning) {
+    host.notify({ kind: 'warning', message: job.result.warning })
   }
 
   if (job.state !== 'needsChoice') {
