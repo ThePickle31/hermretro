@@ -2,9 +2,10 @@
 // the native helper (native-capture-fixture.mjs): a Linux session (devices, a connection, preview frames, a screenshot,
 // a live frame, a recording and its receipt, settings, disconnecting and closing), a macOS session (enabling capture
 // and its permissions, USB audio, timed frames, turning capture off), and the ways a session fails (a frame release not
-// confirmed, the helper failing, a partial or conflicting receipt, a selection the session did not list, a shutdown the
-// helper does not confirm, the project deselected, a helper that cannot start, and opening refused). Each scenario's
-// steps are compared with their expected copy in tests/engine/native-capture-session/ (expected.mjs).
+// confirmed, a frame from another connection, the helper failing, a partial or conflicting receipt, a selection the
+// session did not list, a shutdown the helper does not confirm, the project deselected, a helper that cannot start, and
+// opening refused). Each scenario's steps are compared with their expected copy in tests/engine/native-capture-session/
+// (expected.mjs).
 import { mkdtemp, realpath, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -17,6 +18,7 @@ import {
   INVENTORY,
   JPEG,
   NATIVE_SESSION,
+  RECONNECTION,
   VIDEO,
   call,
   captureService,
@@ -131,6 +133,29 @@ test("a frame whose release the helper does not confirm ends the session's captu
   s.add("enable", await service.setEnabled(true));
   s.add("close", await service.control("close"));
   await s.check("frame-release");
+});
+
+test("a frame read for one connection is not published once the status shows another", async (t) => {
+  const { service, projectRoot, helper, normalize } = await captureService(t);
+  const s = steps(matches, normalize);
+  await service.open(projectRoot, 1);
+  await service.control("list_devices");
+  await service.control(...connect());
+  await until(frame(service, 1), "the first frame");
+  // A poll selects frame 2 from its status; while it reads the frame, the helper reconnects and says so.
+  const release = helper().hold("live_frame");
+  await helper().publish();
+  await until(() => helper().held > 0, "a poll's read of frame 2");
+  helper().connectionId = RECONNECTION;
+  await helper().publish();
+  helper().onEvent({ event: "status", status: helper().status() });
+  release();
+  await until(() => service.status().frameIdentityFailure, "the mismatch");
+  s.add("the frame not published", service.status());
+  await until(frame(service, 3), "the new connection's frame");
+  s.add("the next poll's frame", service.status());
+  s.add("close", await service.control("close"));
+  await s.check("frame-identity");
 });
 
 test("the helper's failure fails its recording, and a release it does not confirm is reported", async (t) => {

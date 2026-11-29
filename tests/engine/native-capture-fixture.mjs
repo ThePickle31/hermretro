@@ -18,6 +18,8 @@ const REPOSITORY = fileURLToPath(new URL("../../", import.meta.url));
 export const NATIVE_SESSION = "5e55a1e5-0000-4000-8000-000000000001";
 export const CONNECTION = "c0aaec7e-0000-4000-8000-000000000002";
 export const INVENTORY = "1aeae700-0000-4000-8000-000000000003";
+/** A second connection's id, for a reconnect. */
+export const RECONNECTION = "c0aaec7e-0000-4000-8000-000000000004";
 /** A 16 by 16 JPEG preview, a 16 by 16 PNG screenshot and the head of an MP4 recording. */
 export const JPEG = Buffer.from(
   "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDABALDA4MChAODQ4SERATGCgaGBYWGDEjJR0oOjM9PDkzODdASFxOQERXRTc4UG1RV19iZ2hnPk1xeXBkeFxlZ2P/2wBDARESEhgVGC8aGi9jQjhCY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2P/wAARCAAQABADASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAP/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFQEBAQAAAAAAAAAAAAAAAAAAAwX/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIRAxEAPwCwCWN//9k=",
@@ -49,6 +51,8 @@ export class StandInHelper {
   latest = null;
   recording = null;
   lastError = null;
+  /** The connection the helper's next frames belong to. */
+  connectionId = CONNECTION;
   /** How many requests a hold is keeping waiting. */
   held = 0;
   #holds = new Map();
@@ -90,7 +94,7 @@ export class StandInHelper {
       height: 16,
       sourcePTS: frameId,
       format: "jpeg",
-      connectionId: CONNECTION,
+      connectionId: this.connectionId,
       previewSequence: frameId,
       ...(this.timed ? { timing: TIMING } : {}),
     };
@@ -353,6 +357,7 @@ const FIXED = new Map([
   [NATIVE_SESSION, "<native-session>"],
   [CONNECTION, "<connection>"],
   [INVENTORY, "<inventory>"],
+  [RECONNECTION, "<reconnection>"],
 ]);
 // Durations and instants the run decides, and the helper's state sequence, which each poll raises.
 const VARYING = (key) => key === "stateSequence" || (/(?:Ms|At)$/.test(key) && !["durationMs", "requestedDurationMs"].includes(key));
