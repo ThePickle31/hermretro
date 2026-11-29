@@ -9,8 +9,6 @@ import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { DEVICE_CAPTURE_IMAGES } from "../../engine/src/device-capture/page.js";
-import { deviceArtworkFile } from "../../engine/src/preview/web-preview-annotations.js";
 import { expectedCopies } from "./expected.mjs";
 import { call, callAt, captureService, steps, until } from "./native-capture-fixture.mjs";
 import { VIDEO } from "./native-capture-helper.mjs";
@@ -18,7 +16,11 @@ import { VIDEO } from "./native-capture-helper.mjs";
 const matches = expectedCopies(new URL("./native-capture-routes/", import.meta.url));
 const REPOSITORY = fileURLToPath(new URL("../../", import.meta.url));
 const CLIENT = "engine/src/device-capture/native-client.js";
-const artwork = (image) => `player/skins/${deviceArtworkFile(path.basename(image))}`;
+// Two of the view's artwork routes, each with the skin it must serve, written out so that a wrong mapping is seen.
+const ARTWORK = {
+  "assets/devices/chromatic-codex.webp": "player/skins/codex/skin.webp",
+  "assets/devices/chromatic-transparent-green.webp": "player/skins/transparent-green/skin.webp",
+};
 
 /** A file's answer (a `raw` call), its body compared with the repository's file `source`, which it must be. */
 async function served(answering, source) {
@@ -79,7 +81,7 @@ test("the session's view serves its page, scripts and device artwork", async (t)
   s.add("its client script", await served(call(service, "device-capture/native-client.js", { raw: true }), CLIENT));
   const head = call(service, "device-capture/native-client.js", { method: "HEAD", raw: true });
   s.add("HEAD its client script", await served(head, CLIENT));
-  for (const image of DEVICE_CAPTURE_IMAGES.slice(0, 2)) s.add(image, await served(call(service, image, { raw: true }), artwork(image)));
+  for (const [image, skin] of Object.entries(ARTWORK)) s.add(image, await served(call(service, image, { raw: true }), skin));
   await s.check("assets");
 });
 

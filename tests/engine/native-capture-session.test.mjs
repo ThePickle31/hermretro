@@ -130,7 +130,8 @@ test("a frame read for one connection is not published once the status shows ano
   await until(frame(service, 1), "the first frame");
   // A poll selects a frame from its status; while it reads that frame, the helper reconnects (to `connection`) and says
   // so. Read after the reconnect (`answered` false), the frame is the new connection's, which the poll did not select;
-  // read before it, the frame is the old connection's, which the status no longer shows. Neither is published.
+  // read before it, the frame is the old connection's, which the status no longer shows. Neither is published. The
+  // next poll's status read is held until the mismatch is recorded, so that poll cannot publish over it first.
   const reconnectDuring = async (connection, answered) => {
     const release = helper().hold("live_frame", { answered });
     await helper().publish();
@@ -138,15 +139,19 @@ test("a frame read for one connection is not published once the status shows ano
     helper().connectionId = connection;
     await helper().publish();
     helper().onEvent({ event: "status", status: helper().status() });
+    const releaseStatus = helper().hold("status");
     release();
     await until(() => service.status().frameIdentityFailure, "the mismatch");
+    return releaseStatus;
   };
-  await reconnectDuring(RECONNECTION, false);
+  const releaseFirst = await reconnectDuring(RECONNECTION, false);
   s.add("a frame of the new connection, read for the old", service.status());
+  releaseFirst();
   await until(frame(service, 3), "the new connection's frame");
   s.add("the next poll's frame", service.status());
-  await reconnectDuring(CONNECTION, true);
+  const releaseSecond = await reconnectDuring(CONNECTION, true);
   s.add("a frame of the old connection, read before the reconnect", service.status());
+  releaseSecond();
   await until(frame(service, 5), "the frame after the second reconnect");
   s.add("the next poll's frame, again", service.status());
   s.add("close", await service.control("close"));
