@@ -8,7 +8,7 @@ import { runScenario } from './harness.mjs'
 async function switchAfterPresentation({ act, answered, buildScenario, check, click, emit, mount, page, scenario, settle, typeInto }) {
   const frog = playable(frogPost({ session: { storedId: 'st-frog' } }))
   const comet = playable({
-    id: 'abc123abc123', title: 'Comet Drift', kind: 'gbstudio', projectRoot: '/home/u/games/CometDrift', session: { storedId: 'st-comet' }
+    id: 'abc123abc123', title: 'Comet Drift', kind: 'gbstudio', source: true, projectRoot: '/home/u/games/CometDrift', session: { storedId: 'st-comet' }
   })
   const runtime = 'rt-of-st-frog'
   const shown = presentation(frog, runtime, 100)

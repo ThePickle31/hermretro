@@ -15,7 +15,7 @@ const READ = {
   problems: [], warnings: [], alreadyInstalled: [], blocked: null
 }
 const installed = (extra = {}) => ({
-  id: 'ddd444ddd444', title: 'Comet Drift', displayTitle: 'Comet Drift', projectRoot: '/home/u/games/Comet', kind: 'gbstudio', state: 'ready',
+  id: 'ddd444ddd444', title: 'Comet Drift', displayTitle: 'Comet Drift', source: true, projectRoot: '/home/u/games/Comet', kind: 'gbstudio', state: 'ready',
   rom: { sha256: 'r1', size: 131072, builtAt: 1 }, webExport: true, thumb: null, cover: false, chat: null, error: null, session: null, card: null,
   version: '0.0.1', job: null,
   install: { source: SOURCE.canonical, ref: 'main', commit: 'c'.repeat(40), mode: 'game', edited: false, repair: false, previous: null,

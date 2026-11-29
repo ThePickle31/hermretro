@@ -5,8 +5,8 @@
  * Embeds provider logos (page/shared/art/providers/): each belongs to its company, is used only to name its
  * provider and is not covered by the MIT licence; its source is beside it in page/shared/art/providers/index.js.
  * build: esbuild 0.28.2
- * sources: sha256 fabbb5c337752ca5fea8bdf79169ac9a6f4171f4a7447fcfc00a60e81fc68243
- * body: sha256 d502263a30e238dbd3c50f629f7bdb94e76091968b20925709dc797a35a55fcb
+ * sources: sha256 a077ac9db4c05278b5724cffc3617bf5e764954deb1242a901afd952ecc2f2b5
+ * body: sha256 6e382d4222c38d9c73fd899f5e85684f7b75c2433008320bf72e520441412e08
  */
 import{atom,Button,Codicon,CopyButton,Dialog,DialogContent,DialogFooter,DialogHeader,DialogTitle,host,Input,ListRow,MessageTextContent,PALETTE_AREA,randomUuid,ROUTES_AREA,SandboxedFrame,ScrollArea,SegmentedControl,
 SIDEBAR_NAV_AREA,Tip,useQuery,useQueryClient,useTheme,useValue}from"@hermes/plugin-sdk";import{createContext,memo,useCallback,useContext,useEffect,useId,useLayoutEffect,useMemo,useRef,useState}from"react";
@@ -42,10 +42,10 @@ fresh=false}={}){const target=studioTarget();if(!target){const copied2=await ctx
 , so no chat can use this prompt. Create it on Setup (Profile step), then ask Hermes there${copied2?"; the prompt is copied":""}.`});return}const profile=target.profile;if(!profile&&!fresh){if(await insertText(
 null,prompt)){promptAdded();return}const focused=host.state.focusedSessionId.get();if(focused&&await insertText(focused,prompt)){promptAdded();return}}if(typeof host.newChat==="function"){try{profile?
 host.newChat(profile):host.newChat();if(await insertWhenMounted(ctx,"new",prompt)){promptAdded();return}}catch{}}const copied=await ctx.os.writeClipboard(prompt).catch(()=>false);host.notify(copied?{kind:"\
-info",message:"Prompt copied — paste it into a chat to use it."}:{kind:"warning",message:"Could not reach a chat composer or the clipboard. Copy the prompt from the page."})}var chatless=game=>Boolean(
-game)&&game.id!==DEMO_ID&&game.source===false;function openGameChat(ctx,game,prompt=null){if(game.id===DEMO_ID){return prompt?sendPromptToChat(ctx,prompt,{fresh:true}):void 0}if(chatless(game)){return void 0}
-if(prompt){emit("games.chatPromptRequested",{game,prompt})}if(openPage){openPage("build",game.id);return void 0}try{ctx.storage.set("page","build");ctx.storage.set("buildSelected",game.id)}catch{}host.
-navigate(ROUTE);return void 0}var ASSETS_CSS=`
+info",message:"Prompt copied — paste it into a chat to use it."}:{kind:"warning",message:"Could not reach a chat composer or the clipboard. Copy the prompt from the page."})}function hasSource(game){
+if(typeof game.source==="boolean"){return game.source}return"install"in game&&game.install?.mode!=="game"}var chatless=game=>Boolean(game)&&game.id!==DEMO_ID&&!hasSource(game);function openGameChat(ctx,game,prompt=null){
+if(game.id===DEMO_ID){return prompt?sendPromptToChat(ctx,prompt,{fresh:true}):void 0}if(chatless(game)){return void 0}if(prompt){emit("games.chatPromptRequested",{game,prompt})}if(openPage){openPage("\
+build",game.id);return void 0}try{ctx.storage.set("page","build");ctx.storage.set("buildSelected",game.id)}catch{}host.navigate(ROUTE);return void 0}var ASSETS_CSS=`
 /* images */
 .cs-b-strip { align-items: center; display: inline-flex; flex-wrap: wrap; gap: 6px; }
 .cs-b-more { color: var(--ui-text-quaternary); font-size: 11px; }

@@ -8,7 +8,7 @@ await runScenario(async ({ buildScenario, act, dom, scenario, page, click, tab, 
   const fire = (node, type) => act(async () => { node.dispatchEvent(new dom.window.MouseEvent(type, { bubbles: true, cancelable: true })) })
   buildScenario()
   // As the games RPC answers: most recently changed first, no updatedAt (it strips it).
-  const game = (id, title, extra = {}) => ({ id, title, projectRoot: `/home/u/games/${id}`, kind: 'gbstudio', state: 'ready',
+  const game = (id, title, extra = {}) => ({ id, title, source: true, projectRoot: `/home/u/games/${id}`, kind: 'gbstudio', state: 'ready',
     rom: null, webExport: false, thumb: null, chat: null, error: null, ...extra })
   const library = [
     game('ccc333ccc333', 'Moon Courier'),

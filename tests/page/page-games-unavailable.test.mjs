@@ -5,7 +5,7 @@ import { runScenario } from './harness.mjs'
 
 await runScenario(async ({ answered, buildScenario, check, hides, mount, notLoaded, page, scenario, shows, tab }) => {
   const id = 'aaa111aaa111'
-  const game = { id, state: 'ready', title: 'Comet Drift' }
+  const game = { id, state: 'ready', title: 'Comet Drift', source: true }
   const failure = 'Could not read the game library.'
   const method = 'plugin.hermretro.games'
   buildScenario({ selected: id })

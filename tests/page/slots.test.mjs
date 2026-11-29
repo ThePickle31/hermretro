@@ -31,7 +31,7 @@ const { scenario } = await import('./sdk-stub.mjs')
 const { answered, ownPage, pageShell, shapeOf } = await import('./shells.mjs')
 
 const ctx = { storage: { get: (key, fallback) => fallback, set() {} }, os: {} }
-const game = { id: 'abc123abc123', title: 'Probe', state: 'ready', rom: { path: '/x.gb' }, web: null, webExport: true, chat: null, projectRoot: '/games/probe' }
+const game = { id: 'abc123abc123', title: 'Probe', state: 'ready', rom: { path: '/x.gb' }, web: null, webExport: true, chat: null, source: true, projectRoot: '/games/probe' }
 const playerQuery = { data: { url: 'http://127.0.0.1:1/p/index.html' }, isFetching: false }
 
 async function render(element) {

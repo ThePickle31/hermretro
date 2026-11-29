@@ -8,7 +8,7 @@ await runScenario(async ({ act, answered, buildScenario, check, click, emit, mou
   const ref = 'f'.repeat(32)
   buildScenario({ selected: game })
   scenario.games = answered({ games: [{
-    id: game, title: 'Frog Post', projectRoot: '/home/u/games/FrogPost', kind: 'gbstudio',
+    id: game, title: 'Frog Post', source: true, projectRoot: '/home/u/games/FrogPost', kind: 'gbstudio',
     state: 'changed', session: { storedId: 'st-frog' }
   }], device: { hardwareEnabled: false, skipped: true } })
   scenario.byMethod['session.resume'] = { session_id: runtime, running: false, messages: [] }

@@ -10,7 +10,7 @@ await runScenario(async ({ buildScenario, scenario, page, click, settle, mount, 
   const backupAt = savedAt + 1000
   const backup = String(backupAt)
   buildScenario({ selected: game })
-  scenario.games = answered({ games: [{ id: game, title: 'Frog Post', projectRoot: '/home/u/games/FrogPost',
+  scenario.games = answered({ games: [{ id: game, title: 'Frog Post', source: true, projectRoot: '/home/u/games/FrogPost',
     kind: 'gbstudio', state: 'changed', rom: null, webExport: false, thumb: null, session: null }] })
   const calls = []
   scenario.byMethod['plugin.hermretro.builds'] = params => {

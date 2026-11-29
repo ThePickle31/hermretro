@@ -11,7 +11,7 @@ await runScenario(async ({ act, answered, buildScenario, check, click, emit, hol
 
   holdTimers()
   buildScenario({ selected: id })
-  scenario.games = answered({ games: [{ id, title: 'Frog Post', projectRoot: root, kind: 'gbstudio', state: 'ready',
+  scenario.games = answered({ games: [{ id, title: 'Frog Post', source: true, projectRoot: root, kind: 'gbstudio', state: 'ready',
     session: { storedId: 'st-frog' } }], device: { hardwareEnabled: false, skipped: true } })
   const report = { title: 'Frog Post', changes: [
     { kind: 'changed', text: 'Frame', asset: first }, { kind: 'changed', text: 'Icons', asset: second }

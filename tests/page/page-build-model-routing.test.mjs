@@ -137,7 +137,7 @@ await runScenario(async ({ buildScenario, scenario, page, act, emit, mount, sett
   await act(async () => emit({ type: 'message.complete', session_id: 'rt-new-6', payload: { text: 'Fourth reply.' } }))
   await view.close()
 
-  const game = { id: 'fff666fff666', title: 'Frog Post', projectRoot: '/home/u/games/FrogPost', kind: 'gbstudio',
+  const game = { id: 'fff666fff666', title: 'Frog Post', source: true, projectRoot: '/home/u/games/FrogPost', kind: 'gbstudio',
     state: 'ready', session: { storedId: 'st-missing', exists: false, thisProfile: true } }
   const path = `${game.projectRoot}/assets/sprites/frog.png`
   scenario.games = answered({ games: [game], pending: [], device: { hardwareEnabled: false, skipped: true } })

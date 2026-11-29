@@ -1,11 +1,11 @@
 // Fresh library and gateway fixtures for the Build and Games scenarios.
 export const frogPost = (overrides = {}) => ({
-  id: 'fff666fff666', title: 'Frog Post', projectRoot: '/home/u/games/FrogPost', kind: 'gbstudio', state: 'ready',
+  id: 'fff666fff666', title: 'Frog Post', source: true, projectRoot: '/home/u/games/FrogPost', kind: 'gbstudio', state: 'ready',
   rom: null, webExport: true, thumb: null, chat: null, error: null, ...overrides
 })
 
 export const lamplight = () => ({
-  id: 'aaa000aaa000', title: 'Lamplight', projectRoot: '/home/u/games/Lamplight', kind: 'gbstudio', state: 'unbuilt',
+  id: 'aaa000aaa000', title: 'Lamplight', source: true, projectRoot: '/home/u/games/Lamplight', kind: 'gbstudio', state: 'unbuilt',
   rom: null, webExport: false, thumb: null, chat: null, session: { storedId: 'st-new-1' }, error: null
 })
 

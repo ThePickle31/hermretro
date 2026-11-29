@@ -157,12 +157,12 @@ test('pages listen for their whole life: a cover request, an install request and
   startPages({})
   startPages({}) // registering again replaces the listeners: nothing is handled twice
 
-  emit('games.coverRequested', { game: { id: 'frog', session: { storedId: 'st-9', thisProfile: true, exists: true } }, prompt: 'Draw it' })
+  emit('games.coverRequested', { game: { id: 'frog', source: true, session: { storedId: 'st-9', thisProfile: true, exists: true } }, prompt: 'Draw it' })
   assert.deepEqual(BUILD_INJECT.get()['st-9'], { seq: 1, text: 'Draw it' })
   // An installed game's Install: its own Build conversation's message box, or the new one Build binds on sending.
-  emit('games.chatPromptRequested', { game: { id: 'frog', session: { storedId: 'st-9', thisProfile: true, exists: true } }, prompt: 'Flash it' })
+  emit('games.chatPromptRequested', { game: { id: 'frog', source: true, session: { storedId: 'st-9', thisProfile: true, exists: true } }, prompt: 'Flash it' })
   assert.deepEqual(BUILD_INJECT.get()['st-9'], { seq: 2, text: 'Flash it' })
-  emit('games.chatPromptRequested', { game: { id: 'toad', chat: { sessionId: 'old-chat' } }, prompt: 'Flash toad' })
+  emit('games.chatPromptRequested', { game: { id: 'toad', source: true, chat: { sessionId: 'old-chat' } }, prompt: 'Flash toad' })
   assert.deepEqual(BUILD_INJECT.get()[''], { seq: 1, text: 'Flash toad' })
   assert.equal(BUILD_INJECT.get()['old-chat'], undefined)
 

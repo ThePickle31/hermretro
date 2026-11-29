@@ -11,7 +11,7 @@ await runScenario(async ({ answered, buildScenario, check, click, complete, moun
   scenario.status = answered(elsewhere)
   scenario.ambient = elsewhere
   scenario.storage.page = 'games'
-  scenario.games = answered({ ok: true, games: [{ id: 'ddd444ddd444', title: 'Comet Drift', projectRoot: '/g/Comet', kind: 'gbstudio', state: 'ready', rom: null, webExport: false, thumb: null, chat: null, error: null, session: null }], unavailable: [], pending: [] })
+  scenario.games = answered({ ok: true, games: [{ id: 'ddd444ddd444', title: 'Comet Drift', source: true, projectRoot: '/g/Comet', kind: 'gbstudio', state: 'ready', rom: null, webExport: false, thumb: null, chat: null, error: null, session: null }], unavailable: [], pending: [] })
   const shelf = await mount(page)
   await settle()
   const section = shelf.node.querySelector('section[aria-label="Downloaded"]')
