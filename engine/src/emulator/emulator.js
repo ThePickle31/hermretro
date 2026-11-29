@@ -1,22 +1,19 @@
 import { accessSync, appendFileSync, constants, existsSync, lstatSync, realpathSync, statSync } from "node:fs";
-import { basename, dirname, extname, isAbsolute, resolve } from "node:path";
+import { extname, resolve } from "node:path";
 import { RecordingMaintenance } from "../recording/recording-maintenance.js";
 import { EmulatorWorker } from "./emulator-worker.js";
 import { EmulatorPaths } from "./emulator-paths.js";
-import { isPathWithinRoot, runtimeExecutablePaths, sanitizeSubprocessEnvironment } from "../platform.js";
-import { enginePath } from "../engine-root.js";
+import { emulatorProcess, emulatorProjectRoot } from "./emulator-runtime.js";
+import { isPathWithinRoot, sanitizeSubprocessEnvironment } from "../platform.js";
 import {
   MAX_EMULATOR_TIMELINE_CHECKPOINTS,
   MAX_EMULATOR_RECENT_FRAMES,
   MAX_EMULATOR_REVIEW_METADATA_BYTES,
   MAX_EMULATOR_REPLAY_MS,
-  EMULATOR_BUTTONS,
 } from "./emulator-limits.js";
-import { EmulatorError, EmulatorTimelineError } from "./emulator-errors.js";
+import { EmulatorError } from "./emulator-errors.js";
 import {
   digestRom,
-  validateReplay,
-  validateObservationExecution,
   validateInteger,
   validateFrames,
   validateTimelineActions,
@@ -25,8 +22,15 @@ import {
   checkInspection,
   checkReviewOptions,
   checkClipFrames,
-  validateObservation,
+  checkReplayOptions,
+  checkInput,
 } from "./emulator-validation.js";
+import {
+  validateReplay,
+  validateObservationExecution,
+  validateObservation,
+  describeStepFailure,
+} from "./emulator-answers.js";
 /** A persistent, root-bounded session around an optional PyBoy installation. */
 export class EmulatorService {
   projectRoot;
@@ -55,65 +59,14 @@ export class EmulatorService {
   #replaySource;
   constructor(options = {}) {
     this.#platform = options.platform ?? process.platform;
-    const configuredRoot = options.projectRoot ?? process.env.GB_STUDIO_PROJECT_ROOT ?? process.cwd();
-    try {
-      this.projectRoot = realpathSync(resolve(configuredRoot));
-      if (!statSync(this.projectRoot).isDirectory()) {
-        throw new Error("not a directory");
-      }
-    } catch (error) {
-      throw new EmulatorError(`The emulator project root does not exist: ${configuredRoot}`, {
-        cause: error,
-      });
-    }
+    this.projectRoot = emulatorProjectRoot(options);
     this.#recordingMaintenance = new RecordingMaintenance(this.projectRoot);
     this.#paths = new EmulatorPaths(this.projectRoot, this.#platform, this.#recordingMaintenance);
-    const bundledWorker = enginePath("scripts/emulator_worker.py");
-    this.#workerPath = resolve(options.workerPath ?? bundledWorker);
-    const packageRoot = dirname(dirname(bundledWorker));
-    const configuredToolchain = options.toolchainRoot ?? process.env.GB_STUDIO_TOOLCHAIN_ROOT;
-    let toolchainRoot = packageRoot;
-    if (configuredToolchain) {
-      try {
-        toolchainRoot = realpathSync(resolve(configuredToolchain));
-        if (!statSync(toolchainRoot).isDirectory()) {
-          throw new Error("not a directory");
-        }
-        const localDirectory = resolve(toolchainRoot, ".local");
-        if (existsSync(localDirectory)) {
-          const canonicalLocal = realpathSync(localDirectory);
-          if (canonicalLocal !== localDirectory) {
-            if (basename(canonicalLocal) !== ".local" || !statSync(canonicalLocal).isDirectory()) {
-              throw new Error("invalid linked .local directory");
-            }
-            toolchainRoot = dirname(canonicalLocal);
-          }
-        }
-      } catch (error) {
-        if (error && typeof error === "object" && "code" in error && error.code === "ENOENT") {
-          // The stable dependency root can be absent on first launch. Setup may
-          // populate it later; constructing the server must not require Python.
-          toolchainRoot = resolve(configuredToolchain);
-        } else {
-          throw new EmulatorError(`The emulator toolchain root is invalid: ${configuredToolchain}`, { cause: error });
-        }
-      }
-    }
-    const configuredPython =
-      options.pythonPath ??
-      process.env.GB_STUDIO_PYTHON ??
-      runtimeExecutablePaths(toolchainRoot, this.#platform).emulatorPython;
-    if (!isAbsolute(configuredPython)) {
-      throw new EmulatorError("The emulator Python executable must be an absolute path");
-    }
-    if (this.#platform === "win32" && extname(configuredPython).toLowerCase() !== ".exe") {
-      throw new EmulatorError("The Windows emulator Python executable must be an absolute .exe path");
-    }
-    this.#pythonPath = resolve(configuredPython);
-    this.#requestTimeoutMs = options.requestTimeoutMs ?? 60_000;
-    if (!Number.isSafeInteger(this.#requestTimeoutMs) || this.#requestTimeoutMs < 1) {
-      throw new EmulatorError("Emulator requestTimeoutMs must be a positive integer");
-    }
+    ({
+      workerPath: this.#workerPath,
+      pythonPath: this.#pythonPath,
+      requestTimeoutMs: this.#requestTimeoutMs,
+    } = emulatorProcess(options, this.#platform));
   }
   /** True only while a successfully opened ROM still has a live worker. */
   get active() {
@@ -160,27 +113,7 @@ export class EmulatorService {
   /** Boot a ROM as a recorded attempt booted and play its inputs again; the session stays open where it ends. */
   async replay(romPath, options = {}, signal) {
     if (signal?.aborted) throw new EmulatorError("The emulator replay request was cancelled before execution");
-    if (
-      options === null ||
-      typeof options !== "object" ||
-      Array.isArray(options) ||
-      Object.keys(options).some(
-        (key) =>
-          !["recordingPath", "sessionId", "branchId", "toActionIndex", "onDivergence", "recording", "symbols"].includes(
-            key,
-          ),
-      )
-    ) {
-      throw new EmulatorError(
-        "Replay accepts recordingPath, sessionId, branchId, toActionIndex, onDivergence, recording and symbols",
-      );
-    }
-    if (
-      options.sessionId !== undefined &&
-      (typeof options.sessionId !== "string" || !/^[0-9a-f]{32}$/u.test(options.sessionId))
-    ) {
-      throw new EmulatorError("Replay sessionId must be a recording's 32-character session id");
-    }
+    checkReplayOptions(options);
     const validatedRom = this.#paths.rom(romPath);
     if (options.toActionIndex !== undefined)
       validateInteger(options.toActionIndex, "toActionIndex", 0, Number.MAX_SAFE_INTEGER);
@@ -513,55 +446,8 @@ export class EmulatorService {
       execution.sampledButtons = result.sampledButtons;
       return { ...result, execution };
     } catch (error) {
-      const failure =
-        error instanceof EmulatorError
-          ? error
-          : new EmulatorError(error instanceof Error ? error.message : String(error), { cause: error });
-      if (failure.execution?.status === "unknown") {
-        execution = { ...failure.execution, requestedFrames: step?.frames };
-      } else if (
-        error instanceof EmulatorTimelineError &&
-        Number.isSafeInteger(error.startFrame) &&
-        error.startFrame >= 0 &&
-        Number.isSafeInteger(error.frame) &&
-        error.frame >= error.startFrame &&
-        error.advancedFrames === error.frame - error.startFrame &&
-        Number.isSafeInteger(step?.frames) &&
-        error.advancedFrames <= step.frames
-      ) {
-        execution = {
-          status: error.advancedFrames === step.frames ? "completed" : "known-partial",
-          requestedFrames: step.frames,
-          ...(step.inputs.length > 1 && Number.isSafeInteger(error.failedActionIndex)
-            ? { failedInputIndex: error.failedActionIndex }
-            : {}),
-          startFrame: error.startFrame,
-          frame: error.frame,
-          advancedFrames: error.advancedFrames,
-          ...(error.appliedButtons === undefined ? {} : { appliedButtons: error.appliedButtons }),
-          ...(error.sampledButtons === undefined ? {} : { sampledButtons: error.sampledButtons }),
-          ...(error.recordingSpan === undefined ? {} : { recordingSpan: error.recordingSpan }),
-        };
-      } else if (failure.execution?.status === "pre-execution-rejected") {
-        execution = { status: "pre-execution-rejected", requestedFrames: step?.frames };
-      }
-      failure.execution = execution;
-      failure.imageDelivery = {
-        status:
-          execution.status === "pre-execution-rejected"
-            ? "not-attempted"
-            : execution.status === "unknown"
-              ? "unavailable"
-              : "failed",
-        ...(execution.status === "pre-execution-rejected"
-          ? {}
-          : {
-              recovery:
-                "Inspect emulator_status and recover images with emulator_observe or emulator_review. Do not repeat input to repair an image response.",
-            }),
-      };
-      operationFailure = failure;
-      throw failure;
+      ({ failure: operationFailure, execution } = describeStepFailure(error, step, execution));
+      throw operationFailure;
     } finally {
       signal?.removeEventListener("abort", cancel);
       try {
@@ -583,18 +469,7 @@ export class EmulatorService {
     return result;
   }
   async input(button, action, frames) {
-    if (!EMULATOR_BUTTONS.includes(button)) {
-      throw new EmulatorError(`Unknown Game Boy input button: ${String(button)}`);
-    }
-    if (action !== "press" && action !== "release" && action !== "tap") {
-      throw new EmulatorError(`Unknown Game Boy input action: ${String(action)}`);
-    }
-    if (frames !== undefined) {
-      validateFrames(frames);
-    }
-    if (frames !== undefined && action !== "tap") {
-      throw new EmulatorError("A frame count is only supported for tap input actions");
-    }
+    checkInput(button, action, frames);
     return this.#request("input", {
       button,
       action,

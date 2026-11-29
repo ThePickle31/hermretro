@@ -1,11 +1,9 @@
-// What the emulator checks before it asks the worker and after it answers: frame counts, integers, button sets, a
-// step's inputs and timeline actions, a replay's and an observation's execution, the frames a step samples, a ROM's
-// digest and a recording package's protection.
+// What the emulator checks before it asks the worker: frame counts, integers, button sets, a step's inputs and timeline
+// actions, an inspection's bounds, a recording review's options, a clip's frames, a replay's options and an input, a
+// ROM's digest and a recording package's protection. What it checks of the worker's answers is in emulator-answers.js.
 import { createHash } from "node:crypto";
-import { closeSync, constants, fstatSync, lstatSync, openSync, readFileSync, readSync } from "node:fs";
+import { lstatSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { PNG } from "pngjs";
-import { PNG_SIGNATURE } from "../shared/bytes.js";
 import { EmulatorError } from "./emulator-errors.js";
 import {
   EMULATOR_BUTTONS,
@@ -21,7 +19,6 @@ import {
   MAX_EMULATOR_RECORDING_FRAMES,
   MAX_EMULATOR_REVIEW_ACTIONS,
   MAX_EMULATOR_REVIEW_IMAGES,
-  MAX_EMULATOR_SAMPLE_BYTES,
   MAX_EMULATOR_STEP_INPUTS,
   MAX_EMULATOR_STEP_SAMPLES,
   MAX_EMULATOR_TIMELINE_ACTIONS,
@@ -35,43 +32,6 @@ export function digestRom(validatedRom) {
     throw new EmulatorError(`The emulator ROM could not be read: ${validatedRom}`, {
       cause: error,
     });
-  }
-}
-export function validateReplay(result) {
-  const replay = result?.replay;
-  if (
-    replay === null ||
-    typeof replay !== "object" ||
-    !["matched", "diverged"].includes(replay.status) ||
-    (replay.status === "diverged") !== (replay.divergence !== undefined) ||
-    !Number.isSafeInteger(replay.comparedFrames) ||
-    !Number.isSafeInteger(replay.replayedActions) ||
-    replay.replayedActions > replay.toActionIndex ||
-    !["every-frame", "partial", "retained-frames"].includes(replay.coverage) ||
-    typeof replay.deterministic !== "boolean" ||
-    typeof replay.source?.recordingPath !== "string" ||
-    !Number.isSafeInteger(replay.source.actionCount) ||
-    replay.toActionIndex > replay.source.actionCount
-  ) {
-    throw new EmulatorError("The replay returned an inconsistent report");
-  }
-  if (!Array.isArray(result.samples) || result.samples.length < 1 || result.samples.length > 3) {
-    throw new EmulatorError("The replay did not return its bounded images");
-  }
-  for (const sample of result.samples) {
-    const bytes = typeof sample?.pngBase64 === "string" ? Buffer.from(sample.pngBase64, "base64") : Buffer.alloc(0);
-    if (
-      !["expected", "actual", "end"].includes(sample.role) ||
-      !Number.isSafeInteger(sample.frame) ||
-      bytes.length < 24 ||
-      bytes.length > MAX_EMULATOR_SAMPLE_BYTES ||
-      !bytes.subarray(0, 8).equals(PNG_SIGNATURE) ||
-      bytes.readUInt32BE(16) !== 160 ||
-      bytes.readUInt32BE(20) !== 144 ||
-      createHash("sha256").update(bytes).digest("hex") !== sample.sha256
-    ) {
-      throw new EmulatorError("The replay returned an image that failed PNG dimension or SHA-256 verification");
-    }
   }
 }
 /** A step's ordered inputs as the worker runs them; the single buttons/frames form is one input. */
@@ -142,18 +102,6 @@ export function stepInputs(options) {
   }
   return { inputs, frames };
 }
-/** Where each requested sample lands: evenly spaced within its input, ending on the input's last frame. */
-export function sampleFrames(startFrame, inputs) {
-  const frames = [];
-  let inputStart = startFrame;
-  for (const [inputIndex, input] of inputs.entries()) {
-    for (let index = 1; index <= input.samples; index += 1) {
-      frames.push({ frame: inputStart + Math.floor((index * input.frames) / input.samples), inputIndex });
-    }
-    inputStart += input.frames;
-  }
-  return frames;
-}
 export function validateButtonSet(buttons) {
   if (
     !Array.isArray(buttons) ||
@@ -162,30 +110,6 @@ export function validateButtonSet(buttons) {
     new Set(buttons).size !== buttons.length
   ) {
     throw new EmulatorError("Buttons must be a complete unique set of Game Boy buttons; use [] for neutral input");
-  }
-}
-export function validateObservationExecution(result, step) {
-  const sameButtons = (left, right) => [...left].sort().join(",") === [...right].sort().join(",");
-  if (
-    result === null ||
-    typeof result !== "object" ||
-    result.paused !== true ||
-    result.clock?.mode !== "paused" ||
-    !Number.isSafeInteger(result.startFrame) ||
-    result.startFrame < 0 ||
-    !Number.isSafeInteger(result.frame) ||
-    result.frame !== result.startFrame + result.advancedFrames ||
-    result.advancedFrames !== (step?.frames ?? 0)
-  ) {
-    throw new EmulatorError("The stepped observation returned inconsistent native-frame or paused-state evidence");
-  }
-  validateButtonSet(result.activeButtons);
-  validateButtonSet(result.appliedButtons);
-  if (
-    !sameButtons(result.appliedButtons, result.activeButtons) ||
-    (step !== undefined && !sameButtons(result.appliedButtons, step.inputs.at(-1).buttons))
-  ) {
-    throw new EmulatorError("The stepped observation returned inconsistent applied controller input");
   }
 }
 export function validateInteger(value, name, minimum, maximum) {
@@ -464,91 +388,42 @@ export function checkClipFrames(options) {
     }
   }
 }
-export function validateObservation(paths, result, step) {
-  validateObservationExecution(result, step);
-  validateButtonSet(result.sampledButtons);
-  if (result.width !== 160 || result.height !== 144) {
-    throw new EmulatorError("The stepped observation must contain native 160×144 framebuffers");
+/** A replay's options are those it takes, its session ID exact when given. */
+export function checkReplayOptions(options) {
+  if (
+    options === null ||
+    typeof options !== "object" ||
+    Array.isArray(options) ||
+    Object.keys(options).some(
+      (key) =>
+        !["recordingPath", "sessionId", "branchId", "toActionIndex", "onDivergence", "recording", "symbols"].includes(
+          key,
+        ),
+    )
+  ) {
+    throw new EmulatorError(
+      "Replay accepts recordingPath, sessionId, branchId, toActionIndex, onDivergence, recording and symbols",
+    );
   }
-  const sameButtons = (left, right) => [...left].sort().join(",") === [...right].sort().join(",");
-  const expected = step === undefined ? [{ frame: result.startFrame }] : sampleFrames(result.startFrame, step.inputs);
-  const count = expected.length;
-  if (!Array.isArray(result.samples) || result.samples.length !== count) {
-    throw new EmulatorError("The stepped observation did not return the requested bounded samples");
+  if (
+    options.sessionId !== undefined &&
+    (typeof options.sessionId !== "string" || !/^[0-9a-f]{32}$/u.test(options.sessionId))
+  ) {
+    throw new EmulatorError("Replay sessionId must be a recording's 32-character session id");
   }
-  for (const [index, sample] of result.samples.entries()) {
-    if (
-      sample === null ||
-      typeof sample !== "object" ||
-      sample.frame !== expected[index].frame ||
-      sample.inputIndex !== expected[index].inputIndex ||
-      sample.width !== 160 ||
-      sample.height !== 144 ||
-      typeof sample.pngBase64 !== "string" ||
-      sample.pngBase64.length > Math.ceil(MAX_EMULATOR_SAMPLE_BYTES / 3) * 4 ||
-      !/^[A-Za-z0-9+/]*={0,2}$/u.test(sample.pngBase64) ||
-      typeof sample.sha256 !== "string" ||
-      !/^[0-9a-f]{64}$/u.test(sample.sha256) ||
-      typeof sample.rgbaSha256 !== "string" ||
-      !/^[0-9a-f]{64}$/u.test(sample.rgbaSha256)
-    ) {
-      throw new EmulatorError("The stepped observation returned invalid sample metadata");
-    }
-    validateButtonSet(sample.sampledButtons);
-    if (index === count - 1 && !sameButtons(result.sampledButtons, sample.sampledButtons)) {
-      throw new EmulatorError("The observation's sampled buttons disagree with its final framebuffer sample");
-    }
-    if (step !== undefined && !sameButtons(sample.sampledButtons, step.inputs[sample.inputIndex].buttons)) {
-      throw new EmulatorError("The sampled framebuffer does not describe the requested controller input");
-    }
-    const bytes = Buffer.from(sample.pngBase64, "base64");
-    if (
-      bytes.toString("base64") !== sample.pngBase64 ||
-      bytes.length < 24 ||
-      bytes.length > MAX_EMULATOR_SAMPLE_BYTES ||
-      !bytes.subarray(0, 8).equals(PNG_SIGNATURE) ||
-      bytes.readUInt32BE(16) !== 160 ||
-      bytes.readUInt32BE(20) !== 144 ||
-      createHash("sha256").update(bytes).digest("hex") !== sample.sha256
-    ) {
-      throw new EmulatorError("The stepped observation failed PNG dimension or SHA-256 verification");
-    }
-    const decoded = PNG.sync.read(bytes, { checkCRC: true });
-    if (createHash("sha256").update(decoded.data).digest("hex") !== sample.rgbaSha256) {
-      throw new EmulatorError("The stepped observation failed RGBA framebuffer verification");
-    }
-    if (sample.path !== undefined) {
-      const filename = paths.resolve(sample.path, { existing: true });
-      const descriptor = openSync(
-        filename,
-        constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0) | (constants.O_NONBLOCK ?? 0),
-      );
-      try {
-        const before = fstatSync(descriptor);
-        if (!before.isFile() || before.size > MAX_EMULATOR_SAMPLE_BYTES) {
-          throw new EmulatorError("The retained stepped framebuffer exceeds its regular-file byte limit");
-        }
-        const buffer = Buffer.alloc(bytes.length + 1);
-        let count = 0;
-        while (count < buffer.length) {
-          const read = readSync(descriptor, buffer, count, buffer.length - count, count);
-          if (read === 0) break;
-          count += read;
-        }
-        const after = fstatSync(descriptor);
-        if (
-          count !== bytes.length ||
-          !buffer.subarray(0, count).equals(bytes) ||
-          before.size !== after.size ||
-          before.mtimeMs !== after.mtimeMs ||
-          paths.resolve(sample.path, { existing: true }) !== filename
-        ) {
-          throw new EmulatorError("The retained stepped framebuffer differs from the returned image");
-        }
-      } finally {
-        closeSync(descriptor);
-      }
-      sample.path = filename;
-    }
+}
+/** An input's button and action, and a frame count only for a tap. */
+export function checkInput(button, action, frames) {
+  if (!EMULATOR_BUTTONS.includes(button)) {
+    throw new EmulatorError(`Unknown Game Boy input button: ${String(button)}`);
+  }
+  if (action !== "press" && action !== "release" && action !== "tap") {
+    throw new EmulatorError(`Unknown Game Boy input action: ${String(action)}`);
+  }
+  if (frames !== undefined) {
+    validateFrames(frames);
+  }
+  if (frames !== undefined && action !== "tap") {
+    throw new EmulatorError("A frame count is only supported for tap input actions");
   }
 }
