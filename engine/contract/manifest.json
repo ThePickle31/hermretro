@@ -1,11 +1,11 @@
 {
  "manifest_schema": 1,
  "package_name": "hermretro-engine",
- "package_version": "2.0.24",
+ "package_version": "2.0.25",
  "distribution_directory_name": "engine",
  "file_count": 370,
  "symlink_count": 0,
- "total_bytes": 32280192,
+ "total_bytes": 32280697,
  "suffix_counts": {
   ".js": 184,
   ".md": 60,
@@ -26,7 +26,7 @@
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "2870cdd71e75816a61e74b9efe8c637c851da9e51b865745b6e59a31080eba3d",
+ "aggregate_sha256": "eda781a0e155bda27df04c37d3030a0ec637d05a101ba365d8fcc10dc8d76162",
  "entries": [
   {
    "path": "LICENSE",
@@ -38,9 +38,9 @@
   {
    "path": "README.md",
    "type": "file",
-   "size": 14879,
+   "size": 14964,
    "mode": "0o644",
-   "sha256": "15c61afef7d7db476c8518e5d1992d41e57a2350ccfce0120a1d9706040014ca"
+   "sha256": "2b8268cd673ed11ecdd5045c04f1559a428c07c3868211bcf05060044d84dc50"
   },
   {
    "path": "THIRD_PARTY_NOTICES.md",
@@ -115,9 +115,9 @@
   {
    "path": "dist/server.js",
    "type": "file",
-   "size": 2632713,
+   "size": 2632657,
    "mode": "0o644",
-   "sha256": "6f9ec9c6b27eddf5610d7f91c348fa0f3dec26552611b5aea91e09c4141ba755"
+   "sha256": "8e86b7c5a80a1020be64689551c211dc2c5e498904bdf8461a5b20bba8be998c"
   },
   {
    "path": "docs/agent-guide.md",
@@ -1020,7 +1020,7 @@
    "type": "file",
    "size": 2866,
    "mode": "0o644",
-   "sha256": "53add4190291e2b44e94dce15f3f8ac3a46dc4ff7bde7f4c6b5485461b7070bb"
+   "sha256": "957ee47922b4e2bc416d572a27af9d07950e2cb3f3bec30d18a5c4c21ee2a587"
   },
   {
    "path": "scripts/chromatic-runtime.mjs",
@@ -1795,9 +1795,9 @@
   {
    "path": "src/emulator/emulator-validation.js",
    "type": "file",
-   "size": 11398,
+   "size": 20131,
    "mode": "0o644",
-   "sha256": "39de0b381130d59b9df079f5b31bb44140eb39b4f9866c7a8ab349784da6870a"
+   "sha256": "b9bd03cb7c97d7995392f076e1fe61c4c436d6c3aaf3b3e155c40c186b95bfba"
   },
   {
    "path": "src/emulator/emulator-worker.js",
@@ -1809,9 +1809,9 @@
   {
    "path": "src/emulator/emulator.js",
    "type": "file",
-   "size": 53395,
+   "size": 45138,
    "mode": "0o644",
-   "sha256": "d85545f42de13c710baf9cfb301aa84eeb8768c9ea67032301bd6409e0323deb"
+   "sha256": "48e2a79a68b14a10b262a4d0360bdaa313566fee0f300ac66a1f02ede93a3842"
   },
   {
    "path": "src/emulator/playtest-errors.js",
