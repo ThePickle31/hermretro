@@ -104,6 +104,7 @@ test("a recording review is checked before it is sent", async (t) => {
         ["frames", review({ ...base, fromFrame: 10, toFrame: 20 })],
         ["a null pin", review({ ...base, prefixPin: null })],
         ["a pin missing a field", review({ ...base, prefixPin: (({ sha256: _, ...rest }) => rest)(PIN) })],
+        ["a pin whose sha256 is no digest", review({ ...base, prefixPin: { ...PIN, sha256: "not-a-digest" } })],
         ["a pin with an extra field", review({ ...base, prefixPin: { ...PIN, extra: 1 } })],
         ["a pin of no events", review({ ...base, prefixPin: { ...PIN, eventCount: 0 } })],
         ["a pin too long", review({ ...base, prefixPin: { ...PIN, byteLength: 512 * 1024 * 1024 + 1 } })],
