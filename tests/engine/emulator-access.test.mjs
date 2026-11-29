@@ -62,7 +62,7 @@ test("the lease is held from a worker's start until its transport closes, and ma
   );
 });
 
-test("a worker that stops in a recorded session leaves a line in its journal, and a closed one does not", async (t) => {
+test("a worker that stops in a recorded session leaves a line in its journal and the lease held, and a closed one neither", async (t) => {
   const { emulator, root } = await emulatorWithStandIn(t, { folders: ["roms"] });
   await writeFile(path.join(root, "roms/game.gb"), "a ROM the stand-in plays");
   const journal = async (folder) =>
@@ -77,6 +77,11 @@ test("a worker that stops in a recorded session leaves a line in its journal, an
         ["a recorded session", () => emulator.run("roms/game.gb", { recording: { outputPath: "artifacts/attempt" } })],
         ["a step the worker stops in", () => emulator.playStep({ buttons: ["a"], frames: 13 })],
         ["the attempt's journal", () => journal("artifacts/attempt")],
+        // The worker is gone and the lease still held, until a close gives it back.
+        ["with only the lease", () => stable(emulator.recordingAccessDiagnostic())],
+        ["maintenance with only the lease", () => emulator.recordingMaintain({ action: "archive", recordingPath: "artifacts/attempt" })],
+        ["closed after the stop", () => emulator.close()],
+        ["after that close", () => stable(emulator.recordingAccessDiagnostic())],
         ["another recorded session", () => emulator.run("roms/game.gb", { recording: { outputPath: "artifacts/again" } })],
         ["closed", () => emulator.close()],
         ["the closed attempt's journal", () => journal("artifacts/again")],

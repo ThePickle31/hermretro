@@ -60727,10 +60727,6 @@ var RecordingAccess = class {
   get transportsAwaitingClose() {
     return this.#transports.size;
   }
-  /** Whether the lease is held. */
-  get leased() {
-    return this.#release !== void 0;
-  }
   /** Take the lease for a worker about to start, once while it is held; only where POSIX ownership can be checked. */
   acquire() {
     if (process.getuid) this.#release ??= this.maintenance.acquire();

@@ -5,7 +5,7 @@
  "distribution_directory_name": "engine",
  "file_count": 374,
  "symlink_count": 0,
- "total_bytes": 32290044,
+ "total_bytes": 32289853,
  "suffix_counts": {
   ".js": 188,
   ".md": 60,
@@ -26,7 +26,7 @@
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "d845985e2fb8117843c6c2e52f7ebaa6f6c6cf341b587a27e4af6641abcd8326",
+ "aggregate_sha256": "5b9cf58ecdff04e4a8ba8dbd700e9e07d17c943eac25aeeec0cd3c355d63f910",
  "entries": [
   {
    "path": "LICENSE",
@@ -115,9 +115,9 @@
   {
    "path": "dist/server.js",
    "type": "file",
-   "size": 2635891,
+   "size": 2635797,
    "mode": "0o644",
-   "sha256": "d2f4f59598c2a52c76794841dbb3085d3762c4eaaf992e9c9d47b9128dc2d8aa"
+   "sha256": "bc243942ce6f7be353c72cae7503e2b4e293ec1748ac377cc7844e3e021f2738"
   },
   {
    "path": "docs/agent-guide.md",
@@ -1802,9 +1802,9 @@
   {
    "path": "src/emulator/emulator-recording-access.js",
    "type": "file",
-   "size": 4669,
+   "size": 4572,
    "mode": "0o644",
-   "sha256": "32ed53aafbfb06b8809056145a1ece361413fe80aeda0e088ef40844d4d39bca"
+   "sha256": "a2b05d3f09eb56be84441d26e220b8d909e2295342cefc873c730be159780bf3"
   },
   {
    "path": "src/emulator/emulator-runtime.js",
