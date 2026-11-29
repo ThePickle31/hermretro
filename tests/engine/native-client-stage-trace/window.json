@@ -1,0 +1,52 @@
+[
+  {
+    "step": "the window",
+    "value": {
+      "evictedBuckets": 11,
+      "first": {
+        "index": 11,
+        "startOffsetMs": 11000,
+        "durationMs": 1000,
+        "partial": false,
+        "coverage": {
+          "activeObservedMs": 1000,
+          "pausedObservedMs": 0,
+          "hiddenObservedMs": 0,
+          "controlObservedMs": 0,
+          "unavailableObservedMs": 0,
+          "unknownMs": 0
+        },
+        "events": {},
+        "stages": {}
+      },
+      "last": {
+        "index": 70,
+        "startOffsetMs": 70000,
+        "durationMs": 500,
+        "partial": true,
+        "coverage": {
+          "activeObservedMs": 0,
+          "pausedObservedMs": 0,
+          "hiddenObservedMs": 0,
+          "controlObservedMs": 0,
+          "unavailableObservedMs": 0,
+          "unknownMs": 500
+        },
+        "events": {
+          "second-70": 1
+        },
+        "stages": {}
+      },
+      "count": 60
+    }
+  },
+  {
+    "step": "trimmed",
+    "value": {
+      "length": 63647,
+      "serializationOmittedBuckets": 29,
+      "first": 29,
+      "count": 31
+    }
+  }
+]

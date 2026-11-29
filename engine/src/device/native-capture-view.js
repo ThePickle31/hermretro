@@ -23,6 +23,14 @@ const NEXT_FRAME_WAIT_MS = 250;
 /** The page's scripts, read from the engine's modules when a session opens. */
 export const ASSETS = [
   "device-capture/native-client.js",
+  "device-capture/native-client-colors.js",
+  "device-capture/native-client-feed.js",
+  "device-capture/native-client-frame.js",
+  "device-capture/native-client-metrics.js",
+  "device-capture/native-client-notices.js",
+  "device-capture/native-client-settings.js",
+  "device-capture/native-client-stage-trace.js",
+  "device-capture/native-client-view.js",
   "device-capture/native-timing-diagnostics.js",
   "device-capture/device-picker.js",
   "device-capture/native-entry.js",

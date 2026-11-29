@@ -1,0 +1,598 @@
+[
+  {
+    "step": "started",
+    "value": {
+      "version": 1,
+      "scope": "observed browser events; unknown coverage and paused intervals are not source inactivity; RAF is an opportunity, not scanout",
+      "clock": "browser-performance-now",
+      "coverageMethod": "inferred between render heartbeats at most 500ms apart; longer gaps are unknown, not proof of inactivity",
+      "eventCounting": "classifications may overlap and are not exclusive request outcomes",
+      "retentionScope": "up to 60 one-second buckets including the current partial bucket",
+      "clockAnomalyCount": 0,
+      "lastClockAnomaly": null,
+      "anchorClock": "service-performance-now; native system-uptime; same response only, clocks not aligned; legacy continuity may be unverified",
+      "connectionContinuity": "connection-id-and-source-generation",
+      "durationAttribution": "maxima belong to the bucket where the stage completed, including operations started earlier",
+      "durationScope": {
+        "delivered": "fetch start to body; includes service wait",
+        "decoded": "decode start to accepted decode",
+        "submitted": "accepted decode to DOM submission",
+        "rafOpportunities": "submission to RAF callback"
+      },
+      "serviceSessionId": "5e55a1e5-0000-4000-8000-0000000000aa",
+      "serviceGeneration": 1,
+      "nativeSessionId": "5e55a1e5-0000-4000-8000-000000000001",
+      "connectionId": "c0aaec7e-0000-4000-8000-000000000002",
+      "sourceGeneration": 3,
+      "startedAtMs": 1000,
+      "observedThroughMs": 1000,
+      "endedAtMs": null,
+      "endReason": null,
+      "activity": "active",
+      "inFlight": null,
+      "lastEvent": null,
+      "lastEventAtMs": null,
+      "lastAtMs": {},
+      "windowSeconds": 60,
+      "evictedBuckets": 0,
+      "serializationOmittedBuckets": 0,
+      "buckets": [
+        {
+          "index": 0,
+          "startOffsetMs": 0,
+          "durationMs": 0,
+          "partial": true,
+          "coverage": {
+            "activeObservedMs": 0,
+            "pausedObservedMs": 0,
+            "hiddenObservedMs": 0,
+            "controlObservedMs": 0,
+            "unavailableObservedMs": 0,
+            "unknownMs": 0
+          },
+          "events": null,
+          "stages": null
+        }
+      ]
+    }
+  },
+  {
+    "step": "a stage",
+    "value": true
+  },
+  {
+    "step": "the same frame again",
+    "value": false
+  },
+  {
+    "step": "an earlier frame",
+    "value": false
+  },
+  {
+    "step": "a newer frame, its duration not a number",
+    "value": true
+  },
+  {
+    "step": "a newer frame, a longer duration",
+    "value": true
+  },
+  {
+    "step": "a frame by its id alone",
+    "value": true
+  },
+  {
+    "step": "published",
+    "value": {
+      "version": 1,
+      "scope": "observed browser events; unknown coverage and paused intervals are not source inactivity; RAF is an opportunity, not scanout",
+      "clock": "browser-performance-now",
+      "coverageMethod": "inferred between render heartbeats at most 500ms apart; longer gaps are unknown, not proof of inactivity",
+      "eventCounting": "classifications may overlap and are not exclusive request outcomes",
+      "retentionScope": "up to 60 one-second buckets including the current partial bucket",
+      "clockAnomalyCount": 0,
+      "lastClockAnomaly": null,
+      "anchorClock": "service-performance-now; native system-uptime; same response only, clocks not aligned; legacy continuity may be unverified",
+      "connectionContinuity": "connection-id-and-source-generation",
+      "durationAttribution": "maxima belong to the bucket where the stage completed, including operations started earlier",
+      "durationScope": {
+        "delivered": "fetch start to body; includes service wait",
+        "decoded": "decode start to accepted decode",
+        "submitted": "accepted decode to DOM submission",
+        "rafOpportunities": "submission to RAF callback"
+      },
+      "serviceSessionId": "5e55a1e5-0000-4000-8000-0000000000aa",
+      "serviceGeneration": 1,
+      "nativeSessionId": "5e55a1e5-0000-4000-8000-000000000001",
+      "connectionId": "c0aaec7e-0000-4000-8000-000000000002",
+      "sourceGeneration": 3,
+      "startedAtMs": 1000,
+      "observedThroughMs": 3990,
+      "endedAtMs": null,
+      "endReason": null,
+      "activity": "active",
+      "inFlight": {
+        "phase": "fetch",
+        "startedAtMs": 3990
+      },
+      "lastEvent": "decoded",
+      "lastEventAtMs": 3970,
+      "lastAtMs": {
+        "request": 3920,
+        "http200": 3910,
+        "delivered": 3960,
+        "decoded": 3970
+      },
+      "windowSeconds": 60,
+      "evictedBuckets": 0,
+      "serializationOmittedBuckets": 0,
+      "buckets": [
+        {
+          "index": 0,
+          "startOffsetMs": 0,
+          "durationMs": 1000,
+          "partial": false,
+          "coverage": {
+            "activeObservedMs": 900,
+            "pausedObservedMs": 100,
+            "hiddenObservedMs": 0,
+            "controlObservedMs": 100,
+            "unavailableObservedMs": 0,
+            "unknownMs": 0
+          },
+          "events": {},
+          "stages": {}
+        },
+        {
+          "index": 1,
+          "startOffsetMs": 1000,
+          "durationMs": 1000,
+          "partial": false,
+          "coverage": {
+            "activeObservedMs": 0,
+            "pausedObservedMs": 1000,
+            "hiddenObservedMs": 400,
+            "controlObservedMs": 300,
+            "unavailableObservedMs": 300,
+            "unknownMs": 0
+          },
+          "events": {},
+          "stages": {}
+        },
+        {
+          "index": 2,
+          "startOffsetMs": 2000,
+          "durationMs": 990,
+          "partial": true,
+          "coverage": {
+            "activeObservedMs": 0,
+            "pausedObservedMs": 100,
+            "hiddenObservedMs": 0,
+            "controlObservedMs": 0,
+            "unavailableObservedMs": 100,
+            "unknownMs": 890
+          },
+          "events": {
+            "request": 2,
+            "http200": 1
+          },
+          "stages": {
+            "delivered": {
+              "count": 3,
+              "first": {
+                "frameId": 7,
+                "previewSequence": 5
+              },
+              "last": {
+                "frameId": 9,
+                "previewSequence": 7
+              },
+              "lastAtMs": 3960,
+              "maxDurationMs": 30
+            },
+            "decoded": {
+              "count": 1,
+              "first": {
+                "frameId": 9
+              },
+              "last": {
+                "frameId": 9
+              },
+              "lastAtMs": 3970,
+              "maxDurationMs": 2
+            }
+          },
+          "anchors": {
+            "first": {
+              "frameId": 9,
+              "previewSequence": 7,
+              "serviceCachePublishedAtMs": 3800,
+              "browserSubmittedAtMs": 3975,
+              "nativeTiming": {
+                "clock": "system-uptime",
+                "callbackReceivedAtMs": 1,
+                "encodeStartedAtMs": 2,
+                "encodeFinishedAtMs": 3,
+                "publishedAtMs": 4
+              }
+            },
+            "last": {
+              "frameId": 11,
+              "serviceCachePublishedAtMs": null,
+              "browserSubmittedAtMs": 3985,
+              "nativeTiming": null
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "step": "published again within a second",
+    "value": null
+  },
+  {
+    "step": "within a second of a publication elsewhere",
+    "value": null
+  },
+  {
+    "step": "a second later",
+    "value": {
+      "version": 1,
+      "scope": "observed browser events; unknown coverage and paused intervals are not source inactivity; RAF is an opportunity, not scanout",
+      "clock": "browser-performance-now",
+      "coverageMethod": "inferred between render heartbeats at most 500ms apart; longer gaps are unknown, not proof of inactivity",
+      "eventCounting": "classifications may overlap and are not exclusive request outcomes",
+      "retentionScope": "up to 60 one-second buckets including the current partial bucket",
+      "clockAnomalyCount": 0,
+      "lastClockAnomaly": null,
+      "anchorClock": "service-performance-now; native system-uptime; same response only, clocks not aligned; legacy continuity may be unverified",
+      "connectionContinuity": "connection-id-and-source-generation",
+      "durationAttribution": "maxima belong to the bucket where the stage completed, including operations started earlier",
+      "durationScope": {
+        "delivered": "fetch start to body; includes service wait",
+        "decoded": "decode start to accepted decode",
+        "submitted": "accepted decode to DOM submission",
+        "rafOpportunities": "submission to RAF callback"
+      },
+      "serviceSessionId": "5e55a1e5-0000-4000-8000-0000000000aa",
+      "serviceGeneration": 1,
+      "nativeSessionId": "5e55a1e5-0000-4000-8000-000000000001",
+      "connectionId": "c0aaec7e-0000-4000-8000-000000000002",
+      "sourceGeneration": 3,
+      "startedAtMs": 1000,
+      "observedThroughMs": 5100,
+      "endedAtMs": null,
+      "endReason": null,
+      "activity": "active",
+      "inFlight": {
+        "phase": "fetch",
+        "startedAtMs": 3990
+      },
+      "lastEvent": "decoded",
+      "lastEventAtMs": 3970,
+      "lastAtMs": {
+        "request": 3920,
+        "http200": 3910,
+        "delivered": 3960,
+        "decoded": 3970
+      },
+      "windowSeconds": 60,
+      "evictedBuckets": 0,
+      "serializationOmittedBuckets": 0,
+      "buckets": [
+        {
+          "index": 0,
+          "startOffsetMs": 0,
+          "durationMs": 1000,
+          "partial": false,
+          "coverage": {
+            "activeObservedMs": 900,
+            "pausedObservedMs": 100,
+            "hiddenObservedMs": 0,
+            "controlObservedMs": 100,
+            "unavailableObservedMs": 0,
+            "unknownMs": 0
+          },
+          "events": {},
+          "stages": {}
+        },
+        {
+          "index": 1,
+          "startOffsetMs": 1000,
+          "durationMs": 1000,
+          "partial": false,
+          "coverage": {
+            "activeObservedMs": 0,
+            "pausedObservedMs": 1000,
+            "hiddenObservedMs": 400,
+            "controlObservedMs": 300,
+            "unavailableObservedMs": 300,
+            "unknownMs": 0
+          },
+          "events": {},
+          "stages": {}
+        },
+        {
+          "index": 2,
+          "startOffsetMs": 2000,
+          "durationMs": 1000,
+          "partial": false,
+          "coverage": {
+            "activeObservedMs": 0,
+            "pausedObservedMs": 100,
+            "hiddenObservedMs": 0,
+            "controlObservedMs": 0,
+            "unavailableObservedMs": 100,
+            "unknownMs": 900
+          },
+          "events": {
+            "request": 2,
+            "http200": 1
+          },
+          "stages": {
+            "delivered": {
+              "count": 3,
+              "first": {
+                "frameId": 7,
+                "previewSequence": 5
+              },
+              "last": {
+                "frameId": 9,
+                "previewSequence": 7
+              },
+              "lastAtMs": 3960,
+              "maxDurationMs": 30
+            },
+            "decoded": {
+              "count": 1,
+              "first": {
+                "frameId": 9
+              },
+              "last": {
+                "frameId": 9
+              },
+              "lastAtMs": 3970,
+              "maxDurationMs": 2
+            }
+          },
+          "anchors": {
+            "first": {
+              "frameId": 9,
+              "previewSequence": 7,
+              "serviceCachePublishedAtMs": 3800,
+              "browserSubmittedAtMs": 3975,
+              "nativeTiming": {
+                "clock": "system-uptime",
+                "callbackReceivedAtMs": 1,
+                "encodeStartedAtMs": 2,
+                "encodeFinishedAtMs": 3,
+                "publishedAtMs": 4
+              }
+            },
+            "last": {
+              "frameId": 11,
+              "serviceCachePublishedAtMs": null,
+              "browserSubmittedAtMs": 3985,
+              "nativeTiming": null
+            }
+          }
+        },
+        {
+          "index": 3,
+          "startOffsetMs": 3000,
+          "durationMs": 1000,
+          "partial": false,
+          "coverage": {
+            "activeObservedMs": 0,
+            "pausedObservedMs": 0,
+            "hiddenObservedMs": 0,
+            "controlObservedMs": 0,
+            "unavailableObservedMs": 0,
+            "unknownMs": 1000
+          },
+          "events": null,
+          "stages": null
+        },
+        {
+          "index": 4,
+          "startOffsetMs": 4000,
+          "durationMs": 100,
+          "partial": true,
+          "coverage": {
+            "activeObservedMs": 0,
+            "pausedObservedMs": 0,
+            "hiddenObservedMs": 0,
+            "controlObservedMs": 0,
+            "unavailableObservedMs": 0,
+            "unknownMs": 100
+          },
+          "events": null,
+          "stages": null
+        }
+      ]
+    }
+  },
+  {
+    "step": "ended",
+    "value": true
+  },
+  {
+    "step": "a stage after its end",
+    "value": false
+  },
+  {
+    "step": "its last snapshot",
+    "value": {
+      "version": 1,
+      "scope": "observed browser events; unknown coverage and paused intervals are not source inactivity; RAF is an opportunity, not scanout",
+      "clock": "browser-performance-now",
+      "coverageMethod": "inferred between render heartbeats at most 500ms apart; longer gaps are unknown, not proof of inactivity",
+      "eventCounting": "classifications may overlap and are not exclusive request outcomes",
+      "retentionScope": "up to 60 one-second buckets including the current partial bucket",
+      "clockAnomalyCount": 0,
+      "lastClockAnomaly": null,
+      "anchorClock": "service-performance-now; native system-uptime; same response only, clocks not aligned; legacy continuity may be unverified",
+      "connectionContinuity": "connection-id-and-source-generation",
+      "durationAttribution": "maxima belong to the bucket where the stage completed, including operations started earlier",
+      "durationScope": {
+        "delivered": "fetch start to body; includes service wait",
+        "decoded": "decode start to accepted decode",
+        "submitted": "accepted decode to DOM submission",
+        "rafOpportunities": "submission to RAF callback"
+      },
+      "serviceSessionId": "5e55a1e5-0000-4000-8000-0000000000aa",
+      "serviceGeneration": 1,
+      "nativeSessionId": "5e55a1e5-0000-4000-8000-000000000001",
+      "connectionId": "c0aaec7e-0000-4000-8000-000000000002",
+      "sourceGeneration": 3,
+      "startedAtMs": 1000,
+      "observedThroughMs": 5300,
+      "endedAtMs": 5300,
+      "endReason": "connection-change",
+      "activity": "active",
+      "inFlight": null,
+      "lastEvent": "decoded",
+      "lastEventAtMs": 3970,
+      "lastAtMs": {
+        "request": 3920,
+        "http200": 3910,
+        "delivered": 3960,
+        "decoded": 3970
+      },
+      "windowSeconds": 60,
+      "evictedBuckets": 0,
+      "serializationOmittedBuckets": 0,
+      "buckets": [
+        {
+          "index": 0,
+          "startOffsetMs": 0,
+          "durationMs": 1000,
+          "partial": false,
+          "coverage": {
+            "activeObservedMs": 900,
+            "pausedObservedMs": 100,
+            "hiddenObservedMs": 0,
+            "controlObservedMs": 100,
+            "unavailableObservedMs": 0,
+            "unknownMs": 0
+          },
+          "events": {},
+          "stages": {}
+        },
+        {
+          "index": 1,
+          "startOffsetMs": 1000,
+          "durationMs": 1000,
+          "partial": false,
+          "coverage": {
+            "activeObservedMs": 0,
+            "pausedObservedMs": 1000,
+            "hiddenObservedMs": 400,
+            "controlObservedMs": 300,
+            "unavailableObservedMs": 300,
+            "unknownMs": 0
+          },
+          "events": {},
+          "stages": {}
+        },
+        {
+          "index": 2,
+          "startOffsetMs": 2000,
+          "durationMs": 1000,
+          "partial": false,
+          "coverage": {
+            "activeObservedMs": 0,
+            "pausedObservedMs": 100,
+            "hiddenObservedMs": 0,
+            "controlObservedMs": 0,
+            "unavailableObservedMs": 100,
+            "unknownMs": 900
+          },
+          "events": {
+            "request": 2,
+            "http200": 1
+          },
+          "stages": {
+            "delivered": {
+              "count": 3,
+              "first": {
+                "frameId": 7,
+                "previewSequence": 5
+              },
+              "last": {
+                "frameId": 9,
+                "previewSequence": 7
+              },
+              "lastAtMs": 3960,
+              "maxDurationMs": 30
+            },
+            "decoded": {
+              "count": 1,
+              "first": {
+                "frameId": 9
+              },
+              "last": {
+                "frameId": 9
+              },
+              "lastAtMs": 3970,
+              "maxDurationMs": 2
+            }
+          },
+          "anchors": {
+            "first": {
+              "frameId": 9,
+              "previewSequence": 7,
+              "serviceCachePublishedAtMs": 3800,
+              "browserSubmittedAtMs": 3975,
+              "nativeTiming": {
+                "clock": "system-uptime",
+                "callbackReceivedAtMs": 1,
+                "encodeStartedAtMs": 2,
+                "encodeFinishedAtMs": 3,
+                "publishedAtMs": 4
+              }
+            },
+            "last": {
+              "frameId": 11,
+              "serviceCachePublishedAtMs": null,
+              "browserSubmittedAtMs": 3985,
+              "nativeTiming": null
+            }
+          }
+        },
+        {
+          "index": 3,
+          "startOffsetMs": 3000,
+          "durationMs": 1000,
+          "partial": false,
+          "coverage": {
+            "activeObservedMs": 0,
+            "pausedObservedMs": 0,
+            "hiddenObservedMs": 0,
+            "controlObservedMs": 0,
+            "unavailableObservedMs": 0,
+            "unknownMs": 1000
+          },
+          "events": null,
+          "stages": null
+        },
+        {
+          "index": 4,
+          "startOffsetMs": 4000,
+          "durationMs": 300,
+          "partial": true,
+          "coverage": {
+            "activeObservedMs": 0,
+            "pausedObservedMs": 0,
+            "hiddenObservedMs": 0,
+            "controlObservedMs": 0,
+            "unavailableObservedMs": 0,
+            "unknownMs": 300
+          },
+          "events": null,
+          "stages": null
+        }
+      ]
+    }
+  }
+]

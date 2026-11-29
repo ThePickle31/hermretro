@@ -1,0 +1,378 @@
+[
+  {
+    "step": "each refused",
+    "value": {
+      "version": 1,
+      "scope": "observed browser events; unknown coverage and paused intervals are not source inactivity; RAF is an opportunity, not scanout",
+      "clock": "browser-performance-now",
+      "coverageMethod": "inferred between render heartbeats at most 500ms apart; longer gaps are unknown, not proof of inactivity",
+      "eventCounting": "classifications may overlap and are not exclusive request outcomes",
+      "retentionScope": "up to 60 one-second buckets including the current partial bucket",
+      "clockAnomalyCount": 4,
+      "lastClockAnomaly": "unsafe-index",
+      "anchorClock": "service-performance-now; native system-uptime; same response only, clocks not aligned; legacy continuity may be unverified",
+      "connectionContinuity": "source-generation",
+      "durationAttribution": "maxima belong to the bucket where the stage completed, including operations started earlier",
+      "durationScope": {
+        "delivered": "fetch start to body; includes service wait",
+        "decoded": "decode start to accepted decode",
+        "submitted": "accepted decode to DOM submission",
+        "rafOpportunities": "submission to RAF callback"
+      },
+      "serviceSessionId": "5e55a1e5-0000-4000-8000-0000000000aa",
+      "serviceGeneration": 1,
+      "nativeSessionId": "5e55a1e5-0000-4000-8000-000000000001",
+      "connectionId": null,
+      "sourceGeneration": 3,
+      "startedAtMs": 500,
+      "observedThroughMs": 950,
+      "endedAtMs": null,
+      "endReason": null,
+      "activity": "active",
+      "inFlight": null,
+      "lastEvent": "request",
+      "lastEventAtMs": 900,
+      "lastAtMs": {
+        "request": 900
+      },
+      "windowSeconds": 60,
+      "evictedBuckets": 0,
+      "serializationOmittedBuckets": 0,
+      "buckets": [
+        {
+          "index": 0,
+          "startOffsetMs": 0,
+          "durationMs": 450,
+          "partial": true,
+          "coverage": {
+            "activeObservedMs": 0,
+            "pausedObservedMs": 0,
+            "hiddenObservedMs": 0,
+            "controlObservedMs": 0,
+            "unavailableObservedMs": 0,
+            "unknownMs": 450
+          },
+          "events": {
+            "request": 1
+          },
+          "stages": {}
+        }
+      ]
+    }
+  },
+  {
+    "step": "its last valid time",
+    "value": 950
+  },
+  {
+    "step": "a snapshot at a time it refuses",
+    "value": {
+      "version": 1,
+      "scope": "observed browser events; unknown coverage and paused intervals are not source inactivity; RAF is an opportunity, not scanout",
+      "clock": "browser-performance-now",
+      "coverageMethod": "inferred between render heartbeats at most 500ms apart; longer gaps are unknown, not proof of inactivity",
+      "eventCounting": "classifications may overlap and are not exclusive request outcomes",
+      "retentionScope": "up to 60 one-second buckets including the current partial bucket",
+      "clockAnomalyCount": 5,
+      "lastClockAnomaly": "backward",
+      "anchorClock": "service-performance-now; native system-uptime; same response only, clocks not aligned; legacy continuity may be unverified",
+      "connectionContinuity": "source-generation",
+      "durationAttribution": "maxima belong to the bucket where the stage completed, including operations started earlier",
+      "durationScope": {
+        "delivered": "fetch start to body; includes service wait",
+        "decoded": "decode start to accepted decode",
+        "submitted": "accepted decode to DOM submission",
+        "rafOpportunities": "submission to RAF callback"
+      },
+      "serviceSessionId": "5e55a1e5-0000-4000-8000-0000000000aa",
+      "serviceGeneration": 1,
+      "nativeSessionId": "5e55a1e5-0000-4000-8000-000000000001",
+      "connectionId": null,
+      "sourceGeneration": 3,
+      "startedAtMs": 500,
+      "observedThroughMs": 950,
+      "endedAtMs": null,
+      "endReason": null,
+      "activity": "active",
+      "inFlight": null,
+      "lastEvent": "request",
+      "lastEventAtMs": 900,
+      "lastAtMs": {
+        "request": 900
+      },
+      "windowSeconds": 60,
+      "evictedBuckets": 0,
+      "serializationOmittedBuckets": 0,
+      "buckets": [
+        {
+          "index": 0,
+          "startOffsetMs": 0,
+          "durationMs": 450,
+          "partial": true,
+          "coverage": {
+            "activeObservedMs": 0,
+            "pausedObservedMs": 0,
+            "hiddenObservedMs": 0,
+            "controlObservedMs": 0,
+            "unavailableObservedMs": 0,
+            "unknownMs": 450
+          },
+          "events": {
+            "request": 1
+          },
+          "stages": {}
+        }
+      ]
+    }
+  },
+  {
+    "step": "started at a time not a number",
+    "value": {
+      "version": 1,
+      "scope": "observed browser events; unknown coverage and paused intervals are not source inactivity; RAF is an opportunity, not scanout",
+      "clock": "browser-performance-now",
+      "coverageMethod": "inferred between render heartbeats at most 500ms apart; longer gaps are unknown, not proof of inactivity",
+      "eventCounting": "classifications may overlap and are not exclusive request outcomes",
+      "retentionScope": "up to 60 one-second buckets including the current partial bucket",
+      "clockAnomalyCount": 1,
+      "lastClockAnomaly": "nonfinite",
+      "anchorClock": "service-performance-now; native system-uptime; same response only, clocks not aligned; legacy continuity may be unverified",
+      "connectionContinuity": "connection-id-and-source-generation",
+      "durationAttribution": "maxima belong to the bucket where the stage completed, including operations started earlier",
+      "durationScope": {
+        "delivered": "fetch start to body; includes service wait",
+        "decoded": "decode start to accepted decode",
+        "submitted": "accepted decode to DOM submission",
+        "rafOpportunities": "submission to RAF callback"
+      },
+      "serviceSessionId": "5e55a1e5-0000-4000-8000-0000000000aa",
+      "serviceGeneration": 1,
+      "nativeSessionId": "5e55a1e5-0000-4000-8000-000000000001",
+      "connectionId": "c0aaec7e-0000-4000-8000-000000000002",
+      "sourceGeneration": 3,
+      "startedAtMs": 0,
+      "observedThroughMs": 10,
+      "endedAtMs": null,
+      "endReason": null,
+      "activity": "hidden",
+      "inFlight": null,
+      "lastEvent": null,
+      "lastEventAtMs": null,
+      "lastAtMs": {},
+      "windowSeconds": 60,
+      "evictedBuckets": 0,
+      "serializationOmittedBuckets": 0,
+      "buckets": [
+        {
+          "index": 0,
+          "startOffsetMs": 0,
+          "durationMs": 10,
+          "partial": true,
+          "coverage": {
+            "activeObservedMs": 0,
+            "pausedObservedMs": 0,
+            "hiddenObservedMs": 0,
+            "controlObservedMs": 0,
+            "unavailableObservedMs": 0,
+            "unknownMs": 10
+          },
+          "events": null,
+          "stages": null
+        }
+      ]
+    }
+  },
+  {
+    "step": "started at a time negative",
+    "value": {
+      "version": 1,
+      "scope": "observed browser events; unknown coverage and paused intervals are not source inactivity; RAF is an opportunity, not scanout",
+      "clock": "browser-performance-now",
+      "coverageMethod": "inferred between render heartbeats at most 500ms apart; longer gaps are unknown, not proof of inactivity",
+      "eventCounting": "classifications may overlap and are not exclusive request outcomes",
+      "retentionScope": "up to 60 one-second buckets including the current partial bucket",
+      "clockAnomalyCount": 1,
+      "lastClockAnomaly": "negative",
+      "anchorClock": "service-performance-now; native system-uptime; same response only, clocks not aligned; legacy continuity may be unverified",
+      "connectionContinuity": "connection-id-and-source-generation",
+      "durationAttribution": "maxima belong to the bucket where the stage completed, including operations started earlier",
+      "durationScope": {
+        "delivered": "fetch start to body; includes service wait",
+        "decoded": "decode start to accepted decode",
+        "submitted": "accepted decode to DOM submission",
+        "rafOpportunities": "submission to RAF callback"
+      },
+      "serviceSessionId": "5e55a1e5-0000-4000-8000-0000000000aa",
+      "serviceGeneration": 1,
+      "nativeSessionId": "5e55a1e5-0000-4000-8000-000000000001",
+      "connectionId": "c0aaec7e-0000-4000-8000-000000000002",
+      "sourceGeneration": 3,
+      "startedAtMs": 0,
+      "observedThroughMs": 10,
+      "endedAtMs": null,
+      "endReason": null,
+      "activity": "hidden",
+      "inFlight": null,
+      "lastEvent": null,
+      "lastEventAtMs": null,
+      "lastAtMs": {},
+      "windowSeconds": 60,
+      "evictedBuckets": 0,
+      "serializationOmittedBuckets": 0,
+      "buckets": [
+        {
+          "index": 0,
+          "startOffsetMs": 0,
+          "durationMs": 10,
+          "partial": true,
+          "coverage": {
+            "activeObservedMs": 0,
+            "pausedObservedMs": 0,
+            "hiddenObservedMs": 0,
+            "controlObservedMs": 0,
+            "unavailableObservedMs": 0,
+            "unknownMs": 10
+          },
+          "events": null,
+          "stages": null
+        }
+      ]
+    }
+  },
+  {
+    "step": "started at a time too large an index",
+    "value": {
+      "version": 1,
+      "scope": "observed browser events; unknown coverage and paused intervals are not source inactivity; RAF is an opportunity, not scanout",
+      "clock": "browser-performance-now",
+      "coverageMethod": "inferred between render heartbeats at most 500ms apart; longer gaps are unknown, not proof of inactivity",
+      "eventCounting": "classifications may overlap and are not exclusive request outcomes",
+      "retentionScope": "up to 60 one-second buckets including the current partial bucket",
+      "clockAnomalyCount": 1,
+      "lastClockAnomaly": "unsafe-index",
+      "anchorClock": "service-performance-now; native system-uptime; same response only, clocks not aligned; legacy continuity may be unverified",
+      "connectionContinuity": "connection-id-and-source-generation",
+      "durationAttribution": "maxima belong to the bucket where the stage completed, including operations started earlier",
+      "durationScope": {
+        "delivered": "fetch start to body; includes service wait",
+        "decoded": "decode start to accepted decode",
+        "submitted": "accepted decode to DOM submission",
+        "rafOpportunities": "submission to RAF callback"
+      },
+      "serviceSessionId": "5e55a1e5-0000-4000-8000-0000000000aa",
+      "serviceGeneration": 1,
+      "nativeSessionId": "5e55a1e5-0000-4000-8000-000000000001",
+      "connectionId": "c0aaec7e-0000-4000-8000-000000000002",
+      "sourceGeneration": 3,
+      "startedAtMs": 0,
+      "observedThroughMs": 10,
+      "endedAtMs": null,
+      "endReason": null,
+      "activity": "hidden",
+      "inFlight": null,
+      "lastEvent": null,
+      "lastEventAtMs": null,
+      "lastAtMs": {},
+      "windowSeconds": 60,
+      "evictedBuckets": 0,
+      "serializationOmittedBuckets": 0,
+      "buckets": [
+        {
+          "index": 0,
+          "startOffsetMs": 0,
+          "durationMs": 10,
+          "partial": true,
+          "coverage": {
+            "activeObservedMs": 0,
+            "pausedObservedMs": 0,
+            "hiddenObservedMs": 0,
+            "controlObservedMs": 0,
+            "unavailableObservedMs": 0,
+            "unknownMs": 10
+          },
+          "events": null,
+          "stages": null
+        }
+      ]
+    }
+  },
+  {
+    "step": "no connection to correlate",
+    "value": {
+      "version": 1,
+      "scope": "observed browser events; unknown coverage and paused intervals are not source inactivity; RAF is an opportunity, not scanout",
+      "clock": "browser-performance-now",
+      "coverageMethod": "inferred between render heartbeats at most 500ms apart; longer gaps are unknown, not proof of inactivity",
+      "eventCounting": "classifications may overlap and are not exclusive request outcomes",
+      "retentionScope": "up to 60 one-second buckets including the current partial bucket",
+      "clockAnomalyCount": 0,
+      "lastClockAnomaly": null,
+      "anchorClock": "service-performance-now; native system-uptime; same response only, clocks not aligned; legacy continuity may be unverified",
+      "connectionContinuity": "unverified",
+      "durationAttribution": "maxima belong to the bucket where the stage completed, including operations started earlier",
+      "durationScope": {
+        "delivered": "fetch start to body; includes service wait",
+        "decoded": "decode start to accepted decode",
+        "submitted": "accepted decode to DOM submission",
+        "rafOpportunities": "submission to RAF callback"
+      },
+      "serviceSessionId": "5e55a1e5-0000-4000-8000-0000000000aa",
+      "serviceGeneration": 1,
+      "nativeSessionId": "5e55a1e5-0000-4000-8000-000000000001",
+      "connectionId": null,
+      "sourceGeneration": null,
+      "startedAtMs": 0,
+      "observedThroughMs": 30,
+      "endedAtMs": null,
+      "endReason": null,
+      "activity": "active",
+      "inFlight": null,
+      "lastEvent": null,
+      "lastEventAtMs": null,
+      "lastAtMs": {},
+      "windowSeconds": 60,
+      "evictedBuckets": 0,
+      "serializationOmittedBuckets": 0,
+      "buckets": [
+        {
+          "index": 0,
+          "startOffsetMs": 0,
+          "durationMs": 30,
+          "partial": true,
+          "coverage": {
+            "activeObservedMs": 0,
+            "pausedObservedMs": 0,
+            "hiddenObservedMs": 0,
+            "controlObservedMs": 0,
+            "unavailableObservedMs": 0,
+            "unknownMs": 30
+          },
+          "events": {},
+          "stages": {},
+          "anchors": {
+            "first": {
+              "frameId": 1,
+              "serviceCachePublishedAtMs": null,
+              "browserSubmittedAtMs": 20,
+              "nativeTiming": null
+            },
+            "last": {
+              "frameId": 1,
+              "serviceCachePublishedAtMs": null,
+              "browserSubmittedAtMs": 20,
+              "nativeTiming": null
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "step": "a source generation alone",
+    "value": "source-generation"
+  },
+  {
+    "step": "a connection id alone",
+    "value": "connection-id"
+  }
+]

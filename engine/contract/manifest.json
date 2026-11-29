@@ -1,13 +1,13 @@
 {
  "manifest_schema": 1,
  "package_name": "hermretro-engine",
- "package_version": "2.0.36",
+ "package_version": "2.0.37",
  "distribution_directory_name": "engine",
- "file_count": 395,
+ "file_count": 403,
  "symlink_count": 0,
- "total_bytes": 32311622,
+ "total_bytes": 32321900,
  "suffix_counts": {
-  ".js": 209,
+  ".js": 217,
   ".md": 60,
   ".gbsres": 42,
   ".json": 21,
@@ -26,7 +26,7 @@
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "c998a656461a9581797dd5e649b3ee903ac661abaffbd177d39d09aacdbafb84",
+ "aggregate_sha256": "d1744c38f21e1740bc39a2e32b9cc9b10f2c145ad5e651631bbd57af7e7761ee",
  "entries": [
   {
    "path": "LICENSE",
@@ -38,9 +38,9 @@
   {
    "path": "README.md",
    "type": "file",
-   "size": 16642,
+   "size": 17081,
    "mode": "0o644",
-   "sha256": "ad2c0e004a14b664be2ce9a62c76cb3b2a51424d193355efc22b2b4bfd3ea73d"
+   "sha256": "24cee6c9d2ba57f733640f6600f4ff32a8a25728461cc31469c03e0ab9d024b6"
   },
   {
    "path": "THIRD_PARTY_NOTICES.md",
@@ -115,9 +115,9 @@
   {
    "path": "dist/server.js",
    "type": "file",
-   "size": 2639385,
+   "size": 2639741,
    "mode": "0o644",
-   "sha256": "d557ec7e39d31c890fed0824fbde6b4f71fc8c462cc18e187bcac4aecd889a8a"
+   "sha256": "e6205673eb9608949b773ffb514183a045f52d734eb0e039096824009db9aa2d"
   },
   {
    "path": "docs/agent-guide.md",
@@ -1020,7 +1020,7 @@
    "type": "file",
    "size": 2866,
    "mode": "0o644",
-   "sha256": "d55aca989ffac2a263a9e432bdb844d16e02d65194bfc2ee18a8cfb9d8809a5a"
+   "sha256": "176d8ad1cd6e6dc268e997679edc15b09ebf1e4a024d357c65b87f6a6609bc56"
   },
   {
    "path": "scripts/chromatic-runtime.mjs",
@@ -1767,9 +1767,9 @@
   {
    "path": "src/device/native-capture-view.js",
    "type": "file",
-   "size": 15784,
+   "size": 16140,
    "mode": "0o644",
-   "sha256": "710eabda3e30d3327f0a5e5fa3461711d22edda6dbd2d9b83ba11d53eff1196b"
+   "sha256": "9a780ed10d289a764f750b04bc9b4afa29e62ab3cd6cd898f52dc38d9ff8a7a9"
   },
   {
    "path": "src/device/native-device-capture.js",
@@ -1842,11 +1842,67 @@
    "sha256": "eeb8e56c08541e820bd722121b0d3af201b9c00d23b147aca20f0d3b43bd90f4"
   },
   {
+   "path": "src/device-capture/native-client-colors.js",
+   "type": "file",
+   "size": 2556,
+   "mode": "0o644",
+   "sha256": "c7b92fb8e4434fec5da1760cdfa31b9744acf7635e25195166639c2625543497"
+  },
+  {
+   "path": "src/device-capture/native-client-feed.js",
+   "type": "file",
+   "size": 18887,
+   "mode": "0o644",
+   "sha256": "e2c0fc94249c220c224285f62b6f9eaa73a55f327a109679dcf07493ff5850e5"
+  },
+  {
+   "path": "src/device-capture/native-client-frame.js",
+   "type": "file",
+   "size": 5846,
+   "mode": "0o644",
+   "sha256": "736ec299f3734b6e270eedbd091eb12d47b9c8685a2fb0d4752a28a6d2282580"
+  },
+  {
+   "path": "src/device-capture/native-client-metrics.js",
+   "type": "file",
+   "size": 8804,
+   "mode": "0o644",
+   "sha256": "f682c4034ca64713b5ef702e27c2aa705d2f08aef8643b4af3475253f54ec774"
+  },
+  {
+   "path": "src/device-capture/native-client-notices.js",
+   "type": "file",
+   "size": 3701,
+   "mode": "0o644",
+   "sha256": "95ed984a859b26ef55e068ce2b0a87971563cb1c051861763afc71f0a0ddbd35"
+  },
+  {
+   "path": "src/device-capture/native-client-settings.js",
+   "type": "file",
+   "size": 1833,
+   "mode": "0o644",
+   "sha256": "0126fa29d07a888ac3db3963f0f28578249360e8fa36cf3e1d234abee243c30d"
+  },
+  {
+   "path": "src/device-capture/native-client-stage-trace.js",
+   "type": "file",
+   "size": 14005,
+   "mode": "0o644",
+   "sha256": "0808b9856187b240cbeac09e1d27615b429c2644a3d2b0bb68820f8db997ef8b"
+  },
+  {
+   "path": "src/device-capture/native-client-view.js",
+   "type": "file",
+   "size": 9106,
+   "mode": "0o644",
+   "sha256": "10b0d70eebf31256421fbe448e8b364528add542db33c9fb1c3d6cc1a65ba6e9"
+  },
+  {
    "path": "src/device-capture/native-client.js",
    "type": "file",
-   "size": 75329,
+   "size": 19718,
    "mode": "0o644",
-   "sha256": "3596d260efc1b85d2ec24ab6452b6b39b4865b65c03e1a175b5b9c1dbd13aa13"
+   "sha256": "800eaba21a62b8bce957692e180aceddc27933a3ba2eb08376966c98a0b91c11"
   },
   {
    "path": "src/device-capture/native-entry.js",
