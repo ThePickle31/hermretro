@@ -119,6 +119,14 @@ async function listed(value, root) {
   return text;
 }
 
+/** A value with every list in one order: a warm update appends what it replaced, so only a list's contents compare. */
+const unordered = (value) => {
+  if (Array.isArray(value)) return value.map(unordered).sort((a, b) => (JSON.stringify(a) < JSON.stringify(b) ? -1 : 1));
+  if (value && typeof value === "object")
+    return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, unordered(item)]));
+  return value;
+};
+
 test("the world index answers as expected after it reads a project and after each kind of change", async (t) => {
   const root = await craftedProject(t);
   const index = new ProjectWorldIndex(path.join(root, "project.gbsproj"), 1, { watcherFactory: quietWatcher });
@@ -126,7 +134,16 @@ test("the world index answers as expected after it reads a project and after eac
   const step = async (name) => {
     const text = await listed(await answers(index, root), root);
     await matches(name, text);
-    return JSON.parse(text);
+    const { stats, revision, ...warm } = JSON.parse(text);
+    const fresh = new ProjectWorldIndex(path.join(root, "project.gbsproj"), 1, { watcherFactory: quietWatcher });
+    try {
+      await fresh.ensureFresh();
+      const { stats: _, revision: __, ...read } = JSON.parse(await listed(await answers(fresh, root), root));
+      assert.deepEqual(unordered(warm), unordered(read), `after ${name} the index answers as an index that reads the project afresh`);
+    } finally {
+      fresh.dispose();
+    }
+    return { stats, revision, ...warm };
   };
 
   await index.ensureFresh();

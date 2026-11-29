@@ -32763,6 +32763,9 @@ function identity2(resource) {
     resourcePath: resource.resourcePath
   };
 }
+function referenceOfPaths(reference, paths) {
+  return paths.has(reference.owner.resourcePath) || (reference.relation === "contains-actor" || reference.relation === "contains-trigger") && reference.target.resourcePath !== void 0 && paths.has(reference.target.resourcePath);
+}
 var ScriptGraph = class {
   inventory;
   options;
@@ -33584,7 +33587,6 @@ async function buildWorldScriptGraph(projectRoot, options = {}) {
     }
     if (changed.size === changedOwners.size && changed.size === currentOwners.size) {
       const partial2 = await buildWorldScriptGraphInternal(projectRoot, options, resolution, changed);
-      const staleReference = (reference) => changed.has(reference.owner.resourcePath) || (reference.relation === "contains-actor" || reference.relation === "contains-trigger") && reference.target.resourcePath !== void 0 && changed.has(reference.target.resourcePath);
       const retainedLimitations = previous.coverage.limitations.filter(
         (limitation) => !(limitation.owner && changed.has(limitation.owner.resourcePath)) && !(limitation.resourcePath && changed.has(limitation.resourcePath))
       );
@@ -33592,7 +33594,10 @@ async function buildWorldScriptGraph(projectRoot, options = {}) {
       const addedNodes = partial2.nodes.filter((node) => node.resourcePath && changed.has(node.resourcePath));
       const limitations = [...retainedLimitations, ...partial2.coverage.limitations];
       return {
-        references: [...previous.references.filter((reference) => !staleReference(reference)), ...partial2.references],
+        references: [
+          ...previous.references.filter((reference) => !referenceOfPaths(reference, changed)),
+          ...partial2.references
+        ],
         structuralReferences: [
           ...previous.structuralReferences.filter((reference) => !changed.has(reference.owner.resourcePath)),
           ...partial2.structuralReferences
@@ -34772,23 +34777,26 @@ var WorldReferenceMaps = class {
   incoming = /* @__PURE__ */ new Map();
   outgoing = /* @__PURE__ */ new Map();
   structural = /* @__PURE__ */ new Map();
-  /** The references of the owners at `changedPaths` replaced by the graph's. */
+  /** The references of the resources at `changedPaths` replaced by the graph's: their own, and the edges from their
+   * scenes that contain them. Structural references belong to their owner alone. */
   replaceOwners(graph, changedPaths) {
     const changed = new Set(changedPaths);
-    const removeReferences = (map) => {
+    const removeReferences = (map, ofChanged2) => {
       for (const [key, references] of map) {
-        const remaining = references.filter((item) => !changed.has(item.owner.resourcePath));
+        const remaining = references.filter((item) => !ofChanged2(item));
         if (remaining.length !== references.length) {
           if (remaining.length > 0) map.set(key, remaining);
           else map.delete(key);
         }
       }
     };
-    removeReferences(this.incoming);
-    removeReferences(this.outgoing);
-    removeReferences(this.structural);
+    const ofChanged = (item) => referenceOfPaths(item, changed);
+    const ownedByChanged = (item) => changed.has(item.owner.resourcePath);
+    removeReferences(this.incoming, ofChanged);
+    removeReferences(this.outgoing, ofChanged);
+    removeReferences(this.structural, ownedByChanged);
     for (const ref of graph.references) {
-      if (!changed.has(ref.owner.resourcePath)) continue;
+      if (!ofChanged(ref)) continue;
       const incoming = this.incoming.get(graphKey(ref.target)) ?? [];
       incoming.push(ref);
       this.incoming.set(graphKey(ref.target), incoming);
@@ -34798,7 +34806,7 @@ var WorldReferenceMaps = class {
       this.outgoing.set(graphKey(owner3), outgoing);
     }
     for (const ref of graph.structuralReferences) {
-      if (!changed.has(ref.owner.resourcePath)) continue;
+      if (!ownedByChanged(ref)) continue;
       const existing = this.structural.get(graphKey(ref.target)) ?? [];
       existing.push(ref);
       this.structural.set(graphKey(ref.target), existing);

@@ -8,7 +8,7 @@ import { resolveProjectPath } from "../project/project-files.js";
 import { inventoryProject } from "../project/project.js";
 import { REVIEWED_CUSTOM_EVENTS } from "./custom-event-dependencies.js";
 import { isObject } from "../shared/values.js";
-import { identity, nonempty, owner, ScriptGraph } from "./script-graph.js";
+import { identity, nonempty, owner, referenceOfPaths, ScriptGraph } from "./script-graph.js";
 import { walkOwner } from "./script-graph-events.js";
 import { scanStructural } from "./script-graph-structural.js";
 async function resourceFiles(root, directory) {
@@ -147,11 +147,6 @@ export async function buildWorldScriptGraph(projectRoot, options = {}) {
     // opaque references authored elsewhere, so rebuild them conservatively.
     if (changed.size === changedOwners.size && changed.size === currentOwners.size) {
       const partial = await buildWorldScriptGraphInternal(projectRoot, options, resolution, changed);
-      const staleReference = (reference) =>
-        changed.has(reference.owner.resourcePath) ||
-        ((reference.relation === "contains-actor" || reference.relation === "contains-trigger") &&
-          reference.target.resourcePath !== undefined &&
-          changed.has(reference.target.resourcePath));
       const retainedLimitations = previous.coverage.limitations.filter(
         (limitation) =>
           !(limitation.owner && changed.has(limitation.owner.resourcePath)) &&
@@ -161,7 +156,10 @@ export async function buildWorldScriptGraph(projectRoot, options = {}) {
       const addedNodes = partial.nodes.filter((node) => node.resourcePath && changed.has(node.resourcePath));
       const limitations = [...retainedLimitations, ...partial.coverage.limitations];
       return {
-        references: [...previous.references.filter((reference) => !staleReference(reference)), ...partial.references],
+        references: [
+          ...previous.references.filter((reference) => !referenceOfPaths(reference, changed)),
+          ...partial.references,
+        ],
         structuralReferences: [
           ...previous.structuralReferences.filter((reference) => !changed.has(reference.owner.resourcePath)),
           ...partial.structuralReferences,

@@ -32,6 +32,15 @@ export function identity(resource) {
     resourcePath: resource.resourcePath,
   };
 }
+/** Whether a reference belongs to a resource at one of `paths`: its own, or its scene's edge that contains it. */
+export function referenceOfPaths(reference, paths) {
+  return (
+    paths.has(reference.owner.resourcePath) ||
+    ((reference.relation === "contains-actor" || reference.relation === "contains-trigger") &&
+      reference.target.resourcePath !== undefined &&
+      paths.has(reference.target.resourcePath))
+  );
+}
 export class ScriptGraph {
   inventory;
   options;

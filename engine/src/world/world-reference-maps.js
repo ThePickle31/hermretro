@@ -1,5 +1,6 @@
 // The world index's references by what they point at and by what they come from, and its structural references by
 // what they keep: built from a world script graph, or, when only actors and triggers changed, updated for theirs.
+import { referenceOfPaths } from "./script-graph.js";
 export function graphKey(identity) {
   return `${identity.type}\u0000${identity.id}`;
 }
@@ -7,23 +8,26 @@ export class WorldReferenceMaps {
   incoming = new Map();
   outgoing = new Map();
   structural = new Map();
-  /** The references of the owners at `changedPaths` replaced by the graph's. */
+  /** The references of the resources at `changedPaths` replaced by the graph's: their own, and the edges from their
+   * scenes that contain them. Structural references belong to their owner alone. */
   replaceOwners(graph, changedPaths) {
     const changed = new Set(changedPaths);
-    const removeReferences = (map) => {
+    const removeReferences = (map, ofChanged) => {
       for (const [key, references] of map) {
-        const remaining = references.filter((item) => !changed.has(item.owner.resourcePath));
+        const remaining = references.filter((item) => !ofChanged(item));
         if (remaining.length !== references.length) {
           if (remaining.length > 0) map.set(key, remaining);
           else map.delete(key);
         }
       }
     };
-    removeReferences(this.incoming);
-    removeReferences(this.outgoing);
-    removeReferences(this.structural);
+    const ofChanged = (item) => referenceOfPaths(item, changed);
+    const ownedByChanged = (item) => changed.has(item.owner.resourcePath);
+    removeReferences(this.incoming, ofChanged);
+    removeReferences(this.outgoing, ofChanged);
+    removeReferences(this.structural, ownedByChanged);
     for (const ref of graph.references) {
-      if (!changed.has(ref.owner.resourcePath)) continue;
+      if (!ofChanged(ref)) continue;
       const incoming = this.incoming.get(graphKey(ref.target)) ?? [];
       incoming.push(ref);
       this.incoming.set(graphKey(ref.target), incoming);
@@ -33,7 +37,7 @@ export class WorldReferenceMaps {
       this.outgoing.set(graphKey(owner), outgoing);
     }
     for (const ref of graph.structuralReferences) {
-      if (!changed.has(ref.owner.resourcePath)) continue;
+      if (!ownedByChanged(ref)) continue;
       const existing = this.structural.get(graphKey(ref.target)) ?? [];
       existing.push(ref);
       this.structural.set(graphKey(ref.target), existing);
