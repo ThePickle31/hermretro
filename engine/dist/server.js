@@ -60760,6 +60760,39 @@ var EmulatorWorker = class {
   }
 };
 
+// src/emulator/emulator-protocol.js
+var WORKER_METHODS = Object.freeze({
+  open: "open",
+  replay: "replay",
+  state: "state",
+  close: "close",
+  control: "control",
+  playStep: "play_step",
+  step: "step",
+  input: "input",
+  timeline: "timeline",
+  captureTimeline: "capture_timeline",
+  observe: "observe",
+  screenshot: "screenshot",
+  inspect: "inspect",
+  audio: "audio",
+  recentFrames: "recent_frames",
+  checkpointSave: "checkpoint_save",
+  checkpointRestore: "checkpoint_restore",
+  recordingStatus: "recording_status",
+  recordingExport: "recording_export",
+  recordingReview: "recording_review",
+  recordingStop: "recording_stop",
+  clip: "clip"
+});
+var OPENING_METHODS = Object.freeze([WORKER_METHODS.open, WORKER_METHODS.replay]);
+var RECORDING_METHODS = Object.freeze([
+  WORKER_METHODS.recordingStatus,
+  WORKER_METHODS.recordingExport,
+  WORKER_METHODS.recordingReview,
+  WORKER_METHODS.clip
+]);
+
 // src/emulator/emulator-recording-access.js
 import { appendFileSync, existsSync, lstatSync as lstatSync8, realpathSync as realpathSync9, statSync as statSync3 } from "node:fs";
 import { resolve as resolve3 } from "node:path";
@@ -61628,7 +61661,7 @@ var EmulatorService = class {
       return this.status();
     }
     const opened = await this.#openSession(
-      "open",
+      WORKER_METHODS.open,
       {
         romPath: validatedRom,
         initialFrames,
@@ -61658,7 +61691,7 @@ var EmulatorService = class {
     const romDigest = digestRom(validatedRom);
     this.#assertWorkerOpen();
     const replayed = await this.#openSession(
-      "replay",
+      WORKER_METHODS.replay,
       {
         romPath: validatedRom,
         ...source,
@@ -61726,7 +61759,7 @@ var EmulatorService = class {
       return state3;
     } catch (error2) {
       operationFailure = error2 instanceof EmulatorError ? error2 : new EmulatorError(error2 instanceof Error ? error2.message : String(error2), { cause: error2 });
-      if (method === "replay" && operationFailure.execution?.status === "pre-execution-rejected" && generation === this.#sessionGeneration && this.#worker === openingWorker) {
+      if (method === WORKER_METHODS.replay && operationFailure.execution?.status === "pre-execution-rejected" && generation === this.#sessionGeneration && this.#worker === openingWorker) {
         this.#restoreSessionBinding(previous);
         if (previousWorker === void 0) {
           try {
@@ -61767,7 +61800,7 @@ var EmulatorService = class {
       throw new EmulatorError("Continuous play is unavailable; use exact stepped actions or cancel");
     }
     if (options.action !== "cancel") {
-      return this.#request("control", { action: options.action });
+      return this.#request(WORKER_METHODS.control, { action: options.action });
     }
     if (this.#cancelPromise !== void 0) return this.#cancelPromise;
     this.#sessionGeneration++;
@@ -61776,7 +61809,7 @@ var EmulatorService = class {
     const cancellation = (async () => {
       let state3;
       try {
-        state3 = await this.#request("control", { action: "cancel" });
+        state3 = await this.#request(WORKER_METHODS.control, { action: "cancel" });
       } catch {
       } finally {
         if (this.#worker === worker) await this.close();
@@ -61794,13 +61827,13 @@ var EmulatorService = class {
   async recentFrames(options = {}) {
     if (options.limit !== void 0)
       validateInteger(options.limit, "Recent frame limit", 1, MAX_EMULATOR_RECENT_FRAMES);
-    return this.#request("recent_frames", { ...options });
+    return this.#request(WORKER_METHODS.recentFrames, { ...options });
   }
   async checkpointSave(options = {}) {
     if (options.label !== void 0 && (typeof options.label !== "string" || options.label.length > 160)) {
       throw new EmulatorError("Checkpoint labels must contain at most 160 characters");
     }
-    const checkpoint = await this.#request("checkpoint_save", { ...options });
+    const checkpoint = await this.#request(WORKER_METHODS.checkpointSave, { ...options });
     this.#checkpointRecordings.set(checkpoint.checkpointId, checkpoint.recordingPath);
     return checkpoint;
   }
@@ -61809,13 +61842,13 @@ var EmulatorService = class {
       throw new EmulatorError("Invalid opaque checkpoint ID");
     }
     const origin = options.recordingPath ?? this.#checkpointRecordings.get(options.checkpointId);
-    return this.#request("checkpoint_restore", {
+    return this.#request(WORKER_METHODS.checkpointRestore, {
       checkpointId: options.checkpointId,
       ...origin === void 0 ? {} : { recordingPath: this.#paths.recordingDirectory(origin) }
     });
   }
   async recordingStatus(options = {}) {
-    return this.#request("recording_status", this.#recordingSelection(options));
+    return this.#request(WORKER_METHODS.recordingStatus, this.#recordingSelection(options));
   }
   recordingAccessDiagnostic() {
     return this.#access.diagnostic({
@@ -61825,7 +61858,7 @@ var EmulatorService = class {
     });
   }
   async recordingExport(options = {}) {
-    return this.#request("recording_export", this.#recordingSelection(options));
+    return this.#request(WORKER_METHODS.recordingExport, this.#recordingSelection(options));
   }
   /** Maintain finalized recording storage without starting an emulator. */
   async recordingMaintain(options) {
@@ -61834,7 +61867,7 @@ var EmulatorService = class {
   /** Read only already committed inputs and sampled PNGs; never capture or tick. */
   async recordingReview(options) {
     const maxImages = checkReviewOptions(options);
-    const result = await this.#request("recording_review", {
+    const result = await this.#request(WORKER_METHODS.recordingReview, {
       ...this.#recordingSelection(options),
       sessionId: options.sessionId,
       fromActionIndex: options.fromActionIndex,
@@ -61855,7 +61888,7 @@ var EmulatorService = class {
     if (options.reason !== void 0 && (typeof options.reason !== "string" || options.reason.length > 2e3)) {
       throw new EmulatorError("Recording outcome reason must contain at most 2000 characters");
     }
-    return this.#request("recording_stop", { ...options });
+    return this.#request(WORKER_METHODS.recordingStop, { ...options });
   }
   async clip(options) {
     const outputPath = this.#paths.resolve(options.outputPath, { existing: false });
@@ -61866,7 +61899,7 @@ var EmulatorService = class {
     const recordingRoot = String(selection.recordingPath);
     this.#paths.assertClipDestination(recordingRoot, outputPath);
     checkClipFrames(options);
-    return this.#request("clip", {
+    return this.#request(WORKER_METHODS.clip, {
       ...selection,
       outputPath,
       ...options.startFrame === void 0 ? {} : { startFrame: options.startFrame },
@@ -61877,7 +61910,7 @@ var EmulatorService = class {
   }
   async step(frames = 1) {
     validateFrames(frames);
-    return this.#request("step", { frames });
+    return this.#request(WORKER_METHODS.step, { frames });
   }
   /** The sole interactive play primitive: exact inputs, exact frames, genuine samples. */
   async playStep(options, signal) {
@@ -61896,7 +61929,7 @@ var EmulatorService = class {
       if (!this.active) throw new EmulatorError("No emulator session is running; run a ROM first");
       signal?.addEventListener("abort", cancel, { once: true });
       execution = { status: "unknown", requestedFrames: step.frames };
-      const result = await this.#request("play_step", { inputs: step.inputs });
+      const result = await this.#request(WORKER_METHODS.playStep, { inputs: step.inputs });
       validateObservationExecution(result, step);
       execution = {
         status: "completed",
@@ -61928,13 +61961,13 @@ var EmulatorService = class {
   }
   /** Encode the current framebuffer in memory, without ticking or journaling. */
   async observe() {
-    const result = await this.#request("observe", {});
+    const result = await this.#request(WORKER_METHODS.observe, {});
     validateObservation(this.#paths, result);
     return result;
   }
   async input(button, action, frames) {
     checkInput(button, action, frames);
-    return this.#request("input", {
+    return this.#request(WORKER_METHODS.input, {
       button,
       action,
       ...frames === void 0 ? {} : { frames }
@@ -61945,29 +61978,29 @@ var EmulatorService = class {
     if (extname4(validatedOutput).toLowerCase() !== ".png") {
       throw new EmulatorError("Emulator screenshots must use the .png extension");
     }
-    return this.#request("screenshot", { outputPath: validatedOutput });
+    return this.#request(WORKER_METHODS.screenshot, { outputPath: validatedOutput });
   }
   async timeline(actions) {
     validateTimelineActions(actions, { requireActions: true });
-    return this.#request("timeline", { actions });
+    return this.#request(WORKER_METHODS.timeline, { actions });
   }
   async captureTimeline(checkpoints) {
     const validatedCheckpoints = checkTimelineCheckpoints(this.#paths, checkpoints);
-    return this.#request("capture_timeline", {
+    return this.#request(WORKER_METHODS.captureTimeline, {
       checkpoints: validatedCheckpoints
     });
   }
   /** keepSession: a timeout fails this read only, leaving the session running (a diagnostic read after a step). */
   async inspect(options, { keepSession = false } = {}) {
     checkInspection(options);
-    return this.#request("inspect", { ...options }, this.#requestTimeoutMs, { keepSession });
+    return this.#request(WORKER_METHODS.inspect, { ...options }, this.#requestTimeoutMs, { keepSession });
   }
   /** The APU's registers on the current frame, without ticking. */
   async audio() {
-    return this.#request("audio", {});
+    return this.#request(WORKER_METHODS.audio, {});
   }
   async status({ keepSession = false } = {}) {
-    return this.#request("state", {}, this.#requestTimeoutMs, { keepSession });
+    return this.#request(WORKER_METHODS.state, {}, this.#requestTimeoutMs, { keepSession });
   }
   async close() {
     const worker = this.#worker;
@@ -61982,7 +62015,7 @@ var EmulatorService = class {
     this.#expectedExits.add(worker);
     const closing = Promise.resolve().then(async () => {
       try {
-        if (this.#worker === worker) await this.#request("close", {});
+        if (this.#worker === worker) await this.#request(WORKER_METHODS.close, {});
       } finally {
         if (this.#worker === worker) this.#clearActiveSession();
         worker.end();
@@ -62075,8 +62108,8 @@ var EmulatorService = class {
     worker.fail(error2);
   }
   async #request(method, params, timeoutMs = this.#requestTimeoutMs, { keepSession = false } = {}) {
-    const artifactOnly = ["recording_status", "recording_export", "recording_review", "clip"].includes(method) && typeof params.recordingPath === "string";
-    if (method !== "open" && method !== "replay" && !artifactOnly && this.#worker === void 0) {
+    const artifactOnly = RECORDING_METHODS.includes(method) && typeof params.recordingPath === "string";
+    if (!OPENING_METHODS.includes(method) && !artifactOnly && this.#worker === void 0) {
       throw new EmulatorError("No emulator session is running; run a ROM first");
     }
     const worker = this.#startWorker();
