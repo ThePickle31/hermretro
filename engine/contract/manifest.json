@@ -1,13 +1,13 @@
 {
  "manifest_schema": 1,
  "package_name": "hermretro-engine",
- "package_version": "2.0.29",
+ "package_version": "2.0.30",
  "distribution_directory_name": "engine",
- "file_count": 379,
+ "file_count": 381,
  "symlink_count": 0,
- "total_bytes": 32292495,
+ "total_bytes": 32295128,
  "suffix_counts": {
-  ".js": 193,
+  ".js": 195,
   ".md": 60,
   ".gbsres": 42,
   ".json": 21,
@@ -26,7 +26,7 @@
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "5b85dccbf3ef6e2fea9cb6b1ab36134b874a0514246b7c94241f49005a76f483",
+ "aggregate_sha256": "77cdd6c03fa32a9e02b3140d76583eddac492ef8768127300c69c70593cf70ad",
  "entries": [
   {
    "path": "LICENSE",
@@ -38,9 +38,9 @@
   {
    "path": "README.md",
    "type": "file",
-   "size": 15545,
+   "size": 15718,
    "mode": "0o644",
-   "sha256": "b7939652328e5e23483b1d4644c34f06c7b4d4d9b04839c98d140be51ee0c43d"
+   "sha256": "eb3d2e097ace4a86e03720c9ba17ee541f908a4efa9d199f5c254b6abe06bad0"
   },
   {
    "path": "THIRD_PARTY_NOTICES.md",
@@ -115,9 +115,9 @@
   {
    "path": "dist/server.js",
    "type": "file",
-   "size": 2636031,
+   "size": 2636764,
    "mode": "0o644",
-   "sha256": "647fa28eecd06ab7ecbc620da8614e2cc953a48e3c50492921ca150a5eb53b4c"
+   "sha256": "081b83290c78d3a9be7066e87ec224896ac4d6db28d30362b80b4a6e20180791"
   },
   {
    "path": "docs/agent-guide.md",
@@ -1020,7 +1020,7 @@
    "type": "file",
    "size": 2866,
    "mode": "0o644",
-   "sha256": "ce739998bb814f20789d3d5fd59ef9299c615d512fe279a09741e22af9e025ed"
+   "sha256": "276ab425411f3df855f4812b97c64ae776f15860e93303268e86d657514a28cb"
   },
   {
    "path": "scripts/chromatic-runtime.mjs",
@@ -1646,11 +1646,25 @@
    "sha256": "cc757c9ca5290cca07496547548bd2c316844f26e8418a85b5546d32b5dede9d"
   },
   {
+   "path": "src/device/chromatic-host.js",
+   "type": "file",
+   "size": 2235,
+   "mode": "0o644",
+   "sha256": "90469a6f2a7eb7dd002d3dcd24357edc128fec239903010160c2bed9b28101c5"
+  },
+  {
    "path": "src/device/chromatic-journal.js",
    "type": "file",
    "size": 17536,
    "mode": "0o644",
    "sha256": "e8b830bf632857ce19efb434714ee2f892dcc7b0979d920a6fb9a8532ffbc179"
+  },
+  {
+   "path": "src/device/chromatic-operations.js",
+   "type": "file",
+   "size": 4293,
+   "mode": "0o644",
+   "sha256": "fdf04479180530507ca531c38f23318e75cf19d0f0273173f5d335038b032af9"
   },
   {
    "path": "src/device/chromatic-saves.js",
@@ -1669,16 +1683,16 @@
   {
    "path": "src/device/chromatic-vendor.js",
    "type": "file",
-   "size": 2879,
+   "size": 11148,
    "mode": "0o644",
-   "sha256": "29792d12d8a70025abc5de779a3df90566a196d7f5f15cccc711e36f4d7ab933"
+   "sha256": "e4313bf83ba6b75e9614ae3a61bf77195b016644cf2a6f71deb86aa7506fdac6"
   },
   {
    "path": "src/device/chromatic.js",
    "type": "file",
-   "size": 37541,
+   "size": 24471,
    "mode": "0o644",
-   "sha256": "7ae03c7a0e7114c23f0268dfe6dd69925aec609ccad0db653acae8c81be7ff19"
+   "sha256": "454f0e4f115461b513c6cde91d57b132f95818d34231f826719af6758819d084"
   },
   {
    "path": "src/device/native-device-capture.js",
