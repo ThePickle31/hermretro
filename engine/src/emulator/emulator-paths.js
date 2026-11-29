@@ -13,7 +13,7 @@ import {
   MAX_EMULATOR_RECORDING_FRAMES,
   MAX_EMULATOR_RECORDING_WALL_MS,
 } from "./emulator-limits.js";
-import { validateInteger } from "./emulator-validation.js";
+import { assertRecordingPackageProtection, validateInteger } from "./emulator-validation.js";
 export class EmulatorPaths {
   projectRoot;
   #platform;
@@ -149,5 +149,23 @@ export class EmulatorPaths {
       throw new EmulatorError("A recording output directory must be new; existing attempts are never overwritten");
     this.assertRecordingDestination(outputPath);
     return { ...value, outputPath };
+  }
+  /** Where a clip of a recording may be written: inside that recording (its package protection intact) or the
+   * artifacts folder, and never from an archived recording, whose bytes stay as they are. */
+  assertClipDestination(recordingRoot, outputPath) {
+    if (this.#maintenance.isArchived(recordingRoot))
+      throw new EmulatorError(
+        "Restore an archived recording before creating derived clips; archive bytes are immutable",
+      );
+    if (isPathWithinRoot(recordingRoot, outputPath, this.#platform)) {
+      assertRecordingPackageProtection(recordingRoot);
+    } else {
+      const generatedRoot = this.artifactsRoot();
+      if (!isPathWithinRoot(generatedRoot, outputPath, this.#platform)) {
+        throw new EmulatorError(
+          "Clips must be written inside their recording directory or the authorized artifacts directory",
+        );
+      }
+    }
   }
 }

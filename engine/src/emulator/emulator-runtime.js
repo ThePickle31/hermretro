@@ -1,6 +1,6 @@
 // What an emulator service runs on, from its options and the environment: its project folder, the worker it starts,
 // the Python that runs it (the configured one, or the toolchain's) and how long it waits for an answer.
-import { existsSync, realpathSync, statSync } from "node:fs";
+import { accessSync, constants, existsSync, realpathSync, statSync } from "node:fs";
 import { basename, dirname, extname, isAbsolute, resolve } from "node:path";
 import { enginePath } from "../engine-root.js";
 import { runtimeExecutablePaths } from "../platform.js";
@@ -70,4 +70,22 @@ export function emulatorProcess(options, platform) {
     throw new EmulatorError("Emulator requestTimeoutMs must be a positive integer");
   }
   return { workerPath, pythonPath, requestTimeoutMs };
+}
+/** The worker and the Python that runs it are there to start: the worker's file, and a Python that can be run (or how
+ * to set one up). */
+export function assertRuntimeAvailable(workerPath, pythonPath, platform) {
+  if (!existsSync(workerPath)) {
+    throw new EmulatorError(`The bundled emulator worker is missing: ${workerPath}`);
+  }
+  try {
+    accessSync(pythonPath, constants.X_OK);
+  } catch (error) {
+    const setupCommand = platform === "win32" ? "powershell -NoProfile -File scripts/setup.ps1" : "sh scripts/setup.sh";
+    throw new EmulatorError(
+      `The direct-play PyBoy runtime is unavailable. From a trusted compiled package, run ${setupCommand} doctor, ` +
+        "then plan --components emulator with a separate owned --root. Apply requires explicit setup consent; binding prepared dependencies is a separate action. " +
+        "Alternatively, configure GB_STUDIO_PYTHON as an absolute Python executable with verified PyBoy and Pillow.",
+      { cause: error },
+    );
+  }
 }
