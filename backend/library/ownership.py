@@ -103,7 +103,11 @@ def editable(root: Path) -> bool:
 
 def chat_allowed(root: Path) -> bool:
     """Whether a game may have a chat: it is not a game without its source, installed so (``install.json``'s
-    ``mode`` ``game``) or kept from one (``play.rom_only_record``, the broker's game-only rule). A game-only remix
-    that later gains source files still has none; a game of the user's own keeps its chat, project file or not."""
+    ``mode`` ``game``), an installed game whose source is not there (``editable``: a Delete Source that stopped
+    after its project file moved) or kept from one (``play.rom_only_record``, the broker's game-only rule). A
+    game-only remix that later gains source files still has none; a game of the user's own keeps its chat, project
+    file or not."""
     root = Path(root)
-    return layout.state(root, layout.INSTALL_FILE).get("mode") != "game" and play.rom_only_record(root) is None
+    if play.rom_only_record(root) is not None:
+        return False
+    return not layout.state(root, layout.INSTALL_FILE) or editable(root)

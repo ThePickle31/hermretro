@@ -91,6 +91,13 @@ class Sections(unittest.TestCase):
         self.assertIs(listed[both]["source"], True)
         self.assertEqual(listed[both]["session"]["storedId"], "both-chat")
 
+    def test_a_download_whose_project_file_went_to_the_trash_has_no_chat(self):
+        both, root = make_installed_game(self.home, source=True, chat="both-chat", identifier="22" * 16)
+        (root / "space-game.gbsproj").unlink()  # a Delete Source that stopped after its first move
+        self.assertEqual(layout.state(root, layout.INSTALL_FILE)["mode"], "game+source")
+        self.assertIs(self.games()[both]["source"], False)
+        self.assertIs(self.status(both)["source"], False)
+
     def test_a_game_only_remix_has_no_chat_even_once_it_has_source_files(self):
         identifier, root = make_installed_game(self.home)
         remix(root)
