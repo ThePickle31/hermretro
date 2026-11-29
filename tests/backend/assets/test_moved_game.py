@@ -91,6 +91,51 @@ class MovedGame(unittest.TestCase):
         self.assertTrue(left.is_dir())
         self.assertFalse(self.folder(old_root, old_root / "assets" / "foe.png").exists())
 
+    def test_a_deleted_games_versions_of_the_same_image_never_block_the_moved_ones(self):
+        old_root, new_root = self.home.base / "Space Game", self.home.base / "Space Game (edited)"
+        (new_root / "assets").mkdir(parents=True)
+        image = new_root / "assets" / "hero.png"
+        image.write_bytes(b"png")
+        kept = self.folder(old_root, old_root / "assets" / "hero.png")
+        kept.mkdir(parents=True)
+        (kept / "2.png").write_bytes(b"mine")
+        left = self.folder(new_root, image)  # an earlier remix's, deleted from the folder this one gets
+        left.mkdir(parents=True)
+        (left / "1.png").write_bytes(b"theirs")
+        os.utime(left / "1.png", (time.time() - 60,) * 2)
+        fence.fence(os.path.realpath(new_root), time.time() - 30)
+        listeners.follow_moved_game(old_root=str(old_root), new_root=str(new_root))
+        moved = self.folder(new_root, image)
+        self.assertEqual([path.read_bytes() for path in versions._kept_versions(moved)], [b"mine"])
+        self.assertFalse(kept.exists(), "nothing of the edited copy's is left for the game that takes its old folder")
+
+    def test_a_claim_never_writes_through_a_link(self):
+        folder, target = self.base / "versions", self.home.base / "elsewhere.txt"
+        folder.mkdir(parents=True)
+        target.write_text("kept")
+        os.utime(target, (1, 1))
+        (folder / fence.CLAIMED).symlink_to(target)
+        with self.assertRaises(OSError):
+            fence.claim(folder)
+        self.assertEqual((target.read_text(), target.stat().st_mtime), ("kept", 1))
+        linked = self.base / "linked"
+        linked.symlink_to(self.home.base, target_is_directory=True)
+        with self.assertRaises(OSError):
+            fence.claim(linked)
+        self.assertFalse((self.home.base / fence.CLAIMED).exists())
+
+    def test_a_claim_is_newer_than_the_fence(self):
+        folder = self.base / "versions"
+        folder.mkdir(parents=True)
+        (folder / "1.png").write_bytes(b"v1")
+        os.utime(folder / "1.png", (time.time() - 60,) * 2)
+        fence.fence(str(self.home.base), time.time() - 30)
+        self.assertTrue(fence.stale(folder, self.home.base))
+        fence.claim(folder)
+        os.utime(folder / fence.CLAIMED, (time.time() - 90,) * 2)  # an old mark, claimed again
+        fence.claim(folder)
+        self.assertFalse(fence.stale(folder, self.home.base))
+
 
 if __name__ == "__main__":
     unittest.main()

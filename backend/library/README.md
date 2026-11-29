@@ -383,8 +383,9 @@ cannot follow the remix (step 3), the remix is renamed back to the place its ent
 back, so no other game can take its entry (and with it its chat); when that rename fails too, `RECOVERY_NEEDED` names
 both the remix and `W`. A failure after step 3 leaves the remix as the user's game and answers `RECOVERY_NEEDED`
 naming what is not yet in place. A listener of `library.game_moved` that fails (its build history or its image versions,
-each moved whole or not at all) stops the change before step 4: the remix is renamed back, its library entry follows
-it, its records are put back, and `library.game_moved` the other way takes back what the listeners moved (`SWAP_FAILED`,
+each moved whole or not at all) stops the change before step 4: the remix is renamed back, its records are put back
+(its identity first, so its library entry, which takes the identity on disk, is the old game's again), its library
+entry follows it, and `library.game_moved` the other way takes back what the listeners moved (`SWAP_FAILED`,
 nothing changed). When any of that fails, `RECOVERY_NEEDED` names where the copy, `W` and its history are, and the old
 place is not taken.
 

@@ -66,8 +66,17 @@ def fenced_at(root: Path) -> float | None:
 
 
 def claim(folder: Path) -> None:
-    """The versions in ``folder`` are the game's that moves them, even to a folder fenced since they were kept."""
-    (folder / CLAIMED).write_bytes(b"")
+    """The versions in ``folder`` are the game's that moves them, even to a folder fenced since they were kept: the
+    mark made or touched now, never through a link (``OSError`` on one, before anything moves)."""
+    directory = os.open(folder, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    try:
+        mark = os.open(CLAIMED, os.O_WRONLY | os.O_CREAT | os.O_NOFOLLOW, 0o600, dir_fd=directory)
+        try:
+            os.utime(mark)
+        finally:
+            os.close(mark)
+    finally:
+        os.close(directory)
 
 
 def stale(folder: Path, root: Path) -> bool:
