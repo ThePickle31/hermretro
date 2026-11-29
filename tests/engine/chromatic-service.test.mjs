@@ -156,3 +156,36 @@ test("a service's status, and the inputs it refuses before any vendor run", asyn
   const outcomes = cases.map(([name, input]) => `${JSON.stringify(name)}: ${JSON.stringify(comparable(call(input), state))}`);
   await matches("refusals", `{\n${outcomes.join(",\n")}\n}\n`);
 });
+
+test("a flash or a play is refused when its ROM binding or play time is not one it takes", async (t) => {
+  const sha = "a".repeat(64);
+  const rom = { romPath: "game.gb", expectedSha256: sha, expectedSizeBytes: 0x8000 };
+  /** Each case on a service of its own that has just listed its devices, with the token of the first. */
+  const call = async (input, root) => {
+    const state = await stateRoot(t);
+    const service = new ChromaticService({ stateRoot: state, execute: SCENARIOS["a good answer"], now: () => NOW, ...TARGET });
+    try {
+      const [{ deviceToken }] = (await settled(service, { command: "list_devices" })).result.devices;
+      const started = service.execute({ requestId: "r1", deviceToken, confirm: true, ...input }, root === null ? null : state);
+      // A case that passes its checks starts an operation: only its command is kept, not the run it starts.
+      return { started: started.command };
+    } catch (error) {
+      return { refused: `${error.code}: ${error.message}` };
+    } finally {
+      service.close();
+    }
+  };
+  const cases = [
+    ["a flash with no ROM", { command: "flash", ...rom, romPath: undefined }],
+    ["a flash with no root", { command: "flash", ...rom }, null],
+    ["a flash with a digest in capitals", { command: "flash", ...rom, expectedSha256: sha.toUpperCase() }],
+    ["a flash of a ROM too small", { command: "flash", ...rom, expectedSizeBytes: 0x14f }],
+    ["a flash of a ROM over 8 MiB", { command: "flash", ...rom, expectedSizeBytes: 8 * 1024 * 1024 + 1 }],
+    ["a play of 0 seconds", { command: "play", ...rom, durationSeconds: 0 }],
+    ["a play of 301 seconds", { command: "play", ...rom, durationSeconds: 301 }],
+    ["a play with an unknown save mode", { command: "play", ...rom, saveMode: "shared" }],
+  ];
+  const outcomes = [];
+  for (const [name, input, root] of cases) outcomes.push(`${JSON.stringify(name)}: ${JSON.stringify(await call(input, root))}`);
+  await matches("rom-refusals", `{\n${outcomes.join(",\n")}\n}\n`);
+});
