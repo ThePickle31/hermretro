@@ -2,8 +2,8 @@
 import { z } from "zod";
 import { displayPng, renderContactSheetPng } from "../graphics/contact-sheet.js";
 import { EmulatorError } from "../emulator/emulator.js";
-import { emptyInput, emulatorColorCorrection, pathSchema } from "./schemas.js";
-import { emulatorSchemas } from "./emulator-schemas.js";
+import { emptyInput, pathSchema } from "./schemas.js";
+import { emulatorSchemas, emulatorColorCorrection } from "./emulator-schemas.js";
 import { changeSession, closeSession, readOnly, replaceSession } from "./annotations.js";
 
 // Two instances of the path schema: the SDK writes a schema used twice in one tool as a $ref to the first use, and

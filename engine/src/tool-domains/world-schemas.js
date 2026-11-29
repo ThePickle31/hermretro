@@ -3,7 +3,6 @@
 import { z } from "zod";
 import {
   boundedName,
-  coordinate,
   customProperties,
   dimension,
   direction,
@@ -12,6 +11,7 @@ import {
   scriptEventTarget,
   tileCoordinate,
 } from "./schemas.js";
+const coordinate = z.number().int().min(0).max(65_535);
 const collisionEdit = z
   .object({
     shape: z.enum(["tile", "rectangle"]),

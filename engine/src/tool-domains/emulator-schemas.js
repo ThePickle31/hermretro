@@ -5,14 +5,15 @@ import {
   MAX_EMULATOR_OAM_OBJECTS,
   MAX_EMULATOR_STEP_INPUTS,
   MAX_EMULATOR_STEP_SAMPLES,
+  MAX_EMULATOR_FRAMES,
 } from "../emulator/emulator.js";
-import {
-  emulatorButton,
-  emulatorColorCorrection,
-  frameCount,
-  imageLayoutSchema,
-  liveStateSelectors,
-} from "./schemas.js";
+import { imageLayoutSchema, liveStateSelectors, colorCorrectionOption } from "./schemas.js";
+const emulatorButton = z.enum(["a", "b", "up", "down", "left", "right", "start", "select"]);
+/** A step's frame count; the engine refuses 0 with a pointer to emulator_observe instead of a bare range error. */
+const frameCount = z.number().int().min(0).max(MAX_EMULATOR_FRAMES);
+export const emulatorColorCorrection = colorCorrectionOption.describe(
+  "none (default) returns the emulator's colors; chromatic shows color-hardware frames with the hermretro player's color correction, an approximation of the Chromatic's screen. A monochrome session, including a dual-mode cartridge run as DMG, keeps the emulator's colors. Sample hashes stay those of the native frames.",
+);
 const emulatorButtonSet = z
   .array(emulatorButton)
   .max(8)
