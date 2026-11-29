@@ -5,8 +5,8 @@
  * Embeds provider logos (page/shared/art/providers/): each belongs to its company, is used only to name its
  * provider and is not covered by the MIT licence; its source is beside it in page/shared/art/providers/index.js.
  * build: esbuild 0.28.2
- * sources: sha256 cd2a8df40e2f32f9a2056cb60a53ab710d572322809009761b06e7d97a917ee9
- * body: sha256 ef7ea1073de847d01216ddc0343f3ba09c3a91c3654679a687e9a8c359e9179c
+ * sources: sha256 fd7e7b16ac3fcb8ba831ff4a752e89da6c285f6a5add23fecb0be510e31f7981
+ * body: sha256 a38f76934951588ef0308420f9b0c47b73d30aed8e2727ec134982e564f22ee2
  */
 import{atom,Button,Codicon,CopyButton,Dialog,DialogContent,DialogFooter,DialogHeader,DialogTitle,host,Input,ListRow,MessageTextContent,PALETTE_AREA,randomUuid,ROUTES_AREA,SandboxedFrame,ScrollArea,SegmentedControl,
 SIDEBAR_NAV_AREA,Tip,useQuery,useQueryClient,useTheme,useValue}from"@hermes/plugin-sdk";import{createContext,memo,useCallback,useContext,useEffect,useId,useLayoutEffect,useMemo,useRef,useState}from"react";
@@ -4610,7 +4610,7 @@ page,shell}){const[chosen,setChosen]=useState(()=>storedTab(shell.ctx,page));con
 `tab:${page.id}`,id)}catch{}};return[tab?jsx("div",{"aria-label":`${page.label} tabs`,className:"cs-tabs",role:"tablist",children:page.tabs.map(item=>jsx("button",{"aria-selected":item.id===tab.id,className:item.
 id===tab.id?"on":"",onClick:()=>pick(item.id),role:"tab",type:"button",children:item.label},item.id))},"tabs"):null,page.Page?jsx(page.Page,{shell,tab:tab?.id??null},"page"):null,tab?jsxs("div",{className:"\
 cs-tab-body",role:"tabpanel",children:[jsx(tab.Page,{shell},tab.id)]},"tab"):null]}function PageView({page,shell}){return Array.isArray(page.tabs)?jsx(TabbedPage,{page,shell}):jsx(page.Page,{shell})}function useRemovedGames(){const queryClient=useQueryClient();useEffect(()=>on("games.removed",()=>{void queryClient.invalidateQueries({queryKey:[ID,"games"]});void queryClient.invalidateQueries({queryKey:[
-ID,"gameBuildStatus"]})}),[queryClient])}var GROUPS=[["new","New"],["fixed","Fixed"]];function Release({release,dated}){const groups=GROUPS.map(([kind,label3])=>[kind,label3,release.notes.filter(note=>note.kind===kind)]).filter(([,,notes])=>notes.
+ID,"gameBuildStatus"]});void queryClient.resetQueries({queryKey:[ID,"deviceInstall"]})}),[queryClient])}var GROUPS=[["new","New"],["fixed","Fixed"]];function Release({release,dated}){const groups=GROUPS.map(([kind,label3])=>[kind,label3,release.notes.filter(note=>note.kind===kind)]).filter(([,,notes])=>notes.
 length);const date=release.date?new Date(release.date).toLocaleDateString(void 0,{day:"numeric",month:"short"}):"";return jsxs("section",{className:"cs-upd-rel",children:[dated?jsxs("div",{className:"\
 cs-upd-relh",children:[jsx("b",{children:`v${release.version}`}),date?jsx("span",{children:date}):null]}):null,...groups.map(([kind,label3,notes])=>jsxs("div",{className:"cs-upd-grp",children:[jsx("sp\
 an",{className:"cs-upd-tag","data-kind":kind,children:label3}),jsx("ul",{children:notes.map((note,i)=>jsx("li",{children:note.text},i))})]},kind))]})}function ReleaseNotes({releases}){const shown=(releases??

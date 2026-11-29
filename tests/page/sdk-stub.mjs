@@ -4,7 +4,8 @@
 // queryKey, so a per-game query answers per game: scenario.player = key => answered(...key[3])); useQueryClient() gives
 // invalidateQueries (recorded in scenario.invalidated, its queryKey each time; nothing is read again) and
 // setQueryData(queryKey, value or updater) / getQueryData(queryKey) over one cache, scenario.queryData (a Map keyed by
-// JSON.stringify(queryKey)). Anything else from react-query is not here: add it.
+// JSON.stringify(queryKey)), and resetQueries (scenario[queryKey[1]] goes back to unread, recorded in scenario.reset).
+// Anything else from react-query is not here: add it.
 import { useSyncExternalStore } from 'react'
 import { jsx, jsxs } from 'react/jsx-runtime'
 
@@ -17,7 +18,7 @@ export const scenario = {
   events: {}, workspaces: [],
   // The query client's cache (setQueryData / getQueryData), keyed by JSON.stringify(queryKey), and the keys it was
   // asked to read again (invalidateQueries), in order.
-  queryData: new Map(), invalidated: []
+  queryData: new Map(), invalidated: [], reset: []
 }
 
 // Deliver a gateway event the way the app's tap does (contrib/events.ts): by type, then '*'.
@@ -117,6 +118,10 @@ export const useQuery = options => {
 
 export const useQueryClient = () => ({
   invalidateQueries: options => { scenario.invalidated.push(options?.queryKey ?? null) },
+  resetQueries: options => {
+    scenario.reset.push(options.queryKey)
+    delete scenario[options.queryKey[1]]
+  },
   cancelQueries: async () => {},
   getQueryData: queryKey => scenario.queryData.get(JSON.stringify(queryKey)),
   setQueryData: (queryKey, value) => {
