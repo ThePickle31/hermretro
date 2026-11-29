@@ -2,7 +2,7 @@
 // selector names, their labels, an authored collision rectangle and the WRAM ranges read together.
 import { fail } from "./source-debug-error.js";
 import { decodeResourceBytes } from "../project/resource-codec.js";
-import { MAX_EMULATOR_INSPECTION_BYTES } from "../emulator/emulator.js";
+import { MAX_EMULATOR_INSPECTION_BYTES } from "../emulator/emulator-limits.js";
 export const MAX_SOURCE_DEBUG_VARIABLES = 32;
 export const MAX_SOURCE_DEBUG_COLLISION_CELLS = 256;
 export const MAX_SOURCE_DEBUG_REFERENCES = 64;

@@ -3,6 +3,10 @@ import { constants } from "node:fs";
 import { lstat, open, realpath } from "node:fs/promises";
 import { z } from "zod";
 import { renderContactSheetPng } from "../graphics/contact-sheet.js";
+import { isPathWithinRoot } from "../platform.js";
+import { boundedPath, identifier, imageLayoutSchema, liveStateSelectors } from "./schemas.js";
+import { PNG_SIGNATURE } from "../shared/bytes.js";
+import { changeSession, readOnly } from "./annotations.js";
 import {
   MAX_EMULATOR_FRAMES,
   MAX_EMULATOR_CLIP_CUTS,
@@ -12,11 +16,7 @@ import {
   MAX_EMULATOR_REVIEW_ACTIONS,
   MAX_EMULATOR_REVIEW_IMAGES,
   MAX_EMULATOR_REVIEW_METADATA_BYTES,
-} from "../emulator/emulator.js";
-import { isPathWithinRoot } from "../platform.js";
-import { boundedPath, identifier, imageLayoutSchema, liveStateSelectors } from "./schemas.js";
-import { PNG_SIGNATURE } from "../shared/bytes.js";
-import { changeSession, readOnly } from "./annotations.js";
+} from "../emulator/emulator-limits.js";
 export const recordingPrefixPinSchema = z
   .object({
     eventCount: z.number().int().min(1).max(MAX_EMULATOR_RECORDING_EVENTS),

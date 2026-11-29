@@ -1,13 +1,13 @@
 {
  "manifest_schema": 1,
  "package_name": "hermretro-engine",
- "package_version": "2.0.22",
+ "package_version": "2.0.23",
  "distribution_directory_name": "engine",
- "file_count": 366,
+ "file_count": 369,
  "symlink_count": 0,
- "total_bytes": 32275884,
+ "total_bytes": 32276933,
  "suffix_counts": {
-  ".js": 180,
+  ".js": 183,
   ".md": 60,
   ".gbsres": 42,
   ".json": 21,
@@ -26,7 +26,7 @@
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "85fcfd2bc8b510527e2623cadd5458451784c53e842127e85067053cd38c7bc1",
+ "aggregate_sha256": "7e2a77dac7a5ad8febec6a38ed2e0175dff4075d9fdaed6a3153c1dd280fe303",
  "entries": [
   {
    "path": "LICENSE",
@@ -38,9 +38,9 @@
   {
    "path": "README.md",
    "type": "file",
-   "size": 14652,
+   "size": 14793,
    "mode": "0o644",
-   "sha256": "967e98db731edd7d52ab6e41defbefe7841afa29685c8a90b4952e9bf11deaa7"
+   "sha256": "914d75152e54493d0f41bc8484c9693eeedf69d7d00c6caddaf7ced42038607e"
   },
   {
    "path": "THIRD_PARTY_NOTICES.md",
@@ -115,9 +115,9 @@
   {
    "path": "dist/server.js",
    "type": "file",
-   "size": 2631896,
+   "size": 2631430,
    "mode": "0o644",
-   "sha256": "55566a3124b1c98cf7ba0f5dbb30cf317785e1c36fe259c171ebefb2896219a5"
+   "sha256": "1215f8b6da42c88d9f6f93a227e85c625c5fd4b0a607275e8c2356f676738808"
   },
   {
    "path": "docs/agent-guide.md",
@@ -1020,7 +1020,7 @@
    "type": "file",
    "size": 2866,
    "mode": "0o644",
-   "sha256": "0667a701de570a81064dfc57e5f97bb0e03e01eeb5319e1388d4c7cd9d94f389"
+   "sha256": "fb674c057b57118f69b5a1498e0ae721dd019a03ad420a8e128364aa892727e5"
   },
   {
    "path": "scripts/chromatic-runtime.mjs",
@@ -1613,9 +1613,9 @@
   {
    "path": "src/debug/source-debug-queries.js",
    "type": "file",
-   "size": 5555,
+   "size": 5562,
    "mode": "0o644",
-   "sha256": "53e2eaa1866d1af71231d9b78d40001c245ecdff14772091de53b716596e5f3d"
+   "sha256": "4c07376c79f601f04988850c2eeed514c2c67d84e8d24cce734ab6139785b348"
   },
   {
    "path": "src/debug/source-debug.js",
@@ -1772,6 +1772,20 @@
    "sha256": "169e6fec5e87ef1dc29007acb27daf88eaaeb554e564ac0dd7b8fb17f2703db6"
   },
   {
+   "path": "src/emulator/emulator-errors.js",
+   "type": "file",
+   "size": 998,
+   "mode": "0o644",
+   "sha256": "89c8efa04ba6bac813c146e51df401944714e6514318efa300e182e4f56a41fe"
+  },
+  {
+   "path": "src/emulator/emulator-limits.js",
+   "type": "file",
+   "size": 1328,
+   "mode": "0o644",
+   "sha256": "f2bedd79a62e56ead4621ee4f6a1c0a230969357debb069b88d5ca8472b8258f"
+  },
+  {
    "path": "src/emulator/emulator-session.js",
    "type": "file",
    "size": 13199,
@@ -1779,11 +1793,18 @@
    "sha256": "eb923c9e47e583adfcca8b843f2f6aaf353bbb2443d8926e9dbf86c3d42fe0ff"
   },
   {
+   "path": "src/emulator/emulator-validation.js",
+   "type": "file",
+   "size": 11398,
+   "mode": "0o644",
+   "sha256": "9b8beda958b9879a5eef94febdd0264fc2df5f6a812e41923c3a47950576e069"
+  },
+  {
    "path": "src/emulator/emulator.js",
    "type": "file",
-   "size": 72773,
+   "size": 60388,
    "mode": "0o644",
-   "sha256": "8a66ef960f0baa2a2e580083d2ca66a88a8026616bfc52af0d608270d592f3d9"
+   "sha256": "91720ca8eccd46a3834e3d8b85068cbd38dc1799878547e4b821ba266e77a7c5"
   },
   {
    "path": "src/emulator/playtest-errors.js",
@@ -2271,16 +2292,16 @@
   {
    "path": "src/tool-domains/emulator-schemas.js",
    "type": "file",
-   "size": 5958,
+   "size": 5965,
    "mode": "0o644",
-   "sha256": "10cce1073854955601b250d0424dfc8563d4631b87ead4bcf8fe154a093c9d29"
+   "sha256": "e0ec95cbe940b5e603c131539e7697ed6fdc531c5e3bac874df191bc54776896"
   },
   {
    "path": "src/tool-domains/emulator.js",
    "type": "file",
-   "size": 28120,
+   "size": 28127,
    "mode": "0o644",
-   "sha256": "0da5a12131f22e8cc9c8695babb20cfc6edc39fe8a75d4d1a098591e0e38c2a9"
+   "sha256": "5b288ea2259ea708b6689585de2af6cd34844be1aa2cf63b724c248b7f0a42d4"
   },
   {
    "path": "src/tool-domains/graphics-schemas.js",
@@ -2292,9 +2313,9 @@
   {
    "path": "src/tool-domains/playtest.js",
    "type": "file",
-   "size": 21665,
+   "size": 21672,
    "mode": "0o644",
-   "sha256": "53a22e7c7e9c1a7a04895696b8bb087d2a9ef4310a22eb5689be6b63d80a2623"
+   "sha256": "451e2979120e0f2bfa831cc9d44b41f3a8ebf230f29ddf6f0e226a0e3e527255"
   },
   {
    "path": "src/tool-domains/register.js",
@@ -2306,9 +2327,9 @@
   {
    "path": "src/tool-domains/results.js",
    "type": "file",
-   "size": 7874,
+   "size": 7881,
    "mode": "0o644",
-   "sha256": "6a709d97f7c0c58ffe9cea7176b5d32dbed160e9459dda405c3048b5b94be8ed"
+   "sha256": "1e4de44f62bb7a1e57070213e6a0c5ecba99ea1da01ff2679e0115b80acc5cce"
   },
   {
    "path": "src/tool-domains/schemas.js",
