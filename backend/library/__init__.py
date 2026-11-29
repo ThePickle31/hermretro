@@ -22,7 +22,8 @@ from .games import (
 )
 from .games import _json as read_json
 from .freshness import plays_game_rom, source_digest
-from .ownership import editable, engine_path
+from .ownership import chat_allowed, editable, engine_path
+from .layout import game_identity
 from .pipeline import after_build
 from .install_build import allowed as build_allowed
 from .install_build import record_test_build
@@ -43,12 +44,14 @@ __all__ = [
     "built_rom_sha256",
     "canonical_rom",
     "changes_paused",
+    "chat_allowed",
     "cover_path",
     "editable",
     "engine_path",
     "file_sha256",
     "folder_lock",
     "game_id",
+    "game_identity",
     "has_web_export",
     "install_record",
     "installed_rom",

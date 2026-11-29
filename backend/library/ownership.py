@@ -7,6 +7,9 @@ that keeps case apart keeps two folders differing only by case apart. Paths are 
 ``..`` is collapsed first (``path.resolve``), then links are followed.
 
 Pure functions over paths and a registry snapshot: no Hermes, broker or registry imports.
+
+``chat_allowed`` is the one rule for whether a game has a chat at all: a game without its source (installed so, or the
+edited copy Keep both kept of one) has none, on the page and in the backend alike.
 """
 
 from __future__ import annotations
@@ -14,7 +17,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-from . import layout, project
+from . import layout, play, project
 from .project import project_file
 
 
@@ -96,3 +99,11 @@ def editable(root: Path) -> bool:
         return any(root.glob("*.c")) or any(root.glob("src/**/*.c"))
     except OSError:
         return False
+
+
+def chat_allowed(root: Path) -> bool:
+    """Whether a game may have a chat: it is not a game without its source, installed so (``install.json``'s
+    ``mode`` ``game``) or kept from one (``play.rom_only_record``, the broker's game-only rule). A game-only remix
+    that later gains source files still has none; a game of the user's own keeps its chat, project file or not."""
+    root = Path(root)
+    return layout.state(root, layout.INSTALL_FILE).get("mode") != "game" and play.rom_only_record(root) is None

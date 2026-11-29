@@ -3,6 +3,9 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
+from .. import library
 from ..hermes import host
 from ..hermes.declare import hook
 from . import snapshots
@@ -63,7 +66,15 @@ def snapshot_after_build(
             bound = host._bound_game(conversation_id, session_id)
             if bound and bound["id"] == game and (stored := bound["session"].get("storedId")):
                 build_call = (stored, tool_call_id)
-        taken = snapshots.take(_snapshots_dir(), game, root, "build", build_ref=build_ref, build_call=build_call)
+        taken = snapshots.take(
+            _snapshots_dir(),
+            game,
+            root,
+            "build",
+            build_ref=build_ref,
+            build_call=build_call,
+            identity=library.game_identity(Path(root)),
+        )
         if taken.get("skipped"):
             logger.debug("hermretro: build snapshot of %s skipped: %s", root, taken["skipped"])
         else:

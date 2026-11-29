@@ -411,8 +411,9 @@ def make_installed_game(
 ) -> tuple[str, Path]:
     """A game installed from a link into the library, as ``installs.install`` puts one there: a ``make_game_repo``
     repository installed through its ``file://`` link (``source`` with its project; ``allow_build`` the user's consent
-    to build it, recorded, with no build run). ``chat`` binds it to that conversation id. Returns ``(library id,
-    folder)``."""
+    to build it, recorded, with no build run). ``chat`` binds it to that conversation id (for a game without its
+    source, which no chat may bind now, the binding an earlier hermretro made: ``bind_before``). Returns ``(library
+    id, folder)``."""
     from backend.library import installs  # the library's own install, imported where it is used
 
     registry = hermes_host._registry()
@@ -429,6 +430,25 @@ def make_installed_game(
     )
     root = Path(done["root"])
     identifier = registry.game_for_root(str(root))["id"]
-    if chat is not None:
+    if chat is not None and source:
         registry.bind(identifier, chat, hermes_host._profile_identity())
+    elif chat is not None:
+        bind_before(registry, identifier, chat)
     return identifier, root
+
+
+def bind_before(registry, identifier: str, stored: str) -> None:
+    """The binding of ``identifier`` to the conversation ``stored`` as an earlier hermretro made it, written straight
+    into the library: a game installed without its source kept one it may no longer get (``bindings.bind``
+    refuses it)."""
+    with registry._locked():
+        data = registry.load()
+        entry = data["games"][identifier]
+        entry["session"] = {
+            "storedId": stored,
+            "profile": hermes_host._profile_identity(),
+            "createdAt": 1.0,
+            "aliases": [],
+        }
+        entry["chat"] = {"conversationId": stored, "sessionId": stored, "profile": hermes_host._profile_identity()}
+        registry._save(data)

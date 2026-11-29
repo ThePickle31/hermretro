@@ -142,8 +142,9 @@ def playable_intact(root: Path) -> bool:
 
 def shell_artifacts(root: Path, artifacts: dict) -> dict:
     """The games RPC's ``rom``, ``webExport`` and ``web`` for a game the shell plays: the ROM it plays, as the page's
-    player reads a web export's (``web.sha256`` is what it plays). A game without its source has no other ROM: when
-    its checked ROM changed it has none. Unchanged for a game that plays its web export."""
+    player reads a web export's (``web.sha256`` is what it plays). It has no other ROM: none when its checked ROM
+    changed, or when ``build/game.gb[c]`` is gone (Delete Game), whatever else ``build/`` holds. Unchanged for a game
+    that plays its web export."""
     if not plays_in_shell(root):
         return artifacts
     found = verified(root)
@@ -158,9 +159,7 @@ def shell_artifacts(root: Path, artifacts: dict) -> dict:
         else None
     )
     web = {"sha256": rom["sha256"], "builtAt": rom["builtAt"]} if rom else None
-    if rom_only_record(root) is not None:
-        artifacts = {**artifacts, "rom": rom}
-    return {**artifacts, "webExport": web is not None, "web": web, "shell": True}
+    return {**artifacts, "rom": rom, "webExport": web is not None, "web": web, "shell": True}
 
 
 def _mtime(path: Path) -> float:

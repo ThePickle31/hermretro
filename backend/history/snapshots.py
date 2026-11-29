@@ -165,13 +165,13 @@ def _snapshot_id(value: str) -> bool:
     return value.isascii() and value.isdigit()
 
 
-def list_snapshots(base: Path, game: str, *, stored: str | None = None) -> list[dict]:
-    """Every snapshot of one game, newest first (without fingerprints)."""
+def list_snapshots(base: Path, game: str, *, stored: str | None = None, identity: str | None = None) -> list[dict]:
+    """Every snapshot of one game, newest first (without fingerprints); none of another game (``other_game``)."""
     folder = game_dir(base, game)
     listed = []
     for identifier in _ids(folder):
         meta = _read_meta(folder / identifier)
-        if meta is not None:
+        if meta is not None and not other_game(meta, identity):
             listed.append(public_snapshot(meta, identifier, stored))
     return listed
 
@@ -250,8 +250,11 @@ def take(
     build_call: tuple[str, str] | None = None,
     now_ms: int | None = None,
     keep: int = KEEP,
+    identity: str | None = None,
 ) -> dict:
-    """Snapshot the project under its history lock. Answers ``{id, created}`` or ``{skipped}`` at the size cap."""
+    """Snapshot the project under its history lock. Answers ``{id, created}`` or ``{skipped}`` at the size cap.
+    ``identity``: the game's own id (``game.json``'s), recorded so another game that takes its folder later never
+    lists or restores it (``other_game``)."""
     if reason not in REASONS:
         raise ValueError(f"unknown snapshot reason {reason!r}")
     root = Path(os.path.realpath(root))
@@ -260,8 +263,23 @@ def take(
     folder = game_dir(base, game)
     with _locked(folder):
         return _take_locked(
-            folder, game, root, walk(root), reason, now_ms, keep, build_ref=build_ref, build_call=build_call
+            folder,
+            game,
+            root,
+            walk(root),
+            reason,
+            now_ms,
+            keep,
+            build_ref=build_ref,
+            build_call=build_call,
+            identity=identity,
         )
+
+
+def other_game(meta: dict, identity: str | None) -> bool:
+    """Whether a snapshot is of another game than ``identity`` (one whose folder this game took): both named, and
+    not the same. A snapshot made before snapshots named their game counts as this game's."""
+    return isinstance(meta.get("identity"), str) and isinstance(identity, str) and meta["identity"] != identity
 
 
 def _take_locked(
@@ -277,6 +295,7 @@ def _take_locked(
     build_ref: str | None = None,
     build_call: tuple[str, str] | None = None,
     live: LiveTree | None = None,
+    identity: str | None = None,
 ) -> dict:
     if len(files) > MAX_FILES:
         return {"skipped": f"more than {MAX_FILES} files"}
@@ -288,7 +307,7 @@ def _take_locked(
     newest = next(iter(_ids(folder)), None)
     if newest is not None:
         meta = _read_meta(folder / newest)
-        if meta is not None and meta.get("fingerprint") == fingerprint:
+        if meta is not None and meta.get("fingerprint") == fingerprint and not other_game(meta, identity):
             try:
                 _read_snapshot(folder / newest, game)
             except SnapshotError:
@@ -331,6 +350,8 @@ def _take_locked(
         }
         if from_id:
             meta["from"] = from_id
+        if identity is not None:
+            meta["identity"] = identity
         if reason == "build":
             record_build(meta, occurrence, build_ref, build_call)
         _write_json(partial / META, meta)
@@ -408,8 +429,10 @@ def restore(
     build_ref: str | None = None,
     build_at: int | None = None,
     now_ms: int | None = None,
+    identity: str | None = None,
 ) -> dict:
-    """Validate, back up and restore under one history lock. A restore with problems keeps its backup and counts."""
+    """Validate, back up and restore under one history lock. A restore with problems keeps its backup and counts.
+    A snapshot of another game than ``identity`` (``other_game``) is no longer kept for this one."""
     identifier = str(identifier or "")
     if not _snapshot_id(identifier):
         raise SnapshotError("MISSING", "That build is no longer kept.")
@@ -423,6 +446,8 @@ def restore(
         except OSError as error:
             raise SnapshotError("NO_GAME", f"The registered project folder could not be opened ({error}).") from error
         meta, wanted, digests = _read_snapshot(folder / identifier, game)
+        if other_game(meta, identity):
+            raise SnapshotError("MISSING", "That build is no longer kept.")
         if (build_ref is not None and build_ref not in build_history(meta, "buildRefs")) or (
             build_at is not None and build_history(meta, "builds").count(build_at) != 1
         ):
@@ -433,7 +458,16 @@ def restore(
             if live.directories[""] != root_id:
                 raise OSError("The registered project folder changed")
             backup = _take_locked(
-                folder, game, root, current, "before-restore", now_ms, KEEP, from_id=identifier, live=live
+                folder,
+                game,
+                root,
+                current,
+                "before-restore",
+                now_ms,
+                KEEP,
+                from_id=identifier,
+                live=live,
+                identity=identity,
             )
         except OSError as error:
             raise SnapshotError("BACKUP_FAILED", f"The current project could not be backed up ({error}).") from error
