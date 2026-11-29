@@ -416,11 +416,11 @@ var require_codegen = __commonJS({
         const rhs = this.rhs === void 0 ? "" : ` = ${this.rhs}`;
         return `${varKind} ${this.name}${rhs};` + _n;
       }
-      optimizeNames(names, constants26) {
+      optimizeNames(names, constants27) {
         if (!names[this.name.str])
           return;
         if (this.rhs)
-          this.rhs = optimizeExpr(this.rhs, names, constants26);
+          this.rhs = optimizeExpr(this.rhs, names, constants27);
         return this;
       }
       get names() {
@@ -437,10 +437,10 @@ var require_codegen = __commonJS({
       render({ _n }) {
         return `${this.lhs} = ${this.rhs};` + _n;
       }
-      optimizeNames(names, constants26) {
+      optimizeNames(names, constants27) {
         if (this.lhs instanceof code_1.Name && !names[this.lhs.str] && !this.sideEffects)
           return;
-        this.rhs = optimizeExpr(this.rhs, names, constants26);
+        this.rhs = optimizeExpr(this.rhs, names, constants27);
         return this;
       }
       get names() {
@@ -501,8 +501,8 @@ var require_codegen = __commonJS({
       optimizeNodes() {
         return `${this.code}` ? this : void 0;
       }
-      optimizeNames(names, constants26) {
-        this.code = optimizeExpr(this.code, names, constants26);
+      optimizeNames(names, constants27) {
+        this.code = optimizeExpr(this.code, names, constants27);
         return this;
       }
       get names() {
@@ -531,12 +531,12 @@ var require_codegen = __commonJS({
         }
         return nodes.length > 0 ? this : void 0;
       }
-      optimizeNames(names, constants26) {
+      optimizeNames(names, constants27) {
         const { nodes } = this;
         let i = nodes.length;
         while (i--) {
           const n = nodes[i];
-          if (n.optimizeNames(names, constants26))
+          if (n.optimizeNames(names, constants27))
             continue;
           subtractNames(names, n.names);
           nodes.splice(i, 1);
@@ -589,12 +589,12 @@ var require_codegen = __commonJS({
           return void 0;
         return this;
       }
-      optimizeNames(names, constants26) {
+      optimizeNames(names, constants27) {
         var _a;
-        this.else = (_a = this.else) === null || _a === void 0 ? void 0 : _a.optimizeNames(names, constants26);
-        if (!(super.optimizeNames(names, constants26) || this.else))
+        this.else = (_a = this.else) === null || _a === void 0 ? void 0 : _a.optimizeNames(names, constants27);
+        if (!(super.optimizeNames(names, constants27) || this.else))
           return;
-        this.condition = optimizeExpr(this.condition, names, constants26);
+        this.condition = optimizeExpr(this.condition, names, constants27);
         return this;
       }
       get names() {
@@ -617,10 +617,10 @@ var require_codegen = __commonJS({
       render(opts) {
         return `for(${this.iteration})` + super.render(opts);
       }
-      optimizeNames(names, constants26) {
-        if (!super.optimizeNames(names, constants26))
+      optimizeNames(names, constants27) {
+        if (!super.optimizeNames(names, constants27))
           return;
-        this.iteration = optimizeExpr(this.iteration, names, constants26);
+        this.iteration = optimizeExpr(this.iteration, names, constants27);
         return this;
       }
       get names() {
@@ -656,10 +656,10 @@ var require_codegen = __commonJS({
       render(opts) {
         return `for(${this.varKind} ${this.name} ${this.loop} ${this.iterable})` + super.render(opts);
       }
-      optimizeNames(names, constants26) {
-        if (!super.optimizeNames(names, constants26))
+      optimizeNames(names, constants27) {
+        if (!super.optimizeNames(names, constants27))
           return;
-        this.iterable = optimizeExpr(this.iterable, names, constants26);
+        this.iterable = optimizeExpr(this.iterable, names, constants27);
         return this;
       }
       get names() {
@@ -701,11 +701,11 @@ var require_codegen = __commonJS({
         (_b = this.finally) === null || _b === void 0 ? void 0 : _b.optimizeNodes();
         return this;
       }
-      optimizeNames(names, constants26) {
+      optimizeNames(names, constants27) {
         var _a, _b;
-        super.optimizeNames(names, constants26);
-        (_a = this.catch) === null || _a === void 0 ? void 0 : _a.optimizeNames(names, constants26);
-        (_b = this.finally) === null || _b === void 0 ? void 0 : _b.optimizeNames(names, constants26);
+        super.optimizeNames(names, constants27);
+        (_a = this.catch) === null || _a === void 0 ? void 0 : _a.optimizeNames(names, constants27);
+        (_b = this.finally) === null || _b === void 0 ? void 0 : _b.optimizeNames(names, constants27);
         return this;
       }
       get names() {
@@ -1006,7 +1006,7 @@ var require_codegen = __commonJS({
     function addExprNames(names, from) {
       return from instanceof code_1._CodeOrName ? addNames(names, from.names) : names;
     }
-    function optimizeExpr(expr, names, constants26) {
+    function optimizeExpr(expr, names, constants27) {
       if (expr instanceof code_1.Name)
         return replaceName(expr);
       if (!canOptimize(expr))
@@ -1021,14 +1021,14 @@ var require_codegen = __commonJS({
         return items;
       }, []));
       function replaceName(n) {
-        const c = constants26[n.str];
+        const c = constants27[n.str];
         if (c === void 0 || names[n.str] !== 1)
           return n;
         delete names[n.str];
         return c;
       }
       function canOptimize(e) {
-        return e instanceof code_1._Code && e._items.some((c) => c instanceof code_1.Name && names[c.str] === 1 && constants26[c.str] !== void 0);
+        return e instanceof code_1._Code && e._items.some((c) => c instanceof code_1.Name && names[c.str] === 1 && constants27[c.str] !== void 0);
       }
     }
     function subtractNames(names, from) {
@@ -2990,7 +2990,7 @@ var require_compile = __commonJS({
       const schOrFunc = root.refs[ref];
       if (schOrFunc)
         return schOrFunc;
-      let _sch = resolve5.call(this, root, ref);
+      let _sch = resolve6.call(this, root, ref);
       if (_sch === void 0) {
         const schema2 = (_a = root.localRefs) === null || _a === void 0 ? void 0 : _a[ref];
         const { schemaId } = this.opts;
@@ -3017,7 +3017,7 @@ var require_compile = __commonJS({
     function sameSchemaEnv(s1, s2) {
       return s1.schema === s2.schema && s1.root === s2.root && s1.baseId === s2.baseId;
     }
-    function resolve5(root, ref) {
+    function resolve6(root, ref) {
       let sch;
       while (typeof (sch = this.refs[ref]) == "string")
         ref = sch;
@@ -3842,7 +3842,7 @@ var require_fast_uri = __commonJS({
       }
       return uri;
     }
-    function resolve5(baseURI, relativeURI, options) {
+    function resolve6(baseURI, relativeURI, options) {
       const schemelessOptions = options ? Object.assign({ scheme: "null" }, options) : { scheme: "null" };
       const {
         parsed: baseParsed,
@@ -4204,7 +4204,7 @@ var require_fast_uri = __commonJS({
     var fastUri = {
       SCHEMES,
       normalize,
-      resolve: resolve5,
+      resolve: resolve6,
       resolveComponent,
       equal,
       serialize,
@@ -7680,7 +7680,7 @@ var require_crc = __commonJS({
 var require_parser = __commonJS({
   "node_modules/pngjs/lib/parser.js"(exports, module) {
     "use strict";
-    var constants26 = require_constants();
+    var constants27 = require_constants();
     var CrcCalculator = require_crc();
     var Parser = module.exports = function(options, dependencies) {
       this._options = options;
@@ -7691,12 +7691,12 @@ var require_parser = __commonJS({
       this._palette = [];
       this._colorType = 0;
       this._chunks = {};
-      this._chunks[constants26.TYPE_IHDR] = this._handleIHDR.bind(this);
-      this._chunks[constants26.TYPE_IEND] = this._handleIEND.bind(this);
-      this._chunks[constants26.TYPE_IDAT] = this._handleIDAT.bind(this);
-      this._chunks[constants26.TYPE_PLTE] = this._handlePLTE.bind(this);
-      this._chunks[constants26.TYPE_tRNS] = this._handleTRNS.bind(this);
-      this._chunks[constants26.TYPE_gAMA] = this._handleGAMA.bind(this);
+      this._chunks[constants27.TYPE_IHDR] = this._handleIHDR.bind(this);
+      this._chunks[constants27.TYPE_IEND] = this._handleIEND.bind(this);
+      this._chunks[constants27.TYPE_IDAT] = this._handleIDAT.bind(this);
+      this._chunks[constants27.TYPE_PLTE] = this._handlePLTE.bind(this);
+      this._chunks[constants27.TYPE_tRNS] = this._handleTRNS.bind(this);
+      this._chunks[constants27.TYPE_gAMA] = this._handleGAMA.bind(this);
       this.read = dependencies.read;
       this.error = dependencies.error;
       this.metadata = dependencies.metadata;
@@ -7711,10 +7711,10 @@ var require_parser = __commonJS({
       };
     };
     Parser.prototype.start = function() {
-      this.read(constants26.PNG_SIGNATURE.length, this._parseSignature.bind(this));
+      this.read(constants27.PNG_SIGNATURE.length, this._parseSignature.bind(this));
     };
     Parser.prototype._parseSignature = function(data) {
-      let signature = constants26.PNG_SIGNATURE;
+      let signature = constants27.PNG_SIGNATURE;
       for (let i = 0; i < signature.length; i++) {
         if (data[i] !== signature[i]) {
           this.error(new Error("Invalid file signature"));
@@ -7731,7 +7731,7 @@ var require_parser = __commonJS({
         name3 += String.fromCharCode(data[i]);
       }
       let ancillary = Boolean(data[4] & 32);
-      if (!this._hasIHDR && type !== constants26.TYPE_IHDR) {
+      if (!this._hasIHDR && type !== constants27.TYPE_IHDR) {
         this.error(new Error("Expected IHDR on beggining"));
         return;
       }
@@ -7779,7 +7779,7 @@ var require_parser = __commonJS({
         this.error(new Error("Unsupported bit depth " + depth));
         return;
       }
-      if (!(colorType in constants26.COLORTYPE_TO_BPP_MAP)) {
+      if (!(colorType in constants27.COLORTYPE_TO_BPP_MAP)) {
         this.error(new Error("Unsupported color type"));
         return;
       }
@@ -7796,16 +7796,16 @@ var require_parser = __commonJS({
         return;
       }
       this._colorType = colorType;
-      let bpp = constants26.COLORTYPE_TO_BPP_MAP[this._colorType];
+      let bpp = constants27.COLORTYPE_TO_BPP_MAP[this._colorType];
       this._hasIHDR = true;
       this.metadata({
         width,
         height,
         depth,
         interlace: Boolean(interlace),
-        palette: Boolean(colorType & constants26.COLORTYPE_PALETTE),
-        color: Boolean(colorType & constants26.COLORTYPE_COLOR),
-        alpha: Boolean(colorType & constants26.COLORTYPE_ALPHA),
+        palette: Boolean(colorType & constants27.COLORTYPE_PALETTE),
+        color: Boolean(colorType & constants27.COLORTYPE_COLOR),
+        alpha: Boolean(colorType & constants27.COLORTYPE_ALPHA),
         bpp,
         colorType
       });
@@ -7829,7 +7829,7 @@ var require_parser = __commonJS({
     };
     Parser.prototype._parseTRNS = function(data) {
       this._crc.write(data);
-      if (this._colorType === constants26.COLORTYPE_PALETTE_COLOR) {
+      if (this._colorType === constants27.COLORTYPE_PALETTE_COLOR) {
         if (this._palette.length === 0) {
           this.error(new Error("Transparency chunk must be after palette"));
           return;
@@ -7843,10 +7843,10 @@ var require_parser = __commonJS({
         }
         this.palette(this._palette);
       }
-      if (this._colorType === constants26.COLORTYPE_GRAYSCALE) {
+      if (this._colorType === constants27.COLORTYPE_GRAYSCALE) {
         this.transColor([data.readUInt16BE(0)]);
       }
-      if (this._colorType === constants26.COLORTYPE_COLOR) {
+      if (this._colorType === constants27.COLORTYPE_COLOR) {
         this.transColor([
           data.readUInt16BE(0),
           data.readUInt16BE(2),
@@ -7860,7 +7860,7 @@ var require_parser = __commonJS({
     };
     Parser.prototype._parseGAMA = function(data) {
       this._crc.write(data);
-      this.gamma(data.readUInt32BE(0) / constants26.GAMMA_DIVISION);
+      this.gamma(data.readUInt32BE(0) / constants27.GAMMA_DIVISION);
       this._handleChunkEnd();
     };
     Parser.prototype._handleIDAT = function(length) {
@@ -7872,7 +7872,7 @@ var require_parser = __commonJS({
     };
     Parser.prototype._parseIDAT = function(length, data) {
       this._crc.write(data);
-      if (this._colorType === constants26.COLORTYPE_PALETTE_COLOR && this._palette.length === 0) {
+      if (this._colorType === constants27.COLORTYPE_PALETTE_COLOR && this._palette.length === 0) {
         throw new Error("Expected palette not found");
       }
       this.inflateData(data);
@@ -8360,9 +8360,9 @@ var require_parser_async = __commonJS({
 var require_bitpacker = __commonJS({
   "node_modules/pngjs/lib/bitpacker.js"(exports, module) {
     "use strict";
-    var constants26 = require_constants();
+    var constants27 = require_constants();
     module.exports = function(dataIn, width, height, options) {
-      let outHasAlpha = [constants26.COLORTYPE_COLOR_ALPHA, constants26.COLORTYPE_ALPHA].indexOf(
+      let outHasAlpha = [constants27.COLORTYPE_COLOR_ALPHA, constants27.COLORTYPE_ALPHA].indexOf(
         options.colorType
       ) !== -1;
       if (options.colorType === options.inputColorType) {
@@ -8382,11 +8382,11 @@ var require_bitpacker = __commonJS({
       }
       let data = options.bitDepth !== 16 ? dataIn : new Uint16Array(dataIn.buffer);
       let maxValue = 255;
-      let inBpp = constants26.COLORTYPE_TO_BPP_MAP[options.inputColorType];
+      let inBpp = constants27.COLORTYPE_TO_BPP_MAP[options.inputColorType];
       if (inBpp === 4 && !options.inputHasAlpha) {
         inBpp = 3;
       }
-      let outBpp = constants26.COLORTYPE_TO_BPP_MAP[options.colorType];
+      let outBpp = constants27.COLORTYPE_TO_BPP_MAP[options.colorType];
       if (options.bitDepth === 16) {
         maxValue = 65535;
         outBpp *= 2;
@@ -8410,24 +8410,24 @@ var require_bitpacker = __commonJS({
         let blue;
         let alpha = maxValue;
         switch (options.inputColorType) {
-          case constants26.COLORTYPE_COLOR_ALPHA:
+          case constants27.COLORTYPE_COLOR_ALPHA:
             alpha = data[inIndex + 3];
             red = data[inIndex];
             green = data[inIndex + 1];
             blue = data[inIndex + 2];
             break;
-          case constants26.COLORTYPE_COLOR:
+          case constants27.COLORTYPE_COLOR:
             red = data[inIndex];
             green = data[inIndex + 1];
             blue = data[inIndex + 2];
             break;
-          case constants26.COLORTYPE_ALPHA:
+          case constants27.COLORTYPE_ALPHA:
             alpha = data[inIndex + 1];
             red = data[inIndex];
             green = red;
             blue = red;
             break;
-          case constants26.COLORTYPE_GRAYSCALE:
+          case constants27.COLORTYPE_GRAYSCALE:
             red = data[inIndex];
             green = red;
             blue = red;
@@ -8460,8 +8460,8 @@ var require_bitpacker = __commonJS({
         for (let x = 0; x < width; x++) {
           let rgba = getRGBA(data, inIndex);
           switch (options.colorType) {
-            case constants26.COLORTYPE_COLOR_ALPHA:
-            case constants26.COLORTYPE_COLOR:
+            case constants27.COLORTYPE_COLOR_ALPHA:
+            case constants27.COLORTYPE_COLOR:
               if (options.bitDepth === 8) {
                 outData[outIndex] = rgba.red;
                 outData[outIndex + 1] = rgba.green;
@@ -8478,8 +8478,8 @@ var require_bitpacker = __commonJS({
                 }
               }
               break;
-            case constants26.COLORTYPE_ALPHA:
-            case constants26.COLORTYPE_GRAYSCALE: {
+            case constants27.COLORTYPE_ALPHA:
+            case constants27.COLORTYPE_GRAYSCALE: {
               let grayscale = (rgba.red + rgba.green + rgba.blue) / 3;
               if (options.bitDepth === 8) {
                 outData[outIndex] = grayscale;
@@ -8652,7 +8652,7 @@ var require_filter_pack = __commonJS({
 var require_packer = __commonJS({
   "node_modules/pngjs/lib/packer.js"(exports, module) {
     "use strict";
-    var constants26 = require_constants();
+    var constants27 = require_constants();
     var CrcStream = require_crc();
     var bitPacker = require_bitpacker();
     var filter = require_filter_pack();
@@ -8665,23 +8665,23 @@ var require_packer = __commonJS({
       options.inputHasAlpha = options.inputHasAlpha != null ? options.inputHasAlpha : true;
       options.deflateFactory = options.deflateFactory || zlib.createDeflate;
       options.bitDepth = options.bitDepth || 8;
-      options.colorType = typeof options.colorType === "number" ? options.colorType : constants26.COLORTYPE_COLOR_ALPHA;
-      options.inputColorType = typeof options.inputColorType === "number" ? options.inputColorType : constants26.COLORTYPE_COLOR_ALPHA;
+      options.colorType = typeof options.colorType === "number" ? options.colorType : constants27.COLORTYPE_COLOR_ALPHA;
+      options.inputColorType = typeof options.inputColorType === "number" ? options.inputColorType : constants27.COLORTYPE_COLOR_ALPHA;
       if ([
-        constants26.COLORTYPE_GRAYSCALE,
-        constants26.COLORTYPE_COLOR,
-        constants26.COLORTYPE_COLOR_ALPHA,
-        constants26.COLORTYPE_ALPHA
+        constants27.COLORTYPE_GRAYSCALE,
+        constants27.COLORTYPE_COLOR,
+        constants27.COLORTYPE_COLOR_ALPHA,
+        constants27.COLORTYPE_ALPHA
       ].indexOf(options.colorType) === -1) {
         throw new Error(
           "option color type:" + options.colorType + " is not supported at present"
         );
       }
       if ([
-        constants26.COLORTYPE_GRAYSCALE,
-        constants26.COLORTYPE_COLOR,
-        constants26.COLORTYPE_COLOR_ALPHA,
-        constants26.COLORTYPE_ALPHA
+        constants27.COLORTYPE_GRAYSCALE,
+        constants27.COLORTYPE_COLOR,
+        constants27.COLORTYPE_COLOR_ALPHA,
+        constants27.COLORTYPE_ALPHA
       ].indexOf(options.inputColorType) === -1) {
         throw new Error(
           "option input color type:" + options.inputColorType + " is not supported at present"
@@ -8705,7 +8705,7 @@ var require_packer = __commonJS({
     };
     Packer.prototype.filterData = function(data, width, height) {
       let packedData = bitPacker(data, width, height, this._options);
-      let bpp = constants26.COLORTYPE_TO_BPP_MAP[this._options.colorType];
+      let bpp = constants27.COLORTYPE_TO_BPP_MAP[this._options.colorType];
       let filteredData = filter(packedData, width, height, this._options, bpp);
       return filteredData;
     };
@@ -8725,8 +8725,8 @@ var require_packer = __commonJS({
     };
     Packer.prototype.packGAMA = function(gamma) {
       let buf = Buffer.alloc(4);
-      buf.writeUInt32BE(Math.floor(gamma * constants26.GAMMA_DIVISION), 0);
-      return this._packChunk(constants26.TYPE_gAMA, buf);
+      buf.writeUInt32BE(Math.floor(gamma * constants27.GAMMA_DIVISION), 0);
+      return this._packChunk(constants27.TYPE_gAMA, buf);
     };
     Packer.prototype.packIHDR = function(width, height) {
       let buf = Buffer.alloc(13);
@@ -8737,13 +8737,13 @@ var require_packer = __commonJS({
       buf[10] = 0;
       buf[11] = 0;
       buf[12] = 0;
-      return this._packChunk(constants26.TYPE_IHDR, buf);
+      return this._packChunk(constants27.TYPE_IHDR, buf);
     };
     Packer.prototype.packIDAT = function(data) {
-      return this._packChunk(constants26.TYPE_IDAT, data);
+      return this._packChunk(constants27.TYPE_IDAT, data);
     };
     Packer.prototype.packIEND = function() {
-      return this._packChunk(constants26.TYPE_IEND, null);
+      return this._packChunk(constants27.TYPE_IEND, null);
     };
   }
 });
@@ -8754,7 +8754,7 @@ var require_packer_async = __commonJS({
     "use strict";
     var util2 = __require("util");
     var Stream = __require("stream");
-    var constants26 = require_constants();
+    var constants27 = require_constants();
     var Packer = require_packer();
     var PackerAsync = module.exports = function(opt) {
       Stream.call(this);
@@ -8765,7 +8765,7 @@ var require_packer_async = __commonJS({
     };
     util2.inherits(PackerAsync, Stream);
     PackerAsync.prototype.pack = function(data, width, height, gamma) {
-      this.emit("data", Buffer.from(constants26.PNG_SIGNATURE));
+      this.emit("data", Buffer.from(constants27.PNG_SIGNATURE));
       this.emit("data", this._packer.packIHDR(width, height));
       if (gamma) {
         this.emit("data", this._packer.packGAMA(gamma));
@@ -9093,7 +9093,7 @@ var require_packer_sync = __commonJS({
     if (!zlib.deflateSync) {
       hasSyncZlib = false;
     }
-    var constants26 = require_constants();
+    var constants27 = require_constants();
     var Packer = require_packer();
     module.exports = function(metaData, opt) {
       if (!hasSyncZlib) {
@@ -9104,7 +9104,7 @@ var require_packer_sync = __commonJS({
       let options = opt || {};
       let packer = new Packer(options);
       let chunks = [];
-      chunks.push(Buffer.from(constants26.PNG_SIGNATURE));
+      chunks.push(Buffer.from(constants27.PNG_SIGNATURE));
       chunks.push(packer.packIHDR(metaData.width, metaData.height));
       if (metaData.gamma) {
         chunks.push(packer.packGAMA(metaData.gamma));
@@ -21394,7 +21394,7 @@ var Protocol = class {
           return;
         }
         const pollInterval = task2.pollInterval ?? this._options?.defaultTaskPollInterval ?? 1e3;
-        await new Promise((resolve5) => setTimeout(resolve5, pollInterval));
+        await new Promise((resolve6) => setTimeout(resolve6, pollInterval));
         options?.signal?.throwIfAborted();
       }
     } catch (error2) {
@@ -21411,7 +21411,7 @@ var Protocol = class {
    */
   request(request, resultSchema, options) {
     const { relatedRequestId, resumptionToken, onresumptiontoken, task, relatedTask } = options ?? {};
-    return new Promise((resolve5, reject2) => {
+    return new Promise((resolve6, reject2) => {
       const earlyReject = (error2) => {
         reject2(error2);
       };
@@ -21489,7 +21489,7 @@ var Protocol = class {
           if (!parseResult.success) {
             reject2(parseResult.error);
           } else {
-            resolve5(parseResult.data);
+            resolve6(parseResult.data);
           }
         } catch (error2) {
           reject2(error2);
@@ -21750,12 +21750,12 @@ var Protocol = class {
       }
     } catch {
     }
-    return new Promise((resolve5, reject2) => {
+    return new Promise((resolve6, reject2) => {
       if (signal.aborted) {
         reject2(new McpError(ErrorCode.InvalidRequest, "Request cancelled"));
         return;
       }
-      const timeoutId = setTimeout(resolve5, interval);
+      const timeoutId = setTimeout(resolve6, interval);
       signal.addEventListener("abort", () => {
         clearTimeout(timeoutId);
         reject2(new McpError(ErrorCode.InvalidRequest, "Request cancelled"));
@@ -22846,7 +22846,7 @@ var McpServer = class {
     let task = createTaskResult.task;
     const pollInterval = task.pollInterval ?? 5e3;
     while (task.status !== "completed" && task.status !== "failed" && task.status !== "cancelled") {
-      await new Promise((resolve5) => setTimeout(resolve5, pollInterval));
+      await new Promise((resolve6) => setTimeout(resolve6, pollInterval));
       const updatedTask = await extra.taskStore.getTask(taskId);
       if (!updatedTask) {
         throw new McpError(ErrorCode.InternalError, `Task ${taskId} not found during polling`);
@@ -23510,12 +23510,12 @@ var StdioServerTransport = class {
     this.onclose?.();
   }
   send(message2) {
-    return new Promise((resolve5) => {
+    return new Promise((resolve6) => {
       const json2 = serializeMessage(message2);
       if (this._stdout.write(json2)) {
-        resolve5();
+        resolve6();
       } else {
-        this._stdout.once("drain", resolve5);
+        this._stdout.once("drain", resolve6);
       }
     });
   }
@@ -29871,8 +29871,8 @@ function boundedLimit(value, fallback, maximum, label) {
 async function withProjectMutation(projectRoot, action, options = {}) {
   const previous = projectMutationQueues.get(projectRoot) ?? Promise.resolve();
   let release;
-  const pending = new Promise((resolve5) => {
-    release = resolve5;
+  const pending = new Promise((resolve6) => {
+    release = resolve6;
   });
   const tail = previous.catch(() => void 0).then(() => pending);
   projectMutationQueues.set(projectRoot, tail);
@@ -45918,11 +45918,11 @@ function processRunning(child) {
 }
 async function waitForProcessExit(child, timeoutMs) {
   if (!processRunning(child)) return true;
-  return new Promise((resolve5) => {
+  return new Promise((resolve6) => {
     const finish = (exited) => {
       clearTimeout(timer);
       child.off("exit", exitedListener);
-      resolve5(exited);
+      resolve6(exited);
     };
     const exitedListener = () => finish(true);
     const timer = setTimeout(() => finish(!processRunning(child)), timeoutMs);
@@ -46041,13 +46041,13 @@ async function runBuildCommand(command, args, options) {
   let closed = false;
   let forcedSettlement = false;
   let resolveClosed;
-  const childClosed = new Promise((resolve5) => {
-    resolveClosed = resolve5;
+  const childClosed = new Promise((resolve6) => {
+    resolveClosed = resolve6;
   });
   let resolveExecution;
   let rejectExecution;
-  const execution = new Promise((resolve5, reject2) => {
-    resolveExecution = resolve5;
+  const execution = new Promise((resolve6, reject2) => {
+    resolveExecution = resolve6;
     rejectExecution = reject2;
   });
   const finishExecution = (exitCode, signal, warning) => {
@@ -47010,7 +47010,7 @@ async function retryPlatformRename(projectRoot, source, destination, runtime, ex
       const retryable = isSystemError(error2, "EPERM") || isSystemError(error2, "EBUSY") || isSystemError(error2, "EACCES") || isSystemError(error2, "ENOTEMPTY");
       if (runtime.platform !== "win32" || !retryable || attempt + 1 >= attempts) throw error2;
       const delay3 = runtime.retryDelayMs * (attempt + 1);
-      if (delay3 > 0) await new Promise((resolve5) => setTimeout(resolve5, delay3));
+      if (delay3 > 0) await new Promise((resolve6) => setTimeout(resolve6, delay3));
     }
   }
 }
@@ -51148,7 +51148,7 @@ var PreviewRecordingBroker = class {
         );
         if (acknowledged && !this.busy) return;
         if (this.mono() >= close.deadline) throw new Error("Browser recording close acknowledgement is UNKNOWN.");
-        await new Promise((resolve5) => setTimeout(resolve5, 50));
+        await new Promise((resolve6) => setTimeout(resolve6, 50));
       }
     };
     try {
@@ -52238,10 +52238,10 @@ var PreviewFlashControl = class {
 
 // src/preview/loopback-listener.js
 async function listenLoopback(server, closedPort) {
-  const listen = (port) => new Promise((resolve5, reject2) => {
+  const listen = (port) => new Promise((resolve6, reject2) => {
     const ready = () => {
       server.off("error", failed);
-      resolve5();
+      resolve6();
     };
     const failed = (error2) => {
       server.off("error", failed);
@@ -53004,7 +53004,7 @@ var PreviewInputBroker = class {
       deliverBy: Date.now() + 2e3,
       leaseUntil: 0
     };
-    return new Promise((resolve5, reject2) => {
+    return new Promise((resolve6, reject2) => {
       const abort = () => this.cancel("The caller cancelled the browser input command.");
       const op = {
         viewId,
@@ -53012,7 +53012,7 @@ var PreviewInputBroker = class {
         delivered: false,
         cancelled: false,
         uncertain: false,
-        resolve: resolve5,
+        resolve: resolve6,
         reject: reject2,
         detach: () => signal?.removeEventListener("abort", abort),
         drains: []
@@ -53129,12 +53129,12 @@ var PreviewInputBroker = class {
         "The original browser has unresolved input release; its owner is retained.",
         op.command.id
       );
-    await new Promise((resolve5, reject2) => {
+    await new Promise((resolve6, reject2) => {
       const timer = setTimeout(() => this.expire(op), 1500);
       op.drains.push({
         resolve: () => {
           clearTimeout(timer);
-          resolve5();
+          resolve6();
         },
         reject: (error2) => {
           clearTimeout(timer);
@@ -53335,12 +53335,12 @@ var PreviewPlayerControl = class {
     if (view.pending) fail4("BUSY", "This browser view already has a save-state request in progress.");
     const command = { id: randomUUID14(), action };
     if (savedState !== void 0) command.state = savedState;
-    return new Promise((resolve5, reject2) => {
+    return new Promise((resolve6, reject2) => {
       const pending = {
         command,
         delivered: false,
         deadline: Date.now() + timeoutMs,
-        resolve: resolve5,
+        resolve: resolve6,
         reject: reject2,
         timer: setTimeout(() => {
           this.timeout(view, pending);
@@ -54464,7 +54464,7 @@ var WebPreviewService = class {
       await listenLoopback(server, this.#closedPort);
       const address = server.address();
       if (address === null || typeof address === "string" || address.address !== LOOPBACK_ADDRESS) {
-        await new Promise((resolve5) => server.close(() => resolve5()));
+        await new Promise((resolve6) => server.close(() => resolve6()));
         throw new Error("The game web preview could not bind its loopback listener.");
       }
       const status = {
@@ -54546,8 +54546,8 @@ var WebPreviewService = class {
   async #serialize(operation) {
     const previous = this.#operation;
     let release;
-    this.#operation = new Promise((resolve5) => {
-      release = resolve5;
+    this.#operation = new Promise((resolve6) => {
+      release = resolve6;
     });
     await previous;
     try {
@@ -54629,9 +54629,9 @@ var WebPreviewService = class {
     } finally {
       if (this.#disposed) active.annotations?.players?.recording?.dispose();
     }
-    const listener = new Promise((resolve5, rejectStop) => {
+    const listener = new Promise((resolve6, rejectStop) => {
       active.server.close((error2) => {
-        error2 ? rejectStop(error2) : resolve5();
+        error2 ? rejectStop(error2) : resolve6();
       });
       active.server.closeAllConnections();
     });
@@ -54942,7 +54942,7 @@ var NativeHelperProcess = class _NativeHelperProcess {
   }
   /** Test seam accepts an inert in-memory process adapter; production uses only launch(). */
   static async attach(child, onEvent) {
-    return new Promise((resolve5, reject2) => {
+    return new Promise((resolve6, reject2) => {
       let owner3, startup = Buffer.alloc(0), startupStderr = 0, settled = false, exited = false;
       let exitCode = null, exitSignal = null;
       const fail6 = (error2) => {
@@ -55058,7 +55058,7 @@ var NativeHelperProcess = class _NativeHelperProcess {
           settled = true;
           clearTimeout(timer);
           if (exited) owner3.observeExit(exitCode, exitSignal);
-          resolve5(owner3);
+          resolve6(owner3);
           if (startup.length > newline + 1) owner3.consume(startup.subarray(newline + 1));
         } catch {
           fail6(new NativeHelperError("Native capture helper returned an invalid startup message.", false));
@@ -55191,7 +55191,7 @@ var NativeHelperProcess = class _NativeHelperProcess {
     if ("requestId" in fields2 || "action" in fields2) throw new Error("Reserved native request fields.");
     const bytes2 = Buffer.from(JSON.stringify({ requestId: requestId2, action, ...fields2 }) + "\n");
     if (bytes2.length > MAX_REQUEST) throw new Error("Native capture request exceeds its bound.");
-    return new Promise((resolve5, reject2) => {
+    return new Promise((resolve6, reject2) => {
       const timer = setTimeout(
         () => {
           this.fail(
@@ -55204,7 +55204,7 @@ var NativeHelperProcess = class _NativeHelperProcess {
         action === "request_permission" ? 6e4 : 3e4
       );
       timer.unref?.();
-      this.pending = { id: requestId2, resolve: resolve5, reject: reject2, timer };
+      this.pending = { id: requestId2, resolve: resolve6, reject: reject2, timer };
       this.child.stdin.write(bytes2, (error2) => {
         if (error2) this.fail(new NativeHelperError("Native capture request could not be delivered.", true));
       });
@@ -55272,15 +55272,15 @@ var NativeHelperProcess = class _NativeHelperProcess {
       }
       this.child.stdin.end();
       if (!this.processClosed)
-        await new Promise((resolve5) => {
+        await new Promise((resolve6) => {
           const completed = () => {
             clearTimeout(timer);
-            resolve5();
+            resolve6();
           };
           const timer = setTimeout(() => {
             this.child.removeListener("close", completed);
             this.fail(new NativeHelperError("Native capture shutdown was not confirmed.", true));
-            resolve5();
+            resolve6();
           }, 5e3);
           timer.unref?.();
           this.child.once("close", completed);
@@ -55864,11 +55864,11 @@ var LinuxCaptureProcess = class _LinuxCaptureProcess {
       this.record.exitedAt = (/* @__PURE__ */ new Date()).toISOString();
     });
     const close = new Promise(
-      (resolve5) => child.once("close", () => {
+      (resolve6) => child.once("close", () => {
         this.closed = true;
         this.record.closedAt = (/* @__PURE__ */ new Date()).toISOString();
         clearTimeout(this.escalation);
-        resolve5();
+        resolve6();
       })
     );
     let stderrBytes = 0;
@@ -55932,10 +55932,10 @@ var LinuxCaptureProcess = class _LinuxCaptureProcess {
     try {
       return await Promise.race([
         this.finished,
-        new Promise((resolve5, reject2) => {
+        new Promise((resolve6, reject2) => {
           timer = setTimeout(() => {
             this.abort(new Error("Linux capture operation timed out."));
-            this.stop().then(resolve5, reject2);
+            this.stop().then(resolve6, reject2);
           }, maximumMs);
         })
       ]);
@@ -56177,8 +56177,8 @@ var LinuxNativeHelper = class _LinuxNativeHelper {
       throw new Error("The previous Linux producer must close before another can start.");
     const node = this.node, fd = await this.io.open(node);
     let resolveFirst;
-    const first = new Promise((resolve5) => {
-      resolveFirst = resolve5;
+    const first = new Promise((resolve6) => {
+      resolveFirst = resolve6;
     });
     let producer;
     const preview = new LinuxFrameStream((frame3) => {
@@ -57287,7 +57287,7 @@ var NativeDeviceCaptureService = class {
         frameWaiters: /* @__PURE__ */ new Set()
       };
       if (this.disposed || !this.options.isSelected(projectRoot, generation)) {
-        await new Promise((resolve5) => server.close(() => resolve5()));
+        await new Promise((resolve6) => server.close(() => resolve6()));
         throw new Error("Capture selection changed while opening.");
       }
       this.active = a;
@@ -57717,7 +57717,7 @@ var NativeDeviceCaptureService = class {
   }
   waitFrameChange(a, req, res, delay3) {
     if (a.frameWaiters.size >= MAX_FRAME_WAITERS) throw new HttpError(429, "Too many pending frame requests.");
-    return new Promise((resolve5) => {
+    return new Promise((resolve6) => {
       let settled = false, timer;
       const socket = req.socket;
       const finish = (open31) => {
@@ -57728,7 +57728,7 @@ var NativeDeviceCaptureService = class {
         res.off("close", closed);
         req.off("aborted", closed);
         socket.off("close", closed);
-        resolve5(open31);
+        resolve6(open31);
       };
       const changed = () => finish(true), closed = () => finish(false);
       a.frameWaiters.add(changed);
@@ -58174,8 +58174,8 @@ var NativeDeviceCaptureService = class {
   async shutdown(a) {
     if (a.closing) return a.closing;
     let ready;
-    a.closeReady = new Promise((resolve5) => {
-      ready = resolve5;
+    a.closeReady = new Promise((resolve6) => {
+      ready = resolve6;
     });
     a.closing = (async () => {
       if (a.polling) clearTimeout(a.polling);
@@ -58231,19 +58231,19 @@ var NativeDeviceCaptureService = class {
       } catch (error2) {
         remember(error2);
       }
-      const listenerClosed = new Promise((resolve5) => {
+      const listenerClosed = new Promise((resolve6) => {
         const timer = setTimeout(() => a.server.closeAllConnections(), 5e3);
         timer.unref?.();
         try {
           a.server.close((error2) => {
             clearTimeout(timer);
             if (error2) remember(error2);
-            resolve5();
+            resolve6();
           });
         } catch (error2) {
           clearTimeout(timer);
           remember(error2);
-          resolve5();
+          resolve6();
         }
         try {
           a.server.closeIdleConnections();
@@ -59355,22 +59355,8 @@ async function createSourceDebugContext(options) {
 }
 
 // src/emulator/emulator.js
-var import_pngjs12 = __toESM(require_png(), 1);
-import { createHash as createHash44, randomUUID as randomUUID19 } from "node:crypto";
-import {
-  accessSync,
-  appendFileSync,
-  closeSync as closeSync6,
-  constants as constants25,
-  existsSync,
-  fstatSync as fstatSync6,
-  lstatSync as lstatSync9,
-  openSync as openSync6,
-  readSync as readSync6,
-  realpathSync as realpathSync9,
-  statSync as statSync3
-} from "node:fs";
-import { basename as basename2, dirname as dirname4, extname, isAbsolute as isAbsolute4, relative as relative5, resolve as resolve4 } from "node:path";
+import { accessSync, appendFileSync, constants as constants26, existsSync as existsSync2, lstatSync as lstatSync10, realpathSync as realpathSync10, statSync as statSync4 } from "node:fs";
+import { basename as basename2, dirname as dirname5, extname as extname2, isAbsolute as isAbsolute4, resolve as resolve5 } from "node:path";
 
 // src/recording/recording-maintenance.js
 import { createHash as createHash42, randomUUID as randomUUID18 } from "node:crypto";
@@ -60725,9 +60711,15 @@ var EmulatorWorker = class {
   }
 };
 
+// src/emulator/emulator-paths.js
+import { randomUUID as randomUUID19 } from "node:crypto";
+import { existsSync, lstatSync as lstatSync9, realpathSync as realpathSync9, statSync as statSync3 } from "node:fs";
+import { dirname as dirname4, extname, relative as relative5, resolve as resolve4 } from "node:path";
+
 // src/emulator/emulator-validation.js
+var import_pngjs12 = __toESM(require_png(), 1);
 import { createHash as createHash43 } from "node:crypto";
-import { lstatSync as lstatSync8, readFileSync as readFileSync2 } from "node:fs";
+import { closeSync as closeSync6, constants as constants25, fstatSync as fstatSync6, lstatSync as lstatSync8, openSync as openSync6, readFileSync as readFileSync2, readSync as readSync6 } from "node:fs";
 import { resolve as resolve3 } from "node:path";
 var LOOK_ONLY_STEP = "A step advances at least one frame and samples its last; to look at the current frame without advancing, use emulator_observe, and to advance without images, set includeImages:false";
 function digestRom(validatedRom) {
@@ -61064,6 +61056,191 @@ function checkClipFrames(options) {
     }
   }
 }
+function validateObservation(paths, result, step) {
+  validateObservationExecution(result, step);
+  validateButtonSet(result.sampledButtons);
+  if (result.width !== 160 || result.height !== 144) {
+    throw new EmulatorError("The stepped observation must contain native 160\xD7144 framebuffers");
+  }
+  const sameButtons = (left, right) => [...left].sort().join(",") === [...right].sort().join(",");
+  const expected = step === void 0 ? [{ frame: result.startFrame }] : sampleFrames(result.startFrame, step.inputs);
+  const count3 = expected.length;
+  if (!Array.isArray(result.samples) || result.samples.length !== count3) {
+    throw new EmulatorError("The stepped observation did not return the requested bounded samples");
+  }
+  for (const [index, sample] of result.samples.entries()) {
+    if (sample === null || typeof sample !== "object" || sample.frame !== expected[index].frame || sample.inputIndex !== expected[index].inputIndex || sample.width !== 160 || sample.height !== 144 || typeof sample.pngBase64 !== "string" || sample.pngBase64.length > Math.ceil(MAX_EMULATOR_SAMPLE_BYTES / 3) * 4 || !/^[A-Za-z0-9+/]*={0,2}$/u.test(sample.pngBase64) || typeof sample.sha256 !== "string" || !/^[0-9a-f]{64}$/u.test(sample.sha256) || typeof sample.rgbaSha256 !== "string" || !/^[0-9a-f]{64}$/u.test(sample.rgbaSha256)) {
+      throw new EmulatorError("The stepped observation returned invalid sample metadata");
+    }
+    validateButtonSet(sample.sampledButtons);
+    if (index === count3 - 1 && !sameButtons(result.sampledButtons, sample.sampledButtons)) {
+      throw new EmulatorError("The observation's sampled buttons disagree with its final framebuffer sample");
+    }
+    if (step !== void 0 && !sameButtons(sample.sampledButtons, step.inputs[sample.inputIndex].buttons)) {
+      throw new EmulatorError("The sampled framebuffer does not describe the requested controller input");
+    }
+    const bytes2 = Buffer.from(sample.pngBase64, "base64");
+    if (bytes2.toString("base64") !== sample.pngBase64 || bytes2.length < 24 || bytes2.length > MAX_EMULATOR_SAMPLE_BYTES || !bytes2.subarray(0, 8).equals(PNG_SIGNATURE) || bytes2.readUInt32BE(16) !== 160 || bytes2.readUInt32BE(20) !== 144 || createHash43("sha256").update(bytes2).digest("hex") !== sample.sha256) {
+      throw new EmulatorError("The stepped observation failed PNG dimension or SHA-256 verification");
+    }
+    const decoded = import_pngjs12.PNG.sync.read(bytes2, { checkCRC: true });
+    if (createHash43("sha256").update(decoded.data).digest("hex") !== sample.rgbaSha256) {
+      throw new EmulatorError("The stepped observation failed RGBA framebuffer verification");
+    }
+    if (sample.path !== void 0) {
+      const filename = paths.resolve(sample.path, { existing: true });
+      const descriptor = openSync6(
+        filename,
+        constants25.O_RDONLY | (constants25.O_NOFOLLOW ?? 0) | (constants25.O_NONBLOCK ?? 0)
+      );
+      try {
+        const before = fstatSync6(descriptor);
+        if (!before.isFile() || before.size > MAX_EMULATOR_SAMPLE_BYTES) {
+          throw new EmulatorError("The retained stepped framebuffer exceeds its regular-file byte limit");
+        }
+        const buffer = Buffer.alloc(bytes2.length + 1);
+        let count4 = 0;
+        while (count4 < buffer.length) {
+          const read = readSync6(descriptor, buffer, count4, buffer.length - count4, count4);
+          if (read === 0) break;
+          count4 += read;
+        }
+        const after = fstatSync6(descriptor);
+        if (count4 !== bytes2.length || !buffer.subarray(0, count4).equals(bytes2) || before.size !== after.size || before.mtimeMs !== after.mtimeMs || paths.resolve(sample.path, { existing: true }) !== filename) {
+          throw new EmulatorError("The retained stepped framebuffer differs from the returned image");
+        }
+      } finally {
+        closeSync6(descriptor);
+      }
+      sample.path = filename;
+    }
+  }
+}
+
+// src/emulator/emulator-paths.js
+var EmulatorPaths = class {
+  projectRoot;
+  #platform;
+  #maintenance;
+  constructor(projectRoot, platform, maintenance) {
+    this.projectRoot = projectRoot;
+    this.#platform = platform;
+    this.#maintenance = maintenance;
+  }
+  resolve(path84, options) {
+    if (typeof path84 !== "string" || path84.trim().length === 0) {
+      throw new EmulatorError("An emulator ROM or output path must be a non-empty string");
+    }
+    try {
+      assertSafePlatformPath(path84, this.#platform);
+    } catch (error2) {
+      const reason = error2 instanceof Error ? error2.message : String(error2);
+      throw new EmulatorError(`The emulator path is not safe: ${reason}`, { cause: error2 });
+    }
+    const candidate = resolve4(this.projectRoot, path84);
+    let resolvedPath;
+    try {
+      if (options.existing) {
+        resolvedPath = realpathSync9(candidate);
+        if (!statSync3(resolvedPath).isFile()) {
+          throw new Error("not a regular file");
+        }
+      } else {
+        let ancestor = candidate;
+        while (!existsSync(ancestor)) {
+          const parent = dirname4(ancestor);
+          if (parent === ancestor) {
+            throw new Error("no existing parent directory");
+          }
+          ancestor = parent;
+        }
+        const resolvedAncestor = realpathSync9(ancestor);
+        resolvedPath = resolve4(resolvedAncestor, relative5(ancestor, candidate));
+      }
+    } catch (error2) {
+      throw new EmulatorError(`The emulator path is not accessible: ${candidate}`, {
+        cause: error2
+      });
+    }
+    if (!isPathWithinRoot(this.projectRoot, resolvedPath, this.#platform)) {
+      throw new EmulatorError(`The emulator path must remain inside ${this.projectRoot}`);
+    }
+    return resolvedPath;
+  }
+  rom(romPath) {
+    const validatedRom = this.resolve(romPath, { existing: true });
+    if (![".gb", ".gbc"].includes(extname(validatedRom).toLowerCase())) {
+      throw new EmulatorError("The emulator requires an existing .gb or .gbc ROM");
+    }
+    return validatedRom;
+  }
+  recordingDirectory(path84) {
+    const resolved = this.resolve(path84, { existing: false });
+    if (!existsSync(resolved) || !statSync3(resolved).isDirectory()) {
+      throw new EmulatorError("recordingPath must name an existing recording directory");
+    }
+    return existsSync(resolve4(resolved, ".recording-archive.json")) || this.#maintenance.isArchived(resolved) ? this.#maintenance.resolveRecording(resolved) : resolved;
+  }
+  artifactsRoot() {
+    const lexicalRoot = resolve4(this.projectRoot, "artifacts");
+    try {
+      const entry = lstatSync9(lexicalRoot);
+      if (entry.isSymbolicLink() || !entry.isDirectory()) {
+        throw new EmulatorError(
+          "The top-level artifacts directory must not be a symbolic link, junction, or redirected path"
+        );
+      }
+    } catch (error2) {
+      if (!(error2 instanceof Error && "code" in error2 && error2.code === "ENOENT")) throw error2;
+    }
+    const canonicalRoot = this.resolve(lexicalRoot, { existing: false });
+    if (!isPathWithinRoot(lexicalRoot, canonicalRoot, this.#platform) || !isPathWithinRoot(canonicalRoot, lexicalRoot, this.#platform)) {
+      throw new EmulatorError(
+        "The top-level artifacts directory must not be a symbolic link, junction, or redirected path"
+      );
+    }
+    return lexicalRoot;
+  }
+  /** Recordings, archives and archive references are inventoried byte for byte: a new recording goes outside them. */
+  assertRecordingDestination(outputPath) {
+    const refused = new EmulatorError(
+      "A recording output directory must not be inside another recording, the recording archives or an archived recording's reference"
+    );
+    if (this.#maintenance.isArchived(outputPath) || isPathWithinRoot(resolve4(this.projectRoot, "artifacts", ".recording-access"), outputPath, this.#platform))
+      throw refused;
+    for (let folder = dirname4(outputPath); isPathWithinRoot(this.projectRoot, folder, this.#platform); folder = dirname4(folder)) {
+      if (existsSync(resolve4(folder, "recording.json")) || existsSync(resolve4(folder, ".recording-archive.json")))
+        throw refused;
+      if (folder === this.projectRoot) break;
+    }
+  }
+  recordingOptions(value) {
+    if (value === void 0 || value === false) return void 0;
+    if (value === null || typeof value !== "object" || Array.isArray(value)) {
+      throw new EmulatorError("The recording option must be an object or false");
+    }
+    const bounds = {
+      sampleEveryFrames: [1, MAX_EMULATOR_FRAMES],
+      recentFrameCount: [1, MAX_EMULATOR_RECENT_FRAMES],
+      maxBytes: [64 * 1024, MAX_EMULATOR_RECORDING_BYTES],
+      maxFrames: [1, MAX_EMULATOR_RECORDING_FRAMES],
+      maxWallTimeMs: [1, MAX_EMULATOR_RECORDING_WALL_MS]
+    };
+    for (const [key, item] of Object.entries(value)) {
+      if (key === "outputPath") continue;
+      const bound = bounds[key];
+      if (bound === void 0) throw new EmulatorError(`Unknown recording option: ${key}`);
+      validateInteger(item, key, bound[0], bound[1]);
+    }
+    const outputPath = this.resolve(value.outputPath ?? `artifacts/playtests/session-${randomUUID19()}`, {
+      existing: false
+    });
+    if (existsSync(outputPath))
+      throw new EmulatorError("A recording output directory must be new; existing attempts are never overwritten");
+    this.assertRecordingDestination(outputPath);
+    return { ...value, outputPath };
+  }
+};
 
 // src/emulator/emulator.js
 var EmulatorService = class {
@@ -61073,6 +61250,7 @@ var EmulatorService = class {
   #requestTimeoutMs;
   #platform;
   #worker;
+  #paths;
   #nextRequestId = 1;
   #activeRomPath;
   #activeRomDigest;
@@ -61094,8 +61272,8 @@ var EmulatorService = class {
     this.#platform = options.platform ?? process.platform;
     const configuredRoot = options.projectRoot ?? process.env.GB_STUDIO_PROJECT_ROOT ?? process.cwd();
     try {
-      this.projectRoot = realpathSync9(resolve4(configuredRoot));
-      if (!statSync3(this.projectRoot).isDirectory()) {
+      this.projectRoot = realpathSync10(resolve5(configuredRoot));
+      if (!statSync4(this.projectRoot).isDirectory()) {
         throw new Error("not a directory");
       }
     } catch (error2) {
@@ -61104,30 +61282,31 @@ var EmulatorService = class {
       });
     }
     this.#recordingMaintenance = new RecordingMaintenance(this.projectRoot);
+    this.#paths = new EmulatorPaths(this.projectRoot, this.#platform, this.#recordingMaintenance);
     const bundledWorker = enginePath("scripts/emulator_worker.py");
-    this.#workerPath = resolve4(options.workerPath ?? bundledWorker);
-    const packageRoot = dirname4(dirname4(bundledWorker));
+    this.#workerPath = resolve5(options.workerPath ?? bundledWorker);
+    const packageRoot = dirname5(dirname5(bundledWorker));
     const configuredToolchain = options.toolchainRoot ?? process.env.GB_STUDIO_TOOLCHAIN_ROOT;
     let toolchainRoot = packageRoot;
     if (configuredToolchain) {
       try {
-        toolchainRoot = realpathSync9(resolve4(configuredToolchain));
-        if (!statSync3(toolchainRoot).isDirectory()) {
+        toolchainRoot = realpathSync10(resolve5(configuredToolchain));
+        if (!statSync4(toolchainRoot).isDirectory()) {
           throw new Error("not a directory");
         }
-        const localDirectory = resolve4(toolchainRoot, ".local");
-        if (existsSync(localDirectory)) {
-          const canonicalLocal = realpathSync9(localDirectory);
+        const localDirectory = resolve5(toolchainRoot, ".local");
+        if (existsSync2(localDirectory)) {
+          const canonicalLocal = realpathSync10(localDirectory);
           if (canonicalLocal !== localDirectory) {
-            if (basename2(canonicalLocal) !== ".local" || !statSync3(canonicalLocal).isDirectory()) {
+            if (basename2(canonicalLocal) !== ".local" || !statSync4(canonicalLocal).isDirectory()) {
               throw new Error("invalid linked .local directory");
             }
-            toolchainRoot = dirname4(canonicalLocal);
+            toolchainRoot = dirname5(canonicalLocal);
           }
         }
       } catch (error2) {
         if (error2 && typeof error2 === "object" && "code" in error2 && error2.code === "ENOENT") {
-          toolchainRoot = resolve4(configuredToolchain);
+          toolchainRoot = resolve5(configuredToolchain);
         } else {
           throw new EmulatorError(`The emulator toolchain root is invalid: ${configuredToolchain}`, { cause: error2 });
         }
@@ -61137,10 +61316,10 @@ var EmulatorService = class {
     if (!isAbsolute4(configuredPython)) {
       throw new EmulatorError("The emulator Python executable must be an absolute path");
     }
-    if (this.#platform === "win32" && extname(configuredPython).toLowerCase() !== ".exe") {
+    if (this.#platform === "win32" && extname2(configuredPython).toLowerCase() !== ".exe") {
       throw new EmulatorError("The Windows emulator Python executable must be an absolute .exe path");
     }
-    this.#pythonPath = resolve4(configuredPython);
+    this.#pythonPath = resolve5(configuredPython);
     this.#requestTimeoutMs = options.requestTimeoutMs ?? 6e4;
     if (!Number.isSafeInteger(this.#requestTimeoutMs) || this.#requestTimeoutMs < 1) {
       throw new EmulatorError("Emulator requestTimeoutMs must be a positive integer");
@@ -61152,7 +61331,7 @@ var EmulatorService = class {
   }
   async run(romPath, options = {}, signal) {
     if (signal?.aborted) throw new EmulatorError("The emulator open request was cancelled before execution");
-    const validatedRom = this.#resolveRom(romPath);
+    const validatedRom = this.#paths.rom(romPath);
     const initialFrames = options.initialFrames ?? 120;
     validateFrames(initialFrames, 0);
     if (options.cgb !== void 0 && typeof options.cgb !== "boolean") {
@@ -61161,7 +61340,7 @@ var EmulatorService = class {
     if (options.restart !== void 0 && typeof options.restart !== "boolean") {
       throw new EmulatorError("The restart option must be a boolean");
     }
-    const recording = this.#validateRecordingOptions(options.recording);
+    const recording = this.#paths.recordingOptions(options.recording);
     const romDigest = digestRom(validatedRom);
     this.#assertWorkerOpen();
     if (options.restart !== true && recording === void 0 && this.active && this.#activeRomPath === validatedRom && this.#activeRomDigest === romDigest && (options.cgb === void 0 || options.cgb === this.#activeColorMode)) {
@@ -61196,7 +61375,7 @@ var EmulatorService = class {
     if (options.sessionId !== void 0 && (typeof options.sessionId !== "string" || !/^[0-9a-f]{32}$/u.test(options.sessionId))) {
       throw new EmulatorError("Replay sessionId must be a recording's 32-character session id");
     }
-    const validatedRom = this.#resolveRom(romPath);
+    const validatedRom = this.#paths.rom(romPath);
     if (options.toActionIndex !== void 0)
       validateInteger(options.toActionIndex, "toActionIndex", 0, Number.MAX_SAFE_INTEGER);
     if (options.onDivergence !== void 0 && !["stop", "continue"].includes(options.onDivergence)) {
@@ -61205,7 +61384,7 @@ var EmulatorService = class {
     const source = this.#recordingSelection(
       options.recordingPath === void 0 && this.#replaySource !== void 0 ? { ...this.#replaySource, ...options.branchId === void 0 ? {} : { branchId: options.branchId } } : options
     );
-    const recording = this.#validateRecordingOptions(options.recording ?? {});
+    const recording = this.#paths.recordingOptions(options.recording ?? {});
     const romDigest = digestRom(validatedRom);
     this.#assertWorkerOpen();
     const replayed = await this.#openSession(
@@ -61239,14 +61418,7 @@ var EmulatorService = class {
   }
   /** The SHA-256 of the ROM run and replay would open for romPath, validated as they validate it. */
   romSha256(romPath) {
-    return digestRom(this.#resolveRom(romPath));
-  }
-  #resolveRom(romPath) {
-    const validatedRom = this.#resolvePath(romPath, { existing: true });
-    if (![".gb", ".gbc"].includes(extname(validatedRom).toLowerCase())) {
-      throw new EmulatorError("The emulator requires an existing .gb or .gbc ROM");
-    }
-    return validatedRom;
+    return digestRom(this.#paths.rom(romPath));
   }
   /** End the current session and start the worker's next one: a ROM opened or a recording replayed. */
   async #openSession(method, params, { validatedRom, romDigest, recording, signal, timeoutMs }) {
@@ -61369,7 +61541,7 @@ var EmulatorService = class {
     const origin = options.recordingPath ?? this.#checkpointRecordings.get(options.checkpointId);
     return this.#request("checkpoint_restore", {
       checkpointId: options.checkpointId,
-      ...origin === void 0 ? {} : { recordingPath: this.#resolveDirectory(origin) }
+      ...origin === void 0 ? {} : { recordingPath: this.#paths.recordingDirectory(origin) }
     });
   }
   async recordingStatus(options = {}) {
@@ -61441,8 +61613,8 @@ var EmulatorService = class {
     return this.#request("recording_stop", { ...options });
   }
   async clip(options) {
-    const outputPath = this.#resolvePath(options.outputPath, { existing: false });
-    if (extname(outputPath).toLowerCase() !== ".gif" || existsSync(outputPath)) {
+    const outputPath = this.#paths.resolve(options.outputPath, { existing: false });
+    if (extname2(outputPath).toLowerCase() !== ".gif" || existsSync2(outputPath)) {
       throw new EmulatorError("A clip requires a new .gif output path; existing files are never overwritten");
     }
     const selection = this.#recordingSelection(options);
@@ -61454,7 +61626,7 @@ var EmulatorService = class {
     if (isPathWithinRoot(recordingRoot, outputPath, this.#platform)) {
       assertRecordingPackageProtection(recordingRoot);
     } else {
-      const generatedRoot = this.#unredirectedArtifactsRoot();
+      const generatedRoot = this.#paths.artifactsRoot();
       if (!isPathWithinRoot(generatedRoot, outputPath, this.#platform)) {
         throw new EmulatorError(
           "Clips must be written inside their recording directory or the authorized artifacts directory"
@@ -61504,7 +61676,7 @@ var EmulatorService = class {
         ...result.recordingSpan === void 0 ? {} : { recordingSpan: result.recordingSpan }
       };
       if (signal?.aborted) throw new EmulatorError("The stepped action completed before cancellation cleanup");
-      this.#validateObservation(result, step);
+      validateObservation(this.#paths, result, step);
       execution.sampledButtons = result.sampledButtons;
       return { ...result, execution };
     } catch (error2) {
@@ -61550,68 +61722,8 @@ var EmulatorService = class {
   /** Encode the current framebuffer in memory, without ticking or journaling. */
   async observe() {
     const result = await this.#request("observe", {});
-    this.#validateObservation(result);
+    validateObservation(this.#paths, result);
     return result;
-  }
-  #validateObservation(result, step) {
-    validateObservationExecution(result, step);
-    validateButtonSet(result.sampledButtons);
-    if (result.width !== 160 || result.height !== 144) {
-      throw new EmulatorError("The stepped observation must contain native 160\xD7144 framebuffers");
-    }
-    const sameButtons = (left, right) => [...left].sort().join(",") === [...right].sort().join(",");
-    const expected = step === void 0 ? [{ frame: result.startFrame }] : sampleFrames(result.startFrame, step.inputs);
-    const count3 = expected.length;
-    if (!Array.isArray(result.samples) || result.samples.length !== count3) {
-      throw new EmulatorError("The stepped observation did not return the requested bounded samples");
-    }
-    for (const [index, sample] of result.samples.entries()) {
-      if (sample === null || typeof sample !== "object" || sample.frame !== expected[index].frame || sample.inputIndex !== expected[index].inputIndex || sample.width !== 160 || sample.height !== 144 || typeof sample.pngBase64 !== "string" || sample.pngBase64.length > Math.ceil(MAX_EMULATOR_SAMPLE_BYTES / 3) * 4 || !/^[A-Za-z0-9+/]*={0,2}$/u.test(sample.pngBase64) || typeof sample.sha256 !== "string" || !/^[0-9a-f]{64}$/u.test(sample.sha256) || typeof sample.rgbaSha256 !== "string" || !/^[0-9a-f]{64}$/u.test(sample.rgbaSha256)) {
-        throw new EmulatorError("The stepped observation returned invalid sample metadata");
-      }
-      validateButtonSet(sample.sampledButtons);
-      if (index === count3 - 1 && !sameButtons(result.sampledButtons, sample.sampledButtons)) {
-        throw new EmulatorError("The observation's sampled buttons disagree with its final framebuffer sample");
-      }
-      if (step !== void 0 && !sameButtons(sample.sampledButtons, step.inputs[sample.inputIndex].buttons)) {
-        throw new EmulatorError("The sampled framebuffer does not describe the requested controller input");
-      }
-      const bytes2 = Buffer.from(sample.pngBase64, "base64");
-      if (bytes2.toString("base64") !== sample.pngBase64 || bytes2.length < 24 || bytes2.length > MAX_EMULATOR_SAMPLE_BYTES || !bytes2.subarray(0, 8).equals(PNG_SIGNATURE) || bytes2.readUInt32BE(16) !== 160 || bytes2.readUInt32BE(20) !== 144 || createHash44("sha256").update(bytes2).digest("hex") !== sample.sha256) {
-        throw new EmulatorError("The stepped observation failed PNG dimension or SHA-256 verification");
-      }
-      const decoded = import_pngjs12.PNG.sync.read(bytes2, { checkCRC: true });
-      if (createHash44("sha256").update(decoded.data).digest("hex") !== sample.rgbaSha256) {
-        throw new EmulatorError("The stepped observation failed RGBA framebuffer verification");
-      }
-      if (sample.path !== void 0) {
-        const filename = this.#resolvePath(sample.path, { existing: true });
-        const descriptor = openSync6(
-          filename,
-          constants25.O_RDONLY | (constants25.O_NOFOLLOW ?? 0) | (constants25.O_NONBLOCK ?? 0)
-        );
-        try {
-          const before = fstatSync6(descriptor);
-          if (!before.isFile() || before.size > MAX_EMULATOR_SAMPLE_BYTES) {
-            throw new EmulatorError("The retained stepped framebuffer exceeds its regular-file byte limit");
-          }
-          const buffer = Buffer.alloc(bytes2.length + 1);
-          let count4 = 0;
-          while (count4 < buffer.length) {
-            const read = readSync6(descriptor, buffer, count4, buffer.length - count4, count4);
-            if (read === 0) break;
-            count4 += read;
-          }
-          const after = fstatSync6(descriptor);
-          if (count4 !== bytes2.length || !buffer.subarray(0, count4).equals(bytes2) || before.size !== after.size || before.mtimeMs !== after.mtimeMs || this.#resolvePath(sample.path, { existing: true }) !== filename) {
-            throw new EmulatorError("The retained stepped framebuffer differs from the returned image");
-          }
-        } finally {
-          closeSync6(descriptor);
-        }
-        sample.path = filename;
-      }
-    }
   }
   async input(button, action, frames) {
     if (!EMULATOR_BUTTONS.includes(button)) {
@@ -61633,8 +61745,8 @@ var EmulatorService = class {
     });
   }
   async capture(outputPath) {
-    const validatedOutput = this.#resolvePath(outputPath, { existing: false });
-    if (extname(validatedOutput).toLowerCase() !== ".png") {
+    const validatedOutput = this.#paths.resolve(outputPath, { existing: false });
+    if (extname2(validatedOutput).toLowerCase() !== ".png") {
       throw new EmulatorError("Emulator screenshots must use the .png extension");
     }
     return this.#request("screenshot", { outputPath: validatedOutput });
@@ -61655,8 +61767,8 @@ var EmulatorService = class {
         throw new EmulatorError(`Emulator checkpoint ${index} requires an actions array`);
       }
       actions.push(...checkpoint.actions);
-      const outputPath = this.#resolvePath(checkpoint.outputPath, { existing: false });
-      if (extname(outputPath).toLowerCase() !== ".png") {
+      const outputPath = this.#paths.resolve(checkpoint.outputPath, { existing: false });
+      if (extname2(outputPath).toLowerCase() !== ".png") {
         throw new EmulatorError("Emulator timeline screenshots must use the .png extension");
       }
       return { actions: checkpoint.actions, outputPath };
@@ -61755,72 +61867,6 @@ var EmulatorService = class {
     this.#activeRecordingPath = void 0;
     this.#recordingRequested = false;
   }
-  #validateRecordingOptions(value) {
-    if (value === void 0 || value === false) return void 0;
-    if (value === null || typeof value !== "object" || Array.isArray(value)) {
-      throw new EmulatorError("The recording option must be an object or false");
-    }
-    const bounds = {
-      sampleEveryFrames: [1, MAX_EMULATOR_FRAMES],
-      recentFrameCount: [1, MAX_EMULATOR_RECENT_FRAMES],
-      maxBytes: [64 * 1024, MAX_EMULATOR_RECORDING_BYTES],
-      maxFrames: [1, MAX_EMULATOR_RECORDING_FRAMES],
-      maxWallTimeMs: [1, MAX_EMULATOR_RECORDING_WALL_MS]
-    };
-    for (const [key, item] of Object.entries(value)) {
-      if (key === "outputPath") continue;
-      const bound = bounds[key];
-      if (bound === void 0) throw new EmulatorError(`Unknown recording option: ${key}`);
-      validateInteger(item, key, bound[0], bound[1]);
-    }
-    const outputPath = this.#resolvePath(value.outputPath ?? `artifacts/playtests/session-${randomUUID19()}`, {
-      existing: false
-    });
-    if (existsSync(outputPath))
-      throw new EmulatorError("A recording output directory must be new; existing attempts are never overwritten");
-    this.#assertRecordingDestination(outputPath);
-    return { ...value, outputPath };
-  }
-  /** Recordings, archives and archive references are inventoried byte for byte: a new recording goes outside them. */
-  #assertRecordingDestination(outputPath) {
-    const refused = new EmulatorError(
-      "A recording output directory must not be inside another recording, the recording archives or an archived recording's reference"
-    );
-    if (this.#recordingMaintenance.isArchived(outputPath) || isPathWithinRoot(resolve4(this.projectRoot, "artifacts", ".recording-access"), outputPath, this.#platform))
-      throw refused;
-    for (let folder = dirname4(outputPath); isPathWithinRoot(this.projectRoot, folder, this.#platform); folder = dirname4(folder)) {
-      if (existsSync(resolve4(folder, "recording.json")) || existsSync(resolve4(folder, ".recording-archive.json")))
-        throw refused;
-      if (folder === this.projectRoot) break;
-    }
-  }
-  #resolveDirectory(path84) {
-    const resolved = this.#resolvePath(path84, { existing: false });
-    if (!existsSync(resolved) || !statSync3(resolved).isDirectory()) {
-      throw new EmulatorError("recordingPath must name an existing recording directory");
-    }
-    return existsSync(resolve4(resolved, ".recording-archive.json")) || this.#recordingMaintenance.isArchived(resolved) ? this.#recordingMaintenance.resolveRecording(resolved) : resolved;
-  }
-  #unredirectedArtifactsRoot() {
-    const lexicalRoot = resolve4(this.projectRoot, "artifacts");
-    try {
-      const entry = lstatSync9(lexicalRoot);
-      if (entry.isSymbolicLink() || !entry.isDirectory()) {
-        throw new EmulatorError(
-          "The top-level artifacts directory must not be a symbolic link, junction, or redirected path"
-        );
-      }
-    } catch (error2) {
-      if (!(error2 instanceof Error && "code" in error2 && error2.code === "ENOENT")) throw error2;
-    }
-    const canonicalRoot = this.#resolvePath(lexicalRoot, { existing: false });
-    if (!isPathWithinRoot(lexicalRoot, canonicalRoot, this.#platform) || !isPathWithinRoot(canonicalRoot, lexicalRoot, this.#platform)) {
-      throw new EmulatorError(
-        "The top-level artifacts directory must not be a symbolic link, junction, or redirected path"
-      );
-    }
-    return lexicalRoot;
-  }
   #recordingSelection(options) {
     const selected = options.recordingPath ?? this.#activeRecordingPath ?? this.#lastRecordingPath;
     if (selected === void 0)
@@ -61829,7 +61875,7 @@ var EmulatorService = class {
       throw new EmulatorError("Invalid recording branch ID");
     }
     return {
-      recordingPath: this.#resolveDirectory(selected),
+      recordingPath: this.#paths.recordingDirectory(selected),
       ...options.branchId === void 0 ? {} : { branchId: options.branchId }
     };
   }
@@ -61837,9 +61883,9 @@ var EmulatorService = class {
     const root = this.#activeRecordingPath;
     if (!this.#recordingRequested || root === void 0) return;
     try {
-      if (!existsSync(root) || realpathSync9(root) !== root || !statSync3(root).isDirectory()) return;
-      const path84 = resolve4(root, "worker-failures.jsonl");
-      if (existsSync(path84) && (lstatSync9(path84).isSymbolicLink() || statSync3(path84).size > 8192)) return;
+      if (!existsSync2(root) || realpathSync10(root) !== root || !statSync4(root).isDirectory()) return;
+      const path84 = resolve5(root, "worker-failures.jsonl");
+      if (existsSync2(path84) && (lstatSync10(path84).isSymbolicLink() || statSync4(path84).size > 8192)) return;
       appendFileSync(path84, `${JSON.stringify({ at: (/* @__PURE__ */ new Date()).toISOString(), message: message2.slice(0, 2e3) })}
 `, {
         mode: 384
@@ -61847,57 +61893,17 @@ var EmulatorService = class {
     } catch {
     }
   }
-  #resolvePath(path84, options) {
-    if (typeof path84 !== "string" || path84.trim().length === 0) {
-      throw new EmulatorError("An emulator ROM or output path must be a non-empty string");
-    }
-    try {
-      assertSafePlatformPath(path84, this.#platform);
-    } catch (error2) {
-      const reason = error2 instanceof Error ? error2.message : String(error2);
-      throw new EmulatorError(`The emulator path is not safe: ${reason}`, { cause: error2 });
-    }
-    const candidate = resolve4(this.projectRoot, path84);
-    let resolvedPath;
-    try {
-      if (options.existing) {
-        resolvedPath = realpathSync9(candidate);
-        if (!statSync3(resolvedPath).isFile()) {
-          throw new Error("not a regular file");
-        }
-      } else {
-        let ancestor = candidate;
-        while (!existsSync(ancestor)) {
-          const parent = dirname4(ancestor);
-          if (parent === ancestor) {
-            throw new Error("no existing parent directory");
-          }
-          ancestor = parent;
-        }
-        const resolvedAncestor = realpathSync9(ancestor);
-        resolvedPath = resolve4(resolvedAncestor, relative5(ancestor, candidate));
-      }
-    } catch (error2) {
-      throw new EmulatorError(`The emulator path is not accessible: ${candidate}`, {
-        cause: error2
-      });
-    }
-    if (!isPathWithinRoot(this.projectRoot, resolvedPath, this.#platform)) {
-      throw new EmulatorError(`The emulator path must remain inside ${this.projectRoot}`);
-    }
-    return resolvedPath;
-  }
   #startWorker() {
     if (this.#worker !== void 0) {
       return this.#worker;
     }
     if (this.#recordingWorkers.size !== 0)
       throw new EmulatorError("Previous worker transport closure is unresolved; replacement is refused");
-    if (!existsSync(this.#workerPath)) {
+    if (!existsSync2(this.#workerPath)) {
       throw new EmulatorError(`The bundled emulator worker is missing: ${this.#workerPath}`);
     }
     try {
-      accessSync(this.#pythonPath, constants25.X_OK);
+      accessSync(this.#pythonPath, constants26.X_OK);
     } catch (error2) {
       const setupCommand = this.#platform === "win32" ? "powershell -NoProfile -File scripts/setup.ps1" : "sh scripts/setup.sh";
       throw new EmulatorError(

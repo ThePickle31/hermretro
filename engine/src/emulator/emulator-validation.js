@@ -2,8 +2,9 @@
 // step's inputs and timeline actions, a replay's and an observation's execution, the frames a step samples, a ROM's
 // digest and a recording package's protection.
 import { createHash } from "node:crypto";
-import { lstatSync, readFileSync } from "node:fs";
+import { closeSync, constants, fstatSync, lstatSync, openSync, readFileSync, readSync } from "node:fs";
 import { resolve } from "node:path";
+import { PNG } from "pngjs";
 import { PNG_SIGNATURE } from "../shared/bytes.js";
 import { EmulatorError } from "./emulator-errors.js";
 import {
@@ -460,6 +461,94 @@ export function checkClipFrames(options) {
     }
     if (periods * EMULATOR_DOTS_PER_FRAME > 60 * EMULATOR_CLOCK_HZ) {
       throw new EmulatorError("A montage may contain at most 60 seconds of native game time");
+    }
+  }
+}
+export function validateObservation(paths, result, step) {
+  validateObservationExecution(result, step);
+  validateButtonSet(result.sampledButtons);
+  if (result.width !== 160 || result.height !== 144) {
+    throw new EmulatorError("The stepped observation must contain native 160×144 framebuffers");
+  }
+  const sameButtons = (left, right) => [...left].sort().join(",") === [...right].sort().join(",");
+  const expected = step === undefined ? [{ frame: result.startFrame }] : sampleFrames(result.startFrame, step.inputs);
+  const count = expected.length;
+  if (!Array.isArray(result.samples) || result.samples.length !== count) {
+    throw new EmulatorError("The stepped observation did not return the requested bounded samples");
+  }
+  for (const [index, sample] of result.samples.entries()) {
+    if (
+      sample === null ||
+      typeof sample !== "object" ||
+      sample.frame !== expected[index].frame ||
+      sample.inputIndex !== expected[index].inputIndex ||
+      sample.width !== 160 ||
+      sample.height !== 144 ||
+      typeof sample.pngBase64 !== "string" ||
+      sample.pngBase64.length > Math.ceil(MAX_EMULATOR_SAMPLE_BYTES / 3) * 4 ||
+      !/^[A-Za-z0-9+/]*={0,2}$/u.test(sample.pngBase64) ||
+      typeof sample.sha256 !== "string" ||
+      !/^[0-9a-f]{64}$/u.test(sample.sha256) ||
+      typeof sample.rgbaSha256 !== "string" ||
+      !/^[0-9a-f]{64}$/u.test(sample.rgbaSha256)
+    ) {
+      throw new EmulatorError("The stepped observation returned invalid sample metadata");
+    }
+    validateButtonSet(sample.sampledButtons);
+    if (index === count - 1 && !sameButtons(result.sampledButtons, sample.sampledButtons)) {
+      throw new EmulatorError("The observation's sampled buttons disagree with its final framebuffer sample");
+    }
+    if (step !== undefined && !sameButtons(sample.sampledButtons, step.inputs[sample.inputIndex].buttons)) {
+      throw new EmulatorError("The sampled framebuffer does not describe the requested controller input");
+    }
+    const bytes = Buffer.from(sample.pngBase64, "base64");
+    if (
+      bytes.toString("base64") !== sample.pngBase64 ||
+      bytes.length < 24 ||
+      bytes.length > MAX_EMULATOR_SAMPLE_BYTES ||
+      !bytes.subarray(0, 8).equals(PNG_SIGNATURE) ||
+      bytes.readUInt32BE(16) !== 160 ||
+      bytes.readUInt32BE(20) !== 144 ||
+      createHash("sha256").update(bytes).digest("hex") !== sample.sha256
+    ) {
+      throw new EmulatorError("The stepped observation failed PNG dimension or SHA-256 verification");
+    }
+    const decoded = PNG.sync.read(bytes, { checkCRC: true });
+    if (createHash("sha256").update(decoded.data).digest("hex") !== sample.rgbaSha256) {
+      throw new EmulatorError("The stepped observation failed RGBA framebuffer verification");
+    }
+    if (sample.path !== undefined) {
+      const filename = paths.resolve(sample.path, { existing: true });
+      const descriptor = openSync(
+        filename,
+        constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0) | (constants.O_NONBLOCK ?? 0),
+      );
+      try {
+        const before = fstatSync(descriptor);
+        if (!before.isFile() || before.size > MAX_EMULATOR_SAMPLE_BYTES) {
+          throw new EmulatorError("The retained stepped framebuffer exceeds its regular-file byte limit");
+        }
+        const buffer = Buffer.alloc(bytes.length + 1);
+        let count = 0;
+        while (count < buffer.length) {
+          const read = readSync(descriptor, buffer, count, buffer.length - count, count);
+          if (read === 0) break;
+          count += read;
+        }
+        const after = fstatSync(descriptor);
+        if (
+          count !== bytes.length ||
+          !buffer.subarray(0, count).equals(bytes) ||
+          before.size !== after.size ||
+          before.mtimeMs !== after.mtimeMs ||
+          paths.resolve(sample.path, { existing: true }) !== filename
+        ) {
+          throw new EmulatorError("The retained stepped framebuffer differs from the returned image");
+        }
+      } finally {
+        closeSync(descriptor);
+      }
+      sample.path = filename;
     }
   }
 }

@@ -1,8 +1,8 @@
 // A stand-in for scripts/emulator_worker.py that speaks its line protocol: one JSON request a line on stdin, one JSON
-// answer a line on stdout. What it answers to recording_status is named by the recording folder's name; `state` answers
-// unless an earlier request asked it not to; `close` leaves a mark in the project before it ends; any other request is
-// answered with its method and parameters, as they reached the worker. The emulator's tests start it in place of
-// Python (emulator-fixture.mjs).
+// answer a line on stdout. What it answers to recording_status is named by the recording folder's name (another
+// folder's is answered as any request is); `state` answers unless an earlier request asked it not to; `close` leaves a
+// mark in the project before it ends; any other request is answered with its method and parameters, as they reached
+// the worker. The emulator's tests start it in place of Python (emulator-fixture.mjs).
 import { writeFileSync } from "node:fs";
 import { createInterface } from "node:readline";
 import path from "node:path";
@@ -74,7 +74,8 @@ const scenarios = {
 
 createInterface({ input: process.stdin, crlfDelay: Infinity }).on("line", (line) => {
   const { id, method, params } = JSON.parse(line);
-  if (method === "recording_status") scenarios[path.basename(params.recordingPath)](id, params);
+  const scenario = method === "recording_status" && scenarios[path.basename(params.recordingPath)];
+  if (scenario) scenario(id, params);
   else if (method === "state") {
     if (!silentState) answer({ id, result: { id, state: "idle" } });
   } else if (method === "close") {
