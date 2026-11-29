@@ -29,10 +29,10 @@ export const NOT_CAPTURE = "[video4linux2,v4l2 @ 0x1] Not a video capture device
 /** The bytes a recording's WebM pipe sends with each packet. */
 export const WEBM = Buffer.from("1a45dfa3stand-in-webm-cluster", "utf8");
 
-/** A video node as the scan describes one (its player numbered from 01, as a Chromatic's kernel name gives it), with
- * the formats its query answers. */
+/** A video node as the scan describes one, with the formats its query answers. Nodes alternate between players 01 and
+ * 02 (the two-digit number a Chromatic's kernel name gives), so two nodes with one player keep their own IDs. */
 export function videoNode(index, formats = CAPTURE_FORMATS, exitCode = 0) {
-  const player = String(index + 1).padStart(2, "0");
+  const player = String((index % 2) + 1).padStart(2, "0");
   return {
     id: `linux-video-${String(index).padStart(64, "0")}`,
     name: `video${index}`,

@@ -21,20 +21,20 @@
      },
      {
       "deviceId": "linux-video-0000000000000000000000000000000000000000000000000000000000000002",
-      "label": "Chromatic - Player 03",
-      "player": "03",
+      "label": "Chromatic - Player 01",
+      "player": "01",
       "formats": []
      },
      {
       "deviceId": "linux-video-0000000000000000000000000000000000000000000000000000000000000003",
-      "label": "Chromatic - Player 04",
-      "player": "04",
+      "label": "Chromatic - Player 02",
+      "player": "02",
       "formats": []
      },
      {
       "deviceId": "linux-video-0000000000000000000000000000000000000000000000000000000000000004",
-      "label": "Chromatic - Player 05",
-      "player": "05",
+      "label": "Chromatic - Player 01",
+      "player": "01",
       "formats": []
      }
     ],
