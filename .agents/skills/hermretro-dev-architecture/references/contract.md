@@ -416,7 +416,7 @@ its `needsChoice` gave. Each failure is `{ ok: false, code, error }`, and the pa
   `NO_SOURCE`, `MODE_DIFFERS`, `ALREADY_HAVE`, `ANOTHER_GAME`, `CHANGED` (the game changed since the change was read or
   asked; nothing changed), `GAME_BUSY` (another change has it, a conversation has it open, or a reset runs),
   `RESTARTING`, `NO_PREVIOUS`, `MOVED` (Reinstall of a branch that moved: update it instead), `SWAP_FAILED` (nothing
-  was changed), `RECOVERY_NEEDED` (`kept`: the folder that holds what the user may need, named in `error`),
+  was changed; Keep both too when the edited copy's build history or image versions could not move with it), `RECOVERY_NEEDED` (`kept`: the folder that holds what the user may need, named in `error`),
   `IO_ERROR`, `INTERNAL`.
 - **`game_updates`**: one batch at a time (`checking: true` while one runs), each game at most every 15 minutes,
   `git ls-remote` only (and for a GitHub source the new commit's `game.json` read for its version). Each observation
