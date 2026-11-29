@@ -5,7 +5,7 @@
  "distribution_directory_name": "engine",
  "file_count": 384,
  "symlink_count": 0,
- "total_bytes": 32298879,
+ "total_bytes": 32298905,
  "suffix_counts": {
   ".js": 198,
   ".md": 60,
@@ -26,7 +26,7 @@
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "b8f84084c939a1b8f5bbc0a219fa23001900b2836dc9ca75f25de55408afcc32",
+ "aggregate_sha256": "70f2b3099258c87d661f74d5880bcdc1bf93153c2d03ee24f50734f44c69135a",
  "entries": [
   {
    "path": "LICENSE",
@@ -115,9 +115,9 @@
   {
    "path": "dist/server.js",
    "type": "file",
-   "size": 2637697,
+   "size": 2637710,
    "mode": "0o644",
-   "sha256": "716a62cf40f88fb0308e3188a5433abdea5ad4560beed70c4c2ad0a0b06c6370"
+   "sha256": "9be969f3aabb2e5870e3f0b7b66e3f004ca3edaa0a899f51462c46148417f8ea"
   },
   {
    "path": "docs/agent-guide.md",
@@ -1907,9 +1907,9 @@
   {
    "path": "src/emulator/emulator.js",
    "type": "file",
-   "size": 24867,
+   "size": 24880,
    "mode": "0o644",
-   "sha256": "f1adf425e0b4495295086e41a3d140f5a7efa6a26a3a014c6e8f99c6d6d30b2a"
+   "sha256": "1a22a5720a18489cba0e0231efcd0b128963fd4581affbf6d0092fc3c73c244c"
   },
   {
    "path": "src/emulator/playtest-errors.js",

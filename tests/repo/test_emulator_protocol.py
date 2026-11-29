@@ -5,7 +5,7 @@ sends; `scripts/emulator_worker.py` (one file, run with `python -I`, its own dig
 its own copy of those it enforces. Each limit the two share must have one value, and each JavaScript limit is either
 shared, held inline by the worker (its comparison checked where the worker makes it), or named here as the service's
 own. The service sends each method (`#request` and `#openSession` in `emulator/emulator.js`) by its name in
-`WORKER_METHODS`, uses every name there, and those methods are the ones the worker's `dispatch` routes, no more and no
+`WORKER_METHODS`, and compares a method only with those names, uses every name there, and those methods are the ones the worker's `dispatch` routes, no more and no
 fewer.
 
 The JavaScript is read by Node: the limits by importing their module, the requests with the pinned parser
@@ -81,6 +81,11 @@ const methods = new Set();
       && first.object.name === "WORKER_METHODS" && first.property.type === "Identifier";
     if (!forwarded) methods.add(named ? first.property.name : "<not a WORKER_METHODS name>");
   }
+  // A method compared with a literal names it a second time.
+  if (node.type === "BinaryExpression" && ["===", "!=="].includes(node.operator)
+      && [node.left, node.right].some((side) => side.type === "Identifier" && side.name === "method")
+      && [node.left, node.right].some((side) => side.type === "Literal" && typeof side.value === "string"))
+    methods.add("<not a WORKER_METHODS name>");
   for (const [key, value] of Object.entries(node)) if (key !== "loc") for (const c of [value].flat()) if (c && typeof c === "object") walk(c, within);
 })(tree);
 console.log(JSON.stringify([...methods].sort()));

@@ -205,7 +205,7 @@ export class EmulatorService {
           ? error
           : new EmulatorError(error instanceof Error ? error.message : String(error), { cause: error });
       if (
-        method === "replay" &&
+        method === WORKER_METHODS.replay &&
         operationFailure.execution?.status === "pre-execution-rejected" &&
         generation === this.#sessionGeneration &&
         this.#worker === openingWorker

@@ -61759,7 +61759,7 @@ var EmulatorService = class {
       return state3;
     } catch (error2) {
       operationFailure = error2 instanceof EmulatorError ? error2 : new EmulatorError(error2 instanceof Error ? error2.message : String(error2), { cause: error2 });
-      if (method === "replay" && operationFailure.execution?.status === "pre-execution-rejected" && generation === this.#sessionGeneration && this.#worker === openingWorker) {
+      if (method === WORKER_METHODS.replay && operationFailure.execution?.status === "pre-execution-rejected" && generation === this.#sessionGeneration && this.#worker === openingWorker) {
         this.#restoreSessionBinding(previous);
         if (previousWorker === void 0) {
           try {
