@@ -1,6 +1,7 @@
 """backend/system/trash.py: the freedesktop trash (run on any POSIX system, under the test's own XDG_DATA_HOME) and
-macOS's NSFileManager call (injected: no test touches the real trash)."""
+macOS's NSFileManager call (injected, or its messages through a fake sender: no test touches the real trash)."""
 
+import ctypes
 import os
 import stat
 import sys
@@ -216,6 +217,28 @@ class MacTrash(unittest.TestCase):
         self.assertEqual(
             trash.destination(Path("/Volumes/Card/game")), {"ok": True, "trash": "/Volumes/Card/.Trashes/501"}
         )
+
+
+class MacProbe(unittest.TestCase):
+    """The real Foundation adapter's messages, through a fake Objective-C sender (no runtime is loaded)."""
+
+    def test_the_probe_asks_for_the_trash_with_create_no(self):
+        sent = []
+        answers = {
+            b"URLForDirectory:inDomain:appropriateForURL:create:error:": 4,
+            b"UTF8String": b"/Volumes/Card/.Trashes/501",
+        }
+
+        def send(_restype, _receiver, selector, *arguments):
+            sent.append((selector, arguments))
+            return answers.get(selector, 1)
+
+        foundation = trash._Foundation.__new__(trash._Foundation)
+        foundation.objc, foundation.send = mock.Mock(), send
+        self.assertEqual(foundation.trash_folder("/Volumes/Card/game"), ("/Volumes/Card/.Trashes/501", None))
+        probe = [arguments for selector, arguments in sent if selector.startswith(b"URLForDirectory:")]
+        self.assertEqual(len(probe), 1)
+        self.assertEqual(probe[0][3], (ctypes.c_bool, False))  # create:NO: a probe makes no trash folder
 
 
 if __name__ == "__main__":
