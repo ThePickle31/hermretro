@@ -1,8 +1,10 @@
 """backend/hermes/api.py's chat calls: what deleting a chat reaches, read with Hermes's own reader (a fake one here:
 the unit tests run without Hermes), and the delete through Hermes's own CLI."""
 
+import sqlite3
 import subprocess
 import sys
+import time
 import types
 import unittest
 from pathlib import Path
@@ -47,7 +49,14 @@ class ChatFootprints(unittest.TestCase):
     def setUp(self):
         self.home = isolated_home(self)
         self.profile = self.home.base / "profile"
-        (self.profile / "state.db").write_bytes(b"")
+        self.profile.mkdir(parents=True, exist_ok=True)
+        with sqlite3.connect(self.profile / "state.db") as store:  # Hermes's two transcript guards
+            store.execute("CREATE TABLE session_turn_leases (conversation_id TEXT, holder TEXT, expires_at REAL)")
+            store.execute("CREATE TABLE compression_locks (session_id TEXT, holder TEXT, expires_at REAL)")
+
+    def guard(self, table, identifier, expires_in):
+        with sqlite3.connect(self.profile / "state.db") as store:
+            store.execute(f"INSERT INTO {table} VALUES (?, 'pid=1:turn=a', ?)", (identifier, time.time() + expires_in))
 
     def read(self, store, ids):
         with mock.patch.dict(sys.modules, {"persistence_assembly": store.module()}):
@@ -63,6 +72,30 @@ class ChatFootprints(unittest.TestCase):
         walk = {"root": ["root", "delegate"]}
         found = self.read(FakeStore({"root", "delegate"}, walk, pending={"delegate"}), ["root"])
         self.assertTrue(found["root"]["busy"])
+
+    def test_a_live_turn_lease_or_compression_lock_makes_it_busy(self):
+        walk = {"root": ["root", "continued"], "lone": ["lone"]}
+        store = FakeStore({"root", "continued", "lone"}, walk)
+        self.guard("session_turn_leases", "root", 300)  # a turn outside the ledger: keyed by its lineage root
+        self.guard("compression_locks", "lone", 300)  # a compression between turns
+        found = self.read(store, ["root", "lone"])
+        self.assertTrue(found["root"]["busy"])
+        self.assertTrue(found["lone"]["busy"])
+
+    def test_an_expired_guard_is_not_busy(self):
+        self.guard("session_turn_leases", "root", -1)
+        self.guard("compression_locks", "root", -1)
+        self.assertFalse(self.read(FakeStore({"root"}, {"root": ["root"]}), ["root"])["root"]["busy"])
+
+    def test_guards_that_cannot_be_read_are_none(self):
+        (self.profile / "state.db").unlink()
+        (self.profile / "state.db").write_bytes(b"")  # a store without the guard tables
+        self.assertIsNone(self.read(FakeStore({"root"}, {"root": ["root"]}), ["root"]))
+
+    def test_a_hermes_without_the_reader_is_too_old(self):
+        with mock.patch.dict(sys.modules, {"persistence_assembly": None}):
+            with self.assertRaises(api.ChatReaderMissing):
+                api.chat_footprints(self.profile, ["root"])
 
     def test_an_id_not_in_the_store_is_absent(self):
         self.assertEqual(self.read(FakeStore(set(), {}), ["gone"]), {"gone": {"absent": True}})
