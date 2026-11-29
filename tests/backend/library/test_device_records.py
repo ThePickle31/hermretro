@@ -114,6 +114,19 @@ class PageRecords(unittest.TestCase):
         device_records.write_page(device, "b" * 32, {"phase": "settled"}, known=lambda identity: False)
         self.assertEqual(set(device_records.page_records(device)), {"b" * 32})
 
+    def test_a_write_replacing_a_request_needs_that_request_still_there(self):
+        device = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        game = "a" * 32
+        device_records.write_page(device, game, {"requestId": "r-1", "outcome": "unknown"})
+        self.assertTrue(
+            device_records.write_page(device, game, {"requestId": "r-1", "outcome": "failed"}, replacing="r-1")
+        )
+        device_records.write_page(device, game, {"requestId": "r-2", "outcome": None})  # a newer flash
+        self.assertFalse(device_records.write_page(device, game, {"requestId": "r-1", "outcome": "x"}, replacing="r-1"))
+        device_records.forget(device, game)  # Delete
+        self.assertFalse(device_records.write_page(device, game, {"requestId": "r-2", "outcome": "x"}, replacing="r-2"))
+        self.assertIsNone(device_records.page_record(device, game))
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,5 +1,6 @@
 """What this computer knows of the games it put on a Chromatic, in ``<hermretro home>/device/`` (``paths.device_dir``).
-Written only by the broker; the Games page reads them. Standard library only.
+Written by the broker, and emptied of a game by Delete (``forget``), each under the records' lock; the Games page reads
+them. Standard library only.
 
     page-flash.json   {<identity>: the newest page flash of that game}      ``page_record``, ``write_page``
     flashes.json      {version, pending: {<requestId>: …}, games: {<identity>: …}}   the flash receipts
@@ -78,14 +79,38 @@ def page_record(device: Path, identity: str | None) -> dict | None:
     return page_records(device).get(identity) if identity else None
 
 
-def write_page(device: Path, identity: str, record: dict, known=None) -> None:
-    """Keep ``record`` as the game's newest page flash; a game ``known(identity)`` says left the library loses its."""
+def write_page(device: Path, identity: str, record: dict, known=None, *, replacing: str | None = None) -> bool:
+    """Keep ``record`` as the game's newest page flash; a game ``known(identity)`` says left the library loses its.
+    With ``replacing`` (a request id), only while the game's record is still that request's: a Check that waited on a
+    worker never brings back a record Delete removed, nor overwrites a newer flash. True when it was written."""
     with _locked(device):
         records = page_records(device)
+        if replacing is not None and (records.get(identity) or {}).get("requestId") != replacing:
+            return False
         records[identity] = record
         if known is not None:
             records = {key: value for key, value in records.items() if key == identity or known(key)}
         write_json_atomic(Path(device) / PAGE_FILE, records)
+    return True
+
+
+def forget(device: Path, identity: str) -> None:
+    """Delete's: every record of the game ``identity``, its page flash, its receipt and its pending receipts, so a
+    game installed again with the same id starts with none."""
+    if not Path(device).is_dir():
+        return
+    with _locked(device):
+        records = page_records(device)
+        if records.pop(identity, None) is not None:
+            write_json_atomic(Path(device) / PAGE_FILE, records)
+        data = _receipts(device)
+        pending = {
+            key: value
+            for key, value in data["pending"].items()
+            if not (isinstance(value, dict) and value.get("identity") == identity)
+        }
+        if data["games"].pop(identity, None) is not None or len(pending) != len(data["pending"]):
+            write_json_atomic(Path(device) / RECEIPTS_FILE, {**data, "pending": pending})
 
 
 def unsettled_unknown(device: Path) -> None:

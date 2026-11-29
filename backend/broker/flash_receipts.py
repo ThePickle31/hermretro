@@ -1,13 +1,14 @@
 """The device reads of the Games page's Install on Chromatic (a scan, an operation's status), the flash receipts
 (what this computer last put on a Chromatic for each game) and Check, for the Broker: the records
-``library.device_records`` keeps, written from here only. Stdlib only and no Hermes imports.
+``library.device_records`` keeps, written from here (Delete only empties them of a deleted game). Stdlib only and no
+Hermes imports.
 
 - A chat's ``flash`` of the game it has open (its ``romPath`` is that game's ROM) is bound to that game, by the same
   fresh-admission rule as the page's own (``device_records.bind``); any other chat flash is not attributed.
 - Every ``device operation_status`` answer, the page's poller's, a chat's, Check's or the Install dialog's own read of
   each pending receipt, settles the receipt it names.
 - **Check** asks a fresh worker ``operation_status`` of an ``unknown`` page flash by its request id: only a terminal
-  answer settles it. A status read never proves a refusal.
+  answer settles it, and only while the game's record is still that request's. A status read never proves a refusal.
 """
 
 from __future__ import annotations
@@ -97,8 +98,10 @@ class FlashReceiptsMixin:
         if snapshot.get("state") in TERMINAL and snapshot.get("operationId") == library.device_records.operation_id(
             record["requestId"]
         ):
-            record = {**record, "outcome": snapshot["state"], "t": time.time()}
-            self._write_record(identity, record)
+            ended = {**record, "outcome": snapshot["state"], "t": time.time()}
+            if not self._write_record(identity, ended, replacing=record["requestId"]):  # deleted or replaced meanwhile
+                return {"ok": True, "record": library.device_records.page_record(self.device_dir, identity)}
+            record = ended
             library.device_records.settle(self.device_dir, snapshot, self._known)
         return {"ok": True, "record": record}
 
@@ -115,11 +118,15 @@ class FlashReceiptsMixin:
                 return True
         return False
 
-    def _write_record(self, identity: str, record: dict) -> None:
+    def _write_record(self, identity: str, record: dict, *, replacing: str | None = None) -> bool:
+        """Keep ``record`` as the game's page flash (``device_records.write_page``); False when it was not written."""
         try:
-            library.device_records.write_page(self.device_dir, identity, dict(record), self._known)
+            return library.device_records.write_page(
+                self.device_dir, identity, dict(record), self._known, replacing=replacing
+            )
         except OSError as error:
             self.trace(event="page_flash_record_failed", error=str(error)[:200])
+            return False
 
     def _settle_pending(self, engine) -> None:
         """Ask the status of every pending flash receipt (a chat's flash nobody followed)."""
