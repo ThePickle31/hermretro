@@ -1,13 +1,13 @@
 // The inputs of the emulator's step, observe and inspect tools.
 import { z } from "zod";
+import { imageLayoutSchema, liveStateSelectors, colorCorrectionOption } from "./schemas.js";
 import {
   MAX_EMULATOR_INSPECTION_BYTES,
   MAX_EMULATOR_OAM_OBJECTS,
   MAX_EMULATOR_STEP_INPUTS,
   MAX_EMULATOR_STEP_SAMPLES,
   MAX_EMULATOR_FRAMES,
-} from "../emulator/emulator.js";
-import { imageLayoutSchema, liveStateSelectors, colorCorrectionOption } from "./schemas.js";
+} from "../emulator/emulator-limits.js";
 const emulatorButton = z.enum(["a", "b", "up", "down", "left", "right", "start", "select"]);
 /** A step's frame count; the engine refuses 0 with a pointer to emulator_observe instead of a bare range error. */
 const frameCount = z.number().int().min(0).max(MAX_EMULATOR_FRAMES);

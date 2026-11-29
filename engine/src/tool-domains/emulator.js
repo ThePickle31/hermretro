@@ -1,10 +1,10 @@
 // Running a ROM in the headless emulator: run, replay, step, observe, inspect, listen, and close.
 import { z } from "zod";
 import { displayPng, renderContactSheetPng } from "../graphics/contact-sheet.js";
-import { EmulatorError } from "../emulator/emulator.js";
 import { emptyInput, pathSchema } from "./schemas.js";
 import { emulatorSchemas, emulatorColorCorrection } from "./emulator-schemas.js";
 import { changeSession, closeSession, readOnly, replaceSession } from "./annotations.js";
+import { EmulatorError } from "../emulator/emulator-errors.js";
 
 // Two instances of the path schema: the SDK writes a schema used twice in one tool as a $ref to the first use, and
 // emulator_run and emulator_replay take a ROM path beside their recording's output path. The pinned contract has each

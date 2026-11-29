@@ -18,6 +18,13 @@ Every change to the engine raises its version, `version` in `package.json` (2.0.
 version first. A note in this file is not a change to the engine. 2.0.0, the first version named `hermretro-engine`,
 holds every change since ModRetro's 1.0.34.
 
+## 2.0.23
+
+- src/emulator/emulator.js: its limits (emulator-limits.js) and errors (emulator-errors.js) moved to modules of their
+  own, and the ten private methods that use no session state (the frame, integer, button, step, timeline, replay and
+  observation-execution checks, the sampled frames, the ROM digest and a recording package's protection) are module
+  functions in emulator-validation.js, each its method's syntax tree
+
 ## 2.0.22
 
 - src/world/project-world-index.js: ProjectWorldIndex split into its files (ProjectFileCensus in
