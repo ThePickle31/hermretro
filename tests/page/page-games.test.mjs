@@ -187,20 +187,24 @@ await runScenario(async helpers => {
   scenario.calls.length = 0; scenario.inserted.length = 0
   await click('Fix in chat')
   await settle()
-  check('Fix in chat puts the build error into a chat, not sent', () => {
-    assert.ok(scenario.inserted.some(([, value]) => /212 tiles/.test(value) && /Robo Run/.test(value)))
-    assert.ok(!scenario.calls.some(call => /send|submit/i.test(call[0])))
+  const composer = () => dom.window.document.querySelector('textarea[aria-label="Message Hermes"]')?.value ?? ''
+  check("Fix in chat opens the game on Build with the build error in its message box, not sent", () => {
+    assert.equal(currentTab(), 'Build'); assert.equal(dom.window.document.querySelector('.cs-b-sw h2')?.textContent, 'Robo Run')
+    assert.match(composer(), /212 tiles/)
+    assert.ok(!scenario.calls.some(call => /send|submit|openSession|newChat|insert/i.test(call[0])))
   })
+  await tab('Games')
   scenario.status = answered({ ...complete, hardware_enabled: true })
   await studio.rerender()
   scenario.calls.length = 0; scenario.inserted.length = 0
   await click('Install on Chromatic', await openGameMenu(cometCard()))
   await settle()
-  check("Install sends the flash prompt, naming the game, to that game's own chat (the chat's approval gate applies)", () => {
-    assert.deepEqual(scenario.calls[0], ['openSession', 'stored-comet', null])
-    const [, value] = scenario.inserted.at(-1)
-    assert.match(value, /^Flash the built ROM of "Comet Drift" \(\/home\/u\/ChromaticGames\/CometDrift\) to the connected Chromatic cartridge/)
+  check("Install puts the flash prompt, naming the game, in its Build conversation (the chat's approval gate applies)", () => {
+    assert.equal(currentTab(), 'Build'); assert.equal(dom.window.document.querySelector('.cs-b-sw h2')?.textContent, 'Comet Drift')
+    assert.ok(!scenario.calls.some(call => /openSession|newChat|insert/.test(call[0])))
+    assert.match(composer(), /^Flash the built ROM of "Comet Drift" \(\/home\/u\/ChromaticGames\/CometDrift\) to the connected Chromatic cartridge/)
   })
+  await tab('Games')
   scenario.games = { isError: true, isFetching: false, error: Object.assign(new Error('unknown method'), { code: -32601 }) }
   await studio.rerender()
   check('a backend without the games RPC is reported honestly', () => { assert.match(text(), /cannot list your games yet/) })

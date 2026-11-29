@@ -1,7 +1,7 @@
 // ModRetro's real player in a sandboxed frame, and what is shown when it cannot run.
 import { Button, Codicon, jsx, jsxs, SandboxedFrame } from '#sdk'
 import { describeRequestError, studioError } from '#app/backend.js'
-import { sendToGameChat } from '#app/chat-insert.js'
+import { openGameChat } from '#app/chat-insert.js'
 import { buildPrompt } from '#app/game-prompts.js'
 import { DEMO_ID } from '#app/ids.js'
 import { AsyncButton } from '#shared/ui/page.js'
@@ -58,7 +58,7 @@ export function PlayerStage({ game, gameError, player, visible, frameRef, stageR
         children: [
           jsx('p', { className: 'cs-eyebrow', children: 'The player could not start' }),
           jsx(Lede, { children: data.error }),
-          jsx(AsyncButton, { icon: 'comment-discussion', run: () => sendToGameChat(ctx, game, buildPrompt(game)), variant: 'default', children: 'Build it in chat' })
+          jsx(AsyncButton, { icon: 'comment-discussion', run: () => openGameChat(ctx, game, buildPrompt(game)), variant: 'default', children: 'Build it in chat' })
         ]
       })
     } else if (data?.url) {

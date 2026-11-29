@@ -26,7 +26,7 @@ export { buildShowing, isBuildSession } from './chat/store.js'
 export { createBuildPlayerVisit } from './player/use-inline-player.js'
 export { toolResultObject, unwrapCalls } from './chat/tool-results.js'
 
-/** Make cover art (or Install an installed game) on the Games shelf: put the request in that game's message box, not
+/** Make cover art, or any prompt for a game's chat (openGameChat): put the request in that game's message box, not
  *  sent. Its own Build conversation only, never another chat it had. */
 function coverRequested({ game, prompt }) {
   const own = game.session && game.session.thisProfile !== false && game.session.exists !== false

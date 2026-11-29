@@ -1,7 +1,7 @@
 // Frames from the player: saved captures, annotations and Ask Hermes.
 import { host } from '#sdk'
 import { callStudio, studioError } from '#app/backend.js'
-import { sendToGameChat } from '#app/chat-insert.js'
+import { openGameChat } from '#app/chat-insert.js'
 import { RPC_CAPTURE_IMAGE } from '#app/rpc.js'
 
 /** Save a frame into the game's captures folder; the path goes into the chat text. */
@@ -47,7 +47,7 @@ export async function annotateGame(ctx, game, data) {
 
   const { path, failure } = await saveCapture(game, typeof data.image === 'string' ? data.image : '')
 
-  await sendToGameChat(ctx, game, annotationText(game, data, path))
+  await openGameChat(ctx, game, annotationText(game, data, path))
 
   if (failure) {
     host.notify({ kind: 'warning', message: `The screenshot was not saved: ${failure}` })
@@ -62,7 +62,7 @@ export async function askAboutGame(ctx, game, snap) {
 
   const { path, failure } = await saveCapture(game, await snap())
 
-  await sendToGameChat(ctx, game, [`Here is what ${game.title} shows right now.`, path ? `Screenshot: ${path}` : null].filter(Boolean).join('\n') + '\n')
+  await openGameChat(ctx, game, [`Here is what ${game.title} shows right now.`, path ? `Screenshot: ${path}` : null].filter(Boolean).join('\n') + '\n')
 
   if (failure) {
     host.notify({ kind: 'warning', message: `The screenshot was not saved: ${failure}` })

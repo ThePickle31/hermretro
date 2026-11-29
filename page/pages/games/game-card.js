@@ -1,6 +1,6 @@
 // One cartridge on the Games shelf, with its actions.
 import { Codicon, host, jsx, jsxs, Tip, useEffect, useRef, useState } from '#sdk'
-import { openGameChat, sendToGameChat } from '#app/chat-insert.js'
+import { openGameChat } from '#app/chat-insert.js'
 import { buildPrompt } from '#app/game-prompts.js'
 import { AGENT } from '#app/ids.js'
 import { Slot } from '#app/slots.js'
@@ -25,15 +25,15 @@ function primaryAction(ctx, game, onPlay) {
   }
 
   if (game.state === 'failed') {
-    return { icon: 'tools', label: 'Fix in chat', tone: 'outline', title: 'Puts the build error in its chat, not sent', run: () => sendToGameChat(ctx, game, fixPrompt(game)) }
+    return { icon: 'tools', label: 'Fix in chat', tone: 'outline', title: 'Puts the build error in its chat, not sent', run: () => openGameChat(ctx, game, fixPrompt(game)) }
   }
 
   if (game.state === 'unbuilt') {
-    return { icon: 'play', label: 'Build in chat', title: 'Puts a build prompt in its chat, not sent', run: () => sendToGameChat(ctx, game, buildPrompt(game)) }
+    return { icon: 'play', label: 'Build in chat', title: 'Puts a build prompt in its chat, not sent', run: () => openGameChat(ctx, game, buildPrompt(game)) }
   }
 
   if (game.state === 'changed') {
-    return { icon: 'play', label: 'Build & play', title: `Edited since its last build: puts a build prompt in its chat, not sent. ${AGENT} shows it beside the chat when it is built.`, run: () => sendToGameChat(ctx, game, buildPrompt(game)) }
+    return { icon: 'play', label: 'Build & play', title: `Edited since its last build: puts a build prompt in its chat, not sent. ${AGENT} shows it beside the chat when it is built.`, run: () => openGameChat(ctx, game, buildPrompt(game)) }
   }
 
   return { icon: 'play', label: 'Play', title: `Play ${game.displayTitle || game.title} on the Emulator page`, run: () => onPlay(game.id) }
@@ -127,7 +127,7 @@ function GameActions({ ctx, game, hardwareOn, onInstall, onPlay, onMakeCover }) 
           why: !hardwareOn ? 'Needs your Chromatic' : !game.rom ? 'Build it first' : "Puts the flash prompt in its chat; Hermes asks before writing"
         })
       : null,
-    item('comment-discussion', 'Open its chat', () => openGameChat(game), { disabled: !game.chat && !game.session, why: game.chat ? game.chat.title || undefined : game.session ? undefined : 'No chat recorded' }),
+    item('comment-discussion', 'Open its chat', () => openGameChat(ctx, game)),
     !card?.complete && onMakeCover ? item('sparkle', game.cover ? 'Finish card' : 'Make cover art', () => onMakeCover(game)) : null,
     game.projectRoot ? item('folder-opened', 'Show in folder', () => revealGame(ctx, game)) : null,
     // What other pages add to this menu (games/index.js declares the slot).

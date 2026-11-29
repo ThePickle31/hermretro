@@ -19,8 +19,7 @@ recognize presentations from the conversation it just created. Listens to `setup
 
 **Slots:** declares `emulator.barActions`: buttons in the bar after the keyboard light, for the user's own game
 (not the demo), rendered both on the Emulator page and in the emulator tab beside the chat
-(`beside-chat/tab.js`). Props `{ ctx, game, hardwareOn }`, plus `go(pageId)` on the Emulator page only (the tab
-beside the chat has no shell): a contribution checks `go` before using it. Games fills it with Install.
+(`beside-chat/tab.js`). Props `{ ctx, game, hardwareOn }`. Games fills it with Install.
 
 **Starts with the plugin** (`register`): `watchBuilds(ctx)`, which opens the tab beside the chat on a
 presentation and refreshes the live beside-chat tab after builds. Both players check their own game through

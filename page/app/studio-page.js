@@ -17,6 +17,7 @@ import {
 } from '#sdk'
 import { ART_DATA } from '#shared/art/index.js'
 import { callStudio, readGamesShelf, studioError, useBackend } from './backend.js'
+import { lendGo } from './chat-insert.js'
 import { DEMO_GAME, DEMO_ID, ID } from './ids.js'
 import { forgetRoute, routing } from './routing.js'
 import { RPC_PLAYER } from './rpc.js'
@@ -286,6 +287,10 @@ export function StudioPage({ ctx }) {
       // remembered for this visit only
     }
   }
+  // A game's chat opens here, on Build, while the page is mounted (openGameChat).
+  const goRef = useRef(go)
+  goRef.current = go
+  useEffect(() => lendGo((id, selection) => goRef.current(id, selection)), [])
 
   const refresh = () => {
     routing.scannedAt = 0 // look through the profiles again
