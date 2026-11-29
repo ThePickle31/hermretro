@@ -48,6 +48,10 @@ MAX_RECORDING_FRAMES = 216_000
 MAX_RECORDING_WALL_MS = 3_600_000
 MAX_RECENT_FRAMES = 64
 MAX_CLIP_FRAMES = 600
+MAX_MONTAGE_SECONDS = 60
+MAX_BRANCH_ID_LENGTH = 100
+MAX_CHECKPOINT_LABEL_LENGTH = 160
+MAX_OUTCOME_REASON_LENGTH = 2000
 MAX_STATE_BYTES = 16 * 1024 * 1024
 MAX_RECORDING_EVENTS = 250_000
 MAX_SAFE_INTEGER = 9_007_199_254_740_991
@@ -166,7 +170,7 @@ def sha256_string(value: object, name: str) -> str:
 
 
 def recording_branch_id(value: object) -> str:
-    if (not isinstance(value, str) or not 11 <= len(value) <= 100 or not value.startswith("branch-")
+    if (not isinstance(value, str) or not 11 <= len(value) <= MAX_BRANCH_ID_LENGTH or not value.startswith("branch-")
             or not value[7:].isascii() or not value[7:].isdigit()):
         raise ValueError("An exact recording branchId is required")
     return value
@@ -2278,8 +2282,8 @@ class EmulatorWorker:
         reason = params.get("reason")
         if outcome is not None and outcome not in {"passed", "failed", "needs-review", "cancelled"}:
             raise ValueError("Recording outcome must be passed, failed, needs-review, or cancelled")
-        if reason is not None and (not isinstance(reason, str) or len(reason) > 2000):
-            raise ValueError("Recording outcome reason must be a string of at most 2000 characters")
+        if reason is not None and (not isinstance(reason, str) or len(reason) > MAX_OUTCOME_REASON_LENGTH):
+            raise ValueError(f"Recording outcome reason must be a string of at most {MAX_OUTCOME_REASON_LENGTH} characters")
         if recording.status == "recording":
             self.pause_clock()
             recording.append("pause", clock=self.clock_snapshot())
@@ -2293,8 +2297,8 @@ class EmulatorWorker:
         self.require_paused()
         recording = self.require_recording()
         label = params.get("label")
-        if label is not None and (not isinstance(label, str) or len(label) > 160):
-            raise ValueError("Checkpoint labels must contain at most 160 characters")
+        if label is not None and (not isinstance(label, str) or len(label) > MAX_CHECKPOINT_LABEL_LENGTH):
+            raise ValueError(f"Checkpoint labels must contain at most {MAX_CHECKPOINT_LABEL_LENGTH} characters")
         if self.active_buttons or self.sampled_buttons or self.controller_dirty:
             raise RuntimeError("Checkpoint save requires a sampled neutral controller; release all buttons and step one neutral frame first")
         if len(list((recording.root / "checkpoints").iterdir())) >= 64:
@@ -2508,8 +2512,8 @@ class EmulatorWorker:
                     cuts.append({"startFrame": start, "endFrame": end})
             except ValueError as error:
                 raise RequestValidationError(str(error)) from error
-            if sum(cut["endFrame"] - cut["startFrame"] + 1 for cut in cuts) * FRAME_DOTS > 60 * GB_HZ:
-                raise RequestValidationError("A montage may contain at most 60 seconds of native game time")
+            if sum(cut["endFrame"] - cut["startFrame"] + 1 for cut in cuts) * FRAME_DOTS > MAX_MONTAGE_SECONDS * GB_HZ:
+                raise RequestValidationError(f"A montage may contain at most {MAX_MONTAGE_SECONDS} seconds of native game time")
 
         # A supporting clip can use an earlier retained interval of a failed
         # attempt. Read committed files, never an export/capture or
@@ -2632,7 +2636,7 @@ class EmulatorWorker:
         finally:
             for image in images:
                 image.close()
-        if cuts is not None and (encoded_duration != previous_centiseconds * 10 or encoded_duration > 60_000):
+        if cuts is not None and (encoded_duration != previous_centiseconds * 10 or encoded_duration > MAX_MONTAGE_SECONDS * 1000):
             raise ValueError("The encoded montage timing differs from its bounded output mapping")
         row = {"path": str(output), "sha256": digest(data), "bytes": len(data), "branchId": branch_id,
                "startFrame": selected[0]["frame"], "endFrame": selected[-1]["frame"],
@@ -2705,7 +2709,7 @@ class EmulatorWorker:
                     recording.append("failure", message=f"Final framebuffer unavailable: {evidence_error}"[:2000],
                                      method=method, evidenceUnavailable=True,
                                      rgbaSha256=digest(self.current_image().convert("RGBA").tobytes()), emergency=True)
-                recording.finish("failed", failure=message, outcome="failed", reason=message[:2000])
+                recording.finish("failed", failure=message, outcome="failed", reason=message[:MAX_OUTCOME_REASON_LENGTH])
         except Exception as persistence_error:
             self.pause_clock()
             logging.error("Could not finalize playtest failure: %s", persistence_error)

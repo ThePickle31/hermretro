@@ -5,6 +5,7 @@ import { emptyInput, pathSchema } from "./schemas.js";
 import { emulatorSchemas, emulatorColorCorrection } from "./emulator-schemas.js";
 import { changeSession, closeSession, readOnly, replaceSession } from "./annotations.js";
 import { EmulatorError } from "../emulator/emulator-errors.js";
+import { MAX_EMULATOR_BRANCH_ID_LENGTH } from "../emulator/emulator-limits.js";
 
 // Two instances of the path schema: the SDK writes a schema used twice in one tool as a $ref to the first use, and
 // emulator_run and emulator_replay take a ROM path beside their recording's output path. The pinned contract has each
@@ -135,7 +136,7 @@ export function registerEmulatorTools(server, context) {
             ),
           branchId: z
             .string()
-            .max(100)
+            .max(MAX_EMULATOR_BRANCH_ID_LENGTH)
             .regex(/^branch-[0-9]{4,}$/u)
             .optional()
             .describe("The attempt's branch to replay; defaults to its current branch."),

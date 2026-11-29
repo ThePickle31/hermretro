@@ -1,5 +1,6 @@
 import { closeSync, constants, fstatSync, lstatSync, openSync, readSync, readdirSync } from "node:fs";
 import { isAbsolute, join, relative, sep } from "node:path";
+import { MAX_EMULATOR_BRANCH_ID_LENGTH } from "../emulator/emulator-limits.js";
 import { recordingArchiveOrigin } from "./recording-location.js";
 import { isObject } from "../shared/values.js";
 export const MAX_FRAMES = 3_600;
@@ -43,7 +44,12 @@ export function sha256String(value, name) {
   return value;
 }
 export function recordingBranchId(value) {
-  if (typeof value !== "string" || value.length < 11 || value.length > 100 || !/^branch-[0-9]+$/.test(value)) {
+  if (
+    typeof value !== "string" ||
+    value.length < 11 ||
+    value.length > MAX_EMULATOR_BRANCH_ID_LENGTH ||
+    !/^branch-[0-9]+$/.test(value)
+  ) {
     throw new Error("An exact recording branchId is required");
   }
   return value;

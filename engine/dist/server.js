@@ -48199,6 +48199,10 @@ var MAX_EMULATOR_RECORDING_WALL_MS = 36e5;
 var MAX_EMULATOR_RECENT_FRAMES = 64;
 var MAX_EMULATOR_CLIP_FRAMES = 600;
 var MAX_EMULATOR_CLIP_CUTS = 16;
+var MAX_EMULATOR_MONTAGE_SECONDS = 60;
+var MAX_EMULATOR_BRANCH_ID_LENGTH = 100;
+var MAX_EMULATOR_CHECKPOINT_LABEL_LENGTH = 160;
+var MAX_EMULATOR_OUTCOME_REASON_LENGTH = 2e3;
 var MAX_EMULATOR_RECORDING_EVENTS = 25e4;
 var MAX_EMULATOR_REVIEW_ACTIONS = 4096;
 var MAX_EMULATOR_REVIEW_IMAGES = 8;
@@ -48381,7 +48385,7 @@ function registerEmulatorTools(server, context) {
         sessionId: external_exports.string().regex(/^[0-9a-f]{32}$/u).optional().describe(
           "The attempt's sessionId: the replay is refused, leaving the current session running, when recordingPath holds another attempt."
         ),
-        branchId: external_exports.string().max(100).regex(/^branch-[0-9]{4,}$/u).optional().describe("The attempt's branch to replay; defaults to its current branch."),
+        branchId: external_exports.string().max(MAX_EMULATOR_BRANCH_ID_LENGTH).regex(/^branch-[0-9]{4,}$/u).optional().describe("The attempt's branch to replay; defaults to its current branch."),
         toActionIndex: external_exports.number().int().min(0).max(Number.MAX_SAFE_INTEGER).optional().describe(
           "Replay the attempt's actions up to and including this index, such as a recordingSpan's toActionIndex; defaults to all of them."
         ),
@@ -48753,7 +48757,7 @@ var recordingReviewShape = {
     "Optional recording directory; use the path returned when recording began or omit for the current/recent recording."
   ),
   sessionId: external_exports.string().regex(/^[0-9a-f]{32}$/u).describe("Exact sessionId from emulator_step's recordingSpan."),
-  branchId: external_exports.string().max(100).regex(/^branch-[0-9]{4,}$/u).describe("Exact branchId from the same recordingSpan."),
+  branchId: external_exports.string().max(MAX_EMULATOR_BRANCH_ID_LENGTH).regex(/^branch-[0-9]{4,}$/u).describe("Exact branchId from the same recordingSpan."),
   fromActionIndex: external_exports.number().int().min(0).max(Number.MAX_SAFE_INTEGER).describe("Exclusive normalized start boundary from recordingSpan; equal bounds request an empty interval."),
   toActionIndex: external_exports.number().int().min(0).max(Number.MAX_SAFE_INTEGER).describe("Inclusive normalized end boundary from the same recordingSpan."),
   fromFrame: external_exports.number().int().min(0).max(MAX_EMULATOR_RECORDING_FRAMES).optional().describe("Optional with toFrame; both must match the selected normalized action boundaries."),
@@ -48917,7 +48921,7 @@ function registerPlaytestTools(server, context) {
         action: external_exports.enum(["save", "restore"]),
         checkpointId: identifier.optional().describe("Restore only; required checkpointId returned by save."),
         recordingPath: boundedPath.optional().describe("Restore only; optional directory containing the original recording and checkpoint."),
-        label: external_exports.string().trim().min(1).max(160).optional().describe("Save only; an optional label for the new checkpoint.")
+        label: external_exports.string().trim().min(1).max(MAX_EMULATOR_CHECKPOINT_LABEL_LENGTH).optional().describe("Save only; an optional label for the new checkpoint.")
       }).strict(),
       annotations: changeSession
     },
@@ -49009,7 +49013,7 @@ function registerPlaytestTools(server, context) {
     "emulator_clip",
     {
       title: "Extract a supporting playtest clip",
-      description: "Extract a GIF from genuine retained recorded frames without reopening or advancing a ROM. Restore maintenance-archived recordings first with emulator_recording. Requires exact retained endpoints, at most 600 selected frame occurrences and 60 seconds of native game time. Sparse samples are held, never interpolated; output never overwrites files. Returns source/output timing, gaps and digest.",
+      description: `Extract a GIF from genuine retained recorded frames without reopening or advancing a ROM. Restore maintenance-archived recordings first with emulator_recording. Requires exact retained endpoints, at most ${MAX_EMULATOR_CLIP_FRAMES} selected frame occurrences and ${MAX_EMULATOR_MONTAGE_SECONDS} seconds of native game time. Sparse samples are held, never interpolated; output never overwrites files. Returns source/output timing, gaps and digest.`,
       inputSchema: external_exports.object({
         outputPath: boundedPath.describe(
           "New .gif path inside the recording directory or the authorized artifacts directory."
@@ -59667,7 +59671,7 @@ function sha256String(value, name3) {
   return value;
 }
 function recordingBranchId(value) {
-  if (typeof value !== "string" || value.length < 11 || value.length > 100 || !/^branch-[0-9]+$/.test(value)) {
+  if (typeof value !== "string" || value.length < 11 || value.length > MAX_EMULATOR_BRANCH_ID_LENGTH || !/^branch-[0-9]+$/.test(value)) {
     throw new Error("An exact recording branchId is required");
   }
   return value;
@@ -61210,7 +61214,7 @@ function checkReviewOptions(options) {
   if (typeof options.sessionId !== "string" || !/^[0-9a-f]{32}$/u.test(options.sessionId)) {
     throw new EmulatorError("Recording review requires an exact sessionId");
   }
-  if (typeof options.branchId !== "string" || options.branchId.length > 100 || !/^branch-[0-9]{4,}$/u.test(options.branchId)) {
+  if (typeof options.branchId !== "string" || options.branchId.length > MAX_EMULATOR_BRANCH_ID_LENGTH || !/^branch-[0-9]{4,}$/u.test(options.branchId)) {
     throw new EmulatorError("Recording review requires an exact branchId");
   }
   validateInteger(options.fromActionIndex, "fromActionIndex", 0, Number.MAX_SAFE_INTEGER);
@@ -61275,8 +61279,10 @@ function checkClipFrames(options) {
       validateInteger(cut.endFrame, "Cut end frame", cut.startFrame, MAX_EMULATOR_RECORDING_FRAMES);
       periods += cut.endFrame - cut.startFrame + 1;
     }
-    if (periods * EMULATOR_DOTS_PER_FRAME > 60 * EMULATOR_CLOCK_HZ) {
-      throw new EmulatorError("A montage may contain at most 60 seconds of native game time");
+    if (periods * EMULATOR_DOTS_PER_FRAME > MAX_EMULATOR_MONTAGE_SECONDS * EMULATOR_CLOCK_HZ) {
+      throw new EmulatorError(
+        `A montage may contain at most ${MAX_EMULATOR_MONTAGE_SECONDS} seconds of native game time`
+      );
     }
   }
 }
@@ -61328,6 +61334,23 @@ function checkTimelineCheckpoints(paths, checkpoints) {
   });
   validateTimelineActions(actions, { requireActions: false });
   return validatedCheckpoints;
+}
+function checkCheckpointLabel(label) {
+  if (label !== void 0 && (typeof label !== "string" || label.length > MAX_EMULATOR_CHECKPOINT_LABEL_LENGTH)) {
+    throw new EmulatorError(
+      `Checkpoint labels must contain at most ${MAX_EMULATOR_CHECKPOINT_LABEL_LENGTH} characters`
+    );
+  }
+}
+function checkRecordingOutcome(options) {
+  if (options.outcome !== void 0 && !["passed", "failed", "needs-review", "cancelled"].includes(options.outcome)) {
+    throw new EmulatorError("Unknown recording outcome");
+  }
+  if (options.reason !== void 0 && (typeof options.reason !== "string" || options.reason.length > MAX_EMULATOR_OUTCOME_REASON_LENGTH)) {
+    throw new EmulatorError(
+      `Recording outcome reason must contain at most ${MAX_EMULATOR_OUTCOME_REASON_LENGTH} characters`
+    );
+  }
 }
 
 // src/emulator/emulator-paths.js
@@ -61905,9 +61928,7 @@ var EmulatorService = class {
     return this.#request(WORKER_METHODS.recentFrames, { ...options });
   }
   async checkpointSave(options = {}) {
-    if (options.label !== void 0 && (typeof options.label !== "string" || options.label.length > 160)) {
-      throw new EmulatorError("Checkpoint labels must contain at most 160 characters");
-    }
+    checkCheckpointLabel(options.label);
     const checkpoint = await this.#request(WORKER_METHODS.checkpointSave, { ...options });
     this.#checkpointRecordings.set(checkpoint.checkpointId, checkpoint.recordingPath);
     return checkpoint;
@@ -61957,12 +61978,7 @@ var EmulatorService = class {
     return result;
   }
   async recordingStop(options = {}) {
-    if (options.outcome !== void 0 && !["passed", "failed", "needs-review", "cancelled"].includes(options.outcome)) {
-      throw new EmulatorError("Unknown recording outcome");
-    }
-    if (options.reason !== void 0 && (typeof options.reason !== "string" || options.reason.length > 2e3)) {
-      throw new EmulatorError("Recording outcome reason must contain at most 2000 characters");
-    }
+    checkRecordingOutcome(options);
     return this.#request(WORKER_METHODS.recordingStop, { ...options });
   }
   async clip(options) {
