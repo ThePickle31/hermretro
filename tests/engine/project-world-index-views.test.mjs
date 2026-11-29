@@ -1,5 +1,5 @@
 // engine/src/world/project-world-index.js: everything the world index answers, after it reads the crafted project
-// (crafted-project.mjs) and after each kind of change it takes in: an actor edited in place (moved, its prefab cleared), a file no resource reads,
+// (crafted-project.mjs) and after each kind of change it takes in: an actor edited in place (moved, its prefab cleared, a sprite given), a file no resource reads,
 // an actor added, a trigger removed, a scene edited, a plugin edited, a scene folder added and a full rescan. Each answer
 // is compared with its expected copy in tests/engine/project-world-index-views/ (expected.mjs). The watcher never fires
 // here: each change is reported as a tool reports what it wrote, so every step is the same on every system.
@@ -136,6 +136,7 @@ test("the world index answers as expected after it reads a project and after eac
   const edited = JSON.parse(await readFile(path.join(root, b), "utf8"));
   edited.x = 30;
   edited.prefabId = "";
+  edited.spriteSheetId = "581d34d0-9591-4e6e-a609-1d94f203b0cd"; // the starter's player sprite: a reference the update must add
   edited.script = [event("b1", "EVENT_SET_VALUE", { variable: "0" })];
   await write(root, b, edited);
   await index.noteCommittedPaths([b]);
