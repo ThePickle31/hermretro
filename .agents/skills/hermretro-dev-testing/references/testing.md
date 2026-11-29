@@ -55,7 +55,10 @@ the whole server in-process over an in-memory MCP connection), with Node's own r
 after its bundle check), or one file in place of the pattern. `register.mjs` makes every package an engine module (or
 a test) imports by name come from `tools/engine/npm/`, the very ones the bundle holds, so `python tools/dev setup` is all
 they need. A test that edits a project works on its own copy of an example (`copyStarter` in `support.mjs`, removed
-after it) and compares files with `projectFiles`. These tests are not engine files: adding one changes no engine version.
+after it) and compares files with `projectFiles`. A test that compares what a module returns with an expected copy keeps
+the copies in a folder named after it (`world-script-graph/`); `HERMRETRO_WRITE_EXPECTED=1` before the command writes them
+anew, after a change the output is meant to show and only then. These tests are not engine files: adding one changes no
+engine version.
 
 ## Linting and formatting the Python
 
