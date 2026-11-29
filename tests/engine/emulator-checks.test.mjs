@@ -160,3 +160,10 @@ test("a clip is checked before it is sent", async (t) => {
     ),
   );
 });
+
+test("an observation is checked as the worker answers it", async (t) => {
+  const { emulator, root } = await emulatorWithStandIn(t, { folders: ["ok"] });
+  await emulator.recordingStatus({ recordingPath: path.join(root, "ok") });
+  // The stand-in answers with what it was sent, which is no observation: the check refuses it.
+  await matches("observe", await listed([["an answer that is no observation", () => emulator.observe()]], root));
+});
