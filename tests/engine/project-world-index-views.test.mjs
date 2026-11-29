@@ -1,5 +1,5 @@
 // engine/src/world/project-world-index.js: everything the world index answers, after it reads the crafted project
-// (crafted-project.mjs) and after each kind of change it takes in: an actor edited in place, a file no resource reads,
+// (crafted-project.mjs) and after each kind of change it takes in: an actor edited in place (moved, its prefab cleared), a file no resource reads,
 // an actor added, a trigger removed, a scene edited, a plugin edited, a scene folder added and a full rescan. Each answer
 // is compared with its expected copy in tests/engine/project-world-index-views/ (expected.mjs). The watcher never fires
 // here: each change is reported as a tool reports what it wrote, so every step is the same on every system.
@@ -37,6 +37,8 @@ const named = (references) =>
     (item) =>
       `${item.owner.resourcePath ?? item.owner.resourceId}#${item.event?.id ?? ""} ${item.relation} ${item.target.type}:${item.target.id}${item.propertyPath ? ` ${item.propertyPath.join(".")}` : ""}`,
   );
+/** A resource a lookup found, as its path and what an edit of it in place changes. */
+const brief = (item) => item && { path: item.resourcePath, x: item.x, y: item.y, prefabId: item.prefabId };
 /** An asset lookup as its status and the paths of what it matched. */
 const found = (lookup) => ({ status: lookup.status, matches: lookup.matches.map((item) => item.resourcePath) });
 /** A snapshot with its maps (frozen ones too) as their keys: the resources themselves are in its inventory. */
@@ -74,8 +76,8 @@ async function answers(index, root) {
     scenes: scenes.map((scene) => ({
       scene: index.scene(scene.id)?.resourcePath,
       resources: index.resourcesByScene(scene.id).map((item) => item.resourcePath),
-      actors: scene.actors.map((item) => index.actor(scene.id, item.id)?.resourcePath),
-      triggers: scene.triggers.map((item) => index.trigger(scene.id, item.id)?.resourcePath),
+      actors: scene.actors.map((item) => brief(index.actor(scene.id, item.id))),
+      triggers: scene.triggers.map((item) => brief(index.trigger(scene.id, item.id))),
     })),
     assets: assets.map((asset) => ({
       byId: found(index.asset({ assetId: asset.id })),
@@ -88,7 +90,7 @@ async function answers(index, root) {
     palettes: palettes.map((palette) => index.palette(palette.id)),
     resources: identities.map((identity) => ({
       identity,
-      resource: index.resource(identity)?.resourcePath,
+      resource: brief(index.resource(identity)),
       incoming: named(index.effectiveReferences(identity)),
       outgoing: named(index.effectiveOutgoingReferences(identity)),
       structural: named(index.structuralReferences(identity)),
@@ -133,13 +135,14 @@ test("the world index answers as expected after it reads a project and after eac
   const b = "project/scenes/start/actors/b.gbsres";
   const edited = JSON.parse(await readFile(path.join(root, b), "utf8"));
   edited.x = 30;
+  edited.prefabId = "";
   edited.script = [event("b1", "EVENT_SET_VALUE", { variable: "0" })];
   await write(root, b, edited);
   await index.noteCommittedPaths([b]);
   await step("2-actor-edited");
 
-  await write(root, "assets/notes.txt", "a note\n");
-  await index.noteCommittedPaths(["assets/notes.txt"]);
+  await write(root, "project/notes.txt", "a note\n");
+  await index.noteCommittedPaths(["project/notes.txt"]);
   await step("3-other-file");
 
   const added = "project/scenes/start/actors/d.gbsres";
