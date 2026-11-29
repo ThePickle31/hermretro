@@ -1,0 +1,12 @@
+{
+"a recording given relative": {"sent":{"method":"recording_status","params":{"recordingPath":"<root>/artifacts/rec"}}},
+"a recording given absolute": {"sent":{"method":"recording_status","params":{"recordingPath":"<root>/artifacts/rec"}}},
+"a file": {"refused":"EmulatorError: recordingPath must name an existing recording directory"},
+"nothing there": {"refused":"EmulatorError: recordingPath must name an existing recording directory"},
+"outside the project": {"refused":"EmulatorError: The emulator path must remain inside <root>"},
+"through a link out": {"refused":"EmulatorError: The emulator path must remain inside <root>"},
+"an unknown checkpoint ID": {"refused":"EmulatorError: Invalid opaque checkpoint ID"},
+"a checkpoint from a recording": {"sent":{"method":"checkpoint_restore","params":{"checkpointId":"checkpoint-00000000000000000000000000000000","recordingPath":"<root>/artifacts/rec"}}},
+"a checkpoint from a file": {"refused":"EmulatorError: recordingPath must name an existing recording directory"},
+"a checkpoint of no known recording": {"sent":{"method":"checkpoint_restore","params":{"checkpointId":"checkpoint-00000000000000000000000000000000"}}}
+}

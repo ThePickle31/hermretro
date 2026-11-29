@@ -1,0 +1,17 @@
+{
+"no ROM": {"refused":"EmulatorError: An emulator ROM or output path must be a non-empty string"},
+"a ROM not there": {"refused":"EmulatorError: The emulator path is not accessible: <root>/roms/none.gb"},
+"a ROM that is a folder": {"refused":"EmulatorError: The emulator path is not accessible: <root>/roms/folder.gb"},
+"a ROM that is not .gb": {"refused":"EmulatorError: The emulator requires an existing .gb or .gbc ROM"},
+"a ROM outside": {"refused":"EmulatorError: The emulator path is not accessible: <tmp>/game.gb"},
+"a ROM through a link out": {"refused":"EmulatorError: The emulator path is not accessible: <root>/away/game.gb"},
+"a recording that is not an object": {"refused":"EmulatorError: The recording option must be an object or false"},
+"a recording that is a list": {"refused":"EmulatorError: The recording option must be an object or false"},
+"an unknown recording option": {"refused":"EmulatorError: Unknown recording option: speed"},
+"a recording under 64 KiB": {"refused":"EmulatorError: maxBytes must be an integer between 65536 and 536870912"},
+"a recording sampled every 0 frames": {"refused":"EmulatorError: sampleEveryFrames must be an integer between 1 and 3600"},
+"a recording into a folder that exists": {"refused":"EmulatorError: A recording output directory must be new; existing attempts are never overwritten"},
+"a recording inside another": {"refused":"EmulatorError: A recording output directory must not be inside another recording, the recording archives or an archived recording's reference"},
+"a recording into the access folder": {"refused":"EmulatorError: A recording output directory must not be inside another recording, the recording archives or an archived recording's reference"},
+"a recording outside": {"refused":"EmulatorError: The emulator path must remain inside <root>"}
+}

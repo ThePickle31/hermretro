@@ -1,0 +1,17 @@
+{
+"no path": {"refused":"EmulatorError: An emulator ROM or output path must be a non-empty string"},
+"an empty path": {"refused":"EmulatorError: An emulator ROM or output path must be a non-empty string"},
+"a blank path": {"refused":"EmulatorError: An emulator ROM or output path must be a non-empty string"},
+"a path with a NUL": {"refused":"EmulatorError: The emulator path is not safe: A filesystem path must be a string without NUL characters."},
+"a path up and out": {"refused":"EmulatorError: The emulator path must remain inside <root>"},
+"an absolute path outside": {"refused":"EmulatorError: The emulator path must remain inside <root>"},
+"through a link out": {"refused":"EmulatorError: The emulator path must remain inside <root>"},
+"not a png": {"refused":"EmulatorError: Emulator screenshots must use the .png extension"},
+"a png in a folder not yet made": {"sent":{"method":"screenshot","params":{"outputPath":"<root>/shots/new/later/shot.png"}}},
+"a png that exists": {"sent":{"method":"screenshot","params":{"outputPath":"<root>/shots/taken.png"}}},
+"a png given absolute": {"sent":{"method":"screenshot","params":{"outputPath":"<root>/shot.png"}}},
+"a png": {"sent":{"method":"screenshot","params":{"outputPath":"<root>/shot.png"}}},
+"a timeline path outside": {"refused":"EmulatorError: The emulator path must remain inside <root>"},
+"a timeline path not a png": {"refused":"EmulatorError: Emulator timeline screenshots must use the .png extension"},
+"a timeline": {"sent":{"method":"capture_timeline","params":{"checkpoints":[{"actions":[{"type":"step","frames":1}],"outputPath":"<root>/shots/one.png"}]}}}
+}
