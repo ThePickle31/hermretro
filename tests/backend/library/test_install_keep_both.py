@@ -33,7 +33,12 @@ class KeepBoth(SwapCase):
         self.assertEqual(self.card(self.root)["title"], "Space Game")
         self.assertEqual([call[0] for call in registry.calls], ["move", "upsert"])
         emitted.assert_called_once_with(
-            "library.game_moved", old="old-id", new="new-id", old_root=str(self.root), new_root=str(remix)
+            "library.game_moved",
+            old="old-id",
+            new="new-id",
+            old_root=str(self.root),
+            new_root=str(remix),
+            identity="ab" * 16,  # the game id it had, which its snapshots name
         )
         self.assertNotEqual(layout.game_identity(remix), "ab" * 16)
         self.assertEqual(layout.game_identity(self.root), "ab" * 16)

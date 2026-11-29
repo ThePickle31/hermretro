@@ -50,7 +50,7 @@ Declared by the owning feature in its front door (`EVENTS`), emitted only by it,
 | `library.build_reported` | `game` (library id, str; `null` without a project), `assets` (absolute image paths, list of str) | `chromatic_build_report` accepted a build card | assets (keeps the shown images) |
 | `library.game_presented` | `game` (library id, str), `root` (project folder, str) | `chromatic_present_game` showed a game | — |
 | `library.game_deleted` | `id` (library id, str), `root` (its folder, str), `part` (`everything` or `source`, str) | Delete removed a game, or a downloaded game's source (`backend/library/deletion.py`) | history (removes the game's snapshots), assets (fences its images' kept versions) |
-| `library.game_moved` | `old`, `new` (library ids, str), `old_root`, `new_root` (folders, str) | an installed game's update kept the user's edited copy as a game of its own in a new folder (`keep_both`) | history (moves the game's snapshots), assets (moves its images' kept versions) |
+| `library.game_moved` | `old`, `new` (library ids, str), `old_root`, `new_root` (folders, str), `identity` (the game id it had, str or None) | an installed game's update kept the user's edited copy as a game of its own in a new folder (`keep_both`) | history (moves the game's snapshots, labelled the remix's), assets (moves its images' kept versions, never a fenced folder's) |
 | `setup.tools_removed` | `root` (the emptied download folder, str) | `remove_tools`, or the factory reset's `reset` (`toolchain`), emptied the download folder | — |
 | `setup.studio_profile_ready` | `profile` (profile name, str) | `studio_profile` finished the profile | — |
 | `assets.image_restored` | `path` (the image's absolute path, str) | `asset_restore` put a kept version back | — |

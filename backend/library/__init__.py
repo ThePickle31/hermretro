@@ -87,7 +87,8 @@ EVENTS = {
         "An installed game's edited copy became a game of its own in a new folder (an update's or a go back's "
         "keep_both): its "
         "library entry moved; old=<the library id it had, str>, new=<its library id now, str>, old_root=<the folder it was "
-        "in, str>, new_root=<its folder now, str>"
+        "in, str>, new_root=<its folder now, str>, identity=<the game id it had before it became a game of its own, str "
+        "or None>"
     ),
     "library.game_deleted": (
         "Delete removed a game, or a downloaded game's source (its folder or project is in the system trash); "

@@ -266,7 +266,14 @@ def keep_both(root: Path, registry, *, staged: Path | None = None, build=None) -
         except Exception as error:
             raise _undo_move(change, remix, saved, staged is None, error) from error
         if moved:
-            emit("library.game_moved", old=moved[0], new=moved[1], old_root=str(root), new_root=str(remix))
+            emit(
+                "library.game_moved",
+                old=moved[0],
+                new=moved[1],
+                old_root=str(root),
+                new_root=str(remix),
+                identity=identity,
+            )
         try:
             os.rename(change.incoming, root)  # 4: the other version in the old place
         except Exception as error:
