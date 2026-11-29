@@ -55,9 +55,24 @@ class FlashRules(unittest.TestCase):
         later = time.time() + 60
         os.utime(scene, (later, later))
         self.assertEqual(flash_rules.checked(root, self.last(identifier))["code"], "CHANGED")
-        self.assertEqual(self.shown(identifier), {"ok": False, "code": "CHANGED"})
+        self.assertEqual(self.shown(identifier), {"ok": True})  # its sources are the broker's digest, never a file time
         (root / "build" / "game.gbc").unlink()
         self.assertEqual(flash_rules.checked(root, self.last(identifier))["code"], "NOT_BUILT")
+
+    def test_the_page_decides_by_the_build_record_never_by_file_times(self):
+        identifier, root = self.mine()
+        scene = root / "project" / "scene.gbsres"
+        later = time.time() + 60
+        os.utime(scene, (later, later))  # saved again, the same bytes
+        self.assertTrue(flash_rules.checked(root, self.last(identifier))["ok"])
+        self.assertEqual(self.shown(identifier), {"ok": True})
+        (root / "build" / "game.gbc").write_bytes(make_rom(fill=9))  # a ROM its last build did not make
+        self.assertEqual(flash_rules.checked(root, self.last(identifier))["code"], "CHANGED")
+        self.assertEqual(self.shown(identifier), {"ok": False, "code": "CHANGED"})
+        entry = self.registry.load()["games"][identifier]
+        self.assertEqual(
+            flash_rules.advisory(root, "ready", {"rom": {"sha256": "x"}}, entry["lastBuild"])["code"], "CHANGED"
+        )
 
     def test_a_rom_no_cartridge_holds_is_refused(self):
         identifier, root = make_library_game(self.home)  # its ROM is 512 bytes of nothing

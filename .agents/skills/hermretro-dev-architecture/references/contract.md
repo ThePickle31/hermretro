@@ -844,7 +844,7 @@ One entry of the `games` RPC's `games[]` (`describe` in `backend/library/shelf.p
 | rom | `{ path, sha256, size, builtAt }` of the game's ROM (`build/game.gbc` or `build/game.gb`, the newer); for a game last built before it had one, the last recorded build's ROM, else the newest in `build/`, else the web export's; or null. A game the bundled player plays has only `build/game.gb[c]`: null without them |
 | section | `downloaded` for a game installed from a link (it has `install`), else `mine` (a remix too) |
 | source | Whether it may have a chat (`ownership.chat_allowed`): false for a game without its source, installed so or kept from one; then `chat` and `session` are null |
-| flash | What Install on Chromatic shows: `{ ok: true }` or `{ ok: false, code }` (`flash_rules.advisory`; the broker checks the ROM itself) |
+| flash | What Install on Chromatic shows: `{ ok: true }` or `{ ok: false, code }` (`flash_rules.advisory`, from the records, never file times: a game of the user's own is `CHANGED` when its ROM is not the one its last recorded build made; the broker checks the ROM and the sources' digest itself) |
 | deviceOp | Its newest page flash (`RECORD`, "Install on Chromatic" above), or null |
 | webExport, web | Whether a web export exists; its ROM `{ sha256, builtAt }`, or null |
 | thumb, cover | A data URL for the shelf (the cover, else the captured title screen, else null); whether it is the cover |

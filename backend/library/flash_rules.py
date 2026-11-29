@@ -1,12 +1,15 @@
 """Which ROM the Games page's Install on Chromatic may put on a cartridge. Standard library only: the broker reads the
 game with it again before anything reaches a device.
 
-    advisory(root, state, artifacts)   ``{ok: True}`` or ``{ok: False, code}``, from the records and the shelf alone:
-                                       what the page enables, never what flashes
+    advisory(root, state, artifacts, last_build)   ``{ok: True}`` or ``{ok: False, code}``, from the records and the
+                                       shelf alone: what the page enables, never what flashes
     checked(root, last_build)          the ROM itself, read once and checked: ``{ok: True, relative, sha256,
                                        sizeBytes, identity, version, commit}`` or ``{ok: False, code, error}``
 
-The ROM always comes from the game's own records; nothing a page or a chat sends names one.
+The ROM always comes from the game's own records; nothing a page or a chat sends names one. ``advisory`` reads no
+file time and no source: a game of the user's own is enabled when its ROM is the one its last recorded build made of
+recorded sources, and whether those sources are still the same is ``checked``'s digest, before anything is written
+(so the shelf and the Emulator agree, and saving identical bytes after a build never disables Install).
 
 | Game | The ROM | Refused as |
 |---|---|---|
@@ -65,15 +68,18 @@ def _recorded(root: Path) -> dict | None:
     return {"relative": kept["path"], "sha256": kept["sha256"], "code": None} if kept is not None else None
 
 
-def advisory(root: Path, state: str, artifacts: dict) -> dict:
-    """What the page's Install on Chromatic shows for this game, from its records, the shelf's ``state`` and the ROM
-    the shelf already read (``artifacts``, the shell's ROM for a recorded one): no other file is read."""
+def advisory(root: Path, state: str, artifacts: dict, last_build: dict | None) -> dict:
+    """What the page's Install on Chromatic shows for this game, from its records, the shelf's ``state`` (never its
+    ``changed``, a file time), the ROM the shelf already read (``artifacts``, the shell's ROM for a recorded one) and
+    the library's record of its last build: no other file is read."""
     root = Path(root)
     recorded = _recorded(root)
     if recorded is None:
         if state in ("unbuilt", "failed"):
             return {"ok": False, "code": "NOT_BUILT"}
-        return {"ok": False, "code": "CHANGED"} if state == "changed" else {"ok": True}
+        last = last_build if isinstance(last_build, dict) else {}
+        made = isinstance(last.get("sources"), str) and last.get("sha256") == (artifacts.get("rom") or {}).get("sha256")
+        return {"ok": True} if made and last.get("ok") is not False else {"ok": False, "code": "CHANGED"}
     if recorded["code"] is not None:
         return {"ok": False, "code": recorded["code"]}
     if recorded["relative"] is None or not (root / recorded["relative"]).is_file():

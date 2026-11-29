@@ -96,7 +96,7 @@ def game_details(entry: dict, identifier: str, root: Path, artifacts: dict, stat
         "section": "downloaded" if release.installed(root) is not None else "mine",
         "source": ownership.chat_allowed(root),
         "version": layout.game_version(root),
-        "flash": flash_rules.advisory(root, state, artifacts),
+        "flash": flash_rules.advisory(root, state, artifacts, entry.get("lastBuild")),
         "chat": chat if isinstance(chat, dict) else None,
         "session": public_session(entry.get("session")),
     }
