@@ -18,6 +18,14 @@ Every change to the engine raises its version, `version` in `package.json` (2.0.
 version first. A note in this file is not a change to the engine. 2.0.0, the first version named `hermretro-engine`,
 holds every change since ModRetro's 1.0.34.
 
+## 2.0.22
+
+- src/world/project-world-index.js: ProjectWorldIndex split into its files (ProjectFileCensus in
+  project-file-census.js: the reads, walks, dirty paths and revision tree), what it makes of them
+  (indexed-inventory.js: the inventory, lookups, scene selection, detached snapshot and changed owners put in place)
+  and its reference maps (world-reference-maps.js); the same answers, by
+  tests/engine/project-world-index-views.test.mjs
+
 ## 2.0.21
 
 - src/world/world-script-graph.js: the graph builder's closure split into ScriptGraph (script-graph.js, its state
