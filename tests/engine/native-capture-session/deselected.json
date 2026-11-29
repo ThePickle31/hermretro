@@ -1,0 +1,55 @@
+[
+  {
+    "step": "status",
+    "value": {
+      "active": false,
+      "source": "physical-uvc",
+      "backend": "native-linux",
+      "permissionRequired": false,
+      "audioSupported": false,
+      "diagnosticTraceEnabled": false
+    }
+  },
+  {
+    "step": "a control",
+    "value": {
+      "success": false,
+      "error": "Open a capture session first.",
+      "status": {
+        "active": false,
+        "source": "physical-uvc",
+        "backend": "native-linux",
+        "permissionRequired": false,
+        "audioSupported": false,
+        "diagnosticTraceEnabled": false
+      }
+    }
+  },
+  {
+    "step": "read a capture",
+    "value": {
+      "success": false,
+      "error": "Open a capture session first.",
+      "status": {
+        "active": false,
+        "source": "physical-uvc",
+        "backend": "native-linux",
+        "permissionRequired": false,
+        "audioSupported": false,
+        "diagnosticTraceEnabled": false
+      }
+    }
+  },
+  {
+    "step": "enable",
+    "value": {
+      "rejected": "Open a capture session first."
+    }
+  },
+  {
+    "step": "open",
+    "value": {
+      "rejected": "Select a project first."
+    }
+  }
+]

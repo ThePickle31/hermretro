@@ -1,0 +1,163 @@
+[
+  {
+    "step": "close",
+    "value": {
+      "rejected": "The helper did not stop."
+    }
+  },
+  {
+    "step": "status",
+    "value": {
+      "busy": true,
+      "status": {
+        "active": true,
+        "source": "physical-uvc",
+        "backend": "native-linux",
+        "permissionRequired": false,
+        "audioSupported": false,
+        "sessionId": "<id-1>",
+        "generation": 1,
+        "url": "<view>/",
+        "enabled": false,
+        "diagnosticTraceEnabled": false,
+        "synthetic": false,
+        "supported": true,
+        "devices": {
+          "sessionId": "<native-session>",
+          "stateSequence": "<n>",
+          "inventoryId": "<inventory>",
+          "permissions": {
+            "video": "not_required",
+            "audio": "not_supported"
+          },
+          "videoDevices": [
+            {
+              "deviceId": "video-1",
+              "label": "Chromatic - Player 01",
+              "player": "01",
+              "formats": [
+                {
+                  "width": 160,
+                  "height": 144,
+                  "minFps": 1,
+                  "maxFps": 60
+                }
+              ]
+            }
+          ],
+          "audioDevices": [
+            {
+              "deviceId": "audio-1",
+              "label": "Microphone (Chromatic - Player 01)",
+              "player": "01"
+            }
+          ],
+          "counts": {
+            "video": {
+              "total": 1,
+              "unlabeled": 0,
+              "unsupported": 0,
+              "omitted": 0
+            },
+            "audio": {
+              "total": 1,
+              "unlabeled": 0,
+              "unsupported": 0,
+              "omitted": 0
+            }
+          }
+        },
+        "devicesListedAt": "<n>",
+        "busy": false,
+        "error": "Native shutdown is unconfirmed: The helper did not stop. This session remains reserved; do not start a replacement capture.",
+        "settingsRequest": 0,
+        "settingsTab": "connection",
+        "savedCaptures": 0,
+        "savedBytes": 0,
+        "closing": true,
+        "revoked": true,
+        "selectionEvidence": "Native device labels and source timestamps; cartridge ROM and game render FPS are not authenticated."
+      }
+    }
+  },
+  {
+    "step": "close again",
+    "value": {
+      "rejected": "The helper did not stop."
+    }
+  },
+  {
+    "step": "open again",
+    "value": {
+      "resolved": {
+        "active": true,
+        "source": "physical-uvc",
+        "backend": "native-linux",
+        "permissionRequired": false,
+        "audioSupported": false,
+        "sessionId": "<id-1>",
+        "generation": 1,
+        "url": "<view>/",
+        "enabled": false,
+        "diagnosticTraceEnabled": false,
+        "synthetic": false,
+        "supported": true,
+        "devices": {
+          "sessionId": "<native-session>",
+          "stateSequence": "<n>",
+          "inventoryId": "<inventory>",
+          "permissions": {
+            "video": "not_required",
+            "audio": "not_supported"
+          },
+          "videoDevices": [
+            {
+              "deviceId": "video-1",
+              "label": "Chromatic - Player 01",
+              "player": "01",
+              "formats": [
+                {
+                  "width": 160,
+                  "height": 144,
+                  "minFps": 1,
+                  "maxFps": 60
+                }
+              ]
+            }
+          ],
+          "audioDevices": [
+            {
+              "deviceId": "audio-1",
+              "label": "Microphone (Chromatic - Player 01)",
+              "player": "01"
+            }
+          ],
+          "counts": {
+            "video": {
+              "total": 1,
+              "unlabeled": 0,
+              "unsupported": 0,
+              "omitted": 0
+            },
+            "audio": {
+              "total": 1,
+              "unlabeled": 0,
+              "unsupported": 0,
+              "omitted": 0
+            }
+          }
+        },
+        "devicesListedAt": "<n>",
+        "busy": false,
+        "error": "Native shutdown is unconfirmed: The helper did not stop. This session remains reserved; do not start a replacement capture.",
+        "settingsRequest": 0,
+        "settingsTab": "connection",
+        "savedCaptures": 0,
+        "savedBytes": 0,
+        "closing": true,
+        "revoked": true,
+        "selectionEvidence": "Native device labels and source timestamps; cartridge ROM and game render FPS are not authenticated."
+      }
+    }
+  }
+]

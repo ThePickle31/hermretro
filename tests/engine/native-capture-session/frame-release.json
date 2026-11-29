@@ -1,0 +1,628 @@
+[
+  {
+    "step": "connect",
+    "value": {
+      "success": true,
+      "status": {
+        "active": true,
+        "source": "physical-uvc",
+        "backend": "native-linux",
+        "permissionRequired": false,
+        "audioSupported": false,
+        "sessionId": "<id-1>",
+        "generation": 1,
+        "url": "<view>/",
+        "enabled": true,
+        "diagnosticTraceEnabled": false,
+        "synthetic": false,
+        "supported": true,
+        "observation": {
+          "sessionId": "<native-session>",
+          "stateSequence": "<n>",
+          "connection": "connected",
+          "selection": {
+            "videoDeviceId": "video-1",
+            "videoLabel": "Chromatic - Player 01",
+            "player": "01"
+          },
+          "permissions": {
+            "video": "not_required",
+            "audio": "not_supported"
+          },
+          "source": null,
+          "recording": null,
+          "latestFrame": {
+            "frameId": 1,
+            "basename": "frame-1.jpg",
+            "bytes": 287,
+            "sha256": "798823acb665a2e1257c18ced921e6ede0a146beab8b09c70efa8f58a530f361",
+            "width": 16,
+            "height": 16,
+            "sourcePTS": 1,
+            "format": "jpeg",
+            "connectionId": "<connection>",
+            "previewSequence": 1
+          },
+          "lastError": null
+        },
+        "devices": {
+          "sessionId": "<native-session>",
+          "stateSequence": "<n>",
+          "inventoryId": "<inventory>",
+          "permissions": {
+            "video": "not_required",
+            "audio": "not_supported"
+          },
+          "videoDevices": [
+            {
+              "deviceId": "video-1",
+              "label": "Chromatic - Player 01",
+              "player": "01",
+              "formats": [
+                {
+                  "width": 160,
+                  "height": 144,
+                  "minFps": 1,
+                  "maxFps": 60
+                }
+              ]
+            }
+          ],
+          "audioDevices": [
+            {
+              "deviceId": "audio-1",
+              "label": "Microphone (Chromatic - Player 01)",
+              "player": "01"
+            }
+          ],
+          "counts": {
+            "video": {
+              "total": 1,
+              "unlabeled": 0,
+              "unsupported": 0,
+              "omitted": 0
+            },
+            "audio": {
+              "total": 1,
+              "unlabeled": 0,
+              "unsupported": 0,
+              "omitted": 0
+            }
+          }
+        },
+        "devicesListedAt": "<n>",
+        "busy": true,
+        "settingsRequest": 0,
+        "settingsTab": "connection",
+        "savedCaptures": 0,
+        "savedBytes": 0,
+        "closing": false,
+        "revoked": false,
+        "selectionEvidence": "Native device labels and source timestamps; cartridge ROM and game render FPS are not authenticated."
+      }
+    }
+  },
+  {
+    "step": "status",
+    "value": {
+      "active": true,
+      "source": "physical-uvc",
+      "backend": "native-linux",
+      "permissionRequired": false,
+      "audioSupported": false,
+      "sessionId": "<id-1>",
+      "generation": 1,
+      "url": "<view>/",
+      "enabled": false,
+      "diagnosticTraceEnabled": false,
+      "diagnosticTrace": {
+        "state": "unavailable",
+        "reason": "disabled"
+      },
+      "synthetic": false,
+      "supported": true,
+      "observation": {
+        "sessionId": "<native-session>",
+        "stateSequence": "<n>",
+        "connection": "connected",
+        "selection": {
+          "videoDeviceId": "video-1",
+          "videoLabel": "Chromatic - Player 01",
+          "player": "01"
+        },
+        "permissions": {
+          "video": "not_required",
+          "audio": "not_supported"
+        },
+        "source": null,
+        "recording": null,
+        "latestFrame": {
+          "frameId": 1,
+          "basename": "frame-1.jpg",
+          "bytes": 287,
+          "sha256": "798823acb665a2e1257c18ced921e6ede0a146beab8b09c70efa8f58a530f361",
+          "width": 16,
+          "height": 16,
+          "sourcePTS": 1,
+          "format": "jpeg",
+          "connectionId": "<connection>",
+          "previewSequence": 1
+        },
+        "lastError": null
+      },
+      "devices": {
+        "sessionId": "<native-session>",
+        "stateSequence": "<n>",
+        "inventoryId": "<inventory>",
+        "permissions": {
+          "video": "not_required",
+          "audio": "not_supported"
+        },
+        "videoDevices": [
+          {
+            "deviceId": "video-1",
+            "label": "Chromatic - Player 01",
+            "player": "01",
+            "formats": [
+              {
+                "width": 160,
+                "height": 144,
+                "minFps": 1,
+                "maxFps": 60
+              }
+            ]
+          }
+        ],
+        "audioDevices": [
+          {
+            "deviceId": "audio-1",
+            "label": "Microphone (Chromatic - Player 01)",
+            "player": "01"
+          }
+        ],
+        "counts": {
+          "video": {
+            "total": 1,
+            "unlabeled": 0,
+            "unsupported": 0,
+            "omitted": 0
+          },
+          "audio": {
+            "total": 1,
+            "unlabeled": 0,
+            "unsupported": 0,
+            "omitted": 0
+          }
+        }
+      },
+      "devicesListedAt": "<n>",
+      "busy": false,
+      "error": "Native frame release was not confirmed. Frame release is uncertain: The lease was lost.",
+      "frameReleaseFailure": {
+        "leaseId": "<id-2>",
+        "error": "The lease was lost.",
+        "uncertain": true
+      },
+      "settingsRequest": 0,
+      "settingsTab": "connection",
+      "savedCaptures": 0,
+      "savedBytes": 0,
+      "closing": false,
+      "revoked": false,
+      "previewCacheMetrics": {
+        "clock": "service-performance-now",
+        "clockAlignment": "not-aligned-to-browser-or-native",
+        "nativeSessionId": "<native-session>",
+        "connectionId": "<connection>",
+        "endReason": "failed",
+        "scope": "single-connection service preview cache; window edges are censored; sequence gaps are encoded previews not observed in this cache, not source drops",
+        "publicationRatesFps": {},
+        "timings": {
+          "status": {},
+          "acquisition": {},
+          "fileRead": {},
+          "poll": {}
+        },
+        "timingScope": "status and poll include only connected, enabled cycles with an observed status frame; disabled, disconnected, pre-first-frame, failed-status and skipped-busy cycles are excluded. Status includes helper IPC and parsing; acquisition includes helper acquire, verified file read, and lease release; fileRead is its verified-read subset; poll covers the full included service cycle"
+      },
+      "selectionEvidence": "Native device labels and source timestamps; cartridge ROM and game render FPS are not authenticated."
+    }
+  },
+  {
+    "step": "connect again",
+    "value": {
+      "success": false,
+      "error": "Close this capture session after its unconfirmed frame release.",
+      "code": "FRAME_RELEASE_UNCONFIRMED",
+      "uncertain": true,
+      "status": {
+        "active": true,
+        "source": "physical-uvc",
+        "backend": "native-linux",
+        "permissionRequired": false,
+        "audioSupported": false,
+        "sessionId": "<id-1>",
+        "generation": 1,
+        "url": "<view>/",
+        "enabled": false,
+        "diagnosticTraceEnabled": false,
+        "synthetic": false,
+        "supported": true,
+        "observation": {
+          "sessionId": "<native-session>",
+          "stateSequence": "<n>",
+          "connection": "connected",
+          "selection": {
+            "videoDeviceId": "video-1",
+            "videoLabel": "Chromatic - Player 01",
+            "player": "01"
+          },
+          "permissions": {
+            "video": "not_required",
+            "audio": "not_supported"
+          },
+          "source": null,
+          "recording": null,
+          "latestFrame": {
+            "frameId": 1,
+            "basename": "frame-1.jpg",
+            "bytes": 287,
+            "sha256": "798823acb665a2e1257c18ced921e6ede0a146beab8b09c70efa8f58a530f361",
+            "width": 16,
+            "height": 16,
+            "sourcePTS": 1,
+            "format": "jpeg",
+            "connectionId": "<connection>",
+            "previewSequence": 1
+          },
+          "lastError": null
+        },
+        "devices": {
+          "sessionId": "<native-session>",
+          "stateSequence": "<n>",
+          "inventoryId": "<inventory>",
+          "permissions": {
+            "video": "not_required",
+            "audio": "not_supported"
+          },
+          "videoDevices": [
+            {
+              "deviceId": "video-1",
+              "label": "Chromatic - Player 01",
+              "player": "01",
+              "formats": [
+                {
+                  "width": 160,
+                  "height": 144,
+                  "minFps": 1,
+                  "maxFps": 60
+                }
+              ]
+            }
+          ],
+          "audioDevices": [
+            {
+              "deviceId": "audio-1",
+              "label": "Microphone (Chromatic - Player 01)",
+              "player": "01"
+            }
+          ],
+          "counts": {
+            "video": {
+              "total": 1,
+              "unlabeled": 0,
+              "unsupported": 0,
+              "omitted": 0
+            },
+            "audio": {
+              "total": 1,
+              "unlabeled": 0,
+              "unsupported": 0,
+              "omitted": 0
+            }
+          }
+        },
+        "devicesListedAt": "<n>",
+        "busy": true,
+        "error": "Close this capture session after its unconfirmed frame release.",
+        "frameReleaseFailure": {
+          "leaseId": "<id-2>",
+          "error": "The lease was lost.",
+          "uncertain": true
+        },
+        "settingsRequest": 0,
+        "settingsTab": "connection",
+        "savedCaptures": 0,
+        "savedBytes": 0,
+        "closing": false,
+        "revoked": false,
+        "previewCacheMetrics": {
+          "clock": "service-performance-now",
+          "clockAlignment": "not-aligned-to-browser-or-native",
+          "nativeSessionId": "<native-session>",
+          "connectionId": "<connection>",
+          "endReason": "failed",
+          "scope": "single-connection service preview cache; window edges are censored; sequence gaps are encoded previews not observed in this cache, not source drops",
+          "publicationRatesFps": {},
+          "timings": {
+            "status": {},
+            "acquisition": {},
+            "fileRead": {},
+            "poll": {}
+          },
+          "timingScope": "status and poll include only connected, enabled cycles with an observed status frame; disabled, disconnected, pre-first-frame, failed-status and skipped-busy cycles are excluded. Status includes helper IPC and parsing; acquisition includes helper acquire, verified file read, and lease release; fileRead is its verified-read subset; poll covers the full included service cycle"
+        },
+        "selectionEvidence": "Native device labels and source timestamps; cartridge ROM and game render FPS are not authenticated."
+      }
+    }
+  },
+  {
+    "step": "a screenshot",
+    "value": {
+      "success": false,
+      "error": "Close this capture session after its unconfirmed frame release.",
+      "code": "FRAME_RELEASE_UNCONFIRMED",
+      "uncertain": true,
+      "status": {
+        "active": true,
+        "source": "physical-uvc",
+        "backend": "native-linux",
+        "permissionRequired": false,
+        "audioSupported": false,
+        "sessionId": "<id-1>",
+        "generation": 1,
+        "url": "<view>/",
+        "enabled": false,
+        "diagnosticTraceEnabled": false,
+        "synthetic": false,
+        "supported": true,
+        "observation": {
+          "sessionId": "<native-session>",
+          "stateSequence": "<n>",
+          "connection": "connected",
+          "selection": {
+            "videoDeviceId": "video-1",
+            "videoLabel": "Chromatic - Player 01",
+            "player": "01"
+          },
+          "permissions": {
+            "video": "not_required",
+            "audio": "not_supported"
+          },
+          "source": null,
+          "recording": null,
+          "latestFrame": {
+            "frameId": 1,
+            "basename": "frame-1.jpg",
+            "bytes": 287,
+            "sha256": "798823acb665a2e1257c18ced921e6ede0a146beab8b09c70efa8f58a530f361",
+            "width": 16,
+            "height": 16,
+            "sourcePTS": 1,
+            "format": "jpeg",
+            "connectionId": "<connection>",
+            "previewSequence": 1
+          },
+          "lastError": null
+        },
+        "devices": {
+          "sessionId": "<native-session>",
+          "stateSequence": "<n>",
+          "inventoryId": "<inventory>",
+          "permissions": {
+            "video": "not_required",
+            "audio": "not_supported"
+          },
+          "videoDevices": [
+            {
+              "deviceId": "video-1",
+              "label": "Chromatic - Player 01",
+              "player": "01",
+              "formats": [
+                {
+                  "width": 160,
+                  "height": 144,
+                  "minFps": 1,
+                  "maxFps": 60
+                }
+              ]
+            }
+          ],
+          "audioDevices": [
+            {
+              "deviceId": "audio-1",
+              "label": "Microphone (Chromatic - Player 01)",
+              "player": "01"
+            }
+          ],
+          "counts": {
+            "video": {
+              "total": 1,
+              "unlabeled": 0,
+              "unsupported": 0,
+              "omitted": 0
+            },
+            "audio": {
+              "total": 1,
+              "unlabeled": 0,
+              "unsupported": 0,
+              "omitted": 0
+            }
+          }
+        },
+        "devicesListedAt": "<n>",
+        "busy": true,
+        "error": "Close this capture session after its unconfirmed frame release.",
+        "frameReleaseFailure": {
+          "leaseId": "<id-2>",
+          "error": "The lease was lost.",
+          "uncertain": true
+        },
+        "settingsRequest": 0,
+        "settingsTab": "connection",
+        "savedCaptures": 0,
+        "savedBytes": 0,
+        "closing": false,
+        "revoked": false,
+        "previewCacheMetrics": {
+          "clock": "service-performance-now",
+          "clockAlignment": "not-aligned-to-browser-or-native",
+          "nativeSessionId": "<native-session>",
+          "connectionId": "<connection>",
+          "endReason": "failed",
+          "scope": "single-connection service preview cache; window edges are censored; sequence gaps are encoded previews not observed in this cache, not source drops",
+          "publicationRatesFps": {},
+          "timings": {
+            "status": {},
+            "acquisition": {},
+            "fileRead": {},
+            "poll": {}
+          },
+          "timingScope": "status and poll include only connected, enabled cycles with an observed status frame; disabled, disconnected, pre-first-frame, failed-status and skipped-busy cycles are excluded. Status includes helper IPC and parsing; acquisition includes helper acquire, verified file read, and lease release; fileRead is its verified-read subset; poll covers the full included service cycle"
+        },
+        "selectionEvidence": "Native device labels and source timestamps; cartridge ROM and game render FPS are not authenticated."
+      }
+    }
+  },
+  {
+    "step": "enable",
+    "value": {
+      "success": false,
+      "error": "Close this capture session after its unconfirmed frame release.",
+      "uncertain": true,
+      "status": {
+        "active": true,
+        "source": "physical-uvc",
+        "backend": "native-linux",
+        "permissionRequired": false,
+        "audioSupported": false,
+        "sessionId": "<id-1>",
+        "generation": 1,
+        "url": "<view>/",
+        "enabled": false,
+        "diagnosticTraceEnabled": false,
+        "synthetic": false,
+        "supported": true,
+        "observation": {
+          "sessionId": "<native-session>",
+          "stateSequence": "<n>",
+          "connection": "connected",
+          "selection": {
+            "videoDeviceId": "video-1",
+            "videoLabel": "Chromatic - Player 01",
+            "player": "01"
+          },
+          "permissions": {
+            "video": "not_required",
+            "audio": "not_supported"
+          },
+          "source": null,
+          "recording": null,
+          "latestFrame": {
+            "frameId": 1,
+            "basename": "frame-1.jpg",
+            "bytes": 287,
+            "sha256": "798823acb665a2e1257c18ced921e6ede0a146beab8b09c70efa8f58a530f361",
+            "width": 16,
+            "height": 16,
+            "sourcePTS": 1,
+            "format": "jpeg",
+            "connectionId": "<connection>",
+            "previewSequence": 1
+          },
+          "lastError": null
+        },
+        "devices": {
+          "sessionId": "<native-session>",
+          "stateSequence": "<n>",
+          "inventoryId": "<inventory>",
+          "permissions": {
+            "video": "not_required",
+            "audio": "not_supported"
+          },
+          "videoDevices": [
+            {
+              "deviceId": "video-1",
+              "label": "Chromatic - Player 01",
+              "player": "01",
+              "formats": [
+                {
+                  "width": 160,
+                  "height": 144,
+                  "minFps": 1,
+                  "maxFps": 60
+                }
+              ]
+            }
+          ],
+          "audioDevices": [
+            {
+              "deviceId": "audio-1",
+              "label": "Microphone (Chromatic - Player 01)",
+              "player": "01"
+            }
+          ],
+          "counts": {
+            "video": {
+              "total": 1,
+              "unlabeled": 0,
+              "unsupported": 0,
+              "omitted": 0
+            },
+            "audio": {
+              "total": 1,
+              "unlabeled": 0,
+              "unsupported": 0,
+              "omitted": 0
+            }
+          }
+        },
+        "devicesListedAt": "<n>",
+        "busy": false,
+        "error": "Close this capture session after its unconfirmed frame release.",
+        "frameReleaseFailure": {
+          "leaseId": "<id-2>",
+          "error": "The lease was lost.",
+          "uncertain": true
+        },
+        "settingsRequest": 0,
+        "settingsTab": "connection",
+        "savedCaptures": 0,
+        "savedBytes": 0,
+        "closing": false,
+        "revoked": false,
+        "previewCacheMetrics": {
+          "clock": "service-performance-now",
+          "clockAlignment": "not-aligned-to-browser-or-native",
+          "nativeSessionId": "<native-session>",
+          "connectionId": "<connection>",
+          "endReason": "failed",
+          "scope": "single-connection service preview cache; window edges are censored; sequence gaps are encoded previews not observed in this cache, not source drops",
+          "publicationRatesFps": {},
+          "timings": {
+            "status": {},
+            "acquisition": {},
+            "fileRead": {},
+            "poll": {}
+          },
+          "timingScope": "status and poll include only connected, enabled cycles with an observed status frame; disabled, disconnected, pre-first-frame, failed-status and skipped-busy cycles are excluded. Status includes helper IPC and parsing; acquisition includes helper acquire, verified file read, and lease release; fileRead is its verified-read subset; poll covers the full included service cycle"
+        },
+        "selectionEvidence": "Native device labels and source timestamps; cartridge ROM and game render FPS are not authenticated."
+      }
+    }
+  },
+  {
+    "step": "close",
+    "value": {
+      "success": true,
+      "status": {
+        "active": false,
+        "source": "physical-uvc",
+        "backend": "native-linux",
+        "permissionRequired": false,
+        "audioSupported": false,
+        "diagnosticTraceEnabled": false
+      }
+    }
+  }
+]

@@ -1,0 +1,576 @@
+[
+  {
+    "step": "a project not selected",
+    "value": {
+      "rejected": "Select a project first."
+    }
+  },
+  {
+    "step": "another generation",
+    "value": {
+      "rejected": "Select a project first."
+    }
+  },
+  {
+    "step": "missing artwork",
+    "value": "ENOENT: no such file or directory, realpath '<artwork>/codex/skin.webp'"
+  },
+  {
+    "step": "open with a trace",
+    "value": {
+      "active": true,
+      "source": "physical-uvc",
+      "backend": "native-linux",
+      "permissionRequired": false,
+      "audioSupported": false,
+      "sessionId": "<id-1>",
+      "generation": 1,
+      "url": "<view>/",
+      "enabled": true,
+      "diagnosticTraceEnabled": true,
+      "synthetic": false,
+      "supported": true,
+      "busy": false,
+      "settingsRequest": 0,
+      "settingsTab": "connection",
+      "savedCaptures": 0,
+      "savedBytes": 0,
+      "closing": false,
+      "revoked": false,
+      "selectionEvidence": "Native device labels and source timestamps; cartridge ROM and game render FPS are not authenticated."
+    }
+  },
+  {
+    "step": "traced status",
+    "value": {
+      "active": true,
+      "source": "physical-uvc",
+      "backend": "native-linux",
+      "permissionRequired": false,
+      "audioSupported": false,
+      "sessionId": "<id-1>",
+      "generation": 1,
+      "url": "<view>/",
+      "enabled": true,
+      "diagnosticTraceEnabled": true,
+      "diagnosticTrace": {
+        "state": "active",
+        "clock": "service-performance-now",
+        "clockAlignment": "not-aligned-to-native-or-browser",
+        "scope": "Sparse service events and native counters sampled when status is observed; missing buckets are unobserved, not zero. Native timestamps are same-frame anchors only. Stage maximum durations are attributed to the bucket where the operation completed, including operations started in an earlier bucket.",
+        "durationAttribution": "completion-bucket",
+        "identity": {
+          "serviceSessionId": "<id-1>",
+          "nativeSessionId": "<native-session>",
+          "connectionId": "<connection>"
+        },
+        "connectionContinuity": "connection-id",
+        "startedAfterUnattributedTransition": true,
+        "evictionUnit": "materialized-event-buckets",
+        "firstEdgePartial": true,
+        "lastEdgePartial": true,
+        "clockAnomaly": false,
+        "counterRegression": false,
+        "overflow": false,
+        "buckets": "<list>"
+      },
+      "synthetic": false,
+      "supported": true,
+      "observation": {
+        "sessionId": "<native-session>",
+        "stateSequence": "<n>",
+        "connection": "connected",
+        "selection": {
+          "videoDeviceId": "video-1",
+          "videoLabel": "Chromatic - Player 01",
+          "player": "01"
+        },
+        "permissions": {
+          "video": "not_required",
+          "audio": "not_supported"
+        },
+        "source": null,
+        "recording": null,
+        "latestFrame": {
+          "frameId": 1,
+          "basename": "frame-1.jpg",
+          "bytes": 287,
+          "sha256": "798823acb665a2e1257c18ced921e6ede0a146beab8b09c70efa8f58a530f361",
+          "width": 16,
+          "height": 16,
+          "sourcePTS": 1,
+          "format": "jpeg",
+          "connectionId": "<connection>",
+          "previewSequence": 1
+        },
+        "lastError": null
+      },
+      "devices": {
+        "sessionId": "<native-session>",
+        "stateSequence": "<n>",
+        "inventoryId": "<inventory>",
+        "permissions": {
+          "video": "not_required",
+          "audio": "not_supported"
+        },
+        "videoDevices": [
+          {
+            "deviceId": "video-1",
+            "label": "Chromatic - Player 01",
+            "player": "01",
+            "formats": [
+              {
+                "width": 160,
+                "height": 144,
+                "minFps": 1,
+                "maxFps": 60
+              }
+            ]
+          }
+        ],
+        "audioDevices": [
+          {
+            "deviceId": "audio-1",
+            "label": "Microphone (Chromatic - Player 01)",
+            "player": "01"
+          }
+        ],
+        "counts": {
+          "video": {
+            "total": 1,
+            "unlabeled": 0,
+            "unsupported": 0,
+            "omitted": 0
+          },
+          "audio": {
+            "total": 1,
+            "unlabeled": 0,
+            "unsupported": 0,
+            "omitted": 0
+          }
+        }
+      },
+      "devicesListedAt": "<n>",
+      "busy": false,
+      "settingsRequest": 0,
+      "settingsTab": "connection",
+      "savedCaptures": 0,
+      "savedBytes": 0,
+      "closing": false,
+      "revoked": false,
+      "latestFrame": {
+        "sessionId": "<native-session>",
+        "stateSequence": "<n>",
+        "frameId": 1,
+        "basename": "frame-1.jpg",
+        "bytes": 287,
+        "sha256": "798823acb665a2e1257c18ced921e6ede0a146beab8b09c70efa8f58a530f361",
+        "width": 16,
+        "height": 16,
+        "sourcePTS": 1,
+        "format": "jpeg",
+        "connectionId": "<connection>",
+        "previewSequence": 1
+      },
+      "previewCacheMetrics": {
+        "clock": "service-performance-now",
+        "clockAlignment": "not-aligned-to-browser-or-native",
+        "nativeSessionId": "<native-session>",
+        "connectionId": "<connection>",
+        "scope": "single-connection service preview cache; window edges are censored; sequence gaps are encoded previews not observed in this cache, not source drops",
+        "publicationRatesFps": {},
+        "timings": {
+          "status": {},
+          "acquisition": {},
+          "fileRead": {},
+          "poll": {}
+        },
+        "timingScope": "status and poll include only connected, enabled cycles with an observed status frame; disabled, disconnected, pre-first-frame, failed-status and skipped-busy cycles are excluded. Status includes helper IPC and parsing; acquisition includes helper acquire, verified file read, and lease release; fileRead is its verified-read subset; poll covers the full included service cycle"
+      },
+      "selectionEvidence": "Native device labels and source timestamps; cartridge ROM and game render FPS are not authenticated."
+    }
+  },
+  {
+    "step": "turn the trace off while connected",
+    "value": {
+      "rejected": "Diagnostic tracing can only be changed while the existing capture session is disconnected and idle."
+    }
+  },
+  {
+    "step": "traced status, the connection ending while a poll reads",
+    "value": {
+      "active": true,
+      "source": "physical-uvc",
+      "backend": "native-linux",
+      "permissionRequired": false,
+      "audioSupported": false,
+      "sessionId": "<id-1>",
+      "generation": 1,
+      "url": "<view>/",
+      "enabled": true,
+      "diagnosticTraceEnabled": true,
+      "diagnosticTrace": {
+        "state": "ended",
+        "clock": "service-performance-now",
+        "clockAlignment": "not-aligned-to-native-or-browser",
+        "scope": "Sparse service events and native counters sampled when status is observed; missing buckets are unobserved, not zero. Native timestamps are same-frame anchors only. Stage maximum durations are attributed to the bucket where the operation completed, including operations started in an earlier bucket.",
+        "durationAttribution": "completion-bucket",
+        "identity": {
+          "serviceSessionId": "<id-1>",
+          "nativeSessionId": "<native-session>",
+          "connectionId": "<connection>"
+        },
+        "connectionContinuity": "connection-id",
+        "startedAfterUnattributedTransition": true,
+        "endReason": "disconnected",
+        "evictionUnit": "materialized-event-buckets",
+        "firstEdgePartial": true,
+        "lastEdgePartial": true,
+        "clockAnomaly": false,
+        "counterRegression": false,
+        "overflow": false,
+        "inFlight": {
+          "phase": "status"
+        },
+        "buckets": "<list>"
+      },
+      "diagnosticTraceTransition": {
+        "state": "awaiting-prior-operation",
+        "coverage": "unattributed"
+      },
+      "synthetic": false,
+      "supported": true,
+      "observation": {
+        "sessionId": "<native-session>",
+        "stateSequence": "<n>",
+        "connection": "disconnected",
+        "selection": null,
+        "permissions": {
+          "video": "not_required",
+          "audio": "not_supported"
+        },
+        "source": null,
+        "recording": null,
+        "latestFrame": null,
+        "lastError": null
+      },
+      "devices": {
+        "sessionId": "<native-session>",
+        "stateSequence": "<n>",
+        "inventoryId": "<inventory>",
+        "permissions": {
+          "video": "not_required",
+          "audio": "not_supported"
+        },
+        "videoDevices": [
+          {
+            "deviceId": "video-1",
+            "label": "Chromatic - Player 01",
+            "player": "01",
+            "formats": [
+              {
+                "width": 160,
+                "height": 144,
+                "minFps": 1,
+                "maxFps": 60
+              }
+            ]
+          }
+        ],
+        "audioDevices": [
+          {
+            "deviceId": "audio-1",
+            "label": "Microphone (Chromatic - Player 01)",
+            "player": "01"
+          }
+        ],
+        "counts": {
+          "video": {
+            "total": 1,
+            "unlabeled": 0,
+            "unsupported": 0,
+            "omitted": 0
+          },
+          "audio": {
+            "total": 1,
+            "unlabeled": 0,
+            "unsupported": 0,
+            "omitted": 0
+          }
+        }
+      },
+      "devicesListedAt": "<n>",
+      "busy": false,
+      "settingsRequest": 0,
+      "settingsTab": "connection",
+      "savedCaptures": 0,
+      "savedBytes": 0,
+      "closing": false,
+      "revoked": false,
+      "previewCacheMetrics": {
+        "clock": "service-performance-now",
+        "clockAlignment": "not-aligned-to-browser-or-native",
+        "nativeSessionId": "<native-session>",
+        "connectionId": "<connection>",
+        "endReason": "disconnected",
+        "scope": "single-connection service preview cache; window edges are censored; sequence gaps are encoded previews not observed in this cache, not source drops",
+        "publicationRatesFps": {},
+        "timings": {
+          "status": {},
+          "acquisition": {},
+          "fileRead": {},
+          "poll": {}
+        },
+        "timingScope": "status and poll include only connected, enabled cycles with an observed status frame; disabled, disconnected, pre-first-frame, failed-status and skipped-busy cycles are excluded. Status includes helper IPC and parsing; acquisition includes helper acquire, verified file read, and lease release; fileRead is its verified-read subset; poll covers the full included service cycle"
+      },
+      "selectionEvidence": "Native device labels and source timestamps; cartridge ROM and game render FPS are not authenticated."
+    }
+  },
+  {
+    "step": "traced status after the poll",
+    "value": {
+      "active": true,
+      "source": "physical-uvc",
+      "backend": "native-linux",
+      "permissionRequired": false,
+      "audioSupported": false,
+      "sessionId": "<id-1>",
+      "generation": 1,
+      "url": "<view>/",
+      "enabled": true,
+      "diagnosticTraceEnabled": true,
+      "diagnosticTrace": {
+        "state": "ended",
+        "clock": "service-performance-now",
+        "clockAlignment": "not-aligned-to-native-or-browser",
+        "scope": "Sparse service events and native counters sampled when status is observed; missing buckets are unobserved, not zero. Native timestamps are same-frame anchors only. Stage maximum durations are attributed to the bucket where the operation completed, including operations started in an earlier bucket.",
+        "durationAttribution": "completion-bucket",
+        "identity": {
+          "serviceSessionId": "<id-1>",
+          "nativeSessionId": "<native-session>",
+          "connectionId": "<connection>"
+        },
+        "connectionContinuity": "connection-id",
+        "startedAfterUnattributedTransition": true,
+        "endReason": "disconnected",
+        "evictionUnit": "materialized-event-buckets",
+        "firstEdgePartial": true,
+        "lastEdgePartial": true,
+        "clockAnomaly": false,
+        "counterRegression": false,
+        "overflow": false,
+        "inFlight": {
+          "phase": "status"
+        },
+        "buckets": "<list>"
+      },
+      "diagnosticTraceTransition": {
+        "state": "awaiting-next-identified-status",
+        "coverage": "unattributed"
+      },
+      "synthetic": false,
+      "supported": true,
+      "observation": {
+        "sessionId": "<native-session>",
+        "stateSequence": "<n>",
+        "connection": "disconnected",
+        "selection": null,
+        "permissions": {
+          "video": "not_required",
+          "audio": "not_supported"
+        },
+        "source": null,
+        "recording": null,
+        "latestFrame": null,
+        "lastError": null
+      },
+      "devices": {
+        "sessionId": "<native-session>",
+        "stateSequence": "<n>",
+        "inventoryId": "<inventory>",
+        "permissions": {
+          "video": "not_required",
+          "audio": "not_supported"
+        },
+        "videoDevices": [
+          {
+            "deviceId": "video-1",
+            "label": "Chromatic - Player 01",
+            "player": "01",
+            "formats": [
+              {
+                "width": 160,
+                "height": 144,
+                "minFps": 1,
+                "maxFps": 60
+              }
+            ]
+          }
+        ],
+        "audioDevices": [
+          {
+            "deviceId": "audio-1",
+            "label": "Microphone (Chromatic - Player 01)",
+            "player": "01"
+          }
+        ],
+        "counts": {
+          "video": {
+            "total": 1,
+            "unlabeled": 0,
+            "unsupported": 0,
+            "omitted": 0
+          },
+          "audio": {
+            "total": 1,
+            "unlabeled": 0,
+            "unsupported": 0,
+            "omitted": 0
+          }
+        }
+      },
+      "devicesListedAt": "<n>",
+      "busy": false,
+      "settingsRequest": 0,
+      "settingsTab": "connection",
+      "savedCaptures": 0,
+      "savedBytes": 0,
+      "closing": false,
+      "revoked": false,
+      "previewCacheMetrics": {
+        "clock": "service-performance-now",
+        "clockAlignment": "not-aligned-to-browser-or-native",
+        "nativeSessionId": "<native-session>",
+        "connectionId": "<connection>",
+        "endReason": "disconnected",
+        "scope": "single-connection service preview cache; window edges are censored; sequence gaps are encoded previews not observed in this cache, not source drops",
+        "publicationRatesFps": {},
+        "timings": {
+          "status": {},
+          "acquisition": {},
+          "fileRead": {},
+          "poll": {}
+        },
+        "timingScope": "status and poll include only connected, enabled cycles with an observed status frame; disabled, disconnected, pre-first-frame, failed-status and skipped-busy cycles are excluded. Status includes helper IPC and parsing; acquisition includes helper acquire, verified file read, and lease release; fileRead is its verified-read subset; poll covers the full included service cycle"
+      },
+      "selectionEvidence": "Native device labels and source timestamps; cartridge ROM and game render FPS are not authenticated."
+    }
+  },
+  {
+    "step": "turn the trace off disconnected",
+    "value": {
+      "resolved": {
+        "active": true,
+        "source": "physical-uvc",
+        "backend": "native-linux",
+        "permissionRequired": false,
+        "audioSupported": false,
+        "sessionId": "<id-1>",
+        "generation": 1,
+        "url": "<view>/",
+        "enabled": true,
+        "diagnosticTraceEnabled": false,
+        "synthetic": false,
+        "supported": true,
+        "observation": {
+          "sessionId": "<native-session>",
+          "stateSequence": "<n>",
+          "connection": "disconnected",
+          "selection": null,
+          "permissions": {
+            "video": "not_required",
+            "audio": "not_supported"
+          },
+          "source": null,
+          "recording": null,
+          "latestFrame": null,
+          "lastError": null
+        },
+        "devices": {
+          "sessionId": "<native-session>",
+          "stateSequence": "<n>",
+          "inventoryId": "<inventory>",
+          "permissions": {
+            "video": "not_required",
+            "audio": "not_supported"
+          },
+          "videoDevices": [
+            {
+              "deviceId": "video-1",
+              "label": "Chromatic - Player 01",
+              "player": "01",
+              "formats": [
+                {
+                  "width": 160,
+                  "height": 144,
+                  "minFps": 1,
+                  "maxFps": 60
+                }
+              ]
+            }
+          ],
+          "audioDevices": [
+            {
+              "deviceId": "audio-1",
+              "label": "Microphone (Chromatic - Player 01)",
+              "player": "01"
+            }
+          ],
+          "counts": {
+            "video": {
+              "total": 1,
+              "unlabeled": 0,
+              "unsupported": 0,
+              "omitted": 0
+            },
+            "audio": {
+              "total": 1,
+              "unlabeled": 0,
+              "unsupported": 0,
+              "omitted": 0
+            }
+          }
+        },
+        "devicesListedAt": "<n>",
+        "busy": false,
+        "settingsRequest": 0,
+        "settingsTab": "connection",
+        "savedCaptures": 0,
+        "savedBytes": 0,
+        "closing": false,
+        "revoked": false,
+        "previewCacheMetrics": {
+          "clock": "service-performance-now",
+          "clockAlignment": "not-aligned-to-browser-or-native",
+          "nativeSessionId": "<native-session>",
+          "connectionId": "<connection>",
+          "endReason": "disconnected",
+          "scope": "single-connection service preview cache; window edges are censored; sequence gaps are encoded previews not observed in this cache, not source drops",
+          "publicationRatesFps": {},
+          "timings": {
+            "status": {},
+            "acquisition": {},
+            "fileRead": {},
+            "poll": {}
+          },
+          "timingScope": "status and poll include only connected, enabled cycles with an observed status frame; disabled, disconnected, pre-first-frame, failed-status and skipped-busy cycles are excluded. Status includes helper IPC and parsing; acquisition includes helper acquire, verified file read, and lease release; fileRead is its verified-read subset; poll covers the full included service cycle"
+        },
+        "selectionEvidence": "Native device labels and source timestamps; cartridge ROM and game render FPS are not authenticated."
+      }
+    }
+  },
+  {
+    "step": "close",
+    "value": {
+      "success": true,
+      "status": {
+        "active": false,
+        "source": "physical-uvc",
+        "backend": "native-linux",
+        "permissionRequired": false,
+        "audioSupported": false,
+        "diagnosticTraceEnabled": false
+      }
+    }
+  }
+]

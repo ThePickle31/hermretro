@@ -1,0 +1,1011 @@
+[
+  {
+    "step": "open",
+    "value": {
+      "active": true,
+      "source": "physical-uvc",
+      "backend": "native-macos",
+      "permissionRequired": true,
+      "audioSupported": true,
+      "sessionId": "<id-1>",
+      "generation": 1,
+      "url": "<view>/",
+      "enabled": false,
+      "diagnosticTraceEnabled": false,
+      "synthetic": false,
+      "supported": true,
+      "busy": false,
+      "settingsRequest": 0,
+      "settingsTab": "connection",
+      "savedCaptures": 0,
+      "savedBytes": 0,
+      "closing": false,
+      "revoked": false,
+      "selectionEvidence": "Native device labels and source timestamps; cartridge ROM and game render FPS are not authenticated."
+    }
+  },
+  {
+    "step": "list devices",
+    "value": {
+      "success": true,
+      "devices": {
+        "sessionId": "<native-session>",
+        "stateSequence": "<n>",
+        "inventoryId": "<inventory>",
+        "permissions": {
+          "video": "not_determined",
+          "audio": "not_determined"
+        },
+        "videoDevices": [
+          {
+            "deviceId": "video-1",
+            "label": "Chromatic - Player 01",
+            "player": "01",
+            "formats": [
+              {
+                "width": 160,
+                "height": 144,
+                "minFps": 1,
+                "maxFps": 60
+              }
+            ]
+          }
+        ],
+        "audioDevices": [
+          {
+            "deviceId": "audio-1",
+            "label": "Microphone (Chromatic - Player 01)",
+            "player": "01"
+          }
+        ],
+        "counts": {
+          "video": {
+            "total": 1,
+            "unlabeled": 0,
+            "unsupported": 0,
+            "omitted": 0
+          },
+          "audio": {
+            "total": 1,
+            "unlabeled": 0,
+            "unsupported": 0,
+            "omitted": 0
+          }
+        }
+      },
+      "status": {
+        "active": true,
+        "source": "physical-uvc",
+        "backend": "native-macos",
+        "permissionRequired": true,
+        "audioSupported": true,
+        "sessionId": "<id-1>",
+        "generation": 1,
+        "url": "<view>/",
+        "enabled": false,
+        "diagnosticTraceEnabled": false,
+        "synthetic": false,
+        "supported": true,
+        "devices": {
+          "sessionId": "<native-session>",
+          "stateSequence": "<n>",
+          "inventoryId": "<inventory>",
+          "permissions": {
+            "video": "not_determined",
+            "audio": "not_determined"
+          },
+          "videoDevices": [
+            {
+              "deviceId": "video-1",
+              "label": "Chromatic - Player 01",
+              "player": "01",
+              "formats": [
+                {
+                  "width": 160,
+                  "height": 144,
+                  "minFps": 1,
+                  "maxFps": 60
+                }
+              ]
+            }
+          ],
+          "audioDevices": [
+            {
+              "deviceId": "audio-1",
+              "label": "Microphone (Chromatic - Player 01)",
+              "player": "01"
+            }
+          ],
+          "counts": {
+            "video": {
+              "total": 1,
+              "unlabeled": 0,
+              "unsupported": 0,
+              "omitted": 0
+            },
+            "audio": {
+              "total": 1,
+              "unlabeled": 0,
+              "unsupported": 0,
+              "omitted": 0
+            }
+          }
+        },
+        "devicesListedAt": "<n>",
+        "busy": true,
+        "settingsRequest": 0,
+        "settingsTab": "connection",
+        "savedCaptures": 0,
+        "savedBytes": 0,
+        "closing": false,
+        "revoked": false,
+        "selectionEvidence": "Native device labels and source timestamps; cartridge ROM and game render FPS are not authenticated."
+      }
+    }
+  },
+  {
+    "step": "connect before enabling",
+    "value": {
+      "success": false,
+      "error": "Enable device capture in Settings → Connection first.",
+      "code": "CAPTURE_NOT_ENABLED",
+      "uncertain": false,
+      "status": {
+        "active": true,
+        "source": "physical-uvc",
+        "backend": "native-macos",
+        "permissionRequired": true,
+        "audioSupported": true,
+        "sessionId": "<id-1>",
+        "generation": 1,
+        "url": "<view>/",
+        "enabled": false,
+        "diagnosticTraceEnabled": false,
+        "synthetic": false,
+        "supported": true,
+        "devices": {
+          "sessionId": "<native-session>",
+          "stateSequence": "<n>",
+          "inventoryId": "<inventory>",
+          "permissions": {
+            "video": "not_determined",
+            "audio": "not_determined"
+          },
+          "videoDevices": [
+            {
+              "deviceId": "video-1",
+              "label": "Chromatic - Player 01",
+              "player": "01",
+              "formats": [
+                {
+                  "width": 160,
+                  "height": 144,
+                  "minFps": 1,
+                  "maxFps": 60
+                }
+              ]
+            }
+          ],
+          "audioDevices": [
+            {
+              "deviceId": "audio-1",
+              "label": "Microphone (Chromatic - Player 01)",
+              "player": "01"
+            }
+          ],
+          "counts": {
+            "video": {
+              "total": 1,
+              "unlabeled": 0,
+              "unsupported": 0,
+              "omitted": 0
+            },
+            "audio": {
+              "total": 1,
+              "unlabeled": 0,
+              "unsupported": 0,
+              "omitted": 0
+            }
+          }
+        },
+        "devicesListedAt": "<n>",
+        "busy": true,
+        "error": "Enable device capture in Settings → Connection first.",
+        "settingsRequest": 0,
+        "settingsTab": "connection",
+        "savedCaptures": 0,
+        "savedBytes": 0,
+        "closing": false,
+        "revoked": false,
+        "selectionEvidence": "Native device labels and source timestamps; cartridge ROM and game render FPS are not authenticated."
+      }
+    }
+  },
+  {
+    "step": "permission status",
+    "value": {
+      "success": true,
+      "status": {
+        "active": true,
+        "source": "physical-uvc",
+        "backend": "native-macos",
+        "permissionRequired": true,
+        "audioSupported": true,
+        "sessionId": "<id-1>",
+        "generation": 1,
+        "url": "<view>/",
+        "enabled": false,
+        "diagnosticTraceEnabled": false,
+        "synthetic": false,
+        "supported": true,
+        "observation": {
+          "sessionId": "<native-session>",
+          "stateSequence": "<n>",
+          "connection": "disconnected",
+          "selection": null,
+          "permissions": {
+            "video": "not_determined",
+            "audio": "not_determined"
+          },
+          "source": null,
+          "recording": null,
+          "latestFrame": null,
+          "lastError": null
+        },
+        "devices": {
+          "sessionId": "<native-session>",
+          "stateSequence": "<n>",
+          "inventoryId": "<inventory>",
+          "permissions": {
+            "video": "not_determined",
+            "audio": "not_determined"
+          },
+          "videoDevices": [
+            {
+              "deviceId": "video-1",
+              "label": "Chromatic - Player 01",
+              "player": "01",
+              "formats": [
+                {
+                  "width": 160,
+                  "height": 144,
+                  "minFps": 1,
+                  "maxFps": 60
+                }
+              ]
+            }
+          ],
+          "audioDevices": [
+            {
+              "deviceId": "audio-1",
+              "label": "Microphone (Chromatic - Player 01)",
+              "player": "01"
+            }
+          ],
+          "counts": {
+            "video": {
+              "total": 1,
+              "unlabeled": 0,
+              "unsupported": 0,
+              "omitted": 0
+            },
+            "audio": {
+              "total": 1,
+              "unlabeled": 0,
+              "unsupported": 0,
+              "omitted": 0
+            }
+          }
+        },
+        "devicesListedAt": "<n>",
+        "busy": true,
+        "settingsRequest": 0,
+        "settingsTab": "connection",
+        "savedCaptures": 0,
+        "savedBytes": 0,
+        "closing": false,
+        "revoked": false,
+        "selectionEvidence": "Native device labels and source timestamps; cartridge ROM and game render FPS are not authenticated."
+      }
+    }
+  },
+  {
+    "step": "enable with USB audio",
+    "value": {
+      "success": true,
+      "status": {
+        "active": true,
+        "source": "physical-uvc",
+        "backend": "native-macos",
+        "permissionRequired": true,
+        "audioSupported": true,
+        "sessionId": "<id-1>",
+        "generation": 1,
+        "url": "<view>/",
+        "enabled": true,
+        "diagnosticTraceEnabled": false,
+        "synthetic": false,
+        "supported": true,
+        "observation": {
+          "sessionId": "<native-session>",
+          "stateSequence": "<n>",
+          "connection": "disconnected",
+          "selection": null,
+          "permissions": {
+            "video": "authorized",
+            "audio": "authorized"
+          },
+          "source": null,
+          "recording": null,
+          "latestFrame": null,
+          "lastError": null
+        },
+        "devices": {
+          "sessionId": "<native-session>",
+          "stateSequence": "<n>",
+          "inventoryId": "<inventory>",
+          "permissions": {
+            "video": "not_determined",
+            "audio": "not_determined"
+          },
+          "videoDevices": [
+            {
+              "deviceId": "video-1",
+              "label": "Chromatic - Player 01",
+              "player": "01",
+              "formats": [
+                {
+                  "width": 160,
+                  "height": 144,
+                  "minFps": 1,
+                  "maxFps": 60
+                }
+              ]
+            }
+          ],
+          "audioDevices": [
+            {
+              "deviceId": "audio-1",
+              "label": "Microphone (Chromatic - Player 01)",
+              "player": "01"
+            }
+          ],
+          "counts": {
+            "video": {
+              "total": 1,
+              "unlabeled": 0,
+              "unsupported": 0,
+              "omitted": 0
+            },
+            "audio": {
+              "total": 1,
+              "unlabeled": 0,
+              "unsupported": 0,
+              "omitted": 0
+            }
+          }
+        },
+        "devicesListedAt": "<n>",
+        "busy": true,
+        "settingsRequest": 0,
+        "settingsTab": "connection",
+        "savedCaptures": 0,
+        "savedBytes": 0,
+        "closing": false,
+        "revoked": false,
+        "selectionEvidence": "Native device labels and source timestamps; cartridge ROM and game render FPS are not authenticated."
+      }
+    }
+  },
+  {
+    "step": "connect with USB audio",
+    "value": {
+      "success": true,
+      "status": {
+        "active": true,
+        "source": "physical-uvc",
+        "backend": "native-macos",
+        "permissionRequired": true,
+        "audioSupported": true,
+        "sessionId": "<id-1>",
+        "generation": 1,
+        "url": "<view>/",
+        "enabled": true,
+        "diagnosticTraceEnabled": false,
+        "synthetic": false,
+        "supported": true,
+        "observation": {
+          "sessionId": "<native-session>",
+          "stateSequence": "<n>",
+          "connection": "connected",
+          "selection": {
+            "videoDeviceId": "video-1",
+            "audioDeviceId": "audio-1",
+            "videoLabel": "Chromatic - Player 01",
+            "audioLabel": "Microphone (Chromatic - Player 01)",
+            "player": "01"
+          },
+          "permissions": {
+            "video": "authorized",
+            "audio": "authorized"
+          },
+          "source": null,
+          "recording": null,
+          "latestFrame": {
+            "frameId": 1,
+            "basename": "frame-1.jpg",
+            "bytes": 287,
+            "sha256": "798823acb665a2e1257c18ced921e6ede0a146beab8b09c70efa8f58a530f361",
+            "width": 16,
+            "height": 16,
+            "sourcePTS": 1,
+            "format": "jpeg",
+            "connectionId": "<connection>",
+            "previewSequence": 1,
+            "timing": {
+              "clock": "system-uptime",
+              "callbackReceivedAtMs": "<n>",
+              "encodeStartedAtMs": "<n>",
+              "encodeFinishedAtMs": "<n>",
+              "publishedAtMs": "<n>"
+            }
+          },
+          "lastError": null
+        },
+        "devices": {
+          "sessionId": "<native-session>",
+          "stateSequence": "<n>",
+          "inventoryId": "<inventory>",
+          "permissions": {
+            "video": "not_determined",
+            "audio": "not_determined"
+          },
+          "videoDevices": [
+            {
+              "deviceId": "video-1",
+              "label": "Chromatic - Player 01",
+              "player": "01",
+              "formats": [
+                {
+                  "width": 160,
+                  "height": 144,
+                  "minFps": 1,
+                  "maxFps": 60
+                }
+              ]
+            }
+          ],
+          "audioDevices": [
+            {
+              "deviceId": "audio-1",
+              "label": "Microphone (Chromatic - Player 01)",
+              "player": "01"
+            }
+          ],
+          "counts": {
+            "video": {
+              "total": 1,
+              "unlabeled": 0,
+              "unsupported": 0,
+              "omitted": 0
+            },
+            "audio": {
+              "total": 1,
+              "unlabeled": 0,
+              "unsupported": 0,
+              "omitted": 0
+            }
+          }
+        },
+        "devicesListedAt": "<n>",
+        "busy": true,
+        "settingsRequest": 0,
+        "settingsTab": "connection",
+        "savedCaptures": 0,
+        "savedBytes": 0,
+        "closing": false,
+        "revoked": false,
+        "selectionEvidence": "Native device labels and source timestamps; cartridge ROM and game render FPS are not authenticated."
+      }
+    }
+  },
+  {
+    "step": "GET live-frame-timed",
+    "value": {
+      "status": 200,
+      "headers": {
+        "x-content-type-options": "nosniff",
+        "referrer-policy": "no-referrer",
+        "cache-control": "no-store",
+        "cross-origin-resource-policy": "same-origin",
+        "x-frame-options": "DENY",
+        "content-security-policy": "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' blob:; media-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "permissions-policy": "camera=(), microphone=(), geolocation=()",
+        "x-chromatic-clock-sample-ms": "1000000",
+        "x-chromatic-native-session-id": "<native-session>",
+        "x-chromatic-state-sequence": "<varies>",
+        "x-chromatic-frame-id": "1",
+        "x-chromatic-source-pts": "1",
+        "x-chromatic-frame-sha256": "798823acb665a2e1257c18ced921e6ede0a146beab8b09c70efa8f58a530f361",
+        "x-chromatic-frame-width": "16",
+        "x-chromatic-frame-height": "16",
+        "x-chromatic-read-duration-ms": "<varies>",
+        "server-timing": "<varies>",
+        "x-chromatic-connection-id": "<connection>",
+        "x-chromatic-preview-sequence": "1",
+        "x-chromatic-timing-clock": "system-uptime",
+        "x-chromatic-callback-received-at-ms": "1",
+        "x-chromatic-encode-started-at-ms": "2",
+        "x-chromatic-encode-finished-at-ms": "3",
+        "x-chromatic-published-at-ms": "4",
+        "content-type": "image/jpeg"
+      },
+      "body": "<the JPEG frame>"
+    }
+  },
+  {
+    "step": "GET live-frame-next-timed",
+    "value": {
+      "status": 200,
+      "headers": {
+        "x-content-type-options": "nosniff",
+        "referrer-policy": "no-referrer",
+        "cache-control": "no-store",
+        "cross-origin-resource-policy": "same-origin",
+        "x-frame-options": "DENY",
+        "content-security-policy": "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' blob:; media-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "permissions-policy": "camera=(), microphone=(), geolocation=()",
+        "x-chromatic-wait-duration-ms": "<varies>",
+        "x-chromatic-clock-sample-ms": "1000000",
+        "x-chromatic-native-session-id": "<native-session>",
+        "x-chromatic-state-sequence": "<varies>",
+        "x-chromatic-frame-id": "2",
+        "x-chromatic-source-pts": "2",
+        "x-chromatic-frame-sha256": "798823acb665a2e1257c18ced921e6ede0a146beab8b09c70efa8f58a530f361",
+        "x-chromatic-frame-width": "16",
+        "x-chromatic-frame-height": "16",
+        "x-chromatic-read-duration-ms": "<varies>",
+        "server-timing": "<varies>",
+        "x-chromatic-connection-id": "<connection>",
+        "x-chromatic-preview-sequence": "2",
+        "x-chromatic-timing-clock": "system-uptime",
+        "x-chromatic-callback-received-at-ms": "1",
+        "x-chromatic-encode-started-at-ms": "2",
+        "x-chromatic-encode-finished-at-ms": "3",
+        "x-chromatic-published-at-ms": "4",
+        "content-type": "image/jpeg"
+      },
+      "body": "<the JPEG frame>"
+    }
+  },
+  {
+    "step": "GET live-frame-timed while a poll reads",
+    "value": {
+      "status": 200,
+      "headers": {
+        "x-content-type-options": "nosniff",
+        "referrer-policy": "no-referrer",
+        "cache-control": "no-store",
+        "cross-origin-resource-policy": "same-origin",
+        "x-frame-options": "DENY",
+        "content-security-policy": "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' blob:; media-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        "permissions-policy": "camera=(), microphone=(), geolocation=()",
+        "x-chromatic-native-session-id": "<native-session>",
+        "x-chromatic-state-sequence": "<varies>",
+        "x-chromatic-frame-id": "2",
+        "x-chromatic-source-pts": "2",
+        "x-chromatic-frame-sha256": "798823acb665a2e1257c18ced921e6ede0a146beab8b09c70efa8f58a530f361",
+        "x-chromatic-frame-width": "16",
+        "x-chromatic-frame-height": "16",
+        "x-chromatic-read-duration-ms": "<varies>",
+        "server-timing": "<varies>",
+        "x-chromatic-connection-id": "<connection>",
+        "x-chromatic-preview-sequence": "2",
+        "x-chromatic-timing-clock": "system-uptime",
+        "x-chromatic-callback-received-at-ms": "1",
+        "x-chromatic-encode-started-at-ms": "2",
+        "x-chromatic-encode-finished-at-ms": "3",
+        "x-chromatic-published-at-ms": "4",
+        "content-type": "image/jpeg"
+      },
+      "body": "<the JPEG frame>"
+    }
+  },
+  {
+    "step": "turn capture off while a poll reads",
+    "value": {
+      "success": true,
+      "accepted": true,
+      "status": {
+        "active": true,
+        "source": "physical-uvc",
+        "backend": "native-macos",
+        "permissionRequired": true,
+        "audioSupported": true,
+        "sessionId": "<id-1>",
+        "generation": 1,
+        "url": "<view>/",
+        "enabled": false,
+        "diagnosticTraceEnabled": false,
+        "synthetic": false,
+        "supported": true,
+        "observation": {
+          "sessionId": "<native-session>",
+          "stateSequence": "<n>",
+          "connection": "connected",
+          "selection": {
+            "videoDeviceId": "video-1",
+            "audioDeviceId": "audio-1",
+            "videoLabel": "Chromatic - Player 01",
+            "audioLabel": "Microphone (Chromatic - Player 01)",
+            "player": "01"
+          },
+          "permissions": {
+            "video": "authorized",
+            "audio": "authorized"
+          },
+          "source": null,
+          "recording": null,
+          "latestFrame": {
+            "frameId": 2,
+            "basename": "frame-2.jpg",
+            "bytes": 287,
+            "sha256": "798823acb665a2e1257c18ced921e6ede0a146beab8b09c70efa8f58a530f361",
+            "width": 16,
+            "height": 16,
+            "sourcePTS": 2,
+            "format": "jpeg",
+            "connectionId": "<connection>",
+            "previewSequence": 2,
+            "timing": {
+              "clock": "system-uptime",
+              "callbackReceivedAtMs": "<n>",
+              "encodeStartedAtMs": "<n>",
+              "encodeFinishedAtMs": "<n>",
+              "publishedAtMs": "<n>"
+            }
+          },
+          "lastError": null
+        },
+        "devices": {
+          "sessionId": "<native-session>",
+          "stateSequence": "<n>",
+          "inventoryId": "<inventory>",
+          "permissions": {
+            "video": "not_determined",
+            "audio": "not_determined"
+          },
+          "videoDevices": [
+            {
+              "deviceId": "video-1",
+              "label": "Chromatic - Player 01",
+              "player": "01",
+              "formats": [
+                {
+                  "width": 160,
+                  "height": 144,
+                  "minFps": 1,
+                  "maxFps": 60
+                }
+              ]
+            }
+          ],
+          "audioDevices": [
+            {
+              "deviceId": "audio-1",
+              "label": "Microphone (Chromatic - Player 01)",
+              "player": "01"
+            }
+          ],
+          "counts": {
+            "video": {
+              "total": 1,
+              "unlabeled": 0,
+              "unsupported": 0,
+              "omitted": 0
+            },
+            "audio": {
+              "total": 1,
+              "unlabeled": 0,
+              "unsupported": 0,
+              "omitted": 0
+            }
+          }
+        },
+        "devicesListedAt": "<n>",
+        "busy": false,
+        "settingsRequest": 0,
+        "settingsTab": "connection",
+        "savedCaptures": 0,
+        "savedBytes": 0,
+        "closing": false,
+        "revoked": false,
+        "previewCacheMetrics": {
+          "clock": "service-performance-now",
+          "clockAlignment": "not-aligned-to-browser-or-native",
+          "nativeSessionId": "<native-session>",
+          "connectionId": "<connection>",
+          "endReason": "capture-disabled",
+          "scope": "single-connection service preview cache; window edges are censored; sequence gaps are encoded previews not observed in this cache, not source drops",
+          "publicationRatesFps": {},
+          "timings": {
+            "status": {},
+            "acquisition": {},
+            "fileRead": {},
+            "poll": {}
+          },
+          "timingScope": "status and poll include only connected, enabled cycles with an observed status frame; disabled, disconnected, pre-first-frame, failed-status and skipped-busy cycles are excluded. Status includes helper IPC and parsing; acquisition includes helper acquire, verified file read, and lease release; fileRead is its verified-read subset; poll covers the full included service cycle"
+        },
+        "selectionEvidence": "Native device labels and source timestamps; cartridge ROM and game render FPS are not authenticated."
+      }
+    }
+  },
+  {
+    "step": "status, capture off",
+    "value": {
+      "active": true,
+      "source": "physical-uvc",
+      "backend": "native-macos",
+      "permissionRequired": true,
+      "audioSupported": true,
+      "sessionId": "<id-1>",
+      "generation": 1,
+      "url": "<view>/",
+      "enabled": false,
+      "diagnosticTraceEnabled": false,
+      "synthetic": false,
+      "supported": true,
+      "observation": {
+        "sessionId": "<native-session>",
+        "stateSequence": "<n>",
+        "connection": "disconnected",
+        "selection": null,
+        "permissions": {
+          "video": "authorized",
+          "audio": "authorized"
+        },
+        "source": null,
+        "recording": null,
+        "latestFrame": null,
+        "lastError": null
+      },
+      "devices": {
+        "sessionId": "<native-session>",
+        "stateSequence": "<n>",
+        "inventoryId": "<inventory>",
+        "permissions": {
+          "video": "not_determined",
+          "audio": "not_determined"
+        },
+        "videoDevices": [
+          {
+            "deviceId": "video-1",
+            "label": "Chromatic - Player 01",
+            "player": "01",
+            "formats": [
+              {
+                "width": 160,
+                "height": 144,
+                "minFps": 1,
+                "maxFps": 60
+              }
+            ]
+          }
+        ],
+        "audioDevices": [
+          {
+            "deviceId": "audio-1",
+            "label": "Microphone (Chromatic - Player 01)",
+            "player": "01"
+          }
+        ],
+        "counts": {
+          "video": {
+            "total": 1,
+            "unlabeled": 0,
+            "unsupported": 0,
+            "omitted": 0
+          },
+          "audio": {
+            "total": 1,
+            "unlabeled": 0,
+            "unsupported": 0,
+            "omitted": 0
+          }
+        }
+      },
+      "devicesListedAt": "<n>",
+      "busy": false,
+      "settingsRequest": 0,
+      "settingsTab": "connection",
+      "savedCaptures": 0,
+      "savedBytes": 0,
+      "closing": false,
+      "revoked": false,
+      "previewCacheMetrics": {
+        "clock": "service-performance-now",
+        "clockAlignment": "not-aligned-to-browser-or-native",
+        "nativeSessionId": "<native-session>",
+        "connectionId": "<connection>",
+        "endReason": "capture-disabled",
+        "scope": "single-connection service preview cache; window edges are censored; sequence gaps are encoded previews not observed in this cache, not source drops",
+        "publicationRatesFps": {},
+        "timings": {
+          "status": {},
+          "acquisition": {},
+          "fileRead": {},
+          "poll": {}
+        },
+        "timingScope": "status and poll include only connected, enabled cycles with an observed status frame; disabled, disconnected, pre-first-frame, failed-status and skipped-busy cycles are excluded. Status includes helper IPC and parsing; acquisition includes helper acquire, verified file read, and lease release; fileRead is its verified-read subset; poll covers the full included service cycle"
+      },
+      "selectionEvidence": "Native device labels and source timestamps; cartridge ROM and game render FPS are not authenticated."
+    }
+  },
+  {
+    "step": "a screenshot with capture off",
+    "value": {
+      "success": false,
+      "error": "Enable device capture in Settings → Connection first.",
+      "code": "CAPTURE_NOT_ENABLED",
+      "uncertain": false,
+      "status": {
+        "active": true,
+        "source": "physical-uvc",
+        "backend": "native-macos",
+        "permissionRequired": true,
+        "audioSupported": true,
+        "sessionId": "<id-1>",
+        "generation": 1,
+        "url": "<view>/",
+        "enabled": false,
+        "diagnosticTraceEnabled": false,
+        "synthetic": false,
+        "supported": true,
+        "observation": {
+          "sessionId": "<native-session>",
+          "stateSequence": "<n>",
+          "connection": "disconnected",
+          "selection": null,
+          "permissions": {
+            "video": "authorized",
+            "audio": "authorized"
+          },
+          "source": null,
+          "recording": null,
+          "latestFrame": null,
+          "lastError": null
+        },
+        "devices": {
+          "sessionId": "<native-session>",
+          "stateSequence": "<n>",
+          "inventoryId": "<inventory>",
+          "permissions": {
+            "video": "not_determined",
+            "audio": "not_determined"
+          },
+          "videoDevices": [
+            {
+              "deviceId": "video-1",
+              "label": "Chromatic - Player 01",
+              "player": "01",
+              "formats": [
+                {
+                  "width": 160,
+                  "height": 144,
+                  "minFps": 1,
+                  "maxFps": 60
+                }
+              ]
+            }
+          ],
+          "audioDevices": [
+            {
+              "deviceId": "audio-1",
+              "label": "Microphone (Chromatic - Player 01)",
+              "player": "01"
+            }
+          ],
+          "counts": {
+            "video": {
+              "total": 1,
+              "unlabeled": 0,
+              "unsupported": 0,
+              "omitted": 0
+            },
+            "audio": {
+              "total": 1,
+              "unlabeled": 0,
+              "unsupported": 0,
+              "omitted": 0
+            }
+          }
+        },
+        "devicesListedAt": "<n>",
+        "busy": true,
+        "error": "Enable device capture in Settings → Connection first.",
+        "settingsRequest": 0,
+        "settingsTab": "connection",
+        "savedCaptures": 0,
+        "savedBytes": 0,
+        "closing": false,
+        "revoked": false,
+        "previewCacheMetrics": {
+          "clock": "service-performance-now",
+          "clockAlignment": "not-aligned-to-browser-or-native",
+          "nativeSessionId": "<native-session>",
+          "connectionId": "<connection>",
+          "endReason": "capture-disabled",
+          "scope": "single-connection service preview cache; window edges are censored; sequence gaps are encoded previews not observed in this cache, not source drops",
+          "publicationRatesFps": {},
+          "timings": {
+            "status": {},
+            "acquisition": {},
+            "fileRead": {},
+            "poll": {}
+          },
+          "timingScope": "status and poll include only connected, enabled cycles with an observed status frame; disabled, disconnected, pre-first-frame, failed-status and skipped-busy cycles are excluded. Status includes helper IPC and parsing; acquisition includes helper acquire, verified file read, and lease release; fileRead is its verified-read subset; poll covers the full included service cycle"
+        },
+        "selectionEvidence": "Native device labels and source timestamps; cartridge ROM and game render FPS are not authenticated."
+      }
+    }
+  },
+  {
+    "step": "close",
+    "value": {
+      "success": true,
+      "status": {
+        "active": false,
+        "source": "physical-uvc",
+        "backend": "native-macos",
+        "permissionRequired": true,
+        "audioSupported": true,
+        "diagnosticTraceEnabled": false
+      }
+    }
+  },
+  {
+    "step": "the helper's requests",
+    "value": [
+      "list",
+      "permission_status",
+      "permission_status",
+      {
+        "request_permission": {
+          "media": "video"
+        }
+      },
+      {
+        "request_permission": {
+          "media": "audio"
+        }
+      },
+      "permission_status",
+      {
+        "connect": {
+          "inventoryId": "<inventory>",
+          "selection": {
+            "videoDeviceId": "video-1",
+            "audioDeviceId": "audio-1"
+          },
+          "previewFps": 60
+        }
+      },
+      "live_frame",
+      {
+        "release_frame": {
+          "leaseId": "<id-2>"
+        }
+      },
+      "clock",
+      "live_frame",
+      {
+        "release_frame": {
+          "leaseId": "<id-3>"
+        }
+      },
+      "clock",
+      "disconnect",
+      "close"
+    ]
+  }
+]

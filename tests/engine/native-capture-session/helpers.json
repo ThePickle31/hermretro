@@ -1,0 +1,103 @@
+{
+  "win32": {
+    "availability": {
+      "supported": false,
+      "reason": "Device capture is not available on Windows in this build. Emulation and Install remain available."
+    },
+    "list": {
+      "success": false,
+      "error": "Native device capture is currently available on macOS only. Emulator capture remains available.",
+      "uncertain": false,
+      "status": {
+        "active": true,
+        "source": "physical-uvc",
+        "backend": "native-macos",
+        "permissionRequired": true,
+        "audioSupported": true,
+        "sessionId": "<id-1>",
+        "generation": 1,
+        "url": "<view>/",
+        "enabled": false,
+        "diagnosticTraceEnabled": false,
+        "synthetic": false,
+        "supported": false,
+        "busy": true,
+        "error": "Native device capture is currently available on macOS only. Emulator capture remains available.",
+        "settingsRequest": 0,
+        "settingsTab": "connection",
+        "savedCaptures": 0,
+        "savedBytes": 0,
+        "closing": false,
+        "revoked": false,
+        "selectionEvidence": "Native device labels and source timestamps; cartridge ROM and game render FPS are not authenticated."
+      }
+    }
+  },
+  "darwin": {
+    "availability": {
+      "supported": true
+    },
+    "list": {
+      "success": false,
+      "error": "The verified native capture helper is not included in this build.",
+      "uncertain": false,
+      "status": {
+        "active": true,
+        "source": "physical-uvc",
+        "backend": "native-macos",
+        "permissionRequired": true,
+        "audioSupported": true,
+        "sessionId": "<id-1>",
+        "generation": 1,
+        "url": "<view>/",
+        "enabled": false,
+        "diagnosticTraceEnabled": false,
+        "synthetic": false,
+        "supported": true,
+        "busy": true,
+        "error": "The verified native capture helper is not included in this build.",
+        "settingsRequest": 0,
+        "settingsTab": "connection",
+        "savedCaptures": 0,
+        "savedBytes": 0,
+        "closing": false,
+        "revoked": false,
+        "selectionEvidence": "Native device labels and source timestamps; cartridge ROM and game render FPS are not authenticated."
+      }
+    }
+  },
+  "linux": {
+    "availability": {
+      "supported": false,
+      "reason": "Device capture is not available on linux in this build. Emulation and Install remain available."
+    },
+    "list": {
+      "success": false,
+      "error": "This build does not contain a capture backend for this Linux architecture.",
+      "uncertain": false,
+      "status": {
+        "active": true,
+        "source": "physical-uvc",
+        "backend": "native-linux",
+        "permissionRequired": false,
+        "audioSupported": false,
+        "sessionId": "<id-1>",
+        "generation": 1,
+        "url": "<view>/",
+        "enabled": true,
+        "diagnosticTraceEnabled": false,
+        "synthetic": false,
+        "supported": false,
+        "busy": true,
+        "error": "This build does not contain a capture backend for this Linux architecture.",
+        "settingsRequest": 0,
+        "settingsTab": "connection",
+        "savedCaptures": 0,
+        "savedBytes": 0,
+        "closing": false,
+        "revoked": false,
+        "selectionEvidence": "Native device labels and source timestamps; cartridge ROM and game render FPS are not authenticated."
+      }
+    }
+  }
+}
