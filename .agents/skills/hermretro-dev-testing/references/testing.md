@@ -60,8 +60,10 @@ it through `expected.mjs` and keeps the copies in a folder named after it (`worl
 `project-world-index-views/`); `HERMRETRO_WRITE_EXPECTED=1` before the command writes them anew, after a change the
 output is meant to show and only then. `crafted-project.mjs` makes the project those tests read: the starter with
 variables, reusable scripts, an actor prefab, scenes, actors and a trigger whose scripts use the events the script graph
-reads, well formed and not, and a reviewed plugin event. These tests are not engine files: adding one changes no
-engine version.
+reads, well formed and not, and a reviewed plugin event. The capture page's client runs in jsdom
+(`native-client-browser.mjs`: jsdom comes from `tools/engine/npm/` too, with stand-ins for what it leaves out) against
+a capture service whose native helper is a stand-in (`native-capture-fixture.mjs`). These tests are not engine files:
+adding one changes no engine version.
 
 ## Linting and formatting the Python
 
