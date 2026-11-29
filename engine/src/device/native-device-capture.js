@@ -16,20 +16,18 @@ import { ServiceStageTrace } from "../device-capture/service-stage-trace.js";
 import {
   nativeInventorySchema,
   nativeStatusSchema,
-  nativeImageSchema,
-  nativeFrameReleaseSchema,
   nativeClockSchema,
   nativeSelectionSchema,
   nativeRecordingSchema,
   NATIVE_LIMITS,
 } from "../device-capture/native-protocol.js";
 import { deviceArtworkFile } from "../preview/web-preview-annotations.js";
-import { validatePng } from "../preview/web-preview-capture-checks.js";
+import { HttpError, json, single, readBody, controlSchema } from "./native-capture-http.js";
+import { afterIdentity, frameHeaders } from "./native-capture-http.js";
+import { wakeFrameWaiters, readImage, waitFrameChange } from "./native-capture-frames.js";
 export { nativeSelectionSchema as deviceSelectionSchema } from "../device-capture/native-protocol.js";
-const SESSION_BYTES = 256 * 1024 * 1024,
-  MAX_REQUEST = 16 * 1024;
-const NEXT_FRAME_WAIT_MS = 250,
-  MAX_FRAME_WAITERS = 4;
+const SESSION_BYTES = 256 * 1024 * 1024;
+const NEXT_FRAME_WAIT_MS = 250;
 const ASSETS = [
   "device-capture/native-client.js",
   "device-capture/native-timing-diagnostics.js",
@@ -49,21 +47,6 @@ class CaptureDisabledError extends Error {
     super("Enable device capture in Settings → Connection first.");
   }
 }
-class HttpError extends Error {
-  status;
-  constructor(status, message) {
-    super(message);
-    this.status = status;
-  }
-}
-function json(res, status, value) {
-  res.statusCode = status;
-  res.setHeader("Content-Type", "application/json; charset=utf-8");
-  res.end(JSON.stringify(value));
-}
-function single(req, name) {
-  return req.rawHeaders.filter((value, index) => index % 2 === 0 && value.toLowerCase() === name).length === 1;
-}
 function frameMatchesStatus(status, image) {
   return (
     status?.connection === "connected" &&
@@ -73,66 +56,6 @@ function frameMatchesStatus(status, image) {
     status.sourceGeneration === image.sourceGeneration
   );
 }
-async function readBody(req) {
-  const length = req.headers["content-length"];
-  if (
-    !single(req, "content-length") ||
-    typeof length !== "string" ||
-    !/^[0-9]+$/.test(length) ||
-    Number(length) < 1 ||
-    Number(length) > MAX_REQUEST ||
-    req.headers["transfer-encoding"] !== undefined
-  )
-    throw new HttpError(413, "A bounded Content-Length is required.");
-  const chunks = [];
-  let size = 0;
-  for await (const chunk of req) {
-    size += chunk.length;
-    if (size > Number(length)) throw new HttpError(413, "Request exceeds its bound.");
-    chunks.push(chunk);
-  }
-  if (size !== Number(length)) throw new HttpError(400, "Incomplete request.");
-  try {
-    return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(Buffer.concat(chunks)));
-  } catch {
-    throw new HttpError(400, "Invalid JSON.");
-  }
-}
-const controlSchema = z
-  .object({
-    sessionId: z.string().uuid(),
-    generation: z.number().int().nonnegative(),
-    action: z.enum([
-      "list_devices",
-      "permission_status",
-      "open_settings",
-      "connect",
-      "disconnect",
-      "screenshot",
-      "live_frame",
-      "start_recording",
-      "stop_recording",
-      "close",
-      "enable",
-      "disable",
-    ]),
-    durationMs: z.number().int().min(1000).max(600000).optional(),
-    inventoryId: z.string().uuid().optional(),
-    selection: nativeSelectionSchema.optional(),
-    audio: z.boolean().optional(),
-    tab: z.enum(["connection", "recording"]).optional(),
-  })
-  .strict();
-const afterIdentitySchema = z
-  .object({
-    nativeSessionId: z.string().uuid(),
-    frameId: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER),
-    sha256: z.string().regex(/^[a-f0-9]{64}$/),
-    connectionId: z.string().uuid().optional(),
-    sourceGeneration: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER).optional(),
-    previewSequence: z.number().int().min(1).max(Number.MAX_SAFE_INTEGER).optional(),
-  })
-  .strict();
 /** Native capture owns the device; this authenticated browser is a display and explicit settings surface. */
 export class NativeDeviceCaptureService {
   options;
@@ -474,7 +397,7 @@ export class NativeDeviceCaptureService {
           if (a.diagnosticTraceEnabled) this.trace(a, () => a.stageTrace?.end("failed", performance.now()));
           if (a.observation)
             a.observation = { ...a.observation, connection: "failed", latestFrame: null, lastError: event.error };
-          this.wakeFrameWaiters(a);
+          wakeFrameWaiters(a);
           for (const recording of a.recordings.values())
             if (["starting", "recording", "finishing"].includes(recording.state)) {
               recording.state = "failed";
@@ -495,7 +418,7 @@ export class NativeDeviceCaptureService {
                   : "control-transition",
               performance.now(),
             );
-          this.wakeFrameWaiters(a);
+          wakeFrameWaiters(a);
         } else if (event.event === "closed") {
           if (!event.devicesReleased) a.error = "Native device release was not confirmed.";
         } else
@@ -627,14 +550,14 @@ export class NativeDeviceCaptureService {
               statusFinished,
             );
             a.latest = undefined;
-            this.wakeFrameWaiters(a);
+            wakeFrameWaiters(a);
           } else if (!a.observation.latestFrame) {
             a.latest = undefined;
-            this.wakeFrameWaiters(a);
+            wakeFrameWaiters(a);
           } else if (!a.frameReleaseFailure) {
             if (a.latest && !frameMatchesStatus(a.observation, a.latest.metadata)) {
               a.latest = undefined;
-              this.wakeFrameWaiters(a);
+              wakeFrameWaiters(a);
             }
             if (!a.cacheMetrics || !a.cacheMetrics.matchesStatus(a.observation) || a.cacheMetrics.restartable()) {
               a.cacheMetrics?.end("connection-change", statusFinished);
@@ -654,7 +577,7 @@ export class NativeDeviceCaptureService {
                 this.trace(a, () => acquisitionTrace?.begin("acquisition", acquisitionStarted));
               let frame;
               try {
-                frame = await this.readImage(a, "live_frame");
+                frame = await readImage(a, "live_frame");
               } catch (error) {
                 const failedAt = performance.now();
                 if (a.diagnosticTraceEnabled)
@@ -691,7 +614,7 @@ export class NativeDeviceCaptureService {
                   if (a.diagnosticTraceEnabled)
                     this.trace(a, () => acquisitionTrace?.publish(frame.metadata, publishedAt));
                   metrics?.published(frame.metadata, completed);
-                  this.wakeFrameWaiters(a);
+                  wakeFrameWaiters(a);
                 } else {
                   if (a.diagnosticTraceEnabled) this.trace(a, () => acquisitionTrace?.mismatch(completed));
                   metrics?.identityMismatch(completed);
@@ -700,7 +623,7 @@ export class NativeDeviceCaptureService {
                     message: "The native frame identity did not match connected status; the frame was not published.",
                   };
                   if (a.latest && !frameMatchesStatus(a.observation, a.latest.metadata)) a.latest = undefined;
-                  this.wakeFrameWaiters(a);
+                  wakeFrameWaiters(a);
                 }
               }
             }
@@ -727,126 +650,6 @@ export class NativeDeviceCaptureService {
     // One acquisition at a time. Work consumes the interval rather than adding
     // a second fixed delay after every status/read/release cycle.
     this.schedule(a, Math.max(0, this.pollInterval(a) - (performance.now() - started)));
-  }
-  async readImage(a, action) {
-    const helper = a.helper,
-      raw = await helper.request(action);
-    const record = raw && typeof raw === "object" ? raw : undefined;
-    const hasLease = !!record && Object.hasOwn(record, "leaseId");
-    const parsedLease = hasLease ? z.string().uuid().safeParse(record.leaseId) : undefined;
-    let frame,
-      failed = false,
-      firstError;
-    try {
-      const image = nativeImageSchema.parse(raw);
-      if (image.sessionId !== helper.ready.sessionId) throw new Error("Native image belongs to another session.");
-      if (image.format !== (action === "live_frame" ? "jpeg" : "png"))
-        throw new Error(action === "live_frame" ? "Native preview must be JPEG." : "Native screenshots must be PNG.");
-      const started = performance.now(),
-        bytes = await a.files.image(image);
-      if (image.format === "png") validatePng(bytes, { width: image.width, height: image.height });
-      const metadata = { ...image };
-      delete metadata.leaseId;
-      frame = { bytes, metadata, readDurationMs: performance.now() - started };
-    } catch (error) {
-      failed = true;
-      firstError = error;
-    }
-    if (hasLease) {
-      try {
-        if (!parsedLease?.success) throw new Error("Native frame lease ID is invalid.");
-        const leaseId = parsedLease.data;
-        if (record.sessionId !== helper.ready.sessionId)
-          throw new Error("Native frame lease belongs to another session.");
-        const released = nativeFrameReleaseSchema.parse(await helper.request("release_frame", { leaseId }));
-        if (
-          released.sessionId !== helper.ready.sessionId ||
-          released.leaseId !== leaseId ||
-          typeof record.stateSequence !== "number" ||
-          released.stateSequence < record.stateSequence
-        )
-          throw new Error("Native frame release identity did not match.");
-      } catch (error) {
-        const releaseError = error instanceof Error ? error.message : String(error);
-        a.frameReleaseFailure = {
-          ...(parsedLease?.success ? { leaseId: parsedLease.data } : {}),
-          error: releaseError,
-          uncertain: true,
-        };
-        a.latest = undefined;
-        a.enabled = false;
-        this.wakeFrameWaiters(a);
-        const primary = failed
-          ? firstError instanceof Error
-            ? firstError.message
-            : String(firstError)
-          : "Native frame release was not confirmed.";
-        throw new NativeHelperError(
-          `${primary} Frame release is uncertain: ${releaseError}`,
-          true,
-          "FRAME_RELEASE_UNCONFIRMED",
-        );
-      }
-    }
-    if (failed) throw firstError;
-    return frame;
-  }
-  frameHeaders(res, frame) {
-    const image = frame.metadata;
-    res.setHeader("X-Chromatic-Native-Session-Id", image.sessionId);
-    res.setHeader("X-Chromatic-State-Sequence", String(image.stateSequence));
-    res.setHeader("X-Chromatic-Frame-Id", String(image.frameId));
-    res.setHeader("X-Chromatic-Source-Pts", String(image.sourcePTS));
-    res.setHeader("X-Chromatic-Frame-Sha256", image.sha256);
-    res.setHeader("X-Chromatic-Frame-Width", String(image.width));
-    res.setHeader("X-Chromatic-Frame-Height", String(image.height));
-    res.setHeader("X-Chromatic-Read-Duration-Ms", String(frame.readDurationMs));
-    if (
-      frame.cachePublishedAtMs !== undefined &&
-      Number.isFinite(frame.cachePublishedAtMs) &&
-      frame.cachePublishedAtMs >= 0
-    )
-      res.setHeader("X-Chromatic-Cache-Published-At-Ms", String(frame.cachePublishedAtMs));
-    res.setHeader("Server-Timing", `native-file;dur=${frame.readDurationMs.toFixed(3)}`);
-    if (image.connectionId !== undefined) res.setHeader("X-Chromatic-Connection-Id", image.connectionId);
-    if (image.previewSequence !== undefined)
-      res.setHeader("X-Chromatic-Preview-Sequence", String(image.previewSequence));
-    if (image.sourceGeneration !== undefined)
-      res.setHeader("X-Chromatic-Source-Generation", String(image.sourceGeneration));
-    if (image.sourceClock !== undefined) res.setHeader("X-Chromatic-Source-Clock", image.sourceClock);
-    if (image.timing) {
-      res.setHeader("X-Chromatic-Timing-Clock", image.timing.clock);
-      res.setHeader("X-Chromatic-Callback-Received-At-Ms", String(image.timing.callbackReceivedAtMs));
-      res.setHeader("X-Chromatic-Encode-Started-At-Ms", String(image.timing.encodeStartedAtMs));
-      res.setHeader("X-Chromatic-Encode-Finished-At-Ms", String(image.timing.encodeFinishedAtMs));
-      res.setHeader("X-Chromatic-Published-At-Ms", String(image.timing.publishedAtMs));
-      const timing = image.timing;
-      for (const [header, value] of [
-        ["Preview-Queued-At-Ms", timing.previewQueuedAtMs],
-        ["Hash-Finished-At-Ms", timing.hashFinishedAtMs],
-        ["File-Written-At-Ms", timing.fileWrittenAtMs],
-      ])
-        if (value !== undefined) res.setHeader(`X-Chromatic-${header}`, String(value));
-    }
-  }
-  wakeFrameWaiters(a) {
-    for (const wake of [...a.frameWaiters]) wake();
-  }
-  afterIdentity(req) {
-    const name = "x-chromatic-after-identity",
-      raw = req.headers[name];
-    if (raw === undefined) return;
-    if (!single(req, name) || typeof raw !== "string" || raw.length > 512)
-      throw new HttpError(400, "Invalid previous frame identity.");
-    let value;
-    try {
-      value = JSON.parse(raw);
-    } catch {
-      throw new HttpError(400, "Invalid previous frame identity.");
-    }
-    const parsed = afterIdentitySchema.safeParse(value);
-    if (!parsed.success) throw new HttpError(400, "Invalid previous frame identity.");
-    return parsed.data;
   }
   newerFrame(a, after) {
     this.current(a);
@@ -884,33 +687,6 @@ export class NativeDeviceCaptureService {
     )
       throw new HttpError(409, "The native connection changed while reading a frame.");
   }
-  waitFrameChange(a, req, res, delay) {
-    if (a.frameWaiters.size >= MAX_FRAME_WAITERS) throw new HttpError(429, "Too many pending frame requests.");
-    return new Promise((resolve) => {
-      let settled = false,
-        timer;
-      const socket = req.socket;
-      const finish = (open) => {
-        if (settled) return;
-        settled = true;
-        if (timer) clearTimeout(timer);
-        a.frameWaiters.delete(changed);
-        res.off("close", closed);
-        req.off("aborted", closed);
-        socket.off("close", closed);
-        resolve(open);
-      };
-      const changed = () => finish(true),
-        closed = () => finish(false);
-      a.frameWaiters.add(changed);
-      res.once("close", closed);
-      req.once("aborted", closed);
-      socket.once("close", closed);
-      timer = setTimeout(() => finish(true), delay);
-      timer.unref?.();
-      if (res.destroyed || req.aborted || socket.destroyed) finish(false);
-    });
-  }
   async waitNextFrame(a, req, res, after) {
     const deadline = performance.now() + NEXT_FRAME_WAIT_MS;
     let waitDurationMs = 0;
@@ -920,7 +696,7 @@ export class NativeDeviceCaptureService {
       const remaining = deadline - performance.now();
       if (req.method === "HEAD" || remaining <= 0) return { abandoned: false, waitDurationMs };
       const started = performance.now(),
-        open = await this.waitFrameChange(a, req, res, remaining);
+        open = await waitFrameChange(a, req, res, remaining);
       waitDurationMs += Math.max(0, performance.now() - started);
       if (!open) return { abandoned: true, waitDurationMs };
     }
@@ -1133,7 +909,7 @@ export class NativeDeviceCaptureService {
           status: this.status(captureId),
         };
       } else if (action === "screenshot" || action === "live_frame") {
-        const frame = await this.readImage(a, action),
+        const frame = await readImage(a, action),
           image = frame.metadata,
           bytes = frame.bytes;
         if (action === "live_frame") {
@@ -1171,7 +947,7 @@ export class NativeDeviceCaptureService {
           a.cacheMetrics?.end("control-transition", now);
           if (a.diagnosticTraceEnabled) this.trace(a, () => a.stageTrace?.end("control-transition", now));
         }
-        this.wakeFrameWaiters(a);
+        wakeFrameWaiters(a);
         a.observation = nativeStatusSchema.parse(await a.helper.request(action));
         await a.publishing;
       }
@@ -1294,7 +1070,7 @@ export class NativeDeviceCaptureService {
       const now = performance.now();
       a.cacheMetrics?.end("capture-disabled", now);
       if (a.diagnosticTraceEnabled) this.trace(a, () => a.stageTrace?.end("capture-disabled", now));
-      this.wakeFrameWaiters(a);
+      wakeFrameWaiters(a);
       if (a.working) return { success: true, accepted: true, status: this.status() };
     }
     if (enabled) {
@@ -1485,7 +1261,7 @@ export class NativeDeviceCaptureService {
     const now = performance.now();
     a.cacheMetrics?.end("shutdown-started", now);
     if (a.diagnosticTraceEnabled) this.trace(a, () => a.stageTrace?.end("shutdown-started", now));
-    this.wakeFrameWaiters(a);
+    wakeFrameWaiters(a);
     return a.closing;
   }
   async handle(req, res, a) {
@@ -1596,7 +1372,7 @@ export class NativeDeviceCaptureService {
         const next = route === "live-frame-next" || route === "live-frame-next-timed";
         let frame;
         if (next) {
-          const after = this.afterIdentity(req),
+          const after = afterIdentity(req),
             result = await this.waitNextFrame(a, req, res, after);
           if (result.abandoned || res.destroyed || req.aborted) return;
           res.setHeader("X-Chromatic-Wait-Duration-Ms", String(result.waitDurationMs));
@@ -1621,7 +1397,7 @@ export class NativeDeviceCaptureService {
         if (next) this.validateFrameResponse(a, frame);
         bytes = frame.bytes;
         type = "image/jpeg";
-        this.frameHeaders(res, frame);
+        frameHeaders(res, frame);
       } else if (/^captures\/[a-f0-9-]{36}(?:\/metadata)?$/.test(route)) {
         if (a.reads >= 2) throw new HttpError(429, "Two capture reads are already active.");
         a.reads++;

@@ -18,6 +18,13 @@ Every change to the engine raises its version, `version` in `package.json` (2.0.
 version first. A note in this file is not a change to the engine. 2.0.0, the first version named `hermretro-engine`,
 holds every change since ModRetro's 1.0.34.
 
+## 2.0.31
+
+- src/device/native-device-capture.js: its loopback routes' helpers (a bounded body, a single header, the control and
+  previous-frame shapes, HttpError) moved to native-capture-http.js as they are, and five methods that use no instance
+  state (afterIdentity, frameHeaders, wakeFrameWaiters, readImage, waitFrameChange) are functions there and in
+  native-capture-frames.js, each its method's syntax tree
+
 ## 2.0.30
 
 - src/device/chromatic.js: a vendor run's result read into its answer or error (readVendorResult, in
