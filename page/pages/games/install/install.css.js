@@ -15,6 +15,8 @@ export const INSTALL_CSS = `
 .cs-dl-findings { color: var(--ui-text-secondary); display: flex; flex-direction: column; font-size: 12px; gap: 4px; margin: 0; padding-left: 16px; }
 .cs-dl-findings:empty { display: none; }
 .cs-dl-actions { align-items: center; display: flex; flex-wrap: wrap; gap: 8px 10px; margin-top: 4px; }
+.cs-gline .cs-gst.change { line-height: 1.3; white-space: normal; }
+.cs-gline .cs-gst.change i { flex: none; }
 .cs-dl .cs-sr { clip: rect(0 0 0 0); height: 1px; overflow: hidden; position: absolute; white-space: nowrap; width: 1px; }
 @container (max-width: 520px) { .cs-dl-review { grid-template-columns: 1fr; } }
 `

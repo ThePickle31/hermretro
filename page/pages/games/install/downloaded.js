@@ -71,7 +71,8 @@ function Announcer({ jobs, games }) {
 export function Downloaded({ ctx, games, jobs }) {
   const review = useLinkReview()
   const answer = review.review?.answer?.ok ? review.review.answer : null
-  const installing = Object.values(jobs).filter(job => job.kind === 'install' && running(job))
+  // An install shows as a card of its own when its review card is not on screen (after a reload, from another window).
+  const installing = Object.values(jobs).filter(job => job.kind === 'install' && running(job) && job.game !== answer?.id)
 
   return jsxs('section', {
     'aria-label': 'Downloaded',

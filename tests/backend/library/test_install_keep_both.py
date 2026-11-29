@@ -29,6 +29,8 @@ class KeepBoth(SwapCase):
             result = self.keep_both(registry)
         remix = Path(result["remix"])
         self.assertEqual(remix.name, "Space Game (edited)")
+        self.assertEqual(self.card(remix)["title"], "Space Game (edited)")  # named apart from the other on the shelf
+        self.assertEqual(self.card(self.root)["title"], "Space Game")
         self.assertEqual([call[0] for call in registry.calls], ["move", "upsert"])
         emitted.assert_called_once_with(
             "library.game_moved", old="old-id", new="new-id", old_root=str(self.root), new_root=str(remix)
@@ -37,6 +39,11 @@ class KeepBoth(SwapCase):
         self.assertEqual(layout.game_identity(self.root), "ab" * 16)
         self.assertEqual((remix / "docs" / "plan.md").read_text(), "plan")
         self.assertEqual(os.listdir(self.recovered), [])
+
+    def test_a_long_title_keeps_its_edited_mark_within_the_cards_limit(self):
+        long = "A" * 60
+        self.assertEqual(install_swap.edited_title(long), "A" * 51 + " (edited)")
+        self.assertEqual(len(install_swap.edited_title(long)), 60)
 
     def test_the_remix_keeps_the_install_record_it_was_edited_from(self):
         record = release.installed(self.root)

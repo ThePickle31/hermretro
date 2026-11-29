@@ -88,6 +88,7 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
     assert.ok(installJob.requestId && scenario.storage.gameJobs[installJob.requestId])
     assert.equal(scenario.calls.filter(([kind, method]) => kind === 'request' && method === 'plugin.hermretro.game_install').length, 1)
     assert.ok(button('Installing…', review())?.disabled)
+    assert.equal(section().querySelector('.cs-gcard'), null, 'no second card while its review card shows it')
     assert.ok(button('Cancel', review()).disabled)
     assert.match(section().querySelector('[aria-live="polite"]').textContent, /Space Game: Installing…/)
     assert.equal(scenario.queries.filter(query => query.key === 'gameJobs').at(-1).refetchInterval, 2_000, 'read every 2 s while it runs')

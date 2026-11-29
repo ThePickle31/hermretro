@@ -207,10 +207,10 @@ function DuplicateTag({ folders }) {
 /** What a downloaded game's change is doing, else the update its check saw. */
 function ChangeTag({ game, job }) {
   if (running(job)) {
-    return jsxs('span', { className: 'cs-gst warn', children: [jsx('i', {}), jobLabel(job)] })
+    return jsxs('span', { className: 'cs-gst change warn', children: [jsx('i', {}), jobLabel(job)] })
   }
 
-  return game.install?.update?.available ? jsxs('span', { className: 'cs-gst good', children: [jsx('i', {}), updateLabel(game.install.update)] }) : null
+  return game.install?.update?.available ? jsxs('span', { className: 'cs-gst change good', children: [jsx('i', {}), updateLabel(game.install.update)] }) : null
 }
 
 export function GameCard({ ctx, game, job = null, changes = null, hardwareOn, onInstall, onPlay, onMakeCover }) {

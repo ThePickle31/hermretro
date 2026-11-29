@@ -356,7 +356,7 @@ then it moves to its new name and the other version takes the old place.
 | Step | What it does | A gateway that stops after it leaves |
 |---|---|---|
 | 0 | `kept-rom.json` (a game alone's checked ROM) and `imported.json` (the install record) written into the game | The old game: both records are ignored while `install.json` exists |
-| 1 | `layout.new_identity(root, fresh_changelog=False)`: a new id, `remixOf`, no `install.json` | The user's remix at its old folder, registered there with its chat and history; the other version in `W/incoming` |
+| 1 | `layout.new_identity(root, fresh_changelog=False)`: a new id, `remixOf`, no `install.json`; its card's title `<Title> (edited)` | The user's remix at its old folder, registered there with its chat and history; the other version in `W/incoming` |
 | 2 | Under the games lock: rename the remix to `<Title> (edited)` | The remix at its new folder, its library entry still naming the old place, which is empty |
 | 3 | `Registry.move(root, remix)`, then `library.game_moved` | The remix registered with its chat; the old place empty; the other version in `W/incoming` |
 | 4 | Still under the games lock: rename `W/incoming` to the old place | Both games in place; the new one not yet in the library (the next install of its link registers it) |

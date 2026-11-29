@@ -229,9 +229,9 @@ def _lock_file(folder: Path) -> Path:
 
 def keep_both(root: Path, registry, *, title: str, staged: Path | None = None, build=None) -> dict:
     """The edited game ``root`` becomes a game of its own in place (a remix: ``layout.new_identity``, its changelog
-    kept, with the install record of the version it was edited from as ``imported.json`` and, for a game without its
-    source, its checked ROM as ``kept-rom.json``), moves to ``<title> (edited)`` with its library entry (chat, session,
-    builds) and, through ``library.game_moved``, its history; then the other version takes the old place: ``staged``
+    kept, its card's title ``<title> (edited)``, with the install record of the version it was edited from as
+    ``imported.json`` and, for a game without its source, its checked ROM as ``kept-rom.json``), moves to the folder
+    ``<title> (edited)`` with its library entry (chat, session, builds) and, through ``library.game_moved``, its history; then the other version takes the old place: ``staged``
     (an update's), else the previous version's slot (a go back's, whose build record ``build(root)`` gives).
     ``{remix}``."""
     change = Change(root, "update" if staged is not None else "previous version")
@@ -247,10 +247,12 @@ def keep_both(root: Path, registry, *, title: str, staged: Path | None = None, b
             play.keep_rom(root, kept_rom)
         layout.write_state(root, layout.IMPORTED_FILE, layout.state(root, layout.INSTALL_FILE))
         layout.new_identity(root, fresh_changelog=False)
+        if game_card.load(root):  # named apart from the other version on the shelf
+            game_card.set_fields(root, {"title": edited_title(title)})
     except Exception as error:
         raise _undo_identity(change, saved, staged is None, error) from error
     with games_lock(change.games):
-        remix = unique_folder(change.games, f"{title} (edited)")
+        remix = unique_folder(change.games, edited_title(title))
         try:
             os.rename(root, remix)  # 2: the remix to its new name
         except Exception as error:
@@ -279,6 +281,12 @@ def keep_both(root: Path, registry, *, title: str, staged: Path | None = None, b
         ) from error
     change.drop()  # 6
     return {"remix": str(remix)}
+
+
+def edited_title(title: str) -> str:
+    """The remix's title and folder name: ``<title> (edited)``, within a card title's limit."""
+    suffix = " (edited)"
+    return title.strip()[: game_card.LIMITS["title"][1] - len(suffix)].rstrip() + suffix
 
 
 def _undo_identity(change: Change, saved: dict, from_slot: bool, error) -> SwapError:

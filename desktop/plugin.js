@@ -5,8 +5,8 @@
  * Embeds provider logos (page/shared/art/providers/): each belongs to its company, is used only to name its
  * provider and is not covered by the MIT licence; its source is beside it in page/shared/art/providers/index.js.
  * build: esbuild 0.28.2
- * sources: sha256 5607f87c1ff68f7e7a15d4c20166de0b3c0cad98c8c10d754d48d04af1e6d01f
- * body: sha256 b14efa5f487a8db82f83d865ed2988f24b90219b7109f482db3ea479ed90d75d
+ * sources: sha256 a8330f6b010c245e599f9d873a7c9688ba84ea5cb35eabcbb6620e7c9b21fcc9
+ * body: sha256 c0cccfeec551eb84cef36a92c5a8153620840adee8836e27159f2d74a43e8a31
  */
 import{atom,Button,Codicon,CopyButton,Dialog,DialogContent,DialogFooter,DialogHeader,DialogTitle,host,Input,ListRow,MessageTextContent,PALETTE_AREA,randomUuid,ROUTES_AREA,SandboxedFrame,ScrollArea,SegmentedControl,
 SIDEBAR_NAV_AREA,Tip,useQuery,useQueryClient,useTheme,useValue}from"@hermes/plugin-sdk";import{createContext,memo,useCallback,useContext,useEffect,useId,useLayoutEffect,useMemo,useRef,useState}from"react";
@@ -1744,15 +1744,15 @@ jsx(Codicon,{name:action.icon,size:13}),action.label]})}),jsx("button",{"aria-ex
 onClick:()=>setOpen(!open),type:"button",children:jsx(Codicon,{name:"chevron-down",size:12})}),open&&!busy?jsx("div",{"aria-label":`${title} actions`,className:"cs-gmenu",role:"menu",children:rows}):null]})}
 function LayoutTag({layout}){const findings2=[...layout?.problems??[],...layout?.warnings??[]];if(!findings2.length){return null}return jsxs("span",{className:`cs-gst ${layout.problems?.length?"bad":"\
 warn"}`,title:findings2.map(item=>item.message||item.path||item.code).join("\n"),children:[jsx("i",{}),"Layout"]})}function DuplicateTag({folders}){if(!folders?.length){return null}return jsxs("span",
-{className:"cs-gst warn",title:folders.join("\n"),children:[jsx("i",{}),"Same id"]})}function ChangeTag({game,job}){if(running(job)){return jsxs("span",{className:"cs-gst warn",children:[jsx("i",{}),jobLabel(
-job)]})}return game.install?.update?.available?jsxs("span",{className:"cs-gst good",children:[jsx("i",{}),updateLabel(game.install.update)]}):null}function GameCard({ctx,game,job=null,changes=null,hardwareOn,
-onInstall,onPlay,onMakeCover}){const title=game.displayTitle||game.title;const card=game.card??null;const busy=running(job);const hasBuild=!["unbuilt","failed","romChanged"].includes(game.state);const playable=hasBuild&&
-!busy;const[tone,status]=GAME_STATUS[game.state]??GAME_STATUS.unbuilt;const meta=gameMeta(game,{kind:false});const built=meta[meta.length-1];return jsxs("article",{className:"cs-gcard",children:[jsx(Cartridge,
-{disabled:!playable,game,label:playable?`Play ${title}`:title,note:hasBuild?"Title screen after first play":"No build yet",onClick:()=>onPlay(game.id),play:playable,title}),jsxs("div",{className:"info",
-children:[jsx("h3",{title,children:title}),game.state==="failed"&&game.error?jsx("p",{className:"cs-gtag bad",title:game.error,children:game.error}):card?.tagline?jsx("p",{className:"cs-gtag",title:[card.
-description||card.tagline,card.genres?.length?card.genres.join(" · "):null].filter(Boolean).join("\n"),children:card.tagline}):jsx("p",{className:"cs-gtag none",children:"No description yet"}),jsxs("\
-div",{className:"cs-gline",title:meta.join(" · "),children:[jsxs("span",{className:`cs-gst ${tone}`,children:[jsx("i",{}),status]}),jsx("span",{children:built}),jsx(ChangeTag,{game,job}),jsx(LayoutTag,
-{layout:game.layout}),jsx(DuplicateTag,{folders:game.duplicateId})]})]}),jsx(GameActions,{ctx,game,busy,changes,hardwareOn,onInstall,onMakeCover,onPlay})]})}var CHOICES=[["keep_mine","Keep mine"],["take_theirs","Take theirs"],["keep_both","Keep both"]];function changedSince(game,job,jobs){const baseline=job.expect?.baseline??{};const now=game?jobFor(jobs,
+{className:"cs-gst warn",title:folders.join("\n"),children:[jsx("i",{}),"Same id"]})}function ChangeTag({game,job}){if(running(job)){return jsxs("span",{className:"cs-gst change warn",children:[jsx("i",
+{}),jobLabel(job)]})}return game.install?.update?.available?jsxs("span",{className:"cs-gst change good",children:[jsx("i",{}),updateLabel(game.install.update)]}):null}function GameCard({ctx,game,job=null,
+changes=null,hardwareOn,onInstall,onPlay,onMakeCover}){const title=game.displayTitle||game.title;const card=game.card??null;const busy=running(job);const hasBuild=!["unbuilt","failed","romChanged"].includes(
+game.state);const playable=hasBuild&&!busy;const[tone,status]=GAME_STATUS[game.state]??GAME_STATUS.unbuilt;const meta=gameMeta(game,{kind:false});const built=meta[meta.length-1];return jsxs("article",
+{className:"cs-gcard",children:[jsx(Cartridge,{disabled:!playable,game,label:playable?`Play ${title}`:title,note:hasBuild?"Title screen after first play":"No build yet",onClick:()=>onPlay(game.id),play:playable,
+title}),jsxs("div",{className:"info",children:[jsx("h3",{title,children:title}),game.state==="failed"&&game.error?jsx("p",{className:"cs-gtag bad",title:game.error,children:game.error}):card?.tagline?
+jsx("p",{className:"cs-gtag",title:[card.description||card.tagline,card.genres?.length?card.genres.join(" · "):null].filter(Boolean).join("\n"),children:card.tagline}):jsx("p",{className:"cs-gtag non\
+e",children:"No description yet"}),jsxs("div",{className:"cs-gline",title:meta.join(" · "),children:[jsxs("span",{className:`cs-gst ${tone}`,children:[jsx("i",{}),status]}),jsx("span",{children:built}),
+jsx(ChangeTag,{game,job}),jsx(LayoutTag,{layout:game.layout}),jsx(DuplicateTag,{folders:game.duplicateId})]})]}),jsx(GameActions,{ctx,game,busy,changes,hardwareOn,onInstall,onMakeCover,onPlay})]})}var CHOICES=[["keep_mine","Keep mine"],["take_theirs","Take theirs"],["keep_both","Keep both"]];function changedSince(game,job,jobs){const baseline=job.expect?.baseline??{};const now=game?jobFor(jobs,
 game):null;return!game||running(now)&&now.id!==job.id||game.install?.commit!==baseline.commit||game.install?.mode!==baseline.mode}function ChoiceDialog({ctx,jobs,games}){const ours=useStarted(ctx);const job=Object.
 values(jobs).find(record2=>record2.state==="needsChoice"&&ours[record2.id])??null;const game=job?games.find(item=>item.id===job.game)??null:null;const stale=job?changedSince(game,job,jobs):false;useEffect(
 ()=>{if(job&&stale){forget(ctx,job.id)}},[job?.id,stale]);const choose=async choice=>{const asked2=ours[job.id];forget(ctx,job.id);if(choice==="keep_mine"||!asked2){return}const started3=await startJob(
@@ -1787,10 +1787,10 @@ job}){return jsxs("article",{className:"cs-gcard",children:[jsx(Cartridge,{disab
 title}),jsx("div",{className:"cs-gline",children:jsxs("span",{className:"cs-gst warn",children:[jsx("i",{}),jobLabel(job)]})})]})]})}function Announcer({jobs,games}){const titles=Object.fromEntries(games.
 map(game=>[game.id,game.displayTitle||game.title]));const said=[...games.map(game=>jobFor(jobs,game)),...Object.values(jobs).filter(job=>job.kind==="install")].filter(running).map(job=>`${titles[job.game]??
 job.title}: ${jobLabel(job)}`);return jsx("div",{"aria-live":"polite",className:"cs-sr",children:[...new Set(said)].join(". ")})}function Downloaded({ctx,games,jobs}){const review=useLinkReview();const answer=review.
-review?.answer?.ok?review.review.answer:null;const installing=Object.values(jobs).filter(job=>job.kind==="install"&&running(job));return jsxs("section",{"aria-label":"Downloaded",className:"cs-dl",children:[
-jsxs("div",{className:"cs-dl-head",children:[jsx("h3",{className:"cs-dl-title",children:"Downloaded"}),jsx(LinkBox,{review})]}),jsx(Read,{review}),answer?jsx(ReviewCard,{ctx,answer,games,jobs,onClose:review.
-close},`${review.review.link}:${answer.commit}`):null,installing.length?jsx("div",{className:"cs-shelf",children:installing.map(job=>jsx(Installing,{job},job.id))}):null,jsx(ChoiceDialog,{ctx,games,jobs}),
-jsx(Announcer,{games,jobs})]})}function DeviceStrip({hardwareOn,onSetUpDevice}){return hardwareOn?jsxs("div",{className:"cs-dev on",children:[jsx("span",{className:"dot"}),jsx("span",{className:"nm",children:"Chromatic hardware too\
+review?.answer?.ok?review.review.answer:null;const installing=Object.values(jobs).filter(job=>job.kind==="install"&&running(job)&&job.game!==answer?.id);return jsxs("section",{"aria-label":"Downloaded",
+className:"cs-dl",children:[jsxs("div",{className:"cs-dl-head",children:[jsx("h3",{className:"cs-dl-title",children:"Downloaded"}),jsx(LinkBox,{review})]}),jsx(Read,{review}),answer?jsx(ReviewCard,{ctx,
+answer,games,jobs,onClose:review.close},`${review.review.link}:${answer.commit}`):null,installing.length?jsx("div",{className:"cs-shelf",children:installing.map(job=>jsx(Installing,{job},job.id))}):null,
+jsx(ChoiceDialog,{ctx,games,jobs}),jsx(Announcer,{games,jobs})]})}function DeviceStrip({hardwareOn,onSetUpDevice}){return hardwareOn?jsxs("div",{className:"cs-dev on",children:[jsx("span",{className:"dot"}),jsx("span",{className:"nm",children:"Chromatic hardware too\
 ls are on"}),jsx(Small,{children:"Install puts the flash prompt in the game's chat. Hermes asks before it writes the cartridge, unless Approvals are off."})]}):jsxs("div",{className:"cs-dev",children:[
 jsx("span",{className:"dot"}),jsx("span",{className:"nm",children:"Playing in the emulator."}),jsx(Small,{children:"Set up a Chromatic to install games on a real cartridge."}),jsx("span",{className:"c\
 s-grow"}),jsx(Button,{onClick:onSetUpDevice,size:"sm",variant:"outline",children:"Set up my Chromatic"})]})}var requestInstall=(ctx,game)=>openGameChat(ctx,game,installPrompt(game));function InstallButton({
@@ -1830,6 +1830,8 @@ n-width: 0; padding: 0 10px; }
 .cs-dl-findings { color: var(--ui-text-secondary); display: flex; flex-direction: column; font-size: 12px; gap: 4px; margin: 0; padding-left: 16px; }
 .cs-dl-findings:empty { display: none; }
 .cs-dl-actions { align-items: center; display: flex; flex-wrap: wrap; gap: 8px 10px; margin-top: 4px; }
+.cs-gline .cs-gst.change { line-height: 1.3; white-space: normal; }
+.cs-gline .cs-gst.change i { flex: none; }
 .cs-dl .cs-sr { clip: rect(0 0 0 0); height: 1px; overflow: hidden; position: absolute; white-space: nowrap; width: 1px; }
 @container (max-width: 520px) { .cs-dl-review { grid-template-columns: 1fr; } }
 `;var GAMES_PAGE={id:"games",label:"Games",Page:Games,css:[GAMES_CSS,INSTALL_CSS],register:watchJobs,events:{"games.coverRequested":"Make cover art (or Finish card) was picked for a game: { game, prompt\
