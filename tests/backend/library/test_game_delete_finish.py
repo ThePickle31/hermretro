@@ -32,6 +32,7 @@ class FailedMove(DeleteCase):
         with mock.patch.object(trash, "move", move):
             failed = self.refused("TRASH_FAILED", game, root, "everything")
         self.assertEqual(failed.details["trashed"], [str(slot)])
+        self.assertEqual(failed.details["part"], "everything")  # the page reads the game again
         self.assertTrue(root.is_dir())  # its card stays, with its records and chats
         self.assertIsNotNone(self.registry.get(game))
         self.assertIn("chat-1", self.hermes.rows[self.profile_home])

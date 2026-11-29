@@ -229,10 +229,10 @@ def delete(
         trashed: list[str] = []
         if part == "everything":
             with games_lock(games):  # no install takes the folder's name until its records are gone
-                _move(moving, trashed)
+                _move(moving, trashed, part)
                 unfinished = delete_records.forget(identifier, root, part, registry, **facts)
         else:
-            _move(moving, trashed)
+            _move(moving, trashed, part)
             unfinished = delete_records.forget(identifier, root, part, registry, **facts)
         deleted, left = delete_chats.delete(now["chats"]) if part != "game" else ([], [])
     result = {"part": part, "trashed": trashed, "deleted": deleted, "kept": [chat["ids"] for chat in now["kept"]]}
@@ -251,8 +251,9 @@ def delete(
     return result
 
 
-def _move(paths: list[Path], trashed: list[str]) -> None:
-    """Each path to the trash, in order; one no longer at its place is skipped. ``TRASH_FAILED`` names what moved."""
+def _move(paths: list[Path], trashed: list[str], part: str) -> None:
+    """Each path to the trash, in order; one no longer at its place is skipped. ``TRASH_FAILED`` names what moved (and
+    the ``part`` it was for, so the page reads the game again)."""
     for path in paths:
         if not os.path.lexists(path):
             continue
@@ -261,6 +262,6 @@ def _move(paths: list[Path], trashed: list[str]) -> None:
         except trash.TrashError as error:
             moved = f" Already in the trash: {', '.join(trashed)}." if trashed else ""
             raise DeleteError(
-                "TRASH_FAILED", f"{error.message} Nothing else was changed.{moved}", trashed=trashed
+                "TRASH_FAILED", f"{error.message} Nothing else was changed.{moved}", part=part, trashed=trashed
             ) from error
         trashed.append(str(path))
