@@ -1,272 +1,360 @@
-"""Putting an updated installed game in place of the old one, so that nothing the user has is ever lost. Standard
+"""Changing an installed game's folder for another version of it, so that nothing the user has is ever lost. Standard
 library only.
 
-``replace`` moves the old folder aside (into the update's staging folder, on the same disk), carries the user's own
-files into the new one (``carry``), moves the new one into place and registers it. ``keep_both`` instead moves the old
-folder to a new name and makes it a game of its own (a remix: ``layout.new_identity``, keeping its edited changelog),
-which keeps the library entry (its chat, session and builds) and, through ``library.game_moved``, its build history;
-the new version at the old place starts with a fresh entry.
+    with reserve(root, workers):                  the game's id lock (no waiting), then the broker's hold on it
+        replace(root, staged, registry, slot=)    an update, Take theirs or Reinstall: the new version in its place
+        restore(root, registry, build=)           Go back: the previous version in its place
+        keep_both(root, registry, ...)            the edited copy becomes a game of its own, the other version in place
 
-The old folder is deleted only once the new one is in place and registered. A step that fails puts everything back
-(the carried files, then the old folder); when even that fails, the old folder is moved to
-``<games>/.hermretro-installs/recovered/`` and the error names where it is (``RECOVERY_NEEDED``). The caller holds the
-game id's install lock (``installs``) and the game folder's lock; every rename here happens while the games folder's
-lock is held too, so no other install claims the game's name while it is vacant.
+**The reservation** refuses a game another install, update, go back, publish or delete has (its id lock) and a game a
+conversation has open (the broker's hold, ``GAME_BUSY``), and changes nothing when it does. Inside it the order is
+id lock, hold, folder lock (the caller's ``game_card.folder_lock``), games lock.
+
+**The change's folder** (``Change``): each change works in one new folder ``W``,
+``<games>/.hermretro-installs/recovered/<folder>-<UTC time>/``, on the same disk as the games. The staged payload
+(or, for Go back, the previous version's slot) is renamed into ``W/incoming`` first, and the old version goes to
+``W/previous``; so whatever a failure or a stop leaves is in ``recovered/``, and ``RECOVERY_NEEDED`` names it. ``W`` is
+removed only once it holds nothing of the user's.
+
+**The rule**: nothing is deleted or overwritten until the new state is in place (move aside, put the new in place,
+remove the old last). A failure or a stop leaves at most an extra copy, never a lost file. The one state that is
+neither old nor new is the instant between the two renames that swap the folders, where the game is away and both
+copies are in ``W``. ``backend/library/README.md`` ("Changing an installed game") has every step and what a stop after
+it leaves.
 """
 
 from __future__ import annotations
 
-import fcntl
 import os
 import re
 import shutil
-import threading
 import time
-import unicodedata
 from contextlib import contextmanager
 from pathlib import Path
 
 from ..system.events import emit
 from . import game_card, layout, licence, play
+from .install_carry import RECORDS, carry, undo
+from .install_locks import STATE, SwapError, games_lock, id_lock
+from .install_previous import slot_folder
 
-# The games folder's own record folder: the install locks, and old copies kept after a failed update.
-STATE = ".hermretro-installs"
 MAX_FOLDER_CHARS = 60
-_held = threading.local()
-# Records an update never carries: each belongs to the files it was made for (the LICENSE hermretro wrote, too).
-RECORDS = (
-    layout.IDENTITY_FILE,
-    layout.INSTALL_FILE,
-    layout.PUBLISH_FILE,
-    layout.PENDING_FILE,
-    layout.LICENCE_FILE,
-    play.KEPT_ROM_FILE,
-)
-# build/ entries an update never carries: the game's ROM comes with the update and web/ is made again from it.
-_FRESH_BUILD = frozenset({*(name.rsplit("/", 1)[1] for name in layout.GAME_ROMS), "web"})
+RECOVERED = "recovered"
 
 
-class SwapError(Exception):
-    def __init__(self, code: str, message: str, **details):
-        super().__init__(message)
-        self.code = code
-        self.message = message
-        self.details = details
+# -- the reservation ---------------------------------------------------------------------------------
 
 
-def replace(root: Path, new: Path, staging: Path, games_lock, registry) -> dict:
-    """Put ``new`` in place of the installed game ``root``, carrying the user's files. ``{kept}``: the user's files
-    that had a name the update now uses, kept beside it as ``<name> (yours)``."""
-    previous = staging / "previous"
-    moved, kept = [], []
-    with games_lock():
-        os.rename(root, previous)
+@contextmanager
+def reserve(root: Path, workers):
+    """Reserve the installed game ``root`` for a change of its files: its id lock, without waiting (another install,
+    update, go back, publish or delete of it is ``GAME_BUSY``), then the broker's hold (``workers.hold``: ``GAME_BUSY``
+    while a conversation has it open). A refusal changes nothing. Released in reverse."""
+    root = Path(root)
+    with id_lock(root.parent, layout.game_identity(root) or "unknown", wait=0):
         try:
-            carry(previous, new, moved, kept)
-            os.rename(new, root)
+            workers.hold(root)
         except Exception as error:
-            _undo(moved)
-            _restore(previous, root, error)
+            raise SwapError(getattr(error, "code", "GAME_BUSY"), getattr(error, "message", str(error))) from error
+        try:
+            yield
+        finally:
+            try:
+                workers.release(root)
+            except Exception:  # noqa: BLE001 - a broker that cannot be reached lets the hold end on its own
+                pass
+
+
+# -- the change's folder -----------------------------------------------------------------------------
+
+
+class Change:
+    """One change's folder ``W`` (module docstring), made now: ``incoming`` (the version going in), ``previous`` (the
+    version going out) and ``old_slot`` (the previous version an update retires)."""
+
+    def __init__(self, root: Path, what: str):
+        self.root, self.games, self.what = Path(root), Path(root).parent, what
+        place = self.games / STATE / RECOVERED
+        place.mkdir(parents=True, exist_ok=True)
+        stamp = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
+        for number in range(1, 1000):
+            folder = place / f"{self.root.name}-{stamp}{'' if number == 1 else f'-{number}'}"
+            try:
+                folder.mkdir()
+                break
+            except FileExistsError:
+                continue
+        self.folder = folder
+        self.incoming, self.previous, self.old_slot = folder / "incoming", folder / "previous", folder / "old-slot"
+
+    def take(self, staged: Path) -> None:
+        """The staged payload (in its ``.install-*`` folder, on the same disk) as ``incoming``."""
+        try:
+            os.rename(staged, self.incoming)
+        except OSError:
+            self.drop()
+            raise
+
+    def drop(self) -> None:
+        """Remove ``W``: called only once it holds nothing of the user's."""
+        shutil.rmtree(self.folder, ignore_errors=True)
+
+    def kept(self, sentence: str, error: Exception | None = None) -> SwapError:
+        """``RECOVERY_NEEDED`` naming ``W``: ``sentence``, and where the rest is."""
+        failure = SwapError(
+            "RECOVERY_NEEDED", f"{sentence} What it left is kept at {self.folder}.", kept=str(self.folder)
+        )
+        if error is not None:
+            failure.__cause__ = error
+        return failure
+
+
+# -- replace: update, Take theirs, Reinstall, Go back --------------------------------------------------
+
+
+def replace(root: Path, staged: Path, registry, *, slot: dict | None) -> dict:
+    """Put the staged version (``staged``, checked, with its install record) in place of the installed game ``root``,
+    carrying the user's files: an update or Take theirs keeps the old version as the previous one (``slot``: its
+    ``slot.json`` record, ``install_previous.slot_record``), Reinstall (``slot`` None) keeps none. ``{kept}``: the
+    user's files kept beside the new version's own as ``<name> (yours)``."""
+    change = Change(root, "update")
+    change.take(staged)
+    return _swap(change, registry, slot=slot)
+
+
+def restore(root: Path, registry, *, build) -> dict:
+    """Go back: the previous version (its slot) in place of the game ``root``, carrying the user's files; the newer
+    version is deleted. ``build(root)``: the build record the restored version gets (``install_previous``)."""
+    change = Change(root, "previous version")
+    _take_slot(change)
+    return _swap(change, registry, build=build, from_slot=True)
+
+
+def _swap(change: Change, registry, *, slot: dict | None = None, build=None, from_slot: bool = False) -> dict:
+    root, moved, kept, swapped = change.root, [], [], []
     try:
-        registry.forget_builds(str(root))
-        registry.upsert(str(root))
+        if slot is not None:  # 0: what the old version holds of the library, before the library forgets it
+            layout.write_state(root, layout.SLOT_FILE, slot)
+        carry(root, change.incoming, moved, kept)  # 1: the user's files into the new version
+        (change.incoming / layout.STATE_DIR).mkdir(exist_ok=True)
+        with games_lock(change.games):  # 2: the swap, back to back
+            os.rename(root, change.previous)
+            swapped.append("aside")
+            os.replace(_lock_file(change.previous), _lock_file(change.incoming))  # the lock follows the game
+            swapped.append("lock")
+            os.rename(change.incoming, root)
     except Exception as error:
-        _keep(previous, root.parent, error, "The update is in place, but the library could not record it.")
-    shutil.rmtree(previous, ignore_errors=True)
+        raise _undo_swap(change, moved, swapped, slot is not None, from_slot, error) from error
+    try:
+        carry(change.previous, root, [], kept)  # 3: anything written into the old folder after step 1
+        registry.forget_builds(str(root))  # 4: the library
+        registry.upsert(str(root), build=build(root) if build is not None else None)
+    except Exception as error:
+        raise change.kept(f"The {change.what} is in place, but the change could not finish.", error) from error
+    try:
+        if slot is not None:  # 5: the old version is the previous one now
+            _keep_previous(change, slot["identity"])
+        (root / layout.STATE_DIR / layout.SLOT_FILE).unlink(missing_ok=True)  # 6: a restored slot's own record
+    except Exception as error:
+        raise change.kept(
+            f"The {change.what} is in place, but the previous version could not be kept.", error
+        ) from error
+    change.drop()
     return {"kept": kept}
 
 
-def keep_both(root: Path, new: Path, remix_name, games_lock, registry) -> dict:
-    """Move the edited game ``root`` to a new folder (``remix_name()``, chosen while the games folder is locked) as a
-    game of its own and put ``new`` in its place."""
-    with games_lock():
-        remix = remix_name()
-        os.rename(root, remix)
-        saved = _records(remix)
-        kept = play.rom_only_record(remix)  # a game without its source: the remix still plays its checked ROM
+def _undo_swap(change: Change, moved: list, swapped: list, wrote_slot: bool, from_slot: bool, error) -> SwapError:
+    """Put everything back after a failure in steps 0 to 2, in reverse. ``SWAP_FAILED`` (nothing was changed) only
+    when every move was undone; otherwise ``RECOVERY_NEEDED`` naming ``W``, which keeps what could not go back."""
+    stuck = []
+    for step, undo_step in (
+        ("lock", lambda: os.replace(_lock_file(change.incoming), _lock_file(change.previous))),
+        ("aside", lambda: os.rename(change.previous, change.root)),
+    ):
+        if step in swapped:
+            try:
+                undo_step()
+            except OSError:
+                stuck.append(step)
+    stuck += undo(moved)
+    if wrote_slot and not stuck:
+        (change.root / layout.STATE_DIR / layout.SLOT_FILE).unlink(missing_ok=True)
+    if from_slot and not stuck:
+        stuck += _put_slot_back(change)
+    if stuck:
+        return change.kept(
+            f"The {change.what} could not be put in place ({error}), and not all of it could be undone.", error
+        )
+    change.drop()
+    return SwapError("SWAP_FAILED", f"The {change.what} could not be put in place ({error}); nothing was changed.")
+
+
+def _keep_previous(change: Change, identity: str) -> None:
+    """Step 5: retire the previous version kept so far (``W/old-slot``, removed with ``W``), then keep the version that
+    went out as the previous one, when it is one the shell can play (an update of a game whose ROM was deleted keeps
+    none: Go back would bring back a game that cannot play)."""
+    slot = slot_folder(change.games, identity)
+    if slot.exists():
+        os.rename(slot, change.old_slot)
+    if play.verified(change.previous) is not None:
+        slot.parent.mkdir(parents=True, exist_ok=True)
+        os.rename(change.previous, slot)
+
+
+def _take_slot(change: Change) -> None:
+    """Go back's step 0: the slot into ``W/incoming`` before anything moves, so the user's files carried into it are in
+    ``W`` (never in a slot a later update deletes)."""
+    with games_lock(change.games):
         try:
-            layout.new_identity(remix, fresh_changelog=False)
-            os.rename(new, root)
-            if kept is not None:
-                play.keep_rom(remix, kept)
-        except Exception as error:
-            _put_back(saved)
-            _restore(remix, root, error)
+            os.rename(slot_folder(change.games, layout.game_identity(change.root) or ""), change.incoming)
+        except OSError:
+            change.drop()
+            raise
+
+
+def _put_slot_back(change: Change) -> list:
     try:
-        moved = registry.move(str(root), str(remix))
-        registry.upsert(str(root))
+        os.rename(change.incoming, slot_folder(change.games, layout.game_identity(change.root) or ""))
+        return []
+    except OSError:
+        return ["slot"]
+
+
+def _lock_file(folder: Path) -> Path:
+    return folder / layout.STATE_DIR / game_card.LOCK_FILE
+
+
+# -- Keep both --------------------------------------------------------------------------------------
+
+
+def keep_both(root: Path, registry, *, staged: Path | None = None, build=None) -> dict:
+    """The edited game ``root`` becomes a game of its own in place (a remix: ``layout.new_identity``, its changelog
+    kept, its card's title its own, as the user left it, with `` (edited)``, with the install record of the version it
+    was edited from as ``imported.json`` and, for a game without its source, its checked ROM as ``kept-rom.json``),
+    moves to the folder of that title with its library entry (chat, session, builds) and, through
+    ``library.game_moved``, its history; then the other version takes the old place: ``staged`` (an update's), else the
+    previous version's slot (a go back's, whose build record ``build(root)`` gives). The records it rewrites are copied
+    into ``W/records`` first, and put back from there if it fails before the remix has its new name. ``{remix}``."""
+    stored = game_card.load(root).get("title")  # read before anything moves: a card edited by hand may hold anything
+    title = edited_title(stored if isinstance(stored, str) and stored.strip() else root.name)
+    change = Change(root, "update" if staged is not None else "previous version")
+    if staged is not None:
+        change.take(staged)
+    else:
+        _take_slot(change)
+    identity = layout.game_identity(root)
+    saved = {}
+    try:  # 0 and 1: the remix's records first, then its own identity
+        saved = _records(change)
+        kept_rom = play.rom_only_record(root)
+        if kept_rom is not None:
+            play.keep_rom(root, kept_rom)
+        layout.write_state(root, layout.IMPORTED_FILE, layout.state(root, layout.INSTALL_FILE))
+        layout.new_identity(root, fresh_changelog=False)
+        if game_card.load(root):  # named apart from the other version on the shelf
+            game_card.set_fields(root, {"title": title})
     except Exception as error:
-        raise SwapError(
-            "REGISTER_FAILED",
-            f"Both games are in place ({root} and your edited copy {remix}), but the library could not record them.",
-            remix=str(remix),
+        raise _undo_identity(change, saved, staged is None, error) from error
+    with games_lock(change.games):
+        remix = unique_folder(change.games, title)
+        try:
+            os.rename(root, remix)  # 2: the remix to its new name
+        except Exception as error:
+            raise _undo_identity(change, saved, staged is None, error) from error
+        try:
+            moved = registry.move(str(root), str(remix))  # 3: its library entry follows it
+        except Exception as error:
+            raise _undo_move(change, remix, saved, staged is None, error) from error
+        if moved:
+            emit("library.game_moved", old=moved[0], new=moved[1], old_root=str(root), new_root=str(remix))
+        try:
+            os.rename(change.incoming, root)  # 4: the other version in the old place
+        except Exception as error:
+            raise change.kept(
+                f"Your edited copy is now {remix}, a game of your own, but the other version could not be put in place.",
+                error,
+            ) from error
+    try:
+        registry.upsert(str(root), build=build(root) if build is not None else None)  # 5
+        if staged is not None and slot_folder(change.games, identity).exists():
+            os.rename(slot_folder(change.games, identity), change.old_slot)  # an update retires the previous version
+        (root / layout.STATE_DIR / layout.SLOT_FILE).unlink(missing_ok=True)
+    except Exception as error:
+        raise change.kept(
+            f"Both games are in place ({root} and your edited copy {remix}), but the change could not finish.", error
         ) from error
-    if moved:
-        emit("library.game_moved", old=moved[0], new=moved[1], old_root=str(root), new_root=str(remix))
+    change.drop()  # 6
     return {"remix": str(remix)}
 
 
-def carry(old: Path, new: Path, moved: list, kept: list) -> None:
-    """Move what the user has in the old folder and the update does not bring into the new one: the local folders
-    and files (``docs/``, ``captures/``, ``save-states/``, ``scratch/``, anything else), ``build/``'s other files and the
-    record folder (its lock file is the one held while updating). Folders are merged; where the update now has a
-    file of the same name (letter case and Unicode spelling aside), the user's is kept beside it as
-    ``<name> (yours)``. Every move is appended to ``moved`` as ``(new path, old path)``; ``kept`` gets the renamed."""
-    for name in sorted(os.listdir(old)):
-        here = old / name
-        if name == layout.STATE_DIR and _folder(here):
-            (new / name).mkdir(exist_ok=True)
-            for record in sorted(os.listdir(here)):
-                if record == game_card.LOCK_FILE:
-                    _move(here / record, new / name / record, moved, replace=True)
-                elif record not in RECORDS:
-                    _merge(here / record, new / name, moved, kept)
-        elif name == "build" and _folder(here):
-            (new / name).mkdir(exist_ok=True)
-            for item in sorted(os.listdir(here)):
-                if item not in _FRESH_BUILD:
-                    _merge(here / item, new / name, moved, kept)
-        elif layout.kind_of(old, name) == "local":
-            _merge(here, new, moved, kept)
+def edited_title(title: str) -> str:
+    """The remix's title and folder name: ``<title> (edited)``, within a card title's limit."""
+    suffix = " (edited)"
+    return title.strip()[: game_card.LIMITS["title"][1] - len(suffix)].rstrip() + suffix
 
 
-def _merge(path: Path, into: Path, moved: list, kept: list) -> None:
-    existing = _same_name(into, path.name)
-    if existing is None:
-        _move(path, into / path.name, moved)
-    elif _folder(path) and _folder(existing):
-        for item in sorted(os.listdir(path)):
-            _merge(path / item, existing, moved, kept)
-    else:
-        target = _free(into, path)
-        _move(path, target, moved)
-        kept.append(str(target))
+def _undo_identity(change: Change, saved: dict, from_slot: bool, error) -> SwapError:
+    """A failure before the remix was registered elsewhere: its records put back, the copy is the old game again (and a
+    go back's slot goes back to its place). ``RECOVERY_NEEDED`` naming ``W``, which keeps the records' copies, when
+    any of it could not go back."""
+    stuck = _put_back(saved)
+    if from_slot and not stuck:
+        stuck += _put_slot_back(change)
+    if stuck:
+        return change.kept(
+            f"The {change.what} could not be put in place ({error}), and not all of it could be undone.", error
+        )
+    change.drop()
+    return SwapError("SWAP_FAILED", f"The {change.what} could not be put in place ({error}); nothing was changed.")
 
 
-def _same_name(folder: Path, name: str) -> Path | None:
-    """The entry of ``folder`` that is ``name`` on a Mac's disk (letter case and Unicode spelling aside)."""
-    key = unicodedata.normalize("NFC", name).casefold()
-    for other in os.listdir(folder):
-        if unicodedata.normalize("NFC", other).casefold() == key:
-            return folder / other
-    return None
-
-
-def _free(folder: Path, path: Path) -> Path:
-    """A name in ``folder`` for the user's ``path`` beside the update's own: ``<name> (yours)``, ``(yours 2)``, …"""
-    stem, suffix = (path.stem, path.suffix) if path.is_file() else (path.name, "")
-    for number in range(1, 1000):
-        candidate = f"{stem} ({'yours' if number == 1 else f'yours {number}'}){suffix}"
-        if _same_name(folder, candidate) is None:
-            return folder / candidate
-    raise OSError(f"No free name for {path.name} in {folder}.")
-
-
-def _move(source: Path, target: Path, moved: list, *, replace: bool = False) -> None:
-    (os.replace if replace else os.rename)(source, target)
-    moved.append((target, source))
-
-
-def _undo(moved: list) -> None:
-    for there, here in reversed(moved):
-        try:
-            os.rename(there, here)
-        except OSError:
-            pass
-
-
-def _restore(aside: Path, root: Path, error: Exception) -> None:
-    """Put the old folder back where it was after a failed step; when that fails too, keep it safe and say where."""
+def _undo_move(change: Change, remix: Path, saved: dict, from_slot: bool, error) -> SwapError:
+    """The library could not follow the remix to its new name: it goes back to the place the library names (so no
+    other game takes its entry, and with it its chat), and is the old game again."""
     try:
-        os.rename(aside, root)
+        os.rename(remix, change.root)
     except OSError:
-        _keep(aside, root.parent, error, "The update failed and the game could not be put back.")
-    raise SwapError("SWAP_FAILED", f"The update could not be put in place ({error}); nothing was changed.") from error
+        return change.kept(f"Your edited copy is at {remix}, but the library could not record it there.", error)
+    return _undo_identity(change, saved, from_slot, error)
 
 
-def _keep(folder: Path, games: Path, error: Exception, sentence: str):
-    place = games / STATE / "recovered" / f"{folder.name}-{int(time.time())}"
-    place.parent.mkdir(parents=True, exist_ok=True)
-    os.rename(folder, place)
-    raise SwapError("RECOVERY_NEEDED", f"{sentence} Your previous copy is kept at {place}.", kept=str(place)) from error
-
-
-def _records(root: Path) -> dict:
-    """The files ``new_identity`` rewrites (its ``ensure`` can write ``LICENSE``), as they are now (None for one that is
-    missing)."""
+def _records(change: Change) -> dict:
+    """The files Keep both's records and ``new_identity`` rewrite (its ``ensure`` can write ``LICENSE``), copied as
+    they are now into ``W/records``: ``{file: its copy}``, the copy None for a file that is missing."""
+    root, place = change.root, change.folder / "records"
     files = [
         root / game_card.CARD_FILE,
         root / "CHANGELOG.md",
         root / licence.LICENSE_FILE,
         *(root / layout.STATE_DIR / name for name in RECORDS),
     ]
-    return {path: (path.read_bytes() if path.is_file() else None) for path in files}
+    saved = {}
+    for path in files:
+        saved[path] = None
+        if path.is_file():
+            copy = place / path.relative_to(root)
+            copy.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(path, copy)
+            saved[path] = copy
+    return saved
 
 
-def _put_back(saved: dict) -> None:
-    for path, data in saved.items():
-        if data is None:
-            path.unlink(missing_ok=True)
-        else:
-            path.write_bytes(data)
-
-
-def _folder(path: Path) -> bool:
-    return path.is_dir() and not path.is_symlink()
+def _put_back(saved: dict) -> list:
+    """Each record as it was, its copy renamed over it (one step: never half written) or, missing before, removed.
+    What could not go back, by name; its copy stays in ``W``."""
+    stuck = []
+    for path, copy in saved.items():
+        try:
+            if copy is None:
+                path.unlink(missing_ok=True)
+            else:
+                os.replace(copy, path)
+        except OSError:
+            stuck.append(path.name)
+    return stuck
 
 
 # -- the games folder ------------------------------------------------------------------------------
-
-
-@contextmanager
-def id_lock(games: Path, identifier: str, *, wait: float | None = None):
-    """One install, update or publish of a game id at a time on this machine (a file lock in the games folder's own
-    record folder, outside every game folder, so it holds while a game folder is renamed). Taken again by the same
-    thread, it is already held. ``wait``: give up after that many seconds (``SwapError`` ``GAME_BUSY``) instead of
-    waiting for as long as it takes."""
-    held = _held.__dict__.setdefault("ids", set())
-    key = (os.path.realpath(games), identifier)
-    if key in held:
-        yield
-        return
-    folder = Path(games) / STATE
-    folder.mkdir(exist_ok=True)
-    with open(folder / f"{identifier}.lock", "a+") as handle:
-        _take(handle, wait)
-        held.add(key)
-        try:
-            yield
-        finally:
-            held.discard(key)
-            fcntl.flock(handle, fcntl.LOCK_UN)
-
-
-def _take(handle, wait: float | None) -> None:
-    if wait is None:
-        fcntl.flock(handle, fcntl.LOCK_EX)
-        return
-    deadline = time.monotonic() + wait
-    while True:
-        try:
-            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            return
-        except BlockingIOError:
-            if time.monotonic() >= deadline:
-                raise SwapError("GAME_BUSY", "Another install, update or publish of this game is running.") from None
-            time.sleep(0.1)
-
-
-@contextmanager
-def games_lock(games: Path):
-    """Choosing a game folder's name and moving folders in and out of the games folder happen one at a time."""
-    folder = Path(games) / STATE
-    folder.mkdir(exist_ok=True)
-    with open(folder / "games.lock", "a+") as handle:
-        fcntl.flock(handle, fcntl.LOCK_EX)
-        try:
-            yield
-        finally:
-            fcntl.flock(handle, fcntl.LOCK_UN)
 
 
 def unique_folder(games: Path, title: str) -> Path:

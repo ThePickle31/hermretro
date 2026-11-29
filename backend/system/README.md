@@ -3,8 +3,8 @@
 The machine, shared by every feature and the broker: locations (`paths.py`), an engine folder against its manifest
 (`engine_tree.py`), every Linux/macOS difference and
 the supported-system check (`host.py`), events between features (`events.py`), the Hermes home handed over
-by the Hermes layer (`hermes_home.py`), and which feature flags are on (`flags.py`; `page/app/flags.js` lists
-them). Standard library only; it imports nothing of ours outside itself (not even `backend.hermes`).
+by the Hermes layer (`hermes_home.py`), which feature flags are on (`flags.py`; `page/app/flags.js` lists
+them), and the studio profile's name and rule (`profiles.py`: `STUDIO_PROFILE`, `is_studio`, `profile_name`). Standard library only; it imports nothing of ours outside itself (not even `backend.hermes`).
 
 ## What it adds
 

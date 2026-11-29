@@ -23,9 +23,9 @@ from pathlib import Path
 
 from ..hermes import api as hermes_api
 from ..system import paths
+from ..system.profiles import STUDIO_PROFILE, is_studio, profile_name  # noqa: F401 - is_studio: callers read it here
 from . import claude_login, profile_publication, provider_sync
 
-STUDIO_PROFILE = "hermretro"
 DESCRIPTION = "hermretro: Game Boy Color development for the ModRetro Chromatic"
 # Toolsets the studio profile does without. Everything else keeps Hermes's defaults. code_execution: one-shot chats
 # refuse execute_code (nobody is there to approve it) and the chromatic_* tools refuse calls from inside it, so helper
@@ -199,10 +199,6 @@ class StudioProfileError(Exception):
         self.code = code
 
 
-def profile_name(home: Path) -> str:
-    return home.name if home.parent.name == "profiles" else "default"
-
-
 def installed_in(root: Path | None = None) -> dict:
     """Where this copy of the plugin is installed: ``{"profile": name, "linked": False}`` for a copy Hermes installed
     into ``<home>/plugins/`` (the profile that updates it), ``{"profile": None, "linked": True}`` for a checkout linked
@@ -211,12 +207,6 @@ def installed_in(root: Path | None = None) -> dict:
     if root.parent.name != "plugins":
         return {"profile": None, "linked": True}
     return {"profile": profile_name(root.parent.parent), "linked": False}
-
-
-def is_studio(name: str | None) -> bool:
-    """Whether the plugin's tools, skills, hooks and prompt belong in this profile: only the studio
-    profile, unless ``HERMRETRO_EVERY_PROFILE=1`` (plugin development only, never for users)."""
-    return name == STUDIO_PROFILE or os.environ.get("HERMRETRO_EVERY_PROFILE") == "1"
 
 
 def studio_dir() -> Path:

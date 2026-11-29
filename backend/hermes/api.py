@@ -42,6 +42,7 @@ USED = (
     ("hermes_constants", "named_profile_is_deleted"),
     ("hermes_constants", "profile_tombstone_path"),
     ("hermes_cli.gateway_multiplex_served", "notify_multiplexer_profiles_changed"),
+    ("hermes_cli.plugin_events", "broadcast_plugin_event"),
 )
 
 
@@ -239,3 +240,16 @@ def notify_profile_created(profile_home: Path) -> None:
     from hermes_cli.gateway_multiplex_served import notify_multiplexer_profiles_changed
 
     notify_multiplexer_profiles_changed(profile_home.name)
+
+
+def broadcast(event: str, payload: dict) -> None:
+    """Tell every Desktop window of this gateway ``plugin.hermretro.<event>`` with ``payload`` (Hermes's plugin event
+    bridge; delivery is per process). Nothing happens where Hermes cannot be reached: the page reads again on its own."""
+    from ..system.paths import PLUGIN_ID  # here, not at import: backend.hermes hands Hermes's home over first
+
+    try:
+        from hermes_cli.plugin_events import broadcast_plugin_event
+
+        broadcast_plugin_event(PLUGIN_ID, event, payload)
+    except Exception:  # noqa: BLE001 - an event is a prompt to read again, never the outcome itself
+        pass

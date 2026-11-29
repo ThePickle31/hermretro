@@ -2,7 +2,8 @@
 repositories, without its source and with it, and installed through their ``file://`` links. A game without its
 source is inspected from its own chat, whose worker has its folder as its workspace, with the size and SHA-256 the
 flash tool takes, and plays its checked ROM in the bundled player; a game with its source is built once here and
-gives its author's ROM (builds are repeatable), and is inspected from its own chat too."""
+gives its author's ROM (builds are repeatable), and is inspected from its own chat too. The game without its source is
+then updated to a newer published version and gone back to the first."""
 
 import hashlib
 import json
@@ -14,7 +15,7 @@ from pathlib import Path
 from unittest import mock
 
 from tests.acceptance.fixture import structured
-from tests.support import commit_all, git, home_isolation, make_game_folder
+from tests.support import commit_all, git, home_isolation, make_game_folder, make_rom
 
 OWNER_G = {"profile": "s01-profile", "conversation_id": "conv-installed-game"}
 OWNER_H = {"profile": "s01-profile", "conversation_id": "conv-installed-source"}
@@ -141,3 +142,49 @@ def check_installed_games(suite, client, rom_b: str):
             inspected=inspected.get("sha256") or inspected.get("error"),
         )
         client.call(OWNER_G, "emulator_close")
+        check_update_and_go_back(suite, registry, workers, game_root, game_id, rom)
+
+
+def check_update_and_go_back(suite, registry, workers, root: Path, game_id: str, rom: bytes):
+    """The game without its source updated to a newer version its author published, then gone back to the first."""
+    from backend.library import installs, shelf
+
+    registry.unbind(game_id, OWNER_G["conversation_id"], OWNER_G["profile"])  # Stop editing: its worker may close
+    repo = suite.work / "published" / "Installed Rom"
+    newer = make_rom(fill=1)
+    (repo / "build" / "game.gbc").write_bytes(newer)
+    card = json.loads((repo / "game.json").read_text())
+    (repo / "game.json").write_text(
+        json.dumps({**card, "romSha256": hashlib.sha256(newer).hexdigest(), "gameVersion": "0.2.0"})
+    )
+    first = (installs.release.installed(root) or {}).get("commit")
+    second = commit_all(repo, "0.2.0")
+    try:
+        updated = installs.update(root, workers=workers, registry=registry, allow_local=True)
+    except installs.InstallError as error:
+        updated = error.to_dict()
+    previous = (shelf.installed_from(root) or {}).get("previous") or {}
+    suite.check(
+        "IN5",
+        "A downloaded game updates to its author's newer version, its broker hold taken and released, and keeps the "
+        "version it replaced for Go back",
+        updated.get("changed") is True
+        and updated.get("commit") == second
+        and hashlib.sha256((root / "build" / "game.gbc").read_bytes()).hexdigest() == hashlib.sha256(newer).hexdigest()
+        and previous == {"version": "0.1.0", "commit": first},
+        update=updated,
+        previous=previous,
+    )
+    try:
+        back = installs.go_back(root, workers=workers, registry=registry)
+    except installs.InstallError as error:
+        back = error.to_dict()
+    suite.check(
+        "IN6",
+        "Go back puts the first version in place again, its checked ROM playing, and keeps no previous version",
+        back.get("changed") is True
+        and (installs.release.installed(root) or {}).get("commit") == first
+        and (installs.release.installed_rom(root) or {}).get("sha256") == hashlib.sha256(rom).hexdigest()
+        and (shelf.installed_from(root) or {}).get("previous") is None,
+        go_back=back,
+    )

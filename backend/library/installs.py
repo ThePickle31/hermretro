@@ -1,23 +1,25 @@
 """Installing a game from a link, and updating it: Hermes's install from git, for games. Standard library only; the
 network is reached only through ``install_git``.
 
-    inspect(link)                       read the game at its branch's tip without installing it: what it is, and the
-                                        exact ``commit`` and ``source`` (branch included) to install
-    install(source, commit, workers=)   install exactly that commit (refused when the branch moved since)
-    check_update(root)                  whether the branch moved past the installed commit (read only)
-    update(root, workers=, choice=)     install the newest commit over the game, keeping the user's own files
+    inspect(link)                             read the game at its branch's tip without installing it: what it is,
+                                              what each install mode would take, and the exact ``commit`` and
+                                              ``source`` (branch included) to install
+    install(source, commit, mode=, workers=)  install exactly that commit, as the game alone or with its source
+                                              (refused when the branch moved since)
+    check_update(root)                        whether the branch moved past the installed commit (read only)
+    update(root, workers=, choice=, ...)      install the newest commit (or the one reviewed) over the game, in the
+                                              mode it was installed in, keeping the user's own files
+    go_back(root, workers=, choice=, ...)     the previous version kept for Go back in place of the game
 
-Every fetch goes into a hidden ``.install-*`` folder in the games folder (the same disk, so the game moves into place
-with one rename): bounded (``install_git.fetch``), its tree checked before checkout, only the files its mode publishes
-taken (``install_check.take_payload``) and checked (``install_check.check``). Then ``layout.ensure`` gives the game its
-layout and ``release.record_install`` its record. One game id is installed once per machine: the same game from the
-same source (the same repository and folder; the branch may differ) is an update, from another source it is refused.
+The steps a fetch takes are ``install_steps``'s; an update and a go back are ``install_update``'s. One game id is
+installed once per machine: the same game from the same source (the same repository and folder; the branch may
+differ) is an update, from another source it is refused.
 
-Every install and update of one game id holds that id's lock (``<games>/.hermretro-installs/<id>.lock``) from the id
-check to the registration, and an update also holds the game folder's lock (a history restore takes it too) and the
-broker's hold on the game (``workers``: ``game_workers.BrokerWorkers``), so no conversation has the game open while
-its files are replaced (``GAME_BUSY``). An update of a game the user edited since it was installed changes nothing
-until the user chooses: ``keep_mine``, ``take_theirs``, or ``keep_both`` (``install_swap``).
+Every install, update and go back holds the factory reset off from its start to its end
+(``install_steps.holding_off_reset``). Every install of one game id holds that id's lock (``install_locks.id_lock``)
+from the id check to the registration; an update or a go back reserves the game (``install_swap.reserve``: the id lock
+and the broker's hold), so no conversation has the game open while its files change (``GAME_BUSY``). A change of a game the user edited since it
+was installed changes nothing until the user chooses: ``keep_mine``, ``take_theirs`` or ``keep_both``.
 """
 
 from __future__ import annotations
@@ -29,43 +31,43 @@ import tempfile
 from pathlib import Path
 
 from ..system import paths
-from . import game_card, install_build, install_check, install_git, install_swap, layout, release
+from . import game_card, install_check, install_git, install_update, layout, licence, release
+from . import install_steps as steps
 from .games import Registry
-from .install_source import Source, SourceError, resolve, within
+from .install_locks import games_lock, id_lock
+from .install_source import Source
+from .install_steps import InstallError, guard
+from .install_swap import unique_folder
+from .install_updates import remote_tip
 
-CHOICES = ("keep_mine", "take_theirs", "keep_both")
 MAX_README_CHARS = 64 * 1024
-
-
-class InstallError(Exception):
-    """An install or update that did not happen: ``code``, a sentence for the user, and ``details`` (``problems``,
-    the games that already have the id, …). Nothing was changed, unless ``details`` says where something was kept."""
-
-    def __init__(self, code: str, message: str, **details):
-        super().__init__(message)
-        self.code = code
-        self.message = message
-        self.details = details
-
-    def to_dict(self) -> dict:
-        return {"ok": False, "code": self.code, "error": self.message, **self.details}
+ALREADY_HAVE = "You already have this game from another source. Remix it to keep both."
 
 
 def inspect(link, *, registry: Registry | None = None, allow_local: bool = False) -> dict:
     """What the link holds now, read from a fetch in a temporary folder outside the games: ``{ok, source, commit,
-    title, id, version, format, mode, rom, cover, readme, problems, warnings, needsBuildConsent, plugins,
-    alreadyInstalled}``.
-    ``source`` (``{canonical, url, ref, subdir}``) and ``commit`` are what ``install`` is given."""
-    source = _settled(link, allow_local)
+    title, id, version, format, author, licence, mode, modes, containsCode, rom, cover, readme, problems, warnings,
+    needsBuildConsent, plugins, alreadyInstalled, blocked}`` (``blocked``: why it cannot install at all, the same game
+    from another source, ``ALREADY_HAVE``; else None). ``ok`` false (with ``problems``) when it holds no game this
+    hermretro reads; otherwise ``modes`` says what each install mode would take: ``{game: REPORT, "game+source":
+    REPORT | null}`` (null when it has no source), each ``REPORT`` ``{ok, problems, size}``, so a game whose source
+    is broken can still install alone. ``source`` (``{canonical, url, ref, subdir}``) and ``commit`` are what
+    ``install`` is given."""
+    source = steps.settled(link, allow_local)
     with tempfile.TemporaryDirectory(prefix="hermretro-inspect-") as workspace:
         workspace = Path(workspace)
         try:
-            game, commit, report = _prepare(source, workspace)
+            folder, commit, card, _at = steps.fetch(source, workspace)
         except InstallError as error:
             if error.code != "NOT_INSTALLABLE":
                 raise
             return {"ok": False, "source": source.record(), "commit": error.details.get("commit"), **error.details}
-        card = report["card"]
+        alone = _review(folder, workspace / "game", "game")
+        project = any(name.endswith(".gbsproj") for name in os.listdir(folder))
+        with_source = _review(folder, workspace / "game+source", "game+source") if project else None
+        reported = (with_source or alone)[1]
+        plugins = with_source[1].get("plugins", []) if with_source else []
+        holders = _holders(steps.registry_of(registry), card["id"], source)
         return {
             "ok": True,
             "source": source.record(),
@@ -74,315 +76,137 @@ def inspect(link, *, registry: Registry | None = None, allow_local: bool = False
             "id": card.get("id"),
             "version": card.get("gameVersion"),
             "format": card.get("format", 1),
-            "mode": report["mode"],
-            "rom": report["rom"],
-            "cover": _cover_url(game),
-            "readme": _readme(game),
+            "author": card.get("author") if isinstance(card.get("author"), str) else None,
+            "licence": licence.chosen(card),
+            "mode": "game+source" if project else "game",
+            "modes": {"game": alone[0], "game+source": with_source[0] if with_source else None},
+            "containsCode": bool(plugins) or (project and (folder / "assets" / "engine").is_dir()),
+            "rom": alone[1].get("rom") or reported.get("rom"),
+            "cover": _cover_url(folder),
+            "readme": _readme(folder),
             "problems": [],
-            "warnings": report["warnings"],
-            "needsBuildConsent": report["needsBuildConsent"],
-            "plugins": report["plugins"],
-            "alreadyInstalled": _holders(_registry(registry), card["id"], source),
+            "warnings": reported.get("warnings", []),
+            "needsBuildConsent": project,
+            "plugins": plugins,
+            "alreadyInstalled": holders,
+            "blocked": {"code": "ALREADY_HAVE", "error": ALREADY_HAVE}
+            if holders and not any(holder["sameSource"] for holder in holders)
+            else None,
         }
 
 
+def _review(folder: Path, game: Path, mode: str) -> tuple[dict, dict]:
+    """``(REPORT, check report)`` for installing ``folder`` in ``mode``, made on a copy of its payload (the checkout
+    stays as it is for the other mode)."""
+    taken, problems = install_check.take_payload(folder, game, mode, move=_copy)
+    report = install_check.check(game, taken) if not problems else {"ok": False, "problems": problems}
+    size = install_check.payload_bytes(game) if game.is_dir() else 0
+    return {"ok": report["ok"], "problems": report["problems"], "size": size}, report
+
+
+def _copy(source: Path, target: Path) -> None:
+    if source.is_dir():
+        shutil.copytree(source, target, symlinks=True)
+    else:
+        shutil.copy2(source, target, follow_symlinks=False)
+
+
+@steps.holding_off_reset
 def install(
     source,
     commit: str,
     *,
     workers,
+    mode: str | None = None,
+    identity: str | None = None,
     registry: Registry | None = None,
     games_dir: Path | None = None,
     allow_build: bool = False,
     allow_local: bool = False,
+    step=steps.quiet,
 ) -> dict:
     """Install the game ``source`` (a link, or ``inspect``'s ``source``) holds at ``commit`` into the games folder and
-    the library: ``{ok, root, title, mode, commit, changed, testBuildDue, testBuild?}``. A game already installed from
-    the same source is updated instead (``update``'s answer). ``allow_build`` is the user's consent to build a game
-    with its source here (``install_build``): it is then built once (``workers.test_build``) and ``testBuild`` is that
-    build's record or why it did not run. Raises ``InstallError`` and changes nothing when it cannot."""
-    source = _settled(source, allow_local)
+    the library, as ``mode`` (``game`` or ``game+source``; None: the game's own mode): ``{ok, root, title, mode,
+    commit, changed, testBuildDue, testBuild?}``. ``identity``: the game id the user reviewed (another is
+    ``CHANGED``). A game already installed from the same source is updated instead (``update``'s answer; in another
+    mode it is ``MODE_DIFFERS``). ``allow_build`` is the user's consent to build a game with its source here
+    (``install_build``): it is then built once (``workers.test_build``) and ``testBuild`` is that build's record or
+    why it did not run. Raises ``InstallError`` and changes nothing when it cannot."""
+    source = steps.settled(source, allow_local)
+    steps.check_params(mode=mode)
     if not install_git.is_commit(commit):
-        raise InstallError("BAD_COMMIT", "Install the exact commit inspect read (40 hex digits).")
-    registry = _registry(registry)
+        raise InstallError("BAD_COMMIT", "Install the exact commit that was read (40 hex digits).")
+    registry = steps.registry_of(registry)
     games = Path(games_dir) if games_dir else paths.games_dir(create=True)
-    games.mkdir(parents=True, exist_ok=True)
-    staging = Path(tempfile.mkdtemp(prefix=".install-", dir=games))
+    step("fetching")
+    staging = steps.staging(games)
     try:
-        game, head, report = _prepare(source, staging, commit)
-        identifier = report["card"]["id"]
-        with install_swap.id_lock(games, identifier):
+        folder, head, card, _at = steps.fetch(source, staging, commit)
+        identifier = card["id"]
+        if identity is not None and identity != identifier:
+            raise InstallError("CHANGED", "The game changed since it was read; read it again.")
+        with steps.entered(id_lock(games, identifier)):
             holders = _holders(registry, identifier, source) or _recover_orphan(registry, games, identifier, source)
-            if not holders:
-                _finish(game, source, head, report, allow_build)
-                with install_swap.games_lock(games):
-                    root = _guard_swap(lambda: install_swap.unique_folder(games, report["card"]["title"]))
-                    os.rename(game, root)
-                registry.upsert(str(root))  # a failure here leaves a folder the next install recovers
-                done = _done(root, report["mode"], head, changed=True)
-            else:
+            if holders:
                 same = [holder for holder in holders if holder["sameSource"]]
                 if not same:
-                    raise InstallError(
-                        "ALREADY_HAVE",
-                        "You already have this game from another source. Remix it to keep both.",
-                        alreadyInstalled=holders,
-                    )
+                    raise InstallError("ALREADY_HAVE", ALREADY_HAVE, alreadyInstalled=holders)
                 return update(
                     same[0]["root"],
                     source=source,
                     commit=commit,
+                    mode=mode,
                     workers=workers,
                     registry=registry,
                     allow_build=allow_build,
                     allow_local=allow_local,
+                    step=step,
                 )
+            step("checking")
+            game = staging / "game"
+            report = steps.payload(folder, game, mode)
+            steps.finish(game, source, head, report, report["mode"], allow_build)
+            step("installing")
+            with games_lock(games):
+                root = guard(lambda: unique_folder(games, card["title"]))
+                os.rename(game, root)
+            registry.upsert(str(root))  # a failure here leaves a folder the next install recovers
+            done = steps.done(root, report["mode"], head, changed=True)
     finally:
-        _clean(staging)
-    return _built(done, workers)  # outside the locks: the broker takes the game's folder lock to build it
+        steps.clean(staging)
+    return steps.built(done, workers)
 
 
 def check_update(root: Path, *, allow_local: bool = False) -> dict:
     """``{available, commit, remoteCommit}``: whether the installed game's branch is at another commit now. Reads
     the remote (``git ls-remote``, outside any checkout) and changes nothing."""
-    record = _record(Path(root))
-    source = _guard(lambda: resolve(record["source"], allow_local=allow_local))
-    remote = _guard(lambda: install_git.remote_commit(source))
+    record = steps.record_of(Path(root))
+    _source, remote = guard(lambda: remote_tip(record, allow_local=allow_local))
     return {"available": remote != record.get("commit"), "commit": record.get("commit"), "remoteCommit": remote}
 
 
-def update(
-    root: Path,
-    *,
-    workers,
-    choice: str | None = None,
-    commit: str | None = None,
-    source=None,
-    registry: Registry | None = None,
-    allow_build: bool = False,
-    allow_local: bool = False,
-) -> dict:
-    """Install the newest commit of the game's recorded source (or ``source``, the one the user reviewed, and exactly
-    ``commit``) over the installed game. ``{ok, root, mode, commit, changed, testBuildDue, testBuild?, kept?,
-    remix?}``, or ``{needsChoice: True}`` with nothing changed while the user edited the game since it was installed.
-    Consent to build (``allow_build``) is for the commit installed, so an update asks for it again."""
-    return _built(
-        _update(
-            Path(root),
-            workers=workers,
-            choice=choice,
-            commit=commit,
-            source=source,
-            registry=registry,
-            allow_build=allow_build,
-            allow_local=allow_local,
-        ),
-        workers,
-    )  # outside the locks: the broker takes the game's folder lock to build it
+def update(root: Path, *, workers, **options) -> dict:
+    """``install_update.update``: the newest commit (or ``source`` and exactly ``commit``, the ones reviewed) over the
+    installed game."""
+    return install_update.update(Path(root), workers=workers, **options)
 
 
-def _update(
-    root: Path,
-    *,
-    workers,
-    choice: str | None = None,
-    commit: str | None = None,
-    source=None,
-    registry: Registry | None = None,
-    allow_build: bool = False,
-    allow_local: bool = False,
-) -> dict:
-    root = Path(root)
-    if choice is not None and choice not in CHOICES:
-        raise InstallError("BAD_CHOICE", f"Choose one of {', '.join(CHOICES)}.")
-    if commit is not None and not install_git.is_commit(commit):
-        raise InstallError("BAD_COMMIT", "Update to an exact commit (40 hex digits).")
-    _record(root)  # before the locks, which would make the record folder of a folder that is no game
-    registry = _registry(registry)
-    games = root.parent
-    with install_swap.id_lock(games, layout.game_identity(root) or "unknown"), game_card.folder_lock(root):
-        record = _record(root)  # as it is now: another update may have run while this one waited
-        source = _settled(source if source is not None else record["source"], allow_local)
-        edited = release.local_edits(root) is True
-        if edited and choice is None:
-            return {"ok": False, "needsChoice": True, "root": str(root), "choices": list(CHOICES)}
-        if edited and choice == "keep_mine":
-            return _done(root, record["mode"], record.get("commit"), changed=False)
-        _hold(workers, root)
-        staging = Path(tempfile.mkdtemp(prefix=".install-", dir=games))
-        try:
-            game, head, report = _prepare(source, staging, commit)
-            if head == record.get("commit") and not edited and source.record() == record["source"]:
-                if allow_build and record["mode"] == "game+source":
-                    install_build.allow(root)  # the same commit, now allowed: built once below
-                return _done(root, record["mode"], head, changed=False)
-            if report["card"]["id"] != layout.game_identity(root):
-                raise InstallError(
-                    "ANOTHER_GAME", "The source now holds a different game; it was not installed over this one."
-                )
-            _finish(game, source, head, report, allow_build)
-            if not edited and release.local_edits(root) is True:  # edited while the update was fetched
-                return {"ok": False, "needsChoice": True, "root": str(root), "choices": list(CHOICES)}
-            try:
-                if edited and choice == "keep_both":
-                    title = f"{report['card']['title']} (edited)"
-                    swapped = install_swap.keep_both(
-                        root,
-                        game,
-                        lambda: install_swap.unique_folder(games, title),
-                        lambda: install_swap.games_lock(games),
-                        registry,
-                    )
-                else:
-                    swapped = install_swap.replace(
-                        root, game, staging, lambda: install_swap.games_lock(games), registry
-                    )
-            except install_swap.SwapError as error:
-                raise InstallError(error.code, error.message, **error.details) from error
-        finally:
-            _release(workers, root)
-            _clean(staging)
-    return {**_done(root, report["mode"], head, changed=True), **swapped}
-
-
-# -- the steps -------------------------------------------------------------------------------------
-
-
-def _settled(link, allow_local: bool) -> Source:
-    source = _guard(lambda: resolve(link, allow_local=allow_local))
-    return _guard(lambda: install_git.settle(source))
-
-
-def _guard(step):
-    try:
-        return step()
-    except SourceError as error:
-        raise InstallError(error.code, error.message) from error
-
-
-def _prepare(source: Source, workspace: Path, commit: str | None = None) -> tuple[Path, str, dict]:
-    """Fetch ``source`` into ``workspace``, check its tree, check out the game and take its payload into
-    ``workspace/game``: ``(game, commit, check report)``. A ``commit`` the branch is no longer at is refused
-    (``SOURCE_MOVED``): what installs is what was reviewed. An unsafe tree stops everything before checkout."""
-    checkout = workspace / "clone"
-    head = _guard(lambda: install_git.fetch(source, checkout))
-    if commit is not None and head != commit:
-        raise InstallError("SOURCE_MOVED", "The game changed since it was read; read it again.", commit=head)
-    entries = _guard(lambda: install_git.tree(checkout, source.subdir))
-    if not entries:
-        raise InstallError(
-            "BAD_FOLDER",
-            f"The repository has no folder {source.subdir!r}." if source.subdir else "The repository is empty.",
-        )
-    unsafe = install_git.tree_problems(
-        entries, max_files=install_check.MAX_FILES, max_total=install_check.MAX_TOTAL_BYTES
-    )
-    if unsafe:
-        raise InstallError("NOT_INSTALLABLE", "This game cannot be installed.", problems=unsafe, commit=head)
-    _guard(lambda: install_git.checkout(checkout, source.subdir))
-    folder = _guard(lambda: within(checkout, source.subdir))
-    game = workspace / "game"
-    mode, problems = install_check.take_payload(folder, game)
-    report = install_check.check(game) if not problems else {"problems": problems}
-    if problems or not report["ok"]:
-        raise InstallError(
-            "NOT_INSTALLABLE", "This game cannot be installed.", problems=report["problems"], commit=head
-        )
-    return game, head, report
-
-
-def _built(done: dict, workers) -> dict:
-    """``done``, after the one build here of a game with its source the user allowed (``workers.test_build``):
-    ``testBuild`` is its record, or ``{built: false, error}`` when it could not run (the game is installed either
-    way, and plays the ROM it came with)."""
-    if not done.get("testBuildDue") or not install_build.allowed(Path(done["root"])):
-        return done
-    try:
-        built = workers.test_build(Path(done["root"]))
-    except Exception as error:  # noqa: BLE001 - the install stands; the build is told as not made
-        built = {"built": False, "error": getattr(error, "message", None) or str(error)}
-    return {**done, "testBuild": built}
-
-
-def _finish(game: Path, source: Source, commit: str, report: dict, allow_build: bool = False) -> None:
-    """The fetched game as an installed game, still in staging: its layout, its install record and, for a game with
-    its source the user allowed to build, that consent (for this commit)."""
-    layout.ensure(game, installing=True)
-    rom = {"path": report["rom"]["path"], "sha256": report["rom"]["sha256"]}
-    release.record_install(game, source=source.record(), commit=commit, mode=report["mode"], rom=rom)
-    if allow_build and report["mode"] == "game+source":
-        install_build.allow(game)
-
-
-def _guard_swap(step):
-    try:
-        return step()
-    except install_swap.SwapError as error:
-        raise InstallError(error.code, error.message, **error.details) from error
-
-
-def _hold(workers, root: Path) -> None:
-    try:
-        workers.hold(root)
-    except Exception as error:
-        code = getattr(error, "code", "GAME_BUSY")
-        raise InstallError(code, getattr(error, "message", str(error))) from error
-
-
-def _release(workers, root: Path) -> None:
-    """Let the broker open the game again; a broker that cannot be reached lets the hold end on its own."""
-    try:
-        workers.release(root)
-    except Exception:  # noqa: BLE001 - the update's own outcome is what the caller needs
-        pass
-
-
-def _clean(staging: Path) -> None:
-    """Remove what an install left in its staging folder; an old copy of a game kept there is never removed."""
-    for name in ("clone", "game"):
-        shutil.rmtree(staging / name, ignore_errors=True)
-    try:
-        staging.rmdir()
-    except OSError:
-        pass
-
-
-def _done(root: Path, mode: str, commit: str | None, *, changed: bool) -> dict:
-    return {
-        "ok": True,
-        "root": str(root),
-        "title": game_card.load(root).get("title"),
-        "mode": mode,
-        "commit": commit,
-        "changed": changed,
-        # A game with its source is built once on this computer (with the user's consent, ``install_build``), so its
-        # ROM is known to come from that source.
-        "testBuildDue": mode == "game+source" and install_build.test_build(root) is None,
-    }
+def go_back(root: Path, *, workers, **options) -> dict:
+    """``install_update.go_back``: the previous version kept for Go back in place of the installed game."""
+    return install_update.go_back(Path(root), workers=workers, **options)
 
 
 # -- the library ------------------------------------------------------------------------------------
 
 
-def _registry(registry: Registry | None) -> Registry:
-    return registry if registry is not None else Registry(paths.library_dir())
-
-
-def _record(root: Path) -> dict:
-    record = release.installed(root)
-    if record is None:
-        raise InstallError("NOT_INSTALLED", "This game was made here, not installed from a link.")
-    return record
-
-
 def _holders(registry: Registry, identifier: str, source: Source) -> list[dict]:
-    """The library's games with this game id: ``{root, title, sameSource}``. The same source is the same repository
-    and folder in it (``Source.canonical``); the branch may differ."""
+    """The library's games with this game id: ``{root, id, title, sameSource, mode, ref, commit}`` (``id`` its library
+    id). The same source is the same repository and folder in it (``Source.canonical``); the branch may differ."""
     found = []
-    for entry in registry.load()["games"].values():
+    for library_id, entry in registry.load()["games"].items():
         stored = entry.get("projectRoot") if isinstance(entry, dict) else None
         if isinstance(stored, str) and os.path.isdir(stored) and _same_game(Path(stored), identifier):
-            found.append(_holder(Path(stored), source))
+            found.append(_holder(Path(stored), source, library_id))
     return found
 
 
@@ -394,8 +218,8 @@ def _recover_orphan(registry: Registry, games: Path, identifier: str, source: So
         if name.startswith(".") or not folder.is_dir() or folder.is_symlink() or not _same_game(folder, identifier):
             continue
         if release.installed(folder) is not None:
-            registry.upsert(str(folder))
-            return [_holder(folder, source)]
+            entry = registry.upsert(str(folder))
+            return [_holder(folder, source, (entry or {}).get("id"))]
     return []
 
 
@@ -403,22 +227,30 @@ def _same_game(root: Path, identifier: str) -> bool:
     return identifier in (layout.game_identity(root), game_card.load(root).get("id"))
 
 
-def _holder(root: Path, source: Source) -> dict:
+def _holder(root: Path, source: Source, library_id: str | None) -> dict:
     record = release.installed(root)
     same = record is not None and record["source"].get("canonical") == source.canonical
-    return {"root": str(root), "title": game_card.load(root).get("title"), "sameSource": same}
+    return {
+        "root": str(root),
+        "id": library_id,
+        "title": game_card.load(root).get("title"),
+        "sameSource": same,
+        "mode": record["mode"] if record else None,
+        "ref": record["source"].get("ref") if record else None,
+        "commit": record.get("commit") if record else None,
+    }
 
 
-def _cover_url(game: Path) -> str | None:
-    cover = game / game_card.COVER_FILE
+def _cover_url(folder: Path) -> str | None:
+    cover = folder / game_card.COVER_FILE
     if not install_check._regular(cover) or cover.stat().st_size > game_card.MAX_COVER_BYTES:
         return None
     with cover.open("rb") as handle:
         return "data:image/png;base64," + base64.b64encode(handle.read(game_card.MAX_COVER_BYTES)).decode()
 
 
-def _readme(game: Path) -> str | None:
-    readme = game / "README.md"
+def _readme(folder: Path) -> str | None:
+    readme = folder / "README.md"
     if not install_check._regular(readme):
         return None
     with readme.open(encoding="utf-8", errors="replace") as handle:

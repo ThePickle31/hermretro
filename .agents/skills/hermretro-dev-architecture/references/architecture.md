@@ -86,7 +86,7 @@ layers. Each feature's `README.md` lists its RPCs, tools, hooks and events.
 |---|---|---|
 | `backend/hermes/` | the engine tools (`tools.py`), `pre_tool_call` (hardware approvals, and every publish's push), `subagent_start`, `subagent_stop`, `post_tool_call`, `post_compaction` (where a chat stands after a compaction, `chat_state.py`, carried by the next engine result) (`hooks.py`), the skills and the `hermretro.guide` section (`prompt.py`) | `host.py` (shared helpers: data folder, profile, library, the chat's project, broker client, and for a hook `tool_result_payload` and `library_game_for`), `declare.py`; `api.py` is the one door to Hermes |
 | `backend/setup/` | RPCs `status`, `doctor`, `activity`, `studio_profile`, `studio_claude_sign_in`, `install`, `remove_tools`, `releases`, `reset_plan`, `reset`; tool `chromatic_studio_device_cli`; `pre_tool_call` (the CLI download's approval) | the broker's install helpers; `setup.tools_removed`, `setup.studio_profile_ready` |
-| `backend/library/` | RPCs `games`, `game_build_status`, `game_thumb`, `player`, `presentations`, `captures`, `capture_image`, `build`; tools `chromatic_present_game`, `chromatic_game_info`, `chromatic_playtest`, `chromatic_build_report`, `chromatic_game_publish`; `pre_llm_call` (the Build conversation's context), `pre_tool_call` (Hermes's file tools kept out of a game's `.hermretro/`, and out of a library game's folder except from its own conversation) | the library (`Registry`, `game_id`, `canonical_rom`, `publish_preview`, `plays_game_rom`, `installed_rom`, `folder_lock`, `cover_path`, `engine_path`, `after_build`, …); `library.build_reported`, `library.game_presented`, `library.game_moved` |
+| `backend/library/` | RPCs `games`, `game_build_status`, `game_thumb`, `player`, `presentations`, `captures`, `capture_image`, `build`, and the downloaded games' `game_inspect`, `game_install`, `game_update`, `game_go_back`, `game_updates`, `game_jobs` (`install_rpcs.py`); tools `chromatic_present_game`, `chromatic_game_info`, `chromatic_playtest`, `chromatic_build_report`, `chromatic_game_publish`; `pre_llm_call` (the Build conversation's context), `pre_tool_call` (Hermes's file tools kept out of a game's `.hermretro/`, and out of a library game's folder except from its own conversation) | the library (`Registry`, `game_id`, `canonical_rom`, `publish_preview`, `plays_game_rom`, `installed_rom`, `folder_lock`, `cover_path`, `engine_path`, `after_build`, and for the factory reset `changes_paused`, `SwapError`, `UPDATE_FILES`, …); `library.build_reported`, `library.game_presented`, `library.game_moved` |
 | `backend/assets/` | RPCs `asset`, `asset_info`, `asset_restore`, `assets`; `post_llm_call`, `post_tool_call` (kept image versions) | nothing; `assets.image_restored`; listens to `library.build_reported`, `library.game_moved` |
 | `backend/history/` | RPCs `builds`, `build_restore`; `post_tool_call` (a snapshot after each build); listens to `library.game_moved` | nothing; `history.build_kept` |
 | `backend/player/` | nothing | the loopback player server (`get_server`, `game_build`, …) |
@@ -142,10 +142,15 @@ modules that log with `logging.getLogger(__name__)` (`backend/player/server.py`,
 `backend/hermes/host.py`) name their logger after the module, so moved code logs under the new name; say so in the
 pull request body. The rest log through `host.logger` and keep its name.
 
-Other modules worth knowing: `backend/hermes/contracts.py` (pinned tool contracts → Hermes schemas),
+Other modules worth knowing: `backend/library/jobs.py` (the long changes to one game, run beside the RPC that starts
+them, in memory: one admission per request id, the RPC's context carried to the job's thread),
+`backend/library/install_swap.py` (`reserve(root, workers)`: a game's id lock without waiting, then the broker's hold;
+and the change of a game's folder in its own `recovered/` folder), `backend/library/install_previous.py` (the previous
+version kept for Go back), `backend/system/profiles.py` (the studio profile's name and rule; `host.serves_studio(ctx)`
+for a studio-only RPC), `backend/hermes/contracts.py` (pinned tool contracts → Hermes schemas),
 `backend/hermes/results.py` (a broker answer → a tool result, images saved), `backend/setup/provision.py`
 (ModRetro's CLI, pinned SHA-256; making a prepared engine copy), `backend/setup/prepared_copies.py` (choosing the copy a worker starts from, remaking this engine's, removing the copies no worker runs in), `backend/setup/downloads.py` (removing downloads), `backend/broker/broker.py` (the single authority: identity,
-admission, the hardware gate), `lane.py` (a conversation's engine worker and writer leases), `selection.py` (which projects it may open, ownership), `installed.py` (installed games' conversations, `test_build`), `control.py`
+admission, the hardware gate), `lane.py` (a conversation's engine worker and writer leases), `selection.py` (which projects it may open, ownership), `installed.py` (installed games' conversations, `test_build`), `holds.py` (a game held while its files change; the broker does not stop meanwhile), `control.py`
 (control ops, the page's install), `lifecycle.py` (admission, shutdown, retirement, notices), `server.py` (the user-only Unix socket), `client.py` (finds or starts the
 broker; refuses a stale one), `backend/system/paths.py` (every location, the code fingerprint, the version).
 
@@ -210,7 +215,12 @@ earlier one's CLI. Every worker running in a copy holds its lease (`engine-<name
 for as long as it runs, the engine process and its server inheriting it, so nothing removes or replaces a copy a worker
 uses: `prune_prepared_copies` (after a refresh, and as a broker starts) removes the other engines' copies of the same CLI
 build whose leases are free once this engine's copy verifies, a repair of a copy in use is refused (`IN_USE`), and emptying the download
-folder is refused while a game still runs from it. A copy from before leases (no lease file) is left to Setup's removal. Per-profile state (saved frames, asset versions) is in that profile's
+folder is refused while a game still runs from it. A copy from before leases (no lease file) is left to Setup's removal.
+Downloaded games keep, beside the games, `<games>/.hermretro-installs/`: the id and games locks, `previous/<id>/` (the
+version Go back restores) and `recovered/<folder>-<UTC time>/` (each change's own folder, removed once it holds
+nothing of the user's: what a failure or a stop left, named by `RECOVERY_NEEDED`); the update check's cache is
+`<library>/updates.json` (with `updates.lock` and `updates.batch.lock`), and `run/changes.lock` keeps the factory
+reset and every change of the games apart. Jobs are in the gateway's memory only. Per-profile state (saved frames, asset versions) is in that profile's
 `plugin-data/hermretro/`. Nothing is written into the plugin folder.
 
 ## What runs where

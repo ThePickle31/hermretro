@@ -1,11 +1,12 @@
 """The broker's side of installing and updating a game: ``BrokerWorkers`` holds the game in the broker while its
 files are replaced (``hold_game`` / ``release_game``, ``backend/broker/holds.py``), so no conversation has it open or
-opens it meanwhile. ``installs.update`` takes it as ``workers``; a gateway RPC passes ``BrokerWorkers()``, tests a fake.
-``test_build`` builds a game installed with its source once (``backend/broker/installed.py``), which the broker
+opens it meanwhile. ``install_swap.reserve`` takes it as ``workers``; a gateway RPC passes ``BrokerWorkers()``, tests
+a fake. ``test_build`` builds a game installed with its source once (``backend/broker/installed.py``), which the broker
 records under its hold (``install_build.record_test_build``); ``installs`` calls it after an install or update the
 user allowed to build.
 
-When no broker runs, no conversation has a game open, and there is nothing to hold.
+A hold always reaches a broker: one is started when none runs (``host.ensure_broker``), so a conversation that starts
+one meanwhile finds the game held. Releasing needs none: with no broker running there is no hold to release.
 """
 
 from __future__ import annotations
@@ -56,7 +57,7 @@ class BrokerWorkers:
 
     def _request(self, root: Path, *, hold: bool) -> None:
         try:
-            client, _ = host.try_connect(paths.runtime_dir())
+            client = host.ensure_broker() if hold else host.try_connect(paths.runtime_dir())[0]
         except (host.BrokerUnavailable, OSError) as error:
             raise WorkersBusy("BROKER", f"The hermretro broker could not be asked whether the game is open: {error}")
         if client is None:

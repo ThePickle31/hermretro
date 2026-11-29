@@ -24,7 +24,7 @@ import tempfile
 from contextlib import contextmanager
 from pathlib import Path
 
-from . import game_card, install_check, install_swap, layout, licence, publish_ready, release
+from . import game_card, install_check, install_locks, layout, licence, publish_ready, release
 from .freshness import EXPORT_SOURCES, MAX_SOURCE_FILES, digest_from, source_files
 from .project import project_file
 from .publish_scan import MAX_READ_BYTES, HardLink, hard_link, read
@@ -43,7 +43,7 @@ LEFTOVERS = (
 @contextmanager
 def staging(root: Path):
     """A new, empty folder for one publish of the game at ``root``, beside the install locks; removed afterwards."""
-    folder = Path(root).parent / install_swap.STATE
+    folder = Path(root).parent / install_locks.STATE
     folder.mkdir(exist_ok=True)
     work = Path(tempfile.mkdtemp(prefix="publish-", dir=folder))
     try:

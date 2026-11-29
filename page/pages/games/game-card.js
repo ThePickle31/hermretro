@@ -5,6 +5,8 @@ import { buildPrompt } from '#app/game-prompts.js'
 import { AGENT } from '#app/ids.js'
 import { Slot } from '#app/slots.js'
 import { Cartridge } from './cartridge.js'
+import { jobLabel, running } from './install/use-jobs.js'
+import { updateLabel } from './install/use-updates.js'
 import { fixPrompt, gameMeta } from './model.js'
 
 export const COVER_PROMPT =
@@ -50,8 +52,26 @@ async function revealGame(ctx, game) {
   }
 }
 
-/** A1 "split Play": the game's next action and, behind the arrow, everything else it can do. */
-function GameActions({ ctx, game, hardwareOn, onInstall, onPlay, onMakeCover }) {
+/** The menu rows of a downloaded game's changes: Update when the check saw one, Go back when a previous version is
+ *  kept, Reinstall when its ROM was deleted. */
+function changeRows(game, changes, item) {
+  const install = game.install
+
+  if (!install || !changes) {
+    return []
+  }
+
+  const back = install.previous
+  return [
+    install.update?.available ? item('cloud-download', 'Update', () => changes.update(game)) : null,
+    back ? item('history', back.version ? `Go back to ${back.version}` : 'Go back', () => changes.goBack(game)) : null,
+    install.repair ? item('refresh', 'Reinstall', () => changes.reinstall(game)) : null
+  ]
+}
+
+/** A1 "split Play": the game's next action and, behind the arrow, everything else it can do. While a change of the
+ *  game runs (`busy`), none of it can be used. */
+function GameActions({ ctx, game, busy, changes, hardwareOn, onInstall, onPlay, onMakeCover }) {
   const [open, setOpen] = useState(false)
   const [pending, setPending] = useState(false)
   const wrap = useRef(null)
@@ -120,6 +140,7 @@ function GameActions({ ctx, game, hardwareOn, onInstall, onPlay, onMakeCover }) 
     )
 
   const rows = [
+    ...changeRows(game, changes, item),
     game.state === 'changed' && game.webExport ? item('play', 'Play last build', () => onPlay(game.id)) : null,
     built
       ? item('desktop-download', 'Install on Chromatic', () => onInstall(game), {
@@ -142,7 +163,7 @@ function GameActions({ ctx, game, hardwareOn, onInstall, onPlay, onMakeCover }) 
         label: action.title,
         children: jsxs('button', {
           className: `main ${action.tone ?? 'solid'}`,
-          disabled: pending || action.disabled === true,
+          disabled: busy || pending || action.disabled === true,
           onClick: () => void run(action.run),
           type: 'button',
           children: [jsx(Codicon, { name: action.icon, size: 13 }), action.label]
@@ -153,11 +174,12 @@ function GameActions({ ctx, game, hardwareOn, onInstall, onPlay, onMakeCover }) 
         'aria-haspopup': 'menu',
         'aria-label': `More for ${title}`,
         className: `caret ${action.tone ?? 'solid'}`,
+        disabled: busy,
         onClick: () => setOpen(!open),
         type: 'button',
         children: jsx(Codicon, { name: 'chevron-down', size: 12 })
       }),
-      open ? jsx('div', { 'aria-label': `${title} actions`, className: 'cs-gmenu', role: 'menu', children: rows }) : null
+      open && !busy ? jsx('div', { 'aria-label': `${title} actions`, className: 'cs-gmenu', role: 'menu', children: rows }) : null
     ]
   })
 }
@@ -182,10 +204,21 @@ function DuplicateTag({ folders }) {
   return jsxs('span', { className: 'cs-gst warn', title: folders.join('\n'), children: [jsx('i', {}), 'Same id'] })
 }
 
-export function GameCard({ ctx, game, hardwareOn, onInstall, onPlay, onMakeCover }) {
+/** What a downloaded game's change is doing, else the update its check saw. */
+function ChangeTag({ game, job }) {
+  if (running(job)) {
+    return jsxs('span', { className: 'cs-gst change warn', children: [jsx('i', {}), jobLabel(job)] })
+  }
+
+  return game.install?.update?.available ? jsxs('span', { className: 'cs-gst change good', children: [jsx('i', {}), updateLabel(game.install.update)] }) : null
+}
+
+export function GameCard({ ctx, game, job = null, changes = null, hardwareOn, onInstall, onPlay, onMakeCover }) {
   const title = game.displayTitle || game.title
   const card = game.card ?? null
-  const playable = !['unbuilt', 'failed', 'romChanged'].includes(game.state)
+  const busy = running(job)
+  const hasBuild = !['unbuilt', 'failed', 'romChanged'].includes(game.state)
+  const playable = hasBuild && !busy
   const [tone, status] = GAME_STATUS[game.state] ?? GAME_STATUS.unbuilt
   const meta = gameMeta(game, { kind: false })
   const built = meta[meta.length - 1]
@@ -197,7 +230,7 @@ export function GameCard({ ctx, game, hardwareOn, onInstall, onPlay, onMakeCover
         disabled: !playable,
         game,
         label: playable ? `Play ${title}` : title,
-        note: playable ? 'Title screen after first play' : 'No build yet',
+        note: hasBuild ? 'Title screen after first play' : 'No build yet',
         onClick: () => onPlay(game.id),
         play: playable,
         title
@@ -214,11 +247,17 @@ export function GameCard({ ctx, game, hardwareOn, onInstall, onPlay, onMakeCover
           jsxs('div', {
             className: 'cs-gline',
             title: meta.join(' · '),
-            children: [jsxs('span', { className: `cs-gst ${tone}`, children: [jsx('i', {}), status] }), jsx('span', { children: built }), jsx(LayoutTag, { layout: game.layout }), jsx(DuplicateTag, { folders: game.duplicateId })]
+            children: [
+              jsxs('span', { className: `cs-gst ${tone}`, children: [jsx('i', {}), status] }),
+              jsx('span', { children: built }),
+              jsx(ChangeTag, { game, job }),
+              jsx(LayoutTag, { layout: game.layout }),
+              jsx(DuplicateTag, { folders: game.duplicateId })
+            ]
           })
         ]
       }),
-      jsx(GameActions, { ctx, game, hardwareOn, onInstall, onMakeCover, onPlay })
+      jsx(GameActions, { ctx, game, busy, changes, hardwareOn, onInstall, onMakeCover, onPlay })
     ]
   })
 }

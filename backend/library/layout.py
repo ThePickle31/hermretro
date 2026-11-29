@@ -40,6 +40,10 @@ IDENTITY_FILE = "identity.json"
 PUBLISH_FILE = "publish.json"  # release.record_publish
 PENDING_FILE = "publish-pending.json"  # release.record_pending: a push whose outcome is not known yet
 INSTALL_FILE = "install.json"  # release.record_install
+# install.json of the version a remix was edited from (an update's or a go back's Keep both): release.imported
+IMPORTED_FILE = "imported.json"
+# What the previous version kept for Go back holds of the library (install_previous)
+SLOT_FILE = "slot.json"
 LICENCE_FILE = "licence.json"  # every LICENSE ensure wrote: {sha256: [...]}, the newest last
 MAX_LICENCE_RECORDS = 32
 FIRST_VERSION = "0.0.1"

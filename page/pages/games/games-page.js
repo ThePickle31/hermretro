@@ -8,6 +8,9 @@ import { GamesFolder } from './games-folder.js'
 import { Lede, Small } from '#shared/ui/text.js'
 import { Working } from '#shared/ui/working.js'
 import { COVER_PROMPT, GameCard } from './game-card.js'
+import { Downloaded, gameChanges } from './install/downloaded.js'
+import { jobFor, useJobs } from './install/use-jobs.js'
+import { useUpdateCheck } from './install/use-updates.js'
 import { installPrompt } from './model.js'
 
 function DeviceStrip({ hardwareOn, onSetUpDevice }) {
@@ -59,9 +62,11 @@ function DeviceChip({ hardwareOn, onSetUpDevice }) {
       })
 }
 
-export function GamesPage({ ctx, games, libraryError, hardwareOn, onInstall, onPlay, onNewGame, onSetUpDevice, onMakeCover }) {
+export function GamesPage({ ctx, games, jobs = {}, libraryError, hardwareOn, onInstall, onPlay, onNewGame, onSetUpDevice, onMakeCover }) {
   const list = games.data?.games
   const folder = jsx(GamesFolder, { ctx, path: games.data?.gamesDir }, 'folder')
+  const downloaded = jsx(Downloaded, { ctx, games: list ?? [], jobs }, 'downloaded')
+  const changes = gameChanges(ctx)
   const newGame = jsxs(Button, { onClick: onNewGame, size: 'sm', variant: 'default', children: [jsx(Codicon, { name: 'add', size: 14 }), 'New game'] })
 
   const notice = libraryError ? jsx(Lede, { children: libraryError }) : null
@@ -111,7 +116,8 @@ export function GamesPage({ ctx, games, libraryError, hardwareOn, onInstall, onP
           ]
         },
         'empty'
-      )
+      ),
+      downloaded
     ]
   }
 
@@ -123,7 +129,9 @@ export function GamesPage({ ctx, games, libraryError, hardwareOn, onInstall, onP
       {
         className: 'cs-shelf',
         children: [
-          ...list.map(game => jsx(GameCard, { ctx, game, hardwareOn, onInstall: onInstall ?? (game => requestInstall(ctx, game)), onMakeCover, onPlay }, game.id)),
+          ...list.map(game =>
+            jsx(GameCard, { ctx, game, job: jobFor(jobs, game), changes, hardwareOn, onInstall: onInstall ?? (game => requestInstall(ctx, game)), onMakeCover, onPlay }, game.id)
+          ),
           jsxs(
             'article',
             {
@@ -158,6 +166,7 @@ export function GamesPage({ ctx, games, libraryError, hardwareOn, onInstall, onP
       },
       'shelf'
     ),
+    downloaded,
     folder
   ]
 }
@@ -166,10 +175,14 @@ export function GamesPage({ ctx, games, libraryError, hardwareOn, onInstall, onP
 export function Games({ shell }) {
   const unavailable = shell.games.data?.unavailable
   const partialError = Array.isArray(unavailable) && unavailable.length ? 'Some games could not be read.' : null
+  const jobs = useJobs(shell.ctx, shell.viaProfile, shell.games.data?.games)
+
+  useUpdateCheck(shell.viaProfile)
 
   return jsx(GamesPage, {
     ctx: shell.ctx,
     games: shell.games,
+    jobs,
     libraryError: shell.libraryError || partialError,
     hardwareOn: shell.hardwareOn,
     // Make cover art: the request goes into that game's Build conversation (Build listens), not sent.

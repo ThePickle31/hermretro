@@ -4,6 +4,7 @@ temporary folder (``file://`` links; nothing reaches the network).
 Run alone: python -m unittest tests.backend.library.test_installs
 """
 
+import hashlib
 import json
 import os
 import sys
@@ -15,7 +16,7 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
-from backend.library import install_build, installs, layout, ownership, release  # noqa: E402 - the repository root goes on sys.path first
+from backend.library import install_build, install_swap, installs, layout, ownership, release  # noqa: E402 - the repository root goes on sys.path first
 from backend.library.games import Registry  # noqa: E402
 from backend.library.installs import InstallError  # noqa: E402
 from backend.system import paths  # noqa: E402
@@ -71,6 +72,14 @@ class Base(unittest.TestCase):
     def card(self, root):
         return json.loads((Path(root) / "game.json").read_text())
 
+    def new_version(self, repo, version="0.2.0", fill=1):
+        """Commit a new version of the game in ``repo`` (its ROM, ``romSha256`` and ``gameVersion``)."""
+        rom = make_rom(fill=fill)
+        (repo / "build" / "game.gbc").write_bytes(rom)
+        self.write_card(repo, romSha256=hashlib.sha256(rom).hexdigest(), gameVersion=version)
+        (repo / "CHANGELOG.md").write_text(f"# Changelog\n\n## {version}\n")
+        return commit_all(repo, version)
+
     def write_card(self, repo, **change):
         (repo / "game.json").write_text(json.dumps({**self.card(repo), **change}))
 
@@ -117,7 +126,7 @@ class Installing(Base):
         self.assertFalse((root / "docs").exists() or (root / ".git").exists())
         record = release.installed(root)
         rom_sha = self.card(root)["romSha256"]
-        self.assertEqual(record["rom"], {"path": "build/game.gbc", "sha256": rom_sha})
+        self.assertEqual(record["rom"], {"path": "build/game.gbc", "sha256": rom_sha, "published": True})
         self.assertEqual(record["source"]["ref"], "main")
         checked = release.installed_rom(root)
         self.assertEqual((checked["romPath"], checked["sha256"]), (str(root / "build" / "game.gbc"), rom_sha))
@@ -282,7 +291,10 @@ class Installing(Base):
         again = self.install(link)  # the same game from the same source is an update
         self.assertEqual((again["root"], again["changed"]), (first["root"], False))
         _, elsewhere = make_game_repo(self.repos, name="copy")
-        self.assertEqual(self.inspect(elsewhere)["alreadyInstalled"][0]["sameSource"], False)
+        found = self.inspect(elsewhere)
+        self.assertEqual(found["alreadyInstalled"][0]["sameSource"], False)
+        self.assertEqual(found["blocked"], {"code": "ALREADY_HAVE", "error": installs.ALREADY_HAVE})
+        self.assertIsNone(self.inspect(link)["blocked"])  # the same source is an update
         self.assertEqual(
             self.refused("ALREADY_HAVE", lambda: self.install(elsewhere)).details["alreadyInstalled"][0]["root"],
             first["root"],
@@ -301,13 +313,6 @@ class Installing(Base):
 
 
 class Updating(Base):
-    def new_version(self, repo):
-        rom = make_rom(fill=1)
-        (repo / "build" / "game.gbc").write_bytes(rom)
-        self.write_card(repo, romSha256=__import__("hashlib").sha256(rom).hexdigest())
-        (repo / "CHANGELOG.md").write_text("# Changelog\n\n## 0.2.0\n")
-        return commit_all(repo, "0.2.0")
-
     def test_check_update_reads_the_branch(self):
         repo, link = make_game_repo(self.repos)
         root = Path(self.install(link)["root"])
@@ -478,21 +483,23 @@ class Updating(Base):
     def test_two_updates_at_once_install_once(self):
         repo, link = make_game_repo(self.repos)
         root = Path(self.install(link)["root"])
-        self.new_version(repo)
-        results, errors = [], []
+        moved = self.new_version(repo)
+        results, refused = [], []
 
         def run():
             try:
                 results.append(self.update(root)["changed"])
-            except Exception as error:  # noqa: BLE001 - reported below
-                errors.append(error)
+            except InstallError as error:  # the other one reserved the game first, or already changed it
+                refused.append(error.code)
 
         threads = [threading.Thread(target=run) for _ in range(2)]
         for thread in threads:
             thread.start()
         for thread in threads:
             thread.join()
-        self.assertEqual((errors, sorted(results)), ([], [False, True]))
+        self.assertEqual(results.count(True), 1, (results, refused))
+        self.assertTrue(set(refused) <= {"GAME_BUSY", "CHANGED"} and len(results) + len(refused) == 2)
+        self.assertEqual((release.installed(root)["commit"], self.visible()), (moved, ["Space Game"]))
 
     def test_an_install_waits_while_an_update_has_the_name_free(self):
         repo, link = make_game_repo(self.repos)
@@ -501,22 +508,23 @@ class Updating(Base):
         _, other = make_game_repo(self.repos, name="other", identifier="cd" * 16)
         other_found = self.inspect(other)
         installed = {}
-        real_carry = installs.install_swap.carry
+        real_replace = os.replace
 
-        def carry(old, new, moved, kept):  # the game's name is free right now
-            thread = threading.Thread(
-                target=lambda: installed.update(
-                    installs.install(other_found["source"], other_found["commit"], workers=self.workers,
-                                     registry=self.registry, games_dir=self.games, allow_local=True)
-                )
-            )  # fmt: skip
-            thread.start()
-            thread.join(0.5)
-            self.assertTrue(thread.is_alive(), "the other install must wait for the games folder")
-            installed["thread"] = thread
-            real_carry(old, new, moved, kept)
+        def replace(source, target):  # the swap moves the folder lock while the game's name is free
+            if Path(source).name == "folder.lock" and "thread" not in installed:
+                thread = threading.Thread(
+                    target=lambda: installed.update(
+                        installs.install(other_found["source"], other_found["commit"], workers=self.workers,
+                                         registry=self.registry, games_dir=self.games, allow_local=True)
+                    )
+                )  # fmt: skip
+                thread.start()
+                thread.join(0.5)
+                self.assertTrue(thread.is_alive(), "the other install must wait for the games folder")
+                installed["thread"] = thread
+            real_replace(source, target)
 
-        with mock.patch.object(installs.install_swap, "carry", side_effect=carry):
+        with mock.patch.object(install_swap.os, "replace", side_effect=replace):
             self.update(root)
         installed["thread"].join()
         self.assertEqual(

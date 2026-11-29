@@ -19,7 +19,7 @@ from backend.broker.broker import HARDWARE, Broker, Denied  # noqa: E402 - the r
 from backend.broker.installed import ROM_ONLY_TOOLS  # noqa: E402
 from backend.broker.lane import canonical_hash  # noqa: E402
 from backend.hermes import host  # noqa: E402
-from backend.library import game_card, install_build, release  # noqa: E402
+from backend.library import game_card, install_build, layout, release  # noqa: E402
 from backend.system import paths  # noqa: E402
 from tests.backend.broker.bare import EngineStub, bare_broker  # noqa: E402
 from tests.support import isolated_home, make_installed_game, make_library_game, make_rom  # noqa: E402
@@ -209,6 +209,31 @@ class WithSource(Base):
 
         self.assertIn("test_build", WORK_OPS)
         self.assertTrue(issubclass(Broker, type(self.broker)) or isinstance(self.broker, Broker))
+
+
+class RemixOfImportedSource(Base):
+    """The edited copy Keep both made a game of its own keeps the install record it was edited from
+    (``imported.json``): no browser copy, and a build only with that version's consent."""
+
+    def remix(self, *, allowed):
+        self.game_id, self.root = make_installed_game(self.home, source=True, chat="st-remix", allow_build=allowed)
+        layout.write_state(self.root, layout.IMPORTED_FILE, release.installed(self.root))
+        layout.new_identity(self.root, fresh_changelog=False)
+        self.assertIsNone(release.installed(self.root))
+
+    def test_no_browser_copy_and_no_build_without_consent(self):
+        self.remix(allowed=False)
+        self.refused("INSTALLED_PLAYS_ROM", "st-remix", "web_build")
+        self.refused("INSTALLED_PLAYS_ROM", "st-remix", "web_preview")
+        self.refused("BUILD_NOT_ALLOWED", "st-remix", "rom_build")
+        with self.assertRaises(Denied) as refused:
+            self.broker.test_build({"root": os.path.realpath(self.root)})  # it is not an installed game any more
+        self.assertEqual(refused.exception.code, "NOT_INSTALLED_WITH_SOURCE")
+
+    def test_the_consent_it_was_edited_with_still_lets_it_build(self):
+        self.remix(allowed=True)
+        self.assertTrue(self.call("st-remix", "rom_build")["ok"])
+        self.refused("INSTALLED_PLAYS_ROM", "st-remix", "web_build")
 
 
 if __name__ == "__main__":

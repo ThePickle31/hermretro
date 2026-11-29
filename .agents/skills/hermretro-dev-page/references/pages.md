@@ -82,6 +82,15 @@ adds both: a row naming its design, and a `### <Page>` subsection saying what it
 - **New game** (header and faded Blank cartridge, or the action in the empty or unreadable library) opens Build's
   New Game form with **Build it** and **Plan first**. Navigation alone does not start a chat.
 - The empty library keeps the Chromatic status strip.
+- **Downloaded** (`page/pages/games/install/`, `page/pages/games/README.md`): a heading below the shelf, always shown
+  (an empty library too), with the `Game link` field and Read. A link read shows its review card (cover, title, author,
+  version, size, licence, each finding as a line, `Install game` and `Install game + source`, each disabled with its
+  blocker, `Contains code` beside the source option, Cancel; for a game already installed from the same source
+  `Update` or `Installed`). Installs, updates and go backs are the backend's jobs: the button or the card's tag says
+  `Installing…`, `Updating…` or `Going back…` while one runs, and nothing else on that card can be used. A downloaded
+  game's card shows `Update available: 0.0.1 → 0.0.2` (plain without both versions) and its menu `Update`,
+  `Go back to 0.0.1` (or `Go back`) and `Reinstall`. An edited game's change asks in a dialog, `You edited this
+  game`: Keep mine, Take theirs, Keep both.
 
 ### Emulator
 

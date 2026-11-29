@@ -29,13 +29,6 @@ if not _UNSUPPORTED:
     from .backend.setup import studio_profile
 
 
-def _profile(ctx) -> str | None:
-    try:
-        return ctx.profile_name
-    except Exception:  # noqa: BLE001 - an older Hermes without it: the plugin's data folder names the profile
-        return studio_profile.profile_name(hermes_host._data_dir().parents[1])
-
-
 def register(ctx):
     if _UNSUPPORTED:
         raise RuntimeError(_UNSUPPORTED)
@@ -45,7 +38,7 @@ def register(ctx):
     # prompt section) exists only in the hermretro profile.
     for name, factory in declared.rpcs:
         ctx.register_rpc(name, factory(ctx))
-    profile = _profile(ctx)
+    profile = hermes_host.serving_profile(ctx)
     if studio_profile.is_studio(profile):
         _register_agent(ctx, declared)
     if profile == studio_profile.STUDIO_PROFILE:  # never another profile, even one opted in for development

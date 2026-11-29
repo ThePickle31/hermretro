@@ -1,10 +1,9 @@
-"""Putting an updated installed game in place (backend/library/install_swap.py): carrying the user's files, merging
-folders, conflicts, and putting everything back when a step fails.
+"""Putting another version of an installed game in place (backend/library/install_swap.py): the reservation, carrying
+the user's files, the change's folder, and what a failure at each step of an update or a go back leaves.
 
 Run alone: python -m unittest tests.backend.library.test_install_swap
 """
 
-import contextlib
 import json
 import os
 import sys
@@ -14,165 +13,180 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
-from backend.library import game_card, install_swap, layout  # noqa: E402 - the repository root goes on sys.path first
+from backend.library import install_carry, install_locks, install_previous, install_swap, layout  # noqa: E402 - the repository root goes first
 from backend.library.install_swap import SwapError  # noqa: E402
-from backend.system import paths  # noqa: E402
-from tests.support import isolated_home, make_game_folder  # noqa: E402
+from tests.backend.library.swap_fixture import FakeRegistry, SwapCase, files_everywhere, tree  # noqa: E402
 
 
-class FakeRegistry:
-    def __init__(self, fail=None):
-        self.calls, self.fail = [], fail
+class Reserving(SwapCase):
+    def test_a_reservation_takes_the_id_lock_then_the_hold_and_releases_both(self):
+        workers = mock.Mock()
+        with install_swap.reserve(self.root, workers):
+            workers.hold.assert_called_once_with(self.root)
+            with self.assertRaises(SwapError) as busy:  # another change of the game, in another thread
+                self.in_thread(lambda: install_locks.id_lock(self.games, "ab" * 16, wait=0).__enter__())
+            self.assertEqual(busy.exception.code, "GAME_BUSY")
+        workers.release.assert_called_once_with(self.root)
 
-    def __getattr__(self, name):
-        def record(*args):
-            self.calls.append((name, *args))
-            if name == self.fail:
-                raise OSError(f"{name} failed")
-            return ("old-id", "new-id") if name == "move" else None
+    def test_a_refusal_at_either_step_changes_nothing(self):
+        before = tree(self.root)
+        with install_locks.id_lock(self.games, "ab" * 16):
+            workers = mock.Mock()
+            with self.assertRaises(SwapError) as busy:
+                self.in_thread(lambda: install_swap.reserve(self.root, workers).__enter__())
+            self.assertEqual(busy.exception.code, "GAME_BUSY")
+            workers.hold.assert_not_called()
+        held = mock.Mock(**{"hold.side_effect": type("Busy", (Exception,), {"code": "GAME_BUSY", "message": "open"})()})
+        with self.assertRaises(SwapError) as busy, install_swap.reserve(self.root, held):
+            pass
+        self.assertEqual((busy.exception.code, busy.exception.message), ("GAME_BUSY", "open"))
+        held.release.assert_not_called()
+        self.assertEqual(tree(self.root), before)
+        with install_swap.reserve(self.root, mock.Mock()):
+            pass  # the id lock was released
 
-        return record
 
-
-def tree(root: Path) -> dict:
-    return {
-        path.relative_to(root).as_posix(): path.read_bytes().decode("latin-1")
-        for path in sorted(root.rglob("*"))
-        if path.is_file() and ".hermretro" not in path.parts
-    }
-
-
-class Swap(unittest.TestCase):
-    def setUp(self):
-        self.home = isolated_home(self)
-        self.games = self.home.base / "games"
-        self.root = make_game_folder(self.games / "Space Game", source=True)
-        layout.ensure(self.root)
-        self.staging = self.games / ".install-x"
-        self.new = make_game_folder(self.staging / "game", source=True)
-        layout.ensure(self.new)
-        (self.new / "project" / "scene.gbsres").write_text('{"v": 2}')
-        self.lock = contextlib.nullcontext
-
+class Replacing(SwapCase):
     def test_the_users_folders_merge_and_conflicts_keep_both_copies(self):
-        (self.root / "docs").mkdir()
-        (self.root / "docs" / "plan.md").write_text("plan")
         (self.root / "build" / "game.sym").write_text("symbols")
-        (self.root / "build" / "game.gbc").write_text("the old ROM")  # never carried: the update brings its own
-        theirs = (self.new / "build" / "game.gbc").read_bytes().decode("latin-1")
+        theirs = (self.staged / "build" / "game.gbc").read_bytes().decode("latin-1")
         (self.root / "build" / "web").mkdir()
         (self.root / "build" / "web" / "index.html").write_text("old export")
-        (self.root / "captures").mkdir()
         (self.root / "captures" / "SHOT.png").write_text("mine")
-        (self.new / "captures").mkdir()  # an update with a file of that name, letter case aside
-        (self.new / "captures" / "shot.png").write_text("theirs")
-        (self.new / "Docs").mkdir()  # an update that brings a folder of that name (letter case aside)
-        (self.new / "Docs" / "plan.md").write_text("theirs")
-        result = install_swap.replace(self.root, self.new, self.staging, self.lock, FakeRegistry())
+        (self.staged / "captures").mkdir()  # a new version with a file of that name, letter case aside
+        (self.staged / "captures" / "shot.png").write_text("theirs")
+        (self.staged / "Docs").mkdir()  # and a folder of that name (letter case aside)
+        (self.staged / "Docs" / "plan.md").write_text("theirs")
+        result = install_swap.replace(self.root, self.staged, FakeRegistry(), slot=self.slot)
         files = tree(self.root)
-        self.assertEqual(files["Docs/plan.md"], "theirs")
-        self.assertEqual(files["Docs/plan (yours).md"], "plan")
+        self.assertEqual((files["Docs/plan.md"], files["Docs/plan (yours).md"]), ("theirs", "plan"))
         self.assertEqual((files["build/game.sym"], files["build/game.gbc"]), ("symbols", theirs))
-        self.assertEqual([name for name in files if name.lower().startswith("build/game (")], [])
         self.assertEqual((files["captures/shot.png"], files["captures/SHOT (yours).png"]), ("theirs", "mine"))
         self.assertNotIn("build/web/index.html", files)
         self.assertEqual(files["project/scene.gbsres"], '{"v": 2}')
         self.assertEqual(len(result["kept"]), 2)
-        self.assertFalse((self.staging / "previous").exists())
+        self.assertEqual(os.listdir(self.recovered), [])  # the change's folder is gone
 
-    def test_the_lock_file_held_while_updating_carries_over(self):
+    def test_the_old_version_is_kept_as_the_previous_one_and_the_one_before_is_retired(self):
+        older = install_previous.slot_folder(self.games, "ab" * 16)
+        older.mkdir(parents=True)
+        (older / "marker").write_text("the version before")
+        registry = FakeRegistry()
+        install_swap.replace(self.root, self.staged, registry, slot=self.slot)
+        self.assertEqual([call[0] for call in registry.calls], ["forget_builds", "upsert"])
+        self.assertEqual(json.loads((older / "project" / "scene.gbsres").read_text()), {})  # the old version
+        self.assertEqual(layout.state(older, layout.SLOT_FILE), self.slot)
+        self.assertFalse((older / "marker").exists() or (older / "docs").exists())  # the user's files are in the game
+        self.assertFalse((self.root / ".hermretro" / layout.SLOT_FILE).exists())
+        self.assertEqual(os.listdir(self.recovered), [])
+
+    def test_a_version_that_cannot_play_is_not_kept_for_go_back(self):
+        (self.root / "build" / "game.gbc").unlink()  # its ROM was deleted (Delete Game)
+        install_swap.replace(self.root, self.staged, FakeRegistry(), slot=self.slot)
+        self.assertFalse(install_previous.slot_folder(self.games, "ab" * 16).exists())
+
+    def test_reinstall_keeps_no_previous_version(self):
+        install_swap.replace(self.root, self.staged, FakeRegistry(), slot=None)
+        self.assertFalse(install_previous.slot_folder(self.games, "ab" * 16).exists())
+        self.assertEqual(os.listdir(self.recovered), [])
+
+    def test_the_lock_file_held_while_changing_follows_the_game(self):
         before = os.stat(self.root / ".hermretro" / "folder.lock").st_ino
-        install_swap.replace(self.root, self.new, self.staging, self.lock, FakeRegistry())
+        install_swap.replace(self.root, self.staged, FakeRegistry(), slot=self.slot)
         self.assertEqual(os.stat(self.root / ".hermretro" / "folder.lock").st_ino, before)
 
-    def failing_at(self, step):
-        """Run replace with ``step`` failing; the user's game must be exactly as it was."""
-        (self.root / "docs").mkdir()
-        (self.root / "docs" / "plan.md").write_text("plan")
-        before = tree(self.root)
-        real_rename = os.rename
+    def test_a_file_written_after_the_carry_is_carried_by_the_second_pass(self):
+        real_carry = install_swap.carry
+
+        def carry(old, new, moved, kept):
+            real_carry(old, new, moved, kept)
+            if old == self.root:  # the old folder gets a new file between step 1 and step 2
+                (self.root / "late.txt").write_text("late")
+
+        with mock.patch.object(install_swap, "carry", side_effect=carry):
+            install_swap.replace(self.root, self.staged, FakeRegistry(), slot=self.slot)
+        self.assertEqual((self.root / "late.txt").read_text(), "late")
+
+
+class FailingSteps(SwapCase):
+    """A failure injected at each step of the replace table leaves exactly what the table says (README, "Changing
+    an installed game"), with every file still on disk."""
+
+    def fail(self, step, *, slot=True, undo_fails=False):
+        real_rename, real_replace = os.rename, os.replace
+        calls = {"carry": 0}
+        real_carry = install_carry.carry
 
         def rename(source, target):
-            if step == "into_place" and Path(source) == self.new:
+            source, target = Path(source), Path(target)
+            if step == "aside" and source == self.root:
+                raise OSError("disk error")
+            if step == "into_place" and target == self.root and source.name == "incoming":
+                raise OSError("disk error")
+            if undo_fails and target == self.root and source.name == "previous":
+                raise OSError("disk error")
+            if step == "slot" and source.name == "previous" and "previous" in target.parts[-2:-1]:
                 raise OSError("disk error")
             return real_rename(source, target)
 
-        carry = install_swap.carry
-        if step == "carry":
-
-            def carry(old, new, moved, kept):
-                install_swap.carry.__wrapped__(old, new, moved, kept)
+        def carry(old, new, moved, kept):
+            calls["carry"] += 1
+            real_carry(old, new, moved, kept)
+            if (step == "carry" and calls["carry"] == 1) or (step == "late_carry" and calls["carry"] == 2):
                 raise OSError("disk error")
 
-            carry.__wrapped__ = install_swap.carry
+        def write(root, name, data):
+            if step == "slot_record" and name == layout.SLOT_FILE:
+                raise OSError("disk full")
+            return real_write(root, name, data)
+
+        real_write = layout.write_state
+        registry = FakeRegistry(fail="upsert" if step == "register" else None)
         with (
             mock.patch.object(install_swap.os, "rename", side_effect=rename),
+            mock.patch.object(install_swap.os, "replace", side_effect=real_replace),
             mock.patch.object(install_swap, "carry", side_effect=carry),
+            mock.patch.object(install_swap.layout, "write_state", side_effect=write),
             self.assertRaises(SwapError) as failed,
         ):
-            install_swap.replace(self.root, self.new, self.staging, self.lock, FakeRegistry())
-        self.assertEqual(failed.exception.code, "SWAP_FAILED")
-        self.assertEqual(tree(self.root), before)
+            install_swap.replace(self.root, self.staged, registry, slot=self.slot if slot else None)
+        return failed.exception
 
-    def test_a_failed_carry_puts_everything_back(self):
-        self.failing_at("carry")
+    def test_steps_0_to_2_undo_everything_and_say_nothing_was_changed(self):
+        for step in ("slot_record", "carry", "aside", "into_place"):
+            with self.subTest(step):
+                self.setUp()
+                before = tree(self.root)
+                failure = self.fail(step)
+                self.assertEqual(failure.code, "SWAP_FAILED", failure.message)
+                self.assertEqual(tree(self.root), before)
+                self.assertFalse((self.root / ".hermretro" / layout.SLOT_FILE).exists())
+                self.assertEqual(os.listdir(self.recovered), [])
 
-    def test_a_failed_move_into_place_puts_everything_back(self):
-        self.failing_at("into_place")
+    def test_an_undo_that_fails_keeps_everything_in_the_changes_folder_and_names_it(self):
+        failure = self.fail("into_place", undo_fails=True)
+        self.assertEqual(failure.code, "RECOVERY_NEEDED")
+        kept = Path(failure.details["kept"])
+        self.assertIn(str(kept), failure.message)
+        self.assertEqual(json.loads((kept / "previous" / "game.json").read_text())["title"], "Space Game")
+        self.assertEqual(files_everywhere(self.games, "plan"), 1)  # the user's file, once, in the kept copy
 
-    def test_when_even_putting_back_fails_the_old_copy_is_kept_safe(self):
-        real_rename = os.rename
+    def test_steps_3_and_4_leave_the_new_game_and_name_the_old_copy(self):
+        for step in ("late_carry", "register"):
+            with self.subTest(step):
+                self.setUp()
+                failure = self.fail(step)
+                self.assertEqual(failure.code, "RECOVERY_NEEDED")
+                self.assertTrue(failure.message.startswith("The update is in place"))
+                self.assertEqual(json.loads((self.root / "project" / "scene.gbsres").read_text()), {"v": 2})
+                self.assertTrue((Path(failure.details["kept"]) / "previous" / "game.json").is_file())
+                self.assertEqual(files_everywhere(self.games, "plan"), 1)
 
-        def rename(source, target):
-            if Path(source) == self.new or (Path(target) == self.root and "previous" in str(source)):
-                raise OSError("disk error")
-            return real_rename(source, target)
-
-        with mock.patch.object(install_swap.os, "rename", side_effect=rename), self.assertRaises(SwapError) as failed:
-            install_swap.replace(self.root, self.new, self.staging, self.lock, FakeRegistry())
-        self.assertEqual(failed.exception.code, "RECOVERY_NEEDED")
-        kept = Path(failed.exception.details["kept"])
-        self.assertEqual(json.loads((kept / "game.json").read_text())["title"], "Space Game")
-        self.assertIn(str(kept), failed.exception.message)
-
-    def test_a_failed_registration_keeps_the_old_copy(self):
-        with self.assertRaises(SwapError) as failed:
-            install_swap.replace(self.root, self.new, self.staging, self.lock, FakeRegistry(fail="upsert"))
-        self.assertEqual(failed.exception.code, "RECOVERY_NEEDED")
-        self.assertTrue((Path(failed.exception.details["kept"]) / "game.json").is_file())
+    def test_step_5_leaves_the_new_game_registered_and_names_the_old_copy(self):
+        failure = self.fail("slot")
+        self.assertEqual(failure.code, "RECOVERY_NEEDED")
         self.assertEqual(json.loads((self.root / "project" / "scene.gbsres").read_text()), {"v": 2})
-
-    def test_keep_both_puts_the_remix_identity_back_when_a_step_fails(self):
-        template = (paths.ENGINE_ROOT / "examples" / "starter" / "LICENSE").read_bytes()
-        (self.root / "LICENSE").write_bytes(template)  # the remix's ensure would write the card's licence over it
-        game_card.set_fields(self.root, {"license": "MIT"})
-        layout.write_state(self.root, layout.INSTALL_FILE, {"source": "x", "commit": "c" * 40, "mode": "game+source"})
-        card = (self.root / "game.json").read_text()
-        remix = self.games / "Space Game (edited)"
-        real_rename = os.rename
-
-        def rename(source, target):
-            if Path(source) == self.new:
-                raise OSError("disk error")
-            return real_rename(source, target)
-
-        with mock.patch.object(install_swap.os, "rename", side_effect=rename), self.assertRaises(SwapError):
-            install_swap.keep_both(self.root, self.new, lambda: remix, self.lock, FakeRegistry())
-        self.assertEqual((self.root / "game.json").read_text(), card)
-        self.assertEqual((self.root / "LICENSE").read_bytes(), template, "the author's LICENSE is put back too")
-        self.assertEqual(layout.game_identity(self.root), "ab" * 16)
-        self.assertFalse(remix.exists())
-
-    def test_keep_both_moves_the_library_entry_and_tells_history(self):
-        remix = self.games / "Space Game (edited)"
-        registry = FakeRegistry()
-        with mock.patch.object(install_swap, "emit") as emitted:
-            install_swap.keep_both(self.root, self.new, lambda: remix, self.lock, registry)
-        self.assertEqual([call[0] for call in registry.calls], ["move", "upsert"])
-        emitted.assert_called_once_with(
-            "library.game_moved", old="old-id", new="new-id", old_root=str(self.root), new_root=str(remix)
-        )
-        self.assertNotEqual(layout.game_identity(remix), layout.game_identity(self.root))
+        self.assertTrue((Path(failure.details["kept"]) / "previous" / "game.json").is_file())
 
 
 if __name__ == "__main__":

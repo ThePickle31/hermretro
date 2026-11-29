@@ -21,7 +21,7 @@ import time
 from pathlib import Path
 
 from .. import library
-from ..system import paths
+from ..system import paths, profiles
 from . import api as hermes_api, chat_state, contracts, results
 
 # try_connect is used by the feature modules as host.try_connect, so a test's patch here reaches them.
@@ -54,6 +54,21 @@ def _data_dir() -> Path:
 def _profile_identity() -> str:
     """Canonical identity of the active Hermes profile: its plugin data directory."""
     return str(_data_dir().resolve())
+
+
+def serving_profile(ctx) -> str:
+    """The name of the profile a plugin context serves (``ctx.profile_name``; an older Hermes without it: the profile
+    whose folder holds the plugin's data folder)."""
+    try:
+        return ctx.profile_name
+    except Exception:  # noqa: BLE001 - an older Hermes without it: the plugin's data folder names the profile
+        return profiles.profile_name(_data_dir().parents[1])
+
+
+def serves_studio(ctx) -> bool:
+    """Whether a plugin context serves the studio profile (``profiles.is_studio``): the only one where the agent half
+    registers and the studio-only RPCs answer."""
+    return profiles.is_studio(serving_profile(ctx))
 
 
 def _attach_images() -> bool:
