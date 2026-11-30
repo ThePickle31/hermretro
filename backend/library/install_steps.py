@@ -2,23 +2,24 @@
 the payload of one install mode, and giving it its layout and record. Standard library only; the network is reached
 only through ``install_git``.
 
-Every fetch goes into a hidden ``.install-*`` folder in the games folder (the same disk, so a game moves into place
-with one rename): bounded (``install_git.fetch``), its tree checked before checkout, its card read (``fetch``), then
-only the files its mode publishes taken (``install_check.take_payload``) and checked (``install_check.check``,
-``payload``). ``finish`` gives the game its layout (``layout.ensure``) and its record (``release.record_install``).
+Installs stage in a hidden ``.install-*`` folder on the same disk as the games. The raw files come from a verified
+review or a bounded fetch whose tree is checked before checkout. Then the install takes and checks the files its
+mode publishes (``payload``) and gives the game its layout and record (``finish``).
 """
 
 from __future__ import annotations
 
 import functools
+import os
 import shutil
 import tempfile
 import time
 from contextlib import ExitStack, contextmanager
+from dataclasses import dataclass
 from pathlib import Path
 
 from ..system import paths
-from . import game_card, install_build, install_check, install_git, layout, release
+from . import game_card, install_build, install_check, install_git, install_stage, layout, release
 from .games import Registry
 from .install_locks import SwapError, changes_open
 from .install_source import Source, SourceError, resolve, within
@@ -96,18 +97,37 @@ def staging(games: Path) -> Path:
     return Path(tempfile.mkdtemp(prefix=".install-", dir=games))
 
 
-def fetch(source: Source, workspace: Path, commit: str | None = None) -> tuple[Path, str, dict, float]:
-    """Fetch ``source`` into ``workspace/clone``, check its tree, check it out and read its card: ``(the game's folder
-    in the checkout, commit, card, at)``. The branch's tip is read first (``ls-remote``, as the update check reads it)
-    and ``at`` is when that answer came, so the update cache orders it with the checks' own answers
-    (``install_updates``); the clone must then hold exactly that commit (``SOURCE_MOVED`` if the branch moved while it
-    fetched). A ``commit`` the branch is no longer at is refused (``SOURCE_MOVED``): what installs is what was
-    reviewed. An unsafe tree stops everything before checkout (``NOT_INSTALLABLE``)."""
-    checkout = workspace / "clone"
+@dataclass(frozen=True)
+class Fetched:
+    """A private raw payload, its checked card and the tip observation that selected it."""
+
+    folder: Path
+    source: Source
+    commit: str
+    card: dict
+    at: float
+
+
+def checked_tip(source: Source, commit: str | None) -> tuple[str, float]:
+    """Observe the tip and refuse a reviewed commit the source has moved past."""
     seen = guard(lambda: install_git.remote_commit(source))
     at = time.time()
     if commit is not None and seen != commit:
         raise InstallError("SOURCE_MOVED", "The game changed since it was read; read it again.", commit=seen)
+    return seen, at
+
+
+def fetch(source: Source, workspace: Path, commit: str | None = None) -> Fetched:
+    """Stage the raw files, from a verified review or a checked fresh clone, and read their card. The branch's tip
+    is read first (``ls-remote``) and ``at`` is when that answer came, so the update cache can order its observations.
+    A requested commit and any fresh clone must match that tip (``SOURCE_MOVED`` otherwise). An unsafe fresh tree
+    stops everything before checkout (``NOT_INSTALLABLE``)."""
+    seen, at = checked_tip(source, commit)
+    if commit is not None and (folder := install_stage.restore(source, commit, workspace)) is not None:
+        card, problems = install_check.read_card(folder)
+        if not problems:
+            return Fetched(folder, source, seen, card, at)
+    checkout = workspace / "clone"
     head = guard(lambda: install_git.fetch(source, checkout))
     if head != seen:
         raise InstallError("SOURCE_MOVED", "The game changed while it was fetched; try again.", commit=head)
@@ -127,14 +147,14 @@ def fetch(source: Source, workspace: Path, commit: str | None = None) -> tuple[P
     card, problems = install_check.read_card(folder)
     if problems:
         raise InstallError("NOT_INSTALLABLE", "This game cannot be installed.", problems=problems, commit=head)
-    return folder, head, card, at
+    return Fetched(folder, source, head, card, at)
 
 
-def payload(folder: Path, game: Path, mode: str | None) -> dict:
+def payload(folder: Path, game: Path, mode: str | None, *, move=os.rename) -> dict:
     """Take what ``mode`` publishes (None: the folder's own mode) from the checked-out ``folder`` into ``game`` and
     check it: ``install_check.check``'s report. A game with its source whose link has none is ``NO_SOURCE``; any other
     problem is ``NOT_INSTALLABLE``."""
-    taken, problems = install_check.take_payload(folder, game, mode)
+    taken, problems = install_check.take_payload(folder, game, mode, move=move)
     if mode == "game+source" and any(problem["code"] == "NO_SOURCE" for problem in problems):
         raise InstallError("NO_SOURCE", "This game's link has no source to install with it. Nothing was changed.")
     report = install_check.check(game, taken) if not problems else {"ok": False, "problems": problems}

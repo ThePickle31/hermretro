@@ -8,6 +8,9 @@ and hooks.py are never imported from here.
 from . import device_records, flash_rules
 from .game_card import cover_path, folder_lock
 from .install_locks import SwapError, changes_paused
+from .install_stage import cache_bytes as install_review_bytes
+from .install_stage import clear_cache as clear_install_reviews
+from .install_stage import start_cleanup as start_install_review_cleanup
 from .install_updates import FILES as UPDATE_FILES
 from .games import (
     PNG_MAGIC,
@@ -55,6 +58,7 @@ __all__ = [
     "canonical_rom",
     "changes_paused",
     "chat_allowed",
+    "clear_install_reviews",
     "cover_path",
     "device_records",
     "editable",
@@ -67,6 +71,7 @@ __all__ = [
     "game_version",
     "has_web_export",
     "install_record",
+    "install_review_bytes",
     "installed_rom",
     "is_installed",
     "no_shell_rom",
@@ -79,6 +84,7 @@ __all__ = [
     "rom_only_record",
     "shell_rom",
     "source_digest",
+    "start_install_review_cleanup",
     "valid_id",
     "verified",
     "web_dir",

@@ -32,7 +32,17 @@ import tempfile
 from pathlib import Path
 
 from ..system import paths
-from . import game_card, install_check, install_conflict, install_git, install_update, layout, licence, release
+from . import (
+    game_card,
+    install_check,
+    install_conflict,
+    install_git,
+    install_stage,
+    install_update,
+    layout,
+    licence,
+    release,
+)
 from . import install_steps as steps
 from .games import Registry
 from .install_conflict import Conflict
@@ -59,11 +69,12 @@ def inspect(link, *, registry: Registry | None = None, allow_local: bool = False
     with tempfile.TemporaryDirectory(prefix="hermretro-inspect-") as workspace:
         workspace = Path(workspace)
         try:
-            folder, commit, card, _at = steps.fetch(source, workspace)
+            fetched = steps.fetch(source, workspace)
         except InstallError as error:
             if error.code != "NOT_INSTALLABLE":
                 raise
             return {"ok": False, "source": source.record(), "commit": error.details.get("commit"), **error.details}
+        folder, commit, card = fetched.folder, fetched.commit, fetched.card
         alone = _review(folder, workspace / "game", "game")
         project = any(name.endswith(".gbsproj") for name in os.listdir(folder))
         with_source = _review(folder, workspace / "game+source", "game+source") if project else None
@@ -71,7 +82,7 @@ def inspect(link, *, registry: Registry | None = None, allow_local: bool = False
         plugins = with_source[1].get("plugins", []) if with_source else []
         holders = _holders(steps.registry_of(registry), card["id"], source)
         reviews = {"game": alone, "game+source": with_source}
-        return {
+        found = {
             "ok": True,
             "source": source.record(),
             "commit": commit,
@@ -94,6 +105,9 @@ def inspect(link, *, registry: Registry | None = None, allow_local: bool = False
             "alreadyInstalled": holders,
             "conflict": _conflict(holders, reviews, workspace, source, commit),
         }
+        if any(review is not None and review[0]["ok"] for review in reviews.values()):
+            install_stage.remember(source, commit, folder, card)
+        return found
 
 
 def _conflict(holders: list[dict], reviews: dict, workspace: Path, source, commit: str) -> dict | None:
@@ -161,7 +175,8 @@ def install(
     step("fetching")
     staging = steps.staging(games)
     try:
-        folder, head, card, _at = steps.fetch(source, staging, commit)
+        fetched = steps.fetch(source, staging, commit)
+        folder, head, card = fetched.folder, fetched.commit, fetched.card
         identifier = card["id"]
         if identity is not None and identity != identifier:
             raise InstallError("CHANGED", "The game changed since it was read; read it again.")
@@ -179,6 +194,7 @@ def install(
                     allow_build=allow_build,
                     allow_local=allow_local,
                     step=step,
+                    fetched=fetched,
                 )
             holder = install_conflict.holder_of(conflict, holders) if holders else None
             step("checking")
