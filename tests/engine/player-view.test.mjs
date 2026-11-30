@@ -54,6 +54,8 @@ test("the view mounts around the game's canvas and leaves the page as it was", a
   assert.equal(document.querySelector("#game"), before.game);
   assert.equal(before.game.parentElement.className, "cgv-screen");
   assert.equal(before.canvas.parentElement, before.game);
+  // The canvas the page finds (the frame's screenshots read the first) is that one, and the only one.
+  assert.deepEqual(Array.from(document.querySelectorAll("#mainCanvas")), [before.canvas]);
   assert.match(document.body.outerHTML, /<!--Official browser player location-->/);
   view.destroy();
   read("destroyed");
