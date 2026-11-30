@@ -3,22 +3,19 @@
 import {
   Button,
   Codicon,
-  host,
   jsx,
   jsxs,
   useEffect,
   useLayoutEffect,
   useMemo,
-  useQuery,
   useRef,
-  useState,
-  useValue
+  useState
 } from '#sdk'
 import { applyBuildPick, cancelBuildPick, hasFastMode, pickBuildModel } from '#pages/build/chat/model-pick.js'
-import { chatRequest } from '#pages/build/chat/store.js'
-import { AGENT, ID } from '#app/ids.js'
+import { AGENT } from '#app/ids.js'
 import { effortLabel, modelName, providerMark, providerMarks } from './model-names.js'
 import { ProviderMark } from './provider-logo.js'
+import { useModelOptions } from './model-options.js'
 import { connectProvider, ModelList, ProviderRail, STARRED, starKey, useModelRows } from './model-list.js'
 import { EffortColumn, SpeedBar } from './model-settings.js'
 
@@ -27,20 +24,6 @@ import { EffortColumn, SpeedBar } from './model-settings.js'
 const PANEL = 560
 const NARROW = 500
 const TINY = 440
-
-/** The connected providers and their models (`model.options`), for a conversation or the profile. */
-function useModelOptions(runtime, needed = true) {
-  const gateway = useValue(host.state.gateway)
-
-  return useQuery({
-    queryKey: [ID, 'models', runtime ?? 'profile'],
-    queryFn: () => chatRequest('model.options', runtime ? { session_id: runtime } : {}, 30_000),
-    enabled: needed && gateway === 'open',
-    staleTime: 5 * 60_000,
-    refetchOnWindowFocus: false,
-    retry: 1
-  })
-}
 
 /** The left and right edges the panel must stay within: the window, narrowed by the nearest box that clips or
  *  scrolls sideways (returned as `clip`, so the panel can follow its size). */
