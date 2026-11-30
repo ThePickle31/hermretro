@@ -145,6 +145,8 @@ test("a node query that fails, or that answers no formats, fails the list", asyn
 test("the helper connects, writes the latest frame for each status, takes a screenshot and disconnects", async (t) => {
   const { call, pin, connect, process } = await session(t, { nodes: [videoNode(0)] });
   await connect();
+  // A stop with no recording leaves the preview running.
+  await call("stop_recording");
   await call("status");
   for (let index = 0; index < 3; index++) {
     await process("preview").frame();
@@ -210,7 +212,7 @@ test("a session takes at most its screenshot limit", async (t) => {
   await pin("screenshot-limit");
 });
 
-test("a recording that reaches its duration finishes on its own", async (t) => {
+test("a recording that reaches its duration finishes on its own, and a stop after it leaves the preview running", async (t) => {
   const { helper, transcript, call, pin, connect, process, device } = await session(t, { nodes: [videoNode(0)] });
   await connect();
   const before = Date.now();
@@ -226,6 +228,11 @@ test("a recording that reaches its duration finishes on its own", async (t) => {
   // A timer can fire a fraction of a millisecond before performance.now() reaches its deadline.
   assert.ok(finished.durationMs >= 990 && finished.durationMs <= 1000 + 15000, `${finished.durationMs} ms`);
   await until(() => helper.connection === "connected" && device.launched.at(-1).purpose === "preview", "the preview");
+  const preview = process("preview");
+  await call("stop_recording");
+  assert.equal(helper.connection, "connected");
+  assert.equal(process("preview"), preview);
+  await preview.frame();
   await call("status");
   await call("close");
   await pin("recording-duration");

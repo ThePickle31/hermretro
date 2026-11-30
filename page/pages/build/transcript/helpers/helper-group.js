@@ -47,7 +47,7 @@ export function HelperGroup({ helpers, stored, picked = null }) {
             onClick: () => setOpen(!open),
             type: 'button',
             children: [
-              jsx('span', { className: 'cs-b-hp-stack', children: helpers.map(helper => jsx(HelperAvatar, { status: helper.status }, helper.key)) }),
+              jsx('span', { className: 'cs-b-hp-stack', children: helpers.map(helper => jsx(HelperAvatar, { model: helper.model, status: helper.status }, helper.key)) }),
               jsxs('span', { className: 'cs-b-hp-main', children: [jsx('span', { className: 'cs-b-hp-title', children: `${helpers.length} helpers` }), jsx(Summary, { helpers })] }),
               jsx('span', { className: 'cs-b-hp-time', children: elapsedWords(groupElapsed(helpers, now)) }),
               jsx('span', { className: 'cs-b-hp-chev', children: jsx(Codicon, { name: open ? 'chevron-up' : 'chevron-down', size: 12 }) })

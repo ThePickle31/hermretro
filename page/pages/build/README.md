@@ -63,12 +63,12 @@ the provider notice), `tests/page/build-helpers.test.mjs`, `tests/page/build-hel
 ## Helpers
 
 When the agent hands tasks to helpers (Hermes's `delegate_task` sub-agents), the turn shows one row for all its spawns
-instead of their steps (approved mockups A1-A4): their faces with status dots, "N helpers", "2 working · 1 finished" and the time,
+instead of their steps (approved mockups A1-A4): their faces (each its provider's logo, `transcript/helpers/helper-provider.js`: the chat's provider for a helper on the chat's model, else the one connected provider offering its model, else its maker by name, else a robot) with status dots, "N helpers", "2 working · 1 finished" and the time,
 opening to one row per helper (one helper is just its row) with its title (its goal), one line (what it is doing, its
 result once settled), Working / Finished / Failed / Stopped and its time; hovering one shows its card (model, time,
 latest output). "Waiting on N helpers" with Stop shows while the agent waits on them; a settled group fades until
 hovered. Clicking a helper opens its own chat in a column beside the Build chat (`helper-panel.js`, the `.cs-b`
-grid's second column): its task, its steps and replies drawn with the chat's own `StepRow` and `AgentText`, Stop and
+grid's second column; its left edge drags or arrow-keys its width, kept in the page's storage for every helper and game, between 320 px and what leaves the chat 420 px, a double-click restoring the default: `helper-width.js`): its task, its steps and replies drawn with the chat's own `StepRow` and `AgentText`, Stop and
 Back to chat. The gateway's completion message (`display_kind: async_delegation_complete`) opens its turn as a
 "Helper finished" row, from history and live, and never waits as a queued message: a row without a kind (a queued
 one, an old stored one) is read as one only by Hermes's own completion text, and a queued one's turn says by its kind
