@@ -1,0 +1,164 @@
+[
+  {
+    "step": "Up pressed by pointer",
+    "value": {
+      "page": {
+        "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-handheld > div.cgv-device-controls > button.cgv-game-button[up]": {
+          "aria-label": "D-pad up",
+          "data-action": "up",
+          "data-game-button": "up",
+          "data-tooltip": "D-pad up (↑)",
+          "type": "button",
+          "classes": "pressed"
+        },
+        "focus": "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-handheld > div.cgv-device-controls > button.cgv-game-button[up]"
+      },
+      "emulator": [
+        "Up down"
+      ],
+      "asked": []
+    }
+  },
+  {
+    "step": "and released, two frames later",
+    "value": {
+      "page": {
+        "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-handheld > div.cgv-device-controls > button.cgv-game-button[up]": {
+          "aria-label": "D-pad up",
+          "data-action": "up",
+          "data-game-button": "up",
+          "data-tooltip": "D-pad up (↑)",
+          "type": "button"
+        }
+      },
+      "emulator": [
+        "Up up"
+      ],
+      "asked": []
+    }
+  },
+  {
+    "step": "a tap: held for two frames",
+    "value": {
+      "page": {
+        "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-handheld > div.cgv-device-controls > button.cgv-game-button[up]": {
+          "aria-label": "D-pad up",
+          "data-action": "up",
+          "data-game-button": "up",
+          "data-tooltip": "D-pad up (↑)",
+          "type": "button",
+          "classes": "pressed"
+        }
+      },
+      "emulator": [
+        "Up down"
+      ],
+      "asked": []
+    }
+  },
+  {
+    "step": "the tap released",
+    "value": {
+      "page": {
+        "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-handheld > div.cgv-device-controls > button.cgv-game-button[up]": {
+          "aria-label": "D-pad up",
+          "data-action": "up",
+          "data-game-button": "up",
+          "data-tooltip": "D-pad up (↑)",
+          "type": "button"
+        }
+      },
+      "emulator": [
+        "Up up"
+      ],
+      "asked": []
+    }
+  },
+  {
+    "step": "A held by Enter on its button",
+    "value": {
+      "page": {
+        "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-handheld > div.cgv-device-controls > button.cgv-game-button[a]": {
+          "aria-label": "A button",
+          "data-action": "a",
+          "data-game-button": "a",
+          "data-tooltip": "A button (Z)",
+          "type": "button",
+          "classes": "pressed"
+        },
+        "focus": "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-handheld > div.cgv-device-controls > button.cgv-game-button[a]"
+      },
+      "emulator": [
+        "A down"
+      ],
+      "asked": []
+    }
+  },
+  {
+    "step": "released",
+    "value": {
+      "page": {
+        "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-handheld > div.cgv-device-controls > button.cgv-game-button[a]": {
+          "aria-label": "A button",
+          "data-action": "a",
+          "data-game-button": "a",
+          "data-tooltip": "A button (Z)",
+          "type": "button"
+        }
+      },
+      "emulator": [
+        "A up"
+      ],
+      "asked": []
+    }
+  },
+  {
+    "step": "A pressed by an assistive click",
+    "value": {
+      "page": {},
+      "emulator": [
+        "A down",
+        "A up"
+      ],
+      "asked": []
+    }
+  },
+  {
+    "step": "a game key on a toolbar button: kept from the game",
+    "value": {
+      "page": {},
+      "emulator": [],
+      "asked": []
+    }
+  },
+  {
+    "step": "a game key elsewhere: the game's",
+    "value": {
+      "page": {},
+      "emulator": [
+        "game keydown z",
+        "game keyup z"
+      ],
+      "asked": []
+    }
+  },
+  {
+    "step": "a game key on the status message: kept from the game",
+    "value": {
+      "page": {},
+      "emulator": [],
+      "asked": []
+    }
+  },
+  {
+    "step": "the window losing focus releases every button",
+    "value": {
+      "page": {},
+      "emulator": [
+        "A down",
+        "A up"
+      ],
+      "asked": []
+    }
+  }
+]

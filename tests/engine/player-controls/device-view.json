@@ -1,0 +1,458 @@
+[
+  {
+    "step": "the device view: the game paused",
+    "value": {
+      "page": {
+        "section#codex-player.codex-game-view": {
+          "aria-label": "Game player",
+          "data-annotating": "false",
+          "data-device-color": "codex",
+          "data-muted": "false",
+          "data-paused": "true",
+          "data-source": "device"
+        },
+        "section#codex-player.codex-game-view > header.cgv-header > div.cgv-header-actions > div.cgv-toolbar": {
+          "aria-hidden": "true",
+          "inert": true
+        },
+        "section#codex-player.codex-game-view > header.cgv-header > div.cgv-header-actions > div.cgv-toolbar > button.cgv-icon-button[play]": {
+          "aria-label": "Resume game",
+          "data-action": "play",
+          "data-tooltip": "Resume game",
+          "type": "button"
+        },
+        "section#codex-player.codex-game-view > header.cgv-header > div.cgv-header-actions > div.cgv-toolbar > button.cgv-icon-button[play] > svg > path": {
+          "d": "<path f4cca378d96c>"
+        },
+        "section#codex-player.codex-game-view > header.cgv-header > div.cgv-header-actions > div.cgv-device-actions": {
+          "aria-hidden": "false"
+        },
+        "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player": {
+          "inert": true
+        },
+        "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-handheld > div.cgv-device-controls > button.cgv-game-button[up]": {
+          "aria-label": "D-pad up",
+          "data-action": "up",
+          "data-game-button": "up",
+          "data-tooltip": "D-pad up (↑)",
+          "disabled": "",
+          "type": "button"
+        },
+        "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-handheld > div.cgv-device-controls > button.cgv-game-button[down]": {
+          "aria-label": "D-pad down",
+          "data-action": "down",
+          "data-game-button": "down",
+          "data-tooltip": "D-pad down (↓)",
+          "disabled": "",
+          "type": "button"
+        },
+        "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-handheld > div.cgv-device-controls > button.cgv-game-button[left]": {
+          "aria-label": "D-pad left",
+          "data-action": "left",
+          "data-game-button": "left",
+          "data-tooltip": "D-pad left (←)",
+          "disabled": "",
+          "type": "button"
+        },
+        "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-handheld > div.cgv-device-controls > button.cgv-game-button[right]": {
+          "aria-label": "D-pad right",
+          "data-action": "right",
+          "data-game-button": "right",
+          "data-tooltip": "D-pad right (→)",
+          "disabled": "",
+          "type": "button"
+        },
+        "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-handheld > div.cgv-device-controls > button.cgv-game-button[b]": {
+          "aria-label": "B button",
+          "data-action": "b",
+          "data-game-button": "b",
+          "data-tooltip": "B button (X)",
+          "disabled": "",
+          "type": "button"
+        },
+        "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-handheld > div.cgv-device-controls > button.cgv-game-button[a]": {
+          "aria-label": "A button",
+          "data-action": "a",
+          "data-game-button": "a",
+          "data-tooltip": "A button (Z)",
+          "disabled": "",
+          "type": "button"
+        },
+        "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-handheld > div.cgv-device-controls > button.cgv-game-button[select]": {
+          "aria-label": "Select",
+          "data-action": "select",
+          "data-game-button": "select",
+          "data-tooltip": "Select (P)",
+          "disabled": "",
+          "type": "button"
+        },
+        "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-handheld > div.cgv-device-controls > button.cgv-game-button[start]": {
+          "aria-label": "Start",
+          "data-action": "start",
+          "data-game-button": "start",
+          "data-tooltip": "Start (Enter)",
+          "disabled": "",
+          "type": "button"
+        },
+        "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-recording": {
+          "data-preview-recording": "",
+          "hidden": ""
+        },
+        "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-device-view": {
+          "aria-hidden": "false",
+          "style": "--cgv-device-top: 0px;"
+        },
+        "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > nav.cgv-source-modes > button.cgv-icon-button[source-emulator]": {
+          "aria-label": "Live view",
+          "aria-pressed": "true",
+          "data-action": "source-emulator",
+          "data-tooltip": "Return to emulation",
+          "type": "button"
+        },
+        "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > nav.cgv-source-modes > span.cgv-device-choice": {
+          "hidden": ""
+        },
+        "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > nav.cgv-source-modes > span.cgv-device-choice > button.cgv-icon-button[source-device]": {
+          "aria-label": "Live view",
+          "aria-pressed": "true",
+          "data-action": "source-device",
+          "data-tooltip": "Switch to live view",
+          "type": "button"
+        },
+        "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-shared-footer > div.cgv-hint-area > div.cgv-keyboard-hints": {
+          "aria-hidden": "true",
+          "aria-label": "Keyboard controls",
+          "role": "group"
+        },
+        "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-shared-footer > div.cgv-notice-stack > div.cgv-device-footer": {},
+        "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-shared-footer > div.cgv-notice-stack > p.cgv-color-feedback": {
+          "aria-live": "polite",
+          "hidden": "",
+          "role": "button",
+          "tabindex": "0",
+          "title": "Dismiss message"
+        }
+      },
+      "emulator": [
+        "audio paused"
+      ],
+      "asked": []
+    }
+  },
+  {
+    "step": "the device view mounted",
+    "value": [
+      {
+        "root": "cgv-device-view",
+        "base": "https://preview.invalid/game/codex-device-view/",
+        "embedded": true,
+        "toolbarHost": "cgv-device-actions",
+        "footerHost": "cgv-device-footer"
+      }
+    ]
+  },
+  {
+    "step": "game keys while the device view is shown: none reach the game",
+    "value": {
+      "page": {},
+      "emulator": [],
+      "asked": []
+    }
+  },
+  {
+    "step": "the device view that cannot be left now: Return to emulation disabled",
+    "value": {
+      "page": {
+        "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > nav.cgv-source-modes > button.cgv-icon-button[source-emulator]": {
+          "aria-label": "Live view",
+          "aria-pressed": "true",
+          "data-action": "source-emulator",
+          "data-tooltip": "Return to emulation",
+          "disabled": "",
+          "type": "button"
+        }
+      },
+      "emulator": [],
+      "asked": []
+    }
+  },
+  {
+    "step": "left: the game resumed where it was playing",
+    "value": {
+      "page": {
+        "section#codex-player.codex-game-view": {
+          "aria-label": "Game player",
+          "data-annotating": "false",
+          "data-device-color": "codex",
+          "data-muted": "false",
+          "data-paused": "false",
+          "data-source": "emulator"
+        },
+        "section#codex-player.codex-game-view > header.cgv-header > div.cgv-header-actions > div.cgv-toolbar": {
+          "aria-hidden": "false"
+        },
+        "section#codex-player.codex-game-view > header.cgv-header > div.cgv-header-actions > div.cgv-toolbar > button.cgv-icon-button[play]": {
+          "aria-label": "Pause game",
+          "data-action": "play",
+          "data-tooltip": "Pause game",
+          "type": "button"
+        },
+        "section#codex-player.codex-game-view > header.cgv-header > div.cgv-header-actions > div.cgv-toolbar > button.cgv-icon-button[play] > svg > path": {
+          "d": "<path 4ea0fb93b63c>"
+        },
+        "section#codex-player.codex-game-view > header.cgv-header > div.cgv-header-actions > div.cgv-device-actions": {
+          "aria-hidden": "true",
+          "inert": true
+        },
+        "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player": {},
+        "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-handheld > div.cgv-device-controls > button.cgv-game-button[up]": {
+          "aria-label": "D-pad up",
+          "data-action": "up",
+          "data-game-button": "up",
+          "data-tooltip": "D-pad up (↑)",
+          "type": "button"
+        },
+        "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-handheld > div.cgv-device-controls > button.cgv-game-button[down]": {
+          "aria-label": "D-pad down",
+          "data-action": "down",
+          "data-game-button": "down",
+          "data-tooltip": "D-pad down (↓)",
+          "type": "button"
+        },
+        "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-handheld > div.cgv-device-controls > button.cgv-game-button[left]": {
+          "aria-label": "D-pad left",
+          "data-action": "left",
+          "data-game-button": "left",
+          "data-tooltip": "D-pad left (←)",
+          "type": "button"
+        },
+        "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-handheld > div.cgv-device-controls > button.cgv-game-button[right]": {
+          "aria-label": "D-pad right",
+          "data-action": "right",
+          "data-game-button": "right",
+          "data-tooltip": "D-pad right (→)",
+          "type": "button"
+        },
+        "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-handheld > div.cgv-device-controls > button.cgv-game-button[b]": {
+          "aria-label": "B button",
+          "data-action": "b",
+          "data-game-button": "b",
+          "data-tooltip": "B button (X)",
+          "type": "button"
+        },
+        "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-handheld > div.cgv-device-controls > button.cgv-game-button[a]": {
+          "aria-label": "A button",
+          "data-action": "a",
+          "data-game-button": "a",
+          "data-tooltip": "A button (Z)",
+          "type": "button"
+        },
+        "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-handheld > div.cgv-device-controls > button.cgv-game-button[select]": {
+          "aria-label": "Select",
+          "data-action": "select",
+          "data-game-button": "select",
+          "data-tooltip": "Select (P)",
+          "type": "button"
+        },
+        "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-handheld > div.cgv-device-controls > button.cgv-game-button[start]": {
+          "aria-label": "Start",
+          "data-action": "start",
+          "data-game-button": "start",
+          "data-tooltip": "Start (Enter)",
+          "type": "button"
+        },
+        "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-recording": {
+          "data-preview-recording": ""
+        },
+        "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-device-view": {
+          "aria-hidden": "true",
+          "style": "--cgv-device-top: 0px;",
+          "inert": true
+        },
+        "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > nav.cgv-source-modes > button.cgv-icon-button[source-emulator]": {
+          "aria-label": "Live view",
+          "aria-pressed": "false",
+          "data-action": "source-emulator",
+          "data-tooltip": "Return to emulation",
+          "hidden": "",
+          "type": "button"
+        },
+        "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > nav.cgv-source-modes > span.cgv-device-choice": {},
+        "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > nav.cgv-source-modes > span.cgv-device-choice > button.cgv-icon-button[source-device]": {
+          "aria-label": "Live view",
+          "aria-pressed": "false",
+          "data-action": "source-device",
+          "data-tooltip": "Switch to live view",
+          "type": "button"
+        },
+        "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-shared-footer > div.cgv-hint-area > div.cgv-keyboard-hints": {
+          "aria-hidden": "false",
+          "aria-label": "Keyboard controls",
+          "role": "group"
+        },
+        "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-shared-footer > div.cgv-notice-stack > div.cgv-device-footer": {
+          "hidden": ""
+        },
+        "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-shared-footer > div.cgv-notice-stack > p.cgv-color-feedback": {
+          "aria-live": "polite",
+          "role": "button",
+          "tabindex": "0",
+          "title": "Dismiss message"
+        }
+      },
+      "emulator": [
+        "audio resumed",
+        "resumed"
+      ],
+      "asked": []
+    }
+  },
+  {
+    "step": "shown again: the same view",
+    "value": {
+      "page": {
+        "section#codex-player.codex-game-view": {
+          "aria-label": "Game player",
+          "data-annotating": "false",
+          "data-device-color": "codex",
+          "data-muted": "false",
+          "data-paused": "true",
+          "data-source": "device"
+        },
+        "section#codex-player.codex-game-view > header.cgv-header > div.cgv-header-actions > div.cgv-toolbar": {
+          "aria-hidden": "true",
+          "inert": true
+        },
+        "section#codex-player.codex-game-view > header.cgv-header > div.cgv-header-actions > div.cgv-toolbar > button.cgv-icon-button[play]": {
+          "aria-label": "Resume game",
+          "data-action": "play",
+          "data-tooltip": "Resume game",
+          "type": "button"
+        },
+        "section#codex-player.codex-game-view > header.cgv-header > div.cgv-header-actions > div.cgv-toolbar > button.cgv-icon-button[play] > svg > path": {
+          "d": "<path f4cca378d96c>"
+        },
+        "section#codex-player.codex-game-view > header.cgv-header > div.cgv-header-actions > div.cgv-device-actions": {
+          "aria-hidden": "false"
+        },
+        "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player": {
+          "inert": true
+        },
+        "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-handheld > div.cgv-device-controls > button.cgv-game-button[up]": {
+          "aria-label": "D-pad up",
+          "data-action": "up",
+          "data-game-button": "up",
+          "data-tooltip": "D-pad up (↑)",
+          "disabled": "",
+          "type": "button"
+        },
+        "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-handheld > div.cgv-device-controls > button.cgv-game-button[down]": {
+          "aria-label": "D-pad down",
+          "data-action": "down",
+          "data-game-button": "down",
+          "data-tooltip": "D-pad down (↓)",
+          "disabled": "",
+          "type": "button"
+        },
+        "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-handheld > div.cgv-device-controls > button.cgv-game-button[left]": {
+          "aria-label": "D-pad left",
+          "data-action": "left",
+          "data-game-button": "left",
+          "data-tooltip": "D-pad left (←)",
+          "disabled": "",
+          "type": "button"
+        },
+        "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-handheld > div.cgv-device-controls > button.cgv-game-button[right]": {
+          "aria-label": "D-pad right",
+          "data-action": "right",
+          "data-game-button": "right",
+          "data-tooltip": "D-pad right (→)",
+          "disabled": "",
+          "type": "button"
+        },
+        "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-handheld > div.cgv-device-controls > button.cgv-game-button[b]": {
+          "aria-label": "B button",
+          "data-action": "b",
+          "data-game-button": "b",
+          "data-tooltip": "B button (X)",
+          "disabled": "",
+          "type": "button"
+        },
+        "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-handheld > div.cgv-device-controls > button.cgv-game-button[a]": {
+          "aria-label": "A button",
+          "data-action": "a",
+          "data-game-button": "a",
+          "data-tooltip": "A button (Z)",
+          "disabled": "",
+          "type": "button"
+        },
+        "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-handheld > div.cgv-device-controls > button.cgv-game-button[select]": {
+          "aria-label": "Select",
+          "data-action": "select",
+          "data-game-button": "select",
+          "data-tooltip": "Select (P)",
+          "disabled": "",
+          "type": "button"
+        },
+        "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-handheld > div.cgv-device-controls > button.cgv-game-button[start]": {
+          "aria-label": "Start",
+          "data-action": "start",
+          "data-game-button": "start",
+          "data-tooltip": "Start (Enter)",
+          "disabled": "",
+          "type": "button"
+        },
+        "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-recording": {
+          "data-preview-recording": "",
+          "hidden": ""
+        },
+        "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-device-view": {
+          "aria-hidden": "false",
+          "style": "--cgv-device-top: 0px;"
+        },
+        "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > nav.cgv-source-modes > button.cgv-icon-button[source-emulator]": {
+          "aria-label": "Live view",
+          "aria-pressed": "true",
+          "data-action": "source-emulator",
+          "data-tooltip": "Return to emulation",
+          "type": "button"
+        },
+        "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > nav.cgv-source-modes > span.cgv-device-choice": {
+          "hidden": ""
+        },
+        "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > nav.cgv-source-modes > span.cgv-device-choice > button.cgv-icon-button[source-device]": {
+          "aria-label": "Live view",
+          "aria-pressed": "true",
+          "data-action": "source-device",
+          "data-tooltip": "Switch to live view",
+          "type": "button"
+        },
+        "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-shared-footer > div.cgv-hint-area > div.cgv-keyboard-hints": {
+          "aria-hidden": "true",
+          "aria-label": "Keyboard controls",
+          "role": "group"
+        },
+        "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-shared-footer > div.cgv-notice-stack > div.cgv-device-footer": {},
+        "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-shared-footer > div.cgv-notice-stack > p.cgv-color-feedback": {
+          "aria-live": "polite",
+          "hidden": "",
+          "role": "button",
+          "tabindex": "0",
+          "title": "Dismiss message"
+        }
+      },
+      "emulator": [
+        "audio paused"
+      ],
+      "asked": []
+    }
+  },
+  {
+    "step": "the device view's calls",
+    "value": [
+      "visible true",
+      "visible false",
+      "visible true"
+    ]
+  }
+]

@@ -1,9 +1,11 @@
 // The player's browser files (engine/src/web-annotations/) in jsdom, on a game's page: browserWindow
 // (native-client-browser.mjs) with what the player also needs that jsdom leaves out, each a stand-in as small as the
-// player's use of it: a ResizeObserver, scrolling into view, an image's decode the test settles, laid-out elements (a box for each one
+// player's use of it: a ResizeObserver, scrolling into view, pointer capture, an image's decode the test settles, laid-out elements (a box for each one
 // shown), a keyboard user's focus (`:focus-visible`) and dates in one locale and time zone. What a test reads is
 // `treeReader`'s: every element of the page under a name made from its place, as the user meets it, and what changed.
 import { createHash } from "node:crypto";
+
+import idl from "jsdom/lib/generated/idl/utils.js";
 
 import { browserWindow } from "./native-client-browser.mjs";
 
@@ -37,6 +39,10 @@ export function playerWindow(t, { url = "https://preview.invalid/game/", page = 
   };
   // A menu scrolls its row into view: there is nothing to scroll here.
   window.Element.prototype.scrollIntoView = () => {};
+  // A pointer held on a control stays its until released: jsdom has no pointer capture.
+  window.Element.prototype.setPointerCapture = function (id) {
+    this.capturedPointer = id;
+  };
   const matches = window.Element.prototype.matches;
   window.Element.prototype.matches = function (selector) {
     if (selector === ":focus-visible") return browser.keyboard && this.ownerDocument.activeElement === this;
@@ -77,6 +83,16 @@ export function playerWindow(t, { url = "https://preview.invalid/game/", page = 
       else delete globalThis[name];
   });
   return browser;
+}
+
+/**
+ * `event` dispatched on `target` as the browser dispatches a user's own action (isTrusted), which a page can tell from
+ * one a script dispatches: jsdom marks only its own so, and its dispatchEvent clears the mark (a script's is not).
+ */
+export function dispatchTrusted(target, event) {
+  const impl = idl.implForWrapper(event);
+  impl.isTrusted = true;
+  return idl.implForWrapper(target)._dispatch(impl);
 }
 
 /** An image's decode the test settles: `decoding()` gives its promise, and `settle(ok)` ends the oldest one waiting. */
