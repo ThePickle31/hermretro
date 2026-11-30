@@ -104,15 +104,22 @@ def card_path(root: Path) -> Path:
 # -- reading and writing ---------------------------------------------------------------
 
 
-def load(root: Path) -> dict:
-    """The card as stored, or an empty dict when there is none (or it cannot be read)."""
+def load(root: Path, *, required: bool = False) -> dict:
+    """The card as stored, or an empty dict when absent or invalid. Required reads report I/O failures."""
     path = card_path(root)
     try:
-        info = path.stat()
+        try:
+            info = path.stat()
+        except (FileNotFoundError, NotADirectoryError):
+            return {}
         if info.st_size > MAX_CARD_BYTES:
             return {}
         data = json.loads(shelf_reads.read_text(path, info))
-    except (OSError, ValueError, RecursionError):
+    except OSError:
+        if required:
+            raise
+        return {}
+    except (ValueError, RecursionError):
         return {}
     return data if isinstance(data, dict) else {}
 

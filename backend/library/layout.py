@@ -276,10 +276,16 @@ def _licence_to_write(root: Path, card: dict, *, installing: bool = False) -> st
     if wanted is None or path.is_symlink():
         return None
     try:
-        if _template_text(path) == wanted:
-            return None
+        info = path.stat()
     except FileNotFoundError:
         return wanted
+    except OSError:
+        return None
+    if (installing or state(root, INSTALL_FILE)) and not _licence_records(root):
+        return None  # The author supplied this file.
+    try:
+        if _template_text(path, info) == wanted:
+            return None
     except OSError:
         return None
     return wanted if licence_replaceable(root, path, installing=installing) else None
@@ -340,9 +346,9 @@ def _template_files(name: str) -> frozenset[str]:
     return frozenset(texts)
 
 
-def _template_text(path: Path) -> str | None:
+def _template_text(path: Path, info: os.stat_result | None = None) -> str | None:
     """``path``'s text when it is small enough to be a template file, else None."""
-    info = path.stat()
+    info = path.stat() if info is None else info
     if not S_ISREG(info.st_mode) or info.st_size > 64 * 1024:
         return None
     try:

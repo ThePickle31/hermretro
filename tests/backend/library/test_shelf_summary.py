@@ -110,6 +110,23 @@ class ShelfSummary(unittest.TestCase):
         self.assertFalse(image["cover"])
         self.assertTrue(image["thumb"])
 
+    def test_versioned_cover_recovers_from_a_card_read_failure_with_the_same_version(self):
+        identifier, root = make_library_game(self.home)
+        card = game_card.card_path(root)
+        original_stat = Path.stat
+
+        def stat(path, **kwargs):
+            if path == card:
+                raise PermissionError("Temporarily unavailable")
+            return original_stat(path, **kwargs)
+
+        revision = self.summary()[0]["imageVersion"]
+        request = {"id": identifier, "version": revision}
+        with patch.object(Path, "stat", stat):
+            self.assertEqual(self.image(request).get("code"), "UNAVAILABLE")
+        self.assertEqual(self.summary()[0]["imageVersion"], revision)
+        self.assertTrue(self.image(request)["cover"])
+
     def test_shelf_migrates_old_managed_licences_and_preserves_an_authors_file(self):
         _, root = make_library_game(self.home)
         license_path = root / licence.LICENSE_FILE
@@ -134,6 +151,24 @@ class ShelfSummary(unittest.TestCase):
             self.summary()
         self.assertEqual(license_path.read_text(), template)
         ensure.assert_not_called()
+
+    def test_installed_author_licence_is_never_opened_by_the_summary(self):
+        _, root = make_installed_game(self.home, source=True)
+        game_card.set_fields(root, {"license": "MIT"})
+        license_path = root / licence.LICENSE_FILE
+        license_path.write_text("The author's licence.\n" * 1250)
+        self.assertGreater(license_path.stat().st_size, 16 * 1024)
+        self.assertFalse(layout.state(root, layout.LICENCE_FILE))
+        original_open = Path.open
+
+        def reject(path, *args, **kwargs):
+            if path == license_path:
+                self.fail("The shelf opened the author's licence")
+            return original_open(path, *args, **kwargs)
+
+        with patch.object(Path, "open", reject):
+            self.summary()
+            self.summary()
 
     def test_legacy_layout_migrates_and_external_card_edits_still_appear(self):
         root = make_project(self.home.base, "Legacy", card=False)
