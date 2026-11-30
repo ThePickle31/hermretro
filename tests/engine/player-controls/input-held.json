@@ -16,9 +16,10 @@
       "reason": "unavailable",
       "applied": false,
       "requestedDurationMs": 50,
+      "startFrame": 120,
+      "endFrame": 120,
       "mcpButtonsReleased": true,
-      "observed": true,
-      "frames": true
+      "observedHoldMs": 0
     }
   },
   {
@@ -41,9 +42,10 @@
       "reason": "duration",
       "applied": true,
       "requestedDurationMs": 50,
+      "startFrame": 120,
+      "endFrame": 120,
       "mcpButtonsReleased": true,
-      "observed": true,
-      "frames": true
+      "observedHoldMs": "<at least as asked>"
     }
   },
   {

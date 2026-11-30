@@ -478,11 +478,11 @@ test("input the preview holds on a runtime with an input owner: refused until th
     deliverBy: Date.now() + 10_000,
     leaseUntil: Date.now() + 10_000,
   });
-  // A receipt's own timing: that it was measured is read, not how long.
-  const receipt = ({ observedHoldMs, startFrame, endFrame, ...rest }) => ({
+  // A receipt's own timing: none when refused; when held, at least as long as asked (how much longer is the clock's).
+  const receipt = ({ observedHoldMs, ...rest }) => ({
     ...rest,
-    observed: Number.isFinite(observedHoldMs),
-    frames: Number.isSafeInteger(startFrame) && Number.isSafeInteger(endFrame),
+    observedHoldMs:
+      observedHoldMs === 0 ? 0 : observedHoldMs >= rest.requestedDurationMs ? "<at least as asked>" : observedHoldMs,
   });
   const serve = browser.faults.get("js/binjgb.wasm");
   browser.once("js/binjgb.wasm", async () => new Response("gone", { status: 404 }));
@@ -497,6 +497,13 @@ test("input the preview holds on a runtime with an input owner: refused until th
 test("a screenshot saved through the player: its game checked first, and not saved when it has changed", async (t) => {
   const { browser, game, s, read, click, closeErrors } = mounted(t, { context: { captures: { generation: GENERATION } } });
   const media = recordingMedia(t, browser);
+  // The save names the preview generation it is for; the preview refuses any other.
+  const generations = [];
+  const fetching = globalThis.fetch;
+  globalThis.fetch = (address, init = {}) => {
+    if (String(address).endsWith("codex-captures")) generations.push(init.headers?.["x-codex-preview-capture"] ?? null);
+    return fetching(address, init);
+  };
   browser.faults.set("codex-captures", async () =>
     Response.json({
       id: "0f0f0f0f-0000-4000-8000-000000000001",
@@ -513,6 +520,7 @@ test("a screenshot saved through the player: its game checked first, and not sav
   click('[data-action="screenshot"]');
   await until(() => document.querySelector(".cgv-capture-toast:not([hidden]) .cgv-capture-status")?.textContent === "Saved", "the capture to be saved");
   await read("saved: the game checked, then the capture sent");
+  s.add("the preview generation the save named", generations);
   game.player.module.HEAPU8[0x1000 + 0x200] ^= 0xff;
   click(".cgv-toast-dismiss");
   click('[data-action="screenshot"]');

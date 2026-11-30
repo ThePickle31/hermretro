@@ -56,6 +56,12 @@
     }
   },
   {
+    "step": "the preview generation the save named",
+    "value": [
+      "0123456789abcdef0123456789abcdef"
+    ]
+  },
+  {
     "step": "the game in memory changed: nothing sent, the copy kept to download",
     "value": {
       "page": {
