@@ -1,7 +1,7 @@
 // Calls to the hermretro backend through the gateway, and the status / doctor queries.
 import { host, useQuery, useValue } from '#sdk'
 import { ID, STUDIO_PROFILE } from './ids.js'
-import { adoptStudioRoute, findRoute, ROUTE_SCAN_EVERY_MS, routeProfile, routing, StudioProfileMissing, studioTarget } from './routing.js'
+import { activeProfile, adoptStudioRoute, findRoute, ROUTE_SCAN_EVERY_MS, routeProfile, routing, StudioProfileMissing, studioTarget } from './routing.js'
 import { RPC_DOCTOR, RPC_GAMES, RPC_STATUS } from './rpc.js'
 
 /** A rejected `host.request` (backend not loaded, unknown method, gateway down). */
@@ -99,11 +99,12 @@ async function fetchDoctor() {
 
 export function useBackend({ fast, pollDoctor }) {
   const gateway = useValue(host.state.gateway)
+  const profile = activeProfile()
   const sessionId = useValue(host.state.focusedSessionId)
   const connected = gateway === 'open'
 
   const status = useQuery({
-    queryKey: [ID, 'status', sessionId ?? null],
+    queryKey: [ID, 'status', sessionId ?? null, profile],
     queryFn: () => fetchStatus(sessionId),
     enabled: connected,
     // Cheap and passive. Poll quickly during setup so a finished step is noticed at once.
@@ -114,15 +115,15 @@ export function useBackend({ fast, pollDoctor }) {
 
   const statusOk = Boolean(status.data?.ok)
 
-  // Doctor reads tool metadata on disk: run it when the page mounts and on Refresh (Setup's Check everything again), and
-  // repeat it only while the toolchain step is the one waiting to complete.
+  // A doctor call starts a worker. Reopening a ready studio within a minute can reuse its check.
+  // Install completion, removal and explicit Refresh still request the current state immediately.
   const doctor = useQuery({
-    queryKey: [ID, 'doctor', status.data?.via_profile ?? null],
+    queryKey: [ID, 'doctor', status.data?.via_profile ?? status.data?.profile?.name ?? profile,
+      status.data?.deps?.toolchain_root, status.data?.deps?.engine_root, status.data?.engine?.version],
     queryFn: fetchDoctor,
     enabled: connected && statusOk,
-    staleTime: Infinity,
+    staleTime: query => query.state.status === 'success' && query.state.data?.ok && query.state.data.missing_required?.length === 0 ? 60_000 : 0,
     refetchInterval: pollDoctor ? 8_000 : false,
-    refetchOnMount: 'always',
     refetchOnReconnect: false,
     refetchOnWindowFocus: false,
     retry: false

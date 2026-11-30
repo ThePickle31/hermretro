@@ -108,7 +108,7 @@ export const useValue = store => useSyncExternalStore(store.listen ?? still, sto
 export const useQuery = options => {
   const key = options.queryKey[1]
 
-  scenario.queries.push({ key, queryKey: options.queryKey, enabled: options.enabled, refetchInterval: options.refetchInterval })
+  scenario.queries.push({ key, queryKey: options.queryKey, enabled: options.enabled, staleTime: options.staleTime, refetchInterval: options.refetchInterval })
   scenario.fns[key] = options.queryFn
 
   const answer = typeof scenario[key] === 'function' ? scenario[key](options.queryKey) : scenario[key]

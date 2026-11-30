@@ -88,6 +88,10 @@ await runScenario(async ({ act, createRoot, dom, scenario, page, root, render, s
     assert.equal(install.refetchInterval({ state: { data: scenario.install.data } }), 1_500, 'fast while it runs')
     assert.equal(install.refetchInterval({ state: { data: installAnswer({ state: 'done' }).data } }), 5_000, 'slower once it is done')
     assert.equal(last('doctor').refetchInterval, false, 'the doctor is not polled')
+    const freshFor = (data, status = 'success') => last('doctor').staleTime({ state: { data, status } })
+    assert.equal(freshFor(doctor([])), 60_000, 'a healthy check survives a quick revisit')
+    assert.equal(freshFor(doctor(['cli'])), 0, 'an incomplete install is rechecked on return')
+    assert.equal(freshFor(doctor([]), 'error'), 0, 'a failed recheck can retry despite older healthy data')
   })
   scenario.install = installAnswer({ state: 'failed', started_at: 1, error: 'cli: yarn: ENOTFOUND registry.npmjs.org', run: { components: {
     gbdk: { state: 'done', checks: [] }, cli: { state: 'failed', error: 'yarn: ENOTFOUND registry.npmjs.org', checks: [] } } } })

@@ -30,7 +30,7 @@ export function studioTarget() {
   return routing.ambientStudio || activeProfile() === STUDIO_PROFILE ? { route: null, profile: null } : null
 }
 
-function activeProfile() {
+export function activeProfile() {
   try {
     return host.state.profile?.get?.() ?? null
   } catch {
