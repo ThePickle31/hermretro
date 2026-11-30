@@ -33,6 +33,8 @@ import time
 from contextlib import contextmanager
 from pathlib import Path
 
+from ..system.capture_staging import cancel_copies
+from ..system.capture_lock import capture_changes
 from ..system.events import emit
 from . import game_card, layout, licence, play, project
 from .install_carry import RECORDS, carry, undo
@@ -132,21 +134,27 @@ def replace(root: Path, staged: Path, registry, *, slot: dict | None) -> dict:
     carrying the user's files: an update or Take theirs keeps the old version as the previous one (``slot``: its
     ``slot.json`` record, ``install_previous.slot_record``), Reinstall (``slot`` None) keeps none. ``{kept}``: the
     user's files kept beside the new version's own as ``<name> (yours)``."""
-    change = Change(root, "update")
-    change.take(staged)
-    return _swap(change, registry, slot=slot)
+    kept: list[str] = []
+    with capture_changes():
+        change = Change(root, "update")
+        change.take(staged)
+        _swap_folders(change, slot, False, kept)
+    return _finish_swap(change, registry, kept, slot=slot)
 
 
 def restore(root: Path, registry, *, build) -> dict:
     """Go back: the previous version (its slot) in place of the game ``root``, carrying the user's files; the newer
     version is deleted. ``build(root)``: the build record the restored version gets (``install_previous``)."""
-    change = Change(root, "previous version")
-    _take_slot(change)
-    return _swap(change, registry, build=build, from_slot=True)
+    kept: list[str] = []
+    with capture_changes():
+        change = Change(root, "previous version")
+        _take_slot(change)
+        _swap_folders(change, None, True, kept)
+    return _finish_swap(change, registry, kept, build=build)
 
 
-def _swap(change: Change, registry, *, slot: dict | None = None, build=None, from_slot: bool = False) -> dict:
-    root, moved, kept, swapped = change.root, [], [], []
+def _swap_folders(change: Change, slot: dict | None, from_slot: bool, kept: list[str]) -> None:
+    root, moved, swapped = change.root, [], []
     try:
         if slot is not None:  # 0: what the old version holds of the library, before the library forgets it
             layout.write_state(root, layout.SLOT_FILE, slot)
@@ -162,6 +170,13 @@ def _swap(change: Change, registry, *, slot: dict | None = None, build=None, fro
         raise _undo_swap(change, moved, swapped, slot is not None, from_slot, error) from error
     try:
         carry(change.previous, root, [], kept)  # 3: anything written into the old folder after step 1
+    except Exception as error:
+        raise change.kept(f"The {change.what} is in place, but the change could not finish.", error) from error
+
+
+def _finish_swap(change: Change, registry, kept: list[str], *, slot: dict | None = None, build=None) -> dict:
+    root = change.root
+    try:
         registry.forget_builds(str(root))  # 4: the library
         registry.upsert(str(root), build=build(root) if build is not None else None)
     except Exception as error:
@@ -254,39 +269,13 @@ def keep_both(root: Path, registry, *, staged: Path | None = None, build=None) -
     version takes the old place only once the remix's history and image versions are its own. ``{remix}``."""
     stored = game_card.load(root).get("title")  # read before anything moves: a card edited by hand may hold anything
     title = edited_title(stored if isinstance(stored, str) and stored.strip() else root.name)
-    change = Change(root, "update" if staged is not None else "previous version")
-    if staged is not None:
-        change.take(staged)
-    else:
-        _take_slot(change)
-    identity = layout.game_identity(root)
-    saved = {}
-    try:  # 0 and 1: the remix's records first, then its own identity
-        saved = _records(change)
-        make_own(root, title)  # named apart from the other version on the shelf
-    except Exception as error:
-        raise _undo_identity(change, saved, staged is None, error) from error
-    with games_lock(change.games):
-        remix = unique_folder(change.games, title)
-        try:
-            os.rename(root, remix)  # 2: the remix to its new name
-        except Exception as error:
-            raise _undo_identity(change, saved, staged is None, error) from error
-        try:
-            moved = registry.move(str(root), str(remix))  # 3: its library entry follows it
-        except Exception as error:
-            raise _undo_move(change, remix, saved, staged is None, error) from error
-        if moved and emit(  # its build history and image versions, each moved whole or not at all
-            "library.game_moved", old=moved[0], new=moved[1], old_root=str(root), new_root=str(remix), identity=identity
-        ):
-            raise _undo_transfer(change, registry, remix, moved, saved, staged is None)
-        try:
-            os.rename(change.incoming, root)  # 4: the other version in the old place
-        except Exception as error:
-            raise change.kept(
-                f"Your edited copy is now {remix}, a game of your own, but the other version could not be put in place.",
-                error,
-            ) from error
+    with capture_changes():
+        change = Change(root, "update" if staged is not None else "previous version")
+        if staged is not None:
+            change.take(staged)
+        else:
+            _take_slot(change)
+        identity, remix = _move_remix(change, registry, from_slot=staged is None, title=title)
     try:
         registry.upsert(str(root), build=build(root) if build is not None else None)  # 5
         if staged is not None and slot_folder(change.games, identity).exists():
@@ -298,6 +287,40 @@ def keep_both(root: Path, registry, *, staged: Path | None = None, build=None) -
         ) from error
     change.drop()  # 6
     return {"remix": str(remix)}
+
+
+def _move_remix(change: Change, registry, *, from_slot: bool, title: str) -> tuple[str | None, Path]:
+    root = change.root
+    identity = layout.game_identity(root)
+    saved = {}
+    try:  # 0 and 1: the remix's records first, then its own identity
+        saved = _records(change)
+        cancel_copies(root / "captures")
+        make_own(root, title)  # named apart from the other version on the shelf
+    except Exception as error:
+        raise _undo_identity(change, saved, from_slot, error) from error
+    with games_lock(change.games):
+        remix = unique_folder(change.games, title)
+        try:
+            os.rename(root, remix)  # 2: the remix to its new name
+        except Exception as error:
+            raise _undo_identity(change, saved, from_slot, error) from error
+        try:
+            moved = registry.move(str(root), str(remix))  # 3: its library entry follows it
+        except Exception as error:
+            raise _undo_move(change, remix, saved, from_slot, error) from error
+        if moved and emit(  # its build history and image versions, each moved whole or not at all
+            "library.game_moved", old=moved[0], new=moved[1], old_root=str(root), new_root=str(remix), identity=identity
+        ):
+            raise _undo_transfer(change, registry, remix, moved, saved, from_slot)
+        try:
+            os.rename(change.incoming, root)  # 4: the other version in the old place
+        except Exception as error:
+            raise change.kept(
+                f"Your edited copy is now {remix}, a game of your own, but the other version could not be put in place.",
+                error,
+            ) from error
+    return identity, remix
 
 
 def make_own(root: Path, title: str) -> None:

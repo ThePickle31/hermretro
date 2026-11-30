@@ -303,15 +303,17 @@ not move it. A profile named hermretro that hermretro did not make and set up is
 One step of the factory reset; the page calls it once per part it deletes, in this order: `stop`, `history`, `logs`,
 `games`, `chats` (not when the studio profile is deleted), `settings`, `toolchain`, and `links` after the profile; before each one it checks that no studio chat is building. Every part but `settings` and `links` first asks the broker to stop with its idle workers
 (`{"op": "shutdown", "replace": true}`) and holds its election lock while it deletes (`backend/setup/broker_stop.py`);
-`stop` does only that. While a part is deleted, the player saves no capture (`player.captures_paused`). `games` empties the games folder (only the library's games in it when `HERMRETRO_GAMES_DIR`
+`stop` does only that. `games` empties the games folder (only the library's games in it when `HERMRETRO_GAMES_DIR`
 is set), deletes the library's own files (`games.json`, its lock, `thumbs/`); a
 game in a folder of the user's own leaves the library but stays on disk with its captures, and a game folder a link
 now stands in for is never followed, nor is a games or library folder (or `games.json`) that is a link. The library
 goes only once every game folder is gone, so a retry still finds what is left (`LIBRARY_UNREADABLE` when a games
 folder the user configured has no readable library to say which games are hermretro's). `logs` deletes the broker's
 logs, saved frames, the demo cartridge's captures (`<library>/captures/demo`) and the captures of the games in the
-games folder. A capture asked for while a part is deleted (counted from when its upload began) is refused, not written
-afterwards. `chats` deletes each studio chat with Hermes's `hermes sessions delete` (its ids read-only from the
+games folder. The player pauses capture publication while `logs` removes files and while `games` removes the games
+and their library files. An upload that overlaps either pause is refused when it would publish. `games` clears
+the cached install reviews after releasing the capture pause. `chats` deletes each studio chat with Hermes's
+`hermes sessions delete` (its ids read-only from the
 studio profile's `state.db`, never one that is a link, in rounds until one changes nothing, since a deleted chat's forks become chats of their own), only in the profile
 hermretro made (`NOT_OURS` otherwise), `CHATS_LEFT` when some remain, `CHATS_UNREADABLE` when its database cannot be read; then every game
 lets go of the conversations that went (`Registry.forget_chats`: its Build session, its chat link and the pending New

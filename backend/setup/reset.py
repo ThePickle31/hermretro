@@ -10,13 +10,14 @@ from __future__ import annotations
 
 import os
 import sqlite3
-from contextlib import closing
+from contextlib import closing, suppress
 from pathlib import Path
 
 from ..hermes import api as hermes_api
 from ..library import UPDATE_FILES, Registry, SwapError, changes_paused, clear_install_reviews, install_review_bytes
-from ..player import DEMO_ID
+from ..player import DEMO_ID, captures_paused
 from ..system import paths
+from ..system.capture_staging import cancel_copies, directory_identity
 from . import downloads, studio_profile, trees
 
 # `links` is no choice of its own: after the studio profile (and its chats) is deleted, the games let go of them.
@@ -111,6 +112,18 @@ def _capture_folders(data: Path) -> list[Path]:
     # The library's captures/ holds the demo cartridge's (player.demo_captures_root), and only that folder is ours.
     demo = [folder / DEMO_ID for folder in _in_library(CAPTURES) if _real_folder(folder)]
     return [data / "frames", *demo, *(root / CAPTURES for root in _own_games())]
+
+
+def _cancel_log_copies(place: Path) -> None:
+    library = paths.library_dir()
+    if place != library / CAPTURES / DEMO_ID:
+        cancel_copies(place)
+        return
+    # Keep the configured path for removal. Resolve its parent only for receipt cleanup once the demo is reachable.
+    parent = directory_identity(place.parent)
+    if parent is not None and directory_identity(place) is not None:
+        canonical = Path(os.path.realpath(library.parent, strict=True)) / library.name
+        cancel_copies(canonical / CAPTURES / DEMO_ID, root_identity=parent)
 
 
 def _chat_ids() -> list[str]:
@@ -326,7 +339,8 @@ def clear(part: str, data: Path, homes: list[Path]) -> dict:
         # No install, update, go back, publish or update check runs while the games go, and none starts.
         try:
             with changes_paused():
-                result = _clear_stages(part, data)
+                with captures_paused():
+                    result = _clear_stages(part, data)
                 if not result["ok"]:
                     return result
                 reviewed_bytes, left = clear_install_reviews()
@@ -336,6 +350,9 @@ def clear(part: str, data: Path, homes: list[Path]) -> dict:
                 )
         except SwapError as busy:
             return {"ok": False, "code": busy.code, "error": busy.message}
+    if part == "logs":
+        with captures_paused():
+            return _clear_stages(part, data)
     return _clear_stages(part, data)
 
 
@@ -354,6 +371,12 @@ def _clear_stages(part: str, data: Path) -> dict:
     for stage in stages:
         before = _bytes(*stage)
         for place in stage:
+            # Keep going if a copy cannot be cancelled. Removal below accounts for what remains.
+            with suppress(OSError):
+                if part == "logs":
+                    _cancel_log_copies(place)
+                elif part == "games" and stage is stages[0]:
+                    cancel_copies(place / CAPTURES)
             _remove(place)
         # A file the system refused to delete (read-only, in use) is said, never counted as gone.
         left = [place for place in stage if place.exists() or place.is_symlink()]
