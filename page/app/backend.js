@@ -12,14 +12,28 @@ export function describeRequestError(error) {
   return { message, notLoaded }
 }
 
+const ambientConnection = () => host.activeConnectionId?.() ?? null
+
+function backendTarget(route, profile) {
+  return route
+    ? { route, profile, connectionId: route.connectionId ?? null }
+    : { route: null, profile: activeProfile(), connectionId: ambientConnection() }
+}
+
+async function requestBackend(method, params, timeoutMs, route = null, profile = null) {
+  const target = backendTarget(route, profile)
+  const data = route ? await host.requestProfile(route, method, params, timeoutMs) : await host.request(method, params, timeoutMs)
+  return { data, profile, target }
+}
+
 /** Call the plugin's backend: in the hermretro profile when there is one, else in the
- *  profile the app is on, else in any profile that has it. Resolves to `{ data, profile }`: the RPC's
- *  answer is `data` (`(await callBackend(RPC_GAMES)).data`), `profile` the profile that answered or null.
+ *  profile the app is on, else in any profile that has it. Resolves to `{ data, profile, target }`:
+ *  the RPC answer, the routed profile or null, and the backend the request went to.
  *  callStudio and callStudioOnly (below) resolve to the answer itself. */
 export async function callBackend(method, params = {}, timeoutMs) {
   if (routing.studio && routing.route) {
     try {
-      return { data: await host.requestProfile(routing.route, method, params, timeoutMs), profile: routing.profile }
+      return await requestBackend(method, params, timeoutMs, routing.route, routing.profile)
     } catch (error) {
       if (!describeRequestError(error).notLoaded) {
         throw error
@@ -32,12 +46,12 @@ export async function callBackend(method, params = {}, timeoutMs) {
   }
 
   try {
-    const data = await host.request(method, params, timeoutMs)
+    const answer = await requestBackend(method, params, timeoutMs)
 
     routing.route = null
     routing.profile = null
 
-    return { data, profile: null }
+    return answer
   } catch (error) {
     if (!describeRequestError(error).notLoaded) {
       throw error
@@ -62,7 +76,7 @@ export async function callBackend(method, params = {}, timeoutMs) {
     }
 
     try {
-      return { data: await host.requestProfile(routing.route, method, params, timeoutMs), profile: routing.profile }
+      return await requestBackend(method, params, timeoutMs, routing.route, routing.profile)
     } catch (inner) {
       if (describeRequestError(inner).notLoaded) {
         routing.route = null
@@ -78,7 +92,7 @@ async function fetchStatus(sessionId) {
   // `chat` only picks which conversation's project to report. It is deliberately not sent as
   // `session_id`: the gateway treats that as a session to authorize and rejects the whole call
   // (not_found) for a chat that has no live session yet, such as a new draft.
-  const { data, profile } = await callBackend(RPC_STATUS, sessionId ? { chat: sessionId } : {})
+  const { data, profile, target } = await callBackend(RPC_STATUS, sessionId ? { chat: sessionId } : {})
 
   // Answered by the profile the plugin was installed into, and the dedicated profile has since
   // been made: move over to it.
@@ -86,17 +100,25 @@ async function fetchStatus(sessionId) {
     const studio = await adoptStudioRoute()
 
     if (studio) {
-      return { ...studio, via_profile: STUDIO_PROFILE }
+      return { ...studio.data, via_profile: STUDIO_PROFILE, doctorTarget: backendTarget(studio.route, STUDIO_PROFILE) }
     }
   }
 
-  return profile ? { ...data, via_profile: profile } : data
+  const status = profile ? { ...data, via_profile: profile } : data
+  return status?.ok ? { ...status, doctorTarget: target } : status
 }
 
+export const STATUS_QUERY = [ID, 'status']
 export const DOCTOR_QUERY = [ID, 'doctor']
 
-async function fetchDoctor() {
-  return (await callBackend(RPC_DOCTOR, {}, 60_000)).data
+async function fetchDoctor(target) {
+  if (target?.route) {
+    return host.requestProfile(target.route, RPC_DOCTOR, {}, 60_000)
+  }
+  if (!target || target.profile !== activeProfile() || target.connectionId !== ambientConnection()) {
+    throw new Error('The toolchain profile is unavailable.')
+  }
+  return host.request(RPC_DOCTOR, {}, 60_000)
 }
 
 export function useBackend({ fast, pollDoctor }) {
@@ -106,7 +128,7 @@ export function useBackend({ fast, pollDoctor }) {
   const connected = gateway === 'open'
 
   const status = useQuery({
-    queryKey: [ID, 'status', sessionId ?? null, profile],
+    queryKey: [...STATUS_QUERY, sessionId ?? null, profile],
     queryFn: () => fetchStatus(sessionId),
     enabled: connected,
     // Cheap and passive. Poll quickly during setup so a finished step is noticed at once.
@@ -116,14 +138,15 @@ export function useBackend({ fast, pollDoctor }) {
   })
 
   const statusOk = Boolean(status.data?.ok)
+  const doctorTarget = status.data?.doctorTarget
 
   // A doctor call starts a worker. Reopening a ready studio within a minute can reuse its check.
   // Install completion, removal and explicit Refresh still request the current state immediately.
   const doctor = useQuery({
-    queryKey: [...DOCTOR_QUERY, status.data?.via_profile ?? status.data?.profile?.name ?? profile,
-      status.data?.deps?.toolchain_root, status.data?.deps?.engine_root, status.data?.engine?.version],
-    queryFn: fetchDoctor,
-    enabled: connected && statusOk,
+    queryKey: [...DOCTOR_QUERY, doctorTarget?.profile ?? status.data?.via_profile ?? status.data?.profile?.name ?? profile,
+      doctorTarget?.connectionId ?? null, status.data?.deps?.toolchain_root, status.data?.deps?.engine_root, status.data?.engine?.version],
+    queryFn: () => fetchDoctor(doctorTarget),
+    enabled: connected && statusOk && Boolean(doctorTarget),
     staleTime: query => query.state.status === 'success' && query.state.data?.ok && query.state.data.missing_required?.length === 0 ? 60_000 : 0,
     refetchInterval: pollDoctor ? 8_000 : false,
     refetchOnReconnect: false,

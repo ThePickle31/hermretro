@@ -117,7 +117,10 @@ export const useQuery = options => {
 }
 
 export const useQueryClient = () => ({
-  invalidateQueries: options => { scenario.invalidated.push(options?.queryKey ?? null) },
+  invalidateQueries: options => {
+    scenario.invalidated.push(options?.queryKey ?? null)
+    return scenario.invalidateQueriesHook?.(options)
+  },
   resetQueries: options => {
     scenario.reset.push(options.queryKey)
     delete scenario[options.queryKey[1]]

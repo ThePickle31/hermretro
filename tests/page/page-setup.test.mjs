@@ -324,16 +324,15 @@ await runScenario(async ({ act, createRoot, dom, scenario, page, root, render, s
       ['requestProfile', 'chromatic-dev', 'plugin.hermretro.status'],
       ['requestProfile', 'chromatic-dev', 'plugin.hermretro.status']])
   })
+  scenario.status = answered(found)
+  await render()
   scenario.calls.length = 0
   await scenario.fns.status(); await scenario.fns.doctor()
   check('later reads go straight to that profile; the profile list is not rescanned', () => {
     assert.deepEqual(scenario.calls, [['request', 'plugin.hermretro.status'],
       ['requestProfile', 'chromatic-dev', 'plugin.hermretro.status'],
-      ['request', 'plugin.hermretro.doctor'],
       ['requestProfile', 'chromatic-dev', 'plugin.hermretro.doctor']])
   })
-  scenario.status = answered(found)
-  await render()
   await tab('Games')
   check('the page says which profile it is showing', () => {
     const chip = dom.window.document.querySelector('.cs-top .cs-top-profile')

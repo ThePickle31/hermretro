@@ -108,7 +108,7 @@ export async function adoptStudioRoute() {
       routing.profile = STUDIO_PROFILE
       routing.studio = true
 
-      return data
+      return { data, route }
     }
   } catch {
     // created, but its backend is not up yet: asked again on the next poll
