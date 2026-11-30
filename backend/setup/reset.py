@@ -17,6 +17,7 @@ from ..hermes import api as hermes_api
 from ..library import UPDATE_FILES, Registry, SwapError, changes_paused
 from ..player import DEMO_ID, captures_paused
 from ..system import paths
+from ..system.capture_staging import cancel_copies
 from . import downloads, studio_profile, trees
 
 # `links` is no choice of its own: after the studio profile (and its chats) is deleted, the games let go of them.
@@ -350,6 +351,10 @@ def _clear_stages(part: str, data: Path) -> dict:
     for stage in stages:
         before = _bytes(*stage)
         for place in stage:
+            if part == "logs":
+                cancel_copies(place)
+            elif part == "games" and stage is stages[0]:
+                cancel_copies(place / CAPTURES)
             _remove(place)
         # A file the system refused to delete (read-only, in use) is said, never counted as gone.
         left = [place for place in stage if place.exists() or place.is_symlink()]

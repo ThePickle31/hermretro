@@ -9,16 +9,18 @@ import re
 import secrets
 import stat
 from contextlib import contextmanager, suppress
+from pathlib import Path
 
 from . import paths
 
 RUNTIME_STAGE_PREFIX = "capture-"
 COPY_STAGE_PREFIX = ".capture-copy-"
 READ_DIRECTORY = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+SEARCH_DIRECTORY = getattr(os, "O_PATH", getattr(os, "O_SEARCH", os.O_RDONLY)) | os.O_DIRECTORY | os.O_NOFOLLOW
 
 
 @contextmanager
-def open_directory(path):
+def open_directory(path: Path):
     directory = os.open(path, READ_DIRECTORY)
     try:
         yield directory
@@ -30,9 +32,46 @@ def runtime_directory():
     return open_directory(paths.runtime_dir())
 
 
+@contextmanager
+def open_path(path: Path, *, create: bool = False):
+    """Walk an absolute path without following links or needing read access to its ancestors."""
+    fd = os.open(path.anchor, SEARCH_DIRECTORY)
+    try:
+        for name in path.parts[1:]:
+            child = open_child(fd, name, create=create)
+            os.close(fd)
+            fd = child
+        yield fd
+    finally:
+        os.close(fd)
+
+
+def open_child(fd: int, name: str, *, create: bool = False, flags: int = SEARCH_DIRECTORY) -> int:
+    try:
+        return os.open(name, flags, dir_fd=fd)
+    except FileNotFoundError:
+        if not create:
+            raise
+    with suppress(FileExistsError):
+        os.mkdir(name, dir_fd=fd)
+    return os.open(name, flags, dir_fd=fd)
+
+
 def identity(fd: int) -> tuple[int, int]:
     info = os.fstat(fd)
     return info.st_dev, info.st_ino
+
+
+def directory_identity(path: Path) -> tuple[int, int] | None:
+    try:
+        info = path.lstat()
+    except (FileNotFoundError, NotADirectoryError, PermissionError):
+        return None
+    return (info.st_dev, info.st_ino) if stat.S_ISDIR(info.st_mode) else None
+
+
+def _copy_prefix(device: int, inode: int) -> str:
+    return f"{COPY_STAGE_PREFIX}{device:x}-{inode:x}-"
 
 
 def unlink(directory: int, name: str) -> None:
@@ -86,8 +125,12 @@ def reclaim(parent: int, prefix: str, *, records: int | None = None, cancel: boo
             continue
         try:
             directory = os.open(name, READ_DIRECTORY, dir_fd=parent)
+        except FileNotFoundError:
+            if records is not None:
+                unlink(records, name)
+            continue
         except OSError as error:
-            if error.errno in (errno.ENOENT, errno.ENOTDIR, errno.ELOOP, errno.EACCES):
+            if error.errno in (errno.ENOTDIR, errno.ELOOP, errno.EACCES):
                 continue
             raise
         try:
@@ -103,21 +146,35 @@ def reclaim(parent: int, prefix: str, *, records: int | None = None, cancel: boo
             os.close(directory)
 
 
-def cancel_copies(path) -> None:
+def cancel_copies(path: Path, *, root_identity: tuple[int, int] | None = None) -> None:
     """Discard recorded private copies before this captures folder is moved."""
+    path = path.absolute()
+    key = directory_identity(path)
+    if key is None:
+        return
+    prefix = _copy_prefix(*key)
     with runtime_directory() as records:
-        if any(name.startswith(COPY_STAGE_PREFIX) for name in os.listdir(records)):
+        if any(name.startswith(prefix) for name in os.listdir(records)):
             try:
-                with open_directory(path) as directory:
-                    reclaim(directory, COPY_STAGE_PREFIX, records=records, cancel=True)
+                with open_path(path.parent) as root:
+                    if root_identity is not None and identity(root) != root_identity:
+                        return
+                    directory = open_child(root, path.name)
+                    try:
+                        if identity(directory) == key:
+                            reclaim(directory, prefix, records=records, cancel=True)
+                    finally:
+                        os.close(directory)
             except OSError as error:
-                if error.errno not in (errno.ENOENT, errno.ENOTDIR, errno.ELOOP):
+                if error.errno not in (errno.ENOENT, errno.ENOTDIR, errno.ELOOP, errno.EACCES):
                     raise
 
 
 @contextmanager
 def stage_directory(parent: int, prefix: str, *, records: int | None = None):
     """Hold the stage's lease until its files are published or removed."""
+    if records is not None:
+        prefix = _copy_prefix(*identity(parent))
     reclaim(parent, prefix, records=records)
     name = prefix + secrets.token_hex(16)
     os.mkdir(name, mode=0o700, dir_fd=parent)

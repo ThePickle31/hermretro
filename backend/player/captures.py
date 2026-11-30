@@ -9,7 +9,7 @@ import json
 import re
 import shutil
 import uuid
-from contextlib import ExitStack, contextmanager, nullcontext, suppress
+from contextlib import ExitStack, contextmanager, nullcontext
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -66,7 +66,6 @@ def _stamp(now: datetime | None = None) -> str:
 
 
 PREVIEW_CHANGED = "The preview changed before saving. Keep the browser download."
-SEARCH_DIRECTORY = getattr(os, "O_PATH", getattr(os, "O_SEARCH", os.O_RDONLY)) | os.O_DIRECTORY | os.O_NOFOLLOW
 
 
 class CaptureChanged(PlayerError):
@@ -88,48 +87,24 @@ class CaptureRoot:
         if is_demo(identifier):
             return cls(path, real_path, None)  # the demo's library folder is made on demand
         try:
-            with _open_path(real_path) as directory:
+            with staging.open_path(real_path) as directory:
                 return cls(path, real_path, staging.identity(directory))
         except OSError as error:
             raise CaptureChanged("The game is no longer there.") from error
 
 
 @contextmanager
-def _open_path(path: Path, create: bool = False):
-    fd = os.open(path.anchor, SEARCH_DIRECTORY)
-    try:
-        for name in path.parts[1:]:
-            child = _open_child(fd, name, create=create)
-            os.close(fd)
-            fd = child
-        yield fd
-    finally:
-        os.close(fd)
-
-
-def _open_child(fd: int, name: str, *, create: bool, flags: int = SEARCH_DIRECTORY) -> int:
-    try:
-        return os.open(name, flags, dir_fd=fd)
-    except FileNotFoundError:
-        if not create:
-            raise
-    with suppress(FileExistsError):
-        os.mkdir(name, dir_fd=fd)
-    return os.open(name, flags, dir_fd=fd)
-
-
-@contextmanager
 def _capture_directory(root: CaptureRoot, identifier: str, *, create: bool):
     demo = is_demo(identifier)
-    with _open_path(root.real_path, create=create and demo) as project:
+    with staging.open_path(root.real_path, create=create and demo) as project:
         if root.identity is not None and root.identity != staging.identity(project):
             raise CaptureChanged(PREVIEW_CHANGED)
         with ExitStack() as directories:
-            flags = SEARCH_DIRECTORY if demo else staging.READ_DIRECTORY
-            captures = _open_child(project, "captures", create=create, flags=flags)
+            flags = staging.SEARCH_DIRECTORY if demo else staging.READ_DIRECTORY
+            captures = staging.open_child(project, "captures", create=create, flags=flags)
             directories.callback(os.close, captures)
             if demo:
-                captures = _open_child(captures, DEMO_ID, create=create, flags=staging.READ_DIRECTORY)
+                captures = staging.open_child(captures, DEMO_ID, create=create, flags=staging.READ_DIRECTORY)
                 directories.callback(os.close, captures)
             yield captures
 

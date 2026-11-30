@@ -20,6 +20,7 @@ from backend.library import game_id
 from backend.player import capture_upload, captures
 from backend.player.server import PlayerServer
 from backend.setup import reset
+from backend.system import capture_lock, capture_staging
 from tests.backend.player.http_client import fetch, multipart
 from tests.backend.player.test_player_server import make_export
 from tests.support import isolated_home
@@ -126,6 +127,7 @@ class CaptureStreamTest(unittest.TestCase):
 
     def assert_no_stage(self):
         self.assertEqual(list(self.home.runtime.glob("capture-*")), [])
+        self.assertEqual(list(self.home.runtime.glob(".capture-copy-*")), [])
 
     def post_media(self, media=b"media", expected=200):
         form = PARTS + media + END
@@ -263,6 +265,23 @@ class CaptureStreamTest(unittest.TestCase):
             self.assertEqual((stages[0] / "media").stat().st_mode & 0o777, 0o600)
         self.assert_no_stage()
 
+    def test_logs_reset_reclaims_abandoned_demo_copy_and_its_receipt(self):
+        folder = captures.captures_dir(captures.demo_captures_root(), captures.DEMO_ID)
+        folder.mkdir(parents=True)
+        with (
+            capture_lock.capture_changes(),
+            capture_staging.open_directory(folder) as capture_dir,
+            capture_staging.runtime_directory() as records,
+            mock.patch.object(capture_staging, "_clear"),
+            capture_staging.stage_directory(capture_dir, capture_staging.COPY_STAGE_PREFIX, records=records) as local,
+            capture_staging.new_file(local, "media", "wb") as stream,
+        ):
+            stream.write(b"abandoned")
+        self.assertEqual(len(list(self.home.runtime.glob(".capture-copy-*"))), 1)
+        self.assertTrue(reset.clear("logs", self.home.data, [])["ok"])
+        self.assertFalse(folder.exists())
+        self.assert_no_stage()
+
     def test_short_body_closes_and_cleans_the_stage(self):
         sock = self.begin(len(PARTS) + 10 + len(END))
         self.expect_continue(sock)
@@ -367,8 +386,9 @@ class CaptureStreamTest(unittest.TestCase):
     def test_another_device_reserves_bytes_for_both_copies(self):
         media = b"x" * 4096
         length = len(PARTS + media + END)
-        with self.another_device(), mock.patch.object(capture_upload, "MAX_STAGED", length):
+        with self.another_device() as rename, mock.patch.object(capture_upload, "MAX_STAGED", length + 1024):
             self.post_media(media, expected=429)
+        rename.assert_called_once()
         self.assertEqual(list((self.root / "captures").iterdir()), [])
         self.assert_no_stage()
 
