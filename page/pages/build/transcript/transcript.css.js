@@ -27,6 +27,9 @@ export const TRANSCRIPT_CSS = `
 .cs-b-her { animation: cs-b-in .2s ease-out; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .cs-b-who { color: var(--ui-text-quaternary); font-size: 11.5px; }
 .cs-b-agent { color: var(--ui-text-primary); line-height: 1.65; min-width: 0; overflow-wrap: anywhere; }
+/* Hermes Desktop turns selection off for its whole window and back on only in its own chat: the words here are the
+   user's to copy too. Buttons inside stay unselectable (Desktop's own rule on them). */
+.cs-b-user, .cs-b-agent, .cs-b-card p, .cs-b-qt { -webkit-user-select: text; user-select: text; }
 /* The app un-does Typography's margins only inside its own chat ([data-slot='aui_assistant-message-content']).
    Here its \`.prose :where(img) { margin: 2em 0 }\` would slide a MEDIA: image down out of its reserved frame,
    over the next paragraph, and \`.prose :where(p)\` would space paragraphs looser than the chat. */
