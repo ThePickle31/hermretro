@@ -134,7 +134,6 @@ export function ReviewCard({ ctx, answer, jobs, games, onClose }) {
       conflict
         ? jsx(ConflictDialog, {
             conflict,
-            games,
             mode: conflicted,
             onChoose: choice => {
               const mode = conflicted

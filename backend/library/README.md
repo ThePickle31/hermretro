@@ -267,8 +267,8 @@ again here: Hermes's helpers are not plugin API). The Games page reaches it thro
   installed in (another is `MODE_DIFFERS`); from another source it installs only as the user chose (`conflict`,
   `install_conflict.py`; none is `ALREADY_HAVE`), once the incoming game is fetched, checked and staged. **Rename**
   makes it a game of its own (`install_swap.make_own`, as Keep both does: a new id, `remixOf`, the install record kept
-  as `imported.json`) titled as the user chose (a title another library game has, letter case aside, is
-  `TITLE_TAKEN`) or, with none chosen, `<Title> (n)`, the lowest `n` no library game or games folder has; it gets no
+  as `imported.json`) titled as the user chose (a title another library game has, letter case aside as
+  `install_conflict.fold` sets it, is `TITLE_TAKEN`) or, with none chosen, `<Title> (n)`, the lowest `n` no library game or games folder has; it gets no
   updates from the link. **Overwrite** moves the game the user has to the trash as Delete does (everything, its chats too,
   `deletion.delete` with the plan's `revision` the user confirmed, under the install's id lock), then puts the new one
   in; the answer's `replaced` names that game and the chats deleted with it, and `warning` what Delete left.

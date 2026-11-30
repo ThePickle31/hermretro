@@ -5,8 +5,8 @@
  * Embeds provider logos (page/shared/art/providers/): each belongs to its company, is used only to name its
  * provider and is not covered by the MIT licence; its source is beside it in page/shared/art/providers/index.js.
  * build: esbuild 0.28.2
- * sources: sha256 eddce66824197db7de8d5b963d27e380ece1b1d17bc2b2edaeda8fcdd0f05335
- * body: sha256 9839ae69a2ceba79816f383b555a5bef786b95d8a8be9c6d393c6035794a2b29
+ * sources: sha256 305e29c871c7cd19d3b484f49fced6c274eb10453d40a041bc2225ca198b9772
+ * body: sha256 8080d877ec91f87f7d9ab3c8582777e708f5ab28dcb64c642cbe4cb116a31858
  */
 import{atom,Button,Codicon,CopyButton,Dialog,DialogContent,DialogFooter,DialogHeader,DialogTitle,host,Input,ListRow,MessageTextContent,PALETTE_AREA,randomUuid,ROUTES_AREA,SandboxedFrame,ScrollArea,SegmentedControl,
 SIDEBAR_NAV_AREA,Tip,useQuery,useQueryClient,useTheme,useValue}from"@hermes/plugin-sdk";import{createContext,memo,useCallback,useContext,useEffect,useId,useLayoutEffect,useMemo,useRef,useState,useSyncExternalStore}from"react";
@@ -2032,22 +2032,23 @@ change(event.target.value),onKeyDown:event=>{if(event.key==="Enter"){event.preve
 var fold=text3=>text3.toUpperCase().toLowerCase();function titleBlocker(title,titles){if([...title].length>TITLE_LIMIT){return"Too long"}return titles.some(other=>fold(other)===fold(title))?"Taken":null}
 var plural=(count,word)=>`${count} ${word}${count===1?"":"s"}`;function List({title,items}){return items.length?jsxs("section",{children:[jsx("h4",{children:title}),jsx("ul",{children:items.map(item=>jsx(
 "li",{children:item},item))})]}):null}function Changes({changes,plan}){const chats=plan.chats?.length??0;return jsxs("div",{className:"cs-dl-changes",children:[jsx(List,{items:[...changes.deleted,...chats?
-[plural(chats,"chat")]:[]],title:"Deleted"}),jsx(List,{items:changes.replaced,title:"Replaced"}),jsx(List,{items:changes.added,title:"Added"})]})}function ConflictDialog({conflict,games,mode,onChoose,
-onClose}){const[step,setStep]=useState(null);const{holder,rename}=conflict;const changes=mode?conflict.changes?.[mode]:null;const plan=step?.plan;const close=()=>{setStep(null);onClose()};const choose=choice=>{
-setStep(null);onChoose(choice)};const overwrite=async()=>{const state={plan:null};setStep(state);let read;try{read=await callStudioOnly(RPC_GAME_DELETE,{action:"plan",id:holder.id})}catch(error){read=
-{ok:false,error:studioError(error,"overwrite games")}}if(read?.ok!==true){close();host.notify({kind:"error",message:read?.error||"The game could not be read."});return}setStep(current2=>current2===state?
-{plan:read}:current2)};const asking=()=>[jsx(DialogHeader,{children:jsx(DialogTitle,{children:`You already have ${holder.title}`})},"head"),jsx(DialogFooter,{children:[jsx(Button,{onClick:()=>void overwrite(),
-size:"sm",variant:"destructive",children:"Overwrite"},"overwrite"),jsx(Button,{onClick:()=>setStep({title:rename.title}),size:"sm",variant:"default",children:"Rename"},"rename"),jsx(Button,{onClick:close,
-size:"sm",variant:"outline",children:"Skip"},"skip")]},"foot")];const confirmation=()=>{const why2=plan?blocker(plan):null;return[jsx(DialogHeader,{children:jsx(DialogTitle,{children:`Overwrite ${holder.
-title}?`})},"head"),plan?jsx(Changes,{changes,plan},"changes"):jsx(Working,{quiet:true,children:"Reading the game…"},"reading"),jsx(DialogFooter,{children:[jsx(Button,{disabled:!plan||Boolean(why2),
-onClick:()=>choose({choice:"overwrite",holder:holder.id,revision:plan.revision}),size:"sm",title:why2??void 0,variant:"destructive",children:why2?jsxs("span",{children:["Overwrite",jsx("em",{className:"\
-cs-why",children:why2})]}):"Overwrite"},"overwrite"),jsx(Button,{onClick:close,size:"sm",variant:"outline",children:"Cancel"},"cancel")]},"foot")]};const renaming=()=>{const title=step.title.trim();const shelf=new Set(
-games.map(game=>game.id));const why2=titleBlocker(title,rename.taken.filter(game=>shelf.has(game.id)).map(game=>game.title));const ready=Boolean(title)&&!why2;const submit=()=>{if(ready){choose({choice:"\
-rename",holder:holder.id,title})}};return[jsx(DialogHeader,{children:jsx(DialogTitle,{children:"Rename"})},"head"),jsx(Input,{"aria-label":"Title",autoFocus:true,onChange:event=>setStep({title:event.target.
-value}),onFocus:event=>event.target.select(),onKeyDown:event=>{if(event.key==="Enter"&&!event.nativeEvent?.isComposing){event.preventDefault();submit()}},value:step.title},"title"),jsx(DialogFooter,{children:[
-jsx(Button,{disabled:!ready,onClick:submit,size:"sm",title:why2??void 0,variant:"default",children:why2?jsxs("span",{children:["Rename",jsx("em",{className:"cs-why",children:why2})]}):"Rename"},"renam\
-e"),jsx(Button,{onClick:close,size:"sm",variant:"outline",children:"Cancel"},"cancel")]},"foot")]};const shown=()=>step===null?asking():"title"in step?renaming():confirmation();return jsx(Dialog,{open:Boolean(
-mode&&changes),onOpenChange:open=>{if(!open){close()}},children:mode&&changes?jsx(DialogContent,{className:"cs-dl-conflict",children:shown()}):null})}var MODES=[["game","Install game"],["game+source","Install game + source"]];function blocker2(report){if(!report){return"This game has no source to install."}return report.ok?null:report.problems?.[0]?.
+[plural(chats,"chat")]:[]],title:"Deleted"}),jsx(List,{items:changes.replaced,title:"Replaced"}),jsx(List,{items:changes.added,title:"Added"})]})}function ConflictDialog({conflict,mode,onChoose,onClose}){
+const[step,setStep]=useState(null);const{holder,rename}=conflict;const changes=mode?conflict.changes?.[mode]:null;const plan=step?.plan;const[gone,setGone]=useState(()=>new Set);useEffect(()=>on("game\
+s.removed",removed2=>{if(removed2?.part==="everything"){setGone(current2=>new Set(current2).add(removed2.id))}}),[]);const close=()=>{setStep(null);onClose()};const choose=choice=>{setStep(null);onChoose(
+choice)};const overwrite=async()=>{const state={plan:null};setStep(state);let read;try{read=await callStudioOnly(RPC_GAME_DELETE,{action:"plan",id:holder.id})}catch(error){read={ok:false,error:studioError(
+error,"overwrite games")}}if(read?.ok!==true){close();host.notify({kind:"error",message:read?.error||"The game could not be read."});return}setStep(current2=>current2===state?{plan:read}:current2)};const asking=()=>[
+jsx(DialogHeader,{children:jsx(DialogTitle,{children:`You already have ${holder.title}`})},"head"),jsx(DialogFooter,{children:[jsx(Button,{onClick:()=>void overwrite(),size:"sm",variant:"destructive",
+children:"Overwrite"},"overwrite"),jsx(Button,{onClick:()=>setStep({title:rename.title}),size:"sm",variant:"default",children:"Rename"},"rename"),jsx(Button,{onClick:close,size:"sm",variant:"outline",
+children:"Skip"},"skip")]},"foot")];const confirmation=()=>{const why2=plan?blocker(plan):null;return[jsx(DialogHeader,{children:jsx(DialogTitle,{children:`Overwrite ${holder.title}?`})},"head"),plan?
+jsx(Changes,{changes,plan},"changes"):jsx(Working,{quiet:true,children:"Reading the game…"},"reading"),jsx(DialogFooter,{children:[jsx(Button,{disabled:!plan||Boolean(why2),onClick:()=>choose({choice:"\
+overwrite",holder:holder.id,revision:plan.revision}),size:"sm",title:why2??void 0,variant:"destructive",children:why2?jsxs("span",{children:["Overwrite",jsx("em",{className:"cs-why",children:why2})]}):
+"Overwrite"},"overwrite"),jsx(Button,{onClick:close,size:"sm",variant:"outline",children:"Cancel"},"cancel")]},"foot")]};const renaming=()=>{const title=step.title.trim();const why2=titleBlocker(title,
+rename.taken.filter(game=>!gone.has(game.id)).map(game=>game.title));const ready=Boolean(title)&&!why2;const submit=()=>{if(ready){choose({choice:"rename",holder:holder.id,title})}};return[jsx(DialogHeader,
+{children:jsx(DialogTitle,{children:"Rename"})},"head"),jsx(Input,{"aria-label":"Title",autoFocus:true,onChange:event=>setStep({title:event.target.value}),onFocus:event=>event.target.select(),onKeyDown:event=>{
+if(event.key==="Enter"&&!event.nativeEvent?.isComposing){event.preventDefault();submit()}},value:step.title},"title"),jsx(DialogFooter,{children:[jsx(Button,{disabled:!ready,onClick:submit,size:"sm",title:why2??
+void 0,variant:"default",children:why2?jsxs("span",{children:["Rename",jsx("em",{className:"cs-why",children:why2})]}):"Rename"},"rename"),jsx(Button,{onClick:close,size:"sm",variant:"outline",children:"\
+Cancel"},"cancel")]},"foot")]};const shown=()=>step===null?asking():"title"in step?renaming():confirmation();return jsx(Dialog,{open:Boolean(mode&&changes),onOpenChange:open=>{if(!open){close()}},children:mode&&
+changes?jsx(DialogContent,{className:"cs-dl-conflict",children:shown()}):null})}var MODES=[["game","Install game"],["game+source","Install game + source"]];function blocker2(report){if(!report){return"This game has no source to install."}return report.ok?null:report.problems?.[0]?.
 message??"This game cannot be installed this way."}var bytes=size=>formatBytes(size,size<1e6?{unit:"KB"}:{});function sizes(answer,same){const size=mode=>answer.modes?.[mode]?.size;const withSource=answer.
 modes?.["game+source"]?.ok?size("game+source"):null;if(same){return size(same.mode)?bytes(size(same.mode)):null}return[size("game")?bytes(size("game")):null,withSource?`${bytes(withSource)} with sourc\
 e`:null].filter(Boolean).join(", ")||null}function findings(answer){const seen=new Set;const all=[...answer.problems??[],...Object.values(answer.modes??{}).flatMap(report=>report?.problems??[]),...answer.
@@ -2066,7 +2067,7 @@ title,className:"cs-dl-review",children:[answer.cover?jsx("img",{alt:`${answer.t
 title}),jsx("p",{className:"cs-dl-meta",children:[answer.author,answer.version,sizes(answer,same),answer.licence].filter(Boolean).join(" · ")}),jsx("ul",{className:"cs-dl-findings",children:findings(
 answer).map(finding=>jsx("li",{children:finding.message},finding.message??finding.code))}),jsxs("div",{className:"cs-dl-actions",children:[...actions2,live&&!(running(job)&&live.id===job.id)?jsxs("spa\
 n",{className:"cs-gst",children:[jsx("i",{}),jobLabel(live)]},"job"):null,code,jsx(Button,{disabled:busy,onClick:onClose,size:"sm",variant:"ghost",children:"Cancel"},"cancel")]})]}),conflict?jsx(ConflictDialog,
-{conflict,games,mode:conflicted,onChoose:choice=>{const mode=conflicted;setConflicted(null);void install(mode,{conflict:choice})},onClose:()=>setConflicted(null)}):null]})}async function changeGame(ctx,method,params){const started3=await startJob(ctx,method,params);if(started3.error){host.notify({kind:"error",message:started3.error})}}var gameChanges=ctx=>({update:game=>changeGame(
+{conflict,mode:conflicted,onChoose:choice=>{const mode=conflicted;setConflicted(null);void install(mode,{conflict:choice})},onClose:()=>setConflicted(null)}):null]})}async function changeGame(ctx,method,params){const started3=await startJob(ctx,method,params);if(started3.error){host.notify({kind:"error",message:started3.error})}}var gameChanges=ctx=>({update:game=>changeGame(
 ctx,RPC_GAME_UPDATE,{id:game.id}),goBack:game=>changeGame(ctx,RPC_GAME_GO_BACK,{id:game.id}),reinstall:game=>changeGame(ctx,RPC_GAME_UPDATE,{id:game.id,repair:true})});function Read({review}){const read=review.
 review;if(!read){return null}const error=read.error??(read.answer?.ok===false&&!read.answer.problems?read.answer.error:null);if(error){return jsx("p",{className:"cs-gtag bad",role:"alert",children:error})}
 if(read.answer?.ok===false){return jsx("ul",{className:"cs-dl-findings",role:"alert",children:read.answer.problems.map(problem=>jsx("li",{children:problem.message},problem.message))})}return null}function Installing({

@@ -6,6 +6,7 @@
     preview(existing, staged, ...)                   what Overwrite would do to the files, for the review card
     changes(existing, incoming)                      ``{deleted, replaced, added}`` between two game folders
     rename_offer(title, registry, games)             what Rename suggests: ``{title, taken}``, for the review card
+    fold(title)                                      a title with letter case aside, as Rename compares (and the page)
     settle(game, conflict, holder, ...)              the staged game made ready to go in: ``(title, extra)``
     copy_title(title, taken)                         Rename's suggestion: ``Title (1)``, ``Title (2)``, …
 
@@ -129,15 +130,21 @@ def rename_offer(title: str, registry, games: Path) -> dict:
     return {"title": copy_title(title, set(library.values()) | _folders(games)), "taken": taken}
 
 
+def fold(title: str) -> str:
+    """``title`` with letter case aside, as Rename compares titles: upper case, then lower (``ß`` is ``ss``, ``ı``
+    is ``i``), the same Unicode mappings the page's ``toUpperCase().toLowerCase()`` makes."""
+    return title.upper().lower()
+
+
 def copy_title(title: str, taken: set[str]) -> str:
     """``title (n)``, with the lowest ``n`` from 1 that is not in ``taken`` (letter case aside), within a card
     title's limit."""
-    taken = {name.casefold() for name in taken}
+    taken = {fold(name) for name in taken}
     limit = game_card.LIMITS["title"][1]
     for number in itertools.count(1):
         suffix = f" ({number})"
         candidate = title.strip()[: limit - len(suffix)].rstrip() + suffix
-        if candidate.casefold() not in taken:
+        if fold(candidate) not in taken:
             break
     return candidate
 
@@ -185,7 +192,7 @@ def _renamed(title: str, chosen: str | None, registry, games: Path) -> str:
     titles = set(_library_games(registry).values())
     if chosen is None:
         return copy_title(title, titles | _folders(games))
-    if chosen.casefold() in {name.casefold() for name in titles}:
+    if fold(chosen) in {fold(name) for name in titles}:
         raise InstallError("TITLE_TAKEN", TITLE_TAKEN)
     return chosen
 

@@ -13,6 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 from backend.library import deletion, game_card, install_conflict, installs, layout, release  # noqa: E402 - the repository root goes on sys.path first
 from backend.library.install_conflict import Conflict  # noqa: E402
 from backend.library.installs import InstallError  # noqa: E402
+from backend.library.project import game_id  # noqa: E402
 from backend.system import paths  # noqa: E402
 from tests.backend.library.delete_case import DeleteCase  # noqa: E402
 from tests.support import make_game_repo  # noqa: E402
@@ -104,11 +105,14 @@ class Renaming(ConflictCase):
         self.assertEqual(game_card.load(Path(done["root"]))["title"], "Comet Drift")
         self.assertEqual(self.visible(), [self.games / "Comet Drift", self.games / "Space Game"])
         offer = self.inspect(self.elsewhere)["conflict"]["rename"]
-        self.assertEqual(offer["title"], "Space Game (1)")
-        self.assertEqual([game["title"] for game in offer["taken"]], ["Comet Drift", "Space Game"])
+        taken = [
+            {"id": game_id(done["root"]), "title": "Comet Drift"},
+            {"id": self.holder["id"], "title": "Space Game"},
+        ]
+        self.assertEqual(offer, {"title": "Space Game (1)", "taken": taken})
 
     def test_a_title_another_library_game_has_is_refused_and_changes_nothing(self):
-        for title in ("Space Game", "space GAME"):
+        for title in ("Space Game", "space GAME", "SPACE GAME"):
             conflict = Conflict("rename", self.holder["id"], title=title)
             with self.subTest(title=title):
                 self.refused("TITLE_TAKEN", lambda conflict=conflict: self.install(self.elsewhere, conflict))
@@ -123,6 +127,10 @@ class Renaming(ConflictCase):
         taken = {"Space Game", "space game (1)", "Space Game (3)"}
         self.assertEqual(install_conflict.copy_title("Space Game", taken), "Space Game (2)")
         self.assertEqual(install_conflict.copy_title("A" * 60, set()), "A" * 56 + " (1)")
+
+    def test_letter_case_is_set_aside_as_the_page_sets_it_aside(self):
+        self.assertEqual(install_conflict.fold("Straße"), install_conflict.fold("STRASSE"))
+        self.assertEqual(install_conflict.copy_title("Kır", {"KIR (1)"}), "Kır (2)")  # the page folds ı to i too
 
 
 class Overwriting(ConflictCase):

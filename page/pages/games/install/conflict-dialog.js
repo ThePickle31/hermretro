@@ -4,8 +4,9 @@
 // (a title another library game has is refused); Skip installs nothing. The card sends the choice with the install
 // as `conflict` ({ choice, holder, revision?, title? }): the plan's revision, so a game that changed since is refused,
 // and Rename's title.
-import { Button, Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, host, Input, jsx, jsxs, useState } from '#sdk'
+import { Button, Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, host, Input, jsx, jsxs, useEffect, useState } from '#sdk'
 import { callStudioOnly, studioError } from '#app/backend.js'
+import { on } from '#app/events.js'
 import { RPC_GAME_DELETE } from '#app/rpc.js'
 import { Working } from '#shared/ui/working.js'
 
@@ -24,7 +25,7 @@ function blocker(plan) {
 
 const TITLE_LIMIT = 60 // a game card's title (game_card.LIMITS)
 
-// Letter case aside, as the backend's casefold compares (`ß` is `ss`).
+// Letter case aside, as the backend compares (install_conflict.fold: `ß` is `ss`, `ı` is `i`).
 const fold = text => text.toUpperCase().toLowerCase()
 
 /** Why Rename cannot install as `title` now (longer than a card's title, in code points as the backend counts, or
@@ -62,15 +63,26 @@ function Changes({ changes, plan }) {
   })
 }
 
-/** `mode` (the install asked for; null: closed). `games`: the shelf's, so a game deleted since the Read no longer
- *  takes its title. `onChoose(conflict)` installs with that choice. */
-export function ConflictDialog({ conflict, games, mode, onChoose, onClose }) {
+/** `mode` (the install asked for; null: closed). `onChoose(conflict)` installs with that choice. */
+export function ConflictDialog({ conflict, mode, onChoose, onClose }) {
   // null: Overwrite, Rename or Skip; { plan: null }: Overwrite's plan being read; { plan }: Overwrite's confirmation;
   // { title }: Rename's title being typed.
   const [step, setStep] = useState(null)
   const { holder, rename } = conflict
   const changes = mode ? conflict.changes?.[mode] : null
   const plan = step?.plan
+  // The library ids of the games deleted since the Read (games.removed, everything): their titles are free again.
+  const [gone, setGone] = useState(() => new Set())
+
+  useEffect(
+    () =>
+      on('games.removed', removed => {
+        if (removed?.part === 'everything') {
+          setGone(current => new Set(current).add(removed.id))
+        }
+      }),
+    []
+  )
 
   const close = () => {
     setStep(null)
@@ -151,8 +163,7 @@ export function ConflictDialog({ conflict, games, mode, onChoose, onClose }) {
 
   const renaming = () => {
     const title = step.title.trim()
-    const shelf = new Set(games.map(game => game.id))
-    const why = titleBlocker(title, rename.taken.filter(game => shelf.has(game.id)).map(game => game.title))
+    const why = titleBlocker(title, rename.taken.filter(game => !gone.has(game.id)).map(game => game.title))
     const ready = Boolean(title) && !why
     const submit = () => {
       if (ready) {
