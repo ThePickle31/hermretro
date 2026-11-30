@@ -55,11 +55,11 @@ export const BUILD_EVENTS = [
   ...HELPER_EVENTS
 ]
 
-// The helper whose own chat is open beside the Build chat: { stored, key } (a helper's key from
-// transcript/helpers/helper-groups.js), or null.
+// The helper whose own chat is open beside the Build chat, or null: { stored, key, id, spawn, index } of a helper from
+// transcript/helpers/helper-groups.js (`isPicked` finds it again after the transcript is read again; `key` mounts it).
 export const BUILD_HELPER_PANEL = atom(null)
 
-export const openHelperPanel = (stored, key) => BUILD_HELPER_PANEL.set({ stored, key })
+export const openHelperPanel = (stored, { key, id, spawn, index }) => BUILD_HELPER_PANEL.set({ stored, key, id, spawn, index })
 export const closeHelperPanel = () => BUILD_HELPER_PANEL.set(null)
 
 export const newId = () => (typeof randomUuid === 'function' ? randomUuid() : globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(16).slice(2)}`)

@@ -278,6 +278,8 @@ export function reduceChat(chat, event) {
 
     case 'tool.complete': {
       const calls = unwrapCalls(payload.tool_id || `t${now}`, String(payload.name ?? ''), payload.args)
+      // The result is one step's own when the call is that step alone: a live step's id is the gateway's, a history
+      // step keeps the gateway's as `gatewayId` (an outer batch's id is never a member's).
       const done = tool => ({
         ...tool,
         args: tool.args ?? stepArgs(payload.args),
@@ -287,7 +289,7 @@ export function reduceChat(chat, event) {
         finishedAt: now,
         duration: typeof payload.duration_s === 'number' ? payload.duration_s : tool.startedAt ? (now - tool.startedAt) / 1000 : null,
         image: typeof payload.image_path === 'string' ? payload.image_path : null,
-        info: stepInfo(tool.name, payload.result, tool.id === payload.tool_id || (!payload.tool_id && calls.length === 1)),
+        info: stepInfo(tool.name, payload.result, (tool.gatewayId ?? tool.id) === payload.tool_id || (!payload.tool_id && calls.length === 1)),
         progress: null
       })
       const updated = updateTool(chat, payload.tool_id, done)

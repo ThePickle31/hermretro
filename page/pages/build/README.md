@@ -78,8 +78,8 @@ what it was.
 |---|---|
 | Helpers per conversation (`chat.helpers`, by subagent id): `subagent.*` events (`HELPER_EVENTS`, in `BUILD_EVENTS`), the `subagent.list` roster, a spawn's result, the completion message | `chat/helpers.js` (pure), folded by `chat/reducer.js` |
 | The roster (only when a stored spawn may still run: its step runs, or a task it started has no completion yet), Stop (`subagent.interrupt`), a helper's transcript (`session.transcript` with `subagent_id`) | `chat/helper-actions.js` |
-| Which helper's panel is open (`BUILD_HELPER_PANEL`) | `chat/store.js` |
-| A turn's group (each spawn's helpers keyed by its step; live state, completions by delegation or unit id, result, refusals; newest spawn first); a spawn nothing is known about keeps its step row | `transcript/helpers/helper-groups.js` |
+| Which helper's panel is open (`BUILD_HELPER_PANEL`: its subagent id, else its spawn and task, so a reconnect's reread transcript finds it again) | `chat/store.js` |
+| A turn's group (each spawn's helpers keyed by its step, oldest spawn first; live state, completions by delegation or unit id, result, refusals; a live helper joins the newest spawn that matches it, by the id a spawn named it with, never a refused task); a spawn nothing is known about keeps its step row | `transcript/helpers/helper-groups.js` |
 | The group, row, card, completion row, waiting line and their words | `transcript/helpers/` (`HELPERS_CSS`) |
 | The panel, one per helper: its transcript read again every few seconds while it works (a failed read too; only a Hermes without the read stops it), from the start after a reconnect | `helper-panel.js` (`HELPER_PANEL_CSS`) |
 

@@ -8,6 +8,7 @@ registerAliases()
 const { historyItems } = await import('#pages/build/chat/history.js')
 const { reduceChat } = await import('#pages/build/chat/reducer.js')
 const { buildHistory, deriveTurns } = await import('#pages/build/transcript/turns.js')
+const { snapshotFor } = await import('#pages/build/build-snapshots.js')
 
 const rom = 'chromatic_rom_build'
 const deferred = { name: 'tool_call', args: { calls: [{ name: rom, arguments: {} }] } }
@@ -182,4 +183,26 @@ test('a wrapped compact resume row with no outcome evidence is an unknown build'
   assert.equal(stepsFor(items)[0].state, 'unknown')
   assert.equal(buildsFor(items)[0].state, 'unknown')
   assert.deepEqual(buildsFor(items)[0].resultCall, { id: callId, timestamp: 2 })
+})
+
+test('a ROM build that finishes after Build attaches keeps its reference; a batch member still never takes the outer one', () => {
+  const direct = { id: callId, function: { name: rom, arguments: '{}' } }
+  const wrapped = { id: callId, function: { name: 'tool_call', arguments: JSON.stringify(deferred.args) } }
+  const batch = { id: callId, function: { name: 'tool_call', arguments: JSON.stringify({ calls: [deferred.args.calls[0], { name: 'read_file' }] }) } }
+  const finishLive = call => {
+    const items = historyItems([{ role: 'user', text: 'Build the game', timestamp: 1 }, { role: 'assistant', tool_calls: [call], timestamp: 2 }], true)
+    const outer = call.function.name
+
+    return reduceChat({ items, busy: true, turn: null }, { type: 'tool.complete', payload: { tool_id: callId, name: outer, args: call.function.arguments, result: { buildRef: ref } } })
+  }
+
+  for (const call of [direct, wrapped]) {
+    const chat = finishLive(call)
+
+    assert.deepEqual(stepsFor(chat.items).map(step => step.state), ['done'])
+    assert.equal(buildsFor(chat.items)[0].buildRef, ref)
+    assert.deepEqual(snapshotFor(buildsFor(chat.items)[0], [{ id: 7, buildRefs: [ref] }]), { id: '7', buildRef: ref }, 'Restore finds it')
+  }
+
+  assert.equal(buildsFor(finishLive(batch).items)[0].buildRef, null)
 })

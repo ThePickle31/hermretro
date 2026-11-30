@@ -15,7 +15,7 @@ export function HelperNotice({ notice, at, stored }) {
       helper: { status: notice.outcome, title, tail: [] },
       line: notice.line ?? '',
       now: 0,
-      onOpen: notice.key && stored ? () => openHelperPanel(stored, notice.key) : null,
+      onOpen: notice.helper && stored ? () => openHelperPanel(stored, notice.helper) : null,
       time: timeOfDay(at),
       title
     })

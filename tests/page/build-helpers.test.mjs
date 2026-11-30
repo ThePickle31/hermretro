@@ -162,8 +162,8 @@ test('from history, the completion opens its own turn and is never a message of 
   const { helpers } = byTurn.get(turns[0].key)
 
   assert.deepEqual(helpers.map(helper => helper.status), ['done', 'done', 'failed'])
-  assert.equal(byTurn.get(turns[1].key).notice.key, helpers[0].key)
-  assert.equal(findHelper(byTurn, helpers[1].key).id, 'sa-1')
+  assert.equal(byTurn.get(turns[1].key).notice.helper.key, helpers[0].key)
+  assert.equal(findHelper(byTurn, helpers[1]).id, 'sa-1')
 })
 
 test('live, the completion’s turn starts with its row; a queued completion never waits as a user message', () => {
@@ -201,6 +201,37 @@ test('a batch Hermes partly refused joins each id to the task it started, and th
   assert.deepEqual(first.helpers.map(helper => [helper.id, helper.status]), [[null, 'failed'], ['sa-1', 'unknown'], ['sa-2', 'unknown']])
   assert.equal(first.helpers[0].summary, 'No route for this model')
   assert.equal(helpersMayRun(historyItems(spawnHistory(partial))), true)
+})
+
+const refusedFirst = { ...dispatched, count: 1, goals: [GOALS[1], GOALS[1]], subagent_ids: ['sa-1'], refused: [{ task_index: 0, status: 'error', error: 'No route for this model' }] }
+const runningRoster = ids => rosterHelpers({}, ids.map(index => ({ subagent_id: `sa-${index}`, goal: GOALS[index], delegation_id: 'dl-1', status: 'running' })))
+
+test('a refused task never takes its running sibling of the same goal; a named helper is its own task’s only', () => {
+  const twice = { tasks: [{ goal: GOALS[1] }, { goal: GOALS[1] }] }
+  const { first } = turnHelpers(historyItems(spawnHistory(refusedFirst, twice)), runningRoster([1]))
+
+  assert.deepEqual(first.helpers.map(helper => [helper.id, helper.status, helper.live]), [[null, 'failed', false], ['sa-1', 'working', true]])
+
+  // A later spawn of the same goal, still starting, never takes the helper the first one named.
+  const again = [...spawnHistory(dispatched), { role: 'assistant', content: '', timestamp: 4, tool_calls: [toolCall('d2', 'delegate_task', { goal: GOALS[1] })] }]
+  const both = turnHelpers(historyItems(again, true), runningRoster([1])).first
+
+  assert.deepEqual(both.helpers.map(helper => [helper.id, helper.live]), [['sa-0', false], ['sa-1', true], ['sa-2', false]])
+})
+
+test('the open panel’s helper is found again when the transcript is read again (a reconnect)', () => {
+  const live = result => reduceChat(liveChat(), { type: 'tool.complete', payload: { turn_id: 'T1', tool_id: 'd1', name: 'delegate_task', result: JSON.stringify(result) } })
+  const reread = result => turnHelpers(historyItems(spawnHistory(result))).byTurn
+  const named = turnHelpers(live(dispatched).items).first.helpers[1]
+
+  assert.equal(findHelper(reread(dispatched), named)?.id, 'sa-1', 'by its subagent id')
+
+  // A helper with no id: by its spawn and task, though its step's id is a history one now.
+  const unnamed = turnHelpers(live(refusedFirst).items).first.helpers[0]
+  const found = findHelper(reread(refusedFirst), unnamed)
+
+  assert.deepEqual([found?.index, found?.status], [0, 'failed'])
+  assert.notEqual(found.key, unnamed.key)
 })
 
 test('a foreground spawn’s helpers keep their keys when its result comes, so an open panel stays', () => {
@@ -247,7 +278,7 @@ test('an early failure of one task is that task’s word only: its siblings may 
   const { helpers } = byTurn.get(turns[0].key)
 
   assert.deepEqual(helpers.map(helper => helper.status), ['unknown', 'unknown', 'failed'])
-  assert.equal(byTurn.get(turns[1].key).notice.key, helpers[2].key, 'the row opens the helper it names')
+  assert.equal(byTurn.get(turns[1].key).notice.helper.key, helpers[2].key, 'the row opens the helper it names')
 })
 
 test('a split spawn’s unit completions settle their own tasks', () => {
@@ -259,7 +290,7 @@ test('a split spawn’s unit completions settle their own tasks', () => {
 
   assert.deepEqual(helpers.map(helper => helper.status), ['unknown', 'done', 'failed'])
   assert.equal(helpers[1].summary, 'Three letters, each with its two-symbol address')
-  assert.equal(byTurn.get(turns[1].key).notice.key, helpers[1].key)
+  assert.equal(byTurn.get(turns[1].key).notice.helper.key, helpers[1].key)
   assert.equal(helpersMayRun(items), true, 'the first unit has not reported')
 })
 

@@ -109,12 +109,12 @@ function transcriptBlocks(items, root) {
   return blocks
 }
 
-export function HelperPanel({ chat, stored, helperKey }) {
+export function HelperPanel({ chat, stored, picked }) {
   const root = useContext(AssetGame)
   const items = chat?.items
   const helpers = chat?.helpers
   const turns = useMemo(() => deriveTurns(items ?? []), [items])
-  const helper = useMemo(() => findHelper(helperGroups(turns, helpers), helperKey), [turns, helpers, helperKey])
+  const helper = useMemo(() => findHelper(helperGroups(turns, helpers), picked), [turns, helpers, picked])
   const working = helper?.status === 'working'
   const now = useNow(working)
   const rows = useHelperTranscript(stored, chat?.runtime ?? null, helper?.id ?? null, working)

@@ -4,6 +4,7 @@ import { Codicon, jsx, jsxs, useState, useValue } from '#sdk'
 import { BUILD_HELPER_PANEL, openHelperPanel } from '#pages/build/chat/store.js'
 import { useNow } from '#shared/ui/time.js'
 import { HelperAvatar } from './helper-avatar.js'
+import { isPicked } from './helper-groups.js'
 import { HelperRow } from './helper-row.js'
 import { elapsedWords, groupElapsed } from './helper-words.js'
 
@@ -30,8 +31,8 @@ export function HelperGroup({ helpers, stored }) {
     jsx(HelperRow, {
       helper,
       now,
-      onOpen: () => openHelperPanel(stored, helper.key),
-      selected: panel?.stored === stored && panel.key === helper.key
+      onOpen: () => openHelperPanel(stored, helper),
+      selected: panel?.stored === stored && isPicked(panel, helper)
     }, helper.key)
   )
 

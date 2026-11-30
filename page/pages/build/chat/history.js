@@ -57,8 +57,10 @@ export function historyItems(messages, running = false) {
     tools.clear()
   }
 
+  // `id` is the step's display key; `gatewayId` the gateway's id for this one call (a batch member's is `id:index`),
+  // so a running step's completion knows it is this exact call's.
   const addTool = (call, at) => {
-    const tool = { id: `history-${stepCount++}`, name: call.name, args: stepArgs(call.args), report: reportOf(call.name, call.args), state: call.name === ROM_BUILD_TOOL ? 'unknown' : 'done', startedAt: at }
+    const tool = { id: `history-${stepCount++}`, gatewayId: call.id, name: call.name, args: stepArgs(call.args), report: reportOf(call.name, call.args), state: call.name === ROM_BUILD_TOOL ? 'unknown' : 'done', startedAt: at }
     const last = items[items.length - 1]
 
     if (last?.kind === 'tools') {
