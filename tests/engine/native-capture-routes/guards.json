@@ -935,6 +935,22 @@
           "savedBytes": 0,
           "closing": true,
           "revoked": true,
+          "previewCacheMetrics": {
+            "clock": "service-performance-now",
+            "clockAlignment": "not-aligned-to-browser-or-native",
+            "nativeSessionId": "<native-session>",
+            "connectionId": "<connection>",
+            "endReason": "shutdown-started",
+            "scope": "single-connection service preview cache; window edges are censored; sequence gaps are encoded previews not observed in this cache, not source drops",
+            "publicationRatesFps": {},
+            "timings": {
+              "status": {},
+              "acquisition": {},
+              "fileRead": {},
+              "poll": {}
+            },
+            "timingScope": "status and poll include only connected, enabled cycles with an observed status frame; disabled, disconnected, pre-first-frame, failed-status and skipped-busy cycles are excluded. Status includes helper IPC and parsing; acquisition includes helper acquire, verified file read, and lease release; fileRead is its verified-read subset; poll covers the full included service cycle"
+          },
           "selectionEvidence": "Native device labels and source timestamps; cartridge ROM and game render FPS are not authenticated."
         }
       }

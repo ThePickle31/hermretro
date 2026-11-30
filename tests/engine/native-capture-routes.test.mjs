@@ -64,6 +64,9 @@ test("the session's view refuses what is not a same-origin request for the curre
   const { inventoryId } = service.status().devices;
   s.add("connect", await control({ action: "connect", inventoryId, selection: VIDEO }));
   s.add("enable on Linux", await control({ action: "enable" }));
+  // The service's own poll measures the connection once it sees a frame: closed before that, it would have nothing to
+  // report, and when it does depends on the poll's timing.
+  await until(() => service.status().previewCacheMetrics, "the poll to see a frame");
   s.add("close", await control({ action: "close" }));
   await until(() => !service.status().active, "the session to close");
   s.add("after closing", service.status());
