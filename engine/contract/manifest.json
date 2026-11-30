@@ -1,11 +1,11 @@
 {
  "manifest_schema": 1,
  "package_name": "hermretro-engine",
- "package_version": "2.0.45",
+ "package_version": "2.0.48",
  "distribution_directory_name": "engine",
  "file_count": 421,
  "symlink_count": 0,
- "total_bytes": 32344998,
+ "total_bytes": 32346063,
  "suffix_counts": {
   ".js": 235,
   ".md": 60,
@@ -26,7 +26,7 @@
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "80997be51fee37e4a9390aca8fe7a95c441cae75120925e744358a1a09a8ed8d",
+ "aggregate_sha256": "4ab381bd5033a17099311a533531794706f0cf4042a1dd990fa4cd5a47512599",
  "entries": [
   {
    "path": "LICENSE",
@@ -115,9 +115,9 @@
   {
    "path": "dist/server.js",
    "type": "file",
-   "size": 2644657,
+   "size": 2644750,
    "mode": "0o644",
-   "sha256": "97f6ece1211505707b64bdd7953db974b6fef98028f69f949f5c5f58e8f03bc2"
+   "sha256": "b7a1b76dff78deaa3a7cbfc3bf45cd7d786c24c686b90625e0eb2424c8bbae66"
   },
   {
    "path": "docs/agent-guide.md",
@@ -1020,7 +1020,7 @@
    "type": "file",
    "size": 2866,
    "mode": "0o644",
-   "sha256": "aeb93da037f8cf0ad455e9c7ceaf0d80a0f875b556fe1fd6062041e8d0b77e4d"
+   "sha256": "b152f21a301ec3f8d94bf675620716145ece8b0b5711c5011fc455bdf92cd40f"
   },
   {
    "path": "scripts/chromatic-runtime.mjs",
@@ -1060,9 +1060,9 @@
   {
    "path": "scripts/emulator_worker.py",
    "type": "file",
-   "size": 178349,
+   "size": 178965,
    "mode": "0o755",
-   "sha256": "cb5d4c43b343297a3810a6ce8c5390460cd523c5ff78f67d47b505a5f58d85f1"
+   "sha256": "e945610c4fe51cbc5d0c18af0546bd180d34cc143092c48127061eab514dd70b"
   },
   {
    "path": "scripts/node-releases.tsv",
@@ -1809,9 +1809,9 @@
   {
    "path": "src/device-capture/linux-helper.js",
    "type": "file",
-   "size": 20509,
+   "size": 20716,
    "mode": "0o644",
-   "sha256": "52c0332946986738919684191e939d430bcd239ccff0d059d6c2da3cb31314db"
+   "sha256": "ebdcd9d047ba2d403cbe0217f8b5d03da98d1e1e1a7e669613a641c5e54e7d86"
   },
   {
    "path": "src/device-capture/linux-packet-stats.js",
@@ -2831,9 +2831,9 @@
   {
    "path": "src/web-annotations/view-colors.js",
    "type": "file",
-   "size": 5716,
+   "size": 5865,
    "mode": "0o644",
-   "sha256": "7447cc603f60ea7f3b3724241aec74cd049572235b885ce50cd91def5a7aa9b1"
+   "sha256": "20ddc3534f1b667818263d54df78ced521123a1a7c5e816af7f13d66c18f3738"
   },
   {
    "path": "src/web-annotations/view-elements.js",

@@ -13,11 +13,11 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 from backend.hermes import host as hermes_host  # noqa: E402 - the repository root goes on sys.path first
-from backend.library import delete_records, deletion, install_updates, layout, play  # noqa: E402
+from backend.library import delete_records, deletion, install_updates, installs, layout, play  # noqa: E402
 from backend.library.install_locks import SwapError, id_lock  # noqa: E402
-from backend.system import trash  # noqa: E402
+from backend.system import paths, trash  # noqa: E402
 from tests.backend.library.delete_case import DeleteCase  # noqa: E402
-from tests.support import bind_before, make_installed_game, make_library_game  # noqa: E402
+from tests.support import bind_before, make_game_repo, make_installed_game, make_library_game  # noqa: E402
 
 
 class Everything(DeleteCase):
@@ -52,6 +52,16 @@ class Everything(DeleteCase):
         self.assertEqual(done["trashed"], [str(slot), str(root)])  # the previous version first
         self.assertFalse(slot.exists())
         self.assertNotIn(identity, install_updates.read())
+
+    def test_delete_removes_only_the_matching_games_review(self):
+        game, root = make_installed_game(self.home)
+        cache = paths.install_review_dir()
+        [matching] = cache.glob("*.zip")
+        _, other = make_game_repo(self.home.base, "another", identifier="cd" * 16)
+        installs.inspect(other, registry=self.registry, allow_local=True)
+        [unrelated] = set(cache.glob("*.zip")) - {matching}
+        self.delete(game, root, "everything")
+        self.assertEqual(list(cache.glob("*.zip")), [unrelated])
 
     def test_the_folder_name_is_not_free_until_the_records_are_gone(self):
         game, root = make_library_game(self.home)

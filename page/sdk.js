@@ -28,5 +28,5 @@ export {
   useTheme,
   useValue
 } from '@hermes/plugin-sdk'
-export { createContext, memo, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
+export { createContext, memo, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 export { jsx, jsxs } from 'react/jsx-runtime'
