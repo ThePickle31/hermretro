@@ -43,7 +43,7 @@ import os
 from pathlib import Path
 
 from ..system import trash
-from . import delete_chats, delete_records, install_previous, layout, ownership, play, release
+from . import delete_chats, delete_records, install_previous, install_stage, layout, ownership, play, release
 from .install_locks import games_lock
 from .install_swap import reserve
 
@@ -225,6 +225,7 @@ def delete(
         else:
             _move(moving, trashed, part)
             unfinished = delete_records.forget(identifier, root, part, registry, **facts)
+        install_stage.forget(facts["identity"])
         deleted, left = delete_chats.delete(now["chats"]) if part != "game" else ([], [])
     result = {"part": part, "trashed": trashed, "deleted": deleted, "kept": [chat["ids"] for chat in now["kept"]]}
     chats_left = f"{len(left)} of its chats could not be deleted. Delete them from the sidebar."
