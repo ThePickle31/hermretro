@@ -355,7 +355,7 @@ test("choosing between two Chromatics, and one that has expired", async (t) => {
 });
 
 test("the ways a write ends, and the error copied", async (t) => {
-  const { browser, route, s, read, click, reopen, element, scanned, opened } = await mounted(t, {
+  const { browser, route, s, read, click, reopen, element, polled, scanned, opened } = await mounted(t, {
     state: { devices: [DEVICE] },
   });
   const request = { requestId: "44444444-4444-4444-8444-444444444444" };
@@ -379,7 +379,8 @@ test("the ways a write ends, and the error copied", async (t) => {
   await read("the error copied");
   s.add("copied", browser.copied.map((text) => JSON.parse(text)));
   click('[data-action="dismiss-failure"]');
-  await until(() => !element("dialog").open, "the panel to close");
+  // Closed, the panel goes back to watching for the device: a task after it closes.
+  await polled("observe");
   await read("Dismiss: the panel closed, the preview's list cleared");
   route.state = failed({
     diagnostics: { processCompletion: "closed", commands: [{ ...COMMAND, vendorCode: "feature.developer_mode_required" }] },
