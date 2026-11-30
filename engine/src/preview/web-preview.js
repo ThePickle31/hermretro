@@ -15,7 +15,8 @@ import {
   verifyAssetPath,
   copyStatus,
 } from "./web-preview-common.js";
-import { prepareAnnotations } from "./web-preview-annotations.js";
+import { ANNOTATION_FILES, prepareAnnotations } from "./web-preview-annotations.js";
+import { readBrowserFiles } from "./browser-files.js";
 import { serveAsset } from "./web-preview-router.js";
 function recordingResult(value, active) {
   if (!value || typeof value !== "object") return value;
@@ -77,12 +78,20 @@ export class WebPreviewService {
   #isProjectSelected;
   #serveDeviceView;
   #deviceCaptureAvailability;
+  #scripts;
   constructor(options = {}) {
     this.#platform = options.platform ?? process.platform;
     this.#flash = options.chromatic ? new PreviewFlashControl(options.chromatic) : undefined;
     this.#isProjectSelected = options.isProjectSelected ?? (() => true);
     this.#serveDeviceView = options.serveDeviceView;
     this.#deviceCaptureAvailability = options.deviceCaptureAvailability;
+    // The player's scripts, read now (as the server starts) and served as read for the life of the process.
+    if (options.assetsRoot !== undefined)
+      this.#scripts = readBrowserFiles(options.assetsRoot, ANNOTATION_FILES, this.#platform);
+  }
+  /** The player's scripts as the service read them when it was made: a promise of a `Map` from each name to its bytes. */
+  get scripts() {
+    return this.#scripts;
   }
   status() {
     if (this.#active === null) return null;
@@ -266,6 +275,7 @@ export class WebPreviewService {
           : await prepareAnnotations(
               root,
               annotations,
+              this.#scripts,
               this.#platform,
               !!this.#flash,
               !!this.#serveDeviceView,

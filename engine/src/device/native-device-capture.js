@@ -1,6 +1,5 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import { createServer } from "node:http";
-import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { z } from "zod";
 import { PreviewCaptureStore } from "../preview/web-preview-captures.js";
@@ -10,6 +9,7 @@ import { NativeHelperError } from "../device-capture/native-helper.js";
 import { NativeCaptureFiles, readBoundedCaptureAsset } from "../device-capture/native-files.js";
 import { nativeInventorySchema, nativeStatusSchema } from "../device-capture/native-protocol.js";
 import { deviceArtworkFile } from "../preview/web-preview-annotations.js";
+import { readBrowserFiles } from "../preview/browser-files.js";
 import { HttpError, json } from "./native-capture-http.js";
 import { readImage, wakeFrameWaiters } from "./native-capture-frames.js";
 import { CaptureDisabledError, connectDevice, startRecording } from "./native-capture-control.js";
@@ -32,6 +32,8 @@ export class NativeDeviceCaptureService {
   #view = new NativeCaptureView(this);
   constructor(options) {
     this.options = options;
+    // The capture page's scripts, read now (as the server starts) and served as read for the life of the process.
+    this.scripts = readBrowserFiles(options.assetsRoot, ASSETS, options.platform ?? process.platform);
   }
   get permissionRequired() {
     return (this.options.platform ?? process.platform) !== "linux";
@@ -117,8 +119,7 @@ export class NativeDeviceCaptureService {
     this.opening = true;
     try {
       if (!this.options.isSelected(projectRoot, generation)) throw new Error("Select a project first.");
-      const assets = new Map();
-      for (const name of ASSETS) assets.set(name, await readFile(path.join(this.options.assetsRoot, name)));
+      const assets = new Map(await this.scripts);
       const artRoot = this.options.deviceAssetsRoot ?? path.resolve(this.options.assetsRoot, "../assets/devices");
       for (const name of DEVICE_CAPTURE_IMAGES) {
         const data = await readBoundedCaptureAsset(

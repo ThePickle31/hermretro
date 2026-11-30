@@ -3,11 +3,9 @@ import { z } from "zod";
 import { doctor } from "../build/build.js";
 import { webBuildFailureResult, buildWeb } from "../build/web-build.js";
 import { nativeSelectionSchema } from "../device-capture/native-protocol.js";
-import { enginePath } from "../engine-root.js";
 import { closeSession, reachOutside, updateExisting } from "./annotations.js";
 import { boundedPath, emptyInput } from "./schemas.js";
 
-const WEB_ANNOTATION_ASSETS = enginePath("src/web-annotations/");
 const webBuildInput = z
   .object({
     outputPath: boundedPath
@@ -305,7 +303,6 @@ export function registerWebTools(server, context) {
           try {
             if (!built.exportIdentity) throw new Error("The browser export has no verified cartridge identity.");
             preview = await webPreview.start(built.outputPath, {
-              assetsRoot: WEB_ANNOTATION_ASSETS,
               deviceAssetsRoot,
               romPath: built.exportIdentity.rom.path,
               romSha256: built.exportIdentity.rom.sha256,

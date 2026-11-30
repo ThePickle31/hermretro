@@ -1,22 +1,15 @@
 // The player page a preview serves: its scripts (ANNOTATION_FILES, served flat from web-annotations/), the device's
 // artwork, and the game's own page with them put in.
-import {
-  verifyAssetPath,
-  pathsMatch,
-  MAX_PATH_SEGMENTS,
-  PLAYER_MOUNT,
-  ANNOTATION_MOUNT,
-} from "./web-preview-common.js";
-import { open, realpath, lstat } from "node:fs/promises";
-import { constants } from "node:fs";
-import { isPathWithinRoot, assertSafePlatformPath } from "../platform.js";
+import { MAX_PATH_SEGMENTS, PLAYER_MOUNT, ANNOTATION_MOUNT } from "./web-preview-common.js";
+import { assertSafePlatformPath } from "../platform.js";
 import path from "node:path";
 import { createHash, randomBytes } from "node:crypto";
 import { PreviewStateStore } from "./web-preview-states.js";
 import { PreviewCaptureStore } from "./web-preview-captures.js";
 import { PreviewPlayerControl } from "./web-preview-player.js";
-const MAX_ANNOTATION_FILE_BYTES = 1024 * 1024;
-const ANNOTATION_FILES = [
+import { readAnnotationFile } from "./browser-files.js";
+/** The player page's scripts, by the names it serves them under. */
+export const ANNOTATION_FILES = [
   "bridge.js",
   "native.js",
   "targets.js",
@@ -71,63 +64,8 @@ const DEVICE_IMAGES = [
 ].map((color) => `chromatic-${color}.${color === "supply-co" ? "png" : "webp"}`);
 export const deviceArtworkFile = (filename) => filename.replace(/^chromatic-([a-z0-9-]+)\.(webp|png)$/, "$1/skin.$2");
 const MAX_DEVICE_IMAGE_BYTES = 3 * 1024 * 1024;
-async function readAnnotationFile(root, relative, platform, maximum = MAX_ANNOTATION_FILE_BYTES) {
-  const filename = await verifyAssetPath(root, relative, platform);
-  if (filename === null) throw new Error(`Annotation input must be a canonical regular file: ${relative}`);
-  // Nonblocking open also prevents a regular file swapped for a FIFO from
-  // holding startup before the descriptor's type can be checked.
-  const handle = await open(
-    filename,
-    constants.O_RDONLY | (platform === "win32" ? 0 : constants.O_NOFOLLOW | constants.O_NONBLOCK),
-  );
-  try {
-    const before = await handle.stat();
-    if (!before.isFile() || !Number.isSafeInteger(before.size) || before.size < 1 || before.size > maximum) {
-      throw new Error(`Annotation input must contain 1–${maximum} bytes: ${relative}`);
-    }
-    // The extra byte detects growth without allowing a replaced or growing file
-    // to turn this bounded startup read into an unbounded allocation.
-    const bytes = Buffer.alloc(before.size + 1);
-    let offset = 0;
-    while (offset < bytes.length) {
-      const { bytesRead } = await handle.read(bytes, offset, bytes.length - offset, offset);
-      if (bytesRead === 0) break;
-      offset += bytesRead;
-    }
-    const after = await handle.stat();
-    const canonical = await realpath(filename);
-    const named = await lstat(filename);
-    if (
-      !pathsMatch(canonical, filename, platform) ||
-      !isPathWithinRoot(root, canonical, platform) ||
-      named.isSymbolicLink() ||
-      !named.isFile() ||
-      before.dev !== named.dev ||
-      before.ino !== named.ino ||
-      offset !== before.size ||
-      after.size !== before.size ||
-      named.size !== before.size ||
-      after.mtimeMs !== before.mtimeMs ||
-      after.ctimeMs !== before.ctimeMs ||
-      named.mtimeMs !== after.mtimeMs ||
-      named.ctimeMs !== after.ctimeMs
-    ) {
-      throw new Error(`Annotation input changed while reading it: ${relative}`);
-    }
-    return bytes.subarray(0, offset);
-  } finally {
-    await handle.close();
-  }
-}
 function annotationContext(options, platform) {
-  if (
-    typeof options !== "object" ||
-    options === null ||
-    typeof options.assetsRoot !== "string" ||
-    !options.assetsRoot.trim()
-  ) {
-    throw new Error("Annotations require a trusted compiled assets directory.");
-  }
+  if (typeof options !== "object" || options === null) throw new Error("Annotations require their options.");
   const { romPath, romSha256, sourceRevision } = options;
   if (
     typeof romPath !== "string" ||
@@ -151,9 +89,15 @@ function annotationContext(options, platform) {
   }
   return { romPath, romSha256: romSha256.toLowerCase(), sourceRevision };
 }
+/**
+ * The page a preview serves with annotations: `scripts`, the player's scripts as the process read them when it started
+ * (`readBrowserFiles` of `ANNOTATION_FILES`, browser-files.js), with the device's artwork and the game's page as they
+ * are now.
+ */
 export async function prepareAnnotations(
   outputRoot,
   options,
+  scripts,
   platform,
   flashEnabled,
   deviceViewEnabled,
@@ -163,20 +107,12 @@ export async function prepareAnnotations(
     ...annotationContext(options, platform),
     ...(options.projectRoot ? { playerPath: PLAYER_MOUNT } : {}),
   };
-  const assetsRoot = path.resolve(options.assetsRoot);
-  if (platform === "win32") assertSafePlatformPath(assetsRoot, platform);
-  const directory = await lstat(assetsRoot);
-  if (
-    !directory.isDirectory() ||
-    directory.isSymbolicLink() ||
-    !pathsMatch(await realpath(assetsRoot), assetsRoot, platform)
-  ) {
-    throw new Error("Annotation assets must use a canonical directory without links or reparse points.");
-  }
+  if (scripts === undefined) throw new Error("Annotations require a trusted compiled assets directory.");
+  const read = await scripts;
   const assets = new Map();
   const assetHashes = [];
   for (const filename of ANNOTATION_FILES) {
-    const bytes = await readAnnotationFile(assetsRoot, filename, platform);
+    const bytes = read.get(filename);
     const sha256 = createHash("sha256").update(bytes).digest("hex");
     assets.set(filename, { bytes, etag: `"sha256-${sha256}"`, contentType: "text/javascript; charset=utf-8" });
     assetHashes.push({ path: filename, sha256 });

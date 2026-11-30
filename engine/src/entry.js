@@ -73,6 +73,7 @@ function createGbStudioServer(options = {}) {
   let closePromise;
   const chromatic = new ChromaticService({ root: session.runtimeRoot, ...options.chromatic });
   const webPreview = new WebPreviewService({
+    assetsRoot: enginePath("src/web-annotations/"),
     chromatic,
     isProjectSelected: (projectRoot) => session.selectedProject?.projectRoot === projectRoot,
     deviceCaptureAvailability: () => deviceCapture.availability(),

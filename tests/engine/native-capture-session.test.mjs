@@ -4,12 +4,16 @@
 // and its permissions, USB audio, timed frames, turning capture off), and the ways a session fails (a frame release not
 // confirmed, a frame from another connection, the helper failing, a partial or conflicting receipt, a selection the
 // session did not list, a shutdown the helper does not confirm, the project deselected, a helper that cannot start, and
-// opening refused). Each scenario's steps are compared with their expected copy in tests/engine/native-capture-session/
+// opening refused), and the page's scripts served as the service read them when it was made. Each scenario's steps are compared with their expected copy in tests/engine/native-capture-session/
 // (expected.mjs).
-import { mkdtemp, realpath, rm } from "node:fs/promises";
+import assert from "node:assert/strict";
+import { cp, mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
+import { fileURLToPath } from "node:url";
+
+import { ASSETS } from "../../engine/src/device/native-capture-view.js";
 
 import { expectedCopies } from "./expected.mjs";
 import { call, captureService, retried, settled, steps, until } from "./native-capture-fixture.mjs";
@@ -281,4 +285,27 @@ test("opening is refused for a project not selected, invalid artwork, and a trac
   s.add("turn the trace off disconnected", await retried(() => settled(service.open(projectRoot, 1, false)), (result) => result.resolved));
   s.add("close", await service.control("close"));
   await s.check("opening");
+});
+
+test("the page serves its scripts as the service read them when it was made, and fails to open without one", async (t) => {
+  const scripts = await realpath(await mkdtemp(path.join(tmpdir(), "native-capture-scripts-")));
+  t.after(() => rm(scripts, { recursive: true, force: true }));
+  const source = fileURLToPath(new URL("../../engine/src/", import.meta.url));
+  for (const name of ASSETS) await cp(path.join(source, name), path.join(scripts, name), { recursive: true });
+  const { service, projectRoot } = await captureService(t, { assetsRoot: scripts });
+  await service.scripts;
+  const client = path.join(scripts, "device-capture/native-client.js");
+  const original = await readFile(client);
+  // The engine's tree updated in place after the service started: the page it serves keeps the scripts it read.
+  await writeFile(client, 'import "./native-client-new.js";\n');
+  await service.open(projectRoot, 1);
+  const served = await call(service, "device-capture/native-client.js", { raw: true });
+  assert.equal(served.status, 200);
+  assert.deepEqual(served.bytes, original);
+  await rm(path.join(scripts, "device-capture/native-page.js"));
+  const missing = await captureService(t, { assetsRoot: scripts });
+  assert.match(
+    (await settled(missing.service.open(missing.projectRoot, 1))).rejected,
+    /^Annotation input must be a canonical regular file: device-capture.native-page\.js$/,
+  );
 });
