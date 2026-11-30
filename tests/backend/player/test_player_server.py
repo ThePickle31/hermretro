@@ -113,6 +113,21 @@ class LoopbackStart(unittest.TestCase):
         status, _headers, _body = fetch(server.base("missing") + "index.html")
         self.assertEqual(status, 404)
 
+    def test_tcp_writes_on_accepted_connections_do_not_wait_for_acknowledgment(self):
+        server = player_server.PlayerServer(lambda _identifier: None)
+        self.addCleanup(server.close)
+        options = []
+        headers = player_server._Handler._headers
+
+        def record(handler, *args, **kwargs):
+            options.append(handler.connection.getsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY))
+            return headers(handler, *args, **kwargs)
+
+        with mock.patch.object(player_server._Handler, "_headers", record):
+            self.assertEqual(fetch(server.url("missing"))[0], 404)
+        self.assertEqual(len(options), 1)
+        self.assertTrue(options[0], "TCP_NODELAY should be enabled on the accepted connection")
+
 
 class PlayerServer(unittest.TestCase):
     def setUp(self):
@@ -135,13 +150,14 @@ class PlayerServer(unittest.TestCase):
     def index(self):
         status, headers, body = fetch(self.server.url(self.gid))
         self.assertEqual(status, 200)
+        self.assert_common_headers(headers)
         html = body.decode()
         context = json.loads(re.search(r'id="codex-web-annotations-context">(.*?)</script>', html).group(1))
         return html, context
 
-    def assert_common_headers(self, headers):
+    def assert_common_headers(self, headers, cache="no-store"):
         self.assertEqual(headers["Access-Control-Allow-Origin"], "*")
-        self.assertEqual(headers["Cache-Control"], "no-store")
+        self.assertEqual(headers["Cache-Control"], cache)
         self.assertEqual(headers["X-Content-Type-Options"], "nosniff")
 
     def test_frame_page_has_shim_first_bootstrap_before_script_and_bridge_last(self):
@@ -157,9 +173,12 @@ class PlayerServer(unittest.TestCase):
         self.assertIn("min(calc((100svh - 136px)*850/1440),calc(100vw - 112px))", html)
         boot = html.index("installInputOwner")
         self.assertLess(html.index('src="js/binjgb.js"'), boot)
-        self.assertLess(boot, html.index('src="js/script.js"'))
+        script = html.index('src="js/script.js?hermretro_asset_sha256=')
+        self.assertLess(boot, script)
+        self.assertLess(html.index('new CustomEvent("hermretro-player-runtime"'), script)
         self.assertIn(f"./codex-annotations/binjgb-{context['runtimeSha256']}.wasm", html)
-        self.assertLess(html.index('src="./codex-annotations/bridge.js"'), html.rindex("</body>"))
+        bridge = re.search(r'src="\./codex-annotations/v-[a-f0-9]{64}/bridge\.js"', html)
+        self.assertLess(bridge.start(), html.rindex("</body>"))
         rom = (self.root / "build/web/rom/test.gbc").read_bytes()
         self.assertEqual(context["romSha256"], hashlib.sha256(rom).hexdigest())
         self.assertEqual(context["romPath"], "rom/test.gbc")
@@ -205,7 +224,7 @@ class PlayerServer(unittest.TestCase):
     def test_engine_modules_wasm_and_device_art(self):
         status, headers, body = fetch(self.url("codex-annotations/bridge.js"))
         self.assertEqual((status, headers["Content-Type"]), (200, "text/javascript; charset=utf-8"))
-        self.assert_common_headers(headers)
+        self.assert_common_headers(headers, cache="private, no-cache")
         status, _headers, body = fetch(self.url("codex-annotations/view.js"))
         self.assertEqual((status, body), (200, (frame.annotations_dir() / "view.js").read_bytes()), "the engine's own")
         status, _headers, body = fetch(self.url("codex-annotations/device-colors.js"))
@@ -229,7 +248,7 @@ class PlayerServer(unittest.TestCase):
         self.assertEqual(fetch(self.url("codex-annotations/chromatic-no-such-skin.webp"))[0], 404)
         status, headers, body = fetch(self.url("js/binjgb.wasm"))
         self.assertEqual((status, headers["Content-Type"]), (200, "application/wasm"))
-        self.assert_common_headers(headers)
+        self.assert_common_headers(headers, cache="private, no-cache")
         wasm_sha = hashlib.sha256(body).hexdigest()
         self.assertEqual(fetch(self.url(f"codex-annotations/binjgb-{wasm_sha}.wasm"))[0], 200)
         self.assertEqual(fetch(self.url(f"codex-annotations/binjgb-{'0' * 64}.wasm"))[0], 404)
@@ -352,7 +371,7 @@ class Pieces(unittest.TestCase):
             (root / "build/web/index.html").write_text("<html><body></body></html>")
             build = frame.game_build(root)
             with self.assertRaises(frame.PlayerError):
-                frame.frame_document(root, build, "0" * 32)
+                frame.frame_document(build, "0" * 32, frame.ANNOTATION_MOUNT)
 
 
 class PlayerRpcs(unittest.TestCase):

@@ -9,6 +9,7 @@ import shutil
 import sys
 import threading
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from unittest import mock
 
@@ -16,9 +17,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 from backend.hermes import api as hermes_api  # noqa: E402 - the repository root goes on sys.path first
 from backend.hermes import host as hermes_host  # noqa: E402
-from backend.library import install_rpcs, jobs  # noqa: E402
+from backend.library import install_rpcs, install_swap, installs, jobs, release  # noqa: E402
 from backend.library import rpcs as library_rpcs  # noqa: E402
-from tests.support import isolated_home, make_installed_game  # noqa: E402
+from tests.support import commit_all, isolated_home, make_game_repo, make_installed_game, make_rom  # noqa: E402
 
 COMMIT = "a" * 40
 INSTALL = {
@@ -131,6 +132,53 @@ class Rpcs(unittest.TestCase):
         options = updated.call_args.kwargs
         self.assertEqual((options["source"], options["commit"], options["mode"]), (INSTALL["source"], COMMIT, "game"))
         self.assertEqual((options["choice"], options["expect"]), ("take_theirs", {"x": 1}))
+
+    def test_update_admission_during_keep_both_uses_the_original_library_path(self):
+        registry = hermes_host._registry()
+        repo, link = make_game_repo(self.home.base / "repos")
+        workers = self.workers.return_value
+        found = installs.inspect(link, registry=registry, allow_local=True)
+        installed = installs.install(
+            found["source"], found["commit"], registry=registry, workers=workers, allow_local=True
+        )
+        root = Path(installed["root"])
+        library_id = registry.game_for_root(str(root))["id"]
+        local = root / "README.md"
+        local.write_text("My edited Space Game.")
+        (repo / "README.md").write_text("Space Game from the author.")
+        tip = commit_all(repo, "New README")
+        update_params = {"requestId": "request-0007", "id": library_id}
+        reviewed_params = {**INSTALL, "requestId": "request-0008", "holder": library_id, "commit": tip}
+        refused = []
+        real_rename = os.rename
+
+        def rename(source, target, *args, **kwargs):
+            if Path(source).name == "incoming" and target == root:
+                self.assertIsNone(registry.get(library_id), "the registry already followed the remix")
+                self.assertFalse(root.exists())
+                for name, params in (("game_update", update_params), ("game_install", reviewed_params)):
+                    refused.append(pool.submit(self.call, name, params).result(timeout=5))
+            return real_rename(source, target, *args, **kwargs)
+
+        with (
+            ThreadPoolExecutor(max_workers=1) as pool,
+            mock.patch.object(install_swap.os, "rename", side_effect=rename),
+        ):
+            done = installs.update(root, workers=workers, registry=registry, choice="keep_both", allow_local=True)
+
+        self.assertEqual([answer["code"] for answer in refused], ["GAME_BUSY", "GAME_BUSY"])
+        self.assertEqual(jobs.status(), [])
+        self.assertEqual(release.installed(root)["commit"], tip)
+        self.assertEqual(local.read_text(), "Space Game from the author.")
+        remix = Path(done["remix"])
+        self.assertEqual((remix / local.name).read_text(), "My edited Space Game.")
+        self.assertEqual((root / release.installed_rom_path(root)).read_bytes(), make_rom())
+        self.assertEqual(registry.get(library_id)["projectRoot"], str(root))
+        self.assertEqual(list(root.parent.glob(".install-*")), [])
+
+        root.rename(self.home.base / "removed")
+        self.assertEqual(self.call("game_update", update_params)["code"], "NO_GAME")
+        self.assertEqual(jobs.status(), [])
 
     def test_the_shelf_shows_each_games_job_and_a_game_away_while_its_job_runs(self):
         identifier, root = make_installed_game(self.home)
