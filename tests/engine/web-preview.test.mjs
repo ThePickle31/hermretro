@@ -85,7 +85,7 @@ test("idle close protects live work and discards only settled stale recording vi
   t.after(() => service.stop());
   await service.start(folder);
   assert.equal(await service.stopIfIdle(), false, "a preview without view tracking has unknown liveness");
-  const projectRoot = path.dirname(project);
+  const projectRoot = await realpath(path.dirname(project));
   const annotations = {
     assetsRoot,
     deviceAssetsRoot: new URL("player/skins/", REPO).pathname,
