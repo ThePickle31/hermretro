@@ -13,6 +13,8 @@ from backend.system import host
 from tests.support import isolated_home
 
 STABLE_BYTES = b"stable" * 1024
+OLD_BYTES = b"old" * 2048
+NEW_BYTES = b"new" * 2048
 
 
 class SnapshotClones(unittest.TestCase):
@@ -27,7 +29,7 @@ class SnapshotClones(unittest.TestCase):
         self.small = self.root / "tile.bin"
         self.small.write_bytes(b"tile")
         self.edited = self.root / "edited.bin"
-        self.edited.write_bytes(b"old")
+        self.edited.write_bytes(OLD_BYTES)
         self.take(1)
         self.enterContext(mock.patch.object(snapshots, "supports_file_clone", return_value=True))
 
@@ -49,7 +51,7 @@ class SnapshotClones(unittest.TestCase):
         return True
 
     def test_only_unchanged_verified_files_of_clone_size_are_cloned(self):
-        self.edited.write_bytes(b"new")
+        self.edited.write_bytes(NEW_BYTES)
         with mock.patch.object(snapshots, "clone_file", side_effect=self.simulate_clone) as clone:
             self.assertEqual(self.take(2, keep=1), {"id": "2", "created": True})
         clone.assert_called_once()
@@ -59,12 +61,12 @@ class SnapshotClones(unittest.TestCase):
         self.stable.write_bytes(b"broken")
         answer = snapshots.restore(self.base, "game", self.root, "2", now_ms=3)
         self.assertNotIn("problems", answer)
-        self.assertEqual(self.edited.read_bytes(), b"new")
+        self.assertEqual(self.edited.read_bytes(), NEW_BYTES)
         self.assertEqual(self.stable.read_bytes(), STABLE_BYTES)
         self.assertEqual(self.small.read_bytes(), b"tile")
 
     def test_unsupported_linux_clone_copies_from_live_files(self):
-        self.edited.write_bytes(b"new")
+        self.edited.write_bytes(NEW_BYTES)
         error = OSError(errno.EOPNOTSUPP, "cloning unavailable")
         previous = self.saved(1, self.stable)
 
@@ -84,7 +86,7 @@ class SnapshotClones(unittest.TestCase):
         self.assertEqual(current.read_bytes(), STABLE_BYTES)
 
     def test_volume_without_cloning_skips_verifying_prior_file_contents(self):
-        self.edited.write_bytes(b"new")
+        self.edited.write_bytes(NEW_BYTES)
         with (
             mock.patch.object(snapshots, "supports_file_clone", return_value=False),
             mock.patch.object(snapshots, "_read_snapshot") as read,
@@ -96,7 +98,7 @@ class SnapshotClones(unittest.TestCase):
         self.assertEqual(self.saved(2, self.stable).read_bytes(), STABLE_BYTES)
 
     def test_corrupt_previous_snapshot_is_never_a_clone_source(self):
-        self.edited.write_bytes(b"new")
+        self.edited.write_bytes(NEW_BYTES)
         self.saved(1, self.edited).write_bytes(b"bad")
         with mock.patch.object(snapshots, "clone_file") as clone:
             self.assertEqual(self.take(2), {"id": "2", "created": True})
@@ -104,7 +106,7 @@ class SnapshotClones(unittest.TestCase):
         self.assertEqual(self.saved(2, self.stable).read_bytes(), STABLE_BYTES)
 
     def test_live_file_changed_during_cloning_blocks_publication(self):
-        self.edited.write_bytes(b"new")
+        self.edited.write_bytes(NEW_BYTES)
 
         def edit_during_clone(source_fd, target):
             self.stable.write_bytes(b"edited" * 1024)
@@ -117,7 +119,7 @@ class SnapshotClones(unittest.TestCase):
         self.assertEqual(self.stable.read_bytes(), b"edited" * 1024)
 
     def test_previous_file_changed_during_cloning_is_copied_from_live(self):
-        self.edited.write_bytes(b"new")
+        self.edited.write_bytes(NEW_BYTES)
 
         def damage_during_clone(source_fd, target):
             self.saved(1, self.stable).write_bytes(b"broken")
@@ -146,10 +148,10 @@ class SnapshotClones(unittest.TestCase):
         for at, excluded, expected in ((2, "captures", "1"), (3, "save-states", "3")):
             with self.subTest(excluded=excluded):
                 if expected == "3":
-                    self.edited.write_bytes(b"new")
+                    self.edited.write_bytes(NEW_BYTES)
 
-                def create_excluded(*args, **kwargs):
-                    folder = self.root / excluded
+                def create_excluded(*args, directory=excluded, **kwargs):
+                    folder = self.root / directory
                     folder.mkdir()
                     (folder / "user-data").write_bytes(b"user data")
                     return check_tree(*args, **kwargs)
@@ -166,9 +168,9 @@ class SnapshotClones(unittest.TestCase):
             with self.subTest(low_space=low_space):
                 self.edited.write_bytes(str(at).encode())
 
-                def fail_probe(_source_fd, target):
+                def fail_probe(_source_fd, target, code=low_space):
                     target.touch()
-                    raise OSError(low_space, "no space for clone probe")
+                    raise OSError(code, "no space for clone probe")
 
                 with (
                     mock.patch.object(snapshots, "supports_file_clone", wraps=host.supports_file_clone),
@@ -180,7 +182,7 @@ class SnapshotClones(unittest.TestCase):
                 self.assertEqual(self.saved(at, self.stable).read_bytes(), STABLE_BYTES)
 
     def test_disk_full_during_backup_clone_leaves_project_and_history_intact(self):
-        self.edited.write_bytes(b"new")
+        self.edited.write_bytes(NEW_BYTES)
         error = OSError(errno.ENOSPC, "disk full")
         with (
             mock.patch.object(host, "LINUX", True),
@@ -191,5 +193,5 @@ class SnapshotClones(unittest.TestCase):
                 snapshots.restore(self.base, "game", self.root, "1", now_ms=2)
         self.assertEqual(failed.exception.code, "BACKUP_FAILED")
         self.assert_only_first_snapshot()
-        self.assertEqual(self.edited.read_bytes(), b"new")
-        self.assertEqual(self.saved(1, self.edited).read_bytes(), b"old")
+        self.assertEqual(self.edited.read_bytes(), NEW_BYTES)
+        self.assertEqual(self.saved(1, self.edited).read_bytes(), OLD_BYTES)
