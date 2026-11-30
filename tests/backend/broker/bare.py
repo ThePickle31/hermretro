@@ -19,6 +19,7 @@ def bare_broker(**fields):
     broker.stopping = threading.Event()
     broker.lanes, broker.writer_leases = {}, {}
     broker.retiring, broker.retire_started, broker.running = False, 0.0, 0
+    broker.preview_idle = 7200
     broker.table_lock = threading.RLock()
     broker.settled = threading.Condition(broker.table_lock)
     broker.events = []
@@ -36,9 +37,15 @@ def bare_broker(**fields):
 class EngineStub:
     def __init__(self, root):
         self.root, self.calls = root, []
+        self.closed = False
+
+    def close(self, grace=None):
+        self.closed = True
 
     def call_tool(self, tool, arguments, timeout=None):
         self.calls.append((tool, arguments))
         if tool == "session_status":
             return {"structuredContent": {"projectRoot": str(self.root), "projectPath": arguments}}
+        if tool == "project_select":
+            return {"structuredContent": {"projectRoot": str(self.root), "projectPath": arguments["projectPath"]}}
         return {"content": [], "structuredContent": {"success": True, "projectRoot": str(self.root)}}

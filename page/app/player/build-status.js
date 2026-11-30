@@ -4,7 +4,7 @@ import { RPC_GAME_BUILD_STATUS } from '#app/rpc.js'
 export const buildStatusUnsupported = error => error?.code === -32601
 
 export async function readGameBuildStatus(call, id) {
-  const data = await call(RPC_GAME_BUILD_STATUS, { id })
+  const data = await call(RPC_GAME_BUILD_STATUS, { id, summary: true })
 
   if (data?.ok === true || data?.code === 'NO_GAME') {
     return data

@@ -11,9 +11,16 @@ import os
 import time
 from pathlib import Path
 
-from .engine import EngineError
+from .engine import EngineError, EngineProcess
 from .install import InstallMixin
-from .lane import Denied
+from .lane import Denied, Lane
+
+PREVIEW_IDLE_SECONDS = 2 * 60 * 60
+LANE_RESUME_SECONDS = 30 * 60  # preserve the previous ordinary worker's window to resume a conversation
+WORKER_SOFT_CAP = 4  # roughly 420 MiB total proportional memory for four warm, ordinary workers
+PRESSURE_IDLE_SECONDS = 60  # leave recently used workers available while switching conversations
+IDLE_PROBE_SECONDS = 1
+IDLE_PREVIEW_CLOSE_SECONDS = 5
 
 
 class ControlMixin(InstallMixin):
@@ -113,12 +120,13 @@ class ControlMixin(InstallMixin):
             info = self.lane_info(lane)
             info["alive"] = bool(lane.engine and lane.engine.alive())
             info["emulator_active"] = None
-            if info["alive"] and lane.inflight == 0:
+            if info["alive"] and lane.start_lock.acquire(blocking=False):
                 try:
-                    status = lane.engine.call_tool("session_status", {}, timeout=15)
-                    info["emulator_active"] = (status.get("structuredContent") or {}).get("emulatorActive")
-                except EngineError:
-                    pass
+                    if lane.inflight == 0 and lane.engine and lane.engine.alive():
+                        status = self._worker_status(lane.engine, timeout=15)
+                        info["emulator_active"] = status.get("emulatorActive")
+                finally:
+                    lane.start_lock.release()
             return {"ok": True, "lane": info}
         owner = self.owner_of(request)
         lane = self.lane_for(owner, create=False)
@@ -133,66 +141,135 @@ class ControlMixin(InstallMixin):
         elif op == "release_project":
             self._release_root(lane)
         elif op == "close_lane":
-            if lane.inflight and not request.get("force"):
-                raise Denied("BUSY", "Operations are in flight for this conversation.")
-            self._release_root(lane)
-            self.close_lane_engine(lane, "closed by owner")
-            with self.table_lock:
-                self.lanes.pop(owner, None)
+            with lane.start_lock:
+                with self.table_lock:
+                    if self.lanes.get(owner) is not lane:
+                        raise Denied("NO_LANE", "This conversation has no Chromatic worker.")
+                    if not request.get("force") and (lane.inflight or (lane.engine and lane.engine.unconfirmed())):
+                        raise Denied("BUSY", "Operations are in flight for this conversation.")
+                self.close_lane_engine(lane, "closed by owner")
+                with self.table_lock:
+                    self._release_root(lane)
+                    del self.lanes[owner]
         else:
             raise Denied("UNKNOWN_OP", str(op))
         self.trace(event=op, owner_key=lane.key)
         return {"ok": True, "writer": self.holds_writer(lane)}
 
     # -- housekeeping -------------------------------------------------------------------
+    @staticmethod
+    def _worker_status(engine: EngineProcess, *, timeout: float) -> dict:
+        try:
+            result = engine.call_tool("session_status", {}, timeout=timeout)
+        except (EngineError, OSError):
+            return {}
+        status = result.get("structuredContent") if isinstance(result, dict) and not result.get("isError") else None
+        return status if isinstance(status, dict) and status.get("success") is not False else {}
+
+    def _worker_can_be_probed(self, lane: Lane, engine: EngineProcess | None, now: float) -> bool:
+        """Decide under table_lock, with start_lock keeping the worker in place."""
+        return (
+            not self.retiring
+            and not self.stopping.is_set()
+            and self.lanes.get(lane.owner) is lane
+            and not lane.inflight
+            and lane.recording_until <= now
+            and engine is not None
+            and lane.engine is engine
+            and engine.alive()
+            and not engine.unconfirmed()
+        )
+
+    def close_lane_if_idle(self, lane: Lane, *, pressure: bool = False) -> bool:
+        """Probe one worker, then commit to close only while its identity and last use still match.
+
+        New calls can reserve the lane during the probe. Once close is committed, they wait for start_lock and
+        get a freshly selected worker. Browser requests enter the engine independently and are guarded there.
+        """
+        if not lane.start_lock.acquire(blocking=False):
+            return False
+        try:
+            with self.table_lock:
+                now = time.monotonic()
+                engine, last_used = lane.engine, lane.last_used
+                age = now - last_used
+                threshold = min(self.lane_idle, PRESSURE_IDLE_SECONDS) if pressure else self.lane_idle
+                if age < threshold or not self._worker_can_be_probed(lane, engine, now):
+                    return False
+            status = self._worker_status(engine, timeout=IDLE_PROBE_SECONDS)
+            if any(
+                status.get(key) is not False
+                for key in ("emulatorActive", "deviceCaptureActive", "deviceOperationActive")
+            ):
+                return False
+            preview = status.get("webPreviewActive")
+            if preview is not False and (preview is not True or age < max(self.lane_idle, self.preview_idle)):
+                return False
+            with self.table_lock:
+                if lane.last_used != last_used or not self._worker_can_be_probed(lane, engine, time.monotonic()):
+                    return False
+            if preview:
+                try:
+                    closed = engine.call_tool(
+                        "web_preview_close", {}, timeout=IDLE_PREVIEW_CLOSE_SECONDS, meta={"hermretro/idle-only": True}
+                    )
+                except (EngineError, OSError):
+                    return False
+                receipt = (
+                    closed.get("structuredContent") if isinstance(closed, dict) and not closed.get("isError") else None
+                )
+                if not isinstance(receipt, dict) or receipt.get("idleClosed") is not True:
+                    return False
+            self.close_lane_engine(lane, "idle" if age >= self.lane_idle else "idle cap")
+            with self.table_lock:
+                self._release_root(lane)
+                lane.preview_url = None
+            return True
+        finally:
+            lane.start_lock.release()
+
     def housekeeping(self) -> None:
-        """Stop workers that are provably idle. Never touches live play or in-flight work. An engine
-        preview counts as in use for four idle periods: the user plays in the Studio's own player, which
-        reads the exported files, so a preview nobody has called for that long only holds the worker
-        (and the project's recording lock, which blocks every other chat's emulator on that game)."""
+        """Evict old workers first. Live or unconfirmed activity can keep the count above the soft cap."""
         now = time.monotonic()
         with self.table_lock:
-            candidates = [
-                l
-                for l in self.lanes.values()
-                if l.engine
-                and l.engine.alive()
-                and l.inflight == 0
-                and now - l.last_used >= (self.lane_idle * 4 if l.live_surface else self.lane_idle)
-            ]
+            candidates = sorted(
+                (lane for lane in self.lanes.values() if lane.engine and lane.engine.alive()), key=lambda l: l.last_used
+            )
         self.page_housekeeping()
+        live = len(candidates)
         for lane in candidates:
-            try:
-                status = lane.engine.call_tool("session_status", {}, timeout=15)
-                if (status.get("structuredContent") or {}).get("emulatorActive"):
-                    continue
-            except EngineError:
-                pass
-            self.close_lane_if_idle(lane)
+            if self.close_lane_if_idle(lane, pressure=live > WORKER_SOFT_CAP):
+                live -= 1
         with self.table_lock:
+            retention = max(self.lane_idle * 4, self.preview_idle, LANE_RESUME_SECONDS * 4)
             dead = [
                 o
                 for o, l in self.lanes.items()
-                if (l.engine is None or not l.engine.alive())
-                and l.inflight == 0
-                and now - l.last_used >= self.lane_idle * 4
+                if (l.engine is None or not l.engine.alive()) and l.inflight == 0 and now - l.last_used >= retention
             ]
             for owner in dead:
-                self._release_root(self.lanes[owner])
-                del self.lanes[owner]
-            any_live = any(l.engine and l.engine.alive() for l in self.lanes.values())
-            held = bool(self._live_holds())  # a game whose files are being changed stays held by this broker
-        if (
-            not any_live
-            and not held
-            and not self.install_busy()
-            and not self.page_flash_busy()
-            and self.page_session is None
-            and self.connections == 0
-            and now - self.last_activity >= self.broker_idle
-        ):
-            self.trace(event="broker_idle_exit")
-            self.stopping.set()
+                lane = self.lanes[owner]
+                if lane.start_lock.acquire(blocking=False):
+                    try:
+                        self._release_root(lane)
+                        del self.lanes[owner]
+                    finally:
+                        lane.start_lock.release()
+            if (
+                self.connections == 0
+                and not self.running
+                and now - self.last_activity >= self.broker_idle
+                and not any(
+                    lane.engine and (lane.engine.alive() or now - lane.last_used < LANE_RESUME_SECONDS)
+                    for lane in self.lanes.values()
+                )
+                and not self._live_holds()
+                and not self.install_busy()
+                and not self.page_flash_busy()
+                and self.page_session is None
+            ):
+                self.trace(event="broker_idle_exit")
+                self.stopping.set()
 
     def own_process_groups(self) -> set[int]:
         """Process groups of this broker's live engine workers (each worker is its own session)."""

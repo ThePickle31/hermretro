@@ -11,8 +11,20 @@ from pathlib import Path
 
 from .. import library
 from ..system import paths
-from .engine import EngineProcess
-from .lane import WRITE_PATH_KEYS, Denied, Lane, _same_folder
+from .engine import EngineError, EngineProcess
+from .lane import WRITE_PATH_KEYS, Denied, Lane, _same_folder, canonical_descriptor, confirmed_selection
+
+
+def _descriptors_in(root: Path) -> list[Path]:
+    """Match the engine's case-insensitive descriptor extension and directory-entry types."""
+    try:
+        return [
+            entry
+            for entry in root.iterdir()
+            if entry.name.lower().endswith(".gbsproj") and (entry.is_file() or entry.is_symlink())
+        ]
+    except OSError:
+        return []
 
 
 class SelectionMixin:
@@ -48,6 +60,21 @@ class SelectionMixin:
             except OSError:
                 continue
         return None
+
+    def resolve_explicit_descriptor(self, lane: Lane, arguments: dict) -> str:
+        """Resolve first so the engine receives the exact descriptor checked by the broker."""
+        requested = arguments.get("projectPath")
+        try:
+            if isinstance(requested, str) and (path := requested.strip()) and not path.startswith("~"):
+                candidate = library.engine_path(path, lane.selected_root)
+                if candidate.is_dir():
+                    choices = _descriptors_in(candidate)
+                    candidate = choices[0] if len(choices) == 1 else candidate
+                if descriptor := canonical_descriptor(str(candidate.parent), str(candidate)):
+                    return descriptor
+        except (OSError, ValueError):
+            pass  # resolve failures must not reach the worker
+        raise Denied("PROJECT_RESELECT_REQUIRED", "Use chromatic_project_select with the exact .gbsproj file.")
 
     def guard_selection(self, owner: tuple[str, str], lane: Lane, tool: str, arguments: dict) -> None:
         """A library game is opened and edited only from its own conversation: a game's conversation works on that game
@@ -164,9 +191,9 @@ class SelectionMixin:
         refusal = self.ownership_refusal(lane)
         if refusal is None:
             return
-        self._release_root(lane)
-        lane.selected_root = lane.selected_project_path = None
-        self.close_lane_engine(lane, "selection_not_owned")
+        self._forget_selection(lane)
+        with lane.start_lock:
+            self.close_lane_engine(lane, "selection_not_owned")
         raise refusal
 
     def select_bound_game(self, lane: Lane, engine: EngineProcess) -> None:
@@ -189,24 +216,39 @@ class SelectionMixin:
             )
 
     def _select_game(self, lane: Lane, engine: EngineProcess, bound: dict) -> None:
-        root = bound["projectRoot"]
+        root = os.path.realpath(bound["projectRoot"])
         project = library.project_file(Path(root))
+        if project is None:
+            choices = _descriptors_in(Path(root))
+            project = choices[0] if len(choices) == 1 else None
+        descriptor = canonical_descriptor(root, str(project)) if project is not None else None
+        if descriptor is None:
+            raise Denied(
+                "PROJECT_RESELECT_REQUIRED",
+                "This game's project file could not be verified. Use chromatic_project_select with the exact project file.",
+            )
         try:
-            result = engine.call_tool("project_select", {"projectPath": str(project or root)}, timeout=60)
-            if result.get("isError"):
-                raise RuntimeError("the engine refused the selection")
-        except Exception as error:
-            lane.auto_select_failed = lane.generation
-            self.trace(event="auto_select_failed", owner_key=lane.key, error=f"{type(error).__name__}: {error}"[:200])
-            return
-        try:
-            self._sync_selection(lane)
-        except Exception as error:
-            # The selection itself succeeded: take the root from its result, as call() does.
-            self.trace(event="selection_sync_failed", owner_key=lane.key, error=str(error)[:200])
-            selected = result.get("structuredContent")
-            if isinstance(selected, dict) and selected.get("projectRoot"):
-                self._apply_selection(lane, selected)
+            result = engine.call_tool("project_select", {"projectPath": descriptor}, timeout=60)
+        except (EngineError, OSError):
+            result = None
+        selected = confirmed_selection(result, root, descriptor)
+        if selected is None and isinstance(result, dict) and result.get("isError"):
+            # A refusal can leave the old workspace intact. Keep the worker only with a positive status receipt.
+            status = self._worker_status(engine, timeout=15)
+            if (lane.selected_root is None and status.get("selected") is False) or confirmed_selection(
+                {"structuredContent": status}, lane.selected_root, lane.selected_project_path
+            ):
+                lane.auto_select_failed = lane.generation
+                self.trace(event="auto_select_failed", owner_key=lane.key)
+                return
+        if selected is None:
+            if lane.engine is engine:
+                self.close_lane_engine(lane, "selection_unconfirmed")
+            raise Denied(
+                "PROJECT_RESELECT_FAILED",
+                "The worker could not verify this conversation's project. Try again or use chromatic_project_select.",
+            )
+        self._apply_selection(lane, selected)
         self.trace(event="auto_select", owner_key=lane.key)
         title = bound.get("title") or os.path.basename(root)
         notice = (

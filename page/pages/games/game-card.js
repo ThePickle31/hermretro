@@ -1,10 +1,11 @@
 // One cartridge on the Games shelf, with its actions.
 import { Codicon, host, jsx, jsxs, Tip, useEffect, useRef, useState } from '#sdk'
 import { chatless, openGameChat } from '#app/chat-insert.js'
+import { useVisibleGameImage } from '#app/game-image.js'
 import { buildPrompt } from '#app/game-prompts.js'
 import { AGENT } from '#app/ids.js'
 import { Slot } from '#app/slots.js'
-import { Cartridge } from './cartridge.js'
+import { CartridgeButton } from './cartridge.js'
 import { installBlocked } from './device/flash.js'
 import { flashLabel, writing } from './device/use-device-ops.js'
 import { jobLabel, running } from './install/use-jobs.js'
@@ -78,7 +79,7 @@ function changeRows(game, changes, item) {
 
 /** A1 "split Play": the game's next action and, behind the arrow, everything else it can do. While a change of the
  *  game runs (`busy`), none of it can be used. */
-function GameActions({ ctx, game, busy, changes, deviceOp, hardwareOn, onInstall, onCheck, onDelete, onPlay, onMakeCover }) {
+function GameActions({ ctx, game, image, busy, changes, deviceOp, hardwareOn, onInstall, onCheck, onDelete, onPlay, onMakeCover }) {
   const [open, setOpen] = useState(false)
   const [pending, setPending] = useState(false)
   const wrap = useRef(null)
@@ -86,6 +87,8 @@ function GameActions({ ctx, game, busy, changes, deviceOp, hardwareOn, onInstall
   const action = primaryAction(ctx, game, onPlay)
   const built = !['failed', 'unbuilt', 'romChanged'].includes(game.state)
   const card = game.card ?? null
+  const cover = image?.cover ?? game.cover
+  const complete = card?.complete && (game.imageVersion ? cover : true)
   const chat = !chatless(game)
   const blocked = installBlocked(game, { hardwareOn, busy })
 
@@ -154,7 +157,7 @@ function GameActions({ ctx, game, busy, changes, deviceOp, hardwareOn, onInstall
     built ? item('desktop-download', 'Install on Chromatic', () => onInstall(game), { disabled: Boolean(blocked), why: blocked ?? undefined }) : null,
     deviceOp?.outcome === 'unknown' && onCheck ? item('question', 'Check', () => onCheck(game)) : null,
     chat ? item('comment-discussion', 'Open its chat', () => openGameChat(ctx, game)) : null,
-    chat && !card?.complete && onMakeCover ? item('sparkle', game.cover ? 'Finish card' : 'Make cover art', () => onMakeCover(game)) : null,
+    chat && !complete && onMakeCover ? item('sparkle', cover ? 'Finish card' : 'Make cover art', () => onMakeCover(game)) : null,
     game.projectRoot ? item('folder-opened', 'Show in folder', () => revealGame(ctx, game)) : null,
     onDelete ? item('trash', 'Delete', () => onDelete(game), { disabled: busy, why: busy ? 'Busy' : undefined }) : null,
     // What other pages add to this menu (games/index.js declares the slot).
@@ -238,6 +241,7 @@ function ChangeTag({ game, job, deviceOp }) {
 }
 
 export function GameCard({ ctx, game, job = null, changes = null, deviceOp = null, hardwareOn, onInstall, onCheck, onDelete, onPlay, onMakeCover }) {
+  const [imageRef, image] = useVisibleGameImage(game)
   const title = game.displayTitle || game.title
   const card = game.card ?? null
   const busy = running(job) || writing(deviceOp)
@@ -250,9 +254,10 @@ export function GameCard({ ctx, game, job = null, changes = null, deviceOp = nul
   return jsxs('article', {
     className: 'cs-gcard',
     children: [
-      jsx(Cartridge, {
+      jsx(CartridgeButton, {
         disabled: !playable,
-        game,
+        image,
+        imageRef,
         label: playable ? `Play ${title}` : title,
         note: hasBuild ? 'Title screen after first play' : 'No build yet',
         onClick: () => onPlay(game.id),
@@ -281,7 +286,7 @@ export function GameCard({ ctx, game, job = null, changes = null, deviceOp = nul
           })
         ]
       }),
-      jsx(GameActions, { ctx, game, busy, changes, deviceOp, hardwareOn, onCheck, onDelete, onInstall, onMakeCover, onPlay })
+      jsx(GameActions, { ctx, game, image, busy, changes, deviceOp, hardwareOn, onCheck, onDelete, onInstall, onMakeCover, onPlay })
     ]
   })
 }

@@ -40,7 +40,7 @@
 
 ## What it adds
 
-- RPCs (`rpcs.py`): `games`, `game_build_status`, `game_thumb`, `player`, `presentations`, `captures`, `capture_image`, `build`; and, the studio profile only, `game_inspect`, `game_install`, `game_update`, `game_go_back`, `game_updates`, `game_jobs` (`install_rpcs.py`), `game_delete` (`delete_rpcs.py`) and `device_install` (`device_rpcs.py`).
+- RPCs (`rpcs.py`): `games`, `game_build_status`, `game_image`, `game_thumb`, `player`, `presentations`, `captures`, `capture_image`, `build`; and, the studio profile only, `game_inspect`, `game_install`, `game_update`, `game_go_back`, `game_updates`, `game_jobs` (`install_rpcs.py`), `game_delete` (`delete_rpcs.py`) and `device_install` (`device_rpcs.py`).
 - Tools (`tools.py`): `chromatic_present_game`, `chromatic_game_info`, `chromatic_playtest` (in `playtest_tools.py`:
   binds test-plan checks to recordings and replays them through the engine), `chromatic_build_report` (in
   `report_tools.py`, held to the game's test plan and the last playtest run by `report_plan.py` and `plan_checks.py`,
@@ -102,7 +102,10 @@ the game id used by the shelf, chat bindings, and thumbnails. The `games` RPC re
 the games, pending conversations, and chat ownership. It skips registered broker lane roots and rereads the
 snapshot after attempting to register a missing root under lock. `Registry.library_listing()` returns the games
 described through `shelf.describe` in descending `updatedAt` order and the IDs of unreadable entries.
-The emulator checks one game through `game_build_status`, including whether its project is unavailable or gone.
+Desktop reads the shelf with `games {summary: true}` and requests versioned artwork through `game_image` when a
+cartridge enters the viewport. The emulator checks only its game through `game_build_status {id, summary: true}`.
+These reads use the current file metadata to recheck the card, ROM and artwork when they change. The full calls
+still supply exact install edit information, and install changes verify the files when they run.
 That RPC reads the build files and chat link, while shelf descriptions also inspect source timestamps and card
 files. A recorded native ROM path that cannot be read does not invalidate a healthy web ROM. The shelf keeps a
 game whose web ROM cannot be read, with `web: null`, and `game_build_status` reports `UNAVAILABLE` if the export
@@ -137,8 +140,8 @@ source, and updated without being reshaped:
   working files), `captures/`, `save-states/`,
   `artifacts/`, `node_modules/`, `.hermretro/`, and anything else (`check` warns about an unknown top-level entry).
 
-`layout.ensure(root)` runs when a project is created (`Registry.observe`), whenever the shelf describes a game
-(`shelf.describe`) and after `chromatic_game_info` changes the card. It gives the game an id (32 hex digits, the same
+`layout.ensure(root)` runs when a project is created (`Registry.observe`), when a library game needs its managed
+layout (`layout.needs_migration`) and after `chromatic_game_info` changes the card. It gives the game an id (32 hex digits, the same
 on every machine, unlike the library's path id) kept in `.hermretro/identity.json` and copied into `game.json`
 (`id`), `gameVersion` (`0.0.1` for a new game until a release raises it; a valid one is kept) and `rom` in `game.json` (`game_card.set_fields`; the card's
 own `version` is its schema), writes `CHANGELOG.md` and `.gitignore`, and restores an edited id. It rewrites only a

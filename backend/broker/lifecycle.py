@@ -206,17 +206,21 @@ class LifecycleMixin:
 
     def _close_preview(self, lane: Lane) -> str | None:
         """Ask a lane's engine to close its browser preview the way web_preview_close does; why not, or None."""
-        try:
-            result = lane.engine.call_tool("web_preview_close", {}, timeout=PREVIEW_CLOSE_TIMEOUT)
-        except EngineError as error:
-            return str(error)
-        structured = result.get("structuredContent")
-        structured = structured if isinstance(structured, dict) else {}
-        if result.get("isError") or structured.get("closed") is False:
-            return str(structured.get("error") or "The preview did not close.")
-        lane.note_surface("web_preview_close", {})
-        lane.preview_url = None
-        return None
+        with lane.start_lock:
+            if not lane.preview_url or not (lane.engine and lane.engine.alive()):
+                lane.preview_url = None
+                return None
+            try:
+                result = lane.engine.call_tool("web_preview_close", {}, timeout=PREVIEW_CLOSE_TIMEOUT)
+            except EngineError as error:
+                return str(error)
+            structured = result.get("structuredContent")
+            structured = structured if isinstance(structured, dict) else {}
+            if result.get("isError") or structured.get("closed") is False:
+                return str(structured.get("error") or "The preview did not close.")
+            lane.note_surface("web_preview_close", {})
+            lane.preview_url = None
+            return None
 
     def _stop_retired(self) -> None:
         """Stop now (under table_lock, with nothing left to wait for), keeping each conversation's notice for the next

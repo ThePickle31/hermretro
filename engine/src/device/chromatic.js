@@ -81,6 +81,9 @@ export class ChromaticService {
       throw error;
     }
   }
+  get busy() {
+    return this.#active !== undefined;
+  }
   status() {
     const { platform, arch, backend, pluginPlatformSupport, drivers, runtimePrerequisites } = hostSupport(
       this.#options,

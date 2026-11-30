@@ -2,8 +2,8 @@
 import { jsx } from '#sdk'
 
 /** A game's title screen, or a plain stand-in until the player has saved one. */
-export function Screen({ game, className = 'cs-screen' }) {
-  return game?.thumb
-    ? jsx('img', { alt: `${game.title} title screen`, className, src: game.thumb })
+export function Screen({ game, image, className = 'cs-screen' }) {
+  return image?.thumb
+    ? jsx('img', { alt: `${game.title} ${image.cover ? 'cover art' : 'title screen'}`, className, src: image.thumb })
     : jsx('span', { 'aria-hidden': true, className: `${className} ph`, children: game?.title ?? '' })
 }

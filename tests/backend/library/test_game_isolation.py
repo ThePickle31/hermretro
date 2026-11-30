@@ -15,6 +15,7 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 from backend.hermes import host as hermes_host  # noqa: E402 - the repository root goes on sys.path first
+from backend.library import project_file  # noqa: E402 - the repository root goes on sys.path first
 from backend.library import rpcs as library_rpcs  # noqa: E402 - the repository root goes on sys.path first
 from backend.library import report_tools  # noqa: E402 - the repository root goes on sys.path first
 from backend.library import tools as library_tools  # noqa: E402 - the repository root goes on sys.path first
@@ -236,12 +237,34 @@ class OneGameInItsOwnFolder(unittest.TestCase):
     def test_a_games_chat_whose_worker_cannot_switch_runs_nothing(self):
         lane = Lane((PROFILE, "chat-b"))
         lane.selected_root = str(self.root_a)
+        lane.selected_project_path = str(project_file(self.root_a))
         engine = lane.engine = EngineStub(self.root_b)
-        engine.call_tool = lambda tool, arguments, timeout=None: {"isError": True}  # PATH_OUTSIDE_PROJECT
+
+        def refused_select(tool, arguments, timeout=None):
+            engine.calls.append(tool)
+            if tool == "session_status":
+                return {
+                    "structuredContent": {"projectRoot": lane.selected_root, "projectPath": lane.selected_project_path}
+                }
+            return {"isError": True}  # PATH_OUTSIDE_PROJECT
+
+        engine.call_tool = refused_select
         for _attempt in range(2):  # not only the first call: the failure is remembered, the refusal is not
             with self.assertRaises(Denied) as refused:
                 self.broker.select_bound_game(lane, engine)
             self.assertEqual(refused.exception.code, "ONE_GAME_PER_CONVERSATION")
+        self.assertEqual(engine.calls, ["project_select", "session_status"])
+        self.assertFalse(engine.closed, "the existing selection was verified")
+
+    def test_a_worker_that_cannot_confirm_its_selection_is_closed(self):
+        lane = Lane((PROFILE, "chat-b"))
+        lane.selected_root = str(self.root_a)
+        engine = lane.engine = EngineStub(self.root_b)
+        engine.call_tool = lambda tool, arguments, timeout=None: {"isError": True}
+        with self.assertRaises(Denied) as refused:
+            self.broker.select_bound_game(lane, engine)
+        self.assertEqual(refused.exception.code, "PROJECT_RESELECT_FAILED")
+        self.assertTrue(engine.closed)
 
     def test_a_deleted_games_folder_is_free_again(self):
         shutil.rmtree(self.root_a)
