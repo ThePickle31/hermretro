@@ -157,6 +157,22 @@ def unstamped_rom_digest(rom: bytes, symbols: bytes) -> str | None:
     return digest(b"save_signature@%d\n" % address + bytes(unstamped))
 
 
+def utf16_length(text: str) -> int:
+    """The length JavaScript gives text, in UTF-16 code units, as the service measures it: a character past U+FFFF
+    counts two."""
+    return sum(2 if ord(character) > 0xFFFF else 1 for character in text)
+
+
+def utf16_prefix(text: str, limit: int) -> str:
+    """The longest start of text at most limit UTF-16 code units long, never splitting a character."""
+    units = 0
+    for index, character in enumerate(text):
+        units += 2 if ord(character) > 0xFFFF else 1
+        if units > limit:
+            return text[:index]
+    return text
+
+
 def bounded_integer(value: object, name: str, minimum: int, maximum: int) -> int:
     if isinstance(value, bool) or not isinstance(value, int) or not minimum <= value <= maximum:
         raise ValueError(f"{name} must be an integer between {minimum} and {maximum}")
@@ -2282,7 +2298,7 @@ class EmulatorWorker:
         reason = params.get("reason")
         if outcome is not None and outcome not in {"passed", "failed", "needs-review", "cancelled"}:
             raise ValueError("Recording outcome must be passed, failed, needs-review, or cancelled")
-        if reason is not None and (not isinstance(reason, str) or len(reason) > MAX_OUTCOME_REASON_LENGTH):
+        if reason is not None and (not isinstance(reason, str) or utf16_length(reason) > MAX_OUTCOME_REASON_LENGTH):
             raise ValueError(f"Recording outcome reason must be a string of at most {MAX_OUTCOME_REASON_LENGTH} characters")
         if recording.status == "recording":
             self.pause_clock()
@@ -2297,7 +2313,7 @@ class EmulatorWorker:
         self.require_paused()
         recording = self.require_recording()
         label = params.get("label")
-        if label is not None and (not isinstance(label, str) or len(label) > MAX_CHECKPOINT_LABEL_LENGTH):
+        if label is not None and (not isinstance(label, str) or utf16_length(label) > MAX_CHECKPOINT_LABEL_LENGTH):
             raise ValueError(f"Checkpoint labels must contain at most {MAX_CHECKPOINT_LABEL_LENGTH} characters")
         if self.active_buttons or self.sampled_buttons or self.controller_dirty:
             raise RuntimeError("Checkpoint save requires a sampled neutral controller; release all buttons and step one neutral frame first")
@@ -2709,7 +2725,7 @@ class EmulatorWorker:
                     recording.append("failure", message=f"Final framebuffer unavailable: {evidence_error}"[:2000],
                                      method=method, evidenceUnavailable=True,
                                      rgbaSha256=digest(self.current_image().convert("RGBA").tobytes()), emergency=True)
-                recording.finish("failed", failure=message, outcome="failed", reason=message[:MAX_OUTCOME_REASON_LENGTH])
+                recording.finish("failed", failure=message, outcome="failed", reason=utf16_prefix(message, MAX_OUTCOME_REASON_LENGTH))
         except Exception as persistence_error:
             self.pause_clock()
             logging.error("Could not finalize playtest failure: %s", persistence_error)
