@@ -142,6 +142,17 @@ class Reset(unittest.TestCase):
             reset.clear("games", self.data, [])
         self.assertEqual(sorted(p.name for p in library.iterdir()), ["notes.txt"])
 
+    def test_a_configured_folder_at_the_review_cache_path_keeps_its_files(self):
+        shared = paths.install_review_dir()
+        shared.mkdir(mode=0o700)
+        note = write(shared / "notes.txt")
+        lookalike = write(shared / ("0" * 32 + "-" + "1" * 32 + ".zip"))
+        for name in ("HERMRETRO_GAMES_DIR", "HERMRETRO_LIBRARY_DIR"):
+            with self.subTest(name), mock.patch.dict(os.environ, {name: str(shared)}):
+                result = reset.clear("games", self.data, [])
+                self.assertTrue(result["ok"], result)
+                self.assertEqual(set(shared.iterdir()), {note, lookalike})
+
     def test_a_game_folder_a_link_now_stands_in_for_is_never_followed(self):
         target = self.places.base / "precious"
         write(target / "captures" / "keep.png", 3)

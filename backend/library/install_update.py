@@ -3,8 +3,8 @@
     update(root, workers=, choice=, source=, commit=, expect=, repair=)   the newest commit, or the one reviewed
     go_back(root, workers=, choice=, expect=)                             the previous version kept for Go back
 
-An update runs in this order, so nothing is held while git runs and nothing changes until the user's game is known to
-be the one the update was read against:
+An update reads the game under the path lock, releases it before running git, and takes it again before changing the
+game it was read against:
 
 1. **The baseline**, read under the shared library path lock (``baseline``): the registered root, library id, game id, source,
    branch, mode, commit, and the edit check (``release.local_edits(upgrade=False)``, read only) with its digest.
@@ -27,6 +27,8 @@ Go back takes the same reservation and comparison, and restores the slot (``inst
 
 from __future__ import annotations
 
+import os
+import shutil
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -78,6 +80,7 @@ def update(
     allow_build: bool = False,
     allow_local: bool = False,
     step=steps.quiet,
+    fetched: steps.Fetched | None = None,
 ) -> dict:
     """Install the newest commit of the game's recorded branch (or ``source``, the one the user reviewed, and exactly
     ``commit``) over the installed game, in its recorded mode (another ``mode`` is ``MODE_DIFFERS``). ``{ok, root,
@@ -101,6 +104,8 @@ def update(
         _bound(expect, base, choice)
         source, commit = expect.get("source"), expect.get("commit")
     source = steps.settled(source if source is not None else record["source"], allow_local)
+    if fetched is not None and (fetched.source, fetched.commit) != (source, commit):
+        fetched = None
     if base["edited"] and choice is None:
         target = commit or guard(lambda: install_git.remote_commit(source))  # the tip the choice is bound to
         return _ask(root, {"baseline": base, "source": source.record(), "commit": target})
@@ -109,7 +114,11 @@ def update(
     step("fetching")
     staging = steps.staging(root.parent)
     try:
-        folder, head, card, at = steps.fetch(source, staging, commit)
+        # The same-source install already prepared these bytes before taking the game id lock.
+        # Check the tip again after any wait for that lock, as a standalone update would.
+        incoming = fetched if fetched is not None else steps.fetch(source, staging, commit)
+        head, card = incoming.commit, incoming.card
+        at = steps.checked_tip(source, head)[1] if fetched is not None else incoming.at
         seen = _seen(source, head, card, at)
         if card["id"] != base["identity"]:
             raise InstallError(
@@ -132,7 +141,8 @@ def update(
             return steps.built(unchanged, workers)  # the same commit, now allowed: built once
         step("checking")
         game = staging / "game"
-        report = steps.payload(folder, game, base["mode"])
+        move = shutil.move if fetched is not None else os.rename
+        report = steps.payload(incoming.folder, game, base["mode"], move=move)
         steps.finish(game, source, head, report, base["mode"], allow_build)
         step("installing")
         with _current(root, base), steps.entered(install_swap.hold(root, workers)), game_card.folder_lock(root):

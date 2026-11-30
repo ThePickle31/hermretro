@@ -43,6 +43,8 @@ applies only where its paths cover the file. Don't report:
   skipped or removed test, a raised limit, a `tools/layout.toml` exception for a file that could be split, or a
   new `# noqa` or lint exception without its reason. Flag each and ask why it is needed.
 - A test fails without the change it covers, and checks what its name says.
+- A test that expects a request the page sends on a timer, such as a poll, waits for that request before it
+  checks it, not only for the step before it.
 - A test that touches state uses `isolated_home(self)` from `tests/support.py`: never the real Hermes home.
   Tests never run the hardware tools.
 - No real people, accounts, email addresses or home folders in fixtures.

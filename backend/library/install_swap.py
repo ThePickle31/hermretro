@@ -48,10 +48,16 @@ RECOVERED = "recovered"
 
 @contextmanager
 def reserve(root: Path, workers):
-    """Reserve a game without waiting: its id lock, library path lock, then the broker's hold."""
+    """Reserve a game without waiting: its id lock, library path lock, then the broker's hold.
+
+    A game away between another change's two renames is ``GAME_BUSY`` before any lock or hold is taken.
+    """
     root = Path(root)
+    identity = layout.game_identity(root)
+    if identity is None and not root.is_dir():
+        raise SwapError("GAME_BUSY", "Another install, update or publish of this game is running.")
     with (
-        id_lock(root.parent, layout.game_identity(root) or "unknown", wait=0),
+        id_lock(root.parent, identity or "unknown", wait=0),
         root_lock(project.game_id(root)),
         hold(root, workers),
     ):
