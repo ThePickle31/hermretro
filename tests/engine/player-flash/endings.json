@@ -566,32 +566,9 @@
     }
   },
   {
-    "step": "Check again: reviewed, the preview looking for devices, Install not offered",
+    "step": "Check again: the preview scanning, the failure still shown, nothing offered",
     "value": {
       "page": {
-        "body > section.codex-game-view > div.cgv-install-slot > button.cgv-install-button[flash-to-device]": {
-          "aria-haspopup": "dialog",
-          "aria-label": "Install on Chromatic",
-          "data-action": "flash-to-device",
-          "data-tooltip": "Install on Chromatic",
-          "type": "button"
-        },
-        "body > section.codex-game-view > div.cgv-install-slot > button.cgv-install-button[flash-to-device] > span": {
-          "text": "Install on Chromatic"
-        },
-        "body > section.codex-game-view > dialog.cgv-dialog": {
-          "aria-describedby": "cgv-flash-game",
-          "aria-labelledby": "cgv-flash-heading",
-          "data-preview-flash": "true",
-          "data-state": "ready",
-          "open": "",
-          "role": "dialog",
-          "classes": "cgv-flash"
-        },
-        "h2#cgv-flash-heading": {
-          "tabindex": "-1",
-          "text": "Install on Chromatic"
-        },
         "select#cgv-flash-device": {
           "aria-label": "Device",
           "data-empty": "true",
@@ -610,52 +587,33 @@
           "hidden": "",
           "role": "status",
           "classes": "cgv-dialog-status",
-          "text": "Choose your Chromatic, then select Install to review the confirmation."
+          "text": "Install ModRetro Updater and activate Developer Mode on this computer. When finished, choose Check again to select your device."
         },
         "p#cgv-flash-handoff.cgv-flash-reference": {
           "aria-live": "polite",
           "hidden": ""
         },
         "pre#cgv-flash-diagnostic-text": {
-          "hidden": ""
-        },
-        "a#cgv-firmware-help.cgv-flash-reference": {
           "hidden": "",
-          "href": "https://support.modretro.com/en_us/articles/chromatic-firmware-updater-ryhoYnzCx",
-          "rel": "noopener noreferrer",
-          "target": "_blank",
-          "text": "Get ModRetro Updater"
-        },
-        "body > section.codex-game-view > dialog.cgv-dialog > div.cgv-dialog-actions > button[copy-error-diagnostics]": {
-          "data-action": "copy-error-diagnostics",
-          "hidden": "",
-          "type": "button",
-          "text": "Copy error"
+          "text": "{ \"schemaVersion\": 1, \"source\": \"hermretro-engine\", \"statusReadFailed\": false, \"subject\": \"operation\", \"operationId\": \"op-1\", \"requestId\": \"44444444-4444-4444-8444-444444444444\", \"requestScope\": \"preview\", \"command\": \"flash\", \"recordedState\": \"failed\", \"stage\": \"write\", \"errorCode\": \"CHROMATIC_COMMAND_FAILED\", \"processCompletion\": \"closed\", \"cartridgeWrite\": \"not-started\", \"rom\": { \"sha256\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\" }, \"currentPreview\": { \"sha256\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"sizeBytes\": 32768, \"sourceRevision\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\" }, \"commands\": [ { \"command\": \"flash\", \"vendorCliVersion\": \"1.2.3\", \"target\": \"x86_64-unknown-linux-gnu\", \"pid\": 4242, \"exit\": { \"code\": 1, \"signal\": null }, \"close\": { \"code\": 1, \"signal\": null }, \"vendorCode\": \"feature.developer_mode_required\", \"outputComplete\": true } ] }"
         },
         "body > section.codex-game-view > dialog.cgv-dialog > div.cgv-dialog-actions > button[close-flash]": {
           "data-action": "close-flash",
-          "data-primary": "false",
+          "data-primary": "true",
           "data-tooltip": "Close device panel",
           "type": "button",
           "text": "Cancel"
         },
-        "body > section.codex-game-view > dialog.cgv-dialog > div.cgv-dialog-actions > button[flash-status]": {
-          "data-action": "flash-status",
-          "data-primary": "false",
-          "data-tooltip": "Check the original device operation",
-          "hidden": "",
-          "type": "button",
-          "text": "Check status"
-        },
         "body > section.codex-game-view > dialog.cgv-dialog > div.cgv-dialog-actions > button[dismiss-failure]": {
           "data-action": "dismiss-failure",
           "data-primary": "false",
+          "hidden": "",
           "type": "button",
-          "text": "Choose device"
+          "text": "Check again"
         },
         "body > section.codex-game-view > dialog.cgv-dialog > div.cgv-dialog-actions > button[review-install]": {
           "data-action": "review-install",
-          "data-primary": "true",
+          "data-primary": "false",
           "data-tooltip": "Review installation",
           "disabled": "",
           "type": "button",
@@ -691,6 +649,29 @@
     "step": "its scan done: the device found, Install offered",
     "value": {
       "page": {
+        "body > section.codex-game-view > div.cgv-install-slot > button.cgv-install-button[flash-to-device]": {
+          "aria-haspopup": "dialog",
+          "aria-label": "Install on Chromatic",
+          "data-action": "flash-to-device",
+          "data-tooltip": "Install on Chromatic",
+          "type": "button"
+        },
+        "body > section.codex-game-view > div.cgv-install-slot > button.cgv-install-button[flash-to-device] > span": {
+          "text": "Install on Chromatic"
+        },
+        "body > section.codex-game-view > dialog.cgv-dialog": {
+          "aria-describedby": "cgv-flash-game",
+          "aria-labelledby": "cgv-flash-heading",
+          "data-preview-flash": "true",
+          "data-state": "ready",
+          "open": "",
+          "role": "dialog",
+          "classes": "cgv-flash"
+        },
+        "h2#cgv-flash-heading": {
+          "tabindex": "-1",
+          "text": "Install on Chromatic"
+        },
         "select#cgv-flash-device": {
           "aria-label": "Device",
           "data-empty": "false",
@@ -713,6 +694,37 @@
           "role": "status",
           "classes": "cgv-dialog-status",
           "text": "Choose your Chromatic, then select Install to review the confirmation."
+        },
+        "pre#cgv-flash-diagnostic-text": {
+          "hidden": ""
+        },
+        "a#cgv-firmware-help.cgv-flash-reference": {
+          "hidden": "",
+          "href": "https://support.modretro.com/en_us/articles/chromatic-firmware-updater-ryhoYnzCx",
+          "rel": "noopener noreferrer",
+          "target": "_blank",
+          "text": "Get ModRetro Updater"
+        },
+        "body > section.codex-game-view > dialog.cgv-dialog > div.cgv-dialog-actions > button[copy-error-diagnostics]": {
+          "data-action": "copy-error-diagnostics",
+          "hidden": "",
+          "type": "button",
+          "text": "Copy error"
+        },
+        "body > section.codex-game-view > dialog.cgv-dialog > div.cgv-dialog-actions > button[close-flash]": {
+          "data-action": "close-flash",
+          "data-primary": "false",
+          "data-tooltip": "Close device panel",
+          "type": "button",
+          "text": "Cancel"
+        },
+        "body > section.codex-game-view > dialog.cgv-dialog > div.cgv-dialog-actions > button[flash-status]": {
+          "data-action": "flash-status",
+          "data-primary": "false",
+          "data-tooltip": "Check the original device operation",
+          "hidden": "",
+          "type": "button",
+          "text": "Check status"
         },
         "body > section.codex-game-view > dialog.cgv-dialog > div.cgv-dialog-actions > button[dismiss-failure]": {
           "data-action": "dismiss-failure",

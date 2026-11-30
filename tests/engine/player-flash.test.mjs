@@ -69,13 +69,16 @@ const refused = (code, error) => Response.json({ error, code, admitted: false },
  * The preview's answer to `body` (preview/web-preview-flash.js) when the test gives none: a write refused while a device
  * operation is pending or for a device it no longer lists, or admitted (its device list cleared, the write running);
  * a dismissal, which reviews the failure and clears the list; a refresh, or an observation five seconds after the
- * last scan, which starts a scan for the devices `route.found` names (detecting, its list as it was) whose result the
- * next request publishes; and otherwise its status, `route.state`.
+ * last scan (on `route.time`, the discovery clock the scenario moves), which starts a scan for the devices
+ * `route.found` names, and the next request publishes its result; and otherwise its status, `route.state`. While a scan
+ * runs, the device is the scan's: the preview reports itself blocked, with no dismissal or review to offer (its list as
+ * it was); when the scan's result is published, they are back, and the next scan waits five seconds from then.
  */
 function previewAnswer(route, body) {
   if (route.scan) {
-    route.state = { ...route.state, detecting: false, devices: route.scan };
+    route.state = { ...route.state, ...route.scan.held, detecting: false, devices: route.scan.devices };
     route.scan = undefined;
+    route.nextScan = route.time + 5_000;
   }
   const { state } = route;
   if (body.action === "flash") {
@@ -94,10 +97,11 @@ function previewAnswer(route, body) {
       devices: [],
       newInstallReview: { operationId, requestId, generation: GENERATION, romSha256: ROM },
     };
-  } else if (route.found && (body.action === "refresh" || (body.action === "observe" && Date.now() >= route.nextScan))) {
-    route.scan = route.found;
-    route.nextScan = Date.now() + 5_000;
-    route.state = { ...state, detecting: true };
+  } else if (route.found && (body.action === "refresh" || (body.action === "observe" && route.time >= route.nextScan))) {
+    const { blocked, dismissalAvailable, newInstallReview, ...rest } = state;
+    route.scan = { devices: route.found, held: { blocked, dismissalAvailable, newInstallReview } };
+    route.nextScan = route.time + 5_000;
+    route.state = { ...rest, detecting: true, blocked: true, dismissalAvailable: false };
   }
   return reply(route.state);
 }
@@ -111,7 +115,7 @@ function previewAnswer(route, body) {
 async function mounted(t, { stored, state = {}, first = "observe" } = {}) {
   const browser = playerWindow(t, { page: PAGE });
   if (stored !== undefined) sessionStorage.setItem(STORAGE_KEY, stored);
-  const route = { state, inFlight: 0, verified: 0, verify: undefined, answer: undefined, found: undefined, nextScan: 0 };
+  const route = { state, inFlight: 0, verified: 0, verify: undefined, answer: undefined, found: undefined, nextScan: 0, time: 0 };
   browser.faults.set("codex-device", async (_sent, entry) => {
     route.inFlight++;
     try {
@@ -253,7 +257,11 @@ async function mounted(t, { stored, state = {}, first = "observe" } = {}) {
     settled,
     scanned,
     opened,
-    advance: (ms) => (skew += ms),
+    // Time moved on: for the control's clock, and the preview's discovery clock.
+    advance: (ms) => {
+      skew += ms;
+      route.time += ms;
+    },
     gone: () => (current = false),
   };
 }
@@ -389,7 +397,7 @@ test("the ways a write ends, and the error copied", async (t) => {
   await read("the error not copied: shown to select");
   click('[data-action="dismiss-failure"]');
   await until(() => route.scan, "the preview's scan to start");
-  await read("Check again: reviewed, the preview looking for devices, Install not offered");
+  await read("Check again: the preview scanning, the failure still shown, nothing offered");
   await scanned();
   await read("its scan done: the device found, Install offered");
   route.found = undefined;
