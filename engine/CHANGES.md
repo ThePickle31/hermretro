@@ -18,6 +18,11 @@ Every change to the engine raises its version, `version` in `package.json` (2.0.
 version first. A note in this file is not a change to the engine. 2.0.0, the first version named `hermretro-engine`,
 holds every change since ModRetro's 1.0.34.
 
+## 2.0.45
+
+- web-annotations/view-colors.js: a device color that finishes loading while the live view is shown no longer paints
+  the page in the emulator's colors under the live device; they come back when the emulator is shown again
+
 ## 2.0.44
 
 - web-annotations/player.js: the player's controls split by concern (player-keys.js, the game's buttons and keys;
