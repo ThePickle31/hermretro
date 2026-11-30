@@ -275,7 +275,27 @@ class Broker(LaneMixin, SelectionMixin, ControlMixin, LifecycleMixin, HoldsMixin
             lane.inflight += 1
             lane.last_used = time.monotonic()
         try:
-            return self._call_reserved(lane, tool, arguments, kind, delegated, origin, policy, request)
+            if tool != "project_select":
+                return self._call_reserved(lane, tool, arguments, kind, delegated, origin, policy, request)
+            with lane.start_lock:
+                previous_engine, confirmed = lane.engine, False
+                try:
+                    answer = self._call_reserved(lane, tool, arguments, kind, delegated, origin, policy, request)
+                    result = answer.get("result") or {}
+                    confirmed = (
+                        answer["ok"]
+                        and not result.get("isError")
+                        and (result.get("structuredContent") or {}).get("success") is not False
+                    )
+                    return answer
+                finally:
+                    if (
+                        not confirmed
+                        and lane.engine is not None
+                        and lane.engine is not previous_engine
+                        and lane.engine.alive()
+                    ):
+                        self.close_lane_engine(lane, "explicit_selection_unconfirmed")
         finally:
             with self.table_lock:
                 lane.inflight -= 1
@@ -301,14 +321,18 @@ class Broker(LaneMixin, SelectionMixin, ControlMixin, LifecycleMixin, HoldsMixin
             del lane.sessions_seen[:-16]
         # A game without its source: its folder, checked on every call (delegated ones too) against the chat's binding.
         lane.rom_workspace = self.rom_only_root(lane)
+        if tool == "project_select" and lane.selected_root:
+            requested = arguments.get("projectPath")
+            if isinstance(requested, str) and (descriptor := requested.strip()) and not descriptor.startswith("~"):
+                arguments = {**arguments, "projectPath": os.path.normpath(os.path.join(lane.selected_root, descriptor))}
         self.refuse_held(lane, self._selection_target(lane, tool, arguments) if tool in SELECTORS else None)
         if tool in SELECTORS:
             self.guard_selection(lane.owner, lane, tool, arguments)
 
         self.guard_installed(lane, tool, kind, arguments)
-        engine = self.ensure_engine(lane)
-        if not delegated and kind in ("read", "project-write", "runtime"):
-            self.select_bound_game(lane, engine)
+        select_bound = not delegated and kind in ("read", "project-write", "runtime")
+        engine = self.ensure_engine(lane, select_bound=select_bound, explicit_selection=tool == "project_select")
+        if select_bound:
             self.refuse_held(lane, None)  # the game it selects for this conversation may be held
         self.guard_installed(lane, tool, kind, arguments)  # again: the game may only now be selected (or reselected)
         if kind in ("project-write", "runtime"):
@@ -389,7 +413,12 @@ class Broker(LaneMixin, SelectionMixin, ControlMixin, LifecycleMixin, HoldsMixin
                     "error": str(error),
                     "engine_alive": engine.alive(),
                 }
-            if kind == "select" and not result.get("isError"):
+            selection_succeeded = (
+                kind == "select"
+                and not result.get("isError")
+                and (result.get("structuredContent") or {}).get("success") is not False
+            )
+            if selection_succeeded:
                 try:
                     self._sync_selection(lane)
                 except Exception as error:
@@ -412,7 +441,7 @@ class Broker(LaneMixin, SelectionMixin, ControlMixin, LifecycleMixin, HoldsMixin
             lane.remember(tool, kind, result, time.time() - started, arguments, sources_before)
         except Exception as error:  # display bookkeeping must never fail a call
             self.trace(event="activity_record_failed", error=str(error)[:200])
-        if kind == "select" and not result.get("isError"):
+        if selection_succeeded:
             self.confirm_selection(lane)  # the root really opened is this chat's own game (or the library's none)
         player = None
         if (

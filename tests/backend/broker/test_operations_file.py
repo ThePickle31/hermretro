@@ -186,7 +186,7 @@ class BrokerAndGateway(unittest.TestCase):
         broker.hardware_lock = None
         broker.lanes[lane.owner] = lane
         broker.owner_of = lambda _request: lane.owner
-        broker.ensure_engine = lambda _lane: engine
+        broker.ensure_engine = lambda _lane, **_options: engine
         broker.select_bound_game = lambda _lane, _engine: None
         broker.acquire_writer = lambda _lane: None
         broker.release_writer = lambda _lane: None

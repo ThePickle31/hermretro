@@ -93,7 +93,7 @@ class GameRomPath(unittest.TestCase):
         broker = bare_broker(games=registry, tools={"rom_build"}, read_only=frozenset(), hardware_lock=None)
         broker.lanes[lane.owner] = lane
         broker.owner_of = lambda _request: lane.owner
-        broker.ensure_engine = lambda _lane: engine
+        broker.ensure_engine = lambda _lane, **_options: engine
         broker.select_bound_game = lambda _lane, _engine: None
         broker.acquire_writer = lambda _lane: None
         self.call(broker, {})

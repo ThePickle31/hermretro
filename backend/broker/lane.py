@@ -36,6 +36,28 @@ def _same_folder(one: str | None, other: str | None) -> bool:
     return bool(one and other) and os.path.realpath(one) == os.path.realpath(other)
 
 
+def canonical_descriptor(root: str | None, descriptor: str) -> bool:
+    """An exact selection uses the canonical descriptor's own directory as its root."""
+    try:
+        return os.path.dirname(descriptor) == root and os.path.realpath(descriptor, strict=True) == descriptor
+    except (OSError, ValueError):
+        return False
+
+
+def confirmed_selection(result: dict | None, root: str | None, descriptor: str | None) -> dict | None:
+    selected = result.get("structuredContent") if isinstance(result, dict) and not result.get("isError") else None
+    if (
+        root
+        and descriptor
+        and isinstance(selected, dict)
+        and selected.get("success") is not False
+        and selected.get("projectRoot") == root
+        and selected.get("projectPath") == descriptor
+    ):
+        return selected
+    return None
+
+
 class Denied(Exception):
     def __init__(self, code: str, message: str):
         super().__init__(message)
@@ -48,7 +70,7 @@ class Lane:
     def __init__(self, owner: tuple[str, str]):
         self.owner = owner
         self.key = hashlib.sha256("\0".join(owner).encode()).hexdigest()[:16]
-        self.start_lock = threading.Lock()
+        self.start_lock = threading.RLock()  # explicit project selection holds it through startup and selection
         self.engine: EngineProcess | None = None
         self.generation = 0
         self.selected_root: str | None = None
@@ -273,12 +295,16 @@ class LaneMixin:
             return {"ready": False, "error": "The playable copy was made, but it does not play this build's ROM."}
         return {"ready": True, "url": url, "first": previous is None, "moved": moved}
 
-    def ensure_engine(self, lane: Lane) -> EngineProcess:
+    def ensure_engine(
+        self, lane: Lane, *, select_bound: bool = False, explicit_selection: bool = False
+    ) -> EngineProcess:
         with lane.start_lock:
             with self.table_lock:
                 if self.lanes.get(lane.owner) is not lane:
                     raise Denied("NO_LANE", "This conversation's worker was closed. Try the call again.")
             if lane.engine is not None and lane.engine.alive() and lane.engine_workspace == lane.rom_workspace:
+                if select_bound:
+                    self.select_bound_game(lane, lane.engine)
                 return lane.engine
             restarted = lane.engine is not None and lane.engine_workspace == lane.rom_workspace
             if lane.engine is not None:
@@ -302,50 +328,51 @@ class LaneMixin:
                 engine_generation=lane.generation,
                 ready_seconds=round(engine.ready_seconds or 0, 3),
             )
-            if restarted and lane.selected_project_path:
-                self._restore_selection(lane, engine, lane.selected_project_path)
+            try:
+                if restarted and lane.selected_project_path and not explicit_selection:
+                    self._restore_selection(lane, engine, lane.selected_project_path)
+                if select_bound:
+                    self.select_bound_game(lane, engine)
+            except Exception:
+                if engine.alive():
+                    engine.close()
+                raise
             lane.engine = engine
             return engine
 
     def _restore_selection(self, lane: Lane, engine: EngineProcess, descriptor: str) -> None:
-        # An exact project selection uses the canonical descriptor's own directory as its root.
-        root = lane.selected_root
         try:
-            authorized = (
-                os.path.dirname(descriptor) == root
-                and os.path.realpath(descriptor, strict=True) == descriptor
-                and self.ownership_refusal(lane) is None
-            )
-        except Exception:  # an unreadable path or library cannot authorize a restoration
-            authorized = False
-        restored = False
-        if authorized:
+            owned = self.ownership_refusal(lane) is None
+        except Exception:
+            raise Denied(
+                "PROJECT_RESELECT_FAILED", "The worker could not verify project ownership. Try again."
+            ) from None
+        if owned:
+            root = lane.selected_root
+            if not canonical_descriptor(root, descriptor):
+                raise Denied(
+                    "PROJECT_RESELECT_REQUIRED",
+                    "The previous project file is unavailable. Use chromatic_project_select with the exact project file.",
+                )
             try:
                 result = engine.call_tool("project_select", {"projectPath": descriptor}, timeout=120)
             except (EngineError, OSError):
                 result = None
-            selected = (
-                result.get("structuredContent") if isinstance(result, dict) and not result.get("isError") else None
-            )
-            restored = (
-                isinstance(selected, dict)
-                and selected.get("success") is not False
-                and selected.get("projectRoot") == root
-                and selected.get("projectPath") == descriptor
-            )
-        if not restored:
+            if confirmed_selection(result, root, descriptor) is None:
+                raise Denied(
+                    "PROJECT_RESELECT_FAILED",
+                    "The worker could not verify the previous project. Try again or use chromatic_project_select.",
+                )
+        else:
             self._release_root(lane)
             lane.selected_root = lane.selected_project_path = None
         notice = (
             "The engine worker for this conversation was restarted. "
-            + ("The project selection was restored. " if restored else "The project is no longer selected. ")
+            + ("The project selection was restored. " if owned else "The project is no longer selected. ")
             + "Any running emulator, browser preview and held buttons were reset; start them again if needed."
         )
         lane.pending_notice = f"{lane.pending_notice} {notice}" if lane.pending_notice else notice
-        self.trace(event="worker_reselected", owner_key=lane.key, restored=restored)
-        if authorized and not restored:
-            engine.close()
-            raise Denied("PROJECT_RESELECT_FAILED", "The worker could not verify the previous project. Try again.")
+        self.trace(event="worker_reselected", owner_key=lane.key, restored=owned)
 
     def close_lane_engine(self, lane: Lane, reason: str) -> None:
         """Close the worker with start_lock held. Keep its selection for restart unless the caller clears it."""

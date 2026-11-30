@@ -42,4 +42,6 @@ class EngineStub:
         self.calls.append((tool, arguments))
         if tool == "session_status":
             return {"structuredContent": {"projectRoot": str(self.root), "projectPath": arguments}}
+        if tool == "project_select":
+            return {"structuredContent": {"projectRoot": str(self.root), "projectPath": arguments["projectPath"]}}
         return {"content": [], "structuredContent": {"success": True, "projectRoot": str(self.root)}}

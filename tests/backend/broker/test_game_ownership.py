@@ -7,10 +7,12 @@ import os
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 from backend.broker.broker import Denied, Lane  # noqa: E402 - the repository root goes on sys.path first
+from backend.broker.engine import EngineError  # noqa: E402 - the repository root goes on sys.path first
 from backend.broker.lane import canonical_hash  # noqa: E402 - the repository root goes on sys.path first
 from backend.library import games  # noqa: E402 - the repository root goes on sys.path first
 from tests.backend.broker.bare import EngineStub, bare_broker  # noqa: E402 - the repository root goes on sys.path first
@@ -27,19 +29,27 @@ class Engine(EngineStub):
     def __init__(self, root, selects=None):
         super().__init__(root)
         self.closed, self.selects = False, selects
+        self.project_path = games.project_file(self.root)
 
     def call_tool(self, tool, arguments, timeout=None):
         if tool == "project_select":
             if self.selects is not None:
                 self.root = self.selects
+                self.project_path = games.project_file(self.root)
+            else:
+                asked = Path(arguments["projectPath"])
+                self.project_path = games.project_file(asked) if asked.is_dir() else asked
             self.calls.append((tool, arguments))
             return {
                 "structuredContent": {
                     "success": True,
                     "projectRoot": str(self.root),
-                    "projectPath": str(games.project_file(self.root)),
+                    "projectPath": str(self.project_path),
                 }
             }
+        if tool == "session_status":
+            self.calls.append((tool, arguments))
+            return {"structuredContent": {"projectRoot": str(self.root), "projectPath": str(self.project_path)}}
         return super().call_tool(tool, arguments, timeout)
 
     def list_tools(self):
@@ -122,9 +132,12 @@ class Ownership(unittest.TestCase):
         self.broker.new_engine = lambda _name, _workspace=None: fresh
         self.broker.pinned_hash = canonical_hash([])
 
-        self.broker.ensure_engine(lane)
+        with self.assertRaises(Denied) as refused:
+            self.broker.ensure_engine(lane)
+        self.assertEqual(refused.exception.code, "PROJECT_RESELECT_REQUIRED")
         self.assertEqual(fresh.calls, [])
-        self.assertIsNone(lane.selected_root)
+        self.assertTrue(fresh.closed)
+        self.assertEqual(lane.selected_project_path, str(games.project_file(other)))
 
     def test_a_restarted_worker_is_discarded_if_it_reported_a_different_project(self):
         lane = self.lane("st-frog", self.frog)
@@ -139,7 +152,68 @@ class Ownership(unittest.TestCase):
         self.assertEqual(refused.exception.code, "PROJECT_RESELECT_FAILED")
         self.assertTrue(fresh.closed)
         self.assertIs(lane.engine, previous)
-        self.assertIsNone(lane.selected_root)
+        self.assertEqual(lane.selected_project_path, str(games.project_file(self.frog)))
+
+    def test_a_restore_timeout_never_switches_a_retried_build_to_another_descriptor(self):
+        lane = self.lane("st-frog", self.frog)
+        original = Path(lane.selected_project_path)
+        second = self.frog / "second.gbsproj"
+        second.write_bytes(original.read_bytes())
+        lane.selected_project_path = str(second)
+        lane.engine.closed = True
+        timed_out, recovered = Engine(self.frog), Engine(self.frog)
+        self.broker.tools.add("rom_build")
+        self.broker.new_engine = mock.Mock(side_effect=[timed_out, recovered])
+        self.broker.pinned_hash = canonical_hash([])
+
+        with mock.patch.object(timed_out, "call_tool", side_effect=EngineError("timeout")) as failed:
+            with self.assertRaises(Denied) as refused:
+                self.call("st-frog", "rom_build")
+        self.assertEqual(refused.exception.code, "PROJECT_RESELECT_FAILED")
+        failed.assert_called_once_with("project_select", {"projectPath": str(second)}, timeout=120)
+        self.assertTrue(timed_out.closed)
+        self.assertEqual(lane.selected_project_path, str(second))
+
+        self.assertTrue(self.call("st-frog", "rom_build")["ok"])
+        self.assertEqual(recovered.project_path, second)
+        self.assertEqual([tool for tool, _ in recovered.calls], ["project_select", "rom_build"])
+
+    def test_a_missing_descriptor_requires_successful_explicit_reselection(self):
+        lane = self.lane("st-frog", self.frog)
+        original = lane.selected_project_path
+        lane.selected_project_path = str(self.frog / "missing.gbsproj")
+        lane.engine.closed = True
+        blocked, rejected, recovered = (Engine(self.frog) for _ in range(3))
+        self.broker.new_engine = mock.Mock(side_effect=[blocked, rejected, recovered])
+        self.broker.pinned_hash = canonical_hash([])
+
+        with self.assertRaises(Denied) as refused:
+            self.call("st-frog", "variable_inspect")
+        self.assertEqual(refused.exception.code, "PROJECT_RESELECT_REQUIRED")
+        self.assertEqual(blocked.calls, [])
+        with mock.patch.object(rejected, "call_tool", return_value={"isError": True}):
+            self.assertTrue(self.call("st-frog", "project_select", {"projectPath": original})["result"]["isError"])
+        self.assertTrue(rejected.closed)
+        self.assertTrue(lane.selected_project_path.endswith("missing.gbsproj"))
+
+        self.assertTrue(self.call("st-frog", "project_select", {"projectPath": Path(original).name})["ok"])
+        self.assertEqual(lane.selected_project_path, original)
+        self.assertTrue(self.call("st-frog", "variable_inspect")["ok"])
+
+    def test_unconfirmed_bound_selection_is_discarded_before_a_read(self):
+        lane = self.lane("st-frog")
+        previous = lane.engine
+        previous.closed = True
+        wrong = Engine(self.frog, selects=make_project(self.base, "Second"))
+        self.broker.new_engine = lambda _name, _workspace=None: wrong
+        self.broker.pinned_hash = canonical_hash([])
+
+        with self.assertRaises(Denied) as refused:
+            self.call("st-frog", "variable_inspect")
+        self.assertEqual(refused.exception.code, "PROJECT_RESELECT_FAILED")
+        self.assertTrue(wrong.closed)
+        self.assertIs(lane.engine, previous)
+        self.assertEqual([tool for tool, _ in wrong.calls], ["project_select"])
 
     def test_a_chat_that_lost_the_race_to_claim_a_project_has_it_closed_again(self):
         loose = make_project(self.base / "elsewhere", "Loose")
