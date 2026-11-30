@@ -31,7 +31,7 @@ async function served(answering, source) {
 }
 
 test("the session's view refuses what is not a same-origin request for the current session", async (t) => {
-  const { service, projectRoot, normalize } = await captureService(t);
+  const { service, projectRoot, helper, normalize } = await captureService(t);
   const s = steps(matches, normalize);
   await service.open(projectRoot, 1);
   const { sessionId, generation } = service.status();
@@ -62,12 +62,17 @@ test("the session's view refuses what is not a same-origin request for the curre
   s.add("open settings", await control({ action: "open_settings", tab: "recording" }));
   s.add("list devices", await control({ action: "list_devices" }));
   const { inventoryId } = service.status().devices;
-  s.add("connect", await control({ action: "connect", inventoryId, selection: VIDEO }));
-  // Whether the service's own poll has measured the connection by the time it answers depends on the poll's timing:
-  // its measurement is read once the poll has made it, when the session closes.
-  const enabled = await control({ action: "enable" });
-  delete enabled.body?.previewCacheMetrics;
-  s.add("enable on Linux", enabled);
+  // Hold the first preview read so the poll cannot publish a cached frame before Enable replies.
+  const releaseFrame = helper().hold("live_frame");
+  try {
+    s.add("connect", await control({ action: "connect", inventoryId, selection: VIDEO }));
+    const enabled = await control({ action: "enable" });
+    // The poll can start measuring before the frame read finishes. Compare its metrics at Close.
+    delete enabled.body?.status?.previewCacheMetrics;
+    s.add("enable on Linux", enabled);
+  } finally {
+    releaseFrame();
+  }
   // The service's own poll measures the connection once it sees a frame: closed before that, it would have nothing to
   // report, and when it does depends on the poll's timing.
   await until(() => service.status().previewCacheMetrics, "the poll to see a frame");
