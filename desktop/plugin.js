@@ -5,8 +5,8 @@
  * Embeds provider logos (page/shared/art/providers/): each belongs to its company, is used only to name its
  * provider and is not covered by the MIT licence; its source is beside it in page/shared/art/providers/index.js.
  * build: esbuild 0.28.2
- * sources: sha256 e939ae883db50187943f56f44ca11e17cc85a3c5aeee25e7c8dd518acdd939ee
- * body: sha256 65159421a1af235cf7d0fa343abb5138ee647d12efd8a89e59784205287a4de1
+ * sources: sha256 5ad519cd963d8da93f5f73c196367a29f6b5687be8418faf9691f5485a8edb0f
+ * body: sha256 cb902e6d2a2306a3558e265f73c74ebe422b265a939f382f9337164a47a74626
  */
 import{atom,Button,Codicon,CopyButton,Dialog,DialogContent,DialogFooter,DialogHeader,DialogTitle,host,Input,ListRow,MessageTextContent,PALETTE_AREA,randomUuid,ROUTES_AREA,SandboxedFrame,ScrollArea,SegmentedControl,
 SIDEBAR_NAV_AREA,Tip,useQuery,useQueryClient,useTheme,useValue}from"@hermes/plugin-sdk";import{createContext,memo,useCallback,useContext,useEffect,useId,useLayoutEffect,useMemo,useRef,useState}from"react";
@@ -3451,18 +3451,18 @@ function solidAt(L,x,y){const p2={x,y,w:1,h:1};for(const r of near(L,L.sGrid,p2)
 y+4)return true;return false}var SCALE=2;var STEP=1e3/60;var LAYOUT_MS=150;var skyFor=([r,g,b])=>.2126*r+.7152*g+.0722*b>140?"day":"night";function flatSpans(root,canvasEl){const origin=canvasEl.getBoundingClientRect(),out=[];for(const el of root.
 querySelectorAll("[data-at-flat]")){const r=el.getBoundingClientRect();if(r.width>=4)out.push([Math.floor((r.left-origin.left)/SCALE),Math.ceil((r.right-origin.left)/SCALE)])}return out}function runAttract({
 host:host2,canvasEl,makeWorld,env,seed}){const{raf,caf,setTimer,clearTimer,afterPaint,getStyle,observeLayout,motion,isHidden,onVisibilityChange,onThemeChange}=env;let world=null,flat="",sky="",bgCss="",
-frameId=null,timer=null,last=null,acc=0;let cancelFirstPaint=null,unwatchPage=null;const still=()=>!!motion?.matches;host2.style.setProperty("--cs-at-ground",`${GROUND_TILES*T*SCALE}px`);const pause=()=>{
-if(frameId!==null)caf(frameId);frameId=null;last=null};const frame=now=>{frameId=null;if(isHidden()||still()){pause();return}acc+=Math.min(100,now-(last??now));last=now;let n=0;while(acc>=STEP&&n<4){world.
-step();acc-=STEP;n++}if(n)world.render();frameId=raf(frame)};const sync=()=>{timer=null;if(isHidden())return;const area=host2.getBoundingClientRect();if(area.width<40||area.height<40){pause();return}const W=Math.
+frameId=null,timer=null,last=null,acc=0;let cancelPaint=null,unwatchPage=null;const still=()=>!!motion?.matches;host2.style.setProperty("--cs-at-ground",`${GROUND_TILES*T*SCALE}px`);const pause=()=>{if(frameId!==
+null)caf(frameId);frameId=null;last=null};const frame=now=>{frameId=null;if(isHidden()||still()){pause();return}acc+=Math.min(100,now-(last??now));last=now;let n=0;while(acc>=STEP&&n<4){world.step();acc-=
+STEP;n++}if(n)world.render();frameId=raf(frame)};const sync=()=>{timer=null;if(isHidden())return;const area=host2.getBoundingClientRect();if(area.width<40||area.height<40){pause();return}const W=Math.
 ceil(area.width/SCALE),H=Math.ceil(area.height/SCALE);const spans=flatSpans(host2,canvasEl),spanKey=JSON.stringify(spans);const bg=backgroundOf(host2,getStyle),nextSky=skyFor(bg.rgb);if(bg.css!==bgCss)
 host2.style.setProperty("--cs-at-bg",bg.css);bgCss=bg.css;if(!world||world.W!==W||world.H!==H||flat!==spanKey){const previous=world;world=makeWorld(seed);world.build(W,H,{flat:spans});flat=spanKey;canvasEl.
 style.width=`${W*SCALE}px`;canvasEl.style.height=`${H*SCALE}px`;world.attach(canvasEl,nextSky);if(still())for(let i=0;i<90;i++)world.step();if(previous)Object.assign(world,{score:previous.score,coinsGot:previous.
-coinsGot});world.render()}else if(sky!==nextSky){world.setPalette(nextSky);world.render()}sky=nextSky;if(!still()&&frameId===null)frameId=raf(frame)};const schedule=delay=>{if(isHidden()||timer!==null||
-cancelFirstPaint)return;if(world){timer=setTimer(sync,delay)}else{cancelFirstPaint=afterPaint(()=>{cancelFirstPaint=null;sync()})}};const cancelSync=()=>{cancelFirstPaint?.();cancelFirstPaint=null;if(timer!==
-null)clearTimer(timer);timer=null};const wake=()=>{if(isHidden()||still())pause();cancelSync();schedule(0)};const visibilityChanged=()=>{if(isHidden()){unwatchPage?.();unwatchPage=null}else if(!unwatchPage){
-const unobserve=observeLayout("data-at-flat",()=>schedule(LAYOUT_MS));const unwatchTheme=onThemeChange(()=>schedule(0));unwatchPage=()=>{unobserve();unwatchTheme()}}wake()};const unwatchVisibility=onVisibilityChange(
-visibilityChanged);motion?.addEventListener("change",wake);visibilityChanged();return()=>{pause();cancelSync();unwatchPage?.();unwatchVisibility();host2.style.removeProperty("--cs-at-bg");host2.style.
-removeProperty("--cs-at-ground");motion?.removeEventListener("change",wake)}}function buildSurfaces(L){const S2=[];const isTop=v=>v>=1&&v<=8;for(let r=0;r<L.rows;r++){let c=0;while(c<L.cols){const v=L.at(c,r);if(isTop(v)&&!isTop(L.at(c,r-1))){let e=c;while(e+1<L.cols&&isTop(L.
+coinsGot});world.render()}else if(sky!==nextSky){world.setPalette(nextSky);world.render()}sky=nextSky;if(!still()&&frameId===null)frameId=raf(frame)};const schedule=(delay,waitForPaint=!world)=>{if(isHidden()||
+timer!==null||cancelPaint)return;if(waitForPaint){cancelPaint=afterPaint(()=>{cancelPaint=null;sync()})}else{timer=setTimer(sync,delay)}};const cancelSync=()=>{cancelPaint?.();cancelPaint=null;if(timer!==
+null)clearTimer(timer);timer=null};const motionChanged=()=>{if(isHidden()||still())pause();if(cancelPaint)return;cancelSync();schedule(0)};const visibilityChanged=()=>{if(isHidden()){pause();unwatchPage?.();
+unwatchPage=null}else if(!unwatchPage){const unobserve=observeLayout("data-at-flat",()=>schedule(LAYOUT_MS));const unwatchTheme=onThemeChange(()=>schedule(0));unwatchPage=()=>{unobserve();unwatchTheme()}}
+cancelSync();schedule(0,true)};const unwatchVisibility=onVisibilityChange(visibilityChanged);motion?.addEventListener("change",motionChanged);visibilityChanged();return()=>{pause();cancelSync();unwatchPage?.();
+unwatchVisibility();host2.style.removeProperty("--cs-at-bg");host2.style.removeProperty("--cs-at-ground");motion?.removeEventListener("change",motionChanged)}}function buildSurfaces(L){const S2=[];const isTop=v=>v>=1&&v<=8;for(let r=0;r<L.rows;r++){let c=0;while(c<L.cols){const v=L.at(c,r);if(isTop(v)&&!isTop(L.at(c,r-1))){let e=c;while(e+1<L.cols&&isTop(L.
 at(e+1,r))&&!isTop(L.at(e+1,r-1)))e++;S2.push({x0:c*T,x1:(e+1)*T,y:L.oy+r*T});c=e+1}else c++}}const out=[];for(const s of S2){const a=Math.max(0,s.x0),b=Math.min(L.W,s.x1);if(b-a>=12)out.push({...s,x0:a,
 x1:b})}const kept=[];for(const s of out)for(const part of standRuns(L,s)){part.id=kept.length;kept.push(part)}L.surfaces=kept}function standRuns(L,s){const standFree=cx=>{const b={x:cx-GW/2,y:s.y-GH,w:GW,
 h:GH-.5};for(const r of near(L,L.sGrid,b))if(overlap(b,r))return false;return true};const lo=Math.max(s.x0+4,GW/2+1),hi=Math.min(s.x1-4,L.W-GW/2-1);const runs=[];let start=null;for(let x=Math.ceil(lo);x<=

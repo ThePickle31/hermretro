@@ -29,7 +29,7 @@ export function flatSpans(root, canvasEl) {
 export function runAttract({ host, canvasEl, makeWorld, env, seed }) {
   const { raf, caf, setTimer, clearTimer, afterPaint, getStyle, observeLayout, motion, isHidden, onVisibilityChange, onThemeChange } = env
   let world = null, flat = '', sky = '', bgCss = '', frameId = null, timer = null, last = null, acc = 0
-  let cancelFirstPaint = null, unwatchPage = null
+  let cancelPaint = null, unwatchPage = null
   const still = () => !!motion?.matches
 
   // The shelf and the form need the ground offset before the first level is drawn.
@@ -82,30 +82,32 @@ export function runAttract({ host, canvasEl, makeWorld, env, seed }) {
     if (!still() && frameId === null) frameId = raf(frame)
   }
 
-  const schedule = delay => {
-    if (isHidden() || timer !== null || cancelFirstPaint) return
-    if (world) {
-      timer = setTimer(sync, delay)
-    } else {
-      cancelFirstPaint = afterPaint(() => {
-        cancelFirstPaint = null
+  const schedule = (delay, waitForPaint = !world) => {
+    if (isHidden() || timer !== null || cancelPaint) return
+    if (waitForPaint) {
+      cancelPaint = afterPaint(() => {
+        cancelPaint = null
         sync()
       })
+    } else {
+      timer = setTimer(sync, delay)
     }
   }
   const cancelSync = () => {
-    cancelFirstPaint?.()
-    cancelFirstPaint = null
+    cancelPaint?.()
+    cancelPaint = null
     if (timer !== null) clearTimer(timer)
     timer = null
   }
-  const wake = () => {
+  const motionChanged = () => {
     if (isHidden() || still()) pause()
+    if (cancelPaint) return
     cancelSync()
     schedule(0)
   }
   const visibilityChanged = () => {
     if (isHidden()) {
+      pause()
       unwatchPage?.()
       unwatchPage = null
     } else if (!unwatchPage) {
@@ -113,11 +115,13 @@ export function runAttract({ host, canvasEl, makeWorld, env, seed }) {
       const unwatchTheme = onThemeChange(() => schedule(0))
       unwatchPage = () => { unobserve(); unwatchTheme() }
     }
-    wake()
+    cancelSync()
+    // The foreground may have remounted since this world was last visible.
+    schedule(0, true)
   }
 
   const unwatchVisibility = onVisibilityChange(visibilityChanged)
-  motion?.addEventListener('change', wake)
+  motion?.addEventListener('change', motionChanged)
   visibilityChanged()
 
   return () => {
@@ -127,6 +131,6 @@ export function runAttract({ host, canvasEl, makeWorld, env, seed }) {
     unwatchVisibility()
     host.style.removeProperty('--cs-at-bg')
     host.style.removeProperty('--cs-at-ground')
-    motion?.removeEventListener('change', wake)
+    motion?.removeEventListener('change', motionChanged)
   }
 }
