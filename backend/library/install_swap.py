@@ -50,9 +50,13 @@ RECOVERED = "recovered"
 def reserve(root: Path, workers):
     """Reserve the installed game ``root`` for a change of its files: its id lock, without waiting (another install,
     update, go back, publish or delete of it is ``GAME_BUSY``), then the broker's hold (``workers.hold``: ``GAME_BUSY``
-    while a conversation has it open). A refusal changes nothing. Released in reverse."""
+    while a conversation has it open). A game away between another change's two renames is ``GAME_BUSY`` too: its id
+    can't be read then. A refusal changes nothing. Released in reverse."""
     root = Path(root)
-    with id_lock(root.parent, layout.game_identity(root) or "unknown", wait=0):
+    identity = layout.game_identity(root)
+    if identity is None and not root.is_dir():
+        raise SwapError("GAME_BUSY", "Another install, update or publish of this game is running.")
+    with id_lock(root.parent, identity or "unknown", wait=0):
         try:
             workers.hold(root)
         except Exception as error:
