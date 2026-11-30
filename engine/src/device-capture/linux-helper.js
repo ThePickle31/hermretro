@@ -513,8 +513,13 @@ export class LinuxNativeHelper {
       }
       return this.status();
     }
-    if (action === "stop_recording" || action === "disconnect") {
-      if (this.producer) await this.finishProducer(this.producer, action === "disconnect" ? "disconnect" : "stop");
+    if (action === "stop_recording") {
+      // A stop that comes after the recording ended (its deadline, or a stop before) leaves the preview running.
+      if (this.producer?.recording) await this.finishProducer(this.producer, "stop");
+      return this.status();
+    }
+    if (action === "disconnect") {
+      if (this.producer) await this.finishProducer(this.producer, "disconnect");
       return this.status();
     }
     throw new Error("Unknown Linux capture action.");
