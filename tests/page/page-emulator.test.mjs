@@ -153,15 +153,28 @@ await runScenario(async helpers => {
   })
   const currentPlayer = scenario.player
   scenario.player = answered({ ...currentPlayer.data, romSha256: 'sha-one', buildId: 'first-settings', builtAt: 100 })
-  scenario.gameBuildStatus = answered({ ok: true, game: { ...rebuilt.game, web: { sha256: 'sha-one', buildId: 'first-settings' } } })
+  const directGame = { ...rebuilt.game, webExport: true, rom: { sha256: 'sha-one' } }
+  scenario.gameBuildStatus = answered({ ok: true, game: { ...directGame, web: { sha256: 'sha-one', buildId: 'first-settings' } } })
   await studio.rerender()
   check('a direct frame with the current settings has no rebuild banner', () => { assert.ok(!button('Load the new build')) })
-  scenario.gameBuildStatus = answered({ ok: true, game: { ...rebuilt.game, web: { sha256: 'sha-one', buildId: 'new-settings' } } })
+  const requestKey = () => scenario.queries.filter(query => query.key === 'player').at(-1).queryKey
+  const directFrame = frame()
+  const directRequest = requestKey()
+  scenario.gameBuildStatus = answered({ ok: true, game: { ...directGame, webExport: false, web: null, state: 'failed' } })
+  await studio.rerender()
+  check('the running direct frame keeps its query and iframe while its ROM is intact', () => {
+    assert.deepEqual(requestKey(), directRequest)
+    assert.equal(frame(), directFrame)
+  })
+  scenario.gameBuildStatus = answered({ ok: true, game: { ...directGame, web: { sha256: 'sha-one', buildId: 'new-settings' } } })
   await studio.rerender()
   check('changed player settings announce a new build with the same ROM', () => { assert.ok(button('Load the new build')) })
   scenario.gameBuildStatus = answered({ ok: true, game: { ...rebuilt.game, web: { sha256: 'old-export', builtAt: 50 } } })
   await studio.rerender()
   check('falling back to an older web export does not announce a rebuild', () => { assert.ok(!button('Load the new build')) })
+  scenario.gameBuildStatus = answered({ ok: true, game: { ...directGame, web: { sha256: 'sha-one', builtAt: 150 } } })
+  await studio.rerender()
+  check('an export made later from the same bytes does not announce a rebuild', () => { assert.ok(!button('Load the new build')) })
   scenario.player = currentPlayer
   scenario.byMethod['plugin.hermretro.game_build_status'] = { ok: false, code: 'UNAVAILABLE', error: 'could not read the ROM' }
   const error = await scenario.fns.gameBuildStatus().catch(error => error)

@@ -233,20 +233,22 @@ only.
 ## In hermretro
 
 - Builds open nothing for the user. With "Keep the playable copy current" on (the default), each
-  successful project `chromatic_rom_build` also refreshes the playable web copy, and the result's `player`
+  successful project `chromatic_rom_build` also prepares the Desktop player. The result's `player`
   and `nextStep` report it. If `player.ready` is false, say the playable copy could not be updated and
   why. If `nextStep` says the preview still belongs to an older build, follow it and do not claim the new
-  build is in a player. `chromatic_present_game` returns `BUILD_FIRST` until the copy is the engine's own copy of
-  the current build; its `nextStep` says what to do.
+  build is in a player. `chromatic_present_game` returns `BUILD_FIRST` until a verified player is available for
+  the current build. Its `nextStep` says what to do.
 - Playtest the ROM the user will play when you test right before presenting, and pass its path to
   `chromatic_emulator_run`. Which file that is:
   - A game installed from a link with its source: its own `build/game.gbc` or `build/game.gb`, the newer one when
     both exist.
   - A game installed from a link without its source, or the copy of one kept through an update: the cartridge its
     install checked (its `build/game.gbc` or `build/game.gb`); the emulator refuses another path for it.
-  - Every other game, including a copy with source kept through an update: the web copy, `build/web/` plus the
-    `rom` named in `build/web/gbstudio.json` (pass `build/web/<rom>`, not the bare value). It holds the last build's
-    own bytes, unless the project has batteryless saves on (GB Studio then compiles the web copy without them).
+  - An authored game when the build's result says `player.mode: "direct"`: the `outputPath` returned by that
+    build. Desktop plays this exact cartridge with GB Studio's stock browser runtime.
+  - An authored game using the web export: once the export is ready, use `build/web/<rom>`, where `rom` comes
+    from `build/web/gbstudio.json`. The export plays the current cartridge unless the project uses batteryless
+    saves, in which case GB Studio compiles the web cartridge without them.
 - The player saves the user's screenshots and recordings under `<project>/captures/`. **Ask Hermes** and
   marked annotations put a message with `Screenshot: <path>` into this game's chat: open that file.
 - Each chat has its own engine worker for one project. After a long idle period it is shut down; the next

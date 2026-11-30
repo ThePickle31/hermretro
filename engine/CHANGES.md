@@ -18,9 +18,15 @@ Every change to the engine raises its version, `version` in `package.json` (2.0.
 version first. A note in this file is not a change to the engine. 2.0.0, the first version named `hermretro-engine`,
 holds every change since ModRetro's 1.0.34.
 
-## 2.0.45
+## 2.0.47
 
 - build: attest stock GB Studio ROMs and their playable settings for direct Desktop playback
+
+## 2.0.45
+
+- scripts/emulator_worker.py: the worker measures checkpoint labels and outcome reasons in UTF-16 code units, as the
+  service does (it counted code points, so a character past U+FFFF counted once there and twice in the service), and
+  cuts a failure's reason to that length without splitting a character
 
 ## 2.0.44
 

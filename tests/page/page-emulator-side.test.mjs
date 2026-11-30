@@ -79,6 +79,7 @@ await runScenario(async helpers => {
   const side = await mount({ render: scenario.workspaces[0].options.render })
   const sideFrame = () => side.node.querySelector('.cs-rp-stage iframe')
   const sideReload = () => scenario.queries.filter(query => query.key === 'player' && query.queryKey?.[2] === 'side').at(-1)?.queryKey?.[4]
+  const sideRequest = () => scenario.queries.filter(query => query.key === 'player' && query.queryKey[2] === 'side').at(-1).queryKey
   const sideStatus = () => scenario.queries.filter(query => query.key === 'gameBuildStatus' && query.queryKey[2] === 'side').at(-1)
   const pageStatus = () => scenario.queries.filter(query => query.key === 'gameBuildStatus' && query.queryKey[2] !== 'side').at(-1)
   await studio.rerender()
@@ -116,6 +117,7 @@ await runScenario(async helpers => {
     assert.equal(sideFrame(), loadedFrame)
   })
   library13[0] = readyGame
+  const firstSideRequest = sideRequest()
   const beforeInactive = buildRefetches
   await click('Bring it here', studio.node)
   check('Bring it here moves the game back to the page and the tab shows a placeholder', () => {
@@ -133,6 +135,7 @@ await runScenario(async helpers => {
     assert.ok(sideFrame()); assert.ok(!pageFrame())
     assert.equal(sideStatus().enabled, true)
     assert.equal(buildRefetches, beforeInactive + 1)
+    assert.notDeepEqual(sideRequest(), firstSideRequest, 'a returning frame asks for a fresh player URL')
   })
   paneShown = false
   await side.rerender()

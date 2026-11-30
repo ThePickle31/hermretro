@@ -18,6 +18,7 @@ SHA256 = re.compile(r"[0-9a-f]{64}")
 WEB_ROM = re.compile(r"rom/[A-Za-z0-9 _-][A-Za-z0-9 _.()-]{0,199}\.gbc?")
 CONTROLS = frozenset({"up", "down", "left", "right", "a", "b", "start", "select"})
 MAX_SOURCE_ENTRIES = freshness.MAX_SOURCE_FILES * 2
+MAX_SOURCE_BYTES = 256 * 1024 * 1024
 
 
 def _sha(value) -> bool:
@@ -96,6 +97,7 @@ def source_revision(root: Path, descriptor: str) -> str | None:
     Reject links, special files and inaccessible or oversized trees before relying on the revision."""
     digest = hashlib.sha256(b"codex-gb-studio\0web-export\0v1\0")
     remaining = MAX_SOURCE_ENTRIES
+    remaining_bytes = MAX_SOURCE_BYTES
     root = Path(os.path.realpath(root))
 
     def add(text: str) -> None:
@@ -104,8 +106,13 @@ def source_revision(root: Path, descriptor: str) -> str | None:
         digest.update(value)
 
     def file(path: Path) -> None:
+        nonlocal remaining_bytes
+        info = path.lstat()
+        remaining_bytes -= info.st_size
+        if remaining_bytes < 0:
+            raise OSError("Source tree exceeds its byte limit")
         add(path.relative_to(root).as_posix())
-        add(project.file_sha256(path, regular=True))
+        add(project.file_sha256(path, regular=info))
 
     def tree(path: Path) -> None:
         nonlocal remaining
@@ -148,20 +155,27 @@ def source_revision(root: Path, descriptor: str) -> str | None:
     return digest.hexdigest()
 
 
+def _bound_receipt(base: Path, build: dict, receipt) -> bool:
+    return (
+        _valid_receipt(receipt)
+        and build.get("ok") is True
+        and _sha(build.get("sources"))
+        and build.get("rom") == str(base / receipt["romPath"])
+        and build.get("sha256") == receipt["romSha256"]
+        and not play.plays_in_shell(base)
+    )
+
+
 def accept(root: Path, build: dict, receipt) -> dict | None:
-    """Bind a private engine receipt to the library's canonical build record."""
-    if not _valid_receipt(receipt) or build.get("ok") is not True or not _sha(build.get("sources")):
-        return None
+    """Bind a private engine receipt to the library's canonical build record at registration."""
     base = Path(os.path.realpath(root))
     if (
-        base / receipt["descriptor"] != project.project_file(base)
-        or receipt["romPath"] != project.canonical_rom(base)
-        or build.get("rom") != str(base / receipt["romPath"])
-        or build.get("sha256") != receipt["romSha256"]
-        or play.plays_in_shell(base)
+        _bound_receipt(base, build, receipt)
+        and base / receipt["descriptor"] == project.project_file(base)
+        and receipt["romPath"] == project.canonical_rom(base)
     ):
-        return None
-    return receipt
+        return receipt
+    return None
 
 
 def current(
@@ -169,8 +183,8 @@ def current(
 ) -> dict | None:
     """The validated last build's direct player identity. Verify the full source revision before opening it."""
     last = last_build if isinstance(last_build, dict) else {}
-    accepted = accept(root, last, last.get("directPlayer"))
-    if accepted is None:
+    accepted = last.get("directPlayer")
+    if not _bound_receipt(Path(os.path.realpath(root)), last, accepted):
         return None
     identity = _identity(accepted)
     if pin is not None and identity != pin:

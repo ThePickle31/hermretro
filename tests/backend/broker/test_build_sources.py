@@ -91,7 +91,7 @@ class BuildSources(unittest.TestCase):
     def test_live_player_uses_only_a_receipt_from_the_current_build(self):
         last = self.build(attest=True, live=True)
         self.assertEqual(last["directPlayer"]["romSha256"], last["sha256"])
-        self.assertEqual(self.answer["player"], {"ready": True})
+        self.assertEqual(self.answer["player"], {"ready": True, "mode": "direct"})
         self.assertEqual(self.answer["result"]["_meta"], {"other": True})
         self.assertNotIn("web_preview", [tool for tool, _ in self.engine.calls])
 

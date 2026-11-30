@@ -216,22 +216,18 @@ def live_player_sample(root: Path, identifier: str, registry, server: PlayerServ
     last = (registry.get(identifier) or {}).get("lastBuild")
     direct = library.playable_direct_player(root, last)
     ready = response.get("player") or {}
-    url = server.direct_url(identifier, direct) if direct else ready.get("url")
-    sample = {"mode": "direct" if direct else "web", "url": url, "ready": ready.get("ready")}
-    if not url:
+    url = server.direct_url(identifier, direct) if direct else None
+    sample = {"mode": ready.get("mode"), "url": url, "ready": ready.get("ready")}
+    if url is None:
         return sample
     try:
         with urllib.request.urlopen(url, timeout=10) as page:
             sample["status"] = page.status
-        if direct:
-            with urllib.request.urlopen(urljoin(url, "gbstudio.json"), timeout=10) as config:
-                rom = json.load(config)["rom"]
-            with urllib.request.urlopen(urljoin(url, rom), timeout=10) as binary:
-                sample["played"] = hashlib.sha256(binary.read()).hexdigest()
-            sample["expected_route"] = "/direct-" in url and "url" not in ready and not library.has_web_export(root)
-        else:
-            sample["played"] = played_hash(root)
-            sample["expected_route"] = library.has_web_export(root)
+        with urllib.request.urlopen(urljoin(url, "gbstudio.json"), timeout=10) as config:
+            sample["config"] = json.load(config)
+        with urllib.request.urlopen(urljoin(url, sample["config"]["rom"]), timeout=10) as binary:
+            sample["played"] = hashlib.sha256(binary.read()).hexdigest()
+        sample["expected_route"] = "/direct-" in url and "url" not in ready and not library.has_web_export(root)
     except OSError as error:
         sample["error"] = str(error)
     return sample
@@ -264,7 +260,10 @@ def check_live_builds(suite, client, plain: dict) -> tuple[dict, dict]:
         and "directPlayer" not in before
         and structured(plain).get("success") is True
         and all(
-            sample["ready"] is True and sample.get("status") == 200 and sample.get("expected_route")
+            sample["ready"] is True
+            and sample["mode"] == "direct"
+            and sample.get("status") == 200
+            and sample.get("expected_route")
             for sample in samples
         )
         and samples[0]["url"] == samples[1]["url"],
@@ -278,6 +277,17 @@ def check_live_builds(suite, client, plain: dict) -> tuple[dict, dict]:
         all(played) and played == built,
         built=built,
         played=played,
+    )
+    official = structured(client.call(OWNER_A, "web_preview", {}))
+    config_path = root / "build/web/gbstudio.json"
+    official_config = json.loads(config_path.read_text()) if config_path.is_file() else None
+    suite.check(
+        "V7",
+        "Both direct frames use the same player configuration as GB Studio's explicit web export",
+        official.get("success") is True
+        and official_config is not None
+        and all(sample.get("config") == official_config for sample in samples),
+        official=official_config,
     )
     return live[0], live[1]
 
@@ -319,14 +329,26 @@ def check_rom_after_restart(suite, client_b):
         batteryless = structured(result)
         batteryless_sha = (batteryless.get("rom") or {}).get("sha256")
         signatures_by_build[batteryless_sha] = signature_bytes(batteryless.get("outputPath"))
-        opened = structured(client_b.call(OWNER_B, "web_preview", {}))
+        first = result.get("player") or {}
+        duplicate = client_b.call(OWNER_B, "rom_build", {}, policy={"live_player": True})
+        second = duplicate.get("player") or {}
+        if first.get("url"):
+            with urllib.request.urlopen(first["url"], timeout=10) as page:
+                status = page.status
+        else:
+            status = None
         played = played_hash(suite.project_b)
         suite.check(
             "V4",
             "With batteryless saves on, the playable copy keeps GB Studio's own web compile",
             batteryless.get("success") is not False
-            and (result.get("player") or {}).get("ready") is True
-            and opened.get("success") is not False
+            and structured(duplicate).get("success") is True
+            and first.get("ready") is True
+            and first.get("first") is True
+            and second.get("ready") is True
+            and second.get("first") is False
+            and first.get("url") == second.get("url")
+            and status == 200
             and played is not None
             and played != (batteryless.get("rom") or {}).get("sha256"),
             built=(batteryless.get("rom") or {}).get("sha256"),

@@ -23,9 +23,10 @@ export function playableIdentity(game) {
 export function playableUpdate(game, player) {
   const loaded = player?.url && (player.buildId ?? player.romSha256)
   const candidate = playableIdentity(game)
-  const olderExport = player?.buildId && !game?.web?.buildId && game?.web?.builtAt < player.builtAt
+  const sameOrOlderExport = player?.buildId && !game?.web?.buildId
+    && (candidate === player.romSha256 || game?.web?.builtAt < player.builtAt)
 
-  return loaded && candidate !== loaded && !olderExport ? candidate : null
+  return loaded && candidate !== loaded && !sameOrOlderExport ? candidate : null
 }
 
 /** Why the player RPC failed, worded for the person looking at the page; null while it has not. */

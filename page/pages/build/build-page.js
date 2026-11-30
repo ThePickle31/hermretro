@@ -473,7 +473,7 @@ export function BuildPage({ ctx, games, selection, onSelect, pendingGames, local
         className: 'cs-b-col',
         children: [
           emptyState,
-          playable && !chat?.opening
+          (playable || (playerOpen && Boolean(game?.rom))) && !chat?.opening
             ? jsx('div', {
                 className: 'cs-b-her',
                 children: playerOpen

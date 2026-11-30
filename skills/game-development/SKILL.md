@@ -153,7 +153,7 @@ Verify the change at the level the request needs: reread the native resources, b
   game in a new folder in the Studio's games folder; the result's `projectRoot` gives the project's root.
   Created, selected and built projects appear on the Studio's Games page.
 - With the plugin setting "Keep the playable copy current" on (the default), each successful
-  `chromatic_rom_build` of the project also refreshes the playable web copy; its result's `player` and
+  `chromatic_rom_build` of the project also prepares the Desktop player; its result's `player` and
   `nextStep` say so. A game installed from a link has no web copy (its player plays its `build/game.gb[c]`), and a `sourcePath` build
   refreshes nothing.
   If `player.ready` is false, say the playable copy could not be updated and why. `chromatic_present_game`

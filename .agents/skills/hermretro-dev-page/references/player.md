@@ -13,7 +13,9 @@ when the agent is ready to present the game after making it, never for the whole
   conversation only that game: else `ONE_GAME_PER_CONVERSATION`; a library game from any chat but its own
   conversation: `GAME_CHAT_ONLY`), else the game whose Build conversation this
   is, else the chat's lane selection (broker `activity` op, memory only, never starts the broker), else the
-  library game whose chat link is this conversation (`host._chat_project`). It requires a fresh web export
+  library game whose chat link is this conversation (`host._chat_project`). It uses a verified direct build when
+  available (`library.playable_direct_player` checks the compiler receipt, current source revision and ROM bytes).
+  Otherwise it requires a fresh web export
   (`library.export_freshness`: `build/web` exists, is the engine's own (its `.codex-web-build.json` lists the ROM
   and `index.html` with hashes that still match), plays the game's ROM byte for byte
   (`build/game.gbc` or `.gb`, when that file exists; not in a batteryless project), is not older than the last ROM build — the registry's `lastBuild.t`, else that ROM's file
@@ -50,7 +52,8 @@ when the agent is ready to present the game after making it, never for the whole
 - **One live player.** A module atom names the surface that runs the game: `'page'`, `'side:<id>'` or
   none. Opening the Emulator page, a presentation opening a tab, or **Bring it here** takes it; the other
   surface unmounts its frame and shows "Playing beside the chat" / "Playing in hermretro" with
-  Bring it here (which starts the game again). A surface that unmounts gives it up; a visible surface
+  Bring it here (which asks for a current player URL and starts the game again). An explicit Play also asks for a
+  current URL. A surface that unmounts gives it up; a visible surface
   takes it when nobody has it.
 - **Tab content.** Same `EmulatorBar`, `PlayerNotice`, `PlayerStage` and annotate / Ask Hermes code as
   the page, in `.cs-page.cs-side` (stage fills the tab; the player inside scales by height and width).
@@ -60,7 +63,8 @@ when the agent is ready to present the game after making it, never for the whole
   while it is active. When the RPC returns method not found (`-32601`), the check uses a successful
   shelf response from the same profile. The Studio uses its existing 30 s shelf refresh, and the tab
   reads the shelf on its next check. Other failures keep the last successful game data and hide the rebuild
-  action until a check succeeds. An explicit `web: null` leaves the build comparison unavailable.
+  action until a check succeeds. An explicit `web: null` leaves the build comparison unavailable. A running
+  direct frame can keep playing across source edits or a failed rebuild while its ROM remains intact.
   The Studio still looks up a remembered pick without playback and clears it only when the per-game check
   confirms it is gone.
 - **Agent side.** `rom_build` / `web_preview` results no longer carry any Studio address
@@ -108,7 +112,7 @@ Params: none. Result:
 }
 ```
 `demo` is the built-in demo cartridge. It is never part of `games[]`, so the Games shelf stays the user's library.
-The registry is `state_dir/games.json`, updated by the broker whenever a lane selects or builds a project (`Lane.remember` paths for `project_select`/`project_create`/`rom_build`/`web_preview`). `state` = `failed` if the last build failed, `changed` if any file under the project's sources is newer than the ROM, `unbuilt` without a ROM, else `ready`. `webExport` = `<project>/build/web/index.html` and `js/binjgb.wasm` exist. `web` describes the ROM named by the export's `gbstudio.json`, or is null if it is missing or unreadable. The rebuilt banner compares the ROM the web player loads against `web.sha256`. `layout` is `layout.check` (`backend/library/layout.py`): a problem keeps the game from being presented; a warning names something that stays local, or something in `art/` out of place. `install` says where a game installed from a link came from (`backend/library/installs.py`), null for a game made here; `edited` is whether its files changed since. An installed game plays its ROM in the bundled player (`shell: true`, `backend/library/play.py`): its `webExport`/`web` describe that ROM, never a web export of its own, and its player URL is pinned to that ROM's SHA-256 (`rom-<sha>/index.html`; the server answers 409 once the ROM changed). A game the shell plays has no other ROM than `build/game.gb[c]` (`backend/library/shelf.py` `artifacts_for`): with those gone (Delete Game) it is `unbuilt`, `rom` null and `webExport` false, on the shelf and in `game_build_status` alike, whatever else `build/` holds. A game without its source has `state` `romChanged` (Play disabled, no Build) when its checked ROM changed, and `source` false: no chat anywhere (`chatless`, `page/app/chat-insert.js`). Every game also carries `section` (`mine` or `downloaded`), `version` and `flash` (`{ok}` or `{ok: false, code}`: what Install on Chromatic shows, `backend/library/flash_rules.py`); the shelf adds `deviceOp`, its newest page flash.
+The registry is `state_dir/games.json`, updated by the broker whenever a lane selects or builds a project (`Lane.remember` paths for `project_select`/`project_create`/`rom_build`/`web_preview`). `state` = `failed` if the last build failed, `changed` if any file under the project's sources is newer than the ROM, `unbuilt` without a ROM, else `ready`. `webExport` reports an available player: a current direct receipt, a shell ROM for an installed game, or the web export. `web` describes that player's ROM, and includes `buildId` for a direct frame so a settings-only change can trigger the rebuilt banner. The banner otherwise compares `web.sha256`. `layout` is `layout.check` (`backend/library/layout.py`): a problem keeps the game from being presented; a warning names something that stays local, or something in `art/` out of place. `install` says where a game installed from a link came from (`backend/library/installs.py`), null for a game made here; `edited` is whether its files changed since. An installed game plays its ROM in the bundled player (`shell: true`, `backend/library/play.py`): its `webExport`/`web` describe that ROM, never a web export of its own, and its player URL is pinned to that ROM's SHA-256 (`rom-<sha>/index.html`; the server answers 409 once the ROM changed). A game the shell plays has no other ROM than `build/game.gb[c]` (`backend/library/shelf.py` `artifacts_for`): with those gone (Delete Game) it is `unbuilt`, `rom` null and `webExport` false, on the shelf and in `game_build_status` alike, whatever else `build/` holds. A game without its source has `state` `romChanged` (Play disabled, no Build) when its checked ROM changed, and `source` false: no chat anywhere (`chatless`, `page/app/chat-insert.js`). Every game also carries `section` (`mine` or `downloaded`), `version` and `flash` (`{ok}` or `{ok: false, code}`: what Install on Chromatic shows, `backend/library/flash_rules.py`); the shelf adds `deviceOp`, its newest page flash.
 
 On `ok: false` the page shows the read error and retains any cached result. A nonempty `unavailable` list
 shows the shelf's read notice alongside the cards that loaded. An empty library requires a successful
@@ -126,6 +130,10 @@ Params `{ "id": "…", "png": "data:image/png;base64,…" }` (≤ 64 KB). Saves 
 
 ### `player` → open the real player for a game
 Params `{ "id": "…" }`. Result `{ "url": "http://127.0.0.1:<port>/<token>/<id>/index.html", "romSha256": "…", "title": "…", "skins": [{ "id", "name", "swatch" }], "skin": "…" }` (`skins`: bundled and personal skins for the inline player's finish menu; `<hermretro home>/skins/<id>/` takes precedence over the same bundled ID; `skin`: the one a player starts in) or `{ "error": "…" }` (no web export → message telling the user to build it from chat).
+A direct result adds `buildId` and `builtAt` and returns a `direct-<buildId>/index.html` URL. The ID binds the
+canonical ROM hash, source revision and effective settings. Opening a new frame or fetching its ROM requires the
+current receipt and ROM; captures also require that frame's own generation and build.
+
 `{ "id": "demo" }` or `{}` opens the demo cartridge (`"demo": true` in the result): GB Studio's default browser player bundled in `player/web/` (MIT notices in `player/web/LICENSES/`) with ModRetro's `examples/hello-color/hello-color.gbc` read in place from the engine, served as `rom/hello-color.gbc`. No project is involved; its captures go to `<library dir>/captures/demo` (`captures`/`capture_image` accept `demo` too).
 
 The backend runs one loopback HTTP server (stdlib `ThreadingHTTPServer`, `127.0.0.1`, random port, 32-byte random path token, started lazily in the gateway process, daemon thread). For `/<token>/<id>/…` it serves:
@@ -133,7 +141,9 @@ The backend runs one loopback HTTP server (stdlib `ThreadingHTTPServer`, `127.0.
   - in `<head>`, before anything else: the **frame shim** `player/frame-shim.js`, generated from `page/frame/` by `tools/bundle/bundle.mjs` (never edit it): in-memory `localStorage`/`sessionStorage` because the sandboxed frame has an opaque origin (the finish from `?color=`); the `document.oai.annotation` host the engine's annotation registers with; the inline view (`?view=screen|device` hides the player's own controls); the page's commands (see Page ↔ frame messages); player state, console error and focus/blur posts. `backend/player/frame.py` fills its `__DEFAULT_COLOR__`/`__COLOR_KEY__` placeholders.
   - before `js/script.js`: the engine bootstrap (`Binjgb` wrapper that sets `module.codexRuntimeSha256` and calls `installInputOwner` from `./codex-annotations/input-owner.js`) — copy it from `dist/server.js` `prepareAnnotations`.
   - before `</body>`: `<script type="application/json" id="codex-web-annotations-context">{romSha256, romPath, sourceRevision, runtimeSha256, captures:{generation}}</script>` and `<script type="module" src="./codex-annotations/bridge.js"></script>`.
-- the export's own files (`js/*`, `css/*`, `rom/*`, `gbstudio.json`) read-only, path-checked to stay inside `build/web`.
+- For a verified direct build, the HTML and player assets come from the bundled stock runtime. The route supplies
+  the receipt's `gbstudio.json` and verified canonical ROM bytes. Other authored games use the export's own files
+  (`js/*`, `css/*`, `rom/*`, `gbstudio.json`), path-checked to stay inside `build/web`.
 - `codex-annotations/<file>.js` from the prepared engine (`<hermretro home>/.cache/engine-<version>-<manifest digest>/src/web-annotations`, falling back to `engine/src/web-annotations`), served as they are except `device-colors.js`, the finishes `view.js` imports: in its place the plugin serves the skins (`backend/player/skins.py`, from the bundled and personal skin folders) as its `DEVICE_COLORS`, in their order, with an empty `DEVICE_RAIL_ORDER` (none of the engine's rail places) (`frame.device_colors`). ModRetro's finishes are skin folders too, under their engine ids. With no skins, the engine's own module is served.
 - `codex-annotations/chromatic-<id>.(webp|png)` from the selected skin folder’s `skin.webp` or `skin.png`, whatever extension is asked for; nothing else (404).
 - `codex-captures` POST (multipart: `kind`, `metadata`, `media`): save to `<projectRoot>/captures/<iso>-<kind>.<png|webm|mp4>` + `.json`; reply exactly `{id, kind, bytes, path, metadataPath, sha256, createdAt, url: "./codex-captures/<id>/media", metadataUrl: "./codex-captures/<id>/metadata"}`; GET those two URLs back.

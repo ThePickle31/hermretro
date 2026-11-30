@@ -1,7 +1,7 @@
 # Building and the browser preview
 
 These tools compile the selected project into a cartridge, read a cartridge's header, and make the official browser
-export that the hermretro emulator plays. Building and exporting change the project's `build/` folder, so they run
+export when needed. Building and exporting change the project's `build/` folder, so they run
 only in the main conversation of this chat's own game (`LEASE_REQUIRED` from a delegated subagent, `GAME_CHAT_ONLY`
 for another game).
 
@@ -15,9 +15,9 @@ artifacts that source debugging needs. Builds open nothing for the user.
   with GBDK (it does not show that the project compiles). `detail:"full"` adds the debug artifacts' files and hashes.
 - **Use it:** after each meaningful edit. Then `chromatic_emulator_run` on the returned `outputPath`; when its
   `testPlan` names `staleResults` or `notRun`, `chromatic_playtest {}` next. Follow its `nextStep`. With "Keep the
-  playable copy current" on, a successful project build also refreshes the playable web copy: `player.ready` says
-  whether it did. A `sourcePath` build refreshes nothing, and a game installed from a link has no web copy: its
-  player plays the built ROM itself.
+  playable copy current" on, a successful project build also prepares the Desktop player. `player.ready` says
+  whether it did. `player.mode: "direct"` means Desktop plays the verified cartridge at `outputPath`. Otherwise it
+  uses the official web export. A `sourcePath` build refreshes nothing. An installed game plays its built ROM.
 - **Refusals:** a failed build is a result with `success:false`, not a refusal: read its `diagnostics` (each with a
   `code` such as `SCRIPT_EVENT_COMPILE_FAILED`, `MISSING_AUTHORED_RESOURCE`, `GRAPHICS_BUDGET_EXCEEDED`,
   `ROM_CAPACITY_EXCEEDED`, `COMPILER_ERROR`, `BUILD_FAILED`, and a `suggestedAction`) and the kept `logPath`.
@@ -48,7 +48,7 @@ Runs the official `make:web` export of the selected project (its Binjgb/WebAssem
 starting a server. An unchanged project reuses its verified export.
 
 - **Inputs:** `outputPath`: the export folder inside the project's `build/` (default `build/web`, the one the
-  hermretro emulator plays). `cacheOnly:true`: use only an unchanged verified export and refuse instead of compiling.
+  Desktop uses as its fallback). `cacheOnly:true`: use only an unchanged verified export and refuse instead of compiling.
   `force:true`: rebuild even when nothing changed (only when a whole-project rebuild is really needed).
 - **Use it:** rarely: it makes files only. The playable copy that `chromatic_present_game` checks is recorded by
   `chromatic_rom_build` (with the setting on) or `chromatic_web_preview`.

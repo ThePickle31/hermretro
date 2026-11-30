@@ -5,6 +5,7 @@ import { on } from '#app/events.js'
 import { DEMO_GAME, DEMO_ID, ID } from '#app/ids.js'
 import { RPC_PLAYER } from '#app/rpc.js'
 import { readSideBuildStatus } from '#app/player/build-status.js'
+import { usePlayerQuery } from '#app/player/query.js'
 import { EmulatorBar } from '#pages/emulator/emulator-bar.js'
 import { usePlayerBridge } from '#shared/player/bridge.js'
 import { annotateGame, askAboutGame } from '#app/player/capture.js'
@@ -78,9 +79,6 @@ function SideEmulator({ ctx, initialGame, paneId }) {
   })
   const lastCheck = useRef({ checking, tick })
   const gone = buildStatus.data?.code === 'NO_GAME'
-  // A game whose ROM is gone (Delete Game) has nothing to play: its player is read again (the frame unloads and the
-  // player's answer says why), and again once it has a ROM.
-  const empty = Boolean(buildStatus.data?.game) && !buildStatus.data.game.webExport
 
   // A delete reads the game again at once (the tab also reads it whenever it becomes visible).
   useEffect(() => on('games.removed', removed => removed?.id === gameId && void buildStatus.refetch?.()), [gameId])
@@ -141,14 +139,13 @@ function SideEmulator({ ctx, initialGame, paneId }) {
   }, [presentation?.seq])
 
   const note = presentation?.note && noteHidden !== presentation.seq ? presentation.note : null
-  const player = useQuery({
-    queryKey: [ID, 'player', 'side', gameId, reload, empty],
+  const player = usePlayerQuery({
+    scope: 'side',
+    id: gameId,
+    reload,
+    game: buildStatus.data?.game,
     queryFn: async () => (await callBackend(RPC_PLAYER, { id: gameId }, 30_000)).data,
-    enabled: live,
-    staleTime: Infinity,
-    refetchOnWindowFocus: false,
-    refetchOnReconnect: false,
-    retry: false
+    enabled: live
   })
   const frameRef = useRef(null)
   const stageRef = useRef(null)

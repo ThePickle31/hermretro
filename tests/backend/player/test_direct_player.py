@@ -7,7 +7,7 @@ import unittest
 from unittest.mock import patch
 from urllib.parse import urljoin
 
-from backend.library import rpcs
+from backend.library import direct_play, rpcs
 from backend.hermes import host
 from backend.player.server import PlayerServer
 from tests.backend.player.http_client import fetch
@@ -89,6 +89,21 @@ class DirectPlayer(unittest.TestCase):
         self.rom.unlink()
         self.assertEqual(fetch(url)[0], 409)
         self.assertFalse(self.player({"id": self.identifier})["ok"])
+
+    def test_frame_validation_never_reads_canonical_settings_again(self):
+        url = self.open_player()["url"]
+        with patch.object(direct_play.project, "canonical_rom", side_effect=AssertionError("unexpected settings read")):
+            self.assertEqual(fetch(urljoin(url, "js/script.js"))[0], 200)
+            self.assertEqual(fetch(urljoin(url, "gbstudio.json"))[0], 200)
+
+    def test_source_revision_stops_at_the_shared_byte_budget(self):
+        url = self.open_player()["url"]
+        extra = self.root / "assets" / "large"
+        extra.parent.mkdir(exist_ok=True)
+        extra.write_bytes(b"x" * 65)
+        with patch.object(direct_play, "MAX_SOURCE_BYTES", 64):
+            self.assertIsNone(direct_play.source_revision(self.root, self.receipt["descriptor"]))
+            self.assertEqual(fetch(urljoin(url, "gbstudio.json"))[0], 409)
 
     def test_old_web_export_is_available_as_fallback(self):
         web = self.root / "build" / "web"

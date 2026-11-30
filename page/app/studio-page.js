@@ -38,6 +38,7 @@ import { buildStatusUnsupported, readGameBuildStatus } from './player/build-stat
 import { useTitleScreen } from './player/title-screen.js'
 import { claimLive, LIVE_PLAYER, releaseLive } from '#shared/player/live.js'
 import { playableUpdate, PlayerAway, PlayerStage } from './player/stage.js'
+import { usePlayerQuery } from './player/query.js'
 import { PageStyle } from './style.js'
 import { Footer } from '#shared/ui/page.js'
 import { StudioNav } from './nav.js'
@@ -378,15 +379,13 @@ export function StudioPage({ ctx }) {
 
   useEffect(() => () => releaseLive('page'), [])
 
-  // A game whose ROM is gone (Delete Game) is read again: the frame unloads, and the player's answer says why.
-  const player = useQuery({
-    queryKey: [ID, 'player', game?.id ?? null, emu.reload, Boolean(current) && !current.webExport],
+  const player = usePlayerQuery({
+    scope: 'page',
+    id: game?.id ?? null,
+    reload: emu.reload,
+    game: current,
     queryFn: () => callStudio(RPC_PLAYER, { id: game.id }, 30_000),
-    enabled: running && emuOpened && Boolean(game) && pageLive,
-    staleTime: Infinity,
-    refetchOnWindowFocus: false,
-    refetchOnReconnect: false,
-    retry: false
+    enabled: running && emuOpened && Boolean(game) && pageLive
   })
   const frameRef = useRef(null)
   const stageRef = useRef(null)
@@ -401,7 +400,7 @@ export function StudioPage({ ctx }) {
   const onFrameLoad = useTitleScreen(ctx, frameRef, thumbnailGame, bridge.snap)
 
   const play = id => {
-    setEmu(current => ({ id, reload: current.reload }))
+    setEmu(current => ({ id, reload: current.reload + 1 }))
     try {
       ctx.storage.set(EMULATOR_GAME, id)
     } catch {

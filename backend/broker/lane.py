@@ -242,7 +242,7 @@ class LaneMixin:
                 build = entry.get("lastBuild") or {}
                 if build.get("directPlayer") == receipt and library.playable_direct_player(root, build):
                     self.trace(event="player_direct", owner_key=lane.key)
-                    return {"ready": True}
+                    return {"ready": True, "mode": "direct"}
             except OSError:
                 pass  # a missing or unreadable receipt keeps the ordinary web export
         return self.refresh_player(lane, engine)

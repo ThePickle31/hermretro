@@ -48,8 +48,8 @@ def _file_stamp(info: os.stat_result) -> tuple:
     return (info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns)
 
 
-def file_sha256(path: Path, *, regular: bool = False) -> str:
-    info = path.lstat() if regular else path.stat()
+def file_sha256(path: Path, *, regular: os.stat_result | None = None) -> str:
+    info = regular if regular is not None else path.stat()
     if regular and not stat.S_ISREG(info.st_mode):
         raise OSError("Expected a regular file")
     key = (str(path), *_file_stamp(info))
@@ -64,8 +64,19 @@ def file_sha256(path: Path, *, regular: bool = False) -> str:
         before = _file_stamp(os.fstat(stream.fileno()))
         if regular and _file_stamp(info) != before:
             raise OSError("The file changed before it was read")
-        for block in iter(lambda: stream.read(1 << 20), b""):
-            digest.update(block)
+        if regular is None:
+            for block in iter(lambda: stream.read(1 << 20), b""):
+                digest.update(block)
+        else:
+            left = info.st_size
+            while left:
+                block = stream.read(min(left, 1 << 20))
+                if not block:
+                    raise OSError("The file changed while it was read")
+                digest.update(block)
+                left -= len(block)
+            if stream.read(1):
+                raise OSError("The file changed while it was read")
         after = _file_stamp(os.fstat(stream.fileno()))
     if regular and (before != after or after != _file_stamp(path.lstat())):
         raise OSError("The file changed while it was read")
