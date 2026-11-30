@@ -78,6 +78,20 @@ class Holds(unittest.TestCase):
         with mock.patch.object(holds.time, "monotonic", return_value=holds.time.monotonic() + holds.HOLD_SECONDS + 1):
             self.broker.refuse_held(self.lane("later", selected=False), self.root)
 
+    def test_a_parked_selection_does_not_block_update_and_remains_protected_during_the_hold(self):
+        parked = self.lane("chat", engine=Engine())
+        parked.selection_pending = True
+        self.assertEqual(self.op("hold_game"), {"ok": True})
+        self.assertEqual(parked.selected_root, self.root)
+        with self.assertRaises(Denied) as refused:
+            self.broker.refuse_held(parked, None)
+        self.assertEqual(refused.exception.code, "GAME_BUSY")
+
+        self.assertEqual(self.op("release_game"), {"ok": True})
+        self.assertIsNone(parked.selected_root)
+        self.assertFalse(parked.selection_pending)
+        self.assertEqual(self.closed, [], "the diagnostic worker never opened the old files")
+
     def test_a_live_hold_keeps_the_broker_from_stopping(self):
         self.broker.install_busy = lambda: False
         self.broker.connections, self.broker.broker_idle, self.broker.lane_idle, self.broker.last_activity = 0, 0, 60, 0

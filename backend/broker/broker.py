@@ -21,7 +21,6 @@ import secrets
 import sys
 import threading
 import time
-from contextlib import nullcontext
 from pathlib import Path
 
 from .. import library, setup
@@ -275,11 +274,11 @@ class Broker(LaneMixin, SelectionMixin, ControlMixin, LifecycleMixin, HoldsMixin
                         "change it or drive its emulator. Do this from the main conversation.",
                     )
             lane.inflight += 1
+            lane.diagnostics_inflight += int(tool in PROJECT_DIAGNOSTICS)
             lane.last_used = time.monotonic()
         try:
             if tool != "project_select":
-                with lane.start_lock if tool in PROJECT_DIAGNOSTICS else nullcontext():
-                    return self._call_reserved(lane, tool, arguments, kind, delegated, origin, policy, request)
+                return self._call_reserved(lane, tool, arguments, kind, delegated, origin, policy, request)
             with lane.start_lock:
                 previous_engine, confirmed = lane.engine, False
                 try:
@@ -302,6 +301,7 @@ class Broker(LaneMixin, SelectionMixin, ControlMixin, LifecycleMixin, HoldsMixin
         finally:
             with self.table_lock:
                 lane.inflight -= 1
+                lane.diagnostics_inflight -= int(tool in PROJECT_DIAGNOSTICS)
                 lane.last_used = time.monotonic()
                 if lane.inflight == 0:
                     lane.current_tool = None
@@ -324,14 +324,13 @@ class Broker(LaneMixin, SelectionMixin, ControlMixin, LifecycleMixin, HoldsMixin
             del lane.sessions_seen[:-16]
         # A game without its source: its folder, checked on every call (delegated ones too) against the chat's binding.
         lane.rom_workspace = self.rom_only_root(lane)
-        recovery = None
-        if (
-            tool == "project_select"
-            and lane.selected_project_path
-            and (lane.selection_pending or lane.engine is None or not lane.engine.alive())
-        ):
-            recovery = self.recovery_descriptor(lane, arguments)
-            arguments = {**arguments, "projectPath": recovery}
+        expected_descriptor = None
+        if tool == "project_select" and lane.selected_root:
+            requested = arguments.get("projectPath")
+            relative = isinstance(requested, str) and not os.path.isabs(requested.strip())
+            if relative or lane.selection_pending or lane.engine is None or not lane.engine.alive():
+                expected_descriptor = self.resolve_explicit_descriptor(lane, arguments)
+                arguments = {**arguments, "projectPath": expected_descriptor}
         self.refuse_held(lane, self._selection_target(lane, tool, arguments) if tool in SELECTORS else None)
         if tool in SELECTORS:
             self.guard_selection(lane.owner, lane, tool, arguments)
@@ -430,9 +429,10 @@ class Broker(LaneMixin, SelectionMixin, ControlMixin, LifecycleMixin, HoldsMixin
                 and not result.get("isError")
                 and (result.get("structuredContent") or {}).get("success") is not False
             )
-            if selection_succeeded and recovery:
-                selected = confirmed_selection(result, os.path.dirname(recovery), recovery)
+            if selection_succeeded and expected_descriptor:
+                selected = confirmed_selection(result, os.path.dirname(expected_descriptor), expected_descriptor)
                 if selected is None:
+                    self.close_lane_engine(lane, "explicit_selection_unconfirmed")
                     raise Denied("PROJECT_RESELECT_FAILED", "The worker could not verify the selected project.")
                 self._apply_selection(lane, selected)
                 self.confirm_selection(lane)

@@ -61,7 +61,7 @@ class SelectionMixin:
                 continue
         return None
 
-    def recovery_descriptor(self, lane: Lane, arguments: dict) -> str:
+    def resolve_explicit_descriptor(self, lane: Lane, arguments: dict) -> str:
         """Resolve first so the engine receives the exact descriptor checked by the broker."""
         requested = arguments.get("projectPath")
         try:

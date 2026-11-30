@@ -7,6 +7,7 @@ import os
 import sys
 import threading
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from unittest import mock
 
@@ -271,6 +272,57 @@ class Ownership(unittest.TestCase):
         self.assertEqual(wrong.calls, [("project_select", {"projectPath": previous})])
         self.assertEqual(lane.selected_project_path, previous)
         lane.observer.assert_not_called()
+
+    def test_a_live_relative_selection_sends_the_authorized_canonical_descriptor(self):
+        lane = self.lane("st-frog", self.frog)
+        canonical = Path(lane.selected_project_path)
+        alias = self.frog / "alias.gbsproj"
+        alias.symlink_to(canonical.name)
+
+        self.assertTrue(self.call("st-frog", "project_select", {"projectPath": alias.name})["ok"])
+        self.assertEqual(lane.engine.calls, [("project_select", {"projectPath": str(canonical)})])
+        self.assertEqual(lane.selected_project_path, str(canonical))
+
+    def test_diagnostics_run_concurrently_without_replacing_the_pending_worker_or_restarting_setup(self):
+        lane = self.lane("st-frog", self.frog)
+        lane.selection_pending = True
+        engine = lane.engine
+        engine.project_path = None
+        self.broker.tools.update({"session_status", "toolchain_prepare"})
+        self.broker.read_only |= {"session_status"}
+        self.broker.install_worker_left = lambda: False
+        self.broker.prepare_lock = threading.Lock()
+        preparing, finish = threading.Event(), threading.Event()
+        original = engine.call_tool
+
+        def dispatch(tool, arguments, timeout=None):
+            if tool == "toolchain_prepare":
+                preparing.set()
+                self.assertTrue(finish.wait(5), "setup must not hold the diagnostic lane lock")
+            return original(tool, arguments, timeout)
+
+        with (
+            mock.patch.object(setup, "seed_toolchain_cache", return_value={}),
+            mock.patch.object(engine, "call_tool", side_effect=dispatch),
+            ThreadPoolExecutor(max_workers=1) as executor,
+        ):
+            setup_call = executor.submit(self.call, "st-frog", "toolchain_prepare")
+            try:
+                self.assertTrue(preparing.wait(5))
+                status = self.call("st-frog", "session_status")["result"]["structuredContent"]
+                self.assertFalse(status["selected"])
+                with self.assertRaises(Denied) as duplicate:
+                    self.call("st-frog", "toolchain_prepare")
+                self.assertEqual(duplicate.exception.code, "OPERATION_IN_PROGRESS")
+                with self.assertRaises(Denied) as busy:
+                    self.call("st-frog", "variable_inspect")
+                self.assertEqual(busy.exception.code, "BUSY")
+                self.assertFalse(engine.closed)
+            finally:
+                finish.set()
+            self.assertTrue(setup_call.result(timeout=5)["ok"])
+        self.assertEqual([tool for tool, _ in engine.calls].count("toolchain_prepare"), 1)
+        self.assertEqual(lane.diagnostics_inflight, 0)
 
     def test_a_chat_that_lost_the_race_to_claim_a_project_has_it_closed_again(self):
         loose = make_project(self.base / "elsewhere", "Loose")

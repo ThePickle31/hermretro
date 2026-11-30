@@ -86,6 +86,7 @@ class Lane:
         self.sessions_seen: list[str] = []
         self.child_leases: dict[str, str] = {}
         self.inflight = 0
+        self.diagnostics_inflight = 0
         self.inflight_writes = 0
         self.last_used = time.monotonic()
         self.last_write = 0.0
@@ -311,8 +312,13 @@ class LaneMixin:
             with self.table_lock:
                 if self.lanes.get(lane.owner) is not lane:
                     raise Denied("NO_LANE", "This conversation's worker was closed. Try the call again.")
+                diagnostics_inflight = lane.diagnostics_inflight
             if lane.engine is not None and lane.engine.alive() and lane.engine_workspace == lane.rom_workspace:
-                if lane.selection_pending and not allow_unselected and lane.engine.unconfirmed():
+                if (
+                    lane.selection_pending
+                    and not allow_unselected
+                    and (diagnostics_inflight or lane.engine.unconfirmed())
+                ):
                     raise Denied("BUSY", "Wait for the diagnostic call to finish before reopening the project.")
                 if not lane.selection_pending or allow_unselected:
                     if select_bound and not lane.selection_pending:
