@@ -242,6 +242,27 @@ class EmulatorProtocolTests(unittest.TestCase):
                 self.fail(f"a slice cuts text by code points, not by its JavaScript length: [:{node.upper.id}]")
         self.assertEqual(compared, TEXT_BOUNDS)
 
+    def test_every_reason_a_recording_keeps_is_within_its_bound(self) -> None:
+        """Each reason given to a recording's finish is a short literal, the stop's own reason (checked above), or a
+        message cut to the bound."""
+        limit = self.worker["MAX_OUTCOME_REASON_LENGTH"]
+        reasons = [
+            keyword.value
+            for node in ast.walk(self.tree)
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == "finish"
+            for keyword in node.keywords
+            if keyword.arg == "reason"
+        ]
+        self.assertTrue(reasons)
+        for reason in reasons:
+            with self.subTest(ast.unparse(reason)):
+                literal = isinstance(reason, ast.Constant) and len(reason.value) <= limit
+                checked = isinstance(reason, ast.Name) and reason.id == "reason"
+                cut = ast.unparse(reason).startswith("utf16_prefix(") and ast.unparse(reason).endswith(
+                    ", MAX_OUTCOME_REASON_LENGTH)"
+                )
+                self.assertTrue(literal or checked or cut)
+
     def _function(self, name: str) -> ast.FunctionDef:
         return next(node for node in ast.walk(self.tree) if isinstance(node, ast.FunctionDef) and node.name == name)
 
