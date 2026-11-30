@@ -18,9 +18,8 @@ import { deviceViews } from "./device-view-stand-in.mjs";
 import { dispatchTrusted, playerWindow, steps, treeReader } from "./player-browser.mjs";
 
 const matches = expectedCopies(new URL("./player-controls/", import.meta.url));
-const { mountPlayerControls, savePreviewCapture, verifyPreviewGame } = await import(
-  "../../engine/src/web-annotations/player.js"
-);
+const { mountPlayerControls } = await import("../../engine/src/web-annotations/player.js");
+const { savePreviewCapture, verifyPreviewGame } = await import("../../engine/src/web-annotations/preview-game.js");
 // The capture page's client, which the player loads from the preview by its address: a stand-in here.
 const DEVICE_CLIENT = "https://preview.invalid/game/codex-device-view/device-capture/native-client.js";
 registerHooks({
