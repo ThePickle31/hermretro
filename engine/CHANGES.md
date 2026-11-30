@@ -18,6 +18,13 @@ Every change to the engine raises its version, `version` in `package.json` (2.0.
 version first. A note in this file is not a change to the engine. 2.0.0, the first version named `hermretro-engine`,
 holds every change since ModRetro's 1.0.34.
 
+## 2.0.42
+
+- src/graphics/scene-render.js, src/graphics/graphics.js: graphics_preview_scene draws a background with automatic
+  colors in its own colors as the hardware holds them (RGB555), with confidence automatic-color-projection, when its
+  tiles fit four colors and eight palettes, and says which limit it breaks otherwise; it counted every pixel of such a
+  background as unsupported
+
 ## 2.0.41
 
 - src/authoring/dialogue.js, src/authoring/dialogue-preview.js, src/tool-domains/script-schemas.js: dialogue_analyze

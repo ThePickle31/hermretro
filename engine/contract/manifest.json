@@ -1,11 +1,11 @@
 {
  "manifest_schema": 1,
  "package_name": "hermretro-engine",
- "package_version": "2.0.41",
+ "package_version": "2.0.42",
  "distribution_directory_name": "engine",
  "file_count": 415,
  "symlink_count": 0,
- "total_bytes": 32336147,
+ "total_bytes": 32339617,
  "suffix_counts": {
   ".js": 229,
   ".md": 60,
@@ -26,7 +26,7 @@
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "5e434fcf97399b71dbf044724539ca28ff327b724136d81dfafd7208f1aff3f7",
+ "aggregate_sha256": "fcfda15030c7cb62e4516b4a26d33291c192095ab749e3f06f02b3e94699ce13",
  "entries": [
   {
    "path": "LICENSE",
@@ -115,9 +115,9 @@
   {
    "path": "dist/server.js",
    "type": "file",
-   "size": 2642836,
+   "size": 2644127,
    "mode": "0o644",
-   "sha256": "522535a403c8f5c3f124e3bebf7096190fbf1f402c9bbaa9a6a14bc79697c23c"
+   "sha256": "0e2c8b47391e225d07fcadc1f77aa69fbbeedf537098462c1b584a359eaa1d0e"
   },
   {
    "path": "docs/agent-guide.md",
@@ -1020,7 +1020,7 @@
    "type": "file",
    "size": 2866,
    "mode": "0o644",
-   "sha256": "1c29e691c8e7e1ec86d780a37f29f4a8bf9ce2d5328c84692cafde29a37de516"
+   "sha256": "566e5e0c462379693aaac344a1220f05cde9277d168423aa3c4c9c2d3472845f"
   },
   {
    "path": "scripts/chromatic-runtime.mjs",
@@ -2117,9 +2117,9 @@
   {
    "path": "src/graphics/graphics.js",
    "type": "file",
-   "size": 18855,
+   "size": 18949,
    "mode": "0o644",
-   "sha256": "43ceec2eee6b4f85a9de67d2679911a361993c4257596ea94cc2e954ece92e95"
+   "sha256": "e17149cf70f70dfbe9d0c0f38768a4f4ccb65090c62f419930855d76ba958f50"
   },
   {
    "path": "src/graphics/native-sprite-metadata.js",
@@ -2145,9 +2145,9 @@
   {
    "path": "src/graphics/scene-render.js",
    "type": "file",
-   "size": 12387,
+   "size": 14472,
    "mode": "0o644",
-   "sha256": "84c4b109fcb88599adc75c673944aec21f5ec0b93f94152d814cd8fcdd16e4b2"
+   "sha256": "29efb778bce21b745537cddce7842c9f89f8ccf9f46decb14ff0dc0d60e3f5ec"
   },
   {
    "path": "src/graphics/sprite-analysis.js",

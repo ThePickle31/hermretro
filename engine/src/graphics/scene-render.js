@@ -1,5 +1,6 @@
 // A scene's static background drawn as the game draws it (graphics_preview_scene): its background PNG with each
-// tile's palette applied, and a contact sheet of the backgrounds of the scenes asked for.
+// tile's palette applied, or, for a background with automatic colours, each pixel in its own colour as the Game Boy
+// Color holds it; and a contact sheet of the backgrounds of the scenes asked for.
 import { validColors, FALLBACK_PALETTE_COLORS, HARDWARE_PALETTE_SLOTS, chromaticDisplayColor } from "./palettes.js";
 import { PNG } from "pngjs";
 import { readFile, mkdir, open } from "node:fs/promises";
@@ -10,6 +11,26 @@ import { resolveProjectPath } from "../project/project-files.js";
 import { contactSheetLayout, renderContactSheetPng } from "./contact-sheet.js";
 import { createHash } from "node:crypto";
 import { scaledImage } from "./sprite-preview.js";
+import { analyzeGraphicsImage, quantizeChannel } from "./graphics.js";
+// What stops GB Studio's automatic colours from keeping every pixel's own colour: it then gives a tile the closest
+// colours of a palette it has.
+const AUTOMATIC_COLOR_LIMITS = [
+  "BACKGROUND_TILE_COLOR_LIMIT",
+  "PALETTE_FAMILY_LIMIT",
+  "BACKGROUND_TRANSPARENCY",
+  "PARTIAL_TRANSPARENCY",
+];
+/** Whether GB Studio's automatic colours keep the background's own colours: every tile in at most four colours and
+ * the tiles' colours in at most eight palettes. The codes that stop it, with how often each is found. */
+function automaticColorFit(context, source) {
+  const analysis = analyzeGraphicsImage(source, context.background.resourcePath, {
+    kind: "background",
+    colorMode: context.colorMode,
+  });
+  return AUTOMATIC_COLOR_LIMITS.filter((code) => analysis.violationCounts[code] > 0).map(
+    (code) => `${code} (${analysis.violationCounts[code]})`,
+  );
+}
 function monoColors(settings) {
   return (
     validColors([
@@ -49,7 +70,17 @@ async function renderSceneGraphics(context, sourcePath, displayMode, colorCorrec
       ? "Does not reconstruct actors, overlays, UI, camera motion, or runtime palette changes; colors approximate the Chromatic's display with the hermretro player's color correction."
       : "Does not reconstruct actors, overlays, UI, camera motion, runtime palette changes, or hardware color correction.",
   ]);
-  if (context.metadata.autoColor === true) {
+  // GB Studio's automatic colours keep each pixel's own colour, in RGB555, when the background fits the hardware's
+  // palettes; in mono it draws the background's shades as any other.
+  const automatic = context.metadata.autoColor === true && displayMode === "color";
+  const unfit = automatic ? automaticColorFit(context, source) : [];
+  if (automatic && unfit.length === 0) {
+    limitations.add("Automatic colors: each pixel is its own color as the Game Boy Color holds it (RGB555).");
+  } else if (automatic) {
+    limitations.add(
+      `Automatic colors cannot keep this background's own colors (${unfit.join(", ")}): GB Studio gives those tiles the closest colors of a palette, which this preview does not show.`,
+    );
+  } else if (context.metadata.autoColor === true) {
     limitations.add("Automatic background colorization is not reconstructed from authored source.");
   }
   let unsupportedSourcePixels = 0;
@@ -59,18 +90,24 @@ async function renderSceneGraphics(context, sourcePath, displayMode, colorCorrec
   for (let y = 0; y < source.height; y += 1) {
     for (let x = 0; x < source.width; x += 1) {
       const pixelIndex = (y * source.width + x) * 4;
-      const shade =
-        `${source.data[pixelIndex].toString(16).padStart(2, "0")}${source.data[pixelIndex + 1].toString(16).padStart(2, "0")}${source.data[pixelIndex + 2].toString(16).padStart(2, "0")}`.toUpperCase();
-      const shadeIndex = FIXED_SOURCE_SHADES.get(shade);
-      const tileIndex = Math.floor(y / 8) * context.width + Math.floor(x / 8);
-      const slot = context.tileColors[tileIndex];
-      const authoredPalette = slot < HARDWARE_PALETTE_SLOTS ? context.backgroundPalettes[slot] : null;
-      const paletteColors = displayMode === "mono" ? monoPalette : validColors(authoredPalette?.colors);
-      const displayColor = shadeIndex === undefined || paletteColors === undefined ? shade : paletteColors[shadeIndex];
-      if (shadeIndex === undefined) unsupportedSourcePixels += 1;
-      if (paletteColors === undefined && displayMode === "color") unresolvedPalettePixels += 1;
-      if (slot >= HARDWARE_PALETTE_SLOTS) opaqueAttributePixels += 1;
-      const rgb = [0, 2, 4].map((offset) => Number.parseInt(displayColor.slice(offset, offset + 2), 16));
+      let rgb;
+      if (automatic) {
+        rgb = [0, 1, 2].map((offset) => quantizeChannel(source.data[pixelIndex + offset]));
+      } else {
+        const shade =
+          `${source.data[pixelIndex].toString(16).padStart(2, "0")}${source.data[pixelIndex + 1].toString(16).padStart(2, "0")}${source.data[pixelIndex + 2].toString(16).padStart(2, "0")}`.toUpperCase();
+        const shadeIndex = FIXED_SOURCE_SHADES.get(shade);
+        const tileIndex = Math.floor(y / 8) * context.width + Math.floor(x / 8);
+        const slot = context.tileColors[tileIndex];
+        const authoredPalette = slot < HARDWARE_PALETTE_SLOTS ? context.backgroundPalettes[slot] : null;
+        const paletteColors = displayMode === "mono" ? monoPalette : validColors(authoredPalette?.colors);
+        const displayColor =
+          shadeIndex === undefined || paletteColors === undefined ? shade : paletteColors[shadeIndex];
+        if (shadeIndex === undefined) unsupportedSourcePixels += 1;
+        if (paletteColors === undefined && displayMode === "color") unresolvedPalettePixels += 1;
+        if (slot >= HARDWARE_PALETTE_SLOTS) opaqueAttributePixels += 1;
+        rgb = [0, 2, 4].map((offset) => Number.parseInt(displayColor.slice(offset, offset + 2), 16));
+      }
       const [red, green, blue] = colorCorrection === "chromatic" ? chromaticDisplayColor(...rgb) : rgb;
       output.data[pixelIndex] = red;
       output.data[pixelIndex + 1] = green;
@@ -96,11 +133,14 @@ async function renderSceneGraphics(context, sourcePath, displayMode, colorCorrec
       colorCorrection,
       provenance: "authored-source-projection",
       emulatorFrame: false,
-      confidence:
-        unsupportedSourcePixels === 0 &&
-        unresolvedPalettePixels === 0 &&
-        opaqueAttributePixels === 0 &&
-        context.metadata.autoColor !== true
+      confidence: automatic
+        ? unfit.length === 0
+          ? "automatic-color-projection"
+          : "limited"
+        : unsupportedSourcePixels === 0 &&
+            unresolvedPalettePixels === 0 &&
+            opaqueAttributePixels === 0 &&
+            context.metadata.autoColor !== true
           ? "authored-palette-projection"
           : "limited",
       unsupportedSourcePixels,
