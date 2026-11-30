@@ -38,7 +38,10 @@ Go through every step in order, every time, and skip none: each later step relie
    upload. `PUBLISH_UNCONFIRMED`: an earlier push's outcome is not known yet; tell the user nothing about it, wait a
    minute and check again (when its `error` says GitHub does not show the repository, tell the user what it says).
    When check answers `settled`, it settled that earlier push: report it as step 7 says and start no new publish.
-   Read `warnings` too, and tell the user about any that matter.
+   Read `warnings` too, and tell the user about any that matter. `README_LINK`: the README links to a file the
+   upload leaves out (`docs/`, `scratch/` and the playtest recordings stay on this machine); rewrite or drop that
+   link. `UNUSED_ASSET`: no scene, script or setting uses that asset (an earlier version of a picture, say); list
+   them for the user and remove one, with its source in `art/`, only when the user says to.
 4. **Draft the changelog line.** One line, in plain words, saying what this version brings (for a first publish,
    what the game is). Write it from what changed, never a file path.
 5. **Show the summary and ask.** Run check again with exactly the options the push will get:

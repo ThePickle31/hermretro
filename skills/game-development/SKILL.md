@@ -171,7 +171,8 @@ Verify the change at the level the request needs: reread the native resources, b
   kind of game (a puzzle game that gains combat), not for small changes; when the user names them, pass
   `genresFromUser: true`, and then leave them alone unless the user asks. A game made here starts with the MIT
   licence; set another only when the user asks. Write the game's `README.md` yourself, in your own words: what the
-  game is, how to play it, its controls; hermretro never writes it, and publishing needs one.
+  game is, how to play it, its controls; hermretro never writes it, and publishing needs one. Link from it only
+  to files that are published with the game, never to `docs/` or `scratch/`, which stay on this machine.
   End every turn that changed or built the game with one `chromatic_build_report` (the Build page's card).
   For a game with `docs/game/TEST-PLAN.md`, bind each check to its recording as it passes and run
   `chromatic_playtest {}` after every rebuild ([the test plan, replayed](../rom-debugging/references/recorded-playtesting.md#the-test-plan-replayed)).
