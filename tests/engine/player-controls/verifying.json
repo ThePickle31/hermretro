@@ -1,0 +1,35 @@
+[
+  {
+    "step": "checked",
+    "value": {
+      "romSha256": "fbe563d6f756b4cdf1b1aaf75cf25284901b4840f49e9ec2ea94361c70b78f49",
+      "runtimeSha256": "93a44bbb96c751218e4c00d479e4c14358122a389acca16205b1e4d0dc5f9476",
+      "sourceRevision": "cccccccccccccccccccccccccccccccccccccccc",
+      "cartridgeType": 0
+    }
+  },
+  {
+    "step": "a cartridge outside the preview",
+    "value": "The cartridge is outside this preview."
+  },
+  {
+    "step": "another runtime",
+    "value": "The game runtime changed. Reopen the preview before continuing."
+  },
+  {
+    "step": "another cartridge",
+    "value": "The game build changed. Reopen its preview before continuing."
+  },
+  {
+    "step": "the preview replaced while it was checked",
+    "value": "The game preview changed before its build could be verified."
+  },
+  {
+    "step": "the cartridge in memory changed",
+    "value": "The game build changed. Reopen its preview before continuing."
+  },
+  {
+    "step": "memory that holds only the cartridge's start",
+    "value": "The game build changed. Reopen its preview before continuing."
+  }
+]

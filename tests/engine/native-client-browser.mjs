@@ -76,7 +76,8 @@ export function browserWindow(t, url, { page = NATIVE_CAPTURE_PAGE } = {}) {
     const entry = {
       method,
       route: target.pathname.slice(view.pathname.length),
-      ...(init.body ? { body: JSON.parse(init.body) } : {}),
+      // A JSON body, as the capture page sends; a form (the player's capture) is not read.
+      ...(typeof init.body === "string" ? { body: JSON.parse(init.body) } : {}),
     };
     browser.requests.push(entry);
     const sent = () => load(target, { ...init, headers });

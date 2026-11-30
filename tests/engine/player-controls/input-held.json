@@ -1,0 +1,65 @@
+[
+  {
+    "step": "input readiness",
+    "value": {
+      "generation": 0,
+      "ready": true,
+      "reason": ""
+    }
+  },
+  {
+    "step": "held while the runtime cannot be checked",
+    "value": {
+      "id": "6f0c5a2e-1d3b-4c5a-8e7f-9a0b1c2d3e41",
+      "generation": 0,
+      "outcome": "rejected",
+      "reason": "unavailable",
+      "applied": false,
+      "requestedDurationMs": 50,
+      "startFrame": 120,
+      "endFrame": 120,
+      "mcpButtonsReleased": true,
+      "observedHoldMs": 0
+    }
+  },
+  {
+    "step": "refused: no button pressed",
+    "value": {
+      "page": {},
+      "emulator": [],
+      "asked": [
+        "GET rom/game.gb",
+        "GET js/binjgb.wasm"
+      ]
+    }
+  },
+  {
+    "step": "held once the game is checked",
+    "value": {
+      "id": "6f0c5a2e-1d3b-4c5a-8e7f-9a0b1c2d3e42",
+      "generation": 0,
+      "outcome": "completed",
+      "reason": "duration",
+      "applied": true,
+      "requestedDurationMs": 50,
+      "startFrame": 120,
+      "endFrame": 120,
+      "mcpButtonsReleased": true,
+      "observedHoldMs": "<at least as asked>"
+    }
+  },
+  {
+    "step": "held: A pressed and released",
+    "value": {
+      "page": {},
+      "emulator": [
+        "joypad A down",
+        "joypad A up"
+      ],
+      "asked": [
+        "GET rom/game.gb",
+        "GET js/binjgb.wasm"
+      ]
+    }
+  }
+]

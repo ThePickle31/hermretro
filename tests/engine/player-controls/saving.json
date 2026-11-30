@@ -1,0 +1,60 @@
+[
+  {
+    "step": "saved",
+    "value": {
+      "id": "0f0f0f0f-0000-4000-8000-000000000001",
+      "kind": "screenshot",
+      "bytes": 70,
+      "path": "/projects/hello/captures/screenshot-1.png",
+      "metadataPath": "/projects/hello/captures/screenshot-1.json",
+      "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "createdAt": "2026-11-29T00:00:00.000Z",
+      "url": "./codex-captures/0f0f0f0f-0000-4000-8000-000000000001/media",
+      "metadataUrl": "./codex-captures/0f0f0f0f-0000-4000-8000-000000000001/metadata"
+    }
+  },
+  {
+    "step": "an error the preview explains",
+    "value": "The project is read-only."
+  },
+  {
+    "step": "a refusal in plain text",
+    "value": "Forbidden"
+  },
+  {
+    "step": "a result that is not JSON",
+    "value": "The capture save returned an invalid result. Keep the browser download."
+  },
+  {
+    "step": "a result for another capture",
+    "value": "The capture save returned an invalid result. Keep the browser download."
+  },
+  {
+    "step": "a result naming a file elsewhere",
+    "value": "The capture save returned an invalid result. Keep the browser download."
+  },
+  {
+    "step": "a result naming details elsewhere",
+    "value": "The capture save returned an invalid result. Keep the browser download."
+  },
+  {
+    "step": "an answer too large",
+    "value": "The capture save response was too large. Keep the browser download."
+  },
+  {
+    "step": "the preview replaced first",
+    "value": "The preview changed before saving. Keep the browser download."
+  },
+  {
+    "step": "no preview generation",
+    "value": "The preview changed before saving. Keep the browser download."
+  },
+  {
+    "step": "metadata too large",
+    "value": "The capture metadata is too large to save."
+  },
+  {
+    "step": "requests",
+    "value": 8
+  }
+]

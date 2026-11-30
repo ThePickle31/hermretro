@@ -1,0 +1,354 @@
+[
+  {
+    "step": "a state captured while the cartridge cannot be read",
+    "value": "The game build is unavailable. Reopen its preview."
+  },
+  {
+    "step": "the state captured",
+    "value": {
+      "format": "codex-gb-studio-save-state",
+      "identity": {
+        "romSha256": "fbe563d6f756b4cdf1b1aaf75cf25284901b4840f49e9ec2ea94361c70b78f49",
+        "runtimeSha256": "93a44bbb96c751218e4c00d479e4c14358122a389acca16205b1e4d0dc5f9476",
+        "sourceRevision": "cccccccccccccccccccccccccccccccccccccccc",
+        "cartridgeType": 0
+      },
+      "frame": 120,
+      "title": "Hello Color",
+      "state": 4096
+    }
+  },
+  {
+    "step": "captured",
+    "value": {
+      "page": {
+        "section#codex-player.codex-game-view": {
+          "aria-label": "Game player",
+          "data-annotating": "false",
+          "data-device-color": "codex",
+          "data-muted": "false",
+          "data-paused": "true",
+          "data-source": "emulator"
+        },
+        "section#codex-player.codex-game-view > header.cgv-header > div.cgv-header-actions > div.cgv-toolbar > button.cgv-icon-button[play]": {
+          "aria-label": "Resume game",
+          "data-action": "play",
+          "data-tooltip": "Resume game",
+          "type": "button"
+        },
+        "section#codex-player.codex-game-view > header.cgv-header > div.cgv-header-actions > div.cgv-toolbar > button.cgv-icon-button[play] > svg > path": {
+          "d": "<path f4cca378d96c>"
+        },
+        "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-handheld > div.cgv-device-controls > button.cgv-game-button[up]": {
+          "aria-label": "D-pad up",
+          "data-action": "up",
+          "data-game-button": "up",
+          "data-tooltip": "D-pad up (↑)",
+          "disabled": "",
+          "type": "button"
+        },
+        "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-handheld > div.cgv-device-controls > button.cgv-game-button[down]": {
+          "aria-label": "D-pad down",
+          "data-action": "down",
+          "data-game-button": "down",
+          "data-tooltip": "D-pad down (↓)",
+          "disabled": "",
+          "type": "button"
+        },
+        "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-handheld > div.cgv-device-controls > button.cgv-game-button[left]": {
+          "aria-label": "D-pad left",
+          "data-action": "left",
+          "data-game-button": "left",
+          "data-tooltip": "D-pad left (←)",
+          "disabled": "",
+          "type": "button"
+        },
+        "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-handheld > div.cgv-device-controls > button.cgv-game-button[right]": {
+          "aria-label": "D-pad right",
+          "data-action": "right",
+          "data-game-button": "right",
+          "data-tooltip": "D-pad right (→)",
+          "disabled": "",
+          "type": "button"
+        },
+        "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-handheld > div.cgv-device-controls > button.cgv-game-button[b]": {
+          "aria-label": "B button",
+          "data-action": "b",
+          "data-game-button": "b",
+          "data-tooltip": "B button (X)",
+          "disabled": "",
+          "type": "button"
+        },
+        "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-handheld > div.cgv-device-controls > button.cgv-game-button[a]": {
+          "aria-label": "A button",
+          "data-action": "a",
+          "data-game-button": "a",
+          "data-tooltip": "A button (Z)",
+          "disabled": "",
+          "type": "button"
+        },
+        "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-handheld > div.cgv-device-controls > button.cgv-game-button[select]": {
+          "aria-label": "Select",
+          "data-action": "select",
+          "data-game-button": "select",
+          "data-tooltip": "Select (P)",
+          "disabled": "",
+          "type": "button"
+        },
+        "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-handheld > div.cgv-device-controls > button.cgv-game-button[start]": {
+          "aria-label": "Start",
+          "data-action": "start",
+          "data-game-button": "start",
+          "data-tooltip": "Start (Enter)",
+          "disabled": "",
+          "type": "button"
+        }
+      },
+      "emulator": [
+        "audio paused",
+        "audio paused"
+      ],
+      "asked": [
+        "GET rom/game.gb",
+        "GET js/binjgb.wasm",
+        "GET rom/game.gb",
+        "GET js/binjgb.wasm"
+      ]
+    }
+  },
+  {
+    "step": "the saved states listed",
+    "value": {
+      "page": {
+        "section#codex-player.codex-game-view > header.cgv-header > div.cgv-header-actions > div.cgv-toolbar > div.cgv-more > button.cgv-icon-button[more]": {
+          "aria-controls": "codex-more-panel",
+          "aria-expanded": "true",
+          "aria-label": "Close more actions",
+          "data-action": "more",
+          "data-tooltip": "Close more actions (Esc)",
+          "type": "button",
+          "classes": "cgv-more-toggle"
+        },
+        "div#codex-more-panel.cgv-more-panel": {
+          "aria-label": "More actions",
+          "role": "group"
+        },
+        "div#codex-more-panel.cgv-more-panel > button.cgv-action[history]": {
+          "aria-controls": "codex-history-menu",
+          "aria-expanded": "true",
+          "aria-haspopup": "menu",
+          "aria-label": "Saved states",
+          "data-action": "history",
+          "data-tooltip": "Saved states",
+          "type": "button"
+        },
+        "div#codex-history-menu.cgv-history": {
+          "aria-label": "Saved states",
+          "role": "menu",
+          "tabindex": "-1"
+        },
+        "div#codex-history-menu.cgv-history > p.cgv-history-heading": {
+          "aria-hidden": "true",
+          "text": "Saved states"
+        },
+        "div#codex-history-menu.cgv-history > button.cgv-history-item[open-history-state][eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee]": {
+          "data-action": "open-history-state",
+          "data-state-id": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+          "role": "menuitem",
+          "tabindex": "0",
+          "type": "button"
+        },
+        "div#codex-history-menu.cgv-history > button.cgv-history-item[open-history-state][eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee] > time": {
+          "datetime": "<time>",
+          "text": "Nov 29, 2026, 1:02:03 AM"
+        },
+        "focus": "div#codex-history-menu.cgv-history > button.cgv-history-item[open-history-state][eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee]"
+      },
+      "emulator": [
+        "audio paused"
+      ],
+      "asked": [
+        "GET codex-states"
+      ]
+    }
+  },
+  {
+    "step": "a state reopened: the earlier state loaded, rewind made anew",
+    "value": {
+      "page": {
+        "div#codex-more-panel.cgv-more-panel > button.cgv-action[history]": {
+          "aria-controls": "codex-history-menu",
+          "aria-expanded": "false",
+          "aria-haspopup": "menu",
+          "aria-label": "Saved states",
+          "data-action": "history",
+          "data-tooltip": "Saved states",
+          "type": "button"
+        },
+        "div#codex-history-menu.cgv-history": {
+          "aria-label": "Saved states",
+          "hidden": "",
+          "role": "menu",
+          "tabindex": "-1"
+        },
+        "focus": "div#codex-more-panel.cgv-more-panel > button.cgv-action[history]"
+      },
+      "emulator": [
+        "audio paused",
+        "state read",
+        "rewind destroyed",
+        "rewind made for emulator 1",
+        "frame uploaded",
+        "frame drawn"
+      ],
+      "asked": [
+        "GET codex-states/eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee.gbstate.json"
+      ]
+    }
+  },
+  {
+    "step": "the state loaded",
+    "value": 1
+  },
+  {
+    "step": "reopened again by the preview, at frame",
+    "value": 120
+  },
+  {
+    "step": "reopened by the preview",
+    "value": {
+      "page": {},
+      "emulator": [
+        "audio paused",
+        "state read",
+        "rewind destroyed",
+        "rewind made for emulator 1",
+        "frame uploaded",
+        "frame drawn"
+      ],
+      "asked": []
+    }
+  },
+  {
+    "step": "a state that is not one",
+    "value": "Invalid save state fields."
+  },
+  {
+    "step": "refused, the game unchanged",
+    "value": {
+      "page": {},
+      "emulator": [
+        "audio paused"
+      ],
+      "asked": []
+    }
+  },
+  {
+    "step": "captured while rewinding",
+    "value": "Finish rewinding before saving or opening a state."
+  },
+  {
+    "step": "resumed",
+    "value": {
+      "page": {
+        "section#codex-player.codex-game-view": {
+          "aria-label": "Game player",
+          "data-annotating": "false",
+          "data-device-color": "codex",
+          "data-muted": "false",
+          "data-paused": "false",
+          "data-source": "emulator"
+        },
+        "section#codex-player.codex-game-view > header.cgv-header > div.cgv-header-actions > div.cgv-toolbar > button.cgv-icon-button[play]": {
+          "aria-label": "Pause game",
+          "data-action": "play",
+          "data-tooltip": "Pause game",
+          "type": "button"
+        },
+        "section#codex-player.codex-game-view > header.cgv-header > div.cgv-header-actions > div.cgv-toolbar > button.cgv-icon-button[play] > svg > path": {
+          "d": "<path 4ea0fb93b63c>"
+        },
+        "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-handheld > div.cgv-device-controls > button.cgv-game-button[up]": {
+          "aria-label": "D-pad up",
+          "data-action": "up",
+          "data-game-button": "up",
+          "data-tooltip": "D-pad up (↑)",
+          "type": "button"
+        },
+        "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-handheld > div.cgv-device-controls > button.cgv-game-button[down]": {
+          "aria-label": "D-pad down",
+          "data-action": "down",
+          "data-game-button": "down",
+          "data-tooltip": "D-pad down (↓)",
+          "type": "button"
+        },
+        "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-handheld > div.cgv-device-controls > button.cgv-game-button[left]": {
+          "aria-label": "D-pad left",
+          "data-action": "left",
+          "data-game-button": "left",
+          "data-tooltip": "D-pad left (←)",
+          "type": "button"
+        },
+        "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-handheld > div.cgv-device-controls > button.cgv-game-button[right]": {
+          "aria-label": "D-pad right",
+          "data-action": "right",
+          "data-game-button": "right",
+          "data-tooltip": "D-pad right (→)",
+          "type": "button"
+        },
+        "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-handheld > div.cgv-device-controls > button.cgv-game-button[b]": {
+          "aria-label": "B button",
+          "data-action": "b",
+          "data-game-button": "b",
+          "data-tooltip": "B button (X)",
+          "type": "button"
+        },
+        "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-handheld > div.cgv-device-controls > button.cgv-game-button[a]": {
+          "aria-label": "A button",
+          "data-action": "a",
+          "data-game-button": "a",
+          "data-tooltip": "A button (Z)",
+          "type": "button"
+        },
+        "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-handheld > div.cgv-device-controls > button.cgv-game-button[select]": {
+          "aria-label": "Select",
+          "data-action": "select",
+          "data-game-button": "select",
+          "data-tooltip": "Select (P)",
+          "type": "button"
+        },
+        "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-handheld > div.cgv-device-controls > button.cgv-game-button[start]": {
+          "aria-label": "Start",
+          "data-action": "start",
+          "data-game-button": "start",
+          "data-tooltip": "Start (Enter)",
+          "type": "button"
+        }
+      },
+      "emulator": [
+        "audio resumed",
+        "resumed"
+      ],
+      "asked": []
+    }
+  },
+  {
+    "step": "captured while playing",
+    "value": {
+      "frame": 120,
+      "state": 4096
+    }
+  },
+  {
+    "step": "captured while playing: the game kept running",
+    "value": {
+      "page": {},
+      "emulator": [],
+      "asked": []
+    }
+  },
+  {
+    "step": "the game running",
+    "value": true
+  }
+]
