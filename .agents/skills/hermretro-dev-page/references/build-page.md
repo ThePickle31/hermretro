@@ -270,10 +270,10 @@ a tool runs it reads the session's `open_requests` and renders them as cards. A 
     for the agent), not sent. Esc or Cancel leaves it.
   - Ask HermRetro attaches the current frame to the message box, not sent.
 - **Helpers** (approved mockups A1-A4, `chromatic-studio-mockups/subagents`). A turn's `delegate_task`
-  spawns are one group row (faces, "N helpers", "2 working · 1 finished", time) opening to a row per helper (title,
+  spawns are one group row (faces: each its provider's logo, "N helpers", "2 working · 1 finished", time) opening to a row per helper (title,
   one live line, Working / Finished / Failed / Stopped, time, a hover card); "Waiting on N helpers" with Stop
   (`subagent.interrupt`, one per helper) while the agent waits; settled groups fade. A helper opens its own chat in
-  a column beside the Build chat (no Steer). Live from the parent session's `subagent.*` events, the `subagent.list`
+  a column beside the Build chat (no Steer), its width dragged from its left edge and remembered. Live from the parent session's `subagent.*` events, the `subagent.list`
   roster when a stored spawn may still run, else from the spawn's result and the gateway's completion message
   (`display_kind: async_delegation_complete`, also `message.start`'s `display_kind`; a row without one only by
   Hermes's own completion text), which is a "Helper finished" row and never a queued user message. While the turn

@@ -18,6 +18,8 @@ export const HELPERS_CSS = `
 .cs-b-hp-stack { display: flex; flex: none; }
 .cs-b-hp-stack .cs-b-hp-av + .cs-b-hp-av { margin-left: -7px; }
 .cs-b-hp-av { align-items: center; background: var(--ui-bg-quaternary); border-radius: 50%; box-shadow: 0 0 0 2px var(--ui-bg-editor); color: var(--ui-text-secondary); display: inline-flex; flex: none; height: 24px; justify-content: center; position: relative; width: 24px; }
+.cs-b-hp-logo.cs-b-logo { height: 14px; width: 14px; }
+.cs-b-hp-logo.cs-b-logo.plate { box-sizing: border-box; height: 16px; width: 16px; }
 .cs-b-hp-dot { border-radius: 50%; bottom: -1px; box-shadow: 0 0 0 2px var(--ui-bg-editor); height: 7px; position: absolute; right: -1px; width: 7px; background: var(--ui-text-quaternary); }
 .cs-b-hp-dot[data-status='working'] { animation: cs-b-hp-pulse 1.4s ease-in-out infinite; background: var(--ui-accent); }
 .cs-b-hp-dot[data-status='done'] { background: var(--ui-green); }
