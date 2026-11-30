@@ -62,24 +62,26 @@ panel and the completion row).
 
 ## Helpers
 
-When the agent hands tasks to helpers (Hermes's `delegate_task` sub-agents), the turn shows one row per spawn instead
-of its step (approved mockups A1-A4): their faces with status dots, "N helpers", "2 working · 1 finished" and the time,
+When the agent hands tasks to helpers (Hermes's `delegate_task` sub-agents), the turn shows one row for all its spawns
+instead of their steps (approved mockups A1-A4): their faces with status dots, "N helpers", "2 working · 1 finished" and the time,
 opening to one row per helper (one helper is just its row) with its title (its goal), one line (what it is doing, its
 result once settled), Working / Finished / Failed / Stopped and its time; hovering one shows its card (model, time,
 latest output). "Waiting on N helpers" with Stop shows while the agent waits on them; a settled group fades until
 hovered. Clicking a helper opens its own chat in a column beside the Build chat (`helper-panel.js`, the `.cs-b`
 grid's second column): its task, its steps and replies drawn with the chat's own `StepRow` and `AgentText`, Stop and
 Back to chat. The gateway's completion message (`display_kind: async_delegation_complete`) opens its turn as a
-"Helper finished" row, from history and live, and never waits as a queued message.
+"Helper finished" row, from history and live, and never waits as a queued message: a row without a kind (a queued
+one, an old stored one) is read as one only by Hermes's own completion text, and a queued one's turn says by its kind
+what it was.
 
 | Part | Where |
 |---|---|
 | Helpers per conversation (`chat.helpers`, by subagent id): `subagent.*` events (`HELPER_EVENTS`, in `BUILD_EVENTS`), the `subagent.list` roster, a spawn's result, the completion message | `chat/helpers.js` (pure), folded by `chat/reducer.js` |
-| The roster (only when a stored spawn may still run), Stop (`subagent.interrupt`), a helper's transcript (`session.transcript` with `subagent_id`, read again every few seconds while its panel is open and it works) | `chat/helper-actions.js` |
+| The roster (only when a stored spawn may still run: its step runs, or a task it started has no completion yet), Stop (`subagent.interrupt`), a helper's transcript (`session.transcript` with `subagent_id`) | `chat/helper-actions.js` |
 | Which helper's panel is open (`BUILD_HELPER_PANEL`) | `chat/store.js` |
-| A turn's groups (live state, completion, result, newest spawn first); a spawn nothing is known about keeps its step row | `transcript/helpers/helper-groups.js` |
+| A turn's group (each spawn's helpers keyed by its step; live state, completions by delegation or unit id, result, refusals; newest spawn first); a spawn nothing is known about keeps its step row | `transcript/helpers/helper-groups.js` |
 | The group, row, card, completion row, waiting line and their words | `transcript/helpers/` (`HELPERS_CSS`) |
-| The panel | `helper-panel.js` (`HELPER_PANEL_CSS`) |
+| The panel, one per helper: its transcript read again every few seconds while it works (a failed read too; only a Hermes without the read stops it), from the start after a reconnect | `helper-panel.js` (`HELPER_PANEL_CSS`) |
 
 Every one of these calls failing (an older Hermes) leaves today's step row and no panel transcript.
 

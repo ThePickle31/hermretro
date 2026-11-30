@@ -2,6 +2,7 @@
 // them (live while it works: its transcript is read again every few seconds while the panel is open), with Stop and
 // Back to chat.
 import { Button, Codicon, jsx, jsxs, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from '#sdk'
+import { describeRequestError } from '#app/backend.js'
 import { readHelperTranscript, stopHelpers } from './chat/helper-actions.js'
 import { historyItems } from './chat/history.js'
 import { closeHelperPanel } from './chat/store.js'
@@ -22,9 +23,11 @@ const MAX_PAGES = 10
 const NO_ASSETS = []
 const NO_PATHS = []
 
-/** Its transcript, read while the panel shows it: every page once, then (while it works) what was written since. */
-function useHelperTranscript(stored, id, working) {
-  const [read, setRead] = useState({ rows: [], available: null })
+/** Its transcript, read while the panel shows it: every page once, then (while it works) what was written since. A
+ *  read that fails or finds no transcript yet is tried again while it works; only a Hermes that cannot read a helper's
+ *  chat stops it. A new runtime (a reconnect) reads it from the start. Its rows, oldest first. */
+function useHelperTranscript(stored, runtime, id, working) {
+  const [shownRows, setShownRows] = useState([])
 
   useEffect(() => {
     if (!id) {
@@ -37,37 +40,41 @@ function useHelperTranscript(stored, id, working) {
     let rows = []
 
     const pull = async () => {
+      let supported = true
+
       try {
         for (let page = 0; page < MAX_PAGES; page++) {
           const reply = await readHelperTranscript(stored, id, cursor)
 
-          if (cancelled || !reply || reply.available === false) {
-            if (!cancelled) {
-              setRead({ rows, available: false })
-            }
-
+          if (cancelled) {
             return
+          }
+
+          // A Hermes that does not know the read answers without `available`: the panel shows the task only.
+          if (reply && typeof reply.available !== 'boolean') {
+            supported = false
+            break
+          }
+
+          // Not open, or no transcript yet (a helper still starting).
+          if (!reply?.available) {
+            break
           }
 
           rows = reply.reset ? [...(reply.rows ?? [])] : [...rows, ...(reply.rows ?? [])]
           cursor = reply.next_cursor ?? cursor
+          setShownRows(rows)
 
           if (!reply.rows?.length) {
             break
           }
         }
-
-        setRead({ rows, available: true })
-      } catch {
+      } catch (error) {
         // An older Hermes cannot read a helper's chat: the panel shows its task only.
-        if (!cancelled) {
-          setRead(current => ({ ...current, available: current.available ?? false }))
-        }
-
-        return
+        supported = !describeRequestError(error).notLoaded
       }
 
-      if (!cancelled && working) {
+      if (!cancelled && working && supported) {
         timer = setTimeout(pull, POLL_MS)
       }
     }
@@ -78,9 +85,9 @@ function useHelperTranscript(stored, id, working) {
       cancelled = true
       clearTimeout(timer)
     }
-  }, [stored, id, working])
+  }, [stored, runtime, id, working])
 
-  return read
+  return shownRows
 }
 
 /** Its work as the Build chat draws it: replies, and its steps in runs. */
@@ -110,9 +117,9 @@ export function HelperPanel({ chat, stored, helperKey }) {
   const helper = useMemo(() => findHelper(helperGroups(turns, helpers), helperKey), [turns, helpers, helperKey])
   const working = helper?.status === 'working'
   const now = useNow(working)
-  const read = useHelperTranscript(stored, helper?.id ?? null, working)
+  const rows = useHelperTranscript(stored, chat?.runtime ?? null, helper?.id ?? null, working)
   // The child's own first message is the task (shown above): its work is everything after.
-  const shown = useMemo(() => historyItems(read.rows, working).filter(item => item.kind !== 'user'), [read.rows, working])
+  const shown = useMemo(() => historyItems(rows, working).filter(item => item.kind !== 'user'), [rows, working])
   const body = useRef(null)
   const stuck = useRef(true)
 

@@ -49,6 +49,8 @@ export async function openBuildChat(stored, game) {
       lostFailure: null,
       missing: false,
       busy: running,
+      // History's steps carry no turn id: the running turn's events settle them whatever turn this had.
+      turn: null,
       activity: running ? (chat.activity ?? 'thinking') : null,
       turnStartedAt: running ? (chat.turnStartedAt ?? Date.now()) : null,
       lastEventAt: Date.now(),

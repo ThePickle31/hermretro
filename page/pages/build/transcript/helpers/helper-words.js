@@ -20,12 +20,14 @@ export function helperLine(helper) {
 
   const activity = helper.activity
 
-  return activity?.name ? toolLine(activity, true) : (activity?.text ?? '')
+  return activity?.name ? toolLine(activity, !activity.done) : (activity?.text ?? '')
 }
 
-/** Its latest output, oldest first (the newest is running while it works). */
+/** Its latest output, oldest first (the newest is running while it works and has not moved on). */
 export function helperTail(helper) {
-  return helper.tail.map((entry, index) => toolLine(entry, helper.status === 'working' && index === helper.tail.length - 1))
+  const running = helper.status === 'working' && Boolean(helper.activity?.name) && !helper.activity.done
+
+  return helper.tail.map((entry, index) => toolLine(entry, running && index === helper.tail.length - 1))
 }
 
 /** How long it has run (ms), or null when that is not known. */

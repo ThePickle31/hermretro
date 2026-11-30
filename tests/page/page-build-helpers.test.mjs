@@ -25,7 +25,7 @@ const notice = {
   ].join('\n')
 }
 
-await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit, mount, page, scenario, settle }) => {
+await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit, holdTimers, mount, page, scenario, settle }) => {
   const frog = frogPost()
   buildScenario({ selected: frog.id })
   const showConversation = storedId => {
@@ -147,7 +147,7 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
   showConversation('st-done')
   scenario.byMethod['session.resume'] = params => ({
     ...resumeConversation(() => [...spawnTurn(JSON.stringify(dispatched)), notice, { role: 'assistant', content: 'All three are in.', timestamp: 1901 }])(params),
-    pending: [{ admission_id: 'a1', status: 'queued', text: '[ASYNC DELEGATION COMPLETE — dl-7]\nStatus: completed' }]
+    pending: [{ admission_id: 'a1', status: 'queued', text: '[ASYNC DELEGATION COMPLETE — dl-7]\nA background subagent you dispatched earlier has finished.\nStatus: completed' }]
   })
   sent['subagent.list'] = []
   const done = await mount(page)
@@ -183,4 +183,51 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
     assert.match([...old.node.querySelectorAll('.cs-b-wk-head')].at(-1).textContent, /Handing a task to a helper/)
   })
   await old.close()
+
+  // Two spawns in one turn, each helper's own chat: one that fails a read once, one whose read has not answered yet.
+  showConversation('st-panel')
+  scenario.byMethod['session.resume'] = resumeConversation(() => [
+    { role: 'user', content: 'Make the lighthouse game', timestamp: 1000 },
+    { role: 'assistant', content: '', timestamp: 1001, tool_calls: [toolCall('d1', 'delegate_task', { goal: GOALS[0] }), toolCall('d2', 'delegate_task', { tasks: GOALS.slice(1).map(goal => ({ goal })) })] },
+    { role: 'tool', tool_call_id: 'd1', content: JSON.stringify({ ...dispatched, delegation_id: 'dl-a', goals: [GOALS[0]], subagent_ids: ['sa-0'] }), timestamp: 1002 },
+    { role: 'tool', tool_call_id: 'd2', content: JSON.stringify({ ...dispatched, delegation_id: 'dl-b', goals: GOALS.slice(1), subagent_ids: ['sa-1', 'sa-2'] }), timestamp: 1002 }
+  ])
+  delete scenario.byMethod['subagent.list']
+  record('subagent.list', { subagents: GOALS.map((goal, index) => ({ subagent_id: `sa-${index}`, goal, status: 'running', started_at: Date.now() / 1000 - 60 })) })
+  const reads = { 'sa-1': 0 }
+  const reply = (params, text) => ({ session_id: params.session_id, next_cursor: params.cursor ?? 'c1', reset: !params.cursor, available: true, running: true, rows: params.cursor ? [] : [{ role: 'assistant', text, row_kind: 'message', timestamp: 1100 }] })
+  record('session.transcript', params => {
+    if (params.subagent_id === 'sa-1' && !reads['sa-1']++) throw new Error('The request timed out')
+    if (params.subagent_id === 'sa-2') return new Promise(() => {})
+    return reply(params, params.subagent_id === 'sa-0' ? 'The lantern glows.' : 'The Heron’s letter.')
+  })
+  const clock = holdTimers()
+  const both = await mount(page)
+  await settle(60)
+  const groups = () => [...both.node.querySelectorAll('.cs-b-hp-group:not(.cs-b-hp-notice)')]
+  const body = () => both.node.ownerDocument.querySelector('.cs-b-hp-panel-body')?.textContent ?? ''
+  check('a turn’s spawns are one group of their helpers', () => {
+    assert.equal(groups().length, 1)
+    assert.equal(groups()[0].querySelector('.cs-b-hp-title').textContent, '3 helpers')
+  })
+
+  await click('3 helpers', groups()[0])
+  await click('Write the three letters', groups()[0])
+  await settle(40)
+  await clock.fire()
+  check('a read that failed is tried again while the helper works', () => {
+    assert.ok(reads['sa-1'] >= 2)
+    assert.match(body(), /The Heron’s letter\./)
+  })
+
+  await click('Draw the lantern room and cover', groups()[0])
+  await settle(40)
+  check('each helper’s chat is its own', () => assert.match(body(), /The lantern glows\./))
+  await click('Compose the lighthouse tune', groups()[0])
+  await settle(40)
+  check('another helper’s chat never shows the last one’s', () => {
+    assert.equal(both.node.ownerDocument.querySelector('.cs-b-hp-panel .cs-b-hp-task')?.textContent, `Task${GOALS[2]}`)
+    assert.ok(!body().includes('The lantern glows.'))
+  })
+  await both.close()
 })

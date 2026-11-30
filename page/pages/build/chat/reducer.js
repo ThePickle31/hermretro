@@ -1,4 +1,5 @@
 // Gateway events folded into a conversation.
+import { DELEGATE_TOOL } from '#app/tools.js'
 import { HELPER_EVENTS, HELPER_NOTICE_KIND, helperNotice, isHelperNotice, reduceHelpers } from './helpers.js'
 import { reportOf } from './report.js'
 import { stepArgs, stepInfo, toolFailed, withInfo } from './steps.js'
@@ -58,6 +59,27 @@ function touched(chat, now = Date.now()) {
   return now - (chat.lastEventAt ?? 0) > 500 ? { ...chat, lastEventAt: now } : chat
 }
 
+/** Whether the running turn waits on a spawn of helpers (its `delegate_task` step still runs). */
+function waitsOnHelpers(chat) {
+  if (!chat.busy) {
+    return false
+  }
+
+  for (let index = chat.items.length - 1; index >= 0; index--) {
+    const item = chat.items[index]
+
+    if ((item.kind === 'user' && !item.followup) || item.kind === 'end') {
+      return false
+    }
+
+    if (item.kind === 'tools' && item.tools.some(tool => tool.name === DELEGATE_TOOL && tool.state === 'running')) {
+      return true
+    }
+  }
+
+  return false
+}
+
 function withActivity(chat, activity) {
   return chat.activity === activity ? chat : { ...chat, activity }
 }
@@ -91,13 +113,17 @@ export function lostTurns(pending) {
     : []
 }
 
-/** Messages Hermes holds for later (behind a running or lost turn): they wait under the conversation. A helper's
- *  completion is not one of them: it shows when its turn starts. */
+/** Messages Hermes holds for later (behind a running or lost turn), in their order. A queued row has no kind: one
+ *  whose text is a helper's completion is marked `helperNotice` and does not show as waiting; when its turn starts, the
+ *  turn's own kind says what it was. */
 export function queuedTurns(pending, at) {
   return (Array.isArray(pending) ? pending : [])
-    .filter(row => row?.status === 'queued' && typeof row.text === 'string' && row.text && !isHelperNotice(row))
-    .map(row => ({ kind: 'user', text: row.text, at }))
+    .filter(row => row?.status === 'queued' && typeof row.text === 'string' && row.text)
+    .map(row => (isHelperNotice(row) ? { kind: 'user', text: row.text, at, helperNotice: true } : { kind: 'user', text: row.text, at }))
 }
+
+/** The messages that show as waiting under the conversation. */
+export const waitingMessages = chat => (chat?.queued ?? []).filter(item => !item.helperNotice)
 
 /** One gateway event into the conversation it belongs to. Pure (apart from the clock), so the tests can
  *  drive it. */
@@ -131,25 +157,33 @@ export function reduceChat(chat, event) {
   if (HELPER_EVENTS.includes(event.type)) {
     const helpers = reduceHelpers(chat.helpers, event, now)
 
-    return helpers === chat.helpers ? chat : { ...chat, helpers }
+    if (helpers === chat.helpers) {
+      return chat
+    }
+
+    // While the turn waits on its helpers, their work is its progress (not "Nothing new" or "It may be stuck").
+    return waitsOnHelpers(chat) ? touched({ ...chat, helpers }, now) : { ...chat, helpers }
   }
 
   switch (event.type) {
     case 'message.start': {
       const idle = !chat.busy || lastItem(chat)?.kind === 'end'
+      const [next, ...rest] = idle ? (chat.queued ?? []) : []
 
       // Helpers finished: the gateway's completion opens the turn (never a message of the user's, queued or not).
       if (payload.display_kind === HELPER_NOTICE_KIND) {
         const notice = helperNotice(payload)
 
-        chat = { ...sealText(chat), items: [...sealText(chat).items, { kind: 'user', text: notice.title, at: now, notice }] }
-      } else {
-        // A queued message's turn starts: it joins the conversation.
-        const [next, ...rest] = idle ? (chat.queued ?? []) : []
-
-        if (next) {
-          chat = { ...sealText(chat), items: [...sealText(chat).items, { ...next, at: now }], queued: rest }
+        chat = {
+          ...sealText(chat),
+          items: [...sealText(chat).items, { kind: 'user', text: notice.title, at: now, notice }],
+          queued: next?.helperNotice ? rest : chat.queued
         }
+      } else if (next) {
+        // A queued message's turn starts: it joins the conversation (one that read like a completion was the user's).
+        const message = next.helperNotice ? { kind: 'user', text: next.text, at: now } : { ...next, at: now }
+
+        chat = { ...sealText(chat), items: [...sealText(chat).items, message], queued: rest }
       }
 
       return {

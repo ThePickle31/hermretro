@@ -36,11 +36,11 @@ function UserMessage({ user, notice = null, stored }) {
 }
 
 function TurnBody({ turn, live, turnStartedAt = null, previousModel = null, chatBusy, latestBuild, build = null, game, root, ctx, stored, playerOpen, onPlay, onClosePlayer, onOpenAsset, onSend, isLast, helpers = null }) {
-  // A spawn whose helpers show as a group is not a step as well.
-  const groups = helpers?.groups ?? []
-  const parts = withoutHelperSteps(turnParts(turn, root), groups)
-  // The agent waits on its helpers (its spawn still runs, or its turn is over): say so, with Stop.
-  const waitingOn = groups.filter(group => group.stepRunning || !live).flatMap(group => group.helpers.filter(helper => helper.status === 'working'))
+  // A spawn whose helpers show in the turn's group is not a step as well.
+  const group = helpers?.helpers ?? []
+  const parts = withoutHelperSteps(turnParts(turn, root), helpers?.stepIds ?? [])
+  // The agent waits on its helpers (their spawn still runs, or its turn is over): say so, with Stop.
+  const waitingOn = group.filter(helper => helper.status === 'working' && (helper.waited || !live))
   const user = turn.user
   const end = parts.end
   const agentAt = end?.at ?? null
@@ -150,7 +150,7 @@ function TurnBody({ turn, live, turnStartedAt = null, previousModel = null, chat
               showWorked
                 ? jsx(Worked, { endedAt: end?.at ?? null, live, onOpenAsset: openAsset, parts, root, startedAt: live ? (turnStartedAt ?? startedAt ?? Date.now()) : startedAt, status: end?.status ?? null }, 'worked')
                 : null,
-              ...groups.map(group => jsx(HelperGroup, { group, stored }, `h:${group.key}`)),
+              group.length ? jsx(HelperGroup, { helpers: group, stored }, 'helpers') : null,
               waitingOn.length ? jsx(HelperWaiting, { helpers: waitingOn, stored }, 'waiting') : null,
               card,
               inlinePlaying || (!carded && !primary) ? play : null,

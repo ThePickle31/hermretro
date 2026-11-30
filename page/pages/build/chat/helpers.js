@@ -9,7 +9,9 @@ export const HELPER_EVENTS = [
 ]
 // The completion Hermes injects as a user-role turn when background helpers finish.
 export const HELPER_NOTICE_KIND = 'async_delegation_complete'
-const NOTICE_PREFIX = '[ASYNC DELEGATION'
+// Its model text (Hermes's `tools/process_registry_notifications.py`): the header line, then its fixed first words.
+// Read only where the row comes without its kind (a queued message, a row stored before rows were typed).
+const NOTICE_TEXT = /^\[ASYNC DELEGATION (?:BATCH COMPLETE|COMPLETE|TASK FAILED) — [^\]\n]+\]\r?\n(?:A background (?:fan-out unit|subagent) you dispatched earlier|One subagent in a background fan-out you dispatched)/
 // Helpers kept per conversation, and output lines kept per helper.
 const MAX_HELPERS = 60
 const MAX_TAIL = 4
@@ -47,6 +49,20 @@ function withTail(tail, entry) {
   return last && last.name === entry.name && last.text === entry.text ? tail : [...tail, entry].slice(-MAX_TAIL)
 }
 
+/** The latest thing a helper did, for the line under its title: a tool (done once it thinks again), what it thought,
+ *  or a nested helper's batched progress while nothing more is known. */
+function activityOf(known, type, tool, said) {
+  if (tool) {
+    return tool
+  }
+
+  if (type === 'subagent.thinking') {
+    return said ?? (known?.name ? { ...known, done: true } : known)
+  }
+
+  return said && !known?.name ? said : known
+}
+
 /** One `subagent.*` event into the conversation's helpers (keyed by subagent id). A settled helper stays settled. */
 export function reduceHelpers(helpers = {}, event, now = Date.now()) {
   const payload = event.payload ?? {}
@@ -79,8 +95,7 @@ export function reduceHelpers(helpers = {}, event, now = Date.now()) {
     taskIndex: number(payload.task_index) ?? known?.taskIndex ?? 0,
     taskCount: number(payload.task_count) ?? known?.taskCount ?? 1,
     status,
-    // The latest thing it did (a tool, else what it said) while it works; its summary once it is done.
-    activity: tool ?? (said && !known?.activity?.name ? said : known?.activity ?? null),
+    activity: activityOf(known?.activity ?? null, event.type, tool, said),
     tail: tool ? withTail(known?.tail ?? [], tool) : (known?.tail ?? []),
     summary: complete ? oneLine(payload.summary || payload.text, 400) || null : null,
     startedAt: known?.startedAt ?? now,
@@ -142,32 +157,58 @@ export function rosterHelpers(helpers = {}, rows = [], now = Date.now()) {
   return next
 }
 
-/** What a `delegate_task` spawn returned: its delegation id, goals, helper ids and (when it waited for them) each
- *  helper's outcome. Null for anything else (a control action, a refusal). */
+/** One task's outcome in a spawn's result (or its refusal). */
+function outcomeOf(entry, position) {
+  return {
+    index: number(entry.task_index) ?? position,
+    status: helperStatus(text(entry.status) || (entry.error ? 'failed' : 'completed'), true),
+    summary: oneLine(entry.summary || entry.error, 400) || null,
+    duration: number(entry.duration_seconds),
+    subagentId: text(entry.subagent_id) || null,
+    model: text(entry.model) || null
+  }
+}
+
+const entries = value => (Array.isArray(value) ? value.filter(entry => entry && typeof entry === 'object') : [])
+
+/** What a `delegate_task` spawn returned: its delegation id, goals, the tasks it started and their helper ids (by task
+ *  index), the tasks Hermes refused, its completion units (each with its own delegation id and task indexes) and
+ *  (when it waited for them) each helper's outcome. Null for anything else (a control action, a refusal of the whole
+ *  call). */
 export function delegationOf(result) {
   if (!result || typeof result !== 'object') {
     return null
   }
 
-  const results = Array.isArray(result.results) ? result.results.filter(entry => entry && typeof entry === 'object') : []
+  const results = entries(result.results)
   const delegationId = text(result.delegation_id) || null
 
   if (!delegationId && !results.length) {
     return null
   }
 
+  const goals = Array.isArray(result.goals) ? result.goals.map(goal => oneLine(goal, 400)) : []
+  const refused = entries(result.refused).map(outcomeOf)
+  const ids = Array.isArray(result.subagent_ids) ? result.subagent_ids.map(id => text(id) || null) : []
+  // Hermes lists the ids of the tasks it started, in task order: a refused task has none.
+  const started = goals.length ? goals.map((_, index) => index).filter(index => !refused.some(entry => entry.index === index)) : ids.map((_, index) => index)
+  const subagentIds = []
+
+  ids.forEach((id, position) => {
+    subagentIds[started[position] ?? position] = id
+  })
+
   return {
     delegationId,
-    goals: Array.isArray(result.goals) ? result.goals.map(goal => oneLine(goal, 400)) : [],
-    subagentIds: Array.isArray(result.subagent_ids) ? result.subagent_ids.map(id => text(id) || null) : [],
-    results: results.map((entry, position) => ({
-      index: number(entry.task_index) ?? position,
-      status: helperStatus(text(entry.status) || (entry.error ? 'failed' : 'completed'), true),
-      summary: oneLine(entry.summary || entry.error, 400) || null,
-      duration: number(entry.duration_seconds),
-      subagentId: text(entry.subagent_id) || null,
-      model: text(entry.model) || null
-    }))
+    goals,
+    started,
+    subagentIds: Array.from(subagentIds, id => id ?? null),
+    refused,
+    units: entries(result.units).map(unit => ({
+      delegationId: text(unit.delegation_id) || null,
+      indexes: Array.isArray(unit.task_indexes) ? unit.task_indexes.filter(index => number(index) != null) : []
+    })),
+    results: results.map(outcomeOf)
   }
 }
 
@@ -193,7 +234,7 @@ function metadataOf(message) {
 
 /** Each task's outcome in a completion's model text (a batch names every task; a single one has one result). */
 function noticeTasks(body) {
-  if (body.startsWith(`${NOTICE_PREFIX} BATCH COMPLETE`)) {
+  if (body.startsWith('[ASYNC DELEGATION BATCH COMPLETE')) {
     const headers = [...body.matchAll(TASK_HEADER)]
 
     return headers.map((match, position) => {
@@ -215,12 +256,14 @@ function noticeTasks(body) {
   return status ? [{ index: task ? Number(task) - 1 : 0, status: helperStatus(status, true), summary: oneLine(result, 400) || null, duration: seconds ? Number(seconds) : null }] : []
 }
 
-/** Whether a user-role row or a waiting message is the gateway's helper completion (never the user's words). */
+/** Whether a user-role row or a waiting message is the gateway's helper completion (never the user's words): by its
+ *  kind, else (a row that has none) by Hermes's own completion text. */
 export function isHelperNotice(message) {
-  return message?.display_kind === HELPER_NOTICE_KIND || text(message?.text ?? message?.content).startsWith(NOTICE_PREFIX)
+  return message?.display_kind ? message.display_kind === HELPER_NOTICE_KIND : NOTICE_TEXT.test(text(message?.text ?? message?.content))
 }
 
-/** The completion as the Build chat shows it: `{ delegationId, title, outcome, line, count, tasks }`. From a stored
+/** The completion as the Build chat shows it: `{ delegationId, title, outcome, line, count, tasks, early }` (`early`:
+ *  one task of a batch still running failed; the batch's own completion comes later). From a stored
  *  row (`display_kind`, `display_metadata`, the model text as `content`) or a live `message.start` (`display_text`,
  *  `text`). */
 export function helperNotice(message, body = text(message?.text) || text(message?.content)) {
@@ -240,6 +283,33 @@ export function helperNotice(message, body = text(message?.text) || text(message
     outcome,
     line: count === 1 ? (tasks[0]?.summary ?? null) : null,
     count,
-    tasks
+    tasks,
+    early: body.startsWith('[ASYNC DELEGATION TASK FAILED')
   }
+}
+
+/** The conversation's completions by delegation id, oldest first. */
+export function noticesOf(items) {
+  const notices = new Map()
+
+  for (const notice of items.map(item => item.notice).filter(notice => notice?.delegationId)) {
+    notices.set(notice.delegationId, [...(notices.get(notice.delegationId) ?? []), notice])
+  }
+
+  return notices
+}
+
+/** What the completions say of one task of a spawn, `{ index, status, summary, duration }` or null: the latest word
+ *  from its delegation's completions or its unit's (a unit's completion speaks for its own tasks, an early failure
+ *  for its one task). `notices` is delegation id → the completions with that id, oldest first. */
+export function noticedTask(notices, delegation, index) {
+  const ids = [delegation.delegationId, ...delegation.units.filter(unit => unit.indexes.includes(index)).map(unit => unit.delegationId)]
+  let found = null
+
+  for (const notice of ids.flatMap(id => (id ? (notices.get(id) ?? []) : []))) {
+    // A completion that names no task (a unit that failed as a whole) is its unit's word on each of its tasks.
+    found = notice.tasks.find(task => task.index === index) ?? (notice.tasks.length || notice.early ? null : { index, status: notice.outcome, summary: null, duration: null }) ?? found
+  }
+
+  return found
 }

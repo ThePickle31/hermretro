@@ -1,5 +1,5 @@
-// A turn's helpers for one hand-off: "3 helpers · 2 working · 1 finished" with their faces and time, opening to one
-// row per helper (one helper is just its row). Settled, the group fades until hovered.
+// A turn's helpers, from every hand-off of the turn: "3 helpers · 2 working · 1 finished" with their faces and time,
+// opening to one row per helper (one helper is just its row). Settled, the group fades until hovered.
 import { Codicon, jsx, jsxs, useState, useValue } from '#sdk'
 import { BUILD_HELPER_PANEL, openHelperPanel } from '#pages/build/chat/store.js'
 import { useNow } from '#shared/ui/time.js'
@@ -21,10 +21,9 @@ function Summary({ helpers }) {
   })
 }
 
-export function HelperGroup({ group, stored }) {
+export function HelperGroup({ helpers, stored }) {
   const [open, setOpen] = useState(false)
   const panel = useValue(BUILD_HELPER_PANEL)
-  const { helpers } = group
   const working = helpers.some(helper => helper.status === 'working')
   const now = useNow(working)
   const rows = helpers.map(helper =>

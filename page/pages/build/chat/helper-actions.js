@@ -3,20 +3,22 @@
 import { host } from '#sdk'
 import { describeRequestError } from '#app/backend.js'
 import { DELEGATE_TOOL } from '#app/tools.js'
-import { rosterHelpers } from './helpers.js'
+import { noticedTask, noticesOf, rosterHelpers } from './helpers.js'
 import { BUILD_CHATS, chatRequest, patchChat } from './store.js'
 
 // A page of a helper's transcript (the gateway's limit is 500).
 const TRANSCRIPT_PAGE = 200
 
-/** Whether a stored turn handed work to helpers whose outcome the conversation does not hold yet. */
-function helpersMayRun(items) {
-  const noticed = new Set(items.map(item => item.notice?.delegationId).filter(Boolean))
+/** Whether a stored turn handed work to helpers whose outcome the conversation does not hold yet: a spawn still
+ *  running, or one in the background with a started task no completion has spoken for. */
+export function helpersMayRun(items) {
+  const notices = noticesOf(items)
 
   return items.some(item => item.kind === 'tools' && item.tools.some(tool => {
     const delegation = tool.info?.helpers
 
-    return tool.name === DELEGATE_TOOL && (tool.state === 'running' || (delegation && !delegation.results.length && !noticed.has(delegation.delegationId)))
+    return tool.name === DELEGATE_TOOL && (tool.state === 'running' ||
+      (delegation && !delegation.results.length && delegation.started.some(index => !noticedTask(notices, delegation, index))))
   }))
 }
 

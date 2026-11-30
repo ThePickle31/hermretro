@@ -38,7 +38,7 @@ function matchingStep(occurrence, call, index, count) {
 }
 
 /** The transcript as the gateway stores it, in the Build page's shape: turns end with an `end` item
- *  (from the timestamps, so "Worked for…" shows how long each one took). */
+ *  (from the timestamps, so "Worked for…" shows how long each one took). `running`: its last turn still runs. */
 export function historyItems(messages, running = false) {
   const items = []
   const tools = new Map()
@@ -177,7 +177,14 @@ export function historyItems(messages, running = false) {
     }
   }
 
-  if (!running) {
+  if (running) {
+    // The running turn's calls without a result yet still run: live, their result settles the same step.
+    for (const [callId, { steps, finished }] of tools) {
+      for (const step of steps.filter(entry => !finished.has(entry))) {
+        Object.assign(step, { state: 'running', callId, turn: null })
+      }
+    }
+  } else {
     closeTurn()
   }
 

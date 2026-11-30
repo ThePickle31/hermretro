@@ -13,6 +13,7 @@ import {
   useState
 } from '#sdk'
 import { resumeBuildChat } from '#pages/build/chat/actions.js'
+import { waitingMessages } from '#pages/build/chat/reducer.js'
 import { useUpdating } from '#app/update/lock.js'
 import { InlinePlayer } from '#pages/build/player/inline-player.js'
 import { PlayCard } from '#pages/build/player/play-card.js'
@@ -297,7 +298,7 @@ export function Transcript({ ctx, chat, stored, game, playerOpen, onPlay, onClos
                 turn.key
               )
             }),
-            ...(chat?.queued ?? []).map((item, index) =>
+            ...waitingMessages(chat).map((item, index) =>
               jsxs(
                 'div',
                 {
@@ -348,7 +349,7 @@ export function Transcript({ ctx, chat, stored, game, playerOpen, onPlay, onClos
 /** A conversation paused because Hermes restarted in the middle of a turn: nothing runs until the user
  *  says to go on. */
 function LostTurnCard({ chat, stored }) {
-  const waiting = chat.queued?.length ?? 0
+  const waiting = waitingMessages(chat).length
   const updating = useUpdating()
 
   return jsxs('div', {
