@@ -102,6 +102,9 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
     assert.deepEqual(sent['subagent.interrupt'], [{ session_id: 'rt-of-st-help', subagent_id: 'sa-1' }, { session_id: 'rt-of-st-help', subagent_id: 'sa-2' }])
   })
 
+  // jsdom has no ResizeObserver: this one lets the test say when the panel or the page changed size.
+  const resized = []
+  globalThis.ResizeObserver = class { constructor(callback) { resized.push(callback) } observe() {} disconnect() {} }
   await click('Write the three letters', group())
   await settle(40)
   const panel = () => view.node.ownerDocument.querySelector('.cs-b-hp-panel')
@@ -163,9 +166,11 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
   check('it is never narrower than 320 px', () => {
     assert.equal(scenario.storage.buildHelperWidth, 320)
   })
-  check('the handle tells a screen reader its range', () => {
+  await act(async () => { resized.forEach(callback => callback()) })
+  check('the handle tells a screen reader its range and where it is', () => {
     assert.equal(edge().getAttribute('aria-valuemin'), '320')
-    assert.ok(edge().hasAttribute('aria-valuemax'))
+    assert.equal(edge().getAttribute('aria-valuemax'), '980')
+    assert.equal(edge().getAttribute('aria-valuenow'), '420')
   })
 
   // A very wide page: the room alone limits it (4,580 px leaves the chat its 420).
@@ -193,6 +198,26 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
   check('a press or drag that cannot widen a clamped panel keeps the width it was saved at', () => {
     assert.equal(scenario.storage.buildHelperWidth, 980)
     assert.equal(build().style.getPropertyValue('--cs-hp-w'), '980px')
+  })
+  await act(async () => { resized.forEach(callback => callback()) })
+  check('a narrower window reads as the clamped width and its smaller range', () => {
+    assert.equal(edge().getAttribute('aria-valuemax'), '680')
+    assert.equal(edge().getAttribute('aria-valuenow'), '680')
+  })
+
+  // A press held still on the edge while an arrow key resizes it: the key's width stands.
+  await pointer('pointerdown', 500)
+  await act(async () => { edge().dispatchEvent(new dom.window.KeyboardEvent('keydown', { bubbles: true, key: 'ArrowRight' })) })
+  await pointer('pointerup', 500)
+  check('an arrow key during a press does nothing, and a press that never moved changes nothing', () => {
+    assert.equal(scenario.storage.buildHelperWidth, 980)
+    assert.equal(build().style.getPropertyValue('--cs-hp-w'), '980px')
+  })
+  panel().getBoundingClientRect = () => ({ width: 680 })
+  await act(async () => { edge().dispatchEvent(new dom.window.KeyboardEvent('keydown', { bubbles: true, key: 'ArrowRight' })) })
+  check('after it, the key narrows the panel and both the page and storage hold it', () => {
+    assert.equal(scenario.storage.buildHelperWidth, 664)
+    assert.equal(build().style.getPropertyValue('--cs-hp-w'), '664px')
   })
 
   await click('Stop', panel().querySelector('.cs-b-hp-panel-foot'))

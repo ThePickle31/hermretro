@@ -94,9 +94,10 @@ export function PanelEdge({ width, onWidth }) {
   const end = () => {
     const start = drag.current
 
+    // A press that never moved changed nothing; one that came back to where it started keeps the saved width.
     if (start?.last && start.last !== start.width) {
       onWidth(start.last, true)
-    } else if (start) {
+    } else if (start?.last) {
       onWidth(start.saved, false)
     }
 
@@ -124,7 +125,8 @@ export function PanelEdge({ width, onWidth }) {
     onKeyDown: event => {
       const by = event.key === 'ArrowLeft' ? STEP : event.key === 'ArrowRight' ? -STEP : 0
 
-      if (by) {
+      // A drag in progress has the width to itself.
+      if (by && !drag.current) {
         event.preventDefault()
         const { room, width: now } = measure(event.currentTarget)
         const next = fitWidth(now + by, room)

@@ -5,8 +5,8 @@
  * Embeds provider logos (page/shared/art/providers/): each belongs to its company, is used only to name its
  * provider and is not covered by the MIT licence; its source is beside it in page/shared/art/providers/index.js.
  * build: esbuild 0.28.2
- * sources: sha256 0a6bfab6a6c5943aa984d23cfedcf9fc84c491f0171668336aaaffebac4ed521
- * body: sha256 611bdea030ae49342514155307d9bf40955e4bbcb764ef9ac7e565b497637940
+ * sources: sha256 663ee7a828d03f96592d88d4d33724420d72d9dc6adf76e63b95905aa979481c
+ * body: sha256 20a3fb2eeaf6283449423231c84effb25adbe7d0a5f06d1eb7054beed71cbf3d
  */
 import{atom,Button,Codicon,CopyButton,Dialog,DialogContent,DialogFooter,DialogHeader,DialogTitle,host,Input,ListRow,MessageTextContent,PALETTE_AREA,randomUuid,ROUTES_AREA,SandboxedFrame,ScrollArea,SegmentedControl,
 SIDEBAR_NAV_AREA,Tip,useQuery,useQueryClient,useTheme,useValue}from"@hermes/plugin-sdk";import{createContext,memo,useCallback,useContext,useEffect,useId,useLayoutEffect,useMemo,useRef,useState,useSyncExternalStore}from"react";
@@ -996,13 +996,13 @@ setBounds]=useState({now:null,max:null});useLayoutEffect(()=>{const node=edge.cu
 const now=Math.round(panel.getBoundingClientRect().width);const max=Math.max(MIN,page.clientWidth-CHAT);setBounds(current2=>current2.now===now&&current2.max===max?current2:{now,max})};read();if(typeof ResizeObserver!==
 "function"){return void 0}const observer=new ResizeObserver(read);observer.observe(panel);observer.observe(page);return()=>observer.disconnect()},[]);return bounds}function PanelEdge({width,onWidth}){
 const edge=useRef(null);const drag=useRef(null);const[dragging,setDragging]=useState(false);const bounds=useBounds(edge);const end=()=>{const start=drag.current;if(start?.last&&start.last!==start.width){
-onWidth(start.last,true)}else if(start){onWidth(start.saved,false)}drag.current=null;setDragging(false)};const measure=node=>{const page=node.closest(".cs-b");return{room:page?.clientWidth??window.innerWidth,
-width:Math.round(node.parentElement.getBoundingClientRect().width)}};return jsx("div",{"aria-label":"Resize","aria-orientation":"vertical","aria-valuemax":bounds.max??void 0,"aria-valuemin":MIN,"aria-\
-valuenow":bounds.now??void 0,className:"cs-b-hp-edge","data-dragging":dragging?"true":void 0,ref:edge,role:"separator",tabIndex:0,onDoubleClick:()=>onWidth(null),onKeyDown:event=>{const by=event.key===
-"ArrowLeft"?STEP:event.key==="ArrowRight"?-STEP:0;if(by){event.preventDefault();const{room,width:now}=measure(event.currentTarget);const next=fitWidth(now+by,room);if(next!==now){onWidth(next)}}},onPointerDown:event=>{
-if(event.button!==0){return}event.preventDefault();event.currentTarget.setPointerCapture?.(event.pointerId);drag.current={x:event.clientX,...measure(event.currentTarget),saved:width,last:null};setDragging(
-true)},onPointerMove:event=>{const start=drag.current;if(start){start.last=fitWidth(start.width+start.x-event.clientX,start.room);onWidth(start.last===start.width?start.saved:start.last,false)}},onPointerUp:end,
-onPointerCancel:end})}var HELPER_WORDS={working:"Working",done:"Finished",failed:"Failed",stopped:"Stopped"};function toolLine({name,text:text3},running2){const words=stepWords({name,args:{path:text3,image_url:text3,name:text3},
+onWidth(start.last,true)}else if(start?.last){onWidth(start.saved,false)}drag.current=null;setDragging(false)};const measure=node=>{const page=node.closest(".cs-b");return{room:page?.clientWidth??window.
+innerWidth,width:Math.round(node.parentElement.getBoundingClientRect().width)}};return jsx("div",{"aria-label":"Resize","aria-orientation":"vertical","aria-valuemax":bounds.max??void 0,"aria-valuemin":MIN,
+"aria-valuenow":bounds.now??void 0,className:"cs-b-hp-edge","data-dragging":dragging?"true":void 0,ref:edge,role:"separator",tabIndex:0,onDoubleClick:()=>onWidth(null),onKeyDown:event=>{const by=event.
+key==="ArrowLeft"?STEP:event.key==="ArrowRight"?-STEP:0;if(by&&!drag.current){event.preventDefault();const{room,width:now}=measure(event.currentTarget);const next=fitWidth(now+by,room);if(next!==now){
+onWidth(next)}}},onPointerDown:event=>{if(event.button!==0){return}event.preventDefault();event.currentTarget.setPointerCapture?.(event.pointerId);drag.current={x:event.clientX,...measure(event.currentTarget),
+saved:width,last:null};setDragging(true)},onPointerMove:event=>{const start=drag.current;if(start){start.last=fitWidth(start.width+start.x-event.clientX,start.room);onWidth(start.last===start.width?start.
+saved:start.last,false)}},onPointerUp:end,onPointerCancel:end})}var HELPER_WORDS={working:"Working",done:"Finished",failed:"Failed",stopped:"Stopped"};function toolLine({name,text:text3},running2){const words=stepWords({name,args:{path:text3,image_url:text3,name:text3},
 state:running2?"running":"done"})[running2?0:1];return text3&&!words.includes(baseName(text3))?`${words} · ${text3}`:words}function helperLine(helper){if(helper.status!=="working"){return helper.summary??
 ""}const activity=helper.activity;return activity?.name?toolLine(activity,!activity.done):activity?.text??""}function helperTail(helper){const running2=helper.status==="working"&&Boolean(helper.activity?.
 name)&&!helper.activity.done;return helper.tail.map((entry,index)=>toolLine(entry,running2&&index===helper.tail.length-1))}function helperElapsed(helper,now){if(typeof helper.duration==="number"){return helper.
