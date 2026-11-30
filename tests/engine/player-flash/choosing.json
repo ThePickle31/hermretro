@@ -527,16 +527,26 @@
     }
   },
   {
-    "step": "the write sent as the device left: no operation reported, its request kept to check",
+    "step": "the device gone from the preview before the write: refused, nothing written, its request forgotten",
     "value": {
       "page": {
+        "body > section.codex-game-view > div.cgv-install-slot > button.cgv-install-button[flash-to-device]": {
+          "aria-haspopup": "dialog",
+          "aria-label": "Check: Check device connection",
+          "data-action": "flash-to-device",
+          "data-tooltip": "Check device connection",
+          "type": "button"
+        },
+        "body > section.codex-game-view > div.cgv-install-slot > button.cgv-install-button[flash-to-device] > span": {
+          "text": "Check"
+        },
         "body > section.codex-game-view > dialog.cgv-dialog": {
           "aria-describedby": "cgv-flash-status",
           "aria-labelledby": "cgv-flash-heading",
           "data-preview-flash": "true",
-          "data-state": "ready",
+          "data-state": "error",
           "open": "",
-          "role": "dialog",
+          "role": "alertdialog",
           "classes": "cgv-flash"
         },
         "h2#cgv-flash-heading": {
@@ -552,15 +562,25 @@
         },
         "select#cgv-flash-device": {
           "aria-label": "Device",
-          "data-empty": "true",
-          "disabled": ""
-        },
-        "select#cgv-flash-device > option": {
-          "value": "",
-          "text": "No devices found"
-        },
-        "div#cgv-flash-single-device.cgv-flash-single-device": {
+          "data-empty": "false",
+          "disabled": "",
           "hidden": ""
+        },
+        "p#cgv-flash-status.cgv-flash-status": {
+          "aria-atomic": "true",
+          "aria-live": "polite",
+          "role": "status",
+          "classes": "cgv-dialog-status",
+          "text": "The request could not start. No device command was sent. Copy the error for help."
+        },
+        "pre#cgv-flash-diagnostic-text": {
+          "hidden": "",
+          "text": "{ \"schemaVersion\": 1, \"source\": \"hermretro-engine\", \"statusReadFailed\": false, \"statusErrorCode\": \"PREVIEW_REQUEST_REJECTED\", \"subject\": \"request-not-dispatched\", \"requestScope\": \"preview\", \"processCompletion\": \"not-started\", \"cartridgeWrite\": \"not-dispatched\", \"rom\": {}, \"currentPreview\": { \"sha256\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"sizeBytes\": 32768, \"sourceRevision\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\" }, \"commands\": [] }"
+        },
+        "body > section.codex-game-view > dialog.cgv-dialog > div.cgv-dialog-actions > button[copy-error-diagnostics]": {
+          "data-action": "copy-error-diagnostics",
+          "type": "button",
+          "text": "Copy error"
         },
         "body > section.codex-game-view > dialog.cgv-dialog > div.cgv-dialog-actions > button[close-flash]": {
           "data-action": "close-flash",
@@ -593,9 +613,7 @@
           "hidden": "",
           "type": "button",
           "text": "Confirm Install"
-        },
-        "select#cgv-flash-device > option:1": "<removed>",
-        "select#cgv-flash-device > option:2": "<removed>"
+        }
       },
       "asked": [
         {
@@ -607,36 +625,126 @@
           "requestId": "<request-1>"
         }
       ],
-      "kept": {
-        "requestId": "<request-1>",
-        "action": "flash"
-      }
+      "kept": null
     }
   },
   {
     "step": "closed",
     "value": {
       "page": {
+        "body > section.codex-game-view > div.cgv-install-slot": {
+          "aria-label": "Connect your Chromatic to install",
+          "data-tooltip": "Connect your Chromatic to install",
+          "role": "group",
+          "tabindex": "0"
+        },
+        "body > section.codex-game-view > div.cgv-install-slot > button.cgv-install-button[flash-to-device]": {
+          "aria-haspopup": "dialog",
+          "aria-label": "Install on Chromatic: Connect your Chromatic to install",
+          "data-action": "flash-to-device",
+          "data-tooltip": "Connect your Chromatic to install",
+          "disabled": "",
+          "type": "button"
+        },
+        "body > section.codex-game-view > div.cgv-install-slot > button.cgv-install-button[flash-to-device] > svg > path": {
+          "d": "<path ee23b7d3946f>"
+        },
+        "body > section.codex-game-view > div.cgv-install-slot > button.cgv-install-button[flash-to-device] > span": {
+          "text": "Install on Chromatic"
+        },
         "body > section.codex-game-view > dialog.cgv-dialog": {
-          "aria-describedby": "cgv-flash-status",
+          "aria-describedby": "cgv-flash-game",
           "aria-labelledby": "cgv-flash-heading",
           "data-preview-flash": "true",
           "data-state": "ready",
           "role": "dialog",
           "classes": "cgv-flash"
         },
-        "focus": "body > section.codex-game-view > div.cgv-install-slot > button.cgv-install-button[flash-to-device]"
+        "h2#cgv-flash-heading": {
+          "tabindex": "-1",
+          "text": "Install on Chromatic"
+        },
+        "p#cgv-flash-game.cgv-flash-game": {
+          "text": "Hello Color"
+        },
+        "body > section.codex-game-view > dialog.cgv-dialog > div.cgv-flash-content > div.cgv-flash-picker": {},
+        "select#cgv-flash-device": {
+          "aria-label": "Device",
+          "data-empty": "true",
+          "disabled": ""
+        },
+        "select#cgv-flash-device > option": {
+          "value": "",
+          "text": "No devices found"
+        },
+        "div#cgv-flash-single-device.cgv-flash-single-device": {
+          "hidden": ""
+        },
+        "p#cgv-flash-status.cgv-flash-status": {
+          "aria-atomic": "true",
+          "aria-live": "polite",
+          "hidden": "",
+          "role": "status",
+          "classes": "cgv-dialog-status"
+        },
+        "pre#cgv-flash-diagnostic-text": {
+          "hidden": ""
+        },
+        "body > section.codex-game-view > dialog.cgv-dialog > div.cgv-dialog-actions > button[copy-error-diagnostics]": {
+          "data-action": "copy-error-diagnostics",
+          "hidden": "",
+          "type": "button",
+          "text": "Copy error"
+        },
+        "body > section.codex-game-view > dialog.cgv-dialog > div.cgv-dialog-actions > button[close-flash]": {
+          "data-action": "close-flash",
+          "data-primary": "false",
+          "data-tooltip": "Close device panel",
+          "type": "button",
+          "text": "Cancel"
+        },
+        "body > section.codex-game-view > dialog.cgv-dialog > div.cgv-dialog-actions > button[flash-status]": {
+          "data-action": "flash-status",
+          "data-primary": "false",
+          "data-tooltip": "Check the original device operation",
+          "hidden": "",
+          "type": "button",
+          "text": "Check status"
+        },
+        "body > section.codex-game-view > dialog.cgv-dialog > div.cgv-dialog-actions > button[review-install]": {
+          "data-action": "review-install",
+          "data-primary": "true",
+          "data-tooltip": "Review installation",
+          "disabled": "",
+          "type": "button",
+          "text": "Install"
+        },
+        "focus": "body > section.codex-game-view > div.cgv-install-slot > button.cgv-install-button[flash-to-device]",
+        "select#cgv-flash-device > option:1": "<removed>",
+        "select#cgv-flash-device > option:2": "<removed>"
       },
       "asked": [
         {
-          "action": "status",
-          "requestId": "<request-1>"
+          "action": "observe"
         }
       ],
-      "kept": {
-        "requestId": "<request-1>",
-        "action": "flash"
-      }
+      "kept": null
     }
+  },
+  {
+    "step": "each request to the device route",
+    "value": [
+      {
+        "address": "./codex-device",
+        "method": "POST",
+        "mode": "same-origin",
+        "redirect": "error",
+        "cache": "no-store",
+        "headers": {
+          "Content-Type": "application/json",
+          "X-Codex-Preview-Device": "1"
+        }
+      }
+    ]
   }
 ]

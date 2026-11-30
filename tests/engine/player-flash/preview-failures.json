@@ -947,5 +947,21 @@
       ],
       "kept": null
     }
+  },
+  {
+    "step": "each request to the device route",
+    "value": [
+      {
+        "address": "./codex-device",
+        "method": "POST",
+        "mode": "same-origin",
+        "redirect": "error",
+        "cache": "no-store",
+        "headers": {
+          "Content-Type": "application/json",
+          "X-Codex-Preview-Device": "1"
+        }
+      }
+    ]
   }
 ]

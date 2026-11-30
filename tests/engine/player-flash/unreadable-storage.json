@@ -189,5 +189,9 @@
       "asked": [],
       "kept": "{not json"
     }
+  },
+  {
+    "step": "each request to the device route",
+    "value": []
   }
 ]

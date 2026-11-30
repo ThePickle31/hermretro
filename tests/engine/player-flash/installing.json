@@ -352,7 +352,7 @@
     }
   },
   {
-    "step": "Confirm Install: preparing",
+    "step": "Confirm Install: admitted, preparing",
     "value": {
       "page": {
         "body > section.codex-game-view > div.cgv-install-slot > button.cgv-install-button[flash-to-device]": {
@@ -377,6 +377,18 @@
         "h2#cgv-flash-heading": {
           "tabindex": "-1",
           "text": "Installing on Chromatic"
+        },
+        "select#cgv-flash-device": {
+          "aria-label": "Device",
+          "data-empty": "true",
+          "disabled": ""
+        },
+        "select#cgv-flash-device > option": {
+          "value": "",
+          "text": "No devices found"
+        },
+        "div#cgv-flash-single-device.cgv-flash-single-device": {
+          "hidden": ""
         },
         "p#cgv-flash-warning.cgv-flash-warning": {
           "hidden": "",
@@ -403,14 +415,26 @@
           "type": "button",
           "text": "Close"
         },
+        "body > section.codex-game-view > dialog.cgv-dialog > div.cgv-dialog-actions > button[review-install]": {
+          "data-action": "review-install",
+          "data-primary": "false",
+          "data-tooltip": "Review installation",
+          "disabled": "",
+          "hidden": "",
+          "type": "button",
+          "text": "Install"
+        },
         "body > section.codex-game-view > dialog.cgv-dialog > div.cgv-dialog-actions > button[flash-game]": {
           "data-action": "flash-game",
           "data-primary": "false",
           "data-tooltip": "Confirm installation on the selected cartridge",
+          "disabled": "",
           "hidden": "",
           "type": "button",
           "text": "Confirm Install"
-        }
+        },
+        "select#cgv-flash-device > option:1": "<removed>",
+        "select#cgv-flash-device > option:2": "<removed>"
       },
       "asked": [
         {
@@ -563,7 +587,7 @@
     }
   },
   {
-    "step": "Done: the panel closed",
+    "step": "Done: the panel closed, the device found again",
     "value": {
       "page": {
         "body > section.codex-game-view > div.cgv-install-slot > button.cgv-install-button[flash-to-device]": {
@@ -592,6 +616,22 @@
           "text": "Hello Color"
         },
         "body > section.codex-game-view > dialog.cgv-dialog > div.cgv-flash-content > div.cgv-flash-picker": {},
+        "select#cgv-flash-device": {
+          "aria-label": "Device",
+          "data-empty": "false",
+          "hidden": ""
+        },
+        "select#cgv-flash-device > option:1": {
+          "value": "",
+          "text": "Choose a device"
+        },
+        "select#cgv-flash-device > option:2": {
+          "value": "11111111-1111-4111-8111-111111111111",
+          "text": "Chromatic 1 · USB 1 / 2"
+        },
+        "div#cgv-flash-single-device.cgv-flash-single-device": {
+          "text": "Chromatic 1 · USB 1 / 2"
+        },
         "p#cgv-flash-status.cgv-flash-status": {
           "aria-atomic": "true",
           "aria-live": "polite",
@@ -614,7 +654,16 @@
           "type": "button",
           "text": "Install"
         },
-        "focus": "body > section.codex-game-view > div.cgv-install-slot > button.cgv-install-button[flash-to-device]"
+        "body > section.codex-game-view > dialog.cgv-dialog > div.cgv-dialog-actions > button[flash-game]": {
+          "data-action": "flash-game",
+          "data-primary": "false",
+          "data-tooltip": "Confirm installation on the selected cartridge",
+          "hidden": "",
+          "type": "button",
+          "text": "Confirm Install"
+        },
+        "focus": "body > section.codex-game-view > div.cgv-install-slot > button.cgv-install-button[flash-to-device]",
+        "select#cgv-flash-device > option": "<removed>"
       },
       "asked": [
         {
@@ -649,5 +698,21 @@
       ],
       "kept": null
     }
+  },
+  {
+    "step": "each request to the device route",
+    "value": [
+      {
+        "address": "./codex-device",
+        "method": "POST",
+        "mode": "same-origin",
+        "redirect": "error",
+        "cache": "no-store",
+        "headers": {
+          "Content-Type": "application/json",
+          "X-Codex-Preview-Device": "1"
+        }
+      }
+    ]
   }
 ]

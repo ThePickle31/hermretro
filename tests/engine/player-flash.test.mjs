@@ -62,24 +62,70 @@ const operation = (request, fields) => ({
   ...fields,
 });
 
+const refused = (code, error) => Response.json({ error, code, admitted: false }, { status: 409 });
+
 /**
- * The control mounted on the game's page (sessionStorage holding `stored` first), its route answering `route.state`
- * (or a test's `route.answer`), and what each step changes read.
+ * The preview's answer to `body` (preview/web-preview-flash.js) when the test gives none: a write refused while a device
+ * operation is pending or for a device it no longer lists, or admitted (its device list cleared, the write running);
+ * a dismissal, which reviews the failure and clears the list; an observation, which lists the devices `route.found`
+ * names (when it names them); and otherwise its status, `route.state`.
  */
-async function mounted(t, { stored, state = {} } = {}) {
+function previewAnswer(route, body) {
+  const { state } = route;
+  if (body.action === "flash") {
+    if (state.blocked)
+      return refused(
+        "DEVICE_BUSY",
+        "A device operation is pending or its write outcome is unverified. Check its original status; do not retry the write.",
+      );
+    if (!(state.devices ?? []).some((device) => device.token === body.deviceToken))
+      return refused("DEVICE_CHANGED", "Discover devices and explicitly choose one for this preview.");
+    route.state = { ...state, devices: [], blocked: true, operation: operation(body) };
+  } else if (body.action === "dismiss_failure") {
+    const { operationId, requestId } = state.operation;
+    route.state = {
+      ...state,
+      devices: [],
+      newInstallReview: { operationId, requestId, generation: GENERATION, romSha256: ROM },
+    };
+  } else if ((body.action === "observe" || body.action === "refresh") && route.found)
+    route.state = { ...state, devices: route.found };
+  return reply(route.state);
+}
+
+/**
+ * The control mounted on the game's page (sessionStorage holding `stored` first), its route answering as the preview
+ * does from `route.state` (or a test's `route.answer`), and what each step changes read. `first` is what the page asks
+ * the route first (none, when it can ask nothing). Each request the control sends the route is read for its method,
+ * options and headers; and the clock the control reads can be moved on (`advance`).
+ */
+async function mounted(t, { stored, state = {}, first = "observe" } = {}) {
   const browser = playerWindow(t, { page: PAGE });
   if (stored !== undefined) sessionStorage.setItem(STORAGE_KEY, stored);
-  const route = { state, inFlight: 0, verified: 0, verify: undefined, answer: undefined };
+  const route = { state, inFlight: 0, verified: 0, verify: undefined, answer: undefined, found: undefined };
   browser.faults.set("codex-device", async (_sent, entry) => {
     route.inFlight++;
     try {
-      const answer = route.answer?.(entry.body) ?? reply(route.state);
+      const answer = route.answer?.(entry.body) ?? previewAnswer(route, entry.body);
       return answer instanceof Response ? answer : Response.json(answer);
     } finally {
       // The page reads the answer and acts on it in the tasks after.
       setTimeout(() => route.inFlight--, 0);
     }
   });
+  const sent = new Set();
+  const fetching = globalThis.fetch;
+  globalThis.fetch = (address, init = {}) => {
+    if (String(address).endsWith("codex-device")) {
+      const { method, mode, redirect, cache, headers } = init;
+      sent.add(JSON.stringify({ address, method, mode, redirect, cache, headers }));
+    }
+    return fetching(address, init);
+  };
+  const now = Date.now;
+  let skew = 0;
+  Date.now = () => now() + skew;
+  t.after(() => (Date.now = now));
   let current = true;
   const flash = mountFlashControl(
     document.querySelector(".codex-game-view"),
@@ -94,6 +140,11 @@ async function mounted(t, { stored, state = {} } = {}) {
   browser.unload.push(() => flash.dispose());
   const page = treeReader(document);
   const s = steps(matches);
+  const check = s.check;
+  s.check = (name) => {
+    s.add("each request to the device route", [...sent].map((shape) => JSON.parse(shape)));
+    return check(name);
+  };
   const ids = new Map();
   const known = (id) => {
     if (!ids.has(id)) ids.set(id, `<request-${ids.size + 1}>`);
@@ -137,8 +188,12 @@ async function mounted(t, { stored, state = {} } = {}) {
       `the page's next poll${action ? ` (${action})` : ""}`,
     );
   };
-  // The page's own watch, as when it is shown again or gains focus.
-  const watched = () => window.dispatchEvent(new Event("focus"));
+  // The page's own watch, as when it is shown again or gains focus: what it asks, once it has.
+  const watched = async () => {
+    const asked = polled("observe");
+    window.dispatchEvent(new Event("focus"));
+    await asked;
+  };
   const element = (selector) => document.querySelector(selector);
   // A user's click: on a control the page shows and has enabled.
   const click = (selector) => {
@@ -161,6 +216,7 @@ async function mounted(t, { stored, state = {} } = {}) {
     await asked;
     await settled();
   };
+  if (first) await polled(first);
   await read("mounted");
   return {
     browser,
@@ -174,6 +230,7 @@ async function mounted(t, { stored, state = {} } = {}) {
     reopen,
     polled,
     settled,
+    advance: (ms) => (skew += ms),
     gone: () => (current = false),
   };
 }
@@ -181,34 +238,30 @@ async function mounted(t, { stored, state = {} } = {}) {
 test("finding a Chromatic and installing the game on it", async (t) => {
   const { route, flash, s, read, watched, click, polled } = await mounted(t);
   route.state = { detecting: true };
-  watched();
+  await watched();
   await read("looking for a Chromatic");
-  route.state = { devices: [DEVICE] };
-  watched();
+  route.state = {};
+  route.found = [DEVICE];
+  await watched();
   await read("one found");
   flash.open();
   await read("the panel opened on the one device");
   click('[data-action="review-install"]');
   await read("Install: the warning and Confirm Install");
-  route.answer = (body) =>
-    body.action === "flash"
-      ? reply({ devices: [DEVICE], operation: operation(body) })
-      : undefined;
   click('[data-action="flash-game"]');
-  await read("Confirm Install: preparing");
+  await read("Confirm Install: admitted, preparing");
   const request = JSON.parse(sessionStorage.getItem(STORAGE_KEY));
-  route.answer = undefined;
   for (const [stage, step] of [
     ["inspect-rom", "checking the game"],
     ["list-devices", "checking the Chromatic"],
     ["write", "installing"],
   ]) {
-    route.state = { devices: [DEVICE], operation: operation(request, { stage, cartridgeWrite: "in-progress" }) };
+    route.state.operation = operation(request, { stage, cartridgeWrite: "in-progress" });
     await polled();
     await read(step);
   }
   route.state = {
-    devices: [DEVICE],
+    devices: [],
     operation: operation(request, {
       state: "succeeded",
       stage: "done",
@@ -220,16 +273,16 @@ test("finding a Chromatic and installing the game on it", async (t) => {
   await polled();
   await read("installed");
   click('[data-action="close-flash"]');
-  // Closed, the panel goes back to watching for the device.
-  await polled();
-  await read("Done: the panel closed");
+  // Closed, the panel goes back to watching for the device, which the preview finds again.
+  await polled("observe");
+  await read("Done: the panel closed, the device found again");
   flash.open();
   await read("opened again: the installation behind it");
   await s.check("installing");
 });
 
 test("choosing between two Chromatics, and one that has expired", async (t) => {
-  const { route, flash, s, read, element, click, reopen, polled } = await mounted(t, {
+  const { route, flash, s, read, element, click, reopen, polled, advance } = await mounted(t, {
     state: { devices: [DEVICE, OTHER, { ...OTHER, token: "33333333-3333-4333-8333-333333333333", expiresAt: EARLIER }] },
   });
   flash.open();
@@ -243,12 +296,12 @@ test("choosing between two Chromatics, and one that has expired", async (t) => {
   select.value = DEVICE.token;
   select.dispatchEvent(new Event("change"));
   await read("another chosen: back to choosing");
-  route.state = { devices: [{ ...DEVICE, expiresAt: new Date(Date.now() + 1000).toISOString() }] };
+  route.state = { devices: [{ ...DEVICE, expiresAt: new Date(Date.now() + 60_000).toISOString() }] };
   await reopen();
   await read("opened on a device about to expire");
   click('[data-action="review-install"]');
   await read("confirming it");
-  await delay(1100);
+  advance(120_000);
   // The player tells the control it is available again, and the control draws itself anew.
   flash.setPlayerUnavailable(false);
   await read("the device expired while being confirmed: back to choosing");
@@ -260,9 +313,9 @@ test("choosing between two Chromatics, and one that has expired", async (t) => {
   click('[data-action="review-install"]');
   route.state = { devices: [] };
   click('[data-action="flash-game"]');
-  await read("the write sent as the device left: no operation reported, its request kept to check");
+  await read("the device gone from the preview before the write: refused, nothing written, its request forgotten");
   click('[data-action="close-flash"]');
-  await polled("status");
+  await polled("observe");
   await read("closed");
   await s.check("choosing");
 });
@@ -272,9 +325,9 @@ test("the ways a write ends, and the error copied", async (t) => {
     state: { devices: [DEVICE] },
   });
   const request = { requestId: "44444444-4444-4444-8444-444444444444" };
-  const REVIEW = { operationId: "op-1", requestId: request.requestId, generation: GENERATION, romSha256: ROM };
+  route.found = [DEVICE];
   const failed = (fields) => ({
-    devices: [DEVICE],
+    devices: [],
     operation: operation(request, {
       state: "failed",
       stage: "write",
@@ -291,11 +344,6 @@ test("the ways a write ends, and the error copied", async (t) => {
   click('[data-action="copy-error-diagnostics"]');
   await read("the error copied");
   s.add("copied", browser.copied.map((text) => JSON.parse(text)));
-  // The preview keeps a dismissed failure reviewed until the next installation.
-  const dismissed = (body) => {
-    if (body.action === "dismiss_failure") route.state = { ...route.state, newInstallReview: REVIEW };
-  };
-  route.answer = (body) => void dismissed(body);
   click('[data-action="dismiss-failure"]');
   await polled("observe");
   await read("Dismiss: the panel closed");
@@ -315,9 +363,9 @@ test("the ways a write ends, and the error copied", async (t) => {
   await read("the error not copied: shown to select");
   click('[data-action="dismiss-failure"]');
   await read("Check again: reviewed, the devices found again");
-  route.answer = undefined;
+  route.found = undefined;
   route.state = {
-    devices: [DEVICE],
+    devices: [],
     blocked: true,
     operation: operation(request, {
       state: "unresolved",
@@ -430,7 +478,11 @@ test("the preview's own failures", async (t) => {
 
 test("a write recovered after a reload", async (t) => {
   const pending = JSON.stringify({ requestId: "55555555-5555-4555-8555-555555555555", action: "flash" });
-  const first = await mounted(t, { stored: pending, state: { devices: [], requestedOperationUnknown: true } });
+  const first = await mounted(t, {
+    stored: pending,
+    state: { devices: [], requestedOperationUnknown: true },
+    first: "status",
+  });
   first.flash.open();
   await first.read("its outcome unknown");
   first.route.state = {
@@ -446,7 +498,7 @@ test("a write recovered after a reload", async (t) => {
 });
 
 test("a saved request the page cannot read", async (t) => {
-  const { flash, s, read, click } = await mounted(t, { stored: "{not json" });
+  const { flash, s, read, click } = await mounted(t, { stored: "{not json", first: null });
   flash.open();
   await read("opened");
   click('[data-action="flash-status"]');
@@ -455,19 +507,23 @@ test("a saved request the page cannot read", async (t) => {
 });
 
 test("what the player and device capture tell the control", async (t) => {
-  const { flash, route, s, read, watched, gone } = await mounted(t, { state: { devices: [DEVICE] } });
+  const { flash, route, s, read, polled, gone } = await mounted(t, { state: { devices: [DEVICE] } });
   flash.setPlayerUnavailable(true);
   await read("the player unavailable");
   flash.setPlayerUnavailable(false);
   flash.setCaptureBusy(true);
   await read("device capture busy");
   route.state = { devices: [DEVICE, OTHER] };
+  let asked = polled("observe");
   flash.setCaptureBusy(false);
+  await asked;
   await read("capture done: the watch runs again");
+  asked = polled("observe");
   document.dispatchEvent(new Event("visibilitychange"));
+  await asked;
   await read("the page shown again");
   gone();
-  watched();
+  window.dispatchEvent(new Event("focus"));
   flash.open();
   await read("the preview replaced: nothing asked");
   flash.dispose();

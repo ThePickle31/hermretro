@@ -648,6 +648,10 @@
           "data-empty": "true",
           "disabled": ""
         },
+        "select#cgv-flash-device > option": {
+          "value": "",
+          "text": "No devices found"
+        },
         "div#cgv-flash-single-device.cgv-flash-single-device": {
           "hidden": ""
         },
@@ -705,7 +709,9 @@
           "hidden": "",
           "type": "button",
           "text": "Confirm Install"
-        }
+        },
+        "select#cgv-flash-device > option:1": "<removed>",
+        "select#cgv-flash-device > option:2": "<removed>"
       },
       "asked": [
         {
@@ -937,5 +943,21 @@
         }
       ]
     }
+  },
+  {
+    "step": "each request to the device route",
+    "value": [
+      {
+        "address": "./codex-device",
+        "method": "POST",
+        "mode": "same-origin",
+        "redirect": "error",
+        "cache": "no-store",
+        "headers": {
+          "Content-Type": "application/json",
+          "X-Codex-Preview-Device": "1"
+        }
+      }
+    ]
   }
 ]
