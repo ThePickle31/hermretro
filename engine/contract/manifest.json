@@ -5,7 +5,7 @@
  "distribution_directory_name": "engine",
  "file_count": 421,
  "symlink_count": 0,
- "total_bytes": 32344898,
+ "total_bytes": 32344998,
  "suffix_counts": {
   ".js": 235,
   ".md": 60,
@@ -26,7 +26,7 @@
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "1ff7024cb0da9fa8737ffec484598eea1438244197c5bf0d7b79b7eb18b67c00",
+ "aggregate_sha256": "80997be51fee37e4a9390aca8fe7a95c441cae75120925e744358a1a09a8ed8d",
  "entries": [
   {
    "path": "LICENSE",
@@ -115,9 +115,9 @@
   {
    "path": "dist/server.js",
    "type": "file",
-   "size": 2644607,
+   "size": 2644657,
    "mode": "0o644",
-   "sha256": "00d78ef488035125e5e4104e9f04febece9f48fb46f384d0cc17914bc6c480a5"
+   "sha256": "97f6ece1211505707b64bdd7953db974b6fef98028f69f949f5c5f58e8f03bc2"
   },
   {
    "path": "docs/agent-guide.md",
@@ -2551,9 +2551,9 @@
   {
    "path": "src/tool-domains/playtest.js",
    "type": "file",
-   "size": 22237,
+   "size": 22287,
    "mode": "0o644",
-   "sha256": "2674c50f09ddc3ffca803defe17081a3e07f8f346a3048cdee1d42c5fe345ba0"
+   "sha256": "093e8554b8eaf738764deb925b15b774437e3ec937dad1bcb770f4d2917dcdd5"
   },
   {
    "path": "src/tool-domains/register.js",
