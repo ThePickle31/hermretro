@@ -18,6 +18,12 @@ Every change to the engine raises its version, `version` in `package.json` (2.0.
 version first. A note in this file is not a change to the engine. 2.0.0, the first version named `hermretro-engine`,
 holds every change since ModRetro's 1.0.34.
 
+## 2.0.45
+
+- src/tool-domains/playtest.js: emulator_clip's description says what holds for each kind of clip: one interval is
+  downsampled evenly to maxFrames, and only montage cuts need exact endpoints, are never downsampled and are held to
+  the 60 seconds of game time (it said all three of every clip)
+
 ## 2.0.44
 
 - web-annotations/player.js: the player's controls split by concern (player-keys.js, the game's buttons and keys;
