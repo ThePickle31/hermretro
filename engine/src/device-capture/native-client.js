@@ -2,7 +2,7 @@
 // The capture page's client: the same explicit-consent device controls on the capture page or inside the game preview.
 // The native helper owns the device; the session's view (device/native-capture-view.js) answers the page's status
 // polls and its controls, and the page shows the device's frames (native-client-feed.js) while it may.
-import { mountControlTooltips } from "../web-annotations/view.js";
+import { mountControlTooltips } from "../web-annotations/control-tooltips.js";
 import { requestDiagnosticAnnotation } from "../web-annotations/native.js";
 import { mountPreviewErrorDialog } from "../web-annotations/error-dialog.js";
 import { mountDevicePicker } from "./device-picker.js";

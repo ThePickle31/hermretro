@@ -1,0 +1,261 @@
+[
+  {
+    "step": "hovered, waiting",
+    "value": {}
+  },
+  {
+    "step": "the tooltip shown",
+    "value": {
+      "section#codex-player.codex-game-view > header.cgv-header > div.cgv-header-actions > div.cgv-toolbar > button.cgv-icon-button[sound]": {
+        "aria-describedby": "cgv-tooltip",
+        "aria-label": "Mute sound",
+        "data-action": "sound",
+        "data-tooltip": "Mute sound",
+        "type": "button"
+      },
+      "div#cgv-tooltip.cgv-tooltip": {
+        "role": "tooltip",
+        "style": "left: 8px; top: 8px;",
+        "text": "Mute sound"
+      }
+    }
+  },
+  {
+    "step": "the control's label changed under it",
+    "value": {
+      "section#codex-player.codex-game-view": {
+        "aria-label": "Game player",
+        "data-annotating": "false",
+        "data-device-color": "codex",
+        "data-muted": "true",
+        "data-paused": "false",
+        "data-source": "emulator"
+      },
+      "section#codex-player.codex-game-view > header.cgv-header > div.cgv-header-actions > div.cgv-toolbar > button.cgv-icon-button[sound]": {
+        "aria-describedby": "cgv-tooltip",
+        "aria-label": "Enable sound",
+        "data-action": "sound",
+        "data-tooltip": "Enable sound",
+        "type": "button"
+      },
+      "section#codex-player.codex-game-view > header.cgv-header > div.cgv-header-actions > div.cgv-toolbar > button.cgv-icon-button[sound] > svg > path": {
+        "d": "<path 1d4f74b179e1>"
+      },
+      "div#cgv-tooltip.cgv-tooltip": {
+        "role": "tooltip",
+        "style": "left: 8px; top: 8px;",
+        "text": "Enable sound"
+      }
+    }
+  },
+  {
+    "step": "the pointer on the tooltip keeps it",
+    "value": {}
+  },
+  {
+    "step": "the pointer gone",
+    "value": {
+      "section#codex-player.codex-game-view > header.cgv-header > div.cgv-header-actions > div.cgv-toolbar > button.cgv-icon-button[sound]": {
+        "aria-label": "Enable sound",
+        "data-action": "sound",
+        "data-tooltip": "Enable sound",
+        "type": "button"
+      },
+      "div#cgv-tooltip.cgv-tooltip": {
+        "hidden": "",
+        "role": "tooltip",
+        "style": "left: 8px; top: 8px;",
+        "text": "Enable sound"
+      }
+    }
+  },
+  {
+    "step": "a touch shows nothing",
+    "value": {}
+  },
+  {
+    "step": "a press dismisses it",
+    "value": {
+      "div#cgv-tooltip.cgv-tooltip": {
+        "hidden": "",
+        "role": "tooltip",
+        "style": "left: 8px; top: 8px;",
+        "text": "Pause game"
+      }
+    }
+  },
+  {
+    "step": "Escape dismisses it",
+    "value": {
+      "div#cgv-tooltip.cgv-tooltip": {
+        "hidden": "",
+        "role": "tooltip",
+        "style": "left: 8px; top: 8px;",
+        "text": "Enable sound"
+      }
+    }
+  },
+  {
+    "step": "its control disabled",
+    "value": {
+      "section#codex-player.codex-game-view > header.cgv-header > div.cgv-header-actions > div.cgv-toolbar > button.cgv-icon-button[play]": {
+        "aria-label": "Pause game",
+        "data-action": "play",
+        "data-tooltip": "Pause game",
+        "disabled": "",
+        "type": "button"
+      },
+      "div#cgv-tooltip.cgv-tooltip": {
+        "hidden": "",
+        "role": "tooltip",
+        "style": "left: 8px; top: 8px;",
+        "text": "Pause game"
+      }
+    }
+  },
+  {
+    "step": "focus from the keyboard shows it at once",
+    "value": {
+      "section#codex-player.codex-game-view > header.cgv-header > div.cgv-header-actions > div.cgv-toolbar > button.cgv-icon-button[sound]": {
+        "aria-describedby": "cgv-tooltip",
+        "aria-label": "Enable sound",
+        "data-action": "sound",
+        "data-tooltip": "Enable sound",
+        "type": "button"
+      },
+      "section#codex-player.codex-game-view > header.cgv-header > div.cgv-header-actions > div.cgv-toolbar > button.cgv-icon-button[play]": {
+        "aria-label": "Pause game",
+        "data-action": "play",
+        "data-tooltip": "Pause game",
+        "type": "button"
+      },
+      "div#cgv-tooltip.cgv-tooltip": {
+        "role": "tooltip",
+        "style": "left: 8px; top: 8px;",
+        "text": "Enable sound"
+      },
+      "focus": "section#codex-player.codex-game-view > header.cgv-header > div.cgv-header-actions > div.cgv-toolbar > button.cgv-icon-button[sound]"
+    }
+  },
+  {
+    "step": "focus moved by the keyboard",
+    "value": {
+      "section#codex-player.codex-game-view > header.cgv-header > div.cgv-header-actions > div.cgv-toolbar > button.cgv-icon-button[sound]": {
+        "aria-label": "Enable sound",
+        "data-action": "sound",
+        "data-tooltip": "Enable sound",
+        "type": "button"
+      },
+      "section#codex-player.codex-game-view > header.cgv-header > div.cgv-header-actions > div.cgv-toolbar > button.cgv-icon-button[play]": {
+        "aria-describedby": "cgv-tooltip",
+        "aria-label": "Pause game",
+        "data-action": "play",
+        "data-tooltip": "Pause game",
+        "type": "button"
+      },
+      "div#cgv-tooltip.cgv-tooltip": {
+        "role": "tooltip",
+        "style": "left: 8px; top: 8px;",
+        "text": "Pause game"
+      },
+      "focus": "section#codex-player.codex-game-view > header.cgv-header > div.cgv-header-actions > div.cgv-toolbar > button.cgv-icon-button[play]"
+    }
+  },
+  {
+    "step": "a resize dismisses it",
+    "value": {
+      "section#codex-player.codex-game-view > header.cgv-header > div.cgv-header-actions > div.cgv-toolbar > button.cgv-icon-button[play]": {
+        "aria-label": "Pause game",
+        "data-action": "play",
+        "data-tooltip": "Pause game",
+        "type": "button"
+      },
+      "div#cgv-tooltip.cgv-tooltip": {
+        "hidden": "",
+        "role": "tooltip",
+        "style": "left: 8px; top: 8px;",
+        "text": "Pause game"
+      }
+    }
+  },
+  {
+    "step": "focus on a control in More",
+    "value": {
+      "section#codex-player.codex-game-view > header.cgv-header > div.cgv-header-actions > div.cgv-toolbar > div.cgv-more > button.cgv-icon-button[more]": {
+        "aria-controls": "codex-more-panel",
+        "aria-expanded": "true",
+        "aria-label": "Close more actions",
+        "data-action": "more",
+        "data-tooltip": "Close more actions (Esc)",
+        "type": "button",
+        "classes": "cgv-more-toggle"
+      },
+      "div#codex-more-panel.cgv-more-panel": {
+        "aria-label": "More actions",
+        "role": "group"
+      },
+      "div#codex-more-panel.cgv-more-panel > button.cgv-action[restart]": {
+        "aria-describedby": "cgv-tooltip",
+        "aria-label": "Restart game",
+        "data-action": "restart",
+        "data-tooltip": "Restart game",
+        "type": "button"
+      },
+      "div#cgv-tooltip.cgv-tooltip": {
+        "role": "tooltip",
+        "style": "left: 8px; top: 8px;",
+        "text": "Restart game"
+      },
+      "focus": "div#codex-more-panel.cgv-more-panel > button.cgv-action[restart]"
+    }
+  },
+  {
+    "step": "More closed under the tooltip hides it",
+    "value": {
+      "section#codex-player.codex-game-view > header.cgv-header > div.cgv-header-actions > div.cgv-toolbar > div.cgv-more > button.cgv-icon-button[more]": {
+        "aria-controls": "codex-more-panel",
+        "aria-expanded": "false",
+        "aria-label": "More actions",
+        "data-action": "more",
+        "data-tooltip": "More actions",
+        "type": "button",
+        "classes": "cgv-more-toggle"
+      },
+      "div#codex-more-panel.cgv-more-panel": {
+        "aria-label": "More actions",
+        "hidden": "",
+        "role": "group"
+      },
+      "div#codex-more-panel.cgv-more-panel > button.cgv-action[restart]": {
+        "aria-label": "Restart game",
+        "data-action": "restart",
+        "data-tooltip": "Restart game",
+        "type": "button"
+      },
+      "div#cgv-tooltip.cgv-tooltip": {
+        "hidden": "",
+        "role": "tooltip",
+        "style": "left: 8px; top: 8px;",
+        "text": "Restart game"
+      }
+    }
+  },
+  {
+    "step": "focus from a pointer: the control still hovered shows its own",
+    "value": {
+      "section#codex-player.codex-game-view > header.cgv-header > div.cgv-header-actions > div.cgv-toolbar > button.cgv-icon-button[play]": {
+        "aria-describedby": "cgv-tooltip",
+        "aria-label": "Pause game",
+        "data-action": "play",
+        "data-tooltip": "Pause game",
+        "type": "button"
+      },
+      "div#cgv-tooltip.cgv-tooltip": {
+        "role": "tooltip",
+        "style": "left: 8px; top: 8px;",
+        "text": "Pause game"
+      },
+      "focus": "section#codex-player.codex-game-view > header.cgv-header > div.cgv-header-actions > div.cgv-toolbar > button.cgv-icon-button[sound]"
+    }
+  }
+]

@@ -1,0 +1,603 @@
+[
+  {
+    "step": "the menu not shown while More is closed",
+    "value": {}
+  },
+  {
+    "step": "More opened",
+    "value": {
+      "section#codex-player.codex-game-view > header.cgv-header > div.cgv-header-actions > div.cgv-toolbar > div.cgv-more > button.cgv-icon-button[more]": {
+        "aria-controls": "codex-more-panel",
+        "aria-expanded": "true",
+        "aria-label": "Close more actions",
+        "data-action": "more",
+        "data-tooltip": "Close more actions (Esc)",
+        "type": "button",
+        "classes": "cgv-more-toggle"
+      },
+      "div#codex-more-panel.cgv-more-panel": {
+        "aria-label": "More actions",
+        "role": "group"
+      }
+    }
+  },
+  {
+    "step": "More closed by a press outside it",
+    "value": {
+      "section#codex-player.codex-game-view > header.cgv-header > div.cgv-header-actions > div.cgv-toolbar > div.cgv-more > button.cgv-icon-button[more]": {
+        "aria-controls": "codex-more-panel",
+        "aria-expanded": "false",
+        "aria-label": "More actions",
+        "data-action": "more",
+        "data-tooltip": "More actions",
+        "type": "button",
+        "classes": "cgv-more-toggle"
+      },
+      "div#codex-more-panel.cgv-more-panel": {
+        "aria-label": "More actions",
+        "hidden": "",
+        "role": "group"
+      }
+    }
+  },
+  {
+    "step": "More opened and closed by its toggle",
+    "value": {}
+  },
+  {
+    "step": "More closed by Escape, focus on its toggle",
+    "value": {
+      "focus": "section#codex-player.codex-game-view > header.cgv-header > div.cgv-header-actions > div.cgv-toolbar > div.cgv-more > button.cgv-icon-button[more]"
+    }
+  },
+  {
+    "step": "More closed when the window loses focus",
+    "value": {}
+  },
+  {
+    "step": "More opened, with a capture saved",
+    "value": {
+      "section#codex-player.codex-game-view > header.cgv-header > div.cgv-header-actions > div.cgv-toolbar > div.cgv-more > button.cgv-icon-button[more]": {
+        "aria-controls": "codex-more-panel",
+        "aria-expanded": "true",
+        "aria-label": "Close more actions",
+        "data-action": "more",
+        "data-tooltip": "Close more actions (Esc)",
+        "type": "button",
+        "classes": "cgv-more-toggle"
+      },
+      "div#codex-more-panel.cgv-more-panel": {
+        "aria-label": "More actions",
+        "role": "group"
+      },
+      "div#codex-more-panel.cgv-more-panel > button.cgv-action[last-capture]": {
+        "aria-label": "Last capture",
+        "data-action": "last-capture",
+        "data-tooltip": "Last capture",
+        "type": "button",
+        "text": "Last capture"
+      }
+    }
+  },
+  {
+    "step": "More closed by Last capture",
+    "value": {
+      "section#codex-player.codex-game-view > header.cgv-header > div.cgv-header-actions > div.cgv-toolbar > div.cgv-more > button.cgv-icon-button[more]": {
+        "aria-controls": "codex-more-panel",
+        "aria-expanded": "false",
+        "aria-label": "More actions",
+        "data-action": "more",
+        "data-tooltip": "More actions",
+        "type": "button",
+        "classes": "cgv-more-toggle"
+      },
+      "div#codex-more-panel.cgv-more-panel": {
+        "aria-label": "More actions",
+        "hidden": "",
+        "role": "group"
+      }
+    }
+  },
+  {
+    "step": "More opened again",
+    "value": {
+      "section#codex-player.codex-game-view > header.cgv-header > div.cgv-header-actions > div.cgv-toolbar > div.cgv-more > button.cgv-icon-button[more]": {
+        "aria-controls": "codex-more-panel",
+        "aria-expanded": "true",
+        "aria-label": "Close more actions",
+        "data-action": "more",
+        "data-tooltip": "Close more actions (Esc)",
+        "type": "button",
+        "classes": "cgv-more-toggle"
+      },
+      "div#codex-more-panel.cgv-more-panel": {
+        "aria-label": "More actions",
+        "role": "group"
+      }
+    }
+  },
+  {
+    "step": "Restart focused",
+    "value": {
+      "focus": "div#codex-more-panel.cgv-more-panel > button.cgv-action[restart]"
+    }
+  },
+  {
+    "step": "More closed by Restart, focus on its toggle",
+    "value": {
+      "section#codex-player.codex-game-view > header.cgv-header > div.cgv-header-actions > div.cgv-toolbar > div.cgv-more > button.cgv-icon-button[more]": {
+        "aria-controls": "codex-more-panel",
+        "aria-expanded": "false",
+        "aria-label": "More actions",
+        "data-action": "more",
+        "data-tooltip": "More actions",
+        "type": "button",
+        "classes": "cgv-more-toggle"
+      },
+      "div#codex-more-panel.cgv-more-panel": {
+        "aria-label": "More actions",
+        "hidden": "",
+        "role": "group"
+      },
+      "focus": "section#codex-player.codex-game-view > header.cgv-header > div.cgv-header-actions > div.cgv-toolbar > div.cgv-more > button.cgv-icon-button[more]"
+    }
+  },
+  {
+    "step": "the menu: newest first, a date it cannot read last",
+    "value": {
+      "section#codex-player.codex-game-view > header.cgv-header > div.cgv-header-actions > div.cgv-toolbar > div.cgv-more > button.cgv-icon-button[more]": {
+        "aria-controls": "codex-more-panel",
+        "aria-expanded": "true",
+        "aria-label": "Close more actions",
+        "data-action": "more",
+        "data-tooltip": "Close more actions (Esc)",
+        "type": "button",
+        "classes": "cgv-more-toggle"
+      },
+      "div#codex-more-panel.cgv-more-panel": {
+        "aria-label": "More actions",
+        "role": "group"
+      },
+      "div#codex-more-panel.cgv-more-panel > button.cgv-action[history]": {
+        "aria-controls": "codex-history-menu",
+        "aria-expanded": "true",
+        "aria-haspopup": "menu",
+        "aria-label": "Saved states",
+        "data-action": "history",
+        "data-tooltip": "Saved states",
+        "type": "button"
+      },
+      "div#codex-history-menu.cgv-history": {
+        "aria-label": "Saved states",
+        "role": "menu",
+        "tabindex": "-1"
+      },
+      "div#codex-history-menu.cgv-history > p.cgv-history-heading": {
+        "aria-hidden": "true",
+        "text": "Saved states"
+      },
+      "div#codex-history-menu.cgv-history > button.cgv-history-item[open-history-state][cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc]": {
+        "data-action": "open-history-state",
+        "data-state-id": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "role": "menuitem",
+        "tabindex": "0",
+        "type": "button"
+      },
+      "div#codex-history-menu.cgv-history > button.cgv-history-item[open-history-state][cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc] > time": {
+        "datetime": "2026-03-04T05:06:07.000Z",
+        "text": "Mar 4, 2026, 5:06:07 AM"
+      },
+      "div#codex-history-menu.cgv-history > button.cgv-history-item[open-history-state][aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa]": {
+        "data-action": "open-history-state",
+        "data-state-id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "role": "menuitem",
+        "tabindex": "-1",
+        "type": "button"
+      },
+      "div#codex-history-menu.cgv-history > button.cgv-history-item[open-history-state][aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa] > time": {
+        "datetime": "2026-01-02T03:04:05.000Z",
+        "text": "Jan 2, 2026, 3:04:05 AM"
+      },
+      "div#codex-history-menu.cgv-history > button.cgv-history-item[open-history-state][bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb]": {
+        "data-action": "open-history-state",
+        "data-state-id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "role": "menuitem",
+        "tabindex": "-1",
+        "type": "button"
+      },
+      "div#codex-history-menu.cgv-history > button.cgv-history-item[open-history-state][bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb] > time": {
+        "text": "Time unavailable"
+      },
+      "focus": "div#codex-history-menu.cgv-history > button.cgv-history-item[open-history-state][cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc]"
+    }
+  },
+  {
+    "step": "ArrowDown",
+    "value": {
+      "div#codex-history-menu.cgv-history > button.cgv-history-item[open-history-state][cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc]": {
+        "data-action": "open-history-state",
+        "data-state-id": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "role": "menuitem",
+        "tabindex": "-1",
+        "type": "button"
+      },
+      "div#codex-history-menu.cgv-history > button.cgv-history-item[open-history-state][aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa]": {
+        "data-action": "open-history-state",
+        "data-state-id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "role": "menuitem",
+        "tabindex": "0",
+        "type": "button"
+      },
+      "focus": "div#codex-history-menu.cgv-history > button.cgv-history-item[open-history-state][aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa]"
+    }
+  },
+  {
+    "step": "ArrowDown past the end, back to the first",
+    "value": {
+      "div#codex-history-menu.cgv-history > button.cgv-history-item[open-history-state][cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc]": {
+        "data-action": "open-history-state",
+        "data-state-id": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "role": "menuitem",
+        "tabindex": "0",
+        "type": "button"
+      },
+      "div#codex-history-menu.cgv-history > button.cgv-history-item[open-history-state][aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa]": {
+        "data-action": "open-history-state",
+        "data-state-id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "role": "menuitem",
+        "tabindex": "-1",
+        "type": "button"
+      },
+      "focus": "div#codex-history-menu.cgv-history > button.cgv-history-item[open-history-state][cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc]"
+    }
+  },
+  {
+    "step": "ArrowUp from the first, to the last",
+    "value": {
+      "div#codex-history-menu.cgv-history > button.cgv-history-item[open-history-state][cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc]": {
+        "data-action": "open-history-state",
+        "data-state-id": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "role": "menuitem",
+        "tabindex": "-1",
+        "type": "button"
+      },
+      "div#codex-history-menu.cgv-history > button.cgv-history-item[open-history-state][bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb]": {
+        "data-action": "open-history-state",
+        "data-state-id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "role": "menuitem",
+        "tabindex": "0",
+        "type": "button"
+      },
+      "focus": "div#codex-history-menu.cgv-history > button.cgv-history-item[open-history-state][bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb]"
+    }
+  },
+  {
+    "step": "Home",
+    "value": {
+      "div#codex-history-menu.cgv-history > button.cgv-history-item[open-history-state][cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc]": {
+        "data-action": "open-history-state",
+        "data-state-id": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "role": "menuitem",
+        "tabindex": "0",
+        "type": "button"
+      },
+      "div#codex-history-menu.cgv-history > button.cgv-history-item[open-history-state][bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb]": {
+        "data-action": "open-history-state",
+        "data-state-id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "role": "menuitem",
+        "tabindex": "-1",
+        "type": "button"
+      },
+      "focus": "div#codex-history-menu.cgv-history > button.cgv-history-item[open-history-state][cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc]"
+    }
+  },
+  {
+    "step": "End",
+    "value": {
+      "div#codex-history-menu.cgv-history > button.cgv-history-item[open-history-state][cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc]": {
+        "data-action": "open-history-state",
+        "data-state-id": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "role": "menuitem",
+        "tabindex": "-1",
+        "type": "button"
+      },
+      "div#codex-history-menu.cgv-history > button.cgv-history-item[open-history-state][bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb]": {
+        "data-action": "open-history-state",
+        "data-state-id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "role": "menuitem",
+        "tabindex": "0",
+        "type": "button"
+      },
+      "focus": "div#codex-history-menu.cgv-history > button.cgv-history-item[open-history-state][bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb]"
+    }
+  },
+  {
+    "step": "the menu shown again, focus kept on its state",
+    "value": {
+      "div#codex-history-menu.cgv-history > button.cgv-history-item[open-history-state][aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa]": "<removed>",
+      "div#codex-history-menu.cgv-history > button.cgv-history-item[open-history-state][aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa] > time": "<removed>"
+    }
+  },
+  {
+    "step": "the menu closed by Escape, focus on Saved states",
+    "value": {
+      "div#codex-more-panel.cgv-more-panel > button.cgv-action[history]": {
+        "aria-controls": "codex-history-menu",
+        "aria-expanded": "false",
+        "aria-haspopup": "menu",
+        "aria-label": "Saved states",
+        "data-action": "history",
+        "data-tooltip": "Saved states",
+        "type": "button"
+      },
+      "div#codex-history-menu.cgv-history": {
+        "aria-label": "Saved states",
+        "hidden": "",
+        "role": "menu",
+        "tabindex": "-1"
+      },
+      "focus": "div#codex-more-panel.cgv-more-panel > button.cgv-action[history]"
+    }
+  },
+  {
+    "step": "the menu closed by Tab",
+    "value": {
+      "div#codex-history-menu.cgv-history > button.cgv-history-item[open-history-state][cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc]": {
+        "data-action": "open-history-state",
+        "data-state-id": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "role": "menuitem",
+        "tabindex": "0",
+        "type": "button"
+      },
+      "div#codex-history-menu.cgv-history > button.cgv-history-item[open-history-state][aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa]": {
+        "data-action": "open-history-state",
+        "data-state-id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "role": "menuitem",
+        "tabindex": "-1",
+        "type": "button"
+      },
+      "div#codex-history-menu.cgv-history > button.cgv-history-item[open-history-state][aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa] > time": {
+        "datetime": "2026-01-02T03:04:05.000Z",
+        "text": "Jan 2, 2026, 3:04:05 AM"
+      },
+      "div#codex-history-menu.cgv-history > button.cgv-history-item[open-history-state][bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb]": {
+        "data-action": "open-history-state",
+        "data-state-id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "role": "menuitem",
+        "tabindex": "-1",
+        "type": "button"
+      }
+    }
+  },
+  {
+    "step": "the menu and More closed by a press outside",
+    "value": {
+      "section#codex-player.codex-game-view > header.cgv-header > div.cgv-header-actions > div.cgv-toolbar > div.cgv-more > button.cgv-icon-button[more]": {
+        "aria-controls": "codex-more-panel",
+        "aria-expanded": "false",
+        "aria-label": "More actions",
+        "data-action": "more",
+        "data-tooltip": "More actions",
+        "type": "button",
+        "classes": "cgv-more-toggle"
+      },
+      "div#codex-more-panel.cgv-more-panel": {
+        "aria-label": "More actions",
+        "hidden": "",
+        "role": "group"
+      },
+      "focus": "div#codex-history-menu.cgv-history > button.cgv-history-item[open-history-state][cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc]"
+    }
+  },
+  {
+    "step": "the menu and More closed when the window loses focus",
+    "value": {}
+  },
+  {
+    "step": "a state chosen",
+    "value": {
+      "section#codex-player.codex-game-view > header.cgv-header > div.cgv-header-actions > div.cgv-toolbar > div.cgv-more > button.cgv-icon-button[more]": {
+        "aria-controls": "codex-more-panel",
+        "aria-expanded": "true",
+        "aria-label": "Close more actions",
+        "data-action": "more",
+        "data-tooltip": "Close more actions (Esc)",
+        "type": "button",
+        "classes": "cgv-more-toggle"
+      },
+      "div#codex-more-panel.cgv-more-panel": {
+        "aria-label": "More actions",
+        "role": "group"
+      },
+      "div#codex-history-menu.cgv-history > button.cgv-history-item[open-history-state][cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc]": {
+        "data-action": "open-history-state",
+        "data-state-id": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "role": "menuitem",
+        "tabindex": "-1",
+        "type": "button"
+      },
+      "div#codex-history-menu.cgv-history > button.cgv-history-item[open-history-state][aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa]": {
+        "data-action": "open-history-state",
+        "data-state-id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "role": "menuitem",
+        "tabindex": "0",
+        "type": "button"
+      },
+      "focus": "div#codex-more-panel.cgv-more-panel > button.cgv-action[history]"
+    }
+  },
+  {
+    "step": "no saved states",
+    "value": {
+      "div#codex-more-panel.cgv-more-panel > button.cgv-action[history]": {
+        "aria-controls": "codex-history-menu",
+        "aria-expanded": "true",
+        "aria-haspopup": "menu",
+        "aria-label": "Saved states",
+        "data-action": "history",
+        "data-tooltip": "Saved states",
+        "type": "button"
+      },
+      "div#codex-history-menu.cgv-history": {
+        "aria-describedby": "codex-history-empty",
+        "aria-label": "Saved states",
+        "role": "menu",
+        "tabindex": "-1"
+      },
+      "p#codex-history-empty.cgv-history-empty": {
+        "text": "No saved moments yet."
+      },
+      "focus": "div#codex-history-menu.cgv-history",
+      "div#codex-history-menu.cgv-history > button.cgv-history-item[open-history-state][cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc]": "<removed>",
+      "div#codex-history-menu.cgv-history > button.cgv-history-item[open-history-state][cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc] > time": "<removed>",
+      "div#codex-history-menu.cgv-history > button.cgv-history-item[open-history-state][aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa]": "<removed>",
+      "div#codex-history-menu.cgv-history > button.cgv-history-item[open-history-state][aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa] > time": "<removed>",
+      "div#codex-history-menu.cgv-history > button.cgv-history-item[open-history-state][bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb]": "<removed>",
+      "div#codex-history-menu.cgv-history > button.cgv-history-item[open-history-state][bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb] > time": "<removed>"
+    }
+  },
+  {
+    "step": "ArrowDown with no states",
+    "value": {}
+  },
+  {
+    "step": "the menu hidden, focus on Saved states",
+    "value": {
+      "div#codex-more-panel.cgv-more-panel > button.cgv-action[history]": {
+        "aria-controls": "codex-history-menu",
+        "aria-expanded": "false",
+        "aria-haspopup": "menu",
+        "aria-label": "Saved states",
+        "data-action": "history",
+        "data-tooltip": "Saved states",
+        "type": "button"
+      },
+      "div#codex-history-menu.cgv-history": {
+        "aria-describedby": "codex-history-empty",
+        "aria-label": "Saved states",
+        "hidden": "",
+        "role": "menu",
+        "tabindex": "-1"
+      },
+      "focus": "div#codex-more-panel.cgv-more-panel > button.cgv-action[history]"
+    }
+  },
+  {
+    "step": "the device's view closes More and the menu",
+    "value": {
+      "section#codex-player.codex-game-view": {
+        "aria-label": "Game player",
+        "data-annotating": "false",
+        "data-device-color": "codex",
+        "data-muted": "false",
+        "data-paused": "false",
+        "data-source": "device"
+      },
+      "section#codex-player.codex-game-view > header.cgv-header > div.cgv-header-actions > div.cgv-toolbar": {
+        "aria-hidden": "true",
+        "inert": true
+      },
+      "section#codex-player.codex-game-view > header.cgv-header > div.cgv-header-actions > div.cgv-toolbar > div.cgv-more > button.cgv-icon-button[more]": {
+        "aria-controls": "codex-more-panel",
+        "aria-expanded": "false",
+        "aria-label": "More actions",
+        "data-action": "more",
+        "data-tooltip": "More actions",
+        "type": "button",
+        "classes": "cgv-more-toggle"
+      },
+      "div#codex-more-panel.cgv-more-panel": {
+        "aria-label": "More actions",
+        "hidden": "",
+        "role": "group"
+      },
+      "div#codex-history-menu.cgv-history": {
+        "aria-label": "Saved states",
+        "hidden": "",
+        "role": "menu",
+        "tabindex": "-1"
+      },
+      "div#codex-history-menu.cgv-history > button.cgv-history-item[open-history-state][cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc]": {
+        "data-action": "open-history-state",
+        "data-state-id": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "role": "menuitem",
+        "tabindex": "0",
+        "type": "button"
+      },
+      "div#codex-history-menu.cgv-history > button.cgv-history-item[open-history-state][cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc] > time": {
+        "datetime": "2026-03-04T05:06:07.000Z",
+        "text": "Mar 4, 2026, 5:06:07 AM"
+      },
+      "div#codex-history-menu.cgv-history > button.cgv-history-item[open-history-state][aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa]": {
+        "data-action": "open-history-state",
+        "data-state-id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "role": "menuitem",
+        "tabindex": "-1",
+        "type": "button"
+      },
+      "div#codex-history-menu.cgv-history > button.cgv-history-item[open-history-state][aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa] > time": {
+        "datetime": "2026-01-02T03:04:05.000Z",
+        "text": "Jan 2, 2026, 3:04:05 AM"
+      },
+      "div#codex-history-menu.cgv-history > button.cgv-history-item[open-history-state][bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb]": {
+        "data-action": "open-history-state",
+        "data-state-id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "role": "menuitem",
+        "tabindex": "-1",
+        "type": "button"
+      },
+      "div#codex-history-menu.cgv-history > button.cgv-history-item[open-history-state][bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb] > time": {
+        "text": "Time unavailable"
+      },
+      "section#codex-player.codex-game-view > header.cgv-header > div.cgv-header-actions > div.cgv-device-actions": {
+        "aria-hidden": "false"
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player": {
+        "inert": true
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-recording": {
+        "hidden": ""
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-device-view": {
+        "aria-hidden": "false",
+        "style": "--cgv-device-top: 0px;"
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > nav.cgv-source-modes > button.cgv-icon-button[source-emulator]": {
+        "aria-label": "Live view",
+        "aria-pressed": "true",
+        "data-action": "source-emulator",
+        "data-tooltip": "Return to emulation",
+        "type": "button"
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > nav.cgv-source-modes > span.cgv-device-choice": {
+        "hidden": ""
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > nav.cgv-source-modes > span.cgv-device-choice > button.cgv-icon-button[source-device]": {
+        "aria-label": "Live view",
+        "aria-pressed": "true",
+        "data-action": "source-device",
+        "data-tooltip": "Switch to live view",
+        "type": "button"
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-shared-footer > div.cgv-hint-area > div.cgv-keyboard-hints": {
+        "aria-hidden": "true",
+        "aria-label": "Keyboard controls",
+        "role": "group"
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-shared-footer > div.cgv-notice-stack > div.cgv-device-footer": {},
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-shared-footer > div.cgv-notice-stack > p.cgv-color-feedback": {
+        "aria-live": "polite",
+        "hidden": "",
+        "role": "button",
+        "tabindex": "0",
+        "title": "Dismiss message"
+      },
+      "focus": "div#codex-history-menu.cgv-history > button.cgv-history-item[open-history-state][cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc]",
+      "p#codex-history-empty.cgv-history-empty": "<removed>"
+    }
+  },
+  {
+    "step": "the menu's rows once the view is taken down",
+    "value": 0
+  }
+]

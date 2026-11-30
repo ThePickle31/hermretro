@@ -40,7 +40,10 @@ export const ASSETS = [
   "web-annotations/recording-protocol.js",
   "web-annotations/native.js",
   "web-annotations/targets.js",
-  "web-annotations/view.js",
+  "web-annotations/control-tooltips.js",
+  "web-annotations/dialog-styles.js",
+  "web-annotations/icons.js",
+  "web-annotations/view-colors.js",
   "web-annotations/device-colors.js",
 ];
 /** The view of one capture service: each request is served for the service's session. */
