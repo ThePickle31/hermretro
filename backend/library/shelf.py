@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import hashlib
 from pathlib import Path
+from stat import S_ISREG
 
 from ..system import paths
 from . import (
@@ -17,6 +19,9 @@ from . import (
     ownership,
 )
 from . import play, project, release
+from .game_cover import MAX_COVER_BYTES, cover_path
+from .shelf_reads import reading, stamp
+from .thumbnails import MAX_THUMB_BYTES
 
 # A failed build's error, as recorded in lastBuild and answered by the games RPC.
 ERROR_CHARS = 240
@@ -102,33 +107,63 @@ def game_details(entry: dict, identifier: str, root: Path, artifacts: dict, stat
     }
 
 
-def describe(entry: dict, identifier: str, root: Path, thumb) -> dict:
+def describe(entry: dict, identifier: str, root: Path, thumb, *, summary: bool = False, thumb_path=None) -> dict:
     try:
-        layout.ensure(root)  # every game the library reads has the game layout
+        if layout.needs_migration(root):
+            with reading(False):
+                layout.ensure(root)
     except OSError:
         pass
     last = last_build(entry)
     artifacts, built = artifacts_for(root, last)
     state = build_state(root, last, artifacts, built)
     game = game_details(entry, identifier, root, artifacts, state)
-    card = game_card.public(root)
-    cover = game_card.cover_data_url(root) if card and card["hasCover"] else None
+    if summary:
+        revision, candidate = image_version(root, thumb_path, has_card=bool(game_card.load(root)))
+        card = game_card.public(root, cover_candidate=candidate)
+        image = {"imageVersion": revision, "cover": candidate}
+        if card:
+            card = {key: card[key] for key in ("title", "tagline", "description", "genres", "complete", "hasCover")}
+    else:
+        card = game_card.public(root)
+        cover = game_card.cover_data_url(root) if card and card["hasCover"] else None
+        image = {"thumb": cover or thumb(identifier), "cover": bool(cover)}
     return {
         **game,
         "kind": project.project_kind(root),
-        "thumb": cover or thumb(identifier),
-        "cover": bool(cover),
+        **image,
         "card": card,
         "layout": layout.check(root),
-        "install": installed_from(root),
+        "install": installed_from(root, summary=summary),
         "displayTitle": (card or {}).get("title") or game["title"],
-        "deviceOp": device_records.page_record(paths.device_dir(), layout.game_identity(root)),
+        "deviceOp": device_op(root),
         "error": (str(last.get("error") or "The build failed."))[:ERROR_CHARS] if state == "failed" else None,
         "updatedAt": project.timestamp(entry.get("updatedAt"), None),
     }
 
 
-def installed_from(root: Path) -> dict | None:
+def device_op(root: Path) -> dict | None:
+    return device_records.page_record(paths.device_dir(), layout.game_identity(root))
+
+
+def image_version(root: Path, thumb_path: Path, *, has_card: bool) -> tuple[str | None, bool]:
+    """The artwork candidate and its fallback share a version. Files are opened only when the image is requested."""
+    cover = _image_stamp(cover_path(root), MAX_COVER_BYTES) if has_card else None
+    thumb = _image_stamp(thumb_path, MAX_THUMB_BYTES)
+    if cover is None and thumb is None:
+        return None, False
+    return hashlib.sha256(repr((cover, thumb)).encode()).hexdigest()[:24], cover is not None
+
+
+def _image_stamp(path: Path, limit: int) -> tuple | None:
+    try:
+        info = path.stat()
+    except OSError:
+        return None
+    return stamp(info) if S_ISREG(info.st_mode) and 0 < info.st_size <= limit else None
+
+
+def installed_from(root: Path, *, summary: bool = False) -> dict | None:
     """Where a game installed from a link came from (``release.installed``), for the page: ``{source, url, ref,
     commit, mode, rom, romSha256, installedAt, edited, testBuild, buildAllowed, update, previous, repair}``
     (``rom``/``romSha256``: the ROM its install checked, relative, and its SHA-256; ``testBuild``: the build here of
@@ -140,21 +175,26 @@ def installed_from(root: Path) -> dict | None:
     if record is None:
         return None
     rom = (record.get("rom") or {}).get("path")
+    summary_fields = {
+        "commit": record.get("commit"),
+        "mode": record["mode"],
+        "update": install_updates.update_info(root),
+        "previous": install_previous.shown(root),
+        "repair": not (isinstance(rom, str) and (Path(root) / rom).is_file()),
+    }
+    if summary:
+        return summary_fields
     return {
+        **summary_fields,
         "source": record["source"].get("canonical"),
         "url": record["source"].get("url"),
         "ref": record["source"].get("ref"),
-        "commit": record.get("commit"),
-        "mode": record["mode"],
         "rom": rom,
         "installedAt": project.timestamp(record.get("installedAt"), None),
         "edited": release.local_edits(root) is True,
         "romSha256": (record.get("rom") or {}).get("sha256"),  # what the install checked, the author's romSha256
         "testBuild": install_build.test_build(root),
         "buildAllowed": install_build.allowed(root) if record["mode"] == "game+source" else False,
-        "update": install_updates.update_info(root),
-        "previous": install_previous.shown(root),
-        "repair": not (isinstance(rom, str) and (Path(root) / rom).is_file()),
     }
 
 

@@ -139,16 +139,17 @@ await runScenario(async helpers => {
   await settle()
   check('messages that do not come from the player frame are ignored', () => { assert.doesNotMatch(composer(), /spoof/) })
   await tab('Emulator')
-  const rebuilt = { ok: true, game: { id: games[0].id, title: games[0].title, web: { sha256: 'sha-two' } } }
+  const rebuilt = { ok: true, game: { id: games[0].id, title: games[0].title, imageVersion: null, web: { sha256: 'sha-two' } } }
   scenario.gameBuildStatus = answered(rebuilt)
   scenario.byMethod['plugin.hermretro.game_build_status'] = rebuilt
   await studio.rerender()
   check('a rebuild in chat (new ROM hash) shows the banner', () => { assert.match(text(), /Hermes rebuilt Comet Drift/); assert.match(text(), /Load the new build/) })
   const status = await scenario.fns.gameBuildStatus()
-  check('the Emulator polls this game every 5 s and leaves the shelf on its slower interval', () => {
-    assert.equal(scenario.queries.filter(query => query.key === 'games').at(-1).refetchInterval, 30_000)
+  check('the Emulator polls only the selected game summary every 5 s', () => {
+    assert.equal(scenario.queries.filter(query => query.key === 'games').at(-1).enabled, false)
+    assert.equal(scenario.queries.filter(query => query.key === 'games').at(-1).refetchInterval, false)
     assert.equal(scenario.queries.filter(query => query.key === 'gameBuildStatus').at(-1).refetchInterval, 5_000)
-    assert.deepEqual(scenario.paramsByMethod['plugin.hermretro.game_build_status'], { id: games[0].id })
+    assert.deepEqual(scenario.paramsByMethod['plugin.hermretro.game_build_status'], { id: games[0].id, summary: true })
     assert.deepEqual(status, rebuilt)
   })
   scenario.byMethod['plugin.hermretro.game_build_status'] = { ok: false, code: 'UNAVAILABLE', error: 'could not read the ROM' }
@@ -169,6 +170,7 @@ await runScenario(async helpers => {
   scenario.gameBuildStatus = { isError: true, error: unsupported }
   await studio.rerender()
   check('an older backend without game status can announce a build from the current shelf', () => {
+    assert.equal(scenario.queries.filter(query => query.key === 'games').at(-1).refetchInterval, 30_000)
     assert.ok(button('Load the new build'))
     assert.equal(frame(), loadedFrame)
     assert.equal(scenario.storage.emulatorGame, games[0].id)

@@ -22,7 +22,7 @@ import time
 from contextlib import contextmanager
 from pathlib import Path
 
-from . import categories, licence
+from . import categories, licence, shelf_reads
 from .categories import GENRES as GENRES  # public: the tool's schema and the contract
 from .categories import MAX_GENRES as MAX_GENRES  # public: the tool's schema
 from .game_cover import COVER_FILE, COVER_HEIGHT, COVER_WIDTH, _copy_problem, _cover, check_cover
@@ -108,9 +108,10 @@ def load(root: Path) -> dict:
     """The card as stored, or an empty dict when there is none (or it cannot be read)."""
     path = card_path(root)
     try:
-        if path.stat().st_size > MAX_CARD_BYTES:
+        info = path.stat()
+        if info.st_size > MAX_CARD_BYTES:
             return {}
-        data = json.loads(path.read_text(encoding="utf-8"))
+        data = json.loads(shelf_reads.read_text(path, info))
     except (OSError, ValueError, RecursionError):
         return {}
     return data if isinstance(data, dict) else {}
@@ -222,7 +223,7 @@ def _controls_problem(value) -> str | None:
     return None
 
 
-def status(root: Path, data: dict | None = None, *, strict: bool = False) -> dict:
+def status(root: Path, data: dict | None = None, *, strict: bool = False, cover_candidate: bool | None = None) -> dict:
     """What the card still needs: ``{complete, missing: [field], problems: [text], cover}``. ``strict``
     (presenting) also refuses a cover copied unchanged from the game's assets."""
     root = Path(root)
@@ -239,7 +240,7 @@ def status(root: Path, data: dict | None = None, *, strict: bool = False) -> dic
         missing.append("genres")
         if genres:
             problems.append(_list_problem("genres", genres))
-    cover = _cover(root, strict)
+    cover = _cover(root, strict) if cover_candidate is None else {"ok": True} if cover_candidate else None
     if not cover or not cover["ok"]:
         missing.append("cover")
         if cover:
@@ -364,12 +365,12 @@ def update(
 # -- for the desktop ---------------------------------------------------------------------
 
 
-def public(root: Path) -> dict | None:
+def public(root: Path, *, cover_candidate: bool | None = None) -> dict | None:
     """The card for the Games page, or None when the game has none."""
     data = load(root)
     if not data:
         return None
-    state = status(root, data)
+    state = status(root, data, cover_candidate=cover_candidate)
 
     def text(key: str) -> str:
         value = data.get(key)

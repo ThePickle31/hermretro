@@ -1,0 +1,139 @@
+"""The Desktop shelf's metadata, artwork and selected-game status can reconcile independently."""
+
+import os
+import unittest
+from pathlib import Path
+from unittest.mock import Mock, patch
+
+from backend.hermes import host
+from backend.library import game_card, game_cover, jobs, layout, release, rpcs
+from backend.library.games import game_id
+from tests.support import FakeBrokerClient, isolated_home, make_installed_game, make_library_game, make_project
+
+
+class ShelfSummary(unittest.TestCase):
+    def setUp(self):
+        self.home = isolated_home(self)
+        self.registry = host._registry()
+        self.ctx = Mock()
+        self.ctx.get_config.return_value = False
+        self.games = rpcs.rpc_games(self.ctx)
+        self.image = rpcs.rpc_game_image(self.ctx)
+        self.status = rpcs.rpc_game_build_status(self.ctx)
+
+    def summary(self):
+        answer = self.games({"summary": True})
+        self.assertTrue(answer["ok"], answer)
+        return answer["games"]
+
+    def test_150_covers_need_no_decodes_or_layout_repairs_on_refresh(self):
+        for number in range(150):
+            _, root = make_library_game(self.home, f"Game {number}")
+            layout.ensure(root)
+        with patch.object(game_cover, "_check_cover_bytes", wraps=game_cover._check_cover_bytes) as decode:
+            cold = self.summary()
+            self.assertEqual(len(cold), 150)
+            self.assertTrue(all(row["imageVersion"] and "thumb" not in row for row in cold))
+            decode.assert_not_called()
+
+            selected = cold[0]
+            request = {"id": selected["id"], "version": selected["imageVersion"]}
+            image = self.image(request)
+            self.assertTrue(image["cover"], image)
+            self.assertEqual(decode.call_count, 1)
+
+            read_open, text_reads = Path.open, []
+
+            def track(path, mode="r", *args, **kwargs):
+                if mode == "r":
+                    text_reads.append(path.name)
+                return read_open(path, mode, *args, **kwargs)
+
+            with patch.object(Path, "open", track), patch.object(layout, "ensure", wraps=layout.ensure) as ensure:
+                self.assertEqual(self.summary(), cold)
+                self.assertEqual(text_reads, ["games.json"])
+                ensure.assert_not_called()
+            self.assertEqual(self.image(request), image)
+            self.assertEqual(decode.call_count, 1)
+
+        with patch.object(game_cover, "_check_cover_bytes", return_value={"ok": True}) as decode:
+            full = self.games({})
+            self.assertTrue(all(row["thumb"] and row["cover"] for row in full["games"]))
+            self.assertEqual(self.games({}), full)
+            self.assertEqual(decode.call_count, 149)
+
+    def test_artwork_replacement_changes_its_version_and_uses_the_title_screen(self):
+        identifier, root = make_library_game(self.home)
+        cover = root / "cover.png"
+        self.registry.save_thumb(identifier, cover.read_bytes())
+        request = {"id": identifier, "version": self.summary()[0]["imageVersion"]}
+        original = self.image(request)
+        self.assertTrue(original["cover"])
+
+        info = cover.stat()
+        cover.write_bytes(b"?" * info.st_size)
+        os.utime(cover, ns=(info.st_atime_ns, info.st_mtime_ns))
+        self.assertEqual(self.image(request)["code"], "CHANGED")
+        revision = self.summary()[0]["imageVersion"]
+        self.assertNotEqual(revision, request["version"])
+        self.assertEqual(self.image({**request, "version": revision}), {**original, "cover": False})
+
+        self.registry.remove(identifier)
+        self.assertEqual(self.image({**request, "version": revision})["code"], "NO_GAME")
+
+    def test_legacy_layout_migrates_and_external_card_edits_still_appear(self):
+        root = make_project(self.home.base, "Legacy", card=False)
+        self.registry.upsert(str(root))
+        [first] = self.summary()
+        self.assertEqual(first["version"], "0.0.1")
+        self.assertTrue(first["layout"]["ok"])
+        self.assertIsNotNone(layout.game_identity(root))
+        ignore = root / ".gitignore"
+        ignore.write_text(ignore.read_text().replace("/scratch/\n", ""))
+        self.summary()
+        self.assertIn("/scratch/\n", ignore.read_text())
+
+        card = game_card.card_path(root)
+        before = card.stat()
+        card.write_text(card.read_text().replace("Legacy", "Recent"))
+        os.utime(card, ns=(before.st_atime_ns, before.st_mtime_ns))
+        self.assertEqual(self.summary()[0]["displayTitle"], "Recent")
+
+    def test_selected_install_status_uses_no_edit_digest_and_keeps_exact_detail_on_request(self):
+        identifier, root = make_installed_game(self.home, source=True)
+        request = {"id": identifier, "summary": True}
+        self.assertFalse(self.status({"id": identifier})["game"]["install"]["edited"])
+        (root / "assets").mkdir(exist_ok=True)
+        (root / "assets" / "manual-edit.txt").write_text("Edited since install")
+        with patch.object(release, "installed_digest", wraps=release.installed_digest) as digest:
+            status = self.status(request)
+            self.assertTrue(status["ok"], status)
+            self.assertTrue(status["game"]["source"])
+            self.assertNotIn("edited", status["game"]["install"])
+            self.assertEqual(self.summary()[0]["install"]["mode"], "game+source")
+            digest.assert_not_called()
+            self.assertTrue(self.status({"id": identifier})["game"]["install"]["edited"])
+            digest.assert_called_once()
+        rom = Path(status["game"]["rom"]["path"])
+        before = rom.stat()
+        rom.write_bytes(b"x" * before.st_size)
+        os.utime(rom, ns=(before.st_atime_ns, before.st_mtime_ns))
+        self.assertNotEqual(self.status(request)["game"]["web"]["sha256"], status["game"]["web"]["sha256"])
+
+    def test_targeted_status_can_seed_its_game_and_checks_jobs_before_removal(self):
+        picked = make_project(self.home.base, "Picked")
+        other = make_project(self.home.base, "Other")
+        identifier = game_id(str(picked))
+        request = {"id": identifier, "summary": True}
+        lanes = [{"selected_root": str(root)} for root in (picked, other)]
+        with patch.object(host, "try_connect", return_value=(FakeBrokerClient({"ok": True, "lanes": lanes}), None)):
+            status = self.status(request)
+        self.assertTrue(status["ok"], status)
+        self.assertEqual(list(self.registry.load()["games"]), [identifier])
+
+        picked.rename(picked.with_name("Away"))
+        with patch.object(jobs, "for_games", return_value={identifier: {"state": "running"}}):
+            self.assertEqual(self.status(request)["code"], "UNAVAILABLE")
+        missing = self.status(request)
+        self.assertEqual(missing["code"], "NO_GAME")
+        self.assertTrue(missing["summary"])

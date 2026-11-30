@@ -24,7 +24,7 @@ import uuid
 from pathlib import Path
 
 from ..system import paths
-from . import game_card, licence, organization
+from . import game_card, licence, organization, shelf_reads
 from .project import GAME_FILES, ROM_STEM, _json, canonical_rom, file_sha256, project_file, project_title
 
 # What a publish with the source adds: the folders below and the project's .gbsproj.
@@ -90,7 +90,7 @@ def game_rom(root: Path) -> str:
 def state(root: Path, name: str) -> dict:
     """One of the game's records in ``.hermretro/`` ({} when it is missing or unreadable)."""
     try:
-        data = json.loads((Path(root) / STATE_DIR / name).read_text(encoding="utf-8"))
+        data = json.loads(shelf_reads.read_text(Path(root) / STATE_DIR / name))
     except (OSError, ValueError, RecursionError):
         return {}
     return data if isinstance(data, dict) else {}
@@ -137,6 +137,43 @@ def new_identity(root: Path, *, fresh_changelog: bool = True) -> str:
 
 
 # -- keeping the layout -------------------------------------------------------------------
+
+
+def needs_migration(root: Path) -> bool:
+    """Whether a library game still needs the managed layout supplied by ensure."""
+    card = game_card.load(root)
+    identity = game_identity(root)
+    if project_file(root) is None:
+        carried = card.get("id")
+        return identity is None and isinstance(carried, str) and bool(ID_PATTERN.match(carried))
+    if not card and (root / game_card.CARD_FILE).exists():
+        return False  # an unreadable card is reported by check
+    version = card.get("gameVersion")
+    return (
+        identity is None
+        or card.get("id") != identity
+        or not (isinstance(version, str) and VERSION_PATTERN.match(version))
+        or card_format(card) is None
+        or card.get("rom") != canonical_rom(root)
+        or not (root / "CHANGELOG.md").exists()
+        or _needs_ignore_migration(root)
+        or (licence.chosen(card) is not None and not os.path.lexists(root / licence.LICENSE_FILE))
+    )
+
+
+def _needs_ignore_migration(root: Path) -> bool:
+    path = root / ".gitignore"
+    if path.is_symlink():
+        return False
+    try:
+        text = shelf_reads.read_text(path)
+    except FileNotFoundError:
+        return True
+    except (OSError, ValueError):
+        return False
+    if text.split("\n", 1)[0] in MARKERS:
+        return text != gitignore(root)
+    return not _ignores_scratch(text)
 
 
 @game_card.locked
@@ -259,9 +296,13 @@ def _ignore_scratch(path: Path) -> bool:
         text = path.read_text(encoding="utf-8")
     except (OSError, ValueError):
         return False
-    if any(line.strip().lstrip("!").strip("/") == "scratch" for line in text.splitlines()):
+    if _ignores_scratch(text):
         return False
     return write_text(path, text + ("\n" if text and not text.endswith("\n") else "") + "/scratch/\n")
+
+
+def _ignores_scratch(text: str) -> bool:
+    return any(line.strip().lstrip("!").strip("/") == "scratch" for line in text.splitlines())
 
 
 def replaceable(path: Path) -> bool:

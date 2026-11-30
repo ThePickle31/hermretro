@@ -78,6 +78,7 @@ function SideEmulator({ ctx, initialGame, paneId }) {
   })
   const lastCheck = useRef({ checking, tick })
   const gone = buildStatus.data?.code === 'NO_GAME'
+  const checkedMissing = buildStatus.data?.summary === true
   // A game whose ROM is gone (Delete Game) has nothing to play: its player is read again (the frame unloads and the
   // player's answer says why), and again once it has a ROM.
   const empty = Boolean(buildStatus.data?.game) && !buildStatus.data.game.webExport
@@ -88,6 +89,13 @@ function SideEmulator({ ctx, initialGame, paneId }) {
   // A game gone from the library closes its tab, unless the shelf lists it as away while a change moves its folder.
   useEffect(() => {
     if (!gone) {
+      return undefined
+    }
+    if (checkedMissing && !buildStatus.isError && !buildStatus.isFetching) {
+      sideTabs.get(gameId)?.()
+      return undefined
+    }
+    if (checkedMissing) {
       return undefined
     }
 
@@ -106,7 +114,7 @@ function SideEmulator({ ctx, initialGame, paneId }) {
     return () => {
       stopped = true
     }
-  }, [gone])
+  }, [gone, checkedMissing, buildStatus.isError, buildStatus.isFetching])
 
   useEffect(() => {
     const previous = lastCheck.current

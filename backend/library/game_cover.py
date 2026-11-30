@@ -4,11 +4,14 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import os
 import struct
 import zlib
 from functools import lru_cache
 from pathlib import Path
 from stat import S_ISREG
+
+from .shelf_reads import stamp
 
 COVER_FILE = "cover.png"
 COVER_WIDTH, COVER_HEIGHT = 160, 144
@@ -261,7 +264,7 @@ def _cover(root: Path, strict: bool) -> dict | None:
     """``check_cover`` of the project's cover (None when there is no cover file); ``strict`` also refuses one
     copied unchanged from the game's assets."""
     if not strict:
-        cover, _ = _display_cover(root)
+        cover = _display_cover(root, _cached_cover_result)
         return dict(cover) if cover is not None else None
     path = cover_path(root)
     if not path.is_file():
@@ -284,26 +287,42 @@ def cover_problem(root: Path, strict: bool = True) -> str | None:
     return None if cover["ok"] else cover["problem"]
 
 
+@lru_cache(maxsize=1024)
+def _cached_cover_result(path: Path, revision: tuple) -> dict:
+    if revision[-1] > MAX_COVER_BYTES:
+        return _size_problem(revision[-1])
+    return _check_cover_bytes(_cover_bytes(path, revision))
+
+
 @lru_cache(maxsize=128)
-def _cached_display_cover(path: Path, stamp: tuple) -> tuple[dict, str | None]:
-    result, data = _read_cover(path, stamp[-1])
-    url = "data:image/png;base64," + base64.b64encode(data).decode("ascii") if result["ok"] else None
-    return result, url
+def _cached_display_cover(path: Path, revision: tuple) -> str | None:
+    if not _cached_cover_result(path, revision)["ok"]:
+        return None
+    return "data:image/png;base64," + base64.b64encode(_cover_bytes(path, revision)).decode("ascii")
 
 
-def _display_cover(root: Path) -> tuple[dict | None, str | None]:
+def _cover_bytes(path: Path, revision: tuple) -> bytes:
+    with path.open("rb") as handle:
+        if stamp(os.fstat(handle.fileno())) != revision:
+            raise OSError("The cover changed.")
+        data = handle.read(MAX_COVER_BYTES + 1)
+        if stamp(os.fstat(handle.fileno())) != revision:
+            raise OSError("The cover changed.")
+    return data
+
+
+def _display_cover(root: Path, read):
     path = cover_path(root)
     try:
         info = path.stat()
         if S_ISREG(info.st_mode):
             # Replacement and in-place edits invalidate both the card decision and its displayed image.
-            stamp = (info.st_dev, info.st_ino, info.st_mtime_ns, info.st_ctime_ns, info.st_size)
-            return _cached_display_cover(path, stamp)
+            return read(path, stamp(info))
     except OSError:
         pass
-    return None, None
+    return None
 
 
 def cover_data_url(root: Path) -> str | None:
     """The cover as a data URL when it is valid for the shelf."""
-    return _display_cover(root)[1]
+    return _display_cover(root, _cached_display_cover)
