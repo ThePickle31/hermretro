@@ -231,6 +231,24 @@ test("a recording that reaches its duration finishes on its own", async (t) => {
   await pin("recording-duration");
 });
 
+test("a stop that arrives after the recording ended leaves the preview running", async (t) => {
+  const { helper, transcript, call, pin, connect, process, device } = await session(t, { nodes: [videoNode(0)] });
+  await connect();
+  await call("stop_recording");
+  await call("start_recording", { durationMs: 1000, captureId: CAPTURE });
+  await process("recording").packet();
+  await until(() => transcript.some((item) => item.event?.event === "recording_finished"), "the recording's end");
+  await until(() => helper.connection === "connected" && device.launched.at(-1).purpose === "preview", "the preview");
+  const preview = process("preview");
+  await call("stop_recording");
+  assert.equal(helper.connection, "connected");
+  assert.equal(process("preview"), preview);
+  await preview.frame();
+  await call("status");
+  await call("close");
+  await pin("recording-late-stop");
+});
+
 test("a recording whose process or device fails before its first frame is recorded as failed", async (t) => {
   const on = {};
   const { helper, device, call, pin, connect } = await session(t, { nodes: [videoNode(0)], on });
