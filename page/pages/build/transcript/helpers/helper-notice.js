@@ -12,7 +12,8 @@ export function HelperNotice({ notice, at, stored }) {
     className: 'cs-b-hp-group cs-b-hp-notice',
     children: jsx(HelperRow, {
       card: false,
-      helper: { status: notice.outcome, title, tail: [] },
+      // The helper it is about (a batch's first) gives its face.
+      helper: { model: notice.helper?.model ?? null, status: notice.outcome, title, tail: [] },
       line: notice.line ?? '',
       now: 0,
       onOpen: notice.helper && stored ? () => openHelperPanel(stored, notice.helper) : null,

@@ -9,6 +9,9 @@ stopped mid-update does not keep the game shut); while one lasts the broker does
 ``BUSY``, retirement waits, the idle exit waits), and a retiring broker takes no new one (``RESTARTING``). Releasing it closes the worker of any conversation that opened the
 game meanwhile and forgets its selection, so the next call opens the new files. ``refuse_held`` runs before every
 tool call. Stdlib only and no Hermes imports: the broker runs as ``python -m backend.broker``.
+
+A saved selection can coexist with an unselected diagnostic worker. Once its calls settle, a hold can proceed,
+keeping the saved root visible until release so no project call reopens it during the update.
 """
 
 from __future__ import annotations
@@ -16,7 +19,7 @@ from __future__ import annotations
 import os
 import time
 
-from .lane import Denied
+from .lane import Denied, Lane
 
 HOLD_SECONDS = 600
 BUSY = (
@@ -25,6 +28,10 @@ BUSY = (
 
 
 FLASHING = "This game is being installed on your Chromatic. Wait for it to finish, then try again. Nothing was changed."
+
+
+def _parked_selection(lane: Lane, root: str) -> bool:
+    return lane.selection_pending and lane.selected_root == root and lane.engine_workspace != root
 
 
 class HoldsMixin:
@@ -57,13 +64,17 @@ class HoldsMixin:
             for lane in self.lanes.values():
                 if root not in (lane.selected_root, lane.engine_workspace):
                     continue
-                if lane.inflight or (lane.engine and lane.engine.alive()):
+                parked = _parked_selection(lane, root)
+                live = lane.engine is not None and lane.engine.alive()
+                if lane.inflight or (live and (not parked or lane.engine.unconfirmed())):
                     raise Denied(
                         "GAME_BUSY",
                         "This game is open in a conversation. Stop editing it (or wait until that chat is idle and "
                         "its worker has closed), then update it.",
                     )
-                self._forget_selection(lane)  # a worker that is gone: its selection would point at the old files
+                if not parked:
+                    self._forget_selection(lane)
+                # A parked root must remain visible to refuse_held until the swap is finished.
             held[root] = time.monotonic() + seconds
         self.trace(event="game_held", root_name=os.path.basename(root))
 
@@ -75,26 +86,50 @@ class HoldsMixin:
                 if lane.engine_workspace == root and not lane.inflight and self.rom_only_root(lane) != root
             ]
         for lane in detached:  # outside the table lock: closing takes the lane's start lock first
-            self.close_lane_engine(lane, "game no longer this conversation's")
-            lane.engine_workspace = lane.rom_workspace = None
+            with lane.start_lock:
+                with self.table_lock:
+                    if (
+                        self.lanes.get(lane.owner) is not lane
+                        or lane.inflight
+                        or lane.engine_workspace != root
+                        or self.rom_only_root(lane) == root
+                    ):
+                        continue
+                self.close_lane_engine(lane, "game no longer this conversation's")
+                lane.engine_workspace = lane.rom_workspace = None
 
     def _release_hold(self, root: str) -> None:
         with self.table_lock:
-            self._live_holds().pop(root, None)
+            until = self._live_holds().get(root)
             stale = [
                 lane
                 for lane in self.lanes.values()
-                if root in (lane.selected_root, lane.engine_workspace) and not lane.inflight
+                if root in (lane.selected_root, lane.engine_workspace)
+                and not _parked_selection(lane, root)
+                and not lane.inflight
             ]
-            for lane in stale:
-                self._forget_selection(lane)
         for lane in stale:  # a worker that opened the game while it was held has the old files loaded
-            self.close_lane_engine(lane, "game updated")
+            with lane.start_lock:
+                with self.table_lock:
+                    if (
+                        self.lanes.get(lane.owner) is not lane
+                        or lane.inflight
+                        or _parked_selection(lane, root)
+                        or root not in (lane.selected_root, lane.engine_workspace)
+                    ):
+                        continue
+                    self._forget_selection(lane)
+                self.close_lane_engine(lane, "game updated")
+        with self.table_lock:
+            held = self._live_holds()
+            if held.get(root) == until:
+                # These workers never opened the game. Invalidate the old descriptor before reopening admission,
+                # including a lane with a call still reserved from when the game was held.
+                for lane in self.lanes.values():
+                    if _parked_selection(lane, root):
+                        self._forget_selection(lane)
+                held.pop(root, None)
         self.trace(event="game_released", root_name=os.path.basename(root))
-
-    def _forget_selection(self, lane) -> None:
-        self._release_root(lane)
-        lane.selected_root = lane.selected_project_path = None
 
     def refuse_held(self, lane, target: str | None) -> None:
         """Refuse a tool call that would reach a held game: the one this conversation has open, or the one it opens."""

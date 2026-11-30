@@ -353,6 +353,7 @@ export class WebPreviewService {
         capability,
         status,
         platform: this.#platform,
+        requests: 0,
         stateWrites: new Set(),
         acceptingStateRequests: true,
         flash: this.#flash,
@@ -413,6 +414,35 @@ export class WebPreviewService {
     return this.#serialize(async () => {
       const previous = await pending;
       return this.#active ? this.#stopActive() : (previous ?? this.#stopActive());
+    });
+  }
+  async stopIfIdle(workerBusy = () => false) {
+    return this.#serialize(async () => {
+      if (workerBusy()) return false;
+      const active = this.#active;
+      if (!active) return true;
+      const players = active.annotations?.players;
+      if (
+        !players ||
+        !active.acceptingStateRequests ||
+        active.status.closureState !== "open" ||
+        active.requests ||
+        (active.lastBrowserRequest !== undefined && performance.now() - active.lastBrowserRequest < 120_000) ||
+        active.stateWrites.size ||
+        active.captureUpload ||
+        players.status().length ||
+        players.input.blocking
+      )
+        return false;
+      if (players.recording && !players.recording.forgetIdleViews()) return false;
+      // Stop new HTTP requests before the first await in the close, even for routes that only read files.
+      active.idleClosing = true;
+      try {
+        const result = await this.#stopActive();
+        return result.closed === true;
+      } finally {
+        active.idleClosing = false;
+      }
     });
   }
   async #serialize(operation) {

@@ -85,6 +85,13 @@ export async function serveAsset(request, response, active) {
     reject(response, 403, "Forbidden");
     return;
   }
+  if (active.idleClosing) {
+    reject(response, 503, "The preview is closing");
+    return;
+  }
+  active.lastBrowserRequest = performance.now();
+  active.requests++;
+  response.once("close", () => active.requests--);
   const foldedRelative = relative.toLowerCase();
   if (foldedRelative === DEVICE_VIEW_MOUNT || foldedRelative.startsWith(`${DEVICE_VIEW_MOUNT}${path.sep}`)) {
     const projectRoot = active.annotations?.projectRoot;
