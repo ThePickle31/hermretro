@@ -1,13 +1,15 @@
 import { MONO } from '#shared/styles/tokens.js'
 
+const GROUND_FALLBACK = '96px' // the platformer's two tiles at 2×, before its layer mounts
+
 export const CART_SHELF_CSS = `
 /* New Game shelf: the games being worked on, standing on the level's floor (--cs-at-ground, from the platformer background) */
 .cs-b-attract > .cs-b-shelf, .cs-b-attract > .cs-b-shelf-probe { position: absolute; }
 .cs-b-shelf-probe { height: 0; width: 0; }
 .cs-b-attract { --cs-b-cap: 38px; }
 /* the cartridges' bottoms on the ground's top; their captions hang below it, over the ground, at a fixed height */
-.cs-b-shelf { align-items: flex-end; bottom: calc(var(--cs-at-ground, 48px) - var(--cs-b-cap)); display: flex; gap: 26px; left: 50%; pointer-events: none; transform: translateX(-50%); }
-.cs-b-attract:has(> .cs-b-shelf) .cs-b-new { padding-bottom: calc(var(--cs-at-ground, 48px) + 140px); }
+.cs-b-shelf { align-items: flex-end; bottom: calc(var(--cs-at-ground, ${GROUND_FALLBACK}) - var(--cs-b-cap)); display: flex; gap: 26px; left: 50%; pointer-events: none; transform: translateX(-50%); }
+.cs-b-attract:has(> .cs-b-shelf) .cs-b-new { padding-bottom: calc(var(--cs-at-ground, ${GROUND_FALLBACK}) + 140px); }
 /* the form's menus (the model picker) open over the shelf: the form comes forward only while one is open, so the
    cartridges stay clickable the rest of the time */
 .cs-b-attract:has(.cs-b-mp-pop) > .cs-b-new { z-index: 2; }

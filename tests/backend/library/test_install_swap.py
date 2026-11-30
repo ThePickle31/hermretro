@@ -47,6 +47,16 @@ class Reserving(SwapCase):
         with install_swap.reserve(self.root, mock.Mock()):
             pass  # the id lock was released
 
+    def test_a_game_away_between_another_changes_renames_is_busy(self):
+        away = self.root.with_name("away")
+        self.root.rename(away)  # another update has it in its change's folder for an instant
+        workers = mock.Mock()
+        with self.assertRaises(SwapError) as busy, install_swap.reserve(self.root, workers):
+            pass
+        self.assertEqual(busy.exception.code, "GAME_BUSY")
+        workers.hold.assert_not_called()
+        self.assertFalse((self.games / install_locks.STATE / "unknown.lock").exists())
+
 
 class Replacing(SwapCase):
     def test_the_users_folders_merge_and_conflicts_keep_both_copies(self):

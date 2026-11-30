@@ -3,8 +3,8 @@ import { DEVICE_COLORS, DEVICE_RAIL_ORDER } from "./device-colors.js";
 export const DEVICE_COLOR_KEY = "codex-gb-studio:device-color:v1";
 /**
  * The player view's device colors on `root`: the rail of finishes, the handheld's image in the one chosen (decoded
- * before it is shown, remembered in the browser's storage) and the page painted in its colors, with the message when
- * one cannot load. `make` is the view's way of making elements (view-elements.js).
+ * before it is shown, remembered in the browser's storage) and the page painted in its colors while the emulator is
+ * shown, with the message when one cannot load. `make` is the view's way of making elements (view-elements.js).
  */
 export function mountColorRail(root, make) {
   const { element, icon, button } = make;
@@ -56,11 +56,10 @@ export function mountColorRail(root, make) {
   }
   const paintColor = () => {
     root.dataset.deviceColor = selectedColor.id;
-    for (const [name, value] of [
-      ["--cgv-background", selectedColor.background],
-      ["--cgv-ink", selectedColor.ink],
-    ]) {
-      doc.body.style.setProperty(name, value);
+    // The live view paints the page in its own colors while it is shown; the emulator's come back with restore().
+    if (root.dataset.source !== "device") {
+      doc.body.style.setProperty("--cgv-background", selectedColor.background);
+      doc.body.style.setProperty("--cgv-ink", selectedColor.ink);
     }
     for (const swatch of Array.from(colors.children)) {
       swatch.setAttribute("aria-pressed", String(swatch.getAttribute("data-device-color") === selectedColor.id));

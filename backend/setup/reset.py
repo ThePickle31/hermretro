@@ -14,7 +14,7 @@ from contextlib import closing
 from pathlib import Path
 
 from ..hermes import api as hermes_api
-from ..library import UPDATE_FILES, Registry, SwapError, changes_paused
+from ..library import UPDATE_FILES, Registry, SwapError, changes_paused, clear_install_reviews, install_review_bytes
 from ..player import DEMO_ID, captures_paused
 from ..system import paths
 from ..system.capture_staging import cancel_copies
@@ -234,7 +234,7 @@ def plan(data: Path) -> dict:
         "ok": True,
         "parts": {
             "games": {
-                "bytes": _bytes(*_places("games", data)),
+                "bytes": _bytes(*_places("games", data)) + install_review_bytes(),
                 "count": len(_game_roots()),
             },
             "history": {"bytes": _bytes(*_places("history", data))},
@@ -326,8 +326,16 @@ def clear(part: str, data: Path, homes: list[Path]) -> dict:
     if part == "games":
         # No install, update, go back, publish or update check runs while the games go, and none starts.
         try:
-            with changes_paused(), captures_paused():
-                return _clear_stages(part, data)
+            with changes_paused():
+                with captures_paused():
+                    result = _clear_stages(part, data)
+                if not result["ok"]:
+                    return result
+                reviewed_bytes, left = clear_install_reviews()
+                removed = result["removed_bytes"] + reviewed_bytes
+                return (
+                    _partly_removed(left, removed, partly=removed > 0) if left else {**result, "removed_bytes": removed}
+                )
         except SwapError as busy:
             return {"ok": False, "code": busy.code, "error": busy.message}
     if part == "logs":
@@ -360,11 +368,15 @@ def _clear_stages(part: str, data: Path) -> dict:
         left = [place for place in stage if place.exists() or place.is_symlink()]
         removed += before - _bytes(*left)
         if left:
-            return {
-                "ok": False,
-                "code": "PARTLY_REMOVED",
-                "error": f"{len(left)} of its files or folders could not be deleted, such as {left[0]}.",
-                "removed_bytes": removed,
-                "partly": removed > 0 or len(left) < len(stage),
-            }
+            return _partly_removed(left, removed, partly=removed > 0 or len(left) < len(stage))
     return {"ok": True, "removed_bytes": removed}
+
+
+def _partly_removed(left: list[Path], removed: int, *, partly: bool) -> dict:
+    return {
+        "ok": False,
+        "code": "PARTLY_REMOVED",
+        "error": f"{len(left)} of its files or folders could not be deleted, such as {left[0]}.",
+        "removed_bytes": removed,
+        "partly": partly,
+    }
