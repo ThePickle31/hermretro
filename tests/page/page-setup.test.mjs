@@ -288,6 +288,7 @@ await runScenario(async ({ act, createRoot, dom, scenario, page, root, render, s
   await click('Game toolchain')
   scenario.byMethod['plugin.hermretro.remove_tools'] = () => ({ ok: true, removed_bytes: 2_400_000_000, root: '/h/hermretro/.cache' })
   scenario.calls.length = 0
+  scenario.reset.length = 0
   await click('Remove downloaded tools')
   check('Remove downloaded tools asks first and says the games stay', () => {
     shows(/Delete the downloaded tools\? Your games stay/)
