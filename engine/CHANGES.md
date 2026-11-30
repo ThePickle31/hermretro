@@ -20,9 +20,9 @@ holds every change since ModRetro's 1.0.34.
 
 ## 2.0.45
 
-- src/tool-domains/playtest.js: emulator_clip's description says what holds for each kind of clip: one interval is
-  downsampled evenly to maxFrames, and only montage cuts need exact endpoints, are never downsampled and are held to
-  the 60 seconds of game time (it said all three of every clip)
+- src/tool-domains/playtest.js: emulator_clip's description says what holds for each kind of clip: both are held to
+  maxFrames; one interval, from boot completion by default, is downsampled evenly to it, and only montage cuts need
+  exact endpoints, are never downsampled and are held to the 60 seconds of game time (it said all three of every clip)
 
 ## 2.0.44
 
