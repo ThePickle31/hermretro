@@ -17,7 +17,7 @@ from ..hermes import api as hermes_api
 from ..library import UPDATE_FILES, Registry, SwapError, changes_paused, clear_install_reviews, install_review_bytes
 from ..player import DEMO_ID, captures_paused
 from ..system import paths
-from ..system.capture_staging import cancel_copies
+from ..system.capture_staging import cancel_copies, directory_identity
 from . import downloads, studio_profile, trees
 
 # `links` is no choice of its own: after the studio profile (and its chats) is deleted, the games let go of them.
@@ -109,12 +109,21 @@ def _log_files() -> list[Path]:
 
 
 def _capture_folders(data: Path) -> list[Path]:
-    # Resolve the configured library's parent the same way the demo capture writer does.
-    library = paths.library_dir()
-    library = library.parent.resolve() / library.name
-    captures = library / CAPTURES
-    demo = [captures / DEMO_ID] if _real_folder(library) and _real_folder(captures) else []
+    # The library's captures/ holds the demo cartridge's (player.demo_captures_root), and only that folder is ours.
+    demo = [folder / DEMO_ID for folder in _in_library(CAPTURES) if _real_folder(folder)]
     return [data / "frames", *demo, *(root / CAPTURES for root in _own_games())]
+
+
+def _cancel_log_copies(place: Path) -> None:
+    library = paths.library_dir()
+    if place != library / CAPTURES / DEMO_ID:
+        cancel_copies(place)
+        return
+    # Keep the configured path for removal. Resolve its parent only for receipt cleanup once the demo is reachable.
+    parent = directory_identity(place.parent)
+    if parent is not None and directory_identity(place) is not None:
+        canonical = Path(os.path.realpath(library.parent, strict=True)) / library.name
+        cancel_copies(canonical / CAPTURES / DEMO_ID, root_identity=parent)
 
 
 def _chat_ids() -> list[str]:
@@ -365,7 +374,7 @@ def _clear_stages(part: str, data: Path) -> dict:
             # Keep going if a copy cannot be cancelled. Removal below accounts for what remains.
             with suppress(OSError):
                 if part == "logs":
-                    cancel_copies(place)
+                    _cancel_log_copies(place)
                 elif part == "games" and stage is stages[0]:
                     cancel_copies(place / CAPTURES)
             _remove(place)

@@ -192,7 +192,7 @@ class Reset(unittest.TestCase):
         expected = reset.plan(self.data)["parts"]["logs"]["bytes"] - recording.stat().st_size
         remove = reset._remove
 
-        def cancel(place):
+        def cancel(place, **options):
             if place == destination:
                 raise OSError(errno.EROFS, "Read-only filesystem")
 
@@ -356,6 +356,15 @@ class Reset(unittest.TestCase):
         reset.clear("logs", self.data, [])
         self.assertFalse((library / CAPTURES_DEMO).exists())
         self.assertTrue((library / "captures" / "mine.txt").is_file())
+
+    def test_logs_leave_demo_captures_when_the_configured_path_is_unreachable(self):
+        owned = write(self.places.home / "library" / CAPTURES_DEMO, 4)
+        configured = self.places.home / "absent" / ".." / "library"
+        self.assertFalse(configured.exists())
+        with mock.patch.dict(os.environ, {"HERMRETRO_LIBRARY_DIR": str(configured)}):
+            answer = reset.clear("logs", self.data, [])
+        self.assertTrue(answer["ok"], answer)
+        self.assertTrue(owned.is_file())
 
     def test_a_linked_games_list_never_says_what_to_delete(self):
         library = self.places.home / "library"
