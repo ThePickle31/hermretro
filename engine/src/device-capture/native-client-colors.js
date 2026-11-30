@@ -1,7 +1,8 @@
 /// <reference lib="dom" />
 // The capture page's device colors: the finish drawn around the live view, chosen from the skin buttons once its
 // artwork has loaded, painted on the page while it is shown, and remembered in this browser.
-import { DEVICE_COLORS, DEVICE_COLOR_KEY } from "../web-annotations/view.js";
+import { DEVICE_COLORS } from "../web-annotations/device-colors.js";
+import { DEVICE_COLOR_KEY } from "../web-annotations/view-colors.js";
 /**
  * The colors in the view's `element(id)`s, their artwork from the session's view at `base`. `shown()` says whether the
  * page may paint its own colors now.

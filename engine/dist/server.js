@@ -53463,6 +53463,13 @@ var ANNOTATION_FILES = [
   "targets.js",
   "player.js",
   "view.js",
+  "view-colors.js",
+  "view-elements.js",
+  "view-history.js",
+  "view-styles.js",
+  "control-tooltips.js",
+  "dialog-styles.js",
+  "icons.js",
   "device-colors.js",
   "save-state.js",
   "input.js",
@@ -54732,7 +54739,7 @@ var DEVICE_COLORS = [
   { id: "bubblegum", name: "Bubblegum", background: "#ecafc6", ink: "#27272b" }
 ];
 
-// src/web-annotations/view.js
+// src/web-annotations/dialog-styles.js
 var DIALOG_STYLES = `
 .cgv-dialog { box-sizing: border-box; position: fixed; inset: 0; margin: auto; width: min(420px, calc(100vw - 32px)); height: fit-content; max-height: calc(100svh - 32px); overflow: auto; overscroll-behavior: contain; padding: 20px; border: 0; border-radius: 16px; background: #fff; color: #27272b; box-shadow: 0 18px 60px #0003; font: 14px/21px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; text-align: left; }
 .cgv-dialog[open] { display: flex; flex-direction: column; gap: 16px; }
@@ -54763,6 +54770,8 @@ var DIALOG_STYLES = `
 .cgv-dialog progress { display: block; width: 100%; height: 4px; margin: 10px 0 0; border: 0; border-radius: 4px; overflow: hidden; accent-color: #27272b; }
 @media(max-width: 360px) { .cgv-dialog { padding: 16px; } }
 `;
+
+// src/web-annotations/icons.js
 var ICONS = {
   codex: "M335.138 180.542C360.055 180.543 382.615 190.639 398.949 206.963C406.406 204.969 414.243 203.906 422.329 203.906C472.182 203.906 512.596 244.32 512.596 294.172C512.596 302.258 511.531 310.096 509.537 317.553C525.862 333.887 535.959 356.446 535.959 381.364C535.959 423.131 507.591 458.272 469.072 468.573C458.771 507.091 423.631 535.458 381.864 535.458C356.947 535.458 334.386 525.362 318.052 509.038C310.596 511.032 302.758 512.097 294.673 512.097C244.82 512.097 204.406 471.682 204.406 421.829C204.406 413.743 205.469 405.905 207.464 398.448C191.139 382.114 181.043 359.555 181.043 334.638C181.043 292.871 209.41 257.73 247.929 247.429C258.23 208.91 293.371 180.543 335.138 180.542ZM289.683 302.379C285.942 295.618 277.426 293.17 270.665 296.911C263.903 300.652 261.455 309.167 265.196 315.928L289.852 360.486L265.33 402.843C261.458 409.531 263.741 418.091 270.428 421.963C277.116 425.835 285.678 423.553 289.55 416.865L316.43 370.433L316.745 369.869C319.79 364.186 319.857 357.367 316.922 351.626L316.618 351.056L289.683 302.379ZM370.927 394.745C363.2 394.745 356.935 401.01 356.935 408.738C356.935 416.466 363.2 422.731 370.927 422.731H437.612C445.34 422.731 451.605 416.465 451.605 408.738C451.605 401.01 445.34 394.745 437.612 394.745H370.927Z",
   play: "m8 5 11 7-11 7Z",
@@ -57842,7 +57851,10 @@ var ASSETS = [
   "web-annotations/recording-protocol.js",
   "web-annotations/native.js",
   "web-annotations/targets.js",
-  "web-annotations/view.js",
+  "web-annotations/control-tooltips.js",
+  "web-annotations/dialog-styles.js",
+  "web-annotations/icons.js",
+  "web-annotations/view-colors.js",
   "web-annotations/device-colors.js"
 ];
 var NativeCaptureView = class {

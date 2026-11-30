@@ -1,6 +1,6 @@
 /// <reference lib="dom" />
 import { copyFlashFailureDetails } from "./flash-diagnostics.js";
-import { DIALOG_STYLES } from "./view.js";
+import { DIALOG_STYLES } from "./dialog-styles.js";
 class DeviceRequestRejected extends Error {}
 class PreviewConnectionError extends Error {}
 const journalAccessMessage = "Installation history is unavailable. Open Setup for help.";

@@ -1,4 +1,6 @@
-import { DEVICE_COLORS, DIALOG_STYLES, ICONS } from "../web-annotations/view.js";
+import { DEVICE_COLORS } from "../web-annotations/device-colors.js";
+import { DIALOG_STYLES } from "../web-annotations/dialog-styles.js";
+import { ICONS } from "../web-annotations/icons.js";
 export const DEVICE_CAPTURE_IMAGES = DEVICE_COLORS.map(
   (color) => `assets/devices/chromatic-${color.id}.${color.id === "supply-co" ? "png" : "webp"}`,
 );

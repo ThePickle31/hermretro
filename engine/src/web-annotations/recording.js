@@ -2,7 +2,7 @@
 import { RecordingController } from "./recording-controller.js";
 import { parseRecordingSaved } from "./recording-protocol.js";
 import { mountPreviewErrorDialog } from "./error-dialog.js";
-import { ICONS } from "./view.js";
+import { ICONS } from "./icons.js";
 const MAX_BYTES = 128 * 1024 * 1024;
 const MAX_VISIBILITY_CHANGES = 256;
 const stamp = () => ({ utc: new Date().toISOString(), monotonicMs: performance.now() });

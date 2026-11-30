@@ -1,6 +1,6 @@
 /// <reference lib="dom" />
 import { parseRecordingDiagnostics } from "./recording-protocol.js";
-import { DIALOG_STYLES } from "./view.js";
+import { DIALOG_STYLES } from "./dialog-styles.js";
 const problems = {
   "device-capture": ["Device capture needs attention", "The capture action could not finish. Copy the error for help."],
   screenshot: ["Screenshot unavailable", "The game screenshot could not be captured. Try again."],
