@@ -3,7 +3,7 @@ the jobs that carry the long ones. Declared in ``rpcs.py``; each answers only in
 elsewhere), so a job, its history and its chat all live in that profile, and never raises.
 
     game_inspect {link}                                        what the link holds (``installs.inspect``), synchronous
-    game_install {requestId, source, commit, mode, title, identity, holder?, choice?, expect?}   a job
+    game_install {requestId, source, commit, mode, title, identity, holder?, choice?, expect?, conflict?}   a job
     game_update {requestId, id, choice?, expect?, repair?}                                       a job
     game_go_back {requestId, id, choice?, expect?}                                               a job
     game_updates {}                                            check the downloaded games that are due
@@ -13,8 +13,20 @@ elsewhere), so a job, its history and its chat all live in that profile, and nev
 from __future__ import annotations
 
 from ..hermes import host
-from . import game_workers, install_steps, install_updates, installs, jobs, layout
+from ..system import paths
+from . import (
+    delete_rpcs,
+    deletion,
+    game_workers,
+    install_conflict,
+    install_steps,
+    install_updates,
+    installs,
+    jobs,
+    layout,
+)
 from .games import valid_id
+from .install_conflict import Conflict
 from .install_git import is_commit
 from .installs import InstallError
 from .studio_rpcs import answered, bad, broadcast, game_param, game_root, request_id, started
@@ -52,6 +64,9 @@ def rpc_game_install(params: dict) -> dict:
     if holder is not None and not valid_id(holder):
         return bad("holder is the library id of the installed game.")
     choice, expect = _choice(params)
+    conflict = _conflict(params)
+    if conflict is not None and holder is not None:
+        return bad("An update has no conflict to choose about.")
     intent = {
         "kind": "install" if holder is None else "update",
         "game": identity if holder is None else holder,
@@ -62,12 +77,13 @@ def rpc_game_install(params: dict) -> dict:
         "holder": holder,
         "choice": choice,
         "expect": expect,
+        "conflict": params.get("conflict"),
     }
 
     def run(job):
         options = {"workers": game_workers.BrokerWorkers(), "registry": host._registry(), "step": job.step}
         if holder is None:
-            return installs.install(source, commit, mode=mode, identity=identity, **options)
+            return installs.install(source, commit, mode=mode, identity=identity, conflict=conflict, **options)
         return installs.update(
             game_root(holder), source=source, commit=commit, mode=mode, choice=choice, expect=expect, **options
         )
@@ -137,6 +153,40 @@ def _choice(params: dict) -> tuple[str | None, dict | None]:
     if choice is not None and choice != "keep_mine" and expect is None:
         raise InstallError("BAD_PARAMS", "A choice is sent with the expect it was asked with.")
     return choice, expect
+
+
+def _conflict(params: dict) -> Conflict | None:
+    """The user's choice about the game they already have from another source: ``conflict`` is ``{choice: "rename",
+    holder}`` or ``{choice: "overwrite", holder, revision}`` (``revision``: the Delete plan of ``holder`` the user
+    confirmed, so a game that changed since is refused)."""
+    asked = params.get("conflict")
+    if asked is None:
+        return None
+    if not isinstance(asked, dict) or asked.get("choice") not in install_conflict.CHOICES:
+        raise InstallError("BAD_PARAMS", f"conflict's choice is one of {', '.join(install_conflict.CHOICES)}.")
+    holder = asked.get("holder")
+    if not valid_id(holder):
+        raise InstallError("BAD_PARAMS", "conflict's holder is the library id of the game you have.")
+    if asked["choice"] == "rename":
+        return Conflict("rename", holder)
+    revision = asked.get("revision")
+    if not isinstance(revision, str) or not revision:
+        raise InstallError("BAD_PARAMS", "Overwrite what the plan showed: its revision.")
+
+    def trash(root, step):
+        return deletion.delete(
+            holder,
+            root,
+            "everything",
+            revision,
+            registry=host._registry(),
+            workers=game_workers.BrokerWorkers(),
+            games=paths.games_dir(),
+            home_of=delete_rpcs.home_of,
+            step=step,
+        )
+
+    return Conflict("overwrite", holder, trash)
 
 
 # -- what the shelf shows of them -----------------------------------------------------------------

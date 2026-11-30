@@ -14,7 +14,7 @@ from . import deletion, game_workers
 from .studio_rpcs import answered, bad, game_param, game_root, request_id, started
 
 
-def _home_of(profile) -> Path:
+def home_of(profile) -> Path:
     """The profile home of a binding's profile identity (its plugin data folder); this profile's for none."""
     identity = Path(profile) if isinstance(profile, str) and profile else host._data_dir()
     return identity.parents[1]
@@ -26,7 +26,7 @@ def rpc_game_delete(params: dict) -> dict:
     if action == "plan":
         root = game_root(game)
         registry = host._registry()
-        return {"ok": True, **deletion.plan(game, root, registry.load(), games=paths.games_dir(), home_of=_home_of)}
+        return {"ok": True, **deletion.plan(game, root, registry.load(), games=paths.games_dir(), home_of=home_of)}
     if action != "delete":
         return bad("action is plan or delete.")
     request, part, revision = request_id(params), params.get("part"), params.get("revision")
@@ -45,7 +45,7 @@ def rpc_game_delete(params: dict) -> dict:
             registry=host._registry(),
             workers=game_workers.BrokerWorkers(),
             games=paths.games_dir(),
-            home_of=_home_of,
+            home_of=home_of,
             step=job.step,
         )
 

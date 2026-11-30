@@ -375,8 +375,8 @@ instead of throwing.
 | `builds` | `{ game, stored? }` | `{ ok, builds[] }` newest first, or `NO_GAME`: the game's build history (below) |
 | `build_restore` | `{ game, id, buildRef?, buildAt? }` | `{ ok: true, restored, backup, changed, removed }`. `PARTIAL` returns `ok: false`, the same IDs and counts, and `problems`. Preflight errors are `NO_GAME`, `NO_SOURCE` (a game without its source), `MISSING`, `INVALID_SNAPSHOT`, `TOO_LARGE` and `BACKUP_FAILED`. |
 
-| `game_inspect` | `{ link }` | What a game link holds, read synchronously (the page waits up to 660 s): `{ ok, source, commit, title, id, version, format, author, licence, mode, modes, containsCode, rom, cover, readme, problems, warnings, needsBuildConsent, plugins, alreadyInstalled, blocked }` (below, "Downloaded games"). |
-| `game_install` | `{ requestId, source, commit, mode, title, identity, holder?, choice?, expect? }` | `{ ok, job }`: installs exactly `commit` of `source` as `mode` (`game` or `game+source`); with `holder` (a library id) a reviewed update of that game. |
+| `game_inspect` | `{ link }` | What a game link holds, read synchronously (the page waits up to 660 s): `{ ok, source, commit, title, id, version, format, author, licence, mode, modes, containsCode, rom, cover, readme, problems, warnings, needsBuildConsent, plugins, alreadyInstalled, conflict }` (below, "Downloaded games"). |
+| `game_install` | `{ requestId, source, commit, mode, title, identity, holder?, choice?, expect?, conflict? }` | `{ ok, job }`: installs exactly `commit` of `source` as `mode` (`game` or `game+source`); with `holder` (a library id) a reviewed update of that game; with `conflict` the user's choice about the same game from another source (below). |
 | `game_update` | `{ requestId, id, choice?, expect?, repair? }` | `{ ok, job }`: the game's update (its branch's tip), or with `repair` its Reinstall. |
 | `game_go_back` | `{ requestId, id, choice?, expect? }` | `{ ok, job }`: the previous version kept for Go back in place of the game. |
 | `game_updates` | `{}` | `{ ok, checking }`: starts the update check of the downloaded games that are due. |
@@ -397,18 +397,24 @@ The `build` start reply includes `pending.storedId`, `pending.name`, and the reg
 Handled in `backend/library/install_rpcs.py` (`backend/library/README.md`, "Installing a game from a link" and
 "Updating, going back and the update check"). Params are checked first: `BAD_PARAMS`, `BAD_MODE`, `BAD_CHOICE`,
 `BAD_COMMIT`; an unknown or missing game is `NO_GAME`. A choice (`take_theirs`, `keep_both`) is sent with the `expect`
-its `needsChoice` gave. Each failure is `{ ok: false, code, error }`, and the page shows `error` as it is.
+its `needsChoice` gave. An install's `conflict` is `{ choice: "rename", holder }` or `{ choice: "overwrite", holder,
+revision }` (`holder`: the library id of the game the user has; `revision`: its `game_delete` plan's, so a game that
+changed since is `CHANGED`); without one, the same game from another source is `ALREADY_HAVE`. Overwrite's `result`
+has `replaced` (`{ id, deleted }`: the game it replaced and the chats deleted with it) and, when Delete left
+something, `warning`. Each failure is `{ ok: false, code, error }`, and the page shows `error` as it is.
 
 - **`game_inspect`**: `modes` is `{ game: REPORT, "game+source": REPORT | null }` (null without a `.gbsproj`), each
   `REPORT` `{ ok, problems, size }`; `ok: false` (with `problems`) when the link holds no game this hermretro reads;
-  each `alreadyInstalled` holder is `{ root, id, title, sameSource, mode, ref, commit }`; `blocked` is `{ code:
-  "ALREADY_HAVE", error }` for the same game from another source, else null. `containsCode`: the source has plugins
+  each `alreadyInstalled` holder is `{ root, id, title, sameSource, mode, ref, commit }`; `conflict`, for the same
+  game from another source (else null), is `{ holder: { id, title, root }, changes: { game: CHANGES | null,
+  "game+source": CHANGES | null } }`, `CHANGES` `{ deleted, replaced, added }` (paths in the game, a folder with a
+  trailing `/`): what Overwrite would do in that mode. `containsCode`: the source has plugins
   (listed in `plugins`) or its own engine.
 - **A job**: the RPC answers at once with its record, `JOB` = `{ id, kind, game, title, state, step, result?, error?,
   choices?, expect? }`: `kind` `install`, `update` or `go_back`; `game` the library id (an install's: the game id read,
   as it has no folder yet); `state` `running` (`step`: `fetching`, `checking`, `installing`), `needsChoice` (`choices`
   and `expect`: `{ baseline, source, commit }` for an update, `{ baseline, previous }` for a go back), `succeeded`
-  (`result`: the install's `{ ok, root, title, mode, commit, changed, testBuildDue, kept?, remix? }`) or `failed`
+  (`result`: the install's `{ ok, root, title, mode, commit, changed, testBuildDue, kept?, remix?, replaced?, warning? }`) or `failed`
   (`error`: `{ ok: false, code, error, kept? }`). The same `requestId` with the same params is the same job (running or
   ended); with others it is `REQUEST_REUSED`. Each step and end is the gateway event `plugin.hermretro.job` (the
   record as its payload). Jobs live in memory: after a gateway restart `game_jobs` knows none.

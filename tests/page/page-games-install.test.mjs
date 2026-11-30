@@ -12,7 +12,7 @@ const READ = {
   ok: true, source: SOURCE, commit: COMMIT, title: 'Space Game', id: 'ab'.repeat(16), version: '0.2.0', author: 'Someone',
   licence: 'MIT', mode: 'game+source', cover: 'data:image/png;base64,COVER', containsCode: true, plugins: ['plugins/fx.c'],
   modes: { game: { ok: true, problems: [], size: 131072 }, 'game+source': { ok: false, problems: [{ code: 'NO_SOURCE', path: 'project', message: "The game's project/ folder is missing." }], size: 140000 } },
-  problems: [], warnings: [], alreadyInstalled: [], blocked: null
+  problems: [], warnings: [], alreadyInstalled: [], conflict: null
 }
 const installed = (extra = {}) => ({
   id: 'ddd444ddd444', title: 'Comet Drift', displayTitle: 'Comet Drift', source: true, projectRoot: '/home/u/games/Comet', kind: 'gbstudio', state: 'ready',
@@ -173,14 +173,65 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
   })
   await tell(job({ id: sent('game_install').requestId, state: 'succeeded', step: null, result: { ok: true } }))
 
-  scenario.byMethod['plugin.hermretro.game_inspect'] = () => ({ ...READ, alreadyInstalled: [{ id: 'ddd444ddd444', sameSource: false }], blocked: { code: 'ALREADY_HAVE', error: 'You already have this game from another source. Remix it to keep both.' } })
+  // The same game from another source: Overwrite, Rename or Skip; Overwrite asks again with what it changes.
+  const holder = { id: 'ddd444ddd444', title: 'Comet Drift', root: '/home/u/games/Comet' }
+  const changes = { deleted: ['notes.md', 'project/'], replaced: ['game.json'], added: ['LICENSE'] }
+  scenario.byMethod['plugin.hermretro.game_inspect'] = () => ({ ...READ, alreadyInstalled: [{ ...holder, sameSource: false }], conflict: { holder, changes: { game: changes, 'game+source': null } } })
   await click('Read', section())
   await settle()
-  check('the same game from another source is refused with both buttons disabled', () => {
-    assert.match(review().textContent, /from another source/)
-    assert.ok(button('Install game', review()).disabled && button('Install game + source', review()).disabled)
+  await click('Install game', review())
+  await settle()
+  const labels = () => [...dialog().querySelectorAll('button')].map(node => node.textContent)
+  check('installing the same game from another source asks Overwrite, Rename or Skip', () => {
+    assert.equal(dialog()?.querySelector('h2').textContent, 'You already have Comet Drift')
+    assert.deepEqual(labels(), ['Overwrite', 'Rename', 'Skip'])
   })
-  await click('Cancel', review())
+  await click('Skip', dialog())
+  await settle()
+  check('Skip installs nothing', () => {
+    assert.equal(dialog(), null)
+    assert.equal(sent('game_install').conflict, undefined)
+  })
+  scenario.byMethod['plugin.hermretro.game_install'] = params => ({ ok: true, job: job({ id: params.requestId, kind: 'install', game: params.identity, title: params.title }) })
+  await click('Install game', review())
+  await settle()
+  await click('Rename', dialog())
+  await settle()
+  check('Rename installs beside the game you have', () => {
+    assert.deepEqual(sent('game_install').conflict, { choice: 'rename', holder: 'ddd444ddd444' })
+    assert.equal(sent('game_install').mode, 'game')
+    assert.equal(dialog(), null)
+  })
+  const renamed = sent('game_install')
+  await tell(job({ id: renamed.requestId, kind: 'install', game: 'ab'.repeat(16), title: 'Space Game', state: 'succeeded', step: null, result: { ok: true } }))
+  await settle()
+
+  await click('Read', section())
+  await settle()
+  scenario.byMethod['plugin.hermretro.game_delete'] = () => ({ ok: true, choices: [{ part: 'everything', ok: true }], trash: { ok: true }, chats: [{ ids: ['s1'] }, { ids: ['s2'] }], kept: [], busy: false, revision: 'r'.repeat(64) })
+  await click('Install game', review())
+  await settle()
+  await click('Overwrite', dialog())
+  await settle()
+  const listed = () => [...dialog().querySelectorAll('section')].map(part => [part.querySelector('h4').textContent, [...part.querySelectorAll('li')].map(item => item.textContent)])
+  check('Overwrite asks again, with what goes, what is replaced and what is added', () => {
+    assert.deepEqual(sent('game_delete'), { action: 'plan', id: 'ddd444ddd444' })
+    assert.equal(dialog().querySelector('h2').textContent, 'Overwrite Comet Drift?')
+    assert.deepEqual(listed(), [['Deleted', ['notes.md', 'project/', '2 chats']], ['Replaced', ['game.json']], ['Added', ['LICENSE']]])
+    assert.deepEqual(labels(), ['Overwrite', 'Cancel'])
+  })
+  await click('Overwrite', dialog())
+  await settle()
+  const overwrote = sent('game_install')
+  check('confirmed, Overwrite installs with the plan it showed', () => {
+    assert.deepEqual(overwrote.conflict, { choice: 'overwrite', holder: 'ddd444ddd444', revision: 'r'.repeat(64) })
+    assert.equal(dialog(), null)
+  })
+  await tell(job({ id: overwrote.requestId, kind: 'install', game: 'ab'.repeat(16), title: 'Space Game', state: 'succeeded', step: null, result: { ok: true, replaced: { id: 'ddd444ddd444', deleted: ['s1', 's2'] }, warning: '1 of its chats could not be deleted.' } }))
+  await settle()
+  check('an install that overwrote a game tells what the delete left', () => {
+    assert.ok(scenario.notices.some(note => note.kind === 'warning' && note.message === '1 of its chats could not be deleted.'))
+  })
 
   const withSource = { ...READ, modes: { ...READ.modes, 'game+source': { ok: true, problems: [], size: 140000 } } }
   scenario.byMethod['plugin.hermretro.game_inspect'] = () => withSource

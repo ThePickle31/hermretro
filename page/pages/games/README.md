@@ -18,8 +18,12 @@ section (its heading and the link field, always shown; the review card; the down
 install still running, which has no folder yet; the choice dialog; a visually hidden `aria-live` region announcing what each change is doing).
 `install/link-box.js` reads a link (`game_inspect`, waiting up to 11 minutes; only the answer to the latest Read, for the link
 still in the field, is kept). `install/review-card.js` shows what it holds and starts `game_install` (with `holder` for a
-game already installed from the same source: `Update`, or `Installed` at that very commit; from another source the
-`ALREADY_HAVE` sentence, both buttons disabled; a link that moved since it was read disables both until Read). Every
+game already installed from the same source: `Update`, or `Installed` at that very commit; a link that moved since it
+was read disables both until Read). For the same game from another source (`conflict`), either install opens
+`install/conflict-dialog.js`: Overwrite, Rename or Skip. Overwrite reads the Delete plan of the game the user has
+(`game_delete`) and asks again with what it changes (Deleted: the files and its chats; Replaced; Added), then installs
+with `conflict` `{ choice: 'overwrite', holder, revision }`; Rename installs with `{ choice: 'rename', holder }`; Skip
+installs nothing. An install that overwrote a game tells `games.removed` for it and shows a `warning` its result has. Every
 change is a job (`install/use-jobs.js`): its `requestId` is kept in `ctx.storage` (`gameJobs`, with what was sent) before it
 is asked, `plugin.hermretro.job` events (heard from `register`, for the plugin's whole life) and `game_jobs` (when the
 page opens, and every 2 s while one runs) follow it, a failure's sentence (a `RECOVERY_NEEDED` one names where the copy

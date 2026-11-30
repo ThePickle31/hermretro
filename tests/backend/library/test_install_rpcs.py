@@ -73,6 +73,15 @@ class Rpcs(unittest.TestCase):
         self.assertEqual(self.call("game_update", choice)["code"], "BAD_PARAMS")  # a choice comes with its expect
         self.assertEqual(self.call("game_jobs", {"ids": "request-0001"})["code"], "BAD_PARAMS")
         self.assertEqual(self.call("game_inspect", {"link": " "})["code"], "BAD_PARAMS")
+        for conflict in (
+            {"choice": "merge", "holder": "0" * 12},
+            {"choice": "rename", "holder": "nope"},
+            {"choice": "overwrite", "holder": "0" * 12},  # Overwrite comes with the plan's revision
+        ):
+            with self.subTest(conflict=conflict):
+                self.assertEqual(self.call("game_install", {**INSTALL, "conflict": conflict})["code"], "BAD_PARAMS")
+        both = {**INSTALL, "holder": "0" * 12, "conflict": {"choice": "rename", "holder": "0" * 12}}
+        self.assertEqual(self.call("game_install", both)["code"], "BAD_PARAMS")  # an update has no conflict
         self.assertEqual(jobs.status(), [])
 
     def test_an_unknown_game_is_no_game_and_starts_nothing(self):
