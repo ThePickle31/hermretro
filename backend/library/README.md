@@ -20,7 +20,8 @@
 - `installs.py` installs and updates a game from a link (below): `install_source.py` (links), `install_git.py` (git,
   and a GitHub game's card at a commit), `install_check.py` (what a fetched game must be), `cartridge.py` (a ROM a
   Chromatic cartridge can hold), `install_steps.py` (the fetch, payload and record steps an install and an update
-  share), `install_update.py` (an update and a go back, in order), `install_locks.py` (the id and games locks, and
+  share), `install_stage.py` (short-lived payloads from inspected links), `install_update.py` (an update and a go back,
+  in order), `install_locks.py` (the id and games locks, and
   the factory reset's pause of them), `install_swap.py` (the reservation and the change of a game's folder),
   `install_carry.py` (carrying the user's files), `install_previous.py` (the previous version kept for Go back),
   `install_updates.py` (the update check and its cache), `game_workers.py` (the broker's hold on the game),
@@ -57,7 +58,7 @@
 
 ## Front door
 
-`backend.library`: `Registry`, `after_build`, `publish_preview` (what a push would publish, for its approval prompt), `built_rom_sha256`, `source_digest`, `ROM_STEM`, `canonical_rom`, `plays_game_rom`, `installed_rom`, `install_record`, `is_installed`, `plays_in_shell`, `rom_only_record`, `verified`, `shell_rom`, `no_shell_rom`, `build_allowed`, `record_test_build`, `editable`, `chat_allowed` (whether a game may have a chat), `game_identity`, `game_version`, `GAME_ROMS`, `flash_rules` and `device_records` (the broker's page flash), `folder_lock`, `game_id`, `valid_id`, `cover_path`, `project_file`, `has_web_export`, `web_dir`, `web_rom`, `file_sha256`, `read_json`, `SELECTORS`, `PNG_MAGIC`, and for the factory reset `changes_paused`, `SwapError` and `UPDATE_FILES` (the update cache's files). Standard library only (the broker and the player import it).
+`backend.library`: `Registry`, `after_build`, `publish_preview` (what a push would publish, for its approval prompt), `built_rom_sha256`, `source_digest`, `ROM_STEM`, `canonical_rom`, `plays_game_rom`, `installed_rom`, `install_record`, `is_installed`, `plays_in_shell`, `rom_only_record`, `verified`, `shell_rom`, `no_shell_rom`, `build_allowed`, `record_test_build`, `editable`, `chat_allowed` (whether a game may have a chat), `game_identity`, `game_version`, `GAME_ROMS`, `flash_rules` and `device_records` (the broker's page flash), `folder_lock`, `game_id`, `valid_id`, `cover_path`, `project_file`, `has_web_export`, `web_dir`, `web_rom`, `file_sha256`, `read_json`, `SELECTORS`, `PNG_MAGIC`, and for the factory reset `changes_paused`, `SwapError`, `install_review_bytes`, `clear_install_reviews` and `UPDATE_FILES` (the update cache's files). Studio startup calls `start_install_review_cleanup`. Standard library only (the broker and the player import it).
 
 ## Tests
 
@@ -209,6 +210,13 @@ again here: Hermes's helpers are not plugin API). The Games page reaches it thro
   is listed first (`install_git.tree`) and refused before checkout for a link, a submodule, a file over 20 MB (or left
   out by the filter), more than 5000 files or 50 MB, or two paths that are one on a Mac's disk (letter case, Unicode
   spelling); then its card is read (`NOT_INSTALLABLE` for any of these: both modes stop).
+- **A reviewed fetch** rechecks the remote tip on confirmation. A gateway can reuse the raw payload it inspected
+  for that exact transport URL, branch, subfolder and commit. It copies the archive into private staging, verifies
+  the copy's SHA-256 against its in-memory inventory and runs the usual payload checks there. A cache miss uses
+  the shallow fetch. The cache under `<hermretro home>/install-reviews/` keeps up to eight archives and 128 MiB for
+  up to ten minutes of reuse. One gateway thread removes expired archives while idle and retries filesystem failures.
+  Studio startup sweeps expired archives and interrupted writes. A copy holds a claim until staged. Delete clears
+  the game's entries, and a Games reset clears archives in the marked cache directory while preserving its other files.
 - **Install modes** (`install_check.take_payload(checkout, game, mode)`): only what the mode publishes is taken. The
   game alone (`game`): the game files and the ROM its `game.json` names, never a project file, so a broken
   `.gbsproj` cannot block it. With its source (`game+source`, one regular `.gbsproj`, else `NO_SOURCE`): the
@@ -310,8 +318,9 @@ again here: Hermes's helpers are not plugin API). The Games page reaches it thro
    source, commit}`: for the shelf's Update the tip `ls-remote` resolves, for a reviewed update (the link pasted
    again) the source and commit the user read, never a fresh lookup. The choice's run installs exactly those
    (`SOURCE_MOVED` otherwise); `keep_mine` changes nothing.
-3. **Staging**: the fetch, checkout and checks, in the recorded mode (a `game+source` install whose repository
-   dropped its source is `NO_SOURCE`, and stays as it is), into a `.install-*` folder. The game is not touched.
+3. **Staging**: the reviewed or fresh fetch and checks, in the recorded mode (a `game+source` install whose
+   repository dropped its source is `NO_SOURCE`, and stays as it is), into a `.install-*` folder. A same-source
+   install carries its prepared payload into the update and checks the tip again after taking the game id lock.
 4. **Reserving** (below): `GAME_BUSY` changes nothing.
 5. **Comparing**: the baseline read again under the reservation, and `expect`: any difference is `CHANGED` (a staged
    update cannot land on a copy whose mode, commit or source changed meanwhile, and of two updates staged together
