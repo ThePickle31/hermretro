@@ -34,15 +34,35 @@ export const STARFIELD = {
     const canvas = layer.ownerDocument.createElement('canvas')
     layer.append(canvas)
     const paint = time => { /* size the canvas to layer.clientWidth x clientHeight, then draw the stars at `time` */ }
-    let frame = 0
-    const tick = time => {
-      frame = env.raf(tick)
-      if (!env.isHidden() && !env.motion?.matches) paint(time) // hidden or reduced motion: no work
+    let frame = null, timer = null
+    const pause = () => {
+      if (frame !== null) env.caf(frame)
+      if (timer !== null) env.clearTimer(timer)
+      frame = timer = null
     }
-    paint(0) // the first frame now, before the page paints: it never comes in late
-    frame = env.raf(tick)
+    const tick = time => {
+      frame = null
+      if (env.isHidden() || env.motion?.matches) return
+      paint(time)
+      frame = env.raf(tick)
+    }
+    const refresh = () => {
+      pause()
+      if (env.isHidden()) return
+      timer = env.setTimer(() => {
+        timer = null
+        if (env.isHidden()) return
+        paint(0)
+        if (!env.motion?.matches) frame = env.raf(tick)
+      }, 50) // let the foreground paint first
+    }
+    const unwatch = env.onVisibilityChange(refresh)
+    env.motion?.addEventListener('change', refresh)
+    refresh()
     return () => {
-      env.caf(frame)
+      pause()
+      unwatch()
+      env.motion?.removeEventListener('change', refresh)
       canvas.remove()
     }
   }
@@ -52,13 +72,14 @@ export const STARFIELD = {
    - `layer`: its own `div.cs-bg[data-bg=<id>]`, behind everything in the page area, without pointer events.
    - `host`: the page area (`.cs-pad`). Read the page from it (sizes, `data-*` marks) or set CSS variables on it
      for the page to use (the platformer sets `--cs-at-bg` and `--cs-at-ground`).
-   - `env`: the browser functions (`raf`, `caf`, `setTimer`, `clearTimer`, `getStyle`, `observe(elements,
-     onResize)`, `motion`, the reduced-motion query, and `isHidden()`). Use them instead of globals, so the
-     background can be tested with fakes.
+   - `env`: the browser functions (`raf`, `caf`, `setTimer`, `clearTimer`, `getStyle`), `motion` (the reduced-motion
+     query), `isHidden()`, `onVisibilityChange(listener)`, `onThemeChange(listener)`, and
+     `observeLayout(attribute, listener)` (watches the area and elements with that attribute). Each watcher returns
+     its cleanup. Use these functions so the background can be tested with fakes.
    - `start` runs once. When a page without this background is shown, the layer is hidden (`isHidden()` turns true)
      but the background keeps its state; when a page asks for it again it carries on. Do no work while hidden: the
      page area then belongs to another page (wait until shown before resizing to it).
-   - Under reduced motion (`env.motion.matches`), draw one still frame.
+   - Under reduced motion (`env.motion.matches`), draw a still frame and leave the animation frame loop suspended.
 3. **Styles** in `<name>.css.js`, scoped to `.cs-bg[data-bg=<id>]`, listed in `css`. Colours come from the theme
    (`var(--ui-*)`, or the page colour read with `backgroundOf` from `#shared/ui/background.js`), so light and dark
    both work.

@@ -5,8 +5,8 @@
  * Embeds provider logos (page/shared/art/providers/): each belongs to its company, is used only to name its
  * provider and is not covered by the MIT licence; its source is beside it in page/shared/art/providers/index.js.
  * build: esbuild 0.28.2
- * sources: sha256 0e4ab7ecfb48a69c21dba2d08c9e8ada17977de4ae74c9de7cf8814a544f7fc4
- * body: sha256 e911455f8d6715bfc996d44e79aa2b03c78498d9f82f1ce0471eb5998cc26840
+ * sources: sha256 5a8d39d81f1afc63c81591a83669c1ec10289c0d987b85875596ba2aaadca37c
+ * body: sha256 8e8db5346058ccdd9375137cff65fd40053dd2dfa692d93fc6bac10a703fb62a
  */
 import{atom,Button,Codicon,CopyButton,Dialog,DialogContent,DialogFooter,DialogHeader,DialogTitle,host,Input,ListRow,MessageTextContent,PALETTE_AREA,randomUuid,ROUTES_AREA,SandboxedFrame,ScrollArea,SegmentedControl,
 SIDEBAR_NAV_AREA,Tip,useQuery,useQueryClient,useTheme,useValue}from"@hermes/plugin-sdk";import{createContext,memo,useCallback,useContext,useEffect,useId,useLayoutEffect,useMemo,useRef,useState}from"react";
@@ -3435,19 +3435,20 @@ ry":"ghost",children:[jsx(Codicon,{name:"device-camera",size:14}),jsx("span",{cl
 lex"},children:jsx(Button,{"aria-label":"Full screen",disabled:!player?.data?.url,onClick:onFull,size:"sm",variant:"ghost",children:jsx(Codicon,{name:"screen-full",size:14})})})})]},"bar"),jsx(Captures,
 {game,open:capturesOpen},"caps")]}var PLATFORMER_CSS=`
 .cs-bg[data-bg=platformer] canvas { bottom: 0; filter: saturate(.78); image-rendering: pixelated; image-rendering: crisp-edges; left: 0; opacity: .4; position: absolute; }
-`;var SCALE=2;var STEP=1e3/60;var LOOK_EVERY=30;var skyFor=([r,g,b])=>.2126*r+.7152*g+.0722*b>140?"day":"night";function flatSpans(root,canvasEl){const origin=canvasEl.getBoundingClientRect(),out=[];for(const el of root.
-querySelectorAll("[data-at-flat]")){const r=el.getBoundingClientRect();if(r.width>=4)out.push([Math.floor((r.left-origin.left)/SCALE),Math.ceil((r.right-origin.left)/SCALE)])}return out}function runAttract({
-host:host2,canvasEl,makeWorld,env,seed}){const{raf,caf,setTimer,clearTimer,getStyle,observe:observe2,motion,isHidden}=env;let world=null,flat="[]",sky="",bgCss="",frameId=0,timer=0,last=0,acc=0,ticks=0,
-alive=true;let waiting=false,force=false;const still=()=>!!motion?.matches;const look=()=>{const bg=backgroundOf(host2,getStyle),name=skyFor(bg.rgb),changed2=name!==sky||bg.css!==bgCss;host2.style.setProperty(
-"--cs-at-bg",bg.css);if(world&&name!==sky)world.setPalette(name);sky=name;bgCss=bg.css;return changed2};const build=()=>{timer=0;if(!alive)return;if(world&&isHidden()){waiting=true;return}const area=host2.
-getBoundingClientRect();if(area.width<40||area.height<40)return;const W=Math.ceil(area.width/SCALE),H=Math.ceil(area.height/SCALE);canvasEl.style.width=`${W*SCALE}px`;canvasEl.style.height=`${H*SCALE}\
-px`;const spans=flatSpans(host2,canvasEl);if(world&&!force&&world.W===W&&world.H===H&&JSON.stringify(spans)===flat)return;force=false;const keep2=world?{score:world.score,coinsGot:world.coinsGot}:null;
-look();flat=JSON.stringify(spans);world=makeWorld(seed);world.build(W,H,{flat:spans});if(world.L)host2.style.setProperty("--cs-at-ground",`${(H-world.L.groundY)*SCALE}px`);if(keep2)Object.assign(world,
-keep2);world.attach(canvasEl,sky);if(still())for(let i=0;i<90;i++)world.step();world.render()};const later2=()=>{if(!timer)timer=setTimer(build,150)};const motionChanged=()=>{force=true;later2()};const frame=now=>{
-frameId=raf(frame);if(!world||isHidden()){last=now;return}if(waiting){waiting=false;build()}if(++ticks%LOOK_EVERY===0){if(look()&&still())world.render();if(JSON.stringify(flatSpans(host2,canvasEl))!==
-flat)later2()}if(still()){last=now;return}acc+=Math.min(100,now-(last||now));last=now;let n=0;while(acc>=STEP&&n<4){world.step();acc-=STEP;n++}if(n)world.render()};const unobserve=observe2([host2],later2);
-motion?.addEventListener?.("change",motionChanged);build();frameId=raf(frame);return()=>{alive=false;caf(frameId);clearTimer(timer);unobserve();host2.style.removeProperty("--cs-at-bg");host2.style.removeProperty(
-"--cs-at-ground");motion?.removeEventListener?.("change",motionChanged)}}var T=24;var GRAV=.25;var MAXFALL=5;var JUMPV=6.6;var SPEED=1.4;var DJUMPV=5.2;var GW=10;var GH=28;function rngOf(seed){let a=seed>>>0;return()=>{a=a+1831565813>>>0;let t=a;t=Math.imul(t^t>>>15,t|1);t^=
+`;var SCALE=2;var STEP=1e3/60;var FIRST_PAINT_MS=50;var LAYOUT_MS=150;var skyFor=([r,g,b])=>.2126*r+.7152*g+.0722*b>140?"day":"night";function flatSpans(root,canvasEl){const origin=canvasEl.getBoundingClientRect(),
+out=[];for(const el of root.querySelectorAll("[data-at-flat]")){const r=el.getBoundingClientRect();if(r.width>=4)out.push([Math.floor((r.left-origin.left)/SCALE),Math.ceil((r.right-origin.left)/SCALE)])}
+return out}function runAttract({host:host2,canvasEl,makeWorld,env,seed}){const{raf,caf,setTimer,clearTimer,getStyle,observeLayout,motion,isHidden,onVisibilityChange,onThemeChange}=env;let world=null,flat="",
+sky="",bgCss="",frameId=null,timer=null,last=null,acc=0;let unwatchPage=null;const still=()=>!!motion?.matches;const pause=()=>{if(frameId!==null)caf(frameId);frameId=null;last=null};const frame=now=>{
+frameId=null;if(isHidden()||still()){pause();return}acc+=Math.min(100,now-(last??now));last=now;let n=0;while(acc>=STEP&&n<4){world.step();acc-=STEP;n++}if(n)world.render();frameId=raf(frame)};const sync=()=>{
+timer=null;if(isHidden())return;const area=host2.getBoundingClientRect();if(area.width<40||area.height<40){pause();return}const W=Math.ceil(area.width/SCALE),H=Math.ceil(area.height/SCALE);const spans=flatSpans(
+host2,canvasEl),spanKey=JSON.stringify(spans);const bg=backgroundOf(host2,getStyle),nextSky=skyFor(bg.rgb);if(bg.css!==bgCss)host2.style.setProperty("--cs-at-bg",bg.css);bgCss=bg.css;if(!world||world.
+W!==W||world.H!==H||flat!==spanKey){const previous=world;world=makeWorld(seed);world.build(W,H,{flat:spans});flat=spanKey;canvasEl.style.width=`${W*SCALE}px`;canvasEl.style.height=`${H*SCALE}px`;if(world.
+L)host2.style.setProperty("--cs-at-ground",`${(H-world.L.groundY)*SCALE}px`);world.attach(canvasEl,nextSky);if(still())for(let i=0;i<90;i++)world.step();if(previous)Object.assign(world,{score:previous.
+score,coinsGot:previous.coinsGot});world.render()}else if(sky!==nextSky){world.setPalette(nextSky);world.render()}sky=nextSky;if(!still()&&frameId===null)frameId=raf(frame)};const schedule=delay=>{if(!isHidden()&&
+timer===null)timer=setTimer(sync,world?delay:FIRST_PAINT_MS)};const cancelSync=()=>{if(timer!==null)clearTimer(timer);timer=null};const wake=()=>{if(isHidden()||still())pause();cancelSync();schedule(0)};
+const visibilityChanged=()=>{if(isHidden()){unwatchPage?.();unwatchPage=null}else if(!unwatchPage){const unobserve=observeLayout("data-at-flat",()=>schedule(LAYOUT_MS));const unwatchTheme=onThemeChange(
+()=>schedule(0));unwatchPage=()=>{unobserve();unwatchTheme()}}wake()};const unwatchVisibility=onVisibilityChange(visibilityChanged);motion?.addEventListener("change",wake);visibilityChanged();return()=>{
+pause();cancelSync();unwatchPage?.();unwatchVisibility();host2.style.removeProperty("--cs-at-bg");host2.style.removeProperty("--cs-at-ground");motion?.removeEventListener("change",wake)}}var T=24;var GRAV=.25;var MAXFALL=5;var JUMPV=6.6;var SPEED=1.4;var DJUMPV=5.2;var GW=10;var GH=28;function rngOf(seed){let a=seed>>>0;return()=>{a=a+1831565813>>>0;let t=a;t=Math.imul(t^t>>>15,t|1);t^=
 t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}var overlap=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;var CELL=32;function indexColliders(L){const gw=Math.ceil(L.W/CELL)+1,
 gh=Math.ceil((L.H+64)/CELL)+2;const mk=()=>Array.from({length:gw*gh},()=>[]);const put=(grid,r)=>{const c0=Math.max(0,Math.floor(r.x/CELL)),c1=Math.min(gw-1,Math.floor((r.x+r.w)/CELL));const r0=Math.max(
 0,Math.floor((r.y+64)/CELL)),r1=Math.min(gh-1,Math.floor((r.y+r.h+64)/CELL));for(let j=r0;j<=r1;j++)for(let i=c0;i<=c1;i++)grid[j*gw+i].push(r)};L.gw=gw;L.gh=gh;L.sGrid=mk();L.oGrid=mk();for(const r of L.
@@ -4821,9 +4822,17 @@ error);title="hermretro is not switched on in any profile";body3=jsxs("div",{cla
 navigate(PLUGINS_HREF),size:"sm",variant:"default",children:[jsx(Codicon,{name:"extensions",size:14}),"Open Capabilities → Plugins"]})}),jsxs("div",{className:"cs-col",style:{gap:6},children:[jsx("s\
 pan",{className:"cs-faint",children:"Or, from a terminal:"}),jsx(CommandLine,{command:ENABLE_COMMAND})]}),!notLoaded&&message?jsx("span",{className:"cs-faint",children:`Details: ${message}`}):null]})}
 return jsx("section",{"aria-live":"polite",className:"cs-stage",style:{maxWidth:860},children:jsxs("div",{className:"cs-stage",style:{display:"contents"},children:[jsxs("div",{className:"cs-stage-head",
-children:[jsx("p",{className:"cs-eyebrow",children:"Status"}),jsx("h2",{className:"cs-word cs-title",children:title})]}),body3]})})}var byId=new Map(BACKGROUNDS.map(background=>[background.id,background]));function browserEnv(layer){const win=layer.ownerDocument.defaultView;return{raf:callback=>win.requestAnimationFrame(callback),
-caf:id=>win.cancelAnimationFrame(id),setTimer:(callback,ms)=>win.setTimeout(callback,ms),clearTimer:id=>win.clearTimeout(id),getStyle:el=>win.getComputedStyle(el),isHidden:()=>win.document.hidden||layer.
-hidden,motion:win.matchMedia?.("(prefers-reduced-motion: reduce)"),observe:(els,onChange)=>{const watch=new win.ResizeObserver(onChange);for(const el of els)watch.observe(el);return()=>watch.disconnect()}}}
+children:[jsx("p",{className:"cs-eyebrow",children:"Status"}),jsx("h2",{className:"cs-word cs-title",children:title})]}),body3]})})}var byId=new Map(BACKGROUNDS.map(background=>[background.id,background]));function browserEnv(layer){const doc=layer.ownerDocument;const win=doc.defaultView;const host2=layer.parentElement;return{raf:callback=>win.
+requestAnimationFrame(callback),caf:id=>win.cancelAnimationFrame(id),setTimer:(callback,ms)=>win.setTimeout(callback,ms),clearTimer:id=>win.clearTimeout(id),getStyle:el=>win.getComputedStyle(el),isHidden:()=>doc.
+hidden||layer.hidden,motion:win.matchMedia?.("(prefers-reduced-motion: reduce)"),onVisibilityChange:onChange=>{const watch=new win.MutationObserver(onChange);watch.observe(layer,{attributes:true,attributeFilter:[
+"hidden"]});doc.addEventListener("visibilitychange",onChange);return()=>{watch.disconnect();doc.removeEventListener("visibilitychange",onChange)}},onThemeChange:onChange=>{const watch=new win.MutationObserver(
+onChange);const system=win.matchMedia?.("(prefers-color-scheme: dark)");const settled2=event=>{if(event.propertyName==="background-color"&&event.target.contains(host2))onChange()};for(let el=host2;el;el=
+el.parentElement){watch.observe(el,{attributes:true,attributeFilter:["class","style","data-hermes-theme","data-hermes-mode"]})}doc.addEventListener("transitionend",settled2);system?.addEventListener("\
+change",onChange);return()=>{watch.disconnect();doc.removeEventListener("transitionend",settled2);system?.removeEventListener("change",onChange)}},observeLayout:(attribute,onChange)=>{const selector=`\
+[${attribute}]`;const resize=win.ResizeObserver&&new win.ResizeObserver(onChange);const markers=new Set;const collect=()=>{const current2=new Set(host2.querySelectorAll(selector));for(const el of markers){
+if(current2.has(el))continue;resize?.unobserve(el);markers.delete(el)}for(const el of current2){if(markers.has(el))continue;resize?.observe(el);markers.add(el)}};const hasMarker=node=>node.matches?.(selector)||
+node.querySelector?.(selector);const mutations=new win.MutationObserver(records=>{if(records.some(record2=>record2.type==="attributes"||[...record2.addedNodes,...record2.removedNodes].some(hasMarker))){
+collect();onChange()}});resize?.observe(host2);collect();mutations.observe(host2,{childList:true,subtree:true,attributes:true,attributeFilter:[attribute]});return()=>{mutations.disconnect();resize?.disconnect()}}}}
 function BackgroundSlot({background,shown}){const ref=useRef(null);useLayoutEffect(()=>{const layer=ref.current;return background.start({host:layer.parentElement,layer,env:browserEnv(layer)})},[]);return jsx(
 "div",{"aria-hidden":true,className:"cs-bg","data-bg":background.id,hidden:!shown,ref})}function BackgroundLayer(){const[wanted,setWanted]=useState(wantedBackground);const[started3,setStarted]=useState(
 []);useLayoutEffect(()=>{const update=()=>setWanted(wantedBackground());update();return onBackgroundChange(update)},[]);if(wanted&&!byId.has(wanted)){console.warn(`[hermretro] no background "${wanted}\

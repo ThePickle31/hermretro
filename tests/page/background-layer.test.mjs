@@ -1,5 +1,5 @@
 // The shell's background layer (page/app/background-layer.js) and the backgrounds' registry: a page that asks for a
-// background gets it before it paints; another page asking for the same one keeps it running; a page without one
+// background gets its layer; another page asking for the same one keeps it running; a page without one
 // hides it, paused, and going back shows the same one again rather than starting it over.
 import assert from 'node:assert/strict'
 import test from 'node:test'
@@ -35,10 +35,13 @@ test('pages share a running background and get it back as they left it', async (
   const platformer = BACKGROUNDS.find(background => background.id === 'platformer')
   const real = platformer.start
   const runs = []
-  platformer.start = ({ host, layer }) => {
-    const run = { host, layer, stopped: false }
+  Object.defineProperty(document, 'hidden', { configurable: true, value: false })
+  platformer.start = ({ host, layer, env }) => {
+    const run = { host, layer, stopped: false, visibility: [], themes: 0 }
     runs.push(run)
-    return () => { run.stopped = true }
+    const unsubscribe = env.onVisibilityChange(() => run.visibility.push(env.isHidden()))
+    const unwatchTheme = env.onThemeChange(() => run.themes++)
+    return () => { unsubscribe(); unwatchTheme(); run.stopped = true }
   }
   const node = document.createElement('div')
   document.body.append(node)
@@ -58,11 +61,26 @@ test('pages share a running background and get it back as they left it', async (
 
     await page(jsx('main', {}, 'setup'))
     assert.equal(layer().hidden, true, 'a page without one: hidden')
+    assert.equal(runs[0].visibility.at(-1), true, 'the layer change pauses the background')
     assert.equal(runs[0].stopped, false, 'kept, paused, not stopped')
 
     await page(jsx('section', { children: jsx(Background, { id: 'platformer' }) }, 'build'))
     assert.equal(layer().hidden, false)
     assert.equal(runs.length, 1, 'back to it: the same run carries on')
+    assert.equal(runs[0].visibility.at(-1), false, 'reselecting the layer wakes the background')
+
+    Object.defineProperty(document, 'hidden', { configurable: true, value: true })
+    document.dispatchEvent(new window.Event('visibilitychange'))
+    assert.equal(runs[0].visibility.at(-1), true, 'the document can hide a selected background')
+    Object.defineProperty(document, 'hidden', { configurable: true, value: false })
+    document.dispatchEvent(new window.Event('visibilitychange'))
+    assert.equal(runs[0].visibility.at(-1), false, 'showing the document wakes the selected background')
+
+    const transition = () => Object.assign(new window.Event('transitionend', { bubbles: true }), { propertyName: 'background-color' })
+    layer().dispatchEvent(transition())
+    assert.equal(runs[0].themes, 0, 'a transition inside the layer does not change the page theme')
+    document.body.dispatchEvent(transition())
+    assert.equal(runs[0].themes, 1, 'repaint after the page background settles')
 
     const warned = []
     const warn = console.warn
@@ -76,6 +94,7 @@ test('pages share a running background and get it back as they left it', async (
     assert.equal(runs[0].stopped, true, 'stopped with the page')
   } finally {
     platformer.start = real
+    delete document.hidden
     node.remove()
   }
 })

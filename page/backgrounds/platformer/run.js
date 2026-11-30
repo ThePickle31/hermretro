@@ -9,7 +9,8 @@ import { backgroundOf } from '#shared/ui/background.js'
 
 export const SCALE = 2 // screen pixels per game pixel
 const STEP = 1000 / 60 // the game runs at a fixed 60 steps a second
-const LOOK_EVERY = 30 // animation frames between theme checks
+const FIRST_PAINT_MS = 50 // give the form a paint before generating the level
+const LAYOUT_MS = 150 // coalesce resizes while the page is settling
 
 export const skyFor = ([r, g, b]) => (0.2126 * r + 0.7152 * g + 0.0722 * b > 140 ? 'day' : 'night')
 
@@ -26,80 +27,95 @@ export function flatSpans(root, canvasEl) {
 /** Start the level in `host` (the positioned New Game area) on `canvasEl`.
  *  `makeWorld(seed)` returns a world (build, attach, setPalette, step, render). Returns a stop function. */
 export function runAttract({ host, canvasEl, makeWorld, env, seed }) {
-  const { raf, caf, setTimer, clearTimer, getStyle, observe, motion, isHidden } = env
-  let world = null, flat = '[]', sky = '', bgCss = '', frameId = 0, timer = 0, last = 0, acc = 0, ticks = 0, alive = true
-  // a rebuild asked for while hidden waits until shown (the area then is another page's); reduced motion switched
-  // rebuilds even at the same size, to settle a still frame or start moving again
-  let waiting = false, force = false
+  const { raf, caf, setTimer, clearTimer, getStyle, observeLayout, motion, isHidden, onVisibilityChange, onThemeChange } = env
+  let world = null, flat = '', sky = '', bgCss = '', frameId = null, timer = null, last = null, acc = 0
+  let unwatchPage = null
   const still = () => !!motion?.matches
 
-  // the theme: the palette and `--cs-at-bg` (the frosted glass) follow the page background; true when either changed
-  const look = () => {
-    const bg = backgroundOf(host, getStyle), name = skyFor(bg.rgb), changed = name !== sky || bg.css !== bgCss
-    // on the area, so the layer and the form in front both inherit it
-    host.style.setProperty('--cs-at-bg', bg.css)
-    if (world && name !== sky) world.setPalette(name)
-    sky = name; bgCss = bg.css
-    return changed
+  const pause = () => {
+    if (frameId !== null) caf(frameId)
+    frameId = null
+    last = null
   }
-  const build = () => {
-    timer = 0
-    if (!alive) return
-    if (world && isHidden()) { waiting = true; return }
-    const area = host.getBoundingClientRect()
-    if (area.width < 40 || area.height < 40) return
-    const W = Math.ceil(area.width / SCALE), H = Math.ceil(area.height / SCALE)
-    canvasEl.style.width = `${W * SCALE}px`
-    canvasEl.style.height = `${H * SCALE}px`
-    const spans = flatSpans(host, canvasEl)
-    // the same area and the same flat ground: the level she is playing still fits
-    if (world && !force && world.W === W && world.H === H && JSON.stringify(spans) === flat) return
-    force = false
-    const keep = world ? { score: world.score, coinsGot: world.coinsGot } : null
-    look()
-    flat = JSON.stringify(spans)
-    world = makeWorld(seed)
-    world.build(W, H, { flat: spans })
-    // where the ground's top is, for the page: the shelf's cartridges stand on it
-    if (world.L) host.style.setProperty('--cs-at-ground', `${(H - world.L.groundY) * SCALE}px`)
-    if (keep) Object.assign(world, keep)
-    world.attach(canvasEl, sky)
-    // reduce motion: one still frame, a moment into the game so everything has settled
-    if (still()) for (let i = 0; i < 90; i++) world.step()
-    world.render()
-  }
-  const later = () => { if (!timer) timer = setTimer(build, 150) }
-  const motionChanged = () => { force = true; later() }
 
   const frame = now => {
-    frameId = raf(frame)
-    if (!world || isHidden()) { last = now; return }
-    if (waiting) { waiting = false; build() }
-    // the theme is checked in both modes, so a still frame repaints in the new colours too
-    // and whether the flat ground moved (the shelf appeared, or gained or lost a cartridge)
-    if (++ticks % LOOK_EVERY === 0) {
-      if (look() && still()) world.render()
-      if (JSON.stringify(flatSpans(host, canvasEl)) !== flat) later()
-    }
-    if (still()) { last = now; return }
-    acc += Math.min(100, now - (last || now)); last = now
+    frameId = null
+    if (isHidden() || still()) { pause(); return }
+    acc += Math.min(100, now - (last ?? now)); last = now
     let n = 0
     while (acc >= STEP && n < 4) { world.step(); acc -= STEP; n++ }
     if (n) world.render()
+    frameId = raf(frame)
   }
 
-  const unobserve = observe([host], later)
-  motion?.addEventListener?.('change', motionChanged)
-  build()
-  frameId = raf(frame)
+  const sync = () => {
+    timer = null
+    if (isHidden()) return
+    const area = host.getBoundingClientRect()
+    if (area.width < 40 || area.height < 40) { pause(); return }
+    const W = Math.ceil(area.width / SCALE), H = Math.ceil(area.height / SCALE)
+    const spans = flatSpans(host, canvasEl), spanKey = JSON.stringify(spans)
+    const bg = backgroundOf(host, getStyle), nextSky = skyFor(bg.rgb)
+    if (bg.css !== bgCss) host.style.setProperty('--cs-at-bg', bg.css)
+    bgCss = bg.css
+
+    if (!world || world.W !== W || world.H !== H || flat !== spanKey) {
+      const previous = world
+      world = makeWorld(seed)
+      world.build(W, H, { flat: spans })
+      flat = spanKey
+      canvasEl.style.width = `${W * SCALE}px`
+      canvasEl.style.height = `${H * SCALE}px`
+      // Where the ground's top is, for the page: the shelf's cartridges stand on it.
+      if (world.L) host.style.setProperty('--cs-at-ground', `${(H - world.L.groundY) * SCALE}px`)
+      world.attach(canvasEl, nextSky)
+      // A newly built still level is shown a moment into the game. Keep the existing level on a motion switch.
+      if (still()) for (let i = 0; i < 90; i++) world.step()
+      if (previous) Object.assign(world, { score: previous.score, coinsGot: previous.coinsGot })
+      world.render()
+    } else if (sky !== nextSky) {
+      world.setPalette(nextSky)
+      world.render()
+    }
+    sky = nextSky
+    if (!still() && frameId === null) frameId = raf(frame)
+  }
+
+  const schedule = delay => {
+    if (!isHidden() && timer === null) timer = setTimer(sync, world ? delay : FIRST_PAINT_MS)
+  }
+  const cancelSync = () => {
+    if (timer !== null) clearTimer(timer)
+    timer = null
+  }
+  const wake = () => {
+    if (isHidden() || still()) pause()
+    cancelSync()
+    schedule(0)
+  }
+  const visibilityChanged = () => {
+    if (isHidden()) {
+      unwatchPage?.()
+      unwatchPage = null
+    } else if (!unwatchPage) {
+      const unobserve = observeLayout('data-at-flat', () => schedule(LAYOUT_MS))
+      const unwatchTheme = onThemeChange(() => schedule(0))
+      unwatchPage = () => { unobserve(); unwatchTheme() }
+    }
+    wake()
+  }
+
+  const unwatchVisibility = onVisibilityChange(visibilityChanged)
+  motion?.addEventListener('change', wake)
+  visibilityChanged()
 
   return () => {
-    alive = false
-    caf(frameId)
-    clearTimer(timer)
-    unobserve()
+    pause()
+    cancelSync()
+    unwatchPage?.()
+    unwatchVisibility()
     host.style.removeProperty('--cs-at-bg')
     host.style.removeProperty('--cs-at-ground')
-    motion?.removeEventListener?.('change', motionChanged)
+    motion?.removeEventListener('change', wake)
   }
 }
