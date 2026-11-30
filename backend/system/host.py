@@ -17,6 +17,7 @@ import subprocess
 import sys
 import tempfile
 from collections.abc import Mapping
+from contextlib import ExitStack
 from functools import cache
 from pathlib import Path
 from uuid import UUID
@@ -200,10 +201,15 @@ def clone_file(source_fd: int, target: Path) -> bool:
 
 def supports_file_clone(directory: Path) -> bool:
     """Probe in the staging directory before reading a prior snapshot just for cloning."""
-    with tempfile.TemporaryDirectory(dir=directory) as scratch:
-        probe = Path(scratch)
-        with (probe / "source").open("xb+") as source:
-            return clone_file(source.fileno(), probe / "target")
+    with ExitStack() as cleanup:
+        try:
+            probe = Path(cleanup.enter_context(tempfile.TemporaryDirectory(dir=directory)))
+            with (probe / "source").open("xb+") as source:
+                return clone_file(source.fileno(), probe / "target")
+        except OSError as error:
+            if error.errno in (errno.ENOSPC, errno.EDQUOT):
+                return False  # the snapshot can reuse the probe's space once it is removed
+            raise
 
 
 def boot_id() -> str | None:

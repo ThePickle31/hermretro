@@ -16,9 +16,9 @@ Only successful builds are kept here; whether each build passed is recorded by t
   (`host._data_dir()`). Numeric snapshot folders use Unix milliseconds and are pruned to the newest 30, with
   the selected snapshot and backup protected during restore. In tests, `isolated_home(self)` from
   `tests/support.py` moves this folder.
-- A new snapshot can clone unchanged files from the newest verified snapshot. Filesystems with copy-on-write
-  cloning share data blocks between separate files. The ordinary copy path saves files from the live project
-  when cloning is unavailable. Both paths verify the staged contents and recheck the live file stamps before
+- A new snapshot can clone unchanged files of at least 4 KiB from the newest verified snapshot. Filesystems with
+  copy-on-write cloning share data blocks between separate files. Smaller files and files that cannot be cloned
+  are copied from the live project. Both paths verify the staged contents and recheck the live file stamps before
   publishing. Each snapshot remains usable on its own after pruning.
 
 A successful ROM build's tool result carries a unique `buildRef`. The history hook adds it to the kept

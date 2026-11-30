@@ -51,6 +51,8 @@ EXCLUDED_TOP = frozenset(
 TEMP_SUFFIXES = (".part", ".tmp", ".swp", "~", ".hr-restore")
 MAX_BYTES = 64 * 1024 * 1024
 MAX_FILES = 20000
+# Below a typical allocation block, the clone can cost more than copying the data.
+MIN_CLONE_BYTES = 4096
 KEEP = 30
 STALE_PART_SECONDS = 600
 META = "snapshot.json"
@@ -277,16 +279,14 @@ def take(
         raise SnapshotError("MISSING", f"{root} is not a folder.")
     folder = game_dir(base, game)
     with _locked(folder):
-        live = LiveTree()
         return _take_locked(
             folder,
             game,
             root,
-            walk(root, live=live),
+            walk(root),
             reason,
             now_ms,
             keep,
-            live=live,
             build_ref=build_ref,
             build_call=build_call,
             identity=identity,
@@ -349,7 +349,7 @@ def _take_locked(
     now_ms: int | None,
     keep: int,
     *,
-    live: LiveTree,
+    live: LiveTree | None = None,
     selected: SavedSnapshot | None = None,
     build_ref: str | None = None,
     build_call: tuple[str, str] | None = None,
@@ -357,7 +357,8 @@ def _take_locked(
 ) -> dict:
     if len(files) > MAX_FILES:
         return {"skipped": f"more than {MAX_FILES} files"}
-    total, digests = _measure(files, live.files)
+    observed = live.files if live is not None else {}
+    total, digests = _measure(files, observed)
     if total > MAX_BYTES:
         return {"skipped": f"larger than {MAX_BYTES // (1024 * 1024)} MB"}
     fingerprint = _fingerprint(digests)
@@ -376,7 +377,7 @@ def _take_locked(
                 and previous.meta["fingerprint"] == fingerprint
                 and _saved_files_unchanged(folder, previous)
             ):
-                _check_tree(root, files, live)
+                _check_tree(root, files, observed, live=live)
                 meta = previous.meta
                 if reason == "build":
                     record_build(meta, at, build_ref, build_call)
@@ -395,7 +396,11 @@ def _take_locked(
         stage_id = directory_id(partial.lstat())
         (partial / FILES).mkdir()
         files_id = directory_id((partial / FILES).lstat())
-        if newest is not None and files and supports_file_clone(partial):
+        if (
+            newest is not None
+            and any(size >= MIN_CLONE_BYTES for size, _ in digests.values())
+            and supports_file_clone(partial)
+        ):
             previous = previous or _read_previous(folder / newest, game, identity)
         else:
             previous = None
@@ -405,12 +410,13 @@ def _take_locked(
             expected = digests[relative]
             if (
                 previous is not None
+                and expected[0] >= MIN_CLONE_BYTES
                 and expected == previous.digests.get(relative)
                 and _clone_snapshot_file(previous, relative, target)
             ):
                 continue
             with target.open("xb") as writer:
-                stamp = live.files[relative][0]
+                stamp = observed[relative][0]
                 if file_digest(source, expected[0], writer, expected_stamp=stamp) != expected:
                     raise OSError(f"{relative} changed during the snapshot operation")
         meta = {
@@ -435,7 +441,7 @@ def _take_locked(
         # separately could succeed through a case-insensitive alias to a different destination entry.
         if staged.keys() != files.keys() or _measure(staged)[1] != digests:
             raise OSError("The staged snapshot does not match the project files")
-        _check_tree(root, files, live)
+        _check_tree(root, files, observed, live=live)
         if directory_id(partial.lstat()) != stage_id or directory_id((partial / FILES).lstat()) != files_id:
             raise OSError("The staged snapshot folder changed")
         os.replace(partial, folder / str(at))
@@ -446,18 +452,22 @@ def _take_locked(
     return {"id": str(at), "created": True}
 
 
-def _check_tree(root: Path, files: dict[str, Path], live: LiveTree) -> None:
-    seen = LiveTree()
+def _check_tree(
+    root: Path, files: dict[str, Path], observed: dict[str, tuple[FileStamp, Digest]], *, live: LiveTree | None
+) -> None:
+    seen = LiveTree() if live is not None else None
     if Path(os.path.realpath(root, strict=True)) != root:
         raise OSError("The registered project folder was redirected")
-    if (
-        walk(root, live=seen).keys() != files.keys()
-        or seen.excluded != live.excluded
-        or seen.other_games != live.other_games
-        or seen.directories != live.directories
+    if walk(root, live=seen).keys() != files.keys() or (
+        live is not None
+        and (
+            seen.excluded != live.excluded
+            or seen.other_games != live.other_games
+            or seen.directories != live.directories
+        )
     ):
         raise OSError("The project files changed during the snapshot operation")
-    _check_stamps(files, live.files)
+    _check_stamps(files, observed)
 
 
 def _check_stamps(files: dict[str, Path], observed: dict[str, tuple[FileStamp, Digest]]) -> None:
@@ -485,7 +495,7 @@ def _verify_restore(root: Path, root_id: DirectoryId, expected: dict[str, Digest
         total, actual = _measure(files, seen.files)
         if total > MAX_BYTES:
             raise OSError("The project exceeds the snapshot size limit")
-        _check_tree(root, files, seen)
+        _check_tree(root, files, seen.files, live=seen)
     except OSError as error:
         return [f"Could not verify the restored project: {error}"]
 
