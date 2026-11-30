@@ -63,7 +63,11 @@ test("the session's view refuses what is not a same-origin request for the curre
   s.add("list devices", await control({ action: "list_devices" }));
   const { inventoryId } = service.status().devices;
   s.add("connect", await control({ action: "connect", inventoryId, selection: VIDEO }));
-  s.add("enable on Linux", await control({ action: "enable" }));
+  // Whether the service's own poll has measured the connection by the time it answers depends on the poll's timing:
+  // its measurement is read once the poll has made it, when the session closes.
+  const enabled = await control({ action: "enable" });
+  delete enabled.body?.previewCacheMetrics;
+  s.add("enable on Linux", enabled);
   // The service's own poll measures the connection once it sees a frame: closed before that, it would have nothing to
   // report, and when it does depends on the poll's timing.
   await until(() => service.status().previewCacheMetrics, "the poll to see a frame");
