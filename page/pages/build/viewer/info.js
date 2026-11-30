@@ -1,6 +1,6 @@
 // What the asset viewer loads about a file.
 import { useContext, useEffect, useState } from '#sdk'
-import { AssetGame, assetEntry, usePutBack } from '#pages/build/assets/cache.js'
+import { AssetGame, subscribeAsset, usePutBack } from '#pages/build/assets/cache.js'
 import { callStudioOnly } from '#app/backend.js'
 import { RPC_ASSET_INFO } from '#app/rpc.js'
 
@@ -43,21 +43,18 @@ export function useImages(paths, version) {
 
     setImages({})
 
-    for (const path of paths) {
-      void assetEntry(path, version, root).promise.then(answer => {
-        if (!live || !answer?.dataUrl) {
-          return
-        }
+    const unsubscribe = paths.map(path => subscribeAsset(path, version, root, ({ asset }) => {
+      if (!asset) return
 
-        const element = document.createElement('img')
+      const element = document.createElement('img')
 
-        element.onload = () => live && setImages(current => ({ ...current, [path]: element }))
-        element.src = answer.dataUrl
-      })
-    }
+      element.onload = () => live && setImages(current => ({ ...current, [path]: element }))
+      element.src = asset.dataUrl
+    }))
 
     return () => {
       live = false
+      for (const stop of unsubscribe) stop()
     }
   }, [key, version, root, putBack])
 

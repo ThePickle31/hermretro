@@ -222,7 +222,9 @@ a tool runs it reads the session's `open_requests` and renders them as cards. A 
   game's root) show as thumbnails under the step and as a "Latest" card while it works. Sprite sheets
   show one frame (a one-row sheet plays in the Latest card, CSS steps only). An image line in a reply
   (`MEDIA:<image>`) is drawn by the page too, at the version the reply delivered. Images come from the
-  `asset` RPC, cached per game, path and version, four at a time. The Build page provides its game's project folder
+  `asset` RPC, four at a time. Completed results are cached per game, path and version, up to 200 entries and
+  32 MiB of estimated payload storage. Mounted views can keep an evicted result, and queued loads with no
+  remaining views are dropped. The Build page provides its game's project folder
   (`AssetGame` in `page/pages/build/assets/cache.js`: the game's, else the one the conversation's first step made),
   and every `asset`, `asset_info` and `asset_restore` call sends it as `root`. A file put back (the viewer's Restore,
   a build card's Undo) goes through `forgetAsset(path, answer.path)`: every picture of that file on screen loads it

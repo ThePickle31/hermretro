@@ -2,27 +2,9 @@
 import { CMD, FROM_FRAME, TO_FRAME } from '#shared/player/protocol.js'
 import { frameImage } from './crop.js'
 import { chooseFinish, gameCanvas, press } from './engine.js'
+import { installPlaybackHold } from './playback.js'
 import { post } from './post.js'
 import { setView } from './view.js'
-
-/** GB Studio's player globals, read defensively: the frame may run before or without them. */
-const holdGame = held => {
-  const { vm, Audio: sound } = /** @type {any} */ (globalThis)
-
-  try {
-    if (held && vm && !vm.paused) {
-      vm.paused = true
-      window.__hrHeld = true
-    } else if (!held && vm && window.__hrHeld) {
-      vm.paused = false
-      window.__hrHeld = false
-    }
-
-    sound?.ctx?.[held ? 'suspend' : 'resume']?.()
-  } catch {
-    // the game has not started yet
-  }
-}
 
 const setTheme = css => {
   let style = document.getElementById('hermes-theme')
@@ -37,6 +19,7 @@ const setTheme = css => {
 }
 
 export function listenForCommands(annotate) {
+  const holdGame = installPlaybackHold()
   const handlers = {
     // Dispatched on the body: the player's handlers call target.closest and ignore keys aimed at its
     // own buttons, and the event still bubbles up to window where the game reads it.
@@ -66,4 +49,5 @@ export function listenForCommands(annotate) {
 
   addEventListener('focus', () => post({ cs: FROM_FRAME.FOCUS, value: true }))
   addEventListener('blur', () => post({ cs: FROM_FRAME.FOCUS, value: false }))
+  post({ cs: FROM_FRAME.LISTENING })
 }

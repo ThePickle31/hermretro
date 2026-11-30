@@ -312,8 +312,9 @@ again here: Hermes's helpers are not plugin API). The Games page reaches it thro
 
 **`update(root, workers=, choice=, source=, commit=, expect=, repair=)`** (`install_update.py`) runs in this order:
 
-1. **The baseline**, read with nothing held and writing nothing: the root, library id, game id, canonical source,
-   branch, mode, commit and the edit check with its digest.
+1. **The baseline**, read under a shared library path lock: the root, library id, game id, canonical source, branch,
+   mode, commit and the edit check with its digest. The read leaves the installed game alone. Git runs after the
+   path lock is released.
 2. **A choice**: a game edited since it was installed answers `needsChoice` at once, with `expect: {baseline,
    source, commit}`: for the shelf's Update the tip `ls-remote` resolves, for a reviewed update (the link pasted
    again) the source and commit the user read, never a fresh lookup. The choice's run installs exactly those
@@ -321,7 +322,7 @@ again here: Hermes's helpers are not plugin API). The Games page reaches it thro
 3. **Staging**: the reviewed or fresh fetch and checks, in the recorded mode (a `game+source` install whose
    repository dropped its source is `NO_SOURCE`, and stays as it is), into a `.install-*` folder. A same-source
    install carries its prepared payload into the update and checks the tip again after taking the game id lock.
-4. **Reserving** (below): `GAME_BUSY` changes nothing.
+4. **Reserving** (below): use the baseline's game id before reading the folder again. `GAME_BUSY` changes nothing.
 5. **Comparing**: the baseline read again under the reservation, and `expect`: any difference is `CHANGED` (a staged
    update cannot land on a copy whose mode, commit or source changed meanwhile, and of two updates staged together
    the second is refused); an untouched game edited meanwhile answers `needsChoice`.
@@ -347,12 +348,15 @@ fetches it again.
 
 ### The reservation
 
-`install_swap.reserve(root, workers)`: the game's id lock without waiting (another install, update, go back, publish
-or delete of it is `GAME_BUSY`), then the broker's hold (`BrokerWorkers.hold`, which starts the broker when none runs:
-`GAME_BUSY` while a conversation has the game open). A refusal changes nothing, and nothing is written for it: the id
-lock ends with its process, and a hold a stopped gateway left ends on its own (`HOLD_SECONDS`). The broker does not
+`install_swap.reserve(root, workers)`: the game's id and library path locks without waiting (another install,
+update, go back, publish or delete of it is `GAME_BUSY`), then the broker's hold (`BrokerWorkers.hold`, which starts the
+broker when none runs: `GAME_BUSY` while a conversation has the game open). A refusal leaves the game and its records
+intact. The path lock file stays in the runtime directory. The locks end with their process, and a hold a stopped
+gateway left ends on its own (`HOLD_SECONDS`). The broker does not
 stop while it holds a game (a plain shutdown is `BUSY`, retirement and the idle exit wait), and a retiring broker takes
-no new hold (`RESTARTING`). Inside the reservation the order is id lock, hold, folder lock, games lock.
+no new hold (`RESTARTING`). The order is id lock, library path lock, hold, folder lock, games lock. The path lock
+is keyed by library id and stays available while a swap moves the folder or its library entry. Update and Go back
+check that the staged game's identity and install record are still present before asking for the hold.
 
 ### Changing an installed game
 
