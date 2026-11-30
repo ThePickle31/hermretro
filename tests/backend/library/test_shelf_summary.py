@@ -110,6 +110,19 @@ class ShelfSummary(unittest.TestCase):
         self.assertFalse(image["cover"])
         self.assertTrue(image["thumb"])
 
+    def test_versioned_artwork_uses_the_title_screen_when_the_card_is_a_directory(self):
+        identifier, root = make_library_game(self.home)
+        self.registry.save_thumb(identifier, (root / "cover.png").read_bytes())
+        card = game_card.card_path(root)
+        card.unlink()
+        card.mkdir()
+
+        request = {"id": identifier, "version": self.summary()[0]["imageVersion"]}
+        image = self.image(request)
+        self.assertTrue(image["ok"], image)
+        self.assertFalse(image["cover"])
+        self.assertTrue(image["thumb"])
+
     def test_versioned_cover_recovers_from_a_card_read_failure_with_the_same_version(self):
         identifier, root = make_library_game(self.home)
         card = game_card.card_path(root)

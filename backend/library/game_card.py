@@ -21,6 +21,7 @@ import threading
 import time
 from contextlib import contextmanager
 from pathlib import Path
+from stat import S_ISREG
 
 from . import categories, licence, shelf_reads
 from .categories import GENRES as GENRES  # public: the tool's schema and the contract
@@ -112,7 +113,7 @@ def load(root: Path, *, required: bool = False) -> dict:
             info = path.stat()
         except (FileNotFoundError, NotADirectoryError):
             return {}
-        if info.st_size > MAX_CARD_BYTES:
+        if not S_ISREG(info.st_mode) or info.st_size > MAX_CARD_BYTES:
             return {}
         data = json.loads(shelf_reads.read_text(path, info))
     except OSError:
