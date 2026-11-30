@@ -118,6 +118,11 @@ class MovedGame(unittest.TestCase):
         with self.assertRaises(OSError):
             fence.claim(folder)
         self.assertEqual((target.read_text(), target.stat().st_mtime), ("kept", 1))
+        (folder / fence.CLAIMED).unlink()
+        os.link(target, folder / fence.CLAIMED)  # a hard link to the same file
+        with self.assertRaises(OSError):
+            fence.claim(folder)
+        self.assertEqual((target.read_text(), target.stat().st_mtime), ("kept", 1))
         linked = self.base / "linked"
         linked.symlink_to(self.home.base, target_is_directory=True)
         with self.assertRaises(OSError):

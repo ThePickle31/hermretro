@@ -14,9 +14,11 @@ folder.
 
 from __future__ import annotations
 
+import errno
 import fcntl
 import json
 import os
+import stat
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -67,11 +69,14 @@ def fenced_at(root: Path) -> float | None:
 
 def claim(folder: Path) -> None:
     """The versions in ``folder`` are the game's that moves them, even to a folder fenced since they were kept: the
-    mark made or touched now, never through a link (``OSError`` on one, before anything moves)."""
+    mark made or touched now, never through a link, symbolic or hard (``OSError`` on one, before anything moves)."""
     directory = os.open(folder, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
     try:
         mark = os.open(CLAIMED, os.O_WRONLY | os.O_CREAT | os.O_NOFOLLOW, 0o600, dir_fd=directory)
         try:
+            found = os.fstat(mark)
+            if not stat.S_ISREG(found.st_mode) or found.st_nlink != 1:
+                raise OSError(errno.EMLINK, "A versions folder's mark is a link.", CLAIMED)
             os.utime(mark)
         finally:
             os.close(mark)
