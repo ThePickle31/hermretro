@@ -3,18 +3,18 @@
     update(root, workers=, choice=, source=, commit=, expect=, repair=)   the newest commit, or the one reviewed
     go_back(root, workers=, choice=, expect=)                             the previous version kept for Go back
 
-An update runs in this order, so nothing is held while git runs and nothing changes until the user's game is known to
-be the one the update was read against:
+An update reads the game under the path lock, releases it before running git, and takes it again before changing the
+game it was read against:
 
-1. **The baseline**, read with nothing held (``baseline``): the registered root, library id, game id, source,
+1. **The baseline**, read under the shared library path lock (``baseline``): the registered root, library id, game id, source,
    branch, mode, commit, and the edit check (``release.local_edits(upgrade=False)``, read only) with its digest.
 2. **A choice**: a game edited since it was installed ends at once in ``needsChoice`` with ``expect: {baseline,
    source, commit}``: for the shelf's Update the tip ``git ls-remote`` resolves, for a reviewed update the source and
    commit the user read. The choice's run installs exactly those (``SOURCE_MOVED`` otherwise); ``keep_mine`` changes
    nothing.
-3. **Staging**: the fetch, checkout and checks, in the recorded mode (``NO_SOURCE`` when a game with its source lost
-   it), into a ``.install-*`` folder. The game is not touched.
-4. **Reserving** (``install_swap.reserve``): ``GAME_BUSY`` changes nothing.
+3. **Staging**: check the reviewed or freshly fetched files in the recorded mode (``NO_SOURCE`` when a game with its
+   source lost it), in a ``.install-*`` folder. A same-source install can hand over its prepared files and recheck the tip.
+4. **Reserving**: take the original game id lock, then the library path, broker and folder locks.
 5. **Comparing**: the baseline read again under the reservation (and ``expect``): any difference is ``CHANGED``, and
    an untouched game edited meanwhile asks first (``needsChoice``).
 6. **The change** (``install_swap``): ``replace`` (an update or Take theirs keeps the old version for Go back),
@@ -27,18 +27,30 @@ Go back takes the same reservation and comparison, and restores the slot (``inst
 
 from __future__ import annotations
 
+import os
+import shutil
+from contextlib import contextmanager
 from pathlib import Path
 
-from . import game_card, install_build, install_git, install_previous, install_swap, install_updates, layout, release
-from .install_locks import id_lock
+from . import (
+    game_card,
+    install_build,
+    install_git,
+    install_previous,
+    install_swap,
+    install_updates,
+    layout,
+    project,
+    release,
+)
+from .install_locks import id_lock, root_lock
 from .install_steps import CHOICES, InstallError, guard
 from . import install_steps as steps
 
 
-def baseline(root: Path, registry) -> dict:
+def baseline(root: Path, registry, record: dict) -> dict:
     """What the change is read against: ``{root, libraryId, identity, canonical, ref, mode, commit, edited, digest}``.
     Writes nothing."""
-    record = steps.record_of(root)
     entry = registry.game_for_root(str(root)) or {}
     return {
         "root": str(root),
@@ -68,6 +80,7 @@ def update(
     allow_build: bool = False,
     allow_local: bool = False,
     step=steps.quiet,
+    fetched: steps.Fetched | None = None,
 ) -> dict:
     """Install the newest commit of the game's recorded branch (or ``source``, the one the user reviewed, and exactly
     ``commit``) over the installed game, in its recorded mode (another ``mode`` is ``MODE_DIFFERS``). ``{ok, root,
@@ -77,43 +90,63 @@ def update(
     root = Path(root)
     steps.check_params(choice=choice, commit=commit, mode=mode)
     registry = steps.registry_of(registry)
-    base = baseline(root, registry)
+    with steps.entered(root_lock(project.game_id(root), shared=True)):
+        record = steps.record_of(root)
+        base = baseline(root, registry, record)
+        kept = (
+            steps.done(root, base["mode"], base["commit"], changed=False)
+            if base["edited"] and choice == "keep_mine"
+            else None
+        )
     if mode is not None and mode != base["mode"]:
         raise InstallError("MODE_DIFFERS", f"This game is installed as {base['mode']}; it updates as it was installed.")
     if expect is not None:
         _bound(expect, base, choice)
         source, commit = expect.get("source"), expect.get("commit")
-    record = release.installed(root)
     source = steps.settled(source if source is not None else record["source"], allow_local)
+    if fetched is not None and (fetched.source, fetched.commit) != (source, commit):
+        fetched = None
     if base["edited"] and choice is None:
         target = commit or guard(lambda: install_git.remote_commit(source))  # the tip the choice is bound to
         return _ask(root, {"baseline": base, "source": source.record(), "commit": target})
-    if base["edited"] and choice == "keep_mine":
-        return steps.done(root, base["mode"], base["commit"], changed=False)
+    if kept is not None:
+        return kept
     step("fetching")
     staging = steps.staging(root.parent)
     try:
-        folder, head, card, at = steps.fetch(source, staging, commit)
+        # The same-source install already prepared these bytes before taking the game id lock.
+        # Check the tip again after any wait for that lock, as a standalone update would.
+        incoming = fetched if fetched is not None else steps.fetch(source, staging, commit)
+        head, card = incoming.commit, incoming.card
+        at = steps.checked_tip(source, head)[1] if fetched is not None else incoming.at
         seen = _seen(source, head, card, at)
         if card["id"] != base["identity"]:
             raise InstallError(
                 "ANOTHER_GAME", "The source now holds a different game; it was not installed over this one."
             )
         if repair and head != base["commit"]:
-            install_updates.observe(root, seen)
+            with _current(root, base):
+                install_updates.observe(root, seen)
             raise InstallError("MOVED", "This version is no longer at its link. Update it instead.", commit=head)
-        if not repair and head == base["commit"] and not base["edited"] and source.record() == record["source"]:
-            _allow_again(root, base, allow_build)
-            install_updates.observe(root, seen)
-            unchanged = steps.done(root, base["mode"], head, changed=False)
+        target = {"source": source.record(), "commit": head}
+        if not repair and head == base["commit"] and not base["edited"] and target["source"] == record["source"]:
+            with _current(root, base):
+                asked = _compare(root, registry, base, target)
+                if asked is not None:
+                    return asked
+                if allow_build and base["mode"] == "game+source":
+                    install_build.allow(root)
+                install_updates.observe(root, seen)
+                unchanged = steps.done(root, base["mode"], head, changed=False)
             return steps.built(unchanged, workers)  # the same commit, now allowed: built once
         step("checking")
         game = staging / "game"
-        report = steps.payload(folder, game, base["mode"])
+        move = shutil.move if fetched is not None else os.rename
+        report = steps.payload(incoming.folder, game, base["mode"], move=move)
         steps.finish(game, source, head, report, base["mode"], allow_build)
         step("installing")
-        with steps.entered(install_swap.reserve(root, workers)), game_card.folder_lock(root):
-            asked = _compare(root, registry, base, {"source": source.record(), "commit": head})
+        with _current(root, base), steps.entered(install_swap.hold(root, workers)), game_card.folder_lock(root):
+            asked = _compare(root, registry, base, target)
             if asked is not None:
                 return asked
             if base["edited"] and choice == "keep_both":
@@ -121,10 +154,11 @@ def update(
             else:
                 slot = None if repair else install_previous.slot_record(root, _last_build(registry, root))
                 swapped = guard(lambda: install_swap.replace(root, game, registry, slot=slot))
+            install_updates.observe(root, seen)
+            done = {**steps.done(root, base["mode"], head, changed=True), **swapped}
     finally:
         steps.clean(staging)
-    install_updates.observe(root, seen)
-    return steps.built({**steps.done(root, base["mode"], head, changed=True), **swapped}, workers)
+    return steps.built(done, workers)
 
 
 @steps.holding_off_reset
@@ -138,20 +172,21 @@ def go_back(
     root = Path(root)
     steps.check_params(choice=choice)
     registry = steps.registry_of(registry)
-    base = baseline(root, registry)
-    kept = install_previous.previous(root)
-    if kept is None:
-        raise InstallError("NO_PREVIOUS", "There is no previous version of this game to go back to.")
-    if expect is not None:
-        _bound(expect, base, choice)
-        if expect.get("previous") != kept["commit"]:
-            raise _changed()
-    if base["edited"] and choice is None:
-        return _ask(root, {"baseline": base, "previous": kept["commit"]})
-    if base["edited"] and choice == "keep_mine":
-        return steps.done(root, base["mode"], base["commit"], changed=False)
+    with steps.entered(root_lock(project.game_id(root), shared=True)):
+        base = baseline(root, registry, steps.record_of(root))
+        kept = install_previous.previous(root)
+        if kept is None:
+            raise InstallError("NO_PREVIOUS", "There is no previous version of this game to go back to.")
+        if expect is not None:
+            _bound(expect, base, choice)
+            if expect.get("previous") != kept["commit"]:
+                raise _changed()
+        if base["edited"] and choice is None:
+            return _ask(root, {"baseline": base, "previous": kept["commit"]})
+        if base["edited"] and choice == "keep_mine":
+            return steps.done(root, base["mode"], base["commit"], changed=False)
     step("installing")
-    with steps.entered(install_swap.reserve(root, workers)), game_card.folder_lock(root):
+    with _current(root, base), steps.entered(install_swap.hold(root, workers)), game_card.folder_lock(root):
         asked = _compare(root, registry, base, {"previous": kept["commit"]})
         if asked is not None:
             return asked
@@ -166,8 +201,8 @@ def go_back(
             swapped = guard(lambda: install_swap.keep_both(root, registry, build=build))
         else:
             swapped = guard(lambda: install_swap.restore(root, registry, build=build))
-    record = release.installed(root)
-    return {**steps.done(root, record["mode"], record.get("commit"), changed=True), **swapped}
+        record = release.installed(root)
+        return {**steps.done(root, record["mode"], record.get("commit"), changed=True), **swapped}
 
 
 def _bound(expect: dict, base: dict, choice: str | None) -> None:
@@ -181,7 +216,10 @@ def _bound(expect: dict, base: dict, choice: str | None) -> None:
 def _compare(root: Path, registry, base: dict, target: dict) -> dict | None:
     """Under the reservation: the game as it is now against ``base``. ``CHANGED`` for any difference but an edit; an
     untouched game edited meanwhile asks first (its ``needsChoice``, bound to ``target``); None when it is the same."""
-    now = baseline(root, registry)
+    record = release.installed(root)
+    if record is None:
+        raise _changed()
+    now = baseline(root, registry, record)
     if {**now, "edited": None, "digest": None} != {**base, "edited": None, "digest": None}:
         raise _changed()
     if now["digest"] == base["digest"]:
@@ -212,11 +250,18 @@ def _seen(source, head: str, card: dict, at: float) -> dict:
     }
 
 
-def _allow_again(root: Path, base: dict, allow_build: bool) -> None:
-    """The same commit again, now with the user's consent to build it (installing it again with ``allow_build``)."""
-    if allow_build and base["mode"] == "game+source":
-        with steps.entered(id_lock(root.parent, base["identity"], wait=0)):
-            install_build.allow(root)
+@contextmanager
+def _current(root: Path, base: dict):
+    """Take the original id and path locks, checking the game is still there before entering its folder lock."""
+    if not project.project_exists(root.parent):
+        raise _changed()
+    with (
+        steps.entered(id_lock(root.parent, base["identity"] or "unknown", wait=0)),
+        steps.entered(root_lock(project.game_id(root))),
+    ):
+        if layout.game_identity(root) != base["identity"] or release.installed(root) is None:
+            raise _changed()
+        yield
 
 
 def _last_build(registry, root: Path) -> dict | None:

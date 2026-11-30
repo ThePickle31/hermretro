@@ -149,7 +149,14 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
     assert.equal(scenario.storage.inlinePlayer.view, 'device')
   })
   const sentKeys = []
-  ip().querySelector('iframe').contentWindow.postMessage = message => { if (message.type === 'key') sentKeys.push(`${message.key}:${message.down ? 'down' : 'up'}`) }
+  const visibility = []
+  const frame = ip().querySelector('iframe').contentWindow
+  frame.postMessage = message => {
+    if (message.type === 'key') sentKeys.push(`${message.key}:${message.down ? 'down' : 'up'}`)
+    if (message.type === 'release' || message.type === 'hold') visibility.push(message.type)
+  }
+  await act(async () => { dom.window.dispatchEvent(new dom.window.MessageEvent('message', { source: frame, data: { cs: 'listening' } })) })
+  check('an iframe listening before ready receives the latest visibility', () => assert.deepEqual(visibility, ['release']))
   const keyOn = async (target, type, keyName) => act(async () => { target.dispatchEvent(new dom.window.KeyboardEvent(type, { key: keyName, bubbles: true, cancelable: true })) })
   await act(async () => { ip().querySelector('.cs-ip-stage').dispatchEvent(new dom.window.MouseEvent('pointerdown', { bubbles: true })) })
   await keyOn(ip().querySelector('.cs-ip-stage'), 'keydown', 'ArrowUp')

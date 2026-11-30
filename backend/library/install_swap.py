@@ -1,7 +1,7 @@
 """Changing an installed game's folder for another version of it, so that nothing the user has is ever lost. Standard
 library only.
 
-    with reserve(root, workers):                  the game's id lock (no waiting), then the broker's hold on it
+    with reserve(root, workers):                 the game's id and library path locks, then the broker's hold
         replace(root, staged, registry, slot=)    an update, Take theirs or Reinstall: the new version in its place
         restore(root, registry, build=)           Go back: the previous version in its place
         keep_both(root, registry, ...)            the edited copy becomes a game of its own, the other version in place
@@ -9,7 +9,7 @@ library only.
 
 **The reservation** refuses a game another install, update, go back, publish or delete has (its id lock) and a game a
 conversation has open (the broker's hold, ``GAME_BUSY``), and changes nothing when it does. Inside it the order is
-id lock, hold, folder lock (the caller's ``game_card.folder_lock``), games lock.
+id lock, library path lock, hold, folder lock (the caller's ``game_card.folder_lock``), games lock.
 
 **The change's folder** (``Change``): each change works in one new folder ``W``,
 ``<games>/.hermretro-installs/recovered/<folder>-<UTC time>/``, on the same disk as the games. The staged payload
@@ -34,9 +34,9 @@ from contextlib import contextmanager
 from pathlib import Path
 
 from ..system.events import emit
-from . import game_card, layout, licence, play
+from . import game_card, layout, licence, play, project
 from .install_carry import RECORDS, carry, undo
-from .install_locks import STATE, SwapError, games_lock, id_lock
+from .install_locks import STATE, SwapError, games_lock, id_lock, root_lock
 from .install_previous import slot_folder
 
 MAX_FOLDER_CHARS = 60
@@ -48,22 +48,36 @@ RECOVERED = "recovered"
 
 @contextmanager
 def reserve(root: Path, workers):
-    """Reserve the installed game ``root`` for a change of its files: its id lock, without waiting (another install,
-    update, go back, publish or delete of it is ``GAME_BUSY``), then the broker's hold (``workers.hold``: ``GAME_BUSY``
-    while a conversation has it open). A refusal changes nothing. Released in reverse."""
+    """Reserve a game without waiting: its id lock, library path lock, then the broker's hold.
+
+    A game away between another change's two renames is ``GAME_BUSY`` before any lock or hold is taken.
+    """
     root = Path(root)
-    with id_lock(root.parent, layout.game_identity(root) or "unknown", wait=0):
+    identity = layout.game_identity(root)
+    if identity is None and not root.is_dir():
+        raise SwapError("GAME_BUSY", "Another install, update or publish of this game is running.")
+    with (
+        id_lock(root.parent, identity or "unknown", wait=0),
+        root_lock(project.game_id(root)),
+        hold(root, workers),
+    ):
+        yield
+
+
+@contextmanager
+def hold(root: Path, workers):
+    """Hold off the game's conversations after locking the game. Released even when the change fails."""
+    try:
+        workers.hold(root)
+    except Exception as error:
+        raise SwapError(getattr(error, "code", "GAME_BUSY"), getattr(error, "message", str(error))) from error
+    try:
+        yield
+    finally:
         try:
-            workers.hold(root)
-        except Exception as error:
-            raise SwapError(getattr(error, "code", "GAME_BUSY"), getattr(error, "message", str(error))) from error
-        try:
-            yield
-        finally:
-            try:
-                workers.release(root)
-            except Exception:  # noqa: BLE001 - a broker that cannot be reached lets the hold end on its own
-                pass
+            workers.release(root)
+        except Exception:  # noqa: BLE001 - a broker that cannot be reached lets the hold end on its own
+            pass
 
 
 # -- the change's folder -----------------------------------------------------------------------------
