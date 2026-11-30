@@ -279,16 +279,21 @@ class EngineProcess:
         obj: dict = {"jsonrpc": "2.0", "id": request_id, "method": method}
         if params is not None:
             obj["params"] = params
-        self._send(obj)
         try:
+            self._send(obj)
             message = self._wait(waiter, request_id, timeout, cancel)
         except queue.Empty:
             with self._lock:
-                self._pending.pop(request_id, None)
-                self._unanswered.add(request_id)
+                if self._pending.pop(request_id, None) is not None:
+                    self._unanswered.add(request_id)
             # The engine may still complete the operation. Callers must treat
             # this as "outcome unknown", never as "did not happen".
             raise EngineError(f"Timed out waiting for {method} after {timeout}s (outcome unknown)")
+        except OSError as error:
+            with self._lock:
+                if self._pending.pop(request_id, None) is not None:
+                    self._unanswered.add(request_id)
+            raise EngineError(f"Could not send {method} (outcome unknown): {error}") from error
         if "error" in message:
             raise EngineError(f"{method} failed: {message['error'].get('message')}", message["error"])
         return message["result"]
@@ -328,10 +333,19 @@ class EngineProcess:
                 return tools, pages
 
     def call_tool(
-        self, name: str, arguments: dict | None = None, timeout: float = 900.0, cancel: threading.Event | None = None
+        self,
+        name: str,
+        arguments: dict | None = None,
+        timeout: float = 900.0,
+        cancel: threading.Event | None = None,
+        *,
+        meta: dict | None = None,
     ) -> dict:
         """Return the complete raw MCP tool result, unmodified."""
-        return self.request("tools/call", {"name": name, "arguments": arguments or {}}, timeout=timeout, cancel=cancel)
+        params = {"name": name, "arguments": arguments or {}}
+        if meta is not None:
+            params["_meta"] = meta
+        return self.request("tools/call", params, timeout=timeout, cancel=cancel)
 
     def __enter__(self) -> EngineProcess:
         self.start()

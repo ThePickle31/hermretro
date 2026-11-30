@@ -8,6 +8,18 @@ import {
   RECORDING_DRAIN_MS,
 } from "../web-annotations/recording-protocol.js";
 const errorText = (error) => (error instanceof Error ? error.message : String(error)).slice(0, 512);
+const idleView = (status) =>
+  status.owner === null && status.phase === "idle" && !status.pending && !status.recordingId && !status.closeEpoch;
+const settledView = ({ status, settled }) =>
+  settled !== undefined &&
+  status.owner === "mcp" &&
+  status.recordingId === settled.id &&
+  status.generation === settled.generation &&
+  status.phase === settled.phase &&
+  status.stopped &&
+  status.released &&
+  !status.pending &&
+  !status.closeEpoch;
 /** One async recording, with independent durable ownership and fresh close acknowledgments. */
 export class PreviewRecordingBroker {
   now;
@@ -56,6 +68,14 @@ export class PreviewRecordingBroker {
   }
   get active() {
     return this.busy || !!this.closeState;
+  }
+  forgetIdleViews() {
+    // The preview has already ruled out live views and in-flight HTTP requests. An abandoned view can
+    // no longer acknowledge closure, so require either idle status or confirmed journal settlement.
+    if (this.active || [...this.views.values()].some((view) => !idleView(view.status) && !settledView(view)))
+      return false;
+    this.views.clear();
+    return true;
   }
   state() {
     this.tick();
@@ -225,8 +245,7 @@ export class PreviewRecordingBroker {
     const status = parseRecordingState(value),
       now = this.mono();
     const retired = this.retired.get(viewId);
-    const idle =
-      status.owner === null && status.phase === "idle" && !status.pending && !status.recordingId && !status.closeEpoch;
+    const idle = idleView(status);
     if (retired) {
       if (status.retireId === retired && idle) return { retired };
       throw new Error("This recording view has retired; stale activity is not accepted.");
@@ -356,7 +375,10 @@ export class PreviewRecordingBroker {
     try {
       await this.persist();
       if (this.journalFailed || this.job?.phase === "unknown") throw new Error("Recording journal remains UNKNOWN.");
-      await this.journal.release(this.job.id);
+      const { id, phase, binding } = this.job;
+      await this.journal.release(id);
+      const view = this.views.get(binding.viewId);
+      if (view) view.settled = { id, phase, generation: binding.recordingGeneration };
       this.completed = true;
     } catch (error) {
       if (this.job) {
