@@ -126,7 +126,8 @@ For development, tests and unusual setups; users need none of them.
 | `HERMRETRO_EVERY_PROFILE` | `1`: register the agent side in every profile, not only `hermretro` (development) |
 | `HERMRETRO_FLAGS` | `name[,name]`: turn on those feature flags (`page/app/flags.js`) |
 | `HERMRETRO_BROKER_IDLE_SECONDS` | How long an idle broker stays (default 600) |
-| `HERMRETRO_LANE_IDLE_SECONDS` | How long an idle chat's engine worker stays (default 1800) |
+| `HERMRETRO_LANE_IDLE_SECONDS` | How long an ordinary idle chat worker stays (default 300). Above four live workers, the broker can reclaim the oldest confirmed idle workers after 60 seconds, or sooner if this timeout is shorter. |
+| `HERMRETRO_PREVIEW_IDLE_SECONDS` | Minimum time before an unused engine preview can be closed for eviction (default 7200). Live browser views, recordings and unresolved work keep the worker. |
 | `HERMRETRO_WRITER_HANDOFF_SECONDS` | How long a chat keeps a project's writer lease while idle (default 45) |
 
 `tests/repo/test_lockstep.py` checks that every `HERMRETRO_*` variable the backend reads is in this table.

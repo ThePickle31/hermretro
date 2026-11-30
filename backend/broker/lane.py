@@ -63,7 +63,6 @@ class Lane:
         self.inflight_writes = 0
         self.last_used = time.monotonic()
         self.last_write = 0.0
-        self.live_surface = False  # browser preview or capture feed opened in this worker
         self.recording_until = 0.0  # monotonic: a recording a call started may run and save until then
         self.pending_notice: str | None = None
         # What the desktop panel shows. Memory only: it describes this worker's life, nothing more.
@@ -77,14 +76,12 @@ class Lane:
         self.observer: Callable[..., None] | None = None
 
     def note_surface(self, tool: str, arguments: dict) -> None:
-        """After a successful preview or capture call: whether a browser preview or capture feed is open, and until
-        when a recording the call started may still run and save (a retiring broker lets it finish)."""
+        """Keep a recording started by a preview or capture call protected until it can finish and save."""
         if tool == "web_preview_close":
-            self.live_surface, self.recording_until = False, 0.0
+            self.recording_until = 0.0
             return
         if tool not in ("web_preview", "device_capture"):
             return
-        self.live_surface = True
         action = arguments.get("action")
         if action == "start_recording":
             asked = arguments.get("recordingDurationMs" if tool == "web_preview" else "durationMs")
@@ -143,7 +140,7 @@ class Lane:
             }
         if tool == "web_preview" and not failed and isinstance(structured.get("url"), str):
             self.preview_url = structured["url"]
-        elif tool == "web_preview_close" and not failed:
+        elif tool == "web_preview_close" and not failed and structured.get("closed") is not False:
             self.preview_url = None
         if self.observer is not None:
             try:
@@ -250,19 +247,19 @@ class LaneMixin:
             try:
                 closed = engine.call_tool("web_preview_close", {}, timeout=120)
                 closed_ok = (
-                    not closed.get("isError") and (closed.get("structuredContent") or {}).get("success") is not False
+                    not closed.get("isError")
+                    and (closed.get("structuredContent") or {}).get("success") is not False
+                    and (closed.get("structuredContent") or {}).get("closed") is not False
                 )
             except EngineError:
                 closed_ok = False
             if closed_ok:
-                lane.live_surface = False
                 preview, error = self._open_preview(engine)
         if error is not None:
             self.trace(event="player_refresh_failed", owner_key=lane.key, error=error[:200], final=True)
             return {"ready": False, "error": error, "stale": previous is not None}
         lane.remember("web_preview", "runtime", preview, time.time() - started)
         url = preview["structuredContent"]["url"]
-        lane.live_surface = True
         moved = previous is not None and url != previous
         self.trace(
             event="player_refreshed",
@@ -278,6 +275,9 @@ class LaneMixin:
 
     def ensure_engine(self, lane: Lane) -> EngineProcess:
         with lane.start_lock:
+            with self.table_lock:
+                if self.lanes.get(lane.owner) is not lane:
+                    raise Denied("NO_LANE", "This conversation's worker was closed. Try the call again.")
             if lane.engine is not None and lane.engine.alive() and lane.engine_workspace == lane.rom_workspace:
                 return lane.engine
             restarted = lane.engine is not None and lane.engine_workspace == lane.rom_workspace
@@ -294,7 +294,8 @@ class LaneMixin:
                 raise Denied("ENGINE_PIN_MISMATCH", "Live engine contracts differ from the pinned baseline.")
             lane.engine = engine
             lane.generation += 1
-            lane.live_surface = False
+            lane.recording_until = 0.0
+            lane.preview_url = None
             self.trace(
                 event="worker_started",
                 owner_key=lane.key,
@@ -319,40 +320,21 @@ class LaneMixin:
                 if not restored:
                     self._release_root(lane)
                     lane.selected_root = lane.selected_project_path = None
-                lane.pending_notice = (
+                notice = (
                     "The engine worker for this conversation was restarted. "
                     + ("The project selection was restored. " if restored else "The project is no longer selected. ")
                     + "Any running emulator, browser preview and held buttons were reset; start them again if needed."
                 )
+                lane.pending_notice = f"{lane.pending_notice} {notice}" if lane.pending_notice else notice
                 self.trace(event="worker_reselected", owner_key=lane.key, restored=restored)
             return engine
 
     def close_lane_engine(self, lane: Lane, reason: str) -> None:
-        with lane.start_lock:
-            engine = lane.engine
-            if engine is None:
-                return
+        """Close the worker with start_lock held. Keep its selection for restart unless the caller clears it."""
+        engine = lane.engine
+        if engine is not None:
             engine.close()
             self.trace(event="worker_closed", owner_key=lane.key, reason=reason)
-
-    def close_lane_if_idle(self, lane: Lane) -> bool:
-        """Close an idle worker unless a call has arrived for it. A call marks the lane used before
-        it asks for the engine, and asking for the engine takes ``start_lock``: so either the call
-        is seen here and the worker is kept, or the call waits and gets a fresh worker."""
-        with lane.start_lock:
-            with self.table_lock:
-                idle_for = self.lane_idle * 4 if lane.live_surface else self.lane_idle
-                if lane.inflight != 0 or time.monotonic() - lane.last_used < idle_for:
-                    return False
-            engine = lane.engine
-            if engine is None:
-                return False
-            self._release_root(lane)  # the selection itself is kept and restored on the next call
-            engine.close()
-            lane.live_surface = False
-            lane.preview_url = None
-            self.trace(event="worker_closed", owner_key=lane.key, reason="idle")
-            return True
 
     # -- project writer coordination ---------------------------------------------
     def _release_root(self, lane: Lane) -> None:

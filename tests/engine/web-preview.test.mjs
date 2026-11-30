@@ -71,4 +71,29 @@ test("the assembled page's scripts, and every module they import, are served", a
     if (module) queue.push(...imports(source).map((request) => ({ url: new URL(request, url).href, module: true })));
   }
   assert.ok(seen.size > scripts.length, "the annotation module's imports were followed");
+  assert.equal(await service.stopIfIdle(), false, "recent browser activity protects the listener");
+  assert.equal(service.status().listening, true);
+});
+
+test("idle close requires a trackable listener and no live worker or browser activity", async (t) => {
+  const project = await copyStarter(t);
+  const folder = await webExport(t);
+  const rom = await readFile(path.join(folder, ROM));
+  const assetsRoot = new URL("engine/src/web-annotations/", REPO).pathname;
+  const service = new WebPreviewService({ assetsRoot });
+  t.after(() => service.stop());
+  await service.start(folder);
+  assert.equal(await service.stopIfIdle(), false, "a preview without view tracking has unknown liveness");
+  await service.start(folder, {
+    assetsRoot,
+    deviceAssetsRoot: new URL("player/skins/", REPO).pathname,
+    romPath: ROM,
+    romSha256: createHash("sha256").update(rom).digest("hex"),
+    romSizeBytes: rom.length,
+    sourceRevision: "a".repeat(64),
+    projectRoot: path.dirname(project),
+  });
+  assert.equal(await service.stopIfIdle(() => true), false, "a worker with active native work is protected");
+  assert.equal(await service.stopIfIdle(), true);
+  assert.equal(service.status(), null);
 });

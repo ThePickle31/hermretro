@@ -19,6 +19,7 @@ def bare_broker(**fields):
     broker.stopping = threading.Event()
     broker.lanes, broker.writer_leases = {}, {}
     broker.retiring, broker.retire_started, broker.running = False, 0.0, 0
+    broker.preview_idle = 7200
     broker.table_lock = threading.RLock()
     broker.settled = threading.Condition(broker.table_lock)
     broker.events = []

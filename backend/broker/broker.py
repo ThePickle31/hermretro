@@ -26,7 +26,7 @@ from pathlib import Path
 from .. import library, setup
 from ..system import paths
 from . import leases
-from .control import ControlMixin
+from .control import ControlMixin, PREVIEW_IDLE_SECONDS
 from .lifecycle import LifecycleMixin, Notices
 from .holds import HoldsMixin
 from .installed import InstalledMixin
@@ -146,7 +146,8 @@ class Broker(LaneMixin, SelectionMixin, ControlMixin, LifecycleMixin, HoldsMixin
         self.connections_lock = threading.Lock()
         self.last_activity = time.monotonic()
         self.writer_handoff_idle = _env_seconds("HERMRETRO_WRITER_HANDOFF_SECONDS", 45)
-        self.lane_idle = _env_seconds("HERMRETRO_LANE_IDLE_SECONDS", 30 * 60)
+        self.lane_idle = _env_seconds("HERMRETRO_LANE_IDLE_SECONDS", 5 * 60)
+        self.preview_idle = _env_seconds("HERMRETRO_PREVIEW_IDLE_SECONDS", PREVIEW_IDLE_SECONDS)
         self.broker_idle = _env_seconds("HERMRETRO_BROKER_IDLE_SECONDS", 10 * 60)
         # The Games page's Install on Chromatic (op page_flash; page_flash.py).
         self.page_flash_init(paths.device_dir_for(state_dir))
@@ -255,21 +256,45 @@ class Broker(LaneMixin, SelectionMixin, ControlMixin, LifecycleMixin, HoldsMixin
                 "Chromatic hardware tools are turned off. The user can turn them on in "
                 "Settings > Plugins > hermretro (hardware_enabled). Do not retry until they do.",
             )
-        lane = self.lane_for(owner, create=not delegated)
-        if lane is None:
-            raise Denied("NO_PARENT_LANE", "A delegated subagent cannot start Chromatic work for a conversation.")
-        if delegated:
-            task_id = origin.get("task_id") or origin.get("session_id")
-            if tool in PARENT_ONLY:
-                raise Denied(
-                    "PARENT_ONLY", f"A delegated subagent may not call {tool}. Do this from the main conversation."
-                )
-            if kind != "read" and lane.child_leases.get(str(task_id)) != "write":
-                raise Denied(
-                    "LEASE_REQUIRED",
-                    "Delegated subagents can inspect a Chromatic project but not "
-                    "change it or drive its emulator. Do this from the main conversation.",
-                )
+        with self.table_lock:
+            lane = self.lane_for(owner, create=not delegated)
+            if lane is None:
+                raise Denied("NO_PARENT_LANE", "A delegated subagent cannot start Chromatic work for a conversation.")
+            if delegated:
+                task_id = origin.get("task_id") or origin.get("session_id")
+                if tool in PARENT_ONLY:
+                    raise Denied(
+                        "PARENT_ONLY", f"A delegated subagent may not call {tool}. Do this from the main conversation."
+                    )
+                if kind != "read" and lane.child_leases.get(str(task_id)) != "write":
+                    raise Denied(
+                        "LEASE_REQUIRED",
+                        "Delegated subagents can inspect a Chromatic project but not "
+                        "change it or drive its emulator. Do this from the main conversation.",
+                    )
+            lane.inflight += 1
+            lane.last_used = time.monotonic()
+        try:
+            return self._call_reserved(lane, tool, arguments, kind, delegated, origin, policy, request)
+        finally:
+            with self.table_lock:
+                lane.inflight -= 1
+                lane.last_used = time.monotonic()
+                if lane.inflight == 0:
+                    lane.current_tool = None
+
+    def _call_reserved(
+        self,
+        lane: Lane,
+        tool: str,
+        arguments: dict,
+        kind: str,
+        delegated: bool,
+        origin: dict,
+        policy: dict,
+        request: dict,
+    ) -> dict:
+        """Keep the worker reserved through selection, the call, and any automatic player refresh."""
         session_id = origin.get("session_id")
         if isinstance(session_id, str) and session_id and not delegated and session_id not in lane.sessions_seen:
             lane.sessions_seen.append(session_id)
@@ -278,11 +303,9 @@ class Broker(LaneMixin, SelectionMixin, ControlMixin, LifecycleMixin, HoldsMixin
         lane.rom_workspace = self.rom_only_root(lane)
         self.refuse_held(lane, self._selection_target(lane, tool, arguments) if tool in SELECTORS else None)
         if tool in SELECTORS:
-            self.guard_selection(owner, lane, tool, arguments)
+            self.guard_selection(lane.owner, lane, tool, arguments)
 
         self.guard_installed(lane, tool, kind, arguments)
-        with self.table_lock:
-            lane.last_used = time.monotonic()  # before the engine is fetched: see close_lane_if_idle
         engine = self.ensure_engine(lane)
         if not delegated and kind in ("read", "project-write", "runtime"):
             self.select_bound_game(lane, engine)
@@ -325,9 +348,7 @@ class Broker(LaneMixin, SelectionMixin, ControlMixin, LifecycleMixin, HoldsMixin
             self.trace(event="toolchain_cache_seed", **seeded)
         started = time.time()
         with self.table_lock:
-            lane.inflight += 1
             lane.inflight_writes += int(writes)
-            lane.last_used = time.monotonic()
             if writes:
                 lane.last_write = time.monotonic()
         self.trace(event="dispatch", **base)
@@ -378,19 +399,15 @@ class Broker(LaneMixin, SelectionMixin, ControlMixin, LifecycleMixin, HoldsMixin
                     selected = result.get("structuredContent")
                     if selects_project(tool, arguments) and isinstance(selected, dict) and selected.get("projectRoot"):
                         self._apply_selection(lane, selected)
-            if not result.get("isError"):
+            if not result.get("isError") and (result.get("structuredContent") or {}).get("closed") is not False:
                 lane.note_surface(tool, arguments)
         finally:
             if guard is not None:
                 guard.release()
             with self.table_lock:
-                lane.inflight -= 1
                 lane.inflight_writes -= int(writes)
-                lane.last_used = time.monotonic()
                 if writes:
                     lane.last_write = time.monotonic()
-                if lane.inflight == 0:
-                    lane.current_tool = None
         try:
             lane.remember(tool, kind, result, time.time() - started, arguments, sources_before)
         except Exception as error:  # display bookkeeping must never fail a call

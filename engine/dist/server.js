@@ -31494,6 +31494,9 @@ var ChromaticService = class {
       throw error2;
     }
   }
+  get busy() {
+    return this.#active !== void 0;
+  }
   status() {
     const { platform, arch, backend, pluginPlatformSupport, drivers, runtimePrerequisites } = hostSupport(
       this.#options
@@ -44226,7 +44229,19 @@ function registerChromaticTools(server, context) {
 
 // src/tool-domains/session.js
 function registerSessionTools(server, context) {
-  const { session, emulator, safely, ready, selectedProject, selectProject, createProject, runRead } = context;
+  const {
+    session,
+    emulator,
+    webPreview,
+    deviceCapture,
+    chromatic,
+    safely,
+    ready,
+    selectedProject,
+    selectProject,
+    createProject,
+    runRead
+  } = context;
   server.registerTool(
     "session_status",
     {
@@ -44247,6 +44262,9 @@ function registerSessionTools(server, context) {
         ...session.workspaceRoot === void 0 ? {} : { workspaceRoot: session.workspaceRoot },
         selectionGeneration: session.selectionGeneration,
         emulatorActive: emulator.active,
+        webPreviewActive: webPreview.status() !== null,
+        deviceCaptureActive: deviceCapture.busy,
+        deviceOperationActive: chromatic.busy,
         ...includeIndexStats === true ? { indexStats: session.indexStats() } : {}
       };
     })
@@ -47828,8 +47846,10 @@ var webPreviewInput = webBuildInput.extend({
 function registerWebTools(server, context) {
   const {
     session,
+    emulator,
     webPreview,
     deviceCapture,
+    chromatic,
     configuredToolchain,
     toolResult,
     errorResult,
@@ -48072,7 +48092,12 @@ function registerWebTools(server, context) {
       inputSchema: emptyInput,
       annotations: closeSession
     },
-    async () => safely(async () => {
+    async (_input, extra) => safely(async () => {
+      if (extra._meta?.["hermretro/idle-only"] === true) {
+        return {
+          idleClosed: await webPreview.stopIfIdle(() => emulator.active || deviceCapture.busy || chromatic.busy)
+        };
+      }
       try {
         return await webPreview.stop();
       } catch (error2) {
@@ -54601,6 +54626,15 @@ var WebPreviewService = class {
       const capability = randomBytes3(CAPABILITY_BYTES).toString("hex");
       let active;
       const server = createServer((request, response) => {
+        if (active) {
+          if (active.idleClosing) {
+            reject(response, 503, "The preview is closing");
+            return;
+          }
+          if (request.url?.startsWith(`/${capability}/`)) active.lastBrowserRequest = performance.now();
+          active.requests++;
+          response.once("close", () => active.requests--);
+        }
         void serveAsset(request, response, active).catch(() => reject(response, 500, "Internal server error"));
       });
       server.requestTimeout = 1e4;
@@ -54630,6 +54664,7 @@ var WebPreviewService = class {
         capability,
         status,
         platform: this.#platform,
+        requests: 0,
         stateWrites: /* @__PURE__ */ new Set(),
         acceptingStateRequests: true,
         flash: this.#flash,
@@ -54687,6 +54722,23 @@ var WebPreviewService = class {
     return this.#serialize(async () => {
       const previous = await pending;
       return this.#active ? this.#stopActive() : previous ?? this.#stopActive();
+    });
+  }
+  async stopIfIdle(workerBusy = () => false) {
+    return this.#serialize(async () => {
+      if (workerBusy()) return false;
+      const active = this.#active;
+      if (!active) return true;
+      const players = active.annotations?.players;
+      if (!players || !active.acceptingStateRequests || active.status.closureState !== "open" || active.requests || active.lastBrowserRequest !== void 0 && performance.now() - active.lastBrowserRequest < 12e4 || active.stateWrites.size || active.captureUpload || players.status().length || players.input.blocking || players.recording?.active)
+        return false;
+      active.idleClosing = true;
+      try {
+        const result = await this.#stopActive();
+        return result.closed === true;
+      } finally {
+        active.idleClosing = false;
+      }
     });
   }
   async #serialize(operation) {

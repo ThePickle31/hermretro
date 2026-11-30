@@ -166,7 +166,8 @@ class SelectionMixin:
             return
         self._release_root(lane)
         lane.selected_root = lane.selected_project_path = None
-        self.close_lane_engine(lane, "selection_not_owned")
+        with lane.start_lock:
+            self.close_lane_engine(lane, "selection_not_owned")
         raise refusal
 
     def select_bound_game(self, lane: Lane, engine: EngineProcess) -> None:

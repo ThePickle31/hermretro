@@ -75,21 +75,41 @@ class HoldsMixin:
                 if lane.engine_workspace == root and not lane.inflight and self.rom_only_root(lane) != root
             ]
         for lane in detached:  # outside the table lock: closing takes the lane's start lock first
-            self.close_lane_engine(lane, "game no longer this conversation's")
-            lane.engine_workspace = lane.rom_workspace = None
+            with lane.start_lock:
+                with self.table_lock:
+                    if (
+                        self.lanes.get(lane.owner) is not lane
+                        or lane.inflight
+                        or lane.engine_workspace != root
+                        or self.rom_only_root(lane) == root
+                    ):
+                        continue
+                self.close_lane_engine(lane, "game no longer this conversation's")
+                lane.engine_workspace = lane.rom_workspace = None
 
     def _release_hold(self, root: str) -> None:
         with self.table_lock:
-            self._live_holds().pop(root, None)
+            until = self._live_holds().get(root)
             stale = [
                 lane
                 for lane in self.lanes.values()
                 if root in (lane.selected_root, lane.engine_workspace) and not lane.inflight
             ]
-            for lane in stale:
-                self._forget_selection(lane)
         for lane in stale:  # a worker that opened the game while it was held has the old files loaded
-            self.close_lane_engine(lane, "game updated")
+            with lane.start_lock:
+                with self.table_lock:
+                    if (
+                        self.lanes.get(lane.owner) is not lane
+                        or lane.inflight
+                        or root not in (lane.selected_root, lane.engine_workspace)
+                    ):
+                        continue
+                    self._forget_selection(lane)
+                self.close_lane_engine(lane, "game updated")
+        with self.table_lock:
+            held = self._live_holds()
+            if held.get(root) == until:
+                held.pop(root, None)
         self.trace(event="game_released", root_name=os.path.basename(root))
 
     def _forget_selection(self, lane) -> None:

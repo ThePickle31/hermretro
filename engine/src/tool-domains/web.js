@@ -144,8 +144,10 @@ const webPreviewInput = webBuildInput
 export function registerWebTools(server, context) {
   const {
     session,
+    emulator,
     webPreview,
     deviceCapture,
+    chromatic,
     configuredToolchain,
     toolResult,
     errorResult,
@@ -435,8 +437,14 @@ export function registerWebTools(server, context) {
       inputSchema: emptyInput,
       annotations: closeSession,
     },
-    async () =>
+    async (_input, extra) =>
       safely(async () => {
+        // The broker's idle eviction requires a stricter, positively acknowledged close.
+        if (extra._meta?.["hermretro/idle-only"] === true) {
+          return {
+            idleClosed: await webPreview.stopIfIdle(() => emulator.active || deviceCapture.busy || chromatic.busy),
+          };
+        }
         try {
           return await webPreview.stop();
         } catch (error) {
