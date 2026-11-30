@@ -2,6 +2,7 @@
 // physics step (solid tiles, one-way planks, moving platforms). Shared by the level builder, the planner and the game.
 
 export const T = 24
+export const GROUND_TILES = 2
 export const GRAV = 0.25, MAXFALL = 5, JUMPV = 6.6, SPEED = 1.4
 // the double jump: a second, smaller push at the top of the first (a spin)
 export const DJUMPV = 5.2
