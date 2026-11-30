@@ -45,6 +45,8 @@ function mounted(t, { save = "ok", visible = () => true } = {}) {
   const errorsOpened = [];
   let answer = save;
   let release;
+  // Saves asked for and not yet answered, but for one the test holds.
+  let saving = 0;
   const saveCapture =
     save &&
     (async (capture) => {
@@ -57,7 +59,12 @@ function mounted(t, { save = "ok", visible = () => true } = {}) {
         ...(capture.managed ? { managed: capture.managed } : {}),
       });
       if (answer === "hold") await new Promise((resolve) => (release = resolve));
-      else if (answer !== "ok") throw new Error(answer);
+      else {
+        saving++;
+        await delay(0);
+        saving--;
+        if (answer !== "ok") throw new Error(answer);
+      }
       return {
         id,
         kind: capture.kind,
@@ -88,6 +95,8 @@ function mounted(t, { save = "ok", visible = () => true } = {}) {
   let saved = 0;
   const read = async (step) => {
     await media.settle();
+    await until(() => saving === 0, "the saves asked for to be answered");
+    await delay(10);
     const state = control.recordingState();
     // A retirement's id is new each time: that there is one is read.
     if (state.retireId) state.retireId = "<id>";
@@ -151,9 +160,13 @@ test("a screenshot saved, its path copied, dismissed and opened again", async (t
   await read("opened again from Last capture");
   element(".cgv-capture-toast").dispatchEvent(new window.Event("pointerenter"));
   element(".cgv-capture-toast").dispatchEvent(new window.Event("pointerleave"));
-  await read("hovered and left: it waits to close");
+  await read("hovered and left, its link still focused");
   await delay(8100);
-  await read("closed on its own after eight seconds");
+  await read("eight seconds on, focus still in it: still open");
+  element('[data-action="screenshot"]').focus();
+  await read("focus moved out of it");
+  await delay(8100);
+  await read("eight seconds after focus left: closed on its own");
   await s.check("screenshot");
 });
 

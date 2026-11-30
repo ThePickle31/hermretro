@@ -63,6 +63,7 @@ export function recordingMedia(t, browser) {
       media.recorders.push(this);
     }
     start(timeslice) {
+      this.started = true;
       this.state = "recording";
       this.timeslice = timeslice;
       setTimeout(() => this.onstart?.(), 0);
@@ -82,7 +83,10 @@ export function recordingMedia(t, browser) {
       this.state = "inactive";
       setTimeout(() => {
         this.data(bytes);
-        setTimeout(() => this.onstop?.(), 0);
+        setTimeout(() => {
+          this.onstop?.();
+          this.finished = true;
+        }, 0);
       }, 0);
     }
     /** The browser failing the recording. */
@@ -115,8 +119,15 @@ export function recordingMedia(t, browser) {
   };
   /** The newest recorder, once the control has made it. */
   media.recorder = () => media.recorders.at(-1);
-  /** The tasks the recorder's events and the control's answers to them queue have run. */
-  media.settle = () => delay(10);
+  /** Each recorder stopped has delivered its stop event, and the tasks the control's answers to them queue have run. */
+  media.settle = async () => {
+    const end = Date.now() + 5000;
+    while (media.recorders.some((recorder) => recorder.started && recorder.state !== "recording" && !recorder.finished)) {
+      if (Date.now() > end) throw new Error("Timed out waiting for a recorder to stop.");
+      await delay(5);
+    }
+    await delay(10);
+  };
   const saved = new Map(
     ["MediaRecorder", "MediaStream"].map((name) => [name, Object.getOwnPropertyDescriptor(globalThis, name)]),
   );

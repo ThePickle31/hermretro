@@ -464,7 +464,7 @@
     }
   },
   {
-    "step": "hovered and left: it waits to close",
+    "step": "hovered and left, its link still focused",
     "value": {
       "page": {},
       "saved": [],
@@ -479,9 +479,49 @@
     }
   },
   {
-    "step": "closed on its own after eight seconds",
+    "step": "eight seconds on, focus still in it: still open",
     "value": {
       "page": {},
+      "saved": [],
+      "state": {
+        "generation": 1,
+        "available": true,
+        "visible": true,
+        "owner": null,
+        "phase": "idle",
+        "pending": false
+      }
+    }
+  },
+  {
+    "step": "focus moved out of it",
+    "value": {
+      "page": {
+        "focus": "body > div.cgv-recording > div.cgv-capture-actions > button.cgv-action[screenshot]"
+      },
+      "saved": [],
+      "state": {
+        "generation": 1,
+        "available": true,
+        "visible": true,
+        "owner": null,
+        "phase": "idle",
+        "pending": false
+      }
+    }
+  },
+  {
+    "step": "eight seconds after focus left: closed on its own",
+    "value": {
+      "page": {
+        "body > div.cgv-notices > div.cgv-capture-toast": {
+          "aria-label": "Capture result",
+          "data-state": "saved",
+          "hidden": "",
+          "role": "region",
+          "tabindex": "-1"
+        }
+      },
       "saved": [],
       "state": {
         "generation": 1,
