@@ -1,299 +1,31 @@
 /// <reference lib="dom" />
-import { copyFlashFailureDetails } from "./flash-diagnostics.js";
-import { DIALOG_STYLES } from "./dialog-styles.js";
-class DeviceRequestRejected extends Error {}
-class PreviewConnectionError extends Error {}
-const journalAccessMessage = "Installation history is unavailable. Open Setup for help.";
-class JournalAccessError extends Error {
-  constructor() {
-    super(journalAccessMessage);
-  }
-}
-/** Only diagnostic identifiers and measured boundaries enter the copied report. */
-function errorReport(snapshot, readFailed, sourceRevision, statusErrorCode, pending) {
-  // A lost reply may leave a snapshot of a different operation. Never attach its
-  // closure or ROM to the new pending request.
-  const rejectedBeforeDispatch =
-    statusErrorCode === "PREVIEW_STORAGE_UNAVAILABLE" || statusErrorCode === "PREVIEW_REQUEST_REJECTED";
-  const latestOperation =
-    !rejectedBeforeDispatch && (!pending || snapshot?.operation?.requestId === pending.requestId)
-      ? snapshot?.operation
-      : undefined;
-  // Match the displayed error's precedence. A current discovery failure must
-  // not inherit a previous flash's identity, closure evidence, or ROM.
-  const discovery =
-    !rejectedBeforeDispatch &&
-    !pending &&
-    !!snapshot?.discoveryError &&
-    latestOperation?.state !== "running" &&
-    latestOperation?.state !== "unresolved" &&
-    latestOperation?.cartridgeWrite !== "outcome-unverified";
-  const operation = discovery ? snapshot?.discoveryError?.operation : latestOperation;
-  // A disconnected preview is not evidence of a device operation. Preserve
-  // operation recovery whenever a request, recorded operation or uncertainty exists.
-  const previewConnection =
-    statusErrorCode === "PREVIEW_CONNECTION_LOST" &&
-    !pending &&
-    !snapshot?.operation &&
-    !snapshot?.discoveryError?.operation &&
-    !snapshot?.blocked &&
-    !snapshot?.requestedOperationUnknown;
-  const code = (value) => (typeof value === "string" && /^[a-zA-Z0-9_.:-]{1,128}$/u.test(value) ? value : undefined);
-  const hash = (value) => (typeof value === "string" && /^[a-f0-9]{64}$/u.test(value) ? value : undefined);
-  const object = (value) => !!value && typeof value === "object" && !Array.isArray(value);
-  const boundary = (value) =>
-    object(value)
-      ? {
-          ...(value.code === null || Number.isInteger(value.code) ? { code: value.code } : {}),
-          ...(value.signal === null || code(value.signal) ? { signal: value.signal } : {}),
-        }
-      : undefined;
-  const commands = (Array.isArray(operation?.diagnostics?.commands) ? operation.diagnostics.commands : [])
-    .slice(0, 16)
-    .filter(object)
-    .map((command) => {
-      const failureDetails = copyFlashFailureDetails(command.failureDetails);
-      return {
-        command: code(command.command),
-        vendorCliVersion: code(command.version),
-        target: code(command.target),
-        ...(Number.isInteger(command.pid) ? { pid: command.pid } : {}),
-        exit: boundary(command.exit),
-        close: boundary(command.close),
-        vendorCode: code(command.vendorCode),
-        ...(typeof command.outputComplete === "boolean" ? { outputComplete: command.outputComplete } : {}),
-        ...(failureDetails ? { failureDetails } : {}),
-      };
-    });
-  return {
-    schemaVersion: 1,
-    source: "hermretro-engine",
-    statusReadFailed: readFailed && !rejectedBeforeDispatch && statusErrorCode !== "PREVIEW_RECOVERY_UNAVAILABLE",
-    statusErrorCode: code(statusErrorCode),
-    subject: previewConnection
-      ? "preview-connection"
-      : rejectedBeforeDispatch
-        ? "request-not-dispatched"
-        : discovery
-          ? "discovery"
-          : "operation",
-    operationId: code(operation?.operationId),
-    requestId: code(pending?.requestId ?? (!discovery ? latestOperation?.requestId : undefined)),
-    requestScope: discovery || previewConnection ? undefined : "preview",
-    command:
-      code(operation?.command) ?? (pending ? (pending.action === "flash" ? "flash" : "list_devices") : undefined),
-    recordedState: code(operation?.state),
-    stage: code(operation?.stage),
-    errorCode: code(discovery ? snapshot?.discoveryError?.code : latestOperation?.error?.code),
-    processCompletion: previewConnection
-      ? undefined
-      : rejectedBeforeDispatch
-        ? "not-started"
-        : (code(operation?.diagnostics?.processCompletion) ?? "unconfirmed"),
-    cartridgeWrite: previewConnection
-      ? undefined
-      : rejectedBeforeDispatch
-        ? "not-dispatched"
-        : (code(operation?.cartridgeWrite) ?? "unknown"),
-    rom: { sha256: discovery ? undefined : hash(latestOperation?.romSha256) },
-    currentPreview: {
-      sha256: hash(snapshot?.rom.sha256),
-      ...(Number.isSafeInteger(snapshot?.rom.sizeBytes) ? { sizeBytes: snapshot.rom.sizeBytes } : {}),
-      sourceRevision:
-        typeof sourceRevision === "string" && /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/u.test(sourceRevision)
-          ? sourceRevision
-          : undefined,
-    },
-    commands,
-  };
-}
+import { mountFlashElements } from "./flash-dialog.js";
+import { showPanel } from "./flash-panel.js";
+import { DeviceRequestRejected, JournalAccessError, PreviewConnectionError, requestDevice } from "./flash-request.js";
 /** One visible-preview device observer and install/recovery controller, shared by both views. */
 export function mountFlashControl(root, generation, current, verifyGame, sourceRevision) {
   const doc = root.ownerDocument;
-  const node = (tag, text) => {
-    const value = doc.createElement(tag);
-    if (text) value.textContent = text;
-    return value;
-  };
-  const button = node("button");
-  const buttonLabel = node("span", "Install on Chromatic");
-  button.type = "button";
-  button.className = "cgv-install-button";
-  button.disabled = true;
-  button.dataset.action = "flash-to-device";
-  button.setAttribute("aria-haspopup", "dialog");
-  const icon = doc.createElementNS("http://www.w3.org/2000/svg", "svg");
-  icon.setAttribute("viewBox", "0 0 24 24");
-  icon.setAttribute("aria-hidden", "true");
-  const iconPath = doc.createElementNS("http://www.w3.org/2000/svg", "path");
-  const plugIcon = "M9 3v5m6-5v5M6 8h12M7 8v4a5 5 0 0 0 10 0V8m-5 9v4";
-  const downloadIcon = "M12 3v12m-4-4 4 4 4-4M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3";
-  iconPath.setAttribute("d", plugIcon);
-  icon.append(iconPath);
-  button.append(icon, buttonLabel);
-  const dialog = node("dialog");
-  dialog.className = "cgv-dialog cgv-flash";
-  dialog.dataset.previewFlash = "true";
-  dialog.setAttribute("aria-labelledby", "cgv-flash-heading");
-  dialog.setAttribute("aria-describedby", "cgv-flash-game");
-  const heading = node("h2", "Install on Chromatic");
-  heading.id = "cgv-flash-heading";
-  heading.tabIndex = -1;
-  const game = node("p", doc.title || "Current game");
-  game.id = "cgv-flash-game";
-  game.className = "cgv-flash-game";
-  const select = node("select");
-  select.id = "cgv-flash-device";
-  select.setAttribute("aria-label", "Device");
-  const picker = node("div");
-  picker.className = "cgv-flash-picker";
-  const deviceLabel = node("label", "Device");
-  deviceLabel.htmlFor = select.id;
-  const singleDevice = node("div");
-  singleDevice.id = "cgv-flash-single-device";
-  singleDevice.className = "cgv-flash-single-device";
-  singleDevice.hidden = true;
-  picker.append(deviceLabel, select, singleDevice);
-  const warning = node("p", "This erases the cartridge’s current game, may erase saved progress, and makes no backup.");
-  warning.id = "cgv-flash-warning";
-  warning.className = "cgv-flash-warning";
-  const review = node("button", "Install");
-  review.type = "button";
-  review.dataset.action = "review-install";
-  const write = node("button", "Confirm Install");
-  write.type = "button";
-  write.dataset.action = "flash-game";
-  const check = node("button", "Check status");
-  check.type = "button";
-  check.dataset.action = "flash-status";
-  review.dataset.tooltip = "Review installation";
-  write.dataset.tooltip = "Confirm installation on the selected cartridge";
-  check.dataset.tooltip = "Check the original device operation";
-  const close = node("button", "Close");
-  close.type = "button";
-  close.dataset.action = "close-flash";
-  const actions = node("div");
-  actions.className = "cgv-dialog-actions cgv-flash-actions";
-  const newInstall = node("button", "Dismiss");
-  newInstall.type = "button";
-  newInstall.dataset.action = "dismiss-failure";
-  newInstall.hidden = true;
-  const progress = node("progress");
-  progress.id = "cgv-flash-progress";
-  progress.setAttribute("aria-label", "Device operation in progress");
-  progress.hidden = true;
-  const progressTrack = node("div");
-  progressTrack.className = "cgv-flash-progress-track";
-  progressTrack.hidden = true;
-  progressTrack.append(progress);
-  const progressNote = node("p", "Keep your Chromatic connected.");
-  progressNote.id = "cgv-flash-progress-note";
-  progressNote.className = "cgv-flash-progress-note";
-  progressNote.hidden = true;
-  const status = node("p");
-  status.id = "cgv-flash-status";
-  status.className = "cgv-flash-status cgv-dialog-status";
-  status.setAttribute("role", "status");
-  status.setAttribute("aria-live", "polite");
-  status.setAttribute("aria-atomic", "true");
-  status.hidden = true;
-  const discoveryNotices = node("p");
-  discoveryNotices.id = "cgv-flash-discovery-notices";
-  discoveryNotices.className = "cgv-flash-status";
-  discoveryNotices.setAttribute("role", "status");
-  discoveryNotices.setAttribute("aria-live", "polite");
-  discoveryNotices.hidden = true;
-  const diagnosticText = node("pre");
-  diagnosticText.id = "cgv-flash-diagnostic-text";
-  diagnosticText.hidden = true;
-  const copy = node("button", "Copy error");
-  copy.type = "button";
-  copy.dataset.action = "copy-error-diagnostics";
-  actions.append(copy, close, check, newInstall, review, write);
-  const handoff = node("p");
-  handoff.id = "cgv-flash-handoff";
-  handoff.className = "cgv-flash-reference";
-  handoff.setAttribute("aria-live", "polite");
-  handoff.hidden = true;
-  const firmwareHelp = node("a", "Get ModRetro Updater");
-  firmwareHelp.id = "cgv-firmware-help";
-  firmwareHelp.setAttribute("href", "https://support.modretro.com/en_us/articles/chromatic-firmware-updater-ryhoYnzCx");
-  firmwareHelp.setAttribute("target", "_blank");
-  firmwareHelp.setAttribute("rel", "noopener noreferrer");
-  firmwareHelp.className = "cgv-flash-reference";
-  firmwareHelp.hidden = true;
-  const content = node("div");
-  content.className = "cgv-flash-content";
-  content.append(
-    game,
-    picker,
-    discoveryNotices,
-    warning,
+  const ui = mountFlashElements(root);
+  const {
+    node,
+    button,
+    dialog,
+    heading,
+    select,
+    review,
+    write,
+    check,
+    close,
+    newInstall,
+    progress,
     status,
-    progressTrack,
-    progressNote,
-    handoff,
+    discoveryNotices,
     diagnosticText,
-    firmwareHelp,
-  );
-  dialog.append(heading, content, actions);
-  const style = node("style");
-  style.textContent =
-    DIALOG_STYLES +
-    `
-.codex-game-view .cgv-install-button { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; max-width: 100%; min-height: 44px; margin: 0; padding: 8px 10px; border: 0; border-radius: 8px; background: var(--cgv-ink); color: var(--cgv-background); font: inherit; font-size: 12px; line-height: 18px; font-weight: 550; white-space: nowrap; }
-.codex-game-view .cgv-install-button span { overflow: hidden; text-overflow: ellipsis; }
-.codex-game-view .cgv-install-button[hidden] { display: none; }
-.cgv-flash-reference { color: #75757b; overflow-wrap: anywhere; white-space: pre-wrap; font-size: 12px; line-height: 18px; }
-.cgv-flash a { width: fit-content; text-underline-offset: 3px; }
-.cgv-flash #cgv-firmware-help { display: inline-flex; align-items: center; min-height: 36px; box-sizing: border-box; padding: 6px 10px; border-radius: 8px; background: #f1f1f3; color: #27272b; font-size: 13px; font-weight: 550; }
-.codex-game-view .cgv-install-button:hover:not(:disabled) { filter: brightness(.92); }
-.codex-game-view .cgv-install-button:disabled { opacity: 1; background: color-mix(in srgb, var(--cgv-ink) 12%, var(--cgv-background)); color: color-mix(in srgb, var(--cgv-ink) 60%, var(--cgv-background)); cursor: default; pointer-events: none; }
-.codex-game-view .cgv-install-note { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.cgv-dialog.cgv-flash { height: min(340px, calc(100svh - 32px)); overflow: hidden; }
-.cgv-dialog.cgv-flash[data-state="error"] { height: min(340px, calc(100svh - 32px)); }
-.cgv-dialog.cgv-flash[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 14px; }
-.cgv-flash-content { min-height: 0; overflow: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 12px; padding: 6px; margin: -6px; }
-.cgv-flash .cgv-flash-game { color: #75757b; font-size: 13px; line-height: 20px; }
-.cgv-flash .cgv-flash-warning { padding: 12px; border-radius: 10px; background: #faf6f4; color: #813d25; font-size: 14px; line-height: 21px; text-wrap: pretty; }
-.cgv-flash-picker { display: flex; flex-direction: column; gap: 6px; }
-.cgv-flash-picker label { color: #49494f; font-size: 12px; line-height: 18px; font-weight: 600; }
-.cgv-dialog .cgv-flash-actions { gap: 4px; }
-.cgv-dialog .cgv-flash-actions button { padding-inline: 6px; }
-.cgv-flash-actions [data-action="copy-error-diagnostics"] { margin-right: auto; font-size: 12px; }
-.cgv-flash select { width: 100%; margin: 0; }
-.cgv-flash select[data-empty="true"] { color: #75757b; }
-.cgv-flash-single-device { box-sizing: border-box; display: flex; align-items: center; min-height: 40px; padding: 8px 12px; border: 1px solid #dedee1; border-radius: 8px; background: #f8f8f9; color: #27272b; font-size: 13px; line-height: 20px; }
-.cgv-flash .cgv-flash-status { color: #626268; font-size: 14px; line-height: 21px; white-space: pre-line; overflow-wrap: anywhere; }
-.cgv-flash[data-state="error"] .cgv-dialog-status { border-color: #e5d8d2; background: #faf6f4; color: #813d25; }
-.cgv-flash[data-state="running"] .cgv-flash-content, .cgv-flash[data-state="success"] .cgv-flash-content, .cgv-flash[data-state="error"] .cgv-flash-content { justify-content: safe center; }
-.cgv-flash[data-state="running"] .cgv-dialog-status { padding: 0; border: 0; background: transparent; color: #27272b; font-size: 15px; font-weight: 600; }
-.cgv-flash[data-state="success"] .cgv-dialog-status { display: flex; align-items: flex-start; gap: 10px; border-color: #cce4d2; background: #f1faf3; color: #28633b; }
-.cgv-flash[data-state="success"] .cgv-dialog-status::before { content: ""; flex: none; width: 21px; height: 21px; border-radius: 50%; background: #d5efdb url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2328633b' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12 4 4L19 6'/%3E%3C/svg%3E") center/13px no-repeat; }
-.cgv-flash[data-state="success"] .cgv-flash-actions [data-action="close-flash"][data-primary="true"] { background: #2c7042; color: #fff; }
-.cgv-flash[data-state="success"] .cgv-flash-actions [data-action="close-flash"][data-primary="true"]:hover { background: #245c36; }
-.cgv-flash-progress-track { position: relative; height: 6px; overflow: hidden; border-radius: 999px; background: #e1eee5; }
-.cgv-flash-progress-track::after { content: ""; position: absolute; inset: 0 auto 0 0; width: 38%; border-radius: inherit; background: #398455; animation: cgv-flash-progress 1.5s ease-in-out infinite; }
-.cgv-flash-progress-track progress { position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; }
-@keyframes cgv-flash-progress { from { transform: translateX(-100%); } to { transform: translateX(263%); } }
-@media(prefers-reduced-motion:reduce) { .cgv-flash-progress-track::after { animation: none; transform: translateX(80%); } }
-.cgv-flash .cgv-flash-progress-note { color: #75757b; font-size: 12px; line-height: 18px; }
-@media(max-height:320px) {
-  .cgv-dialog.cgv-flash[open] { display: flex; overflow: auto; gap: 12px; padding: 12px; }
-  .cgv-flash-content { flex: none; overflow: visible; padding: 0; margin: 0; }
-  .cgv-flash-actions { flex: none; margin-top: auto; }
-}
-
-`;
-  const permissionNote = node("p", journalAccessMessage);
-  permissionNote.className = "cgv-install-note";
-  permissionNote.id = "cgv-install-permission";
-  permissionNote.hidden = true;
-  permissionNote.setAttribute("role", "status");
-  const installSlot = root.querySelector(".cgv-install-slot");
-  installSlot.setAttribute("role", "group");
-  installSlot.append(button);
-  root.append(style, dialog, permissionNote);
+    copy,
+    handoff,
+    style,
+    permissionNote,
+  } = ui;
   const storageKey = `codex-preview-flash:${location.pathname}`;
   let disposed = false;
   let busy = false;
@@ -342,300 +74,31 @@ export function mountFlashControl(root, generation, current, verifyGame, sourceR
     );
   }
   function controls() {
-    const freshDevices =
-      snapshot?.available && !snapshot.blocked && !snapshot.discoveryError && !accessDenied
-        ? snapshot.devices.filter((device) => Date.parse(device.expiresAt) > Date.now())
-        : [];
-    if (!freshDevices.some((device) => device.token === select.value)) {
-      const previous = select.value;
-      select.value = freshDevices.length === 1 ? freshDevices[0].token : "";
-      if (select.value !== previous) confirming = false;
-    }
-    const reviewed = reviewedOperation();
-    const report = errorReport(snapshot, readFailed, sourceRevision, statusErrorCode, pending);
-    const previewConnection = report.subject === "preview-connection";
-    const installing =
-      submittingFlash || (snapshot?.operation?.command === "flash" && snapshot.operation.state === "running");
-    const discovering =
-      !snapshot ||
-      snapshot?.detecting ||
-      (snapshot?.operation?.command === "list_devices" && snapshot.operation.state === "running");
-    const successful =
-      snapshot?.operation?.command === "flash" &&
-      snapshot.operation.state === "succeeded" &&
-      snapshot.operation.cartridgeWrite === "vendor-reported-success";
-    const completed =
-      !!snapshot &&
-      successful &&
-      snapshot.operation.generation === generation &&
-      snapshot.operation.romSha256 === snapshot.rom.sha256 &&
-      snapshot.operation.operationId !== dismissedSuccess;
-    const needsAttention =
-      !reviewed &&
-      (pending?.action === "flash" ||
-        (snapshot?.operation?.command === "flash" &&
-          (snapshot.operation.state === "unresolved" || snapshot.operation.cartridgeWrite === "outcome-unverified")));
-    // A setup failure is not a connected device. Keep existing operation
-    // recovery reachable even when its journal can no longer be accessed.
-    const setupRequired =
-      accessDenied &&
-      !pending &&
-      !unknown &&
-      snapshot?.operation?.command !== "flash" &&
-      !(snapshot?.blocked && !discovering);
-    // A retained background scan can predate the current write. The write's
-    // live status takes precedence until it settles.
-    const discoveryFailed = !!snapshot?.discoveryError && !installing;
-    const diagnostics =
-      discoveryFailed ||
-      !!snapshot?.discoveryNotices?.length ||
-      readFailed ||
-      (!!snapshot && (!snapshot.available || (snapshot.blocked && !discovering)));
-    const recovery =
-      !setupRequired &&
-      !installing &&
-      (!!needsAttention || unknown || readFailed || (!!snapshot?.blocked && !discovering));
-    const settledFailure =
-      !reviewed &&
-      !readFailed &&
-      !unknown &&
-      snapshot?.operation?.state === "failed" &&
-      snapshot.operation.diagnostics?.processCompletion === "closed";
-    const activationRequired =
-      settledFailure &&
-      snapshot?.operation?.diagnostics?.commands.some(
-        (command) =>
-          !!command && typeof command === "object" && command.vendorCode === "feature.developer_mode_required",
-      );
-    newInstall.textContent = reviewed ? "Choose device" : activationRequired ? "Check again" : "Dismiss";
-    newInstall.hidden =
-      readFailed || (reviewed ? !!snapshot?.devices.length : !settledFailure || !snapshot?.dismissalAvailable);
-    newInstall.disabled = busy || captureBusy;
-    const selecting = !setupRequired && !confirming && !installing && !completed && !recovery;
-    const reviewing = !setupRequired && confirming && !installing && !completed && !recovery;
-    const retainedInstall = installing || completed || settledFailure || needsAttention || unknown || !!pending;
-    const detected =
-      snapshot?.available && snapshot.devices.some((device) => Date.parse(device.expiresAt) > Date.now());
-    const canOpen = reviewed || setupRequired || retainedInstall || recovery || diagnostics || detected;
-    button.disabled = playerUnavailable || !canOpen || (captureBusy && !retainedInstall);
-    iconPath.setAttribute("d", button.disabled ? plugIcon : downloadIcon);
-    const description = setupRequired
-      ? "Chromatic installation unavailable"
-      : connectionLost
-        ? "Preview connection lost"
-        : installing
-          ? "Installing on Chromatic…"
-          : completed
-            ? "Game installed"
-            : settledFailure
-              ? "Review installation failure"
-              : unknown
-                ? "Check device status"
-                : captureBusy
-                  ? "Finish device capture to install"
-                  : diagnostics
-                    ? "Check device connection"
-                    : canOpen
-                      ? "Install on Chromatic"
-                      : discovering
-                        ? "Looking for your Chromatic…"
-                        : "Connect your Chromatic to install";
-    buttonLabel.textContent = setupRequired
-      ? "Setup"
-      : connectionLost
-        ? "Retry"
-        : installing
-          ? submittingFlash && snapshot?.operation?.state !== "running"
-            ? "Preparing…"
-            : "Writing…"
-          : completed
-            ? "Done"
-            : settledFailure
-              ? "Review"
-              : unknown
-                ? "Status"
-                : captureBusy
-                  ? "Busy"
-                  : diagnostics
-                    ? "Check"
-                    : discovering && !canOpen
-                      ? "Finding Chromatic…"
-                      : "Install on Chromatic";
-    button.dataset.tooltip = description;
-    button.setAttribute(
-      "aria-label",
-      buttonLabel.textContent === description ? description : `${buttonLabel.textContent}: ${description}`,
-    );
-    // Disabled buttons cannot receive keyboard focus or our control tooltip.
-    // Keep their explanation discoverable without enabling the install action.
-    installSlot.tabIndex = button.disabled ? 0 : -1;
-    if (button.disabled) {
-      installSlot.dataset.tooltip = description;
-      installSlot.setAttribute("aria-label", description);
-    } else {
-      delete installSlot.dataset.tooltip;
-      installSlot.removeAttribute("aria-label");
-    }
-    permissionNote.hidden = !setupRequired;
-    if (setupRequired) button.setAttribute("aria-describedby", permissionNote.id);
-    else button.removeAttribute("aria-describedby");
-    close.dataset.tooltip = completed ? "Done" : "Close device panel";
-    const blocked =
-      busy ||
-      captureBusy ||
-      unknown ||
-      readFailed ||
-      !snapshot ||
-      snapshot.blocked ||
-      !snapshot.available ||
-      !!snapshot.discoveryError;
-    select.disabled = blocked || !freshDevices.length;
-    select.dataset.empty = String(!select.value);
-    select.hidden = freshDevices.length === 1;
-    singleDevice.hidden = freshDevices.length !== 1;
-    const singleLabel = freshDevices.length === 1 ? freshDevices[0].label : "";
-    if (singleDevice.textContent !== singleLabel) singleDevice.textContent = singleLabel;
-    review.disabled = write.disabled = blocked || !select.value;
-    check.disabled = busy;
-    // An in-flight write is necessarily unverified; only a settled or
-    // unresolved outcome is an error, unless the status read itself failed.
-    const errorVisible =
-      readFailed ||
-      unknown ||
-      snapshot?.available === false ||
-      discoveryFailed ||
-      (!reviewed &&
-        (snapshot?.operation?.state === "failed" ||
-          snapshot?.operation?.state === "unresolved" ||
-          (snapshot?.operation?.state !== "running" && snapshot?.operation?.cartridgeWrite === "outcome-unverified")));
-    dialog.setAttribute("role", errorVisible ? "alertdialog" : "dialog");
-    dialog.dataset.state = errorVisible ? "error" : completed ? "success" : installing ? "running" : "ready";
-    progress.hidden = !installing || errorVisible;
-    progressTrack.hidden = progress.hidden;
-    progressNote.hidden = progress.hidden;
-    discoveryNotices.hidden = installing || !snapshot?.discoveryNotices?.length;
-    copy.hidden = !errorVisible;
-    firmwareHelp.hidden = !activationRequired;
-    const reportText = JSON.stringify(report, null, 2);
-    if (diagnosticText.textContent !== (errorVisible ? reportText : "")) {
-      handoffRevision++;
-      handoff.textContent = "";
-      handoff.hidden = true;
-      diagnosticText.textContent = errorVisible ? reportText : "";
-      diagnosticText.hidden = true;
-    }
-    check.textContent = previewConnection ? "Retry connection" : settledFailure ? "Refresh status" : "Check status";
-    check.dataset.tooltip = previewConnection
-      ? "Try reconnecting to this preview server"
-      : settledFailure
-        ? "Read this operation's recorded result again"
-        : "Check the original device operation";
-    picker.hidden = !selecting;
-    game.hidden = !selecting;
-    warning.hidden = !reviewing;
-    review.hidden = !selecting;
-    write.hidden = !reviewing;
-    check.hidden =
-      setupRequired ||
-      (settledFailure && !discoveryFailed) ||
-      (!recovery && !discoveryFailed && !(installing && (readFailed || unknown)));
-    if (
-      !discoveryFailed &&
-      (reviewing ||
-        (selecting && successful) ||
-        (discovering && !readFailed && !unknown) ||
-        (!readFailed &&
-          !unknown &&
-          !snapshot?.blocked &&
-          snapshot?.operation?.command === "list_devices" &&
-          snapshot.operation.state === "succeeded" &&
-          snapshot.devices.length))
-    )
-      status.hidden = true;
-    heading.textContent = previewConnection
-      ? "Game preview disconnected"
-      : setupRequired
-        ? "Chromatic installation unavailable"
-        : installing && !errorVisible
-          ? "Installing on Chromatic"
-          : settledFailure
-            ? activationRequired
-              ? "Set up your Chromatic"
-              : "Installation failed"
-            : recovery || (installing && errorVisible)
-              ? "Installation status"
-              : discoveryFailed
-                ? "Could not find your Chromatic"
-                : completed
-                  ? "Game installed"
-                  : reviewing
-                    ? "Confirm install"
-                    : "Install on Chromatic";
-    dialog.setAttribute(
-      "aria-describedby",
-      errorVisible ? status.id : selecting ? game.id : reviewing ? warning.id : status.id,
-    );
-    close.textContent = completed ? "Done" : setupRequired || installing || recovery ? "Close" : "Cancel";
-    close.hidden = settledFailure && !reviewed && !newInstall.hidden;
-    const primary =
-      setupRequired || completed
-        ? close
-        : settledFailure
-          ? !newInstall.hidden
-            ? newInstall
-            : close
-          : recovery || readFailed || unknown || discoveryFailed
-            ? check
-            : installing
-              ? undefined
-              : reviewing
-                ? write
-                : review;
-    for (const action of [review, write, check, close, newInstall]) action.dataset.primary = String(action === primary);
+    const shown = showPanel(ui, {
+      snapshot,
+      pending,
+      generation,
+      sourceRevision,
+      readFailed,
+      statusErrorCode,
+      unknown,
+      accessDenied,
+      connectionLost,
+      submittingFlash,
+      dismissedSuccess,
+      busy,
+      captureBusy,
+      playerUnavailable,
+      reviewed: reviewedOperation(),
+      confirming,
+    });
+    confirming = shown.confirming;
+    if (shown.reportChanged) handoffRevision++;
   }
   function remember(value) {
     if (value) sessionStorage.setItem(storageKey, JSON.stringify(value));
     else sessionStorage.removeItem(storageKey);
     pending = value;
-  }
-  async function request(payload) {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 10_000);
-    try {
-      let response;
-      let text;
-      try {
-        response = await fetch("./codex-device", {
-          method: "POST",
-          mode: "same-origin",
-          redirect: "error",
-          cache: "no-store",
-          signal: controller.signal,
-          headers: { "Content-Type": "application/json", "X-Codex-Preview-Device": "1" },
-          body: JSON.stringify({ ...payload, generation }),
-        });
-        text = await response.text();
-      } catch {
-        throw new PreviewConnectionError(
-          "Cannot reach the local preview server. Reopen the game preview to reconnect. This does not indicate that a Chromatic is connected.",
-        );
-      }
-      if (text.length > 65536)
-        throw new Error("Device status was too large. Check the original operation in the plugin.");
-      const reply = JSON.parse(text);
-      if (!response.ok) {
-        if (reply.code === "CHROMATIC_JOURNAL_ACCESS_DENIED") throw new JournalAccessError();
-        const message = reply.error || "The preview changed or device request was refused.";
-        if (reply.admitted === false && (payload.action === "discover" || payload.action === "flash"))
-          throw new DeviceRequestRejected(message);
-        throw new Error(message);
-      }
-      if (reply.generation !== generation || !Array.isArray(reply.devices))
-        throw new Error("The device status belongs to a different preview.");
-      return reply;
-    } finally {
-      clearTimeout(timeout);
-    }
   }
   function render(reply) {
     snapshot = reply;
@@ -825,8 +288,9 @@ export function mountFlashControl(root, generation, current, verifyGame, sourceR
           );
         }
       }
-      const reply = await request(
+      const reply = await requestDevice(
         payload ?? { action: "status", ...(pending ? { requestId: pending.requestId } : {}) },
+        generation,
       );
       if (!disposed && current()) render(reply);
     } catch (error) {

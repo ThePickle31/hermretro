@@ -1,13 +1,13 @@
 {
  "manifest_schema": 1,
  "package_name": "hermretro-engine",
- "package_version": "2.0.39",
+ "package_version": "2.0.40",
  "distribution_directory_name": "engine",
- "file_count": 410,
+ "file_count": 415,
  "symlink_count": 0,
- "total_bytes": 32326192,
+ "total_bytes": 32329823,
  "suffix_counts": {
-  ".js": 224,
+  ".js": 229,
   ".md": 60,
   ".gbsres": 42,
   ".json": 21,
@@ -26,7 +26,7 @@
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "76c795adc749e64f6475b79ff3715812dfd900dfec1f79c78d4070a676bc0bd1",
+ "aggregate_sha256": "265826d78ef8195d17c6966445a97fc6294bdd09e11ac07b670c7ba442704295",
  "entries": [
   {
    "path": "LICENSE",
@@ -38,9 +38,9 @@
   {
    "path": "README.md",
    "type": "file",
-   "size": 17394,
+   "size": 17652,
    "mode": "0o644",
-   "sha256": "49555e1c68f8a370665e4d0bd6d6c7c8d62f742c45296a9c80db9c117ad3f02f"
+   "sha256": "78d9fb03f6b5ae93df319d6f6b58de200cf3db366a08c6d7c7a4d139b97f4faa"
   },
   {
    "path": "THIRD_PARTY_NOTICES.md",
@@ -115,9 +115,9 @@
   {
    "path": "dist/server.js",
    "type": "file",
-   "size": 2640043,
+   "size": 2640148,
    "mode": "0o644",
-   "sha256": "dccd6e20a644aa4e4c226bfa171735800755c1b4315d57b16d76d167f51c747d"
+   "sha256": "f604dd2ed84561b5ad6b6375e1ea1843dd7f1649466f55d53a9b648c8ecb57a6"
   },
   {
    "path": "docs/agent-guide.md",
@@ -1020,7 +1020,7 @@
    "type": "file",
    "size": 2866,
    "mode": "0o644",
-   "sha256": "245a66a313f51cd3be5cb36545a2661aac24eb422ef53e344bc9b5fab7e322f9"
+   "sha256": "541848ce681c9d9d1c527511eff92907dcd93ffe5e8df5db1b720292232d6e28"
   },
   {
    "path": "scripts/chromatic-runtime.mjs",
@@ -2194,9 +2194,9 @@
   {
    "path": "src/preview/web-preview-annotations.js",
    "type": "file",
-   "size": 13051,
+   "size": 13156,
    "mode": "0o644",
-   "sha256": "792d9d241d8fdedd09f16030954aec2300ec60052f27341abe69a68aa456fb9a"
+   "sha256": "ba87d1400753ac86fc9988e815a96cab21d8ab62ffd7096a20652fc9f5df8438"
   },
   {
    "path": "src/preview/web-preview-capture-checks.js",
@@ -2661,11 +2661,46 @@
    "sha256": "54fbb5ce3955f7fa723e60d220707566bc30c762e180fd4db157e4c4adaf5d3b"
   },
   {
+   "path": "src/web-annotations/flash-dialog.js",
+   "type": "file",
+   "size": 6654,
+   "mode": "0o644",
+   "sha256": "be55a6ad4982d1ac3edc6cae81e6b3ce9e5a243c5446478665e5fe771b99cd67"
+  },
+  {
+   "path": "src/web-annotations/flash-panel.js",
+   "type": "file",
+   "size": 11825,
+   "mode": "0o644",
+   "sha256": "f8b22b52e1190684bef299862e6deb3dc6233249ac847aac2c7f243797cf4c9e"
+  },
+  {
+   "path": "src/web-annotations/flash-report.js",
+   "type": "file",
+   "size": 4710,
+   "mode": "0o644",
+   "sha256": "d7f719656d7ebf19400a3356fa5c30c8de93f70dfa4ebb8f63a539791559f1c0"
+  },
+  {
+   "path": "src/web-annotations/flash-request.js",
+   "type": "file",
+   "size": 2178,
+   "mode": "0o644",
+   "sha256": "90aff82134eead46261687eceb6ccc6275247a3f42c182787b56279cf6c3a0ae"
+  },
+  {
+   "path": "src/web-annotations/flash-styles.js",
+   "type": "file",
+   "size": 5497,
+   "mode": "0o644",
+   "sha256": "6bdfd0170148f54ab9401615bcb17835d2475698c45964efe2ace4ab11ea4f9b"
+  },
+  {
    "path": "src/web-annotations/flash.js",
    "type": "file",
-   "size": 48525,
+   "size": 20824,
    "mode": "0o644",
-   "sha256": "b6e2ef9eedb0735c0cf7a2eb0a7b5cc5ce154faa74a4e39b47566e0d5f48b82a"
+   "sha256": "732eb2755d539873b5139ab1ca99047922aa0a8273c64a63dab66868243f3d97"
   },
   {
    "path": "src/web-annotations/icons.js",

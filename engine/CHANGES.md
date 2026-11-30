@@ -18,6 +18,12 @@ Every change to the engine raises its version, `version` in `package.json` (2.0.
 version first. A note in this file is not a change to the engine. 2.0.0, the first version named `hermretro-engine`,
 holds every change since ModRetro's 1.0.34.
 
+## 2.0.40
+
+- web-annotations/flash.js: the Install on Chromatic control split by concern (flash-dialog.js, its elements;
+  flash-panel.js, the panel drawn from its state; flash-request.js, its requests to the device route; flash-report.js,
+  the error report it copies; flash-styles.js); behaviour unchanged
+
 ## 2.0.39
 
 - web-annotations/view.js: the player's view split by concern (view-elements.js, view-colors.js, view-history.js,
