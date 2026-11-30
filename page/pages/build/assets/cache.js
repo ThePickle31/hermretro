@@ -37,7 +37,9 @@ function keepCachedAsset(entry) {
   const { dataUrl = '', ...metadata } = entry.result.asset ?? {}
   const bytes = 2 * (entry.key.length + dataUrl.length + JSON.stringify(metadata).length)
 
-  if (bytes > ASSET_CACHE_BYTES) {
+  // A completed request with no view may use spare room, but should not evict art from the current game.
+  const spare = assetCache.size < ASSET_CACHE_LIMIT && cachedBytes + bytes <= ASSET_CACHE_BYTES
+  if (bytes > ASSET_CACHE_BYTES || (!entry.listeners.size && !spare)) {
     return
   }
 
@@ -73,8 +75,7 @@ async function loadAsset(entry) {
 
   if (!entry.listeners.size) {
     activeAssets.delete(entry.key)
-
-    return
+    if (result.state !== 'ok') return
   }
 
   entry.result = result

@@ -62,6 +62,9 @@ test('a game switch drops abandoned queued paths and keeps requests with a mount
     assert.deepEqual(calls.slice(4), [['shared', 'shared.png'], ['new', 'a.png']])
     await act(() => pending.slice(2).forEach(finish => finish()))
     assert.deepEqual(view.contents(), ['shared/shared.png', 'new/a.png'])
+    await view.render([['old', ['a.png']]])
+    assert.deepEqual(view.contents(), ['old/a.png'])
+    assert.equal(calls.filter(([root, path]) => root === 'old' && path === 'a.png').length, 1)
   } finally {
     await view.close()
   }
