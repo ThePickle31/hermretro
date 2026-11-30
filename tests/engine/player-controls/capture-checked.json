@@ -1,0 +1,162 @@
+[
+  {
+    "step": "saved: the game checked, then the capture sent",
+    "value": {
+      "page": {
+        "div#codex-more-panel.cgv-more-panel > button.cgv-action[last-capture]": {
+          "aria-label": "Last capture",
+          "data-action": "last-capture",
+          "data-tooltip": "Last capture",
+          "type": "button",
+          "text": "Last capture"
+        },
+        "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-shared-footer > div.cgv-notice-stack > div.cgv-capture-toast": {
+          "aria-label": "Capture result",
+          "data-state": "saved",
+          "role": "region",
+          "tabindex": "-1"
+        },
+        "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-shared-footer > div.cgv-notice-stack > div.cgv-capture-toast > div.cgv-toast-heading > span.cgv-capture-status": {
+          "aria-live": "polite",
+          "role": "status",
+          "text": "Saved"
+        },
+        "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-shared-footer > div.cgv-notice-stack > div.cgv-capture-toast > p.cgv-toast-detail": {
+          "title": "",
+          "text": "Screenshot saved locally."
+        },
+        "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-shared-footer > div.cgv-notice-stack > div.cgv-capture-toast > div.cgv-toast-actions > a.cgv-capture-link:1": {
+          "href": "https://preview.invalid/game/codex-captures/0f0f0f0f-0000-4000-8000-000000000001/media",
+          "rel": "noopener",
+          "target": "_blank",
+          "text": "Open"
+        },
+        "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-shared-footer > div.cgv-notice-stack > div.cgv-capture-toast > div.cgv-toast-actions > a.cgv-capture-link:2": {
+          "download": "screenshot-1.png",
+          "href": "https://preview.invalid/game/codex-captures/0f0f0f0f-0000-4000-8000-000000000001/media",
+          "text": "Download"
+        },
+        "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-shared-footer > div.cgv-notice-stack > div.cgv-capture-toast > div.cgv-toast-actions > a.cgv-capture-link:3": {
+          "download": "screenshot-1.json",
+          "href": "https://preview.invalid/game/codex-captures/0f0f0f0f-0000-4000-8000-000000000001/metadata",
+          "text": "Details"
+        },
+        "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-shared-footer > div.cgv-notice-stack > div.cgv-capture-toast > div.cgv-toast-actions > button.cgv-action": {
+          "type": "button",
+          "classes": "cgv-toast-action",
+          "text": "Copy path"
+        }
+      },
+      "emulator": [],
+      "asked": [
+        "GET rom/game.gb",
+        "GET js/binjgb.wasm",
+        "POST codex-captures"
+      ]
+    }
+  },
+  {
+    "step": "the game in memory changed: nothing sent, the copy kept to download",
+    "value": {
+      "page": {
+        "div#codex-more-panel.cgv-more-panel > button.cgv-action[last-capture]": {
+          "aria-label": "Last capture",
+          "data-action": "last-capture",
+          "data-tooltip": "Last capture",
+          "disabled": "",
+          "type": "button",
+          "text": "Last capture"
+        },
+        "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-recording > div.cgv-capture-actions > button.cgv-action[screenshot]": {
+          "aria-label": "Screenshot",
+          "data-action": "screenshot",
+          "data-tooltip": "Screenshot",
+          "disabled": "",
+          "type": "button",
+          "classes": "cgv-capture-button cgv-screenshot-button"
+        },
+        "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-recording > div.cgv-capture-actions > button.cgv-action[record-video]": {
+          "aria-description": "Keep the preview visible while recording.",
+          "aria-label": "Record video",
+          "aria-pressed": "false",
+          "data-action": "record-video",
+          "data-recording": "false",
+          "data-tooltip": "Record video. Keep the preview visible while recording.",
+          "disabled": "",
+          "type": "button",
+          "classes": "cgv-capture-button cgv-record-button"
+        },
+        "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-recording > dialog.cgv-dialog": {
+          "aria-describedby": "cgv-preview-error-summary",
+          "aria-labelledby": "cgv-preview-error-heading",
+          "data-preview-error": "true",
+          "open": "",
+          "role": "alertdialog",
+          "classes": "cgv-error"
+        },
+        "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-recording > dialog.cgv-dialog > div.cgv-error-content > pre": {
+          "data-diagnostic-context": "true",
+          "hidden": "",
+          "text": "{ \"Problem\": \"Your capture is still available in this preview. Download the copy before leaving.\", \"Source\": \"Game preview\", \"Error\": \"capture-save\", \"Request\": \"Help diagnose this preview error.\", \"ROM SHA-256\": \"fbe563d6f756b4cdf1b1aaf75cf25284901b4840f49e9ec2ea94361c70b78f49\", \"Runtime SHA-256\": \"93a44bbb96c751218e4c00d479e4c14358122a389acca16205b1e4d0dc5f9476\", \"Preview revision\": \"cccccccccccccccccccccccccccccccccccccccc\" }"
+        },
+        "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > nav.cgv-source-modes > span.cgv-device-choice > button.cgv-icon-button[source-device]": {
+          "aria-label": "Live view",
+          "aria-pressed": "false",
+          "data-action": "source-device",
+          "data-tooltip": "Switch to live view",
+          "disabled": "",
+          "type": "button"
+        },
+        "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-shared-footer > div.cgv-notice-stack > div.cgv-capture-toast": {
+          "aria-label": "Capture result",
+          "data-state": "pending",
+          "role": "region",
+          "tabindex": "-1"
+        },
+        "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-shared-footer > div.cgv-notice-stack > div.cgv-capture-toast > div.cgv-toast-heading > span.cgv-capture-status": {
+          "aria-live": "polite",
+          "role": "status",
+          "text": "Save not confirmed"
+        },
+        "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-shared-footer > div.cgv-notice-stack > div.cgv-capture-toast > div.cgv-toast-heading > button.cgv-action": {
+          "aria-label": "Dismiss",
+          "data-tooltip": "Dismiss capture notification",
+          "hidden": "",
+          "type": "button",
+          "classes": "cgv-toast-dismiss"
+        },
+        "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-shared-footer > div.cgv-notice-stack > div.cgv-capture-toast > p.cgv-toast-detail": {
+          "title": "",
+          "text": "Download this copy before leaving."
+        },
+        "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-shared-footer > div.cgv-notice-stack > div.cgv-capture-toast > div.cgv-toast-actions > a.cgv-capture-link:1": {
+          "href": "<blob>",
+          "rel": "noopener",
+          "target": "_blank",
+          "text": "Open"
+        },
+        "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-shared-footer > div.cgv-notice-stack > div.cgv-capture-toast > div.cgv-toast-actions > a.cgv-capture-link:2": {
+          "download": "screenshot-<time>.png",
+          "href": "<blob>",
+          "text": "Download"
+        },
+        "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-shared-footer > div.cgv-notice-stack > div.cgv-capture-toast > div.cgv-toast-actions > a.cgv-capture-link:3": {
+          "download": "screenshot-<time>-details.json",
+          "href": "<blob>",
+          "text": "Details"
+        },
+        "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-shared-footer > div.cgv-notice-stack > div.cgv-capture-toast > div.cgv-toast-actions > button.cgv-action": {
+          "type": "button",
+          "classes": "cgv-toast-action",
+          "text": "Discard unsaved"
+        },
+        "focus": "h2#cgv-preview-error-heading"
+      },
+      "emulator": [],
+      "asked": [
+        "GET rom/game.gb",
+        "GET js/binjgb.wasm"
+      ]
+    }
+  }
+]

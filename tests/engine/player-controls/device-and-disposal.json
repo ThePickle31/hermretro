@@ -74,7 +74,7 @@
     }
   },
   {
-    "step": "input held",
+    "step": "input held on a runtime without an input owner: refused",
     "value": {
       "id": "hold-1",
       "generation": 1,

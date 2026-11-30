@@ -248,6 +248,91 @@
     "value": "Finish rewinding before saving or opening a state."
   },
   {
+    "step": "resumed",
+    "value": {
+      "page": {
+        "section#codex-player.codex-game-view": {
+          "aria-label": "Game player",
+          "data-annotating": "false",
+          "data-device-color": "codex",
+          "data-muted": "false",
+          "data-paused": "false",
+          "data-source": "emulator"
+        },
+        "section#codex-player.codex-game-view > header.cgv-header > div.cgv-header-actions > div.cgv-toolbar > button.cgv-icon-button[play]": {
+          "aria-label": "Pause game",
+          "data-action": "play",
+          "data-tooltip": "Pause game",
+          "type": "button"
+        },
+        "section#codex-player.codex-game-view > header.cgv-header > div.cgv-header-actions > div.cgv-toolbar > button.cgv-icon-button[play] > svg > path": {
+          "d": "<path 4ea0fb93b63c>"
+        },
+        "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-handheld > div.cgv-device-controls > button.cgv-game-button[up]": {
+          "aria-label": "D-pad up",
+          "data-action": "up",
+          "data-game-button": "up",
+          "data-tooltip": "D-pad up (↑)",
+          "type": "button"
+        },
+        "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-handheld > div.cgv-device-controls > button.cgv-game-button[down]": {
+          "aria-label": "D-pad down",
+          "data-action": "down",
+          "data-game-button": "down",
+          "data-tooltip": "D-pad down (↓)",
+          "type": "button"
+        },
+        "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-handheld > div.cgv-device-controls > button.cgv-game-button[left]": {
+          "aria-label": "D-pad left",
+          "data-action": "left",
+          "data-game-button": "left",
+          "data-tooltip": "D-pad left (←)",
+          "type": "button"
+        },
+        "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-handheld > div.cgv-device-controls > button.cgv-game-button[right]": {
+          "aria-label": "D-pad right",
+          "data-action": "right",
+          "data-game-button": "right",
+          "data-tooltip": "D-pad right (→)",
+          "type": "button"
+        },
+        "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-handheld > div.cgv-device-controls > button.cgv-game-button[b]": {
+          "aria-label": "B button",
+          "data-action": "b",
+          "data-game-button": "b",
+          "data-tooltip": "B button (X)",
+          "type": "button"
+        },
+        "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-handheld > div.cgv-device-controls > button.cgv-game-button[a]": {
+          "aria-label": "A button",
+          "data-action": "a",
+          "data-game-button": "a",
+          "data-tooltip": "A button (Z)",
+          "type": "button"
+        },
+        "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-handheld > div.cgv-device-controls > button.cgv-game-button[select]": {
+          "aria-label": "Select",
+          "data-action": "select",
+          "data-game-button": "select",
+          "data-tooltip": "Select (P)",
+          "type": "button"
+        },
+        "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-handheld > div.cgv-device-controls > button.cgv-game-button[start]": {
+          "aria-label": "Start",
+          "data-action": "start",
+          "data-game-button": "start",
+          "data-tooltip": "Start (Enter)",
+          "type": "button"
+        }
+      },
+      "emulator": [
+        "audio resumed",
+        "resumed"
+      ],
+      "asked": []
+    }
+  },
+  {
     "step": "captured while playing",
     "value": {
       "frame": 120,
@@ -255,11 +340,15 @@
     }
   },
   {
-    "step": "captured while playing",
+    "step": "captured while playing: the game kept running",
     "value": {
       "page": {},
       "emulator": [],
       "asked": []
     }
+  },
+  {
+    "step": "the game running",
+    "value": true
   }
 ]

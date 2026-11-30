@@ -6,6 +6,8 @@
 // test ends.
 import { createHash } from "node:crypto";
 
+import { installInputOwner } from "../../engine/src/web-annotations/input-owner.js";
+
 // Where the module keeps each thing in its memory, and their sizes (save-state.js's own for the framebuffers).
 const ROM_AT = 0x1000;
 const STATE_AT = 0x20_0000;
@@ -30,9 +32,14 @@ export function cartridge(size = 0x8000) {
 /**
  * The emulator running `rom` on a runtime whose bytes are `runtime`: `player`, the object the controls are given;
  * `state(byte)`, the native state set to `byte` throughout (what playing the game would change); `log`; and the
- * digests the preview's context names.
+ * digests the preview's context names. With `input`, the module is a runtime the preview can hold input on: its joypad
+ * setters and emulator calls are there, and the input owner is installed and the emulator made (as the preview's
+ * bootstrap does before the player starts).
  */
-export function gamePlayer(t, { rom = cartridge(), runtime = new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0]) } = {}) {
+export function gamePlayer(
+  t,
+  { rom = cartridge(), runtime = new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0]), input = false } = {},
+) {
   const log = [];
   const heap = new Uint8Array(4 * 1024 * 1024);
   heap.set(rom, ROM_AT);
@@ -62,9 +69,19 @@ export function gamePlayer(t, { rom = cartridge(), runtime = new Uint8Array([0, 
     _get_sgb_frame_buffer_size: () => SGB_FRAME_BYTES,
     _emulator_write_mem() {},
   };
+  if (input) {
+    Object.assign(module, {
+      _emulator_new_simple: () => 1,
+      _emulator_delete() {},
+      _emulator_run_until_f64() {},
+    });
+    for (const name of ["up", "down", "left", "right", "A", "B", "start", "select"])
+      module[`_set_joyp_${name}`] = (_e, down) => log.push(`joypad ${name} ${down ? "down" : "up"}`);
+    installInputOwner(module);
+  }
   const player = {
     module,
-    e: 1,
+    e: input ? module._emulator_new_simple() : 1,
     romDataPtr: ROM_AT,
     ticks: 70_224 * 120,
     isRewinding: false,

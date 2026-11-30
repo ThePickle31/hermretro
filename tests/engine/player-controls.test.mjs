@@ -7,12 +7,14 @@
 // down. Each scenario's steps (what the page shows, what was done to the emulator, what was asked of the preview) are
 // compared with their expected copy in tests/engine/player-controls/ (expected.mjs).
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
+import * as nodeModule from "node:module";
 import test from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
 
+import { resolve as deviceView } from "./device-view-hook.mjs";
 import { expectedCopies } from "./expected.mjs";
 import { until } from "./native-capture-fixture.mjs";
+import { recordingMedia } from "./media-stand-ins.mjs";
 import { gamePlayer } from "./player-emulator.mjs";
 import { deviceViews } from "./device-view-stand-in.mjs";
 import { dispatchTrusted, playerWindow, steps, treeReader } from "./player-browser.mjs";
@@ -20,20 +22,15 @@ import { dispatchTrusted, playerWindow, steps, treeReader } from "./player-brows
 const matches = expectedCopies(new URL("./player-controls/", import.meta.url));
 const { mountPlayerControls } = await import("../../engine/src/web-annotations/player.js");
 const { savePreviewCapture, verifyPreviewGame } = await import("../../engine/src/web-annotations/preview-game.js");
-// The capture page's client, which the player loads from the preview by its address: a stand-in here.
-const DEVICE_CLIENT = "https://preview.invalid/game/codex-device-view/device-capture/native-client.js";
-registerHooks({
-  resolve: (specifier, context, next) =>
-    specifier === DEVICE_CLIENT
-      ? { url: new URL("./device-view-stand-in.mjs", import.meta.url).href, shortCircuit: true }
-      : next(specifier, context),
-});
+// The capture page's client, which the player loads from the preview by its address: a stand-in here (device-view-hook.mjs).
+if (nodeModule.registerHooks) nodeModule.registerHooks({ resolve: deviceView });
+else nodeModule.register("./device-view-hook.mjs", import.meta.url); // Node 22 before 22.15
 const GENERATION = "0123456789abcdef0123456789abcdef";
 const REVISION = "c".repeat(40);
 const STATE = "e".repeat(64);
 
 const normalize = (value) =>
-  value.replace(/blob:[^\s"]+/g, "<blob>").replace(/\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z/g, "<time>");
+  value.replace(/blob:[^\s"]+/g, "<blob>").replace(/\d{4}-\d\d-\d\dT\d\d[:-]\d\d[:-]\d\d[.-]\d{3}Z/g, "<time>");
 
 /**
  * The controls mounted around `game` (gamePlayer) on a game's page, the preview's context `context` changed by
@@ -244,9 +241,13 @@ test("saved states: captured, listed, reopened and refused", async (t) => {
   game.player.isRewinding = true;
   s.add("captured while rewinding", await controls.captureState().catch((error) => error.message));
   game.player.isRewinding = false;
+  click('[data-action="play"]');
+  await until(() => !game.player.isPaused, "the game to resume");
+  await read("resumed");
   const background = JSON.parse(await controls.captureBackgroundState());
   s.add("captured while playing", { frame: background.frame, state: background.state.byteLength });
-  await read("captured while playing");
+  await read("captured while playing: the game kept running");
+  s.add("the game running", game.player.running);
   await s.check("states");
 });
 
@@ -337,7 +338,7 @@ test("the device view that cannot open, input the preview holds, and the control
     s.add(`input readiness ${step}`, controls.inputReadiness());
   }
   s.add(
-    "input held",
+    "input held on a runtime without an input owner: refused",
     await controls.holdInput({ id: "hold-1", generation: 1, durationMs: 200 }),
   );
   controls.dispose();
@@ -464,4 +465,59 @@ test("keys while the controls are busy, and the toolbar by mouse while annotatin
   held();
   s.add("annotations asked to exit while busy", annotation.exits - exits);
   await s.check("busy-and-annotating");
+});
+
+test("input the preview holds on a runtime with an input owner: refused until the game is checked, then held", async (t) => {
+  const { browser, game, controls, s, read } = mounted(t, { game: { input: true } });
+  s.add("input readiness", controls.inputReadiness());
+  const hold = (id) => ({
+    id,
+    generation: 0,
+    buttons: ["a"],
+    durationMs: 50,
+    deliverBy: Date.now() + 10_000,
+    leaseUntil: Date.now() + 10_000,
+  });
+  // A receipt's own timing: that it was measured is read, not how long.
+  const receipt = ({ observedHoldMs, startFrame, endFrame, ...rest }) => ({
+    ...rest,
+    observed: Number.isFinite(observedHoldMs),
+    frames: Number.isSafeInteger(startFrame) && Number.isSafeInteger(endFrame),
+  });
+  const serve = browser.faults.get("js/binjgb.wasm");
+  browser.once("js/binjgb.wasm", async () => new Response("gone", { status: 404 }));
+  s.add("held while the runtime cannot be checked", receipt(await controls.holdInput(hold("6f0c5a2e-1d3b-4c5a-8e7f-9a0b1c2d3e41"))));
+  browser.faults.set("js/binjgb.wasm", serve);
+  await read("refused: no button pressed");
+  s.add("held once the game is checked", receipt(await controls.holdInput(hold("6f0c5a2e-1d3b-4c5a-8e7f-9a0b1c2d3e42"))));
+  await read("held: A pressed and released");
+  await s.check("input-held");
+});
+
+test("a screenshot saved through the player: its game checked first, and not saved when it has changed", async (t) => {
+  const { browser, game, s, read, click, closeErrors } = mounted(t, { context: { captures: { generation: GENERATION } } });
+  const media = recordingMedia(t, browser);
+  browser.faults.set("codex-captures", async () =>
+    Response.json({
+      id: "0f0f0f0f-0000-4000-8000-000000000001",
+      kind: "screenshot",
+      bytes: media.screenshot.size,
+      path: "/projects/hello/captures/screenshot-1.png",
+      metadataPath: "/projects/hello/captures/screenshot-1.json",
+      sha256: "d".repeat(64),
+      createdAt: "2026-11-29T00:00:00.000Z",
+      url: "./codex-captures/0f0f0f0f-0000-4000-8000-000000000001/media",
+      metadataUrl: "./codex-captures/0f0f0f0f-0000-4000-8000-000000000001/metadata",
+    }),
+  );
+  click('[data-action="screenshot"]');
+  await until(() => document.querySelector(".cgv-capture-toast:not([hidden]) .cgv-capture-status")?.textContent === "Saved", "the capture to be saved");
+  await read("saved: the game checked, then the capture sent");
+  game.player.module.HEAPU8[0x1000 + 0x200] ^= 0xff;
+  click(".cgv-toast-dismiss");
+  click('[data-action="screenshot"]');
+  await until(() => document.querySelector("dialog[open]"), "the save's error");
+  await read("the game in memory changed: nothing sent, the copy kept to download");
+  closeErrors();
+  await s.check("capture-checked");
 });
