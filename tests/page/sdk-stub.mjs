@@ -28,13 +28,17 @@ export const emit = event => {
 
 const readable = value => ({ get: () => value })
 const notLoaded = () => Object.assign(new Error('unknown method'), { code: -32601 })
+const connectionId = () => scenario.connectionId ?? null
 
 export const host = {
   state: {
-    gateway: readable('open'), focusedSessionId: readable('rt-1'), focusedStoredSessionId: readable('st-1'),
+    gateway: readable('open'), focusedStoredSessionId: readable('st-1'),
+    focusedSessionId: { get: () => scenario.focusedSessionId === undefined ? 'rt-1' : scenario.focusedSessionId },
+    connectionId: { get: connectionId },
     // The profile the app is on: scenario.appProfile, default 'default'.
     profile: { get: () => scenario.appProfile ?? 'default' }
   },
+  activeConnectionId: connectionId,
   // The profile the app is on.
   request: async (method, params, timeoutMs) => {
     scenario.calls.push(['request', method])

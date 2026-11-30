@@ -1,5 +1,5 @@
 // Calls to the hermretro backend through the gateway, and the status / doctor queries.
-import { host, useQuery, useValue } from '#sdk'
+import { atom, host, useQuery, useValue } from '#sdk'
 import { ID, STUDIO_PROFILE } from './ids.js'
 import { activeProfile, adoptStudioRoute, findRoute, ROUTE_SCAN_EVERY_MS, routeProfile, routing, StudioProfileMissing, studioTarget } from './routing.js'
 import { RPC_DOCTOR, RPC_GAMES, RPC_STATUS } from './rpc.js'
@@ -12,7 +12,8 @@ export function describeRequestError(error) {
   return { message, notLoaded }
 }
 
-const ambientConnection = () => host.activeConnectionId?.() ?? null
+const ambientConnection = () => host.activeConnectionId?.() ?? host.state.connectionId?.get() ?? null
+const noConnectionState = atom(null)
 
 function backendTarget(route, profile) {
   return route
@@ -136,13 +137,22 @@ export function doctorQueryOptions(data, profile = activeProfile()) {
 
 export function useBackend({ fast, pollDoctor }) {
   const gateway = useValue(host.state.gateway)
+  const connectionState = useValue(host.state.connectionId ?? noConnectionState)
+  const connectionId = host.activeConnectionId?.() ?? connectionState
   const profile = activeProfile()
   const sessionId = useValue(host.state.focusedSessionId)
   const connected = gateway === 'open'
 
   const status = useQuery({
-    queryKey: [...STATUS_QUERY, sessionId ?? null, profile],
-    queryFn: () => fetchStatus(sessionId),
+    queryKey: [...STATUS_QUERY, sessionId ?? null, profile, connectionId],
+    queryFn: async () => {
+      // Desktop can invalidate the old observer as it publishes a gateway switch.
+      if (connectionId === ambientConnection()) {
+        const result = await fetchStatus(sessionId)
+        if (connectionId === ambientConnection()) return result
+      }
+      throw new Error('The gateway connection changed.')
+    },
     enabled: connected,
     // Cheap and passive. Poll quickly during setup so a finished step is noticed at once.
     refetchInterval: fast ? 4_000 : 30_000,
@@ -151,10 +161,12 @@ export function useBackend({ fast, pollDoctor }) {
   })
 
   const statusOk = Boolean(status.data?.ok)
+  const target = status.data?.doctorTarget
+  const targetReady = Boolean(target && (target.route || (target.connectionId === connectionId && target.profile === profile)))
 
   const doctor = useQuery({
     ...doctorQueryOptions(status.data, profile),
-    enabled: connected && statusOk && !status.isError && Boolean(status.data?.doctorTarget),
+    enabled: connected && statusOk && !status.isError && targetReady,
     refetchInterval: pollDoctor ? 8_000 : false,
     refetchOnReconnect: false,
     refetchOnWindowFocus: false
