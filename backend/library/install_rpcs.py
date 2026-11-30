@@ -122,7 +122,7 @@ def _update_root(game: str) -> Path:
     except InstallError as error:
         if error.code != "NO_GAME":
             raise
-    with install_steps.entered(root_lock(game, create=False)):
+    with install_steps.entered(root_lock(game, shared=True, create=False)):
         return game_root(game)
 
 

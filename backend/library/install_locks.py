@@ -2,7 +2,7 @@
 Standard library only.
 
     id_lock(games, identifier, wait=)   one install, update, go back or publish of a game id at a time
-    root_lock(library_id, create=)      reads of a library path and operations that replace it cannot overlap
+    root_lock(library_id, shared=)      local readers share a lock that excludes replacements of that library path
     games_lock(games)                    names and folders in the games folder change one at a time
     changes_open()                       a change of the library's games: the factory reset waits for its end
     changes_paused()                     the factory reset's games part: no change starts while it runs
@@ -72,14 +72,14 @@ def id_lock(games: Path, identifier: str, *, wait: float | None = None):
                 fcntl.flock(handle, fcntl.LOCK_UN)
 
 
-def _take(handle, wait: float | None) -> None:
+def _take(handle, wait: float | None, *, kind: int = fcntl.LOCK_EX) -> None:
     if wait is None:
-        fcntl.flock(handle, fcntl.LOCK_EX)
+        fcntl.flock(handle, kind)
         return
     deadline = time.monotonic() + wait
     while True:
         try:
-            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            fcntl.flock(handle, kind | fcntl.LOCK_NB)
             return
         except BlockingIOError:
             if time.monotonic() >= deadline:
@@ -88,7 +88,7 @@ def _take(handle, wait: float | None) -> None:
 
 
 @contextmanager
-def root_lock(library_id: str, *, create: bool = True):
+def root_lock(library_id: str, *, shared: bool = False, create: bool = True):
     """Guard a library path even while its folder, game identity or registry entry is away. A probe by library id
     can skip creating a lock file: every change that moves the path already has one before the move."""
     path = paths.runtime_dir() / f"game-root-{library_id}.lock"
@@ -100,7 +100,7 @@ def root_lock(library_id: str, *, create: bool = True):
         yield
         return
     with handle:
-        _take(handle, 0)
+        _take(handle, 0, kind=fcntl.LOCK_SH if shared else fcntl.LOCK_EX)
         try:
             yield
         finally:

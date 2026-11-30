@@ -68,6 +68,44 @@ class ConcurrentUpdates(Base):
     def test_a_staged_update_reserves_while_its_peer_has_moved_the_game_aside(self):
         self.swap_with_peer(already_staged=True)
 
+    def test_two_updates_can_read_the_baseline_at_the_same_time(self):
+        tip = self.new_version(self.repo)
+        reading, peer_fetching, staged, installed = (threading.Event() for _ in range(4))
+        real_local_edits = release.local_edits
+
+        def local_edits(*args, **kwargs):
+            if not reading.is_set():
+                reading.set()
+                self.assertTrue(peer_fetching.wait(5), "the peer could not read while the first baseline was open")
+            return real_local_edits(*args, **kwargs)
+
+        def first_step(step):
+            if step == "installing":
+                staged.set()
+                self.assertTrue(installed.wait(5), "the peer did not install")
+
+        def peer_step(step):
+            if step == "fetching":
+                peer_fetching.set()
+                self.assertTrue(staged.wait(5), "the first update could not stage")
+
+        with (
+            mock.patch.object(release, "local_edits", side_effect=local_edits),
+            ThreadPoolExecutor(max_workers=1) as pool,
+        ):
+            first = pool.submit(self.update, self.root, step=first_step)
+            try:
+                self.assertTrue(reading.wait(5), "the first update did not read its baseline")
+                peer = self.update(self.root, step=peer_step)
+            finally:
+                peer_fetching.set()
+                installed.set()
+            self.refused("CHANGED", first.result)
+
+        self.assertEqual((peer["commit"], release.installed(self.root)["commit"]), (tip, tip))
+        self.assertEqual((self.root / release.installed_rom_path(self.root)).read_bytes(), make_rom(fill=1))
+        self.assertEqual(list(self.games.glob(".install-*")), [])
+
     def test_a_game_that_disappears_while_staged_is_changed(self):
         previous = release.installed(self.root)["commit"]
         previous_rom = release.installed_rom_path(self.root)

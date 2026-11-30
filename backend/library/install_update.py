@@ -6,7 +6,7 @@
 An update runs in this order, so nothing is held while git runs and nothing changes until the user's game is known to
 be the one the update was read against:
 
-1. **The baseline**, read under the library path lock (``baseline``): the registered root, library id, game id, source,
+1. **The baseline**, read under the shared library path lock (``baseline``): the registered root, library id, game id, source,
    branch, mode, commit, and the edit check (``release.local_edits(upgrade=False)``, read only) with its digest.
 2. **A choice**: a game edited since it was installed ends at once in ``needsChoice`` with ``expect: {baseline,
    source, commit}``: for the shelf's Update the tip ``git ls-remote`` resolves, for a reviewed update the source and
@@ -87,7 +87,7 @@ def update(
     root = Path(root)
     steps.check_params(choice=choice, commit=commit, mode=mode)
     registry = steps.registry_of(registry)
-    with steps.entered(root_lock(project.game_id(root))):
+    with steps.entered(root_lock(project.game_id(root), shared=True)):
         record = steps.record_of(root)
         base = baseline(root, registry, record)
         kept = (
@@ -162,7 +162,7 @@ def go_back(
     root = Path(root)
     steps.check_params(choice=choice)
     registry = steps.registry_of(registry)
-    with steps.entered(root_lock(project.game_id(root))):
+    with steps.entered(root_lock(project.game_id(root), shared=True)):
         base = baseline(root, registry, steps.record_of(root))
         kept = install_previous.previous(root)
         if kept is None:
