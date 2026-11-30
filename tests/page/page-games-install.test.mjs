@@ -207,13 +207,15 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
     assert.equal(sent('game_install').conflict, undefined)
   })
   const why = () => rename().querySelector('.cs-why')?.textContent
-  await typeInto(title(), 'comet STRASSE ')
+  await typeInto(title(), 'comet STRAẞE ')
   check('a title another library game has is refused, letter case aside as the backend compares it', () => {
     assert.ok(rename().disabled)
     assert.equal(why(), 'Taken')
   })
   await typeInto(title(), 'pixel pals')
   check('a title the Read found is taken, though the shelf has not caught up with it', () => assert.equal(why(), 'Taken'))
+  await tell(job({ id: 'delete-0', kind: 'delete', game: 'fff666fff666', title: 'Pixel Pals', state: 'failed', step: null, error: { ok: false, part: 'everything', trashed: ['previous'], deleted: [] } }))
+  check('a delete that stopped part way leaves the title taken', () => assert.equal(why(), 'Taken'))
   await tell(job({ id: 'delete-1', kind: 'delete', game: 'fff666fff666', title: 'Pixel Pals', state: 'succeeded', step: null, result: { ok: true, part: 'everything', deleted: [] } }))
   check('a title whose game was deleted since the Read is free', () => assert.ok(!rename().disabled))
   await typeInto(title(), '  ')

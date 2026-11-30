@@ -131,9 +131,10 @@ def rename_offer(title: str, registry, games: Path) -> dict:
 
 
 def fold(title: str) -> str:
-    """``title`` with letter case aside, as Rename compares titles: upper case, then lower (``ß`` is ``ss``, ``ı``
-    is ``i``), the same Unicode mappings the page's ``toUpperCase().toLowerCase()`` makes."""
-    return title.upper().lower()
+    """``title`` with letter case aside, as Rename compares titles: lower case, upper, then lower again (``ß`` and
+    ``ẞ`` are ``ss``, ``ı`` is ``i``), the same Unicode mappings the page's ``toLowerCase().toUpperCase()
+    .toLowerCase()`` makes."""
+    return title.lower().upper().lower()
 
 
 def copy_title(title: str, taken: set[str]) -> str:

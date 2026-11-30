@@ -130,6 +130,7 @@ class Renaming(ConflictCase):
 
     def test_letter_case_is_set_aside_as_the_page_sets_it_aside(self):
         self.assertEqual(install_conflict.fold("Straße"), install_conflict.fold("STRASSE"))
+        self.assertEqual(install_conflict.fold("Maß"), install_conflict.fold("MAẞ"))
         self.assertEqual(install_conflict.copy_title("Kır", {"KIR (1)"}), "Kır (2)")  # the page folds ı to i too
 
 

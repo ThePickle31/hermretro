@@ -25,8 +25,8 @@ function blocker(plan) {
 
 const TITLE_LIMIT = 60 // a game card's title (game_card.LIMITS)
 
-// Letter case aside, as the backend compares (install_conflict.fold: `ß` is `ss`, `ı` is `i`).
-const fold = text => text.toUpperCase().toLowerCase()
+// Letter case aside, as the backend compares (install_conflict.fold: `ß` and `ẞ` are `ss`, `ı` is `i`).
+const fold = text => text.toLowerCase().toUpperCase().toLowerCase()
 
 /** Why Rename cannot install as `title` now (longer than a card's title, in code points as the backend counts, or
  *  one of `titles`); null when it can. */
@@ -71,13 +71,15 @@ export function ConflictDialog({ conflict, mode, onChoose, onClose }) {
   const { holder, rename } = conflict
   const changes = mode ? conflict.changes?.[mode] : null
   const plan = step?.plan
-  // The library ids of the games deleted since the Read (games.removed, everything): their titles are free again.
+  // The library ids of the games that left the library since this Read (games.removed's `left`): their titles are
+  // free again. A new Read starts again from its own `taken`.
   const [gone, setGone] = useState(() => new Set())
 
+  useEffect(() => setGone(new Set()), [conflict])
   useEffect(
     () =>
       on('games.removed', removed => {
-        if (removed?.part === 'everything') {
+        if (removed?.left) {
           setGone(current => new Set(current).add(removed.id))
         }
       }),

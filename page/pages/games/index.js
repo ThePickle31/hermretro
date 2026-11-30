@@ -25,7 +25,7 @@ export const GAMES_PAGE = {
   events: {
     'games.coverRequested': 'Make cover art (or Finish card) was picked for a game: { game, prompt }. The game opens on Build with the prompt in its message box, not sent.',
     'games.chatPromptRequested': "A prompt for a game's own Build conversation (Fix or Build in chat, the player's Ask Hermes and notes): { game, prompt }. Emitted by openGameChat (app/chat-insert.js), which opens the game on Build; the prompt waits in its message box, not sent, and sending it makes and binds the conversation when it has none. Never for a game without its source, which has no chat.",
-    'games.removed': "A delete removed a game, its ROM or its source, or an install overwrote a game: { id, part ('everything', 'game' or 'source'), deleted (the chat ids it deleted) }. The Studio reads the library again whichever page is shown, Build lets go of the deleted chats, and the emulator tab beside the chat reads the game again (gone: it closes; no ROM: its player unloads). A delete that failed part way tells what it moved too."
+    'games.removed': "A delete removed a game, its ROM or its source, or an install overwrote a game: { id, part ('everything', 'game' or 'source'), deleted (the chat ids it deleted), left (the game left the library: a whole delete that finished) }. The Studio reads the library again whichever page is shown, Build lets go of the deleted chats, and the emulator tab beside the chat reads the game again (gone: it closes; no ROM: its player unloads). A delete that failed part way tells what it moved too."
   },
   slots: {
     'games.cardMenu':
