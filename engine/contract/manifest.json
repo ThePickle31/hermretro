@@ -5,7 +5,7 @@
  "distribution_directory_name": "engine",
  "file_count": 422,
  "symlink_count": 0,
- "total_bytes": 32347405,
+ "total_bytes": 32347640,
  "suffix_counts": {
   ".js": 236,
   ".md": 60,
@@ -26,7 +26,7 @@
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "7243e4b1d7f7dc4a25bd4f4e8104b6e29d4ab1520f49e1a9ec7bce6bde40005d",
+ "aggregate_sha256": "527e305a30e892de90c633c458feadffdbe06b2b9065c37ca3fff182a3a2b4a6",
  "entries": [
   {
    "path": "LICENSE",
@@ -38,9 +38,9 @@
   {
    "path": "README.md",
    "type": "file",
-   "size": 18598,
+   "size": 18710,
    "mode": "0o644",
-   "sha256": "a800c910540876ccfff1f41103c598e038cc9ee0092013f675b015a92e336bd7"
+   "sha256": "c529087f55575b7a5ef6cdf6166437c880ba0d997f410f26eb23f385e4735b04"
   },
   {
    "path": "THIRD_PARTY_NOTICES.md",
@@ -1767,9 +1767,9 @@
   {
    "path": "src/device/native-capture-view.js",
    "type": "file",
-   "size": 16256,
+   "size": 16291,
    "mode": "0o644",
-   "sha256": "44972cadd6dcad47e8e9d72a20fa95dfd6b673e32716f9a9decd73e69f33e57f"
+   "sha256": "f05b1eb03f870c4dd59160ea4930cb12b55ac788191defe994bb42f445dfcad7"
   },
   {
    "path": "src/device/native-device-capture.js",
@@ -2187,9 +2187,9 @@
   {
    "path": "src/preview/browser-files.js",
    "type": "file",
-   "size": 3822,
+   "size": 3910,
    "mode": "0o644",
-   "sha256": "2563ae18a61ba6963e5312905cf9ff786971ccd07362019b70904833b80ac2ec"
+   "sha256": "5c8a57743d69d703125a452fe70c6621b15fe7ed46e14cd244279fa6476beb71"
   },
   {
    "path": "src/preview/loopback-listener.js",

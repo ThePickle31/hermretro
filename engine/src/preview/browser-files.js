@@ -1,7 +1,8 @@
 // The engine's browser scripts as this process read them. Each page's list (the player's ANNOTATION_FILES, the capture
 // page's ASSETS) is read once, when its service is made as the server starts, and served from memory for the life of
-// the process: an engine tree updated in place under a running worker never gives its pages scripts its own code does
-// not list. readAnnotationFile reads one trusted file: canonical, regular, bounded and unchanged while it is read.
+// the process: once that read has completed, an engine tree updated in place under a running worker no longer reaches
+// its pages (a tree updated while the read runs, file by file, can still give it mixed scripts). readAnnotationFile
+// reads one trusted file: canonical, regular, bounded and unchanged while it is read.
 import { open, realpath, lstat } from "node:fs/promises";
 import { constants } from "node:fs";
 import path from "node:path";

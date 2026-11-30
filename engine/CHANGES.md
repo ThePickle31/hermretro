@@ -22,9 +22,10 @@ holds every change since ModRetro's 1.0.34.
 
 - src/preview/browser-files.js (new), preview/web-preview.js, preview/web-preview-annotations.js,
   device/native-device-capture.js, entry.js, tool-domains/web.js: each engine process reads the player page's and the
-  capture page's scripts once, as it starts, and serves them as read, so an engine tree updated in place under a
-  running worker (a development checkout, an installation without a prepared copy) can no longer give its pages
-  scripts its own list does not name; the capture page's scripts gain the preview's canonical-file checks
+  capture page's scripts once, as it starts, and serves them as read, so once that read has completed an engine tree
+  updated in place under a running worker (a development checkout, an installation without a prepared copy) can no
+  longer give its pages scripts its own list does not name; the capture page's scripts gain the preview's
+  canonical-file checks
 
 ## 2.0.44
 

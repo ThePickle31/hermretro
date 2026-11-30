@@ -4,7 +4,7 @@
 // the template; this checks the page itself.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
@@ -85,7 +85,7 @@ test("the page serves the player's scripts as the service read them when it was 
   const project = await copyStarter(t);
   const folder = await webExport(t);
   const rom = await readFile(path.join(folder, ROM));
-  const scripts = await mkdtemp(path.join(tmpdir(), "hermretro-engine-scripts-"));
+  const scripts = await realpath(await mkdtemp(path.join(tmpdir(), "hermretro-engine-scripts-")));
   t.after(() => rm(scripts, { recursive: true, force: true }));
   await cp(SCRIPTS, scripts, { recursive: true });
   const service = new WebPreviewService({ assetsRoot: scripts });
@@ -106,7 +106,7 @@ test("a player script missing when the service was made fails a preview with the
   const project = await copyStarter(t);
   const folder = await webExport(t);
   const rom = await readFile(path.join(folder, ROM));
-  const scripts = await mkdtemp(path.join(tmpdir(), "hermretro-engine-scripts-"));
+  const scripts = await realpath(await mkdtemp(path.join(tmpdir(), "hermretro-engine-scripts-")));
   t.after(() => rm(scripts, { recursive: true, force: true }));
   await cp(SCRIPTS, scripts, { recursive: true });
   await rm(path.join(scripts, "recording.js"));
