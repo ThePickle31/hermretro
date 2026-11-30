@@ -1,0 +1,668 @@
+[
+  {
+    "step": "mounted",
+    "value": {
+      "body": {
+        "style": "--cgv-ink: #f5f5f3; --cgv-background: #4e4f55;"
+      },
+      "body > main": {
+        "comments": [
+          "Official browser player location"
+        ]
+      },
+      "section#codex-player.codex-game-view": {
+        "aria-label": "Game player",
+        "data-annotating": "false",
+        "data-device-color": "midnight",
+        "data-muted": "false",
+        "data-paused": "false",
+        "data-source": "emulator"
+      },
+      "section#codex-player.codex-game-view > header.cgv-header": {},
+      "section#codex-player.codex-game-view > header.cgv-header > div.cgv-header-actions": {},
+      "section#codex-player.codex-game-view > header.cgv-header > div.cgv-header-actions > div.cgv-toolbar": {},
+      "section#codex-player.codex-game-view > header.cgv-header > div.cgv-header-actions > div.cgv-toolbar > button.cgv-icon-button[sound]": {
+        "aria-label": "Mute sound",
+        "data-action": "sound",
+        "data-tooltip": "Mute sound",
+        "type": "button"
+      },
+      "section#codex-player.codex-game-view > header.cgv-header > div.cgv-header-actions > div.cgv-toolbar > button.cgv-icon-button[sound] > svg": {
+        "aria-hidden": "true",
+        "focusable": "false",
+        "viewBox": "0 0 24 24"
+      },
+      "section#codex-player.codex-game-view > header.cgv-header > div.cgv-header-actions > div.cgv-toolbar > button.cgv-icon-button[sound] > svg > path": {
+        "d": "<path d07f4d898433>"
+      },
+      "section#codex-player.codex-game-view > header.cgv-header > div.cgv-header-actions > div.cgv-toolbar > button.cgv-icon-button[play]": {
+        "aria-label": "Pause game",
+        "data-action": "play",
+        "data-tooltip": "Pause game",
+        "type": "button"
+      },
+      "section#codex-player.codex-game-view > header.cgv-header > div.cgv-header-actions > div.cgv-toolbar > button.cgv-icon-button[play] > svg": {
+        "aria-hidden": "true",
+        "focusable": "false",
+        "viewBox": "0 0 24 24"
+      },
+      "section#codex-player.codex-game-view > header.cgv-header > div.cgv-header-actions > div.cgv-toolbar > button.cgv-icon-button[play] > svg > path": {
+        "d": "<path 4ea0fb93b63c>"
+      },
+      "section#codex-player.codex-game-view > header.cgv-header > div.cgv-header-actions > div.cgv-toolbar > button.cgv-icon-button[annotate]": {
+        "aria-label": "Annotate game",
+        "aria-pressed": "false",
+        "data-action": "annotate",
+        "data-tooltip": "Annotate game",
+        "disabled": "",
+        "type": "button"
+      },
+      "section#codex-player.codex-game-view > header.cgv-header > div.cgv-header-actions > div.cgv-toolbar > button.cgv-icon-button[annotate] > svg": {
+        "aria-hidden": "true",
+        "focusable": "false",
+        "viewBox": "0 0 24 24"
+      },
+      "section#codex-player.codex-game-view > header.cgv-header > div.cgv-header-actions > div.cgv-toolbar > button.cgv-icon-button[annotate] > svg > path": {
+        "d": "<path 2d62178a3793>"
+      },
+      "section#codex-player.codex-game-view > header.cgv-header > div.cgv-header-actions > div.cgv-toolbar > div.cgv-more": {},
+      "section#codex-player.codex-game-view > header.cgv-header > div.cgv-header-actions > div.cgv-toolbar > div.cgv-more > button.cgv-icon-button[more]": {
+        "aria-controls": "codex-more-panel",
+        "aria-expanded": "false",
+        "aria-label": "More actions",
+        "data-action": "more",
+        "data-tooltip": "More actions",
+        "type": "button",
+        "classes": "cgv-more-toggle"
+      },
+      "section#codex-player.codex-game-view > header.cgv-header > div.cgv-header-actions > div.cgv-toolbar > div.cgv-more > button.cgv-icon-button[more] > span": {
+        "aria-hidden": "true",
+        "text": "⋯"
+      },
+      "div#codex-more-panel.cgv-more-panel": {
+        "aria-label": "More actions",
+        "hidden": "",
+        "role": "group"
+      },
+      "div#codex-more-panel.cgv-more-panel > button.cgv-action[restart]": {
+        "aria-label": "Restart game",
+        "data-action": "restart",
+        "data-tooltip": "Restart game",
+        "type": "button"
+      },
+      "div#codex-more-panel.cgv-more-panel > button.cgv-action[restart] > svg": {
+        "aria-hidden": "true",
+        "focusable": "false",
+        "viewBox": "0 0 24 24"
+      },
+      "div#codex-more-panel.cgv-more-panel > button.cgv-action[restart] > svg > path": {
+        "d": "<path ef4e9ccb9a87>"
+      },
+      "div#codex-more-panel.cgv-more-panel > button.cgv-action[restart] > span": {
+        "text": "Restart game"
+      },
+      "div#codex-more-panel.cgv-more-panel > button.cgv-action[history]": {
+        "aria-controls": "codex-history-menu",
+        "aria-expanded": "false",
+        "aria-haspopup": "menu",
+        "aria-label": "Saved states",
+        "data-action": "history",
+        "data-tooltip": "Saved states",
+        "type": "button"
+      },
+      "div#codex-more-panel.cgv-more-panel > button.cgv-action[history] > svg": {
+        "aria-hidden": "true",
+        "focusable": "false",
+        "viewBox": "0 0 24 24"
+      },
+      "div#codex-more-panel.cgv-more-panel > button.cgv-action[history] > svg > path": {
+        "d": "<path 38865350c230>"
+      },
+      "div#codex-more-panel.cgv-more-panel > button.cgv-action[history] > span": {
+        "text": "Saved states"
+      },
+      "div#codex-more-panel.cgv-more-panel > button.cgv-action[last-capture]": {
+        "aria-label": "Last capture",
+        "data-action": "last-capture",
+        "data-tooltip": "Last capture",
+        "disabled": "",
+        "type": "button",
+        "text": "Last capture"
+      },
+      "div#codex-history-menu.cgv-history": {
+        "aria-label": "Saved states",
+        "hidden": "",
+        "role": "menu",
+        "tabindex": "-1"
+      },
+      "section#codex-player.codex-game-view > header.cgv-header > div.cgv-header-actions > div.cgv-device-actions": {
+        "aria-hidden": "true",
+        "inert": true
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views": {},
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage": {},
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player": {},
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage": {},
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-handheld": {},
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-handheld > img.cgv-shell": {
+        "alt": "",
+        "aria-hidden": "true",
+        "draggable": "false",
+        "src": "./chromatic-midnight.webp"
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-handheld > div.cgv-screen": {},
+      "div#game": {},
+      "canvas#mainCanvas": {},
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-handheld > h1.cgv-title": {
+        "title": "Hello Color",
+        "text": "Hello Color"
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-handheld > div.cgv-device-controls": {
+        "aria-label": "Game controls",
+        "role": "group"
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-handheld > div.cgv-device-controls > button.cgv-game-button[up]": {
+        "aria-label": "D-pad up",
+        "data-action": "up",
+        "data-game-button": "up",
+        "data-tooltip": "D-pad up",
+        "type": "button"
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-handheld > div.cgv-device-controls > button.cgv-game-button[down]": {
+        "aria-label": "D-pad down",
+        "data-action": "down",
+        "data-game-button": "down",
+        "data-tooltip": "D-pad down",
+        "type": "button"
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-handheld > div.cgv-device-controls > button.cgv-game-button[left]": {
+        "aria-label": "D-pad left",
+        "data-action": "left",
+        "data-game-button": "left",
+        "data-tooltip": "D-pad left",
+        "type": "button"
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-handheld > div.cgv-device-controls > button.cgv-game-button[right]": {
+        "aria-label": "D-pad right",
+        "data-action": "right",
+        "data-game-button": "right",
+        "data-tooltip": "D-pad right",
+        "type": "button"
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-handheld > div.cgv-device-controls > button.cgv-game-button[b]": {
+        "aria-label": "B button",
+        "data-action": "b",
+        "data-game-button": "b",
+        "data-tooltip": "B button",
+        "type": "button"
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-handheld > div.cgv-device-controls > button.cgv-game-button[a]": {
+        "aria-label": "A button",
+        "data-action": "a",
+        "data-game-button": "a",
+        "data-tooltip": "A button",
+        "type": "button"
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-handheld > div.cgv-device-controls > button.cgv-game-button[select]": {
+        "aria-label": "Select",
+        "data-action": "select",
+        "data-game-button": "select",
+        "data-tooltip": "Select",
+        "type": "button"
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-handheld > div.cgv-device-controls > button.cgv-game-button[start]": {
+        "aria-label": "Start",
+        "data-action": "start",
+        "data-game-button": "start",
+        "data-tooltip": "Start",
+        "type": "button"
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-colors": {
+        "aria-busy": "false",
+        "aria-label": "Device color",
+        "role": "group"
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-colors > button.cgv-color[device-color][codex]": {
+        "aria-label": "DevDay Edition",
+        "aria-pressed": "false",
+        "data-action": "device-color",
+        "data-device-color": "codex",
+        "data-tooltip": "DevDay Edition",
+        "style": "order: -1;",
+        "type": "button"
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-colors > button.cgv-color[device-color][codex] > span.cgv-color-chip": {
+        "aria-hidden": "true",
+        "style": "background-color: transparent; color: var(--cgv-ink);",
+        "classes": "cgv-codex-chip"
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-colors > button.cgv-color[device-color][codex] > span.cgv-color-chip > svg": {
+        "aria-hidden": "true",
+        "fill-rule": "evenodd",
+        "focusable": "false",
+        "viewBox": "180 180 356 356"
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-colors > button.cgv-color[device-color][codex] > span.cgv-color-chip > svg > path": {
+        "d": "<path 12c15f8dc2c3>"
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-colors > button.cgv-color[device-color][transparent-green]": {
+        "aria-label": "Transparent Green device",
+        "aria-pressed": "false",
+        "data-action": "device-color",
+        "data-device-color": "transparent-green",
+        "data-tooltip": "Transparent Green",
+        "type": "button"
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-colors > button.cgv-color[device-color][transparent-green] > span.cgv-color-chip": {
+        "aria-hidden": "true",
+        "style": "background-color: rgb(190, 220, 99);"
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-colors > button.cgv-color[device-color][transparent-red]": {
+        "aria-label": "Transparent Red device",
+        "aria-pressed": "false",
+        "data-action": "device-color",
+        "data-device-color": "transparent-red",
+        "data-tooltip": "Transparent Red",
+        "type": "button"
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-colors > button.cgv-color[device-color][transparent-red] > span.cgv-color-chip": {
+        "aria-hidden": "true",
+        "style": "background-color: rgb(230, 92, 98);"
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-colors > button.cgv-color[device-color][transparent-smoke]": {
+        "aria-label": "Transparent Smoke device",
+        "aria-pressed": "false",
+        "data-action": "device-color",
+        "data-device-color": "transparent-smoke",
+        "data-tooltip": "Transparent Smoke",
+        "type": "button"
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-colors > button.cgv-color[device-color][transparent-smoke] > span.cgv-color-chip": {
+        "aria-hidden": "true",
+        "style": "background-color: rgb(133, 131, 138);"
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-colors > button.cgv-color[device-color][transparent-purple]": {
+        "aria-label": "Transparent Purple device",
+        "aria-pressed": "false",
+        "data-action": "device-color",
+        "data-device-color": "transparent-purple",
+        "data-tooltip": "Transparent Purple",
+        "type": "button"
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-colors > button.cgv-color[device-color][transparent-purple] > span.cgv-color-chip": {
+        "aria-hidden": "true",
+        "style": "background-color: rgb(161, 123, 181);"
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-colors > button.cgv-color[device-color][supply-co]": {
+        "aria-label": "Supply Co. Edition",
+        "aria-pressed": "false",
+        "data-action": "device-color",
+        "data-device-color": "supply-co",
+        "data-tooltip": "Supply Co. Edition",
+        "style": "order: -2;",
+        "type": "button"
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-colors > button.cgv-color[device-color][supply-co] > span.cgv-color-chip": {
+        "aria-hidden": "true",
+        "style": "background-color: transparent; color: rgb(148, 128, 171);",
+        "classes": "cgv-codex-chip"
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-colors > button.cgv-color[device-color][supply-co] > span.cgv-color-chip > svg": {
+        "aria-hidden": "true",
+        "fill-rule": "evenodd",
+        "focusable": "false",
+        "viewBox": "180 180 356 356"
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-colors > button.cgv-color[device-color][supply-co] > span.cgv-color-chip > svg > path": {
+        "d": "<path 12c15f8dc2c3>"
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-colors > button.cgv-color[device-color][cloud]": {
+        "aria-label": "Cloud device",
+        "aria-pressed": "false",
+        "data-action": "device-color",
+        "data-device-color": "cloud",
+        "data-tooltip": "Cloud",
+        "type": "button"
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-colors > button.cgv-color[device-color][cloud] > span.cgv-color-chip": {
+        "aria-hidden": "true",
+        "style": "background-color: rgb(229, 230, 227);"
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-colors > button.cgv-color[device-color][midnight]": {
+        "aria-label": "Midnight device",
+        "aria-pressed": "true",
+        "data-action": "device-color",
+        "data-device-color": "midnight",
+        "data-tooltip": "Midnight",
+        "type": "button"
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-colors > button.cgv-color[device-color][midnight] > span.cgv-color-chip": {
+        "aria-hidden": "true",
+        "style": "background-color: rgb(78, 79, 85);"
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-colors > button.cgv-color[device-color][wave]": {
+        "aria-label": "Wave device",
+        "aria-pressed": "false",
+        "data-action": "device-color",
+        "data-device-color": "wave",
+        "data-tooltip": "Wave",
+        "type": "button"
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-colors > button.cgv-color[device-color][wave] > span.cgv-color-chip": {
+        "aria-hidden": "true",
+        "style": "background-color: rgb(109, 214, 222);"
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-colors > button.cgv-color[device-color][leaf]": {
+        "aria-label": "Leaf device",
+        "aria-pressed": "false",
+        "data-action": "device-color",
+        "data-device-color": "leaf",
+        "data-tooltip": "Leaf",
+        "type": "button"
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-colors > button.cgv-color[device-color][leaf] > span.cgv-color-chip": {
+        "aria-hidden": "true",
+        "style": "background-color: rgb(97, 197, 90);"
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-colors > button.cgv-color[device-color][inferno]": {
+        "aria-label": "Inferno device",
+        "aria-pressed": "false",
+        "data-action": "device-color",
+        "data-device-color": "inferno",
+        "data-tooltip": "Inferno",
+        "type": "button"
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-colors > button.cgv-color[device-color][inferno] > span.cgv-color-chip": {
+        "aria-hidden": "true",
+        "style": "background-color: rgb(255, 109, 31);"
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-colors > button.cgv-color[device-color][volt]": {
+        "aria-label": "Volt device",
+        "aria-pressed": "false",
+        "data-action": "device-color",
+        "data-device-color": "volt",
+        "data-tooltip": "Volt",
+        "type": "button"
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-colors > button.cgv-color[device-color][volt] > span.cgv-color-chip": {
+        "aria-hidden": "true",
+        "style": "background-color: rgb(239, 191, 34);"
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-colors > button.cgv-color[device-color][bubblegum]": {
+        "aria-label": "Bubblegum device",
+        "aria-pressed": "false",
+        "data-action": "device-color",
+        "data-device-color": "bubblegum",
+        "data-tooltip": "Bubblegum",
+        "type": "button"
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-colors > button.cgv-color[device-color][bubblegum] > span.cgv-color-chip": {
+        "aria-hidden": "true",
+        "style": "background-color: rgb(236, 175, 198);"
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-recording": {},
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-device-view": {
+        "aria-hidden": "true",
+        "style": "--cgv-device-top: 0px;",
+        "inert": true
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > nav.cgv-source-modes": {
+        "aria-label": "Preview source"
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > nav.cgv-source-modes > button.cgv-icon-button[source-emulator]": {
+        "aria-label": "Live view",
+        "aria-pressed": "true",
+        "data-action": "source-emulator",
+        "data-tooltip": "Return to emulation",
+        "hidden": "",
+        "type": "button"
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > nav.cgv-source-modes > button.cgv-icon-button[source-emulator] > svg": {
+        "aria-hidden": "true",
+        "focusable": "false",
+        "viewBox": "0 0 24 24"
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > nav.cgv-source-modes > button.cgv-icon-button[source-emulator] > svg > path": {
+        "d": "<path b216543ea929>"
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > nav.cgv-source-modes > span.cgv-device-choice": {},
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > nav.cgv-source-modes > span.cgv-device-choice > button.cgv-icon-button[source-device]": {
+        "aria-label": "Live view",
+        "aria-pressed": "false",
+        "data-action": "source-device",
+        "data-tooltip": "Switch to live view",
+        "type": "button"
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > nav.cgv-source-modes > span.cgv-device-choice > button.cgv-icon-button[source-device] > svg": {
+        "aria-hidden": "true",
+        "focusable": "false",
+        "viewBox": "0 0 24 24"
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > nav.cgv-source-modes > span.cgv-device-choice > button.cgv-icon-button[source-device] > svg > path": {
+        "d": "<path b216543ea929>"
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-shared-footer": {},
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-shared-footer > div.cgv-hint-area": {},
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-shared-footer > div.cgv-hint-area > div.cgv-keyboard-hints": {
+        "aria-label": "Keyboard controls",
+        "role": "group"
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-shared-footer > div.cgv-hint-area > div.cgv-keyboard-hints > ul.cgv-keyboard-row": {
+        "aria-label": "Keyboard shortcuts",
+        "classes": "cgv-keyboard-actions"
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-shared-footer > div.cgv-hint-area > div.cgv-keyboard-hints > ul.cgv-keyboard-row > li.cgv-keyboard-hint": {
+        "classes": "cgv-keyboard-movement"
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-shared-footer > div.cgv-hint-area > div.cgv-keyboard-hints > ul.cgv-keyboard-row > li.cgv-keyboard-hint > span.cgv-keycaps": {},
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-shared-footer > div.cgv-hint-area > div.cgv-keyboard-hints > ul.cgv-keyboard-row > li.cgv-keyboard-hint > span.cgv-keycaps > kbd:1": {
+        "text": "←"
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-shared-footer > div.cgv-hint-area > div.cgv-keyboard-hints > ul.cgv-keyboard-row > li.cgv-keyboard-hint > span.cgv-keycaps > kbd:2": {
+        "text": "↑"
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-shared-footer > div.cgv-hint-area > div.cgv-keyboard-hints > ul.cgv-keyboard-row > li.cgv-keyboard-hint > span.cgv-keycaps > kbd:3": {
+        "text": "↓"
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-shared-footer > div.cgv-hint-area > div.cgv-keyboard-hints > ul.cgv-keyboard-row > li.cgv-keyboard-hint > span.cgv-keycaps > kbd:4": {
+        "text": "→"
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-shared-footer > div.cgv-hint-area > div.cgv-keyboard-hints > ul.cgv-keyboard-row > li.cgv-keyboard-hint > span": {
+        "text": "Move"
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-shared-footer > div.cgv-hint-area > div.cgv-keyboard-hints > ul.cgv-keyboard-row > li.cgv-keyboard-hint:1": {},
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-shared-footer > div.cgv-hint-area > div.cgv-keyboard-hints > ul.cgv-keyboard-row > li.cgv-keyboard-hint:1 > span.cgv-keycaps": {},
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-shared-footer > div.cgv-hint-area > div.cgv-keyboard-hints > ul.cgv-keyboard-row > li.cgv-keyboard-hint:1 > span.cgv-keycaps > kbd": {
+        "text": "Z"
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-shared-footer > div.cgv-hint-area > div.cgv-keyboard-hints > ul.cgv-keyboard-row > li.cgv-keyboard-hint:1 > span": {
+        "text": "A"
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-shared-footer > div.cgv-hint-area > div.cgv-keyboard-hints > ul.cgv-keyboard-row > li.cgv-keyboard-hint:2": {},
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-shared-footer > div.cgv-hint-area > div.cgv-keyboard-hints > ul.cgv-keyboard-row > li.cgv-keyboard-hint:2 > span.cgv-keycaps": {},
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-shared-footer > div.cgv-hint-area > div.cgv-keyboard-hints > ul.cgv-keyboard-row > li.cgv-keyboard-hint:2 > span.cgv-keycaps > kbd": {
+        "text": "X"
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-shared-footer > div.cgv-hint-area > div.cgv-keyboard-hints > ul.cgv-keyboard-row > li.cgv-keyboard-hint:2 > span": {
+        "text": "B"
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-shared-footer > div.cgv-hint-area > div.cgv-keyboard-hints > ul.cgv-keyboard-row > li.cgv-keyboard-hint:3": {},
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-shared-footer > div.cgv-hint-area > div.cgv-keyboard-hints > ul.cgv-keyboard-row > li.cgv-keyboard-hint:3 > span.cgv-keycaps": {},
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-shared-footer > div.cgv-hint-area > div.cgv-keyboard-hints > ul.cgv-keyboard-row > li.cgv-keyboard-hint:3 > span.cgv-keycaps > kbd": {
+        "text": "Enter"
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-shared-footer > div.cgv-hint-area > div.cgv-keyboard-hints > ul.cgv-keyboard-row > li.cgv-keyboard-hint:3 > span": {
+        "text": "Start"
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-shared-footer > div.cgv-hint-area > div.cgv-keyboard-hints > ul.cgv-keyboard-row > li.cgv-keyboard-hint:4": {},
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-shared-footer > div.cgv-hint-area > div.cgv-keyboard-hints > ul.cgv-keyboard-row > li.cgv-keyboard-hint:4 > span.cgv-keycaps": {},
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-shared-footer > div.cgv-hint-area > div.cgv-keyboard-hints > ul.cgv-keyboard-row > li.cgv-keyboard-hint:4 > span.cgv-keycaps > kbd": {
+        "text": "P"
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-shared-footer > div.cgv-hint-area > div.cgv-keyboard-hints > ul.cgv-keyboard-row > li.cgv-keyboard-hint:4 > span": {
+        "text": "Select"
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-shared-footer > div.cgv-install-slot": {},
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-shared-footer > div.cgv-notice-stack": {},
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-shared-footer > div.cgv-notice-stack > div.cgv-device-footer": {
+        "hidden": ""
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-shared-footer > div.cgv-notice-stack > p.cgv-color-feedback": {
+        "aria-live": "polite",
+        "role": "button",
+        "tabindex": "0",
+        "title": "Dismiss message"
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-shared-footer > div.cgv-notice-stack > p.cgv-status": {
+        "aria-atomic": "true",
+        "aria-live": "polite",
+        "role": "button",
+        "tabindex": "0",
+        "title": "Dismiss message"
+      },
+      "div#cgv-tooltip.cgv-tooltip": {
+        "hidden": "",
+        "role": "tooltip"
+      },
+      "p#after": {},
+      "head > style[codexGameView]": {
+        "bytes": 20203,
+        "sha256": "c824284e40cd8f45898bea56c87ca35abb88605f1a0a4714739f5922c638b139"
+      },
+      "focus": "body"
+    }
+  },
+  {
+    "step": "destroyed",
+    "value": {
+      "body": {
+        "style": "--cgv-ink: red !important;"
+      },
+      "body > main": {},
+      "section#codex-player.codex-game-view": "<removed>",
+      "section#codex-player.codex-game-view > header.cgv-header": "<removed>",
+      "section#codex-player.codex-game-view > header.cgv-header > div.cgv-header-actions": "<removed>",
+      "section#codex-player.codex-game-view > header.cgv-header > div.cgv-header-actions > div.cgv-toolbar": "<removed>",
+      "section#codex-player.codex-game-view > header.cgv-header > div.cgv-header-actions > div.cgv-toolbar > button.cgv-icon-button[sound]": "<removed>",
+      "section#codex-player.codex-game-view > header.cgv-header > div.cgv-header-actions > div.cgv-toolbar > button.cgv-icon-button[sound] > svg": "<removed>",
+      "section#codex-player.codex-game-view > header.cgv-header > div.cgv-header-actions > div.cgv-toolbar > button.cgv-icon-button[sound] > svg > path": "<removed>",
+      "section#codex-player.codex-game-view > header.cgv-header > div.cgv-header-actions > div.cgv-toolbar > button.cgv-icon-button[play]": "<removed>",
+      "section#codex-player.codex-game-view > header.cgv-header > div.cgv-header-actions > div.cgv-toolbar > button.cgv-icon-button[play] > svg": "<removed>",
+      "section#codex-player.codex-game-view > header.cgv-header > div.cgv-header-actions > div.cgv-toolbar > button.cgv-icon-button[play] > svg > path": "<removed>",
+      "section#codex-player.codex-game-view > header.cgv-header > div.cgv-header-actions > div.cgv-toolbar > button.cgv-icon-button[annotate]": "<removed>",
+      "section#codex-player.codex-game-view > header.cgv-header > div.cgv-header-actions > div.cgv-toolbar > button.cgv-icon-button[annotate] > svg": "<removed>",
+      "section#codex-player.codex-game-view > header.cgv-header > div.cgv-header-actions > div.cgv-toolbar > button.cgv-icon-button[annotate] > svg > path": "<removed>",
+      "section#codex-player.codex-game-view > header.cgv-header > div.cgv-header-actions > div.cgv-toolbar > div.cgv-more": "<removed>",
+      "section#codex-player.codex-game-view > header.cgv-header > div.cgv-header-actions > div.cgv-toolbar > div.cgv-more > button.cgv-icon-button[more]": "<removed>",
+      "section#codex-player.codex-game-view > header.cgv-header > div.cgv-header-actions > div.cgv-toolbar > div.cgv-more > button.cgv-icon-button[more] > span": "<removed>",
+      "div#codex-more-panel.cgv-more-panel": "<removed>",
+      "div#codex-more-panel.cgv-more-panel > button.cgv-action[restart]": "<removed>",
+      "div#codex-more-panel.cgv-more-panel > button.cgv-action[restart] > svg": "<removed>",
+      "div#codex-more-panel.cgv-more-panel > button.cgv-action[restart] > svg > path": "<removed>",
+      "div#codex-more-panel.cgv-more-panel > button.cgv-action[restart] > span": "<removed>",
+      "div#codex-more-panel.cgv-more-panel > button.cgv-action[history]": "<removed>",
+      "div#codex-more-panel.cgv-more-panel > button.cgv-action[history] > svg": "<removed>",
+      "div#codex-more-panel.cgv-more-panel > button.cgv-action[history] > svg > path": "<removed>",
+      "div#codex-more-panel.cgv-more-panel > button.cgv-action[history] > span": "<removed>",
+      "div#codex-more-panel.cgv-more-panel > button.cgv-action[last-capture]": "<removed>",
+      "div#codex-history-menu.cgv-history": "<removed>",
+      "section#codex-player.codex-game-view > header.cgv-header > div.cgv-header-actions > div.cgv-device-actions": "<removed>",
+      "section#codex-player.codex-game-view > div.cgv-mode-views": "<removed>",
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage": "<removed>",
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player": "<removed>",
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage": "<removed>",
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-handheld": "<removed>",
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-handheld > img.cgv-shell": "<removed>",
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-handheld > div.cgv-screen": "<removed>",
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-handheld > h1.cgv-title": "<removed>",
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-handheld > div.cgv-device-controls": "<removed>",
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-handheld > div.cgv-device-controls > button.cgv-game-button[up]": "<removed>",
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-handheld > div.cgv-device-controls > button.cgv-game-button[down]": "<removed>",
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-handheld > div.cgv-device-controls > button.cgv-game-button[left]": "<removed>",
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-handheld > div.cgv-device-controls > button.cgv-game-button[right]": "<removed>",
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-handheld > div.cgv-device-controls > button.cgv-game-button[b]": "<removed>",
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-handheld > div.cgv-device-controls > button.cgv-game-button[a]": "<removed>",
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-handheld > div.cgv-device-controls > button.cgv-game-button[select]": "<removed>",
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-handheld > div.cgv-device-controls > button.cgv-game-button[start]": "<removed>",
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-colors": "<removed>",
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-colors > button.cgv-color[device-color][codex]": "<removed>",
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-colors > button.cgv-color[device-color][codex] > span.cgv-color-chip": "<removed>",
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-colors > button.cgv-color[device-color][codex] > span.cgv-color-chip > svg": "<removed>",
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-colors > button.cgv-color[device-color][codex] > span.cgv-color-chip > svg > path": "<removed>",
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-colors > button.cgv-color[device-color][transparent-green]": "<removed>",
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-colors > button.cgv-color[device-color][transparent-green] > span.cgv-color-chip": "<removed>",
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-colors > button.cgv-color[device-color][transparent-red]": "<removed>",
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-colors > button.cgv-color[device-color][transparent-red] > span.cgv-color-chip": "<removed>",
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-colors > button.cgv-color[device-color][transparent-smoke]": "<removed>",
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-colors > button.cgv-color[device-color][transparent-smoke] > span.cgv-color-chip": "<removed>",
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-colors > button.cgv-color[device-color][transparent-purple]": "<removed>",
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-colors > button.cgv-color[device-color][transparent-purple] > span.cgv-color-chip": "<removed>",
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-colors > button.cgv-color[device-color][supply-co]": "<removed>",
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-colors > button.cgv-color[device-color][supply-co] > span.cgv-color-chip": "<removed>",
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-colors > button.cgv-color[device-color][supply-co] > span.cgv-color-chip > svg": "<removed>",
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-colors > button.cgv-color[device-color][supply-co] > span.cgv-color-chip > svg > path": "<removed>",
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-colors > button.cgv-color[device-color][cloud]": "<removed>",
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-colors > button.cgv-color[device-color][cloud] > span.cgv-color-chip": "<removed>",
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-colors > button.cgv-color[device-color][midnight]": "<removed>",
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-colors > button.cgv-color[device-color][midnight] > span.cgv-color-chip": "<removed>",
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-colors > button.cgv-color[device-color][wave]": "<removed>",
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-colors > button.cgv-color[device-color][wave] > span.cgv-color-chip": "<removed>",
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-colors > button.cgv-color[device-color][leaf]": "<removed>",
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-colors > button.cgv-color[device-color][leaf] > span.cgv-color-chip": "<removed>",
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-colors > button.cgv-color[device-color][inferno]": "<removed>",
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-colors > button.cgv-color[device-color][inferno] > span.cgv-color-chip": "<removed>",
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-colors > button.cgv-color[device-color][volt]": "<removed>",
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-colors > button.cgv-color[device-color][volt] > span.cgv-color-chip": "<removed>",
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-colors > button.cgv-color[device-color][bubblegum]": "<removed>",
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-colors > button.cgv-color[device-color][bubblegum] > span.cgv-color-chip": "<removed>",
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-recording": "<removed>",
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-device-view": "<removed>",
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > nav.cgv-source-modes": "<removed>",
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > nav.cgv-source-modes > button.cgv-icon-button[source-emulator]": "<removed>",
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > nav.cgv-source-modes > button.cgv-icon-button[source-emulator] > svg": "<removed>",
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > nav.cgv-source-modes > button.cgv-icon-button[source-emulator] > svg > path": "<removed>",
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > nav.cgv-source-modes > span.cgv-device-choice": "<removed>",
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > nav.cgv-source-modes > span.cgv-device-choice > button.cgv-icon-button[source-device]": "<removed>",
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > nav.cgv-source-modes > span.cgv-device-choice > button.cgv-icon-button[source-device] > svg": "<removed>",
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > nav.cgv-source-modes > span.cgv-device-choice > button.cgv-icon-button[source-device] > svg > path": "<removed>",
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-shared-footer": "<removed>",
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-shared-footer > div.cgv-hint-area": "<removed>",
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-shared-footer > div.cgv-hint-area > div.cgv-keyboard-hints": "<removed>",
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-shared-footer > div.cgv-hint-area > div.cgv-keyboard-hints > ul.cgv-keyboard-row": "<removed>",
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-shared-footer > div.cgv-hint-area > div.cgv-keyboard-hints > ul.cgv-keyboard-row > li.cgv-keyboard-hint": "<removed>",
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-shared-footer > div.cgv-hint-area > div.cgv-keyboard-hints > ul.cgv-keyboard-row > li.cgv-keyboard-hint > span.cgv-keycaps": "<removed>",
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-shared-footer > div.cgv-hint-area > div.cgv-keyboard-hints > ul.cgv-keyboard-row > li.cgv-keyboard-hint > span.cgv-keycaps > kbd:1": "<removed>",
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-shared-footer > div.cgv-hint-area > div.cgv-keyboard-hints > ul.cgv-keyboard-row > li.cgv-keyboard-hint > span.cgv-keycaps > kbd:2": "<removed>",
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-shared-footer > div.cgv-hint-area > div.cgv-keyboard-hints > ul.cgv-keyboard-row > li.cgv-keyboard-hint > span.cgv-keycaps > kbd:3": "<removed>",
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-shared-footer > div.cgv-hint-area > div.cgv-keyboard-hints > ul.cgv-keyboard-row > li.cgv-keyboard-hint > span.cgv-keycaps > kbd:4": "<removed>",
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-shared-footer > div.cgv-hint-area > div.cgv-keyboard-hints > ul.cgv-keyboard-row > li.cgv-keyboard-hint > span": "<removed>",
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-shared-footer > div.cgv-hint-area > div.cgv-keyboard-hints > ul.cgv-keyboard-row > li.cgv-keyboard-hint:1": "<removed>",
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-shared-footer > div.cgv-hint-area > div.cgv-keyboard-hints > ul.cgv-keyboard-row > li.cgv-keyboard-hint:1 > span.cgv-keycaps": "<removed>",
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-shared-footer > div.cgv-hint-area > div.cgv-keyboard-hints > ul.cgv-keyboard-row > li.cgv-keyboard-hint:1 > span.cgv-keycaps > kbd": "<removed>",
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-shared-footer > div.cgv-hint-area > div.cgv-keyboard-hints > ul.cgv-keyboard-row > li.cgv-keyboard-hint:1 > span": "<removed>",
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-shared-footer > div.cgv-hint-area > div.cgv-keyboard-hints > ul.cgv-keyboard-row > li.cgv-keyboard-hint:2": "<removed>",
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-shared-footer > div.cgv-hint-area > div.cgv-keyboard-hints > ul.cgv-keyboard-row > li.cgv-keyboard-hint:2 > span.cgv-keycaps": "<removed>",
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-shared-footer > div.cgv-hint-area > div.cgv-keyboard-hints > ul.cgv-keyboard-row > li.cgv-keyboard-hint:2 > span.cgv-keycaps > kbd": "<removed>",
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-shared-footer > div.cgv-hint-area > div.cgv-keyboard-hints > ul.cgv-keyboard-row > li.cgv-keyboard-hint:2 > span": "<removed>",
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-shared-footer > div.cgv-hint-area > div.cgv-keyboard-hints > ul.cgv-keyboard-row > li.cgv-keyboard-hint:3": "<removed>",
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-shared-footer > div.cgv-hint-area > div.cgv-keyboard-hints > ul.cgv-keyboard-row > li.cgv-keyboard-hint:3 > span.cgv-keycaps": "<removed>",
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-shared-footer > div.cgv-hint-area > div.cgv-keyboard-hints > ul.cgv-keyboard-row > li.cgv-keyboard-hint:3 > span.cgv-keycaps > kbd": "<removed>",
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-shared-footer > div.cgv-hint-area > div.cgv-keyboard-hints > ul.cgv-keyboard-row > li.cgv-keyboard-hint:3 > span": "<removed>",
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-shared-footer > div.cgv-hint-area > div.cgv-keyboard-hints > ul.cgv-keyboard-row > li.cgv-keyboard-hint:4": "<removed>",
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-shared-footer > div.cgv-hint-area > div.cgv-keyboard-hints > ul.cgv-keyboard-row > li.cgv-keyboard-hint:4 > span.cgv-keycaps": "<removed>",
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-shared-footer > div.cgv-hint-area > div.cgv-keyboard-hints > ul.cgv-keyboard-row > li.cgv-keyboard-hint:4 > span.cgv-keycaps > kbd": "<removed>",
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-shared-footer > div.cgv-hint-area > div.cgv-keyboard-hints > ul.cgv-keyboard-row > li.cgv-keyboard-hint:4 > span": "<removed>",
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-shared-footer > div.cgv-install-slot": "<removed>",
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-shared-footer > div.cgv-notice-stack": "<removed>",
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-shared-footer > div.cgv-notice-stack > div.cgv-device-footer": "<removed>",
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-shared-footer > div.cgv-notice-stack > p.cgv-color-feedback": "<removed>",
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-shared-footer > div.cgv-notice-stack > p.cgv-status": "<removed>",
+      "div#cgv-tooltip.cgv-tooltip": "<removed>",
+      "head > style[codexGameView]": "<removed>"
+    }
+  },
+  {
+    "step": "destroyed twice",
+    "value": {}
+  }
+]

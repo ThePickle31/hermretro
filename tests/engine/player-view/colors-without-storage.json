@@ -1,0 +1,41 @@
+[
+  {
+    "step": "Leaf shown, not stored",
+    "value": {
+      "body": {
+        "style": "--cgv-background: #61c55a; --cgv-ink: #27272b;"
+      },
+      "section#codex-player.codex-game-view": {
+        "aria-label": "Game player",
+        "data-annotating": "false",
+        "data-device-color": "leaf",
+        "data-muted": "false",
+        "data-paused": "false",
+        "data-source": "emulator"
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-handheld > img.cgv-shell": {
+        "alt": "",
+        "aria-hidden": "true",
+        "draggable": "false",
+        "src": "./chromatic-leaf.webp"
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-colors > button.cgv-color[device-color][codex]": {
+        "aria-label": "DevDay Edition",
+        "aria-pressed": "false",
+        "data-action": "device-color",
+        "data-device-color": "codex",
+        "data-tooltip": "DevDay Edition",
+        "style": "order: -1;",
+        "type": "button"
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-colors > button.cgv-color[device-color][leaf]": {
+        "aria-label": "Leaf device",
+        "aria-pressed": "true",
+        "data-action": "device-color",
+        "data-device-color": "leaf",
+        "data-tooltip": "Leaf",
+        "type": "button"
+      }
+    }
+  }
+]
