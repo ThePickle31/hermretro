@@ -37,18 +37,24 @@ class UploadBudget:
         self.lock = threading.Lock()
         self.uploads = self.reserved = 0
 
-    @contextmanager
     def take(self, length: int):
+        return self._reserve(length, uploads=1)
+
+    def copy(self, length: int):
+        return self._reserve(length, uploads=0)
+
+    @contextmanager
+    def _reserve(self, length: int, *, uploads: int):
         with self.lock:
-            if self.uploads >= MAX_UPLOADS or self.reserved + length > MAX_STAGED:
+            if self.uploads + uploads > MAX_UPLOADS or self.reserved + length > MAX_STAGED:
                 raise UploadError(429, "Too many captures are being saved. Try again.")
-            self.uploads += 1
+            self.uploads += uploads
             self.reserved += length
         try:
             yield
         finally:
             with self.lock:
-                self.uploads -= 1
+                self.uploads -= uploads
                 self.reserved -= length
 
 
@@ -139,7 +145,7 @@ class _Parts:
 
     def consume(self, write, limit: int) -> bool:
         """Emit the part up to its delimiter. Return whether the delimiter closes the form."""
-        size = offset = 0
+        size = 0
         mark = self.delimiter
 
         def flush(count: int) -> None:
@@ -152,19 +158,19 @@ class _Parts:
                 del self.buffer[:count]
 
         while True:
-            at = self.buffer.find(mark, offset)
+            at = self.buffer.find(mark)
             if at < 0:
                 if not self.reader.remaining:
                     raise _malformed()
                 flush(max(0, len(self.buffer) - len(mark) + 1))
                 self.buffer.extend(self.reader.read())
-                offset = 0
                 continue
-            suffix = at + len(mark)
+            # Everything before this candidate is part data, even if its suffix needs another read.
+            flush(at)
+            suffix = len(mark)
             self._fill(suffix + 2)
             tail = self.buffer[suffix : suffix + 2]
             if tail == b"\r\n":
-                flush(at)
                 del self.buffer[: len(mark) + 2]
                 return False
             if tail == b"--":
@@ -174,11 +180,10 @@ class _Parts:
                 if after == b"\r\n" or (not after and not self.reader.remaining):
                     if self.reader.remaining or len(self.buffer) != end + len(after):
                         raise _malformed()
-                    flush(at)
                     self.buffer.clear()
                     return True
             # A boundary-shaped sequence with a different suffix is part of the media.
-            offset = at + 1
+            flush(1)
 
 
 def read_capture(reader: BodyReader, boundary: bytes, media) -> tuple[str, str, object]:

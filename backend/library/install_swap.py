@@ -119,20 +119,25 @@ def replace(root: Path, staged: Path, registry, *, slot: dict | None) -> dict:
     carrying the user's files: an update or Take theirs keeps the old version as the previous one (``slot``: its
     ``slot.json`` record, ``install_previous.slot_record``), Reinstall (``slot`` None) keeps none. ``{kept}``: the
     user's files kept beside the new version's own as ``<name> (yours)``."""
-    change = Change(root, "update")
-    change.take(staged)
-    return _swap(change, registry, slot=slot)
+    kept: list[str] = []
+    with capture_changes():
+        change = Change(root, "update")
+        change.take(staged)
+        _swap_folders(change, slot, False, kept)
+    return _finish_swap(change, registry, kept, slot=slot)
 
 
 def restore(root: Path, registry, *, build) -> dict:
     """Go back: the previous version (its slot) in place of the game ``root``, carrying the user's files; the newer
     version is deleted. ``build(root)``: the build record the restored version gets (``install_previous``)."""
-    change = Change(root, "previous version")
-    _take_slot(change)
-    return _swap(change, registry, build=build, from_slot=True)
+    kept: list[str] = []
+    with capture_changes():
+        change = Change(root, "previous version")
+        _take_slot(change)
+        _swap_folders(change, None, True, kept)
+    return _finish_swap(change, registry, kept, build=build)
 
 
-@capture_changes()
 def _swap_folders(change: Change, slot: dict | None, from_slot: bool, kept: list[str]) -> None:
     root, moved, swapped = change.root, [], []
     try:
@@ -154,9 +159,8 @@ def _swap_folders(change: Change, slot: dict | None, from_slot: bool, kept: list
         raise change.kept(f"The {change.what} is in place, but the change could not finish.", error) from error
 
 
-def _swap(change: Change, registry, *, slot: dict | None = None, build=None, from_slot: bool = False) -> dict:
-    root, kept = change.root, []
-    _swap_folders(change, slot, from_slot, kept)
+def _finish_swap(change: Change, registry, kept: list[str], *, slot: dict | None = None, build=None) -> dict:
+    root = change.root
     try:
         registry.forget_builds(str(root))  # 4: the library
         registry.upsert(str(root), build=build(root) if build is not None else None)
@@ -250,12 +254,13 @@ def keep_both(root: Path, registry, *, staged: Path | None = None, build=None) -
     version takes the old place only once the remix's history and image versions are its own. ``{remix}``."""
     stored = game_card.load(root).get("title")  # read before anything moves: a card edited by hand may hold anything
     title = edited_title(stored if isinstance(stored, str) and stored.strip() else root.name)
-    change = Change(root, "update" if staged is not None else "previous version")
-    if staged is not None:
-        change.take(staged)
-    else:
-        _take_slot(change)
-    identity, remix = _move_remix(change, registry, from_slot=staged is None, title=title)
+    with capture_changes():
+        change = Change(root, "update" if staged is not None else "previous version")
+        if staged is not None:
+            change.take(staged)
+        else:
+            _take_slot(change)
+        identity, remix = _move_remix(change, registry, from_slot=staged is None, title=title)
     try:
         registry.upsert(str(root), build=build(root) if build is not None else None)  # 5
         if staged is not None and slot_folder(change.games, identity).exists():
@@ -269,7 +274,6 @@ def keep_both(root: Path, registry, *, staged: Path | None = None, build=None) -
     return {"remix": str(remix)}
 
 
-@capture_changes()
 def _move_remix(change: Change, registry, *, from_slot: bool, title: str) -> tuple[str | None, Path]:
     root = change.root
     identity = layout.game_identity(root)

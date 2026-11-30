@@ -4,11 +4,21 @@ from __future__ import annotations
 
 import fcntl
 import os
+import re
 import secrets
 import stat
 from contextlib import contextmanager
 
 from . import paths
+
+COPY_STAGE_PREFIX = ".capture-copy-"
+
+
+def is_copy_stage(name: str) -> bool:
+    """A private in-progress capture directory, outside the files a game update carries."""
+    return (
+        name.startswith(COPY_STAGE_PREFIX) and re.fullmatch(r"[0-9a-f]{32}", name[len(COPY_STAGE_PREFIX) :]) is not None
+    )
 
 
 @contextmanager

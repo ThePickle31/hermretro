@@ -7,11 +7,9 @@ import hashlib
 import os
 import json
 import re
-import secrets
 import shutil
-import tempfile
 import uuid
-from contextlib import contextmanager, suppress
+from contextlib import ExitStack, contextmanager, nullcontext, suppress
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -19,6 +17,7 @@ from pathlib import Path
 from .. import library
 from ..system import capture_lock, paths
 from ..system.rename import rename_unoccupied
+from . import capture_staging as staging
 from .capture_upload import CHUNK
 from .frame import DEMO_ID, PlayerError, is_demo
 
@@ -31,9 +30,12 @@ def pauses() -> bytes:
     return capture_lock.epoch()
 
 
+@contextmanager
 def captures_paused():
     """Hold off publication until the reset ends and invalidate uploads that overlap it."""
-    return capture_lock.capture_changes(reset=True)
+    with capture_lock.capture_changes(reset=True), staging.runtime_directory() as runtime:
+        staging.reclaim(runtime, staging.RUNTIME_STAGE_PREFIX)
+        yield
 
 
 def demo_captures_root() -> Path:
@@ -65,7 +67,7 @@ def _stamp(now: datetime | None = None) -> str:
 
 
 PREVIEW_CHANGED = "The preview changed before saving. Keep the browser download."
-DIRECTORY_FLAGS = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+SEARCH_DIRECTORY = getattr(os, "O_PATH", getattr(os, "O_SEARCH", os.O_RDONLY)) | os.O_DIRECTORY | os.O_NOFOLLOW
 
 
 class CaptureChanged(PlayerError):
@@ -88,19 +90,14 @@ class CaptureRoot:
             return cls(path, real_path, None)  # the demo's library folder is made on demand
         try:
             with _open_path(real_path) as directory:
-                return cls(path, real_path, _identity(directory))
+                return cls(path, real_path, staging.identity(directory))
         except OSError as error:
             raise CaptureChanged("The game is no longer there.") from error
 
 
-def _identity(fd: int) -> tuple[int, int]:
-    info = os.fstat(fd)
-    return info.st_dev, info.st_ino
-
-
 @contextmanager
 def _open_path(path: Path, create: bool = False):
-    fd = os.open(path.anchor, DIRECTORY_FLAGS)
+    fd = os.open(path.anchor, SEARCH_DIRECTORY)
     try:
         for name in path.parts[1:]:
             child = _open_child(fd, name, create=create)
@@ -111,41 +108,38 @@ def _open_path(path: Path, create: bool = False):
         os.close(fd)
 
 
-def _open_child(fd: int, name: str, *, create: bool) -> int:
+def _open_child(fd: int, name: str, *, create: bool, flags: int = SEARCH_DIRECTORY) -> int:
     try:
-        return os.open(name, DIRECTORY_FLAGS, dir_fd=fd)
+        return os.open(name, flags, dir_fd=fd)
     except FileNotFoundError:
         if not create:
             raise
     with suppress(FileExistsError):
         os.mkdir(name, dir_fd=fd)
-    return os.open(name, DIRECTORY_FLAGS, dir_fd=fd)
+    return os.open(name, flags, dir_fd=fd)
 
 
 @contextmanager
-def _capture_directory(root: CaptureRoot, identifier: str):
-    with _open_path(root.real_path, create=is_demo(identifier)) as project:
-        if root.identity is not None and root.identity != _identity(project):
+def _capture_directory(root: CaptureRoot, identifier: str, *, create: bool):
+    demo = is_demo(identifier)
+    with _open_path(root.real_path, create=create and demo) as project:
+        if root.identity is not None and root.identity != staging.identity(project):
             raise CaptureChanged(PREVIEW_CHANGED)
-        captures = _open_child(project, "captures", create=True)
-        try:
-            if is_demo(identifier):
-                demo = _open_child(captures, DEMO_ID, create=True)
-                try:
-                    yield demo
-                finally:
-                    os.close(demo)
-            else:
-                yield captures
-        finally:
-            os.close(captures)
+        with ExitStack() as directories:
+            flags = SEARCH_DIRECTORY if demo else staging.READ_DIRECTORY
+            captures = _open_child(project, "captures", create=create, flags=flags)
+            directories.callback(os.close, captures)
+            if demo:
+                captures = _open_child(captures, DEMO_ID, create=create, flags=staging.READ_DIRECTORY)
+                directories.callback(os.close, captures)
+            yield captures
 
 
 class CaptureMedia:
     """A private staged file, with the size, signature and hash collected while it is written."""
 
-    def __init__(self, path: Path, stream):
-        self.path, self.stream = path, stream
+    def __init__(self, directory: int, stream):
+        self.directory, self.stream = directory, stream
         self.size = 0
         self.prefix = b""
         self.digest = hashlib.sha256()
@@ -169,11 +163,13 @@ class CaptureMedia:
 
 
 @contextmanager
-def staged_media():
-    with tempfile.TemporaryDirectory(dir=paths.runtime_dir(), prefix="capture-") as folder:
-        path = Path(folder) / "media"
-        with path.open("w+b") as stream:
-            yield CaptureMedia(path, stream)
+def staged_media(asked: bytes):
+    with staging.runtime_directory() as runtime, ExitStack() as stage:
+        with capture_lock.capture_changes() as current:
+            _check_epoch(asked, current)
+            directory = stage.enter_context(staging.stage_directory(runtime, staging.RUNTIME_STAGE_PREFIX))
+        with staging.new_file(directory, "media", "w+b") as stream:
+            yield CaptureMedia(directory, stream)
 
 
 def save_capture(
@@ -189,7 +185,7 @@ def save_capture(
     """Save an in-memory image through the same publication path as a streamed recording."""
     asked = pauses() if asked is None else asked
     destination = CaptureRoot.inspect(root, identifier)
-    with staged_media() as stage:
+    with staged_media(asked) as stage:
         stage.write(media)
         return publish_capture(destination, identifier, stage, kind, media_type, metadata, asked, extra=extra)
 
@@ -211,42 +207,21 @@ def _free_name(directory: int, stem: str, extension: str) -> str:
     return candidate
 
 
-def _hidden_media(media: CaptureMedia, directory: int, name: str) -> None:
-    try:
-        os.rename(media.path, name, dst_dir_fd=directory)
-    except OSError as error:
-        if error.errno != errno.EXDEV:
-            raise
-        # Configured projects can live on another volume. Keep the bounded copy hidden on that volume.
-        fd = os.open(name, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600, dir_fd=directory)
-        with os.fdopen(fd, "wb") as target:
-            media.stream.seek(0)
-            shutil.copyfileobj(media.stream, target, length=CHUNK)
-
-
-def _unlink(directory: int, name: str) -> None:
-    with suppress(FileNotFoundError):
-        os.unlink(name, dir_fd=directory)
-
-
-def _publish(directory: int, name: str, media: CaptureMedia, sidecar: bytes) -> None:
-    hidden = ".capture-" + secrets.token_hex(16)
-    hidden_sidecar = hidden + ".json"
+def _publish(directory: int, name: str, stage: int, sidecar: bytes) -> None:
     sidecar_name = name + ".json"
+    with staging.new_file(stage, "metadata", "wb") as stream:
+        stream.write(sidecar)
+    rename_unoccupied("metadata", sidecar_name, source_dir=stage, target_dir=directory)
     try:
-        _hidden_media(media, directory, hidden)
-        fd = os.open(hidden_sidecar, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600, dir_fd=directory)
-        with os.fdopen(fd, "wb") as stream:
-            stream.write(sidecar)
-        rename_unoccupied(hidden_sidecar, sidecar_name, source_dir=directory, target_dir=directory)
-        try:
-            rename_unoccupied(hidden, name, source_dir=directory, target_dir=directory)
-        except BaseException:
-            _unlink(directory, sidecar_name)
-            raise
-    finally:
-        _unlink(directory, hidden)
-        _unlink(directory, hidden_sidecar)
+        rename_unoccupied("media", name, source_dir=stage, target_dir=directory)
+    except BaseException:
+        staging.unlink(directory, sidecar_name)
+        raise
+
+
+def _check_epoch(asked: bytes, current: bytes) -> None:
+    if asked != current:
+        raise PlayerError("The captures were just reset. Save it again.")
 
 
 def publish_capture(
@@ -260,45 +235,71 @@ def publish_capture(
     *,
     extra: dict | None = None,
     recheck=None,
+    reserve_copy=nullcontext,
 ) -> dict:
     """Make the media visible once its matching sidecar is in place. Return the player's existing receipt."""
     extension = media.extension(kind, media_type)
     media.stream.flush()
     encoded_metadata = json.dumps(metadata, separators=(",", ":")).encode()
-    with capture_lock.capture_changes() as current:
-        if asked != current:
-            raise PlayerError("The captures were just reset. Save it again.")
+
+    def check(current):
+        _check_epoch(asked, current)
         if recheck is not None:
             recheck()
-        with _capture_directory(root, identifier) as directory:
-            now = datetime.now(UTC)
-            name = _free_name(directory, f"{_stamp(now)}-{kind}", extension)
-            cid = capture_id(identifier, name)
-            created_at = now.isoformat(timespec="milliseconds").replace("+00:00", "Z")
-            info = {
-                "id": cid,
-                "kind": kind,
-                "bytes": media.size,
-                "sha256": media.digest.hexdigest(),
-                "createdAt": created_at,
-            }
-            record = {
-                **info,
-                "media": name,
-                "mimeType": MEDIA_EXTENSIONS[extension],
-                "game": identifier,
-                **(extra or {}),
-            }
-            sidecar = json.dumps(record).encode()[:-1] + b', "metadata": ' + encoded_metadata + b"}"
-            _publish(directory, name, media, sidecar)
-    target = captures_dir(root.path, identifier) / name
-    return {
-        **info,
-        "path": str(target),
-        "metadataPath": str(target) + ".json",
-        "url": f"./codex-captures/{cid}/media",
-        "metadataUrl": f"./codex-captures/{cid}/metadata",
-    }
+
+    def publish(directory, stage):
+        now = datetime.now(UTC)
+        name = _free_name(directory, f"{_stamp(now)}-{kind}", extension)
+        cid = capture_id(identifier, name)
+        info = {
+            "id": cid,
+            "kind": kind,
+            "bytes": media.size,
+            "sha256": media.digest.hexdigest(),
+            "createdAt": now.isoformat(timespec="milliseconds").replace("+00:00", "Z"),
+        }
+        record = {
+            **info,
+            "media": name,
+            "mimeType": MEDIA_EXTENSIONS[extension],
+            "game": identifier,
+            **(extra or {}),
+        }
+        sidecar = json.dumps(record).encode()[:-1] + b', "metadata": ' + encoded_metadata + b"}"
+        _publish(directory, name, stage, sidecar)
+        target = captures_dir(root.path, identifier) / name
+        return {
+            **info,
+            "path": str(target),
+            "metadataPath": str(target) + ".json",
+            "url": f"./codex-captures/{cid}/media",
+            "metadataUrl": f"./codex-captures/{cid}/metadata",
+        }
+
+    with ExitStack() as copy:
+        with capture_lock.capture_changes() as current:
+            check(current)
+            directory = copy.enter_context(_capture_directory(root, identifier, create=True))
+            try:
+                return publish(directory, media.directory)
+            except OSError as error:
+                if error.errno != errno.EXDEV:
+                    raise
+            copy.enter_context(reserve_copy(media.size))
+            local = copy.enter_context(staging.stage_directory(directory, capture_lock.COPY_STAGE_PREFIX))
+        # Another volume needs a private local copy. Slow writes never hold the publication lock.
+        with staging.new_file(local, "media", "wb") as target:
+            media.stream.seek(0)
+            shutil.copyfileobj(media.stream, target, length=CHUNK)
+        with capture_lock.capture_changes() as current:
+            check(current)
+            try:
+                active = copy.enter_context(_capture_directory(root, identifier, create=False))
+            except FileNotFoundError as error:
+                raise CaptureChanged(PREVIEW_CHANGED) from error
+            if staging.identity(active) != staging.identity(directory):
+                raise CaptureChanged(PREVIEW_CHANGED)
+            return publish(active, local)
 
 
 def list_captures(root: Path, identifier: str) -> list[dict]:

@@ -18,6 +18,7 @@ from unittest import mock
 from backend.library import game_id
 from backend.player import capture_upload, captures
 from backend.player.server import PlayerServer
+from backend.setup import reset
 from tests.backend.player.http_client import fetch, multipart
 from tests.backend.player.test_player_server import make_export
 from tests.support import isolated_home
@@ -125,6 +126,26 @@ class CaptureStreamTest(unittest.TestCase):
     def assert_no_stage(self):
         self.assertEqual(list(self.home.runtime.glob("capture-*")), [])
 
+    def post_media(self, media=b"media", expected=200):
+        form = PARTS + media + END
+        sock = self.begin(len(form))
+        self.expect_continue(sock)
+        sock.sendall(form)
+        return self.finish(sock, expected)
+
+    def another_device(self):
+        rename = captures.rename_unoccupied
+        first = True
+
+        def rename_first_stage(source, target, **kwargs):
+            nonlocal first
+            if first:
+                first = False
+                raise OSError(errno.EXDEV, "another volume")
+            return rename(source, target, **kwargs)
+
+        return mock.patch.object(captures, "rename_unoccupied", side_effect=rename_first_stage)
+
     def test_large_browser_recording_has_matching_metadata_and_media(self):
         chunk = b"\0\xfe\xff\r\n" * 8192
         repetitions = 200
@@ -172,6 +193,17 @@ class CaptureStreamTest(unittest.TestCase):
         receipt = self.finish(sock, 200)
         self.assertEqual(json.loads(Path(receipt["metadataPath"]).read_bytes())["romSha256"], pin)
 
+    def test_search_only_parent_permits_playback_and_capture(self):
+        parent = self.root.parent
+        mode = parent.stat().st_mode & 0o777
+        parent.chmod(0o300)
+        try:
+            self.generation = self.open_frame()
+            receipt = self.post_media()
+            self.assertEqual(Path(receipt["path"]).read_bytes(), b"media")
+        finally:
+            parent.chmod(mode)
+
     def test_folder_replacement_during_upload_even_with_identical_build(self):
         form = PARTS + b"media" + END
         sock = self.begin(len(form))
@@ -214,6 +246,20 @@ class CaptureStreamTest(unittest.TestCase):
         answer = self.finish(sock, 400)
         self.assertIn("reset", answer["error"])
         self.assertFalse((self.root / "captures").exists())
+        self.assert_no_stage()
+
+    def test_reset_reclaims_abandoned_stage_and_leaves_active_stage_for_its_writer(self):
+        abandoned = self.home.runtime / ("capture-" + "a" * 32)
+        asked = captures.pauses()
+        with captures.staged_media(asked) as active:
+            active.write(b"active")
+            abandoned.mkdir(mode=0o700)
+            (abandoned / "media").write_bytes(b"abandoned")
+            self.assertTrue(reset.clear("logs", self.home.data, [])["ok"])
+            stages = list(self.home.runtime.glob("capture-*"))
+            self.assertEqual(len(stages), 1)
+            self.assertNotIn(abandoned, stages)
+            self.assertEqual((stages[0] / "media").stat().st_mode & 0o777, 0o600)
         self.assert_no_stage()
 
     def test_short_body_closes_and_cleans_the_stage(self):
@@ -297,14 +343,41 @@ class CaptureStreamTest(unittest.TestCase):
         self.assert_no_stage()
 
     def test_another_device_uses_a_hidden_local_copy(self):
-        form = PARTS + b"media" + END
-        with mock.patch.object(captures.os, "rename", side_effect=OSError(errno.EXDEV, "another volume")):
-            sock = self.begin(len(form))
-            self.expect_continue(sock)
-            sock.sendall(form)
-            receipt = self.finish(sock, 200)
+        with self.another_device():
+            receipt = self.post_media()
         self.assertEqual(Path(receipt["path"]).read_bytes(), b"media")
+        self.assertEqual(Path(receipt["path"]).stat().st_mode & 0o777, 0o600)
         self.assertEqual(len(list((self.root / "captures").iterdir())), 2)
+        self.assert_no_stage()
+
+    def test_another_device_reserves_bytes_for_both_copies(self):
+        length = len(PARTS + b"media" + END)
+        with self.another_device(), mock.patch.object(capture_upload, "MAX_STAGED", length):
+            self.post_media(expected=429)
+        self.assertEqual(list((self.root / "captures").iterdir()), [])
+        self.assert_no_stage()
+
+    def test_cross_volume_copy_does_not_block_reset_and_rechecks_after_copy(self):
+        copy = shutil.copyfileobj
+
+        def copy_during_reset(*args, **kwargs):
+            subprocess.run(
+                [
+                    sys.executable,
+                    "-c",
+                    "from pathlib import Path\nfrom backend.setup.reset import clear\n"
+                    "assert clear('logs', Path('unused'), [])['ok']",
+                ],
+                cwd=Path(__file__).resolve().parents[3],
+                check=True,
+                timeout=5,
+            )
+            copy(*args, **kwargs)
+
+        with self.another_device(), mock.patch.object(captures.shutil, "copyfileobj", side_effect=copy_during_reset):
+            receipt = self.post_media(expected=400)
+        self.assertIn("reset", receipt["error"])
+        self.assertEqual(list((self.root / "captures").iterdir()), [])
         self.assert_no_stage()
 
     def test_existing_media_without_a_sidecar_remains_visible(self):
@@ -312,7 +385,12 @@ class CaptureStreamTest(unittest.TestCase):
         folder.mkdir()
         file = folder / "old.webm"
         file.write_bytes(b"old recording")
-        capture = captures.list_captures(self.root, self.gid)[0]
+        receipt = self.post_media(b"new recording")
+        found = {item["file"]: item for item in captures.list_captures(self.root, self.gid)}
+        self.assertEqual(len(found), 2)
+        self.assertEqual(found[Path(receipt["path"]).name]["id"], receipt["id"])
+        self.assertTrue(Path(receipt["metadataPath"]).is_file())
+        capture = found[file.name]
         self.assertEqual(capture["kind"], "video")
         status, _, content = fetch(self.server.capture_url(self.gid, capture["id"]))
         self.assertEqual((status, content), (200, b"old recording"))

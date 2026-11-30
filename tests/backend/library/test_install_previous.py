@@ -16,6 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 from backend.library import install_previous, install_swap, install_updates, installs, layout, release, shelf  # noqa: E402
 from backend.library.freshness import source_digest  # noqa: E402 - the repository root goes on sys.path first
+from backend.system import capture_lock  # noqa: E402
 from tests.backend.library.swap_fixture import files_everywhere  # noqa: E402
 from tests.backend.library.test_installs import Base  # noqa: E402
 from tests.support import make_game_repo  # noqa: E402
@@ -131,6 +132,15 @@ class GoingBack(Base):
         self.assertEqual((kept / "incoming" / "docs" / "plan.md").read_text(), "plan")  # in the change's folder
         self.assertFalse(install_previous.slot_folder(self.games, "ab" * 16).exists())
         self.assertEqual(files_everywhere(self.games, "plan"), 1)
+
+    def test_unavailable_capture_lock_leaves_the_previous_version_for_retry(self):
+        _, root = self.updated()
+        with mock.patch.object(capture_lock, "_lock_file", side_effect=OSError("disk full")):
+            with self.assertRaisesRegex(OSError, "disk full"):
+                install_swap.restore(root, self.registry, build=lambda _root: None)
+        self.assertEqual(release.installed(root)["commit"], self.second)
+        self.assertEqual(install_previous.previous(root)["commit"], self.first["commit"])
+        self.assertTrue(self.go_back(root)["changed"])
 
     def rom_sha(self, root):
         return hashlib.sha256((Path(root) / "build" / "game.gbc").read_bytes()).hexdigest()

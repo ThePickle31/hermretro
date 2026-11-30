@@ -505,7 +505,7 @@ class _Handler(BaseHTTPRequestHandler):
 
         with player.uploads.take(length):
             recheck()
-            with staged_media() as media:
+            with staged_media(asked) as media:
                 with self._post_body(length) as reader:
                     kind, media_type, metadata = read_capture(reader, boundary, media)
                 receipt = publish_capture(
@@ -518,5 +518,6 @@ class _Handler(BaseHTTPRequestHandler):
                     asked,
                     extra={"romSha256": generation.rom_sha, "sourceRevision": generation.source_revision},
                     recheck=recheck,
+                    reserve_copy=player.uploads.copy,
                 )
         return self._json(200, receipt)

@@ -14,6 +14,7 @@ import os
 import unicodedata
 from pathlib import Path
 
+from ..system.capture_lock import is_copy_stage
 from . import game_card, layout, play
 
 # Records a change never carries: each belongs to the files it was made for (the LICENSE hermretro wrote, too).
@@ -47,7 +48,7 @@ def carry(old: Path, new: Path, moved: list, kept: list) -> None:
                 if item not in _FRESH_BUILD:
                     _merge(here / item, new / name, moved, kept)
         elif layout.kind_of(old, name) == "local":
-            _merge(here, new, moved, kept)
+            _merge(here, new, moved, kept, captures=name.casefold() == "captures")
 
 
 def undo(moved: list) -> list:
@@ -62,13 +63,14 @@ def undo(moved: list) -> list:
     return stuck
 
 
-def _merge(path: Path, into: Path, moved: list, kept: list) -> None:
+def _merge(path: Path, into: Path, moved: list, kept: list, *, captures: bool = False) -> None:
     existing = same_name(into, path.name)
     if existing is None:
         _move(path, into / path.name, moved)
     elif _folder(path) and _folder(existing):
         for item in sorted(os.listdir(path)):
-            _merge(path / item, existing, moved, kept)
+            if not (captures and is_copy_stage(item)):
+                _merge(path / item, existing, moved, kept)
     else:
         target = _free(into, path)
         _move(path, target, moved)

@@ -80,6 +80,15 @@ class Replacing(SwapCase):
         self.assertFalse((self.root / ".hermretro" / layout.SLOT_FILE).exists())
         self.assertEqual(os.listdir(self.recovered), [])
 
+    def test_merging_capture_folders_does_not_carry_a_private_local_copy(self):
+        (self.staged / "captures").mkdir()
+        (self.root / "captures" / "shot.png").write_bytes(b"published capture")
+        local = self.root / "captures" / (".capture-copy-" + "a" * 32)
+        local.mkdir(mode=0o700)
+        (local / "media").write_bytes(b"private stage")
+        install_swap.replace(self.root, self.staged, FakeRegistry(), slot=self.slot)
+        self.assertEqual([path.name for path in (self.root / "captures").iterdir()], ["shot.png"])
+
     def test_a_version_that_cannot_play_is_not_kept_for_go_back(self):
         (self.root / "build" / "game.gbc").unlink()  # its ROM was deleted (Delete Game)
         install_swap.replace(self.root, self.staged, FakeRegistry(), slot=self.slot)
