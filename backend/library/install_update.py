@@ -12,8 +12,8 @@ game it was read against:
    source, commit}``: for the shelf's Update the tip ``git ls-remote`` resolves, for a reviewed update the source and
    commit the user read. The choice's run installs exactly those (``SOURCE_MOVED`` otherwise); ``keep_mine`` changes
    nothing.
-3. **Staging**: the fetch, checkout and checks, in the recorded mode (``NO_SOURCE`` when a game with its source lost
-   it), into a ``.install-*`` folder. The game is not touched.
+3. **Staging**: check the reviewed or freshly fetched files in the recorded mode (``NO_SOURCE`` when a game with its
+   source lost it), in a ``.install-*`` folder. A same-source install can hand over its prepared files and recheck the tip.
 4. **Reserving**: take the original game id lock, then the library path, broker and folder locks.
 5. **Comparing**: the baseline read again under the reservation (and ``expect``): any difference is ``CHANGED``, and
    an untouched game edited meanwhile asks first (``needsChoice``).
