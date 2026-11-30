@@ -15,7 +15,7 @@ from pathlib import Path
 
 from ..hermes import api as hermes_api
 from ..library import UPDATE_FILES, Registry, SwapError, changes_paused
-from ..player import DEMO_ID
+from ..player import DEMO_ID, captures_paused
 from ..system import paths
 from . import downloads, studio_profile, trees
 
@@ -325,10 +325,13 @@ def clear(part: str, data: Path, homes: list[Path]) -> dict:
     if part == "games":
         # No install, update, go back, publish or update check runs while the games go, and none starts.
         try:
-            with changes_paused():
+            with changes_paused(), captures_paused():
                 return _clear_stages(part, data)
         except SwapError as busy:
             return {"ok": False, "code": busy.code, "error": busy.message}
+    if part == "logs":
+        with captures_paused():
+            return _clear_stages(part, data)
     return _clear_stages(part, data)
 
 

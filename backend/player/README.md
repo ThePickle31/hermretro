@@ -2,6 +2,12 @@
 
 The loopback HTTP routes live in `server.py`. `frame.py` assembles the game or demo frame and adapts the engine player; a game installed from a link (`library.plays_in_shell`) plays its ROM in the demo's bundled player (`shell_build`: its `gbstudio.json` and `rom/game.gb[c]` served for that game), never a web export of its own. `captures.py` owns media files, sidecars and stable capture IDs. `skins.py` reads bundled finishes and the user's skins folder.
 
+The capture POST checks the frame's game folder, route, ROM checksum and source revision before it reads the form and
+again before publication. `capture_upload.py` reads media into a private stage in the runtime folder in bounded chunks,
+with 2 MiB for metadata and 128 MiB for media. The same publication path saves the annotation image RPC. Only publication
+takes the cross-process capture lock shared with reset, delete and update. It installs the sidecar before the media
+becomes visible. Captures written by older versions without sidecars are still listed and served.
+
 ## What it adds
 
 - RPCs, tools, hooks: none (the library's `player`, `captures` and `capture_image` RPCs use it).

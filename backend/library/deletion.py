@@ -40,9 +40,11 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+from contextlib import nullcontext
 from pathlib import Path
 
 from ..system import trash
+from ..system.capture_lock import capture_changes
 from . import delete_chats, delete_records, install_previous, layout, ownership, play, release
 from .install_locks import games_lock
 from .install_swap import reserve
@@ -218,11 +220,8 @@ def delete(
         moving = paths_for(root, part, own_slot(identifier, root, data))
         step("deleting")
         trashed: list[str] = []
-        if part == "everything":
-            with games_lock(games):  # no install takes the folder's name until its records are gone
-                _move(moving, trashed, part)
-                unfinished = delete_records.forget(identifier, root, part, registry, **facts)
-        else:
+        # A full delete holds the games lock until the old folder's library records are gone.
+        with capture_changes(), games_lock(games) if part == "everything" else nullcontext():
             _move(moving, trashed, part)
             unfinished = delete_records.forget(identifier, root, part, registry, **facts)
         deleted, left = delete_chats.delete(now["chats"]) if part != "game" else ([], [])
