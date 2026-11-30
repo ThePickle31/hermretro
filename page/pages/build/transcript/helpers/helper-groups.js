@@ -12,9 +12,9 @@ const plain = value => String(value ?? '').replace(/\s+/g, ' ').trim()
 const sameGoal = (a, b) => Boolean(plain(a)) && plain(a).slice(0, 400) === plain(b).slice(0, 400)
 
 /** The helper as a row shows it. `found` is its live state, `task` the completions' word on it, `result` what the
- *  spawn returned, `id` its subagent id as the spawn named it, `spawn` which of the conversation's spawns it is from
- *  (counted from the first). `waited`: the spawn's step still runs (the agent waits on it). */
-function helperOf(key, index, goal, { found = null, task = null, result = null, id = null, spawn = null, tool = {} }) {
+ *  spawn returned, `id` its subagent id as the spawn named it, `origin` the spawn's task it is (`spawnHelpers`).
+ *  `waited`: the spawn's step still runs (the agent waits on it). */
+function helperOf(key, index, goal, { found = null, task = null, result = null, id = null, origin = null, tool = {} }) {
   const status = found && found.status !== 'working'
     ? found.status
     : task?.status ?? result?.status ?? (found || tool.state === 'running' ? 'working' : 'unknown')
@@ -22,7 +22,7 @@ function helperOf(key, index, goal, { found = null, task = null, result = null, 
   return {
     key,
     index,
-    spawn,
+    origin,
     id: found?.id ?? id,
     title: plain(goal || found?.goal).split(/(?<=[.!?])\s/)[0] || `Helper ${index + 1}`,
     goal: found?.goal || goal,
@@ -41,13 +41,17 @@ function helperOf(key, index, goal, { found = null, task = null, result = null, 
 }
 
 /** One spawn's helpers, keyed by its step (so a helper keeps its key when the spawn's result comes), or null when
- *  nothing is known about them. `spawn` is its place among the conversation's spawns; `named` the subagent ids the
- *  conversation's spawns named, each its own task's only. */
-function spawnHelpers(tool, spawn, { live, claimed, named, notices }) {
+ *  nothing is known about them. `named` is the subagent ids the conversation's spawns named, each its own task's only.
+ *  Each helper's `origin` is its task as neither a reconnect nor Hermes trimming older history changes: the spawn's
+ *  delegation id (once its result names one), the gateway's id for its call (a live step's id, a history step's
+ *  `gatewayId`), its task index and goal. */
+function spawnHelpers(tool, { live, claimed, named, notices }) {
   const delegation = tool.info?.helpers ?? null
   const ids = new Set([delegation?.delegationId, ...(delegation?.units.map(unit => unit.delegationId) ?? [])].filter(Boolean))
   const goals = tool.args?.goals?.length ? tool.args.goals : tool.args?.goal ? [tool.args.goal] : (delegation?.goals ?? [])
   const count = Math.max(goals.length, delegation?.results.length ?? 0, delegation?.subagentIds.length ?? 0)
+  const delegationId = delegation?.delegationId ?? null
+  const callId = tool.gatewayId ?? tool.id
   const helpers = []
 
   for (let index = 0; index < count; index++) {
@@ -70,7 +74,9 @@ function spawnHelpers(tool, spawn, { live, claimed, named, notices }) {
 
     const task = delegation ? noticedTask(notices, delegation, index) : null
 
-    helpers.push(helperOf(`${tool.id}:${index}`, index, goal, { found, task, result, id, spawn, tool }))
+    const origin = { delegationId, callId, index, goal }
+
+    helpers.push(helperOf(`${tool.id}:${index}`, index, goal, { found, task, result, id, origin, tool }))
   }
 
   const known = Boolean(delegation) || helpers.some(helper => helper.live || helper.noticed)
@@ -105,13 +111,12 @@ export function helperGroups(turns, helpers = {}) {
   const live = Object.values(helpers ?? {}).filter(helper => !helper.parentId || !helpers[helper.parentId])
   const join = { live, claimed: new Set(), named: namedIds(turns), notices: noticesOf(turns.map(turn => turn.user).filter(Boolean)) }
   const spawnsByTurn = new Map()
-  let occurrence = turns.reduce((count, turn) => count + spawnSteps(turn).length, 0)
 
   // Newest first: a live helper belongs to the latest spawn that matches it.
   for (const turn of [...turns].reverse()) {
     const found = spawnSteps(turn)
       .reverse()
-      .map(tool => spawnHelpers(tool, --occurrence, join))
+      .map(tool => spawnHelpers(tool, join))
       .filter(Boolean)
       .reverse()
 
@@ -138,24 +143,25 @@ export function helperGroups(turns, helpers = {}) {
   return byTurn
 }
 
-/** Whether a helper is the one picked (`{ id, spawn, index }`, as the panel keeps it): by its subagent id when both
- *  have one, else by its spawn and task. Neither changes when the transcript is read again (a reconnect), while a
- *  live step's id becomes a history one. */
-export function isPicked(picked, helper) {
-  return picked?.id && helper.id ? picked.id === helper.id : picked?.spawn != null && picked.spawn === helper.spawn && picked.index === helper.index
-}
+// The same task of the same spawn: by its delegation id when both know it (a spawn picked before its result came
+// does not), else by the gateway's id for its call; its goal tells apart a call id a provider used again.
+const sameOrigin = (a, b) =>
+  a.index === b.index && a.goal === b.goal && (a.delegationId && b.delegationId ? a.delegationId === b.delegationId : a.callId === b.callId)
 
-/** The picked helper in what `helperGroups` returned. */
+/** The one helper picked (`{ id, origin }`, as the panel keeps it) in what `helperGroups` returned, or null: a helper
+ *  picked with a subagent id is the row with that id; one picked without (a refused task, a task not yet named) is the
+ *  one row of its origin. A helper that cannot be told is none, never another helper. Its row, its panel, the panel's
+ *  Stop and the completion row's opener all use this one row. */
 export function findHelper(byTurn, picked) {
-  for (const { helpers } of byTurn.values()) {
-    const helper = helpers.find(entry => isPicked(picked, entry))
+  const rows = [...byTurn.values()].flatMap(group => group.helpers)
 
-    if (helper) {
-      return helper
-    }
+  if (picked?.id) {
+    return rows.find(helper => helper.id === picked.id) ?? null
   }
 
-  return null
+  const matches = picked?.origin ? rows.filter(helper => helper.origin && sameOrigin(helper.origin, picked.origin)) : []
+
+  return matches.length === 1 ? matches[0] : null
 }
 
 /** A turn's parts without the spawn steps its helpers stand for. */

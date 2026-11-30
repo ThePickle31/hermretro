@@ -35,7 +35,7 @@ function UserMessage({ user, notice = null, stored }) {
   })
 }
 
-function TurnBody({ turn, live, turnStartedAt = null, previousModel = null, chatBusy, latestBuild, build = null, game, root, ctx, stored, playerOpen, onPlay, onClosePlayer, onOpenAsset, onSend, isLast, helpers = null }) {
+function TurnBody({ turn, live, turnStartedAt = null, previousModel = null, chatBusy, latestBuild, build = null, game, root, ctx, stored, playerOpen, onPlay, onClosePlayer, onOpenAsset, onSend, isLast, helpers = null, pickedHelper = null }) {
   // A spawn whose helpers show in the turn's group is not a step as well.
   const group = helpers?.helpers ?? []
   const parts = withoutHelperSteps(turnParts(turn, root), helpers?.stepIds ?? [])
@@ -150,7 +150,7 @@ function TurnBody({ turn, live, turnStartedAt = null, previousModel = null, chat
               showWorked
                 ? jsx(Worked, { endedAt: end?.at ?? null, live, onOpenAsset: openAsset, parts, root, startedAt: live ? (turnStartedAt ?? startedAt ?? Date.now()) : startedAt, status: end?.status ?? null }, 'worked')
                 : null,
-              group.length ? jsx(HelperGroup, { helpers: group, stored }, 'helpers') : null,
+              group.length ? jsx(HelperGroup, { helpers: group, picked: pickedHelper, stored }, 'helpers') : null,
               waitingOn.length ? jsx(HelperWaiting, { helpers: waitingOn, stored }, 'waiting') : null,
               card,
               inlinePlaying || (!carded && !primary) ? play : null,
@@ -267,6 +267,7 @@ export const TurnMemo = memo(
     previous.root === next.root &&
     previous.stored === next.stored &&
     previous.helpers === next.helpers &&
+    previous.pickedHelper === next.pickedHelper &&
     (!next.latestBuild || previous.game === next.game) &&
     previous.onOpenAsset === next.onOpenAsset
 )

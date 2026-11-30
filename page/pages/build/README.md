@@ -57,8 +57,8 @@ profile).
 (the New Game form over the platformer),
 `tests/page/page-build-shelf.test.mjs` and `tests/page/cart-shelf.test.mjs` (the New Game shelf),
 `tests/page/page-setup-handoff.test.mjs` and `tests/page/new-game-draft.test.mjs` (onboarding's idea, the kept draft and
-the provider notice), `tests/page/build-helpers.test.mjs` and `tests/page/page-build-helpers.test.mjs` (helpers, their
-panel and the completion row).
+the provider notice), `tests/page/build-helpers.test.mjs`, `tests/page/build-helper-pick.test.mjs` and
+`tests/page/page-build-helpers.test.mjs` (helpers, their panel and the completion row).
 
 ## Helpers
 
@@ -78,7 +78,7 @@ what it was.
 |---|---|
 | Helpers per conversation (`chat.helpers`, by subagent id): `subagent.*` events (`HELPER_EVENTS`, in `BUILD_EVENTS`), the `subagent.list` roster, a spawn's result, the completion message | `chat/helpers.js` (pure), folded by `chat/reducer.js` |
 | The roster (only when a stored spawn may still run: its step runs, or a task it started has no completion yet), Stop (`subagent.interrupt`), a helper's transcript (`session.transcript` with `subagent_id`) | `chat/helper-actions.js` |
-| Which helper's panel is open (`BUILD_HELPER_PANEL`: its subagent id, else its spawn and task, so a reconnect's reread transcript finds it again) | `chat/store.js` |
+| Which helper's panel is open (`BUILD_HELPER_PANEL`: its subagent id, else its origin: the spawn's delegation id or the gateway's id for its call, its task index and goal). `findHelper` resolves it to one row (the row with that id; else the one row of that origin; else none, and the panel closes), so a reconnect or Hermes trimming older history never shows or stops another helper; the row's highlight, the panel, its Stop and the completion row's opener all use that row | `chat/store.js`, `transcript/helpers/helper-groups.js` |
 | A turn's group (each spawn's helpers keyed by its step, oldest spawn first; live state, completions by delegation or unit id, result, refusals; a live helper joins the newest spawn that matches it, by the id a spawn named it with, never a refused task); a spawn nothing is known about keeps its step row | `transcript/helpers/helper-groups.js` |
 | The group, row, card, completion row, waiting line and their words | `transcript/helpers/` (`HELPERS_CSS`) |
 | The panel, one per helper: its transcript read again every few seconds while it works (a failed read too; only a Hermes without the read stops it), from the start after a reconnect | `helper-panel.js` (`HELPER_PANEL_CSS`) |

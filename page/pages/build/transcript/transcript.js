@@ -10,9 +10,11 @@ import {
   useLayoutEffect,
   useMemo,
   useRef,
-  useState
+  useState,
+  useValue
 } from '#sdk'
 import { resumeBuildChat } from '#pages/build/chat/actions.js'
+import { BUILD_HELPER_PANEL } from '#pages/build/chat/store.js'
 import { waitingMessages } from '#pages/build/chat/reducer.js'
 import { useUpdating } from '#app/update/lock.js'
 import { InlinePlayer } from '#pages/build/player/inline-player.js'
@@ -22,7 +24,7 @@ import { AGENT } from '#app/ids.js'
 import { playableSha } from '#app/player/stage.js'
 import { AssetGame } from '#pages/build/assets/cache.js'
 import { sendAssetChange } from '#pages/build/assets/changes.js'
-import { helperGroups } from './helpers/helper-groups.js'
+import { findHelper, helperGroups } from './helpers/helper-groups.js'
 import { TurnMemo } from './turn-view.js'
 import { buildHistory, deriveTurns, turnBuilt } from './turns.js'
 
@@ -62,6 +64,9 @@ export function Transcript({ ctx, chat, stored, game, playerOpen, onPlay, onClos
 
     return byTurn
   }, [turns, chat?.helpers])
+  // The helper whose panel is open: one row, given only to its turn.
+  const panel = useValue(BUILD_HELPER_PANEL)
+  const pickedHelper = useMemo(() => (panel?.stored === stored ? findHelper(helpers, panel) : null), [helpers, panel, stored])
   const root = useContext(AssetGame)
   const scroller = useRef(null)
   const stuck = useRef(true)
@@ -281,6 +286,7 @@ export function Transcript({ ctx, chat, stored, game, playerOpen, onPlay, onClos
                   isLast: index === lastIndex,
                   expanded: openBuilds.has(turn.key),
                   helpers: helpers.get(turn.key) ?? null,
+                  pickedHelper: helpers.get(turn.key)?.helpers.includes(pickedHelper) ? pickedHelper : null,
                   onToggleBuild: toggleBuild,
                   latestBuild: index === latestBuild,
                   live: busy && index === lastIndex,

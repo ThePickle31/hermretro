@@ -219,21 +219,6 @@ test('a refused task never takes its running sibling of the same goal; a named h
   assert.deepEqual(both.helpers.map(helper => [helper.id, helper.live]), [['sa-0', false], ['sa-1', true], ['sa-2', false]])
 })
 
-test('the open panel’s helper is found again when the transcript is read again (a reconnect)', () => {
-  const live = result => reduceChat(liveChat(), { type: 'tool.complete', payload: { turn_id: 'T1', tool_id: 'd1', name: 'delegate_task', result: JSON.stringify(result) } })
-  const reread = result => turnHelpers(historyItems(spawnHistory(result))).byTurn
-  const named = turnHelpers(live(dispatched).items).first.helpers[1]
-
-  assert.equal(findHelper(reread(dispatched), named)?.id, 'sa-1', 'by its subagent id')
-
-  // A helper with no id: by its spawn and task, though its step's id is a history one now.
-  const unnamed = turnHelpers(live(refusedFirst).items).first.helpers[0]
-  const found = findHelper(reread(refusedFirst), unnamed)
-
-  assert.deepEqual([found?.index, found?.status], [0, 'failed'])
-  assert.notEqual(found.key, unnamed.key)
-})
-
 test('a foreground spawn’s helpers keep their keys when its result comes, so an open panel stays', () => {
   let chat = liveChat()
 

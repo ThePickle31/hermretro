@@ -1,10 +1,9 @@
 // A turn's helpers, from every hand-off of the turn: "3 helpers · 2 working · 1 finished" with their faces and time,
 // opening to one row per helper (one helper is just its row). Settled, the group fades until hovered.
-import { Codicon, jsx, jsxs, useState, useValue } from '#sdk'
-import { BUILD_HELPER_PANEL, openHelperPanel } from '#pages/build/chat/store.js'
+import { Codicon, jsx, jsxs, useState } from '#sdk'
+import { openHelperPanel } from '#pages/build/chat/store.js'
 import { useNow } from '#shared/ui/time.js'
 import { HelperAvatar } from './helper-avatar.js'
-import { isPicked } from './helper-groups.js'
 import { HelperRow } from './helper-row.js'
 import { elapsedWords, groupElapsed } from './helper-words.js'
 
@@ -22,9 +21,9 @@ function Summary({ helpers }) {
   })
 }
 
-export function HelperGroup({ helpers, stored }) {
+// `picked`: the helper whose panel is open, when it is one of these (`findHelper`).
+export function HelperGroup({ helpers, stored, picked = null }) {
   const [open, setOpen] = useState(false)
-  const panel = useValue(BUILD_HELPER_PANEL)
   const working = helpers.some(helper => helper.status === 'working')
   const now = useNow(working)
   const rows = helpers.map(helper =>
@@ -32,7 +31,7 @@ export function HelperGroup({ helpers, stored }) {
       helper,
       now,
       onOpen: () => openHelperPanel(stored, helper),
-      selected: panel?.stored === stored && isPicked(panel, helper)
+      selected: helper === picked
     }, helper.key)
   )
 

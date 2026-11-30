@@ -230,4 +230,36 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
     assert.ok(!body().includes('The lantern glows.'))
   })
   await both.close()
+
+  // Opened during a foreground batch of one goal twice, the child shown first (the roster has no task index); its
+  // result says Hermes refused task 0 and the child was task 1.
+  showConversation('st-twins')
+  const twice = { tasks: [{ goal: GOALS[1] }, { goal: GOALS[1] }] }
+  scenario.byMethod['session.resume'] = params => ({
+    ...resumeConversation(() => [{ role: 'user', content: 'Make the lighthouse game', timestamp: 1000 }, { role: 'assistant', content: '', timestamp: 1001, tool_calls: [toolCall('d1', 'delegate_task', twice)] }])(params),
+    running: true
+  })
+  record('subagent.list', { subagents: [{ subagent_id: 'sa-1', goal: GOALS[1], delegation_id: 'dl-1', status: 'running', started_at: Date.now() / 1000 - 60 }] })
+  const twins = await mount(page)
+  await settle(60)
+  const twinGroup = () => twins.node.querySelector('.cs-b-hp-group:not(.cs-b-hp-notice)')
+  const pressed = () => [...twinGroup().querySelectorAll('.cs-b-hp-row')].map(button => button.getAttribute('aria-pressed'))
+  await click('2 helpers', twinGroup())
+  await click(GOALS[1], twinGroup())
+  await settle(40)
+  check('the child’s row is the one open', () => assert.deepEqual(pressed(), ['true', 'false']))
+  await act(async () => {
+    emit({ type: 'tool.complete', session_id: 'rt-of-st-twins', payload: { tool_id: 'd1', name: 'delegate_task', result: JSON.stringify({ delegation_id: 'dl-1', results: [
+      { task_index: 0, status: 'error', error: 'No route for this model' },
+      { task_index: 1, status: 'completed', summary: 'Three letters', subagent_id: 'sa-1' }
+    ] }) } })
+  })
+  await settle(40)
+  check('its result moves it to its own task: only that row is open, and the panel stays on it', () => {
+    assert.deepEqual(texts(twinGroup(), '.cs-b-hp-word'), ['Failed', 'Finished'])
+    assert.deepEqual(pressed(), ['false', 'true'])
+    assert.equal(twins.node.ownerDocument.querySelector('.cs-b-hp-panel .cs-b-hp-word')?.textContent, 'Finished')
+    assert.match(body(), /The Heron’s letter\./)
+  })
+  await twins.close()
 })
