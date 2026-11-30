@@ -272,6 +272,8 @@ def _stages(part: str, data: Path) -> list[list[Path]] | None:
             own = _children(games)
         else:
             own = [*_own_games(strict=True), games / ".hermretro-installs"]
+        if _real_folder(paths.hermretro_home()) is not None:
+            own.append(paths.install_review_dir())
         return [own, _in_library(*LIBRARY)]
     return None
 

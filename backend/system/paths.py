@@ -211,6 +211,11 @@ def games_dir(create: bool = False) -> Path:
     return folder
 
 
+def install_review_dir() -> Path:
+    """The private, temporary payloads kept after a game link is inspected."""
+    return hermretro_home() / "install-reviews"
+
+
 def setup_root() -> Path:
     """Where the engine's own setup keeps compilers and emulators: ``<hermretro home>/.cache/toolchain``."""
     override = os.environ.get("GB_STUDIO_SETUP_ROOT")
