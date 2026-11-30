@@ -88,6 +88,7 @@ await runScenario(async ({ act, createRoot, dom, scenario, page, root, render, s
     assert.equal(install.refetchInterval({ state: { data: scenario.install.data } }), 1_500, 'fast while it runs')
     assert.equal(install.refetchInterval({ state: { data: installAnswer({ state: 'done' }).data } }), 5_000, 'slower once it is done')
     assert.equal(last('doctor').refetchInterval, false, 'the doctor is not polled')
+    assert.equal(last('doctor').refetchOnMount ?? true, true, 'refetch on mount only when stale')
     const freshFor = (data, status = 'success') => last('doctor').staleTime({ state: { data, status } })
     assert.equal(freshFor(doctor([])), 60_000, 'a healthy check survives a quick revisit')
     assert.equal(freshFor(doctor(['cli'])), 0, 'an incomplete install is rechecked on return')
@@ -284,8 +285,11 @@ await runScenario(async ({ act, createRoot, dom, scenario, page, root, render, s
   await click('Remove', dom.window.document.querySelector('.cs-actions:has(> span)') ?? dom.window.document); await settle()
   check('confirming removes them through the backend and reports the size', () => {
     assert.ok(scenario.calls.some(call => call[0] === 'request' && call[1] === 'plugin.hermretro.remove_tools'))
+    assert.deepEqual(scenario.reset.at(-1), ['hermretro', 'doctor'], 'drops reports for every engine and profile')
     assert.match(scenario.notices.at(-1).message, /Downloaded tools removed \(2,400 MB\)\. Your games are untouched/)
   })
+  scenario.doctor = answered(doctor([]))
+  await render()
   delete scenario.byMethod['plugin.hermretro.remove_tools']
   await click('Continue')
 

@@ -93,6 +93,8 @@ async function fetchStatus(sessionId) {
   return profile ? { ...data, via_profile: profile } : data
 }
 
+export const DOCTOR_QUERY = [ID, 'doctor']
+
 async function fetchDoctor() {
   return (await callBackend(RPC_DOCTOR, {}, 60_000)).data
 }
@@ -118,7 +120,7 @@ export function useBackend({ fast, pollDoctor }) {
   // A doctor call starts a worker. Reopening a ready studio within a minute can reuse its check.
   // Install completion, removal and explicit Refresh still request the current state immediately.
   const doctor = useQuery({
-    queryKey: [ID, 'doctor', status.data?.via_profile ?? status.data?.profile?.name ?? profile,
+    queryKey: [...DOCTOR_QUERY, status.data?.via_profile ?? status.data?.profile?.name ?? profile,
       status.data?.deps?.toolchain_root, status.data?.deps?.engine_root, status.data?.engine?.version],
     queryFn: fetchDoctor,
     enabled: connected && statusOk,
