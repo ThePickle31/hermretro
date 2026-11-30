@@ -134,13 +134,35 @@ function mounted(t, { save = "ok", visible = () => true } = {}) {
 
 test("a screenshot saved, its path copied, dismissed and opened again", async (t) => {
   const { browser, media, s, read, click, toastLink, element, answer, release } = mounted(t);
+  // The page's long timers (the toast's own: a second or more) are the test's: each step reads those waiting, by how
+  // long they would wait, and the test fires them when it chooses.
+  const held = new Map();
+  const { setTimeout: set, clearTimeout: clear } = globalThis;
+  globalThis.setTimeout = (callback, ms, ...rest) => {
+    if (!(ms >= 1000)) return set(callback, ms, ...rest);
+    const id = { ms };
+    held.set(id, callback);
+    return id;
+  };
+  globalThis.clearTimeout = (id) => (held.has(id) ? held.delete(id) : clear(id));
+  t.after(() => Object.assign(globalThis, { setTimeout: set, clearTimeout: clear }));
+  const waiting = () => [...held.keys()].map((id) => id.ms);
+  const step = async (name) => {
+    await read(name);
+    s.add("its timers waiting", waiting());
+  };
+  const elapse = () => {
+    const due = [...held.values()];
+    held.clear();
+    for (const callback of due) callback();
+  };
   await read("mounted");
   answer("hold");
   click('[data-action="screenshot"]');
   await read("a screenshot taken, saving");
   answer("ok");
   release();
-  await read("saved");
+  await step("saved: its toast waits eight seconds to close");
   s.add("encoded as", media.toBlob);
   toastLink("Copy path").click();
   await read("its path copied");
@@ -152,21 +174,23 @@ test("a screenshot saved, its path copied, dismissed and opened again", async (t
     },
   });
   toastLink("Copy path").click();
-  await read("its path not copied: shown to select");
+  await step("its path not copied: shown to select, the field focused, the toast kept open");
   s.add("the path shown", element(".cgv-copy-path").value);
   click(".cgv-toast-dismiss");
-  await read("dismissed");
+  await step("dismissed");
   click("#last-capture");
-  await read("opened again from Last capture");
-  element(".cgv-capture-toast").dispatchEvent(new window.Event("pointerenter"));
-  element(".cgv-capture-toast").dispatchEvent(new window.Event("pointerleave"));
-  await read("hovered and left, its link still focused");
-  await delay(8100);
-  await read("eight seconds on, focus still in it: still open");
+  await step("opened again from Last capture, its link focused: kept open");
+  const toast = element(".cgv-capture-toast");
   element('[data-action="screenshot"]').focus();
-  await read("focus moved out of it");
-  await delay(8100);
-  await read("eight seconds after focus left: closed on its own");
+  await step("focus moved out of it: eight seconds to close");
+  toast.dispatchEvent(new window.Event("pointerenter"));
+  await step("the pointer over it: the wait stopped");
+  elapse();
+  await step("time passes with the pointer over it: still open");
+  toast.dispatchEvent(new window.Event("pointerleave"));
+  await step("the pointer gone: eight seconds again");
+  elapse();
+  await step("the eight seconds up: closed");
   await s.check("screenshot");
 });
 

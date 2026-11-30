@@ -270,7 +270,7 @@
     }
   },
   {
-    "step": "saved",
+    "step": "saved: its toast waits eight seconds to close",
     "value": {
       "page": {
         "body > div.cgv-recording > div.cgv-capture-actions > button.cgv-action[screenshot]": {
@@ -349,6 +349,12 @@
     }
   },
   {
+    "step": "its timers waiting",
+    "value": [
+      8000
+    ]
+  },
+  {
     "step": "encoded as",
     "value": "image/png"
   },
@@ -379,7 +385,7 @@
     ]
   },
   {
-    "step": "its path not copied: shown to select",
+    "step": "its path not copied: shown to select, the field focused, the toast kept open",
     "value": {
       "page": {
         "body > div.cgv-notices > div.cgv-capture-toast > p.cgv-toast-detail": {
@@ -402,6 +408,10 @@
         "pending": false
       }
     }
+  },
+  {
+    "step": "its timers waiting",
+    "value": []
   },
   {
     "step": "the path shown",
@@ -432,7 +442,11 @@
     }
   },
   {
-    "step": "opened again from Last capture",
+    "step": "its timers waiting",
+    "value": []
+  },
+  {
+    "step": "opened again from Last capture, its link focused: kept open",
     "value": {
       "page": {
         "body > div.cgv-notices > div.cgv-capture-toast": {
@@ -464,37 +478,11 @@
     }
   },
   {
-    "step": "hovered and left, its link still focused",
-    "value": {
-      "page": {},
-      "saved": [],
-      "state": {
-        "generation": 1,
-        "available": true,
-        "visible": true,
-        "owner": null,
-        "phase": "idle",
-        "pending": false
-      }
-    }
+    "step": "its timers waiting",
+    "value": []
   },
   {
-    "step": "eight seconds on, focus still in it: still open",
-    "value": {
-      "page": {},
-      "saved": [],
-      "state": {
-        "generation": 1,
-        "available": true,
-        "visible": true,
-        "owner": null,
-        "phase": "idle",
-        "pending": false
-      }
-    }
-  },
-  {
-    "step": "focus moved out of it",
+    "step": "focus moved out of it: eight seconds to close",
     "value": {
       "page": {
         "focus": "body > div.cgv-recording > div.cgv-capture-actions > button.cgv-action[screenshot]"
@@ -511,7 +499,72 @@
     }
   },
   {
-    "step": "eight seconds after focus left: closed on its own",
+    "step": "its timers waiting",
+    "value": [
+      8000
+    ]
+  },
+  {
+    "step": "the pointer over it: the wait stopped",
+    "value": {
+      "page": {},
+      "saved": [],
+      "state": {
+        "generation": 1,
+        "available": true,
+        "visible": true,
+        "owner": null,
+        "phase": "idle",
+        "pending": false
+      }
+    }
+  },
+  {
+    "step": "its timers waiting",
+    "value": []
+  },
+  {
+    "step": "time passes with the pointer over it: still open",
+    "value": {
+      "page": {},
+      "saved": [],
+      "state": {
+        "generation": 1,
+        "available": true,
+        "visible": true,
+        "owner": null,
+        "phase": "idle",
+        "pending": false
+      }
+    }
+  },
+  {
+    "step": "its timers waiting",
+    "value": []
+  },
+  {
+    "step": "the pointer gone: eight seconds again",
+    "value": {
+      "page": {},
+      "saved": [],
+      "state": {
+        "generation": 1,
+        "available": true,
+        "visible": true,
+        "owner": null,
+        "phase": "idle",
+        "pending": false
+      }
+    }
+  },
+  {
+    "step": "its timers waiting",
+    "value": [
+      8000
+    ]
+  },
+  {
+    "step": "the eight seconds up: closed",
     "value": {
       "page": {
         "body > div.cgv-notices > div.cgv-capture-toast": {
@@ -532,5 +585,9 @@
         "pending": false
       }
     }
+  },
+  {
+    "step": "its timers waiting",
+    "value": []
   }
 ]
