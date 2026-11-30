@@ -7,6 +7,7 @@ private workspace before it is opened, and nothing here invokes git or reads a c
 
 from __future__ import annotations
 
+import errno
 import fcntl
 import hashlib
 import os
@@ -37,6 +38,7 @@ _DIRECTORY = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
 _READ_FILE = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
 _NAME = re.compile(r"[0-9a-f]{32}-[0-9a-f]{32}\.zip")
 _MARKER = ".hermretro-review-cache"
+_CLEANUP_RETRY = 60
 
 
 @dataclass(frozen=True)
@@ -53,6 +55,10 @@ _inventory = threading.Lock()
 _expiry = threading.Condition()
 _deadlines: dict[Path, float] = {}
 _reaper: threading.Thread | None = None
+
+
+class _UnownedCache(OSError):
+    """This path is not a private cache made by hermretro."""
 
 
 class _ArchiveOutput:
@@ -164,25 +170,50 @@ def start_cleanup() -> None:
         pass
 
 
-def cache_bytes(*, clear: bool = False) -> int:
-    """Measure owned archives, or unlink and count them during a Games reset."""
-    root = paths.install_review_dir()
-    total = 0
+def cache_bytes() -> int:
+    """Size of the private archive files that a Games reset would clear."""
     try:
-        with _locked(root, wait=clear) as directory:
-            for name in os.listdir(directory):
-                if not _NAME.fullmatch(name.removesuffix(".part")):
-                    continue
-                info = os.stat(name, dir_fd=directory, follow_symlinks=False)
-                if clear and not _unlink(directory, name):
-                    continue
-                if _private_file(info):
-                    total += info.st_size
-            if clear:
-                _prune(root, directory)
+        with _locked(paths.install_review_dir()) as directory:
+            sizes = (info.st_size for _, info in _archive_entries(directory) if _private_file(info))
+            return sum(sizes)
     except OSError:
+        return 0
+
+
+def clear_cache() -> tuple[int, list[Path]]:
+    """Unlink owned archive entries during a Games reset and report what could not be cleared."""
+    root = paths.install_review_dir()
+    removed, left = 0, []
+    try:
+        with _locked(root, wait=True) as directory:
+            for name, info in _archive_entries(directory):
+                try:
+                    if _unlink(directory, name, strict=True) and _private_file(info):
+                        removed += info.st_size
+                except OSError:
+                    left.append(root / name)
+            if left:
+                _schedule(root, time.time() + _CLEANUP_RETRY)
+            else:
+                _prune(root, directory)
+    except (FileNotFoundError, NotADirectoryError, _UnownedCache):
         pass
-    return total
+    except OSError as error:
+        if error.errno != errno.ELOOP:
+            left.append(root)
+    return removed, left
+
+
+def _archive_entries(directory: int):
+    for name in os.listdir(directory):
+        if not _NAME.fullmatch(name.removesuffix(".part")):
+            continue
+        try:
+            info = os.stat(name, dir_fd=directory, follow_symlinks=False)
+        except FileNotFoundError:
+            continue
+        if not stat.S_ISDIR(info.st_mode):
+            yield name, info
 
 
 def _schedule(root: Path, expiry: float | None) -> None:
@@ -216,8 +247,11 @@ def _reap() -> None:
         try:
             with _locked(root, wait=True) as directory:
                 _prune(root, directory)
-        except OSError:
+        except (FileNotFoundError, NotADirectoryError, _UnownedCache):
             pass
+        except OSError as error:
+            if error.errno != errno.ELOOP:
+                _schedule(root, time.time() + _CLEANUP_RETRY)
 
 
 def _identity(identity: str) -> str:
@@ -242,14 +276,19 @@ def _locked(root: Path, *, create: bool = False, wait: bool = False):
         try:
             info = os.fstat(directory)
             if info.st_uid != os.getuid() or info.st_mode & 0o077:
-                raise PermissionError("review cache is not private")
+                raise _UnownedCache("review cache is not private")
             fcntl.flock(directory, fcntl.LOCK_EX | (0 if wait or made else fcntl.LOCK_NB))
-            if made:
-                marker = os.open(_MARKER, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600, dir_fd=directory)
-                os.close(marker)
-            marker = os.stat(_MARKER, dir_fd=directory, follow_symlinks=False)
-            if not _private_file(marker) or marker.st_size:
-                raise PermissionError("review cache has no ownership marker")
+            try:
+                marker = os.stat(_MARKER, dir_fd=directory, follow_symlinks=False)
+            except FileNotFoundError:
+                # An interrupted initialization can leave an empty directory. Never claim an unmarked one with data.
+                if not create or os.listdir(directory):
+                    raise _UnownedCache("review cache has no ownership marker") from None
+                fd = os.open(_MARKER, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600, dir_fd=directory)
+                os.close(fd)
+            else:
+                if not _private_file(marker) or marker.st_size:
+                    raise _UnownedCache("review cache has no valid ownership marker")
             yield directory
         finally:
             os.close(directory)
@@ -257,10 +296,14 @@ def _locked(root: Path, *, create: bool = False, wait: bool = False):
         os.close(home)
 
 
-def _unlink(directory: int, name: str) -> bool:
+def _unlink(directory: int, name: str, *, strict: bool = False) -> bool:
     try:
         os.unlink(name, dir_fd=directory)
+    except FileNotFoundError:
+        return False
     except OSError:
+        if strict:
+            raise
         return False
     return True
 
@@ -276,25 +319,22 @@ def _prune(root: Path, directory: int, *, reserve: int = 0) -> None:
             if key[0] == root and entry.owner == owner and entry.expires <= now
         }
     files = []
-    for name in os.listdir(directory):
-        if name.endswith(".part") and _NAME.fullmatch(name.removesuffix(".part")):
-            _unlink(directory, name)
-            continue
-        if not _NAME.fullmatch(name):
-            continue
-        try:
-            info = os.stat(name, dir_fd=directory, follow_symlinks=False)
-        except FileNotFoundError:
-            continue
-        if not _private_file(info) or name in expired or info.st_mtime <= oldest or info.st_size > MAX_ARCHIVE_BYTES:
-            _unlink(directory, name)
+    for name, info in _archive_entries(directory):
+        if (
+            name.endswith(".part")
+            or not _private_file(info)
+            or name in expired
+            or info.st_mtime <= oldest
+            or info.st_size > MAX_ARCHIVE_BYTES
+        ):
+            _unlink(directory, name, strict=True)
         else:
             files.append((info.st_mtime, name, info.st_size))
     total = sum(size for _, _, size in files)
     files.sort()
     while files and (total + reserve > MAX_BYTES or len(files) + bool(reserve) > MAX_ENTRIES):
         _, name, size = files.pop(0)
-        os.unlink(name, dir_fd=directory)
+        _unlink(directory, name, strict=True)
         total -= size
     retained = {name for _, name, _ in files}
     with _inventory:

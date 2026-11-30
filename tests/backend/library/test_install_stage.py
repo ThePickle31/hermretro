@@ -221,6 +221,33 @@ class ReviewStage(Base):
         self.assertEqual(clone.call_count, 1)
         self.assertEqual(release.installed(Path(done["root"]))["commit"], read["commit"])
 
+    def test_reset_reports_review_archives_it_could_not_delete(self):
+        _, first = make_game_repo(self.repos)
+        _, second = make_game_repo(self.repos, name="other", identifier="cd" * 16)
+        self.inspect(first)
+        self.inspect(second)
+        refused, allowed = self.archives()
+        size = allowed.stat().st_size
+        unlink = install_stage._unlink
+
+        def refuse_one(directory, name, **options):
+            if name == refused.name:
+                raise PermissionError(errno.EACCES, "read-only cache")
+            return unlink(directory, name, **options)
+
+        with mock.patch.object(install_stage, "_unlink", side_effect=refuse_one):
+            result = reset.clear("games", self.home.data, [])
+        self.assertEqual((result["ok"], result["code"], result["partly"]), (False, "PARTLY_REMOVED", True))
+        self.assertEqual(result["removed_bytes"], size)
+        self.assertIn(refused.name, result["error"])
+        self.assertEqual(self.archives(), [refused])
+
+    def test_inspect_recovers_an_empty_cache_after_interrupted_initialization(self):
+        _, link = make_game_repo(self.repos)
+        paths.install_review_dir().mkdir(mode=0o700)
+        self.inspect(link)
+        self.assertEqual(len(self.archives()), 1)
+
     def test_inspect_leaves_an_unclaimed_review_directory_alone(self):
         _, link = make_game_repo(self.repos)
         root = paths.install_review_dir()
@@ -236,8 +263,8 @@ class ReviewStage(Base):
         removed = threading.Event()
         unlink = install_stage._unlink
 
-        def notify_when_removed(directory, name):
-            deleted = unlink(directory, name)
+        def notify_when_removed(directory, name, **options):
+            deleted = unlink(directory, name, **options)
             if deleted and name.endswith(".zip"):
                 removed.set()
             return deleted
@@ -248,6 +275,32 @@ class ReviewStage(Base):
         ):
             self.inspect(link)
             self.assertTrue(removed.wait(5), "the idle gateway did not evict the archive")
+        self.assertEqual(self.archives(), [])
+
+    def test_idle_expiry_retries_a_failed_unlink(self):
+        _, link = make_game_repo(self.repos)
+        failed, removed = threading.Event(), threading.Event()
+        unlink = install_stage._unlink
+
+        def fail_once(directory, name, **options):
+            if not name.endswith(".zip"):
+                return unlink(directory, name, **options)
+            if not failed.is_set():
+                failed.set()
+                raise PermissionError(errno.EACCES, "temporary cache failure")
+            deleted = unlink(directory, name, **options)
+            if deleted:
+                removed.set()
+            return deleted
+
+        with (
+            mock.patch.object(install_stage, "TTL", 0.1),
+            mock.patch.object(install_stage, "_CLEANUP_RETRY", 0.03),
+            mock.patch.object(install_stage, "_unlink", side_effect=fail_once),
+        ):
+            self.inspect(link)
+            self.assertTrue(removed.wait(5), "the idle gateway did not retry expiry")
+        self.assertTrue(failed.is_set())
         self.assertEqual(self.archives(), [])
 
     def test_startup_sweeps_expired_archives_and_interrupted_writes(self):

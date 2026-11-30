@@ -58,7 +58,7 @@
 
 ## Front door
 
-`backend.library`: `Registry`, `after_build`, `publish_preview` (what a push would publish, for its approval prompt), `built_rom_sha256`, `source_digest`, `ROM_STEM`, `canonical_rom`, `plays_game_rom`, `installed_rom`, `install_record`, `is_installed`, `plays_in_shell`, `rom_only_record`, `verified`, `shell_rom`, `no_shell_rom`, `build_allowed`, `record_test_build`, `editable`, `chat_allowed` (whether a game may have a chat), `game_identity`, `game_version`, `GAME_ROMS`, `flash_rules` and `device_records` (the broker's page flash), `folder_lock`, `game_id`, `valid_id`, `cover_path`, `project_file`, `has_web_export`, `web_dir`, `web_rom`, `file_sha256`, `read_json`, `SELECTORS`, `PNG_MAGIC`, and for the factory reset `changes_paused`, `SwapError`, `install_review_bytes` and `UPDATE_FILES` (the update cache's files). Studio startup calls `start_install_review_cleanup`. Standard library only (the broker and the player import it).
+`backend.library`: `Registry`, `after_build`, `publish_preview` (what a push would publish, for its approval prompt), `built_rom_sha256`, `source_digest`, `ROM_STEM`, `canonical_rom`, `plays_game_rom`, `installed_rom`, `install_record`, `is_installed`, `plays_in_shell`, `rom_only_record`, `verified`, `shell_rom`, `no_shell_rom`, `build_allowed`, `record_test_build`, `editable`, `chat_allowed` (whether a game may have a chat), `game_identity`, `game_version`, `GAME_ROMS`, `flash_rules` and `device_records` (the broker's page flash), `folder_lock`, `game_id`, `valid_id`, `cover_path`, `project_file`, `has_web_export`, `web_dir`, `web_rom`, `file_sha256`, `read_json`, `SELECTORS`, `PNG_MAGIC`, and for the factory reset `changes_paused`, `SwapError`, `install_review_bytes`, `clear_install_reviews` and `UPDATE_FILES` (the update cache's files). Studio startup calls `start_install_review_cleanup`. Standard library only (the broker and the player import it).
 
 ## Tests
 
@@ -214,9 +214,9 @@ again here: Hermes's helpers are not plugin API). The Games page reaches it thro
   for that exact transport URL, branch, subfolder and commit. It copies the archive into private staging, verifies
   the copy's SHA-256 against its in-memory inventory and runs the usual payload checks there. A cache miss uses
   the shallow fetch. The cache under `<hermretro home>/install-reviews/` keeps up to eight archives and 128 MiB for
-  up to ten minutes. One gateway thread expires archives if idle, and studio startup sweeps expired archives and
-  interrupted writes. A copy holds a claim until staged. Delete clears the game's entries, and a Games reset
-  clears archives in the marked cache directory while preserving its other files.
+  up to ten minutes of reuse. One gateway thread removes expired archives while idle and retries filesystem failures.
+  Studio startup sweeps expired archives and interrupted writes. A copy holds a claim until staged. Delete clears
+  the game's entries, and a Games reset clears archives in the marked cache directory while preserving its other files.
 - **Install modes** (`install_check.take_payload(checkout, game, mode)`): only what the mode publishes is taken. The
   game alone (`game`): the game files and the ROM its `game.json` names, never a project file, so a broken
   `.gbsproj` cannot block it. With its source (`game+source`, one regular `.gbsproj`, else `NO_SOURCE`): the
