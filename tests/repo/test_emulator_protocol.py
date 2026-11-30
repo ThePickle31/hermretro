@@ -7,6 +7,7 @@ shared, held inline by the worker (its comparison checked where the worker makes
 own. The service sends each method (`#request` and `#openSession` in `emulator/emulator.js`) by its name in
 `WORKER_METHODS`, and compares a method only with those names, uses every name there, and those methods are the ones the worker's `dispatch` routes, no more and no
 fewer.
+The worker measures the text it bounds (checkpoint labels, outcome reasons) as the service does, in UTF-16 code units.
 
 The JavaScript is read by Node: the limits by importing their module, the requests with the pinned parser
 (tools/engine/npm), so a comment never counts."""
@@ -68,6 +69,9 @@ SERVICE_ONLY = {
 INLINE = {
     "MAX_EMULATOR_CLIP_CUTS": ("clip", "requested_cuts"),
 }
+# The worker's bounds on text: it measures the text as JavaScript does, in UTF-16 code units.
+TEXT_BOUNDS = {"MAX_CHECKPOINT_LABEL_LENGTH", "MAX_OUTCOME_REASON_LENGTH"}
+TEXT_SAMPLES = ["", "label", "é", "日本語", "😀", "a😀b", "😀" * 81, "\ud83d", "\ude00a"]
 REQUESTS = r"""
 import { readFileSync } from "node:fs";
 const acorn = await import(process.argv[1]);
@@ -198,6 +202,45 @@ class EmulatorProtocolTests(unittest.TestCase):
                     and isinstance(node.comparators[1], ast.Constant)
                 ]
                 self.assertEqual(bounds, [self.limits[javascript]])
+
+    def test_the_worker_measures_text_as_javascript_does(self) -> None:
+        names: dict = {}
+        exec(
+            compile(
+                ast.Module([self._function("utf16_length"), self._function("utf16_prefix")], []), str(WORKER), "exec"
+            ),
+            names,
+        )
+        javascript = json.loads(
+            subprocess.run(
+                [
+                    _node(),
+                    "-e",
+                    "console.log(JSON.stringify(JSON.parse(process.argv[1]).map((text) => text.length)))",
+                    json.dumps(TEXT_SAMPLES),
+                ],
+                check=True,
+                capture_output=True,
+                text=True,
+            ).stdout
+        )
+        self.assertEqual([names["utf16_length"](text) for text in TEXT_SAMPLES], javascript)
+        # A prefix ends before a character it would split.
+        self.assertEqual(names["utf16_prefix"]("a😀b", 2), "a")
+        self.assertEqual(names["utf16_prefix"]("a😀b", 3), "a😀")
+        self.assertEqual(names["utf16_prefix"]("a😀b", 4), "a😀b")
+
+    def test_the_worker_bounds_text_by_its_javascript_length(self) -> None:
+        compared = set()
+        for node in ast.walk(self.tree):
+            if isinstance(node, ast.Compare):
+                bounds = {side.id for side in node.comparators if isinstance(side, ast.Name)} & TEXT_BOUNDS
+                if bounds:
+                    self.assertRegex(ast.unparse(node.left), r"^utf16_length\(", ast.unparse(node))
+                    compared |= bounds
+            if isinstance(node, ast.Slice) and isinstance(node.upper, ast.Name) and node.upper.id in TEXT_BOUNDS:
+                self.fail(f"a slice cuts text by code points, not by its JavaScript length: [:{node.upper.id}]")
+        self.assertEqual(compared, TEXT_BOUNDS)
 
     def _function(self, name: str) -> ast.FunctionDef:
         return next(node for node in ast.walk(self.tree) if isinstance(node, ast.FunctionDef) and node.name == name)
