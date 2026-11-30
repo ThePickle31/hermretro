@@ -14,6 +14,8 @@ import { HIDDEN_STEPS, shortTool } from './transcript/step-words.js'
 import { deriveTurns } from './transcript/turns.js'
 import { findHelper, helperGroups } from './transcript/helpers/helper-groups.js'
 import { HelperAvatar } from './transcript/helpers/helper-avatar.js'
+import { HelperProviders, useHelperProviders } from './transcript/helpers/helper-provider.js'
+import { PanelEdge } from './helper-width.js'
 import { elapsedWords, HELPER_WORDS, helperElapsed } from './transcript/helpers/helper-words.js'
 import { useNow } from '#shared/ui/time.js'
 
@@ -109,7 +111,7 @@ function transcriptBlocks(items, root) {
   return blocks
 }
 
-export function HelperPanel({ chat, stored, picked }) {
+export function HelperPanel({ chat, stored, picked, onWidth }) {
   const root = useContext(AssetGame)
   const items = chat?.items
   const helpers = chat?.helpers
@@ -117,6 +119,7 @@ export function HelperPanel({ chat, stored, picked }) {
   const helper = useMemo(() => findHelper(helperGroups(turns, helpers), picked), [turns, helpers, picked])
   const working = helper?.status === 'working'
   const now = useNow(working)
+  const providerOf = useHelperProviders(chat)
   const rows = useHelperTranscript(stored, chat?.runtime ?? null, helper?.id ?? null, working)
   // The child's own first message is the task (shown above): its work is everything after.
   const shown = useMemo(() => historyItems(rows, working).filter(item => item.kind !== 'user'), [rows, working])
@@ -143,14 +146,17 @@ export function HelperPanel({ chat, stored, picked }) {
   const word = HELPER_WORDS[helper.status]
   const elapsed = elapsedWords(helperElapsed(helper, now))
 
-  return jsxs('aside', {
+  return jsx(HelperProviders.Provider, {
+    value: providerOf,
+    children: jsxs('aside', {
     'aria-label': helper.title,
     className: 'cs-b-hp-panel',
     children: [
+      jsx(PanelEdge, { onWidth }),
       jsxs('div', {
         className: 'cs-b-hp-panel-head',
         children: [
-          jsx(HelperAvatar, { status: helper.status }),
+          jsx(HelperAvatar, { model: helper.model, status: helper.status }),
           jsxs('span', {
             className: 'cs-b-hp-main',
             children: [
@@ -181,7 +187,7 @@ export function HelperPanel({ chat, stored, picked }) {
       jsxs('div', {
         className: 'cs-b-hp-panel-foot',
         children: [
-          working ? jsx('i', { className: 'cs-b-spin' }) : jsx(HelperAvatar, { status: helper.status }),
+          working ? jsx('i', { className: 'cs-b-spin' }) : jsx(HelperAvatar, { model: helper.model, status: helper.status }),
           jsx('span', { children: [word, elapsed].filter(Boolean).join(' · ') }),
           jsx('span', { className: 'cs-grow' }),
           working && helper.id ? jsx(Button, { onClick: () => void stopHelpers(stored, [helper.id]), size: 'sm', variant: 'outline', children: 'Stop' }) : null,
@@ -189,5 +195,6 @@ export function HelperPanel({ chat, stored, picked }) {
         ]
       })
     ]
+  })
   })
 }

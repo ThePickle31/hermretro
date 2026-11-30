@@ -116,6 +116,54 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
     assert.ok(!panel().textContent.includes('CONTEXT:'), 'its first message is the task above')
     assert.equal(row(1).getAttribute('aria-pressed'), 'true')
   })
+  check("each helper wears its provider's logo (its model, gpt, names OpenAI here), in the chat and the panel", () => {
+    const brands = node => [...node.querySelectorAll('.cs-b-hp-av .cs-b-logo')].map(mark => mark.getAttribute('data-brand'))
+    assert.deepEqual(brands(group().querySelector('.cs-b-hp-stack')), ['OpenAI', 'OpenAI', 'OpenAI'])
+    assert.deepEqual(brands(panel().querySelector('.cs-b-hp-panel-head')), ['OpenAI'])
+    assert.ok(group().querySelector('.cs-b-hp-stack .cs-b-hp-av .cs-b-hp-dot'), 'the status dot stays')
+  })
+
+  // Its edge: jsdom lays nothing out, so the page is 1400 px wide and the panel 420.
+  const build = () => view.node.ownerDocument.querySelector('.cs-b')
+  const edge = () => panel().querySelector('.cs-b-hp-edge')
+  Object.defineProperty(build(), 'clientWidth', { configurable: true, value: 1400 })
+  panel().getBoundingClientRect = () => ({ width: 420 })
+  const pointer = (type, clientX) => act(async () => { edge().dispatchEvent(new dom.window.MouseEvent(type, { bubbles: true, button: 0, clientX })) })
+  check('its left edge is a handle to resize it', () => {
+    assert.equal(edge()?.getAttribute('role'), 'separator')
+    assert.equal(edge().getAttribute('aria-orientation'), 'vertical')
+    assert.equal(build().style.getPropertyValue('--cs-hp-w'), '', 'the default width until dragged')
+  })
+  await pointer('pointerdown', 1000)
+  await pointer('pointermove', 900)
+  check('dragging it left widens the panel as the pointer moves, kept only when the drag ends', () => {
+    assert.equal(build().style.getPropertyValue('--cs-hp-w'), '520px')
+    assert.equal(scenario.storage.buildHelperWidth, undefined)
+  })
+  await pointer('pointermove', 0)
+  await pointer('pointerup', 0)
+  check('it stops where the chat keeps 420 px, and that width is kept for every helper', () => {
+    assert.equal(build().style.getPropertyValue('--cs-hp-w'), '980px')
+    assert.equal(scenario.storage.buildHelperWidth, 980)
+  })
+  panel().getBoundingClientRect = () => ({ width: 980 })
+  await act(async () => { edge().dispatchEvent(new dom.window.KeyboardEvent('keydown', { bubbles: true, key: 'ArrowRight' })) })
+  check('the arrow keys on it resize it too', () => {
+    assert.equal(scenario.storage.buildHelperWidth, 964)
+  })
+  await act(async () => { edge().dispatchEvent(new dom.window.MouseEvent('dblclick', { bubbles: true })) })
+  check('a double-click puts it back to the default', () => {
+    assert.equal(build().style.getPropertyValue('--cs-hp-w'), '')
+    assert.equal(scenario.storage.buildHelperWidth, null)
+  })
+  panel().getBoundingClientRect = () => ({ width: 420 })
+  await pointer('pointerdown', 1000)
+  await pointer('pointermove', 1300)
+  await pointer('pointerup', 1300)
+  check('it is never narrower than 320 px', () => {
+    assert.equal(scenario.storage.buildHelperWidth, 320)
+  })
+
   await click('Stop', panel().querySelector('.cs-b-hp-panel-foot'))
   await settle()
   check('Stop in the panel stops that helper', () => {

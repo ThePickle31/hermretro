@@ -24,7 +24,7 @@ export function HelperRow({ helper, now, selected = false, onOpen = null, card =
         onFocus: () => setHover(true),
         type: 'button',
         children: [
-          jsx(HelperAvatar, { status: helper.status }),
+          jsx(HelperAvatar, { model: helper.model, status: helper.status }),
           jsxs('span', {
             className: 'cs-b-hp-main',
             children: [
