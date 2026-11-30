@@ -5,8 +5,8 @@
  * Embeds provider logos (page/shared/art/providers/): each belongs to its company, is used only to name its
  * provider and is not covered by the MIT licence; its source is beside it in page/shared/art/providers/index.js.
  * build: esbuild 0.28.2
- * sources: sha256 0e4ab7ecfb48a69c21dba2d08c9e8ada17977de4ae74c9de7cf8814a544f7fc4
- * body: sha256 e911455f8d6715bfc996d44e79aa2b03c78498d9f82f1ce0471eb5998cc26840
+ * sources: sha256 99562a6e1eb4441e71be3cad1a0b773bd91214ea6a55140f56dcd3069ed591cd
+ * body: sha256 56e2aeea22b44fb13407aeaebfb5e564f3dfcc1b6c7f2c5b2054a739173ae929
  */
 import{atom,Button,Codicon,CopyButton,Dialog,DialogContent,DialogFooter,DialogHeader,DialogTitle,host,Input,ListRow,MessageTextContent,PALETTE_AREA,randomUuid,ROUTES_AREA,SandboxedFrame,ScrollArea,SegmentedControl,
 SIDEBAR_NAV_AREA,Tip,useQuery,useQueryClient,useTheme,useValue}from"@hermes/plugin-sdk";import{createContext,memo,useCallback,useContext,useEffect,useId,useLayoutEffect,useMemo,useRef,useState}from"react";
@@ -1080,32 +1080,33 @@ entry,600)]))}function cleanMark(mark,index){const colors=cleanColors(mark?.colo
 1,id:text2(mark?.id,200),name:text2(mark?.name,120),role:text2(mark?.role,40),metadata:cleanMetadata(mark?.metadata),colors,original:colors&&original?.length===colors.length?original:colors,image:cleanImage(
 mark?.image)}}var cleanMarks=value=>Array.isArray(value)?value.slice(0,MAX_MARKS).map(cleanMark).filter(mark=>mark.id):[];function cleanNote(data){return{target:{name:text2(data?.target?.name,120),role:text2(
 data?.target?.role,40),metadata:cleanMetadata(data?.target?.metadata)},note:text2(data?.note,2e3),image:cleanImage(data?.image)}}var TO_FRAME="cmd";var CMD=Object.freeze({KEY:"key",SNAP:"snap",HOLD:"hold",RELEASE:"release",THEME:"theme",VIEW:"view",PRESS:"press",FINISH:"finish",ANNOTATE:"annotate",MARK_COLOR:"mark-color",MARK_REMOVE:"\
-mark-remove",MARKS_TAKE:"marks-take"});var FROM_FRAME=Object.freeze({LOG:"log",FOCUS:"focus",SNAP:"snap",NOTE:"annotate",STATE:"state",MARKS:"marks",TAKEN:"marks-taken"});var VIEWS=Object.freeze(["ful\
-l","screen","device"]);var PRESSABLE=Object.freeze(["play","sound","restart","history","screenshot","record-video","annotate"]);var SCREEN_W=160;var SCREEN_H=144;var DEVICE_RATIO=850/1440;var DEVICE_SCREEN_SHARE=.621177;var GAME_KEYS=new Set(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","z","Z","x","X","Enter","Shift","p","P"]);var TYPING="input, textarea, select, [contenteditable]";var CONTROL="button, a[href], [r\
+mark-remove",MARKS_TAKE:"marks-take"});var FROM_FRAME=Object.freeze({LISTENING:"listening",LOG:"log",FOCUS:"focus",SNAP:"snap",NOTE:"annotate",STATE:"state",MARKS:"marks",TAKEN:"marks-taken"});var VIEWS=Object.
+freeze(["full","screen","device"]);var PRESSABLE=Object.freeze(["play","sound","restart","history","screenshot","record-video","annotate"]);var SCREEN_W=160;var SCREEN_H=144;var DEVICE_RATIO=850/1440;
+var DEVICE_SCREEN_SHARE=.621177;var GAME_KEYS=new Set(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","z","Z","x","X","Enter","Shift","p","P"]);var TYPING="input, textarea, select, [contenteditable]";var CONTROL="button, a[href], [r\
 ole=button], [role=tab], [role=radio], [role=menuitem], [role=menuitemradio]";var ARROW_GROUP="[role=tab], [role=radio], [role=menuitem], [role=menuitemradio]";var IDLE=Object.freeze({ready:false,paused:false,
 muted:false,annotating:false,recording:false});var REPLY_MS=2500;function appColours(frame){const style=getComputedStyle(frame);return{accent:style.getPropertyValue("--ui-accent").trim()||"#3d7bff",background:backgroundOf(
 frame.parentElement,getComputedStyle).css,ink:style.color}}function themeCss({accent,background,ink}){return`:root{--hr-accent:${accent}}body.codex-game-view-mounted{--cgv-background:${background}!imp\
 ortant;--cgv-ink:${ink}!important}`}function keepsKey(event){const target=event.target;if(typeof target?.closest!=="function"){return false}if(target.closest(TYPING)){return true}return event.key==="E\
 nter"?Boolean(target.closest(CONTROL)):event.key.startsWith("Arrow")&&Boolean(target.closest(ARROW_GROUP))}function usePlayerBridge({ctx,frameRef,visible,onAnnotate=null,scopeRef=null,frameKey=null}){
 const[focused,setFocused]=useState(false);const[state,setState]=useState(IDLE);const[marks,setMarks]=useState([]);const replies=useRef(new Map);const sequence=useRef(0);const latest=useRef({});const armed=useRef(
-!scopeRef);const held=useRef(new Map);latest.current={onAnnotate};const post=useCallback(message=>{try{frameRef.current?.contentWindow?.postMessage(message,"*")}catch{}},[]);const send=useCallback((type,payload={})=>post(
-{cs:TO_FRAME,...payload,type}),[]);const painted=useRef("");const paint=useCallback(changedOnly=>{const css=frameRef.current?themeCss(appColours(frameRef.current)):"";if(css&&!(changedOnly&&css===painted.
-current)){painted.current=css;send(CMD.THEME,{css})}},[]);const releaseKeys=useCallback(()=>{for(const[key,code]of held.current){send(CMD.KEY,{key,code,down:false})}held.current.clear()},[]);useEffect(
-()=>{setState(IDLE);setMarks([]);held.current.clear()},[frameKey]);useEffect(()=>{if(!scopeRef){return void 0}const arm=event=>{armed.current=Boolean(scopeRef.current&&event.target&&scopeRef.current.contains(
-event.target));if(!armed.current){releaseKeys()}};window.addEventListener("pointerdown",arm,true);window.addEventListener("focusin",arm,true);return()=>{window.removeEventListener("pointerdown",arm,true);
-window.removeEventListener("focusin",arm,true)}},[]);const ask=useCallback((type,fallback,wait=REPLY_MS)=>new Promise(resolve=>{const id=++sequence.current;replies.current.set(id,resolve);send(type,{id});
-ctx.setTimeout(()=>{if(replies.current.has(id)){replies.current.delete(id);resolve(fallback)}},wait)}),[]);useEffect(()=>{const answer=(id,value)=>{const resolve=replies.current.get(id);if(resolve){replies.
-current.delete(id);resolve(value)}};const handlers={[FROM_FRAME.FOCUS]:data=>setFocused(Boolean(data.value)),[FROM_FRAME.SNAP]:data=>answer(data.id,cleanImage(data.url)),[FROM_FRAME.STATE]:data=>{paint(
-false);setState({ready:true,paused:Boolean(data.paused),muted:Boolean(data.muted),annotating:Boolean(data.annotating),recording:Boolean(data.recording)})},[FROM_FRAME.MARKS]:data=>setMarks(cleanMarks(
-data.marks)),[FROM_FRAME.TAKEN]:data=>answer(data.id,{image:cleanImage(data.image),marks:cleanMarks(data.marks)}),[FROM_FRAME.NOTE]:data=>void latest.current.onAnnotate?.(cleanNote(data)),[FROM_FRAME.
-LOG]:data=>data.level==="error"&&console.warn("[Chromatic player]",String(data.text??"").slice(0,500))};const onMessage=event=>{const frame=frameRef.current;const data=event.data;if(frame&&event.source===
-frame.contentWindow&&data&&typeof data==="object"){handlers[data.cs]?.(data)}};window.addEventListener("message",onMessage);return()=>window.removeEventListener("message",onMessage)},[]);useEffect(()=>{
-if(!visible){return void 0}const forward=event=>{const down=event.type==="keydown";if(!down&&held.current.has(event.key)){held.current.delete(event.key);send(CMD.KEY,{key:event.key,code:event.code,down:false});
-return}if(!GAME_KEYS.has(event.key)||event.metaKey||event.ctrlKey||event.altKey||!frameRef.current||!armed.current||keepsKey(event)){return}event.preventDefault();if(!event.repeat){if(down){held.current.
-set(event.key,event.code)}send(CMD.KEY,{key:event.key,code:event.code,down})}};window.addEventListener("keydown",forward);window.addEventListener("keyup",forward);window.addEventListener("blur",releaseKeys);
-return()=>{window.removeEventListener("keydown",forward);window.removeEventListener("keyup",forward);window.removeEventListener("blur",releaseKeys);releaseKeys()}},[visible]);useEffect(()=>{if(typeof MutationObserver!==
-"function"){return void 0}const observer=new MutationObserver(()=>paint(true));observer.observe(document.documentElement,{attributes:true,attributeFilter:["class","style","data-hermes-mode","data-herm\
-es-theme"]});return()=>observer.disconnect()},[]);const shown=useRef(visible);useEffect(()=>{if(shown.current!==visible){shown.current=visible;send(visible?CMD.RELEASE:CMD.HOLD)}},[visible]);const press=useCallback(
+!scopeRef);const held=useRef(new Map);latest.current={onAnnotate,visible};const post=useCallback(message=>{try{frameRef.current?.contentWindow?.postMessage(message,"*")}catch{}},[]);const send=useCallback(
+(type,payload={})=>post({cs:TO_FRAME,...payload,type}),[]);const syncVisibility=useCallback(()=>send(latest.current.visible?CMD.RELEASE:CMD.HOLD),[]);const painted=useRef("");const paint=useCallback(changedOnly=>{
+const css=frameRef.current?themeCss(appColours(frameRef.current)):"";if(css&&!(changedOnly&&css===painted.current)){painted.current=css;send(CMD.THEME,{css})}},[]);const releaseKeys=useCallback(()=>{for(const[
+key,code]of held.current){send(CMD.KEY,{key,code,down:false})}held.current.clear()},[]);useEffect(()=>{setState(IDLE);setMarks([]);held.current.clear()},[frameKey]);useEffect(()=>{if(!scopeRef){return void 0}
+const arm=event=>{armed.current=Boolean(scopeRef.current&&event.target&&scopeRef.current.contains(event.target));if(!armed.current){releaseKeys()}};window.addEventListener("pointerdown",arm,true);window.
+addEventListener("focusin",arm,true);return()=>{window.removeEventListener("pointerdown",arm,true);window.removeEventListener("focusin",arm,true)}},[]);const ask=useCallback((type,fallback,wait=REPLY_MS)=>new Promise(
+resolve=>{const id=++sequence.current;replies.current.set(id,resolve);send(type,{id});ctx.setTimeout(()=>{if(replies.current.has(id)){replies.current.delete(id);resolve(fallback)}},wait)}),[]);useEffect(
+()=>{const answer=(id,value)=>{const resolve=replies.current.get(id);if(resolve){replies.current.delete(id);resolve(value)}};const handlers={[FROM_FRAME.LISTENING]:syncVisibility,[FROM_FRAME.FOCUS]:data=>setFocused(
+Boolean(data.value)),[FROM_FRAME.SNAP]:data=>answer(data.id,cleanImage(data.url)),[FROM_FRAME.STATE]:data=>{paint(false);setState({ready:true,paused:Boolean(data.paused),muted:Boolean(data.muted),annotating:Boolean(
+data.annotating),recording:Boolean(data.recording)})},[FROM_FRAME.MARKS]:data=>setMarks(cleanMarks(data.marks)),[FROM_FRAME.TAKEN]:data=>answer(data.id,{image:cleanImage(data.image),marks:cleanMarks(data.
+marks)}),[FROM_FRAME.NOTE]:data=>void latest.current.onAnnotate?.(cleanNote(data)),[FROM_FRAME.LOG]:data=>data.level==="error"&&console.warn("[Chromatic player]",String(data.text??"").slice(0,500))};const onMessage=event=>{
+const frame=frameRef.current;const data=event.data;if(frame&&event.source===frame.contentWindow&&data&&typeof data==="object"){handlers[data.cs]?.(data)}};window.addEventListener("message",onMessage);
+return()=>window.removeEventListener("message",onMessage)},[]);useEffect(()=>{if(!visible){return void 0}const forward=event=>{const down=event.type==="keydown";if(!down&&held.current.has(event.key)){
+held.current.delete(event.key);send(CMD.KEY,{key:event.key,code:event.code,down:false});return}if(!GAME_KEYS.has(event.key)||event.metaKey||event.ctrlKey||event.altKey||!frameRef.current||!armed.current||
+keepsKey(event)){return}event.preventDefault();if(!event.repeat){if(down){held.current.set(event.key,event.code)}send(CMD.KEY,{key:event.key,code:event.code,down})}};window.addEventListener("keydown",
+forward);window.addEventListener("keyup",forward);window.addEventListener("blur",releaseKeys);return()=>{window.removeEventListener("keydown",forward);window.removeEventListener("keyup",forward);window.
+removeEventListener("blur",releaseKeys);releaseKeys()}},[visible]);useEffect(()=>{if(typeof MutationObserver!=="function"){return void 0}const observer=new MutationObserver(()=>paint(true));observer.observe(
+document.documentElement,{attributes:true,attributeFilter:["class","style","data-hermes-mode","data-hermes-theme"]});return()=>observer.disconnect()},[]);useEffect(syncVisibility,[visible,frameKey]);const press=useCallback(
 action=>send(CMD.PRESS,{action}),[]);const snap=useCallback(()=>ask(CMD.SNAP,""),[]);const takeMarks=useCallback(()=>ask(CMD.MARKS_TAKE,null,1e4),[]);return{focused,frame:{...state,press},marks,snap,send,
 press,takeMarks}}var LIVE_PLAYER=atom(null);var claimLive=surface=>{if(LIVE_PLAYER.get()!==surface){LIVE_PLAYER.set(surface)}};var releaseLive=surface=>{if(LIVE_PLAYER.get()===surface){LIVE_PLAYER.set(null)}};var gameLabel=game=>`"${game.title}"${game.projectRoot?` (${game.projectRoot})`:""}`;function buildPrompt(game){return`Build ${gameLabel(game)} and its playable web player, so I can play it on the Emu\
 lator page of hermretro.`}var LINKS={node:"https://nodejs.org/",firmware:"https://support.modretro.com/en_us/articles/chromatic-firmware-updater-ryhoYnzCx",quickstart:"https://support.modretro.com/en_us/chromatic-codex-edition\
