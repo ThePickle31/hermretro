@@ -18,9 +18,10 @@ in place of the game they have, Rename beside it as a game of its own.
 
 Every install, update and go back holds the factory reset off from its start to its end
 (``install_steps.holding_off_reset``). Every install of one game id holds that id's lock (``install_locks.id_lock``)
-from the id check to the registration; an update or a go back reserves the game (``install_swap.reserve``: the id lock
-and the broker's hold), so no conversation has the game open while its files change (``GAME_BUSY``). A change of a game the user edited since it
-was installed changes nothing until the user chooses: ``keep_mine``, ``take_theirs`` or ``keep_both``.
+from the id check to the registration. An update or a go back takes the game id and library path locks, then reserves
+the folder in the broker while replacing it (``install_update``). Another change or a conversation using the game is
+``GAME_BUSY``.
+A change of a game the user edited since it was installed waits for their choice: ``keep_mine``, ``take_theirs`` or ``keep_both``.
 """
 
 from __future__ import annotations

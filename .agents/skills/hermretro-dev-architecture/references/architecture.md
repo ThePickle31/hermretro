@@ -149,7 +149,7 @@ Chromatic may flash), `backend/library/device_records.py` (the page flash record
 `backend/broker/page_flash.py`, `flash_follow.py` and `flash_receipts.py` (the broker's Install on Chromatic: its
 session, single-use confirmation, followed write and Check), `backend/library/jobs.py` (the long changes to one game, run beside the RPC that starts
 them, in memory: one admission per request id, the RPC's context carried to the job's thread),
-`backend/library/install_swap.py` (`reserve(root, workers)`: a game's id lock without waiting, then the broker's hold;
+`backend/library/install_swap.py` (`reserve(root, workers)`: the game id and library path locks without waiting, then the broker's hold;
 and the change of a game's folder in its own `recovered/` folder), `backend/library/install_previous.py` (the previous
 version kept for Go back), `backend/system/profiles.py` (the studio profile's name and rule; `host.serves_studio(ctx)`
 for a studio-only RPC), `backend/hermes/contracts.py` (pinned tool contracts → Hermes schemas),

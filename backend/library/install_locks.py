@@ -2,6 +2,7 @@
 Standard library only.
 
     id_lock(games, identifier, wait=)   one install, update, go back or publish of a game id at a time
+    root_lock(library_id, create=)      reads of a library path and operations that replace it cannot overlap
     games_lock(games)                    names and folders in the games folder change one at a time
     changes_open()                       a change of the library's games: the factory reset waits for its end
     changes_paused()                     the factory reset's games part: no change starts while it runs
@@ -84,6 +85,26 @@ def _take(handle, wait: float | None) -> None:
             if time.monotonic() >= deadline:
                 raise SwapError("GAME_BUSY", "Another install, update or publish of this game is running.") from None
             time.sleep(0.1)
+
+
+@contextmanager
+def root_lock(library_id: str, *, create: bool = True):
+    """Guard a library path even while its folder, game identity or registry entry is away. A probe by library id
+    can skip creating a lock file: every change that moves the path already has one before the move."""
+    path = paths.runtime_dir() / f"game-root-{library_id}.lock"
+    try:
+        handle = path.open("a+" if create else "r")
+    except FileNotFoundError:
+        if create:
+            raise
+        yield
+        return
+    with handle:
+        _take(handle, 0)
+        try:
+            yield
+        finally:
+            fcntl.flock(handle, fcntl.LOCK_UN)
 
 
 @contextmanager
