@@ -231,15 +231,24 @@ again here: Hermes's helpers are not plugin API). The Games page reaches it thro
   `mode`, `ref` and `commit`) with the exact `commit` and `source` (`{canonical, url, ref, subdir}`), and `modes`:
   `{game: REPORT, "game+source": REPORT | null}` (null without a `.gbsproj`), each `REPORT` `{ok, problems, size}`
   checked on a copy of that mode's payload, so a good ROM with a broken project still installs alone. `ok` false
-  (with `problems`) when the link holds no game this hermretro reads.
+  (with `problems`) when the link holds no game this hermretro reads. `conflict`, for the same game from another
+  source: the game the user has (`holder`: `{id, title, root}`) and, for each mode that installs, what Overwrite would
+  do to its files (`install_conflict.changes`: `deleted`, `replaced`, `added`, measured on that mode's payload given an
+  install's layout).
 - **`install(source, commit, mode=, workers=)`** installs that commit in that mode (`SOURCE_MOVED` when the branch
   moved; `identity`: the game id reviewed, another is `CHANGED`), gives it its layout and record and renames it into
-  place (`<Title>`, `<Title> 2`, …), then registers it; a folder an earlier install placed but did not register is
+  place (`<Title>`, `<Title> (1)`, `<Title> (2)`, …), then registers it; a folder an earlier install placed but did not register is
   found by its id and registered instead of copied. `testBuildDue` says a game with its source has not been built
   here from the commit installed; `allow_build=True` (also on an update, and on installing the same commit again) is
   the user's consent, and then it is built at once. The page never sends it.
 - **One id per machine**: installing a game the library has from the same source is an update, in the mode it was
-  installed in (another is `MODE_DIFFERS`); from another source it is refused (`ALREADY_HAVE`).
+  installed in (another is `MODE_DIFFERS`); from another source it installs only as the user chose (`conflict`,
+  `install_conflict.py`; none is `ALREADY_HAVE`), once the incoming game is fetched, checked and staged. **Rename**
+  makes it a game of its own (`install_swap.make_own`, as Keep both does: a new id, `remixOf`, the install record kept
+  as `imported.json`) titled `<Title> (n)`, the lowest `n` no library game or games folder has; it gets no updates
+  from the link. **Overwrite** moves the game the user has to the trash as Delete does (everything, its chats too,
+  `deletion.delete` with the plan's `revision` the user confirmed, under the install's id lock), then puts the new one
+  in; the answer's `replaced` names that game and the chats deleted with it, and `warning` what Delete left.
 - **`check_update(root)`** reads the branch with `git ls-remote`.
 - **Locks.** Each game id has one install, update, go back or publish at a time (`install_locks.id_lock`,
   `<games>/.hermretro-installs/<id>.lock`, outside every game folder); names and folders in the games folder change

@@ -55,12 +55,18 @@ function record(ctx, job) {
   }
 }
 
-/** A delete that removed something tells the pages and players showing the game (`games.removed`). */
+/** A delete that removed something, or an install that overwrote a game (its result's `replaced`), tells the pages
+ *  and players showing the game (`games.removed`). */
 function removed(job) {
   const done = job.kind === 'delete' ? (job.result ?? job.error) : null
+  const replaced = job.kind === 'install' && job.state === 'succeeded' ? job.result?.replaced : null
 
   if (done?.part && (job.state === 'succeeded' || done.trashed?.length)) {
     emit('games.removed', { id: job.game, part: done.part, deleted: done.deleted ?? [] })
+  }
+
+  if (replaced) {
+    emit('games.removed', { id: replaced.id, part: 'everything', deleted: replaced.deleted ?? [] })
   }
 }
 
@@ -72,6 +78,10 @@ function settle(ctx, job) {
 
   if (job.state === 'failed') {
     host.notify({ kind: 'error', message: job.error?.error || 'The change did not finish.' })
+  }
+
+  if (job.state === 'succeeded' && job.result?.warning) {
+    host.notify({ kind: 'warning', message: job.result.warning })
   }
 
   if (job.state !== 'needsChoice') {

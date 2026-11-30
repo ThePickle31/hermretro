@@ -5,8 +5,8 @@
  * Embeds provider logos (page/shared/art/providers/): each belongs to its company, is used only to name its
  * provider and is not covered by the MIT licence; its source is beside it in page/shared/art/providers/index.js.
  * build: esbuild 0.28.2
- * sources: sha256 65a7443b6d79a5204d173f4077c6aadc7273c7e6ac2b6c8c62d150137423fdee
- * body: sha256 abc04ded454e27395aab131fae61015935868bc584cffb96e95d27d641000aae
+ * sources: sha256 d1d9f414dba305abe71b0227d723b43d17df70298cdf8c7c209cf32f1bc516da
+ * body: sha256 66398fe6911134eb85bfe6c452ebc2574ee0c6b8a97e9041c9dedbd36d854a06
  */
 import{atom,Button,Codicon,CopyButton,Dialog,DialogContent,DialogFooter,DialogHeader,DialogTitle,host,Input,ListRow,MessageTextContent,PALETTE_AREA,randomUuid,ROUTES_AREA,SandboxedFrame,ScrollArea,SegmentedControl,
 SIDEBAR_NAV_AREA,Tip,useQuery,useQueryClient,useTheme,useValue}from"@hermes/plugin-sdk";import{createContext,memo,useCallback,useContext,useEffect,useId,useLayoutEffect,useMemo,useRef,useState}from"react";
@@ -1737,22 +1737,23 @@ FLASH.set(null);if(state.session){void askDevice("cancel",{session:state.session
 var jobLabel=job=>LABELS[job?.kind]??"Working…";var running=job=>job?.state==="running";function watchJobs(ctx){const listen=typeof ctx.onEvent==="function"?ctx.onEvent:typeof host.onEvent==="functi\
 on"?host.onEvent:null;if(!listen){return}listen("plugin.hermretro.job",event=>{if(event?.payload?.id){record(ctx,event.payload)}});listen("plugin.hermretro.updates",()=>STALE.set(STALE.get()+1))}function record(ctx,job){
 const before=JOBS.get()[job.id];JOBS.set({...JOBS.get(),[job.id]:job});if(!running(job)&&before?.state!==job.state){STALE.set(STALE.get()+1);removed(job);settle(ctx,job)}}function removed(job){const done=job.
-kind==="delete"?job.result??job.error:null;if(done?.part&&(job.state==="succeeded"||done.trashed?.length)){emit("games.removed",{id:job.game,part:done.part,deleted:done.deleted??[]})}}function settle(ctx,job){
-if(!started(ctx)[job.id]){return}if(job.state==="failed"){host.notify({kind:"error",message:job.error?.error||"The change did not finish."})}if(job.state!=="needsChoice"){forget(ctx,job.id)}}function started(ctx){
-if(OURS.get()===null){OURS.set(ctx.storage.get(STARTED,{})??{})}return OURS.get()}function keep(ctx,next){ctx.storage.set(STARTED,next);OURS.set(next)}function forget(ctx,requestId){const{[requestId]:_gone,
-...rest}=started(ctx);keep(ctx,rest)}function useStarted(ctx){started(ctx);return useValue(OURS)}async function startJob(ctx,method,params){const requestId=randomUuid();keep(ctx,{...started(ctx),[requestId]:{
-method,params}});SENDING.add(requestId);let answer;try{answer=await callStudioOnly(method,{...params,requestId})}catch(error){if(error instanceof StudioProfileMissing||describeRequestError(error).notLoaded){
-forget(ctx,requestId);return{error:studioError(error,"install games")}}return{requestId}}finally{sent(ctx,requestId)}if(answer?.ok===true&&answer.job){record(ctx,answer.job);return{job:answer.job}}forget(
-ctx,requestId);return{error:answer?.error||"The change could not start."}}function sent(ctx,requestId){SENDING.delete(requestId);const ours=started(ctx)[requestId];if(ours){keep(ctx,{...started(ctx),[requestId]:{
-...ours,sentAt:Date.now()}})}}function couldSee(ctx,requestId,askedAt){return!SENDING.has(requestId)&&(started(ctx)[requestId]?.sentAt??0)<askedAt}function useJobs(ctx,viaProfile,games){const queryClient=useQueryClient();
-const jobs=useValue(JOBS);const stale=useValue(STALE);const ours=useStarted(ctx);const waiting=Object.keys(ours??{}).some(requestId=>!jobs[requestId]);const active=waiting||Object.values(jobs).some(running)||
-(games??[]).some(game=>running(game.job));const known=useQuery({queryKey:[ID,"gameJobs",viaProfile],queryFn:async()=>{const askedAt=Date.now();return{...await callStudioOnly(RPC_GAME_JOBS,{}),askedAt}},
-refetchOnMount:"always",refetchInterval:active?2e3:false,refetchOnWindowFocus:false,retry:false});useEffect(()=>{if(known.data?.ok!==true||!Array.isArray(known.data.jobs)){return}const ids=new Set(known.
-data.jobs.map(job=>job.id));const askedAt=known.data.askedAt??0;const gone=requestId=>!ids.has(requestId)&&couldSee(ctx,requestId,askedAt);for(const job of known.data.jobs){record(ctx,job)}for(const requestId of Object.
-keys(started(ctx))){if(gone(requestId)){forget(ctx,requestId)}}const lost=Object.values(JOBS.get()).filter(job=>running(job)&&gone(job.id));if(lost.length){JOBS.set(Object.fromEntries(Object.entries(JOBS.
-get()).filter(([id])=>!lost.some(job=>job.id===id))));STALE.set(STALE.get()+1)}},[known.data]);useEffect(()=>{if(stale){void queryClient.invalidateQueries({queryKey:[ID,"games"]});void queryClient.invalidateQueries(
-{queryKey:[ID,"gameBuildStatus"]})}},[stale]);return jobs}function jobFor(jobs,game){const shelf=game.job?jobs[game.job.id]??game.job:null;return Object.values(jobs).find(job=>job.game===game.id&&running(
-job))??shelf}var HOUR_MS=36e5;function useUpdateCheck(viaProfile){const queryClient=useQueryClient();const check=useQuery({queryKey:[ID,"gameUpdates",viaProfile],queryFn:()=>callStudioOnly(RPC_GAME_UPDATES,{}),refetchOnMount:"\
+kind==="delete"?job.result??job.error:null;const replaced=job.kind==="install"&&job.state==="succeeded"?job.result?.replaced:null;if(done?.part&&(job.state==="succeeded"||done.trashed?.length)){emit("\
+games.removed",{id:job.game,part:done.part,deleted:done.deleted??[]})}if(replaced){emit("games.removed",{id:replaced.id,part:"everything",deleted:replaced.deleted??[]})}}function settle(ctx,job){if(!started(
+ctx)[job.id]){return}if(job.state==="failed"){host.notify({kind:"error",message:job.error?.error||"The change did not finish."})}if(job.state==="succeeded"&&job.result?.warning){host.notify({kind:"war\
+ning",message:job.result.warning})}if(job.state!=="needsChoice"){forget(ctx,job.id)}}function started(ctx){if(OURS.get()===null){OURS.set(ctx.storage.get(STARTED,{})??{})}return OURS.get()}function keep(ctx,next){
+ctx.storage.set(STARTED,next);OURS.set(next)}function forget(ctx,requestId){const{[requestId]:_gone,...rest}=started(ctx);keep(ctx,rest)}function useStarted(ctx){started(ctx);return useValue(OURS)}async function startJob(ctx,method,params){
+const requestId=randomUuid();keep(ctx,{...started(ctx),[requestId]:{method,params}});SENDING.add(requestId);let answer;try{answer=await callStudioOnly(method,{...params,requestId})}catch(error){if(error instanceof
+StudioProfileMissing||describeRequestError(error).notLoaded){forget(ctx,requestId);return{error:studioError(error,"install games")}}return{requestId}}finally{sent(ctx,requestId)}if(answer?.ok===true&&
+answer.job){record(ctx,answer.job);return{job:answer.job}}forget(ctx,requestId);return{error:answer?.error||"The change could not start."}}function sent(ctx,requestId){SENDING.delete(requestId);const ours=started(
+ctx)[requestId];if(ours){keep(ctx,{...started(ctx),[requestId]:{...ours,sentAt:Date.now()}})}}function couldSee(ctx,requestId,askedAt){return!SENDING.has(requestId)&&(started(ctx)[requestId]?.sentAt??
+0)<askedAt}function useJobs(ctx,viaProfile,games){const queryClient=useQueryClient();const jobs=useValue(JOBS);const stale=useValue(STALE);const ours=useStarted(ctx);const waiting=Object.keys(ours??{}).
+some(requestId=>!jobs[requestId]);const active=waiting||Object.values(jobs).some(running)||(games??[]).some(game=>running(game.job));const known=useQuery({queryKey:[ID,"gameJobs",viaProfile],queryFn:async()=>{
+const askedAt=Date.now();return{...await callStudioOnly(RPC_GAME_JOBS,{}),askedAt}},refetchOnMount:"always",refetchInterval:active?2e3:false,refetchOnWindowFocus:false,retry:false});useEffect(()=>{if(known.
+data?.ok!==true||!Array.isArray(known.data.jobs)){return}const ids=new Set(known.data.jobs.map(job=>job.id));const askedAt=known.data.askedAt??0;const gone=requestId=>!ids.has(requestId)&&couldSee(ctx,
+requestId,askedAt);for(const job of known.data.jobs){record(ctx,job)}for(const requestId of Object.keys(started(ctx))){if(gone(requestId)){forget(ctx,requestId)}}const lost=Object.values(JOBS.get()).filter(
+job=>running(job)&&gone(job.id));if(lost.length){JOBS.set(Object.fromEntries(Object.entries(JOBS.get()).filter(([id])=>!lost.some(job=>job.id===id))));STALE.set(STALE.get()+1)}},[known.data]);useEffect(
+()=>{if(stale){void queryClient.invalidateQueries({queryKey:[ID,"games"]});void queryClient.invalidateQueries({queryKey:[ID,"gameBuildStatus"]})}},[stale]);return jobs}function jobFor(jobs,game){const shelf=game.
+job?jobs[game.job.id]??game.job:null;return Object.values(jobs).find(job=>job.game===game.id&&running(job))??shelf}var HOUR_MS=36e5;function useUpdateCheck(viaProfile){const queryClient=useQueryClient();const check=useQuery({queryKey:[ID,"gameUpdates",viaProfile],queryFn:()=>callStudioOnly(RPC_GAME_UPDATES,{}),refetchOnMount:"\
 always",refetchInterval:HOUR_MS,refetchOnWindowFocus:false,retry:false});useEffect(()=>{if(check.data){void queryClient.invalidateQueries({queryKey:[ID,"games"]})}},[check.data])}function updateLabel(update){
 const{version,remoteVersion}=update??{};return version&&remoteVersion&&version!==remoteVersion?`Update available: ${version} → ${remoteVersion}`:"Update available"}function formatBytes(bytes2,{approx=false,unit=null}={}){if(unit==="MB"){bytes2=bytes2||0}if(!Number.isFinite(bytes2)||bytes2<0){return""}const mb=bytes2/1e6;const text2=unit==="MB"?`${Math.round(mb).
 toLocaleString()} MB`:unit==="KB"?`${Math.max(1,Math.round(bytes2/1024))} KB`:mb>=1e3?`${(mb/1e3).toFixed(1)} GB`:mb>=100?`${Math.round(mb)} MB`:`${mb.toFixed(1)} MB`;return approx?`≈ ${text2}`:text2}
@@ -1835,26 +1836,39 @@ const press=++presses.current;let found;setReading(asked2);try{found={link:asked
 error,"read game links")}}if(press!==presses.current){return}setReading(null);if(current2.current.trim()===asked2){setReview(found)}};return{link,change,reading,read,review,close:()=>setReview(null)}}
 function LinkBox({review}){const busy=review.reading!==null&&review.reading===review.link.trim();return jsxs("div",{className:"cs-dl-link",children:[jsx("input",{"aria-label":"Game link",onChange:event=>review.
 change(event.target.value),onKeyDown:event=>{if(event.key==="Enter"){event.preventDefault();if(!busy){void review.read()}}},placeholder:"Game link",spellCheck:false,value:review.link}),jsx(Button,{disabled:busy||
-!review.link.trim(),onClick:()=>void review.read(),size:"sm",variant:"outline",children:busy?"Reading…":"Read"})]})}var MODES=[["game","Install game"],["game+source","Install game + source"]];function blocker(report){if(!report){return"This game has no source to install."}return report.ok?null:report.problems?.[0]?.
-message??"This game cannot be installed this way."}var bytes=size=>formatBytes(size,size<1e6?{unit:"KB"}:{});function sizes(answer,same){const size=mode=>answer.modes?.[mode]?.size;const withSource=!answer.
-blocked&&answer.modes?.["game+source"]?.ok?size("game+source"):null;if(same){return size(same.mode)?bytes(size(same.mode)):null}return[size("game")?bytes(size("game")):null,withSource?`${bytes(withSource)}\
- with source`:null].filter(Boolean).join(", ")||null}function findings(answer){const seen=new Set;const all=[...answer.problems??[],...Object.values(answer.modes??{}).flatMap(report=>report?.problems??
-[]),...answer.warnings??[]];return all.filter(finding=>{const key=finding.message??finding.code;return seen.has(key)?false:seen.add(key)})}function ReviewCard({ctx,answer,jobs,games,onClose}){const[asked2,
-setAsked]=useState(null);const job=asked2?jobs[asked2.requestId]:null;const live=Object.values(jobs).find(each=>each.kind==="install"&&each.game===answer.id&&running(each))??null;const holders=answer.
-alreadyInstalled??[];const same=holders.find(holder=>holder.sameSource)??null;const holderGame=same?games.find(game=>game.id===same.id):null;const holderJob=holderGame?jobFor(jobs,holderGame):null;const moved=job?.
-state==="failed"&&job.error?.code==="SOURCE_MOVED";const busy=running(job)||running(holderJob)||Boolean(live);useEffect(()=>{if(job?.state==="succeeded"||job?.state==="needsChoice"){onClose()}},[job?.
-state]);const install=async(mode,holder=null)=>{const params={source:answer.source,commit:answer.commit,mode,title:answer.title,identity:answer.id};const started3=await startJob(ctx,RPC_GAME_INSTALL,holder?
-{...params,holder:holder.id}:params);if(started3.error){host.notify({kind:"error",message:started3.error})}else{setAsked({requestId:started3.job?.id??started3.requestId,mode})}};const button=(mode,label3,why2,run)=>jsx(
-"span",{title:why2??void 0,children:jsx(Button,{disabled:Boolean(why2)||busy||moved,onClick:run,size:"sm",variant:mode==="game"?"default":"outline",children:running(job)&&asked2?.mode===mode?jobLabel(
-job):label3})},mode);const current2=Boolean(same)&&same.ref===answer.source?.ref&&same.commit===answer.commit;const actions2=answer.blocked?MODES.map(([mode,label3])=>button(mode,label3,answer.blocked.
-error,null)):same?[current2?button("installed","Installed","This version is installed.",null):button(same.mode,"Update",blocker(answer.modes?.[same.mode]),()=>install(same.mode,same))]:MODES.map(([mode,
-label3])=>button(mode,label3,blocker(answer.modes?.[mode]),()=>install(mode)));const installs=answer.blocked||current2?[]:same?[same.mode]:MODES.map(([mode])=>mode);const code=answer.containsCode&&installs.
+!review.link.trim(),onClick:()=>void review.read(),size:"sm",variant:"outline",children:busy?"Reading…":"Read"})]})}function blocker(plan){if(plan.trash?.ok===false){return"No trash for this folder"}if(plan.busy){return"Busy"}return plan.choices?.find(choice=>choice.part==="everything")?.ok===false?"Not now":null}var plural=(count,word)=>`${count}\
+ ${word}${count===1?"":"s"}`;function List({title,items}){return items.length?jsxs("section",{children:[jsx("h4",{children:title}),jsx("ul",{children:items.map(item=>jsx("li",{children:item},item))})]}):
+null}function Changes({changes,plan}){const chats=plan.chats?.length??0;return jsxs("div",{className:"cs-dl-changes",children:[jsx(List,{items:[...changes.deleted,...chats?[plural(chats,"chat")]:[]],title:"\
+Deleted"}),jsx(List,{items:changes.replaced,title:"Replaced"}),jsx(List,{items:changes.added,title:"Added"})]})}function ConflictDialog({conflict,mode,onChoose,onClose}){const[confirming,setConfirming]=useState(
+null);const{holder}=conflict;const changes=mode?conflict.changes?.[mode]:null;const plan=confirming?.plan;const close=()=>{setConfirming(null);onClose()};const choose=choice=>{setConfirming(null);onChoose(
+choice)};const overwrite=async()=>{const state={plan:null};setConfirming(state);let read;try{read=await callStudioOnly(RPC_GAME_DELETE,{action:"plan",id:holder.id})}catch(error){read={ok:false,error:studioError(
+error,"overwrite games")}}if(read?.ok!==true){close();host.notify({kind:"error",message:read?.error||"The game could not be read."});return}setConfirming(current2=>current2===state?{plan:read}:current2)};
+const asking=()=>[jsx(DialogHeader,{children:jsx(DialogTitle,{children:`You already have ${holder.title}`})},"head"),jsx(DialogFooter,{children:[jsx(Button,{onClick:()=>void overwrite(),size:"sm",variant:"\
+destructive",children:"Overwrite"},"overwrite"),jsx(Button,{onClick:()=>choose({choice:"rename",holder:holder.id}),size:"sm",variant:"default",children:"Rename"},"rename"),jsx(Button,{onClick:close,size:"\
+sm",variant:"outline",children:"Skip"},"skip")]},"foot")];const confirmation=()=>{const why2=plan?blocker(plan):null;return[jsx(DialogHeader,{children:jsx(DialogTitle,{children:`Overwrite ${holder.title}\
+?`})},"head"),plan?jsx(Changes,{changes,plan},"changes"):jsx(Working,{quiet:true,children:"Reading the game…"},"reading"),jsx(DialogFooter,{children:[jsx(Button,{disabled:!plan||Boolean(why2),onClick:()=>choose(
+{choice:"overwrite",holder:holder.id,revision:plan.revision}),size:"sm",title:why2??void 0,variant:"destructive",children:why2?jsxs("span",{children:["Overwrite",jsx("em",{className:"cs-why",children:why2})]}):
+"Overwrite"},"overwrite"),jsx(Button,{onClick:close,size:"sm",variant:"outline",children:"Cancel"},"cancel")]},"foot")]};return jsx(Dialog,{open:Boolean(mode&&changes),onOpenChange:open=>{if(!open){close()}},
+children:mode&&changes?jsx(DialogContent,{className:"cs-dl-conflict",children:confirming?confirmation():asking()}):null})}var MODES=[["game","Install game"],["game+source","Install game + source"]];function blocker2(report){if(!report){return"This game has no source to install."}return report.ok?null:report.problems?.[0]?.
+message??"This game cannot be installed this way."}var bytes=size=>formatBytes(size,size<1e6?{unit:"KB"}:{});function sizes(answer,same){const size=mode=>answer.modes?.[mode]?.size;const withSource=answer.
+modes?.["game+source"]?.ok?size("game+source"):null;if(same){return size(same.mode)?bytes(size(same.mode)):null}return[size("game")?bytes(size("game")):null,withSource?`${bytes(withSource)} with sourc\
+e`:null].filter(Boolean).join(", ")||null}function findings(answer){const seen=new Set;const all=[...answer.problems??[],...Object.values(answer.modes??{}).flatMap(report=>report?.problems??[]),...answer.
+warnings??[]];return all.filter(finding=>{const key=finding.message??finding.code;return seen.has(key)?false:seen.add(key)})}function ReviewCard({ctx,answer,jobs,games,onClose}){const[asked2,setAsked]=useState(
+null);const[conflicted,setConflicted]=useState(null);const job=asked2?jobs[asked2.requestId]:null;const live=Object.values(jobs).find(each=>each.kind==="install"&&each.game===answer.id&&running(each))??
+null;const holders=answer.alreadyInstalled??[];const same=holders.find(holder=>holder.sameSource)??null;const conflict=same?null:answer.conflict??null;const holderId=same?.id??conflict?.holder.id;const holderGame=holderId?
+games.find(game=>game.id===holderId):null;const holderJob=holderGame?jobFor(jobs,holderGame):null;const moved=job?.state==="failed"&&job.error?.code==="SOURCE_MOVED";const busy=running(job)||running(holderJob)||
+Boolean(live);useEffect(()=>{if(job?.state==="succeeded"||job?.state==="needsChoice"){onClose()}},[job?.state]);const install=async(mode,extra={})=>{const params={source:answer.source,commit:answer.commit,
+mode,title:answer.title,identity:answer.id,...extra};const started3=await startJob(ctx,RPC_GAME_INSTALL,params);if(started3.error){host.notify({kind:"error",message:started3.error})}else{setAsked({requestId:started3.
+job?.id??started3.requestId,mode})}};const button=(mode,label3,why2,run)=>jsx("span",{title:why2??void 0,children:jsx(Button,{disabled:Boolean(why2)||busy||moved,onClick:run,size:"sm",variant:mode==="\
+game"?"default":"outline",children:running(job)&&asked2?.mode===mode?jobLabel(job):label3})},mode);const current2=Boolean(same)&&same.ref===answer.source?.ref&&same.commit===answer.commit;const actions2=same?
+[current2?button("installed","Installed","This version is installed.",null):button(same.mode,"Update",blocker2(answer.modes?.[same.mode]),()=>install(same.mode,{holder:same.id}))]:MODES.map(([mode,label3])=>button(
+mode,label3,blocker2(answer.modes?.[mode]),()=>conflict?setConflicted(mode):install(mode)));const installs=current2?[]:same?[same.mode]:MODES.map(([mode])=>mode);const code=answer.containsCode&&installs.
 includes("game+source")?jsxs("span",{className:"cs-gst warn",title:(answer.plugins??[]).join("\n")||void 0,children:[jsx("i",{}),"Contains code"]},"code"):null;return jsxs("article",{"aria-label":answer.
 title,className:"cs-dl-review",children:[answer.cover?jsx("img",{alt:`${answer.title} cover art`,className:"cover",src:answer.cover}):null,jsxs("div",{className:"cs-col",children:[jsx("h3",{children:answer.
-title}),jsx("p",{className:"cs-dl-meta",children:[answer.author,answer.version,sizes(answer,same),answer.licence].filter(Boolean).join(" · ")}),answer.blocked?jsx("p",{className:"cs-gtag bad",role:"a\
-lert",children:answer.blocked.error}):null,jsx("ul",{className:"cs-dl-findings",children:findings(answer).map(finding=>jsx("li",{children:finding.message},finding.message??finding.code))}),jsxs("div",
-{className:"cs-dl-actions",children:[...actions2,live&&!(running(job)&&live.id===job.id)?jsxs("span",{className:"cs-gst",children:[jsx("i",{}),jobLabel(live)]},"job"):null,code,jsx(Button,{disabled:busy,
-onClick:onClose,size:"sm",variant:"ghost",children:"Cancel"},"cancel")]})]})]})}async function changeGame(ctx,method,params){const started3=await startJob(ctx,method,params);if(started3.error){host.notify({kind:"error",message:started3.error})}}var gameChanges=ctx=>({update:game=>changeGame(
+title}),jsx("p",{className:"cs-dl-meta",children:[answer.author,answer.version,sizes(answer,same),answer.licence].filter(Boolean).join(" · ")}),jsx("ul",{className:"cs-dl-findings",children:findings(
+answer).map(finding=>jsx("li",{children:finding.message},finding.message??finding.code))}),jsxs("div",{className:"cs-dl-actions",children:[...actions2,live&&!(running(job)&&live.id===job.id)?jsxs("spa\
+n",{className:"cs-gst",children:[jsx("i",{}),jobLabel(live)]},"job"):null,code,jsx(Button,{disabled:busy,onClick:onClose,size:"sm",variant:"ghost",children:"Cancel"},"cancel")]})]}),conflict?jsx(ConflictDialog,
+{conflict,mode:conflicted,onChoose:choice=>{const mode=conflicted;setConflicted(null);void install(mode,{conflict:choice})},onClose:()=>setConflicted(null)}):null]})}async function changeGame(ctx,method,params){const started3=await startJob(ctx,method,params);if(started3.error){host.notify({kind:"error",message:started3.error})}}var gameChanges=ctx=>({update:game=>changeGame(
 ctx,RPC_GAME_UPDATE,{id:game.id}),goBack:game=>changeGame(ctx,RPC_GAME_GO_BACK,{id:game.id}),reinstall:game=>changeGame(ctx,RPC_GAME_UPDATE,{id:game.id,repair:true})});function Read({review}){const read=review.
 review;if(!read){return null}const error=read.error??(read.answer?.ok===false&&!read.answer.problems?read.answer.error:null);if(error){return jsx("p",{className:"cs-gtag bad",role:"alert",children:error})}
 if(read.answer?.ok===false){return jsx("ul",{className:"cs-dl-findings",role:"alert",children:read.answer.problems.map(problem=>jsx("li",{children:problem.message},problem.message))})}return null}function Installing({
@@ -1909,15 +1923,19 @@ n-width: 0; padding: 0 10px; }
 .cs-gline .cs-gst.change { line-height: 1.3; white-space: normal; }
 .cs-gline .cs-gst.change i { flex: none; }
 .cs-dl .cs-sr { clip: rect(0 0 0 0); height: 1px; overflow: hidden; position: absolute; white-space: nowrap; width: 1px; }
+.cs-dl-conflict .cs-why { font-size: 11px; font-style: normal; margin-left: 8px; opacity: .8; }
+.cs-dl-changes { display: flex; flex-direction: column; gap: 12px; max-height: 50vh; overflow-y: auto; }
+.cs-dl-changes h4 { font: 700 11px/1 ${MONO}; letter-spacing: .08em; margin: 0 0 6px; text-transform: uppercase; }
+.cs-dl-changes ul { color: var(--ui-text-secondary); display: flex; flex-direction: column; font: 12px ${MONO}; gap: 2px; margin: 0; overflow-wrap: anywhere; padding-left: 16px; }
 @container (max-width: 520px) { .cs-dl-review { grid-template-columns: 1fr; } }
 `;var GAMES_PAGE={id:"games",label:"Games",Page:Games,css:[GAMES_CSS,INSTALL_CSS,DEVICE_CSS],register:watchJobs,listens:{"games.removed":forgetDeviceStatus},events:{"games.coverRequested":"Make cover ar\
 t (or Finish card) was picked for a game: { game, prompt }. The game opens on Build with the prompt in its message box, not sent.","games.chatPromptRequested":"A prompt for a game's own Build conversa\
 tion (Fix or Build in chat, the player's Ask Hermes and notes): { game, prompt }. Emitted by openGameChat (app/chat-insert.js), which opens the game on Build; the prompt waits in its message box, not \
-sent, and sending it makes and binds the conversation when it has none. Never for a game without its source, which has no chat.","games.removed":"A delete removed a game, its ROM or its source: { id, \
-part ('everything', 'game' or 'source'), deleted (the chat ids it deleted) }. The Studio reads the library again whichever page is shown, Build lets go of the deleted chats, and the emulator tab besid\
-e the chat reads the game again (gone: it closes; no ROM: its player unloads). A delete that failed part way tells what it moved too."},slots:{"games.cardMenu":"Extra items at the end of a game's arro\
-w menu on the shelf. Props: { ctx, game, hardwareOn, item(icon, label, run, { disabled, why }) }; return item(...) for a menu button. icon is a Codicon name, e.g. 'folder-opened', 'copy'."},contributes:{
-"emulator.barActions":[InstallButton]}};function switcherEntries(games,pending,states,selected){const sub=(state,fallback)=>state?.waiting?"Needs your answer":state?.busy?`${AGENT} is working…`:state?.unread?"New reply":fallback;return[...pending.
+sent, and sending it makes and binds the conversation when it has none. Never for a game without its source, which has no chat.","games.removed":"A delete removed a game, its ROM or its source, or an \
+install overwrote a game: { id, part ('everything', 'game' or 'source'), deleted (the chat ids it deleted) }. The Studio reads the library again whichever page is shown, Build lets go of the deleted c\
+hats, and the emulator tab beside the chat reads the game again (gone: it closes; no ROM: its player unloads). A delete that failed part way tells what it moved too."},slots:{"games.cardMenu":"Extra i\
+tems at the end of a game's arrow menu on the shelf. Props: { ctx, game, hardwareOn, item(icon, label, run, { disabled, why }) }; return item(...) for a menu button. icon is a Codicon name, e.g. 'fold\
+er-opened', 'copy'."},contributes:{"emulator.barActions":[InstallButton]}};function switcherEntries(games,pending,states,selected){const sub=(state,fallback)=>state?.waiting?"Needs your answer":state?.busy?`${AGENT} is working…`:state?.unread?"New reply":fallback;return[...pending.
 map(item=>{const state=states[item.storedId]??null;return{key:`pending:${item.storedId}`,title:item.name||"New game",sub:sub(state,"Setting up…"),state,game:null,pending:item,stored:item.storedId}}),
 ...games.filter(game=>game.buildSession||game.id===selected).map(game=>{const state=game.buildSession?states[game.buildSession]??null:null;const mine=Boolean(game.buildSession)&&game.session?.thisProfile!==
 false;return{key:game.id,title:game.title,sub:game.buildSession?sub(state,(GAME_STATES[game.state]??GAME_STATES.unbuilt)[1]):"New editing chat",state,game,stored:mine?game.buildSession:null}})]}var statusMark=state=>state?.

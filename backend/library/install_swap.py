@@ -5,6 +5,7 @@ library only.
         replace(root, staged, registry, slot=)    an update, Take theirs or Reinstall: the new version in its place
         restore(root, registry, build=)           Go back: the previous version in its place
         keep_both(root, registry, ...)            the edited copy becomes a game of its own, the other version in place
+    make_own(root, title)                         an installed game becomes a game of its own (Keep both, Rename)
 
 **The reservation** refuses a game another install, update, go back, publish or delete has (its id lock) and a game a
 conversation has open (the broker's hold, ``GAME_BUSY``), and changes nothing when it does. Inside it the order is
@@ -248,13 +249,7 @@ def keep_both(root: Path, registry, *, staged: Path | None = None, build=None) -
     saved = {}
     try:  # 0 and 1: the remix's records first, then its own identity
         saved = _records(change)
-        kept_rom = play.rom_only_record(root)
-        if kept_rom is not None:
-            play.keep_rom(root, kept_rom)
-        layout.write_state(root, layout.IMPORTED_FILE, layout.state(root, layout.INSTALL_FILE))
-        layout.new_identity(root, fresh_changelog=False)
-        if game_card.load(root):  # named apart from the other version on the shelf
-            game_card.set_fields(root, {"title": title})
+        make_own(root, title)  # named apart from the other version on the shelf
     except Exception as error:
         raise _undo_identity(change, saved, staged is None, error) from error
     with games_lock(change.games):
@@ -289,6 +284,19 @@ def keep_both(root: Path, registry, *, staged: Path | None = None, build=None) -
         ) from error
     change.drop()  # 6
     return {"remix": str(remix)}
+
+
+def make_own(root: Path, title: str) -> None:
+    """The installed game ``root`` becomes a game of its own, named ``title`` (a remix: ``layout.new_identity``, its
+    changelog kept): the install record of the version it came from kept as ``imported.json`` and, for a game without
+    its source, its checked ROM as ``kept-rom.json``. Keep both's step 1, and an install's Rename."""
+    kept_rom = play.rom_only_record(root)
+    if kept_rom is not None:
+        play.keep_rom(root, kept_rom)
+    layout.write_state(root, layout.IMPORTED_FILE, layout.state(root, layout.INSTALL_FILE))
+    layout.new_identity(root, fresh_changelog=False)
+    if game_card.load(root):
+        game_card.set_fields(root, {"title": title})
 
 
 def edited_title(title: str) -> str:
@@ -401,14 +409,14 @@ def _put_back(saved: dict) -> list:
 
 
 def unique_folder(games: Path, title: str) -> Path:
-    """A folder in ``games`` named after the game that does not exist yet (``Name``, ``Name 2``, …), letter case
-    aside (a Mac's disk)."""
+    """A folder in ``games`` named after the game that does not exist yet (``Name``, ``Name (1)``, ``Name (2)``, …),
+    letter case aside (a Mac's disk)."""
     name = (
         re.sub(r"[/\\:\x00-\x1f\x7f]", " ", title or "").strip().strip(".").strip()[:MAX_FOLDER_CHARS].strip() or "Game"
     )
     taken = {entry.casefold() for entry in os.listdir(games)}
-    for number in range(1, 1000):
-        candidate = name if number == 1 else f"{name} {number}"
+    for number in range(1000):
+        candidate = name if number == 0 else f"{name} ({number})"
         if candidate.casefold() not in taken:
             return games / candidate
     raise SwapError("NO_FOLDER", f"There are too many games named {name}.")

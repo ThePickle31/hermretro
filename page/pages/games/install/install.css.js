@@ -18,5 +18,9 @@ export const INSTALL_CSS = `
 .cs-gline .cs-gst.change { line-height: 1.3; white-space: normal; }
 .cs-gline .cs-gst.change i { flex: none; }
 .cs-dl .cs-sr { clip: rect(0 0 0 0); height: 1px; overflow: hidden; position: absolute; white-space: nowrap; width: 1px; }
+.cs-dl-conflict .cs-why { font-size: 11px; font-style: normal; margin-left: 8px; opacity: .8; }
+.cs-dl-changes { display: flex; flex-direction: column; gap: 12px; max-height: 50vh; overflow-y: auto; }
+.cs-dl-changes h4 { font: 700 11px/1 ${MONO}; letter-spacing: .08em; margin: 0 0 6px; text-transform: uppercase; }
+.cs-dl-changes ul { color: var(--ui-text-secondary); display: flex; flex-direction: column; font: 12px ${MONO}; gap: 2px; margin: 0; overflow-wrap: anywhere; padding-left: 16px; }
 @container (max-width: 520px) { .cs-dl-review { grid-template-columns: 1fr; } }
 `

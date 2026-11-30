@@ -293,14 +293,14 @@ class Installing(Base):
         _, elsewhere = make_game_repo(self.repos, name="copy")
         found = self.inspect(elsewhere)
         self.assertEqual(found["alreadyInstalled"][0]["sameSource"], False)
-        self.assertEqual(found["blocked"], {"code": "ALREADY_HAVE", "error": installs.ALREADY_HAVE})
-        self.assertIsNone(self.inspect(link)["blocked"])  # the same source is an update
+        self.assertEqual(found["conflict"]["holder"]["root"], first["root"])
+        self.assertIsNone(self.inspect(link)["conflict"])  # the same source is an update
         self.assertEqual(
             self.refused("ALREADY_HAVE", lambda: self.install(elsewhere)).details["alreadyInstalled"][0]["root"],
             first["root"],
         )
         _, other = make_game_repo(self.repos, name="other", identifier="cd" * 16)
-        self.assertEqual(Path(self.install(other)["root"]).name, "Space Game 2")
+        self.assertEqual(Path(self.install(other)["root"]).name, "Space Game (1)")
 
     def test_an_install_that_stopped_before_registering_is_recovered_not_copied(self):
         _, link = make_game_repo(self.repos)
@@ -528,7 +528,7 @@ class Updating(Base):
             self.update(root)
         installed["thread"].join()
         self.assertEqual(
-            (Path(installed["root"]).name, self.visible()), ("Space Game 2", ["Space Game", "Space Game 2"])
+            (Path(installed["root"]).name, self.visible()), ("Space Game (1)", ["Space Game", "Space Game (1)"])
         )
 
 

@@ -13,7 +13,8 @@ network is reached only through ``install_git``.
 
 The steps a fetch takes are ``install_steps``'s; an update and a go back are ``install_update``'s. One game id is
 installed once per machine: the same game from the same source (the same repository and folder; the branch may
-differ) is an update, from another source it is refused.
+differ) is an update; from another source it installs only as the user chose (``install_conflict``): Overwrite puts it
+in place of the game they have, Rename beside it as a game of its own.
 
 Every install, update and go back holds the factory reset off from its start to its end
 (``install_steps.holding_off_reset``). Every install of one game id holds that id's lock (``install_locks.id_lock``)
@@ -31,9 +32,10 @@ import tempfile
 from pathlib import Path
 
 from ..system import paths
-from . import game_card, install_check, install_git, install_update, layout, licence, release
+from . import game_card, install_check, install_conflict, install_git, install_update, layout, licence, release
 from . import install_steps as steps
 from .games import Registry
+from .install_conflict import Conflict
 from .install_locks import games_lock, id_lock
 from .install_source import Source
 from .install_steps import InstallError, guard
@@ -41,18 +43,18 @@ from .install_swap import unique_folder
 from .install_updates import remote_tip
 
 MAX_README_CHARS = 64 * 1024
-ALREADY_HAVE = "You already have this game from another source. Remix it to keep both."
 
 
 def inspect(link, *, registry: Registry | None = None, allow_local: bool = False) -> dict:
     """What the link holds now, read from a fetch in a temporary folder outside the games: ``{ok, source, commit,
     title, id, version, format, author, licence, mode, modes, containsCode, rom, cover, readme, problems, warnings,
-    needsBuildConsent, plugins, alreadyInstalled, blocked}`` (``blocked``: why it cannot install at all, the same game
-    from another source, ``ALREADY_HAVE``; else None). ``ok`` false (with ``problems``) when it holds no game this
-    hermretro reads; otherwise ``modes`` says what each install mode would take: ``{game: REPORT, "game+source":
+    needsBuildConsent, plugins, alreadyInstalled, conflict}``. ``ok`` false (with ``problems``) when it holds no game
+    this hermretro reads; otherwise ``modes`` says what each install mode would take: ``{game: REPORT, "game+source":
     REPORT | null}`` (null when it has no source), each ``REPORT`` ``{ok, problems, size}``, so a game whose source
     is broken can still install alone. ``source`` (``{canonical, url, ref, subdir}``) and ``commit`` are what
-    ``install`` is given."""
+    ``install`` is given. ``conflict``, for the same game from another source (else None): ``{holder: {id, title,
+    root}, changes: {game: CHANGES | null, "game+source": CHANGES | null}}``, what Overwrite would do in each mode
+    (``install_conflict.changes``; null for a mode that cannot install)."""
     source = steps.settled(link, allow_local)
     with tempfile.TemporaryDirectory(prefix="hermretro-inspect-") as workspace:
         workspace = Path(workspace)
@@ -68,6 +70,7 @@ def inspect(link, *, registry: Registry | None = None, allow_local: bool = False
         reported = (with_source or alone)[1]
         plugins = with_source[1].get("plugins", []) if with_source else []
         holders = _holders(steps.registry_of(registry), card["id"], source)
+        reviews = {"game": alone, "game+source": with_source}
         return {
             "ok": True,
             "source": source.record(),
@@ -89,10 +92,24 @@ def inspect(link, *, registry: Registry | None = None, allow_local: bool = False
             "needsBuildConsent": project,
             "plugins": plugins,
             "alreadyInstalled": holders,
-            "blocked": {"code": "ALREADY_HAVE", "error": ALREADY_HAVE}
-            if holders and not any(holder["sameSource"] for holder in holders)
-            else None,
+            "conflict": _conflict(holders, reviews, workspace, source, commit),
         }
+
+
+def _conflict(holders: list[dict], reviews: dict, workspace: Path, source, commit: str) -> dict | None:
+    """``inspect``'s ``conflict``: the game the user has from another source, and what Overwrite would do to it in
+    each mode, measured on the payload each review took into ``workspace``."""
+    if not holders or any(holder["sameSource"] for holder in holders):
+        return None
+    holder = holders[0]
+    existing = Path(holder["root"])
+    changes = {
+        mode: install_conflict.preview(existing, workspace / mode, source, commit, review[1], mode)
+        if review is not None and review[0]["ok"]
+        else None
+        for mode, review in reviews.items()
+    }
+    return {"holder": {"id": holder["id"], "title": holder["title"], "root": holder["root"]}, "changes": changes}
 
 
 def _review(folder: Path, game: Path, mode: str) -> tuple[dict, dict]:
@@ -119,6 +136,7 @@ def install(
     workers,
     mode: str | None = None,
     identity: str | None = None,
+    conflict: Conflict | None = None,
     registry: Registry | None = None,
     games_dir: Path | None = None,
     allow_build: bool = False,
@@ -129,9 +147,11 @@ def install(
     the library, as ``mode`` (``game`` or ``game+source``; None: the game's own mode): ``{ok, root, title, mode,
     commit, changed, testBuildDue, testBuild?}``. ``identity``: the game id the user reviewed (another is
     ``CHANGED``). A game already installed from the same source is updated instead (``update``'s answer; in another
-    mode it is ``MODE_DIFFERS``). ``allow_build`` is the user's consent to build a game with its source here
-    (``install_build``): it is then built once (``workers.test_build``) and ``testBuild`` is that build's record or
-    why it did not run. Raises ``InstallError`` and changes nothing when it cannot."""
+    mode it is ``MODE_DIFFERS``); from another source it installs as ``conflict`` chose (``install_conflict``; with
+    none it is ``ALREADY_HAVE``), and Overwrite's answer may carry a ``warning``. ``allow_build`` is the user's consent
+    to build a game with its source here (``install_build``): it is then built once (``workers.test_build``) and
+    ``testBuild`` is that build's record or why it did not run. Raises ``InstallError`` and changes nothing when it
+    cannot (Overwrite aside, once the game it replaces is in the trash)."""
     source = steps.settled(source, allow_local)
     steps.check_params(mode=mode)
     if not install_git.is_commit(commit):
@@ -147,10 +167,8 @@ def install(
             raise InstallError("CHANGED", "The game changed since it was read; read it again.")
         with steps.entered(id_lock(games, identifier)):
             holders = _holders(registry, identifier, source) or _recover_orphan(registry, games, identifier, source)
-            if holders:
-                same = [holder for holder in holders if holder["sameSource"]]
-                if not same:
-                    raise InstallError("ALREADY_HAVE", ALREADY_HAVE, alreadyInstalled=holders)
+            same = [holder for holder in holders if holder["sameSource"]]
+            if same:
                 return update(
                     same[0]["root"],
                     source=source,
@@ -162,16 +180,22 @@ def install(
                     allow_local=allow_local,
                     step=step,
                 )
+            holder = install_conflict.holder_of(conflict, holders) if holders else None
             step("checking")
             game = staging / "game"
             report = steps.payload(folder, game, mode)
             steps.finish(game, source, head, report, report["mode"], allow_build)
+            title, settled = card["title"], {}
+            if holder is not None:
+                title, settled = install_conflict.settle(
+                    game, conflict, holder, registry=registry, games=games, step=step
+                )
             step("installing")
             with games_lock(games):
-                root = guard(lambda: unique_folder(games, card["title"]))
+                root = guard(lambda: unique_folder(games, title))
                 os.rename(game, root)
             registry.upsert(str(root))  # a failure here leaves a folder the next install recovers
-            done = steps.done(root, report["mode"], head, changed=True)
+            done = {**steps.done(root, report["mode"], head, changed=True), **settled}
     finally:
         steps.clean(staging)
     return steps.built(done, workers)
