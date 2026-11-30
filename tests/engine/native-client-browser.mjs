@@ -67,7 +67,8 @@ export function browserWindow(t, url, { page = NATIVE_CAPTURE_PAGE } = {}) {
   };
   const view = new URL(url);
   browser.fetch = async (address, init = {}) => {
-    const target = new URL(address);
+    // A browser resolves an address against the page it is on.
+    const target = new URL(address, url);
     const method = init.method ?? "GET";
     const headers = new Headers(init.headers);
     // A browser's own: a request with a body names the page's origin.

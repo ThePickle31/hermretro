@@ -15,8 +15,8 @@ const FILES = new URL("../../engine/src/web-annotations/", import.meta.url).href
 const ATTRIBUTE_ORDER = (a, b) => (a.name < b.name ? -1 : 1);
 
 /**
- * A window on `page` (a game's, by default) at `url`, its globals in place until the test ends: browserWindow's, a
- * ResizeObserver, `Intl` formatting dates in en-US and UTC, and `decode`, how each image decodes (`decode(image)`
+ * A window on `page` (a game's, by default) at `url`, its globals in place until the test ends: browserWindow's, the
+ * page's location and session storage, a ResizeObserver, `Intl` formatting dates in en-US and UTC, and `decode`, how each image decodes (`decode(image)`
  * returns its promise; by default each one decodes). `browser.keyboard` makes focus a keyboard user's.
  */
 export function playerWindow(t, { url = "https://preview.invalid/game/", page = GAME_PAGE } = {}) {
@@ -62,13 +62,14 @@ export function playerWindow(t, { url = "https://preview.invalid/game/", page = 
       return new DateTimeFormat("en-US", { ...options, timeZone: "UTC" });
     },
   };
-  const saved = new Map(
-    ["ResizeObserver", "Intl"].map((name) => [name, Object.getOwnPropertyDescriptor(globalThis, name)]),
-  );
-  for (const [name, value] of [
+  const globals = [
     ["ResizeObserver", ResizeObserver],
     ["Intl", fixed],
-  ])
+    ["location", window.location],
+    ["sessionStorage", window.sessionStorage],
+  ];
+  const saved = new Map(globals.map(([name]) => [name, Object.getOwnPropertyDescriptor(globalThis, name)]));
+  for (const [name, value] of globals)
     Object.defineProperty(globalThis, name, { value, configurable: true, writable: true });
   t.after(() => {
     for (const [name, descriptor] of saved)
@@ -141,7 +142,7 @@ export function treeReader(document) {
     for (const style of document.head.querySelectorAll("style"))
       shown[`head > style${Object.keys(style.dataset).map((name) => `[${name}]`)}`] = {
         bytes: style.textContent.length,
-        sha256: createHash("sha256").update(style.textContent).digest("hex"),
+        sha256: digest(style.textContent),
       };
     const active = document.activeElement;
     shown.focus = active && active !== document.body ? pathOf(active, label) : "body";
@@ -177,6 +178,9 @@ function describe(element) {
   if (classes?.length) record.classes = classes.join(" ");
   // What jsdom keeps as a property only: an inert element, and a control's state.
   if (element.inert) record.inert = true;
+  // A style sheet by its size and digest: what it says is the module's own.
+  if (element.tagName === "STYLE")
+    return { ...record, bytes: element.textContent.length, sha256: digest(element.textContent) };
   if (!element.children.length) {
     const text = element.textContent.replace(/\s+/g, " ").trim();
     if (text) record.text = text;
@@ -187,6 +191,8 @@ function describe(element) {
   if (comments.length) record.comments = comments;
   return record;
 }
+
+const digest = (text) => createHash("sha256").update(text).digest("hex");
 
 function attributeValue(element, name, value) {
   if (name === "d") return `<path ${createHash("sha256").update(value).digest("hex").slice(0, 12)}>`;
