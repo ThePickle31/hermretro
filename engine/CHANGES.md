@@ -18,6 +18,11 @@ Every change to the engine raises its version, `version` in `package.json` (2.0.
 version first. A note in this file is not a change to the engine. 2.0.0, the first version named `hermretro-engine`,
 holds every change since ModRetro's 1.0.34.
 
+## 2.0.47
+
+- device-capture/linux-helper.js: stop_recording stops only a recording; a stop that arrives after the recording ended
+  (its deadline, or an earlier stop) leaves the restarted preview running instead of disconnecting it
+
 ## 2.0.46
 
 - web-annotations/view-colors.js: a device color that finishes loading while the live view is shown no longer paints
