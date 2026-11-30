@@ -93,7 +93,8 @@ def remember(source: Source, commit: str, folder: Path, card: dict) -> None:
         if os.path.realpath(root) in (os.path.realpath(paths.games_dir()), os.path.realpath(paths.library_dir())):
             return
         with changes_open(), _locked(root, create=True) as directory:
-            _prune(root, directory, reserve=min(MAX_BYTES, MAX_ARCHIVE_BYTES))
+            if not _prune(root, directory, reserve=min(MAX_BYTES, MAX_ARCHIVE_BYTES)):
+                return
             fd = os.open(partial, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600, dir_fd=directory)
             try:
                 with os.fdopen(fd, "wb") as archive:
@@ -308,8 +309,8 @@ def _unlink(directory: int, name: str, *, strict: bool = False) -> bool:
     return True
 
 
-def _prune(root: Path, directory: int, *, reserve: int = 0) -> None:
-    """Clean expired archives and interrupted writes, then make room from oldest to newest."""
+def _prune(root: Path, directory: int, *, reserve: int = 0) -> bool:
+    """Clean expired archives and interrupted writes. Return whether there is room for the requested write."""
     oldest = time.time() - TTL
     now, owner = time.monotonic(), os.getpid()
     with _inventory:
@@ -318,7 +319,19 @@ def _prune(root: Path, directory: int, *, reserve: int = 0) -> None:
             for key, entry in _entries.items()
             if key[0] == root and entry.owner == owner and entry.expires <= now
         }
+    retry = False
+
+    def remove(name: str) -> bool:
+        nonlocal retry
+        try:
+            _unlink(directory, name, strict=True)
+        except OSError:
+            retry = True
+            return False
+        return True
+
     files = []
+    total = count = 0
     for name, info in _archive_entries(directory):
         if (
             name.endswith(".part")
@@ -327,21 +340,34 @@ def _prune(root: Path, directory: int, *, reserve: int = 0) -> None:
             or info.st_mtime <= oldest
             or info.st_size > MAX_ARCHIVE_BYTES
         ):
-            _unlink(directory, name, strict=True)
+            if remove(name):
+                continue
         else:
             files.append((info.st_mtime, name, info.st_size))
-    total = sum(size for _, _, size in files)
+        count += 1
+        if stat.S_ISREG(info.st_mode):
+            total += info.st_size
+
     files.sort()
-    while files and (total + reserve > MAX_BYTES or len(files) + bool(reserve) > MAX_ENTRIES):
-        _, name, size = files.pop(0)
-        _unlink(directory, name, strict=True)
-        total -= size
-    retained = {name for _, name, _ in files}
+    retained = {name: mtime for mtime, name, _ in files}
+    for _, name, size in files:
+        if total + reserve <= MAX_BYTES and count + bool(reserve) <= MAX_ENTRIES:
+            break
+        if remove(name):
+            del retained[name]
+            count -= 1
+            total -= size
     with _inventory:
         for key, entry in list(_entries.items()):
             if entry.owner != owner or entry.expires <= now or (key[0] == root and entry.name not in retained):
                 del _entries[key]
-    _schedule(root, files[0][0] + TTL if files else None)
+    expiry = min(retained.values(), default=None)
+    deadline = expiry + TTL if expiry is not None else None
+    if retry:
+        retry_at = time.time() + _CLEANUP_RETRY
+        deadline = retry_at if deadline is None else min(deadline, retry_at)
+    _schedule(root, deadline)
+    return total + reserve <= MAX_BYTES and count + bool(reserve) <= MAX_ENTRIES
 
 
 def _private_file(info: os.stat_result) -> bool:

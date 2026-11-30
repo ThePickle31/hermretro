@@ -303,6 +303,46 @@ class ReviewStage(Base):
         self.assertTrue(failed.is_set())
         self.assertEqual(self.archives(), [])
 
+    def test_one_refused_expiry_keeps_cleaning_and_counts_toward_capacity(self):
+        names = ("refused", "expired", "current", "new")
+        links = [
+            make_game_repo(self.repos, name=name, identifier=f"{index:032x}")[1] for index, name in enumerate(names)
+        ]
+        before = set()
+        archives = []
+        for link in links[:3]:
+            found = self.inspect(link)
+            [archive] = set(self.archives()) - before
+            archives.append(archive)
+            before.add(archive)
+        refused, expired, current = archives
+        past = time.time() - install_stage.TTL - 1
+        for archive in (refused, expired):
+            os.utime(archive, (past, past))
+
+        unlink = install_stage._unlink
+        entries = install_stage._archive_entries
+
+        def refused_first(directory):
+            return sorted(entries(directory), key=lambda item: item[0] != refused.name)
+
+        def refuse_one(directory, name, **options):
+            if name == refused.name:
+                raise PermissionError(errno.EACCES, "read-only archive")
+            return unlink(directory, name, **options)
+
+        with (
+            mock.patch.object(install_stage, "_archive_entries", side_effect=refused_first),
+            mock.patch.object(install_stage, "_unlink", side_effect=refuse_one),
+        ):
+            with mock.patch.object(install_git, "fetch") as clone:
+                self.confirm(found)
+            clone.assert_not_called()
+            self.assertEqual(set(self.archives()), {refused, current})
+            with mock.patch.object(install_stage, "MAX_ENTRIES", 1):
+                self.inspect(links[3])
+            self.assertEqual(self.archives(), [refused])
+
     def test_startup_sweeps_expired_archives_and_interrupted_writes(self):
         _, link = make_game_repo(self.repos)
         with mock.patch.object(install_stage, "_schedule"):
