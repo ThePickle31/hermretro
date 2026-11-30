@@ -10,20 +10,97 @@ const byId = new Map(BACKGROUNDS.map(background => [background.id, background]))
 /** The browser functions a background runs with (its window's); `isHidden()` is also true while its layer is not
  *  shown. */
 function browserEnv(layer) {
-  const win = layer.ownerDocument.defaultView
+  const doc = layer.ownerDocument
+  const win = doc.defaultView
+  const host = layer.parentElement
 
   return {
     raf: callback => win.requestAnimationFrame(callback),
     caf: id => win.cancelAnimationFrame(id),
     setTimer: (callback, ms) => win.setTimeout(callback, ms),
     clearTimer: id => win.clearTimeout(id),
+    afterPaint: callback => {
+      // The first size notification runs during rendering. A task posted from it gives the page
+      // a paint opportunity before the background builds, without requesting an animation frame.
+      let task = null
+      const watch = new win.ResizeObserver(() => {
+        watch.disconnect()
+        task = win.setTimeout(callback, 0)
+      })
+      watch.observe(host)
+
+      return () => {
+        watch.disconnect()
+        if (task !== null) win.clearTimeout(task)
+      }
+    },
     getStyle: el => win.getComputedStyle(el),
-    isHidden: () => win.document.hidden || layer.hidden,
+    isHidden: () => doc.hidden || layer.hidden,
     motion: win.matchMedia?.('(prefers-reduced-motion: reduce)'),
-    observe: (els, onChange) => {
-      const watch = new win.ResizeObserver(onChange)
-      for (const el of els) watch.observe(el)
-      return () => watch.disconnect()
+    onVisibilityChange: onChange => {
+      const watch = new win.MutationObserver(onChange)
+      watch.observe(layer, { attributes: true, attributeFilter: ['hidden'] })
+      doc.addEventListener('visibilitychange', onChange)
+
+      return () => {
+        watch.disconnect()
+        doc.removeEventListener('visibilitychange', onChange)
+      }
+    },
+    onThemeChange: onChange => {
+      const watch = new win.MutationObserver(onChange)
+      const system = win.matchMedia?.('(prefers-color-scheme: dark)')
+      // An immediate style read may still see the start of a CSS background transition.
+      const settled = event => {
+        if (event.propertyName === 'background-color' && event.target.contains(host)) onChange()
+      }
+      const themeAttrs = ['class', 'data-hermes-theme', 'data-hermes-mode']
+      watch.observe(host, { attributes: true, attributeFilter: themeAttrs })
+      // Hermes can write inline theme styles on ancestors. The host's inline styles belong to its background.
+      for (let el = host.parentElement; el; el = el.parentElement) {
+        watch.observe(el, { attributes: true, attributeFilter: [...themeAttrs, 'style'] })
+      }
+      doc.addEventListener('transitionend', settled)
+      system?.addEventListener('change', onChange)
+
+      return () => {
+        watch.disconnect()
+        doc.removeEventListener('transitionend', settled)
+        system?.removeEventListener('change', onChange)
+      }
+    },
+    observeLayout: (attribute, onChange) => {
+      const selector = `[${attribute}]`
+      const resize = win.ResizeObserver && new win.ResizeObserver(onChange)
+      const markers = new Set()
+      const collect = () => {
+        const current = new Set(host.querySelectorAll(selector))
+        for (const el of markers) {
+          if (current.has(el)) continue
+          resize?.unobserve(el)
+          markers.delete(el)
+        }
+        for (const el of current) {
+          if (markers.has(el)) continue
+          resize?.observe(el)
+          markers.add(el)
+        }
+      }
+      const hasMarker = node => node.matches?.(selector) || node.querySelector?.(selector)
+      const mutations = new win.MutationObserver(records => {
+        if (records.some(record => record.type === 'attributes' || [...record.addedNodes, ...record.removedNodes].some(hasMarker))) {
+          collect()
+          onChange()
+        }
+      })
+      resize?.observe(host)
+      collect()
+      mutations.observe(host, { childList: true, subtree: true, attributes: true, attributeFilter: [attribute] })
+
+      return () => {
+        mutations.disconnect()
+        resize?.disconnect()
+      }
     }
   }
 }
@@ -31,7 +108,7 @@ function browserEnv(layer) {
 function BackgroundSlot({ background, shown }) {
   const ref = useRef(null)
 
-  // started before the first paint, so its first frame is there with the page
+  // Register the layer with the page. Backgrounds can defer expensive drawing until after the form paints.
   useLayoutEffect(() => {
     const layer = ref.current
 
