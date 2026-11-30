@@ -8,7 +8,19 @@ import { boundedPath } from "./schemas.js";
 import { inventoryProjectNormalized } from "../project/project-inventory-pages.js";
 
 export function registerSessionTools(server, context) {
-  const { session, emulator, safely, ready, selectedProject, selectProject, createProject, runRead } = context;
+  const {
+    session,
+    emulator,
+    webPreview,
+    deviceCapture,
+    chromatic,
+    safely,
+    ready,
+    selectedProject,
+    selectProject,
+    createProject,
+    runRead,
+  } = context;
   server.registerTool(
     "session_status",
     {
@@ -33,6 +45,9 @@ export function registerSessionTools(server, context) {
           ...(session.workspaceRoot === undefined ? {} : { workspaceRoot: session.workspaceRoot }),
           selectionGeneration: session.selectionGeneration,
           emulatorActive: emulator.active,
+          webPreviewActive: webPreview.status() !== null,
+          deviceCaptureActive: deviceCapture.busy,
+          deviceOperationActive: chromatic.busy,
           ...(includeIndexStats === true ? { indexStats: session.indexStats() } : {}),
         };
       }),

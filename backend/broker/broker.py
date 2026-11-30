@@ -26,18 +26,26 @@ from pathlib import Path
 from .. import library, setup
 from ..system import paths
 from . import leases
-from .control import ControlMixin
-from .lifecycle import LifecycleMixin, Notices
+from .control import PREVIEW_IDLE_SECONDS, ControlMixin
+from .engine import EngineError
 from .holds import HoldsMixin
 from .installed import InstalledMixin
-from .lane import DEFAULT_CALL_TIMEOUT, Denied, Lane, LaneMixin, canonical_hash
-from .engine import EngineError
+from .lane import (
+    DEFAULT_CALL_TIMEOUT,
+    Denied,
+    Lane,
+    LaneMixin,
+    canonical_hash,
+    confirmed_selection,
+)
+from .lifecycle import LifecycleMixin, Notices
 from .operations_file import scene_apply_arguments
 from .page_flash import PageFlashMixin
 from .selection import SelectionMixin
 
 HARDWARE = frozenset({"device", "setup", "flash", "play", "device_capture"})
 PREPARE = frozenset({"toolchain_prepare"})
+PROJECT_DIAGNOSTICS = frozenset({"session_status", "toolchain_doctor", "toolchain_prepare"})
 SELECTORS = frozenset({"project_select", "project_create", "project_create_blank"})
 PARENT_ONLY = frozenset({"emulator_close", "web_preview_close"}) | SELECTORS | PREPARE | HARDWARE
 
@@ -146,7 +154,8 @@ class Broker(LaneMixin, SelectionMixin, ControlMixin, LifecycleMixin, HoldsMixin
         self.connections_lock = threading.Lock()
         self.last_activity = time.monotonic()
         self.writer_handoff_idle = _env_seconds("HERMRETRO_WRITER_HANDOFF_SECONDS", 45)
-        self.lane_idle = _env_seconds("HERMRETRO_LANE_IDLE_SECONDS", 30 * 60)
+        self.lane_idle = _env_seconds("HERMRETRO_LANE_IDLE_SECONDS", 5 * 60)
+        self.preview_idle = _env_seconds("HERMRETRO_PREVIEW_IDLE_SECONDS", PREVIEW_IDLE_SECONDS)
         self.broker_idle = _env_seconds("HERMRETRO_BROKER_IDLE_SECONDS", 10 * 60)
         # The Games page's Install on Chromatic (op page_flash; page_flash.py).
         self.page_flash_init(paths.device_dir_for(state_dir))
@@ -263,37 +272,96 @@ class Broker(LaneMixin, SelectionMixin, ControlMixin, LifecycleMixin, HoldsMixin
                 "Chromatic hardware tools are turned off. The user can turn them on in "
                 "Settings > Plugins > hermretro (hardware_enabled). Do not retry until they do.",
             )
-        lane = self.lane_for(owner, create=not delegated)
-        if lane is None:
-            raise Denied("NO_PARENT_LANE", "A delegated subagent cannot start Chromatic work for a conversation.")
-        if delegated:
-            task_id = origin.get("task_id") or origin.get("session_id")
-            if tool in PARENT_ONLY:
-                raise Denied(
-                    "PARENT_ONLY", f"A delegated subagent may not call {tool}. Do this from the main conversation."
-                )
-            if kind != "read" and lane.child_leases.get(str(task_id)) != "write":
-                raise Denied(
-                    "LEASE_REQUIRED",
-                    "Delegated subagents can inspect a Chromatic project but not "
-                    "change it or drive its emulator. Do this from the main conversation.",
-                )
+        with self.table_lock:
+            lane = self.lane_for(owner, create=not delegated)
+            if lane is None:
+                raise Denied("NO_PARENT_LANE", "A delegated subagent cannot start Chromatic work for a conversation.")
+            if delegated:
+                task_id = origin.get("task_id") or origin.get("session_id")
+                if tool in PARENT_ONLY:
+                    raise Denied(
+                        "PARENT_ONLY", f"A delegated subagent may not call {tool}. Do this from the main conversation."
+                    )
+                if kind != "read" and lane.child_leases.get(str(task_id)) != "write":
+                    raise Denied(
+                        "LEASE_REQUIRED",
+                        "Delegated subagents can inspect a Chromatic project but not "
+                        "change it or drive its emulator. Do this from the main conversation.",
+                    )
+            lane.inflight += 1
+            lane.diagnostics_inflight += int(tool in PROJECT_DIAGNOSTICS)
+            lane.last_used = time.monotonic()
+        try:
+            if tool == "session_status":
+                with lane.start_lock:
+                    return self._call_reserved(lane, tool, arguments, kind, delegated, origin, policy, request)
+            if tool != "project_select":
+                return self._call_reserved(lane, tool, arguments, kind, delegated, origin, policy, request)
+            with lane.start_lock:
+                previous_engine, confirmed = lane.engine, False
+                try:
+                    answer = self._call_reserved(lane, tool, arguments, kind, delegated, origin, policy, request)
+                    result = answer.get("result") or {}
+                    confirmed = (
+                        answer["ok"]
+                        and not result.get("isError")
+                        and (result.get("structuredContent") or {}).get("success") is not False
+                    )
+                    return answer
+                finally:
+                    if (
+                        not confirmed
+                        and lane.engine is not None
+                        and lane.engine is not previous_engine
+                        and lane.engine.alive()
+                    ):
+                        self.close_lane_engine(lane, "explicit_selection_unconfirmed")
+        finally:
+            with self.table_lock:
+                lane.inflight -= 1
+                lane.diagnostics_inflight -= int(tool in PROJECT_DIAGNOSTICS)
+                lane.last_used = time.monotonic()
+                if lane.inflight == 0:
+                    lane.current_tool = None
+
+    def _call_reserved(
+        self,
+        lane: Lane,
+        tool: str,
+        arguments: dict,
+        kind: str,
+        delegated: bool,
+        origin: dict,
+        policy: dict,
+        request: dict,
+    ) -> dict:
+        """Keep the worker reserved through selection, the call, and any automatic player refresh."""
         session_id = origin.get("session_id")
         if isinstance(session_id, str) and session_id and not delegated and session_id not in lane.sessions_seen:
             lane.sessions_seen.append(session_id)
             del lane.sessions_seen[:-16]
         # A game without its source: its folder, checked on every call (delegated ones too) against the chat's binding.
         lane.rom_workspace = self.rom_only_root(lane)
+        expected_descriptor = None
+        if tool == "project_select" and lane.selected_root:
+            requested = arguments.get("projectPath")
+            relative = isinstance(requested, str) and not os.path.isabs(requested.strip())
+            if relative or lane.selection_pending or lane.engine is None or not lane.engine.alive():
+                expected_descriptor = self.resolve_explicit_descriptor(lane, arguments)
+                arguments = {**arguments, "projectPath": expected_descriptor}
         self.refuse_held(lane, self._selection_target(lane, tool, arguments) if tool in SELECTORS else None)
         if tool in SELECTORS:
-            self.guard_selection(owner, lane, tool, arguments)
+            self.guard_selection(lane.owner, lane, tool, arguments)
 
         self.guard_installed(lane, tool, kind, arguments)
-        with self.table_lock:
-            lane.last_used = time.monotonic()  # before the engine is fetched: see close_lane_if_idle
-        engine = self.ensure_engine(lane)
-        if not delegated and kind in ("read", "project-write", "runtime"):
-            self.select_bound_game(lane, engine)
+        select_bound = not delegated and kind in ("read", "project-write", "runtime")
+        engine = self.ensure_engine(
+            lane,
+            select_bound=select_bound,
+            explicit_selection=tool == "project_select",
+            allow_unselected=tool in PROJECT_DIAGNOSTICS,
+        )
+        if select_bound:
             self.refuse_held(lane, None)  # the game it selects for this conversation may be held
         self.guard_installed(lane, tool, kind, arguments)  # again: the game may only now be selected (or reselected)
         if kind in ("project-write", "runtime"):
@@ -333,9 +401,7 @@ class Broker(LaneMixin, SelectionMixin, ControlMixin, LifecycleMixin, HoldsMixin
             self.trace(event="toolchain_cache_seed", **seeded)
         started = time.time()
         with self.table_lock:
-            lane.inflight += 1
             lane.inflight_writes += int(writes)
-            lane.last_used = time.monotonic()
             if writes:
                 lane.last_write = time.monotonic()
         self.trace(event="dispatch", **base)
@@ -376,7 +442,19 @@ class Broker(LaneMixin, SelectionMixin, ControlMixin, LifecycleMixin, HoldsMixin
                     "error": str(error),
                     "engine_alive": engine.alive(),
                 }
-            if kind == "select" and not result.get("isError"):
+            selection_succeeded = (
+                kind == "select"
+                and not result.get("isError")
+                and (result.get("structuredContent") or {}).get("success") is not False
+            )
+            if selection_succeeded and expected_descriptor:
+                selected = confirmed_selection(result, os.path.dirname(expected_descriptor), expected_descriptor)
+                if selected is None:
+                    self.close_lane_engine(lane, "explicit_selection_unconfirmed")
+                    raise Denied("PROJECT_RESELECT_FAILED", "The worker could not verify the selected project.")
+                self._apply_selection(lane, selected)
+                self.confirm_selection(lane)
+            elif selection_succeeded:
                 try:
                     self._sync_selection(lane)
                 except Exception as error:
@@ -386,19 +464,15 @@ class Broker(LaneMixin, SelectionMixin, ControlMixin, LifecycleMixin, HoldsMixin
                     selected = result.get("structuredContent")
                     if selects_project(tool, arguments) and isinstance(selected, dict) and selected.get("projectRoot"):
                         self._apply_selection(lane, selected)
-            if not result.get("isError"):
+            if not result.get("isError") and (result.get("structuredContent") or {}).get("closed") is not False:
                 lane.note_surface(tool, arguments)
         finally:
             if guard is not None:
                 guard.release()
             with self.table_lock:
-                lane.inflight -= 1
                 lane.inflight_writes -= int(writes)
-                lane.last_used = time.monotonic()
                 if writes:
                     lane.last_write = time.monotonic()
-                if lane.inflight == 0:
-                    lane.current_tool = None
         live_player = (
             tool == "rom_build"
             and policy.get("live_player")
@@ -425,7 +499,7 @@ class Broker(LaneMixin, SelectionMixin, ControlMixin, LifecycleMixin, HoldsMixin
             )
         except Exception as error:  # display bookkeeping must never fail a call
             self.trace(event="activity_record_failed", error=str(error)[:200])
-        if kind == "select" and not result.get("isError"):
+        if selection_succeeded:
             self.confirm_selection(lane)  # the root really opened is this chat's own game (or the library's none)
         player = None
         if live_player:
