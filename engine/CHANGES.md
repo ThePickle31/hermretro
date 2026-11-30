@@ -22,6 +22,7 @@ holds every change since ModRetro's 1.0.34.
 
 - session and preview: protect live emulator, capture and browser activity when a broker evicts idle workers
 - preview: require authorized browser activity and settle idle recording views before eviction
+- preview: retire stale managed recording views after their matching terminal journal receipt
 
 ## 2.0.44
 

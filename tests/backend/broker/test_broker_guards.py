@@ -13,6 +13,7 @@ from tests.backend.broker.bare import bare_broker  # noqa: E402 - the repository
 from backend.broker.broker import Denied, Lane  # noqa: E402 - the repository root goes on sys.path first
 from backend.broker.engine import EngineError  # noqa: E402 - the repository root goes on sys.path first
 from backend.broker.lane import canonical_hash  # noqa: E402 - the repository root goes on sys.path first
+from tests.support import isolated_home  # noqa: E402 - the repository root goes on sys.path first
 
 
 class FakeEngine:
@@ -34,6 +35,9 @@ class FakeEngine:
     def call_tool(self, tool, arguments, timeout=None, *, meta=None):
         if tool == "web_preview_close":
             return {"structuredContent": {"idleClosed": meta == {"hermretro/idle-only": True}}}
+        if tool == "project_select":
+            descriptor = Path(arguments["projectPath"])
+            return {"structuredContent": {"projectRoot": str(descriptor.parent), "projectPath": str(descriptor)}}
         return {"structuredContent": self.status}
 
 
@@ -200,9 +204,12 @@ class IdleClose(unittest.TestCase):
         broker.last_activity = time.monotonic() - 900
         broker.install_busy = lambda: False
         broker.tools = broker.read_only = {"session_status"}
-        parent = lane(broker, "parent")
+        root = isolated_home(self).base.resolve()  # macOS has a link from /var to /private/var
+        descriptor = root / "second.gbsproj"
+        descriptor.touch()
+        parent = lane(broker, "parent", str(root))
         parent.engine, parent.last_used = FakeEngine(), broker.last_activity
-        parent.selected_project_path = "/games/one/second.gbsproj"
+        parent.selected_project_path = str(descriptor)
 
         broker.housekeeping()
         self.assertTrue(parent.engine.closed)

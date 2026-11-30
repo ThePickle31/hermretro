@@ -292,7 +292,6 @@ class LaneMixin:
             if canonical_hash(live) != self.pinned_hash:
                 engine.close()
                 raise Denied("ENGINE_PIN_MISMATCH", "Live engine contracts differ from the pinned baseline.")
-            lane.engine = engine
             lane.generation += 1
             lane.recording_until = 0.0
             lane.preview_url = None
@@ -304,30 +303,49 @@ class LaneMixin:
                 ready_seconds=round(engine.ready_seconds or 0, 3),
             )
             if restarted and lane.selected_project_path:
-                # The previous worker is gone, and with it the emulator, preview and held input.
-                # Source selection is rebuildable from disk, so restore that and say what was lost; never a game
-                # this chat no longer owns (Stop editing, or another chat's).
-                try:
-                    owned = self.ownership_refusal(lane) is None
-                except Exception:
-                    owned = False
-                result = (
-                    engine.call_tool("project_select", {"projectPath": lane.selected_project_path}, timeout=120)
-                    if owned
-                    else {"isError": True}
-                )
-                restored = not result.get("isError")
-                if not restored:
-                    self._release_root(lane)
-                    lane.selected_root = lane.selected_project_path = None
-                notice = (
-                    "The engine worker for this conversation was restarted. "
-                    + ("The project selection was restored. " if restored else "The project is no longer selected. ")
-                    + "Any running emulator, browser preview and held buttons were reset; start them again if needed."
-                )
-                lane.pending_notice = f"{lane.pending_notice} {notice}" if lane.pending_notice else notice
-                self.trace(event="worker_reselected", owner_key=lane.key, restored=restored)
+                self._restore_selection(lane, engine, lane.selected_project_path)
+            lane.engine = engine
             return engine
+
+    def _restore_selection(self, lane: Lane, engine: EngineProcess, descriptor: str) -> None:
+        # An exact project selection uses the canonical descriptor's own directory as its root.
+        root = lane.selected_root
+        try:
+            authorized = (
+                os.path.dirname(descriptor) == root
+                and os.path.realpath(descriptor, strict=True) == descriptor
+                and self.ownership_refusal(lane) is None
+            )
+        except Exception:  # an unreadable path or library cannot authorize a restoration
+            authorized = False
+        restored = False
+        if authorized:
+            try:
+                result = engine.call_tool("project_select", {"projectPath": descriptor}, timeout=120)
+            except (EngineError, OSError):
+                result = None
+            selected = (
+                result.get("structuredContent") if isinstance(result, dict) and not result.get("isError") else None
+            )
+            restored = (
+                isinstance(selected, dict)
+                and selected.get("success") is not False
+                and selected.get("projectRoot") == root
+                and selected.get("projectPath") == descriptor
+            )
+        if not restored:
+            self._release_root(lane)
+            lane.selected_root = lane.selected_project_path = None
+        notice = (
+            "The engine worker for this conversation was restarted. "
+            + ("The project selection was restored. " if restored else "The project is no longer selected. ")
+            + "Any running emulator, browser preview and held buttons were reset; start them again if needed."
+        )
+        lane.pending_notice = f"{lane.pending_notice} {notice}" if lane.pending_notice else notice
+        self.trace(event="worker_reselected", owner_key=lane.key, restored=restored)
+        if authorized and not restored:
+            engine.close()
+            raise Denied("PROJECT_RESELECT_FAILED", "The worker could not verify the previous project. Try again.")
 
     def close_lane_engine(self, lane: Lane, reason: str) -> None:
         """Close the worker with start_lock held. Keep its selection for restart unless the caller clears it."""

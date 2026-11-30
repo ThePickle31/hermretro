@@ -3,7 +3,7 @@
 // follows them. tests/repo/test_engine_served_files.py checks the lists and the template; this checks the page itself.
 import assert from "node:assert/strict";
 import { createHash, randomUUID } from "node:crypto";
-import { cp, mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, readFile, realpath, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
@@ -11,6 +11,7 @@ import test from "node:test";
 import * as acorn from "acorn";
 
 import { WebPreviewService } from "../../engine/src/preview/web-preview.js";
+import { PreviewRecordingBroker } from "../../engine/src/preview/web-preview-recording.js";
 import { copyStarter } from "./support.mjs";
 
 const REPO = new URL("../../", import.meta.url);
@@ -140,4 +141,41 @@ test("idle close protects live work and discards only settled stale recording vi
   elapsed += 121_000;
   assert.equal(await service.stopIfIdle(), true, "a stale settled view cannot acknowledge closure");
   assert.equal(service.status(), null);
+});
+
+test("a stale managed recording view needs its own terminal journal receipt", async (t) => {
+  const project = await copyStarter(t);
+  const recording = new PreviewRecordingBroker(await realpath(path.dirname(project)));
+  t.after(() => recording.dispose());
+  const viewId = randomUUID();
+  const idle = { generation: 1, available: true, visible: true, owner: null, phase: "idle", pending: false };
+  recording.poll(viewId, idle);
+  const job = await recording.start(
+    {
+      listenerId: "a".repeat(32),
+      viewId,
+      romSha256: "b".repeat(64),
+      runtimeSha256: "c".repeat(64),
+      sourceRevision: "d".repeat(64),
+      recordingGeneration: idle.generation,
+    },
+    1000,
+  );
+  assert.equal(recording.poll(viewId, idle).start.id, job.id);
+  const terminal = {
+    ...idle,
+    owner: "mcp",
+    phase: "failed",
+    recordingId: job.id,
+    stopped: true,
+    released: true,
+  };
+  recording.poll(viewId, terminal);
+  assert.equal(recording.forgetIdleViews(), false, "the browser status alone cannot settle the recording");
+  assert.equal((await recording.read(job.id)).phase, "failed");
+  const otherView = randomUUID();
+  recording.poll(otherView, terminal);
+  assert.equal(recording.forgetIdleViews(), false, "the receipt applies only to its own view");
+  recording.poll(otherView, idle);
+  assert.equal(recording.forgetIdleViews(), true);
 });

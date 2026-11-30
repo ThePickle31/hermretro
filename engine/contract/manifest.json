@@ -5,7 +5,7 @@
  "distribution_directory_name": "engine",
  "file_count": 421,
  "symlink_count": 0,
- "total_bytes": 32348488,
+ "total_bytes": 32349484,
  "suffix_counts": {
   ".js": 235,
   ".md": 60,
@@ -26,7 +26,7 @@
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "85bee9b8e983de7002ee5d300abb260600323d446f38a595f178f7b678974e2e",
+ "aggregate_sha256": "b2e11ea41fd2af8f981b8c8df318319104e5f0b7f8339360f487a361fe69b7a3",
  "entries": [
   {
    "path": "LICENSE",
@@ -115,9 +115,9 @@
   {
    "path": "dist/server.js",
    "type": "file",
-   "size": 2646144,
+   "size": 2646640,
    "mode": "0o644",
-   "sha256": "eb806cbd1e9f04ddf162c345c35e1a6e6d94e198e7e8981d86adb582e98eeb05"
+   "sha256": "a787939264cd2c407e87f7633557c8ebd230a7e4f6275c723e9845139f2091e4"
   },
   {
    "path": "docs/agent-guide.md",
@@ -2257,9 +2257,9 @@
   {
    "path": "src/preview/web-preview-recording.js",
    "type": "file",
-   "size": 19075,
+   "size": 19575,
    "mode": "0o644",
-   "sha256": "93c8c827dab2a91af89c97e2c677d45b99556a2047ccffee43c8e8d995a0802e"
+   "sha256": "9193a7ac3856fea64ede00a3049e7d547b7e9442b53c5aa97ee425610aa1321a"
   },
   {
    "path": "src/preview/web-preview-router.js",

@@ -29,8 +29,17 @@ class Engine(EngineStub):
         self.closed, self.selects = False, selects
 
     def call_tool(self, tool, arguments, timeout=None):
-        if tool == "project_select" and self.selects is not None:
-            self.root = self.selects
+        if tool == "project_select":
+            if self.selects is not None:
+                self.root = self.selects
+            self.calls.append((tool, arguments))
+            return {
+                "structuredContent": {
+                    "success": True,
+                    "projectRoot": str(self.root),
+                    "projectPath": str(games.project_file(self.root)),
+                }
+            }
         return super().call_tool(tool, arguments, timeout)
 
     def list_tools(self):
@@ -103,6 +112,34 @@ class Ownership(unittest.TestCase):
         self.broker.ensure_engine(lane)
         self.assertEqual(fresh.calls[0][0], "project_select")
         self.assertIn("restored", lane.pending_notice)
+
+    def test_a_restarted_worker_refuses_a_saved_descriptor_outside_the_original_root(self):
+        lane = self.lane("st-frog", self.frog)
+        lane.engine.closed = True
+        other = make_project(self.base, "Second")
+        lane.selected_project_path = str(games.project_file(other))
+        fresh = Engine(self.frog)
+        self.broker.new_engine = lambda _name, _workspace=None: fresh
+        self.broker.pinned_hash = canonical_hash([])
+
+        self.broker.ensure_engine(lane)
+        self.assertEqual(fresh.calls, [])
+        self.assertIsNone(lane.selected_root)
+
+    def test_a_restarted_worker_is_discarded_if_it_reported_a_different_project(self):
+        lane = self.lane("st-frog", self.frog)
+        previous = lane.engine
+        previous.closed = True
+        fresh = Engine(self.frog, selects=make_project(self.base, "Second"))
+        self.broker.new_engine = lambda _name, _workspace=None: fresh
+        self.broker.pinned_hash = canonical_hash([])
+
+        with self.assertRaises(Denied) as refused:
+            self.broker.ensure_engine(lane)
+        self.assertEqual(refused.exception.code, "PROJECT_RESELECT_FAILED")
+        self.assertTrue(fresh.closed)
+        self.assertIs(lane.engine, previous)
+        self.assertIsNone(lane.selected_root)
 
     def test_a_chat_that_lost_the_race_to_claim_a_project_has_it_closed_again(self):
         loose = make_project(self.base / "elsewhere", "Loose")

@@ -50899,6 +50899,7 @@ var RecordingJournal = class {
 // src/preview/web-preview-recording.js
 var errorText = (error2) => (error2 instanceof Error ? error2.message : String(error2)).slice(0, 512);
 var idleView = (status) => status.owner === null && status.phase === "idle" && !status.pending && !status.recordingId && !status.closeEpoch;
+var settledView = ({ status, settled }) => settled !== void 0 && status.owner === "mcp" && status.recordingId === settled.id && status.generation === settled.generation && status.phase === settled.phase && status.stopped && status.released && !status.pending && !status.closeEpoch;
 var PreviewRecordingBroker = class {
   now;
   cartridgeType;
@@ -50946,7 +50947,8 @@ var PreviewRecordingBroker = class {
     return this.busy || !!this.closeState;
   }
   forgetIdleViews() {
-    if (this.active || [...this.views.values()].some(({ status }) => !idleView(status))) return false;
+    if (this.active || [...this.views.values()].some((view) => !idleView(view.status) && !settledView(view)))
+      return false;
     this.views.clear();
     return true;
   }
@@ -51206,7 +51208,10 @@ var PreviewRecordingBroker = class {
     try {
       await this.persist();
       if (this.journalFailed || this.job?.phase === "unknown") throw new Error("Recording journal remains UNKNOWN.");
-      await this.journal.release(this.job.id);
+      const { id: id3, phase, binding } = this.job;
+      await this.journal.release(id3);
+      const view = this.views.get(binding.viewId);
+      if (view) view.settled = { id: id3, phase, generation: binding.recordingGeneration };
       this.completed = true;
     } catch (error2) {
       if (this.job) {
