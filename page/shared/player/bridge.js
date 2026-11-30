@@ -64,7 +64,7 @@ export function usePlayerBridge({ ctx, frameRef, visible, onAnnotate = null, sco
   // Keys sent down to the game, by key: their keyup always follows, so no key stays held in the game.
   const held = useRef(new Map())
 
-  latest.current = { onAnnotate }
+  latest.current = { onAnnotate, visible }
 
   const post = useCallback(message => {
     try {
@@ -75,6 +75,7 @@ export function usePlayerBridge({ ctx, frameRef, visible, onAnnotate = null, sco
   }, [])
 
   const send = useCallback((type, payload = {}) => post({ cs: TO_FRAME, ...payload, type }), [])
+  const syncVisibility = useCallback(() => send(latest.current.visible ? CMD.RELEASE : CMD.HOLD), [])
 
   // The app's colours. Sent with every report of the player's state, so a frame that just loaded (its
   // first report) gets them too; a theme repaint sends them only when they changed (Hermes also rewrites the
@@ -97,11 +98,19 @@ export function usePlayerBridge({ ctx, frameRef, visible, onAnnotate = null, sco
     held.current.clear()
   }, [])
 
-  useEffect(() => {
+  const resetFrame = useCallback(() => {
     setState(IDLE)
     setMarks([])
     held.current.clear()
-  }, [frameKey])
+
+    for (const resolve of replies.current.values()) {
+      resolve()
+    }
+
+    replies.current.clear()
+  }, [])
+
+  useEffect(resetFrame, [frameKey, resetFrame])
 
   useEffect(() => {
     if (!scopeRef) {
@@ -131,7 +140,7 @@ export function usePlayerBridge({ ctx, frameRef, visible, onAnnotate = null, sco
       new Promise(resolve => {
         const id = ++sequence.current
 
-        replies.current.set(id, resolve)
+        replies.current.set(id, (value = fallback) => resolve(value))
         send(type, { id })
         ctx.setTimeout(() => {
           if (replies.current.has(id)) {
@@ -154,6 +163,10 @@ export function usePlayerBridge({ ctx, frameRef, visible, onAnnotate = null, sco
     }
 
     const handlers = {
+      [FROM_FRAME.LISTENING]: () => {
+        resetFrame()
+        syncVisibility()
+      },
       [FROM_FRAME.FOCUS]: data => setFocused(Boolean(data.value)),
       [FROM_FRAME.SNAP]: data => answer(data.id, cleanImage(data.url)),
       [FROM_FRAME.STATE]: data => {
@@ -237,14 +250,7 @@ export function usePlayerBridge({ ctx, frameRef, visible, onAnnotate = null, sco
   }, [])
 
   // Leaving the page pauses the game and its sound; coming back resumes it (the frame stays loaded).
-  const shown = useRef(visible)
-
-  useEffect(() => {
-    if (shown.current !== visible) {
-      shown.current = visible
-      send(visible ? CMD.RELEASE : CMD.HOLD)
-    }
-  }, [visible])
+  useEffect(syncVisibility, [visible, frameKey])
 
   const press = useCallback(action => send(CMD.PRESS, { action }), [])
   const snap = useCallback(() => ask(CMD.SNAP, ''), [])

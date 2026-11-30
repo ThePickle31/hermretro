@@ -401,13 +401,19 @@ export function StudioPage({ ctx }) {
   const currentSha = playableSha(buildStatus.isError ? shelfBuild : current)
   const rebuilt = Boolean(pageLive && loadedSha && currentSha && loadedSha !== currentSha && dismissed !== currentSha)
 
-  const bridge = usePlayerBridge({ ctx, frameRef, onAnnotate: data => annotateGame(ctx, game, data), visible: onEmulator && running && pageLive })
+  const showPlayerStage = running && !onboardScreen && (emuOpened || onEmulator)
+  const playerVisible = showPlayerStage && pageLive && onEmulator
+  const frameKey = showPlayerStage && pageLive && game && player.data?.url && !player.isError && !player.data.error
+    ? `${game.id}:${emu.reload}:${player.data.url}`
+    : null
+  const bridge = usePlayerBridge({ ctx, frameKey, frameRef, onAnnotate: data => annotateGame(ctx, game, data), visible: playerVisible })
   const ask = () => askAboutGame(ctx, game, bridge.snap)
 
   const artwork = targetedImage ? current : shelfSettled && !unavailable ? picked : null
   const image = useGameImage(artwork, onEmulator && pageLive)
   const thumbnailGame = onEmulator && pageLive && artwork?.id === game?.id && image && !image.thumb ? artwork?.id : null
-  const onFrameLoad = useTitleScreen(ctx, frameRef, thumbnailGame, bridge.snap)
+  const playing = playerVisible && bridge.frame.ready && !bridge.frame.paused
+  const onFrameLoad = useTitleScreen({ ctx, frameKey, frameRef, gameId: thumbnailGame, playing, snap: bridge.snap })
 
   const play = id => {
     setEmu(current => ({ id, reload: current.reload }))
@@ -503,9 +509,9 @@ export function StudioPage({ ctx }) {
   // The player stays mounted (hidden and paused) while another page is shown, so the game is not reloaded.
   // Beside the chat instead: the Emulator page says so; other pages drop the hidden frame.
   const stage =
-    running && !onboardScreen && (emuOpened || onEmulator)
+    showPlayerStage
       ? pageLive
-        ? jsx(PlayerStage, { ctx, frameKey: `${game?.id ?? 'none'}:${emu.reload}`, frameRef, game, gameError, onLoad: onFrameLoad, player, stageRef, visible: onEmulator }, 'player')
+        ? jsx(PlayerStage, { ctx, frameKey, frameRef, game, gameError, onLoad: onFrameLoad, player, stageRef, visible: playerVisible }, 'player')
         : onEmulator
           ? jsx(PlayerAway, { onBring: () => claimLive('page'), where: 'Playing beside the chat' }, 'player')
           : null
