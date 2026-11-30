@@ -31,6 +31,7 @@ from . import skins
 from .assets import (
     ANNOTATION_FILE,
     ANNOTATION_VERSION,
+    ASSET_VERSION_PARAM,
     IMMUTABLE,
     REVALIDATE,
     WEB_ASSET,
@@ -427,7 +428,7 @@ class _Handler(BaseHTTPRequestHandler):
         if target is None:
             return self._text(404, "Not found.")
         if WEB_ASSET.fullmatch(rel):
-            versions = parse_qs(urlsplit(self.path).query, keep_blank_values=True).get("v", [])
+            versions = parse_qs(urlsplit(self.path).query, keep_blank_values=True).get(ASSET_VERSION_PARAM, [])
             if versions and (len(versions) != 1 or not re.fullmatch(r"[a-f0-9]{64}", versions[0])):
                 return self._text(404, "Not found.")
             return self._asset_file(target, versions[0] if versions else None)

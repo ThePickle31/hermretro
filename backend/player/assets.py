@@ -7,6 +7,7 @@ from pathlib import Path
 
 IMMUTABLE = "private, max-age=31536000, immutable"
 REVALIDATE = "private, no-cache"
+ASSET_VERSION_PARAM = "hermretro_asset_sha256"
 MAX_ASSET_BYTES = 8 * 1024 * 1024  # Larger files stay on the server's streaming route.
 ANNOTATION_FILE = re.compile(r"[a-z0-9-]+\.js(?:\.map)?")
 ANNOTATION_VERSION = re.compile(r"v-([a-f0-9]{64})/(.+)")
@@ -53,7 +54,7 @@ def version_web_assets(html: str, web: Path) -> str:
             body = read_asset(target)
         except OSError:
             return match[0]
-        return match[0] if body is None else f"{attr}{quote}{url}?v={digest(body)}{quote}"
+        return match[0] if body is None else f"{attr}{quote}{url}?{ASSET_VERSION_PARAM}={digest(body)}{quote}"
 
     return WEB_ASSET_ATTRIBUTE.sub(version, html)
 

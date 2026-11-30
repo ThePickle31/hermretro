@@ -214,7 +214,7 @@ def frame_document(build: dict, capture_generation: str, annotation_path: str) -
     """The game's own ``index.html`` with the shim, the engine bootstrap and the player modules."""
     html = version_web_assets((build["web"] / "index.html").read_text(encoding="utf-8"), build["web"])
     player = re.search(
-        r"<script\b[^>]*\bsrc=([\"'])(?:\./)?js/script\.js(?:\?v=[a-f0-9]{64})?\1[^>]*>\s*</script>", html, re.I
+        r"<script\b[^>]*\bsrc\s*=\s*([\"'])(?:\./)?js/script\.js(?:\?[^\"'<>]*)?\1[^>]*>\s*</script>", html, re.I
     )
     if not player:
         raise PlayerError("This web build does not use the official GB Studio browser player.")

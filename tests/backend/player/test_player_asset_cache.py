@@ -30,7 +30,12 @@ class PlayerAssetCache(unittest.TestCase):
         return body.decode()
 
     def asset_url(self, base, name):
-        return base + re.search(rf'"(?:\./)?([^" ]*{re.escape(name)}(?:\?v=[a-f0-9]{{64}})?)"', self.document(base))[1]
+        return (
+            base
+            + re.search(
+                rf'"(?:\./)?([^" ]*{re.escape(name)}(?:\?hermretro_asset_sha256=[a-f0-9]{{64}})?)"', self.document(base)
+            )[1]
+        )
 
     def cached(self, url, policy):
         status, headers, body = fetch(url)
@@ -67,6 +72,17 @@ class PlayerAssetCache(unittest.TestCase):
             self.assertEqual(css, self.base + "css/style.css")
             status, headers, received = fetch(css)
             self.assertEqual((status, headers["Cache-Control"], received), (200, "no-store", body))
+
+    def test_custom_export_query_strings_keep_their_validator_route(self):
+        index = self.web / "index.html"
+        html = index.read_text().replace('src="js/binjgb.js"', 'src="js/binjgb.js?v=1"')
+        index.write_text(html.replace('src="js/script.js"', 'src="js/script.js?v=custom"'))
+        (self.web / "js/binjgb.js").write_bytes(b"// binjgb factory")
+        html = self.document(self.base)
+        for rel in ("js/binjgb.js?v=1", "js/script.js?v=custom"):
+            self.assertIn(f'src="{rel}"', html)
+            self.cached(self.base + rel, "private, no-cache")
+        self.assertEqual(fetch(self.base + "js/binjgb.js?hermretro_asset_sha256=1")[0], 404)
 
     def test_a_new_annotation_module_gets_a_new_graph_url(self):
         modules = self.home.base / "annotations"

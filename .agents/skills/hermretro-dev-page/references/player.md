@@ -123,6 +123,7 @@ device: { hardwareEnabled } }`. The result omits shelf images, card data and sou
 
 ### `game_thumb` → store a title screen
 Params `{ "id": "…", "png": "data:image/png;base64,…" }` (≤ 64 KB). Saves `state_dir/thumbs/<id>.png`; `games` returns it from then on. Result `{ "ok": true }`.
+The Studio captures from the current Emulator frame after it loads and reports that it is playing. A hidden or paused frame waits until it is visible and playing again, and a new frame gets its own capture attempts.
 
 ### `player` → open the real player for a game
 Params `{ "id": "…" }`. Result `{ "url": "http://127.0.0.1:<port>/<token>/<id>/index.html", "romSha256": "…", "title": "…", "skins": [{ "id", "name", "swatch" }], "skin": "…" }` (`skins`: bundled and personal skins for the inline player's finish menu; `<hermretro home>/skins/<id>/` takes precedence over the same bundled ID; `skin`: the one a player starts in) or `{ "error": "…" }` (no web export → message telling the user to build it from chat).
@@ -140,7 +141,7 @@ The backend runs one loopback HTTP server (stdlib `ThreadingHTTPServer`, `127.0.
   The engine's `metadata` (`engine/src/web-annotations/recording.js`): a screenshot's `{schemaVersion, source, status, mimeType, bytes, width, height, captureRequested, encodedAt}`; a video's `{schemaVersion, source, mimeType, status (complete or partial), error, bytes, width, height}` plus timing (`startRequested`, `stopEvent`, `elapsedMs`, `chunks`…) and audio fields; both get `game` (the build identity). A recording the agent started also carries `managed: {recordingId, requestedDurationMs, observedDurationMs, stopReason}` (`recording-controller.js` `metadata()`) and `x-codex-recording-*` headers, which this server ignores; the plugin stores `metadata` as sent.
 - `codex-states` GET → `{ "states": [] }` (not wired yet).
 - `codex-device` POST → `{generation, devices: [], rom:{sha256}, available:false, blocked:false, detecting:false}`. Installing from inside the player stays off: the Studio's own Install on Chromatic is a page button with hermretro's own confirm dialog (`device_install`, which only the page reaches). Do not proxy flashing here.
-- Asset caching is private. The versioned modules, content-addressed WASM, and local CSS and scripts with `?v=<sha256>` in the frame can be cached as immutable. ROMs, configuration, skin art and unversioned runtime assets revalidate with ETags. Large files stream with `no-store`, which also applies to the frame document, APIs, captures and errors.
+- Asset caching is private. The versioned modules, content-addressed WASM, and local CSS and scripts with `?hermretro_asset_sha256=<sha256>` in the frame can be cached as immutable. ROMs, configuration, skin art and unversioned runtime assets revalidate with ETags. Large files stream with `no-store`, which also applies to the frame document, APIs, captures and errors.
 - Every response allows the frame's opaque origin (`Access-Control-Allow-Origin: *`), with `X-Content-Type-Options: nosniff` and the correct MIME type. Default device colour: the shim seeds `localStorage['codex-gb-studio:device-color:v1']` with the first skin unless the page passes a valid `?color=`.
 
 ### `presentations` → games the agent presented
