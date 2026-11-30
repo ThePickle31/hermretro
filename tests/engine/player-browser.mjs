@@ -107,23 +107,25 @@ export function steps(matches) {
 /**
  * What `document` shows: each element of the body by a name made from its place (its tag, id, first class and, for
  * a control, the action, finish or state it names, with a number when siblings share that name; an element with an id
- * is named from there), the head's styles, and the element with focus. `changes()` gives what changed since it was last called.
+ * is named from there), the head's styles, and the element with focus. `normalize` is given each attribute's value and
+ * each text, for what a test leaves out (a time, a blob's address). `changes()` gives what changed since it was last
+ * called.
  */
-export function treeReader(document) {
+export function treeReader(document, { normalize = (value) => value } = {}) {
   let last = {};
   const read = () => {
     const shown = {};
     // An element with an id is named by it alone, and the elements inside it from there.
     const visit = (element, parent) => {
       const key = element.id || !parent ? label(element) : `${parent} > ${label(element)}`;
-      shown[key] = describe(element);
+      shown[key] = describe(element, normalize);
       for (const child of element.children) visit(child, key);
     };
     const placed = new Map();
     const label = (element) => {
       if (placed.has(element)) return placed.get(element);
       let name = element.tagName.toLowerCase();
-      if (element.id) name += `#${element.id.replace(/^cgv-tooltip-\d+$/, "cgv-tooltip")}`;
+      if (element.id) name += `#${counted(element.id)}`;
       const className = element.tagName === "BODY" ? "" : element.getAttribute("class")?.split(/\s+/)[0];
       if (className) name += `.${className}`;
       // A control by what it does: its action, the finish it shows, the state it opens.
@@ -168,12 +170,12 @@ function pathOf(element, label) {
   return names.join(" > ");
 }
 
-function describe(element) {
+function describe(element, normalize) {
   const record = {};
   const attributes = Array.from(element.attributes)
     .filter((attribute) => !["id", "class"].includes(attribute.name))
     .sort(ATTRIBUTE_ORDER);
-  for (const { name, value } of attributes) record[name] = attributeValue(element, name, value);
+  for (const { name, value } of attributes) record[name] = normalize(attributeValue(name, value));
   const classes = element.getAttribute("class")?.split(/\s+/).slice(1).filter(Boolean);
   if (classes?.length) record.classes = classes.join(" ");
   // What jsdom keeps as a property only: an inert element, and a control's state.
@@ -183,7 +185,7 @@ function describe(element) {
     return { ...record, bytes: element.textContent.length, sha256: digest(element.textContent) };
   if (!element.children.length) {
     const text = element.textContent.replace(/\s+/g, " ").trim();
-    if (text) record.text = text;
+    if (text) record.text = normalize(text);
   }
   const comments = Array.from(element.childNodes)
     .filter((node) => node.nodeType === node.COMMENT_NODE)
@@ -194,12 +196,17 @@ function describe(element) {
 
 const digest = (text) => createHash("sha256").update(text).digest("hex");
 
-function attributeValue(element, name, value) {
+function attributeValue(name, value) {
   if (name === "d") return `<path ${createHash("sha256").update(value).digest("hex").slice(0, 12)}>`;
   if (name === "src") return relative(value);
-  if (name === "aria-describedby") return value.replace(/cgv-tooltip-\d+/g, "cgv-tooltip");
+  if (["aria-describedby", "aria-labelledby"].includes(name)) return value.split(" ").map(counted).join(" ");
   return value;
 }
+
+// A tooltip's and an error dialog's ids count every one made in this run of the tests (which tests ran before decides
+// them): which one it is is not read.
+const counted = (id) =>
+  id.replace(/^cgv-tooltip-\d+$/, "cgv-tooltip").replace(/^cgv-preview-error-\d+-/, "cgv-preview-error-");
 
 /** A file of the player's own by its name in that folder; any other address as it is. */
 function relative(address) {
