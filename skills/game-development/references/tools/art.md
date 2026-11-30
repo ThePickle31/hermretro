@@ -213,7 +213,9 @@ hardware budgets they use. These are estimates from the files, not what the comp
 ## `chromatic_graphics_preview_scene`
 
 Writes a scene's background in its assigned palette colours as a PNG, or a labelled sheet of up to 16 scenes.
-Actors, UI, camera and gameplay are not shown.
+A background with automatic colours is drawn in its own colours as the hardware holds them (`confidence:
+"automatic-color-projection"`), or marked `limited` with the reason when its tiles do not fit the palettes, since
+GB Studio then substitutes the closest colours. Actors, UI, camera and gameplay are not shown.
 
 - **Inputs:** `sceneId`, or `sceneIds` (1 to 16 distinct) with `columns` 1 to 8. `outputPath`: a new project PNG.
   `displayMode`: `color` or `mono`. `colorCorrection: "chromatic"`: as the player shows it. `magnification` 1 to 4

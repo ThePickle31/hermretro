@@ -17,7 +17,8 @@ function isWithinRoot(root, candidate) {
 function asHex(red, green, blue) {
   return `#${red.toString(16).padStart(2, "0")}${green.toString(16).padStart(2, "0")}${blue.toString(16).padStart(2, "0")}`;
 }
-function quantizeChannel(channel) {
+/** An 8-bit channel as the Game Boy Color holds it: five bits, read back to eight. */
+export function quantizeChannel(channel) {
   return Math.round((Math.round((channel * 31) / 255) * 255) / 31);
 }
 const FIXED_SOURCE_SHADES = ["#071821", "#306850", "#86c06c", "#e0f8cf"];
