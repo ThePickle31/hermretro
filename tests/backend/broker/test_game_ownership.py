@@ -283,6 +283,27 @@ class Ownership(unittest.TestCase):
         self.assertEqual(lane.engine.calls, [("project_select", {"projectPath": str(canonical)})])
         self.assertEqual(lane.selected_project_path, str(canonical))
 
+    def test_status_holds_the_selection_lock_while_reading_the_project(self):
+        lane = self.lane("st-frog", self.frog)
+        self.broker.tools.add("session_status")
+        self.broker.read_only |= {"session_status"}
+        original = lane.engine.call_tool
+
+        def can_select():
+            if not lane.start_lock.acquire(blocking=False):
+                return False
+            lane.start_lock.release()
+            return True
+
+        with ThreadPoolExecutor(max_workers=1) as executor:
+
+            def status(tool, arguments, timeout=None):
+                self.assertFalse(executor.submit(can_select).result(timeout=5))
+                return original(tool, arguments, timeout)
+
+            with mock.patch.object(lane.engine, "call_tool", side_effect=status):
+                self.assertTrue(self.call("st-frog", "session_status")["ok"])
+
     def test_diagnostics_run_concurrently_without_replacing_the_pending_worker_or_restarting_setup(self):
         lane = self.lane("st-frog", self.frog)
         lane.selection_pending = True

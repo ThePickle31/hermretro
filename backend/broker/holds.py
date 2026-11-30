@@ -65,7 +65,8 @@ class HoldsMixin:
                 if root not in (lane.selected_root, lane.engine_workspace):
                     continue
                 parked = _parked_selection(lane, root)
-                if lane.inflight or (not parked and lane.engine and lane.engine.alive()):
+                live = lane.engine is not None and lane.engine.alive()
+                if lane.inflight or (live and (not parked or lane.engine.unconfirmed())):
                     raise Denied(
                         "GAME_BUSY",
                         "This game is open in a conversation. Stop editing it (or wait until that chat is idle and "
@@ -103,7 +104,9 @@ class HoldsMixin:
             stale = [
                 lane
                 for lane in self.lanes.values()
-                if root in (lane.selected_root, lane.engine_workspace) and not lane.inflight
+                if root in (lane.selected_root, lane.engine_workspace)
+                and not _parked_selection(lane, root)
+                and not lane.inflight
             ]
         for lane in stale:  # a worker that opened the game while it was held has the old files loaded
             with lane.start_lock:
@@ -111,16 +114,20 @@ class HoldsMixin:
                     if (
                         self.lanes.get(lane.owner) is not lane
                         or lane.inflight
+                        or _parked_selection(lane, root)
                         or root not in (lane.selected_root, lane.engine_workspace)
                     ):
                         continue
-                    parked = _parked_selection(lane, root)
                     self._forget_selection(lane)
-                if not parked:
-                    self.close_lane_engine(lane, "game updated")
+                self.close_lane_engine(lane, "game updated")
         with self.table_lock:
             held = self._live_holds()
             if held.get(root) == until:
+                # These workers never opened the game. Invalidate the old descriptor before reopening admission,
+                # including a lane with a call still reserved from when the game was held.
+                for lane in self.lanes.values():
+                    if _parked_selection(lane, root):
+                        self._forget_selection(lane)
                 held.pop(root, None)
         self.trace(event="game_released", root_name=os.path.basename(root))
 

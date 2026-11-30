@@ -277,6 +277,9 @@ class Broker(LaneMixin, SelectionMixin, ControlMixin, LifecycleMixin, HoldsMixin
             lane.diagnostics_inflight += int(tool in PROJECT_DIAGNOSTICS)
             lane.last_used = time.monotonic()
         try:
+            if tool == "session_status":
+                with lane.start_lock:
+                    return self._call_reserved(lane, tool, arguments, kind, delegated, origin, policy, request)
             if tool != "project_select":
                 return self._call_reserved(lane, tool, arguments, kind, delegated, origin, policy, request)
             with lane.start_lock:

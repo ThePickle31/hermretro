@@ -22,9 +22,13 @@ PROFILE = "/profiles/studio"
 class Engine:
     def __init__(self, alive=True):
         self.living = alive
+        self.unanswered = False
 
     def alive(self):
         return self.living
+
+    def unconfirmed(self):
+        return self.unanswered
 
 
 class Holds(unittest.TestCase):
@@ -87,10 +91,21 @@ class Holds(unittest.TestCase):
             self.broker.refuse_held(parked, None)
         self.assertEqual(refused.exception.code, "GAME_BUSY")
 
+        parked.inflight = 1  # a call has reserved the lane and is waiting for the held-root check
         self.assertEqual(self.op("release_game"), {"ok": True})
         self.assertIsNone(parked.selected_root)
         self.assertFalse(parked.selection_pending)
         self.assertEqual(self.closed, [], "the diagnostic worker never opened the old files")
+
+    def test_a_parked_workers_unconfirmed_diagnostic_blocks_the_hold(self):
+        parked = self.lane("chat", engine=Engine())
+        parked.selection_pending = True
+        parked.engine.unanswered = True
+        with self.assertRaises(Denied) as refused:
+            self.op("hold_game")
+        self.assertEqual(refused.exception.code, "GAME_BUSY")
+        parked.engine.unanswered = False
+        self.assertEqual(self.op("hold_game"), {"ok": True})
 
     def test_a_live_hold_keeps_the_broker_from_stopping(self):
         self.broker.install_busy = lambda: False
