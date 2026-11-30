@@ -52,7 +52,9 @@ and draw the art yourself:
    `assets/sprites/hero.png`, and a cover in `art/cover/`; never under `assets/`), and run it. Name files in
    lowercase with dashes; write JSON indented by 2 spaces with a final newline.
 2. Check that PNG with `chromatic_graphics_analyze` (its `kind` and the project's `colorMode`). Fix the script and
-   check again until it reports no violations (colours, tile budget, size).
+   check again until it reports no violations (colours, tile budget, size). Its `tileBudget` is the importer's own
+   count; never count tiles or colours with a script of your own, which counts differently (raw colours, no
+   flipped copies) and sets the wrong target. A delegated subagent can call it too.
 3. Import it once with `chromatic_asset_import` (`sourcePath` the checked PNG, `assetPath` its place under
    `assets/`). An import writes the asset even when its analysis reports violations, and a second import to the
    same `assetPath` is refused with `ASSET_ALREADY_EXISTS`, so import only a PNG that has passed.

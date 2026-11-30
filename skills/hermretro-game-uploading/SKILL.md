@@ -29,7 +29,9 @@ Go through every step in order, every time, and skip none: each later step relie
    to run `gh auth login` themselves in a terminal (GitHub.com, HTTPS, signing in with the browser) and to tell you
    when they are done; never ask for a token or a password. `GITHUB_UNAVAILABLE`: GitHub did not answer, which no
    sign-in fixes; wait `retryAfter` seconds when given (else a minute) and check again, and tell the user if it keeps
-   failing. Then check again.
+   failing. Then check again. The game goes out as `github.login`, the account `gh` is signed in as: when the user
+   named another account, tell them which one is signed in and ask them to sign in as theirs (`gh auth switch`, or
+   `gh auth login`) before going on.
 3. **Fix what blocks it.** Every finding in `blocking` must go before anything is uploaded: rebuild the game with
    `chromatic_rom_build` (`ROM_OLD`, `ROM_SHA_STALE`), complete the card with `chromatic_game_info` (`CARD`), write
    the game's own `README.md` (`NO_README`), take out what the scan names (`SECRET`, `HOME_PATH`, `HARD_LINK`; for

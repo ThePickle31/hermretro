@@ -188,6 +188,14 @@ an edit cannot reuse an opaque checkpoint, nor can a different worker; the
 replay is how play resumes after one. See
 [replay after a rebuild](recorded-playtesting.md#replay-after-a-rebuild).
 
+## Check what must not be there
+
+Anything that changes with progress (a door opened, a character rescued, an item
+taken) has two states, and a check of one passes while the other is broken: a
+frame that shows the rescued ship proves nothing about the ship before its
+rescue. For each such thing, look at a frame before the change and one after
+it, and say in the check that it is absent before and present after.
+
 ## Stop and retain only what you need
 
 Reuse or close preview, emulator and capture sessions as [browser previews](../../game-development/SKILL.md#browser-previews) says.
