@@ -1,7 +1,7 @@
 // The attract-mode level: one fixed screen, drawn behind the page and independent of it. Ground with water pits and moving platforms,
 // pipes, stone stairs, a lattice of planks and brick rows up to the top (rows three tiles apart, offset so there is
 // always a diagonal way up), cannons, the goal flag, coins and decorations.
-import { T, indexColliders, rngOf } from './physics.js'
+import { GROUND_TILES, T, indexColliders, rngOf } from './physics.js'
 import { buildEdges, buildSurfaces, connect } from './paths.js'
 import { placeCoins } from './coins.js'
 
@@ -16,7 +16,7 @@ export function buildLevel(W, H, seed, { flat = [] } = {}) {
   const cellY = r => oy + r * T
   // the page plays no part in the level: everywhere below the top row may be built on
   const free = (c, r) => r >= 1
-  const gTop = rows - 2
+  const gTop = rows - GROUND_TILES
   for (let c = 0; c < cols; c++) { set(c, gTop, 1); set(c, gTop + 1, 2) }
   const taken = new Uint8Array(cols) // ground columns already used by a pit, pipe or stairs
   const claim = (c0, c1) => { for (let c = Math.max(0, c0); c <= Math.min(cols - 1, c1); c++) taken[c] = 1 }
