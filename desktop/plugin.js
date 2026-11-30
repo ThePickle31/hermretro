@@ -5,8 +5,8 @@
  * Embeds provider logos (page/shared/art/providers/): each belongs to its company, is used only to name its
  * provider and is not covered by the MIT licence; its source is beside it in page/shared/art/providers/index.js.
  * build: esbuild 0.28.2
- * sources: sha256 a885dbc1432eb4a579cc58aa6eb61290c863d113d45c86021ad67afddd1d7820
- * body: sha256 e08f80eb3217b09ebd6f4a85a16b7da082d4eb8fd98634973782d4f799b2997a
+ * sources: sha256 65a7443b6d79a5204d173f4077c6aadc7273c7e6ac2b6c8c62d150137423fdee
+ * body: sha256 abc04ded454e27395aab131fae61015935868bc584cffb96e95d27d641000aae
  */
 import{atom,Button,Codicon,CopyButton,Dialog,DialogContent,DialogFooter,DialogHeader,DialogTitle,host,Input,ListRow,MessageTextContent,PALETTE_AREA,randomUuid,ROUTES_AREA,SandboxedFrame,ScrollArea,SegmentedControl,
 SIDEBAR_NAV_AREA,Tip,useQuery,useQueryClient,useTheme,useValue}from"@hermes/plugin-sdk";import{createContext,memo,useCallback,useContext,useEffect,useId,useLayoutEffect,useMemo,useRef,useState}from"react";
@@ -2978,6 +2978,9 @@ t: 1.55; max-width: min(78%, 640px); overflow-wrap: anywhere; padding: 9px 14px;
 .cs-b-her { animation: cs-b-in .2s ease-out; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .cs-b-who { color: var(--ui-text-quaternary); font-size: 11.5px; }
 .cs-b-agent { color: var(--ui-text-primary); line-height: 1.65; min-width: 0; overflow-wrap: anywhere; }
+/* Hermes Desktop turns selection off for its whole window and back on only in its own chat: the words here are the
+   user's to copy too. Buttons inside stay unselectable (Desktop's own rule on them). */
+.cs-b-user, .cs-b-agent, .cs-b-card p, .cs-b-qt { -webkit-user-select: text; user-select: text; }
 /* The app un-does Typography's margins only inside its own chat ([data-slot='aui_assistant-message-content']).
    Here its \`.prose :where(img) { margin: 2em 0 }\` would slide a MEDIA: image down out of its reserved frame,
    over the next paragraph, and \`.prose :where(p)\` would space paragraphs looser than the chat. */
