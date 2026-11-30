@@ -354,6 +354,38 @@ class Readiness(Base):
         self.assertEqual(codes(result["warnings"]), ["PLUGIN_CODE"])
         self.assertTrue(self.ready(source=False)["ok"], "the game alone does not carry it")
 
+    def test_a_readme_link_the_publish_does_not_hold_is_a_warning(self):
+        (self.root / "docs" / "game").mkdir(parents=True)
+        (self.root / "docs" / "game" / "FIRST-BUILD.md").write_text("# Notes\n")
+        (self.root / "README.md").write_text(
+            "# Ready Game\n\n"
+            "[Build notes](docs/game/FIRST-BUILD.md) and [again](./docs/game/FIRST-BUILD.md#top).\n"
+            "![Cover](cover.png) [Licence](LICENSE) [The project](project/) [Site](https://example.com) [Up](#top)\n"
+            "[issues]: docs/game/BUILD-ISSUES.md\n"
+            '<img src="art/missing.png">\n'
+        )
+        result = self.ready()
+        self.assertTrue(result["ok"])
+        links = [item["message"] for item in result["warnings"] if item["code"] == "README_LINK"]
+        self.assertEqual(len(links), 3, links)
+        for path in ("docs/game/FIRST-BUILD.md", "docs/game/BUILD-ISSUES.md", "art/missing.png"):
+            self.assertTrue(any(path in message for message in links), path)
+        self.assertIn("README_LINK", codes(self.ready(source=False)["warnings"]))
+
+    def test_an_asset_nothing_in_the_project_uses_is_a_warning(self):
+        backgrounds = self.root / "assets" / "backgrounds"
+        backgrounds.mkdir(parents=True)
+        used, old = "1e5f9d6a-bdbc-43e6-8c34-22f5bb5dea05", "2e5f9d6a-bdbc-43e6-8c34-22f5bb5dea05"
+        for name, asset_id in (("open-water", used), ("night-one", old)):
+            (backgrounds / f"{name}.png").write_bytes(b"png")
+            (backgrounds / f"{name}.png.gbsres").write_text(json.dumps({"_resourceType": "background", "id": asset_id}))
+        (self.root / "project" / "scene.gbsres").write_text(json.dumps({"backgroundId": used.upper()}))
+        result = self.ready()
+        self.assertTrue(result["ok"])
+        unused = [item for item in result["warnings"] if item["code"] == "UNUSED_ASSET"]
+        self.assertEqual([item["path"] for item in unused], ["assets/backgrounds/night-one.png"])
+        self.assertEqual(codes(self.ready(source=False)["warnings"]), [], "the game alone holds no assets")
+
     def test_a_linked_cover_is_what_an_install_would_refuse(self):
         self.ready()
         real = self.home.base / "cover.png"

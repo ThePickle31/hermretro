@@ -6,13 +6,20 @@ times), fits a Chromatic cartridge and is the one ``game.json``'s ``romSha256`` 
 the project; the pre-publish scan (``publish_scan``) blocks nothing; and the files a publish would hold pass the very
 checks an install of them runs (``installable``: ``install_git.tree_problems``, ``install_check.take_payload`` and
 ``install_check.check``), so a ready game is one others can install.
+
+Two warnings never block: a README link to a file the publish does not hold (``readme_links``), and an asset of a
+publish with the source that nothing in the project uses (``unused_assets``).
 """
 
 from __future__ import annotations
 
+import json
+import posixpath
+import re
 import shutil
 import tempfile
-from pathlib import Path
+from pathlib import Path, PurePosixPath
+from urllib.parse import unquote
 
 from . import cartridge, game_card, install_check, install_git, layout, licence, pipeline, publish_scan, release
 from .project import file_sha256, project_file
@@ -49,7 +56,9 @@ def readiness(root: Path, *, source: bool, last_build: dict | None = None, sourc
     problems += found["blocking"]
     if not problems:
         problems += installable(root, source=source)
-    return {"ok": not problems, "problems": problems, "warnings": found["warnings"]}
+    names = release.files(root, source=source)
+    warnings = found["warnings"] + readme_links(root, names) + unused_assets(root, names)
+    return {"ok": not problems, "problems": problems, "warnings": warnings}
 
 
 def scan(root: Path, *, source: bool) -> dict:
@@ -70,6 +79,62 @@ def readme_problems(root: Path) -> list[dict]:
     if written:
         return []
     return [_finding("NO_README", "README.md", "The game has no README of its own: write the game's README.md.")]
+
+
+# A Markdown link's or image's target, a reference definition's, or an HTML image's source.
+_LINK = re.compile(
+    r"\]\(\s*<?([^()\s<>]+)>?[^)]*\)|^ {0,3}\[[^\]]+\]:\s*<?(\S+?)>?(?:\s|$)|<img\b[^>]*?\bsrc=[\"']([^\"']+)",
+    re.MULTILINE | re.IGNORECASE,
+)
+_SCHEME = re.compile(r"^[a-z][a-z0-9+.-]*:", re.IGNORECASE)
+
+
+def readme_links(root: Path, names: list[str]) -> list[dict]:
+    """``README_LINK`` for each relative link in ``README.md`` to a file or folder that is not among ``names`` (what
+    the publish holds): it opens here and is broken in the repository. Web links and anchors are not looked at."""
+    try:
+        text = (Path(root) / "README.md").read_text(encoding="utf-8")
+    except (OSError, ValueError):
+        return []
+    held = set(names) | {str(parent) for name in names for parent in PurePosixPath(name).parents}
+    missing = []
+    for match in _LINK.finditer(text):
+        target = next(group for group in match.groups() if group)
+        if _SCHEME.match(target) or target.startswith(("#", "//")):
+            continue
+        path = posixpath.normpath(unquote(target.split("#")[0].split("?")[0]).lstrip("/"))
+        if path != "." and path not in held and path not in missing:
+            missing.append(path)
+    return [
+        _finding("README_LINK", "README.md", f"README.md links to {path}, which the publish does not hold.")
+        for path in missing
+    ]
+
+
+def unused_assets(root: Path, names: list[str]) -> list[dict]:
+    """``UNUSED_ASSET`` for each asset among ``names`` (a publish with the source) whose ID no file of the project,
+    its plugins or its ``.gbsproj`` names: no scene, script or setting uses it, so it goes out with the source but is
+    not in the game (an earlier version of a picture, say)."""
+    root = Path(root)
+    sidecars = [name for name in names if name.startswith("assets/") and name.endswith(".gbsres")]
+    users = [name for name in names if name.startswith(("project/", "plugins/")) or name.endswith(".gbsproj")]
+    if not sidecars:
+        return []
+    try:
+        named = "\n".join((root / name).read_text(encoding="utf-8", errors="replace") for name in users).lower()
+    except OSError:
+        return []
+    found = []
+    for sidecar in sidecars:
+        try:
+            asset_id = json.loads((root / sidecar).read_text(encoding="utf-8")).get("id")
+        except (OSError, ValueError, AttributeError):
+            continue
+        asset = sidecar.removesuffix(".gbsres")
+        if isinstance(asset_id, str) and asset_id and asset_id.lower() not in named and asset in names:
+            message = f"{asset} is used by no scene, script or setting: it goes out with the source, not in the game."
+            found.append(_finding("UNUSED_ASSET", asset, message))
+    return found
 
 
 def licence_problems(root: Path, card: dict) -> list[dict]:

@@ -809,7 +809,10 @@ built game as changed. Unknown keys are kept (later fields need no migration).
   warnings }` over exactly `release.files` (no GB Studio `.bak`/`.new` leftovers), each read without following links:
   `SECRET` and `HOME_PATH` (with `line`; a ROM's printable strings too), `UNREADABLE`, `FILE_TOO_LARGE` (over 20 MB),
   `TOO_LARGE` (over 50 MB in all), `TOO_MANY` (over 5000 files); the warnings `NOT_TEXT` (a file it could not read as
-  text) and `PLUGIN_CODE` (the code under `plugins/`, `files`).
+  text) and `PLUGIN_CODE` (the code under `plugins/`, `files`). Readiness adds two warnings of its own:
+  `README_LINK` (a relative link in `README.md` to a file or folder the publish does not hold, such as `docs/`) and,
+  with the source, `UNUSED_ASSET` (an asset whose `.gbsres` ID no file under `project/`, `plugins/` or the `.gbsproj`
+  names).
 
 - **Required to present:** title (1–60), tagline (8–90), description (40–400), 1–3 genres from `Action, Adventure,
   Arcade, Beat 'em up, Board game, Card game, Educational, Endless runner, Exploration, Farming, Fighting, Fishing,
