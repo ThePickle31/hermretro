@@ -155,6 +155,31 @@ await runScenario(async helpers => {
   await capturing.rerender()
   check('a thumbnail saved while capture is queued cancels the job', () => assert.equal(captureTimers.size, 0))
   library([{ ...games[0], thumb: null }])
+  scenario.gameBuildStatus = { isError: true, error: new Error('Game is being changed') }
+  await capturing.rerender()
+  check('a failed initial selected-game read does not use cached shelf artwork', () => {
+    assert.equal(currentFrame(), frame)
+    assert.equal(captureTimers.size, 0)
+  })
+  const targeted = { ok: true, game: { id: games[0].id, title: games[0].title, imageVersion: null } }
+  scenario.gameBuildStatus = answered(targeted)
+  await capturing.rerender()
+  check('a selected game with confirmed missing artwork queues a capture', () => {
+    assert.deepEqual([...captureTimers.values()], [3_000])
+  })
+  scenario.gameBuildStatus = { ...answered(targeted), isError: true, error: new Error('Game is being changed') }
+  await capturing.rerender()
+  check('a failed selected-game refresh cancels capture but keeps the player', () => {
+    assert.equal(currentFrame(), frame)
+    assert.equal(captureTimers.size, 0)
+  })
+  scenario.gameBuildStatus = answered(targeted)
+  await capturing.rerender()
+  check('a successful selected-game refresh restores capture eligibility', () => {
+    assert.deepEqual([...captureTimers.values()], [3_000])
+  })
+  scenario.gameBuildStatus = answered({ ok: true, game: { id: games[0].id, title: games[0].title } })
+  library([{ ...games[0], thumb: null }])
   await capturing.rerender()
   await fireCapture()
   await setHidden(true)

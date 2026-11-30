@@ -11,6 +11,7 @@ import stat
 import threading
 from pathlib import Path
 
+from . import shelf_reads
 
 # Folders under a project that hold build output, recordings, tooling or the agent's own files (docs/ its plans,
 # scratch/ its helper scripts), never game source.
@@ -110,11 +111,13 @@ def project_kind(root: Path) -> str:
 
 def _json(path: Path, *, required: bool = False) -> dict:
     try:
-        if _file_info(path) is None:
+        info = _file_info(path)
+        if info is None:
             if required:
                 raise FileNotFoundError(f"{path.name} is missing.")
             return {}
-        value = json.loads(path.read_text(encoding="utf-8"))
+        text = path.read_text(encoding="utf-8") if required else shelf_reads.read_text(path, info)
+        value = json.loads(text)
         if not isinstance(value, dict):
             raise ValueError("Expected a JSON object.")
         return value

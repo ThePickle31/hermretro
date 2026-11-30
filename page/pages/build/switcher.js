@@ -1,7 +1,21 @@
 // The game switcher: the title in the Build header.
 import { Codicon, jsx, jsxs, useEffect, useRef, useState } from '#sdk'
+import { useVisibleGameImage } from '#app/game-image.js'
 import { AGENT } from '#app/ids.js'
 import { GAME_STATES } from '#pages/games/index.js'
+
+function SwitcherThumb({ game }) {
+  const [ref, image] = useVisibleGameImage(game)
+
+  return jsx('span', {
+    'aria-hidden': true,
+    className: image?.thumb ? 'cs-b-sw-thumb' : 'cs-b-sw-thumb ph',
+    ref,
+    children: image?.thumb
+      ? jsx('img', { alt: '', className: 'cs-b-sw-thumb', draggable: false, src: image.thumb })
+      : jsx(Codicon, { name: game ? 'game' : 'sparkle', size: 12 })
+  })
+}
 
 /** The games being edited, in menu order: New Game conversations still being set up, then each game
  *  with its own conversation (and the one just picked from the library, until its first message makes
@@ -156,11 +170,6 @@ export function BuildSwitcher({ entries, library, selected, title, onSelect, onO
     setCtxMenu({ key: entry.key, x: frame ? x - frame.left : 16, y: frame ? y - frame.top : 16 })
   }
 
-  const thumb = game =>
-    game?.thumb
-      ? jsx('img', { alt: '', className: 'cs-b-sw-thumb', draggable: false, src: game.thumb })
-      : jsx('span', { 'aria-hidden': true, className: 'cs-b-sw-thumb ph', children: jsx(Codicon, { name: game ? 'game' : 'sparkle', size: 12 }) })
-
   const ctxEntry = ctxMenu ? entries.find(entry => entry.key === ctxMenu.key) : null
   const ctx = ctxEntry
     ? jsxs('div', {
@@ -265,7 +274,7 @@ export function BuildSwitcher({ entries, library, selected, title, onSelect, onO
               role: 'menuitem',
               type: 'button',
               children: [
-                thumb(entry.game),
+                jsx(SwitcherThumb, { game: entry.game }),
                 jsxs('span', { className: 'nm', children: [jsx('b', { children: entry.title }), jsx('small', { children: entry.sub })] }),
                 statusMark(entry.state),
                 index < 9 ? jsxs('span', { className: 'cs-b-sw-key', children: ['Ctrl ', index + 1] }) : null
@@ -329,7 +338,7 @@ export function BuildSwitcher({ entries, library, selected, title, onSelect, onO
               role: 'menuitem',
               type: 'button',
               children: [
-                thumb(game),
+                jsx(SwitcherThumb, { game }),
                 jsxs('span', { className: 'nm', children: [jsx('b', { children: game.title }), jsx('small', { children: libraryWhen(game) })] }),
                 jsx('span', { className: 'go', children: 'Start editing' })
               ]
