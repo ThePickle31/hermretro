@@ -355,7 +355,7 @@ test("choosing between two Chromatics, and one that has expired", async (t) => {
 });
 
 test("the ways a write ends, and the error copied", async (t) => {
-  const { browser, route, s, read, click, reopen, element, scanned, opened } = await mounted(t, {
+  const { browser, route, s, read, click, reopen, element, scanned, opened, polled } = await mounted(t, {
     state: { devices: [DEVICE] },
   });
   const request = { requestId: "44444444-4444-4444-8444-444444444444" };
@@ -378,8 +378,11 @@ test("the ways a write ends, and the error copied", async (t) => {
   click('[data-action="copy-error-diagnostics"]');
   await read("the error copied");
   s.add("copied", browser.copied.map((text) => JSON.parse(text)));
+  // Once closed, the page watches the route again: its poll is part of this step, whenever it comes.
+  const watching = polled("observe");
   click('[data-action="dismiss-failure"]');
   await until(() => !element("dialog").open, "the panel to close");
+  await watching;
   await read("Dismiss: the panel closed, the preview's list cleared");
   route.state = failed({
     diagnostics: { processCompletion: "closed", commands: [{ ...COMMAND, vendorCode: "feature.developer_mode_required" }] },
