@@ -70,6 +70,30 @@ test('a game switch drops abandoned queued paths and keeps requests with a mount
   }
 })
 
+test('a late reply without a view is evicted before artwork a view used', async () => {
+  const calls = []
+  const late = Promise.withResolvers()
+  const large = 'data:image/png;base64,' + 'A'.repeat(6 * 1024 * 1024)
+  scenario.byMethod[RPC_ASSET] = ({ path }) => {
+    calls.push(path)
+    return path === 'late.png' ? late.promise : image(path, large)
+  }
+
+  const stop = subscribeAsset('late.png', null, 'previous-game', () => {})
+  await setImmediate()
+  stop()
+  try {
+    await get('first.png', 'current-game')
+    late.resolve(image('late.png', large))
+    await setImmediate()
+    await get('second.png', 'current-game')
+    await get('first.png', 'current-game')
+    assert.deepEqual(calls, ['late.png', 'first.png', 'second.png'])
+  } finally {
+    forgetAsset('late.png', 'first.png', 'second.png')
+  }
+})
+
 test('large images evict by bytes while mounted images stay loaded and reuse one request', async () => {
   const calls = []
   const large = 'data:image/png;base64,' + 'A'.repeat(7 * 1024 * 1024)

@@ -10,6 +10,7 @@ export const AssetGame = createContext(null)
 // Mounted consumers share an entry even after its reusable copy has been evicted.
 const activeAssets = new Map()
 const assetCache = new Map()
+const unusedCachedAssets = new Set()
 const assetQueue = new Set()
 const PUT_BACK = atom(0)
 const ASSET_CACHE_LIMIT = 200
@@ -29,6 +30,7 @@ function dropCachedAsset(key) {
   if (entry) {
     cachedBytes -= entry.bytes
     assetCache.delete(key)
+    unusedCachedAssets.delete(key)
   }
 }
 
@@ -45,9 +47,10 @@ function keepCachedAsset(entry) {
 
   entry.bytes = bytes
   assetCache.set(entry.key, entry)
+  if (!entry.listeners.size) unusedCachedAssets.add(entry.key)
   cachedBytes += bytes
   while (assetCache.size > ASSET_CACHE_LIMIT || cachedBytes > ASSET_CACHE_BYTES) {
-    dropCachedAsset(assetCache.keys().next().value)
+    dropCachedAsset(unusedCachedAssets.values().next().value ?? assetCache.keys().next().value)
   }
 }
 
@@ -128,6 +131,7 @@ export function subscribeAsset(path, version, root, listener) {
     assetQueue.add(entry)
   } else if (assetCache.delete(key)) {
     assetCache.set(key, entry)
+    unusedCachedAssets.delete(key)
   }
 
   activeAssets.set(key, entry)

@@ -5,8 +5,8 @@
  * Embeds provider logos (page/shared/art/providers/): each belongs to its company, is used only to name its
  * provider and is not covered by the MIT licence; its source is beside it in page/shared/art/providers/index.js.
  * build: esbuild 0.28.2
- * sources: sha256 ea846305ca576b7589bfc687fdf08142d64d2911e63562d3ff856da80fdfc654
- * body: sha256 6f73c4d3e5dbd4160ab6af922415989a0f04f5e353b3356dc2e27d9b530ca69b
+ * sources: sha256 8e4fcc7e0dad88862d10d37acab112126fc91fbe84573ed6fdf76d981433308c
+ * body: sha256 fbe26cbb709c7fe301a47e493aff2384c660f86f68e6beab6f21f5beaed0a870
  */
 import{atom,Button,Codicon,CopyButton,Dialog,DialogContent,DialogFooter,DialogHeader,DialogTitle,host,Input,ListRow,MessageTextContent,PALETTE_AREA,randomUuid,ROUTES_AREA,SandboxedFrame,ScrollArea,SegmentedControl,
 SIDEBAR_NAV_AREA,Tip,useQuery,useQueryClient,useTheme,useValue}from"@hermes/plugin-sdk";import{createContext,memo,useCallback,useContext,useEffect,useId,useLayoutEffect,useMemo,useRef,useState,useSyncExternalStore}from"react";
@@ -400,28 +400,29 @@ openSession==="function"){void host.openSession(stored3,target.profile?{profile:
 message}`}))}}var baseName=value=>String(value??"").split(/[\\/]/).filter(Boolean).pop()??"";var isAbsolute=value=>typeof value==="string"&&(value.startsWith("/")||/^[a-zA-Z]:[\\/]/.test(value)||value.startsWith("f\
 ile://"));var joinPath=(root,relative)=>root?`${root.replace(/[\\/]+$/,"")}/${relative.replace(/^\.?[\\/]+/,"")}`:null;function AttachmentChip({item,onRemove=null,disabled=false}){const label3=item.name||baseName(item.path);return jsxs("span",{className:item.image?"cs-b-chip mention pic":"cs-b-chip mention",title:item.
 path,children:[item.image?jsx("img",{alt:"",src:item.image}):"@",label3,onRemove?jsx("button",{"aria-label":`Remove ${label3}`,className:"cs-b-x",disabled,onClick:()=>onRemove(item),type:"button",children:jsx(
-Codicon,{name:"close",size:10})}):null]})}var AssetGame=createContext(null);var activeAssets=new Map;var assetCache=new Map;var assetQueue=new Set;var PUT_BACK=atom(0);var ASSET_CACHE_LIMIT=200;var ASSET_CACHE_BYTES=32*1024*1024;var ASSET_RETRY_MS=15e3;
-var LOADING_ASSET={state:"loading"};var NO_ASSET={state:"none"};var cachedBytes=0;var assetsLoading=0;var pumpScheduled=false;var assetKey=(path,version,root)=>JSON.stringify([root,path,version]);var findAsset=key=>activeAssets.
-get(key)??assetCache.get(key);var expired=entry=>Boolean(entry?.failedAt)&&Date.now()-entry.failedAt>ASSET_RETRY_MS;function dropCachedAsset(key){const entry=assetCache.get(key);if(entry){cachedBytes-=
-entry.bytes;assetCache.delete(key)}}function keepCachedAsset(entry){const{dataUrl="",...metadata}=entry.result.asset??{};const bytes2=2*(entry.key.length+dataUrl.length+JSON.stringify(metadata).length);
-const spare=assetCache.size<ASSET_CACHE_LIMIT&&cachedBytes+bytes2<=ASSET_CACHE_BYTES;if(bytes2>ASSET_CACHE_BYTES||!entry.listeners.size&&!spare){return}entry.bytes=bytes2;assetCache.set(entry.key,entry);
-cachedBytes+=bytes2;while(assetCache.size>ASSET_CACHE_LIMIT||cachedBytes>ASSET_CACHE_BYTES){dropCachedAsset(assetCache.keys().next().value)}}async function loadAsset(entry){const{path,version,root}=entry;
-let result=NO_ASSET;try{const at=typeof version==="string"&&version.startsWith("reply:")?Number(version.slice(6))||null:null;const kept=typeof version==="string"&&version.startsWith("kept:")?version.slice(
-5):null;const answer=await callStudioOnly(RPC_ASSET,{path,root,...kept?{version:kept}:at?{at}:{}},2e4);result=answer?.ok&&typeof answer.dataUrl==="string"?{state:"ok",asset:answer}:{state:"none",code:answer?.
-code??null}}catch{}if(activeAssets.get(entry.key)!==entry){return}if(!entry.listeners.size){activeAssets.delete(entry.key);if(result.state!=="ok")return}entry.result=result;entry.failedAt=result.state===
-"ok"?0:Date.now();keepCachedAsset(entry);for(const listener of entry.listeners)listener(result)}function pumpAssets(){pumpScheduled=false;while(assetsLoading<4&&assetQueue.size){const entry=assetQueue.
-values().next().value;assetQueue.delete(entry);if(!entry.listeners.size){activeAssets.delete(entry.key);continue}assetsLoading+=1;void loadAsset(entry).finally(()=>{assetsLoading-=1;scheduleAssetPump()})}}
-function scheduleAssetPump(){if(!pumpScheduled&&assetQueue.size){pumpScheduled=true;queueMicrotask(pumpAssets)}}function subscribeAsset(path,version,root,listener){const key=assetKey(path,version,root);
-let entry=findAsset(key);const retry=expired(entry);if(!entry){entry={key,path,version,root,listeners:new Set,result:LOADING_ASSET,failedAt:0};assetQueue.add(entry)}else if(retry){dropCachedAsset(key);
-entry.result=LOADING_ASSET;entry.failedAt=0;assetQueue.add(entry)}else if(assetCache.delete(key)){assetCache.set(key,entry)}activeAssets.set(key,entry);entry.listeners.add(listener);scheduleAssetPump();
-if(retry){for(const notify of entry.listeners)notify(entry.result)}else if(entry.result!==LOADING_ASSET){listener(entry.result)}return()=>{entry.listeners.delete(listener);if(!entry.listeners.size){queueMicrotask(
-()=>{if(entry.listeners.size||activeAssets.get(key)!==entry)return;if(assetQueue.delete(entry)||entry.result!==LOADING_ASSET)activeAssets.delete(key)})}}}function forgetAsset(...paths){const forgotten=new Set(
-paths.filter(Boolean));const matches=entry=>forgotten.has(entry.path)||forgotten.has(entry.result.asset?.path);for(const[key,entry]of assetCache){if(matches(entry))dropCachedAsset(key)}for(const[key,entry]of activeAssets){
-if(matches(entry)){activeAssets.delete(key);assetQueue.delete(entry)}}PUT_BACK.set(PUT_BACK.get()+1)}function usePutBack(){return useValue(PUT_BACK)}function useAsset(path,version){const putBack=usePutBack();
-const root=useContext(AssetGame);const key=path?assetKey(path,version,root):null;const retry=key?expired(findAsset(key)):false;const subscribe=useCallback(listener=>path?subscribeAsset(path,version,root,
-listener):()=>{},[path,version,root,putBack,retry]);return useSyncExternalStore(subscribe,()=>key?findAsset(key)?.result??LOADING_ASSET:NO_ASSET)}function useAssetPreview(path,version){const root=useContext(
-AssetGame);const result=useAsset(path,version);const{state,asset}=result;const previous=useRef(null);useLayoutEffect(()=>{if(state!=="loading"){previous.current=state==="ok"?{path,version,root,asset}:
-null}},[path,version,root,state,asset]);const kept=previous.current;return state==="loading"&&kept?.path===path&&kept.version===version&&kept.root===root?{state:"ok",asset:kept.asset}:result}var SPRITE_SHADES=new Map([[14743759,0],[8831084,1],[3172432,2],[464929,3]]);var paintedSheets=new WeakMap;function paintSheet(image,colors){const key=colors?colors.join(","):"plain";let byPalette=paintedSheets.
+Codicon,{name:"close",size:10})}):null]})}var AssetGame=createContext(null);var activeAssets=new Map;var assetCache=new Map;var unusedCachedAssets=new Set;var assetQueue=new Set;var PUT_BACK=atom(0);var ASSET_CACHE_LIMIT=200;var ASSET_CACHE_BYTES=32*
+1024*1024;var ASSET_RETRY_MS=15e3;var LOADING_ASSET={state:"loading"};var NO_ASSET={state:"none"};var cachedBytes=0;var assetsLoading=0;var pumpScheduled=false;var assetKey=(path,version,root)=>JSON.stringify(
+[root,path,version]);var findAsset=key=>activeAssets.get(key)??assetCache.get(key);var expired=entry=>Boolean(entry?.failedAt)&&Date.now()-entry.failedAt>ASSET_RETRY_MS;function dropCachedAsset(key){const entry=assetCache.
+get(key);if(entry){cachedBytes-=entry.bytes;assetCache.delete(key);unusedCachedAssets.delete(key)}}function keepCachedAsset(entry){const{dataUrl="",...metadata}=entry.result.asset??{};const bytes2=2*(entry.
+key.length+dataUrl.length+JSON.stringify(metadata).length);const spare=assetCache.size<ASSET_CACHE_LIMIT&&cachedBytes+bytes2<=ASSET_CACHE_BYTES;if(bytes2>ASSET_CACHE_BYTES||!entry.listeners.size&&!spare){
+return}entry.bytes=bytes2;assetCache.set(entry.key,entry);if(!entry.listeners.size)unusedCachedAssets.add(entry.key);cachedBytes+=bytes2;while(assetCache.size>ASSET_CACHE_LIMIT||cachedBytes>ASSET_CACHE_BYTES){
+dropCachedAsset(unusedCachedAssets.values().next().value??assetCache.keys().next().value)}}async function loadAsset(entry){const{path,version,root}=entry;let result=NO_ASSET;try{const at=typeof version===
+"string"&&version.startsWith("reply:")?Number(version.slice(6))||null:null;const kept=typeof version==="string"&&version.startsWith("kept:")?version.slice(5):null;const answer=await callStudioOnly(RPC_ASSET,
+{path,root,...kept?{version:kept}:at?{at}:{}},2e4);result=answer?.ok&&typeof answer.dataUrl==="string"?{state:"ok",asset:answer}:{state:"none",code:answer?.code??null}}catch{}if(activeAssets.get(entry.
+key)!==entry){return}if(!entry.listeners.size){activeAssets.delete(entry.key);if(result.state!=="ok")return}entry.result=result;entry.failedAt=result.state==="ok"?0:Date.now();keepCachedAsset(entry);for(const listener of entry.
+listeners)listener(result)}function pumpAssets(){pumpScheduled=false;while(assetsLoading<4&&assetQueue.size){const entry=assetQueue.values().next().value;assetQueue.delete(entry);if(!entry.listeners.size){
+activeAssets.delete(entry.key);continue}assetsLoading+=1;void loadAsset(entry).finally(()=>{assetsLoading-=1;scheduleAssetPump()})}}function scheduleAssetPump(){if(!pumpScheduled&&assetQueue.size){pumpScheduled=
+true;queueMicrotask(pumpAssets)}}function subscribeAsset(path,version,root,listener){const key=assetKey(path,version,root);let entry=findAsset(key);const retry=expired(entry);if(!entry){entry={key,path,
+version,root,listeners:new Set,result:LOADING_ASSET,failedAt:0};assetQueue.add(entry)}else if(retry){dropCachedAsset(key);entry.result=LOADING_ASSET;entry.failedAt=0;assetQueue.add(entry)}else if(assetCache.
+delete(key)){assetCache.set(key,entry);unusedCachedAssets.delete(key)}activeAssets.set(key,entry);entry.listeners.add(listener);scheduleAssetPump();if(retry){for(const notify of entry.listeners)notify(
+entry.result)}else if(entry.result!==LOADING_ASSET){listener(entry.result)}return()=>{entry.listeners.delete(listener);if(!entry.listeners.size){queueMicrotask(()=>{if(entry.listeners.size||activeAssets.
+get(key)!==entry)return;if(assetQueue.delete(entry)||entry.result!==LOADING_ASSET)activeAssets.delete(key)})}}}function forgetAsset(...paths){const forgotten=new Set(paths.filter(Boolean));const matches=entry=>forgotten.
+has(entry.path)||forgotten.has(entry.result.asset?.path);for(const[key,entry]of assetCache){if(matches(entry))dropCachedAsset(key)}for(const[key,entry]of activeAssets){if(matches(entry)){activeAssets.
+delete(key);assetQueue.delete(entry)}}PUT_BACK.set(PUT_BACK.get()+1)}function usePutBack(){return useValue(PUT_BACK)}function useAsset(path,version){const putBack=usePutBack();const root=useContext(AssetGame);
+const key=path?assetKey(path,version,root):null;const retry=key?expired(findAsset(key)):false;const subscribe=useCallback(listener=>path?subscribeAsset(path,version,root,listener):()=>{},[path,version,
+root,putBack,retry]);return useSyncExternalStore(subscribe,()=>key?findAsset(key)?.result??LOADING_ASSET:NO_ASSET)}function useAssetPreview(path,version){const root=useContext(AssetGame);const result=useAsset(
+path,version);const{state,asset}=result;const previous=useRef(null);useLayoutEffect(()=>{if(state!=="loading"){previous.current=state==="ok"?{path,version,root,asset}:null}},[path,version,root,state,asset]);
+const kept=previous.current;return state==="loading"&&kept?.path===path&&kept.version===version&&kept.root===root?{state:"ok",asset:kept.asset}:result}var SPRITE_SHADES=new Map([[14743759,0],[8831084,1],[3172432,2],[464929,3]]);var paintedSheets=new WeakMap;function paintSheet(image,colors){const key=colors?colors.join(","):"plain";let byPalette=paintedSheets.
 get(image);if(!byPalette){byPalette=new Map;paintedSheets.set(image,byPalette)}if(byPalette.has(key)){return byPalette.get(key)}const canvas2=document.createElement("canvas");canvas2.width=image.naturalWidth;
 canvas2.height=image.naturalHeight;const context=canvas2.getContext("2d");if(!context){return image}context.drawImage(image,0,0);try{const data=context.getImageData(0,0,canvas2.width,canvas2.height);const pixels=data.
 data;const rgb=colors?.map(color=>parseInt(String(color).replace("#",""),16));for(let index=0;index<pixels.length;index+=4){const value=pixels[index]<<16|pixels[index+1]<<8|pixels[index+2];if(value===
