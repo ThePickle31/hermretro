@@ -18,6 +18,11 @@ Every change to the engine raises its version, `version` in `package.json` (2.0.
 version first. A note in this file is not a change to the engine. 2.0.0, the first version named `hermretro-engine`,
 holds every change since ModRetro's 1.0.34.
 
+## 2.0.43
+
+- web-annotations/recording.js: the screenshot and recording controls split by concern (canvas-recording.js, the
+  recorder of the game's canvas and audio; recording-elements.js, the controls' elements); behaviour unchanged
+
 ## 2.0.42
 
 - src/graphics/scene-render.js, src/graphics/graphics.js: graphics_preview_scene draws a background with automatic
