@@ -16,6 +16,7 @@ FileStamp = tuple[int, int, int, int, int]
 Digest = tuple[int, str]
 PROJECT_SUFFIX = ".gbsproj"
 _CHUNK = 1024 * 1024
+_DIRECTORY_FLAGS = os.O_RDONLY | os.O_NOFOLLOW | os.O_DIRECTORY
 
 
 @dataclass
@@ -79,20 +80,24 @@ def _digest_open_file(
 
 
 def _check_project_marker(fd: int) -> None:
-    with os.scandir(fd) as entries:
-        for entry in entries:
-            if entry.name.lower().endswith(PROJECT_SUFFIX) and (
-                entry.is_file(follow_symlinks=False) or entry.is_symlink()
-            ):
-                raise OSError("now part of another game")
+    # Btrfs can miss new entries when a directory stream is reused. Reopen the held directory for each scan.
+    scan_fd = os.open(".", _DIRECTORY_FLAGS, dir_fd=fd)
+    try:
+        with os.scandir(scan_fd) as entries:
+            for entry in entries:
+                if entry.name.lower().endswith(PROJECT_SUFFIX) and (
+                    entry.is_file(follow_symlinks=False) or entry.is_symlink()
+                ):
+                    raise OSError("now part of another game")
+    finally:
+        os.close(scan_fd)
 
 
 @contextmanager
 def _parent(root: Path, relative: str, live: LiveTree, *, create: bool = False):
     """Keep each ancestor open and recheck the chain before mutating through its descriptors."""
-    flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_DIRECTORY
     with ExitStack() as opened:
-        root_fd = os.open(root, flags)
+        root_fd = os.open(root, _DIRECTORY_FLAGS)
         opened.callback(os.close, root_fd)
         root_id = live.directories[""]
         if directory_id(os.fstat(root_fd)) != root_id:
@@ -115,13 +120,13 @@ def _parent(root: Path, relative: str, live: LiveTree, *, create: bool = False):
             expected = live.directories.get(key)
             created = False
             try:
-                child = os.open(part, flags, dir_fd=fd)
+                child = os.open(part, _DIRECTORY_FLAGS, dir_fd=fd)
             except FileNotFoundError:
                 if expected is not None or not create:
                     raise OSError("the parent folder changed after backup") from None
                 check()
                 os.mkdir(part, dir_fd=fd)
-                child = os.open(part, flags, dir_fd=fd)
+                child = os.open(part, _DIRECTORY_FLAGS, dir_fd=fd)
                 created = True
             except OSError as error:
                 if error.errno in (errno.ELOOP, errno.ENOTDIR):
