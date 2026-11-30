@@ -1,7 +1,8 @@
-import { atom, useEffect, useValue } from '#sdk'
+import { atom, useEffect, useRef, useValue } from '#sdk'
 import { callStudioOnly, describeRequestError } from '#app/backend.js'
 import { RPC_PRESENTATIONS } from '#app/rpc.js'
 import { BUILD_PRESENTED, buildRuntime } from '#pages/build/chat/store.js'
+import { canPlayInBuild } from './play-card.js'
 
 function selectionState(startedChat = null, createdAt = undefined) {
   // undefined until the first reply, null on a failed read. A live-only older backend has no history cutoff.
@@ -52,7 +53,9 @@ export function createBuildPlayerVisit() {
   }
 }
 
-export function useInlinePlayer(visit, gameId, chat) {
+export function useInlinePlayer(visit, game, chat, visible) {
+  const gameId = game?.id
+  const shownGame = useRef(null)
   const { openFor, since, capture } = useValue(visit)
   const selectedAt = useValue(since)
   const presentations = useValue(BUILD_PRESENTED)
@@ -77,9 +80,19 @@ export function useInlinePlayer(visit, gameId, chat) {
     }
   }, [visit, gameId, presentations, event, fromHistory, since, selectedAt, chat?.busy, chat?.opening])
 
+  const playerReady = selectedAt !== undefined
+  const idle = visible && !chat?.busy && !chat?.opening && !chat?.missing && !chat?.failure
+  const playerOpen = Boolean(playerReady && idle && gameId && openFor === gameId
+    && canPlayInBuild(game, shownGame.current === gameId))
+
+  useEffect(() => {
+    // A busy turn removes the frame. Reopening then needs an available player, even if the ROM remains on disk.
+    shownGame.current = playerOpen ? gameId : null
+  }, [gameId, playerOpen])
+
   return {
-    playerReady: selectedAt !== undefined,
-    playerOpen: Boolean(gameId && openFor === gameId),
+    playerReady,
+    playerOpen,
     onPlay: () => gameId && visit.set({ ...visit.get(), openFor: gameId }),
     onClosePlayer: () => visit.set({ ...visit.get(), openFor: null, seen: BUILD_PRESENTED.get() })
   }

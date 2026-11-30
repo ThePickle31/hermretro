@@ -141,7 +141,9 @@ export function BuildPage({ ctx, games, selection, onSelect, pendingGames, local
     }
   }, [stored, chat?.lastCompleteAt, chat?.busy])
 
-  const { onClosePlayer, onPlay, playerOpen, playerReady } = useInlinePlayer(playerVisit.state, game?.id, chat)
+  const { onClosePlayer, onPlay, playerOpen, playerReady } = useInlinePlayer(
+    playerVisit.state, game, chat, !waitingForSelection && !elsewhere
+  )
   const select = key => {
     void playerVisit.choose(key === selected ? null : () => onSelect(key))
   }
@@ -471,7 +473,7 @@ export function BuildPage({ ctx, games, selection, onSelect, pendingGames, local
         className: 'cs-b-col',
         children: [
           emptyState,
-          canPlayInBuild(game, playerOpen) && !chat?.opening
+          (playerOpen || canPlayInBuild(game)) && !chat?.opening
             ? jsx('div', {
                 className: 'cs-b-her',
                 children: playerOpen

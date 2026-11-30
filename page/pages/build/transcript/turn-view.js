@@ -83,7 +83,7 @@ function TurnBody({ turn, live, turnStartedAt = null, previousModel = null, chat
       onOpenAsset(assets, index, opener)
     }
   }, [onOpenAsset])
-  const inlinePlaying = playerOpen && !chatBusy && canPlayInBuild(game, true)
+  const inlinePlaying = playerOpen && !chatBusy
   const replay = !live && build?.state !== 'failed' && !primary && frame ? jsx(FrameReplay, { frames, onOpen: openAsset }) : null
   const featuredPaths = primary ? [primary] : replay ? frames.map(asset => asset.path) : []
   const hasReplyMedia = [...parts.intro, ...parts.outro].some(item => /^\s*MEDIA:/im.test(item.text))

@@ -103,6 +103,14 @@ class DirectPlayer(unittest.TestCase):
         self.assertEqual(fetch(urljoin(url, "rom/bolt.gbc"))[0], 409)
         self.assertFalse(self.player({"id": self.identifier})["ok"])
 
+    def test_direct_frame_stops_at_the_project_root_entry_budget(self):
+        url = self.open_player()["url"]
+        with (
+            patch.object(direct_play, "MAX_SOURCE_ENTRIES", 1),
+            patch.object(direct_play, "source_revision", side_effect=AssertionError("unexpected source walk")),
+        ):
+            self.assertEqual(fetch(url)[0], 409)
+
     def test_source_revision_stops_at_the_shared_byte_budget(self):
         url = self.open_player()["url"]
         extra = self.root / "assets" / "large"

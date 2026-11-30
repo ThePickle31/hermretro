@@ -171,7 +171,7 @@ def accept(root: Path, build: dict, receipt) -> dict | None:
     base = Path(os.path.realpath(root))
     if (
         _bound_receipt(base, build, receipt)
-        and base / receipt["descriptor"] == project.project_file(base)
+        and base / receipt["descriptor"] == project.project_file(base, max_entries=MAX_SOURCE_ENTRIES)
         and receipt["romPath"] == project.canonical_rom(base)
     ):
         return receipt
@@ -192,7 +192,7 @@ def current(
         return None
     if verify_sources:
         descriptor = accepted["descriptor"]
-        if project.project_file(base) != base / descriptor:
+        if project.project_file(base, max_entries=MAX_SOURCE_ENTRIES) != base / descriptor:
             return None
         if source_revision(base, descriptor) != accepted["sourceRevision"]:
             return None

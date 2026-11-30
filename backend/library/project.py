@@ -96,11 +96,18 @@ def timestamp(value, default=0.0):
         return default
 
 
-def project_file(root: Path) -> Path | None:
+def project_file(root: Path, *, max_entries: int | None = None) -> Path | None:
+    first = None
     try:
-        return next(iter(sorted(root.glob("*.gbsproj"))), None)
+        with os.scandir(root) as entries:
+            for index, entry in enumerate(entries):
+                if max_entries is not None and index >= max_entries:
+                    return None
+                if entry.name.endswith(".gbsproj") and (first is None or entry.name < first):
+                    first = entry.name
     except OSError:
         return None
+    return root / first if first is not None else None
 
 
 def game_build(root: Path, arguments: dict) -> bool:
