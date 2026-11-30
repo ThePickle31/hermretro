@@ -324,15 +324,6 @@ export class WebPreviewService {
       const capability = randomBytes(CAPABILITY_BYTES).toString("hex");
       let active;
       const server = createServer((request, response) => {
-        if (active) {
-          if (active.idleClosing) {
-            reject(response, 503, "The preview is closing");
-            return;
-          }
-          if (request.url?.startsWith(`/${capability}/`)) active.lastBrowserRequest = performance.now();
-          active.requests++;
-          response.once("close", () => active.requests--);
-        }
         void serveAsset(request, response, active).catch(() => reject(response, 500, "Internal server error"));
       });
       server.requestTimeout = 10_000;
@@ -440,10 +431,10 @@ export class WebPreviewService {
         active.stateWrites.size ||
         active.captureUpload ||
         players.status().length ||
-        players.input.blocking ||
-        players.recording?.active
+        players.input.blocking
       )
         return false;
+      if (players.recording && !players.recording.forgetIdleViews()) return false;
       // Stop new HTTP requests before the first await in the close, even for routes that only read files.
       active.idleClosing = true;
       try {

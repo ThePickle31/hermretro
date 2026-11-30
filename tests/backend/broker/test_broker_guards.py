@@ -12,6 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 from tests.backend.broker.bare import bare_broker  # noqa: E402 - the repository root goes on sys.path first
 from backend.broker.broker import Denied, Lane  # noqa: E402 - the repository root goes on sys.path first
 from backend.broker.engine import EngineError  # noqa: E402 - the repository root goes on sys.path first
+from backend.broker.lane import canonical_hash  # noqa: E402 - the repository root goes on sys.path first
 
 
 class FakeEngine:
@@ -192,6 +193,43 @@ class IdleClose(unittest.TestCase):
         workers[6].last_used = now
         broker.housekeeping()
         self.assertEqual([lane.owner[1] for lane in workers if lane.engine.closed], ["3", "4", "5"])
+
+    def test_a_delegated_read_reopens_the_exact_parent_project_after_worker_eviction(self):
+        broker = guards_broker()
+        broker.lane_idle, broker.broker_idle, broker.connections = 300, 600, 0
+        broker.last_activity = time.monotonic() - 900
+        broker.install_busy = lambda: False
+        broker.tools = broker.read_only = {"session_status"}
+        parent = lane(broker, "parent")
+        parent.engine, parent.last_used = FakeEngine(), broker.last_activity
+        parent.selected_project_path = "/games/one/second.gbsproj"
+
+        broker.housekeeping()
+        self.assertTrue(parent.engine.closed)
+        self.assertFalse(broker.stopping.is_set())
+
+        replacement = FakeEngine()
+        replacement.pid, replacement.ready_seconds = 1, 0
+        replacement.list_tools = lambda: ([], [])
+        broker.pinned_hash = canonical_hash([])
+        broker.new_engine = lambda *args: replacement
+        broker.ownership_refusal = mock.Mock(return_value=None)
+        broker._call_reserved = lambda lane, *_args: broker.ensure_engine(lane).call_tool("session_status", {})
+        request = {
+            "owner": {"profile": "profile", "conversation_id": "parent"},
+            "tool": "session_status",
+            "origin": {"delegated": True, "task_id": "child"},
+        }
+        with mock.patch.object(replacement, "call_tool", wraps=replacement.call_tool) as call:
+            self.assertEqual(broker.call(request), {"structuredContent": replacement.status})
+        self.assertEqual(
+            call.call_args_list,
+            [
+                mock.call("project_select", {"projectPath": parent.selected_project_path}, timeout=120),
+                mock.call("session_status", {}),
+            ],
+        )
+        broker.ownership_refusal.assert_called_once_with(parent)
 
     def test_a_build_also_reserves_its_worker_during_the_automatic_preview_refresh(self):
         broker = guards_broker()

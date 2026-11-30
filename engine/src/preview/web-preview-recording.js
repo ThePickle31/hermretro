@@ -8,6 +8,8 @@ import {
   RECORDING_DRAIN_MS,
 } from "../web-annotations/recording-protocol.js";
 const errorText = (error) => (error instanceof Error ? error.message : String(error)).slice(0, 512);
+const idleView = (status) =>
+  status.owner === null && status.phase === "idle" && !status.pending && !status.recordingId && !status.closeEpoch;
 /** One async recording, with independent durable ownership and fresh close acknowledgments. */
 export class PreviewRecordingBroker {
   now;
@@ -56,6 +58,13 @@ export class PreviewRecordingBroker {
   }
   get active() {
     return this.busy || !!this.closeState;
+  }
+  forgetIdleViews() {
+    // The preview has already ruled out live views and in-flight HTTP requests. An abandoned view that
+    // last reported a settled idle state has no recording to drain and cannot send a close acknowledgment.
+    if (this.active || [...this.views.values()].some(({ status }) => !idleView(status))) return false;
+    this.views.clear();
+    return true;
   }
   state() {
     this.tick();
@@ -225,8 +234,7 @@ export class PreviewRecordingBroker {
     const status = parseRecordingState(value),
       now = this.mono();
     const retired = this.retired.get(viewId);
-    const idle =
-      status.owner === null && status.phase === "idle" && !status.pending && !status.recordingId && !status.closeEpoch;
+    const idle = idleView(status);
     if (retired) {
       if (status.retireId === retired && idle) return { retired };
       throw new Error("This recording view has retired; stale activity is not accepted.");

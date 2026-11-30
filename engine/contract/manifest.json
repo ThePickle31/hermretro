@@ -5,7 +5,7 @@
  "distribution_directory_name": "engine",
  "file_count": 421,
  "symlink_count": 0,
- "total_bytes": 32348020,
+ "total_bytes": 32348488,
  "suffix_counts": {
   ".js": 235,
   ".md": 60,
@@ -26,7 +26,7 @@
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "972aa9f08160d0a469d43e51476f99e260be73e766524b329a1c69dd676d5109",
+ "aggregate_sha256": "85bee9b8e983de7002ee5d300abb260600323d446f38a595f178f7b678974e2e",
  "entries": [
   {
    "path": "LICENSE",
@@ -115,9 +115,9 @@
   {
    "path": "dist/server.js",
    "type": "file",
-   "size": 2646011,
+   "size": 2646144,
    "mode": "0o644",
-   "sha256": "1c8ea8266ecb1c12e99b4d1f4009ff62aa03a932b08451abbf8f4069007681e2"
+   "sha256": "eb806cbd1e9f04ddf162c345c35e1a6e6d94e198e7e8981d86adb582e98eeb05"
   },
   {
    "path": "docs/agent-guide.md",
@@ -2257,16 +2257,16 @@
   {
    "path": "src/preview/web-preview-recording.js",
    "type": "file",
-   "size": 18650,
+   "size": 19075,
    "mode": "0o644",
-   "sha256": "93498b3d492f2e96dd3c2361442e0833c572220e8d51ec4b9171ec1514a61ad0"
+   "sha256": "93c8c827dab2a91af89c97e2c677d45b99556a2047ccffee43c8e8d995a0802e"
   },
   {
    "path": "src/preview/web-preview-router.js",
    "type": "file",
-   "size": 8330,
+   "size": 8548,
    "mode": "0o644",
-   "sha256": "d2ced942f0b46baffe7bec34fbebe1cd91573e7783707a6d2c2af8bfae648023"
+   "sha256": "ecd5077e098b4cdd19854db2197ff785d247696d5bdd5ce3af93dca7220c172f"
   },
   {
    "path": "src/preview/web-preview-routes.js",
@@ -2285,9 +2285,9 @@
   {
    "path": "src/preview/web-preview.js",
    "type": "file",
-   "size": 22987,
+   "size": 22679,
    "mode": "0o644",
-   "sha256": "0ea0ef0a30f8971afa7101423b25338e8f69ad490f3994c22c17939536630c97"
+   "sha256": "323d55ee71d2726c640c856fdea6c312cb7c99bd72f15f7723d2c8f28bfd13fe"
   },
   {
    "path": "src/project/inventory.js",

@@ -16,6 +16,7 @@ from .install import InstallMixin
 from .lane import Denied, Lane
 
 PREVIEW_IDLE_SECONDS = 2 * 60 * 60
+LANE_RESUME_SECONDS = 30 * 60  # preserve the previous ordinary worker's window to resume a conversation
 WORKER_SOFT_CAP = 4  # roughly 420 MiB total proportional memory for four warm, ordinary workers
 PRESSURE_IDLE_SECONDS = 60  # leave recently used workers available while switching conversations
 IDLE_PROBE_SECONDS = 1
@@ -240,12 +241,11 @@ class ControlMixin(InstallMixin):
             if self.close_lane_if_idle(lane, pressure=live > WORKER_SOFT_CAP):
                 live -= 1
         with self.table_lock:
+            retention = max(self.lane_idle * 4, self.preview_idle, LANE_RESUME_SECONDS * 4)
             dead = [
                 o
                 for o, l in self.lanes.items()
-                if (l.engine is None or not l.engine.alive())
-                and l.inflight == 0
-                and now - l.last_used >= max(self.lane_idle * 4, self.preview_idle)
+                if (l.engine is None or not l.engine.alive()) and l.inflight == 0 and now - l.last_used >= retention
             ]
             for owner in dead:
                 lane = self.lanes[owner]
@@ -259,7 +259,10 @@ class ControlMixin(InstallMixin):
                 self.connections == 0
                 and not self.running
                 and now - self.last_activity >= self.broker_idle
-                and not any(l.engine and l.engine.alive() for l in self.lanes.values())
+                and not any(
+                    lane.engine and (lane.engine.alive() or now - lane.last_used < LANE_RESUME_SECONDS)
+                    for lane in self.lanes.values()
+                )
                 and not self._live_holds()
                 and not self.install_busy()
                 and not self.page_flash_busy()

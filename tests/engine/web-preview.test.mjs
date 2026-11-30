@@ -2,7 +2,7 @@
 // Every script the page names is served, and so is every module the annotation scripts import, followed as the browser
 // follows them. tests/repo/test_engine_served_files.py checks the lists and the template; this checks the page itself.
 import assert from "node:assert/strict";
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { cp, mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -75,7 +75,7 @@ test("the assembled page's scripts, and every module they import, are served", a
   assert.equal(service.status().listening, true);
 });
 
-test("idle close requires a trackable listener and no live worker or browser activity", async (t) => {
+test("idle close protects live work and discards only settled stale recording views", async (t) => {
   const project = await copyStarter(t);
   const folder = await webExport(t);
   const rom = await readFile(path.join(folder, ROM));
@@ -84,16 +84,60 @@ test("idle close requires a trackable listener and no live worker or browser act
   t.after(() => service.stop());
   await service.start(folder);
   assert.equal(await service.stopIfIdle(), false, "a preview without view tracking has unknown liveness");
-  await service.start(folder, {
+  const projectRoot = path.dirname(project);
+  const annotations = {
     assetsRoot,
     deviceAssetsRoot: new URL("player/skins/", REPO).pathname,
     romPath: ROM,
     romSha256: createHash("sha256").update(rom).digest("hex"),
     romSizeBytes: rom.length,
     sourceRevision: "a".repeat(64),
-    projectRoot: path.dirname(project),
-  });
+    projectRoot,
+  };
+  let preview = await service.start(folder, annotations);
   assert.equal(await service.stopIfIdle(() => true), false, "a worker with active native work is protected");
-  assert.equal(await service.stopIfIdle(), true);
+
+  const denied = await fetch(preview.url, { headers: { origin: "http://127.0.0.1:1" } });
+  assert.equal(denied.status, 403);
+  await denied.text();
+  assert.equal(await service.stopIfIdle(), true, "a rejected browser request does not protect the listener");
+  preview = await service.start(folder, annotations);
+
+  const { identity } = await service.control({ action: "status", projectRoot });
+  const viewId = randomUUID();
+  const now = Date.now;
+  const monotonicNow = performance.now.bind(performance);
+  let elapsed = 0;
+  t.mock.method(Date, "now", () => now() + elapsed);
+  t.mock.method(performance, "now", () => monotonicNow() + elapsed);
+  const poll = async (recordingStatus) => {
+    const response = await fetch(new URL("codex-player-control", preview.url), {
+      method: "POST",
+      headers: {
+        origin: new URL(preview.url).origin,
+        "content-type": "application/json",
+        "x-codex-preview-state": "1",
+      },
+      body: JSON.stringify({
+        ...identity,
+        viewId,
+        frame: 0,
+        paused: false,
+        recordingStatus: { generation: 1, available: true, visible: true, ...recordingStatus },
+      }),
+    });
+    assert.equal(response.status, 200);
+    await response.json();
+  };
+
+  await poll({ owner: "human", phase: "recording", pending: false });
+  elapsed += 121_000;
+  assert.equal(await service.stopIfIdle(), false, "an unconfirmed human recording must keep the preview open");
+  assert.equal(service.status().closureState, "open");
+
+  await poll({ owner: null, phase: "idle", pending: false });
+  assert.equal(await service.stopIfIdle(), false, "a recently polling view must keep the preview open");
+  elapsed += 121_000;
+  assert.equal(await service.stopIfIdle(), true, "a stale settled view cannot acknowledge closure");
   assert.equal(service.status(), null);
 });

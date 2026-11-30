@@ -50898,6 +50898,7 @@ var RecordingJournal = class {
 
 // src/preview/web-preview-recording.js
 var errorText = (error2) => (error2 instanceof Error ? error2.message : String(error2)).slice(0, 512);
+var idleView = (status) => status.owner === null && status.phase === "idle" && !status.pending && !status.recordingId && !status.closeEpoch;
 var PreviewRecordingBroker = class {
   now;
   cartridgeType;
@@ -50943,6 +50944,11 @@ var PreviewRecordingBroker = class {
   }
   get active() {
     return this.busy || !!this.closeState;
+  }
+  forgetIdleViews() {
+    if (this.active || [...this.views.values()].some(({ status }) => !idleView(status))) return false;
+    this.views.clear();
+    return true;
   }
   state() {
     this.tick();
@@ -51092,7 +51098,7 @@ var PreviewRecordingBroker = class {
     if (value === void 0) return void 0;
     const status = parseRecordingState(value), now = this.mono();
     const retired = this.retired.get(viewId);
-    const idle = status.owner === null && status.phase === "idle" && !status.pending && !status.recordingId && !status.closeEpoch;
+    const idle = idleView(status);
     if (retired) {
       if (status.retireId === retired && idle) return { retired };
       throw new Error("This recording view has retired; stale activity is not accepted.");
@@ -54270,6 +54276,13 @@ async function serveAsset(request, response, active) {
     reject(response, 403, "Forbidden");
     return;
   }
+  if (active.idleClosing) {
+    reject(response, 503, "The preview is closing");
+    return;
+  }
+  active.lastBrowserRequest = performance.now();
+  active.requests++;
+  response.once("close", () => active.requests--);
   const foldedRelative = relative6.toLowerCase();
   if (foldedRelative === DEVICE_VIEW_MOUNT || foldedRelative.startsWith(`${DEVICE_VIEW_MOUNT}${path75.sep}`)) {
     const projectRoot = active.annotations?.projectRoot;
@@ -54626,15 +54639,6 @@ var WebPreviewService = class {
       const capability = randomBytes3(CAPABILITY_BYTES).toString("hex");
       let active;
       const server = createServer((request, response) => {
-        if (active) {
-          if (active.idleClosing) {
-            reject(response, 503, "The preview is closing");
-            return;
-          }
-          if (request.url?.startsWith(`/${capability}/`)) active.lastBrowserRequest = performance.now();
-          active.requests++;
-          response.once("close", () => active.requests--);
-        }
         void serveAsset(request, response, active).catch(() => reject(response, 500, "Internal server error"));
       });
       server.requestTimeout = 1e4;
@@ -54730,8 +54734,9 @@ var WebPreviewService = class {
       const active = this.#active;
       if (!active) return true;
       const players = active.annotations?.players;
-      if (!players || !active.acceptingStateRequests || active.status.closureState !== "open" || active.requests || active.lastBrowserRequest !== void 0 && performance.now() - active.lastBrowserRequest < 12e4 || active.stateWrites.size || active.captureUpload || players.status().length || players.input.blocking || players.recording?.active)
+      if (!players || !active.acceptingStateRequests || active.status.closureState !== "open" || active.requests || active.lastBrowserRequest !== void 0 && performance.now() - active.lastBrowserRequest < 12e4 || active.stateWrites.size || active.captureUpload || players.status().length || players.input.blocking)
         return false;
+      if (players.recording && !players.recording.forgetIdleViews()) return false;
       active.idleClosing = true;
       try {
         const result = await this.#stopActive();

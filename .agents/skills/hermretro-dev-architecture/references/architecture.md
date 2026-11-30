@@ -237,6 +237,6 @@ the system trash (`backend/system/trash.py`), and fences a deleted game's image 
 | Process | Started by | Lives |
 |---|---|---|
 | Gateway | Hermes | The plugin's Python is imported here |
-| Broker | first tool call or page install | Until idle 10 min; own systemd scope on Linux when the gateway is a service |
-| Engine workers | the broker, per conversation lane | Until the lane is idle 30 min |
+| Broker | first tool call or page install | Until idle 10 min, with conversation state kept for at least 30 min after worker use; own systemd scope on Linux when the gateway is a service |
+| Engine workers | the broker, per conversation lane | Ordinary workers close after five idle minutes, or after one idle minute when more than four workers live. Active work is protected. Engine previews get two idle hours and must confirm closure is safe. |
 | Player server | the broker's lane / the page | With its lane |
