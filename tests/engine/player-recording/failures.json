@@ -1,0 +1,656 @@
+[
+  {
+    "step": "no game audio: recording video only, as video/webm",
+    "value": {
+      "page": {
+        "body": {},
+        "canvas#mainCanvas": {
+          "height": "144",
+          "width": "160"
+        },
+        "body > div.cgv-recording": {
+          "data-preview-recording": ""
+        },
+        "body > div.cgv-recording > div.cgv-capture-actions": {
+          "aria-label": "Game captures",
+          "role": "group"
+        },
+        "body > div.cgv-recording > div.cgv-capture-actions > button.cgv-action[screenshot]": {
+          "aria-label": "Screenshot",
+          "data-action": "screenshot",
+          "data-tooltip": "Screenshot",
+          "disabled": "",
+          "type": "button",
+          "classes": "cgv-capture-button cgv-screenshot-button"
+        },
+        "body > div.cgv-recording > div.cgv-capture-actions > button.cgv-action[screenshot] > svg": {
+          "aria-hidden": "true",
+          "focusable": "false",
+          "viewBox": "0 0 24 24"
+        },
+        "body > div.cgv-recording > div.cgv-capture-actions > button.cgv-action[screenshot] > svg > path": {
+          "d": "<path 98285d5c4950>"
+        },
+        "body > div.cgv-recording > div.cgv-capture-actions > button.cgv-action[record-video]": {
+          "aria-description": "Elapsed time <elapsed>. Video only; game audio is unavailable.. Keep the preview visible while recording.",
+          "aria-label": "Stop recording",
+          "aria-pressed": "true",
+          "data-action": "record-video",
+          "data-recording": "true",
+          "data-tooltip": "Stop recording. Keep the preview visible while recording.",
+          "type": "button",
+          "classes": "cgv-capture-button cgv-record-button"
+        },
+        "body > div.cgv-recording > div.cgv-capture-actions > button.cgv-action[record-video] > span.cgv-record-idle": {
+          "hidden": ""
+        },
+        "body > div.cgv-recording > div.cgv-capture-actions > button.cgv-action[record-video] > span.cgv-record-idle > svg": {
+          "aria-hidden": "true",
+          "focusable": "false",
+          "viewBox": "0 0 24 24"
+        },
+        "body > div.cgv-recording > div.cgv-capture-actions > button.cgv-action[record-video] > span.cgv-record-idle > svg > path": {
+          "d": "<path 9577f3aed2c4>"
+        },
+        "body > div.cgv-recording > div.cgv-capture-actions > button.cgv-action[record-video] > span.cgv-record-indicator": {
+          "aria-hidden": "true"
+        },
+        "body > div.cgv-recording > div.cgv-capture-actions > button.cgv-action[record-video] > span.cgv-record-indicator > span.cgv-record-stop": {},
+        "body > div.cgv-recording > div.cgv-capture-actions > button.cgv-action[record-video] > span.cgv-record-indicator > span.cgv-record-stop > svg": {
+          "aria-hidden": "true",
+          "focusable": "false",
+          "viewBox": "0 0 24 24"
+        },
+        "body > div.cgv-recording > div.cgv-capture-actions > button.cgv-action[record-video] > span.cgv-record-indicator > span.cgv-record-stop > svg > path": {
+          "d": "<path 1d81ed23ba87>",
+          "fill": "currentColor"
+        },
+        "body > div.cgv-recording > div.cgv-capture-actions > button.cgv-action[record-video] > span.cgv-record-indicator > time.cgv-record-time": {
+          "datetime": "PT<n>S",
+          "text": "<elapsed>"
+        },
+        "body > div.cgv-recording > style": {
+          "bytes": 4240,
+          "sha256": "08e1ab074c3710c1a4632c8b1390d38f69740e7da7f846fad157b5a1f30ee8bc"
+        },
+        "body > div.cgv-recording > dialog.cgv-dialog": {
+          "aria-describedby": "cgv-preview-error-summary",
+          "aria-labelledby": "cgv-preview-error-heading",
+          "data-preview-error": "true",
+          "role": "alertdialog",
+          "classes": "cgv-error"
+        },
+        "h2#cgv-preview-error-heading": {
+          "tabindex": "-1"
+        },
+        "body > div.cgv-recording > dialog.cgv-dialog > div.cgv-error-content": {},
+        "p#cgv-preview-error-summary.cgv-error-summary": {},
+        "body > div.cgv-recording > dialog.cgv-dialog > div.cgv-error-content > p.cgv-error-handoff": {
+          "aria-live": "polite",
+          "hidden": "",
+          "role": "status"
+        },
+        "body > div.cgv-recording > dialog.cgv-dialog > div.cgv-error-content > pre": {
+          "data-diagnostic-context": "true",
+          "hidden": ""
+        },
+        "body > div.cgv-recording > dialog.cgv-dialog > div.cgv-dialog-actions": {
+          "classes": "cgv-error-actions"
+        },
+        "body > div.cgv-recording > dialog.cgv-dialog > div.cgv-dialog-actions > button[copy-preview-error]": {
+          "data-action": "copy-preview-error",
+          "type": "button",
+          "text": "Copy error"
+        },
+        "body > div.cgv-recording > dialog.cgv-dialog > div.cgv-dialog-actions > button[close-preview-error]": {
+          "data-action": "close-preview-error",
+          "data-primary": "true",
+          "type": "button",
+          "text": "Close"
+        },
+        "body > div.cgv-notices": {},
+        "body > div.cgv-notices > div.cgv-capture-toast": {
+          "aria-label": "Capture result",
+          "hidden": "",
+          "role": "region",
+          "tabindex": "-1"
+        },
+        "body > div.cgv-notices > div.cgv-capture-toast > div.cgv-toast-heading": {},
+        "body > div.cgv-notices > div.cgv-capture-toast > div.cgv-toast-heading > span.cgv-capture-status": {
+          "aria-live": "polite",
+          "role": "status"
+        },
+        "body > div.cgv-notices > div.cgv-capture-toast > div.cgv-toast-heading > button.cgv-action": {
+          "aria-label": "Dismiss",
+          "data-tooltip": "Dismiss capture notification",
+          "type": "button",
+          "classes": "cgv-toast-dismiss"
+        },
+        "body > div.cgv-notices > div.cgv-capture-toast > div.cgv-toast-heading > button.cgv-action > svg": {
+          "aria-hidden": "true",
+          "focusable": "false",
+          "viewBox": "0 0 24 24"
+        },
+        "body > div.cgv-notices > div.cgv-capture-toast > div.cgv-toast-heading > button.cgv-action > svg > path": {
+          "d": "<path 011bea26bacb>"
+        },
+        "body > div.cgv-notices > div.cgv-capture-toast > p.cgv-toast-detail": {},
+        "body > div.cgv-notices > div.cgv-capture-toast > div.cgv-toast-actions": {},
+        "body > div.cgv-notices > div.cgv-capture-toast > input.cgv-copy-path": {
+          "aria-label": "Saved capture path",
+          "hidden": "",
+          "readonly": ""
+        },
+        "button#last-capture": {
+          "disabled": "",
+          "type": "button",
+          "text": "Last capture"
+        },
+        "focus": "body"
+      },
+      "saved": [],
+      "state": {
+        "generation": 1,
+        "available": true,
+        "visible": true,
+        "owner": "human",
+        "phase": "recording",
+        "pending": true
+      }
+    }
+  },
+  {
+    "step": "the recorder failed: what it recorded saved as partial",
+    "value": {
+      "page": {
+        "body > div.cgv-recording > div.cgv-capture-actions > button.cgv-action[screenshot]": {
+          "aria-label": "Screenshot",
+          "data-action": "screenshot",
+          "data-tooltip": "Screenshot",
+          "type": "button",
+          "classes": "cgv-capture-button cgv-screenshot-button"
+        },
+        "body > div.cgv-recording > div.cgv-capture-actions > button.cgv-action[record-video]": {
+          "aria-description": "Keep the preview visible while recording.",
+          "aria-label": "Record video",
+          "aria-pressed": "false",
+          "data-action": "record-video",
+          "data-recording": "false",
+          "data-tooltip": "Record video. Keep the preview visible while recording.",
+          "type": "button",
+          "classes": "cgv-capture-button cgv-record-button"
+        },
+        "body > div.cgv-recording > div.cgv-capture-actions > button.cgv-action[record-video] > span.cgv-record-idle": {},
+        "body > div.cgv-recording > div.cgv-capture-actions > button.cgv-action[record-video] > span.cgv-record-indicator": {
+          "aria-hidden": "true",
+          "hidden": ""
+        },
+        "body > div.cgv-recording > dialog.cgv-dialog": {
+          "aria-describedby": "cgv-preview-error-summary",
+          "aria-labelledby": "cgv-preview-error-heading",
+          "data-preview-error": "true",
+          "open": "",
+          "role": "alertdialog",
+          "classes": "cgv-error"
+        },
+        "h2#cgv-preview-error-heading": {
+          "tabindex": "-1",
+          "text": "Recording interrupted"
+        },
+        "p#cgv-preview-error-summary.cgv-error-summary": {
+          "text": "The browser could not complete the recording. Any captured video remains available below."
+        },
+        "body > div.cgv-recording > dialog.cgv-dialog > div.cgv-error-content > pre": {
+          "data-diagnostic-context": "true",
+          "hidden": "",
+          "text": "{ \"Problem\": \"The browser could not complete the recording. Any captured video remains available below.\", \"Source\": \"Game preview\", \"Error\": \"recording\", \"Request\": \"Help diagnose this preview error.\", \"ROM SHA-256\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"Runtime SHA-256\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"Preview revision\": \"cccccccccccccccccccccccccccccccccccccccc\", \"Recorder diagnostics\": \"{\\\"mimeType\\\":\\\"video/webm\\\",\\\"startEventObserved\\\":true,\\\"dataEvents\\\":1,\\\"zeroByteEvents\\\":0,\\\"bytes\\\":16,\\\"omittedBytes\\\":0,\\\"startRequestedAt\\\":\\\"<time>\\\",\\\"stoppedAt\\\":\\\"<time>\\\",\\\"elapsedMs\\\": \\\"<ms>\\\",\\\"visibilityAtStart\\\":\\\"visible\\\",\\\"visibilityAtStop\\\":\\\"visible\\\",\\\"videoTrackAtStop\\\":\\\"live\\\",\\\"audioTrackAtStop\\\":\\\"not-included\\\"}\" }"
+        },
+        "body > div.cgv-notices > div.cgv-capture-toast": {
+          "aria-label": "Capture result",
+          "data-state": "saved",
+          "role": "region",
+          "tabindex": "-1"
+        },
+        "body > div.cgv-notices > div.cgv-capture-toast > div.cgv-toast-heading > span.cgv-capture-status": {
+          "aria-live": "polite",
+          "role": "status",
+          "text": "Saved"
+        },
+        "body > div.cgv-notices > div.cgv-capture-toast > p.cgv-toast-detail": {
+          "title": "",
+          "text": "Partial video saved. Playback may be incomplete."
+        },
+        "body > div.cgv-notices > div.cgv-capture-toast > div.cgv-toast-actions > a.cgv-capture-link:1": {
+          "download": "video-1.webm",
+          "href": "https://preview.invalid/game/codex-captures/0f0f0f0f-0000-4000-8000-000000000001/media?download=1",
+          "text": "Download"
+        },
+        "body > div.cgv-notices > div.cgv-capture-toast > div.cgv-toast-actions > a.cgv-capture-link:2": {
+          "download": "video-1.json",
+          "href": "https://preview.invalid/game/codex-captures/0f0f0f0f-0000-4000-8000-000000000001/metadata",
+          "text": "Timing"
+        },
+        "body > div.cgv-notices > div.cgv-capture-toast > div.cgv-toast-actions > button.cgv-action": {
+          "type": "button",
+          "classes": "cgv-toast-action",
+          "text": "Copy path"
+        },
+        "button#last-capture": {
+          "type": "button",
+          "text": "Last capture"
+        },
+        "focus": "h2#cgv-preview-error-heading"
+      },
+      "saved": [
+        {
+          "kind": "video",
+          "media": {
+            "bytes": 16,
+            "type": "video/webm"
+          },
+          "metadata": {
+            "schemaVersion": 1,
+            "source": "live-game-canvas",
+            "mimeType": "video/webm",
+            "audioIncluded": false,
+            "audioUnavailableReason": "not-started",
+            "status": "partial",
+            "error": "The browser could not finish this recording.",
+            "omittedBytes": 0,
+            "releaseConfirmed": false,
+            "bytes": 16,
+            "width": 160,
+            "height": 144,
+            "maxVideoFramesPerSecond": 60,
+            "startRequested": {
+              "utc": "<time>",
+              "monotonicMs": "<ms>"
+            },
+            "startEvent": {
+              "utc": "<time>",
+              "monotonicMs": "<ms>"
+            },
+            "stopRequested": {
+              "utc": "<time>",
+              "monotonicMs": "<ms>"
+            },
+            "stopEvent": {
+              "utc": "<time>",
+              "monotonicMs": "<ms>"
+            },
+            "elapsedMs": "<ms>",
+            "timing": "Original encoded media timestamps; event times use performance.now(). Not emulator frames.",
+            "chunks": [
+              {
+                "bytes": 16,
+                "timecode": 1000,
+                "eventTimestamp": "<ms>",
+                "receivedAtMs": "<ms>"
+              }
+            ],
+            "visibility": {
+              "atStart": {
+                "utc": "<time>",
+                "monotonicMs": "<ms>",
+                "state": "visible"
+              },
+              "changes": [],
+              "omittedChanges": 0
+            },
+            "game": {
+              "romSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "runtimeSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sourceRevision": "cccccccccccccccccccccccccccccccccccccccc"
+            }
+          },
+          "origin": {
+            "viewId": "",
+            "generation": 1
+          }
+        }
+      ],
+      "state": {
+        "generation": 1,
+        "available": true,
+        "visible": true,
+        "owner": null,
+        "phase": "idle",
+        "pending": false
+      }
+    }
+  },
+  {
+    "step": "the game audio track ended: recording refused",
+    "value": {
+      "page": {
+        "body > div.cgv-recording > dialog.cgv-dialog > div.cgv-error-content > pre": {
+          "data-diagnostic-context": "true",
+          "hidden": "",
+          "text": "{ \"Problem\": \"The browser could not complete the recording. Any captured video remains available below.\", \"Source\": \"Game preview\", \"Error\": \"recording\", \"Request\": \"Help diagnose this preview error.\", \"ROM SHA-256\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"Runtime SHA-256\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"Preview revision\": \"cccccccccccccccccccccccccccccccccccccccc\" }"
+        },
+        "body > div.cgv-notices > div.cgv-capture-toast": {
+          "aria-label": "Capture result",
+          "data-state": "saved",
+          "hidden": "",
+          "role": "region",
+          "tabindex": "-1"
+        }
+      },
+      "saved": [],
+      "state": {
+        "generation": 2,
+        "available": true,
+        "visible": true,
+        "owner": null,
+        "phase": "idle",
+        "pending": false
+      }
+    }
+  },
+  {
+    "step": "game audio without its track, and no reason given: recording refused",
+    "value": {
+      "page": {},
+      "saved": [],
+      "state": {
+        "generation": 3,
+        "available": true,
+        "visible": true,
+        "owner": null,
+        "phase": "idle",
+        "pending": false
+      }
+    }
+  },
+  {
+    "step": "an empty recording",
+    "value": {
+      "page": {
+        "h2#cgv-preview-error-heading": {
+          "tabindex": "-1",
+          "text": "Recording failed"
+        },
+        "p#cgv-preview-error-summary.cgv-error-summary": {
+          "text": "No video file was saved. Try again or copy the error for help."
+        },
+        "body > div.cgv-recording > dialog.cgv-dialog > div.cgv-error-content > pre": {
+          "data-diagnostic-context": "true",
+          "hidden": "",
+          "text": "{ \"Problem\": \"No video file was saved. Try again or copy the error for help.\", \"Source\": \"Game preview\", \"Error\": \"recording-empty\", \"Request\": \"Help diagnose this preview error.\", \"ROM SHA-256\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"Runtime SHA-256\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"Preview revision\": \"cccccccccccccccccccccccccccccccccccccccc\", \"Recorder diagnostics\": \"{\\\"mimeType\\\":\\\"video/webm\\\",\\\"startEventObserved\\\":true,\\\"dataEvents\\\":1,\\\"zeroByteEvents\\\":1,\\\"bytes\\\":0,\\\"omittedBytes\\\":0,\\\"startRequestedAt\\\":\\\"<time>\\\",\\\"stoppedAt\\\":\\\"<time>\\\",\\\"elapsedMs\\\": \\\"<ms>\\\",\\\"visibilityAtStart\\\":\\\"visible\\\",\\\"visibilityAtStop\\\":\\\"visible\\\",\\\"videoTrackAtStop\\\":\\\"live\\\",\\\"audioTrackAtStop\\\":\\\"live\\\"}\" }"
+        }
+      },
+      "saved": [],
+      "state": {
+        "generation": 4,
+        "available": true,
+        "visible": true,
+        "owner": null,
+        "phase": "idle",
+        "pending": false
+      }
+    }
+  },
+  {
+    "step": "a save not confirmed: the browser's copy kept to download",
+    "value": {
+      "page": {
+        "body > div.cgv-recording > div.cgv-capture-actions > button.cgv-action[screenshot]": {
+          "aria-label": "Screenshot",
+          "data-action": "screenshot",
+          "data-tooltip": "Screenshot",
+          "disabled": "",
+          "type": "button",
+          "classes": "cgv-capture-button cgv-screenshot-button"
+        },
+        "body > div.cgv-recording > div.cgv-capture-actions > button.cgv-action[record-video]": {
+          "aria-description": "Keep the preview visible while recording.",
+          "aria-label": "Record video",
+          "aria-pressed": "false",
+          "data-action": "record-video",
+          "data-recording": "false",
+          "data-tooltip": "Record video. Keep the preview visible while recording.",
+          "disabled": "",
+          "type": "button",
+          "classes": "cgv-capture-button cgv-record-button"
+        },
+        "h2#cgv-preview-error-heading": {
+          "tabindex": "-1",
+          "text": "Capture save not confirmed"
+        },
+        "p#cgv-preview-error-summary.cgv-error-summary": {
+          "text": "Your capture is still available in this preview. Download the copy before leaving."
+        },
+        "body > div.cgv-recording > dialog.cgv-dialog > div.cgv-error-content > pre": {
+          "data-diagnostic-context": "true",
+          "hidden": "",
+          "text": "{ \"Problem\": \"Your capture is still available in this preview. Download the copy before leaving.\", \"Source\": \"Game preview\", \"Error\": \"capture-save\", \"Request\": \"Help diagnose this preview error.\", \"ROM SHA-256\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"Runtime SHA-256\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"Preview revision\": \"cccccccccccccccccccccccccccccccccccccccc\" }"
+        },
+        "body > div.cgv-notices > div.cgv-capture-toast": {
+          "aria-label": "Capture result",
+          "data-state": "pending",
+          "role": "region",
+          "tabindex": "-1"
+        },
+        "body > div.cgv-notices > div.cgv-capture-toast > div.cgv-toast-heading > span.cgv-capture-status": {
+          "aria-live": "polite",
+          "role": "status",
+          "text": "Save not confirmed"
+        },
+        "body > div.cgv-notices > div.cgv-capture-toast > div.cgv-toast-heading > button.cgv-action": {
+          "aria-label": "Dismiss",
+          "data-tooltip": "Dismiss capture notification",
+          "hidden": "",
+          "type": "button",
+          "classes": "cgv-toast-dismiss"
+        },
+        "body > div.cgv-notices > div.cgv-capture-toast > p.cgv-toast-detail": {
+          "title": "",
+          "text": "Download this copy before leaving."
+        },
+        "body > div.cgv-notices > div.cgv-capture-toast > div.cgv-toast-actions > a.cgv-capture-link:1": {
+          "href": "<blob>",
+          "rel": "noopener",
+          "target": "_blank",
+          "text": "Open"
+        },
+        "body > div.cgv-notices > div.cgv-capture-toast > div.cgv-toast-actions > a.cgv-capture-link:2": {
+          "download": "screenshot-<time>.png",
+          "href": "<blob>",
+          "text": "Download"
+        },
+        "body > div.cgv-notices > div.cgv-capture-toast > div.cgv-toast-actions > a.cgv-capture-link:3": {
+          "download": "screenshot-<time>-details.json",
+          "href": "<blob>",
+          "text": "Details"
+        },
+        "body > div.cgv-notices > div.cgv-capture-toast > div.cgv-toast-actions > button.cgv-action": {
+          "type": "button",
+          "classes": "cgv-toast-action",
+          "text": "Discard unsaved"
+        },
+        "button#last-capture": {
+          "disabled": "",
+          "type": "button",
+          "text": "Last capture"
+        }
+      },
+      "saved": [
+        {
+          "kind": "screenshot",
+          "media": {
+            "bytes": 70,
+            "type": "image/png"
+          },
+          "metadata": {
+            "schemaVersion": 1,
+            "source": "live-game-canvas",
+            "status": "complete",
+            "mimeType": "image/png",
+            "bytes": 70,
+            "width": 160,
+            "height": 144,
+            "captureRequested": {
+              "utc": "<time>",
+              "monotonicMs": "<ms>"
+            },
+            "encodedAt": {
+              "utc": "<time>",
+              "monotonicMs": "<ms>"
+            },
+            "game": {
+              "romSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "runtimeSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sourceRevision": "cccccccccccccccccccccccccccccccccccccccc"
+            }
+          },
+          "origin": {
+            "viewId": "",
+            "generation": 5
+          }
+        }
+      ],
+      "state": {
+        "generation": 5,
+        "available": true,
+        "visible": true,
+        "owner": "human",
+        "phase": "recording",
+        "pending": true
+      }
+    }
+  },
+  {
+    "step": "leaving with an unsaved capture is held",
+    "value": true
+  },
+  {
+    "step": "the unsaved copy discarded",
+    "value": {
+      "page": {
+        "body > div.cgv-recording > div.cgv-capture-actions > button.cgv-action[screenshot]": {
+          "aria-label": "Screenshot",
+          "data-action": "screenshot",
+          "data-tooltip": "Screenshot",
+          "type": "button",
+          "classes": "cgv-capture-button cgv-screenshot-button"
+        },
+        "body > div.cgv-recording > div.cgv-capture-actions > button.cgv-action[record-video]": {
+          "aria-description": "Keep the preview visible while recording.",
+          "aria-label": "Record video",
+          "aria-pressed": "false",
+          "data-action": "record-video",
+          "data-recording": "false",
+          "data-tooltip": "Record video. Keep the preview visible while recording.",
+          "type": "button",
+          "classes": "cgv-capture-button cgv-record-button"
+        },
+        "body > div.cgv-recording > dialog.cgv-dialog": {
+          "aria-describedby": "cgv-preview-error-summary",
+          "aria-labelledby": "cgv-preview-error-heading",
+          "data-preview-error": "true",
+          "role": "alertdialog",
+          "classes": "cgv-error"
+        },
+        "body > div.cgv-notices > div.cgv-capture-toast": {
+          "aria-label": "Capture result",
+          "data-state": "pending",
+          "hidden": "",
+          "role": "region",
+          "tabindex": "-1"
+        },
+        "button#last-capture": {
+          "type": "button",
+          "text": "Last capture"
+        }
+      },
+      "saved": [],
+      "state": {
+        "generation": 5,
+        "available": true,
+        "visible": true,
+        "owner": null,
+        "phase": "idle",
+        "pending": false
+      }
+    }
+  },
+  {
+    "step": "the canvas gave no screenshot",
+    "value": {
+      "page": {
+        "body > div.cgv-recording > dialog.cgv-dialog": {
+          "aria-describedby": "cgv-preview-error-summary",
+          "aria-labelledby": "cgv-preview-error-heading",
+          "data-preview-error": "true",
+          "open": "",
+          "role": "alertdialog",
+          "classes": "cgv-error"
+        },
+        "h2#cgv-preview-error-heading": {
+          "tabindex": "-1",
+          "text": "Screenshot unavailable"
+        },
+        "p#cgv-preview-error-summary.cgv-error-summary": {
+          "text": "The game screenshot could not be captured. Try again."
+        },
+        "body > div.cgv-recording > dialog.cgv-dialog > div.cgv-error-content > pre": {
+          "data-diagnostic-context": "true",
+          "hidden": "",
+          "text": "{ \"Problem\": \"The game screenshot could not be captured. Try again.\", \"Source\": \"Game preview\", \"Error\": \"screenshot\", \"Request\": \"Help diagnose this preview error.\", \"ROM SHA-256\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"Runtime SHA-256\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"Preview revision\": \"cccccccccccccccccccccccccccccccccccccccc\" }"
+        }
+      },
+      "saved": [],
+      "state": {
+        "generation": 6,
+        "available": true,
+        "visible": true,
+        "owner": null,
+        "phase": "idle",
+        "pending": false
+      }
+    }
+  },
+  {
+    "step": "a screenshot that is not a PNG",
+    "value": {
+      "page": {},
+      "saved": [],
+      "state": {
+        "generation": 7,
+        "available": true,
+        "visible": true,
+        "owner": null,
+        "phase": "idle",
+        "pending": false
+      }
+    }
+  },
+  {
+    "step": "a canvas that cannot stream",
+    "value": {
+      "page": {
+        "h2#cgv-preview-error-heading": {
+          "tabindex": "-1",
+          "text": "Recording interrupted"
+        },
+        "p#cgv-preview-error-summary.cgv-error-summary": {
+          "text": "The browser could not complete the recording. Any captured video remains available below."
+        },
+        "body > div.cgv-recording > dialog.cgv-dialog > div.cgv-error-content > pre": {
+          "data-diagnostic-context": "true",
+          "hidden": "",
+          "text": "{ \"Problem\": \"The browser could not complete the recording. Any captured video remains available below.\", \"Source\": \"Game preview\", \"Error\": \"recording\", \"Request\": \"Help diagnose this preview error.\", \"ROM SHA-256\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"Runtime SHA-256\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", \"Preview revision\": \"cccccccccccccccccccccccccccccccccccccccc\" }"
+        }
+      },
+      "saved": [],
+      "state": {
+        "generation": 8,
+        "available": false,
+        "visible": true,
+        "owner": null,
+        "phase": "idle",
+        "pending": false
+      }
+    }
+  }
+]

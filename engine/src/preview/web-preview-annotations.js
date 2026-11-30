@@ -42,6 +42,8 @@ const ANNOTATION_FILES = [
   "flash-styles.js",
   "flash-diagnostics.js",
   "recording.js",
+  "canvas-recording.js",
+  "recording-elements.js",
   "recording-protocol.js",
   "recording-controller.js",
   "error-dialog.js",

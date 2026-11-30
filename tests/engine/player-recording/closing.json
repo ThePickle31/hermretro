@@ -1,0 +1,513 @@
+[
+  {
+    "step": "recording",
+    "value": {
+      "page": {
+        "body": {},
+        "canvas#mainCanvas": {
+          "height": "144",
+          "width": "160"
+        },
+        "body > div.cgv-recording": {
+          "data-preview-recording": ""
+        },
+        "body > div.cgv-recording > div.cgv-capture-actions": {
+          "aria-label": "Game captures",
+          "role": "group"
+        },
+        "body > div.cgv-recording > div.cgv-capture-actions > button.cgv-action[screenshot]": {
+          "aria-label": "Screenshot",
+          "data-action": "screenshot",
+          "data-tooltip": "Screenshot",
+          "disabled": "",
+          "type": "button",
+          "classes": "cgv-capture-button cgv-screenshot-button"
+        },
+        "body > div.cgv-recording > div.cgv-capture-actions > button.cgv-action[screenshot] > svg": {
+          "aria-hidden": "true",
+          "focusable": "false",
+          "viewBox": "0 0 24 24"
+        },
+        "body > div.cgv-recording > div.cgv-capture-actions > button.cgv-action[screenshot] > svg > path": {
+          "d": "<path 98285d5c4950>"
+        },
+        "body > div.cgv-recording > div.cgv-capture-actions > button.cgv-action[record-video]": {
+          "aria-description": "Elapsed time <elapsed>. Keep the preview visible while recording.",
+          "aria-label": "Stop recording",
+          "aria-pressed": "true",
+          "data-action": "record-video",
+          "data-recording": "true",
+          "data-tooltip": "Stop recording. Keep the preview visible while recording.",
+          "type": "button",
+          "classes": "cgv-capture-button cgv-record-button"
+        },
+        "body > div.cgv-recording > div.cgv-capture-actions > button.cgv-action[record-video] > span.cgv-record-idle": {
+          "hidden": ""
+        },
+        "body > div.cgv-recording > div.cgv-capture-actions > button.cgv-action[record-video] > span.cgv-record-idle > svg": {
+          "aria-hidden": "true",
+          "focusable": "false",
+          "viewBox": "0 0 24 24"
+        },
+        "body > div.cgv-recording > div.cgv-capture-actions > button.cgv-action[record-video] > span.cgv-record-idle > svg > path": {
+          "d": "<path 9577f3aed2c4>"
+        },
+        "body > div.cgv-recording > div.cgv-capture-actions > button.cgv-action[record-video] > span.cgv-record-indicator": {
+          "aria-hidden": "true"
+        },
+        "body > div.cgv-recording > div.cgv-capture-actions > button.cgv-action[record-video] > span.cgv-record-indicator > span.cgv-record-stop": {},
+        "body > div.cgv-recording > div.cgv-capture-actions > button.cgv-action[record-video] > span.cgv-record-indicator > span.cgv-record-stop > svg": {
+          "aria-hidden": "true",
+          "focusable": "false",
+          "viewBox": "0 0 24 24"
+        },
+        "body > div.cgv-recording > div.cgv-capture-actions > button.cgv-action[record-video] > span.cgv-record-indicator > span.cgv-record-stop > svg > path": {
+          "d": "<path 1d81ed23ba87>",
+          "fill": "currentColor"
+        },
+        "body > div.cgv-recording > div.cgv-capture-actions > button.cgv-action[record-video] > span.cgv-record-indicator > time.cgv-record-time": {
+          "datetime": "PT<n>S",
+          "text": "<elapsed>"
+        },
+        "body > div.cgv-recording > style": {
+          "bytes": 4240,
+          "sha256": "08e1ab074c3710c1a4632c8b1390d38f69740e7da7f846fad157b5a1f30ee8bc"
+        },
+        "body > div.cgv-recording > dialog.cgv-dialog": {
+          "aria-describedby": "cgv-preview-error-summary",
+          "aria-labelledby": "cgv-preview-error-heading",
+          "data-preview-error": "true",
+          "role": "alertdialog",
+          "classes": "cgv-error"
+        },
+        "h2#cgv-preview-error-heading": {
+          "tabindex": "-1"
+        },
+        "body > div.cgv-recording > dialog.cgv-dialog > div.cgv-error-content": {},
+        "p#cgv-preview-error-summary.cgv-error-summary": {},
+        "body > div.cgv-recording > dialog.cgv-dialog > div.cgv-error-content > p.cgv-error-handoff": {
+          "aria-live": "polite",
+          "hidden": "",
+          "role": "status"
+        },
+        "body > div.cgv-recording > dialog.cgv-dialog > div.cgv-error-content > pre": {
+          "data-diagnostic-context": "true",
+          "hidden": ""
+        },
+        "body > div.cgv-recording > dialog.cgv-dialog > div.cgv-dialog-actions": {
+          "classes": "cgv-error-actions"
+        },
+        "body > div.cgv-recording > dialog.cgv-dialog > div.cgv-dialog-actions > button[copy-preview-error]": {
+          "data-action": "copy-preview-error",
+          "type": "button",
+          "text": "Copy error"
+        },
+        "body > div.cgv-recording > dialog.cgv-dialog > div.cgv-dialog-actions > button[close-preview-error]": {
+          "data-action": "close-preview-error",
+          "data-primary": "true",
+          "type": "button",
+          "text": "Close"
+        },
+        "body > div.cgv-notices": {},
+        "body > div.cgv-notices > div.cgv-capture-toast": {
+          "aria-label": "Capture result",
+          "hidden": "",
+          "role": "region",
+          "tabindex": "-1"
+        },
+        "body > div.cgv-notices > div.cgv-capture-toast > div.cgv-toast-heading": {},
+        "body > div.cgv-notices > div.cgv-capture-toast > div.cgv-toast-heading > span.cgv-capture-status": {
+          "aria-live": "polite",
+          "role": "status"
+        },
+        "body > div.cgv-notices > div.cgv-capture-toast > div.cgv-toast-heading > button.cgv-action": {
+          "aria-label": "Dismiss",
+          "data-tooltip": "Dismiss capture notification",
+          "type": "button",
+          "classes": "cgv-toast-dismiss"
+        },
+        "body > div.cgv-notices > div.cgv-capture-toast > div.cgv-toast-heading > button.cgv-action > svg": {
+          "aria-hidden": "true",
+          "focusable": "false",
+          "viewBox": "0 0 24 24"
+        },
+        "body > div.cgv-notices > div.cgv-capture-toast > div.cgv-toast-heading > button.cgv-action > svg > path": {
+          "d": "<path 011bea26bacb>"
+        },
+        "body > div.cgv-notices > div.cgv-capture-toast > p.cgv-toast-detail": {},
+        "body > div.cgv-notices > div.cgv-capture-toast > div.cgv-toast-actions": {},
+        "body > div.cgv-notices > div.cgv-capture-toast > input.cgv-copy-path": {
+          "aria-label": "Saved capture path",
+          "hidden": "",
+          "readonly": ""
+        },
+        "button#last-capture": {
+          "disabled": "",
+          "type": "button",
+          "text": "Last capture"
+        },
+        "focus": "body"
+      },
+      "saved": [],
+      "state": {
+        "generation": 1,
+        "available": true,
+        "visible": true,
+        "owner": "human",
+        "phase": "recording",
+        "pending": true
+      }
+    }
+  },
+  {
+    "step": "the preview closing: the recording stopped and saved, new captures held",
+    "value": {
+      "page": {
+        "body > div.cgv-recording > div.cgv-capture-actions > button.cgv-action[record-video]": {
+          "aria-description": "Keep the preview visible while recording.",
+          "aria-label": "Record video",
+          "aria-pressed": "false",
+          "data-action": "record-video",
+          "data-recording": "false",
+          "data-tooltip": "Record video. Keep the preview visible while recording.",
+          "disabled": "",
+          "type": "button",
+          "classes": "cgv-capture-button cgv-record-button"
+        },
+        "body > div.cgv-recording > div.cgv-capture-actions > button.cgv-action[record-video] > span.cgv-record-idle": {},
+        "body > div.cgv-recording > div.cgv-capture-actions > button.cgv-action[record-video] > span.cgv-record-indicator": {
+          "aria-hidden": "true",
+          "hidden": ""
+        },
+        "body > div.cgv-notices > div.cgv-capture-toast": {
+          "aria-label": "Capture result",
+          "data-state": "saved",
+          "role": "region",
+          "tabindex": "-1"
+        },
+        "body > div.cgv-notices > div.cgv-capture-toast > div.cgv-toast-heading > span.cgv-capture-status": {
+          "aria-live": "polite",
+          "role": "status",
+          "text": "Saved"
+        },
+        "body > div.cgv-notices > div.cgv-capture-toast > p.cgv-toast-detail": {
+          "title": "",
+          "text": "Video saved locally."
+        },
+        "body > div.cgv-notices > div.cgv-capture-toast > div.cgv-toast-actions > a.cgv-capture-link:1": {
+          "download": "video-1.webm",
+          "href": "https://preview.invalid/game/codex-captures/0f0f0f0f-0000-4000-8000-000000000001/media?download=1",
+          "text": "Download"
+        },
+        "body > div.cgv-notices > div.cgv-capture-toast > div.cgv-toast-actions > a.cgv-capture-link:2": {
+          "download": "video-1.json",
+          "href": "https://preview.invalid/game/codex-captures/0f0f0f0f-0000-4000-8000-000000000001/metadata",
+          "text": "Timing"
+        },
+        "body > div.cgv-notices > div.cgv-capture-toast > div.cgv-toast-actions > button.cgv-action": {
+          "type": "button",
+          "classes": "cgv-toast-action",
+          "text": "Copy path"
+        },
+        "button#last-capture": {
+          "type": "button",
+          "text": "Last capture"
+        }
+      },
+      "saved": [
+        {
+          "kind": "video",
+          "media": {
+            "bytes": 16,
+            "type": "video/webm;codecs=vp9,opus"
+          },
+          "metadata": {
+            "schemaVersion": 1,
+            "source": "live-game-canvas-and-game-audio",
+            "mimeType": "video/webm;codecs=vp9,opus",
+            "audioIncluded": true,
+            "status": "complete",
+            "error": null,
+            "omittedBytes": 0,
+            "releaseConfirmed": true,
+            "bytes": 16,
+            "width": 160,
+            "height": 144,
+            "maxVideoFramesPerSecond": 60,
+            "startRequested": {
+              "utc": "<time>",
+              "monotonicMs": "<ms>"
+            },
+            "startEvent": {
+              "utc": "<time>",
+              "monotonicMs": "<ms>"
+            },
+            "stopRequested": {
+              "utc": "<time>",
+              "monotonicMs": "<ms>"
+            },
+            "stopEvent": {
+              "utc": "<time>",
+              "monotonicMs": "<ms>"
+            },
+            "elapsedMs": "<ms>",
+            "timing": "Original encoded media timestamps; event times use performance.now(). Not emulator frames.",
+            "chunks": [
+              {
+                "bytes": 16,
+                "timecode": 1000,
+                "eventTimestamp": "<ms>",
+                "receivedAtMs": "<ms>"
+              }
+            ],
+            "visibility": {
+              "atStart": {
+                "utc": "<time>",
+                "monotonicMs": "<ms>",
+                "state": "visible"
+              },
+              "changes": [],
+              "omittedChanges": 0
+            },
+            "game": {
+              "romSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "runtimeSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sourceRevision": "cccccccccccccccccccccccccccccccccccccccc"
+            }
+          },
+          "origin": {
+            "viewId": "",
+            "generation": 1
+          }
+        }
+      ],
+      "state": {
+        "generation": 1,
+        "available": true,
+        "visible": true,
+        "owner": null,
+        "phase": "idle",
+        "pending": false,
+        "closeEpoch": "6f0c5a2e-1d3b-4c5a-8e7f-9a0b1c2d3e4f"
+      }
+    }
+  },
+  {
+    "step": "the close cancelled",
+    "value": {
+      "page": {
+        "body > div.cgv-recording > div.cgv-capture-actions > button.cgv-action[screenshot]": {
+          "aria-label": "Screenshot",
+          "data-action": "screenshot",
+          "data-tooltip": "Screenshot",
+          "type": "button",
+          "classes": "cgv-capture-button cgv-screenshot-button"
+        },
+        "body > div.cgv-recording > div.cgv-capture-actions > button.cgv-action[record-video]": {
+          "aria-description": "Keep the preview visible while recording.",
+          "aria-label": "Record video",
+          "aria-pressed": "false",
+          "data-action": "record-video",
+          "data-recording": "false",
+          "data-tooltip": "Record video. Keep the preview visible while recording.",
+          "type": "button",
+          "classes": "cgv-capture-button cgv-record-button"
+        }
+      },
+      "saved": [],
+      "state": {
+        "generation": 1,
+        "available": true,
+        "visible": true,
+        "owner": null,
+        "phase": "idle",
+        "pending": false
+      }
+    }
+  },
+  {
+    "step": "a recording made and stopped while the view could not be retired",
+    "value": {
+      "page": {
+        "body > div.cgv-notices > div.cgv-capture-toast > div.cgv-toast-actions > a.cgv-capture-link:1": {
+          "download": "video-2.webm",
+          "href": "https://preview.invalid/game/codex-captures/0f0f0f0f-0000-4000-8000-000000000002/media?download=1",
+          "text": "Download"
+        },
+        "body > div.cgv-notices > div.cgv-capture-toast > div.cgv-toast-actions > a.cgv-capture-link:2": {
+          "download": "video-2.json",
+          "href": "https://preview.invalid/game/codex-captures/0f0f0f0f-0000-4000-8000-000000000002/metadata",
+          "text": "Timing"
+        }
+      },
+      "saved": [
+        {
+          "kind": "video",
+          "media": {
+            "bytes": 16,
+            "type": "video/webm;codecs=vp9,opus"
+          },
+          "metadata": {
+            "schemaVersion": 1,
+            "source": "live-game-canvas-and-game-audio",
+            "mimeType": "video/webm;codecs=vp9,opus",
+            "audioIncluded": true,
+            "status": "complete",
+            "error": null,
+            "omittedBytes": 0,
+            "releaseConfirmed": true,
+            "bytes": 16,
+            "width": 160,
+            "height": 144,
+            "maxVideoFramesPerSecond": 60,
+            "startRequested": {
+              "utc": "<time>",
+              "monotonicMs": "<ms>"
+            },
+            "startEvent": {
+              "utc": "<time>",
+              "monotonicMs": "<ms>"
+            },
+            "stopRequested": {
+              "utc": "<time>",
+              "monotonicMs": "<ms>"
+            },
+            "stopEvent": {
+              "utc": "<time>",
+              "monotonicMs": "<ms>"
+            },
+            "elapsedMs": "<ms>",
+            "timing": "Original encoded media timestamps; event times use performance.now(). Not emulator frames.",
+            "chunks": [
+              {
+                "bytes": 16,
+                "timecode": 1000,
+                "eventTimestamp": "<ms>",
+                "receivedAtMs": "<ms>"
+              }
+            ],
+            "visibility": {
+              "atStart": {
+                "utc": "<time>",
+                "monotonicMs": "<ms>",
+                "state": "visible"
+              },
+              "changes": [],
+              "omittedChanges": 0
+            },
+            "game": {
+              "romSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "runtimeSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sourceRevision": "cccccccccccccccccccccccccccccccccccccccc"
+            }
+          },
+          "origin": {
+            "viewId": "",
+            "generation": 2
+          }
+        }
+      ],
+      "state": {
+        "generation": 2,
+        "available": true,
+        "visible": true,
+        "owner": null,
+        "phase": "idle",
+        "pending": false
+      }
+    }
+  },
+  {
+    "step": "the view retiring: captures held",
+    "value": {
+      "page": {
+        "body > div.cgv-recording > div.cgv-capture-actions > button.cgv-action[screenshot]": {
+          "aria-label": "Screenshot",
+          "data-action": "screenshot",
+          "data-tooltip": "Screenshot",
+          "disabled": "",
+          "type": "button",
+          "classes": "cgv-capture-button cgv-screenshot-button"
+        },
+        "body > div.cgv-recording > div.cgv-capture-actions > button.cgv-action[record-video]": {
+          "aria-description": "Keep the preview visible while recording.",
+          "aria-label": "Record video",
+          "aria-pressed": "false",
+          "data-action": "record-video",
+          "data-recording": "false",
+          "data-tooltip": "Record video. Keep the preview visible while recording.",
+          "disabled": "",
+          "type": "button",
+          "classes": "cgv-capture-button cgv-record-button"
+        }
+      },
+      "saved": [],
+      "state": {
+        "generation": 2,
+        "available": true,
+        "visible": true,
+        "owner": null,
+        "phase": "idle",
+        "pending": false,
+        "retireId": "<id>"
+      }
+    }
+  },
+  {
+    "step": "taken down",
+    "value": {
+      "page": {
+        "button#last-capture": {
+          "disabled": "",
+          "type": "button",
+          "text": "Last capture"
+        },
+        "body > div.cgv-recording > div.cgv-capture-actions": "<removed>",
+        "body > div.cgv-recording > div.cgv-capture-actions > button.cgv-action[screenshot]": "<removed>",
+        "body > div.cgv-recording > div.cgv-capture-actions > button.cgv-action[screenshot] > svg": "<removed>",
+        "body > div.cgv-recording > div.cgv-capture-actions > button.cgv-action[screenshot] > svg > path": "<removed>",
+        "body > div.cgv-recording > div.cgv-capture-actions > button.cgv-action[record-video]": "<removed>",
+        "body > div.cgv-recording > div.cgv-capture-actions > button.cgv-action[record-video] > span.cgv-record-idle": "<removed>",
+        "body > div.cgv-recording > div.cgv-capture-actions > button.cgv-action[record-video] > span.cgv-record-idle > svg": "<removed>",
+        "body > div.cgv-recording > div.cgv-capture-actions > button.cgv-action[record-video] > span.cgv-record-idle > svg > path": "<removed>",
+        "body > div.cgv-recording > div.cgv-capture-actions > button.cgv-action[record-video] > span.cgv-record-indicator": "<removed>",
+        "body > div.cgv-recording > div.cgv-capture-actions > button.cgv-action[record-video] > span.cgv-record-indicator > span.cgv-record-stop": "<removed>",
+        "body > div.cgv-recording > div.cgv-capture-actions > button.cgv-action[record-video] > span.cgv-record-indicator > span.cgv-record-stop > svg": "<removed>",
+        "body > div.cgv-recording > div.cgv-capture-actions > button.cgv-action[record-video] > span.cgv-record-indicator > span.cgv-record-stop > svg > path": "<removed>",
+        "body > div.cgv-recording > div.cgv-capture-actions > button.cgv-action[record-video] > span.cgv-record-indicator > time.cgv-record-time": "<removed>",
+        "body > div.cgv-recording > style": "<removed>",
+        "body > div.cgv-recording > dialog.cgv-dialog": "<removed>",
+        "h2#cgv-preview-error-heading": "<removed>",
+        "body > div.cgv-recording > dialog.cgv-dialog > div.cgv-error-content": "<removed>",
+        "p#cgv-preview-error-summary.cgv-error-summary": "<removed>",
+        "body > div.cgv-recording > dialog.cgv-dialog > div.cgv-error-content > p.cgv-error-handoff": "<removed>",
+        "body > div.cgv-recording > dialog.cgv-dialog > div.cgv-error-content > pre": "<removed>",
+        "body > div.cgv-recording > dialog.cgv-dialog > div.cgv-dialog-actions": "<removed>",
+        "body > div.cgv-recording > dialog.cgv-dialog > div.cgv-dialog-actions > button[copy-preview-error]": "<removed>",
+        "body > div.cgv-recording > dialog.cgv-dialog > div.cgv-dialog-actions > button[close-preview-error]": "<removed>",
+        "body > div.cgv-notices > div.cgv-capture-toast": "<removed>",
+        "body > div.cgv-notices > div.cgv-capture-toast > div.cgv-toast-heading": "<removed>",
+        "body > div.cgv-notices > div.cgv-capture-toast > div.cgv-toast-heading > span.cgv-capture-status": "<removed>",
+        "body > div.cgv-notices > div.cgv-capture-toast > div.cgv-toast-heading > button.cgv-action": "<removed>",
+        "body > div.cgv-notices > div.cgv-capture-toast > div.cgv-toast-heading > button.cgv-action > svg": "<removed>",
+        "body > div.cgv-notices > div.cgv-capture-toast > div.cgv-toast-heading > button.cgv-action > svg > path": "<removed>",
+        "body > div.cgv-notices > div.cgv-capture-toast > p.cgv-toast-detail": "<removed>",
+        "body > div.cgv-notices > div.cgv-capture-toast > div.cgv-toast-actions": "<removed>",
+        "body > div.cgv-notices > div.cgv-capture-toast > div.cgv-toast-actions > a.cgv-capture-link:1": "<removed>",
+        "body > div.cgv-notices > div.cgv-capture-toast > div.cgv-toast-actions > a.cgv-capture-link:2": "<removed>",
+        "body > div.cgv-notices > div.cgv-capture-toast > div.cgv-toast-actions > button.cgv-action": "<removed>",
+        "body > div.cgv-notices > div.cgv-capture-toast > input.cgv-copy-path": "<removed>"
+      },
+      "saved": [],
+      "state": {
+        "generation": 2,
+        "available": false,
+        "visible": true,
+        "owner": "human",
+        "phase": "recording",
+        "pending": true,
+        "retireId": "<id>"
+      }
+    }
+  }
+]

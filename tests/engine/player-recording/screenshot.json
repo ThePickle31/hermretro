@@ -1,0 +1,612 @@
+[
+  {
+    "step": "mounted",
+    "value": {
+      "page": {
+        "body": {},
+        "canvas#mainCanvas": {
+          "height": "144",
+          "width": "160"
+        },
+        "body > div.cgv-recording": {
+          "data-preview-recording": ""
+        },
+        "body > div.cgv-recording > div.cgv-capture-actions": {
+          "aria-label": "Game captures",
+          "role": "group"
+        },
+        "body > div.cgv-recording > div.cgv-capture-actions > button.cgv-action[screenshot]": {
+          "aria-label": "Screenshot",
+          "data-action": "screenshot",
+          "data-tooltip": "Screenshot",
+          "type": "button",
+          "classes": "cgv-capture-button cgv-screenshot-button"
+        },
+        "body > div.cgv-recording > div.cgv-capture-actions > button.cgv-action[screenshot] > svg": {
+          "aria-hidden": "true",
+          "focusable": "false",
+          "viewBox": "0 0 24 24"
+        },
+        "body > div.cgv-recording > div.cgv-capture-actions > button.cgv-action[screenshot] > svg > path": {
+          "d": "<path 98285d5c4950>"
+        },
+        "body > div.cgv-recording > div.cgv-capture-actions > button.cgv-action[record-video]": {
+          "aria-description": "Keep the preview visible while recording.",
+          "aria-label": "Record video",
+          "aria-pressed": "false",
+          "data-action": "record-video",
+          "data-recording": "false",
+          "data-tooltip": "Record video. Keep the preview visible while recording.",
+          "type": "button",
+          "classes": "cgv-capture-button cgv-record-button"
+        },
+        "body > div.cgv-recording > div.cgv-capture-actions > button.cgv-action[record-video] > span.cgv-record-idle": {},
+        "body > div.cgv-recording > div.cgv-capture-actions > button.cgv-action[record-video] > span.cgv-record-idle > svg": {
+          "aria-hidden": "true",
+          "focusable": "false",
+          "viewBox": "0 0 24 24"
+        },
+        "body > div.cgv-recording > div.cgv-capture-actions > button.cgv-action[record-video] > span.cgv-record-idle > svg > path": {
+          "d": "<path 9577f3aed2c4>"
+        },
+        "body > div.cgv-recording > div.cgv-capture-actions > button.cgv-action[record-video] > span.cgv-record-indicator": {
+          "aria-hidden": "true",
+          "hidden": ""
+        },
+        "body > div.cgv-recording > div.cgv-capture-actions > button.cgv-action[record-video] > span.cgv-record-indicator > span.cgv-record-stop": {},
+        "body > div.cgv-recording > div.cgv-capture-actions > button.cgv-action[record-video] > span.cgv-record-indicator > span.cgv-record-stop > svg": {
+          "aria-hidden": "true",
+          "focusable": "false",
+          "viewBox": "0 0 24 24"
+        },
+        "body > div.cgv-recording > div.cgv-capture-actions > button.cgv-action[record-video] > span.cgv-record-indicator > span.cgv-record-stop > svg > path": {
+          "d": "<path 1d81ed23ba87>",
+          "fill": "currentColor"
+        },
+        "body > div.cgv-recording > div.cgv-capture-actions > button.cgv-action[record-video] > span.cgv-record-indicator > time.cgv-record-time": {
+          "text": "<elapsed>"
+        },
+        "body > div.cgv-recording > style": {
+          "bytes": 4240,
+          "sha256": "08e1ab074c3710c1a4632c8b1390d38f69740e7da7f846fad157b5a1f30ee8bc"
+        },
+        "body > div.cgv-recording > dialog.cgv-dialog": {
+          "aria-describedby": "cgv-preview-error-summary",
+          "aria-labelledby": "cgv-preview-error-heading",
+          "data-preview-error": "true",
+          "role": "alertdialog",
+          "classes": "cgv-error"
+        },
+        "h2#cgv-preview-error-heading": {
+          "tabindex": "-1"
+        },
+        "body > div.cgv-recording > dialog.cgv-dialog > div.cgv-error-content": {},
+        "p#cgv-preview-error-summary.cgv-error-summary": {},
+        "body > div.cgv-recording > dialog.cgv-dialog > div.cgv-error-content > p.cgv-error-handoff": {
+          "aria-live": "polite",
+          "hidden": "",
+          "role": "status"
+        },
+        "body > div.cgv-recording > dialog.cgv-dialog > div.cgv-error-content > pre": {
+          "data-diagnostic-context": "true",
+          "hidden": ""
+        },
+        "body > div.cgv-recording > dialog.cgv-dialog > div.cgv-dialog-actions": {
+          "classes": "cgv-error-actions"
+        },
+        "body > div.cgv-recording > dialog.cgv-dialog > div.cgv-dialog-actions > button[copy-preview-error]": {
+          "data-action": "copy-preview-error",
+          "type": "button",
+          "text": "Copy error"
+        },
+        "body > div.cgv-recording > dialog.cgv-dialog > div.cgv-dialog-actions > button[close-preview-error]": {
+          "data-action": "close-preview-error",
+          "data-primary": "true",
+          "type": "button",
+          "text": "Close"
+        },
+        "body > div.cgv-notices": {},
+        "body > div.cgv-notices > div.cgv-capture-toast": {
+          "aria-label": "Capture result",
+          "hidden": "",
+          "role": "region",
+          "tabindex": "-1"
+        },
+        "body > div.cgv-notices > div.cgv-capture-toast > div.cgv-toast-heading": {},
+        "body > div.cgv-notices > div.cgv-capture-toast > div.cgv-toast-heading > span.cgv-capture-status": {
+          "aria-live": "polite",
+          "role": "status"
+        },
+        "body > div.cgv-notices > div.cgv-capture-toast > div.cgv-toast-heading > button.cgv-action": {
+          "aria-label": "Dismiss",
+          "data-tooltip": "Dismiss capture notification",
+          "type": "button",
+          "classes": "cgv-toast-dismiss"
+        },
+        "body > div.cgv-notices > div.cgv-capture-toast > div.cgv-toast-heading > button.cgv-action > svg": {
+          "aria-hidden": "true",
+          "focusable": "false",
+          "viewBox": "0 0 24 24"
+        },
+        "body > div.cgv-notices > div.cgv-capture-toast > div.cgv-toast-heading > button.cgv-action > svg > path": {
+          "d": "<path 011bea26bacb>"
+        },
+        "body > div.cgv-notices > div.cgv-capture-toast > p.cgv-toast-detail": {},
+        "body > div.cgv-notices > div.cgv-capture-toast > div.cgv-toast-actions": {},
+        "body > div.cgv-notices > div.cgv-capture-toast > input.cgv-copy-path": {
+          "aria-label": "Saved capture path",
+          "hidden": "",
+          "readonly": ""
+        },
+        "button#last-capture": {
+          "disabled": "",
+          "type": "button",
+          "text": "Last capture"
+        },
+        "focus": "body"
+      },
+      "saved": [],
+      "state": {
+        "generation": 0,
+        "available": true,
+        "visible": true,
+        "owner": null,
+        "phase": "idle",
+        "pending": false
+      }
+    }
+  },
+  {
+    "step": "a screenshot taken, saving",
+    "value": {
+      "page": {
+        "body > div.cgv-recording > div.cgv-capture-actions > button.cgv-action[screenshot]": {
+          "aria-label": "Capturing screenshot",
+          "data-action": "screenshot",
+          "data-tooltip": "Capturing screenshot",
+          "disabled": "",
+          "type": "button",
+          "classes": "cgv-capture-button cgv-screenshot-button"
+        },
+        "body > div.cgv-recording > div.cgv-capture-actions > button.cgv-action[record-video]": {
+          "aria-description": "Keep the preview visible while recording.",
+          "aria-label": "Record video",
+          "aria-pressed": "false",
+          "data-action": "record-video",
+          "data-recording": "false",
+          "data-tooltip": "Record video. Keep the preview visible while recording.",
+          "disabled": "",
+          "type": "button",
+          "classes": "cgv-capture-button cgv-record-button"
+        },
+        "body > div.cgv-notices > div.cgv-capture-toast": {
+          "aria-label": "Capture result",
+          "data-state": "pending",
+          "role": "region",
+          "tabindex": "-1"
+        },
+        "body > div.cgv-notices > div.cgv-capture-toast > div.cgv-toast-heading > span.cgv-capture-status": {
+          "aria-live": "polite",
+          "role": "status",
+          "text": "Saving…"
+        },
+        "body > div.cgv-notices > div.cgv-capture-toast > div.cgv-toast-heading > button.cgv-action": {
+          "aria-label": "Dismiss",
+          "data-tooltip": "Dismiss capture notification",
+          "hidden": "",
+          "type": "button",
+          "classes": "cgv-toast-dismiss"
+        },
+        "body > div.cgv-notices > div.cgv-capture-toast > p.cgv-toast-detail": {
+          "title": "",
+          "text": "Saving to this project on your device."
+        },
+        "body > div.cgv-notices > div.cgv-capture-toast > div.cgv-toast-actions > a.cgv-capture-link:1": {
+          "href": "<blob>",
+          "rel": "noopener",
+          "target": "_blank",
+          "text": "Open"
+        },
+        "body > div.cgv-notices > div.cgv-capture-toast > div.cgv-toast-actions > a.cgv-capture-link:2": {
+          "download": "screenshot-<time>.png",
+          "href": "<blob>",
+          "text": "Download"
+        },
+        "body > div.cgv-notices > div.cgv-capture-toast > div.cgv-toast-actions > a.cgv-capture-link:3": {
+          "download": "screenshot-<time>-details.json",
+          "href": "<blob>",
+          "text": "Details"
+        },
+        "body > div.cgv-notices > div.cgv-capture-toast > div.cgv-toast-actions > button.cgv-action": {
+          "disabled": "",
+          "type": "button",
+          "classes": "cgv-toast-action",
+          "text": "Discard unsaved"
+        }
+      },
+      "saved": [
+        {
+          "kind": "screenshot",
+          "media": {
+            "bytes": 70,
+            "type": "image/png"
+          },
+          "metadata": {
+            "schemaVersion": 1,
+            "source": "live-game-canvas",
+            "status": "complete",
+            "mimeType": "image/png",
+            "bytes": 70,
+            "width": 160,
+            "height": 144,
+            "captureRequested": {
+              "utc": "<time>",
+              "monotonicMs": "<ms>"
+            },
+            "encodedAt": {
+              "utc": "<time>",
+              "monotonicMs": "<ms>"
+            },
+            "game": {
+              "romSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "runtimeSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+              "sourceRevision": "cccccccccccccccccccccccccccccccccccccccc"
+            }
+          },
+          "origin": {
+            "viewId": "",
+            "generation": 1
+          }
+        }
+      ],
+      "state": {
+        "generation": 1,
+        "available": true,
+        "visible": true,
+        "owner": "human",
+        "phase": "recording",
+        "pending": true
+      }
+    }
+  },
+  {
+    "step": "saved: its toast waits eight seconds to close",
+    "value": {
+      "page": {
+        "body > div.cgv-recording > div.cgv-capture-actions > button.cgv-action[screenshot]": {
+          "aria-label": "Screenshot",
+          "data-action": "screenshot",
+          "data-tooltip": "Screenshot",
+          "type": "button",
+          "classes": "cgv-capture-button cgv-screenshot-button"
+        },
+        "body > div.cgv-recording > div.cgv-capture-actions > button.cgv-action[record-video]": {
+          "aria-description": "Keep the preview visible while recording.",
+          "aria-label": "Record video",
+          "aria-pressed": "false",
+          "data-action": "record-video",
+          "data-recording": "false",
+          "data-tooltip": "Record video. Keep the preview visible while recording.",
+          "type": "button",
+          "classes": "cgv-capture-button cgv-record-button"
+        },
+        "body > div.cgv-notices > div.cgv-capture-toast": {
+          "aria-label": "Capture result",
+          "data-state": "saved",
+          "role": "region",
+          "tabindex": "-1"
+        },
+        "body > div.cgv-notices > div.cgv-capture-toast > div.cgv-toast-heading > span.cgv-capture-status": {
+          "aria-live": "polite",
+          "role": "status",
+          "text": "Saved"
+        },
+        "body > div.cgv-notices > div.cgv-capture-toast > div.cgv-toast-heading > button.cgv-action": {
+          "aria-label": "Dismiss",
+          "data-tooltip": "Dismiss capture notification",
+          "type": "button",
+          "classes": "cgv-toast-dismiss"
+        },
+        "body > div.cgv-notices > div.cgv-capture-toast > p.cgv-toast-detail": {
+          "title": "",
+          "text": "Screenshot saved locally."
+        },
+        "body > div.cgv-notices > div.cgv-capture-toast > div.cgv-toast-actions > a.cgv-capture-link:1": {
+          "href": "https://preview.invalid/game/codex-captures/0f0f0f0f-0000-4000-8000-000000000001/media",
+          "rel": "noopener",
+          "target": "_blank",
+          "text": "Open"
+        },
+        "body > div.cgv-notices > div.cgv-capture-toast > div.cgv-toast-actions > a.cgv-capture-link:2": {
+          "download": "screenshot-1.png",
+          "href": "https://preview.invalid/game/codex-captures/0f0f0f0f-0000-4000-8000-000000000001/media",
+          "text": "Download"
+        },
+        "body > div.cgv-notices > div.cgv-capture-toast > div.cgv-toast-actions > a.cgv-capture-link:3": {
+          "download": "screenshot-1.json",
+          "href": "https://preview.invalid/game/codex-captures/0f0f0f0f-0000-4000-8000-000000000001/metadata",
+          "text": "Details"
+        },
+        "body > div.cgv-notices > div.cgv-capture-toast > div.cgv-toast-actions > button.cgv-action": {
+          "type": "button",
+          "classes": "cgv-toast-action",
+          "text": "Copy path"
+        },
+        "button#last-capture": {
+          "type": "button",
+          "text": "Last capture"
+        }
+      },
+      "saved": [],
+      "state": {
+        "generation": 1,
+        "available": true,
+        "visible": true,
+        "owner": null,
+        "phase": "idle",
+        "pending": false
+      }
+    }
+  },
+  {
+    "step": "its timers waiting",
+    "value": [
+      8000
+    ]
+  },
+  {
+    "step": "encoded as",
+    "value": "image/png"
+  },
+  {
+    "step": "its path copied",
+    "value": {
+      "page": {
+        "body > div.cgv-notices > div.cgv-capture-toast > p.cgv-toast-detail": {
+          "title": "",
+          "text": "Path copied."
+        }
+      },
+      "saved": [],
+      "state": {
+        "generation": 1,
+        "available": true,
+        "visible": true,
+        "owner": null,
+        "phase": "idle",
+        "pending": false
+      }
+    }
+  },
+  {
+    "step": "copied",
+    "value": [
+      "/projects/hello/captures/screenshot-1.png"
+    ]
+  },
+  {
+    "step": "its path not copied: shown to select, the field focused, the toast kept open",
+    "value": {
+      "page": {
+        "body > div.cgv-notices > div.cgv-capture-toast > p.cgv-toast-detail": {
+          "title": "",
+          "text": "Copy the selected path."
+        },
+        "body > div.cgv-notices > div.cgv-capture-toast > input.cgv-copy-path": {
+          "aria-label": "Saved capture path",
+          "readonly": ""
+        },
+        "focus": "body > div.cgv-notices > div.cgv-capture-toast > input.cgv-copy-path"
+      },
+      "saved": [],
+      "state": {
+        "generation": 1,
+        "available": true,
+        "visible": true,
+        "owner": null,
+        "phase": "idle",
+        "pending": false
+      }
+    }
+  },
+  {
+    "step": "its timers waiting",
+    "value": []
+  },
+  {
+    "step": "the path shown",
+    "value": "/projects/hello/captures/screenshot-1.png"
+  },
+  {
+    "step": "dismissed",
+    "value": {
+      "page": {
+        "body > div.cgv-notices > div.cgv-capture-toast": {
+          "aria-label": "Capture result",
+          "data-state": "saved",
+          "hidden": "",
+          "role": "region",
+          "tabindex": "-1"
+        },
+        "focus": "body > div.cgv-recording > div.cgv-capture-actions > button.cgv-action[record-video]"
+      },
+      "saved": [],
+      "state": {
+        "generation": 1,
+        "available": true,
+        "visible": true,
+        "owner": null,
+        "phase": "idle",
+        "pending": false
+      }
+    }
+  },
+  {
+    "step": "its timers waiting",
+    "value": []
+  },
+  {
+    "step": "opened again from Last capture, its link focused: kept open",
+    "value": {
+      "page": {
+        "body > div.cgv-notices > div.cgv-capture-toast": {
+          "aria-label": "Capture result",
+          "data-state": "saved",
+          "role": "region",
+          "tabindex": "-1"
+        },
+        "body > div.cgv-notices > div.cgv-capture-toast > p.cgv-toast-detail": {
+          "title": "",
+          "text": "Screenshot saved locally."
+        },
+        "body > div.cgv-notices > div.cgv-capture-toast > input.cgv-copy-path": {
+          "aria-label": "Saved capture path",
+          "hidden": "",
+          "readonly": ""
+        },
+        "focus": "body > div.cgv-notices > div.cgv-capture-toast > div.cgv-toast-actions > a.cgv-capture-link:1"
+      },
+      "saved": [],
+      "state": {
+        "generation": 1,
+        "available": true,
+        "visible": true,
+        "owner": null,
+        "phase": "idle",
+        "pending": false
+      }
+    }
+  },
+  {
+    "step": "its timers waiting",
+    "value": []
+  },
+  {
+    "step": "the pointer over it and gone, its link still focused: still kept open",
+    "value": {
+      "page": {},
+      "saved": [],
+      "state": {
+        "generation": 1,
+        "available": true,
+        "visible": true,
+        "owner": null,
+        "phase": "idle",
+        "pending": false
+      }
+    }
+  },
+  {
+    "step": "its timers waiting",
+    "value": []
+  },
+  {
+    "step": "focus moved out of it: eight seconds to close",
+    "value": {
+      "page": {
+        "focus": "body > div.cgv-recording > div.cgv-capture-actions > button.cgv-action[screenshot]"
+      },
+      "saved": [],
+      "state": {
+        "generation": 1,
+        "available": true,
+        "visible": true,
+        "owner": null,
+        "phase": "idle",
+        "pending": false
+      }
+    }
+  },
+  {
+    "step": "its timers waiting",
+    "value": [
+      8000
+    ]
+  },
+  {
+    "step": "the pointer over it: the wait stopped",
+    "value": {
+      "page": {},
+      "saved": [],
+      "state": {
+        "generation": 1,
+        "available": true,
+        "visible": true,
+        "owner": null,
+        "phase": "idle",
+        "pending": false
+      }
+    }
+  },
+  {
+    "step": "its timers waiting",
+    "value": []
+  },
+  {
+    "step": "time passes with the pointer over it: still open",
+    "value": {
+      "page": {},
+      "saved": [],
+      "state": {
+        "generation": 1,
+        "available": true,
+        "visible": true,
+        "owner": null,
+        "phase": "idle",
+        "pending": false
+      }
+    }
+  },
+  {
+    "step": "its timers waiting",
+    "value": []
+  },
+  {
+    "step": "the pointer gone: eight seconds again",
+    "value": {
+      "page": {},
+      "saved": [],
+      "state": {
+        "generation": 1,
+        "available": true,
+        "visible": true,
+        "owner": null,
+        "phase": "idle",
+        "pending": false
+      }
+    }
+  },
+  {
+    "step": "its timers waiting",
+    "value": [
+      8000
+    ]
+  },
+  {
+    "step": "the eight seconds up: closed",
+    "value": {
+      "page": {
+        "body > div.cgv-notices > div.cgv-capture-toast": {
+          "aria-label": "Capture result",
+          "data-state": "saved",
+          "hidden": "",
+          "role": "region",
+          "tabindex": "-1"
+        }
+      },
+      "saved": [],
+      "state": {
+        "generation": 1,
+        "available": true,
+        "visible": true,
+        "owner": null,
+        "phase": "idle",
+        "pending": false
+      }
+    }
+  },
+  {
+    "step": "its timers waiting",
+    "value": []
+  }
+]

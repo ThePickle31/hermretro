@@ -47,4 +47,3 @@ fail = 600
 [exceptions]
 # Files allowed above the size limit, each with its reason. Split the file instead when you can.
 "engine/src/web-annotations/player.js" = "One of the engine's modules over the limit, split by the engine's reorganization"
-"engine/src/web-annotations/recording.js" = "One of the engine's modules over the limit, split by the engine's reorganization"
