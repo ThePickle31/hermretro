@@ -482,6 +482,25 @@
     "value": []
   },
   {
+    "step": "the pointer over it and gone, its link still focused: still kept open",
+    "value": {
+      "page": {},
+      "saved": [],
+      "state": {
+        "generation": 1,
+        "available": true,
+        "visible": true,
+        "owner": null,
+        "phase": "idle",
+        "pending": false
+      }
+    }
+  },
+  {
+    "step": "its timers waiting",
+    "value": []
+  },
+  {
     "step": "focus moved out of it: eight seconds to close",
     "value": {
       "page": {

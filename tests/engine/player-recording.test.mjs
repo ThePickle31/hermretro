@@ -181,6 +181,9 @@ test("a screenshot saved, its path copied, dismissed and opened again", async (t
   click("#last-capture");
   await step("opened again from Last capture, its link focused: kept open");
   const toast = element(".cgv-capture-toast");
+  toast.dispatchEvent(new window.Event("pointerenter"));
+  toast.dispatchEvent(new window.Event("pointerleave"));
+  await step("the pointer over it and gone, its link still focused: still kept open");
   element('[data-action="screenshot"]').focus();
   await step("focus moved out of it: eight seconds to close");
   toast.dispatchEvent(new window.Event("pointerenter"));
