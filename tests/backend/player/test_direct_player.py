@@ -96,6 +96,13 @@ class DirectPlayer(unittest.TestCase):
             self.assertEqual(fetch(urljoin(url, "js/script.js"))[0], 200)
             self.assertEqual(fetch(urljoin(url, "gbstudio.json"))[0], 200)
 
+    def test_changing_the_library_descriptor_invalidates_the_direct_receipt(self):
+        url = self.open_player()["url"]
+        (self.root / "00-other.gbsproj").write_text('{"name": "Other"}')
+        self.assertEqual(fetch(url)[0], 409)
+        self.assertEqual(fetch(urljoin(url, "rom/bolt.gbc"))[0], 409)
+        self.assertFalse(self.player({"id": self.identifier})["ok"])
+
     def test_source_revision_stops_at_the_shared_byte_budget(self):
         url = self.open_player()["url"]
         extra = self.root / "assets" / "large"

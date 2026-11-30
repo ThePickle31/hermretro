@@ -4,10 +4,9 @@ import { attachmentKey } from '#pages/build/chat/attachments.js'
 import { AttachmentChip } from '#pages/build/composer/attachment-chip.js'
 import { effortLabel, modelName } from '#pages/build/composer/model-names.js'
 import { InlinePlayer } from '#pages/build/player/inline-player.js'
-import { PlayCard, playsBuild } from '#pages/build/player/play-card.js'
+import { canPlayInBuild, PlayCard, playsBuild } from '#pages/build/player/play-card.js'
 import { AGENT } from '#app/ids.js'
 import { spanWords } from '#shared/ui/time.js'
-import { playableSha } from '#app/player/stage.js'
 import { BuildCard, buildCardArt, NextSteps } from './build-card.js'
 import { FrameReplay } from './frame-replay.js'
 import { HelperGroup } from './helpers/helper-group.js'
@@ -84,8 +83,7 @@ function TurnBody({ turn, live, turnStartedAt = null, previousModel = null, chat
       onOpenAsset(assets, index, opener)
     }
   }, [onOpenAsset])
-  const playable = Boolean(game && game.webExport && playableSha(game))
-  const inlinePlaying = playable && playerOpen && !chatBusy
+  const inlinePlaying = playerOpen && !chatBusy && canPlayInBuild(game, true)
   const replay = !live && build?.state !== 'failed' && !primary && frame ? jsx(FrameReplay, { frames, onOpen: openAsset }) : null
   const featuredPaths = primary ? [primary] : replay ? frames.map(asset => asset.path) : []
   const hasReplyMedia = [...parts.intro, ...parts.outro].some(item => /^\s*MEDIA:/im.test(item.text))
@@ -98,12 +96,12 @@ function TurnBody({ turn, live, turnStartedAt = null, previousModel = null, chat
   if (latestBuild && game) {
     if (chatBusy) {
       playLabel = carded ? jsx('span', { className: 'cs-faint cs-small', children: `Playable again when ${AGENT} finishes` }) : null
-    } else if (!playable) {
-      play = jsx(PlayCard, { compact: compactPlayer, frame, game, state: 'unplayable' })
-    } else if (playerOpen) {
+    } else if (inlinePlaying) {
       play = jsx(InlinePlayer, { build, ctx, game, note: parts.note, onClose: onClosePlayer, report, stored }, `player:${game.id}`)
-    } else {
+    } else if (canPlayInBuild(game)) {
       play = jsx(PlayCard, { compact: compactPlayer, build: playsBuild(game, build) ? build.n : null, frame, game, note: parts.note, onPlay, state: 'ready' })
+    } else {
+      play = jsx(PlayCard, { compact: compactPlayer, frame, game, state: 'unplayable' })
     }
   } else if (build?.state === 'built' && !live) {
     playLabel = jsx('span', { className: 'cs-faint cs-small', children: 'Earlier build' })
@@ -237,7 +235,7 @@ function TurnView(props) {
               jsx(Codicon, { name: open ? 'chevron-down' : 'chevron-right', size: 12 })
             ]
           }),
-          !open && !chatBusy && game?.webExport && playableSha(game)
+          !open && !chatBusy && canPlayInBuild(game)
             ? jsx('button', { className: 'cs-b-link cs-b-history-play', onClick: onPlay, type: 'button', children: playsBuild(game, build) ? `Play build #${build.n}` : 'Play' })
             : null
         ]

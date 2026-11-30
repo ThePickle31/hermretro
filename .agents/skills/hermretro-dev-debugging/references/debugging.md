@@ -104,10 +104,11 @@ trace (above), not these logs.
   uncaught errors and rejections, `page/frame/sandbox.js`). The stage (`page/app/player/stage.js`) shows "Reading
   your games…" before the library answers, "Starting the player for <game>…" while the `player` RPC runs, "The
   player could not start" with Refresh above an empty stage when that RPC fails (with -32601: reload the plugin),
-  and "The player could not start" with Build it in chat when the game has no web export. Then check the game's
-  `webExport` and `web.sha256` in the `games` answer (`node tools/debug/gateway_rpc.mjs hermretro
-  plugin.hermretro.games`) against the `romSha256` the `player` RPC returns: when they differ, the bar shows
-  "Hermes rebuilt <game> · Load the new build" (`page/pages/emulator/emulator-bar.js`), which reloads the frame.
+  and "The player could not start" with Build it in chat when there is no playable build. Check `webExport` and
+  `web` in the `games` answer (`node tools/debug/gateway_rpc.mjs hermretro plugin.hermretro.games`). For a direct
+  build, compare `web.buildId` with the `player` result's `buildId` to see settings-only changes. For a web export,
+  compare `web.sha256` with the result's `romSha256`. A newer build shows "Hermes rebuilt <game> · Load the new
+  build" (`page/pages/emulator/emulator-bar.js`), which reloads the frame.
 - **The emulator lease is stuck** (`recordingAccessFailure`). The broker clears it only when its owner is dead
   (`backend/broker/leases.py`); the trace says so.
 

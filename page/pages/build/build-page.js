@@ -13,7 +13,7 @@ import { BuildComposer } from './composer/composer.js'
 import { HelperPanel } from './helper-panel.js'
 import { ChatModelPicker, DraftModelPicker, useDraftPick } from './composer/model-picker.js'
 import { InlinePlayer } from './player/inline-player.js'
-import { PlayCard } from './player/play-card.js'
+import { canPlayInBuild, PlayCard } from './player/play-card.js'
 import { playerSelection, useInlinePlayer } from './player/use-inline-player.js'
 import { BuildStatus } from './transcript/status.js'
 import { rootOf } from './transcript/groups.js'
@@ -23,7 +23,6 @@ import { buildHistory, deriveTurns } from './transcript/turns.js'
 import { describeRequestError } from '#app/backend.js'
 import { AGENT } from '#app/ids.js'
 import { isUpdating, UPDATING_MESSAGE } from '#app/update/lock.js'
-import { playableSha } from '#app/player/stage.js'
 import { buildRpc, newGamePrompt } from './binding.js'
 import { BuildPill, BuildsMenu } from './builds-menu.js'
 import { restoreProjectBuild } from './build-restore.js'
@@ -420,7 +419,6 @@ export function BuildPage({ ctx, games, selection, onSelect, pendingGames, local
   // An open question or approval is asked in the message box (one at a time, the oldest first); only while a turn
   // runs: one its turn ended without settling has expired and must not hold the box.
   const openPrompt = shownChat?.busy ? (shownChat.items?.find(item => (item.kind === 'clarify' || item.kind === 'approval') && !item.answered) ?? null) : null
-  const playable = Boolean(game && game.webExport && playableSha(game))
   const emptyState = jsx('div', {
     className: 'cs-b-hello',
     children: jsxs('div', {
@@ -473,7 +471,7 @@ export function BuildPage({ ctx, games, selection, onSelect, pendingGames, local
         className: 'cs-b-col',
         children: [
           emptyState,
-          (playable || (playerOpen && Boolean(game?.rom))) && !chat?.opening
+          canPlayInBuild(game, playerOpen) && !chat?.opening
             ? jsx('div', {
                 className: 'cs-b-her',
                 children: playerOpen

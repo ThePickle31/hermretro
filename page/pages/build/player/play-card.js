@@ -3,6 +3,7 @@
 import { Codicon, jsx, jsxs } from '#sdk'
 import { AssetImage } from '#pages/build/assets/images.js'
 import { AGENT } from '#app/ids.js'
+import { playableSha } from '#app/player/stage.js'
 import { Screen } from '#shared/ui/screen.js'
 
 /** Whether the copy the player loads was made by ``build`` (its time is in seconds, the build's in milliseconds):
@@ -10,6 +11,11 @@ import { Screen } from '#shared/ui/screen.js'
 export function playsBuild(game, build) {
   const madeAt = (game?.web ?? game?.rom)?.builtAt
   return Boolean(build?.startAt && madeAt && madeAt * 1000 >= build.startAt - 2000)
+}
+
+// Keep an open Build player mounted while its game's ROM still exists.
+export function canPlayInBuild(game, open = false) {
+  return Boolean((game?.webExport && playableSha(game)) || (open && game?.rom))
 }
 
 export function PlayCard({ game, frame, state, note, build = null, compact = false, onPlay }) {

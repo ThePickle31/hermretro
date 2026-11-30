@@ -6,7 +6,7 @@ import { playableUpdate } from './stage.js'
 let nextRequest = 0
 
 function unavailable(game, playing) {
-  const retained = playing?.buildId && game?.rom?.sha256 === playing.romSha256
+  const retained = playing?.buildId && game?.rom
 
   return Boolean(game) && !game.webExport && !retained
 }
@@ -26,7 +26,7 @@ export function usePlayerQuery({ scope, id, reload, enabled, game, queryFn, foll
   }
 
   const player = useQuery({
-    queryKey: [ID, 'player', scope, id, reload, request.key],
+    queryKey: [ID, 'player', ...(scope ? [scope] : []), id, reload, request.key],
     queryFn,
     enabled,
     staleTime: Infinity,

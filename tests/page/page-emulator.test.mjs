@@ -166,6 +166,16 @@ await runScenario(async helpers => {
     assert.deepEqual(requestKey(), directRequest)
     assert.equal(frame(), directFrame)
   })
+  scenario.gameBuildStatus = answered({
+    ok: true,
+    game: { ...directGame, rom: { sha256: 'new-rom' }, webExport: false, web: null }
+  })
+  await studio.rerender()
+  check('the running direct frame stays loaded while a new ROM waits for its web export', () => {
+    assert.deepEqual(requestKey(), directRequest)
+    assert.equal(frame(), directFrame)
+    assert.ok(!button('Load the new build'))
+  })
   scenario.gameBuildStatus = answered({ ok: true, game: { ...directGame, web: { sha256: 'sha-one', buildId: 'new-settings' } } })
   await studio.rerender()
   check('changed player settings announce a new build with the same ROM', () => { assert.ok(button('Load the new build')) })

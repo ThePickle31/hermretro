@@ -184,13 +184,18 @@ def current(
     """The validated last build's direct player identity. Verify the full source revision before opening it."""
     last = last_build if isinstance(last_build, dict) else {}
     accepted = last.get("directPlayer")
-    if not _bound_receipt(Path(os.path.realpath(root)), last, accepted):
+    base = Path(os.path.realpath(root))
+    if not _bound_receipt(base, last, accepted):
         return None
     identity = _identity(accepted)
     if pin is not None and identity != pin:
         return None
-    if verify_sources and source_revision(root, accepted["descriptor"]) != accepted["sourceRevision"]:
-        return None
+    if verify_sources:
+        descriptor = accepted["descriptor"]
+        if project.project_file(base) != base / descriptor:
+            return None
+        if source_revision(base, descriptor) != accepted["sourceRevision"]:
+            return None
     return {**accepted, "identity": identity, "builtAt": project.timestamp(last.get("t"))}
 
 

@@ -380,7 +380,6 @@ export function StudioPage({ ctx }) {
   useEffect(() => () => releaseLive('page'), [])
 
   const player = usePlayerQuery({
-    scope: 'page',
     id: game?.id ?? null,
     reload: emu.reload,
     game: current,

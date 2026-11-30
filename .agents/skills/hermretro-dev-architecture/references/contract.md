@@ -472,9 +472,10 @@ Save states are the engine's: `<project>/save-states/<build digest>/<sha256>.gbs
 (`engine/src/preview/web-preview-states.js`), at most 8 kept per build; no RPC reads them
 (`backend/library/README.md`, "Save states", has the fields).
 
-`chromatic_present_game` `{ note?, unfinished?, project? }` is the agent's way to show a finished game: it needs a
-fresh web export the engine made of the current sources (else `BUILD_FIRST`; with `unfinished`, an export the engine
-made and nothing changed since, `freshness.intact_export`, of whichever build), the pipeline gate's go (below, "The
+`chromatic_present_game` `{ note?, unfinished?, project? }` is the agent's way to show a finished game. Authored
+games need a verified direct build or a fresh official web export of the current sources (else `BUILD_FIRST`; with
+`unfinished`, `freshness.intact_export` can accept an intact older export). Installed games play their own ROM.
+Presenting requires the pipeline gate's go (below, "The
 pipeline gate"; `unfinished` passes it) and a complete game card (else
 `GAME_INFO_INCOMPLETE` with `missing`, `problems` and `nextStep`; before the card, a game folder out of its layout gets
 `LAYOUT` with `nextStep`: `layout.check`'s problems, `backend/library/README.md`, "The game folder"), records the presentation and returns `{ ok, studio: { gameId, playerUrl,
@@ -485,7 +486,8 @@ call gave it and the gate held or the export was not fresh: `notVerified` the ga
 export is not the current sources). The library keeps `unfinished` with the presentation (`presented`,
 `presentations`), and the Build page marks the build Unfinished; otherwise the desktop opens the emulator in a tab docked right of the chat. Builds
 open nothing. Setting `live_player` ("Keep the playable copy current", default on) makes every successful
-`rom_build` refresh that web export, so a presentation finds it fresh.
+`rom_build` prepare Desktop playback. `player.mode: "direct"` reports verified direct playback from the canonical
+ROM. Other supported player results use the official web export.
 
 Every plugin tool's failure is `{ ok: false, error, code, nextStep? }` (`tool_error(message, code, next_step)`):
 `nextStep` says what the agent does about it, and `ADAPTER_ERROR` always has one. `chromatic_game_info`,
@@ -854,7 +856,7 @@ One entry of the `games` RPC's `games[]` (`describe` in `backend/library/shelf.p
 | source | Whether it may have a chat (`ownership.chat_allowed`): false for a game without its source, installed so or kept from one, or an installed game whose source files are not there; then `chat` and `session` are null |
 | flash | What Install on Chromatic shows: `{ ok: true }` or `{ ok: false, code }` (`flash_rules.advisory`, from the records, never file times: a game of the user's own is `CHANGED` when its ROM is not the one its last recorded build made; the broker checks the ROM and the sources' digest itself) |
 | deviceOp | Its newest page flash (`RECORD`, "Install on Chromatic" above), or null |
-| webExport, web | Whether a web export exists; its ROM `{ sha256, builtAt }`, or null |
+| webExport, web | Whether the player is available from a direct build, an installed ROM or a web export; its ROM `{ sha256, builtAt }`, plus `buildId` for direct builds, or null |
 | thumb, cover | A data URL for the shelf (the cover, else the captured title screen, else null); whether it is the cover |
 | layout | `layout.check()` (`backend/library/layout.py`): `{ ok, problems, warnings }`, each `{ code, path, message }`; a problem blocks presenting; a warning names what stays local (`UNKNOWN_ENTRY`) or what in `art/` is out of place (`ART_*`) |
 | duplicateId | `shelf.mark_duplicates()`: an array of the absolute paths of the other library folders whose game has this one's id (`.hermretro/identity.json`; one folder reached two ways counts once), or null; the card shows a Same id tag naming them |

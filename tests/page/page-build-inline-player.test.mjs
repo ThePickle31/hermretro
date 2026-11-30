@@ -6,7 +6,10 @@ import { frogJumpMessages, frogPost, reportedRobinBuild, resumeConversation } fr
 
 await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit, holdTimers, mount, page, scenario, settle, typeInto }) => {
   const clock = holdTimers()
-  const frog = frogPost({ web: { sha256: 'w1', builtAt: 2100 } })
+  const frog = frogPost({
+    rom: { sha256: 'w1' },
+    web: { sha256: 'w1', builtAt: 2100, buildId: 'frog-build' }
+  })
   buildScenario({ selected: frog.id })
   scenario.byMethod['plugin.hermretro.presentations'] = { ok: true, now: 98, presentations: [] }
   const showConversation = storedId => {
@@ -15,7 +18,8 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
   showConversation('st-old')
   const skins = [{ id: 'hermes-midnight', name: 'Nous Black', swatch: '#15171c' }, { id: 'hermes-blue', name: 'Nous Blue', swatch: '#0053fd' }]
   scenario.player = answered({
-    url: 'http://127.0.0.1:4567/tok/fff666fff666/index.html', romSha256: 'w1', title: 'Frog Post', skins, skin: 'hermes-midnight'
+    url: 'http://127.0.0.1:4567/tok/fff666fff666/index.html',
+    romSha256: 'w1', buildId: 'frog-build', title: 'Frog Post', skins, skin: 'hermes-midnight'
   })
   scenario.byMethod['prompt.submit'] = () => ({ ok: true })
   scenario.byMethod['session.resume'] = resumeConversation(frogJumpMessages)
@@ -47,6 +51,15 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
     assert.match(inlineFrame()?.getAttribute('src') ?? '', /tok\/fff666fff666\/index\.html/)
     assert.ok(conversation.node.querySelector('.cs-b-turn .cs-ip') && !conversation.node.querySelector('.cs-b-bc .cs-ip'), 'it plays under the build line'); assert.ok(!framePlay())
   })
+  const playingFrame = inlineFrame()
+  scenario.games = answered({ games: [{ ...frog, webExport: false, web: null, session: { storedId: 'st-old' } }] })
+  await conversation.rerender()
+  check('the newest Build reply retains its active frame after a source edit', () => {
+    assert.equal(inlineFrame(), playingFrame)
+    assert.ok(!framePlay())
+  })
+  showConversation('st-old')
+  await conversation.rerender()
   await typeInto(conversation.node.querySelector('textarea[aria-label="Message Hermes"]'), 'how do I jump?')
   await click('Send', conversation.node.querySelector('.cs-b-comp'))
   await settle()
