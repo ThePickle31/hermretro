@@ -1,8 +1,8 @@
 // engine/src/web-annotations/view.js: the player's view in a browser (jsdom, player-browser.mjs) on a game's page.
 // Mounting it around the game's canvas and taking it down again (the page as it was), what each of its setters shows,
 // the More panel and the saved-states menu (by pointer and by keyboard), the device's colors (decoded, refused, chosen
-// twice before either has loaded, remembered) and the tooltips on its controls. Each scenario's steps are compared
-// with their expected copy in tests/engine/player-view/ (expected.mjs).
+// twice before either has loaded, remembered, one loading while the live view is shown) and the tooltips on its
+// controls. Each scenario's steps are compared with their expected copy in tests/engine/player-view/ (expected.mjs).
 import assert from "node:assert/strict";
 import test from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
@@ -294,6 +294,27 @@ test("the device's colors decode, fail, are chosen twice and are remembered", as
     busy: leaf.parentElement.getAttribute("aria-busy"),
   });
   await s.check("colors");
+});
+
+test("a color that loads while the live view is shown leaves the page in the live view's colors", async (t) => {
+  const { browser, view, read, s } = mounted(t, { stored: "wave" });
+  const decodes = heldDecodes(browser);
+  swatch("leaf").click();
+  view.setSourceMode("device");
+  // The device's view paints the page in its own colors while it is shown.
+  document.body.style.setProperty("--cgv-background", "#000000");
+  document.body.style.setProperty("--cgv-ink", "#ffffff");
+  read("Leaf chosen, then the live view shown");
+  decodes.settle(true);
+  await delay(0);
+  read("Leaf loaded in the live view");
+  assert.equal(document.body.style.getPropertyValue("--cgv-background"), "#000000");
+  assert.equal(document.body.style.getPropertyValue("--cgv-ink"), "#ffffff");
+  s.add("stored", localStorage.getItem(COLOR_KEY));
+  view.setSourceMode("emulator");
+  read("back in the emulator: Leaf painted");
+  s.add("back in the emulator, decoding", decodes.waiting());
+  await s.check("colors-in-live-view");
 });
 
 test("the colors work when the browser's storage does not", async (t) => {
