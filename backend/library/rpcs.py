@@ -16,6 +16,7 @@ from . import delete_rpcs as _delete_rpcs_mod
 from . import device_rpcs as _device_rpcs_mod
 from . import install_rpcs as _install_rpcs_mod
 from . import game_card, jobs, ownership, play, shelf, shelf_reads
+from .thumbnails import read_thumbnail
 
 logger = host.logger
 
@@ -268,9 +269,9 @@ def rpc_game_build_status(ctx):
                     card = game_card.load(root)
                     title = card.get("title")
                     game["displayTitle"] = (title.strip() if isinstance(title, str) else "") or game["title"]
-                    game["imageVersion"], _ = shelf.image_version(
+                    game["imageVersion"] = shelf.image_version(
                         root, registry.thumb_path(identifier), has_card=bool(card)
-                    )
+                    ).version
                     game["job"] = job
                     game["deviceOp"] = shelf.device_op(root)
             _route_games([game], entries)
@@ -302,11 +303,12 @@ def rpc_game_image(ctx):
                 return {"ok": False, "code": "NO_GAME", "error": "Unknown game."}
             thumb_path = registry.thumb_path(identifier)
             with shelf_reads.reading():
-                before = shelf.image_version(root, thumb_path, has_card=bool(game_card.load(root)))
-                if before[0] == revision:
-                    cover = game_card.cover_data_url(root) if before[1] else None
-                    thumb = cover or registry.thumb(identifier)
-                    if shelf.image_version(root, thumb_path, has_card=bool(game_card.load(root))) == before:
+                before = shelf.image_version(root, thumb_path, has_card=bool(game_card.load(root)), required=True)
+                if before.version == revision:
+                    cover = game_card.cover_data_url(root, required=True) if before.cover else None
+                    thumb = cover or (read_thumbnail(thumb_path, required=True) if before.thumbnail else None)
+                    after = shelf.image_version(root, thumb_path, has_card=bool(game_card.load(root)), required=True)
+                    if after == before:
                         return {"ok": True, "thumb": thumb, "cover": bool(cover)}
             return {"ok": False, "code": "CHANGED", "error": "The game's artwork changed."}
         except OSError as error:

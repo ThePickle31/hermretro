@@ -22,6 +22,7 @@ import os
 import re
 import uuid
 from pathlib import Path
+from stat import S_ISREG
 
 from ..system import paths
 from . import game_card, licence, organization, shelf_reads
@@ -157,7 +158,7 @@ def needs_migration(root: Path) -> bool:
         or card.get("rom") != canonical_rom(root)
         or not (root / "CHANGELOG.md").exists()
         or _needs_ignore_migration(root)
-        or (licence.chosen(card) is not None and not os.path.lexists(root / licence.LICENSE_FILE))
+        or _licence_to_write(root, card) is not None
     )
 
 
@@ -268,18 +269,27 @@ def _licence_records(root: Path) -> list[str]:
     return [item for item in values if isinstance(item, str)]
 
 
-def _write_licence(root: Path, card: dict, installing: bool) -> bool:
-    """Write the ``LICENSE`` of the card's licence when the game has none or one ensure may replace
-    (``licence_replaceable``). A ``LICENSE`` of the user's own is never replaced. Returns whether it wrote."""
+def _licence_to_write(root: Path, card: dict, *, installing: bool = False) -> str | None:
+    """The card's wanted licence when the game needs it and ensure may write it."""
     wanted = licence.text(root, card)
     path = root / licence.LICENSE_FILE
-    if (
-        wanted is None
-        or path.is_symlink()
-        or (path.exists() and not licence_replaceable(root, path, installing=installing))
-    ):
-        return False
-    if not write_text(path, wanted):
+    if wanted is None or path.is_symlink():
+        return None
+    try:
+        if _template_text(path) == wanted:
+            return None
+    except FileNotFoundError:
+        return wanted
+    except OSError:
+        return None
+    return wanted if licence_replaceable(root, path, installing=installing) else None
+
+
+def _write_licence(root: Path, card: dict, installing: bool) -> bool:
+    """Write the card's licence when needed, and remember the bytes hermretro wrote."""
+    wanted = _licence_to_write(root, card, installing=installing)
+    path = root / licence.LICENSE_FILE
+    if wanted is None or not write_text(path, wanted):
         return False
     written = file_sha256(path)
     kept = [item for item in _licence_records(root) if item != written][-(MAX_LICENCE_RECORDS - 1) :]
@@ -324,7 +334,7 @@ def _template_files(name: str) -> frozenset[str]:
     texts = set()
     for template_file in (paths.ENGINE_ROOT / "examples").glob(f"*/{name}"):
         try:
-            texts.add(template_file.read_text(encoding="utf-8"))
+            texts.add(shelf_reads.read_text(template_file))
         except OSError:
             continue
     return frozenset(texts)
@@ -332,10 +342,11 @@ def _template_files(name: str) -> frozenset[str]:
 
 def _template_text(path: Path) -> str | None:
     """``path``'s text when it is small enough to be a template file, else None."""
-    if path.stat().st_size > 64 * 1024:
+    info = path.stat()
+    if not S_ISREG(info.st_mode) or info.st_size > 64 * 1024:
         return None
     try:
-        return path.read_text(encoding="utf-8")
+        return shelf_reads.read_text(path, info)
     except ValueError:
         return None
 

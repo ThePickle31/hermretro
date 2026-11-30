@@ -5,8 +5,8 @@
  * Embeds provider logos (page/shared/art/providers/): each belongs to its company, is used only to name its
  * provider and is not covered by the MIT licence; its source is beside it in page/shared/art/providers/index.js.
  * build: esbuild 0.28.2
- * sources: sha256 1c5c1cf8faa0050382191cc7ba7744deeb705d129b7ac65efca76813f868d13f
- * body: sha256 c15d09092f584f442b6e9757cdba3cef62bfe85b73bfe60a2c6f3b97873df3b1
+ * sources: sha256 3b1a7efdec7cf5888e81fd7b78ce65115d28f455329e3abcae9efc9a487ac264
+ * body: sha256 41abb8a970a8e0a2d6396f2dd0183a253a7af8a1c3c231f13c03049fd38f750b
  */
 import{atom,Button,Codicon,CopyButton,Dialog,DialogContent,DialogFooter,DialogHeader,DialogTitle,host,Input,ListRow,MessageTextContent,PALETTE_AREA,randomUuid,ROUTES_AREA,SandboxedFrame,ScrollArea,SegmentedControl,
 SIDEBAR_NAV_AREA,Tip,useQuery,useQueryClient,useTheme,useValue}from"@hermes/plugin-sdk";import{createContext,memo,useCallback,useContext,useEffect,useId,useLayoutEffect,useMemo,useRef,useState}from"react";
@@ -1265,15 +1265,22 @@ deo"),panelToggle:jsx(BarButton,{icon:"checklist",label:"Play-test panel",onClic
 div",{className:"cs-ip-stage",children:[jsx(PlayerNotice,{game,onRefresh:()=>setReload(value=>value+1),player,refreshing:player.isFetching}),jsx("div",{className:"cs-ip-screen","data-view":prefs.view,
 ref:screenRef,children:jsx("div",{className:"cs-ip-fit",style:{width:`${size.width}px`,height:`${size.height}px`},children:jsx(PlayerStage,{ctx,frameKey,frameRef,game,player,query,visible:true})})})]}):
 jsx(PlayerAway,{onBring:()=>claimLive(surface),where:"Playing beside the chat"});return jsxs("div",{"aria-label":`Play ${game.title}`,className:narrow?"cs-ip narrow":"cs-ip",ref:rootRef,children:[bar,
-jsxs("div",{className:"cs-ip-body",children:[stage,narrow?null:panel]}),narrow?panel:null,showPanel?null:jsx(KeyHints,{})]})}function Screen({game,className="cs-screen"}){return game?.thumb?jsx("img",{alt:`${game.title} title screen`,className,src:game.thumb}):jsx("span",{"aria-hidden":true,className:`${className} ph`,children:game?.
-title??""})}function playsBuild(game,build){const madeAt=(game?.web??game?.rom)?.builtAt;return Boolean(build?.startAt&&madeAt&&madeAt*1e3>=build.startAt-2e3)}function PlayCard({game,frame,state,note,build=null,compact=false,
-onPlay}){const ready=state==="ready";const label3=build?`Play build #${build}`:"Play";if(compact){return jsxs("div",{className:`cs-b-pc compact ${state}`,children:[ready?jsxs("button",{className:"cs-b\
--pc-go",onClick:onPlay,type:"button",children:[jsx(Codicon,{name:"play",size:12}),label3]}):jsx("span",{className:"cs-faint cs-small",children:"The playable copy is not ready yet"}),note&&ready?jsx("p",
-{className:"cs-b-pc-note",children:note}):null]})}const picture=frame?jsx(AssetImage,{asset:frame,className:"cs-b-pc-img",fallback:jsx(Screen,{className:"cs-b-pc-img",game})}):jsx(Screen,{className:"c\
-s-b-pc-img",game});return jsxs("div",{className:`cs-b-pc ${state}`,children:[jsxs("div",{className:"cs-b-pc-stage",children:[jsx("button",{"aria-label":ready?`Play ${game?.title??"the game"}`:void 0,className:"\
-cs-b-pc-screen",disabled:!ready,onClick:onPlay,tabIndex:-1,type:"button",children:picture}),ready?jsxs("button",{className:"cs-b-pc-go",onClick:onPlay,type:"button",children:[jsx(Codicon,{name:"play",
-size:13}),label3]}):jsx("span",{className:"cs-b-pc-wait",children:state==="busy"?`Playable again when ${AGENT} finishes`:"The playable copy is not ready yet"})]}),note&&ready?jsx("p",{className:"cs-b-\
-pc-note",children:note}):null]})}function selectionState(startedChat=null,createdAt=void 0){const since=atom(Number.isFinite(createdAt)?createdAt:void 0);let pending=null;const capture=()=>{if(since.get()==null&&!pending){pending=callStudioOnly(
+jsxs("div",{className:"cs-ip-body",children:[stage,narrow?null:panel]}),narrow?panel:null,showPanel?null:jsx(KeyHints,{})]})}var targets=new Map;var observer;function observe(node,onVisible){if(typeof IntersectionObserver!=="function"){onVisible(true);return void 0}observer??=new IntersectionObserver(entries2=>{for(const entry of entries2){
+targets.get(entry.target)?.(entry.isIntersecting)}});targets.set(node,onVisible);observer.observe(node);return()=>{targets.delete(node);observer.unobserve(node);if(!targets.size){observer.disconnect();
+observer=null}}}var noProfile={get:()=>null};function useGameImage(game,visible){const ambient=useValue(host.state.profile??noProfile);const profile=routing.profile??ambient;const version=game?.imageVersion;
+const id=game?.id;const query=useQuery({queryKey:[ID,"gameImage",profile,id,version],queryFn:async()=>{const image=await callStudio(RPC_GAME_IMAGE,{id,version});if(image?.ok!==true){throw Object.assign(
+new Error(image?.error||"Could not read the game image."),{code:image?.code})}return image},enabled:Boolean(visible&&id&&version),staleTime:Infinity,refetchInterval:query2=>visible&&query2.state.error?.
+code==="UNAVAILABLE"?3e4:false,retry:(failures,error)=>failures<1&&!["CHANGED","NO_GAME","INVALID"].includes(error?.code)});return version?query.data??null:game?{thumb:game.thumb,cover:game.cover}:null}
+function useVisibleGameImage(game){const ref=useRef(null);const[visible,setVisible]=useState(false);const hasVersion=Boolean(game?.imageVersion);useEffect(()=>{if(hasVersion&&ref.current){return observe(
+ref.current,setVisible)}return void 0},[hasVersion]);return[ref,useGameImage(game,visible)]}function Screen({game,image,className="cs-screen"}){return image?.thumb?jsx("img",{alt:`${game.title} ${image.cover?"cover art":"title screen"}`,className,src:image.thumb}):jsx("span",{"aria-hidden":true,
+className:`${className} ph`,children:game?.title??""})}function playsBuild(game,build){const madeAt=(game?.web??game?.rom)?.builtAt;return Boolean(build?.startAt&&madeAt&&madeAt*1e3>=build.startAt-2e3)}function PlayScreen({game}){const[ref,image]=useVisibleGameImage(
+game);return jsx("span",{className:"cs-b-pc-img",ref,children:jsx(Screen,{className:"cs-b-pc-img",game,image})})}function PlayCard({game,frame,state,note,build=null,compact=false,onPlay}){const ready=state===
+"ready";const label3=build?`Play build #${build}`:"Play";if(compact){return jsxs("div",{className:`cs-b-pc compact ${state}`,children:[ready?jsxs("button",{className:"cs-b-pc-go",onClick:onPlay,type:"\
+button",children:[jsx(Codicon,{name:"play",size:12}),label3]}):jsx("span",{className:"cs-faint cs-small",children:"The playable copy is not ready yet"}),note&&ready?jsx("p",{className:"cs-b-pc-note",children:note}):
+null]})}const fallback=jsx(PlayScreen,{game});const picture=frame?jsx(AssetImage,{asset:frame,className:"cs-b-pc-img",fallback}):fallback;return jsxs("div",{className:`cs-b-pc ${state}`,children:[jsxs(
+"div",{className:"cs-b-pc-stage",children:[jsx("button",{"aria-label":ready?`Play ${game?.title??"the game"}`:void 0,className:"cs-b-pc-screen",disabled:!ready,onClick:onPlay,tabIndex:-1,type:"button",
+children:picture}),ready?jsxs("button",{className:"cs-b-pc-go",onClick:onPlay,type:"button",children:[jsx(Codicon,{name:"play",size:13}),label3]}):jsx("span",{className:"cs-b-pc-wait",children:state===
+"busy"?`Playable again when ${AGENT} finishes`:"The playable copy is not ready yet"})]}),note&&ready?jsx("p",{className:"cs-b-pc-note",children:note}):null]})}function selectionState(startedChat=null,createdAt=void 0){const since=atom(Number.isFinite(createdAt)?createdAt:void 0);let pending=null;const capture=()=>{if(since.get()==null&&!pending){pending=callStudioOnly(
 RPC_PRESENTATIONS,{cursorOnly:true},3e3).then(answer=>{since.set(answer?.ok&&Number.isFinite(answer.now)?answer.now:null)}).catch(error=>since.set(describeRequestError(error).notLoaded?-Infinity:null)).
 finally(()=>{pending=null})}return pending};return{openFor:null,seen:BUILD_PRESENTED.get(),since,capture,startedChat}}async function playerSelection(startedChat,createdAt){const selection=selectionState(
 startedChat,createdAt);await selection.capture();return selection}function createBuildPlayerVisit(){const state=atom(selectionState());let pending=null;const accept=selection=>{pending=null;state.set(
@@ -1747,13 +1754,7 @@ tart"},"label")]})]})]}),jsx(ProviderNotice,{},"providers"),jsx("div",{"aria-lab
 d":mode===item.id,className:mode===item.id?"cs-b-opt on":"cs-b-opt","data-mode":item.id,onClick:()=>setMode(item.id),onKeyDown:onModeKey,role:"radio",tabIndex:mode===item.id?0:-1,type:"button",children:[
 jsx("i",{"aria-hidden":true,className:"cs-b-opt-dot"}),jsxs("span",{children:[jsx("b",{children:item.title}),jsx("span",{children:item.text}),jsx("em",{children:item.ends})]})]},item.id))})]})}var asked=[];var listeners=new Set;var changed=()=>{for(const listener of listeners)listener()};function wantedBackground(){return asked.length?asked[asked.length-1].id:null}function onBackgroundChange(listener){
 listeners.add(listener);return()=>listeners.delete(listener)}function Background({id}){useLayoutEffect(()=>{const entry={id};asked.push(entry);changed();return()=>{asked.splice(asked.indexOf(entry),1);
-changed()}},[id]);return null}var targets=new Map;var observer;function observe(node,onVisible){if(typeof IntersectionObserver!=="function"){onVisible(true);return void 0}observer??=new IntersectionObserver(entries2=>{for(const entry of entries2){
-targets.get(entry.target)?.(entry.isIntersecting)}});targets.set(node,onVisible);observer.observe(node);return()=>{targets.delete(node);observer.unobserve(node);if(!targets.size){observer.disconnect();
-observer=null}}}var noProfile={get:()=>null};function useGameImage(game,visible){const ambient=useValue(host.state.profile??noProfile);const profile=routing.profile??ambient;const version=game?.imageVersion;
-const id=game?.id;const query=useQuery({queryKey:[ID,"gameImage",profile,id,version],queryFn:async()=>{const image=await callStudio(RPC_GAME_IMAGE,{id,version});if(image?.ok!==true){throw Object.assign(
-new Error(image?.error||"Could not read the game image."),{code:image?.code})}return image},enabled:Boolean(visible&&id&&version),staleTime:Infinity,retry:(failures,error)=>failures<1&&!["CHANGED","NO\
-_GAME","INVALID"].includes(error?.code)});return version?query.data??null:game?{thumb:game.thumb,cover:game.cover}:null}function useVisibleGameImage(game){const ref=useRef(null);const[visible,setVisible]=useState(
-false);const hasVersion=Boolean(game?.imageVersion);useEffect(()=>{if(hasVersion&&ref.current){return observe(ref.current,setVisible)}return void 0},[hasVersion]);return[ref,useGameImage(game,visible)]}var GAMES_CSS=`
+changed()}},[id]);return null}var GAMES_CSS=`
 /* games: Shelf of real cartridges */
 .cs-dev { align-items: center; background: var(--ui-bg-quaternary); display: flex; flex-wrap: wrap; gap: 8px 14px; padding: 11px 14px; }
 .cs-dev .dot { background: var(--ui-text-quaternary); flex: none; height: 8px; width: 8px; }

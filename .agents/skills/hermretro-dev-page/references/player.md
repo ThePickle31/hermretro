@@ -122,8 +122,9 @@ device: { hardwareEnabled } }`. The result omits shelf images, card data and sou
 `NO_GAME` for confirmed removal and `UNAVAILABLE` when the library, project, or an existing export's ROM cannot be read.
 
 Desktop sends `summary: true` to `games` and `game_build_status`. The library polls for summary rows on Games and
-Build. A visible cartridge resolves its `imageVersion` through `game_image`; the Emulator uses only the picked
-game's image version to decide whether to save a title screen. The full install details remain available on request.
+Build. A visible cartridge or Build Play card that needs artwork resolves its `imageVersion` through `game_image`.
+The Emulator uses the picked game's image version to decide whether to save a title screen. The full install
+details remain available on request.
 
 ### `game_thumb` → store a title screen
 Params `{ "id": "…", "png": "data:image/png;base64,…" }` (≤ 64 KB). Saves `state_dir/thumbs/<id>.png`; `games` returns it from then on. Result `{ "ok": true }`.

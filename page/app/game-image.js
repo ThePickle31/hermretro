@@ -1,5 +1,5 @@
 // A shelf version identifies one cover decision and title-screen fallback. Only mounted, visible
-// cartridges and the live player ask for the bytes.
+// cartridges, Play cards and the live player ask for the bytes.
 import { host, useEffect, useQuery, useRef, useState, useValue } from '#sdk'
 import { callStudio } from './backend.js'
 import { ID } from './ids.js'
@@ -51,6 +51,7 @@ export function useGameImage(game, visible) {
     },
     enabled: Boolean(visible && id && version),
     staleTime: Infinity,
+    refetchInterval: query => visible && query.state.error?.code === 'UNAVAILABLE' ? 30_000 : false,
     retry: (failures, error) => failures < 1 && !['CHANGED', 'NO_GAME', 'INVALID'].includes(error?.code)
   })
 

@@ -6,8 +6,9 @@ from pathlib import Path
 from unittest.mock import Mock, patch
 
 from backend.hermes import host
-from backend.library import game_card, game_cover, jobs, layout, release, rpcs
+from backend.library import game_card, game_cover, jobs, layout, licence, release, rpcs
 from backend.library.games import game_id
+from backend.system import paths
 from tests.support import FakeBrokerClient, isolated_home, make_installed_game, make_library_game, make_project
 
 
@@ -29,6 +30,7 @@ class ShelfSummary(unittest.TestCase):
     def test_150_covers_need_no_decodes_or_layout_repairs_on_refresh(self):
         for number in range(150):
             _, root = make_library_game(self.home, f"Game {number}")
+            game_card.set_fields(root, {"license": "MIT"})
             layout.ensure(root)
         with patch.object(game_cover, "_check_cover_bytes", wraps=game_cover._check_cover_bytes) as decode:
             cold = self.summary()
@@ -80,6 +82,58 @@ class ShelfSummary(unittest.TestCase):
 
         self.registry.remove(identifier)
         self.assertEqual(self.image({**request, "version": revision})["code"], "NO_GAME")
+
+    def test_versioned_artwork_recovers_from_cover_and_title_screen_read_errors(self):
+        identifier, root = make_library_game(self.home)
+        cover = root / "cover.png"
+        thumbnail = self.registry.save_thumb(identifier, cover.read_bytes())
+        original_open = Path.open
+        failed_path = cover
+
+        def fail(path, mode="r", *args, **kwargs):
+            if path == failed_path and mode == "rb":
+                raise OSError("Temporarily unavailable")
+            return original_open(path, mode, *args, **kwargs)
+
+        request = {"id": identifier, "version": self.summary()[0]["imageVersion"]}
+        with patch.object(Path, "open", fail):
+            self.assertEqual(self.image(request)["code"], "UNAVAILABLE")
+        self.assertTrue(self.image(request)["cover"])
+
+        cover.write_bytes(b"Invalid cover")
+        failed_path = thumbnail
+        request["version"] = self.summary()[0]["imageVersion"]
+        with patch.object(Path, "open", fail):
+            self.assertEqual(self.image(request)["code"], "UNAVAILABLE")
+        image = self.image(request)
+        self.assertTrue(image["ok"], image)
+        self.assertFalse(image["cover"])
+        self.assertTrue(image["thumb"])
+
+    def test_shelf_migrates_old_managed_licences_and_preserves_an_authors_file(self):
+        _, root = make_library_game(self.home)
+        license_path = root / licence.LICENSE_FILE
+        game_card.set_fields(root, {"license": "MIT"})
+        layout.ensure(root)
+        prior = license_path.read_text()
+        game_card.set_fields(root, {"license": "CC0-1.0"})
+        layout.ensure(root)
+        wanted = license_path.read_text()
+        license_path.write_text(prior)
+        self.summary()
+        self.assertEqual(license_path.read_text(), wanted)
+
+        template = (paths.ENGINE_ROOT / "examples" / "starter" / "LICENSE").read_text()
+        license_path.write_text(template)
+        self.assertTrue(self.games({})["ok"])
+        self.assertEqual(license_path.read_text(), wanted)
+
+        license_path.write_text(template)
+        layout.write_state(root, layout.INSTALL_FILE, {"source": {}, "mode": "game+source"})
+        with patch.object(layout, "ensure", wraps=layout.ensure) as ensure:
+            self.summary()
+        self.assertEqual(license_path.read_text(), template)
+        ensure.assert_not_called()
 
     def test_legacy_layout_migrates_and_external_card_edits_still_appear(self):
         root = make_project(self.home.base, "Legacy", card=False)

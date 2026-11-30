@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 from pathlib import Path
 from stat import S_ISREG
+from typing import NamedTuple
 
 from ..system import paths
 from . import (
@@ -119,9 +120,9 @@ def describe(entry: dict, identifier: str, root: Path, thumb, *, summary: bool =
     state = build_state(root, last, artifacts, built)
     game = game_details(entry, identifier, root, artifacts, state)
     if summary:
-        revision, candidate = image_version(root, thumb_path, has_card=bool(game_card.load(root)))
-        card = game_card.public(root, cover_candidate=candidate)
-        image = {"imageVersion": revision, "cover": candidate}
+        artwork = image_version(root, thumb_path, has_card=bool(game_card.load(root)))
+        card = game_card.public(root, cover_candidate=artwork.cover)
+        image = {"imageVersion": artwork.version, "cover": artwork.cover}
         if card:
             card = {key: card[key] for key in ("title", "tagline", "description", "genres", "complete", "hasCover")}
     else:
@@ -146,19 +147,29 @@ def device_op(root: Path) -> dict | None:
     return device_records.page_record(paths.device_dir(), layout.game_identity(root))
 
 
-def image_version(root: Path, thumb_path: Path, *, has_card: bool) -> tuple[str | None, bool]:
+class Artwork(NamedTuple):
+    version: str | None
+    cover: bool
+    thumbnail: bool
+
+
+def image_version(root: Path, thumb_path: Path, *, has_card: bool, required: bool = False) -> Artwork:
     """The artwork candidate and its fallback share a version. Files are opened only when the image is requested."""
-    cover = _image_stamp(cover_path(root), MAX_COVER_BYTES) if has_card else None
-    thumb = _image_stamp(thumb_path, MAX_THUMB_BYTES)
+    cover = _image_stamp(cover_path(root), MAX_COVER_BYTES, required=required) if has_card else None
+    thumb = _image_stamp(thumb_path, MAX_THUMB_BYTES, required=required)
     if cover is None and thumb is None:
-        return None, False
-    return hashlib.sha256(repr((cover, thumb)).encode()).hexdigest()[:24], cover is not None
+        return Artwork(None, False, False)
+    return Artwork(hashlib.sha256(repr((cover, thumb)).encode()).hexdigest()[:24], cover is not None, thumb is not None)
 
 
-def _image_stamp(path: Path, limit: int) -> tuple | None:
+def _image_stamp(path: Path, limit: int, *, required: bool) -> tuple | None:
     try:
         info = path.stat()
+    except (FileNotFoundError, NotADirectoryError):
+        return None
     except OSError:
+        if required:
+            raise
         return None
     return stamp(info) if S_ISREG(info.st_mode) and 0 < info.st_size <= limit else None
 

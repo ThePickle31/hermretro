@@ -311,7 +311,7 @@ def _cover_bytes(path: Path, revision: tuple) -> bytes:
     return data
 
 
-def _display_cover(root: Path, read):
+def _display_cover(root: Path, read, *, required: bool = False):
     path = cover_path(root)
     try:
         info = path.stat()
@@ -319,10 +319,11 @@ def _display_cover(root: Path, read):
             # Replacement and in-place edits invalidate both the card decision and its displayed image.
             return read(path, stamp(info))
     except OSError:
-        pass
+        if required:
+            raise
     return None
 
 
-def cover_data_url(root: Path) -> str | None:
+def cover_data_url(root: Path, *, required: bool = False) -> str | None:
     """The cover as a data URL when it is valid for the shelf."""
-    return _display_cover(root, _cached_display_cover)
+    return _display_cover(root, _cached_display_cover, required=required)
