@@ -13,6 +13,7 @@ from ..system.events import emit
 from . import freshness, game_card, layout, licence, organization, pipeline, play, playtest_tools, publish_tools
 from . import report_tools
 from . import games as library
+from . import direct_play
 from .tool_args import tool_error, tool_project
 
 logger = host.logger  # one logger for the Hermes side of the backend
@@ -86,8 +87,11 @@ def present_game_handler(args: dict, **kwargs) -> str:
         registry = host._registry()
         entry = registry.get(library.game_id(root)) or {}
         sources = freshness.source_digest(Path(root))  # one walk of the sources for the whole call
-        fresh, stale, next_step = play.playable_freshness(
-            Path(root), entry.get("lastBuild"), entry.get("lastWebExport"), sources
+        direct = direct_play.playable(Path(root), entry.get("lastBuild"))
+        fresh, stale, next_step = (
+            (True, None, None)
+            if direct is not None
+            else play.playable_freshness(Path(root), entry.get("lastBuild"), entry.get("lastWebExport"), sources)
         )
         # Asked for as it is, an intact copy of an earlier build is shown, marked as not the sources as they stand.
         if not fresh and not (unfinished and play.playable_intact(Path(root))):
@@ -145,7 +149,7 @@ def present_game_handler(args: dict, **kwargs) -> str:
             return tool_error(f"{root} is not an existing project folder.", "PROJECT_NOT_FOUND")
         record = presented["presentation"]
         emit("library.game_presented", game=record["gameId"], root=root)
-        url = player_server.get_server(host._game_root).play_url(record["gameId"], Path(root))
+        url = player_server.get_server(host._game_root).play_url(record["gameId"], Path(root), direct=direct)
         return json.dumps(
             {
                 "ok": True,

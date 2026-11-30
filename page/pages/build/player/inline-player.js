@@ -9,7 +9,7 @@ import { RPC_PLAYER } from '#app/rpc.js'
 import { usePlayerBridge } from '#shared/player/bridge.js'
 import { claimLive, LIVE_PLAYER, releaseLive } from '#shared/player/live.js'
 import { CMD } from '#shared/player/protocol.js'
-import { PlayerAway, PlayerNotice, PlayerStage, playableSha } from '#app/player/stage.js'
+import { PlayerAway, PlayerNotice, PlayerStage, playableIdentity } from '#app/player/stage.js'
 import { AnnotateBar, AnnotatePanel } from './annotate-panel.js'
 import { sendMarks, useAnnotate } from './annotate.js'
 import { BarButton, ControlBar } from './control-bar.js'
@@ -84,11 +84,11 @@ export function InlinePlayer({ ctx, game, stored, note, report, build, onClose }
 
   useEffect(() => () => releaseLive(surface), [surface])
 
-  const sha = playableSha(game)
+  const buildId = playableIdentity(game)
   const [reload, setReload] = useState(0)
   const [prefs, setPrefs] = usePlayerPrefs(ctx)
   const player = useQuery({
-    queryKey: [ID, 'player', 'build', game.id, sha, reload],
+    queryKey: [ID, 'player', 'build', game.id, buildId, reload],
     queryFn: () => callStudio(RPC_PLAYER, { id: game.id }, 30_000),
     enabled: live,
     staleTime: Infinity,
@@ -102,7 +102,7 @@ export function InlinePlayer({ ctx, game, stored, note, report, build, onClose }
   const rootRef = useRef(null)
   const frameRef = useRef(null)
   const screenRef = useRef(null)
-  const frameKey = `${game.id}:${sha}:${reload}`
+  const frameKey = `${game.id}:${buildId}:${reload}`
   // A new frame (rebuilt game, Refresh, or the game coming back from the tab beside the chat) starts over.
   const frameId = live && player.data?.url ? `${frameKey}:${player.data.url}` : null
   const bridge = usePlayerBridge({ ctx, frameKey: frameId, frameRef, scopeRef: rootRef, visible: live })

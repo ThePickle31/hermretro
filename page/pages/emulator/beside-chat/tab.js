@@ -9,7 +9,7 @@ import { EmulatorBar } from '#pages/emulator/emulator-bar.js'
 import { usePlayerBridge } from '#shared/player/bridge.js'
 import { annotateGame, askAboutGame } from '#app/player/capture.js'
 import { claimLive, LIVE_PLAYER, releaseLive } from '#shared/player/live.js'
-import { playableSha, PlayerAway, PlayerNotice, PlayerStage } from '#app/player/stage.js'
+import { playableUpdate, PlayerAway, PlayerNotice, PlayerStage } from '#app/player/stage.js'
 import { PageStyle } from '#app/style.js'
 import { ALWAYS_VISIBLE, BUILD_TICK, PRESENTED, sideKey, sideSurface, sideTabs } from './state.js'
 
@@ -153,9 +153,8 @@ function SideEmulator({ ctx, initialGame, paneId }) {
   const frameRef = useRef(null)
   const stageRef = useRef(null)
   const scopeRef = useRef(null)
-  const loadedSha = player.data?.url ? (player.data.romSha256 ?? null) : null
-  const currentSha = buildStatus.isError ? null : playableSha(buildStatus.data?.game)
-  const rebuilt = Boolean(live && loadedSha && currentSha && loadedSha !== currentSha && dismissed !== currentSha)
+  const currentBuild = buildStatus.isError ? null : playableUpdate(buildStatus.data?.game, player.data)
+  const rebuilt = Boolean(live && currentBuild && dismissed !== currentBuild)
   const bridge = usePlayerBridge({ ctx, frameRef, onAnnotate: data => annotateGame(ctx, game, data), scopeRef, visible: live && shown })
   const hardwareOn = Boolean(buildStatus.data?.device?.hardwareEnabled)
 
@@ -175,7 +174,7 @@ function SideEmulator({ ctx, initialGame, paneId }) {
               hardwareOn,
               onAsk: () => askAboutGame(ctx, game, bridge.snap),
               onFull: () => void stageRef.current?.requestFullscreen?.()?.catch?.(() => {}),
-              onLater: () => setDismissed(currentSha),
+              onLater: () => setDismissed(currentBuild),
               onReload: () => setReload(value => value + 1),
               onToggleCaptures: () => setCapturesOpen(open => !open),
               player,

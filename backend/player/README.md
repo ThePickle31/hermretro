@@ -2,6 +2,12 @@
 
 The loopback HTTP routes live in `server.py`. `frame.py` assembles the game or demo frame and adapts the engine player; a game installed from a link (`library.plays_in_shell`) plays its ROM in the demo's bundled player (`shell_build`: its `gbstudio.json` and `rom/game.gb[c]` served for that game), never a web export of its own. `captures.py` owns media files, sidecars and stable capture IDs. `skins.py` reads bundled finishes and the user's skins folder.
 
+A supported stock GB Studio build can play its canonical ROM directly. The broker keeps the engine's verified
+receipt in `lastBuild`, and the player serves the bundled runtime with the receipt's title, author, background,
+color correction and controls. The `direct-<buildId>/` URL binds the request to the ROM and configuration.
+The frame, config and ROM verify source freshness, and serving the ROM hashes the bytes sent. Capture generations
+are bound to that same URL. Requests for a superseded direct build get 409.
+
 ## What it adds
 
 - RPCs, tools, hooks: none (the library's `player`, `captures` and `capture_image` RPCs use it).

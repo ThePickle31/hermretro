@@ -72,7 +72,7 @@ def engine_made_export(root: Path) -> bool:
     return True
 
 
-def _plays_rom(root: Path, rom: Path) -> bool:
+def _plays_rom(root: Path, rom: Path, web_export: dict | None = None, sources: str | None = None) -> bool:
     """Whether the web export's ROM is byte for byte ``rom``: the engine writes the ROM the last build made into
     every export of the same sources (``engine/CHANGES.md``). A project with batteryless saves on always counts:
     GB Studio compiles its web copy without them, so the bytes differ on purpose."""
@@ -80,16 +80,27 @@ def _plays_rom(root: Path, rom: Path) -> bool:
         return True
     played = web_rom(root)
     try:
-        return played is not None and file_sha256(played) == file_sha256(rom)
+        if played is None:
+            return False
+        sha256 = file_sha256(played)
+        if sha256 == file_sha256(rom):
+            return True
+        export = web_export if isinstance(web_export, dict) else {}
+        recorded = export.get("sources")
+        return (
+            sha256 == export.get("compilerRomSha256")
+            and isinstance(recorded, str)
+            and (sources or source_digest(root)) == recorded
+        )
     except OSError:
         return False
 
 
-def plays_game_rom(root: Path) -> bool:
+def plays_game_rom(root: Path, web_export: dict | None = None) -> bool:
     """Whether the playable copy plays the game's ROM byte for byte (true before the game has its own ROM, and for
     a batteryless project)."""
     game = _game_rom(Path(root))
-    return game is None or _plays_rom(Path(root), game[0])
+    return game is None or _plays_rom(Path(root), game[0], web_export)
 
 
 # What a GB Studio web export is made from (the engine's own source fingerprint covers the same).
@@ -204,7 +215,7 @@ def export_freshness(
             "not be this game as its sources stand.",
             "Never make, copy or edit files in build/ yourself. " + recover,
         )
-    if game_rom is not None and not _plays_rom(root, game_rom[0]):  # never true of a batteryless project
+    if game_rom is not None and not _plays_rom(root, game_rom[0], last_web_export, sources):
         return (
             False,
             f"The playable copy does not play this game's ROM ({game_rom[0].relative_to(root).as_posix()}), so it is "

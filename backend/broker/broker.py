@@ -196,7 +196,14 @@ class Broker(LaneMixin, SelectionMixin, ControlMixin, LifecycleMixin, HoldsMixin
             return lane
 
     def record_game(
-        self, lane: Lane, tool: str, arguments: dict, structured: dict, failed: bool, sources_before=None
+        self,
+        lane: Lane,
+        tool: str,
+        arguments: dict,
+        structured: dict,
+        failed: bool,
+        sources_before=None,
+        direct_receipt=None,
     ) -> None:
         """Keep the user's game library current: selections, creations, builds and previews."""
         if tool not in library.SELECTORS and tool not in ("rom_build", "web_preview"):
@@ -212,6 +219,7 @@ class Broker(LaneMixin, SelectionMixin, ControlMixin, LifecycleMixin, HoldsMixin
                 sessions_seen=lane.sessions_seen,
                 profile=lane.owner[0],
                 sources_before=sources_before,
+                direct_receipt=direct_receipt,
             )
         except Exception as error:
             self.trace(event="library_record_failed", tool=tool, error=f"{type(error).__name__}: {error}"[:200])
@@ -391,14 +399,7 @@ class Broker(LaneMixin, SelectionMixin, ControlMixin, LifecycleMixin, HoldsMixin
                     lane.last_write = time.monotonic()
                 if lane.inflight == 0:
                     lane.current_tool = None
-        try:
-            lane.remember(tool, kind, result, time.time() - started, arguments, sources_before)
-        except Exception as error:  # display bookkeeping must never fail a call
-            self.trace(event="activity_record_failed", error=str(error)[:200])
-        if kind == "select" and not result.get("isError"):
-            self.confirm_selection(lane)  # the root really opened is this chat's own game (or the library's none)
-        player = None
-        if (
+        live_player = (
             tool == "rom_build"
             and policy.get("live_player")
             and not delegated
@@ -406,8 +407,29 @@ class Broker(LaneMixin, SelectionMixin, ControlMixin, LifecycleMixin, HoldsMixin
             and not (lane.selected_root and library.is_installed(Path(lane.selected_root)))
             and not result.get("isError")
             and (result.get("structuredContent") or {}).get("success") is not False
-        ):
-            player = self.refresh_player(lane, engine)
+        )
+        direct_receipt = None
+        if tool == "rom_build" and isinstance(meta := result.get("_meta"), dict):
+            direct_receipt = meta.pop(library.DIRECT_PLAYER_RECEIPT, None)
+            if not meta:
+                del result["_meta"]
+        try:
+            lane.remember(
+                tool,
+                kind,
+                result,
+                time.time() - started,
+                arguments,
+                sources_before,
+                direct_receipt if live_player else None,
+            )
+        except Exception as error:  # display bookkeeping must never fail a call
+            self.trace(event="activity_record_failed", error=str(error)[:200])
+        if kind == "select" and not result.get("isError"):
+            self.confirm_selection(lane)  # the root really opened is this chat's own game (or the library's none)
+        player = None
+        if live_player:
+            player = self.refresh_build_player(lane, engine, direct_receipt)
         images = sum(1 for block in result.get("content", []) if block.get("type") == "image")
         self.trace(
             event="completed",

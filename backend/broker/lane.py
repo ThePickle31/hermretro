@@ -101,6 +101,7 @@ class Lane:
         seconds: float,
         arguments: dict | None = None,
         sources_before: str | None = None,
+        direct_receipt: dict | None = None,
     ) -> None:
         """Keep a short, display-only record of one finished call; the observer also gets ``sources_before`` (a
         build's source digest from before it started)."""
@@ -147,7 +148,7 @@ class Lane:
             self.preview_url = None
         if self.observer is not None:
             try:
-                self.observer(self, tool, arguments or {}, structured, failed, sources_before)
+                self.observer(self, tool, arguments or {}, structured, failed, sources_before, direct_receipt)
             except Exception:  # the library is bookkeeping; it must never fail a call
                 pass
 
@@ -233,6 +234,19 @@ class LaneMixin:
             return None, str(structured.get("error") or "The playable copy could not be built.")[:240]
         return preview, None
 
+    def refresh_build_player(self, lane: Lane, engine: EngineProcess, receipt) -> dict:
+        if receipt and lane.selected_root:
+            root = Path(lane.selected_root)
+            try:
+                entry = self.games.get(library.game_id(root)) or {}
+                build = entry.get("lastBuild") or {}
+                if build.get("directPlayer") == receipt and library.playable_direct_player(root, build):
+                    self.trace(event="player_direct", owner_key=lane.key)
+                    return {"ready": True}
+            except OSError:
+                pass  # a missing or unreadable receipt keeps the ordinary web export
+        return self.refresh_player(lane, engine)
+
     def refresh_player(self, lane: Lane, engine: EngineProcess) -> dict:
         """After a successful project build, rebuild the playable browser copy so the player the
         user is watching can show this build.
@@ -271,9 +285,17 @@ class LaneMixin:
             moved=moved,
             seconds=round(time.time() - started, 2),
         )
-        if lane.selected_root and not library.plays_game_rom(Path(lane.selected_root)):
-            self.trace(event="player_plays_another_rom", owner_key=lane.key)
-            return {"ready": False, "error": "The playable copy was made, but it does not play this build's ROM."}
+        if lane.selected_root:
+            root = Path(lane.selected_root)
+            recorded = None
+            if preview["structuredContent"].get("compilerOwnRom") is True:
+                try:
+                    recorded = (self.games.get(library.game_id(root)) or {}).get("lastWebExport")
+                except OSError:
+                    pass
+            if not library.plays_game_rom(root, recorded):
+                self.trace(event="player_plays_another_rom", owner_key=lane.key)
+                return {"ready": False, "error": "The playable copy was made, but it does not play this build's ROM."}
         return {"ready": True, "url": url, "first": previous is None, "moved": moved}
 
     def ensure_engine(self, lane: Lane) -> EngineProcess:

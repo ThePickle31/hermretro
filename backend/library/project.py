@@ -48,18 +48,27 @@ def _file_stamp(info: os.stat_result) -> tuple:
     return (info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns)
 
 
-def file_sha256(path: Path) -> str:
-    key = (str(path), *_file_stamp(path.stat()))
+def file_sha256(path: Path, *, regular: bool = False) -> str:
+    info = path.lstat() if regular else path.stat()
+    if regular and not stat.S_ISREG(info.st_mode):
+        raise OSError("Expected a regular file")
+    key = (str(path), *_file_stamp(info))
     with _hash_lock:
         known = _hash_cache.get(key)
     if known:
         return known
     digest = hashlib.sha256()
-    with path.open("rb") as handle:
-        before = _file_stamp(os.fstat(handle.fileno()))
-        for block in iter(lambda: handle.read(1 << 20), b""):
+    flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
+    stream = os.fdopen(os.open(path, flags), "rb") if regular else path.open("rb")
+    with stream:
+        before = _file_stamp(os.fstat(stream.fileno()))
+        if regular and _file_stamp(info) != before:
+            raise OSError("The file changed before it was read")
+        for block in iter(lambda: stream.read(1 << 20), b""):
             digest.update(block)
-        after = _file_stamp(os.fstat(handle.fileno()))
+        after = _file_stamp(os.fstat(stream.fileno()))
+    if regular and (before != after or after != _file_stamp(path.lstat())):
+        raise OSError("The file changed while it was read")
     value = digest.hexdigest()
     if before == after:
         with _hash_lock:

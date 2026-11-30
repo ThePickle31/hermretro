@@ -16,7 +16,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from stat import S_ISREG
 
-from . import bindings, build_record, game_card, layout, licence, ownership, project, shelf
+from . import bindings, build_record, direct_play, game_card, layout, licence, ownership, project, shelf
 from .bindings import BindingError as BindingError
 from .bindings import session_aliases as session_aliases
 from .freshness import (  # noqa: F401 - existing library imports
@@ -155,6 +155,7 @@ class Registry:
         chat: dict | None = None,
         build: dict | None = None,
         web_export: float | None = None,
+        web_rom_sha256: str | None = None,
         sources: str | None = None,
         only_if_missing: bool = False,
         claim: tuple | None = None,
@@ -181,7 +182,11 @@ class Registry:
             if build is not None:
                 entry["lastBuild"] = build
             if web_export is not None:
-                entry["lastWebExport"] = {"t": web_export, **({"sources": sources} if sources else {})}
+                entry["lastWebExport"] = {
+                    "t": web_export,
+                    **({"sources": sources} if sources else {}),
+                    **({"compilerRomSha256": web_rom_sha256} if web_rom_sha256 else {}),
+                }
             data["games"][identifier] = entry
             self._save(data)
             return project.identified_game(identifier, entry)
@@ -412,6 +417,7 @@ class Registry:
         sessions_seen=(),
         profile: str | None = None,
         sources_before: str | None = None,
+        direct_receipt: dict | None = None,
     ) -> dict | None:
         """Record what one finished engine call means for the library. Called by the broker; ``sources_before`` is
         a build's ``source_digest`` of the project taken before it started."""
@@ -471,6 +477,9 @@ class Registry:
                 # What the ROM was built from (pipeline.rom_state). Left out when a file changed while it ran: the
                 # gate never pairs this ROM with sources the compiler may not have read.
                 build["sources"] = sources_before
+            direct = direct_play.accept(Path(root), build, direct_receipt)
+            if direct is not None:
+                build["directPlayer"] = direct
             if not failed and isinstance(rom, str) and sha:
                 try:  # game.json's romSha256 and builtWith, for the file this build made
                     build_record.record_build(Path(root), rom, sha, project.build_cli(structured))
@@ -484,7 +493,16 @@ class Registry:
             output = arguments.get("outputPath")
             if output and os.path.realpath(Path(lane_root, output)) != os.path.realpath(web_dir(Path(lane_root))):
                 return None
-            return self.upsert(lane_root, chat=chat, web_export=time.time(), sources=source_digest(Path(lane_root)))
+            identity = structured.get("exportIdentity")
+            rom = identity.get("rom") if isinstance(identity, dict) else None
+            sha256 = rom.get("sha256") if isinstance(rom, dict) and structured.get("compilerOwnRom") is True else None
+            return self.upsert(
+                lane_root,
+                chat=chat,
+                web_export=time.time(),
+                sources=source_digest(Path(lane_root)),
+                web_rom_sha256=sha256 if isinstance(sha256, str) else None,
+            )
         return None
 
     # -- what the page sees ---------------------------------------------------------

@@ -10,10 +10,12 @@ import threading
 import time
 import urllib.request
 from pathlib import Path
+from urllib.parse import urljoin
 
 from backend import library
 from backend.broker.engine import EngineProcess
 from backend.library import game_card, layout, licence
+from backend.player.server import PlayerServer
 from backend.system import paths
 from tests.acceptance import build_output
 from tests.acceptance.checkpoints import signature_bytes
@@ -194,45 +196,7 @@ def build_roms(suite, client_a, client_b):
 
     plain = structured(builds["A"]["response"])
     build_output.check(suite, client_b, plain)
-    live_1 = client_a.call(OWNER_A, "rom_build", {}, policy={"live_player": True})
-    live_1["played"] = played_hash(suite.project_a)
-    live_2 = client_a.call(OWNER_A, "rom_build", {}, policy={"live_player": True})
-    live_2["played"] = played_hash(suite.project_a)
-    player_1, player_2 = live_1.get("player") or {}, live_2.get("player") or {}
-    served = None
-    if player_1.get("url"):
-        try:
-            with urllib.request.urlopen(player_1["url"], timeout=10) as page:
-                served = page.status
-        except OSError as error:
-            served = str(error)
-    suite.check(
-        "V1",
-        "With the live player on, each successful build also refreshes the playable copy at one stable "
-        "address; without it a build starts no player",
-        "player" not in builds["A"]["response"]
-        and plain.get("success") is not False
-        and player_1.get("ready") is True
-        and player_1.get("first") is True
-        and player_2.get("ready") is True
-        and player_2.get("first") is False
-        and player_1.get("url") == player_2.get("url")
-        and served == 200,
-        first=player_1.get("first"),
-        second_first=player_2.get("first"),
-        same_url=player_1.get("url") == player_2.get("url"),
-        http=served,
-    )
-    suite.check(
-        "V2",
-        "After each live build the playable copy plays the very ROM that build made, byte for byte",
-        all(
-            live["played"] and live["played"] == (structured(live).get("rom") or {}).get("sha256")
-            for live in (live_1, live_2)
-        ),
-        built=[(structured(live).get("rom") or {}).get("sha256") for live in (live_1, live_2)],
-        played=[live["played"] for live in (live_1, live_2)],
-    )
+    live_1, live_2 = check_live_builds(suite, client_a, builds["A"]["response"])
     rebuilt = [hash_a, *((structured(live).get("rom") or {}).get("sha256") for live in (live_1, live_2))]
     suite.check(
         "V5",
@@ -246,6 +210,76 @@ def build_roms(suite, client_a, client_b):
     hash_a = hashlib.sha256(Path(rom_a).read_bytes()).hexdigest()
     hash_b = hashlib.sha256(Path(rom_b).read_bytes()).hexdigest()
     return rom_a, rom_b, hash_a, hash_b
+
+
+def live_player_sample(root: Path, identifier: str, registry, server: PlayerServer, response: dict) -> dict:
+    last = (registry.get(identifier) or {}).get("lastBuild")
+    direct = library.playable_direct_player(root, last)
+    ready = response.get("player") or {}
+    url = server.direct_url(identifier, direct) if direct else ready.get("url")
+    sample = {"mode": "direct" if direct else "web", "url": url, "ready": ready.get("ready")}
+    if not url:
+        return sample
+    try:
+        with urllib.request.urlopen(url, timeout=10) as page:
+            sample["status"] = page.status
+        if direct:
+            with urllib.request.urlopen(urljoin(url, "gbstudio.json"), timeout=10) as config:
+                rom = json.load(config)["rom"]
+            with urllib.request.urlopen(urljoin(url, rom), timeout=10) as binary:
+                sample["played"] = hashlib.sha256(binary.read()).hexdigest()
+            sample["expected_route"] = "/direct-" in url and "url" not in ready and not library.has_web_export(root)
+        else:
+            sample["played"] = played_hash(root)
+            sample["expected_route"] = library.has_web_export(root)
+    except OSError as error:
+        sample["error"] = str(error)
+    return sample
+
+
+def check_live_builds(suite, client, plain: dict) -> tuple[dict, dict]:
+    """An unchanged build keeps its frame URL. A supported toolchain skips the engine preview."""
+    root = suite.project_a
+    identifier = library.game_id(root)
+    registry = library.Registry(suite.state)
+
+    def last_build(game):
+        return (registry.get(game) or {}).get("lastBuild")
+
+    server = PlayerServer(lambda game: root if game == identifier else None, resolve_build=last_build)
+    try:
+        before = last_build(identifier) or {}
+        live = []
+        samples = []
+        for _ in range(2):
+            response = client.call(OWNER_A, "rom_build", {}, policy={"live_player": True})
+            live.append(response)
+            samples.append(live_player_sample(root, identifier, registry, server, response))
+    finally:
+        server.close()
+    suite.check(
+        "V1",
+        "An unchanged live build keeps a stable player address, and a build with live off starts no player",
+        "player" not in plain
+        and "directPlayer" not in before
+        and structured(plain).get("success") is True
+        and all(
+            sample["ready"] is True and sample.get("status") == 200 and sample.get("expected_route")
+            for sample in samples
+        )
+        and samples[0]["url"] == samples[1]["url"],
+        samples=[{key: value for key, value in sample.items() if key != "url"} for sample in samples],
+    )
+    built = [(structured(response).get("rom") or {}).get("sha256") for response in live]
+    played = [sample.get("played") for sample in samples]
+    suite.check(
+        "V2",
+        "After each live build the player serves the very ROM that build made, byte for byte",
+        all(played) and played == built,
+        built=built,
+        played=played,
+    )
+    return live[0], live[1]
 
 
 def check_rom_after_restart(suite, client_b):
@@ -277,17 +311,21 @@ def check_rom_after_restart(suite, client_b):
 
     # GB Studio compiles the web copy without batteryless saves on purpose: that copy keeps its own ROM.
     settings = suite.project_b / "project" / "settings.gbsres"
-    saved = settings.read_text()
-    settings.write_text(json.dumps({**json.loads(saved), "batterylessEnabled": True}, indent=2))
+    extra_settings = settings.with_name("z-batteryless.gbsres")
+    extra_settings.write_text(json.dumps({"_resourceType": "settings", "batterylessEnabled": True}))
     batteryless: dict = {}
     try:
-        batteryless = rom_build()
+        result = client_b.call(OWNER_B, "rom_build", {}, policy={"live_player": True})
+        batteryless = structured(result)
+        batteryless_sha = (batteryless.get("rom") or {}).get("sha256")
+        signatures_by_build[batteryless_sha] = signature_bytes(batteryless.get("outputPath"))
         opened = structured(client_b.call(OWNER_B, "web_preview", {}))
         played = played_hash(suite.project_b)
         suite.check(
             "V4",
             "With batteryless saves on, the playable copy keeps GB Studio's own web compile",
             batteryless.get("success") is not False
+            and (result.get("player") or {}).get("ready") is True
             and opened.get("success") is not False
             and played is not None
             and played != (batteryless.get("rom") or {}).get("sha256"),
@@ -296,7 +334,7 @@ def check_rom_after_restart(suite, client_b):
         )
         client_b.call(OWNER_B, "web_preview_close", {})
     finally:
-        settings.write_text(saved)
+        extra_settings.unlink()
     undone = rom_build()
     before, edited, after = ((result.get("rom") or {}).get("sha256") for result in (built, batteryless, undone))
     signatures = [signatures_by_build.get(sha) for sha in (before, edited, after)]

@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import re
 from functools import lru_cache
+from html import escape
 from pathlib import Path
 
 from .. import library
@@ -152,11 +153,28 @@ def shell_build(root: Path) -> dict:
     }
 
 
-def game_build(root: Path) -> dict:
+def direct_build(root: Path, direct: dict) -> dict:
+    """The bundled runtime and the exact native ROM and settings named by a trusted build."""
+    web = demo_web_dir()
+    _shell_player(web)
+    return {
+        "web": web,
+        "rom": root / direct["romPath"],
+        "romPath": direct["config"]["rom"],
+        "romSha256": direct["romSha256"],
+        "runtimeSha256": library.file_sha256(web / "js" / "binjgb.wasm"),
+        "sourceRevision": direct["sourceRevision"],
+        "direct": direct,
+    }
+
+
+def game_build(root: Path, direct: dict | None = None) -> dict:
     """What the frame needs to know about what a game plays: its ROM in the shell (``shell_build``), else its web
     export, verified like the engine does."""
     if library.plays_in_shell(root):
         return shell_build(root)
+    if direct is not None:
+        return direct_build(root, direct)
     web = library.web_dir(root)
     if not library.has_web_export(root):
         raise PlayerError("This game has no playable web build yet.")
@@ -204,9 +222,33 @@ def build_for(identifier: str, root: Path) -> dict:
     return demo_build() if is_demo(identifier) else game_build(root)
 
 
+# These three lines are the demo values in the reviewed stock GB Studio HTML.
+_DEMO_HEAD = re.compile(
+    r'<title>Hello Color</title>|<meta name="author" content="ModRetro" />|'
+    r'<style type="text/css"> body \{ background-color:#193142; \}</style>'
+)
+
+
+def _direct_document(html: str, direct: dict) -> str:
+    metadata = direct["config"]["project"]
+    # The exporter strips these three characters. Escape the remaining title and attribute as text.
+    title, author = (escape(re.sub(r'["<>]', "", metadata[key])) for key in ("name", "author"))
+    background = direct["background"]
+    fields = {
+        "<title>Hello Color</title>": f"<title>{title}</title>",
+        '<meta name="author" content="ModRetro" />': f'<meta name="author" content="{author}" />',
+        '<style type="text/css"> body { background-color:#193142; }</style>': (
+            f'<style type="text/css"> body {{ background-color:#{background}; }}</style>' if background else ""
+        ),
+    }
+    return _DEMO_HEAD.sub(lambda match: fields[match[0]], html)
+
+
 def frame_document(root: Path, build: dict, capture_generation: str) -> bytes:
     """The game's own ``index.html`` with the shim, the engine bootstrap and the player modules."""
     html = (build["web"] / "index.html").read_text(encoding="utf-8")
+    if build.get("direct") is not None:
+        html = _direct_document(html, build["direct"])
     shim = "<script>" + frame_shim() + "</script>\n"
     head = re.search(r"<head\b[^>]*>", html, re.I)
     html = html[: head.end()] + "\n" + shim + html[head.end() :] if head else shim + html

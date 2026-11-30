@@ -6,6 +6,7 @@ from pathlib import Path
 
 from ..system import paths
 from . import (
+    direct_play,
     device_records,
     flash_rules,
     freshness,
@@ -65,6 +66,19 @@ def artifacts_for(root: Path, last: dict, *, require_web_rom: bool = False) -> t
     if play.plays_in_shell(root):
         artifacts = play.shell_artifacts(root, {"rom": None, "webExport": False, "web": None})
         return artifacts, (artifacts["rom"] or {}).get("builtAt")
+    direct = direct_play.playable(root, last)
+    if direct is not None:
+        built = direct["builtAt"]
+        return {
+            "rom": {
+                "path": str(root / direct["romPath"]),
+                "sha256": direct["romSha256"],
+                "size": direct["size"],
+                "builtAt": int(built),
+            },
+            "webExport": True,
+            "web": {"sha256": direct["romSha256"], "buildId": direct["identity"], "builtAt": int(built)},
+        }, built
     return project.build_artifacts(root, last, require_web_rom=require_web_rom)
 
 

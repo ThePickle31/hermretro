@@ -37,7 +37,7 @@ import { annotateGame, askAboutGame } from './player/capture.js'
 import { buildStatusUnsupported, readGameBuildStatus } from './player/build-status.js'
 import { useTitleScreen } from './player/title-screen.js'
 import { claimLive, LIVE_PLAYER, releaseLive } from '#shared/player/live.js'
-import { playableSha, PlayerAway, PlayerStage } from './player/stage.js'
+import { playableUpdate, PlayerAway, PlayerStage } from './player/stage.js'
 import { PageStyle } from './style.js'
 import { Footer } from '#shared/ui/page.js'
 import { StudioNav } from './nav.js'
@@ -390,10 +390,9 @@ export function StudioPage({ ctx }) {
   })
   const frameRef = useRef(null)
   const stageRef = useRef(null)
-  const loadedSha = player.data?.url ? (player.data.romSha256 ?? null) : null
   const shelfBuild = buildStatusUnsupported(buildStatus.error) && !games.isError && games.data?.ok === true ? picked : null
-  const currentSha = playableSha(buildStatus.isError ? shelfBuild : current)
-  const rebuilt = Boolean(pageLive && loadedSha && currentSha && loadedSha !== currentSha && dismissed !== currentSha)
+  const currentBuild = playableUpdate(buildStatus.isError ? shelfBuild : current, player.data)
+  const rebuilt = Boolean(pageLive && currentBuild && dismissed !== currentBuild)
 
   const bridge = usePlayerBridge({ ctx, frameRef, onAnnotate: data => annotateGame(ctx, game, data), visible: onEmulator && running && pageLive })
   const ask = () => askAboutGame(ctx, game, bridge.snap)
@@ -461,7 +460,7 @@ export function StudioPage({ ctx }) {
       capturesOpen,
       ask,
       fullScreen: () => void stageRef.current?.requestFullscreen?.()?.catch?.(() => {}),
-      later: () => setDismissed(currentSha),
+      later: () => setDismissed(currentBuild),
       reload: () => setEmu(current => ({ id: game.id, reload: current.reload + 1 })),
       refresh: () => {
         refresh()
