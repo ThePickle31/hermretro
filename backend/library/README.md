@@ -128,6 +128,11 @@ project with batteryless saves on, whose web copy GB Studio compiles without the
 `rom` is that file; a game last built before it existed falls back to `lastBuild.rom`, then to the web export's ROM.
 Other ROMs left in `build/` are never the game.
 
+The Games listing can reuse verified direct playback from a bounded in-process cache. Each refresh checks the
+descriptor selection, all source paths and metadata, read access, and the ROM's current identity. A changed or
+missing file takes the usual verification and web fallback path. The cache keeps only verification metadata.
+Emulator status, Play, presentation and serving the ROM use their own verification.
+
 ## The game folder
 
 Every game has one layout from the moment it is made (`layout.py`), so it can be published later, alone or with its

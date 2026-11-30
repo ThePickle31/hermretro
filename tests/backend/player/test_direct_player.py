@@ -4,10 +4,11 @@ import json
 import os
 import re
 import unittest
+from collections import OrderedDict
 from unittest.mock import patch
 from urllib.parse import urljoin
 
-from backend.library import direct_play, rpcs
+from backend.library import direct_play, rpcs, shelf
 from backend.hermes import host
 from backend.player.server import PlayerServer
 from tests.backend.player.http_client import fetch
@@ -134,3 +135,78 @@ class DirectPlayer(unittest.TestCase):
         self.assertNotEqual(result["url"], initial["url"])
         self.assertNotIn("buildId", result)
         self.assertEqual(fetch(urljoin(result["url"], "rom/old.gb"))[2], b"older ROM")
+
+
+class DirectShelf(unittest.TestCase):
+    def setUp(self):
+        self.root = make_project(isolated_home(self).base.resolve(), "Shelf", web=True)
+        self.entry = record_build(self.root, directPlayer=direct_receipt(self.root))
+        self.last = self.entry["lastBuild"]
+        cache = patch.object(direct_play, "_shelf_cache", OrderedDict())
+        cache.start()
+        self.addCleanup(cache.stop)
+
+    def listed(self):
+        return host._registry().library()[0]
+
+    def test_only_the_shelf_reuses_the_verified_build_without_payload_reads(self):
+        first = self.listed()
+        self.assertIn("buildId", first["web"])
+        with (
+            patch.object(direct_play.project, "file_sha256", wraps=direct_play.project.file_sha256) as source,
+            patch.object(direct_play, "read_rom", wraps=direct_play.read_rom) as rom,
+        ):
+            self.assertEqual(self.listed(), first)
+            source.assert_not_called()
+            rom.assert_not_called()
+            artifacts, _ = shelf.artifacts_for(self.root, self.last, require_web_rom=True)
+            self.assertEqual(artifacts["web"], first["web"])
+            self.assertTrue(source.called)
+            rom.assert_called_once()
+
+    def test_source_edit_and_rom_replacement_invalidate_the_warm_shelf(self):
+        first = self.listed()["web"]
+        source = self.root / self.last["directPlayer"]["descriptor"]
+        before = source.read_bytes()
+        times = source.stat()
+        source.write_bytes(before.replace(b"Shelf", b"Shift"))
+        os.utime(source, ns=(times.st_atime_ns, times.st_mtime_ns))
+        self.assertNotIn("buildId", self.listed()["web"])
+        source.write_bytes(before)
+        os.utime(source, ns=(times.st_atime_ns, times.st_mtime_ns))
+        self.assertEqual(self.listed()["web"], first)
+        rom = self.root / self.last["directPlayer"]["romPath"]
+        data = rom.read_bytes()
+        rom.unlink()
+        rom.write_bytes(bytes([data[0] ^ 1]) + data[1:])
+        self.assertNotIn("buildId", self.listed()["web"])
+        rom.unlink()
+        self.assertTrue(self.listed()["webExport"])
+        (self.root / "build/web/index.html").unlink()
+        self.assertFalse(self.listed()["webExport"])
+
+    def test_denied_read_access_cannot_reuse_a_warm_receipt(self):
+        self.assertIn("buildId", self.listed()["web"])
+        access = os.access
+        descriptor = self.root / self.last["directPlayer"]["descriptor"]
+
+        def denied(path, mode, **options):
+            return path != descriptor and access(path, mode, **options)
+
+        with patch.object(direct_play.os, "access", side_effect=denied):
+            self.assertNotIn("buildId", self.listed()["web"])
+        self.assertIn("buildId", self.listed()["web"])
+
+    def test_rom_swapped_during_verification_does_not_publish_a_shelf_entry(self):
+        read = direct_play.read_rom
+        rom = self.root / self.last["directPlayer"]["romPath"]
+
+        def swapped(root, receipt):
+            data = read(root, receipt)
+            rom.unlink()
+            rom.write_bytes(bytes([data[0] ^ 1]) + data[1:])
+            return data
+
+        with patch.object(direct_play, "read_rom", side_effect=swapped):
+            self.assertNotIn("buildId", self.listed()["web"])
+        self.assertFalse(direct_play._shelf_cache)
