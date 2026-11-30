@@ -482,7 +482,11 @@ test("input the preview holds on a runtime with an input owner: refused until th
   const receipt = ({ observedHoldMs, ...rest }) => ({
     ...rest,
     observedHoldMs:
-      observedHoldMs === 0 ? 0 : observedHoldMs >= rest.requestedDurationMs ? "<at least as asked>" : observedHoldMs,
+      observedHoldMs === 0
+        ? 0
+        : typeof observedHoldMs === "number" && Number.isFinite(observedHoldMs) && observedHoldMs >= rest.requestedDurationMs
+          ? "<at least as asked>"
+          : String(observedHoldMs),
   });
   const serve = browser.faults.get("js/binjgb.wasm");
   browser.once("js/binjgb.wasm", async () => new Response("gone", { status: 404 }));
@@ -501,7 +505,9 @@ test("a screenshot saved through the player: its game checked first, and not sav
   const generations = [];
   const fetching = globalThis.fetch;
   globalThis.fetch = (address, init = {}) => {
-    if (String(address).endsWith("codex-captures")) generations.push(init.headers?.["x-codex-preview-capture"] ?? null);
+    // Read as the preview reads it: one header, its name in any case.
+    if (String(address).endsWith("codex-captures"))
+      generations.push(new Headers(init.headers).get("x-codex-preview-capture"));
     return fetching(address, init);
   };
   browser.faults.set("codex-captures", async () =>
