@@ -19,6 +19,21 @@ function browserEnv(layer) {
     caf: id => win.cancelAnimationFrame(id),
     setTimer: (callback, ms) => win.setTimeout(callback, ms),
     clearTimer: id => win.clearTimeout(id),
+    afterPaint: callback => {
+      // The first size notification runs during rendering. A task posted from it gives the page
+      // a paint opportunity before the background builds, without requesting an animation frame.
+      let task = null
+      const watch = new win.ResizeObserver(() => {
+        watch.disconnect()
+        task = win.setTimeout(callback, 0)
+      })
+      watch.observe(host)
+
+      return () => {
+        watch.disconnect()
+        if (task !== null) win.clearTimeout(task)
+      }
+    },
     getStyle: el => win.getComputedStyle(el),
     isHidden: () => doc.hidden || layer.hidden,
     motion: win.matchMedia?.('(prefers-reduced-motion: reduce)'),
@@ -39,8 +54,11 @@ function browserEnv(layer) {
       const settled = event => {
         if (event.propertyName === 'background-color' && event.target.contains(host)) onChange()
       }
-      for (let el = host; el; el = el.parentElement) {
-        watch.observe(el, { attributes: true, attributeFilter: ['class', 'style', 'data-hermes-theme', 'data-hermes-mode'] })
+      const themeAttrs = ['class', 'data-hermes-theme', 'data-hermes-mode']
+      watch.observe(host, { attributes: true, attributeFilter: themeAttrs })
+      // Hermes can write inline theme styles on ancestors. The host's inline styles belong to its background.
+      for (let el = host.parentElement; el; el = el.parentElement) {
+        watch.observe(el, { attributes: true, attributeFilter: [...themeAttrs, 'style'] })
       }
       doc.addEventListener('transitionend', settled)
       system?.addEventListener('change', onChange)

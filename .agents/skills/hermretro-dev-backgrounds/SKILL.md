@@ -34,11 +34,11 @@ export const STARFIELD = {
     const canvas = layer.ownerDocument.createElement('canvas')
     layer.append(canvas)
     const paint = time => { /* size the canvas to layer.clientWidth x clientHeight, then draw the stars at `time` */ }
-    let frame = null, timer = null
+    let frame = null, cancelPaint = null
     const pause = () => {
       if (frame !== null) env.caf(frame)
-      if (timer !== null) env.clearTimer(timer)
-      frame = timer = null
+      cancelPaint?.()
+      frame = cancelPaint = null
     }
     const tick = time => {
       frame = null
@@ -49,12 +49,12 @@ export const STARFIELD = {
     const refresh = () => {
       pause()
       if (env.isHidden()) return
-      timer = env.setTimer(() => {
-        timer = null
+      cancelPaint = env.afterPaint(() => {
+        cancelPaint = null
         if (env.isHidden()) return
         paint(0)
         if (!env.motion?.matches) frame = env.raf(tick)
-      }, 50) // let the foreground paint first
+      })
     }
     const unwatch = env.onVisibilityChange(refresh)
     env.motion?.addEventListener('change', refresh)
@@ -74,8 +74,9 @@ export const STARFIELD = {
      for the page to use (the platformer sets `--cs-at-bg` and `--cs-at-ground`).
    - `env`: the browser functions (`raf`, `caf`, `setTimer`, `clearTimer`, `getStyle`), `motion` (the reduced-motion
      query), `isHidden()`, `onVisibilityChange(listener)`, `onThemeChange(listener)`, and
-     `observeLayout(attribute, listener)` (watches the area and elements with that attribute). Each watcher returns
-     its cleanup. Use these functions so the background can be tested with fakes.
+     `observeLayout(attribute, listener)` (watches the area and elements with that attribute). Use
+     `afterPaint(callback)` to wait for a render opportunity without starting an animation frame loop. Watchers
+     and `afterPaint` return cancellation functions. Use these functions so the background can be tested with fakes.
    - `start` runs once. When a page without this background is shown, the layer is hidden (`isHidden()` turns true)
      but the background keeps its state; when a page asks for it again it carries on. Do no work while hidden: the
      page area then belongs to another page (wait until shown before resizing to it).

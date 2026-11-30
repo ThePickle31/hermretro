@@ -11,6 +11,7 @@ const { CART_SHELF_CSS } = await import('../../page/pages/build/cart-shelf.css.j
 const { NEW_GAME_CSS } = await import('../../page/pages/build/new-game.css.js')
 const { World } = await import('../../page/backgrounds/platformer/world.js')
 const { T } = await import('../../page/backgrounds/platformer/physics.js')
+const { SCALE } = await import('../../page/backgrounds/platformer/run.js')
 
 const game = (key, state = null) => ({ key, title: key, game: { id: key }, state })
 
@@ -41,11 +42,14 @@ test('the cartridges stand on the ground and their captions hang below it at a f
       <div class="cs-b-new"></div></div>`)
   const style = sel => dom.window.getComputedStyle(dom.window.document.querySelector(sel))
   const shelf = style('.cs-b-shelf')
+  const world = new World(5)
+  world.build(600, 400)
+  const ground = `${(world.H - world.L.groundY) * SCALE}px`
   // The whole expression: a subtraction turned into an addition would lift the cartridges off the ground
   // while both variables were still named.
   assert.equal(
     shelf.getPropertyValue('bottom').replace(/\s+/g, ' ').trim(),
-    'calc(var(--cs-at-ground, 48px) - var(--cs-b-cap))',
+    `calc(var(--cs-at-ground, ${ground}) - var(--cs-b-cap))`,
     'the shelf drops by the ground, less the caption height'
   )
   assert.equal(shelf.getPropertyValue('align-items'), 'flex-end', 'every column ends on the same line')
@@ -53,7 +57,7 @@ test('the cartridges stand on the ground and their captions hang below it at a f
   // The form above keeps clear of ground plus captions the same way.
   assert.equal(
     style('.cs-b-new').getPropertyValue('padding-bottom').replace(/\s+/g, ' ').trim(),
-    'calc(var(--cs-at-ground, 48px) + 140px)',
+    `calc(var(--cs-at-ground, ${ground}) + 140px)`,
     'the form ends above the shelf, by the ground and its captions'
   )
 })

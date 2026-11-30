@@ -81,6 +81,16 @@ test('pages share a running background and get it back as they left it', async (
     assert.equal(runs[0].themes, 0, 'a transition inside the layer does not change the page theme')
     document.body.dispatchEvent(transition())
     assert.equal(runs[0].themes, 1, 'repaint after the page background settles')
+    const host = runs[0].host
+    await act(async () => {
+      host.style.setProperty('--cs-at-ground', '96px')
+      host.style.setProperty('--cs-at-bg', 'white')
+    })
+    assert.equal(runs[0].themes, 1, 'the background’s own inline styles do not wake it')
+    await act(async () => host.classList.add('day'))
+    assert.equal(runs[0].themes, 2, 'host theme classes can still wake it')
+    await act(async () => { node.style.backgroundColor = 'white' })
+    assert.equal(runs[0].themes, 3, 'ancestor inline theme styles can still wake it')
 
     const warned = []
     const warn = console.warn

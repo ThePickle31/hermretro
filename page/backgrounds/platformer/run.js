@@ -6,10 +6,10 @@
 // browser functions passed in (`env`), so tests drive it with a fake world and a fake clock.
 
 import { backgroundOf } from '#shared/ui/background.js'
+import { GROUND_TILES, T } from './physics.js'
 
 export const SCALE = 2 // screen pixels per game pixel
 const STEP = 1000 / 60 // the game runs at a fixed 60 steps a second
-const FIRST_PAINT_MS = 50 // give the form a paint before generating the level
 const LAYOUT_MS = 150 // coalesce resizes while the page is settling
 
 export const skyFor = ([r, g, b]) => (0.2126 * r + 0.7152 * g + 0.0722 * b > 140 ? 'day' : 'night')
@@ -27,10 +27,13 @@ export function flatSpans(root, canvasEl) {
 /** Start the level in `host` (the positioned New Game area) on `canvasEl`.
  *  `makeWorld(seed)` returns a world (build, attach, setPalette, step, render). Returns a stop function. */
 export function runAttract({ host, canvasEl, makeWorld, env, seed }) {
-  const { raf, caf, setTimer, clearTimer, getStyle, observeLayout, motion, isHidden, onVisibilityChange, onThemeChange } = env
+  const { raf, caf, setTimer, clearTimer, afterPaint, getStyle, observeLayout, motion, isHidden, onVisibilityChange, onThemeChange } = env
   let world = null, flat = '', sky = '', bgCss = '', frameId = null, timer = null, last = null, acc = 0
-  let unwatchPage = null
+  let cancelFirstPaint = null, unwatchPage = null
   const still = () => !!motion?.matches
+
+  // The shelf and the form need the ground offset before the first level is drawn.
+  host.style.setProperty('--cs-at-ground', `${GROUND_TILES * T * SCALE}px`)
 
   const pause = () => {
     if (frameId !== null) caf(frameId)
@@ -66,8 +69,6 @@ export function runAttract({ host, canvasEl, makeWorld, env, seed }) {
       flat = spanKey
       canvasEl.style.width = `${W * SCALE}px`
       canvasEl.style.height = `${H * SCALE}px`
-      // Where the ground's top is, for the page: the shelf's cartridges stand on it.
-      if (world.L) host.style.setProperty('--cs-at-ground', `${(H - world.L.groundY) * SCALE}px`)
       world.attach(canvasEl, nextSky)
       // A newly built still level is shown a moment into the game. Keep the existing level on a motion switch.
       if (still()) for (let i = 0; i < 90; i++) world.step()
@@ -82,9 +83,19 @@ export function runAttract({ host, canvasEl, makeWorld, env, seed }) {
   }
 
   const schedule = delay => {
-    if (!isHidden() && timer === null) timer = setTimer(sync, world ? delay : FIRST_PAINT_MS)
+    if (isHidden() || timer !== null || cancelFirstPaint) return
+    if (world) {
+      timer = setTimer(sync, delay)
+    } else {
+      cancelFirstPaint = afterPaint(() => {
+        cancelFirstPaint = null
+        sync()
+      })
+    }
   }
   const cancelSync = () => {
+    cancelFirstPaint?.()
+    cancelFirstPaint = null
     if (timer !== null) clearTimer(timer)
     timer = null
   }

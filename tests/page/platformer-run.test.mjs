@@ -8,7 +8,8 @@ import { registerAliases } from './aliases.mjs'
 
 registerAliases()
 const { JSDOM } = await import('jsdom')
-const { runAttract } = await import('../../page/backgrounds/platformer/run.js')
+const { runAttract, SCALE } = await import('../../page/backgrounds/platformer/run.js')
+const { buildLevel } = await import('../../page/backgrounds/platformer/level.js')
 const { BUILD_PAGE } = await import('../../page/pages/build/index.js')
 const { SHELL_CSS } = await import('../../page/app/shell.css.js')
 
@@ -26,11 +27,11 @@ function setup({ still = false, hidden = false } = {}) {
   // layout: jsdom has none, so the area and the canvas report a rectangle
   const box = (el, x, y, w, h) => { el.getBoundingClientRect = () => ({ left: x, top: y, right: x + w, bottom: y + h, width: w, height: h }) }
   box(host, 0, 0, 1200, 800); box(doc.querySelector('canvas'), 0, 0, 1200, 800)
-  const worlds = [], frames = new Map(), timers = new Map()
+  const worlds = [], frames = new Map(), timers = new Map(), paints = new Map()
   const makeWorld = seed => {
     const w = { seed, builds: [], palettes: [], renders: 0, steps: 0, score: 0, coinsGot: 0 }
     Object.assign(w, {
-      L: { groundY: 380 }, build: (W, H, boxes) => { Object.assign(w, { W, H }); w.builds.push({ W, H, boxes }) },
+      build: (W, H, boxes) => { Object.assign(w, { W, H }); w.builds.push({ W, H, boxes }) },
       attach: (cv, sky) => w.palettes.push(sky), setPalette: sky => w.palettes.push(sky),
       step: () => w.steps++, render: () => w.renders++
     })
@@ -45,6 +46,7 @@ function setup({ still = false, hidden = false } = {}) {
   }
   const env = {
     raf: f => enqueue(frames, f), caf: id => frames.delete(id), setTimer: f => enqueue(timers, f), clearTimer: id => timers.delete(id),
+    afterPaint: f => { const id = enqueue(paints, f); return () => paints.delete(id) },
     getStyle: el => dom.window.getComputedStyle(el), isHidden: () => hidden, motion,
     observeLayout: (attribute, onChange) => { observed = attribute; resized = onChange; return () => { observed = resized = null } },
     onThemeChange: callback => { theme = callback; return () => { theme = null } },
@@ -53,7 +55,7 @@ function setup({ still = false, hidden = false } = {}) {
   const stop = runAttract({ host, canvasEl: doc.querySelector('canvas'), makeWorld, env, seed: 5 })
   const tick = (n = 1) => { for (let i = 0; i < n; i++) { now += 1000 / 60; fire(frames, now) } }
   return {
-    dom, doc, host, form, worlds, frames, timers, tick, fireTimers: () => fire(timers), stop, observed: () => observed,
+    dom, doc, host, form, worlds, frames, timers, paints, tick, paint: () => fire(paints), fireTimers: () => fire(timers), stop, observed: () => observed,
     listening: () => [theme, visibility, ...motion.listeners].filter(Boolean).length,
     resize: () => resized?.(), theme: () => theme?.(), hide: value => { hidden = value; visibility() },
     setMotion: value => { motion.matches = value; for (const listener of motion.listeners) listener() }
@@ -62,10 +64,12 @@ function setup({ still = false, hidden = false } = {}) {
 
 test('the level is built for the area alone, not around the form, and keeps going', () => {
   const t = setup()
-  assert.ok(t.form.isConnected, 'the form is mounted before the expensive level build')
-  assert.equal(t.worlds.length, 0)
+  assert.ok(t.form.isConnected)
+  assert.equal(t.paints.size, 1, 'startup waits for one render opportunity')
+  t.resize(); t.theme(); t.fireTimers(); t.tick(4)
+  assert.equal(t.worlds.length, 0, 'other wakeups cannot start the world before the first paint')
   assert.equal(t.frames.size, 0)
-  t.fireTimers()
+  t.paint()
   assert.equal(t.worlds.length, 1)
   assert.deepEqual(t.worlds[0].builds[0], { W: 600, H: 400, boxes: { flat: [] } }, 'built from the area size only')
   assert.equal(t.observed(), 'data-at-flat', 'the area and its flat-ground markers are watched for size changes')
@@ -80,7 +84,7 @@ test('the level is built for the area alone, not around the form, and keeps goin
 
 test('a resize to the same size (the page shown again, or another page with this background) keeps the world', () => {
   const t = setup()
-  t.fireTimers()
+  t.paint()
   t.resize(); t.fireTimers()
   assert.equal(t.worlds.length, 1, 'she keeps playing the same level')
   t.host.getBoundingClientRect = () => ({ left: 0, top: 0, right: 1000, bottom: 800, width: 1000, height: 800 })
@@ -91,7 +95,7 @@ test('a resize to the same size (the page shown again, or another page with this
 
 test('while hidden it waits: another page\'s size rebuilds nothing until it is shown again', () => {
   const t = setup()
-  t.fireTimers()
+  t.paint()
   t.tick(10)
   const steps = t.worlds[0].steps
   t.resize()
@@ -118,15 +122,22 @@ test('a background mounted while hidden waits for visibility before making a wor
   const t = setup({ hidden: true })
   assert.equal(t.timers.size, 0)
   assert.equal(t.frames.size, 0)
+  assert.equal(t.paints.size, 0)
   t.hide(false)
-  t.fireTimers()
+  assert.equal(t.paints.size, 1)
+  t.hide(true)
+  assert.equal(t.paints.size, 0, 'hide cancels the pending first draw')
+  t.paint()
+  assert.equal(t.worlds.length, 0)
+  t.hide(false)
+  t.paint()
   assert.equal(t.worlds.length, 1)
   t.stop()
 })
 
 test('switching reduced motion freezes and resumes the same level', () => {
   const t = setup()
-  t.fireTimers()
+  t.paint()
   t.tick(30)
   const world = t.worlds[0], steps = world.steps
   t.setMotion(true)
@@ -141,15 +152,30 @@ test('switching reduced motion freezes and resumes the same level', () => {
   t.stop()
 })
 
+test('publishes the ground geometry before building a level', () => {
+  const t = setup({ still: true })
+  const height = 384
+  const { groundY } = buildLevel(600, height, 5)
+  const offset = `${(height - groundY) * SCALE}px`
+
+  assert.equal(t.worlds.length, 0)
+  assert.equal(t.host.style.getPropertyValue('--cs-at-ground'), offset)
+  t.paint()
+  assert.equal(t.worlds.length, 1)
+  assert.equal(t.host.style.getPropertyValue('--cs-at-ground'), offset)
+  assert.equal(t.frames.size, 0)
+  t.stop()
+})
+
 test('the shelf\'s span is kept flat even with reduced motion, and the page learns where the ground is', () => {
   const t = setup({ still: true })
-  t.fireTimers()
+  t.paint()
   const shelf = t.doc.createElement('nav')
   let width = 400
   shelf.setAttribute('data-at-flat', '')
   shelf.getBoundingClientRect = () => ({ left: 400, right: 400 + width, top: 600, bottom: 760, width, height: 160 })
   t.host.append(shelf)
-  assert.equal(t.host.style.getPropertyValue('--cs-at-ground'), '40px', '(400 - 380) game px from the bottom, x2')
+  assert.equal(t.host.style.getPropertyValue('--cs-at-ground'), '96px')
   t.resize()
   t.fireTimers()
   assert.equal(t.worlds.length, 2, 'the shelf appeared: rebuilt')
@@ -168,7 +194,7 @@ test('the shelf\'s span is kept flat even with reduced motion, and the page lear
 
 test('scrolling the form or typing in it leaves the game running', () => {
   const t = setup()
-  t.fireTimers()
+  t.paint()
   const ta = t.doc.querySelector('textarea')
   t.form.scrollTop = 120
   t.form.dispatchEvent(new t.dom.window.Event('scroll'))
@@ -180,7 +206,7 @@ test('scrolling the form or typing in it leaves the game running', () => {
 
 test('the page colour is set on the area, where the title and the frosted composer (in the form) inherit it', () => {
   const t = setup()
-  t.fireTimers()
+  t.paint()
   const style = t.doc.createElement('style')
   style.textContent = BUILD_CSS
   t.doc.head.append(style)
@@ -224,7 +250,7 @@ test('the composer and the two frosted choice states are glass over the level, f
 
 test('under reduced motion it draws one still frame and repaints it when the theme changes', () => {
   const t = setup({ still: true })
-  t.fireTimers()
+  t.paint()
   const w = t.worlds[0]
   assert.equal(w.steps, 90, 'settled once')
   const renders = w.renders
