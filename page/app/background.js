@@ -23,7 +23,7 @@ export function onBackgroundChange(listener) {
   return () => listeners.delete(listener)
 }
 
-/** Shows background `id` behind the page while this is rendered. Asked before the page paints, so it never comes in late. */
+/** Selects background `id` behind the page while this is rendered. */
 export function Background({ id }) {
   useLayoutEffect(() => {
     const entry = { id }
