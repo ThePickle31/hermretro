@@ -409,7 +409,8 @@ export function StudioPage({ ctx }) {
   const bridge = usePlayerBridge({ ctx, frameKey, frameRef, onAnnotate: data => annotateGame(ctx, game, data), visible: playerVisible })
   const ask = () => askAboutGame(ctx, game, bridge.snap)
 
-  const artwork = targetedImage ? current : shelfSettled && !unavailable ? picked : null
+  const legacyArtwork = (legacyStatus || legacyAnswer) && shelfSettled && !unavailable ? picked : null
+  const artwork = targetedImage && !legacyStatus ? (buildStatus.isError ? null : current) : legacyArtwork
   const image = useGameImage(artwork, onEmulator && pageLive)
   const thumbnailGame = onEmulator && pageLive && artwork?.id === game?.id && image && !image.thumb ? artwork?.id : null
   const playing = playerVisible && bridge.frame.ready && !bridge.frame.paused

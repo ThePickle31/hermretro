@@ -140,6 +140,22 @@ class ShelfSummary(unittest.TestCase):
         self.assertEqual(self.summary()[0]["imageVersion"], revision)
         self.assertTrue(self.image(request)["cover"])
 
+    def test_selected_artwork_reports_unavailable_when_its_metadata_cannot_be_read(self):
+        identifier, root = make_library_game(self.home)
+        request = {"id": identifier, "summary": True}
+        self.assertTrue(self.status(request)["game"]["imageVersion"])
+        original_stat = Path.stat
+
+        def fail(path, **kwargs):
+            if path == unreadable:
+                raise PermissionError("Temporarily unavailable")
+            return original_stat(path, **kwargs)
+
+        for unreadable in (game_card.card_path(root), root / "cover.png", self.registry.thumb_path(identifier)):
+            with self.subTest(path=unreadable.name), patch.object(Path, "stat", fail):
+                result = self.status(request)
+                self.assertEqual(result.get("code"), "UNAVAILABLE", result)
+
     def test_shelf_migrates_old_managed_licences_and_preserves_an_authors_file(self):
         _, root = make_library_game(self.home)
         license_path = root / licence.LICENSE_FILE

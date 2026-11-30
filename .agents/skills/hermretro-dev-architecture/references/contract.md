@@ -397,8 +397,8 @@ Desktop calls both readers with `summary: true`. The shelf summary supplies `ima
 and keeps the display card fields `title, tagline, description, genres, complete, hasCover`. Its cover flags are
 provisional until `game_image` validates the image. Both summary readers include only `commit, mode, update, previous,
 repair` under `install`. The selected game summary also supplies `imageVersion, displayTitle, job, deviceOp` and confirms registration with the
-broker when needed. It returns `UNAVAILABLE` while a job has the folder away and marks confirmed `NO_GAME` with
-`summary: true`. The full shapes above remain available by omitting the option.
+broker when needed. It returns `UNAVAILABLE` while a job has the folder away or artwork metadata cannot be read.
+It marks confirmed `NO_GAME` with `summary: true`. The full shapes above remain available by omitting the option.
 
 ### Downloaded games
 

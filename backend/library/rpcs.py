@@ -266,11 +266,11 @@ def rpc_game_build_status(ctx):
                     "install": shelf.installed_from(root, summary=summary),
                 }
                 if summary:
-                    card = game_card.load(root)
+                    card = game_card.load(root, required=True)
                     title = card.get("title")
                     game["displayTitle"] = (title.strip() if isinstance(title, str) else "") or game["title"]
                     game["imageVersion"] = shelf.image_version(
-                        root, registry.thumb_path(identifier), has_card=bool(card)
+                        root, registry.thumb_path(identifier), has_card=bool(card), required=True
                     ).version
                     game["job"] = job
                     game["deviceOp"] = shelf.device_op(root)
