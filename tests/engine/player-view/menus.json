@@ -55,7 +55,51 @@
     "value": {}
   },
   {
+    "step": "More opened, with a capture saved",
+    "value": {
+      "section#codex-player.codex-game-view > header.cgv-header > div.cgv-header-actions > div.cgv-toolbar > div.cgv-more > button.cgv-icon-button[more]": {
+        "aria-controls": "codex-more-panel",
+        "aria-expanded": "true",
+        "aria-label": "Close more actions",
+        "data-action": "more",
+        "data-tooltip": "Close more actions (Esc)",
+        "type": "button",
+        "classes": "cgv-more-toggle"
+      },
+      "div#codex-more-panel.cgv-more-panel": {
+        "aria-label": "More actions",
+        "role": "group"
+      },
+      "div#codex-more-panel.cgv-more-panel > button.cgv-action[last-capture]": {
+        "aria-label": "Last capture",
+        "data-action": "last-capture",
+        "data-tooltip": "Last capture",
+        "type": "button",
+        "text": "Last capture"
+      }
+    }
+  },
+  {
     "step": "More closed by Last capture",
+    "value": {
+      "section#codex-player.codex-game-view > header.cgv-header > div.cgv-header-actions > div.cgv-toolbar > div.cgv-more > button.cgv-icon-button[more]": {
+        "aria-controls": "codex-more-panel",
+        "aria-expanded": "false",
+        "aria-label": "More actions",
+        "data-action": "more",
+        "data-tooltip": "More actions",
+        "type": "button",
+        "classes": "cgv-more-toggle"
+      },
+      "div#codex-more-panel.cgv-more-panel": {
+        "aria-label": "More actions",
+        "hidden": "",
+        "role": "group"
+      }
+    }
+  },
+  {
+    "step": "More opened again",
     "value": {
       "section#codex-player.codex-game-view > header.cgv-header > div.cgv-header-actions > div.cgv-toolbar > div.cgv-more > button.cgv-icon-button[more]": {
         "aria-controls": "codex-more-panel",
@@ -70,6 +114,12 @@
         "aria-label": "More actions",
         "role": "group"
       }
+    }
+  },
+  {
+    "step": "Restart focused",
+    "value": {
+      "focus": "div#codex-more-panel.cgv-more-panel > button.cgv-action[restart]"
     }
   },
   {
@@ -88,7 +138,8 @@
         "aria-label": "More actions",
         "hidden": "",
         "role": "group"
-      }
+      },
+      "focus": "section#codex-player.codex-game-view > header.cgv-header > div.cgv-header-actions > div.cgv-toolbar > div.cgv-more > button.cgv-icon-button[more]"
     }
   },
   {

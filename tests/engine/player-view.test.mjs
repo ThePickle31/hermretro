@@ -45,6 +45,10 @@ test("the view mounts around the game's canvas and leaves the page as it was", a
     },
   });
   s.add("mounted", page.read());
+  // The game's own element, its canvas still in it, in the handheld's screen.
+  const game = document.querySelector("#game");
+  assert.equal(game.parentElement.className, "cgv-screen");
+  assert.equal(document.querySelector("#mainCanvas").parentElement, game);
   assert.match(document.body.outerHTML, /<!--Official browser player location-->/);
   view.destroy();
   read("destroyed");
@@ -154,9 +158,15 @@ test("the More panel and the saved-states menu open, move and close", async (t) 
   window.dispatchEvent(new Event("blur"));
   read("More closed when the window loses focus");
   view.toggleMore();
+  // Last capture is enabled once a capture has been saved (recording.js).
+  view.lastCapture.disabled = false;
+  read("More opened, with a capture saved");
   view.lastCapture.click();
   read("More closed by Last capture");
   view.toggleMore();
+  read("More opened again");
+  view.restart.focus();
+  read("Restart focused");
   view.restart.click();
   read("More closed by Restart, focus on its toggle");
   view.toggleMore();
