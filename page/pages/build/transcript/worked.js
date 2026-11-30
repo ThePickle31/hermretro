@@ -4,41 +4,9 @@ import { AssetImage, AssetStrip, LatestAsset } from '#pages/build/assets/images.
 import { spanWords } from '#shared/ui/time.js'
 import { GROUP_MIN_STEPS, groupTitle, MINOR_STEPS, workGroups } from './groups.js'
 import { SUGGESTED } from './questions.js'
-import { shortTool, stepDetail, stepWords } from './step-words.js'
+import { STEP_ICON, StepRow } from './step-row.js'
+import { shortTool, stepWords } from './step-words.js'
 import { madeAssets } from './turns.js'
-
-const stepIcon = { failed: 'error', stopped: 'debug-stop', unknown: 'question' }
-
-function StepRow({ tool, assets, onOpenAsset, freshFrom }) {
-  const [running, done] = stepWords(tool)
-  const live = tool.state === 'running'
-  const detail = stepDetail(tool)
-  const percent = typeof tool.progress?.percent === 'number' ? Math.max(0, Math.min(100, tool.progress.percent)) : null
-
-  return jsxs('div', {
-    className: 'cs-b-tool',
-    'data-state': tool.state,
-    children: [
-      jsxs('div', {
-        className: 'cs-b-tool-line',
-        children: [
-          jsx('span', {
-            className: 'cs-b-ico',
-            children: live
-              ? jsx('i', { className: 'cs-b-spin' })
-              : jsx(Codicon, { name: stepIcon[tool.state] ?? 'check', size: 12 })
-          }),
-          jsx('span', { className: live ? 'cs-b-tool-name cs-b-shimmer' : 'cs-b-tool-name', children: live ? running : tool.state === 'failed' ? `${running} failed` : done }),
-          detail ? jsx('span', { className: 'cs-b-tool-detail', title: detail, children: detail }) : null,
-          jsx('span', { className: 'cs-grow' }),
-          live ? null : typeof tool.duration === 'number' && tool.duration >= 1 ? jsx('span', { className: 'cs-b-dur', children: spanWords(tool.duration * 1000) }) : null
-        ]
-      }),
-      percent != null && live ? jsx('div', { className: 'cs-b-bar', children: jsx('i', { style: { width: `${percent}%` } }) }) : null,
-      assets.length ? jsx('div', { className: 'cs-b-tool-assets', children: jsx(AssetStrip, { assets, freshFrom, onOpen: onOpenAsset }) }) : null
-    ]
-  })
-}
 
 /** One line of an open "Worked for…": a step with its pictures, a note, or the user's answer. */
 function workedEntry(entry, index, assetsByStep, freshFrom, onOpenAsset) {
@@ -99,7 +67,7 @@ function SimpleStep({ tool, assets, onOpenAsset, freshFrom }) {
         children: [
           jsx('span', {
             className: 'cs-b-ico',
-            children: live ? jsx('i', { className: 'cs-b-spin' }) : jsx(Codicon, { name: stepIcon[tool.state] ?? 'check', size: 12 })
+            children: live ? jsx('i', { className: 'cs-b-spin' }) : jsx(Codicon, { name: STEP_ICON[tool.state] ?? 'check', size: 12 })
           }),
           jsx('span', { className: live ? 'cs-b-tool-name cs-b-shimmer' : 'cs-b-tool-name', children: live ? `${running}…` : failed ? `${running} failed` : done }),
           failed && tool.info?.error ? jsx('span', { className: 'cs-b-tool-detail', title: tool.info.error, children: tool.info.error }) : null

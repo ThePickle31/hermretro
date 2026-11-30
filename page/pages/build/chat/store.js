@@ -2,6 +2,7 @@
 import { atom, host, randomUuid } from '#sdk'
 import { describeRequestError } from '#app/backend.js'
 import { routeProfile, StudioProfileMissing, studioTarget } from '#app/routing.js'
+import { HELPER_EVENTS } from './helpers.js'
 
 // The game the Build page is showing (its pane plays presentations), or null.
 export const BUILD_VIEWING = atom(null)
@@ -50,8 +51,17 @@ const buildRetained = new Map()
 export const BUILD_EVENTS = [
   'message.start', 'message.delta', 'message.interim', 'message.complete', 'reasoning.delta', 'thinking.delta',
   'status.update', 'tool.generating', 'tool.start', 'tool.progress', 'tool.complete',
-  'approval.request', 'clarify.request', 'approval.settled', 'clarify.settled', 'error', 'session.replay_gap', 'session.info'
+  'approval.request', 'clarify.request', 'approval.settled', 'clarify.settled', 'error', 'session.replay_gap', 'session.info',
+  ...HELPER_EVENTS
 ]
+
+// The helper whose own chat is open beside the Build chat, or null: { stored, key, id, origin } of a helper from
+// transcript/helpers/helper-groups.js (`findHelper` finds its one row again after the transcript is read again or
+// Hermes trims older history; `key` mounts it).
+export const BUILD_HELPER_PANEL = atom(null)
+
+export const openHelperPanel = (stored, { key, id, origin }) => BUILD_HELPER_PANEL.set({ stored, key, id, origin })
+export const closeHelperPanel = () => BUILD_HELPER_PANEL.set(null)
 
 export const newId = () => (typeof randomUuid === 'function' ? randomUuid() : globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(16).slice(2)}`)
 

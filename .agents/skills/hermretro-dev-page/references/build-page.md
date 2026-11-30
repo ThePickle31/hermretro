@@ -151,7 +151,8 @@ another profile. Gateway calls (on that route, `host.retainProfile` held): `sess
 {hidden: true}` (no title: the canonical gateway treats it as a lookup for an existing session),
 `session.resume` (history; `omit_messages` while polling), `prompt.submit`
 (with `submission_id`), `session.interrupt`, `clarify.lock` (fallback `request.answer`),
-`approval.respond`. The stream is `host.onEvent` filtered by `session_id`, de-duplicated by `seq`
+`approval.respond`, and for helpers `subagent.list`, `subagent.interrupt` and `session.transcript` (with
+`subagent_id`). The stream is `host.onEvent` filtered by `session_id`, de-duplicated by `seq`
 and the delta `offset`. Questions and approvals are server requests the page never receives: while
 a tool runs it reads the session's `open_requests` and renders them as cards. A backend without the
 `build` RPC (-32601) keeps bindings for the visit only and names the project in the first message.
@@ -266,6 +267,16 @@ a tool runs it reads the session's `open_requests` and renders them as cards. A 
     and a note; Add to message attaches the frame and one chip per mark (close-up and hardware details
     for the agent), not sent. Esc or Cancel leaves it.
   - Ask HermRetro attaches the current frame to the message box, not sent.
+- **Helpers** (approved mockups A1-A4, `chromatic-studio-mockups/subagents`). A turn's `delegate_task`
+  spawns are one group row (faces, "N helpers", "2 working · 1 finished", time) opening to a row per helper (title,
+  one live line, Working / Finished / Failed / Stopped, time, a hover card); "Waiting on N helpers" with Stop
+  (`subagent.interrupt`, one per helper) while the agent waits; settled groups fade. A helper opens its own chat in
+  a column beside the Build chat (no Steer). Live from the parent session's `subagent.*` events, the `subagent.list`
+  roster when a stored spawn may still run, else from the spawn's result and the gateway's completion message
+  (`display_kind: async_delegation_complete`, also `message.start`'s `display_kind`; a row without one only by
+  Hermes's own completion text), which is a "Helper finished" row and never a queued user message. While the turn
+  waits on its helpers, their events count as its progress. Nothing known beyond the call's arguments (an older Hermes): today's step
+  row. Its parts: [page/pages/build/README.md, "Helpers"](../../../../page/pages/build/README.md#helpers).
 - **Honest status** above the message box while a turn runs: "HermRetro is <step>" (or thinking,
   writing, tidying up the conversation) with "last update Ns ago"; after 45 s of quiet it says
   nothing new has come in (normal for builds); after 3 min (10 for builds and installs) "has been

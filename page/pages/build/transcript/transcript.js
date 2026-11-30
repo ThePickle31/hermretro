@@ -10,9 +10,12 @@ import {
   useLayoutEffect,
   useMemo,
   useRef,
-  useState
+  useState,
+  useValue
 } from '#sdk'
 import { resumeBuildChat } from '#pages/build/chat/actions.js'
+import { BUILD_HELPER_PANEL } from '#pages/build/chat/store.js'
+import { waitingMessages } from '#pages/build/chat/reducer.js'
 import { useUpdating } from '#app/update/lock.js'
 import { InlinePlayer } from '#pages/build/player/inline-player.js'
 import { PlayCard } from '#pages/build/player/play-card.js'
@@ -21,6 +24,7 @@ import { AGENT } from '#app/ids.js'
 import { playableSha } from '#app/player/stage.js'
 import { AssetGame } from '#pages/build/assets/cache.js'
 import { sendAssetChange } from '#pages/build/assets/changes.js'
+import { findHelper, helperGroups } from './helpers/helper-groups.js'
 import { TurnMemo } from './turn-view.js'
 import { buildHistory, deriveTurns, turnBuilt } from './turns.js'
 
@@ -45,6 +49,24 @@ export function Transcript({ ctx, chat, stored, game, playerOpen, onPlay, onClos
 
     return byIndex
   }, [turns])
+  // Each turn's helpers, the same object while they are unchanged so other turns do not re-render.
+  const helperCache = useRef(new Map())
+  const helpers = useMemo(() => {
+    const byTurn = new Map()
+
+    for (const [key, bundle] of helperGroups(turns, chat?.helpers)) {
+      const sig = JSON.stringify(bundle)
+      const known = helperCache.current.get(key)
+
+      helperCache.current.set(key, known && known.sig === sig ? known : { sig, bundle })
+      byTurn.set(key, helperCache.current.get(key).bundle)
+    }
+
+    return byTurn
+  }, [turns, chat?.helpers])
+  // The helper whose panel is open: one row, given only to its turn.
+  const panel = useValue(BUILD_HELPER_PANEL)
+  const pickedHelper = useMemo(() => (panel?.stored === stored ? findHelper(helpers, panel) : null), [helpers, panel, stored])
   const root = useContext(AssetGame)
   const scroller = useRef(null)
   const stuck = useRef(true)
@@ -263,6 +285,8 @@ export function Transcript({ ctx, chat, stored, game, playerOpen, onPlay, onClos
                   game: index === latestBuild ? game : null,
                   isLast: index === lastIndex,
                   expanded: openBuilds.has(turn.key),
+                  helpers: helpers.get(turn.key) ?? null,
+                  pickedHelper: helpers.get(turn.key)?.helpers.includes(pickedHelper) ? pickedHelper : null,
                   onToggleBuild: toggleBuild,
                   latestBuild: index === latestBuild,
                   live: busy && index === lastIndex,
@@ -280,7 +304,7 @@ export function Transcript({ ctx, chat, stored, game, playerOpen, onPlay, onClos
                 turn.key
               )
             }),
-            ...(chat?.queued ?? []).map((item, index) =>
+            ...waitingMessages(chat).map((item, index) =>
               jsxs(
                 'div',
                 {
@@ -331,7 +355,7 @@ export function Transcript({ ctx, chat, stored, game, playerOpen, onPlay, onClos
 /** A conversation paused because Hermes restarted in the middle of a turn: nothing runs until the user
  *  says to go on. */
 function LostTurnCard({ chat, stored }) {
-  const waiting = chat.queued?.length ?? 0
+  const waiting = waitingMessages(chat).length
   const updating = useUpdating()
 
   return jsxs('div', {

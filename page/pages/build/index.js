@@ -14,10 +14,12 @@ import { COMPOSER_CSS } from './composer/composer.css.js'
 import { MENTIONS_CSS } from './composer/mentions.css.js'
 import { MODEL_PICKER_CSS } from './composer/model-picker.css.js'
 import { HEADER_CSS } from './header.css.js'
+import { HELPER_PANEL_CSS } from './helper-panel.css.js'
 import { NEW_GAME_CSS } from './new-game.css.js'
 import { INLINE_PLAYER_CSS } from './player/inline-player.css.js'
 import { BUILD_CARD_CSS } from './transcript/build-card.css.js'
 import { CARDS_CSS } from './transcript/cards.css.js'
+import { HELPERS_CSS } from './transcript/helpers/helpers.css.js'
 import { TRANSCRIPT_CSS } from './transcript/transcript.css.js'
 import { WORKED_MODE_CSS } from './transcript/worked-mode.css.js'
 import { WORKED_CSS } from './transcript/worked.css.js'
@@ -61,6 +63,8 @@ export const BUILD_PAGE = {
     MENTIONS_CSS,
     NEW_GAME_GLASS_CSS,
     CART_SHELF_CSS,
+    HELPERS_CSS,
+    HELPER_PANEL_CSS,
     BUILD_RESPONSIVE_CSS
   ],
   register: ctx => {

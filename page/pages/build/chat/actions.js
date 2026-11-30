@@ -7,8 +7,9 @@ import { isUpdating, UPDATING_MESSAGE } from '#app/update/lock.js'
 import { requestBuildSnapshots, snapshotFor } from '#pages/build/build-snapshots.js'
 import { attachmentLine } from './attachments.js'
 import { FAST_PROVIDERS, settleBuildPick } from './model-pick.js'
+import { refreshHelpers } from './helper-actions.js'
 import { historyItems } from './history.js'
-import { endTurn, lostTurns, sealText } from './reducer.js'
+import { endTurn, lostTurns, queuedTurns, sealText } from './reducer.js'
 import { APPROVAL_LABELS, schedulePromptCheck } from './requests.js'
 import { withInfo } from './steps.js'
 import { BUILD_CHATS, buildChatIdle, buildRuntime, chatRequest, newId, patchChat, retainChatRoute } from './store.js'
@@ -43,14 +44,13 @@ export async function openBuildChat(stored, game) {
       runtime,
       opening: false,
       items,
-      // Messages Hermes holds for later (behind a running or lost turn) wait under the conversation.
-      queued: (Array.isArray(pending) ? pending : [])
-        .filter(row => row?.status === 'queued' && typeof row.text === 'string' && row.text)
-        .map(row => ({ kind: 'user', text: row.text, at })),
+      queued: queuedTurns(pending, at),
       lost: lostTurns(pending),
       lostFailure: null,
       missing: false,
       busy: running,
+      // History's steps carry no turn id: the running turn's events settle them whatever turn this had.
+      turn: null,
       activity: running ? (chat.activity ?? 'thinking') : null,
       turnStartedAt: running ? (chat.turnStartedAt ?? Date.now()) : null,
       lastEventAt: Date.now(),
@@ -59,6 +59,7 @@ export async function openBuildChat(stored, game) {
     if (game) {
       void confirmStoredBuilds(stored, game, items)
     }
+    void refreshHelpers(stored)
   } catch (error) {
     const { message } = describeRequestError(error)
 

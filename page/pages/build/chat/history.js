@@ -1,5 +1,6 @@
 // A stored session's messages as conversation items.
 import { ROM_BUILD_TOOL } from '#app/tools.js'
+import { helperNotice, isHelperNotice } from './helpers.js'
 import { reportOf } from './report.js'
 import { stepArgs, stepInfo, toolFailed } from './steps.js'
 import { toolResultObject, unwrapCalls } from './tool-results.js'
@@ -37,7 +38,7 @@ function matchingStep(occurrence, call, index, count) {
 }
 
 /** The transcript as the gateway stores it, in the Build page's shape: turns end with an `end` item
- *  (from the timestamps, so "Worked for…" shows how long each one took). */
+ *  (from the timestamps, so "Worked for…" shows how long each one took). `running`: its last turn still runs. */
 export function historyItems(messages, running = false) {
   const items = []
   const tools = new Map()
@@ -56,8 +57,10 @@ export function historyItems(messages, running = false) {
     tools.clear()
   }
 
+  // `id` is the step's display key; `gatewayId` the gateway's id for this one call (a batch member's is `id:index`),
+  // so a running step's completion knows it is this exact call's.
   const addTool = (call, at) => {
-    const tool = { id: `history-${stepCount++}`, name: call.name, args: stepArgs(call.args), report: reportOf(call.name, call.args), state: call.name === ROM_BUILD_TOOL ? 'unknown' : 'done', startedAt: at }
+    const tool = { id: `history-${stepCount++}`, gatewayId: call.id, name: call.name, args: stepArgs(call.args), report: reportOf(call.name, call.args), state: call.name === ROM_BUILD_TOOL ? 'unknown' : 'done', startedAt: at }
     const last = items[items.length - 1]
 
     if (last?.kind === 'tools') {
@@ -80,6 +83,15 @@ export function historyItems(messages, running = false) {
 
     if (message.role === 'user') {
       if (!text.trim()) {
+        continue
+      }
+
+      // Helpers finished: the gateway's completion message, never a bubble of the user's.
+      if (isHelperNotice({ ...message, text })) {
+        const notice = helperNotice(message, text)
+
+        closeTurn()
+        items.push({ kind: 'user', text: notice.title, at, notice })
         continue
       }
 
@@ -167,7 +179,14 @@ export function historyItems(messages, running = false) {
     }
   }
 
-  if (!running) {
+  if (running) {
+    // The running turn's calls without a result yet still run: live, their result settles the same step.
+    for (const [callId, { steps, finished }] of tools) {
+      for (const step of steps.filter(entry => !finished.has(entry))) {
+        Object.assign(step, { state: 'running', callId, turn: null })
+      }
+    }
+  } else {
     closeTurn()
   }
 

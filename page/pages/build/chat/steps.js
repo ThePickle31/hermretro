@@ -1,5 +1,6 @@
 // A tool call as a step of the conversation.
-import { PRESENT_TOOL, REPORT_TOOL, ROM_BUILD_TOOL } from '#app/tools.js'
+import { DELEGATE_TOOL, PRESENT_TOOL, REPORT_TOOL, ROM_BUILD_TOOL } from '#app/tools.js'
+import { delegationOf } from './helpers.js'
 import { normalizeReport, normalizeUnfinished } from './report.js'
 import { toolBuildRef, toolResultObject } from './tool-results.js'
 
@@ -32,7 +33,9 @@ function engineError(parsed, content) {
 
 // Argument keys worth keeping on a step (labels, details, image paths). Bulky ones (file bodies, code,
 // patches) are dropped: a long conversation holds hundreds of steps.
-const STEP_ARG_KEYS = ['name', 'file_path', 'path', 'command', 'image_url', 'assetPath', 'outputPath', 'sourcePath', 'kind', 'query', 'url', 'question', 'questions', 'goal', 'sceneId', 'note']
+const STEP_ARG_KEYS = ['name', 'file_path', 'path', 'command', 'image_url', 'assetPath', 'outputPath', 'sourcePath', 'kind', 'query', 'url', 'question', 'questions', 'goal', 'sceneId', 'note', 'action']
+// A `delegate_task` call's tasks: each helper's goal is its title.
+const MAX_TASKS = 16
 
 export function stepArgs(args) {
   if (!args || typeof args !== 'object') {
@@ -49,6 +52,10 @@ export function stepArgs(args) {
     } else if (key === 'questions' && Array.isArray(value)) {
       kept.questions = value.slice(0, 8).map(question => (typeof question === 'string' ? question : String(question?.question ?? ''))).filter(Boolean)
     }
+  }
+
+  if (Array.isArray(args.tasks)) {
+    kept.goals = args.tasks.slice(0, MAX_TASKS).map(task => String(task?.goal ?? '').trim().slice(0, 400))
   }
 
   return Object.keys(kept).length ? kept : null
@@ -74,6 +81,7 @@ export function stepInfo(name, result, exactCall = true) {
   const report = String(name ?? '') === REPORT_TOOL && parsed.ok === true ? normalizeReport(parsed.report) : null
   const presented = String(name ?? '') === PRESENT_TOOL && parsed.ok === true
   const imported = (Array.isArray(content.imported) ? content.imported : []).map(item => text(item?.assetPath)).filter(Boolean)
+  const helpers = String(name ?? '') === DELEGATE_TOOL ? delegationOf(parsed) : null
 
   return {
     error: (text(parsed.error) ?? engineError(parsed, content))?.slice(0, 400) ?? null,
@@ -86,7 +94,8 @@ export function stepInfo(name, result, exactCall = true) {
     note: presented ? text(parsed.studio?.note) : null,
     unfinished: presented ? normalizeUnfinished(parsed.unfinished?.request, parsed.unfinished?.notVerified, parsed.unfinished?.notCurrent) : null,
     report,
-    reportedAt: report && Number.isFinite(parsed.reportedAt) && parsed.reportedAt > 0 ? parsed.reportedAt : null
+    reportedAt: report && Number.isFinite(parsed.reportedAt) && parsed.reportedAt > 0 ? parsed.reportedAt : null,
+    ...(helpers ? { helpers } : {})
   }
 }
 
