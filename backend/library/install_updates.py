@@ -35,7 +35,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 from ..system import paths
-from . import game_card, install_check, install_git, layout, release
+from . import game_card, install_check, install_git, layout, release, shelf_reads
 from .install_locks import changes_open
 from .install_source import Source, resolve
 
@@ -54,7 +54,7 @@ def read() -> dict:
     """The cache by game id ({} when there is none). Raises ``OSError`` or ``ValueError`` when it cannot be read."""
     path = paths.library_dir() / CACHE
     try:
-        data = json.loads(path.read_text(encoding="utf-8"))
+        data = json.loads(shelf_reads.read_text(path))
     except FileNotFoundError:
         return {}
     if not isinstance(data, dict):

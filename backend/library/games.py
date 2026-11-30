@@ -16,7 +16,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from stat import S_ISREG
 
-from . import bindings, build_record, direct_play, game_card, layout, licence, ownership, project, shelf
+from . import bindings, build_record, direct_play, game_card, layout, licence, ownership, project, shelf, shelf_reads
 from .bindings import BindingError as BindingError
 from .bindings import session_aliases as session_aliases
 from .freshness import (  # noqa: F401 - existing library imports
@@ -334,8 +334,10 @@ class Registry:
     def thumb(self, identifier: str) -> str | None:
         if not valid_id(identifier):
             return None
-        path = self.thumbs / f"{identifier}.png"
-        return read_thumbnail(path)
+        return read_thumbnail(self.thumb_path(identifier))
+
+    def thumb_path(self, identifier: str) -> Path:
+        return self.thumbs / f"{identifier}.png"
 
     def game_around(self, path: str) -> dict | None:
         """The library game whose folder holds ``path`` (not ``path`` itself); None when there is none. Only folders that
@@ -512,25 +514,33 @@ class Registry:
             return None
         return shelf.describe(entry, identifier if identifier is not None else game_id(root), root, self.thumb)
 
+    def _summary(self, entry: dict, identifier: str) -> dict | None:
+        root = shelf.registered_root(entry)
+        if root is None:
+            return None
+        return shelf.describe(entry, identifier, root, self.thumb, summary=True, thumb_path=self.thumb_path(identifier))
+
     def library(self, *, snapshot: dict | None = None) -> list[dict]:
         listed, _ = self.library_listing(snapshot=snapshot)
         return listed
 
-    def library_listing(self, *, snapshot: dict | None = None) -> tuple[list[dict], list[str]]:
+    def library_listing(self, *, snapshot: dict | None = None, summary: bool = False) -> tuple[list[dict], list[str]]:
         """Describe the shelf and identify registered games whose projects cannot be read."""
         data = self.load() if snapshot is None else snapshot
         games = []
         unavailable = []
-        for identifier, entry in data["games"].items():
-            if not valid_id(identifier):
-                continue
-            try:
-                described = self.describe(entry, identifier=identifier)
-            except OSError:
-                unavailable.append(identifier)
-                continue
-            if described:
-                games.append(described)
-        games.sort(key=lambda g: project.timestamp(g.get("updatedAt")), reverse=True)
-        shelf.mark_duplicates(games)
+        describe = self._summary if summary else self.describe
+        with shelf_reads.reading(summary):
+            for identifier, entry in data["games"].items():
+                if not valid_id(identifier):
+                    continue
+                try:
+                    described = describe(entry, identifier=identifier)
+                except OSError:
+                    unavailable.append(identifier)
+                    continue
+                if described:
+                    games.append(described)
+            games.sort(key=lambda g: project.timestamp(g.get("updatedAt")), reverse=True)
+            shelf.mark_duplicates(games)
         return games, unavailable

@@ -58,7 +58,7 @@ when the agent is ready to present the game after making it, never for the whole
 - **Tab content.** Same `EmulatorBar`, `PlayerNotice`, `PlayerStage` and annotate / Ask Hermes code as
   the page, in `.cs-page.cs-side` (stage fills the tab; the player inside scales by height and width).
   Page keys reach the game only after the user last clicked inside the tab, so the chat keeps its keys.
-- **Rebuilt check.** Both emulators poll `game_build_status` every 5 s while visible and holding playback.
+- **Rebuilt check.** Both emulators poll the selected game's `game_build_status` summary every 5 s while visible and holding playback.
   The beside-chat tab also checks on taking playback, showing the live tab again, and a build or turn ending
   while it is active. When the RPC returns method not found (`-32601`), the check uses a successful
   shelf response from the same profile. The Studio uses its existing 30 s shelf refresh, and the tab
@@ -124,6 +124,11 @@ Build asks `game_build_status` before clearing a missing selection.
 Params `{ "id": "…" }`. Result `{ ok, game: { id, title, projectRoot, rom, webExport, web, shell?, install, chat, session },
 device: { hardwareEnabled } }`. The result omits shelf images, card data and source state. Errors include
 `NO_GAME` for confirmed removal and `UNAVAILABLE` when the library, project, or an existing export's ROM cannot be read.
+
+Desktop sends `summary: true` to `games` and `game_build_status`. The library polls for summary rows on Games and
+Build. A visible cartridge or Build Play card that needs artwork resolves its `imageVersion` through `game_image`.
+The Emulator uses the picked game's image version to decide whether to save a title screen. The full install
+details remain available on request.
 
 ### `game_thumb` → store a title screen
 Params `{ "id": "…", "png": "data:image/png;base64,…" }` (≤ 64 KB). Saves `state_dir/thumbs/<id>.png`; `games` returns it from then on. Result `{ "ok": true }`.

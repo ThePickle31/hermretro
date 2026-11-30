@@ -105,7 +105,7 @@ await runScenario(async helpers => {
   check('the tab polls only its own game', () => {
     assert.equal(sideStatus().enabled, true)
     assert.equal(sideStatus().refetchInterval, 5_000)
-    assert.deepEqual(scenario.paramsByMethod['plugin.hermretro.game_build_status'], { id: 'aaa111aaa111' })
+    assert.deepEqual(scenario.paramsByMethod['plugin.hermretro.game_build_status'], { id: 'aaa111aaa111', summary: true })
     assert.ok(!scenario.queries.some(query => query.key === 'games' && query.queryKey[2] === 'side'))
   })
   const loadedFrame = sideFrame()

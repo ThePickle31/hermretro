@@ -2,6 +2,7 @@
 // Play opens the real player in its place.
 import { Codicon, jsx, jsxs } from '#sdk'
 import { AssetImage } from '#pages/build/assets/images.js'
+import { useVisibleGameImage } from '#app/game-image.js'
 import { AGENT } from '#app/ids.js'
 import { playableSha } from '#app/player/stage.js'
 import { Screen } from '#shared/ui/screen.js'
@@ -18,6 +19,16 @@ export function canPlayInBuild(game, open = false) {
   return Boolean((game?.webExport && playableSha(game)) || (open && game?.rom))
 }
 
+function PlayScreen({ game }) {
+  const [ref, image] = useVisibleGameImage(game)
+
+  return jsx('span', {
+    className: 'cs-b-pc-img',
+    ref,
+    children: jsx(Screen, { className: 'cs-b-pc-img', game, image })
+  })
+}
+
 export function PlayCard({ game, frame, state, note, build = null, compact = false, onPlay }) {
   const ready = state === 'ready'
   const label = build ? `Play build #${build}` : 'Play'
@@ -31,9 +42,8 @@ export function PlayCard({ game, frame, state, note, build = null, compact = fal
     })
   }
 
-  const picture = frame
-    ? jsx(AssetImage, { asset: frame, className: 'cs-b-pc-img', fallback: jsx(Screen, { className: 'cs-b-pc-img', game }) })
-    : jsx(Screen, { className: 'cs-b-pc-img', game })
+  const fallback = jsx(PlayScreen, { game })
+  const picture = frame ? jsx(AssetImage, { asset: frame, className: 'cs-b-pc-img', fallback }) : fallback
 
   return jsxs('div', {
     className: `cs-b-pc ${state}`,

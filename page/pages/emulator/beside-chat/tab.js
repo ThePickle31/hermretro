@@ -79,6 +79,7 @@ function SideEmulator({ ctx, initialGame, paneId }) {
   })
   const lastCheck = useRef({ checking, tick })
   const gone = buildStatus.data?.code === 'NO_GAME'
+  const checkedMissing = buildStatus.data?.summary === true
 
   // A delete reads the game again at once (the tab also reads it whenever it becomes visible).
   useEffect(() => on('games.removed', removed => removed?.id === gameId && void buildStatus.refetch?.()), [gameId])
@@ -86,6 +87,13 @@ function SideEmulator({ ctx, initialGame, paneId }) {
   // A game gone from the library closes its tab, unless the shelf lists it as away while a change moves its folder.
   useEffect(() => {
     if (!gone) {
+      return undefined
+    }
+    if (checkedMissing && !buildStatus.isError && !buildStatus.isFetching) {
+      sideTabs.get(gameId)?.()
+      return undefined
+    }
+    if (checkedMissing) {
       return undefined
     }
 
@@ -104,7 +112,7 @@ function SideEmulator({ ctx, initialGame, paneId }) {
     return () => {
       stopped = true
     }
-  }, [gone])
+  }, [gone, checkedMissing, buildStatus.isError, buildStatus.isFetching])
 
   useEffect(() => {
     const previous = lastCheck.current

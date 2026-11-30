@@ -15,7 +15,8 @@ from . import games as library
 from . import delete_rpcs as _delete_rpcs_mod
 from . import device_rpcs as _device_rpcs_mod
 from . import install_rpcs as _install_rpcs_mod
-from . import direct_play, ownership, play, shelf
+from . import direct_play, game_card, jobs, ownership, play, shelf, shelf_reads
+from .thumbnails import read_thumbnail
 
 logger = host.logger
 
@@ -80,7 +81,7 @@ def _existing_sessions(ids: set[str]) -> set[str] | None:
         return None
 
 
-def _seed_library(registry: library.Registry, snapshot: dict) -> dict:
+def _seed_library(registry: library.Registry, snapshot: dict, *, only: str | None = None) -> dict:
     """Add missing projects selected by the running broker and return the shelf snapshot."""
     attempted = False
     try:
@@ -95,7 +96,7 @@ def _seed_library(registry: library.Registry, snapshot: dict) -> dict:
             if not isinstance(root, str) or not root:
                 continue
             identifier = library.game_id(root)
-            if identifier in known:
+            if identifier in known or (only is not None and identifier != only):
                 continue
             known.add(identifier)
             seen = [s for s in lane.get("sessions_seen") or [] if isinstance(s, str)]
@@ -165,7 +166,8 @@ def rpc_games(ctx):
         try:
             registry = host._registry()
             snapshot = _seed_library(registry, registry.load())
-            listed, unavailable = registry.library_listing(snapshot=snapshot)
+            summary = isinstance(params, dict) and params.get("summary") is True
+            listed, unavailable = registry.library_listing(snapshot=snapshot, summary=summary)
             _install_rpcs_mod.with_jobs(listed, unavailable, snapshot["games"])
             pending = registry.pending(host._profile_identity(), snapshot=snapshot)
             _route_games(listed, snapshot["games"], pending, lookup_titles=True)
@@ -240,22 +242,38 @@ def rpc_game_build_status(ctx):
         identifier = params.get("id") if isinstance(params, dict) else None
         if not library.valid_id(identifier):
             return {"ok": False, "code": "INVALID", "error": "A game id is required."}
-        missing = {"ok": False, "code": "NO_GAME", "error": "Unknown game."}
+        summary = params.get("summary") is True
+        missing = {"ok": False, "code": "NO_GAME", "error": "Unknown game.", **({"summary": True} if summary else {})}
         try:
-            entries = host._registry().load()["games"]
-            if identifier not in entries:
+            registry = host._registry()
+            snapshot = registry.load()
+            if summary and identifier not in snapshot["games"]:
+                snapshot = _seed_library(registry, snapshot, only=identifier)
+            entries = snapshot["games"]
+            job = jobs.for_games().get(identifier) if summary else None
+            root = shelf.registered_root(entries[identifier]) if identifier in entries else None
+            if root is None:
+                if (job or {}).get("state") == "running":
+                    return {"ok": False, "code": "UNAVAILABLE", "error": "The game is being changed."}
                 return missing
             entry = entries[identifier]
-            root = shelf.registered_root(entry)
-            if root is None:
-                return missing
             last = shelf.last_build(entry)
-            artifacts, built = shelf.artifacts_for(root, last, require_web_rom=True)
-            state = shelf.build_state(root, last, artifacts, built, walk=False)  # one game, no source walk
-            game = {
-                **shelf.game_details(entry, identifier, root, artifacts, state),
-                "install": shelf.installed_from(root),
-            }
+            with shelf_reads.reading(summary):
+                artifacts, built = shelf.artifacts_for(root, last, require_web_rom=True)
+                state = shelf.build_state(root, last, artifacts, built, walk=False)
+                game = {
+                    **shelf.game_details(entry, identifier, root, artifacts, state),
+                    "install": shelf.installed_from(root, summary=summary),
+                }
+                if summary:
+                    card = game_card.load(root, required=True)
+                    title = card.get("title")
+                    game["displayTitle"] = (title.strip() if isinstance(title, str) else "") or game["title"]
+                    game["imageVersion"] = shelf.image_version(
+                        root, registry.thumb_path(identifier), has_card=bool(card), required=True
+                    ).version
+                    game["job"] = job
+                    game["deviceOp"] = shelf.device_op(root)
             _route_games([game], entries)
             return {
                 "ok": True,
@@ -266,6 +284,41 @@ def rpc_game_build_status(ctx):
             return {"ok": False, "code": "UNAVAILABLE", "error": str(error)}
 
     return game_build_status
+
+
+@rpc("game_image")
+def rpc_game_image(ctx):
+    """Read the shelf artwork only for the requested version of a registered game."""
+
+    def game_image(params, **_kwargs):
+        params = params if isinstance(params, dict) else {}
+        identifier, revision = params.get("id"), params.get("version")
+        if not library.valid_id(identifier) or not isinstance(revision, str) or len(revision) != 24:
+            return {"ok": False, "code": "INVALID", "error": "A game id and image version are required."}
+        try:
+            registry = host._registry()
+            entries = registry.load()["games"]
+            root = shelf.registered_root(entries[identifier]) if identifier in entries else None
+            if root is None:
+                return {"ok": False, "code": "NO_GAME", "error": "Unknown game."}
+            thumb_path = registry.thumb_path(identifier)
+            with shelf_reads.reading():
+                before = shelf.image_version(
+                    root, thumb_path, has_card=bool(game_card.load(root, required=True)), required=True
+                )
+                if before.version == revision:
+                    cover = game_card.cover_data_url(root, required=True) if before.cover else None
+                    thumb = cover or (read_thumbnail(thumb_path, required=True) if before.thumbnail else None)
+                    after = shelf.image_version(
+                        root, thumb_path, has_card=bool(game_card.load(root, required=True)), required=True
+                    )
+                    if after == before:
+                        return {"ok": True, "thumb": thumb, "cover": bool(cover)}
+            return {"ok": False, "code": "CHANGED", "error": "The game's artwork changed."}
+        except OSError as error:
+            return {"ok": False, "code": "UNAVAILABLE", "error": str(error)}
+
+    return game_image
 
 
 @rpc("game_thumb")
