@@ -40,9 +40,20 @@ const dialogueBase = {
   eventCommand: z.literal("EVENT_TEXT").optional(),
   fontId: identifier.optional(),
   avatarId: identifier.optional(),
-  profile: z.enum(["auto", "conservative"]).optional(),
-  maxWidthPx: z.number().int().min(1).max(160).optional(),
-  maxVisibleLines: z.number().int().min(1).max(16).optional(),
+  profile: z
+    .enum(["auto", "conservative"])
+    .optional()
+    .describe(
+      "auto (default): each event's own text box, as GB Studio draws it (144 pixels and five lines by default, 16 pixels less with an avatar); conservative: a 128-pixel, three-line box.",
+    ),
+  maxWidthPx: z
+    .number()
+    .int()
+    .min(1)
+    .max(160)
+    .optional()
+    .describe("Overrides the text width in pixels, before an avatar's share."),
+  maxVisibleLines: z.number().int().min(1).max(16).optional().describe("Overrides the lines a page shows at once."),
 };
 export const scriptSchemas = {
   scriptInspect: z

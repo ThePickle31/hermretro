@@ -39895,9 +39895,11 @@ async function loadDialogueFont(inventory, requestedFontId, access4) {
 // src/authoring/dialogue.js
 var SCREEN_WIDTH = 160;
 var SCREEN_HEIGHT = 144;
-var DEFAULT_MAX_WIDTH = 128;
-var DEFAULT_VISIBLE_LINES = 3;
-var AVATAR_RESERVED_WIDTH = 24;
+var DEFAULT_TEXT_BOX = { textX: 1, textY: 1, textHeight: 5, minHeight: 4, maxHeight: 7, showFrame: true };
+var AVATAR_TILES = 2;
+var CONSERVATIVE_MAX_WIDTH = 128;
+var CONSERVATIVE_VISIBLE_LINES = 3;
+var CONSERVATIVE_AVATAR_WIDTH = 24;
 var MAX_DIAGNOSTICS2 = 64;
 var MAX_EVENTS = 2048;
 var MAX_PAGES = 4096;
@@ -39927,7 +39929,8 @@ function collectResourceEvents(resource, sceneId, owner3, requestedScriptKey, de
           resourcePath: resource.resourcePath,
           text: args.text,
           avatarId: typeof args.avatarId === "string" ? args.avatarId : "",
-          position: args.position === "top" ? "top" : "bottom"
+          position: args.position === "top" ? "top" : "bottom",
+          box: textBoxFields(args)
         });
       }
       if (isObject2(candidate.children)) {
@@ -39981,6 +39984,47 @@ function collectDialogueEvents(inventory, input = {}, access4) {
   if (input.eventId && selected.length === 0)
     throw new GameStudioProjectError("EVENT_NOT_FOUND", `No dialogue event exists with id ${input.eventId}`);
   return selected;
+}
+function textBoxFields(args) {
+  const field = (key, minimum, maximum) => Number.isSafeInteger(args[key]) ? Math.min(maximum, Math.max(minimum, args[key])) : DEFAULT_TEXT_BOX[key];
+  return {
+    textX: field("textX", -20, 20),
+    textY: field("textY", -18, 18),
+    textHeight: field("textHeight", 1, 18),
+    minHeight: field("minHeight", 1, 18),
+    maxHeight: field("maxHeight", 1, 18),
+    showFrame: args.showFrame !== false && args.showFrame !== "false"
+  };
+}
+function dialogueTextBox(event, input = {}, pageLines = 1) {
+  const box = event?.box ?? DEFAULT_TEXT_BOX;
+  const avatar = Boolean(input.avatarId ?? event?.avatarId);
+  const conservative = input.profile === "conservative";
+  const frameTile = box.showFrame ? 1 : 0;
+  const autoWidth = ((box.showFrame ? 19 : 20) - box.textX) * TILE_SIZE2;
+  const autoLines = Math.min(box.textHeight, box.maxHeight - box.textY - frameTile);
+  const baseWidth = boundedPositiveInteger(
+    input.maxWidthPx,
+    conservative ? CONSERVATIVE_MAX_WIDTH : Math.min(SCREEN_WIDTH, autoWidth),
+    SCREEN_WIDTH,
+    "maxWidthPx"
+  );
+  const avatarWidth = avatar ? conservative ? CONSERVATIVE_AVATAR_WIDTH : AVATAR_TILES * TILE_SIZE2 : 0;
+  const maxVisibleLines = boundedPositiveInteger(
+    input.maxVisibleLines,
+    conservative ? CONSERVATIVE_VISIBLE_LINES : Math.max(1, autoLines),
+    16,
+    "maxVisibleLines"
+  );
+  const heightTiles = conservative ? maxVisibleLines + 2 : Math.max(box.minHeight, Math.min(box.maxHeight, Math.min(pageLines, box.textHeight) + box.textY + frameTile));
+  return {
+    textX: conservative ? 2 : box.textX + (avatar ? AVATAR_TILES : 0),
+    textY: conservative ? 1 : box.textY,
+    showFrame: box.showFrame,
+    heightTiles: Math.min(SCREEN_HEIGHT / TILE_SIZE2, heightTiles),
+    maxWidthPx: Math.max(1, baseWidth - avatarWidth),
+    maxVisibleLines
+  };
 }
 function boundedPositiveInteger(value, fallback, maximum, name3) {
   if (value === void 0) return fallback;
@@ -40142,7 +40186,8 @@ async function prepareDialogue(projectPath, input = {}, access4) {
         resourcePath: selected?.resourcePath ?? "",
         text: input.text,
         avatarId: input.avatarId ?? selected?.avatarId ?? "",
-        position: selected?.position ?? "bottom"
+        position: selected?.position ?? "bottom",
+        box: selected?.box ?? DEFAULT_TEXT_BOX
       }
     ];
   } else {
@@ -40154,8 +40199,8 @@ async function prepareDialogue(projectPath, input = {}, access4) {
   if (input.profile !== void 0 && !["auto", "conservative"].includes(input.profile)) {
     throw new GameStudioProjectError("INVALID_DIALOGUE_LAYOUT", "profile must be auto or conservative");
   }
-  const visibleLines = boundedPositiveInteger(input.maxVisibleLines, DEFAULT_VISIBLE_LINES, 16, "maxVisibleLines");
-  const baseWidth = boundedPositiveInteger(input.maxWidthPx, DEFAULT_MAX_WIDTH, SCREEN_WIDTH, "maxWidthPx");
+  const boxes = events.map((event) => dialogueTextBox(event, input));
+  const layoutBox = boxes.length > 0 ? void 0 : dialogueTextBox(void 0, input);
   const anyAvatar = Boolean(input.avatarId || events.some((event) => event.avatarId));
   if (input.avatarId) verifyAvatar(inventory, input.avatarId, access4);
   const diagnostics = [];
@@ -40170,10 +40215,10 @@ async function prepareDialogue(projectPath, input = {}, access4) {
     diagnosticCounts[diagnostic.code] = (diagnosticCounts[diagnostic.code] ?? 0) + 1;
     if (diagnostics.length < MAX_DIAGNOSTICS2) diagnostics.push(diagnostic);
   };
-  for (const event of events) {
+  for (const [eventIndex, event] of events.entries()) {
     const avatarId = input.avatarId ?? event.avatarId;
     verifyAvatar(inventory, avatarId, access4);
-    const maxWidthPx = Math.max(1, baseWidth - (avatarId ? AVATAR_RESERVED_WIDTH : 0));
+    const { maxWidthPx, maxVisibleLines: visibleLines } = boxes[eventIndex];
     const originalPages = Array.isArray(event.text) ? [...event.text] : [event.text];
     if (originalPages.length + pageSummaries.length > MAX_PAGES)
       throw new GameStudioProjectError("DIALOGUE_LIMIT_EXCEEDED", `Dialogue analysis is limited to ${MAX_PAGES} pages`);
@@ -40196,6 +40241,8 @@ async function prepareDialogue(projectPath, input = {}, access4) {
       ...event.triggerId ? { triggerId: event.triggerId } : {},
       scriptKey: event.scriptKey,
       pageCount: analyzedPages.length,
+      maxWidthPx,
+      maxVisibleLines: visibleLines,
       resourcePath: event.resourcePath
     });
     for (let pageIndex = 0; pageIndex < analyzedPages.length; pageIndex += 1) {
@@ -40206,7 +40253,7 @@ async function prepareDialogue(projectPath, input = {}, access4) {
         report({
           severity: "error",
           code: "PAGE_OVERFLOW",
-          message: `Page ${pageIndex + 1} has ${lines.length} visible lines; the selected profile allows ${visibleLines}`,
+          message: `Page ${pageIndex + 1} has ${lines.length} lines; its text box shows ${visibleLines}`,
           ...event.id ? { eventId: event.id } : {},
           pageIndex,
           ...event.resourcePath ? { resourcePath: event.resourcePath } : {}
@@ -40278,8 +40325,9 @@ async function prepareDialogue(projectPath, input = {}, access4) {
     layout: {
       screenWidth: SCREEN_WIDTH,
       screenHeight: SCREEN_HEIGHT,
-      maxWidthPx: Math.max(1, baseWidth - (anyAvatar ? AVATAR_RESERVED_WIDTH : 0)),
-      maxVisibleLines: visibleLines,
+      profile: input.profile === "conservative" ? "conservative" : "auto",
+      maxWidthPx: layoutBox?.maxWidthPx ?? Math.min(...boxes.map((box) => box.maxWidthPx)),
+      maxVisibleLines: layoutBox?.maxVisibleLines ?? Math.min(...boxes.map((box) => box.maxVisibleLines)),
       avatarPresent: anyAvatar
     },
     eventCount: events.length,
@@ -40470,8 +40518,8 @@ function drawFrame(destination, frame3, top, height, palette) {
     );
   }
   const shades = shadeLookup(frame3);
-  const left = TILE_SIZE3;
-  const width = SCREEN_WIDTH2 - TILE_SIZE3 * 2;
+  const left = 0;
+  const width = SCREEN_WIDTH2;
   for (let y = 0; y < height; y += 1) {
     const sourceY = y < TILE_SIZE3 ? y : y >= height - TILE_SIZE3 ? TILE_SIZE3 * 2 + y - (height - TILE_SIZE3) : TILE_SIZE3 + (y - TILE_SIZE3) % TILE_SIZE3;
     for (let x = 0; x < width; x += 1) {
@@ -40514,7 +40562,7 @@ function avatarAsset(inventory, id3) {
   if (!avatar) throw new GameStudioProjectError("AVATAR_NOT_FOUND", `The selected avatar does not exist: ${id3}`);
   return avatar;
 }
-async function renderPage(inventory, font, frame3, page, event, overrideAvatarId, maxVisibleLines) {
+async function renderPage(inventory, font, frame3, page, event, layoutInput) {
   const palette = resolveUiPalette(inventory).colors.map(colorFromHex);
   const image = new import_pngjs4.PNG({ width: SCREEN_WIDTH2, height: SCREEN_HEIGHT2 });
   fill(image, palette[3]);
@@ -40531,11 +40579,17 @@ async function renderPage(inventory, font, frame3, page, event, overrideAvatarId
       }
     }
   }
-  const height = Math.min(SCREEN_HEIGHT2, (Math.min(maxVisibleLines, 8) + 2) * TILE_SIZE3);
+  const lines = page.text.split("\n");
+  const box = dialogueTextBox(event, layoutInput, lines.length);
+  const height = box.heightTiles * TILE_SIZE3;
   const top = event?.position === "top" ? 0 : SCREEN_HEIGHT2 - height;
-  drawFrame(image, frame3, top, height, palette);
-  const avatarId = overrideAvatarId ?? event?.avatarId ?? "";
-  let textX = TILE_SIZE3 * 2;
+  if (box.showFrame) drawFrame(image, frame3, top, height, palette);
+  else
+    for (let y = top; y < top + height; y += 1)
+      for (let x = 0; x < SCREEN_WIDTH2; x += 1) putPixel(image, x, y, palette[0]);
+  const avatarId = layoutInput.avatarId ?? event?.avatarId ?? "";
+  const textX = box.textX * TILE_SIZE3;
+  const textY = top + box.textY * TILE_SIZE3;
   if (avatarId) {
     const asset = avatarAsset(inventory, avatarId);
     const avatar = await loadImage(inventory.projectRoot, asset.resourcePath, "Avatar");
@@ -40545,14 +40599,12 @@ async function renderPage(inventory, font, frame3, page, event, overrideAvatarId
     for (let y = 0; y < 16; y += 1) {
       for (let x = 0; x < 16; x += 1) {
         const color = remapPixel(avatar, x, y, palette, shades);
-        if (color) putPixel(image, textX + x, top + TILE_SIZE3 + y, color);
+        if (color) putPixel(image, textX - 16 + x, textY + y, color);
       }
     }
-    textX += TILE_SIZE3 * 3;
   }
-  const maxWidth = SCREEN_WIDTH2 - TILE_SIZE3 * 2 - textX;
-  for (const [lineIndex, line] of page.text.split("\n").slice(0, maxVisibleLines).entries()) {
-    drawText(image, font, line, textX, top + TILE_SIZE3 * (lineIndex + 1), palette, maxWidth);
+  for (const [lineIndex, line] of lines.slice(0, box.maxVisibleLines).entries()) {
+    drawText(image, font, line, textX, textY + TILE_SIZE3 * lineIndex, palette, box.maxWidthPx);
   }
   return image;
 }
@@ -40634,15 +40686,7 @@ async function previewDialogue(projectPath, input, access4) {
   const pages = await Promise.all(
     indices.map(async (index) => {
       const page = allPages[index];
-      return renderPage(
-        prepared.inventory,
-        prepared.font,
-        frame3,
-        page,
-        findEvent(prepared.events, page),
-        input.avatarId,
-        prepared.analysis.layout.maxVisibleLines
-      );
+      return renderPage(prepared.inventory, prepared.font, frame3, page, findEvent(prepared.events, page), input);
     })
   );
   const scale = positiveOption(input.magnification, 1, 4, "magnification");
@@ -42265,6 +42309,7 @@ var spritePreviewColors = {
   paletteId: identifier.optional().describe("Draw the frame in this palette's sprite colors (entries 0, 1 and 3) instead of the source shades."),
   colorCorrection: colorCorrectionOption.optional()
 };
+var newAssetId = external_exports.string().uuid().describe("A UUID for the new asset. Leave it out: one is made from its path, and it stays the same.");
 var backgroundImportOptions = external_exports.object({ autoColor: external_exports.boolean().optional() }).strict();
 var simpleSpriteImport = external_exports.object({
   profile: external_exports.enum([
@@ -42309,7 +42354,7 @@ var assetSchemas = {
     kind: external_exports.enum(["background", "sprite", "music", "sound"]).optional(),
     sourcePath: boundedPath.optional(),
     name: boundedName.optional(),
-    id: identifier.optional(),
+    id: newAssetId.optional(),
     background: backgroundImportOptions.optional(),
     sprite: external_exports.discriminatedUnion("profile", [
       simpleSpriteImport,
@@ -42326,7 +42371,7 @@ var assetSchemas = {
         kind: external_exports.enum(["background", "sprite", "music", "sound"]),
         sourcePath: boundedPath.optional(),
         name: boundedName.optional(),
-        id: identifier.optional(),
+        id: newAssetId.optional(),
         background: backgroundImportOptions.optional(),
         sprite: simpleSpriteImport.optional()
       }).strict()
@@ -42345,7 +42390,7 @@ var assetSchemas = {
   musicCompose: external_exports.object({
     assetPath: boundedPath.optional().describe("Destination .uge under assets/music. Defaults to assets/music/<bundled>.uge for a bundled track."),
     name: boundedName.optional(),
-    id: identifier.optional(),
+    id: newAssetId.optional(),
     bundled: external_exports.enum(BUNDLED_TRACKS).optional().describe(
       "Write a bundled original track instead of sections: bright-start (bouncy title), meadow-walk (easy overworld), cave-echo (slow minor dungeon), victory-lap (fanfare)."
     ),
@@ -42484,9 +42529,11 @@ var dialogueBase = {
   eventCommand: external_exports.literal("EVENT_TEXT").optional(),
   fontId: identifier.optional(),
   avatarId: identifier.optional(),
-  profile: external_exports.enum(["auto", "conservative"]).optional(),
-  maxWidthPx: external_exports.number().int().min(1).max(160).optional(),
-  maxVisibleLines: external_exports.number().int().min(1).max(16).optional()
+  profile: external_exports.enum(["auto", "conservative"]).optional().describe(
+    "auto (default): each event's own text box, as GB Studio draws it (144 pixels and five lines by default, 16 pixels less with an avatar); conservative: a 128-pixel, three-line box."
+  ),
+  maxWidthPx: external_exports.number().int().min(1).max(160).optional().describe("Overrides the text width in pixels, before an avatar's share."),
+  maxVisibleLines: external_exports.number().int().min(1).max(16).optional().describe("Overrides the lines a page shows at once.")
 };
 var scriptSchemas = {
   scriptInspect: external_exports.object({

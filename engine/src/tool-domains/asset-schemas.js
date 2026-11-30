@@ -10,6 +10,10 @@ const spritePreviewColors = {
     .describe("Draw the frame in this palette's sprite colors (entries 0, 1 and 3) instead of the source shades."),
   colorCorrection: colorCorrectionOption.optional(),
 };
+const newAssetId = z
+  .string()
+  .uuid()
+  .describe("A UUID for the new asset. Leave it out: one is made from its path, and it stays the same.");
 const backgroundImportOptions = z.object({ autoColor: z.boolean().optional() }).strict();
 const simpleSpriteImport = z
   .object({
@@ -84,7 +88,7 @@ export const assetSchemas = {
       kind: z.enum(["background", "sprite", "music", "sound"]).optional(),
       sourcePath: boundedPath.optional(),
       name: boundedName.optional(),
-      id: identifier.optional(),
+      id: newAssetId.optional(),
       background: backgroundImportOptions.optional(),
       sprite: z
         .discriminatedUnion("profile", [
@@ -107,7 +111,7 @@ export const assetSchemas = {
               kind: z.enum(["background", "sprite", "music", "sound"]),
               sourcePath: boundedPath.optional(),
               name: boundedName.optional(),
-              id: identifier.optional(),
+              id: newAssetId.optional(),
               background: backgroundImportOptions.optional(),
               sprite: simpleSpriteImport.optional(),
             })
@@ -141,7 +145,7 @@ export const assetSchemas = {
         .optional()
         .describe("Destination .uge under assets/music. Defaults to assets/music/<bundled>.uge for a bundled track."),
       name: boundedName.optional(),
-      id: identifier.optional(),
+      id: newAssetId.optional(),
       bundled: z
         .enum(BUNDLED_TRACKS)
         .optional()

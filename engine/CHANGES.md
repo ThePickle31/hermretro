@@ -18,6 +18,14 @@ Every change to the engine raises its version, `version` in `package.json` (2.0.
 version first. A note in this file is not a change to the engine. 2.0.0, the first version named `hermretro-engine`,
 holds every change since ModRetro's 1.0.34.
 
+## 2.0.41
+
+- src/authoring/dialogue.js, src/authoring/dialogue-preview.js, src/tool-domains/script-schemas.js: dialogue_analyze
+  and dialogue_preview measure each EVENT_TEXT's own box as GB Studio lays it out (144 pixels and five lines at the
+  event's defaults, its textX, textY, textHeight, maxHeight and frame when it sets them), not a 128-pixel, three-line
+  box that flagged text the game shows whole; profile conservative keeps that box. src/tool-domains/asset-schemas.js:
+  the id of music_compose and asset_import is a UUID in the schema, said to be left out, as the tools already required
+
 ## 2.0.40
 
 - web-annotations/flash.js: the Install on Chromatic control split by concern (flash-dialog.js, its elements;

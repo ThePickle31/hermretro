@@ -6,9 +6,15 @@ import { GameStudioProjectError } from "../project/project-error.js";
 import { TILE_SIZE, loadDialogueFont } from "./dialogue-font.js";
 const SCREEN_WIDTH = 160;
 const SCREEN_HEIGHT = 144;
-const DEFAULT_MAX_WIDTH = 128;
-const DEFAULT_VISIBLE_LINES = 3;
-const AVATAR_RESERVED_WIDTH = 24;
+// The box GB Studio draws for EVENT_TEXT when the event leaves its fields at their defaults (textDialogue in its
+// scriptBuilder): the frame spans the screen's 20 tiles, text starts textX tiles in and runs to the right frame
+// (or the screen's edge without a frame), an avatar takes two tiles, and textHeight lines show at once.
+export const DEFAULT_TEXT_BOX = { textX: 1, textY: 1, textHeight: 5, minHeight: 4, maxHeight: 7, showFrame: true };
+const AVATAR_TILES = 2;
+// The conservative profile's box, narrower than any GB Studio default.
+const CONSERVATIVE_MAX_WIDTH = 128;
+const CONSERVATIVE_VISIBLE_LINES = 3;
+const CONSERVATIVE_AVATAR_WIDTH = 24;
 const MAX_DIAGNOSTICS = 64;
 const MAX_EVENTS = 2048;
 const MAX_PAGES = 4096;
@@ -43,6 +49,7 @@ function collectResourceEvents(resource, sceneId, owner, requestedScriptKey, des
           text: args.text,
           avatarId: typeof args.avatarId === "string" ? args.avatarId : "",
           position: args.position === "top" ? "top" : "bottom",
+          box: textBoxFields(args),
         });
       }
       if (isObject(candidate.children)) {
@@ -100,6 +107,54 @@ export function collectDialogueEvents(inventory, input = {}, access) {
   if (input.eventId && selected.length === 0)
     throw new GameStudioProjectError("EVENT_NOT_FOUND", `No dialogue event exists with id ${input.eventId}`);
   return selected;
+}
+function textBoxFields(args) {
+  const field = (key, minimum, maximum) =>
+    Number.isSafeInteger(args[key]) ? Math.min(maximum, Math.max(minimum, args[key])) : DEFAULT_TEXT_BOX[key];
+  return {
+    textX: field("textX", -20, 20),
+    textY: field("textY", -18, 18),
+    textHeight: field("textHeight", 1, 18),
+    minHeight: field("minHeight", 1, 18),
+    maxHeight: field("maxHeight", 1, 18),
+    showFrame: args.showFrame !== false && args.showFrame !== "false",
+  };
+}
+/** The text area one dialogue event draws in: its left column and top row in tiles, its width in pixels, the
+ * lines it shows at once and the box's height in tiles for a page of pageLines lines. The auto profile reads them from the event's own fields as GB Studio lays them out;
+ * the conservative profile measures a 128-pixel, three-line box. maxWidthPx and maxVisibleLines override either,
+ * maxWidthPx before an avatar's share. */
+export function dialogueTextBox(event, input = {}, pageLines = 1) {
+  const box = event?.box ?? DEFAULT_TEXT_BOX;
+  const avatar = Boolean(input.avatarId ?? event?.avatarId);
+  const conservative = input.profile === "conservative";
+  const frameTile = box.showFrame ? 1 : 0;
+  const autoWidth = ((box.showFrame ? 19 : 20) - box.textX) * TILE_SIZE;
+  const autoLines = Math.min(box.textHeight, box.maxHeight - box.textY - frameTile);
+  const baseWidth = boundedPositiveInteger(
+    input.maxWidthPx,
+    conservative ? CONSERVATIVE_MAX_WIDTH : Math.min(SCREEN_WIDTH, autoWidth),
+    SCREEN_WIDTH,
+    "maxWidthPx",
+  );
+  const avatarWidth = avatar ? (conservative ? CONSERVATIVE_AVATAR_WIDTH : AVATAR_TILES * TILE_SIZE) : 0;
+  const maxVisibleLines = boundedPositiveInteger(
+    input.maxVisibleLines,
+    conservative ? CONSERVATIVE_VISIBLE_LINES : Math.max(1, autoLines),
+    16,
+    "maxVisibleLines",
+  );
+  const heightTiles = conservative
+    ? maxVisibleLines + 2
+    : Math.max(box.minHeight, Math.min(box.maxHeight, Math.min(pageLines, box.textHeight) + box.textY + frameTile));
+  return {
+    textX: conservative ? 2 : box.textX + (avatar ? AVATAR_TILES : 0),
+    textY: conservative ? 1 : box.textY,
+    showFrame: box.showFrame,
+    heightTiles: Math.min(SCREEN_HEIGHT / TILE_SIZE, heightTiles),
+    maxWidthPx: Math.max(1, baseWidth - avatarWidth),
+    maxVisibleLines,
+  };
 }
 function boundedPositiveInteger(value, fallback, maximum, name) {
   if (value === undefined) return fallback;
@@ -274,6 +329,7 @@ export async function prepareDialogue(projectPath, input = {}, access) {
         text: input.text,
         avatarId: input.avatarId ?? selected?.avatarId ?? "",
         position: selected?.position ?? "bottom",
+        box: selected?.box ?? DEFAULT_TEXT_BOX,
       },
     ];
   } else {
@@ -285,8 +341,8 @@ export async function prepareDialogue(projectPath, input = {}, access) {
   if (input.profile !== undefined && !["auto", "conservative"].includes(input.profile)) {
     throw new GameStudioProjectError("INVALID_DIALOGUE_LAYOUT", "profile must be auto or conservative");
   }
-  const visibleLines = boundedPositiveInteger(input.maxVisibleLines, DEFAULT_VISIBLE_LINES, 16, "maxVisibleLines");
-  const baseWidth = boundedPositiveInteger(input.maxWidthPx, DEFAULT_MAX_WIDTH, SCREEN_WIDTH, "maxWidthPx");
+  const boxes = events.map((event) => dialogueTextBox(event, input));
+  const layoutBox = boxes.length > 0 ? undefined : dialogueTextBox(undefined, input);
   const anyAvatar = Boolean(input.avatarId || events.some((event) => event.avatarId));
   if (input.avatarId) verifyAvatar(inventory, input.avatarId, access);
   const diagnostics = [];
@@ -301,10 +357,10 @@ export async function prepareDialogue(projectPath, input = {}, access) {
     diagnosticCounts[diagnostic.code] = (diagnosticCounts[diagnostic.code] ?? 0) + 1;
     if (diagnostics.length < MAX_DIAGNOSTICS) diagnostics.push(diagnostic);
   };
-  for (const event of events) {
+  for (const [eventIndex, event] of events.entries()) {
     const avatarId = input.avatarId ?? event.avatarId;
     verifyAvatar(inventory, avatarId, access);
-    const maxWidthPx = Math.max(1, baseWidth - (avatarId ? AVATAR_RESERVED_WIDTH : 0));
+    const { maxWidthPx, maxVisibleLines: visibleLines } = boxes[eventIndex];
     const originalPages = Array.isArray(event.text) ? [...event.text] : [event.text];
     if (originalPages.length + pageSummaries.length > MAX_PAGES)
       throw new GameStudioProjectError("DIALOGUE_LIMIT_EXCEEDED", `Dialogue analysis is limited to ${MAX_PAGES} pages`);
@@ -333,6 +389,8 @@ export async function prepareDialogue(projectPath, input = {}, access) {
       ...(event.triggerId ? { triggerId: event.triggerId } : {}),
       scriptKey: event.scriptKey,
       pageCount: analyzedPages.length,
+      maxWidthPx,
+      maxVisibleLines: visibleLines,
       resourcePath: event.resourcePath,
     });
     for (let pageIndex = 0; pageIndex < analyzedPages.length; pageIndex += 1) {
@@ -343,7 +401,7 @@ export async function prepareDialogue(projectPath, input = {}, access) {
         report({
           severity: "error",
           code: "PAGE_OVERFLOW",
-          message: `Page ${pageIndex + 1} has ${lines.length} visible lines; the selected profile allows ${visibleLines}`,
+          message: `Page ${pageIndex + 1} has ${lines.length} lines; its text box shows ${visibleLines}`,
           ...(event.id ? { eventId: event.id } : {}),
           pageIndex,
           ...(event.resourcePath ? { resourcePath: event.resourcePath } : {}),
@@ -415,8 +473,9 @@ export async function prepareDialogue(projectPath, input = {}, access) {
     layout: {
       screenWidth: SCREEN_WIDTH,
       screenHeight: SCREEN_HEIGHT,
-      maxWidthPx: Math.max(1, baseWidth - (anyAvatar ? AVATAR_RESERVED_WIDTH : 0)),
-      maxVisibleLines: visibleLines,
+      profile: input.profile === "conservative" ? "conservative" : "auto",
+      maxWidthPx: layoutBox?.maxWidthPx ?? Math.min(...boxes.map((box) => box.maxWidthPx)),
+      maxVisibleLines: layoutBox?.maxVisibleLines ?? Math.min(...boxes.map((box) => box.maxVisibleLines)),
       avatarPresent: anyAvatar,
     },
     eventCount: events.length,
