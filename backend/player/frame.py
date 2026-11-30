@@ -11,6 +11,7 @@ from pathlib import Path
 from .. import library
 from ..system import paths
 from . import skins
+from .assets import annotation_bytes, version_web_assets
 
 ANNOTATION_MOUNT = "codex-annotations"
 COLOR_KEY = "codex-gb-studio:device-color:v1"
@@ -34,13 +35,13 @@ def annotations_dir() -> Path:
     return paths.ENGINE_ROOT / "src" / "web-annotations"
 
 
-def device_colors(source: Path) -> bytes:
+def device_colors(source: Path) -> bytes | None:
     """The engine's ``device-colors.js``, the finishes its player view lists, with the plugin's skins
     (``player/skins/``) in their place, in their order, and no rail places of the engine's own. Without skins, the
     engine's own module."""
     entries = skins.rail_entries()
     if not entries:
-        return source.read_bytes()
+        return annotation_bytes(source)
     return f"export const DEVICE_COLORS = [\n{entries}];\nexport const DEVICE_RAIL_ORDER = {{}};\n".encode()
 
 
@@ -55,11 +56,11 @@ def frame_shim() -> str:
     """The shim as an inline ``<script>`` body, read once per file version."""
     source = paths.PLUGIN_ROOT / "player" / "frame-shim.js"
     info = source.stat()
-    return _frame_shim(source, info.st_size, info.st_mtime_ns, skins.default_skin())
+    return _frame_shim(source, info.st_ino, info.st_size, info.st_ctime_ns, info.st_mtime_ns, skins.default_skin())
 
 
 @lru_cache(maxsize=1)
-def _frame_shim(source: Path, size: int, modified: int, default_skin: str) -> str:
+def _frame_shim(source: Path, inode: int, size: int, changed: int, modified: int, default_skin: str) -> str:
     return (
         source.read_text(encoding="utf-8")
         .replace("__DEFAULT_COLOR__", default_skin)
@@ -68,9 +69,12 @@ def _frame_shim(source: Path, size: int, modified: int, default_skin: str) -> st
     )
 
 
-def engine_bootstrap(runtime_sha256: str) -> str:
-    """The engine's own bootstrap (``dist/server.js`` ``prepareAnnotations``), unchanged: binjgb gets
-    its verified wasm bytes, the runtime hash and the input owner before ``script.js`` starts it."""
+def engine_bootstrap(runtime_sha256: str, annotation_path: str) -> str:
+    """Adapt the engine's bootstrap (``prepareAnnotations``) for verified WASM and the input owner.
+
+    The vendor calls Binjgb while declaring its lexical bindings. At the end of that script's turn, hand
+    the bindings to the visibility shim before the ROM loader can read Emulator.start.
+    """
     runtime_name = f"binjgb-{runtime_sha256}.wasm"
     return (
         "<script>(function(){const expected="
@@ -80,10 +84,14 @@ def engine_bootstrap(runtime_sha256: str) -> str:
         + ").then(async response=>{if(!response.ok)throw new Error(\"The game runtime is unavailable.\");const bytes=new "
         "Uint8Array(await response.arrayBuffer());const hash=Array.from(new Uint8Array(await crypto.subtle.digest(\"SHA-256\","
         "bytes)),v=>v.toString(16).padStart(2,\"0\")).join(\"\");if(hash!==expected)throw new Error(\"The game runtime "
-        "changed.\");return bytes;});Binjgb=options=>Promise.all([bytes,import("
-        + json.dumps(f"./{ANNOTATION_MOUNT}/input-owner.js")
+        "changed.\");return bytes;});let playbackBound=false;"
+        "Binjgb=options=>{if(!playbackBound)queueMicrotask(()=>{"
+        'if(!playbackBound && typeof Emulator!=="undefined" && typeof emulator!=="undefined"){playbackBound=true;'
+        'dispatchEvent(new CustomEvent("hermretro-player-runtime",{detail:{Emulator,currentPlayer:()=>emulator,'
+        "context:Audio.ctx}}));}});return Promise.all([bytes,import("
+        + json.dumps(f"./{annotation_path}/input-owner.js")
         + ")]).then(([wasmBinary,input])=>factory({...options,wasmBinary}).then(module=>{module.codexRuntimeSha256=expected;"
-        "input.installInputOwner(module);return module;}));})();</script>\n"
+        "input.installInputOwner(module);return module;}));};})();</script>\n"
     )
 
 
@@ -182,11 +190,11 @@ def game_build(root: Path, direct: dict | None = None) -> dict:
     if rom is None:
         raise PlayerError("The web build names no ROM inside it.")
     rom_path = rom.relative_to(web).as_posix()
-    if not re.fullmatch(r"(?:[^./\\:%?#][^/\\:%?#]*/)*[^./\\:%?#][^/\\:%?#]*\.gbc?", rom_path, re.I):
+    if not re.fullmatch(r"(?:[^./\\:%?#][^/\\:%?#]*/)*[^./\\:%?#][^/\\:%?#]*\.gbc?", rom_path, re.IGNORECASE):
         raise PlayerError("The web build's ROM path is not a plain relative .gb or .gbc file.")
     rom_sha = library.file_sha256(rom)
     runtime_sha = library.file_sha256(web / "js" / "binjgb.wasm")
-    record = library.read_json(web / ".codex-web-build.json")  # noqa: SLF001 - shared helper
+    record = library.read_json(web / ".codex-web-build.json")
     revision = record.get("sourceRevision") if isinstance(record.get("sourceRevision"), str) else None
     if not revision or not (0 < len(revision) <= 1024):
         revision = "hermes-" + rom_sha[:16]
@@ -244,18 +252,23 @@ def _direct_document(html: str, direct: dict) -> str:
     return _DEMO_HEAD.sub(lambda match: fields[match[0]], html)
 
 
-def frame_document(root: Path, build: dict, capture_generation: str) -> bytes:
+def frame_document(build: dict, capture_generation: str, annotation_path: str) -> bytes:
     """The game's own ``index.html`` with the shim, the engine bootstrap and the player modules."""
     html = (build["web"] / "index.html").read_text(encoding="utf-8")
     if build.get("direct") is not None:
         html = _direct_document(html, build["direct"])
-    shim = "<script>" + frame_shim() + "</script>\n"
-    head = re.search(r"<head\b[^>]*>", html, re.I)
-    html = html[: head.end()] + "\n" + shim + html[head.end() :] if head else shim + html
-    player = re.search(r"<script\b[^>]*\bsrc=([\"'])(?:\./)?js/script\.js\1[^>]*>\s*</script>", html, re.I)
+    html = version_web_assets(html, build["web"])
+    player = re.search(
+        r"<script\b[^>]*\bsrc\s*=\s*([\"'])(?:\./)?js/script\.js(?:\?[^\"'<>]*)?\1[^>]*>\s*</script>",
+        html,
+        re.IGNORECASE,
+    )
     if not player:
         raise PlayerError("This web build does not use the official GB Studio browser player.")
-    html = html[: player.start()] + engine_bootstrap(build["runtimeSha256"]) + html[player.start() :]
+    html = html[: player.start()] + engine_bootstrap(build["runtimeSha256"], annotation_path) + html[player.start() :]
+    shim = "<script>" + frame_shim() + "</script>\n"
+    head = re.search(r"<head\b[^>]*>", html, re.IGNORECASE)
+    html = html[: head.end()] + "\n" + shim + html[head.end() :] if head else shim + html
     context = {
         "romSha256": build["romSha256"],
         "romPath": build["romPath"],
@@ -267,9 +280,9 @@ def frame_document(root: Path, build: dict, capture_generation: str) -> bytes:
         "\n<script type=\"application/json\" id=\"codex-web-annotations-context\">"
         + _script_json(context)
         + "</script>\n<script type=\"module\" src=\"./"
-        + ANNOTATION_MOUNT
+        + annotation_path
         + "/bridge.js\"></script>\n"
     )
-    closing = [m.start() for m in re.finditer(r"</body\s*>", html, re.I)]
+    closing = [m.start() for m in re.finditer(r"</body\s*>", html, re.IGNORECASE)]
     at = closing[-1] if closing else len(html)
     return (html[:at] + injection + html[at:]).encode("utf-8")

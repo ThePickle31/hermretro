@@ -1,15 +1,17 @@
 """Verified direct playback goes through the ordinary player RPC and pins every frame to its own settings."""
 
+import http.client
 import json
 import os
 import re
 import unittest
 from collections import OrderedDict
 from unittest.mock import patch
-from urllib.parse import urljoin
+from urllib.parse import urljoin, urlsplit
 
 from backend.library import direct_play, rpcs, shelf
 from backend.hermes import host
+from backend.player import http_response, server as player_server
 from backend.player.server import PlayerServer
 from tests.backend.player.http_client import fetch
 from tests.support import direct_receipt, isolated_home, make_project, record_build
@@ -51,6 +53,52 @@ class DirectPlayer(unittest.TestCase):
         description = host._registry().describe(self.entry)
         self.assertTrue(description["webExport"])
         self.assertEqual(description["web"]["buildId"], result["buildId"])
+
+    def test_rom_uses_the_verified_sha_for_revalidation_and_still_rejects_changed_bytes(self):
+        result = self.open_player()
+        url = urljoin(result["url"], self.receipt["config"]["rom"])
+        etag = f'"{result["romSha256"]}"'
+        with patch.object(http_response, "digest", side_effect=AssertionError("response hashed the ROM twice")):
+            status, headers, body = fetch(url)
+            self.assertEqual((status, headers["ETag"], body), (200, etag, self.rom.read_bytes()))
+            status, headers, body = fetch(url, headers={"If-None-Match": etag})
+            self.assertEqual((status, headers["ETag"], body), (304, etag, b""))
+            self.rom.write_bytes(b"modified ROM")
+            self.assertEqual(fetch(url, headers={"If-None-Match": etag})[0], 409)
+
+    def test_a_cancelled_rom_response_closes_without_a_second_write_and_keeps_serving(self):
+        url = urljoin(self.open_player()["url"], self.receipt["config"]["rom"])
+        status_codes = []
+        send = player_server._Handler._send
+
+        def send_or_disconnect(handler, status, *args, **kwargs):
+            if handler.headers.get("x-test-disconnect"):
+                status_codes.append(status)
+                raise BrokenPipeError("iframe was replaced")
+            return send(handler, status, *args, **kwargs)
+
+        with (
+            patch.object(player_server._Handler, "_send", send_or_disconnect),
+            patch.object(player_server.logger, "exception") as logged,
+        ):
+            target = urlsplit(url)
+            connection = http.client.HTTPConnection(target.hostname, target.port, timeout=5)
+            try:
+                connection.request("GET", target.path, headers={"x-test-disconnect": "1"})
+                with self.assertRaises(http.client.RemoteDisconnected):
+                    connection.getresponse()
+            finally:
+                connection.close()
+            self.assertEqual(status_codes, [200])
+            logged.assert_not_called()
+            self.assertEqual(fetch(url)[2], self.rom.read_bytes())
+
+        with (
+            patch.object(player_server._Handler, "_direct_rom", side_effect=RuntimeError("unexpected failure")),
+            self.assertLogs(player_server.logger, level="ERROR") as log,
+        ):
+            self.assertEqual(fetch(url)[0], 500)
+        self.assertIn("hermretro player server failed on GET", log.output[0])
 
     def test_same_rom_new_settings_invalidate_the_old_frame_and_capture_generation(self):
         initial = self.open_player()

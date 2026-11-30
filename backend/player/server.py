@@ -16,19 +16,25 @@ import email.parser
 import email.policy
 import json
 import logging
-import mimetypes
-import os
 import re
 import secrets
 import socketserver
 import threading
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import unquote, urlsplit
+from urllib.parse import parse_qs, unquote, urlsplit
 
 from .. import library
 from ..system import paths
 from . import skins
+from .assets import (
+    ANNOTATION_FILE,
+    ANNOTATION_VERSION,
+    ASSET_VERSION_PARAM,
+    WEB_ASSET,
+    annotation_snapshot,
+    export_file,
+)
 from .captures import MEDIA_EXTENSIONS, capture_root, find_capture, pauses, save_capture
 from .frame import (
     ANNOTATION_MOUNT,
@@ -47,36 +53,16 @@ from .frame import (
     device_colors,
 )
 
+from .http_response import MIME, PlayerHTTPResponse
+
 logger = logging.getLogger(__name__)
 
 MAX_CAPTURE_BYTES = 132 * 1024 * 1024  # the engine's 128 MiB video limit plus form overhead
 MAX_JSON_BYTES = 64 * 1024
+PEER_DISCONNECTED = (BrokenPipeError, ConnectionResetError, ConnectionAbortedError)
 # A frame bound to one ROM: ``rom-<SHA-256>/`` before its own paths.
 PINNED = re.compile(r"(rom|direct)-([0-9a-f]{64})(?:/(.*))?")
 STALE_PLAYER = "The game changed since it was opened. Press Play again."
-MIME = {
-    ".html": "text/html; charset=utf-8",
-    ".js": "text/javascript; charset=utf-8",
-    ".mjs": "text/javascript; charset=utf-8",
-    ".css": "text/css; charset=utf-8",
-    ".json": "application/json; charset=utf-8",
-    ".wasm": "application/wasm",
-    ".gb": "application/octet-stream",
-    ".gbc": "application/octet-stream",
-    ".png": "image/png",
-    ".webp": "image/webp",
-    ".map": "application/json; charset=utf-8",
-    ".webm": "video/webm",
-    ".mp4": "video/mp4",
-    ".svg": "image/svg+xml",
-    ".ico": "image/x-icon",
-    ".ttf": "font/ttf",
-    ".woff": "font/woff",
-    ".woff2": "font/woff2",
-    ".mp3": "audio/mpeg",
-    ".ogg": "audio/ogg",
-    ".wav": "audio/wav",
-}
 
 
 def parse_multipart(content_type: str, body: bytes) -> dict:
@@ -116,6 +102,7 @@ class PlayerServer:
         self.resolve_build = resolve_build or self._registered_build
         self.token = secrets.token_hex(32)
         self.generations: dict[str, list[tuple[str, str | None]]] = {}
+        self.annotation_versions: dict[str, dict[str, bytes]] = {}
         self.lock = threading.Lock()
         server = _LoopbackHTTPServer(("127.0.0.1", 0), _Handler)
         server.daemon_threads = True
@@ -165,6 +152,20 @@ class PlayerServer:
         with self.lock:
             return (value, pin) in self.generations.get(identifier, [])
 
+    def annotation_path(self) -> str:
+        directory = annotations_dir()
+        version, files = annotation_snapshot(directory, device_colors(directory / "device-colors.js"))
+        with self.lock:
+            self.annotation_versions.pop(version, None)
+            self.annotation_versions[version] = files
+            if len(self.annotation_versions) > 8:
+                del self.annotation_versions[next(iter(self.annotation_versions))]
+        return f"{ANNOTATION_MOUNT}/v-{version}"
+
+    def annotation_asset(self, version: str, name: str) -> bytes | None:
+        with self.lock:
+            return self.annotation_versions.get(version, {}).get(name)
+
     def close(self) -> None:
         self.httpd.shutdown()
         self.httpd.server_close()
@@ -184,10 +185,11 @@ def get_server(resolve) -> PlayerServer:
         return _server
 
 
-class _Handler(BaseHTTPRequestHandler):
+class _Handler(PlayerHTTPResponse):
     server_version = "ChromaticStudioPlayer"
     sys_version = ""
     protocol_version = "HTTP/1.1"
+    disable_nagle_algorithm = True  # HTTP headers and body are separate writes on each keep-alive connection.
     pin: str | None = None  # an installed ROM's SHA-256
     direct_pin: str | None = None  # a native build's ROM and player settings
     raw_requestline: bytes | None = None  # http.server sets it on reading each request line
@@ -202,64 +204,14 @@ class _Handler(BaseHTTPRequestHandler):
 
     def handle_one_request(self):
         first = self.raw_requestline is None
-        super().handle_one_request()
+        try:
+            super().handle_one_request()
+        except PEER_DISCONNECTED:
+            self.close_connection = True
+            return
         if first and not self.raw_requestline:
             # Closed before sending anything: browsers open connections they never use, so only at debug level.
             logger.debug("hermretro player server: a connection from %s closed before its request", self.client_address)
-
-    # -- responses ---------------------------------------------------------------
-    def _headers(self, status: int, content_type: str, length: int, extra: dict | None = None) -> None:
-        self.send_response(status)
-        self.send_header("Access-Control-Allow-Origin", "*")
-        self.send_header("Cache-Control", "no-store")
-        self.send_header("X-Content-Type-Options", "nosniff")
-        self.send_header("Cross-Origin-Resource-Policy", "cross-origin")
-        self.send_header("Referrer-Policy", "no-referrer")
-        self.send_header("Content-Type", content_type)
-        self.send_header("Content-Length", str(length))
-        for key, value in (extra or {}).items():
-            self.send_header(key, value)
-        self.end_headers()
-
-    def _send(self, status: int, body: bytes, content_type: str) -> None:
-        self._headers(status, content_type, len(body))
-        if self.command != "HEAD":
-            self.wfile.write(body)
-
-    def _json(self, status: int, value) -> None:
-        self._send(status, json.dumps(value).encode(), "application/json; charset=utf-8")
-
-    def _text(self, status: int, text: str) -> None:
-        self._send(status, text.encode(), "text/plain; charset=utf-8")
-
-    def _file(self, path: Path, content_type: str | None = None) -> None:
-        mime = (
-            content_type
-            or MIME.get(path.suffix.lower())
-            or mimetypes.guess_type(path.name)[0]
-            or "application/octet-stream"
-        )
-        try:
-            stream = path.open("rb")
-        except OSError:
-            return self._text(404, "Not found.")
-        with stream:
-            remaining = os.fstat(stream.fileno()).st_size
-            self._headers(200, mime, remaining)
-            if self.command == "HEAD":
-                return
-            while remaining:
-                try:
-                    chunk = stream.read(min(remaining, 256 * 1024))
-                    if chunk:
-                        self.wfile.write(chunk)
-                except OSError:
-                    self.close_connection = True
-                    return
-                if not chunk:
-                    self.close_connection = True
-                    return
-                remaining -= len(chunk)
 
     # -- routing -----------------------------------------------------------------
     def _route(self):
@@ -349,9 +301,12 @@ class _Handler(BaseHTTPRequestHandler):
                 generation = (
                     "0" * 32 if self.command == "HEAD" else player.issue_generation(identifier, self.direct_pin)
                 )
-                return self._send(200, frame_document(root, build, generation), "text/html; charset=utf-8")
+                document = frame_document(build, generation, player.annotation_path())
+                return self._send(200, document, "text/html; charset=utf-8")
             if rel.startswith(ANNOTATION_MOUNT + "/"):
-                return self._annotation(root, rel[len(ANNOTATION_MOUNT) + 1 :], identifier, direct=direct is not None)
+                return self._annotation(
+                    player, root, rel[len(ANNOTATION_MOUNT) + 1 :], identifier, direct=direct is not None
+                )
             if rel == "codex-states":
                 return self._json(200, {"states": []})
             if rel.startswith("codex-states/"):
@@ -363,6 +318,8 @@ class _Handler(BaseHTTPRequestHandler):
             return self._export_file(root, rel, identifier, direct=direct)
         except PlayerError as error:
             self._text(409, str(error))
+        except PEER_DISCONNECTED:
+            self.close_connection = True
         except Exception as error:  # never let the gateway thread die on a bad request
             logger.exception("hermretro player server failed on GET")
             self._text(500, f"{type(error).__name__}")
@@ -407,6 +364,8 @@ class _Handler(BaseHTTPRequestHandler):
             return self._text(404, "Not available in hermretro.")
         except PlayerError as error:
             self._json(409 if self.direct_pin else 400, {"error": str(error)})
+        except PEER_DISCONNECTED:
+            self.close_connection = True
         except Exception as error:
             logger.exception("hermretro player server failed on POST")
             self._json(500, {"error": f"{type(error).__name__}"})
@@ -416,14 +375,14 @@ class _Handler(BaseHTTPRequestHandler):
         if is_demo(identifier):
             if rel == DEMO_ROM_PATH:
                 rom = demo_rom()
-                return self._file(rom) if rom else self._text(404, "Not found.")
+                return self._asset_file(rom) if rom else self._text(404, "Not found.")
             web = demo_web_dir().resolve()
         elif direct is not None:
             if rel == SHELL_CONFIG:
                 self._direct_rom(root, direct)
-                return self._json(200, direct["config"])
+                return self._asset(json.dumps(direct["config"]).encode(), MIME[".json"])
             if rel == direct["config"]["rom"]:
-                return self._send(200, self._direct_rom(root, direct), MIME[".gbc"])
+                return self._verified_asset(self._direct_rom(root, direct), MIME[".gbc"], direct["romSha256"])
             web = demo_web_dir().resolve()
         elif library.plays_in_shell(root):
             if rel == SHELL_CONFIG or rel.startswith("rom/"):
@@ -431,13 +390,16 @@ class _Handler(BaseHTTPRequestHandler):
             web = demo_web_dir().resolve()
         else:
             web = library.web_dir(root).resolve()
-        target = (web / rel).resolve()
-        if (
-            not target.is_relative_to(web)
-            or any(part.startswith(".") for part in Path(rel).parts)
-            or not target.is_file()
-        ):
+        target = export_file(web, rel)
+        if target is None:
             return self._text(404, "Not found.")
+        if WEB_ASSET.fullmatch(rel):
+            versions = parse_qs(urlsplit(self.path).query, keep_blank_values=True).get(ASSET_VERSION_PARAM, [])
+            if versions and (len(versions) != 1 or not re.fullmatch(r"[a-f0-9]{64}", versions[0])):
+                return self._text(404, "Not found.")
+            return self._asset_file(target, versions[0] if versions else None)
+        if rel in (SHELL_CONFIG, "js/binjgb.wasm") or target.suffix.lower() in (".gb", ".gbc"):
+            return self._asset_file(target)
         return self._file(target)
 
     def _shell_rom(self, root: Path, rel: str):
@@ -448,28 +410,34 @@ class _Handler(BaseHTTPRequestHandler):
             return self._text(409, STALE_PLAYER)
         path = shell_rom_path(found["relative"])
         if rel == SHELL_CONFIG:
-            return self._send(200, shell_config(found["relative"]), "application/json; charset=utf-8")
+            return self._asset(shell_config(found["relative"]), MIME[".json"])
         if rel != path:
             return self._text(404, "Not found.")
-        return self._send(200, found["bytes"], MIME[".gbc"])
+        return self._asset(found["bytes"], MIME[".gbc"])
 
-    def _annotation(self, root: Path, name: str, identifier: str = "", *, direct: bool = False):
+    def _annotation(self, player: PlayerServer, root: Path, name: str, identifier: str, *, direct: bool = False):
         if re.fullmatch(r"binjgb-[a-f0-9]{64}\.wasm", name):
             shell = direct or is_demo(identifier) or library.plays_in_shell(root)
-            wasm = (demo_web_dir() if shell else library.web_dir(root)) / "js" / "binjgb.wasm"
-            if wasm.is_file() and library.file_sha256(wasm) == name[7:71]:
-                return self._file(wasm, "application/wasm")
-            return self._text(404, "The game runtime changed.")
+            web = (demo_web_dir() if shell else library.web_dir(root)).resolve()
+            wasm = export_file(web, "js/binjgb.wasm")
+            return self._asset_file(wasm, name[7:71]) if wasm else self._text(404, "Not found.")
+        versioned = ANNOTATION_VERSION.fullmatch(name)
+        version, name = versioned.groups() if versioned else (None, name)
         if re.fullmatch(r"chromatic-[a-z0-9-]+\.(?:webp|png)", name):
             skin = skins.image_for(name.removeprefix("chromatic-").rsplit(".", 1)[0])
-            return self._file(skin) if skin is not None else self._text(404, "Not found.")
-        if re.fullmatch(r"[a-z0-9-]+\.js(?:\.map)?", name):
+            return self._asset_file(skin) if skin is not None else self._text(404, "Not found.")
+        if ANNOTATION_FILE.fullmatch(name):
+            mime = MIME[Path(name).suffix]
+            if version:
+                body = player.annotation_asset(version, name)
+                return self._asset(body, mime, immutable=True) if body is not None else self._text(404, "Not found.")
             source = annotations_dir() / name
             if not source.is_file():
                 return self._text(404, "Not found.")
             if name == "device-colors.js":
-                return self._send(200, device_colors(source), MIME[".js"])
-            return self._file(source)
+                body = device_colors(source)
+                return self._asset(body, mime) if body is not None else self._text(404, "Not found.")
+            return self._asset_file(source)
         return self._text(404, "Not found.")
 
     def _capture_get(self, root: Path, identifier: str, rest: list[str]):

@@ -1,0 +1,120 @@
+"""HTTP response handling shared by the loopback player routes."""
+
+from __future__ import annotations
+
+import json
+import mimetypes
+import os
+from http.server import BaseHTTPRequestHandler
+from pathlib import Path
+
+from .. import library
+from .assets import IMMUTABLE, REVALIDATE, digest, read_asset
+
+MIME = {
+    ".html": "text/html; charset=utf-8",
+    ".js": "text/javascript; charset=utf-8",
+    ".mjs": "text/javascript; charset=utf-8",
+    ".css": "text/css; charset=utf-8",
+    ".json": "application/json; charset=utf-8",
+    ".wasm": "application/wasm",
+    ".gb": "application/octet-stream",
+    ".gbc": "application/octet-stream",
+    ".png": "image/png",
+    ".webp": "image/webp",
+    ".map": "application/json; charset=utf-8",
+    ".webm": "video/webm",
+    ".mp4": "video/mp4",
+    ".svg": "image/svg+xml",
+    ".ico": "image/x-icon",
+    ".ttf": "font/ttf",
+    ".woff": "font/woff",
+    ".woff2": "font/woff2",
+    ".mp3": "audio/mpeg",
+    ".ogg": "audio/ogg",
+    ".wav": "audio/wav",
+}
+
+
+def _mime(path: Path) -> str:
+    return MIME.get(path.suffix.lower()) or mimetypes.guess_type(path.name)[0] or "application/octet-stream"
+
+
+class PlayerHTTPResponse(BaseHTTPRequestHandler):
+    def _headers(
+        self, status: int, content_type: str, length: int | None, *, cache: str = "no-store", etag: str | None = None
+    ) -> None:
+        self.send_response(status)
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Cache-Control", cache)
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Cross-Origin-Resource-Policy", "cross-origin")
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("Content-Type", content_type)
+        if length is not None:
+            self.send_header("Content-Length", str(length))
+        if etag is not None:
+            self.send_header("ETag", etag)
+        self.end_headers()
+
+    def _send(
+        self, status: int, body: bytes, content_type: str, *, cache: str = "no-store", etag: str | None = None
+    ) -> None:
+        self._headers(status, content_type, len(body), cache=cache, etag=etag)
+        if self.command != "HEAD":
+            self.wfile.write(body)
+
+    def _json(self, status: int, value) -> None:
+        self._send(status, json.dumps(value).encode(), "application/json; charset=utf-8")
+
+    def _text(self, status: int, text: str) -> None:
+        self._send(status, text.encode(), "text/plain; charset=utf-8")
+
+    def _asset(self, body: bytes, mime: str, *, expected: str | None = None, immutable: bool = False) -> None:
+        sha = digest(body)
+        if expected is not None and expected != sha:
+            return self._text(404, "The player asset changed.")
+        return self._verified_asset(body, mime, sha, immutable=immutable or expected is not None)
+
+    def _verified_asset(self, body: bytes, mime: str, sha: str, *, immutable: bool = False) -> None:
+        """Serve bytes whose SHA-256 the caller has already checked."""
+        etag = f'"{sha}"'
+        cache = IMMUTABLE if immutable else REVALIDATE
+        validators = self.headers.get("If-None-Match", "").split(",")
+        if any(value.strip().removeprefix("W/") in (etag, "*") for value in validators):
+            return self._headers(304, mime, None, cache=cache, etag=etag)
+        self._send(200, body, mime, cache=cache, etag=etag)
+
+    def _asset_file(self, path: Path, expected: str | None = None) -> None:
+        try:
+            body = read_asset(path)
+        except OSError:
+            return self._text(404, "Not found.")
+        if body is None:
+            if expected is None or (path.suffix == ".wasm" and library.file_sha256(path) == expected):
+                return self._file(path)
+            return self._text(404, "The player asset changed.")
+        return self._asset(body, _mime(path), expected=expected)
+
+    def _file(self, path: Path, content_type: str | None = None) -> None:
+        try:
+            stream = path.open("rb")
+        except OSError:
+            return self._text(404, "Not found.")
+        with stream:
+            remaining = os.fstat(stream.fileno()).st_size
+            self._headers(200, content_type or _mime(path), remaining)
+            if self.command == "HEAD":
+                return
+            while remaining:
+                try:
+                    chunk = stream.read(min(remaining, 256 * 1024))
+                    if chunk:
+                        self.wfile.write(chunk)
+                except OSError:
+                    self.close_connection = True
+                    return
+                if not chunk:
+                    self.close_connection = True
+                    return
+                remaining -= len(chunk)

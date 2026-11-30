@@ -152,7 +152,8 @@ function SideEmulator({ ctx, initialGame, paneId }) {
   const scopeRef = useRef(null)
   const currentBuild = buildStatus.isError ? null : playableUpdate(buildStatus.data?.game, player.data)
   const rebuilt = Boolean(live && currentBuild && dismissed !== currentBuild)
-  const bridge = usePlayerBridge({ ctx, frameRef, onAnnotate: data => annotateGame(ctx, game, data), scopeRef, visible: live && shown })
+  const frameKey = live && player.data?.url ? `${gameId}:${reload}:${player.data.url}` : null
+  const bridge = usePlayerBridge({ ctx, frameKey, frameRef, onAnnotate: data => annotateGame(ctx, game, data), scopeRef, visible: live && shown })
   const hardwareOn = Boolean(buildStatus.data?.device?.hardwareEnabled)
 
   return jsxs('div', {
@@ -196,7 +197,7 @@ function SideEmulator({ ctx, initialGame, paneId }) {
                 }, 'note')
               : null,
             jsx(PlayerNotice, { game, onRefresh: () => setReload(value => value + 1), player, refreshing: player.isFetching }, 'notice'),
-            jsx(PlayerStage, { ctx, frameKey: `${gameId}:${reload}`, frameRef, game, player, stageRef, visible: true }, 'player')
+            jsx(PlayerStage, { ctx, frameKey, frameRef, game, player, stageRef, visible: true }, 'player')
           ]
         : [jsx(PlayerAway, { onBring: () => claimLive(surface), where: 'Playing in hermretro' }, 'away')])
     ]

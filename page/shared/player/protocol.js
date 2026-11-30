@@ -22,6 +22,7 @@ export const CMD = Object.freeze({
 
 /** Frame → page message names. */
 export const FROM_FRAME = Object.freeze({
+  LISTENING: 'listening', // ready for commands, before the game has booted
   LOG: 'log', // { level, text }
   FOCUS: 'focus', // { value }: the frame's window gained or lost focus
   SNAP: 'snap', // { id, url }

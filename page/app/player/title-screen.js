@@ -1,58 +1,80 @@
-import { useEffect, useQueryClient, useRef, useState } from '#sdk'
+import { useLayoutEffect, useQueryClient, useRef, useState } from '#sdk'
 import { shrinkFrame } from '#shared/player/frame-image.js'
 import { callStudio, describeRequestError } from '#app/backend.js'
 import { ID } from '#app/ids.js'
 import { RPC_GAME_THUMB } from '#app/rpc.js'
 
-/** Capture from this game's loaded frame once the shelf confirms it still needs a title screen. */
-export function useTitleScreen(ctx, frameRef, gameId, snap) {
-  const [loadedFrame, setLoadedFrame] = useState(null)
+/** Capture from the visible, playing frame once the shelf confirms it still needs a title screen. */
+export function useTitleScreen({ ctx, frameRef, frameKey, gameId, playing, snap }) {
+  const [loaded, setLoaded] = useState(null)
+  const progress = useRef(null)
   const tried = useRef(new Set())
   const queryClient = useQueryClient()
 
-  useEffect(() => {
-    if (!gameId || !loadedFrame || loadedFrame !== frameRef.current || tried.current.has(gameId)) {
+  useLayoutEffect(() => {
+    if (!gameId || !playing || !loaded || loaded.frame !== frameRef.current || loaded.key !== frameKey || tried.current.has(gameId)) {
       return undefined
     }
 
-    let active = true
+    if (progress.current?.loaded !== loaded || progress.current.gameId !== gameId) {
+      progress.current = { gameId, loaded, attempts: 0 }
+    }
+
+    const job = progress.current
+    let epoch = 0
     let cancelTimer
-    const current = () => active && loadedFrame === frameRef.current
-    const capture = async remaining => {
-      if (!current()) {
+    const current = version => version === epoch && !document.hidden && loaded.frame === frameRef.current
+    const capture = async version => {
+      if (!current(version)) {
         return
       }
 
-      const png = await shrinkFrame(await snap())
+      const image = await snap()
+      const png = current(version) ? await shrinkFrame(image) : ''
 
-      if (!current()) {
+      if (!current(version)) {
         return
       }
 
-      if (!png && remaining > 0) {
-        cancelTimer = ctx.setTimeout(() => void capture(remaining - 1), 5_000)
+      if (!png) {
+        job.attempts += 1
+        schedule()
 
         return
       }
 
       tried.current.add(gameId)
-      if (png) {
-        try {
-          await callStudio(RPC_GAME_THUMB, { id: gameId, png })
-          void queryClient.invalidateQueries({ queryKey: [ID, 'games'] })
-        } catch (error) {
-          console.warn('[hermretro] title screen not saved:', describeRequestError(error).message)
-        }
+
+      try {
+        await callStudio(RPC_GAME_THUMB, { id: gameId, png })
+        void queryClient.invalidateQueries({ queryKey: [ID, 'games'] })
+      } catch (error) {
+        console.warn('[hermretro] title screen not saved:', describeRequestError(error).message)
       }
     }
 
-    cancelTimer = ctx.setTimeout(() => void capture(3), 3_000)
+    const schedule = () => {
+      const version = ++epoch
+
+      cancelTimer?.()
+      if (current(version) && job.attempts < 4 && !tried.current.has(gameId)) {
+        cancelTimer = ctx.setTimeout(() => void capture(version), job.attempts ? 5_000 : 3_000)
+      }
+    }
+
+    document.addEventListener('visibilitychange', schedule)
+    schedule()
 
     return () => {
-      active = false
-      cancelTimer()
+      epoch += 1
+      cancelTimer?.()
+      document.removeEventListener('visibilitychange', schedule)
     }
-  }, [ctx, frameRef, gameId, loadedFrame, queryClient, snap])
+  }, [ctx, frameRef, frameKey, gameId, loaded, playing, queryClient, snap])
 
-  return () => setLoadedFrame(frameRef.current)
+  return event => {
+    if (event.currentTarget === frameRef.current) {
+      setLoaded({ frame: event.currentTarget, key: frameKey })
+    }
+  }
 }
