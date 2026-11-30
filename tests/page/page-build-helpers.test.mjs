@@ -163,6 +163,37 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
   check('it is never narrower than 320 px', () => {
     assert.equal(scenario.storage.buildHelperWidth, 320)
   })
+  check('the handle tells a screen reader its range', () => {
+    assert.equal(edge().getAttribute('aria-valuemin'), '320')
+    assert.ok(edge().hasAttribute('aria-valuemax'))
+  })
+
+  // A very wide page: the room alone limits it (4,580 px leaves the chat its 420).
+  Object.defineProperty(build(), 'clientWidth', { configurable: true, value: 5000 })
+  await pointer('pointerdown', 4500)
+  await pointer('pointermove', 0)
+  await pointer('pointerup', 0)
+  check('on a very wide page it widens as far as the chat allows, and keeps that width', () => {
+    assert.equal(build().style.getPropertyValue('--cs-hp-w'), '4580px')
+    assert.equal(scenario.storage.buildHelperWidth, 4580)
+  })
+
+  // Saved 980, then the window narrowed: CSS shows it at 680, already as wide as it may be.
+  Object.defineProperty(build(), 'clientWidth', { configurable: true, value: 1400 })
+  panel().getBoundingClientRect = () => ({ width: 420 })
+  await pointer('pointerdown', 1000)
+  await pointer('pointermove', 440)
+  await pointer('pointerup', 440)
+  Object.defineProperty(build(), 'clientWidth', { configurable: true, value: 1100 })
+  panel().getBoundingClientRect = () => ({ width: 680 })
+  await act(async () => { edge().dispatchEvent(new dom.window.KeyboardEvent('keydown', { bubbles: true, key: 'ArrowLeft' })) })
+  await pointer('pointerdown', 500)
+  await pointer('pointermove', 100)
+  await pointer('pointerup', 100)
+  check('a press or drag that cannot widen a clamped panel keeps the width it was saved at', () => {
+    assert.equal(scenario.storage.buildHelperWidth, 980)
+    assert.equal(build().style.getPropertyValue('--cs-hp-w'), '980px')
+  })
 
   await click('Stop', panel().querySelector('.cs-b-hp-panel-foot'))
   await settle()
@@ -188,6 +219,9 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
     assert.deepEqual(texts(group(), '.cs-b-hp-word'), ['Finished', 'Finished', 'Finished'])
     assert.equal(group().getAttribute('data-settled'), 'true')
     assert.ok(!view.node.querySelector('.cs-b-hp-wait'))
+  })
+  check('the completion row wears the logo of the helper it is about', () => {
+    assert.equal(view.node.querySelector('.cs-b-hp-notice .cs-b-hp-av .cs-b-logo')?.getAttribute('data-brand'), 'OpenAI')
   })
   await view.close()
 

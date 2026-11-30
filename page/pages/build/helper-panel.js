@@ -111,7 +111,7 @@ function transcriptBlocks(items, root) {
   return blocks
 }
 
-export function HelperPanel({ chat, stored, picked, onWidth }) {
+export function HelperPanel({ chat, stored, picked, width, onWidth }) {
   const root = useContext(AssetGame)
   const items = chat?.items
   const helpers = chat?.helpers
@@ -152,7 +152,7 @@ export function HelperPanel({ chat, stored, picked, onWidth }) {
     'aria-label': helper.title,
     className: 'cs-b-hp-panel',
     children: [
-      jsx(PanelEdge, { onWidth }),
+      jsx(PanelEdge, { onWidth, width }),
       jsxs('div', {
         className: 'cs-b-hp-panel-head',
         children: [

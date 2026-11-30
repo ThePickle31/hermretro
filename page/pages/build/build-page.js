@@ -552,7 +552,7 @@ export function BuildPage({ ctx, games, selection, onSelect, pendingGames, local
   // A helper's own chat opens beside this conversation's (always two children, so opening it keeps the chat mounted),
   // one panel per helper: another helper's opens empty, never showing the last one's chat.
   const panel = selected !== 'new' && shownChat && helperPanel?.stored === shownStored
-    ? jsx(HelperPanel, { chat: shownChat, onWidth: setHelperWidth, picked: helperPanel, stored: shownStored }, `helper:${shownStored}:${helperPanel.key}`)
+    ? jsx(HelperPanel, { chat: shownChat, onWidth: setHelperWidth, picked: helperPanel, stored: shownStored, width: helperWidth }, `helper:${shownStored}:${helperPanel.key}`)
     : null
   // The game whose images this page shows (the backend answers no other game's).
   return jsx(AssetGame.Provider, { value: rootOf(game, shownChat?.items ?? []), children: jsxs('div', { className: 'cs-b', 'data-helper': panel ? 'true' : undefined, style: panel ? widthStyle(helperWidth) : undefined, children: [main, panel] }) })

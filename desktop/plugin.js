@@ -5,8 +5,8 @@
  * Embeds provider logos (page/shared/art/providers/): each belongs to its company, is used only to name its
  * provider and is not covered by the MIT licence; its source is beside it in page/shared/art/providers/index.js.
  * build: esbuild 0.28.2
- * sources: sha256 00f6387fd8f1c910f160b9a1aa306686cd8e5ac47d0fd41e672f100f2f378b47
- * body: sha256 bf64aea4c9d09e494a2606af604ec0350908a6f9101ec666d146a0f8cc9f8048
+ * sources: sha256 0a6bfab6a6c5943aa984d23cfedcf9fc84c491f0171668336aaaffebac4ed521
+ * body: sha256 611bdea030ae49342514155307d9bf40955e4bbcb764ef9ac7e565b497637940
  */
 import{atom,Button,Codicon,CopyButton,Dialog,DialogContent,DialogFooter,DialogHeader,DialogTitle,host,Input,ListRow,MessageTextContent,PALETTE_AREA,randomUuid,ROUTES_AREA,SandboxedFrame,ScrollArea,SegmentedControl,
 SIDEBAR_NAV_AREA,Tip,useQuery,useQueryClient,useTheme,useValue}from"@hermes/plugin-sdk";import{createContext,memo,useCallback,useContext,useEffect,useId,useLayoutEffect,useMemo,useRef,useState,useSyncExternalStore}from"react";
@@ -989,15 +989,20 @@ light})})}function useModelOptions(runtime,needed=true){const gateway=useValue(h
 return MAKERS.find(([pattern])=>pattern.test(name))?.[1]??null}var NONE=()=>null;var HelperProviders=createContext(NONE);function useHelperProviders(chat){const options=useModelOptions(chat?.runtime??
 null);const providers=options?.data?.providers;const model=chat?.info?.model??null;const provider=chat?.info?.provider??null;return useMemo(()=>{const info={model,provider};return helperModel=>helperProvider(
 helperModel,info,Array.isArray(providers)?providers:[])},[model,provider,providers])}var useHelperProvider=model=>useContext(HelperProviders)(model);function HelperAvatar({status,model=null}){const slug=useHelperProvider(model);return jsxs("span",{"aria-hidden":true,className:"cs-b-hp-av",children:[providerLogo(slug)?jsx(ProviderMark,{className:"c\
-s-b-hp-logo",slug}):jsx(Codicon,{name:"hubot",size:13}),jsx("i",{className:"cs-b-hp-dot","data-status":status})]})}var KEY="buildHelperWidth";var MIN=320;var CHAT=420;var STEP=16;var saved=value=>Number.isInteger(value)&&value>=MIN&&value<=4e3?value:null;var fitWidth=(wanted,room)=>Math.round(Math.max(MIN,Math.min(
-wanted,room-CHAT)));function useHelperWidth(ctx){const[width,setWidth]=useState(()=>{try{return saved(ctx?.storage?.get?.(KEY,null))}catch{return null}});const set=useCallback((next,keep2=true)=>{const value=saved(
-next);setWidth(value);if(!keep2){return}try{ctx?.storage?.set?.(KEY,value)}catch{}},[]);return[width,set]}var widthStyle=width=>width?{"--cs-hp-w":`${width}px`}:void 0;function PanelEdge({onWidth}){const drag=useRef(
-null);const[dragging,setDragging]=useState(false);const end=()=>{if(drag.current?.last){onWidth(drag.current.last,true)}drag.current=null;setDragging(false)};const measure=node=>{const page=node.closest(
-".cs-b");return{room:page?.clientWidth??window.innerWidth,width:node.parentElement.getBoundingClientRect().width}};return jsx("div",{"aria-label":"Resize","aria-orientation":"vertical",className:"cs-b\
--hp-edge","data-dragging":dragging?"true":void 0,role:"separator",tabIndex:0,onDoubleClick:()=>onWidth(null),onKeyDown:event=>{const by=event.key==="ArrowLeft"?STEP:event.key==="ArrowRight"?-STEP:0;if(by){
-event.preventDefault();const{room,width}=measure(event.currentTarget);onWidth(fitWidth(width+by,room))}},onPointerDown:event=>{if(event.button!==0){return}event.preventDefault();event.currentTarget.setPointerCapture?.(
-event.pointerId);drag.current={x:event.clientX,...measure(event.currentTarget),last:null};setDragging(true)},onPointerMove:event=>{const start=drag.current;if(start){start.last=fitWidth(start.width+start.
-x-event.clientX,start.room);onWidth(start.last,false)}},onPointerUp:end,onPointerCancel:end})}var HELPER_WORDS={working:"Working",done:"Finished",failed:"Failed",stopped:"Stopped"};function toolLine({name,text:text3},running2){const words=stepWords({name,args:{path:text3,image_url:text3,name:text3},
+s-b-hp-logo",slug}):jsx(Codicon,{name:"hubot",size:13}),jsx("i",{className:"cs-b-hp-dot","data-status":status})]})}var KEY="buildHelperWidth";var MIN=320;var CHAT=420;var STEP=16;var saved=value=>Number.isInteger(value)&&value>=MIN?value:null;var fitWidth=(wanted,room)=>Math.round(Math.max(MIN,Math.min(wanted,room-
+CHAT)));function useHelperWidth(ctx){const[width,setWidth]=useState(()=>{try{return saved(ctx?.storage?.get?.(KEY,null))}catch{return null}});const set=useCallback((next,keep2=true)=>{const value=saved(
+next);setWidth(value);if(!keep2){return}try{ctx?.storage?.set?.(KEY,value)}catch{}},[]);return[width,set]}var widthStyle=width=>width?{"--cs-hp-w":`${width}px`}:void 0;function useBounds(edge){const[bounds,
+setBounds]=useState({now:null,max:null});useLayoutEffect(()=>{const node=edge.current;const panel=node?.parentElement;const page=node?.closest(".cs-b");if(!panel||!page){return void 0}const read=()=>{
+const now=Math.round(panel.getBoundingClientRect().width);const max=Math.max(MIN,page.clientWidth-CHAT);setBounds(current2=>current2.now===now&&current2.max===max?current2:{now,max})};read();if(typeof ResizeObserver!==
+"function"){return void 0}const observer=new ResizeObserver(read);observer.observe(panel);observer.observe(page);return()=>observer.disconnect()},[]);return bounds}function PanelEdge({width,onWidth}){
+const edge=useRef(null);const drag=useRef(null);const[dragging,setDragging]=useState(false);const bounds=useBounds(edge);const end=()=>{const start=drag.current;if(start?.last&&start.last!==start.width){
+onWidth(start.last,true)}else if(start){onWidth(start.saved,false)}drag.current=null;setDragging(false)};const measure=node=>{const page=node.closest(".cs-b");return{room:page?.clientWidth??window.innerWidth,
+width:Math.round(node.parentElement.getBoundingClientRect().width)}};return jsx("div",{"aria-label":"Resize","aria-orientation":"vertical","aria-valuemax":bounds.max??void 0,"aria-valuemin":MIN,"aria-\
+valuenow":bounds.now??void 0,className:"cs-b-hp-edge","data-dragging":dragging?"true":void 0,ref:edge,role:"separator",tabIndex:0,onDoubleClick:()=>onWidth(null),onKeyDown:event=>{const by=event.key===
+"ArrowLeft"?STEP:event.key==="ArrowRight"?-STEP:0;if(by){event.preventDefault();const{room,width:now}=measure(event.currentTarget);const next=fitWidth(now+by,room);if(next!==now){onWidth(next)}}},onPointerDown:event=>{
+if(event.button!==0){return}event.preventDefault();event.currentTarget.setPointerCapture?.(event.pointerId);drag.current={x:event.clientX,...measure(event.currentTarget),saved:width,last:null};setDragging(
+true)},onPointerMove:event=>{const start=drag.current;if(start){start.last=fitWidth(start.width+start.x-event.clientX,start.room);onWidth(start.last===start.width?start.saved:start.last,false)}},onPointerUp:end,
+onPointerCancel:end})}var HELPER_WORDS={working:"Working",done:"Finished",failed:"Failed",stopped:"Stopped"};function toolLine({name,text:text3},running2){const words=stepWords({name,args:{path:text3,image_url:text3,name:text3},
 state:running2?"running":"done"})[running2?0:1];return text3&&!words.includes(baseName(text3))?`${words} · ${text3}`:words}function helperLine(helper){if(helper.status!=="working"){return helper.summary??
 ""}const activity=helper.activity;return activity?.name?toolLine(activity,!activity.done):activity?.text??""}function helperTail(helper){const running2=helper.status==="working"&&Boolean(helper.activity?.
 name)&&!helper.activity.done;return helper.tail.map((entry,index)=>toolLine(entry,running2&&index===helper.tail.length-1))}function helperElapsed(helper,now){if(typeof helper.duration==="number"){return helper.
@@ -1011,16 +1016,16 @@ cursor;setShownRows(rows);if(!reply.rows?.length){break}}}catch(error){supported
 return()=>{cancelled=true;clearTimeout(timer)}},[stored3,runtime,id,working]);return shownRows}function transcriptBlocks(items,root){const blocks=[];for(const item of items){if(item.kind==="assistant"){
 blocks.push(jsx(AgentText,{featuredPaths:NO_PATHS,item,onOpenAsset:null,root},`a${blocks.length}`))}else if(item.kind==="tools"){const tools=item.tools.filter(tool=>!HIDDEN_STEPS.has(shortTool(tool.name)));
 if(tools.length){blocks.push(jsx("div",{className:"cs-b-hp-steps",children:tools.map(tool=>jsx(StepRow,{assets:NO_ASSETS,tool},tool.id))},`s${blocks.length}`))}}}return blocks}function HelperPanel({chat,
-stored:stored3,picked,onWidth}){const root=useContext(AssetGame);const items=chat?.items;const helpers=chat?.helpers;const turns=useMemo(()=>deriveTurns(items??[]),[items]);const helper=useMemo(()=>findHelper(
-helperGroups(turns,helpers),picked),[turns,helpers,picked]);const working=helper?.status==="working";const now=useNow(working);const providerOf=useHelperProviders(chat);const rows=useHelperTranscript(
+stored:stored3,picked,width,onWidth}){const root=useContext(AssetGame);const items=chat?.items;const helpers=chat?.helpers;const turns=useMemo(()=>deriveTurns(items??[]),[items]);const helper=useMemo(
+()=>findHelper(helperGroups(turns,helpers),picked),[turns,helpers,picked]);const working=helper?.status==="working";const now=useNow(working);const providerOf=useHelperProviders(chat);const rows=useHelperTranscript(
 stored3,chat?.runtime??null,helper?.id??null,working);const shown=useMemo(()=>historyItems(rows,working).filter(item=>item.kind!=="user"),[rows,working]);const body3=useRef(null);const stuck=useRef(true);
 useLayoutEffect(()=>{if(stuck.current&&body3.current){body3.current.scrollTop=body3.current.scrollHeight}},[shown]);useEffect(()=>{if(!helper){closeHelperPanel()}},[helper]);if(!helper){return null}const word=HELPER_WORDS[helper.
 status];const elapsed=elapsedWords(helperElapsed(helper,now));return jsx(HelperProviders.Provider,{value:providerOf,children:jsxs("aside",{"aria-label":helper.title,className:"cs-b-hp-panel",children:[
-jsx(PanelEdge,{onWidth}),jsxs("div",{className:"cs-b-hp-panel-head",children:[jsx(HelperAvatar,{model:helper.model,status:helper.status}),jsxs("span",{className:"cs-b-hp-main",children:[jsx("span",{className:"\
-cs-b-hp-title",children:helper.title}),jsx("span",{className:"cs-b-hp-line",children:helper.model?`Helper · ${modelName(helper.model).name}`:"Helper"})]}),word?jsx("span",{className:"cs-b-hp-word","d\
-ata-status":helper.status,children:word}):null,jsx("button",{"aria-label":"Close",className:"cs-b-hp-x",onClick:closeHelperPanel,type:"button",children:jsx(Codicon,{name:"close",size:14})})]}),jsxs("d\
-iv",{className:"cs-b-hp-panel-body",onScroll:event=>{const element=event.currentTarget;stuck.current=element.scrollHeight-element.scrollTop-element.clientHeight<48},ref:body3,children:[helper.goal?jsxs(
-"div",{className:"cs-b-hp-task",children:[jsx("b",{children:"Task"}),helper.goal]}):null,...transcriptBlocks(shown,root),!working&&helper.summary&&!shown.some(item=>item.kind==="assistant")?jsx(AgentText,
+jsx(PanelEdge,{onWidth,width}),jsxs("div",{className:"cs-b-hp-panel-head",children:[jsx(HelperAvatar,{model:helper.model,status:helper.status}),jsxs("span",{className:"cs-b-hp-main",children:[jsx("spa\
+n",{className:"cs-b-hp-title",children:helper.title}),jsx("span",{className:"cs-b-hp-line",children:helper.model?`Helper · ${modelName(helper.model).name}`:"Helper"})]}),word?jsx("span",{className:"c\
+s-b-hp-word","data-status":helper.status,children:word}):null,jsx("button",{"aria-label":"Close",className:"cs-b-hp-x",onClick:closeHelperPanel,type:"button",children:jsx(Codicon,{name:"close",size:14})})]}),
+jsxs("div",{className:"cs-b-hp-panel-body",onScroll:event=>{const element=event.currentTarget;stuck.current=element.scrollHeight-element.scrollTop-element.clientHeight<48},ref:body3,children:[helper.goal?
+jsxs("div",{className:"cs-b-hp-task",children:[jsx("b",{children:"Task"}),helper.goal]}):null,...transcriptBlocks(shown,root),!working&&helper.summary&&!shown.some(item=>item.kind==="assistant")?jsx(AgentText,
 {featuredPaths:NO_PATHS,item:{text:helper.summary},onOpenAsset:null,root},"summary"):null]}),jsxs("div",{className:"cs-b-hp-panel-foot",children:[working?jsx("i",{className:"cs-b-spin"}):jsx(HelperAvatar,
 {model:helper.model,status:helper.status}),jsx("span",{children:[word,elapsed].filter(Boolean).join(" · ")}),jsx("span",{className:"cs-grow"}),working&&helper.id?jsx(Button,{onClick:()=>void stopHelpers(
 stored3,[helper.id]),size:"sm",variant:"outline",children:"Stop"}):null,jsx(Button,{onClick:closeHelperPanel,size:"sm",variant:"outline",children:"Back to chat"})]})]})})}var STARRED="*starred";var starKey=(provider,model)=>`${provider}:${model}`;function useModelRows(providers,tab,needle,stars){return useMemo(()=>{const row=(item2,model)=>({model,provider:item2.slug,providerName:item2.
@@ -1562,8 +1567,8 @@ hp-group","data-settled":working?void 0:"true",children:helpers.length===1?rows:
 an",{className:"cs-b-hp-stack",children:helpers.map(helper=>jsx(HelperAvatar,{model:helper.model,status:helper.status},helper.key))}),jsxs("span",{className:"cs-b-hp-main",children:[jsx("span",{className:"\
 cs-b-hp-title",children:`${helpers.length} helpers`}),jsx(Summary,{helpers})]}),jsx("span",{className:"cs-b-hp-time",children:elapsedWords(groupElapsed(helpers,now))}),jsx("span",{className:"cs-b-hp-c\
 hev",children:jsx(Codicon,{name:open?"chevron-up":"chevron-down",size:12})})]},"head"),...open?rows:[]]})}function HelperNotice({notice,at,stored:stored3}){const many=notice.count>1;const title=`${many?"Helpers finished":"Helper finished"}${notice.title?`: ${notice.title}`:""}`;return jsx("div",{className:"\
-cs-b-hp-group cs-b-hp-notice",children:jsx(HelperRow,{card:false,helper:{status:notice.outcome,title,tail:[]},line:notice.line??"",now:0,onOpen:notice.helper&&stored3?()=>openHelperPanel(stored3,notice.
-helper):null,time:timeOfDay(at),title})})}function HelperWaiting({helpers,stored:stored3}){const[stopping,setStopping]=useState(false);const ids=helpers.map(helper=>helper.id).filter(Boolean);const stop=async()=>{setStopping(true);try{await stopHelpers(
+cs-b-hp-group cs-b-hp-notice",children:jsx(HelperRow,{card:false,helper:{model:notice.helper?.model??null,status:notice.outcome,title,tail:[]},line:notice.line??"",now:0,onOpen:notice.helper&&stored3?
+()=>openHelperPanel(stored3,notice.helper):null,time:timeOfDay(at),title})})}function HelperWaiting({helpers,stored:stored3}){const[stopping,setStopping]=useState(false);const ids=helpers.map(helper=>helper.id).filter(Boolean);const stop=async()=>{setStopping(true);try{await stopHelpers(
 stored3,ids)}finally{setStopping(false)}};return jsxs("div",{className:"cs-b-hp-wait",children:[jsx("i",{className:"cs-b-spin"}),jsx("span",{children:`Waiting on ${helpers.length} ${helpers.length===1?
 "helper":"helpers"}`}),ids.length?jsx(Button,{disabled:stopping,onClick:()=>void stop(),size:"sm",variant:"outline",children:"Stop"}):null]})}var SUGGESTED=/\s*\((recommended|suggested)\)\s*$/i;function BuildQuestions({stored:stored3,item}){const payload=item.payload??{};const questions=Array.isArray(payload.questions)&&payload.questions.length?
 payload.questions:[{qid:"q0",question:payload.question??"",choices:payload.choices??[]}];const[answers,setAnswers]=useState({});const[own,setOwn]=useState({});const[sending,setSending]=useState(false);
@@ -2222,8 +2227,8 @@ updating,onPick:setDraftPick,options:draftOptions,pick:draftPick}):shownStored?j
 retro is updating. You can send again in a moment.":startingGame?"Starting the conversation…":shownChat?.busy?`Reply to ${AGENT}…`:`Tell ${AGENT} what to change in ${title}…`,status:shownChat?jsx(
 BuildStatus,{chat:{...shownChat,stored:shownStored},onStop:()=>void stopBuildChat(shownStored)}):null,ask:openPrompt&&shownStored?jsx(BuildPromptCard,{item:openPrompt,stored:shownStored},openPrompt.requestId??
 "prompt"):null,stored:shownStored},`composer:${composerKey}`)]});if(!playerReady)return jsx(Working,{quiet:true});const panel=selected!=="new"&&shownChat&&helperPanel?.stored===shownStored?jsx(HelperPanel,
-{chat:shownChat,onWidth:setHelperWidth,picked:helperPanel,stored:shownStored},`helper:${shownStored}:${helperPanel.key}`):null;return jsx(AssetGame.Provider,{value:rootOf(game,shownChat?.items??[]),children:jsxs(
-"div",{className:"cs-b","data-helper":panel?"true":void 0,style:panel?widthStyle(helperWidth):void 0,children:[main,panel]})})}var ONBOARDING_CSS=`
+{chat:shownChat,onWidth:setHelperWidth,picked:helperPanel,stored:shownStored,width:helperWidth},`helper:${shownStored}:${helperPanel.key}`):null;return jsx(AssetGame.Provider,{value:rootOf(game,shownChat?.
+items??[]),children:jsxs("div",{className:"cs-b","data-helper":panel?"true":void 0,style:panel?widthStyle(helperWidth):void 0,children:[main,panel]})})}var ONBOARDING_CSS=`
 /* first-run onboarding: welcome, what gets downloaded / installing, Chromatic?, first game */
 .cs-onb { display: flex; flex: 1; flex-direction: column; justify-content: center; min-height: min(78vh, 900px); }
 .cs-onb[data-screen='install'] { justify-content: flex-start; padding-top: clamp(8px, 2cqi, 32px); }
