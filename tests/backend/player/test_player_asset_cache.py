@@ -6,7 +6,7 @@ import unittest
 from unittest import mock
 
 from backend.library import game_id
-from backend.player import frame, skins
+from backend.player import assets, frame, skins
 from backend.player.server import PlayerServer
 from tests.backend.player.http_client import fetch
 from tests.backend.player.test_player_server import PNG, make_export
@@ -83,6 +83,34 @@ class PlayerAssetCache(unittest.TestCase):
             self.assertIn(f'src="{rel}"', html)
             self.cached(self.base + rel, "private, no-cache")
         self.assertEqual(fetch(self.base + "js/binjgb.js?hermretro_asset_sha256=1")[0], 404)
+
+    def test_repeated_and_over_budget_export_references_do_not_repeat_file_reads(self):
+        folder = self.web / "js"
+        (folder / "one.js").write_bytes(b"one")
+        (folder / "two.js").write_bytes(b"two")
+        first = '<script src="js/one.js"></script>'
+        second = '<script src="js/two.js"></script>'
+        with (
+            mock.patch.object(assets, "MAX_ASSET_BYTES", 3),
+            mock.patch.object(assets, "read_asset", wraps=assets.read_asset) as read,
+        ):
+            html = assets.version_web_assets(first + first + second, self.web)
+        self.assertEqual(read.call_count, 1)
+        self.assertEqual(html.count(assets.digest(b"one")), 2)
+        self.assertTrue(html.endswith(second))
+
+    def test_annotation_snapshot_skips_links_including_the_fallback_colors(self):
+        modules = self.home.base / "annotation-fixture"
+        modules.mkdir()
+        target = self.home.base / "unrelated"
+        target.write_bytes(b"not part of the module graph")
+        (modules / "view.js").symlink_to(target)
+        (modules / "device-colors.js").symlink_to(target)
+        (modules / "bridge.js").write_bytes(b"export {}")
+        with mock.patch.object(skins, "rail_entries", return_value=[]):
+            colors = frame.device_colors(modules / "device-colors.js")
+            self.assertIsNone(colors)
+        self.assertEqual(assets.annotation_snapshot(modules, colors)[1], {"bridge.js": b"export {}"})
 
     def test_a_new_annotation_module_gets_a_new_graph_url(self):
         modules = self.home.base / "annotations"

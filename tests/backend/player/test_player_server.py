@@ -154,9 +154,9 @@ class PlayerServer(unittest.TestCase):
         context = json.loads(re.search(r'id="codex-web-annotations-context">(.*?)</script>', html).group(1))
         return html, context
 
-    def assert_common_headers(self, headers):
+    def assert_common_headers(self, headers, cache="no-store"):
         self.assertEqual(headers["Access-Control-Allow-Origin"], "*")
-        self.assertEqual(headers["Cache-Control"], "no-store")
+        self.assertEqual(headers["Cache-Control"], cache)
         self.assertEqual(headers["X-Content-Type-Options"], "nosniff")
 
     def test_frame_page_has_shim_first_bootstrap_before_script_and_bridge_last(self):
@@ -223,7 +223,7 @@ class PlayerServer(unittest.TestCase):
     def test_engine_modules_wasm_and_device_art(self):
         status, headers, body = fetch(self.url("codex-annotations/bridge.js"))
         self.assertEqual((status, headers["Content-Type"]), (200, "text/javascript; charset=utf-8"))
-        self.assertEqual(headers["Cache-Control"], "private, no-cache")
+        self.assert_common_headers(headers, cache="private, no-cache")
         status, _headers, body = fetch(self.url("codex-annotations/view.js"))
         self.assertEqual((status, body), (200, (frame.annotations_dir() / "view.js").read_bytes()), "the engine's own")
         status, _headers, body = fetch(self.url("codex-annotations/device-colors.js"))
@@ -247,7 +247,7 @@ class PlayerServer(unittest.TestCase):
         self.assertEqual(fetch(self.url("codex-annotations/chromatic-no-such-skin.webp"))[0], 404)
         status, headers, body = fetch(self.url("js/binjgb.wasm"))
         self.assertEqual((status, headers["Content-Type"]), (200, "application/wasm"))
-        self.assertEqual(headers["Cache-Control"], "private, no-cache")
+        self.assert_common_headers(headers, cache="private, no-cache")
         wasm_sha = hashlib.sha256(body).hexdigest()
         self.assertEqual(fetch(self.url(f"codex-annotations/binjgb-{wasm_sha}.wasm"))[0], 200)
         self.assertEqual(fetch(self.url(f"codex-annotations/binjgb-{'0' * 64}.wasm"))[0], 404)

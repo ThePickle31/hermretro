@@ -10,7 +10,7 @@ from pathlib import Path
 from .. import library
 from ..system import paths
 from . import skins
-from .assets import version_web_assets
+from .assets import annotation_bytes, version_web_assets
 
 ANNOTATION_MOUNT = "codex-annotations"
 COLOR_KEY = "codex-gb-studio:device-color:v1"
@@ -39,13 +39,13 @@ def annotations_dir() -> Path:
     return paths.ENGINE_ROOT / "src" / "web-annotations"
 
 
-def device_colors(source: Path) -> bytes:
+def device_colors(source: Path) -> bytes | None:
     """The engine's ``device-colors.js``, the finishes its player view lists, with the plugin's skins
     (``player/skins/``) in their place, in their order, and no rail places of the engine's own. Without skins, the
     engine's own module."""
     entries = skins.rail_entries()
     if not entries:
-        return source.read_bytes()
+        return annotation_bytes(source)
     return f"export const DEVICE_COLORS = [\n{entries}];\nexport const DEVICE_RAIL_ORDER = {{}};\n".encode()
 
 

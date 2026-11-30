@@ -469,7 +469,8 @@ class _Handler(BaseHTTPRequestHandler):
             if not source.is_file():
                 return self._text(404, "Not found.")
             if name == "device-colors.js":
-                return self._asset(device_colors(source), mime)
+                body = device_colors(source)
+                return self._asset(body, mime) if body is not None else self._text(404, "Not found.")
             return self._asset_file(source)
         return self._text(404, "Not found.")
 
