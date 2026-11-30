@@ -10,7 +10,7 @@ import { BUILD_CHATS, BUILD_EVENTS, buildRuntime, patchChat } from './store.js'
 // per frame, not one per token. Anything that is not text is applied at once with what is queued.
 const queuedEvents = new Map()
 let queuedFlush = null
-const STREAM_EVENTS = new Set(['message.delta', 'reasoning.delta', 'thinking.delta', 'tool.progress'])
+const STREAM_EVENTS = new Set(['message.delta', 'reasoning.delta', 'thinking.delta', 'tool.progress', 'subagent.tool', 'subagent.thinking', 'subagent.progress'])
 
 function flushChatEvents() {
   queuedFlush = null

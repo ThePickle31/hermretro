@@ -1,4 +1,5 @@
 // Gateway events folded into a conversation.
+import { HELPER_EVENTS, HELPER_NOTICE_KIND, helperNotice, isHelperNotice, reduceHelpers } from './helpers.js'
 import { reportOf } from './report.js'
 import { stepArgs, stepInfo, toolFailed, withInfo } from './steps.js'
 import { unwrapCalls } from './tool-results.js'
@@ -90,6 +91,14 @@ export function lostTurns(pending) {
     : []
 }
 
+/** Messages Hermes holds for later (behind a running or lost turn): they wait under the conversation. A helper's
+ *  completion is not one of them: it shows when its turn starts. */
+export function queuedTurns(pending, at) {
+  return (Array.isArray(pending) ? pending : [])
+    .filter(row => row?.status === 'queued' && typeof row.text === 'string' && row.text && !isHelperNotice(row))
+    .map(row => ({ kind: 'user', text: row.text, at }))
+}
+
 /** One gateway event into the conversation it belongs to. Pure (apart from the clock), so the tests can
  *  drive it. */
 export function reduceChat(chat, event) {
@@ -119,13 +128,28 @@ export function reduceChat(chat, event) {
     return chat
   }
 
+  if (HELPER_EVENTS.includes(event.type)) {
+    const helpers = reduceHelpers(chat.helpers, event, now)
+
+    return helpers === chat.helpers ? chat : { ...chat, helpers }
+  }
+
   switch (event.type) {
     case 'message.start': {
-      // A queued message's turn starts: it joins the conversation.
-      const [next, ...rest] = !chat.busy || lastItem(chat)?.kind === 'end' ? (chat.queued ?? []) : []
+      const idle = !chat.busy || lastItem(chat)?.kind === 'end'
 
-      if (next) {
-        chat = { ...sealText(chat), items: [...sealText(chat).items, { ...next, at: now }], queued: rest }
+      // Helpers finished: the gateway's completion opens the turn (never a message of the user's, queued or not).
+      if (payload.display_kind === HELPER_NOTICE_KIND) {
+        const notice = helperNotice(payload)
+
+        chat = { ...sealText(chat), items: [...sealText(chat).items, { kind: 'user', text: notice.title, at: now, notice }] }
+      } else {
+        // A queued message's turn starts: it joins the conversation.
+        const [next, ...rest] = idle ? (chat.queued ?? []) : []
+
+        if (next) {
+          chat = { ...sealText(chat), items: [...sealText(chat).items, { ...next, at: now }], queued: rest }
+        }
       }
 
       return {

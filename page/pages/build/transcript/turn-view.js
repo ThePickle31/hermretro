@@ -10,11 +10,20 @@ import { spanWords } from '#shared/ui/time.js'
 import { playableSha } from '#app/player/stage.js'
 import { BuildCard, buildCardArt, NextSteps } from './build-card.js'
 import { FrameReplay } from './frame-replay.js'
+import { HelperGroup } from './helpers/helper-group.js'
+import { withoutHelperSteps } from './helpers/helper-groups.js'
+import { HelperNotice } from './helpers/helper-notice.js'
+import { HelperWaiting } from './helpers/helper-waiting.js'
 import { AgentText, replyAssets } from './reply.js'
 import { turnParts } from './turns.js'
 import { Worked } from './worked.js'
 
-function UserMessage({ user }) {
+function UserMessage({ user, notice = null, stored }) {
+  // Helpers finished: the gateway's message, not the user's.
+  if (user.notice) {
+    return jsx(HelperNotice, { at: user.at, notice: notice ?? user.notice, stored })
+  }
+
   return jsxs('div', {
     className: 'cs-b-user',
     children: [
@@ -26,8 +35,12 @@ function UserMessage({ user }) {
   })
 }
 
-function TurnBody({ turn, live, turnStartedAt = null, previousModel = null, chatBusy, latestBuild, build = null, game, root, ctx, stored, playerOpen, onPlay, onClosePlayer, onOpenAsset, onSend, isLast }) {
-  const parts = turnParts(turn, root)
+function TurnBody({ turn, live, turnStartedAt = null, previousModel = null, chatBusy, latestBuild, build = null, game, root, ctx, stored, playerOpen, onPlay, onClosePlayer, onOpenAsset, onSend, isLast, helpers = null }) {
+  // A spawn whose helpers show as a group is not a step as well.
+  const groups = helpers?.groups ?? []
+  const parts = withoutHelperSteps(turnParts(turn, root), groups)
+  // The agent waits on its helpers (its spawn still runs, or its turn is over): say so, with Stop.
+  const waitingOn = groups.filter(group => group.stepRunning || !live).flatMap(group => group.helpers.filter(helper => helper.status === 'working'))
   const user = turn.user
   const end = parts.end
   const agentAt = end?.at ?? null
@@ -120,7 +133,7 @@ function TurnBody({ turn, live, turnStartedAt = null, previousModel = null, chat
   return jsxs('div', {
     className: 'cs-b-turn-body',
     children: [
-      user ? jsx(UserMessage, { user }) : null,
+      user ? jsx(UserMessage, { notice: helpers?.notice, stored, user }) : null,
       ...turn.items.filter(item => item.kind === 'user' && item.followup).map((item, index) =>
         jsx(UserMessage, { user: item }, item.submission ?? `followup${index}`)
       ),
@@ -137,6 +150,8 @@ function TurnBody({ turn, live, turnStartedAt = null, previousModel = null, chat
               showWorked
                 ? jsx(Worked, { endedAt: end?.at ?? null, live, onOpenAsset: openAsset, parts, root, startedAt: live ? (turnStartedAt ?? startedAt ?? Date.now()) : startedAt, status: end?.status ?? null }, 'worked')
                 : null,
+              ...groups.map(group => jsx(HelperGroup, { group, stored }, `h:${group.key}`)),
+              waitingOn.length ? jsx(HelperWaiting, { helpers: waitingOn, stored }, 'waiting') : null,
               card,
               inlinePlaying || (!carded && !primary) ? play : null,
               ...parts.errors.map((item, index) =>
@@ -251,6 +266,7 @@ export const TurnMemo = memo(
     previous.playerOpen === next.playerOpen &&
     previous.root === next.root &&
     previous.stored === next.stored &&
+    previous.helpers === next.helpers &&
     (!next.latestBuild || previous.game === next.game) &&
     previous.onOpenAsset === next.onOpenAsset
 )

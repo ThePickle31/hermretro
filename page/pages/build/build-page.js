@@ -8,8 +8,9 @@ import {
   sendBuildChat,
   stopBuildChat
 } from './chat/actions.js'
-import { BUILD_CHATS, BUILD_STARTING, BUILD_VIEWING, chatRequest, patchChat } from './chat/store.js'
+import { BUILD_CHATS, BUILD_HELPER_PANEL, BUILD_STARTING, BUILD_VIEWING, chatRequest, patchChat } from './chat/store.js'
 import { BuildComposer } from './composer/composer.js'
+import { HelperPanel } from './helper-panel.js'
 import { ChatModelPicker, DraftModelPicker, useDraftPick } from './composer/model-picker.js'
 import { InlinePlayer } from './player/inline-player.js'
 import { PlayCard } from './player/play-card.js'
@@ -37,6 +38,7 @@ import { useBuildSelection, useMissingBuildGame } from './selection.js'
 /** `updating`: hermretro is being updated: nothing new is sent until it is done (the update reloads the plugin). */
 export function BuildPage({ ctx, games, selection, onSelect, pendingGames, localPending, changePending, loaded, libraryError, unavailable, onLibraryChanged, playerVisit, updating = false }) {
   const chats = useValue(BUILD_CHATS)
+  const helperPanel = useValue(BUILD_HELPER_PANEL)
   const startingGames = useValue(BUILD_STARTING)
   // Bindings made this visit, until the library answers with them (and the only record on an older backend).
   // released: game id → the stored id it let go of with Stop editing, until the library stops listing it.
@@ -545,6 +547,10 @@ export function BuildPage({ ctx, games, selection, onSelect, pendingGames, local
         })
 
   if (!playerReady) return jsx(Working, { quiet: true })
+  // A helper's own chat opens beside this conversation's (always two children, so opening it keeps the chat mounted).
+  const panel = selected !== 'new' && shownChat && helperPanel?.stored === shownStored
+    ? jsx(HelperPanel, { chat: shownChat, helperKey: helperPanel.key, stored: shownStored }, 'helper')
+    : null
   // The game whose images this page shows (the backend answers no other game's).
-  return jsx(AssetGame.Provider, { value: rootOf(game, shownChat?.items ?? []), children: jsx('div', { className: 'cs-b', children: main }) })
+  return jsx(AssetGame.Provider, { value: rootOf(game, shownChat?.items ?? []), children: jsxs('div', { className: 'cs-b', 'data-helper': panel ? 'true' : undefined, children: [main, panel] }) })
 }

@@ -1,5 +1,6 @@
 // A stored session's messages as conversation items.
 import { ROM_BUILD_TOOL } from '#app/tools.js'
+import { helperNotice, isHelperNotice } from './helpers.js'
 import { reportOf } from './report.js'
 import { stepArgs, stepInfo, toolFailed } from './steps.js'
 import { toolResultObject, unwrapCalls } from './tool-results.js'
@@ -80,6 +81,15 @@ export function historyItems(messages, running = false) {
 
     if (message.role === 'user') {
       if (!text.trim()) {
+        continue
+      }
+
+      // Helpers finished: the gateway's completion message, never a bubble of the user's.
+      if (isHelperNotice({ ...message, text })) {
+        const notice = helperNotice(message, text)
+
+        closeTurn()
+        items.push({ kind: 'user', text: notice.title, at, notice })
         continue
       }
 

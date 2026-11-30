@@ -21,6 +21,7 @@ import { AGENT } from '#app/ids.js'
 import { playableSha } from '#app/player/stage.js'
 import { AssetGame } from '#pages/build/assets/cache.js'
 import { sendAssetChange } from '#pages/build/assets/changes.js'
+import { helperGroups } from './helpers/helper-groups.js'
 import { TurnMemo } from './turn-view.js'
 import { buildHistory, deriveTurns, turnBuilt } from './turns.js'
 
@@ -45,6 +46,21 @@ export function Transcript({ ctx, chat, stored, game, playerOpen, onPlay, onClos
 
     return byIndex
   }, [turns])
+  // Each turn's helpers, the same object while they are unchanged so other turns do not re-render.
+  const helperCache = useRef(new Map())
+  const helpers = useMemo(() => {
+    const byTurn = new Map()
+
+    for (const [key, bundle] of helperGroups(turns, chat?.helpers)) {
+      const sig = JSON.stringify(bundle)
+      const known = helperCache.current.get(key)
+
+      helperCache.current.set(key, known && known.sig === sig ? known : { sig, bundle })
+      byTurn.set(key, helperCache.current.get(key).bundle)
+    }
+
+    return byTurn
+  }, [turns, chat?.helpers])
   const root = useContext(AssetGame)
   const scroller = useRef(null)
   const stuck = useRef(true)
@@ -263,6 +279,7 @@ export function Transcript({ ctx, chat, stored, game, playerOpen, onPlay, onClos
                   game: index === latestBuild ? game : null,
                   isLast: index === lastIndex,
                   expanded: openBuilds.has(turn.key),
+                  helpers: helpers.get(turn.key) ?? null,
                   onToggleBuild: toggleBuild,
                   latestBuild: index === latestBuild,
                   live: busy && index === lastIndex,
