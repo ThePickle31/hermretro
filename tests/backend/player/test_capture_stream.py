@@ -266,21 +266,32 @@ class CaptureStreamTest(unittest.TestCase):
         self.assert_no_stage()
 
     def test_logs_reset_reclaims_abandoned_demo_copy_and_its_receipt(self):
-        folder = captures.captures_dir(captures.demo_captures_root(), captures.DEMO_ID)
-        folder.mkdir(parents=True)
-        with (
-            capture_lock.capture_changes(),
-            capture_staging.open_directory(folder) as capture_dir,
-            capture_staging.runtime_directory() as records,
-            mock.patch.object(capture_staging, "_clear"),
-            capture_staging.stage_directory(capture_dir, capture_staging.COPY_STAGE_PREFIX, records=records) as local,
-            capture_staging.new_file(local, "media", "wb") as stream,
-        ):
-            stream.write(b"abandoned")
-        self.assertEqual(len(list(self.home.runtime.glob(".capture-copy-*"))), 1)
-        self.assertTrue(reset.clear("logs", self.home.data, [])["ok"])
-        self.assertFalse(folder.exists())
-        self.assert_no_stage()
+        library = captures.demo_captures_root()
+        library.parent.mkdir(parents=True, exist_ok=True)
+        alias = self.home.base / "library-parent"
+        alias.symlink_to(library.parent, target_is_directory=True)
+        folder = captures.captures_dir(library, captures.DEMO_ID)
+        for configured in (library, alias / library.name):
+            with (
+                self.subTest(library=configured),
+                mock.patch.dict(os.environ, {"HERMRETRO_LIBRARY_DIR": str(configured)}),
+            ):
+                folder.mkdir(parents=True)
+                with (
+                    capture_lock.capture_changes(),
+                    capture_staging.open_directory(folder) as capture_dir,
+                    capture_staging.runtime_directory() as records,
+                    mock.patch.object(capture_staging, "_clear"),
+                    capture_staging.stage_directory(
+                        capture_dir, capture_staging.COPY_STAGE_PREFIX, records=records
+                    ) as local,
+                    capture_staging.new_file(local, "media", "wb") as stream,
+                ):
+                    stream.write(b"abandoned")
+                self.assertEqual(len(list(self.home.runtime.glob(".capture-copy-*"))), 1)
+                self.assertTrue(reset.clear("logs", self.home.data, [])["ok"])
+                self.assertFalse(folder.exists())
+                self.assert_no_stage()
 
     def test_short_body_closes_and_cleans_the_stage(self):
         sock = self.begin(len(PARTS) + 10 + len(END))

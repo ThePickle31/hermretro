@@ -1,5 +1,6 @@
 """The factory reset's backend half: each part deletes only what it names, and the RPC stops the broker first."""
 
+import errno
 import json
 import os
 import sqlite3
@@ -184,6 +185,32 @@ class Reset(unittest.TestCase):
         self.assertTrue((self.elsewhere / "captures" / "clip.webm").is_file())
         self.assertTrue((self.run_dir / "broker.token").is_file())
         self.assertTrue((self.frog / "frog.gbsproj").is_file())
+
+    def test_copy_cleanup_failure_reports_the_partial_logs_reset(self):
+        recording = write(self.places.home / "library" / CAPTURES_DEMO, 4)
+        destination = recording.parent
+        expected = reset.plan(self.data)["parts"]["logs"]["bytes"] - recording.stat().st_size
+        remove = reset._remove
+
+        def cancel(place):
+            if place == destination:
+                raise OSError(errno.EROFS, "Read-only filesystem")
+
+        def remove_writable(place):
+            if place != destination:
+                remove(place)
+
+        with (
+            mock.patch.object(reset, "cancel_copies", side_effect=cancel),
+            mock.patch.object(reset, "_remove", side_effect=remove_writable),
+        ):
+            answer = reset.clear("logs", self.data, [])
+        self.assertEqual(
+            (answer["code"], answer["partly"], answer["removed_bytes"]), ("PARTLY_REMOVED", True, expected)
+        )
+        self.assertTrue(recording.is_file())
+        self.assertFalse((self.run_dir / "trace.jsonl").exists())
+        self.assertFalse((self.frog / "captures").exists())
 
     def _chats(self, rows):
         self.studio.mkdir()

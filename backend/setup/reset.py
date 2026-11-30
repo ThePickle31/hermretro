@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import os
 import sqlite3
-from contextlib import closing
+from contextlib import closing, suppress
 from pathlib import Path
 
 from ..hermes import api as hermes_api
@@ -109,8 +109,11 @@ def _log_files() -> list[Path]:
 
 
 def _capture_folders(data: Path) -> list[Path]:
-    # The library's captures/ holds the demo cartridge's (player.demo_captures_root), and only that folder is ours.
-    demo = [folder / DEMO_ID for folder in _in_library(CAPTURES) if _real_folder(folder)]
+    # Resolve the configured library's parent the same way the demo capture writer does.
+    library = paths.library_dir()
+    library = library.parent.resolve() / library.name
+    captures = library / CAPTURES
+    demo = [captures / DEMO_ID] if _real_folder(library) and _real_folder(captures) else []
     return [data / "frames", *demo, *(root / CAPTURES for root in _own_games())]
 
 
@@ -359,10 +362,12 @@ def _clear_stages(part: str, data: Path) -> dict:
     for stage in stages:
         before = _bytes(*stage)
         for place in stage:
-            if part == "logs":
-                cancel_copies(place)
-            elif part == "games" and stage is stages[0]:
-                cancel_copies(place / CAPTURES)
+            # Keep going if a copy cannot be cancelled. Removal below accounts for what remains.
+            with suppress(OSError):
+                if part == "logs":
+                    cancel_copies(place)
+                elif part == "games" and stage is stages[0]:
+                    cancel_copies(place / CAPTURES)
             _remove(place)
         # A file the system refused to delete (read-only, in use) is said, never counted as gone.
         left = [place for place in stage if place.exists() or place.is_symlink()]
