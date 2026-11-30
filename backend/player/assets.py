@@ -27,14 +27,17 @@ def read_asset(path: Path, limit: int | None = None) -> bytes | None:
     """Read the same bytes that will be validated and sent, with a bound on per-request memory."""
     # O_NONBLOCK lets a FIFO be identified and refused before the reader waits for a writer.
     fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
-    with os.fdopen(fd, "rb") as stream:
+    try:
         info = os.fstat(fd)
         if not stat.S_ISREG(info.st_mode):
             raise OSError("Player asset is not a regular file")
         size = info.st_size
         if size > (MAX_ASSET_BYTES if limit is None else limit):
             return None
-        body = stream.read(size + 1)
+        with os.fdopen(fd, "rb", closefd=False) as stream:
+            body = stream.read(size + 1)
+    finally:
+        os.close(fd)
     return body if len(body) == size else None
 
 

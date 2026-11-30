@@ -14,11 +14,6 @@ from .assets import annotation_bytes, version_web_assets
 
 ANNOTATION_MOUNT = "codex-annotations"
 COLOR_KEY = "codex-gb-studio:device-color:v1"
-RUNTIME_READY = (
-    '<script>if(typeof Emulator!=="undefined" && typeof emulator!=="undefined")'
-    'dispatchEvent(new CustomEvent("hermretro-player-runtime",{detail:{Emulator,currentPlayer:()=>emulator,'
-    'context:Audio.ctx}}));</script>\n'
-)
 
 # The built-in demo cartridge: GB Studio's own browser player bundled in ``player/web`` plus
 # ModRetro's ``hello-color`` example ROM, read from the bundled engine. It needs no project, so the
@@ -74,8 +69,11 @@ def _frame_shim(source: Path, inode: int, size: int, changed: int, modified: int
 
 
 def engine_bootstrap(runtime_sha256: str, annotation_path: str) -> str:
-    """Adapt the engine's own bootstrap (``prepareAnnotations``): binjgb gets
-    its verified wasm bytes, the runtime hash and the input owner before ``script.js`` starts it."""
+    """Adapt the engine's bootstrap (``prepareAnnotations``) for verified WASM and the input owner.
+
+    The vendor calls Binjgb while declaring its lexical bindings. At the end of that script's turn, hand
+    the bindings to the visibility shim before the ROM loader can read Emulator.start.
+    """
     runtime_name = f"binjgb-{runtime_sha256}.wasm"
     return (
         "<script>(function(){const expected="
@@ -85,10 +83,14 @@ def engine_bootstrap(runtime_sha256: str, annotation_path: str) -> str:
         + ").then(async response=>{if(!response.ok)throw new Error(\"The game runtime is unavailable.\");const bytes=new "
         "Uint8Array(await response.arrayBuffer());const hash=Array.from(new Uint8Array(await crypto.subtle.digest(\"SHA-256\","
         "bytes)),v=>v.toString(16).padStart(2,\"0\")).join(\"\");if(hash!==expected)throw new Error(\"The game runtime "
-        "changed.\");return bytes;});Binjgb=options=>Promise.all([bytes,import("
+        "changed.\");return bytes;});let playbackBound=false;"
+        "Binjgb=options=>{if(!playbackBound)queueMicrotask(()=>{"
+        'if(!playbackBound && typeof Emulator!=="undefined" && typeof emulator!=="undefined"){playbackBound=true;'
+        'dispatchEvent(new CustomEvent("hermretro-player-runtime",{detail:{Emulator,currentPlayer:()=>emulator,'
+        "context:Audio.ctx}}));}});return Promise.all([bytes,import("
         + json.dumps(f"./{annotation_path}/input-owner.js")
         + ")]).then(([wasmBinary,input])=>factory({...options,wasmBinary}).then(module=>{module.codexRuntimeSha256=expected;"
-        "input.installInputOwner(module);return module;}));})();</script>\n"
+        "input.installInputOwner(module);return module;}));};})();</script>\n"
     )
 
 
@@ -218,13 +220,7 @@ def frame_document(build: dict, capture_generation: str, annotation_path: str) -
     )
     if not player:
         raise PlayerError("This web build does not use the official GB Studio browser player.")
-    html = (
-        html[: player.start()]
-        + engine_bootstrap(build["runtimeSha256"], annotation_path)
-        + player[0]
-        + RUNTIME_READY
-        + html[player.end() :]
-    )
+    html = html[: player.start()] + engine_bootstrap(build["runtimeSha256"], annotation_path) + html[player.start() :]
     shim = "<script>" + frame_shim() + "</script>\n"
     head = re.search(r"<head\b[^>]*>", html, re.I)
     html = html[: head.end()] + "\n" + shim + html[head.end() :] if head else shim + html

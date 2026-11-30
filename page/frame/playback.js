@@ -63,7 +63,7 @@ export function installPlaybackHold() {
   }
 
   addEventListener(RUNTIME_READY, ({ detail }) => {
-    // This event comes from the classic script after the vendor script declares its lexical bindings.
+    // The vendor script has declared its lexical bindings and the ROM loader has not started playback.
     const { Emulator, currentPlayer, context } = detail
     const start = Emulator.start
 

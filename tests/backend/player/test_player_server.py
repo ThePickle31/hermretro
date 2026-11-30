@@ -174,7 +174,7 @@ class PlayerServer(unittest.TestCase):
         self.assertLess(html.index('src="js/binjgb.js"'), boot)
         script = html.index('src="js/script.js?hermretro_asset_sha256=')
         self.assertLess(boot, script)
-        self.assertLess(script, html.index('new CustomEvent("hermretro-player-runtime"'))
+        self.assertLess(html.index('new CustomEvent("hermretro-player-runtime"'), script)
         self.assertIn(f"./codex-annotations/binjgb-{context['runtimeSha256']}.wasm", html)
         bridge = re.search(r'src="\./codex-annotations/v-[a-f0-9]{64}/bridge\.js"', html)
         self.assertLess(bridge.start(), html.rindex("</body>"))

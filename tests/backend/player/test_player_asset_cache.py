@@ -84,6 +84,18 @@ class PlayerAssetCache(unittest.TestCase):
             self.cached(self.base + rel, "private, no-cache")
         self.assertEqual(fetch(self.base + "js/binjgb.js?hermretro_asset_sha256=1")[0], 404)
 
+    def test_deferred_player_queues_its_playback_hook_when_the_vendor_calls_binjgb(self):
+        index = self.web / "index.html"
+        html = index.read_text().replace('src="js/script.js"', 'defer src="js/script.js?v=custom"')
+        index.write_text(html)
+        html = self.document(self.base)
+        startup = html.index("Binjgb=options=>{if(!playbackBound)queueMicrotask")
+        handoff = html.index('new CustomEvent("hermretro-player-runtime"')
+        runtime = html.index("return Promise.all", startup)
+        self.assertLess(startup, handoff)
+        self.assertLess(handoff, runtime)
+        self.assertLess(runtime, html.index('<script defer src="js/script.js?v=custom">'))
+
     def test_repeated_and_over_budget_export_references_do_not_repeat_file_reads(self):
         folder = self.web / "js"
         (folder / "one.js").write_bytes(b"one")
@@ -106,11 +118,23 @@ class PlayerAssetCache(unittest.TestCase):
         target.write_bytes(b"not part of the module graph")
         (modules / "view.js").symlink_to(target)
         (modules / "device-colors.js").symlink_to(target)
+        (modules / "other.js").mkdir()
         (modules / "bridge.js").write_bytes(b"export {}")
         with mock.patch.object(skins, "rail_entries", return_value=[]):
             colors = frame.device_colors(modules / "device-colors.js")
             self.assertIsNone(colors)
         self.assertEqual(assets.annotation_snapshot(modules, colors)[1], {"bridge.js": b"export {}"})
+
+    def test_annotation_read_closes_descriptor_when_the_stream_cannot_open(self):
+        path = self.web / "js/script.js"
+        with (
+            mock.patch.object(assets.os, "open", return_value=5),
+            mock.patch.object(assets.os, "fstat", return_value=path.stat()),
+            mock.patch.object(assets.os, "fdopen", side_effect=OSError),
+            mock.patch.object(assets.os, "close") as close,
+        ):
+            self.assertIsNone(assets.annotation_bytes(path))
+        close.assert_called_once_with(5)
 
     def test_a_new_annotation_module_gets_a_new_graph_url(self):
         modules = self.home.base / "annotations"

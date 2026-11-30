@@ -98,11 +98,19 @@ export function usePlayerBridge({ ctx, frameRef, visible, onAnnotate = null, sco
     held.current.clear()
   }, [])
 
-  useEffect(() => {
+  const resetFrame = useCallback(() => {
     setState(IDLE)
     setMarks([])
     held.current.clear()
-  }, [frameKey])
+
+    for (const resolve of replies.current.values()) {
+      resolve()
+    }
+
+    replies.current.clear()
+  }, [])
+
+  useEffect(resetFrame, [frameKey, resetFrame])
 
   useEffect(() => {
     if (!scopeRef) {
@@ -132,7 +140,7 @@ export function usePlayerBridge({ ctx, frameRef, visible, onAnnotate = null, sco
       new Promise(resolve => {
         const id = ++sequence.current
 
-        replies.current.set(id, resolve)
+        replies.current.set(id, (value = fallback) => resolve(value))
         send(type, { id })
         ctx.setTimeout(() => {
           if (replies.current.has(id)) {
@@ -155,7 +163,10 @@ export function usePlayerBridge({ ctx, frameRef, visible, onAnnotate = null, sco
     }
 
     const handlers = {
-      [FROM_FRAME.LISTENING]: syncVisibility,
+      [FROM_FRAME.LISTENING]: () => {
+        resetFrame()
+        syncVisibility()
+      },
       [FROM_FRAME.FOCUS]: data => setFocused(Boolean(data.value)),
       [FROM_FRAME.SNAP]: data => answer(data.id, cleanImage(data.url)),
       [FROM_FRAME.STATE]: data => {

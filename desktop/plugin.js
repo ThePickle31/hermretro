@@ -5,8 +5,8 @@
  * Embeds provider logos (page/shared/art/providers/): each belongs to its company, is used only to name its
  * provider and is not covered by the MIT licence; its source is beside it in page/shared/art/providers/index.js.
  * build: esbuild 0.28.2
- * sources: sha256 1364152f5208a7a589df2bc481ffa973446fd44fbb42aa217b8e541f74147579
- * body: sha256 22e7e08710e38434adef631df8209fb077649fbbcaa5ab3010491ccaf657ec27
+ * sources: sha256 b5267ea21a7f59f0b64112a656946f2e1bb9376ff77ec8274f1794874fb69df0
+ * body: sha256 ecf3ef8e4570ba43fbb8c1228b5b852623618b929a8d7eb9ed9cf5aa2f8e9b1f
  */
 import{atom,Button,Codicon,CopyButton,Dialog,DialogContent,DialogFooter,DialogHeader,DialogTitle,host,Input,ListRow,MessageTextContent,PALETTE_AREA,randomUuid,ROUTES_AREA,SandboxedFrame,ScrollArea,SegmentedControl,
 SIDEBAR_NAV_AREA,Tip,useQuery,useQueryClient,useTheme,useValue}from"@hermes/plugin-sdk";import{createContext,memo,useCallback,useContext,useEffect,useId,useLayoutEffect,useMemo,useRef,useState}from"react";
@@ -1092,11 +1092,12 @@ const[focused,setFocused]=useState(false);const[state,setState]=useState(IDLE);c
 !scopeRef);const held=useRef(new Map);latest.current={onAnnotate,visible};const post=useCallback(message=>{try{frameRef.current?.contentWindow?.postMessage(message,"*")}catch{}},[]);const send=useCallback(
 (type,payload={})=>post({cs:TO_FRAME,...payload,type}),[]);const syncVisibility=useCallback(()=>send(latest.current.visible?CMD.RELEASE:CMD.HOLD),[]);const painted=useRef("");const paint=useCallback(changedOnly=>{
 const css=frameRef.current?themeCss(appColours(frameRef.current)):"";if(css&&!(changedOnly&&css===painted.current)){painted.current=css;send(CMD.THEME,{css})}},[]);const releaseKeys=useCallback(()=>{for(const[
-key,code]of held.current){send(CMD.KEY,{key,code,down:false})}held.current.clear()},[]);useEffect(()=>{setState(IDLE);setMarks([]);held.current.clear()},[frameKey]);useEffect(()=>{if(!scopeRef){return void 0}
-const arm=event=>{armed.current=Boolean(scopeRef.current&&event.target&&scopeRef.current.contains(event.target));if(!armed.current){releaseKeys()}};window.addEventListener("pointerdown",arm,true);window.
-addEventListener("focusin",arm,true);return()=>{window.removeEventListener("pointerdown",arm,true);window.removeEventListener("focusin",arm,true)}},[]);const ask=useCallback((type,fallback,wait=REPLY_MS)=>new Promise(
-resolve=>{const id=++sequence.current;replies.current.set(id,resolve);send(type,{id});ctx.setTimeout(()=>{if(replies.current.has(id)){replies.current.delete(id);resolve(fallback)}},wait)}),[]);useEffect(
-()=>{const answer=(id,value)=>{const resolve=replies.current.get(id);if(resolve){replies.current.delete(id);resolve(value)}};const handlers={[FROM_FRAME.LISTENING]:syncVisibility,[FROM_FRAME.FOCUS]:data=>setFocused(
+key,code]of held.current){send(CMD.KEY,{key,code,down:false})}held.current.clear()},[]);const resetFrame=useCallback(()=>{setState(IDLE);setMarks([]);held.current.clear();for(const resolve of replies.
+current.values()){resolve()}replies.current.clear()},[]);useEffect(resetFrame,[frameKey,resetFrame]);useEffect(()=>{if(!scopeRef){return void 0}const arm=event=>{armed.current=Boolean(scopeRef.current&&
+event.target&&scopeRef.current.contains(event.target));if(!armed.current){releaseKeys()}};window.addEventListener("pointerdown",arm,true);window.addEventListener("focusin",arm,true);return()=>{window.
+removeEventListener("pointerdown",arm,true);window.removeEventListener("focusin",arm,true)}},[]);const ask=useCallback((type,fallback,wait=REPLY_MS)=>new Promise(resolve=>{const id=++sequence.current;
+replies.current.set(id,(value=fallback)=>resolve(value));send(type,{id});ctx.setTimeout(()=>{if(replies.current.has(id)){replies.current.delete(id);resolve(fallback)}},wait)}),[]);useEffect(()=>{const answer=(id,value)=>{
+const resolve=replies.current.get(id);if(resolve){replies.current.delete(id);resolve(value)}};const handlers={[FROM_FRAME.LISTENING]:()=>{resetFrame();syncVisibility()},[FROM_FRAME.FOCUS]:data=>setFocused(
 Boolean(data.value)),[FROM_FRAME.SNAP]:data=>answer(data.id,cleanImage(data.url)),[FROM_FRAME.STATE]:data=>{paint(false);setState({ready:true,paused:Boolean(data.paused),muted:Boolean(data.muted),annotating:Boolean(
 data.annotating),recording:Boolean(data.recording)})},[FROM_FRAME.MARKS]:data=>setMarks(cleanMarks(data.marks)),[FROM_FRAME.TAKEN]:data=>answer(data.id,{image:cleanImage(data.image),marks:cleanMarks(data.
 marks)}),[FROM_FRAME.NOTE]:data=>void latest.current.onAnnotate?.(cleanNote(data)),[FROM_FRAME.LOG]:data=>data.level==="error"&&console.warn("[Chromatic player]",String(data.text??"").slice(0,500))};const onMessage=event=>{
