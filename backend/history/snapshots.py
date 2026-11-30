@@ -21,16 +21,19 @@ import shutil
 import stat
 import time
 from contextlib import contextmanager
+from dataclasses import dataclass
 from itertools import islice
 from pathlib import Path
 
-from ..system.host import ignores_case
+from ..system.host import clone_file, ignores_case, supports_file_clone
 from .build_refs import build_history, public_snapshot, record_build
 from .restore_files import (
     PROJECT_SUFFIX,
     Digest,
     DirectoryId,
+    FileStamp,
     LiveTree,
+    _open_file,
     _restore_files,
     directory_id,
     file_digest,
@@ -59,6 +62,15 @@ class SnapshotError(Exception):
     def __init__(self, code: str, message: str):
         super().__init__(message)
         self.code = code
+
+
+@dataclass
+class SavedSnapshot:
+    id: str
+    meta: dict
+    files: dict[str, Path]
+    digests: dict[str, Digest]
+    stamps: dict[str, tuple[FileStamp, Digest]]
 
 
 def _excluded(name: str, folds: bool) -> bool:
@@ -194,7 +206,9 @@ def _prune(folder: Path, keep: int, protect=()) -> None:
         pass
 
 
-def _measure(files: dict[str, Path], live: LiveTree | None = None) -> tuple[int, dict[str, tuple[int, str]]]:
+def _measure(
+    files: dict[str, Path], observed: dict[str, tuple[FileStamp, Digest]] | None = None
+) -> tuple[int, dict[str, Digest]]:
     digests = {}
     total = 0
     for relative, path in files.items():
@@ -208,12 +222,12 @@ def _measure(files: dict[str, Path], live: LiveTree | None = None) -> tuple[int,
         if measured[0] != size:
             raise OSError(f"{path} changed during the snapshot operation")
         digests[relative] = measured
-        if live is not None:
-            live.files[relative] = (stamp, measured)
+        if observed is not None:
+            observed[relative] = (stamp, measured)
     return total, digests
 
 
-def _read_snapshot(source: Path, game: str) -> tuple[dict, dict[str, Path], dict[str, tuple[int, str]]]:
+def _read_snapshot(source: Path, game: str) -> SavedSnapshot:
     try:
         try:
             mode = source.lstat().st_mode
@@ -230,10 +244,11 @@ def _read_snapshot(source: Path, game: str) -> tuple[dict, dict[str, Path], dict
         files = walk(files_dir, stored=True)
         if len(files) > MAX_FILES or type(meta.get("files")) is not int or meta["files"] != len(files):
             raise OSError("The snapshot file count does not match")
-        total, digests = _measure(files)
+        stamps = {}
+        total, digests = _measure(files, stamps)
         if total > MAX_BYTES or meta.get("bytes") != total or meta.get("fingerprint") != _fingerprint(digests):
             raise OSError("The snapshot contents do not match")
-        return meta, files, digests
+        return SavedSnapshot(source.name, meta, files, digests, stamps)
     except OSError as error:
         raise SnapshotError(
             "INVALID_SNAPSHOT", "The saved build's files are incomplete, damaged or unreadable."
@@ -262,14 +277,16 @@ def take(
         raise SnapshotError("MISSING", f"{root} is not a folder.")
     folder = game_dir(base, game)
     with _locked(folder):
+        live = LiveTree()
         return _take_locked(
             folder,
             game,
             root,
-            walk(root),
+            walk(root, live=live),
             reason,
             now_ms,
             keep,
+            live=live,
             build_ref=build_ref,
             build_call=build_call,
             identity=identity,
@@ -282,6 +299,47 @@ def other_game(meta: dict, identity: str | None) -> bool:
     return isinstance(meta.get("identity"), str) and isinstance(identity, str) and meta["identity"] != identity
 
 
+def _read_previous(source: Path, game: str, identity: str | None) -> SavedSnapshot | None:
+    try:
+        previous = _read_snapshot(source, game)
+    except SnapshotError:
+        return None  # a damaged snapshot is never reused as a build, backup or clone source
+    return None if other_game(previous.meta, identity) else previous
+
+
+def _saved_files_unchanged(folder: Path, previous: SavedSnapshot) -> bool:
+    try:
+        saved = folder / previous.id
+        directory_id(saved.lstat())
+        directory_id((saved / FILES).lstat())
+        if not stat.S_ISREG((saved / META).lstat().st_mode) or _read_meta(saved) != previous.meta:
+            return False
+        files = walk(saved / FILES, stored=True)
+        if files.keys() != previous.files.keys():
+            return False
+        _check_stamps(files, previous.stamps)
+    except OSError:
+        return False
+    return True
+
+
+def _clone_snapshot_file(previous: SavedSnapshot, relative: str, target: Path) -> bool:
+    source = previous.files[relative]
+    stamp, _ = previous.stamps[relative]
+    try:
+        handle = _open_file(source, None)
+    except OSError:
+        return False  # the live file can still supply the verified bytes
+    with handle:
+        info = os.fstat(handle.fileno())
+        if not stat.S_ISREG(info.st_mode) or file_stamp(info) != stamp or not clone_file(handle.fileno(), target):
+            return False
+        if file_stamp(os.fstat(handle.fileno())) == stamp:
+            return True
+    target.unlink()
+    return False
+
+
 def _take_locked(
     folder: Path,
     game: str,
@@ -291,36 +349,43 @@ def _take_locked(
     now_ms: int | None,
     keep: int,
     *,
-    from_id: str | None = None,
+    live: LiveTree,
+    selected: SavedSnapshot | None = None,
     build_ref: str | None = None,
     build_call: tuple[str, str] | None = None,
-    live: LiveTree | None = None,
     identity: str | None = None,
 ) -> dict:
     if len(files) > MAX_FILES:
         return {"skipped": f"more than {MAX_FILES} files"}
-    total, digests = _measure(files, live)
+    total, digests = _measure(files, live.files)
     if total > MAX_BYTES:
         return {"skipped": f"larger than {MAX_BYTES // (1024 * 1024)} MB"}
     fingerprint = _fingerprint(digests)
     at = int(now_ms if now_ms is not None else time.time() * 1000)
+    from_id = selected.id if selected is not None else None
     newest = next(iter(_ids(folder)), None)
+    previous = selected if newest == from_id else None
     if newest is not None:
-        meta = _read_meta(folder / newest)
-        if meta is not None and meta.get("fingerprint") == fingerprint and not other_game(meta, identity):
-            try:
-                _read_snapshot(folder / newest, game)
-            except SnapshotError:
-                pass  # a damaged snapshot is never reused as a build or backup
-            else:
+        newest_meta = previous.meta if previous is not None else _read_meta(folder / newest)
+        if newest_meta is None or other_game(newest_meta, identity):
+            newest = None
+        elif newest_meta.get("fingerprint") == fingerprint:
+            previous = previous or _read_previous(folder / newest, game, identity)
+            if (
+                previous is not None
+                and previous.meta["fingerprint"] == fingerprint
+                and _saved_files_unchanged(folder, previous)
+            ):
                 _check_tree(root, files, live)
+                meta = previous.meta
                 if reason == "build":
                     record_build(meta, at, build_ref, build_call)
                 elif from_id:
                     meta["backup"] = {"at": at, "from": from_id}
                 if reason == "build" or from_id:
-                    _write_json(folder / newest / META, meta)
-                return {"id": newest, "created": False}
+                    _write_json(folder / previous.id / META, meta)
+                return {"id": previous.id, "created": False}
+            newest = None  # a changed or damaged snapshot is never reused
     occurrence = at
     while os.path.lexists(folder / str(at)) or os.path.lexists(folder / f"{at}.part"):
         at += 1
@@ -330,12 +395,22 @@ def _take_locked(
         stage_id = directory_id(partial.lstat())
         (partial / FILES).mkdir()
         files_id = directory_id((partial / FILES).lstat())
+        if newest is not None and files and supports_file_clone(partial):
+            previous = previous or _read_previous(folder / newest, game, identity)
+        else:
+            previous = None
         for relative, source in files.items():
             target = partial / FILES / relative
             target.parent.mkdir(parents=True, exist_ok=True)
             expected = digests[relative]
+            if (
+                previous is not None
+                and expected == previous.digests.get(relative)
+                and _clone_snapshot_file(previous, relative, target)
+            ):
+                continue
             with target.open("xb") as writer:
-                stamp = live.files[relative][0] if live is not None else None
+                stamp = live.files[relative][0]
                 if file_digest(source, expected[0], writer, expected_stamp=stamp) != expected:
                     raise OSError(f"{relative} changed during the snapshot operation")
         meta = {
@@ -371,19 +446,24 @@ def _take_locked(
     return {"id": str(at), "created": True}
 
 
-def _check_tree(root: Path, files: dict[str, Path], live: LiveTree | None) -> None:
-    seen = LiveTree() if live is not None else None
-    if live is not None and Path(os.path.realpath(root, strict=True)) != root:
+def _check_tree(root: Path, files: dict[str, Path], live: LiveTree) -> None:
+    seen = LiveTree()
+    if Path(os.path.realpath(root, strict=True)) != root:
         raise OSError("The registered project folder was redirected")
-    if walk(root, live=seen).keys() != files.keys() or (
-        live is not None
-        and (
-            seen.excluded != live.excluded
-            or seen.other_games != live.other_games
-            or seen.directories != live.directories
-        )
+    if (
+        walk(root, live=seen).keys() != files.keys()
+        or seen.excluded != live.excluded
+        or seen.other_games != live.other_games
+        or seen.directories != live.directories
     ):
         raise OSError("The project files changed during the snapshot operation")
+    _check_stamps(files, live.files)
+
+
+def _check_stamps(files: dict[str, Path], observed: dict[str, tuple[FileStamp, Digest]]) -> None:
+    for name, path in files.items():
+        if file_stamp(path.lstat()) != observed[name][0]:
+            raise OSError(f"{name} changed during the snapshot operation")
 
 
 def _verify_restore(root: Path, root_id: DirectoryId, expected: dict[str, Digest]) -> list[str]:
@@ -402,13 +482,10 @@ def _verify_restore(root: Path, root_id: DirectoryId, expected: dict[str, Digest
         if problems:
             return problems
 
-        total, actual = _measure(files, seen)
+        total, actual = _measure(files, seen.files)
         if total > MAX_BYTES:
             raise OSError("The project exceeds the snapshot size limit")
         _check_tree(root, files, seen)
-        for name, path in files.items():
-            if file_stamp(path.lstat()) != seen.files[name][0]:
-                raise OSError(f"{name} changed during final verification")
     except OSError as error:
         return [f"Could not verify the restored project: {error}"]
 
@@ -445,7 +522,8 @@ def restore(
             root_id = directory_id(root.lstat())
         except OSError as error:
             raise SnapshotError("NO_GAME", f"The registered project folder could not be opened ({error}).") from error
-        meta, wanted, digests = _read_snapshot(folder / identifier, game)
+        selected = _read_snapshot(folder / identifier, game)
+        meta, wanted, digests = selected.meta, selected.files, selected.digests
         if other_game(meta, identity):
             raise SnapshotError("MISSING", "That build is no longer kept.")
         if (build_ref is not None and build_ref not in build_history(meta, "buildRefs")) or (
@@ -465,7 +543,7 @@ def restore(
                 "before-restore",
                 now_ms,
                 KEEP,
-                from_id=identifier,
+                selected=selected,
                 live=live,
                 identity=identity,
             )

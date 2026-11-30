@@ -7,6 +7,7 @@ Windows is not supported: ``unsupported_reason`` says so before anything else lo
 
 from __future__ import annotations
 
+import errno
 import os
 import platform
 import socket
@@ -142,6 +143,67 @@ def unsupported_reason() -> str | None:
         return None
     name = "Windows" if sys.platform.startswith(("win", "cygwin", "msys")) else platform.system() or sys.platform
     return f"hermretro supports Linux and macOS; {name} is not supported. Use hermretro on a Linux or macOS computer."
+
+
+_CLONE_UNAVAILABLE = frozenset(
+    {errno.EBADF, errno.EINVAL, errno.ENOSYS, errno.ENOTSUP, errno.ENOTTY, errno.EOPNOTSUPP, errno.EPERM, errno.EXDEV}
+)
+
+
+@cache
+def _macos_clone():
+    from ctypes import CDLL, c_char_p, c_int, c_uint32
+
+    clone = CDLL(None, use_errno=True).fclonefileat
+    clone.argtypes = [c_int, c_int, c_char_p, c_uint32]
+    clone.restype = c_int
+    return clone
+
+
+def _clone_on_macos(source_fd: int, target: Path) -> bool:
+    from ctypes import get_errno
+
+    parent = os.open(target.parent, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    try:
+        # CLONE_NOOWNERCOPY. The source is already a regular file opened without following links.
+        if _macos_clone()(source_fd, parent, os.fsencode(target.name), 0x0002) == 0:
+            return True
+        error = get_errno()
+        if error in _CLONE_UNAVAILABLE:
+            return False  # Darwin creates no destination on failure.
+        raise OSError(error, os.strerror(error), target)
+    finally:
+        os.close(parent)
+
+
+def clone_file(source_fd: int, target: Path) -> bool:
+    """Clone a regular file descriptor, or leave the destination absent if cloning is unavailable."""
+    if MACOS:
+        # Darwin carries file flags into the clone. Keep flagged files on the ordinary copy path.
+        return not os.fstat(source_fd).st_flags and _clone_on_macos(source_fd, target)
+    if not LINUX:
+        return False
+    import fcntl
+
+    # Linux <linux/fs.h>: FICLONE (fcntl names it from Python 3.12 on).
+    request = getattr(fcntl, "FICLONE", 0x40049409)
+    with target.open("xb") as writer:
+        try:
+            fcntl.ioctl(writer.fileno(), request, source_fd)
+            return True
+        except OSError as error:
+            if error.errno not in _CLONE_UNAVAILABLE:
+                raise
+    target.unlink()
+    return False
+
+
+def supports_file_clone(directory: Path) -> bool:
+    """Probe in the staging directory before reading a prior snapshot just for cloning."""
+    with tempfile.TemporaryDirectory(dir=directory) as scratch:
+        probe = Path(scratch)
+        with (probe / "source").open("xb+") as source:
+            return clone_file(source.fileno(), probe / "target")
 
 
 def boot_id() -> str | None:
