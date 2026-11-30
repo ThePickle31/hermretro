@@ -121,6 +121,9 @@ export const useQueryClient = () => ({
     scenario.invalidated.push(options?.queryKey ?? null)
     return scenario.invalidateQueriesHook?.(options)
   },
+  prefetchQuery: async ({ queryKey, queryFn }) => {
+    scenario.queryData.set(JSON.stringify(queryKey), await queryFn())
+  },
   resetQueries: options => {
     scenario.reset.push(options.queryKey)
     delete scenario[options.queryKey[1]]

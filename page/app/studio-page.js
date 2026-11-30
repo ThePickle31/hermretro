@@ -16,7 +16,7 @@ import {
   useValue
 } from '#sdk'
 import { ART_DATA } from '#shared/art/index.js'
-import { callStudio, readGamesShelf, STATUS_QUERY, studioError, useBackend } from './backend.js'
+import { callStudio, doctorQueryOptions, DOCTOR_QUERY, readGamesShelf, STATUS_QUERY, studioError, useBackend } from './backend.js'
 import { lendGo } from './chat-insert.js'
 import { DEMO_GAME, DEMO_ID, ID } from './ids.js'
 import { forgetRoute, routing } from './routing.js'
@@ -297,8 +297,13 @@ export function StudioPage({ ctx }) {
   const refresh = async () => {
     routing.scannedAt = 0 // look through the profiles again
     forgetRoute() // and forget a profile that may have been removed or stopped
-    await queryClient.invalidateQueries({ queryKey: STATUS_QUERY })
-    void queryClient.invalidateQueries({ queryKey: [ID], predicate: query => query.queryKey[1] !== STATUS_QUERY[1] })
+    const backendQuery = query => [STATUS_QUERY[1], DOCTOR_QUERY[1]].includes(query.queryKey[1])
+    await queryClient.invalidateQueries({ queryKey: [ID], predicate: backendQuery, refetchType: 'none' })
+    const refreshed = await status.refetch?.()
+    if (refreshed?.isSuccess && refreshed.data?.ok && refreshed.data.doctorTarget) {
+      void queryClient.prefetchQuery(doctorQueryOptions(refreshed.data))
+    }
+    void queryClient.invalidateQueries({ queryKey: [ID], predicate: query => !backendQuery(query) })
   }
 
   const pick = id => setPinned(id === autoId ? null : id)

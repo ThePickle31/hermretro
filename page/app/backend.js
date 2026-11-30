@@ -121,6 +121,19 @@ async function fetchDoctor(target) {
   return host.request(RPC_DOCTOR, {}, 60_000)
 }
 
+// A doctor call starts a worker. Reopening a ready studio within a minute can reuse its check.
+export function doctorQueryOptions(data, profile = activeProfile()) {
+  const target = data?.doctorTarget
+
+  return {
+    queryKey: [...DOCTOR_QUERY, target?.profile ?? data?.via_profile ?? data?.profile?.name ?? profile,
+      target?.connectionId ?? null, data?.deps?.toolchain_root, data?.deps?.engine_root, data?.engine?.version],
+    queryFn: () => fetchDoctor(target),
+    staleTime: query => query.state.status === 'success' && query.state.data?.ok && query.state.data.missing_required?.length === 0 ? 60_000 : 0,
+    retry: false
+  }
+}
+
 export function useBackend({ fast, pollDoctor }) {
   const gateway = useValue(host.state.gateway)
   const profile = activeProfile()
@@ -138,20 +151,13 @@ export function useBackend({ fast, pollDoctor }) {
   })
 
   const statusOk = Boolean(status.data?.ok)
-  const doctorTarget = status.data?.doctorTarget
 
-  // A doctor call starts a worker. Reopening a ready studio within a minute can reuse its check.
-  // Install completion, removal and explicit Refresh still request the current state immediately.
   const doctor = useQuery({
-    queryKey: [...DOCTOR_QUERY, doctorTarget?.profile ?? status.data?.via_profile ?? status.data?.profile?.name ?? profile,
-      doctorTarget?.connectionId ?? null, status.data?.deps?.toolchain_root, status.data?.deps?.engine_root, status.data?.engine?.version],
-    queryFn: () => fetchDoctor(doctorTarget),
-    enabled: connected && statusOk && Boolean(doctorTarget),
-    staleTime: query => query.state.status === 'success' && query.state.data?.ok && query.state.data.missing_required?.length === 0 ? 60_000 : 0,
+    ...doctorQueryOptions(status.data, profile),
+    enabled: connected && statusOk && !status.isError && Boolean(status.data?.doctorTarget),
     refetchInterval: pollDoctor ? 8_000 : false,
     refetchOnReconnect: false,
-    refetchOnWindowFocus: false,
-    retry: false
+    refetchOnWindowFocus: false
   })
 
   let backend = 'checking'

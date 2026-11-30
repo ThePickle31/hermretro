@@ -21,22 +21,31 @@ await runScenario(async ({ scenario, render, click, settle, check, answered, com
   await render()
 
   scenario.status = answered(await scenario.fns.status())
+  let statusRead, doctorRead
+  const refreshStatus = () => {
+    statusRead = scenario.fns.status().then(data => {
+      scenario.status = { ...answered(data), isSuccess: true, refetch: refreshStatus }
+      return scenario.status
+    }, error => ({ data: scenario.status.data, isError: true, error }))
+    return statusRead
+  }
+  scenario.status.refetch = refreshStatus
   await render()
   const doctorQuery = () => scenario.queries.findLast(query => query.key === 'doctor')
   const key = doctorQuery().queryKey
   assert.equal(key[2], 'hermretro')
   scenario.byMethod[statusRpc] = () => pending.promise
-  let statusRead, doctorRead
 
-  scenario.invalidateQueriesHook = ({ queryKey, predicate }) => {
-    // Mirror the active status and doctor queries selected by each invalidation.
-    if (queryKey[1] === 'status' || !predicate) statusRead = scenario.fns.status()
-    if (queryKey.length === 1) {
+  scenario.invalidateQueriesHook = ({ queryKey, predicate, refetchType }) => {
+    if (refetchType === 'none') return
+    const includes = name => (!queryKey[1] || queryKey[1] === name) && (!predicate || predicate({ queryKey: [queryKey[0], name] }))
+    if (includes('status')) refreshStatus()
+    if (includes('doctor')) {
       doctorRead = scenario.fns.doctor().then(report => {
         scenario.queryData.set(JSON.stringify(doctorQuery().queryKey), report)
       })
     }
-    return queryKey[1] === 'status' ? statusRead : Promise.all([statusRead, doctorRead])
+    return Promise.all([statusRead, doctorRead])
   }
 
   try {
@@ -53,8 +62,6 @@ await runScenario(async ({ scenario, render, click, settle, check, answered, com
     await settle()
   }
 
-  assert.ok(doctorRead)
-  await doctorRead
   check('explicit refresh replaces the studio-keyed cache with the studio doctor result', () => {
     assert.deepEqual(doctorQuery().queryKey, key)
     assert.deepEqual(scenario.queryData.get(JSON.stringify(key)), studioDoctor)
@@ -62,5 +69,27 @@ await runScenario(async ({ scenario, render, click, settle, check, answered, com
   })
   check('a healthy studio report retains sixty-second revisit reuse', () => {
     assert.equal(doctorQuery().staleTime({ state: { status: 'success', data: ambientDoctor } }), 60_000)
+  })
+
+  scenario.routes = []
+  scenario.byMethod[statusRpc] = ambientStatus
+  scenario.calls.length = 0
+  await click('Check everything again')
+  await settle()
+  check('rediscovery requests only the new doctor target before its observer has rendered', () => {
+    assert.deepEqual(scenario.calls.filter(call => call.at(-1) === doctorRpc), [['request', doctorRpc]])
+    const ambientKey = [...key]
+    ambientKey[2] = 'default'
+    ambientKey[3] = null
+    assert.deepEqual(scenario.queryData.get(JSON.stringify(ambientKey)), ambientDoctor)
+    assert.deepEqual(scenario.queryData.get(JSON.stringify(key)), studioDoctor)
+  })
+
+  scenario.byMethod[statusRpc] = () => { throw new Error('gateway timed out') }
+  scenario.calls.length = 0
+  await click('Check everything again')
+  await settle()
+  check('failed status rediscovery makes no doctor request', () => {
+    assert.ok(!scenario.calls.some(call => call.at(-1) === doctorRpc))
   })
 })
