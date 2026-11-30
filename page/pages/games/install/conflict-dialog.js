@@ -1,9 +1,10 @@
 // The same game from another source (game_inspect's `conflict`): the review card's install asks here first. Overwrite
 // reads the Delete plan of the game the user has (game_delete) and asks again, listing what goes and what comes in;
-// Rename installs it beside that game as `Title (1)`, `Title (2)`, …; Skip installs nothing. The card sends the
-// choice with the install as `conflict` ({ choice, holder, revision? }): the plan's revision, so a game that changed
-// since is refused.
-import { Button, Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, host, jsx, jsxs, useState } from '#sdk'
+// Rename asks the title it installs beside that game as, starting from the suggested `Title (1)`, `Title (2)`, …
+// (a title another library game has is refused); Skip installs nothing. The card sends the choice with the install
+// as `conflict` ({ choice, holder, revision?, title? }): the plan's revision, so a game that changed since is refused,
+// and Rename's title.
+import { Button, Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, host, Input, jsx, jsxs, useState } from '#sdk'
 import { callStudioOnly, studioError } from '#app/backend.js'
 import { RPC_GAME_DELETE } from '#app/rpc.js'
 import { Working } from '#shared/ui/working.js'
@@ -20,6 +21,11 @@ function blocker(plan) {
 
   return plan.choices?.find(choice => choice.part === 'everything')?.ok === false ? 'Not now' : null
 }
+
+const TITLE_LIMIT = 60 // a game card's title (game_card.LIMITS)
+
+/** Whether another library game has `title` (letter case aside), which Rename refuses. */
+const taken = (title, titles) => titles.some(other => other.toLowerCase() === title.toLowerCase())
 
 const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`
 
@@ -48,26 +54,27 @@ function Changes({ changes, plan }) {
 
 /** `mode` (the install asked for; null: closed). `onChoose(conflict)` installs with that choice. */
 export function ConflictDialog({ conflict, mode, onChoose, onClose }) {
-  // null: Overwrite, Rename or Skip; { plan: null }: Overwrite's plan being read; { plan }: Overwrite's confirmation.
-  const [confirming, setConfirming] = useState(null)
-  const { holder } = conflict
+  // null: Overwrite, Rename or Skip; { plan: null }: Overwrite's plan being read; { plan }: Overwrite's confirmation;
+  // { title }: Rename's title being typed.
+  const [step, setStep] = useState(null)
+  const { holder, rename } = conflict
   const changes = mode ? conflict.changes?.[mode] : null
-  const plan = confirming?.plan
+  const plan = step?.plan
 
   const close = () => {
-    setConfirming(null)
+    setStep(null)
     onClose()
   }
 
   const choose = choice => {
-    setConfirming(null)
+    setStep(null)
     onChoose(choice)
   }
 
   const overwrite = async () => {
     const state = { plan: null }
 
-    setConfirming(state)
+    setStep(state)
 
     let read
 
@@ -83,7 +90,7 @@ export function ConflictDialog({ conflict, mode, onChoose, onClose }) {
       return
     }
 
-    setConfirming(current => (current === state ? { plan: read } : current))
+    setStep(current => (current === state ? { plan: read } : current))
   }
 
   const asking = () => [
@@ -93,7 +100,7 @@ export function ConflictDialog({ conflict, mode, onChoose, onClose }) {
       {
         children: [
           jsx(Button, { onClick: () => void overwrite(), size: 'sm', variant: 'destructive', children: 'Overwrite' }, 'overwrite'),
-          jsx(Button, { onClick: () => choose({ choice: 'rename', holder: holder.id }), size: 'sm', variant: 'default', children: 'Rename' }, 'rename'),
+          jsx(Button, { onClick: () => setStep({ title: rename.title }), size: 'sm', variant: 'default', children: 'Rename' }, 'rename'),
           jsx(Button, { onClick: close, size: 'sm', variant: 'outline', children: 'Skip' }, 'skip')
         ]
       },
@@ -131,6 +138,62 @@ export function ConflictDialog({ conflict, mode, onChoose, onClose }) {
     ]
   }
 
+  const renaming = () => {
+    const title = step.title.trim()
+    const why = taken(title, rename.taken) ? 'Taken' : null
+    const ready = Boolean(title) && !why
+    const submit = () => {
+      if (ready) {
+        choose({ choice: 'rename', holder: holder.id, title })
+      }
+    }
+
+    return [
+      jsx(DialogHeader, { children: jsx(DialogTitle, { children: 'Rename' }) }, 'head'),
+      jsx(
+        Input,
+        {
+          'aria-label': 'Title',
+          autoFocus: true,
+          maxLength: TITLE_LIMIT,
+          onChange: event => setStep({ title: event.target.value }),
+          onFocus: event => event.target.select(),
+          onKeyDown: event => {
+            if (event.key === 'Enter') {
+              event.preventDefault()
+              submit()
+            }
+          },
+          value: step.title
+        },
+        'title'
+      ),
+      jsx(
+        DialogFooter,
+        {
+          children: [
+            jsx(
+              Button,
+              {
+                disabled: !ready,
+                onClick: submit,
+                size: 'sm',
+                title: why ?? undefined,
+                variant: 'default',
+                children: why ? jsxs('span', { children: ['Rename', jsx('em', { className: 'cs-why', children: why })] }) : 'Rename'
+              },
+              'rename'
+            ),
+            jsx(Button, { onClick: close, size: 'sm', variant: 'outline', children: 'Cancel' }, 'cancel')
+          ]
+        },
+        'foot'
+      )
+    ]
+  }
+
+  const shown = () => (step === null ? asking() : 'title' in step ? renaming() : confirmation())
+
   return jsx(Dialog, {
     open: Boolean(mode && changes),
     onOpenChange: open => {
@@ -138,6 +201,6 @@ export function ConflictDialog({ conflict, mode, onChoose, onClose }) {
         close()
       }
     },
-    children: mode && changes ? jsx(DialogContent, { className: 'cs-dl-conflict', children: confirming ? confirmation() : asking() }) : null
+    children: mode && changes ? jsx(DialogContent, { className: 'cs-dl-conflict', children: shown() }) : null
   })
 }

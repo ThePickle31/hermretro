@@ -256,7 +256,7 @@ again here: Hermes's helpers are not plugin API). The Games page reaches it thro
   (with `problems`) when the link holds no game this hermretro reads. `conflict`, for the same game from another
   source: the game the user has (`holder`: `{id, title, root}`) and, for each mode that installs, what Overwrite would
   do to its files (`install_conflict.changes`: `deleted`, `replaced`, `added`, measured on that mode's payload given an
-  install's layout).
+  install's layout), and what Rename suggests (`rename`: `{title, taken}`, `install_conflict.rename_offer`).
 - **`install(source, commit, mode=, workers=)`** installs that commit in that mode (`SOURCE_MOVED` when the branch
   moved; `identity`: the game id reviewed, another is `CHANGED`), gives it its layout and record and renames it into
   place (`<Title>`, `<Title> (1)`, `<Title> (2)`, …), then registers it; a folder an earlier install placed but did not register is
@@ -267,8 +267,9 @@ again here: Hermes's helpers are not plugin API). The Games page reaches it thro
   installed in (another is `MODE_DIFFERS`); from another source it installs only as the user chose (`conflict`,
   `install_conflict.py`; none is `ALREADY_HAVE`), once the incoming game is fetched, checked and staged. **Rename**
   makes it a game of its own (`install_swap.make_own`, as Keep both does: a new id, `remixOf`, the install record kept
-  as `imported.json`) titled `<Title> (n)`, the lowest `n` no library game or games folder has; it gets no updates
-  from the link. **Overwrite** moves the game the user has to the trash as Delete does (everything, its chats too,
+  as `imported.json`) titled as the user chose (a title another library game has, letter case aside, is
+  `TITLE_TAKEN`) or, with none chosen, `<Title> (n)`, the lowest `n` no library game or games folder has; it gets no
+  updates from the link. **Overwrite** moves the game the user has to the trash as Delete does (everything, its chats too,
   `deletion.delete` with the plan's `revision` the user confirmed, under the install's id lock), then puts the new one
   in; the answer's `replaced` names that game and the chats deleted with it, and `warning` what Delete left.
 - **`check_update(root)`** reads the branch with `git ls-remote`.

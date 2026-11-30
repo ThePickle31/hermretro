@@ -407,8 +407,9 @@ It marks confirmed `NO_GAME` with `summary: true`. The full shapes above remain 
 Handled in `backend/library/install_rpcs.py` (`backend/library/README.md`, "Installing a game from a link" and
 "Updating, going back and the update check"). Params are checked first: `BAD_PARAMS`, `BAD_MODE`, `BAD_CHOICE`,
 `BAD_COMMIT`; an unknown or missing game is `NO_GAME`. A choice (`take_theirs`, `keep_both`) is sent with the `expect`
-its `needsChoice` gave. An install's `conflict` is `{ choice: "rename", holder }` or `{ choice: "overwrite", holder,
-revision }` (`holder`: the library id of the game the user has; `revision`: its `game_delete` plan's, so a game that
+its `needsChoice` gave. An install's `conflict` is `{ choice: "rename", holder, title? }` or `{ choice: "overwrite",
+holder, revision }` (`holder`: the library id of the game the user has; `title`: Rename's, 1 to 60 characters, and one
+another library game has is `TITLE_TAKEN`, none the suggested one; `revision`: its `game_delete` plan's, so a game that
 changed since is `CHANGED`); without one, the same game from another source is `ALREADY_HAVE`. Overwrite's `result`
 has `replaced` (`{ id, deleted }`: the game it replaced and the chats deleted with it) and, when Delete left
 something, `warning`. Each failure is `{ ok: false, code, error }`, and the page shows `error` as it is.
@@ -417,8 +418,9 @@ something, `warning`. Each failure is `{ ok: false, code, error }`, and the page
   `REPORT` `{ ok, problems, size }`; `ok: false` (with `problems`) when the link holds no game this hermretro reads;
   each `alreadyInstalled` holder is `{ root, id, title, sameSource, mode, ref, commit }`; `conflict`, for the same
   game from another source (else null), is `{ holder: { id, title, root }, changes: { game: CHANGES | null,
-  "game+source": CHANGES | null } }`, `CHANGES` `{ deleted, replaced, added }` (paths in the game, a folder with a
-  trailing `/`): what Overwrite would do in that mode. `containsCode`: the source has plugins
+  "game+source": CHANGES | null }, rename: { title, taken } }`, `CHANGES` `{ deleted, replaced, added }` (paths in
+  the game, a folder with a trailing `/`): what Overwrite would do in that mode; `rename`: the title Rename suggests
+  (`Title (1)`, …) and the library's titles, which it refuses. `containsCode`: the source has plugins
   (listed in `plugins`) or its own engine.
 - **A job**: the RPC answers at once with its record, `JOB` = `{ id, kind, game, title, state, step, result?, error?,
   choices?, expect? }`: `kind` `install`, `update` or `go_back`; `game` the library id (an install's: the game id read,

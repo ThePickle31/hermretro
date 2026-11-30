@@ -48,7 +48,7 @@ class ConflictCase(DeleteCase):
                 games=self.games, home_of=self.home_of, step=step,
             )  # fmt: skip
 
-        return self.install(self.elsewhere, Conflict("overwrite", self.holder["id"], trash))
+        return self.install(self.elsewhere, Conflict("overwrite", self.holder["id"], trash=trash))
 
     def refused(self, code, step):
         with self.assertRaises(InstallError) as caught:
@@ -67,6 +67,7 @@ class Reading(ConflictCase):
         self.assertEqual(found["conflict"]["holder"]["root"], self.mine["root"])
         self.assertEqual(found["conflict"]["changes"]["game"], {"deleted": [], "replaced": [], "added": []})
         self.assertIsNone(found["conflict"]["changes"]["game+source"])  # it has no source to install
+        self.assertEqual(found["conflict"]["rename"], {"title": "Space Game (1)", "taken": ["Space Game"]})
 
     def test_nothing_chosen_is_refused_and_changes_nothing(self):
         self.refused("ALREADY_HAVE", lambda: self.install(self.elsewhere))
@@ -95,6 +96,26 @@ class Renaming(ConflictCase):
             self.inspect(self.elsewhere)["source"]["canonical"],
         )
         self.assertEqual(game_card.load(Path(self.mine["root"]))["title"], "Space Game")
+
+    def test_rename_installs_as_the_title_the_user_chose(self):
+        done = self.install(self.elsewhere, Conflict("rename", self.holder["id"], title="Comet Drift"))
+        self.assertEqual(done["title"], "Comet Drift")
+        self.assertEqual(game_card.load(Path(done["root"]))["title"], "Comet Drift")
+        self.assertEqual(self.visible(), [self.games / "Comet Drift", self.games / "Space Game"])
+        offer = self.inspect(self.elsewhere)["conflict"]["rename"]
+        self.assertEqual(offer, {"title": "Space Game (1)", "taken": ["Comet Drift", "Space Game"]})
+
+    def test_a_title_another_library_game_has_is_refused_and_changes_nothing(self):
+        for title in ("Space Game", "space GAME"):
+            conflict = Conflict("rename", self.holder["id"], title=title)
+            with self.subTest(title=title):
+                self.refused("TITLE_TAKEN", lambda conflict=conflict: self.install(self.elsewhere, conflict))
+        self.assertEqual(self.visible(), [self.games / "Space Game"])
+
+    def test_a_chosen_title_a_stray_folder_has_goes_into_a_numbered_folder(self):
+        (self.games / "Comet Drift").mkdir()
+        done = self.install(self.elsewhere, Conflict("rename", self.holder["id"], title="Comet Drift"))
+        self.assertEqual((done["title"], Path(done["root"]).name), ("Comet Drift", "Comet Drift (1)"))
 
     def test_a_copy_title_skips_every_title_and_folder_taken(self):
         taken = {"Space Game", "space game (1)", "Space Game (3)"}

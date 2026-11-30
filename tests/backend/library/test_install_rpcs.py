@@ -77,6 +77,9 @@ class Rpcs(unittest.TestCase):
         for conflict in (
             {"choice": "merge", "holder": "0" * 12},
             {"choice": "rename", "holder": "nope"},
+            {"choice": "rename", "holder": "0" * 12, "title": "  "},  # Rename's title is 1 to 60 characters
+            {"choice": "rename", "holder": "0" * 12, "title": "A" * 61},
+            {"choice": "rename", "holder": "0" * 12, "title": 7},
             {"choice": "overwrite", "holder": "0" * 12},  # Overwrite comes with the plan's revision
         ):
             with self.subTest(conflict=conflict):

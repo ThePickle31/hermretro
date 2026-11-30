@@ -176,7 +176,7 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
   // The same game from another source: Overwrite, Rename or Skip; Overwrite asks again with what it changes.
   const holder = { id: 'ddd444ddd444', title: 'Comet Drift', root: '/home/u/games/Comet' }
   const changes = { deleted: ['notes.md', 'project/'], replaced: ['game.json'], added: ['LICENSE'] }
-  scenario.byMethod['plugin.hermretro.game_inspect'] = () => ({ ...READ, alreadyInstalled: [{ ...holder, sameSource: false }], conflict: { holder, changes: { game: changes, 'game+source': null } } })
+  scenario.byMethod['plugin.hermretro.game_inspect'] = () => ({ ...READ, alreadyInstalled: [{ ...holder, sameSource: false }], conflict: { holder, changes: { game: changes, 'game+source': null }, rename: { title: 'Comet Drift (1)', taken: ['Comet Drift', 'Pixel Pals'] } } })
   await click('Read', section())
   await settle()
   await click('Install game', review())
@@ -197,8 +197,26 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
   await settle()
   await click('Rename', dialog())
   await settle()
-  check('Rename installs beside the game you have', () => {
-    assert.deepEqual(sent('game_install').conflict, { choice: 'rename', holder: 'ddd444ddd444' })
+  const title = () => dialog().querySelector('input[aria-label="Title"]')
+  const rename = () => [...dialog().querySelectorAll('button')].find(node => node.textContent.startsWith('Rename'))
+  check('Rename asks the title, starting from the suggested one', () => {
+    assert.equal(dialog().querySelector('h2').textContent, 'Rename')
+    assert.equal(title().value, 'Comet Drift (1)')
+    assert.deepEqual(labels(), ['Rename', 'Cancel'])
+    assert.equal(sent('game_install').conflict, undefined)
+  })
+  await typeInto(title(), 'pixel pals ')
+  check('a title another library game has is refused', () => {
+    assert.ok(rename().disabled)
+    assert.equal(rename().querySelector('.cs-why')?.textContent, 'Taken')
+  })
+  await typeInto(title(), '  ')
+  check('an empty title is refused', () => assert.ok(rename().disabled))
+  await typeInto(title(), ' Comet Drift Again ')
+  await act(async () => { title().dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })) })
+  await settle()
+  check('Enter installs beside the game you have, as the title typed', () => {
+    assert.deepEqual(sent('game_install').conflict, { choice: 'rename', holder: 'ddd444ddd444', title: 'Comet Drift Again' })
     assert.equal(sent('game_install').mode, 'game')
     assert.equal(dialog(), null)
   })
