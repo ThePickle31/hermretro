@@ -24,6 +24,7 @@ import { AGENT } from '#app/ids.js'
 import { AssetGame } from '#pages/build/assets/cache.js'
 import { sendAssetChange } from '#pages/build/assets/changes.js'
 import { findHelper, helperGroups } from './helpers/helper-groups.js'
+import { HelperProviders, useHelperProviders } from './helpers/helper-provider.js'
 import { TurnMemo } from './turn-view.js'
 import { buildHistory, deriveTurns, turnBuilt } from './turns.js'
 
@@ -246,8 +247,11 @@ export function Transcript({ ctx, chat, stored, game, playerOpen, onPlay, onClos
 
     return result
   }, [turns])
+  const providerOf = useHelperProviders(chat)
 
-  return jsxs('div', {
+  return jsx(HelperProviders.Provider, {
+    value: providerOf,
+    children: jsxs('div', {
     className: 'cs-b-txwrap',
     children: [
       jsx('div', {
@@ -347,6 +351,7 @@ export function Transcript({ ctx, chat, stored, game, playerOpen, onPlay, onClos
           })
         : null
     ]
+  })
   })
 }
 

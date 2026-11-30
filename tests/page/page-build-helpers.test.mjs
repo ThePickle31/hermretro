@@ -102,6 +102,9 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
     assert.deepEqual(sent['subagent.interrupt'], [{ session_id: 'rt-of-st-help', subagent_id: 'sa-1' }, { session_id: 'rt-of-st-help', subagent_id: 'sa-2' }])
   })
 
+  // jsdom has no ResizeObserver: this one lets the test say when the panel or the page changed size.
+  const resized = []
+  globalThis.ResizeObserver = class { constructor(callback) { resized.push(callback) } observe() {} disconnect() {} }
   await click('Write the three letters', group())
   await settle(40)
   const panel = () => view.node.ownerDocument.querySelector('.cs-b-hp-panel')
@@ -116,6 +119,107 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
     assert.ok(!panel().textContent.includes('CONTEXT:'), 'its first message is the task above')
     assert.equal(row(1).getAttribute('aria-pressed'), 'true')
   })
+  check("each helper wears its provider's logo (its model, gpt, names OpenAI here), in the chat and the panel", () => {
+    const brands = node => [...node.querySelectorAll('.cs-b-hp-av .cs-b-logo')].map(mark => mark.getAttribute('data-brand'))
+    assert.deepEqual(brands(group().querySelector('.cs-b-hp-stack')), ['OpenAI', 'OpenAI', 'OpenAI'])
+    assert.deepEqual(brands(panel().querySelector('.cs-b-hp-panel-head')), ['OpenAI'])
+    assert.ok(group().querySelector('.cs-b-hp-stack .cs-b-hp-av .cs-b-hp-dot'), 'the status dot stays')
+  })
+
+  // Its edge: jsdom lays nothing out, so the page is 1400 px wide and the panel 420.
+  const build = () => view.node.ownerDocument.querySelector('.cs-b')
+  const edge = () => panel().querySelector('.cs-b-hp-edge')
+  Object.defineProperty(build(), 'clientWidth', { configurable: true, value: 1400 })
+  panel().getBoundingClientRect = () => ({ width: 420 })
+  const pointer = (type, clientX) => act(async () => { edge().dispatchEvent(new dom.window.MouseEvent(type, { bubbles: true, button: 0, clientX })) })
+  check('its left edge is a handle to resize it', () => {
+    assert.equal(edge()?.getAttribute('role'), 'separator')
+    assert.equal(edge().getAttribute('aria-orientation'), 'vertical')
+    assert.equal(build().style.getPropertyValue('--cs-hp-w'), '', 'the default width until dragged')
+  })
+  await pointer('pointerdown', 1000)
+  await pointer('pointermove', 900)
+  check('dragging it left widens the panel as the pointer moves, kept only when the drag ends', () => {
+    assert.equal(build().style.getPropertyValue('--cs-hp-w'), '520px')
+    assert.equal(scenario.storage.buildHelperWidth, undefined)
+  })
+  await pointer('pointermove', 0)
+  await pointer('pointerup', 0)
+  check('it stops where the chat keeps 420 px, and that width is kept for every helper', () => {
+    assert.equal(build().style.getPropertyValue('--cs-hp-w'), '980px')
+    assert.equal(scenario.storage.buildHelperWidth, 980)
+  })
+  panel().getBoundingClientRect = () => ({ width: 980 })
+  await act(async () => { edge().dispatchEvent(new dom.window.KeyboardEvent('keydown', { bubbles: true, key: 'ArrowRight' })) })
+  check('the arrow keys on it resize it too', () => {
+    assert.equal(scenario.storage.buildHelperWidth, 964)
+  })
+  await act(async () => { edge().dispatchEvent(new dom.window.MouseEvent('dblclick', { bubbles: true })) })
+  check('a double-click puts it back to the default', () => {
+    assert.equal(build().style.getPropertyValue('--cs-hp-w'), '')
+    assert.equal(scenario.storage.buildHelperWidth, null)
+  })
+  panel().getBoundingClientRect = () => ({ width: 420 })
+  await pointer('pointerdown', 1000)
+  await pointer('pointermove', 1300)
+  await pointer('pointerup', 1300)
+  check('it is never narrower than 320 px', () => {
+    assert.equal(scenario.storage.buildHelperWidth, 320)
+  })
+  await act(async () => { resized.forEach(callback => callback()) })
+  check('the handle tells a screen reader its range and where it is', () => {
+    assert.equal(edge().getAttribute('aria-valuemin'), '320')
+    assert.equal(edge().getAttribute('aria-valuemax'), '980')
+    assert.equal(edge().getAttribute('aria-valuenow'), '420')
+  })
+
+  // A very wide page: the room alone limits it (4,580 px leaves the chat its 420).
+  Object.defineProperty(build(), 'clientWidth', { configurable: true, value: 5000 })
+  await pointer('pointerdown', 4500)
+  await pointer('pointermove', 0)
+  await pointer('pointerup', 0)
+  check('on a very wide page it widens as far as the chat allows, and keeps that width', () => {
+    assert.equal(build().style.getPropertyValue('--cs-hp-w'), '4580px')
+    assert.equal(scenario.storage.buildHelperWidth, 4580)
+  })
+
+  // Saved 980, then the window narrowed: CSS shows it at 680, already as wide as it may be.
+  Object.defineProperty(build(), 'clientWidth', { configurable: true, value: 1400 })
+  panel().getBoundingClientRect = () => ({ width: 420 })
+  await pointer('pointerdown', 1000)
+  await pointer('pointermove', 440)
+  await pointer('pointerup', 440)
+  Object.defineProperty(build(), 'clientWidth', { configurable: true, value: 1100 })
+  panel().getBoundingClientRect = () => ({ width: 680 })
+  await act(async () => { edge().dispatchEvent(new dom.window.KeyboardEvent('keydown', { bubbles: true, key: 'ArrowLeft' })) })
+  await pointer('pointerdown', 500)
+  await pointer('pointermove', 100)
+  await pointer('pointerup', 100)
+  check('a press or drag that cannot widen a clamped panel keeps the width it was saved at', () => {
+    assert.equal(scenario.storage.buildHelperWidth, 980)
+    assert.equal(build().style.getPropertyValue('--cs-hp-w'), '980px')
+  })
+  await act(async () => { resized.forEach(callback => callback()) })
+  check('a narrower window reads as the clamped width and its smaller range', () => {
+    assert.equal(edge().getAttribute('aria-valuemax'), '680')
+    assert.equal(edge().getAttribute('aria-valuenow'), '680')
+  })
+
+  // A press held still on the edge while an arrow key resizes it: the key's width stands.
+  await pointer('pointerdown', 500)
+  await act(async () => { edge().dispatchEvent(new dom.window.KeyboardEvent('keydown', { bubbles: true, key: 'ArrowRight' })) })
+  await pointer('pointerup', 500)
+  check('an arrow key during a press does nothing, and a press that never moved changes nothing', () => {
+    assert.equal(scenario.storage.buildHelperWidth, 980)
+    assert.equal(build().style.getPropertyValue('--cs-hp-w'), '980px')
+  })
+  panel().getBoundingClientRect = () => ({ width: 680 })
+  await act(async () => { edge().dispatchEvent(new dom.window.KeyboardEvent('keydown', { bubbles: true, key: 'ArrowRight' })) })
+  check('after it, the key narrows the panel and both the page and storage hold it', () => {
+    assert.equal(scenario.storage.buildHelperWidth, 664)
+    assert.equal(build().style.getPropertyValue('--cs-hp-w'), '664px')
+  })
+
   await click('Stop', panel().querySelector('.cs-b-hp-panel-foot'))
   await settle()
   check('Stop in the panel stops that helper', () => {
@@ -140,6 +244,9 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
     assert.deepEqual(texts(group(), '.cs-b-hp-word'), ['Finished', 'Finished', 'Finished'])
     assert.equal(group().getAttribute('data-settled'), 'true')
     assert.ok(!view.node.querySelector('.cs-b-hp-wait'))
+  })
+  check('the completion row wears the logo of the helper it is about', () => {
+    assert.equal(view.node.querySelector('.cs-b-hp-notice .cs-b-hp-av .cs-b-logo')?.getAttribute('data-brand'), 'OpenAI')
   })
   await view.close()
 

@@ -1,7 +1,14 @@
-// A helper's own chat, in a column beside the Build chat (the chat narrows).
+// A helper's own chat, in a column beside the Build chat (the chat narrows). Its width is the one dragged
+// (`--cs-hp-w`, helper-width.js), kept between 320 px and what leaves the chat 420 px, so a window made narrower
+// after a drag narrows it too.
 export const HELPER_PANEL_CSS = `
-.cs-b[data-helper] { grid-template-columns: minmax(0, 1fr) min(420px, 45%); }
-.cs-b-hp-panel { background: var(--ui-bg-secondary); border-left: 1px solid var(--ui-stroke-tertiary); display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+.cs-b[data-helper] { grid-template-columns: minmax(0, 1fr) clamp(320px, var(--cs-hp-w, min(420px, 45%)), max(320px, calc(100% - 420px))); }
+.cs-b-hp-panel { background: var(--ui-bg-secondary); border-left: 1px solid var(--ui-stroke-tertiary); display: flex; flex-direction: column; min-height: 0; min-width: 0; position: relative; }
+.cs-b-hp-edge { bottom: 0; cursor: col-resize; left: -4px; position: absolute; top: 0; touch-action: none; width: 7px; z-index: 2; }
+.cs-b-hp-edge::after { background: var(--ui-accent); bottom: 0; content: ''; left: 3px; opacity: 0; position: absolute; top: 0; transition: opacity .12s; width: 2px; }
+.cs-b-hp-edge:hover::after, .cs-b-hp-edge:focus-visible::after, .cs-b-hp-edge[data-dragging]::after { opacity: 1; }
+.cs-b-hp-edge:focus-visible { outline: none; }
+.cs-b:has(.cs-b-hp-edge[data-dragging]) { cursor: col-resize; user-select: none; -webkit-user-select: none; }
 .cs-b-hp-panel-head { align-items: center; border-bottom: 1px solid var(--ui-stroke-tertiary); box-sizing: border-box; display: flex; gap: 10px; min-height: 50px; padding: 8px 16px; }
 .cs-b-hp-panel-head .cs-b-hp-main { gap: 1px; }
 .cs-b-hp-x { align-items: center; appearance: none; background: none; border: 0; border-radius: 6px; color: var(--ui-text-tertiary); cursor: pointer; display: inline-flex; padding: 4px; }
@@ -15,5 +22,6 @@ export const HELPER_PANEL_CSS = `
   .cs-b[data-helper] { grid-template-columns: minmax(0, 1fr); }
   .cs-b[data-helper] > .cs-b-chat { display: none; }
   .cs-b-hp-panel { border-left: 0; }
+  .cs-b-hp-edge { display: none; }
 }
 `

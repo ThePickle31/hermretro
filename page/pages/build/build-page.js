@@ -11,6 +11,7 @@ import {
 import { BUILD_CHATS, BUILD_HELPER_PANEL, BUILD_STARTING, BUILD_VIEWING, chatRequest, patchChat } from './chat/store.js'
 import { BuildComposer } from './composer/composer.js'
 import { HelperPanel } from './helper-panel.js'
+import { useHelperWidth, widthStyle } from './helper-width.js'
 import { ChatModelPicker, DraftModelPicker, useDraftPick } from './composer/model-picker.js'
 import { InlinePlayer } from './player/inline-player.js'
 import { canPlayInBuild, PlayCard } from './player/play-card.js'
@@ -38,6 +39,7 @@ import { useBuildSelection, useMissingBuildGame } from './selection.js'
 export function BuildPage({ ctx, games, selection, onSelect, pendingGames, localPending, changePending, loaded, libraryError, unavailable, onLibraryChanged, playerVisit, updating = false }) {
   const chats = useValue(BUILD_CHATS)
   const helperPanel = useValue(BUILD_HELPER_PANEL)
+  const [helperWidth, setHelperWidth] = useHelperWidth(ctx)
   const startingGames = useValue(BUILD_STARTING)
   // Bindings made this visit, until the library answers with them (and the only record on an older backend).
   // released: game id → the stored id it let go of with Stop editing, until the library stops listing it.
@@ -550,8 +552,8 @@ export function BuildPage({ ctx, games, selection, onSelect, pendingGames, local
   // A helper's own chat opens beside this conversation's (always two children, so opening it keeps the chat mounted),
   // one panel per helper: another helper's opens empty, never showing the last one's chat.
   const panel = selected !== 'new' && shownChat && helperPanel?.stored === shownStored
-    ? jsx(HelperPanel, { chat: shownChat, picked: helperPanel, stored: shownStored }, `helper:${shownStored}:${helperPanel.key}`)
+    ? jsx(HelperPanel, { chat: shownChat, onWidth: setHelperWidth, picked: helperPanel, stored: shownStored, width: helperWidth }, `helper:${shownStored}:${helperPanel.key}`)
     : null
   // The game whose images this page shows (the backend answers no other game's).
-  return jsx(AssetGame.Provider, { value: rootOf(game, shownChat?.items ?? []), children: jsxs('div', { className: 'cs-b', 'data-helper': panel ? 'true' : undefined, children: [main, panel] }) })
+  return jsx(AssetGame.Provider, { value: rootOf(game, shownChat?.items ?? []), children: jsxs('div', { className: 'cs-b', 'data-helper': panel ? 'true' : undefined, style: panel ? widthStyle(helperWidth) : undefined, children: [main, panel] }) })
 }
