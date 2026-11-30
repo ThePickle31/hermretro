@@ -15,6 +15,18 @@ from .engine import EngineError, EngineProcess
 from .lane import WRITE_PATH_KEYS, Denied, Lane, _same_folder, canonical_descriptor, confirmed_selection
 
 
+def _descriptors_in(root: Path) -> list[Path]:
+    """Match the engine's case-insensitive descriptor extension and directory-entry types."""
+    try:
+        return [
+            entry
+            for entry in root.iterdir()
+            if entry.name.lower().endswith(".gbsproj") and (entry.is_file() or entry.is_symlink())
+        ]
+    except OSError:
+        return []
+
+
 class SelectionMixin:
     """The Broker's project selection and game ownership."""
 
@@ -48,6 +60,21 @@ class SelectionMixin:
             except OSError:
                 continue
         return None
+
+    def recovery_descriptor(self, lane: Lane, arguments: dict) -> str:
+        """Resolve first so the engine receives the exact descriptor checked by the broker."""
+        requested = arguments.get("projectPath")
+        try:
+            if isinstance(requested, str) and (path := requested.strip()) and not path.startswith("~"):
+                candidate = library.engine_path(path, lane.selected_root)
+                if candidate.is_dir():
+                    choices = _descriptors_in(candidate)
+                    candidate = choices[0] if len(choices) == 1 else candidate
+                if descriptor := canonical_descriptor(str(candidate.parent), str(candidate)):
+                    return descriptor
+        except (OSError, ValueError):
+            pass  # resolve failures must not reach the worker
+        raise Denied("PROJECT_RESELECT_REQUIRED", "Use chromatic_project_select with the exact .gbsproj file.")
 
     def guard_selection(self, owner: tuple[str, str], lane: Lane, tool: str, arguments: dict) -> None:
         """A library game is opened and edited only from its own conversation: a game's conversation works on that game
@@ -164,8 +191,7 @@ class SelectionMixin:
         refusal = self.ownership_refusal(lane)
         if refusal is None:
             return
-        self._release_root(lane)
-        lane.selected_root = lane.selected_project_path = None
+        self._forget_selection(lane)
         with lane.start_lock:
             self.close_lane_engine(lane, "selection_not_owned")
         raise refusal
@@ -192,12 +218,15 @@ class SelectionMixin:
     def _select_game(self, lane: Lane, engine: EngineProcess, bound: dict) -> None:
         root = os.path.realpath(bound["projectRoot"])
         project = library.project_file(Path(root))
-        if project is None or not canonical_descriptor(root, str(project)):
+        if project is None:
+            choices = _descriptors_in(Path(root))
+            project = choices[0] if len(choices) == 1 else None
+        descriptor = canonical_descriptor(root, str(project)) if project is not None else None
+        if descriptor is None:
             raise Denied(
                 "PROJECT_RESELECT_REQUIRED",
                 "This game's project file could not be verified. Use chromatic_project_select with the exact project file.",
             )
-        descriptor = str(project)
         try:
             result = engine.call_tool("project_select", {"projectPath": descriptor}, timeout=60)
         except (EngineError, OSError):

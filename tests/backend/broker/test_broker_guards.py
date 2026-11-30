@@ -156,8 +156,8 @@ class IdleClose(unittest.TestCase):
         broker = guards_broker()
         a = lane(broker, "a")
         a.engine, a.last_used = FakeEngine(), time.monotonic() - 3600
-        broker.tools = broker.read_only = {"session_status"}
-        request = {"owner": {"profile": "profile", "conversation_id": "a"}, "tool": "session_status"}
+        broker.tools = broker.read_only = {"project_inspect"}
+        request = {"owner": {"profile": "profile", "conversation_id": "a"}, "tool": "project_inspect"}
         probing, reserved = threading.Event(), threading.Event()
         result = []
 

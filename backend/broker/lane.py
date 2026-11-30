@@ -36,12 +36,15 @@ def _same_folder(one: str | None, other: str | None) -> bool:
     return bool(one and other) and os.path.realpath(one) == os.path.realpath(other)
 
 
-def canonical_descriptor(root: str | None, descriptor: str) -> bool:
-    """An exact selection uses the canonical descriptor's own directory as its root."""
+def canonical_descriptor(root: str | None, descriptor: str) -> str | None:
+    """Resolve a descriptor whose real file still belongs to the expected project root."""
     try:
-        return os.path.dirname(descriptor) == root and os.path.realpath(descriptor, strict=True) == descriptor
+        resolved = os.path.realpath(descriptor, strict=True)
     except (OSError, ValueError):
-        return False
+        return None
+    if os.path.dirname(resolved) == root and resolved.lower().endswith(".gbsproj") and os.path.isfile(resolved):
+        return resolved
+    return None
 
 
 def confirmed_selection(result: dict | None, root: str | None, descriptor: str | None) -> dict | None:
@@ -75,6 +78,7 @@ class Lane:
         self.generation = 0
         self.selected_root: str | None = None
         self.selected_project_path: str | None = None
+        self.selection_pending = False  # an unselected diagnostic worker can coexist with a saved descriptor
         # A game installed without its source: the folder its worker must have as its workspace (set per call), and
         # the one the running worker was started with.
         self.rom_workspace: str | None = None
@@ -296,42 +300,46 @@ class LaneMixin:
         return {"ready": True, "url": url, "first": previous is None, "moved": moved}
 
     def ensure_engine(
-        self, lane: Lane, *, select_bound: bool = False, explicit_selection: bool = False
+        self,
+        lane: Lane,
+        *,
+        select_bound: bool = False,
+        explicit_selection: bool = False,
+        allow_unselected: bool = False,
     ) -> EngineProcess:
         with lane.start_lock:
             with self.table_lock:
                 if self.lanes.get(lane.owner) is not lane:
                     raise Denied("NO_LANE", "This conversation's worker was closed. Try the call again.")
             if lane.engine is not None and lane.engine.alive() and lane.engine_workspace == lane.rom_workspace:
-                if select_bound:
-                    self.select_bound_game(lane, lane.engine)
-                return lane.engine
+                if lane.selection_pending and not allow_unselected and lane.engine.unconfirmed():
+                    raise Denied("BUSY", "Wait for the diagnostic call to finish before reopening the project.")
+                if not lane.selection_pending or allow_unselected:
+                    if select_bound and not lane.selection_pending:
+                        self.select_bound_game(lane, lane.engine)
+                    return lane.engine
             restarted = lane.engine is not None and lane.engine_workspace == lane.rom_workspace
             if lane.engine is not None:
                 lane.engine.close(grace=1.0)  # reap anything the dead worker left behind, or one with another workspace
             if lane.engine is not None and not restarted:  # the new worker opens nothing the old one had
-                self._release_root(lane)
-                lane.selected_root = lane.selected_project_path = None
-            engine = self.new_engine("chromatic-studio", lane.rom_workspace)
-            lane.engine_workspace = lane.rom_workspace
-            live, _pages = engine.list_tools()
-            if canonical_hash(live) != self.pinned_hash:
-                engine.close()
-                raise Denied("ENGINE_PIN_MISMATCH", "Live engine contracts differ from the pinned baseline.")
-            lane.generation += 1
-            lane.recording_until = 0.0
-            lane.preview_url = None
-            self.trace(
-                event="worker_started",
-                owner_key=lane.key,
-                engine_pid=engine.pid,
-                engine_generation=lane.generation,
-                ready_seconds=round(engine.ready_seconds or 0, 3),
-            )
+                self._forget_selection(lane)
+            engine = self._start_lane_engine(lane)
             try:
-                if restarted and lane.selected_project_path and not explicit_selection:
-                    self._restore_selection(lane, engine, lane.selected_project_path)
-                if select_bound:
+                if (
+                    restarted
+                    and lane.selected_project_path
+                    and not explicit_selection
+                    and not (allow_unselected and lane.selection_pending)
+                ):
+                    try:
+                        self._restore_selection(lane, engine, lane.selected_project_path)
+                    except Denied:
+                        lane.selection_pending = True
+                        if not allow_unselected:
+                            raise
+                        engine.close()
+                        engine = self._start_lane_engine(lane)
+                if select_bound and not lane.selection_pending:
                     self.select_bound_game(lane, engine)
             except Exception:
                 if engine.alive():
@@ -339,6 +347,28 @@ class LaneMixin:
                 raise
             lane.engine = engine
             return engine
+
+    def _start_lane_engine(self, lane: Lane) -> EngineProcess:
+        engine = self.new_engine("chromatic-studio", lane.rom_workspace)
+        try:
+            live, _pages = engine.list_tools()
+            if canonical_hash(live) != self.pinned_hash:
+                raise Denied("ENGINE_PIN_MISMATCH", "Live engine contracts differ from the pinned baseline.")
+        except Exception:
+            engine.close()
+            raise
+        lane.engine_workspace = lane.rom_workspace
+        lane.generation += 1
+        lane.recording_until = 0.0
+        lane.preview_url = None
+        self.trace(
+            event="worker_started",
+            owner_key=lane.key,
+            engine_pid=engine.pid,
+            engine_generation=lane.generation,
+            ready_seconds=round(engine.ready_seconds or 0, 3),
+        )
+        return engine
 
     def _restore_selection(self, lane: Lane, engine: EngineProcess, descriptor: str) -> None:
         try:
@@ -349,7 +379,7 @@ class LaneMixin:
             ) from None
         if owned:
             root = lane.selected_root
-            if not canonical_descriptor(root, descriptor):
+            if canonical_descriptor(root, descriptor) != descriptor:
                 raise Denied(
                     "PROJECT_RESELECT_REQUIRED",
                     "The previous project file is unavailable. Use chromatic_project_select with the exact project file.",
@@ -364,8 +394,8 @@ class LaneMixin:
                     "The worker could not verify the previous project. Try again or use chromatic_project_select.",
                 )
         else:
-            self._release_root(lane)
-            lane.selected_root = lane.selected_project_path = None
+            self._forget_selection(lane)
+        lane.selection_pending = False
         notice = (
             "The engine worker for this conversation was restarted. "
             + ("The project selection was restored. " if owned else "The project is no longer selected. ")
@@ -387,6 +417,11 @@ class LaneMixin:
             if lane.selected_root and self.writer_leases.get(lane.selected_root) == lane.owner:
                 del self.writer_leases[lane.selected_root]
 
+    def _forget_selection(self, lane: Lane) -> None:
+        self._release_root(lane)
+        lane.selected_root = lane.selected_project_path = None
+        lane.selection_pending = False
+
     def _sync_selection(self, lane: Lane) -> None:
         status = lane.engine.call_tool("session_status", {}, timeout=60)
         self._apply_selection(lane, status.get("structuredContent") or {})
@@ -398,6 +433,7 @@ class LaneMixin:
                 self._release_root(lane)
                 lane.selected_root = root
             lane.selected_project_path = data.get("projectPath") if root else None
+            lane.selection_pending = False
             if root:
                 self.writer_leases.setdefault(root, lane.owner)
 

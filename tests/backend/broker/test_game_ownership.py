@@ -5,6 +5,7 @@ Run alone: python -m unittest tests.backend.broker.test_game_ownership
 
 import os
 import sys
+import threading
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -14,6 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 from backend.broker.broker import Denied, Lane  # noqa: E402 - the repository root goes on sys.path first
 from backend.broker.engine import EngineError  # noqa: E402 - the repository root goes on sys.path first
 from backend.broker.lane import canonical_hash  # noqa: E402 - the repository root goes on sys.path first
+from backend import setup  # noqa: E402 - the repository root goes on sys.path first
 from backend.library import games  # noqa: E402 - the repository root goes on sys.path first
 from tests.backend.broker.bare import EngineStub, bare_broker  # noqa: E402 - the repository root goes on sys.path first
 from tests.support import isolated_home, make_project  # noqa: E402 - the repository root goes on sys.path first
@@ -49,6 +51,8 @@ class Engine(EngineStub):
             }
         if tool == "session_status":
             self.calls.append((tool, arguments))
+            if self.project_path is None:
+                return {"structuredContent": {"selected": False}}
             return {"structuredContent": {"projectRoot": str(self.root), "projectPath": str(self.project_path)}}
         return super().call_tool(tool, arguments, timeout)
 
@@ -57,6 +61,9 @@ class Engine(EngineStub):
 
     def alive(self):
         return not self.closed
+
+    def unconfirmed(self):
+        return False
 
     def close(self, grace=None):
         self.closed = True
@@ -214,6 +221,56 @@ class Ownership(unittest.TestCase):
         self.assertTrue(wrong.closed)
         self.assertIs(lane.engine, previous)
         self.assertEqual([tool for tool, _ in wrong.calls], ["project_select"])
+
+    def test_unavailable_project_keeps_status_and_toolchain_diagnostics_available(self):
+        lane = self.lane("st-frog", self.frog)
+        missing = str(self.frog / "missing.gbsproj")
+        lane.selected_project_path = missing
+        lane.engine.closed = True
+        blocked, diagnostic, still_missing = (Engine(self.frog) for _ in range(3))
+        diagnostic.project_path = None
+        self.broker.tools.update({"session_status", "toolchain_doctor", "toolchain_prepare"})
+        self.broker.read_only |= {"session_status", "toolchain_doctor"}
+        self.broker.install_worker_left = lambda: False
+        self.broker.prepare_lock = threading.Lock()
+        self.broker.new_engine = mock.Mock(side_effect=[blocked, diagnostic, still_missing])
+        self.broker.pinned_hash = canonical_hash([])
+
+        with self.assertRaises(Denied) as refused:
+            self.call("st-frog", "variable_inspect")
+        self.assertEqual(refused.exception.code, "PROJECT_RESELECT_REQUIRED")
+        status = self.call("st-frog", "session_status")["result"]["structuredContent"]
+        self.assertFalse(status["selected"])
+        self.assertTrue(self.call("st-frog", "toolchain_doctor")["ok"])
+        with mock.patch.object(setup, "seed_toolchain_cache", return_value={}):
+            self.assertTrue(self.call("st-frog", "toolchain_prepare")["ok"])
+        self.assertEqual(
+            [tool for tool, _ in diagnostic.calls], ["session_status", "toolchain_doctor", "toolchain_prepare"]
+        )
+        self.assertEqual(lane.selected_project_path, missing)
+
+        with self.assertRaises(Denied) as refused:
+            self.call("st-frog", "variable_inspect")
+        self.assertEqual(refused.exception.code, "PROJECT_RESELECT_REQUIRED")
+        self.assertTrue(diagnostic.closed)
+        self.assertEqual(still_missing.calls, [])
+
+    def test_explicit_recovery_discards_a_mismatched_receipt_before_recording_it(self):
+        lane = self.lane("st-frog", self.frog)
+        previous = lane.selected_project_path
+        lane.engine.closed = True
+        lane.observer = mock.Mock()
+        wrong = Engine(self.frog, selects=make_project(self.base, "Other"))
+        self.broker.new_engine = lambda _name, _workspace=None: wrong
+        self.broker.pinned_hash = canonical_hash([])
+
+        with self.assertRaises(Denied) as refused:
+            self.call("st-frog", "project_select", {"projectPath": str(self.frog)})
+        self.assertEqual(refused.exception.code, "PROJECT_RESELECT_FAILED")
+        self.assertTrue(wrong.closed)
+        self.assertEqual(wrong.calls, [("project_select", {"projectPath": previous})])
+        self.assertEqual(lane.selected_project_path, previous)
+        lane.observer.assert_not_called()
 
     def test_a_chat_that_lost_the_race_to_claim_a_project_has_it_closed_again(self):
         loose = make_project(self.base / "elsewhere", "Loose")

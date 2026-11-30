@@ -149,6 +149,21 @@ class AutoSelect(unittest.TestCase):
         self.assertEqual(refused.exception.code, "PROJECT_RESELECT_REQUIRED")
         self.assertEqual(engine.calls, [])
 
+    def test_bound_selection_finds_an_uppercase_descriptor(self):
+        lane = Lane((PROFILE, "st-frog"))
+        engine = lane.engine = EngineStub(self.frog)
+        descriptor = (self.frog / "frog-post.gbsproj").rename(self.frog / "Game.GBSPROJ")
+        self.broker.select_bound_game(lane, engine)
+        self.assertEqual(engine.calls, [("project_select", {"projectPath": str(descriptor)})])
+
+    def test_bound_selection_resolves_a_same_root_descriptor_alias(self):
+        lane = Lane((PROFILE, "st-frog"))
+        engine = lane.engine = EngineStub(self.frog)
+        descriptor = self.frog / "frog-post.gbsproj"
+        (self.frog / "alias.gbsproj").symlink_to(descriptor.name)
+        self.broker.select_bound_game(lane, engine)
+        self.assertEqual(engine.calls, [("project_select", {"projectPath": str(descriptor)})])
+
     def test_other_conversations_are_left_alone(self):
         lane = Lane((PROFILE, "plain-chat"))
         engine = EngineStub(self.frog)

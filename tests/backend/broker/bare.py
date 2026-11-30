@@ -37,6 +37,10 @@ def bare_broker(**fields):
 class EngineStub:
     def __init__(self, root):
         self.root, self.calls = root, []
+        self.closed = False
+
+    def close(self, grace=None):
+        self.closed = True
 
     def call_tool(self, tool, arguments, timeout=None):
         self.calls.append((tool, arguments))

@@ -112,10 +112,6 @@ class HoldsMixin:
                 held.pop(root, None)
         self.trace(event="game_released", root_name=os.path.basename(root))
 
-    def _forget_selection(self, lane) -> None:
-        self._release_root(lane)
-        lane.selected_root = lane.selected_project_path = None
-
     def refuse_held(self, lane, target: str | None) -> None:
         """Refuse a tool call that would reach a held game: the one this conversation has open, or the one it opens."""
         with self.table_lock:
