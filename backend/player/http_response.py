@@ -41,6 +41,8 @@ def _mime(path: Path) -> str:
 
 
 class PlayerHTTPResponse(BaseHTTPRequestHandler):
+    _body_unread = False
+
     def _headers(
         self, status: int, content_type: str, length: int | None, *, cache: str = "no-store", etag: str | None = None
     ) -> None:
@@ -55,6 +57,9 @@ class PlayerHTTPResponse(BaseHTTPRequestHandler):
             self.send_header("Content-Length", str(length))
         if etag is not None:
             self.send_header("ETag", etag)
+        if self._body_unread:
+            self.close_connection = True
+            self.send_header("Connection", "close")
         self.end_headers()
 
     def _send(

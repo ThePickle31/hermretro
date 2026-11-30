@@ -8,6 +8,16 @@ color correction and controls. The `direct-<buildId>/` URL binds the request to 
 The frame, config and ROM verify source freshness, and serving the ROM hashes the bytes sent. Capture generations
 are bound to that same URL. Requests for a superseded direct build get 409.
 
+The capture POST checks the frame's game folder, route, ROM checksum and source revision before it reads the form and
+again before publication. `capture_upload.py` reads media into a private stage in the runtime folder in bounded chunks,
+with 2 MiB for metadata and 128 MiB for media. The same publication path saves the annotation image RPC. The
+cross-process capture lock coordinates stage creation and publication with reset, delete and update. The writer
+reserves room for the encoded sidecar and for a second copy when the destination is on another filesystem. It makes
+that copy in a private directory outside the lock, then repeats the publication checks. A receipt in the runtime
+folder identifies the private local copy so a game update can cancel it before moving the game's published captures.
+Stage locks distinguish active uploads from abandoned stages during cleanup. The sidecar is installed before the
+media becomes visible. Older captures without sidecars are still listed and served.
+
 ## What it adds
 
 - RPCs, tools, hooks: none (the library's `player`, `captures` and `capture_image` RPCs use it).

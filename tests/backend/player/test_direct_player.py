@@ -6,14 +6,15 @@ import os
 import re
 import unittest
 from collections import OrderedDict
+from pathlib import Path
 from unittest.mock import patch
 from urllib.parse import urljoin, urlsplit
 
-from backend.library import direct_play, rpcs, shelf
 from backend.hermes import host
+from backend.library import direct_play, rpcs, shelf
 from backend.player import http_response, server as player_server
 from backend.player.server import PlayerServer
-from tests.backend.player.http_client import fetch
+from tests.backend.player.http_client import fetch, multipart
 from tests.support import direct_receipt, isolated_home, make_project, record_build
 
 
@@ -53,6 +54,43 @@ class DirectPlayer(unittest.TestCase):
         description = host._registry().describe(self.entry)
         self.assertTrue(description["webExport"])
         self.assertEqual(description["web"]["buildId"], result["buildId"])
+
+    def test_streamed_capture_uses_the_verified_direct_build_identity(self):
+        result = self.open_player()
+        url = result["url"]
+        generation = re.search(rb'"generation": "([a-f0-9]{32})"', fetch(url)[2])[1].decode()
+        media = b"direct player recording"
+        body, content_type = multipart(
+            [
+                ("kind", b"video", None, None),
+                ("metadata", b'{"width":160}', None, None),
+                ("media", media, "recording.webm", "video/webm"),
+            ]
+        )
+        headers = {"Content-Type": content_type, "x-codex-preview-capture": generation}
+        # A direct token cannot authorize a write through the unpinned export route.
+        self.assertEqual(fetch(self.server.base(self.identifier) + "codex-captures", "POST", body, headers)[0], 409)
+        status, _, raw = fetch(urljoin(url, "codex-captures"), "POST", body, headers)
+        self.assertEqual(status, 200, raw)
+        capture = json.loads(raw)
+        sidecar = json.loads(Path(capture["metadataPath"]).read_bytes())
+        self.assertEqual(sidecar["sourceRevision"], self.receipt["sourceRevision"])
+        self.assertEqual(sidecar["romSha256"], result["romSha256"])
+        self.assertEqual(fetch(self.server.capture_url(self.identifier, capture["id"]))[2], media)
+
+        published = set((self.root / "captures").iterdir())
+        read_capture = player_server.read_capture
+
+        def edit_after_upload(*args):
+            parsed = read_capture(*args)
+            (self.root / self.receipt["descriptor"]).write_text("{}")
+            return parsed
+
+        with patch.object(player_server, "read_capture", side_effect=edit_after_upload):
+            status, response_headers, _ = fetch(urljoin(url, "codex-captures"), "POST", body, headers)
+        self.assertEqual(status, 409)
+        self.assertNotEqual(response_headers.get("Connection"), "close")  # the upload was fully read
+        self.assertEqual(set((self.root / "captures").iterdir()), published)
 
     def test_rom_uses_the_verified_sha_for_revalidation_and_still_rejects_changed_bytes(self):
         result = self.open_player()

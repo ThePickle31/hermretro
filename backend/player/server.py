@@ -12,14 +12,14 @@ Stdlib only and no Hermes imports. One server per gateway process, started on fi
 
 from __future__ import annotations
 
-import email.parser
-import email.policy
 import json
 import logging
 import re
 import secrets
 import socketserver
 import threading
+from contextlib import contextmanager
+from dataclasses import dataclass
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlsplit
@@ -35,7 +35,25 @@ from .assets import (
     annotation_snapshot,
     export_file,
 )
-from .captures import MEDIA_EXTENSIONS, capture_root, find_capture, pauses, save_capture
+from .capture_upload import (
+    MAX_FORM,
+    BodyReader,
+    UploadBudget,
+    UploadError,
+    form_boundary,
+    read_capture,
+)
+from .captures import (
+    MEDIA_EXTENSIONS,
+    PREVIEW_CHANGED,
+    CaptureChanged,
+    CaptureRoot,
+    capture_root,
+    find_capture,
+    pauses,
+    publish_capture,
+    staged_media,
+)
 from .frame import (
     ANNOTATION_MOUNT,
     DEMO_ROM_PATH,
@@ -45,42 +63,30 @@ from .frame import (
     build_for,
     demo_rom,
     demo_web_dir,
+    device_colors,
     direct_build,
     frame_document,
     is_demo,
     shell_config,
     shell_rom_path,
-    device_colors,
 )
-
 from .http_response import MIME, PlayerHTTPResponse
 
 logger = logging.getLogger(__name__)
 
-MAX_CAPTURE_BYTES = 132 * 1024 * 1024  # the engine's 128 MiB video limit plus form overhead
 MAX_JSON_BYTES = 64 * 1024
 PEER_DISCONNECTED = (BrokenPipeError, ConnectionResetError, ConnectionAbortedError)
-# A frame bound to one ROM: ``rom-<SHA-256>/`` before its own paths.
+# Bind a frame to its installed ROM or direct build identity.
 PINNED = re.compile(r"(rom|direct)-([0-9a-f]{64})(?:/(.*))?")
 STALE_PLAYER = "The game changed since it was opened. Press Play again."
 
 
-def parse_multipart(content_type: str, body: bytes) -> dict:
-    """``multipart/form-data`` fields: name -> (bytes, content type, filename)."""
-    if not content_type.lower().startswith("multipart/form-data"):
-        raise PlayerError("Expected a multipart form.")
-    message = email.parser.BytesParser(policy=email.policy.HTTP).parsebytes(
-        b"Content-Type: " + content_type.encode("latin-1") + b"\r\nMIME-Version: 1.0\r\n\r\n" + body
-    )
-    if not message.is_multipart():
-        raise PlayerError("Expected a multipart form.")
-    fields = {}
-    for part in message.iter_parts():
-        name = part.get_param("name", header="content-disposition")
-        if not name:
-            continue
-        fields[name] = (part.get_payload(decode=True) or b"", part.get_content_type(), part.get_filename())
-    return fields
+@dataclass(frozen=True)
+class _Generation:
+    root: CaptureRoot
+    pin: tuple[str | None, str | None]
+    rom_sha: str
+    source_revision: str
 
 
 # -- the server ---------------------------------------------------------------------------
@@ -101,7 +107,8 @@ class PlayerServer:
         self.resolve = resolve
         self.resolve_build = resolve_build or self._registered_build
         self.token = secrets.token_hex(32)
-        self.generations: dict[str, list[tuple[str, str | None]]] = {}
+        self.generations: dict[str, dict[str, _Generation]] = {}
+        self.uploads = UploadBudget()
         self.annotation_versions: dict[str, dict[str, bytes]] = {}
         self.lock = threading.Lock()
         server = _LoopbackHTTPServer(("127.0.0.1", 0), _Handler)
@@ -140,17 +147,18 @@ class PlayerServer:
     def capture_url(self, identifier: str, cid: str) -> str:
         return self.base(identifier) + f"codex-captures/{cid}/media"
 
-    def issue_generation(self, identifier: str, pin: str | None = None) -> str:
-        value = secrets.token_hex(16)
+    def issue_generation(self, identifier: str, generation: _Generation) -> str:
+        token = secrets.token_hex(16)
         with self.lock:
-            issued = self.generations.setdefault(identifier, [])
-            issued.append((value, pin))
-            del issued[:-32]
-        return value
+            issued = self.generations.setdefault(identifier, {})
+            if len(issued) == 32:
+                del issued[next(iter(issued))]
+            issued[token] = generation
+        return token
 
-    def knows_generation(self, identifier: str, value: str, pin: str | None = None) -> bool:
+    def generation(self, identifier: str, token: str) -> _Generation | None:
         with self.lock:
-            return (value, pin) in self.generations.get(identifier, [])
+            return self.generations.get(identifier, {}).get(token)
 
     def annotation_path(self) -> str:
         directory = annotations_dir()
@@ -190,14 +198,14 @@ class _Handler(PlayerHTTPResponse):
     sys_version = ""
     protocol_version = "HTTP/1.1"
     disable_nagle_algorithm = True  # HTTP headers and body are separate writes on each keep-alive connection.
-    pin: str | None = None  # an installed ROM's SHA-256
+    pin: str | None = None  # the ROM a pinned frame was opened on (_route)
     direct_pin: str | None = None  # a native build's ROM and player settings
     raw_requestline: bytes | None = None  # http.server sets it on reading each request line
 
-    def log_message(self, format, *args):  # noqa: A002 - base class name  # keep the gateway log quiet; failures are logged explicitly
+    def log_message(self, format, *args):  # keep the gateway log quiet; failures are logged explicitly
         pass
 
-    def log_error(self, format, *args):  # noqa: A002 - base class name
+    def log_error(self, format, *args):
         # What http.server reports when it closes a connection without an answer (a read that timed out, a request
         # line it cannot use): a failure, so it is logged.
         logger.warning("hermretro player server: " + format, *args)
@@ -292,17 +300,7 @@ class _Handler(PlayerHTTPResponse):
                 verify_sources=rel in ("", "index.html", SHELL_CONFIG) or rel.startswith("rom/"),
             )
             if rel in ("", "index.html"):
-                if direct is not None:
-                    self._direct_rom(root, direct)
-                build = direct_build(root, direct) if direct is not None else build_for(identifier, root)
-                if self.pin and build["romSha256"] != self.pin:
-                    return self._text(409, STALE_PLAYER)
-                # A HEAD response needs the document length without issuing a capture token.
-                generation = (
-                    "0" * 32 if self.command == "HEAD" else player.issue_generation(identifier, self.direct_pin)
-                )
-                document = frame_document(build, generation, player.annotation_path())
-                return self._send(200, document, "text/html; charset=utf-8")
+                return self._frame(player, root, identifier, direct)
             if rel.startswith(ANNOTATION_MOUNT + "/"):
                 return self._annotation(
                     player, root, rel[len(ANNOTATION_MOUNT) + 1 :], identifier, direct=direct is not None
@@ -324,21 +322,50 @@ class _Handler(PlayerHTTPResponse):
             logger.exception("hermretro player server failed on GET")
             self._text(500, f"{type(error).__name__}")
 
+    def handle_expect_100(self):
+        # Check the capture's route, pins and limits before inviting the client to send the body.
+        return True if self.command == "POST" else super().handle_expect_100()
+
+    @contextmanager
+    def _post_body(self, length: int):
+        if length and self.request_version >= "HTTP/1.1" and self.headers.get("Expect", "").lower() == "100-continue":
+            self.send_response_only(100)
+            self.end_headers()
+        timeout = self.connection.gettimeout()
+        reader = BodyReader(self.rfile, length, self.connection.settimeout)
+        try:
+            yield reader
+        finally:
+            self.connection.settimeout(timeout)
+            self._body_unread = bool(reader.remaining)
+
+    def _post_length(self, limit: int) -> int:
+        lengths = self.headers.get_all("Content-Length", [])
+        if self.headers.get("Transfer-Encoding") is not None or len(lengths) != 1:
+            raise UploadError(400, "Expected a single Content-Length.")
+        if not re.fullmatch(r"[0-9]+", lengths[0]):
+            raise UploadError(400, "Invalid Content-Length.")
+        length = lengths[0].lstrip("0") or "0"
+        if len(length) > len(str(limit)) or int(length) > limit:
+            raise UploadError(413, "Too large.")
+        count = int(length)
+        self._body_unread = bool(count)
+        return count
+
     def do_POST(self):
+        self._body_unread = True
         try:
             routed = self._route()
             if routed is None:
                 return
             player, identifier, root, rel = routed
-            asked = pauses()  # before the body: a capture upload under way while the reset deletes is not saved
-            length = int(self.headers.get("Content-Length") or 0)
-            limit = MAX_CAPTURE_BYTES if rel == "codex-captures" else MAX_JSON_BYTES
-            if length < 0 or length > limit:
-                return self._text(413, "Too large.")
-            body = self.rfile.read(length) if length else b""
             if rel == "codex-captures":
-                return self._capture_post(player, root, identifier, body, asked)
+                return self._capture_post(player, identifier, self._post_length(MAX_FORM))
             if rel == "codex-device":
+                with self._post_body(self._post_length(MAX_JSON_BYTES)) as reader:
+                    body = bytearray()
+                    while reader.remaining:
+                        body.extend(reader.read())
                 try:
                     request = json.loads(body or b"{}")
                 except ValueError:
@@ -362,6 +389,10 @@ class _Handler(PlayerHTTPResponse):
                     },
                 )
             return self._text(404, "Not available in hermretro.")
+        except UploadError as error:
+            self._json(error.status, {"error": str(error)})
+        except CaptureChanged as error:
+            self._json(409, {"error": str(error)})
         except PlayerError as error:
             self._json(409 if self.direct_pin else 400, {"error": str(error)})
         except PEER_DISCONNECTED:
@@ -369,8 +400,29 @@ class _Handler(PlayerHTTPResponse):
         except Exception as error:
             logger.exception("hermretro player server failed on POST")
             self._json(500, {"error": f"{type(error).__name__}"})
+        finally:
+            self._body_unread = False
 
     # -- handlers ------------------------------------------------------------------
+    def _frame(self, player: PlayerServer, root: Path, identifier: str, direct: dict | None):
+        destination = CaptureRoot.inspect(root, identifier)
+        if direct is not None:
+            self._direct_rom(root, direct)
+        build = direct_build(root, direct) if direct is not None else build_for(identifier, root)
+        if self.pin and build["romSha256"] != self.pin:
+            return self._text(409, STALE_PLAYER)
+        # A HEAD response needs the document length without issuing a capture token.
+        generation = "0" * 32
+        if self.command != "HEAD":
+            if destination != CaptureRoot.inspect(root, identifier):
+                raise CaptureChanged(PREVIEW_CHANGED)
+            generation = player.issue_generation(
+                identifier,
+                _Generation(destination, (self.pin, self.direct_pin), build["romSha256"], build["sourceRevision"]),
+            )
+        document = frame_document(build, generation, player.annotation_path())
+        return self._send(200, document, "text/html; charset=utf-8")
+
     def _export_file(self, root: Path, rel: str, identifier: str = "", *, direct: dict | None = None):
         if is_demo(identifier):
             if rel == DEMO_ROM_PATH:
@@ -453,30 +505,52 @@ class _Handler(PlayerHTTPResponse):
             return self._file(sidecar, "application/json; charset=utf-8")
         return self._json(200, {"id": rest[0], "media": path.name})
 
-    def _capture_post(self, player: PlayerServer, root: Path, identifier: str, body: bytes, asked: int):
-        generation = self.headers.get("x-codex-preview-capture") or ""
-        if not player.knows_generation(identifier, generation, self.direct_pin):
-            return self._json(409, {"error": "The preview changed before saving. Keep the browser download."})
-        fields = parse_multipart(self.headers.get("Content-Type") or "", body)
-        kind = (fields.get("kind") or (b"", "", None))[0].decode("utf-8", "replace").strip()
-        media, media_type, _filename = fields.get("media") or (b"", "", None)
-        raw_meta = (fields.get("metadata") or (b"null", "", None))[0]
-        try:
-            metadata = json.loads(raw_meta or b"null")
-        except ValueError:
-            metadata = None
-        direct = self._direct(player, identifier, root, verify_sources=True)
-        if direct is not None:
-            self._direct_rom(root, direct)
-        build = direct_build(root, direct) if direct is not None else build_for(identifier, root)
-        receipt = save_capture(
-            root,
-            identifier,
-            kind,
-            media,
-            media_type,
-            metadata,
-            {"romSha256": build["romSha256"], "sourceRevision": build["sourceRevision"]},
-            asked=asked,
-        )
+    def _capture_post(self, player: PlayerServer, identifier: str, length: int):
+        asked = pauses()
+        token = self.headers.get("x-codex-preview-capture", "")
+        generation = player.generation(identifier, token)
+        if generation is None or generation.pin != (self.pin, self.direct_pin):
+            raise CaptureChanged(PREVIEW_CHANGED)
+        types = self.headers.get_all("Content-Type", [])
+        if len(types) != 1:
+            raise UploadError(400, "Expected a multipart form.")
+        boundary = form_boundary(types[0])
+
+        def recheck():
+            current = capture_root(identifier, player.resolve)
+            if (
+                player.generation(identifier, token) != generation
+                or current is None
+                or CaptureRoot.inspect(current, identifier) != generation.root
+            ):
+                raise CaptureChanged(PREVIEW_CHANGED)
+            try:
+                root = Path(current)
+                direct = self._direct(player, identifier, root, verify_sources=True)
+                if direct is not None:
+                    self._direct_rom(root, direct)
+                build = direct_build(root, direct) if direct is not None else build_for(identifier, root)
+            except (PlayerError, OSError) as error:
+                raise CaptureChanged(PREVIEW_CHANGED) from error
+            if (build["romSha256"], build["sourceRevision"]) != (generation.rom_sha, generation.source_revision):
+                raise CaptureChanged(PREVIEW_CHANGED)
+
+        with player.uploads.take(length) as shrink:
+            recheck()
+            with staged_media(asked) as media:
+                with self._post_body(length) as reader:
+                    kind, media_type, metadata = read_capture(reader, boundary, media)
+                shrink(media.size)
+                receipt = publish_capture(
+                    generation.root,
+                    identifier,
+                    media,
+                    kind,
+                    media_type,
+                    metadata,
+                    asked,
+                    extra={"romSha256": generation.rom_sha, "sourceRevision": generation.source_revision},
+                    recheck=recheck,
+                    reserve_bytes=player.uploads.extra,
+                )
         return self._json(200, receipt)
