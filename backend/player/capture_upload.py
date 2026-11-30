@@ -31,7 +31,7 @@ class UploadError(PlayerError):
 
 
 class UploadBudget:
-    """Reserve by declared length so the combined staged media stays within a fixed budget."""
+    """Reserve the incoming form, then release unused bytes and account for files made at publication."""
 
     def __init__(self):
         self.lock = threading.Lock()
@@ -40,7 +40,7 @@ class UploadBudget:
     def take(self, length: int):
         return self._reserve(length, uploads=1)
 
-    def copy(self, length: int):
+    def extra(self, length: int):
         return self._reserve(length, uploads=0)
 
     @contextmanager
@@ -50,8 +50,17 @@ class UploadBudget:
                 raise UploadError(429, "Too many captures are being saved. Try again.")
             self.uploads += uploads
             self.reserved += length
+
+        def shrink(used: int):
+            nonlocal length
+            with self.lock:
+                if not 0 <= used <= length:
+                    raise ValueError("The reduced reservation exceeds the original capture reservation.")
+                self.reserved -= length - used
+                length = used
+
         try:
-            yield
+            yield shrink
         finally:
             with self.lock:
                 self.uploads -= uploads

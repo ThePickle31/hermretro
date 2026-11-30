@@ -503,11 +503,12 @@ class _Handler(BaseHTTPRequestHandler):
             if (build["romSha256"], build["sourceRevision"]) != (generation.rom_sha, generation.source_revision):
                 raise CaptureChanged(PREVIEW_CHANGED)
 
-        with player.uploads.take(length):
+        with player.uploads.take(length) as shrink:
             recheck()
             with staged_media(asked) as media:
                 with self._post_body(length) as reader:
                     kind, media_type, metadata = read_capture(reader, boundary, media)
+                shrink(media.size)
                 receipt = publish_capture(
                     generation.root,
                     identifier,
@@ -518,6 +519,6 @@ class _Handler(BaseHTTPRequestHandler):
                     asked,
                     extra={"romSha256": generation.rom_sha, "sourceRevision": generation.source_revision},
                     recheck=recheck,
-                    reserve_copy=player.uploads.copy,
+                    reserve_bytes=player.uploads.extra,
                 )
         return self._json(200, receipt)

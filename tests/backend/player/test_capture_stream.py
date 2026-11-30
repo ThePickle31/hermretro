@@ -5,6 +5,7 @@ import hashlib
 import http.client
 import io
 import json
+import os
 import re
 import shutil
 import socket
@@ -288,8 +289,12 @@ class CaptureStreamTest(unittest.TestCase):
         self.assert_no_stage()
 
     def test_concurrent_saves_and_staging_limits(self):
-        form = PARTS + b"media" + END
-        with mock.patch.object(capture_upload, "MAX_STAGED", 2 * len(form)):
+        form = PARTS + b"x" * 4096 + END
+        runtime = self.root.parent / "run"
+        with (
+            mock.patch.dict(os.environ, {"HERMRETRO_RUNTIME_DIR": str(runtime)}),
+            mock.patch.object(capture_upload, "MAX_STAGED", 2 * len(form) + 1024),
+        ):
             first, second = self.begin(len(form)), self.begin(len(form))
             self.expect_continue(first)
             self.expect_continue(second)
@@ -302,7 +307,7 @@ class CaptureStreamTest(unittest.TestCase):
                 a, b = self.finish(first, 200), self.finish(second, 200)
         self.assertNotEqual(a["id"], b["id"])
         self.assertEqual(len(captures.list_captures(self.root, self.gid)), 2)
-        self.assert_no_stage()
+        self.assertEqual(list(runtime.glob("capture-*")), [])
 
     def test_capture_directory_symlink_is_never_followed(self):
         elsewhere = self.home.base / "elsewhere"
@@ -350,9 +355,26 @@ class CaptureStreamTest(unittest.TestCase):
         self.assertEqual(len(list((self.root / "captures").iterdir())), 2)
         self.assert_no_stage()
 
+    def test_another_device_accepts_a_setgid_capture_directory(self):
+        folder = self.root / "captures"
+        folder.mkdir()
+        folder.chmod(0o2770)
+        with self.another_device():
+            receipt = self.post_media()
+        self.assertEqual(Path(receipt["path"]).read_bytes(), b"media")
+        self.assertEqual(len(list(folder.iterdir())), 2)
+
     def test_another_device_reserves_bytes_for_both_copies(self):
-        length = len(PARTS + b"media" + END)
+        media = b"x" * 4096
+        length = len(PARTS + media + END)
         with self.another_device(), mock.patch.object(capture_upload, "MAX_STAGED", length):
+            self.post_media(media, expected=429)
+        self.assertEqual(list((self.root / "captures").iterdir()), [])
+        self.assert_no_stage()
+
+    def test_publication_reserves_the_encoded_sidecar_before_writing_it(self):
+        form = PARTS + b"media" + END
+        with mock.patch.object(capture_upload, "MAX_STAGED", len(form)):
             self.post_media(expected=429)
         self.assertEqual(list((self.root / "captures").iterdir()), [])
         self.assert_no_stage()

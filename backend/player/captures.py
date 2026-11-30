@@ -15,9 +15,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from .. import library
-from ..system import capture_lock, paths
+from ..system import capture_lock, capture_staging as staging, paths
 from ..system.rename import rename_unoccupied
-from . import capture_staging as staging
 from .capture_upload import CHUNK
 from .frame import DEMO_ID, PlayerError, is_demo
 
@@ -209,14 +208,17 @@ def _free_name(directory: int, stem: str, extension: str) -> str:
 
 def _publish(directory: int, name: str, stage: int, sidecar: bytes) -> None:
     sidecar_name = name + ".json"
-    with staging.new_file(stage, "metadata", "wb") as stream:
-        stream.write(sidecar)
-    rename_unoccupied("metadata", sidecar_name, source_dir=stage, target_dir=directory)
     try:
-        rename_unoccupied("media", name, source_dir=stage, target_dir=directory)
-    except BaseException:
-        staging.unlink(directory, sidecar_name)
-        raise
+        with staging.new_file(stage, "metadata", "wb") as stream:
+            stream.write(sidecar)
+        rename_unoccupied("metadata", sidecar_name, source_dir=stage, target_dir=directory)
+        try:
+            rename_unoccupied("media", name, source_dir=stage, target_dir=directory)
+        except BaseException:
+            staging.unlink(directory, sidecar_name)
+            raise
+    finally:
+        staging.unlink(stage, "metadata")
 
 
 def _check_epoch(asked: bytes, current: bytes) -> None:
@@ -235,12 +237,14 @@ def publish_capture(
     *,
     extra: dict | None = None,
     recheck=None,
-    reserve_copy=nullcontext,
+    reserve_bytes=nullcontext,
 ) -> dict:
     """Make the media visible once its matching sidecar is in place. Return the player's existing receipt."""
     extension = media.extension(kind, media_type)
     media.stream.flush()
-    encoded_metadata = json.dumps(metadata, separators=(",", ":")).encode()
+    encoded_metadata = json.dumps(metadata, ensure_ascii=False, separators=(",", ":")).encode(
+        "utf-8", errors="backslashreplace"
+    )
 
     def check(current):
         _check_epoch(asked, current)
@@ -266,7 +270,8 @@ def publish_capture(
             **(extra or {}),
         }
         sidecar = json.dumps(record).encode()[:-1] + b', "metadata": ' + encoded_metadata + b"}"
-        _publish(directory, name, stage, sidecar)
+        with reserve_bytes(len(sidecar)):
+            _publish(directory, name, stage, sidecar)
         target = captures_dir(root.path, identifier) / name
         return {
             **info,
@@ -285,19 +290,21 @@ def publish_capture(
             except OSError as error:
                 if error.errno != errno.EXDEV:
                     raise
-            copy.enter_context(reserve_copy(media.size))
-            local = copy.enter_context(staging.stage_directory(directory, capture_lock.COPY_STAGE_PREFIX))
+            copy.enter_context(reserve_bytes(media.size))
+            records = copy.enter_context(staging.runtime_directory())
+            local = copy.enter_context(staging.stage_directory(directory, staging.COPY_STAGE_PREFIX, records=records))
+            target = copy.enter_context(staging.new_file(local, "media", "wb"))
         # Another volume needs a private local copy. Slow writes never hold the publication lock.
-        with staging.new_file(local, "media", "wb") as target:
-            media.stream.seek(0)
-            shutil.copyfileobj(media.stream, target, length=CHUNK)
+        media.stream.seek(0)
+        shutil.copyfileobj(media.stream, target, length=CHUNK)
+        target.flush()
         with capture_lock.capture_changes() as current:
             check(current)
             try:
                 active = copy.enter_context(_capture_directory(root, identifier, create=False))
             except FileNotFoundError as error:
                 raise CaptureChanged(PREVIEW_CHANGED) from error
-            if staging.identity(active) != staging.identity(directory):
+            if staging.identity(active) != staging.identity(directory) or not _occupied(local, "media"):
                 raise CaptureChanged(PREVIEW_CHANGED)
             return publish(active, local)
 

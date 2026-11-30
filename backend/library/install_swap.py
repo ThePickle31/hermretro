@@ -33,6 +33,7 @@ import time
 from contextlib import contextmanager
 from pathlib import Path
 
+from ..system.capture_staging import cancel_copies
 from ..system.capture_lock import capture_changes
 from ..system.events import emit
 from . import game_card, layout, licence, play
@@ -280,6 +281,7 @@ def _move_remix(change: Change, registry, *, from_slot: bool, title: str) -> tup
     saved = {}
     try:  # 0 and 1: the remix's records first, then its own identity
         saved = _records(change)
+        cancel_copies(root / "captures")
         make_own(root, title)  # named apart from the other version on the shelf
     except Exception as error:
         raise _undo_identity(change, saved, from_slot, error) from error

@@ -45,6 +45,7 @@ from pathlib import Path
 
 from ..system import trash
 from ..system.capture_lock import capture_changes
+from ..system.capture_staging import cancel_copies
 from . import delete_chats, delete_records, install_previous, layout, ownership, play, release
 from .install_locks import games_lock
 from .install_swap import reserve
@@ -222,6 +223,8 @@ def delete(
         trashed: list[str] = []
         # A full delete holds the games lock until the old folder's library records are gone.
         with capture_changes(), games_lock(games) if part == "everything" else nullcontext():
+            if part == "everything":
+                cancel_copies(root / "captures")
             _move(moving, trashed, part)
             unfinished = delete_records.forget(identifier, root, part, registry, **facts)
         deleted, left = delete_chats.delete(now["chats"]) if part != "game" else ([], [])

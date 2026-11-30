@@ -8,6 +8,7 @@ import json
 import os
 import sys
 import unittest
+from contextlib import ExitStack
 from pathlib import Path
 from unittest import mock
 
@@ -15,6 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 from backend.library import install_carry, install_locks, install_previous, install_swap, layout  # noqa: E402 - the repository root goes first
 from backend.library.install_swap import SwapError  # noqa: E402
+from backend.system import capture_lock, capture_staging  # noqa: E402
 from tests.backend.library.swap_fixture import FakeRegistry, SwapCase, files_everywhere, tree  # noqa: E402
 
 
@@ -80,14 +82,30 @@ class Replacing(SwapCase):
         self.assertFalse((self.root / ".hermretro" / layout.SLOT_FILE).exists())
         self.assertEqual(os.listdir(self.recovered), [])
 
-    def test_merging_capture_folders_does_not_carry_a_private_local_copy(self):
-        (self.staged / "captures").mkdir()
-        (self.root / "captures" / "shot.png").write_bytes(b"published capture")
-        local = self.root / "captures" / (".capture-copy-" + "a" * 32)
-        local.mkdir(mode=0o700)
-        (local / "media").write_bytes(b"private stage")
-        install_swap.replace(self.root, self.staged, FakeRegistry(), slot=self.slot)
-        self.assertEqual([path.name for path in (self.root / "captures").iterdir()], ["shot.png"])
+    def test_update_carries_published_captures_and_cancels_only_recorded_private_copies(self):
+        folder = self.root / "captures"
+        (folder / "shot.png").write_bytes(b"published capture")
+        matching_name = capture_staging.COPY_STAGE_PREFIX + "a" * 32
+        user_folder = folder / matching_name
+        user_folder.mkdir(mode=0o700)
+        (user_folder / "media").write_bytes(b"the user's unrelated file")
+        self.assertFalse((self.staged / "captures").exists())
+        with (
+            capture_staging.open_directory(folder) as capture_dir,
+            capture_staging.runtime_directory() as records,
+            ExitStack() as copy,
+        ):
+            with capture_lock.capture_changes():
+                local = copy.enter_context(
+                    capture_staging.stage_directory(capture_dir, capture_staging.COPY_STAGE_PREFIX, records=records)
+                )
+                stream = copy.enter_context(capture_staging.new_file(local, "media", "wb"))
+            stream.write(b"private stage")
+            install_swap.replace(self.root, self.staged, FakeRegistry(), slot=self.slot)
+            stream.write(b"the open file can finish after unlink")
+            self.assertEqual({path.name for path in folder.iterdir()}, {matching_name, "shot.png"})
+            self.assertEqual((user_folder / "media").read_bytes(), b"the user's unrelated file")
+            self.assertEqual((folder / "shot.png").read_bytes(), b"published capture")
 
     def test_a_version_that_cannot_play_is_not_kept_for_go_back(self):
         (self.root / "build" / "game.gbc").unlink()  # its ROM was deleted (Delete Game)

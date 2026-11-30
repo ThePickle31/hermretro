@@ -5,11 +5,12 @@ The loopback HTTP routes live in `server.py`. `frame.py` assembles the game or d
 The capture POST checks the frame's game folder, route, ROM checksum and source revision before it reads the form and
 again before publication. `capture_upload.py` reads media into a private stage in the runtime folder in bounded chunks,
 with 2 MiB for metadata and 128 MiB for media. The same publication path saves the annotation image RPC. The
-cross-process capture lock coordinates stage creation and publication with reset, delete and update. On a different
-filesystem, the writer reserves room for a second copy and copies into a private destination stage outside the lock
-before repeating the publication checks. It installs the sidecar before the media becomes visible. A stage's lock
-distinguishes active uploads from abandoned stages during cleanup. Older captures without sidecars are still listed
-and served.
+cross-process capture lock coordinates stage creation and publication with reset, delete and update. The writer
+reserves room for the encoded sidecar and for a second copy when the destination is on another filesystem. It makes
+that copy in a private directory outside the lock, then repeats the publication checks. A receipt in the runtime
+folder identifies the private local copy so a game update can cancel it before moving the game's published captures.
+Stage locks distinguish active uploads from abandoned stages during cleanup. The sidecar is installed before the
+media becomes visible. Older captures without sidecars are still listed and served.
 
 ## What it adds
 
