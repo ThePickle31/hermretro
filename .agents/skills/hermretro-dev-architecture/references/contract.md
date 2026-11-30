@@ -420,7 +420,7 @@ something, `warning`. Each failure is `{ ok: false, code, error }`, and the page
   game from another source (else null), is `{ holder: { id, title, root }, changes: { game: CHANGES | null,
   "game+source": CHANGES | null }, rename: { title, taken } }`, `CHANGES` `{ deleted, replaced, added }` (paths in
   the game, a folder with a trailing `/`): what Overwrite would do in that mode; `rename`: the title Rename suggests
-  (`Title (1)`, …) and the library's titles, which it refuses. `containsCode`: the source has plugins
+  (`Title (1)`, …) and the library's games (`{ id, title }`), whose titles it refuses. `containsCode`: the source has plugins
   (listed in `plugins`) or its own engine.
 - **A job**: the RPC answers at once with its record, `JOB` = `{ id, kind, game, title, state, step, result?, error?,
   choices?, expect? }`: `kind` `install`, `update` or `go_back`; `game` the library id (an install's: the game id read,

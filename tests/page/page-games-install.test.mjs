@@ -176,7 +176,7 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
   // The same game from another source: Overwrite, Rename or Skip; Overwrite asks again with what it changes.
   const holder = { id: 'ddd444ddd444', title: 'Comet Drift', root: '/home/u/games/Comet' }
   const changes = { deleted: ['notes.md', 'project/'], replaced: ['game.json'], added: ['LICENSE'] }
-  scenario.byMethod['plugin.hermretro.game_inspect'] = () => ({ ...READ, alreadyInstalled: [{ ...holder, sameSource: false }], conflict: { holder, changes: { game: changes, 'game+source': null }, rename: { title: 'Comet Drift (1)', taken: ['Comet Drift', 'Pixel Pals'] } } })
+  scenario.byMethod['plugin.hermretro.game_inspect'] = () => ({ ...READ, alreadyInstalled: [{ ...holder, sameSource: false }], conflict: { holder, changes: { game: changes, 'game+source': null }, rename: { title: 'Comet Drift (1)', taken: [{ id: 'ddd444ddd444', title: 'Comet Straße' }, { id: 'fff666fff666', title: 'Pixel Pals' }] } } })
   await click('Read', section())
   await settle()
   await click('Install game', review())
@@ -205,15 +205,25 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
     assert.deepEqual(labels(), ['Rename', 'Cancel'])
     assert.equal(sent('game_install').conflict, undefined)
   })
-  await typeInto(title(), 'pixel pals ')
-  check('a title another library game has is refused', () => {
+  const why = () => rename().querySelector('.cs-why')?.textContent
+  await typeInto(title(), 'comet STRASSE ')
+  check('a title another library game has is refused, letter case aside as the backend compares it', () => {
     assert.ok(rename().disabled)
-    assert.equal(rename().querySelector('.cs-why')?.textContent, 'Taken')
+    assert.equal(why(), 'Taken')
   })
+  await typeInto(title(), 'Pixel Pals')
+  check('a title whose game left the shelf since the Read is free', () => assert.ok(!rename().disabled))
   await typeInto(title(), '  ')
   check('an empty title is refused', () => assert.ok(rename().disabled))
+  await typeInto(title(), ` ${'A'.repeat(59)}🎮 `)
+  check('a title is measured trimmed, in characters', () => assert.ok(!rename().disabled))
+  await typeInto(title(), 'A'.repeat(61))
+  check('a title longer than a card allows is refused', () => assert.equal(why(), 'Too long'))
   await typeInto(title(), ' Comet Drift Again ')
-  await act(async () => { title().dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })) })
+  const enter = composing => act(async () => { title().dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Enter', isComposing: composing, bubbles: true, cancelable: true })) })
+  await enter(true)
+  check('Enter while an input method composes installs nothing', () => assert.equal(sent('game_install').conflict, undefined))
+  await enter(false)
   await settle()
   check('Enter installs beside the game you have, as the title typed', () => {
     assert.deepEqual(sent('game_install').conflict, { choice: 'rename', holder: 'ddd444ddd444', title: 'Comet Drift Again' })

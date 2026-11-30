@@ -174,7 +174,7 @@ export const DialogContent = props => jsx('div', { className: props.className, c
 export const DialogHeader = el('div')
 export const DialogTitle = props => jsx('h2', { children: props.children })
 export const DialogFooter = props => jsx('div', { className: props.className, children: props.children })
-export const Input = props => jsx('input', props)
+export const Input = ({ key: _key, ...props }) => jsx('input', props)
 export const SegmentedControl = props =>
   jsx('div', {
     'aria-label': props['aria-label'],

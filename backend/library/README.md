@@ -256,7 +256,7 @@ again here: Hermes's helpers are not plugin API). The Games page reaches it thro
   (with `problems`) when the link holds no game this hermretro reads. `conflict`, for the same game from another
   source: the game the user has (`holder`: `{id, title, root}`) and, for each mode that installs, what Overwrite would
   do to its files (`install_conflict.changes`: `deleted`, `replaced`, `added`, measured on that mode's payload given an
-  install's layout), and what Rename suggests (`rename`: `{title, taken}`, `install_conflict.rename_offer`).
+  install's layout), and what Rename suggests (`rename`: `{title, taken}`, `taken` the library's games as `{id, title}`, `install_conflict.rename_offer`).
 - **`install(source, commit, mode=, workers=)`** installs that commit in that mode (`SOURCE_MOVED` when the branch
   moved; `identity`: the game id reviewed, another is `CHANGED`), gives it its layout and record and renames it into
   place (`<Title>`, `<Title> (1)`, `<Title> (2)`, …), then registers it; a folder an earlier install placed but did not register is

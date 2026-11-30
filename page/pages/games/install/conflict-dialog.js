@@ -24,8 +24,18 @@ function blocker(plan) {
 
 const TITLE_LIMIT = 60 // a game card's title (game_card.LIMITS)
 
-/** Whether another library game has `title` (letter case aside), which Rename refuses. */
-const taken = (title, titles) => titles.some(other => other.toLowerCase() === title.toLowerCase())
+// Letter case aside, as the backend's casefold compares (`ß` is `ss`).
+const fold = text => text.toUpperCase().toLowerCase()
+
+/** Why Rename cannot install as `title` now (longer than a card's title, in code points as the backend counts, or
+ *  one of `titles`); null when it can. */
+function titleBlocker(title, titles) {
+  if ([...title].length > TITLE_LIMIT) {
+    return 'Too long'
+  }
+
+  return titles.some(other => fold(other) === fold(title)) ? 'Taken' : null
+}
 
 const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`
 
@@ -52,8 +62,9 @@ function Changes({ changes, plan }) {
   })
 }
 
-/** `mode` (the install asked for; null: closed). `onChoose(conflict)` installs with that choice. */
-export function ConflictDialog({ conflict, mode, onChoose, onClose }) {
+/** `mode` (the install asked for; null: closed). `games`: the shelf's, so a game deleted since the Read no longer
+ *  takes its title. `onChoose(conflict)` installs with that choice. */
+export function ConflictDialog({ conflict, games, mode, onChoose, onClose }) {
   // null: Overwrite, Rename or Skip; { plan: null }: Overwrite's plan being read; { plan }: Overwrite's confirmation;
   // { title }: Rename's title being typed.
   const [step, setStep] = useState(null)
@@ -140,7 +151,8 @@ export function ConflictDialog({ conflict, mode, onChoose, onClose }) {
 
   const renaming = () => {
     const title = step.title.trim()
-    const why = taken(title, rename.taken) ? 'Taken' : null
+    const shelf = new Set(games.map(game => game.id))
+    const why = titleBlocker(title, rename.taken.filter(game => shelf.has(game.id)).map(game => game.title))
     const ready = Boolean(title) && !why
     const submit = () => {
       if (ready) {
@@ -155,11 +167,10 @@ export function ConflictDialog({ conflict, mode, onChoose, onClose }) {
         {
           'aria-label': 'Title',
           autoFocus: true,
-          maxLength: TITLE_LIMIT,
           onChange: event => setStep({ title: event.target.value }),
           onFocus: event => event.target.select(),
           onKeyDown: event => {
-            if (event.key === 'Enter') {
+            if (event.key === 'Enter' && !event.nativeEvent?.isComposing) {
               event.preventDefault()
               submit()
             }

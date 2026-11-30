@@ -123,9 +123,10 @@ def _same(one: Path, other: Path) -> bool:
 
 def rename_offer(title: str, registry, games: Path) -> dict:
     """What Rename suggests for a game titled ``title``: ``{title, taken}``, ``copy_title``'s suggestion and the
-    titles the library's games have (which Rename refuses)."""
-    titles = _library_titles(registry)
-    return {"title": copy_title(title, titles | _folders(games)), "taken": sorted(titles)}
+    library's games (``{id, title}``, by title), whose titles Rename refuses."""
+    library = _library_games(registry)
+    taken = [{"id": key, "title": name} for key, name in sorted(library.items(), key=lambda item: item[1])]
+    return {"title": copy_title(title, set(library.values()) | _folders(games)), "taken": taken}
 
 
 def copy_title(title: str, taken: set[str]) -> str:
@@ -141,14 +142,14 @@ def copy_title(title: str, taken: set[str]) -> str:
     return candidate
 
 
-def _library_titles(registry) -> set[str]:
-    """The titles of the library's games."""
-    titles = set()
-    for entry in registry.load()["games"].values():
+def _library_games(registry) -> dict[str, str]:
+    """The library's games by library id: their titles."""
+    titles = {}
+    for key, entry in registry.load()["games"].items():
         stored = entry.get("projectRoot") if isinstance(entry, dict) else None
         title = game_card.load(Path(stored)).get("title") if isinstance(stored, str) and os.path.isdir(stored) else None
         if isinstance(title, str):
-            titles.add(title)
+            titles[key] = title
     return titles
 
 
@@ -181,7 +182,7 @@ def settle(game: Path, conflict: Conflict, holder: dict, *, registry, games: Pat
 
 
 def _renamed(title: str, chosen: str | None, registry, games: Path) -> str:
-    titles = _library_titles(registry)
+    titles = set(_library_games(registry).values())
     if chosen is None:
         return copy_title(title, titles | _folders(games))
     if chosen.casefold() in {name.casefold() for name in titles}:

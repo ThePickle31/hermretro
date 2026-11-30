@@ -67,7 +67,8 @@ class Reading(ConflictCase):
         self.assertEqual(found["conflict"]["holder"]["root"], self.mine["root"])
         self.assertEqual(found["conflict"]["changes"]["game"], {"deleted": [], "replaced": [], "added": []})
         self.assertIsNone(found["conflict"]["changes"]["game+source"])  # it has no source to install
-        self.assertEqual(found["conflict"]["rename"], {"title": "Space Game (1)", "taken": ["Space Game"]})
+        taken = [{"id": self.holder["id"], "title": "Space Game"}]
+        self.assertEqual(found["conflict"]["rename"], {"title": "Space Game (1)", "taken": taken})
 
     def test_nothing_chosen_is_refused_and_changes_nothing(self):
         self.refused("ALREADY_HAVE", lambda: self.install(self.elsewhere))
@@ -103,7 +104,8 @@ class Renaming(ConflictCase):
         self.assertEqual(game_card.load(Path(done["root"]))["title"], "Comet Drift")
         self.assertEqual(self.visible(), [self.games / "Comet Drift", self.games / "Space Game"])
         offer = self.inspect(self.elsewhere)["conflict"]["rename"]
-        self.assertEqual(offer, {"title": "Space Game (1)", "taken": ["Comet Drift", "Space Game"]})
+        self.assertEqual(offer["title"], "Space Game (1)")
+        self.assertEqual([game["title"] for game in offer["taken"]], ["Comet Drift", "Space Game"])
 
     def test_a_title_another_library_game_has_is_refused_and_changes_nothing(self):
         for title in ("Space Game", "space GAME"):
