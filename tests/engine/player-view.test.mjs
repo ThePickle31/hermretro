@@ -41,18 +41,29 @@ test("the view mounts around the game's canvas and leaves the page as it was", a
     stored: "midnight",
     before: () => {
       document.body.style.setProperty("--cgv-ink", "red", "important");
-      return { page: document.body.innerHTML, style: document.body.getAttribute("style") };
+      return {
+        page: document.body.innerHTML,
+        style: document.body.getAttribute("style"),
+        game: document.querySelector("#game"),
+        canvas: document.querySelector("#mainCanvas"),
+      };
     },
   });
   s.add("mounted", page.read());
-  // The game's own element, its canvas still in it, in the handheld's screen.
-  const game = document.querySelector("#game");
-  assert.equal(game.parentElement.className, "cgv-screen");
-  assert.equal(document.querySelector("#mainCanvas").parentElement, game);
+  // The game's own element, the one running (not a copy), its canvas still in it, in the handheld's screen.
+  assert.equal(document.querySelector("#game"), before.game);
+  assert.equal(before.game.parentElement.className, "cgv-screen");
+  assert.equal(before.canvas.parentElement, before.game);
   assert.match(document.body.outerHTML, /<!--Official browser player location-->/);
   view.destroy();
   read("destroyed");
-  assert.deepEqual({ page: document.body.innerHTML, style: document.body.getAttribute("style") }, before);
+  assert.deepEqual({ page: document.body.innerHTML, style: document.body.getAttribute("style") }, {
+    page: before.page,
+    style: before.style,
+  });
+  // The same game back where it was, before what followed it.
+  assert.equal(before.game.nextElementSibling, document.querySelector("#after"));
+  assert.equal(before.canvas.parentElement, before.game);
   view.destroy();
   read("destroyed twice");
   await s.check("mounting");
