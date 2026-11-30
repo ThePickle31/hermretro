@@ -24,6 +24,7 @@ const STORAGE_KEY = "codex-preview-flash:/game/";
 const LATER = "2099-01-01T00:00:00.000Z";
 const EARLIER = "2001-01-01T00:00:00.000Z";
 const DEVICE = { token: "11111111-1111-4111-8111-111111111111", label: "Chromatic 1 · USB 1 / 2", expiresAt: LATER };
+const RENEWED = "55555555-5555-4555-8555-555555555551";
 const OTHER = { token: "22222222-2222-4222-8222-222222222222", label: "Chromatic 2 · USB 1 / 3", expiresAt: LATER };
 // A command the vendor tool ran and closed, as the preview reports it.
 const COMMAND = {
@@ -67,10 +68,15 @@ const refused = (code, error) => Response.json({ error, code, admitted: false },
 /**
  * The preview's answer to `body` (preview/web-preview-flash.js) when the test gives none: a write refused while a device
  * operation is pending or for a device it no longer lists, or admitted (its device list cleared, the write running);
- * a dismissal, which reviews the failure and clears the list; an observation, which lists the devices `route.found`
- * names (when it names them); and otherwise its status, `route.state`.
+ * a dismissal, which reviews the failure and clears the list; a refresh, or an observation five seconds after the
+ * last scan, which starts a scan for the devices `route.found` names (detecting, its list as it was) whose result the
+ * next request publishes; and otherwise its status, `route.state`.
  */
 function previewAnswer(route, body) {
+  if (route.scan) {
+    route.state = { ...route.state, detecting: false, devices: route.scan };
+    route.scan = undefined;
+  }
   const { state } = route;
   if (body.action === "flash") {
     if (state.blocked)
@@ -88,8 +94,11 @@ function previewAnswer(route, body) {
       devices: [],
       newInstallReview: { operationId, requestId, generation: GENERATION, romSha256: ROM },
     };
-  } else if ((body.action === "observe" || body.action === "refresh") && route.found)
-    route.state = { ...state, devices: route.found };
+  } else if (route.found && (body.action === "refresh" || (body.action === "observe" && Date.now() >= route.nextScan))) {
+    route.scan = route.found;
+    route.nextScan = Date.now() + 5_000;
+    route.state = { ...state, detecting: true };
+  }
   return reply(route.state);
 }
 
@@ -102,7 +111,7 @@ function previewAnswer(route, body) {
 async function mounted(t, { stored, state = {}, first = "observe" } = {}) {
   const browser = playerWindow(t, { page: PAGE });
   if (stored !== undefined) sessionStorage.setItem(STORAGE_KEY, stored);
-  const route = { state, inFlight: 0, verified: 0, verify: undefined, answer: undefined, found: undefined };
+  const route = { state, inFlight: 0, verified: 0, verify: undefined, answer: undefined, found: undefined, nextScan: 0 };
   browser.faults.set("codex-device", async (_sent, entry) => {
     route.inFlight++;
     try {
@@ -188,6 +197,18 @@ async function mounted(t, { stored, state = {}, first = "observe" } = {}) {
       `the page's next poll${action ? ` (${action})` : ""}`,
     );
   };
+  // The preview's scan done: the request the page makes next (on its own timer) publishes it.
+  const scanned = async () => {
+    if (route.scan) await polled();
+    await settled();
+  };
+  // The panel opened, its status read and its refresh (a scan) answered and published.
+  const opened = async () => {
+    const asked = polled("refresh");
+    flash.open();
+    await asked;
+    await scanned();
+  };
   // The page's own watch, as when it is shown again or gains focus: what it asks, once it has.
   const watched = async () => {
     const asked = polled("observe");
@@ -230,21 +251,21 @@ async function mounted(t, { stored, state = {}, first = "observe" } = {}) {
     reopen,
     polled,
     settled,
+    scanned,
+    opened,
     advance: (ms) => (skew += ms),
     gone: () => (current = false),
   };
 }
 
 test("finding a Chromatic and installing the game on it", async (t) => {
-  const { route, flash, s, read, watched, click, polled } = await mounted(t);
-  route.state = { detecting: true };
-  await watched();
-  await read("looking for a Chromatic");
-  route.state = {};
+  const { route, s, read, watched, click, polled, scanned, opened, advance } = await mounted(t);
   route.found = [DEVICE];
   await watched();
+  await read("looking for a Chromatic");
+  await scanned();
   await read("one found");
-  flash.open();
+  await opened();
   await read("the panel opened on the one device");
   click('[data-action="review-install"]');
   await read("Install: the warning and Confirm Install");
@@ -272,11 +293,16 @@ test("finding a Chromatic and installing the game on it", async (t) => {
   };
   await polled();
   await read("installed");
+  // A device found again is given a new token: the write used up the old one.
+  route.found = [{ ...DEVICE, token: RENEWED }];
   click('[data-action="close-flash"]');
-  // Closed, the panel goes back to watching for the device, which the preview finds again.
   await polled("observe");
-  await read("Done: the panel closed, the device found again");
-  flash.open();
+  await read("Done: the panel closed, the preview's list empty until its next scan");
+  advance(5_000);
+  await watched();
+  await scanned();
+  await read("its next scan: the device found again, under a new token");
+  await opened();
   await read("opened again: the installation behind it");
   await s.check("installing");
 });
@@ -321,7 +347,7 @@ test("choosing between two Chromatics, and one that has expired", async (t) => {
 });
 
 test("the ways a write ends, and the error copied", async (t) => {
-  const { browser, route, flash, s, read, click, reopen, element, polled } = await mounted(t, {
+  const { browser, route, s, read, click, reopen, element, scanned, opened } = await mounted(t, {
     state: { devices: [DEVICE] },
   });
   const request = { requestId: "44444444-4444-4444-8444-444444444444" };
@@ -339,19 +365,19 @@ test("the ways a write ends, and the error copied", async (t) => {
   });
   route.state = failed({});
   route.state.dismissalAvailable = true;
-  flash.open();
+  await opened();
   await read("failed, and closed: Dismiss");
   click('[data-action="copy-error-diagnostics"]');
   await read("the error copied");
   s.add("copied", browser.copied.map((text) => JSON.parse(text)));
   click('[data-action="dismiss-failure"]');
-  await polled("observe");
-  await read("Dismiss: the panel closed");
+  await until(() => !element("dialog").open, "the panel to close");
+  await read("Dismiss: the panel closed, the preview's list cleared");
   route.state = failed({
     diagnostics: { processCompletion: "closed", commands: [{ ...COMMAND, vendorCode: "feature.developer_mode_required" }] },
   });
   route.state.dismissalAvailable = true;
-  flash.open();
+  await opened();
   await read("needing Developer Mode: Check again");
   Object.defineProperty(navigator.clipboard, "writeText", {
     configurable: true,
@@ -362,7 +388,10 @@ test("the ways a write ends, and the error copied", async (t) => {
   click('[data-action="copy-error-diagnostics"]');
   await read("the error not copied: shown to select");
   click('[data-action="dismiss-failure"]');
-  await read("Check again: reviewed, the devices found again");
+  await until(() => route.scan, "the preview's scan to start");
+  await read("Check again: reviewed, the preview looking for devices, Install not offered");
+  await scanned();
+  await read("its scan done: the device found, Install offered");
   route.found = undefined;
   route.state = {
     devices: [],
