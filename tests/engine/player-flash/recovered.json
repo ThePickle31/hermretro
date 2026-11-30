@@ -1,0 +1,383 @@
+[
+  {
+    "step": "mounted",
+    "value": {
+      "page": {
+        "body": {},
+        "body > section.codex-game-view": {},
+        "body > section.codex-game-view > div.cgv-install-slot": {
+          "role": "group",
+          "tabindex": "-1"
+        },
+        "body > section.codex-game-view > div.cgv-install-slot > button.cgv-install-button[flash-to-device]": {
+          "aria-haspopup": "dialog",
+          "aria-label": "Status: Check device status",
+          "data-action": "flash-to-device",
+          "data-tooltip": "Check device status",
+          "type": "button"
+        },
+        "body > section.codex-game-view > div.cgv-install-slot > button.cgv-install-button[flash-to-device] > svg": {
+          "aria-hidden": "true",
+          "viewBox": "0 0 24 24"
+        },
+        "body > section.codex-game-view > div.cgv-install-slot > button.cgv-install-button[flash-to-device] > svg > path": {
+          "d": "<path 496da6e41090>"
+        },
+        "body > section.codex-game-view > div.cgv-install-slot > button.cgv-install-button[flash-to-device] > span": {
+          "text": "Status"
+        },
+        "body > section.codex-game-view > style": {
+          "bytes": 9070,
+          "sha256": "757a4273a166259d1f6f0f77c7ce444eef8c2cc46dd5491a272b7ea65c6309ae"
+        },
+        "body > section.codex-game-view > dialog.cgv-dialog": {
+          "aria-describedby": "cgv-flash-status",
+          "aria-labelledby": "cgv-flash-heading",
+          "data-preview-flash": "true",
+          "data-state": "error",
+          "role": "alertdialog",
+          "classes": "cgv-flash"
+        },
+        "h2#cgv-flash-heading": {
+          "tabindex": "-1",
+          "text": "Installation status"
+        },
+        "body > section.codex-game-view > dialog.cgv-dialog > div.cgv-flash-content": {},
+        "p#cgv-flash-game.cgv-flash-game": {
+          "hidden": "",
+          "text": "Hello Color"
+        },
+        "body > section.codex-game-view > dialog.cgv-dialog > div.cgv-flash-content > div.cgv-flash-picker": {
+          "hidden": ""
+        },
+        "body > section.codex-game-view > dialog.cgv-dialog > div.cgv-flash-content > div.cgv-flash-picker > label": {
+          "for": "cgv-flash-device",
+          "text": "Device"
+        },
+        "select#cgv-flash-device": {
+          "aria-label": "Device",
+          "data-empty": "true",
+          "disabled": ""
+        },
+        "select#cgv-flash-device > option": {
+          "value": "",
+          "text": "No devices found"
+        },
+        "div#cgv-flash-single-device.cgv-flash-single-device": {
+          "hidden": ""
+        },
+        "p#cgv-flash-discovery-notices.cgv-flash-status": {
+          "aria-live": "polite",
+          "hidden": "",
+          "role": "status"
+        },
+        "p#cgv-flash-warning.cgv-flash-warning": {
+          "hidden": "",
+          "text": "This erases the cartridge’s current game, may erase saved progress, and makes no backup."
+        },
+        "p#cgv-flash-status.cgv-flash-status": {
+          "aria-atomic": "true",
+          "aria-live": "polite",
+          "role": "status",
+          "classes": "cgv-dialog-status",
+          "text": "The previous write’s outcome is unknown. Do not repeat it. Check the original operation in the plugin."
+        },
+        "body > section.codex-game-view > dialog.cgv-dialog > div.cgv-flash-content > div.cgv-flash-progress-track": {
+          "hidden": ""
+        },
+        "progress#cgv-flash-progress": {
+          "aria-label": "Device operation in progress",
+          "hidden": ""
+        },
+        "p#cgv-flash-progress-note.cgv-flash-progress-note": {
+          "hidden": "",
+          "text": "Keep your Chromatic connected."
+        },
+        "p#cgv-flash-handoff.cgv-flash-reference": {
+          "aria-live": "polite",
+          "hidden": ""
+        },
+        "pre#cgv-flash-diagnostic-text": {
+          "hidden": "",
+          "text": "{ \"schemaVersion\": 1, \"source\": \"hermretro-engine\", \"statusReadFailed\": false, \"subject\": \"operation\", \"requestId\": \"55555555-5555-4555-8555-555555555555\", \"requestScope\": \"preview\", \"command\": \"flash\", \"processCompletion\": \"unconfirmed\", \"cartridgeWrite\": \"unknown\", \"rom\": {}, \"currentPreview\": { \"sha256\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"sizeBytes\": 32768, \"sourceRevision\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\" }, \"commands\": [] }"
+        },
+        "a#cgv-firmware-help.cgv-flash-reference": {
+          "hidden": "",
+          "href": "https://support.modretro.com/en_us/articles/chromatic-firmware-updater-ryhoYnzCx",
+          "rel": "noopener noreferrer",
+          "target": "_blank",
+          "text": "Get ModRetro Updater"
+        },
+        "body > section.codex-game-view > dialog.cgv-dialog > div.cgv-dialog-actions": {
+          "classes": "cgv-flash-actions"
+        },
+        "body > section.codex-game-view > dialog.cgv-dialog > div.cgv-dialog-actions > button[copy-error-diagnostics]": {
+          "data-action": "copy-error-diagnostics",
+          "type": "button",
+          "text": "Copy error"
+        },
+        "body > section.codex-game-view > dialog.cgv-dialog > div.cgv-dialog-actions > button[close-flash]": {
+          "data-action": "close-flash",
+          "data-primary": "false",
+          "data-tooltip": "Close device panel",
+          "type": "button",
+          "text": "Close"
+        },
+        "body > section.codex-game-view > dialog.cgv-dialog > div.cgv-dialog-actions > button[flash-status]": {
+          "data-action": "flash-status",
+          "data-primary": "true",
+          "data-tooltip": "Check the original device operation",
+          "type": "button",
+          "text": "Check status"
+        },
+        "body > section.codex-game-view > dialog.cgv-dialog > div.cgv-dialog-actions > button[dismiss-failure]": {
+          "data-action": "dismiss-failure",
+          "data-primary": "false",
+          "hidden": "",
+          "type": "button",
+          "text": "Dismiss"
+        },
+        "body > section.codex-game-view > dialog.cgv-dialog > div.cgv-dialog-actions > button[review-install]": {
+          "data-action": "review-install",
+          "data-primary": "false",
+          "data-tooltip": "Review installation",
+          "disabled": "",
+          "hidden": "",
+          "type": "button",
+          "text": "Install"
+        },
+        "body > section.codex-game-view > dialog.cgv-dialog > div.cgv-dialog-actions > button[flash-game]": {
+          "data-action": "flash-game",
+          "data-primary": "false",
+          "data-tooltip": "Confirm installation on the selected cartridge",
+          "disabled": "",
+          "hidden": "",
+          "type": "button",
+          "text": "Confirm Install"
+        },
+        "p#cgv-install-permission.cgv-install-note": {
+          "hidden": "",
+          "role": "status",
+          "text": "Installation history is unavailable. Open Setup for help."
+        },
+        "p#outside": {},
+        "focus": "body"
+      },
+      "asked": [
+        {
+          "action": "status",
+          "requestId": "<request-1>"
+        }
+      ],
+      "kept": {
+        "requestId": "<request-1>",
+        "action": "flash"
+      }
+    }
+  },
+  {
+    "step": "its outcome unknown",
+    "value": {
+      "page": {
+        "body > section.codex-game-view > dialog.cgv-dialog": {
+          "aria-describedby": "cgv-flash-status",
+          "aria-labelledby": "cgv-flash-heading",
+          "data-preview-flash": "true",
+          "data-state": "error",
+          "open": "",
+          "role": "alertdialog",
+          "classes": "cgv-flash"
+        },
+        "focus": "h2#cgv-flash-heading"
+      },
+      "asked": [
+        {
+          "action": "status",
+          "requestId": "<request-1>"
+        }
+      ],
+      "kept": {
+        "requestId": "<request-1>",
+        "action": "flash"
+      }
+    }
+  },
+  {
+    "step": "its write still running",
+    "value": {
+      "page": {
+        "body > section.codex-game-view > div.cgv-install-slot > button.cgv-install-button[flash-to-device]": {
+          "aria-haspopup": "dialog",
+          "aria-label": "Writing…: Installing on Chromatic…",
+          "data-action": "flash-to-device",
+          "data-tooltip": "Installing on Chromatic…",
+          "type": "button"
+        },
+        "body > section.codex-game-view > div.cgv-install-slot > button.cgv-install-button[flash-to-device] > span": {
+          "text": "Writing…"
+        },
+        "body > section.codex-game-view > dialog.cgv-dialog": {
+          "aria-describedby": "cgv-flash-status",
+          "aria-labelledby": "cgv-flash-heading",
+          "data-preview-flash": "true",
+          "data-state": "running",
+          "open": "",
+          "role": "dialog",
+          "classes": "cgv-flash"
+        },
+        "h2#cgv-flash-heading": {
+          "tabindex": "-1",
+          "text": "Installing on Chromatic"
+        },
+        "p#cgv-flash-status.cgv-flash-status": {
+          "aria-atomic": "true",
+          "aria-live": "polite",
+          "role": "status",
+          "classes": "cgv-dialog-status",
+          "text": "Installing the game…"
+        },
+        "body > section.codex-game-view > dialog.cgv-dialog > div.cgv-flash-content > div.cgv-flash-progress-track": {},
+        "progress#cgv-flash-progress": {
+          "aria-label": "Device operation in progress"
+        },
+        "p#cgv-flash-progress-note.cgv-flash-progress-note": {
+          "text": "Keep your Chromatic connected."
+        },
+        "pre#cgv-flash-diagnostic-text": {
+          "hidden": ""
+        },
+        "body > section.codex-game-view > dialog.cgv-dialog > div.cgv-dialog-actions > button[copy-error-diagnostics]": {
+          "data-action": "copy-error-diagnostics",
+          "hidden": "",
+          "type": "button",
+          "text": "Copy error"
+        },
+        "body > section.codex-game-view > dialog.cgv-dialog > div.cgv-dialog-actions > button[flash-status]": {
+          "data-action": "flash-status",
+          "data-primary": "false",
+          "data-tooltip": "Check the original device operation",
+          "hidden": "",
+          "type": "button",
+          "text": "Check status"
+        }
+      },
+      "asked": [
+        {
+          "action": "status",
+          "requestId": "<request-1>"
+        }
+      ],
+      "kept": {
+        "requestId": "<request-1>",
+        "action": "flash"
+      }
+    }
+  },
+  {
+    "step": "its write failed: the request forgotten",
+    "value": {
+      "page": {
+        "body > section.codex-game-view > div.cgv-install-slot > button.cgv-install-button[flash-to-device]": {
+          "aria-haspopup": "dialog",
+          "aria-label": "Review: Review installation failure",
+          "data-action": "flash-to-device",
+          "data-tooltip": "Review installation failure",
+          "type": "button"
+        },
+        "body > section.codex-game-view > div.cgv-install-slot > button.cgv-install-button[flash-to-device] > span": {
+          "text": "Review"
+        },
+        "body > section.codex-game-view > dialog.cgv-dialog": {
+          "aria-describedby": "cgv-flash-status",
+          "aria-labelledby": "cgv-flash-heading",
+          "data-preview-flash": "true",
+          "data-state": "error",
+          "open": "",
+          "role": "alertdialog",
+          "classes": "cgv-flash"
+        },
+        "h2#cgv-flash-heading": {
+          "tabindex": "-1",
+          "text": "Installation failed"
+        },
+        "p#cgv-flash-game.cgv-flash-game": {
+          "text": "Hello Color"
+        },
+        "body > section.codex-game-view > dialog.cgv-dialog > div.cgv-flash-content > div.cgv-flash-picker": {},
+        "p#cgv-flash-status.cgv-flash-status": {
+          "aria-atomic": "true",
+          "aria-live": "polite",
+          "role": "status",
+          "classes": "cgv-dialog-status",
+          "text": "The device operation could not finish. Copy the error for help."
+        },
+        "body > section.codex-game-view > dialog.cgv-dialog > div.cgv-flash-content > div.cgv-flash-progress-track": {
+          "hidden": ""
+        },
+        "progress#cgv-flash-progress": {
+          "aria-label": "Device operation in progress",
+          "hidden": ""
+        },
+        "p#cgv-flash-progress-note.cgv-flash-progress-note": {
+          "hidden": "",
+          "text": "Keep your Chromatic connected."
+        },
+        "pre#cgv-flash-diagnostic-text": {
+          "hidden": "",
+          "text": "{ \"schemaVersion\": 1, \"source\": \"hermretro-engine\", \"statusReadFailed\": false, \"subject\": \"operation\", \"operationId\": \"op-1\", \"requestId\": \"55555555-5555-4555-8555-555555555555\", \"requestScope\": \"preview\", \"command\": \"flash\", \"recordedState\": \"failed\", \"stage\": \"write\", \"processCompletion\": \"closed\", \"cartridgeWrite\": \"not-started\", \"rom\": { \"sha256\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\" }, \"currentPreview\": { \"sha256\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"sizeBytes\": 32768, \"sourceRevision\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\" }, \"commands\": [ { \"command\": \"flash\", \"vendorCliVersion\": \"1.2.3\", \"target\": \"x86_64-unknown-linux-gnu\", \"pid\": 4242, \"exit\": { \"code\": 1, \"signal\": null }, \"close\": { \"code\": 1, \"signal\": null }, \"outputComplete\": true } ] }"
+        },
+        "body > section.codex-game-view > dialog.cgv-dialog > div.cgv-dialog-actions > button[copy-error-diagnostics]": {
+          "data-action": "copy-error-diagnostics",
+          "type": "button",
+          "text": "Copy error"
+        },
+        "body > section.codex-game-view > dialog.cgv-dialog > div.cgv-dialog-actions > button[close-flash]": {
+          "data-action": "close-flash",
+          "data-primary": "true",
+          "data-tooltip": "Close device panel",
+          "type": "button",
+          "text": "Cancel"
+        },
+        "body > section.codex-game-view > dialog.cgv-dialog > div.cgv-dialog-actions > button[flash-status]": {
+          "data-action": "flash-status",
+          "data-primary": "false",
+          "data-tooltip": "Read this operation's recorded result again",
+          "hidden": "",
+          "type": "button",
+          "text": "Refresh status"
+        },
+        "body > section.codex-game-view > dialog.cgv-dialog > div.cgv-dialog-actions > button[review-install]": {
+          "data-action": "review-install",
+          "data-primary": "false",
+          "data-tooltip": "Review installation",
+          "disabled": "",
+          "type": "button",
+          "text": "Install"
+        }
+      },
+      "asked": [
+        {
+          "action": "status",
+          "requestId": "<request-1>"
+        }
+      ],
+      "kept": null
+    }
+  },
+  {
+    "step": "each request to the device route",
+    "value": [
+      {
+        "address": "./codex-device",
+        "method": "POST",
+        "mode": "same-origin",
+        "redirect": "error",
+        "cache": "no-store",
+        "headers": {
+          "Content-Type": "application/json",
+          "X-Codex-Preview-Device": "1"
+        }
+      }
+    ]
+  }
+]
