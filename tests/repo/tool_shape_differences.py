@@ -50,6 +50,11 @@ GROUPS = {
         "tilemap_edit.expectedRevision",
         "tilemap_compile.expectedRevision",
     ],
+    "a new asset's ID, a UUID as GB Studio's asset files need; scenes, actors, triggers and palettes take any ID": [
+        "asset_import.id",
+        "asset_import.assets[].id",
+        "music_compose.id",
+    ],
     "an atlas's own names for its tiles and primitives": [
         "tilemap_atlas_create.tiles[].id",
         "tilemap_atlas_create.primitives[].id",

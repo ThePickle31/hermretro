@@ -3967,8 +3967,8 @@
           },
           "id": {
             "type": "string",
-            "minLength": 1,
-            "maxLength": 256
+            "format": "uuid",
+            "description": "A UUID for the new asset. Leave it out: one is made from its path, and it stays the same."
           },
           "background": {
             "type": "object",
@@ -3998,7 +3998,9 @@
                     ]
                   },
                   "templateAssetId": {
-                    "$ref": "#/properties/id"
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
                   },
                   "paletteIndex": {
                     "type": "integer",
@@ -4083,7 +4085,8 @@
                   "$ref": "#/properties/name"
                 },
                 "id": {
-                  "$ref": "#/properties/id"
+                  "$ref": "#/properties/id",
+                  "description": "A UUID for the new asset. Leave it out: one is made from its path, and it stays the same."
                 },
                 "background": {
                   "$ref": "#/properties/background"
@@ -4185,8 +4188,8 @@
           },
           "id": {
             "type": "string",
-            "minLength": 1,
-            "maxLength": 256
+            "format": "uuid",
+            "description": "A UUID for the new asset. Leave it out: one is made from its path, and it stays the same."
           },
           "bundled": {
             "type": "string",
@@ -5835,17 +5838,20 @@
             "enum": [
               "auto",
               "conservative"
-            ]
+            ],
+            "description": "auto (default): each event's own text box, as GB Studio draws it (144 pixels and five lines by default, 16 pixels less with an avatar); conservative: a 128-pixel, three-line box."
           },
           "maxWidthPx": {
             "type": "integer",
             "minimum": 1,
-            "maximum": 160
+            "maximum": 160,
+            "description": "Overrides the text width in pixels, before an avatar's share."
           },
           "maxVisibleLines": {
             "type": "integer",
             "minimum": 1,
-            "maximum": 16
+            "maximum": 16,
+            "description": "Overrides the lines a page shows at once."
           },
           "wrap": {
             "type": "string",
@@ -5942,17 +5948,20 @@
             "enum": [
               "auto",
               "conservative"
-            ]
+            ],
+            "description": "auto (default): each event's own text box, as GB Studio draws it (144 pixels and five lines by default, 16 pixels less with an avatar); conservative: a 128-pixel, three-line box."
           },
           "maxWidthPx": {
             "type": "integer",
             "minimum": 1,
-            "maximum": 160
+            "maximum": 160,
+            "description": "Overrides the text width in pixels, before an avatar's share."
           },
           "maxVisibleLines": {
             "type": "integer",
             "minimum": 1,
-            "maximum": 16
+            "maximum": 16,
+            "description": "Overrides the lines a page shows at once."
           },
           "outputPath": {
             "type": "string",

@@ -100,12 +100,16 @@ Replaces the text of a scene's, actor's or trigger's dialogue: the event named b
 
 ## `chromatic_dialogue_analyze`
 
-Measures dialogue against the selected font's real glyph widths and the text box (by default 128 pixels and three
-lines, 24 pixels less with an avatar): pages, lines, overflow, and optionally a wrapped suggestion. Changes nothing.
+Measures dialogue against the selected font's real glyph widths and each event's own text box, as GB Studio draws
+it from the event's `textX`, `textY`, `textHeight`, `maxHeight` and frame (144 pixels and five lines at the event's
+defaults, 16 pixels less with an avatar): pages, lines, overflow, and optionally a wrapped suggestion. Changes
+nothing.
 
 - **Inputs:** none, for every `EVENT_TEXT` in the project; `sceneId` with `actorId`, `triggerId` or `eventId` for
   one owner; or `text` to measure words not yet written. `includeSuggestion: true` for a wrapped and paginated
   version (only when one dialogue event is measured). `fontId`, `avatarId` to measure with another font or an avatar.
+  `profile: "conservative"` measures a 128-pixel, three-line box instead; `maxWidthPx` and `maxVisibleLines`
+  override the box.
 - **Use it:** before or after writing dialogue, to find text that overflows; apply a suggestion with
   `chromatic_dialogue_update`.
 - **Refusals:** `FONT_NOT_FOUND`: the project has no selected font (or the `fontId` does not exist); set

@@ -372,8 +372,11 @@ layout. The supported variable-width font distinguishes narrow `i`/`l`/`.`
 glyphs, spaces, and wide `W`/`M`/`A` glyphs; never substitute a blanket
 character-count rule for actual font measurement.
 
-The conservative standard fit profile uses 128 pixels, at most three visible
-lines, and reserves 24 pixels when an avatar is present. Existing string-array
+By default each event is measured against its own text box, laid out as GB
+Studio lays it out: `(19 - textX)` tiles wide (20 without a frame), two tiles
+less with an avatar, and `textHeight` lines within `maxHeight`; at the event's
+defaults that is 144 pixels and five lines. `profile: "conservative"` uses 128
+pixels, at most three lines, and reserves 24 pixels for an avatar. Existing string-array
 page boundaries remain separate. Word wrapping, pagination, or replacement
 suggestions occur only when explicitly requested; bounded default fit warnings
 never silently rewrite authored text. Interpolation/control-token widths and

@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { lstat, mkdir, open, readFile, realpath } from "node:fs/promises";
 import path from "node:path";
 import { PNG } from "pngjs";
-import { prepareDialogue } from "./dialogue.js";
+import { dialogueTextBox, prepareDialogue } from "./dialogue.js";
 import { resolveUiPalette } from "../graphics/palettes.js";
 import { PNG_SIGNATURE } from "../shared/bytes.js";
 import { GameStudioProjectError } from "../project/project-error.js";
@@ -126,8 +126,8 @@ function drawFrame(destination, frame, top, height, palette) {
     );
   }
   const shades = shadeLookup(frame);
-  const left = TILE_SIZE;
-  const width = SCREEN_WIDTH - TILE_SIZE * 2;
+  const left = 0;
+  const width = SCREEN_WIDTH;
   for (let y = 0; y < height; y += 1) {
     const sourceY =
       y < TILE_SIZE
@@ -182,7 +182,7 @@ function avatarAsset(inventory, id) {
   if (!avatar) throw new GameStudioProjectError("AVATAR_NOT_FOUND", `The selected avatar does not exist: ${id}`);
   return avatar;
 }
-async function renderPage(inventory, font, frame, page, event, overrideAvatarId, maxVisibleLines) {
+async function renderPage(inventory, font, frame, page, event, layoutInput) {
   const palette = resolveUiPalette(inventory).colors.map(colorFromHex);
   const image = new PNG({ width: SCREEN_WIDTH, height: SCREEN_HEIGHT });
   fill(image, palette[3]);
@@ -199,11 +199,17 @@ async function renderPage(inventory, font, frame, page, event, overrideAvatarId,
       }
     }
   }
-  const height = Math.min(SCREEN_HEIGHT, (Math.min(maxVisibleLines, 8) + 2) * TILE_SIZE);
+  const lines = page.text.split("\n");
+  const box = dialogueTextBox(event, layoutInput, lines.length);
+  const height = box.heightTiles * TILE_SIZE;
   const top = event?.position === "top" ? 0 : SCREEN_HEIGHT - height;
-  drawFrame(image, frame, top, height, palette);
-  const avatarId = overrideAvatarId ?? event?.avatarId ?? "";
-  let textX = TILE_SIZE * 2;
+  if (box.showFrame) drawFrame(image, frame, top, height, palette);
+  else
+    for (let y = top; y < top + height; y += 1)
+      for (let x = 0; x < SCREEN_WIDTH; x += 1) putPixel(image, x, y, palette[0]);
+  const avatarId = layoutInput.avatarId ?? event?.avatarId ?? "";
+  const textX = box.textX * TILE_SIZE;
+  const textY = top + box.textY * TILE_SIZE;
   if (avatarId) {
     const asset = avatarAsset(inventory, avatarId);
     const avatar = await loadImage(inventory.projectRoot, asset.resourcePath, "Avatar");
@@ -213,14 +219,12 @@ async function renderPage(inventory, font, frame, page, event, overrideAvatarId,
     for (let y = 0; y < 16; y += 1) {
       for (let x = 0; x < 16; x += 1) {
         const color = remapPixel(avatar, x, y, palette, shades);
-        if (color) putPixel(image, textX + x, top + TILE_SIZE + y, color);
+        if (color) putPixel(image, textX - 16 + x, textY + y, color);
       }
     }
-    textX += TILE_SIZE * 3;
   }
-  const maxWidth = SCREEN_WIDTH - TILE_SIZE * 2 - textX;
-  for (const [lineIndex, line] of page.text.split("\n").slice(0, maxVisibleLines).entries()) {
-    drawText(image, font, line, textX, top + TILE_SIZE * (lineIndex + 1), palette, maxWidth);
+  for (const [lineIndex, line] of lines.slice(0, box.maxVisibleLines).entries()) {
+    drawText(image, font, line, textX, textY + TILE_SIZE * lineIndex, palette, box.maxWidthPx);
   }
   return image;
 }
@@ -306,15 +310,7 @@ export async function previewDialogue(projectPath, input, access) {
   const pages = await Promise.all(
     indices.map(async (index) => {
       const page = allPages[index];
-      return renderPage(
-        prepared.inventory,
-        prepared.font,
-        frame,
-        page,
-        findEvent(prepared.events, page),
-        input.avatarId,
-        prepared.analysis.layout.maxVisibleLines,
-      );
+      return renderPage(prepared.inventory, prepared.font, frame, page, findEvent(prepared.events, page), input);
     }),
   );
   const scale = positiveOption(input.magnification, 1, 4, "magnification");

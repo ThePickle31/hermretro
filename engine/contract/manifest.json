@@ -1,11 +1,11 @@
 {
  "manifest_schema": 1,
  "package_name": "hermretro-engine",
- "package_version": "2.0.40",
+ "package_version": "2.0.41",
  "distribution_directory_name": "engine",
  "file_count": 415,
  "symlink_count": 0,
- "total_bytes": 32329823,
+ "total_bytes": 32336147,
  "suffix_counts": {
   ".js": 229,
   ".md": 60,
@@ -26,7 +26,7 @@
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "265826d78ef8195d17c6966445a97fc6294bdd09e11ac07b670c7ba442704295",
+ "aggregate_sha256": "5e434fcf97399b71dbf044724539ca28ff327b724136d81dfafd7208f1aff3f7",
  "entries": [
   {
    "path": "LICENSE",
@@ -115,9 +115,9 @@
   {
    "path": "dist/server.js",
    "type": "file",
-   "size": 2640148,
+   "size": 2642836,
    "mode": "0o644",
-   "sha256": "f604dd2ed84561b5ad6b6375e1ea1843dd7f1649466f55d53a9b648c8ecb57a6"
+   "sha256": "522535a403c8f5c3f124e3bebf7096190fbf1f402c9bbaa9a6a14bc79697c23c"
   },
   {
    "path": "docs/agent-guide.md",
@@ -1020,7 +1020,7 @@
    "type": "file",
    "size": 2866,
    "mode": "0o644",
-   "sha256": "541848ce681c9d9d1c527511eff92907dcd93ffe5e8df5db1b720292232d6e28"
+   "sha256": "1c29e691c8e7e1ec86d780a37f29f4a8bf9ce2d5328c84692cafde29a37de516"
   },
   {
    "path": "scripts/chromatic-runtime.mjs",
@@ -1389,16 +1389,16 @@
   {
    "path": "src/authoring/dialogue-preview.js",
    "type": "file",
-   "size": 14570,
+   "size": 14601,
    "mode": "0o644",
-   "sha256": "d9a1db0ec211cff00ffbabf05ef2fc1a963ce293486d81b778daf99c0f136fa9"
+   "sha256": "8198be9dbb68ecd84bf379dc5c81784dbbbf6e5b84dc18a19c00c4bbfd67e4fc"
   },
   {
    "path": "src/authoring/dialogue.js",
    "type": "file",
-   "size": 20932,
+   "size": 24011,
    "mode": "0o644",
-   "sha256": "7df397c797221d3759115a4f9a67ff34a8e078a1dfeea52eeaecc33ca5ee3f8d"
+   "sha256": "f1529a03eeca226e4d1dd5e7f33f04f8c0374df523d6379488ab7af3e0b308ca"
   },
   {
    "path": "src/authoring/engine-fields.js",
@@ -2502,9 +2502,9 @@
   {
    "path": "src/tool-domains/asset-schemas.js",
    "type": "file",
-   "size": 9852,
+   "size": 10001,
    "mode": "0o644",
-   "sha256": "2496e70ce2e536e88c16a479f5c9b049e5baece18d382f621be9c14152a9ec9a"
+   "sha256": "bc30fa6e33c79ef0e9e7087628d1379a3a3225f3aebf999c7b95c41bc6534654"
   },
   {
    "path": "src/tool-domains/build.js",
@@ -2579,9 +2579,9 @@
   {
    "path": "src/tool-domains/script-schemas.js",
    "type": "file",
-   "size": 6739,
+   "size": 7116,
    "mode": "0o644",
-   "sha256": "5bbd71cec824ef911811b8da559c2f52b4c3b872733eab4f8a35ff49fea8fdc8"
+   "sha256": "367e41c97e53a98860f50ddf31b142527a5948fef97ed0974f4a6b6ce7a70417"
   },
   {
    "path": "src/tool-domains/session.js",
