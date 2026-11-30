@@ -1,5 +1,6 @@
 // Build: the front door of the page (its descriptor; fields in app/registry.js), and what the Emulator page
 // asks of it (is a session one of Build's conversations, which game is shown here, tool results unwrapped).
+import { chatless } from '#app/chat-insert.js'
 import { ASSETS_CSS } from './assets/assets.css.js'
 import { NEW_GAME_GLASS_CSS } from './new-game-glass.css.js'
 import { BUILD_RESPONSIVE_CSS } from './build-responsive.css.js'
@@ -7,7 +8,7 @@ import { BUILD_CSS } from './build.css.js'
 import { CART_SHELF_CSS } from './cart-shelf.css.js'
 import { Build } from './build-entry.js'
 import { watchBuildChats } from './chat/events.js'
-import { injectBuildDraft, notePresented } from './chat/store.js'
+import { forgetDeletedChats, injectBuildDraft, notePresented } from './chat/store.js'
 import { restoreNewGameDraft, takeFirstIdea } from './new-game-draft.js'
 import { COMPOSER_CSS } from './composer/composer.css.js'
 import { MENTIONS_CSS } from './composer/mentions.css.js'
@@ -29,6 +30,10 @@ export { toolResultObject, unwrapCalls } from './chat/tool-results.js'
 /** Make cover art, or any prompt for a game's chat (openGameChat): put the request in that game's message box, not
  *  sent. Its own Build conversation only, never another chat it had. */
 function coverRequested({ game, prompt }) {
+  if (chatless(game)) {
+    return // a game without its source has no chat
+  }
+
   const own = game.session && game.session.thisProfile !== false && game.session.exists !== false
 
   injectBuildDraft(own ? game.session.storedId : '', prompt)
@@ -66,6 +71,7 @@ export const BUILD_PAGE = {
     'games.coverRequested': coverRequested,
     'games.chatPromptRequested': coverRequested,
     'setup.firstIdea': takeFirstIdea,
-    'emulator.presented': presentation => notePresented(presentation)
+    'emulator.presented': presentation => notePresented(presentation),
+    'games.removed': removed => forgetDeletedChats(removed?.deleted)
   }
 }

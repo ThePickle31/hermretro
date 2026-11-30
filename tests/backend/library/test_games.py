@@ -288,6 +288,10 @@ class GamesRpc(unittest.TestCase):
                 "displayTitle",
                 "version",
                 "job",
+                "section",
+                "source",
+                "flash",
+                "deviceOp",
             },
             "the games RPC's keys changed: change describe (backend/library/shelf.py), this set, the "
             ".agents/skills/hermretro-dev-architecture/references/contract.md games row and the .agents/skills/hermretro-dev-page/references/player.md games JSON together "
@@ -560,27 +564,6 @@ class GamesRpc(unittest.TestCase):
         self.assertEqual(schema["name"], "chromatic_present_game")
         self.assertEqual(set(schema["parameters"]["properties"]), {"note", "unfinished", "project"})
         self.assertNotIn("required", schema["parameters"])
-
-    def test_presentations_since(self):
-        root = make_project(self.base)
-        registry = games.Registry(paths.library_dir())
-        first = registry.present(str(root), note="one")["presentation"]
-        second = registry.present(str(root), note=None)["presentation"]
-        rpc = library_rpcs.rpc_presentations(self.ctx)
-        with mock.patch.object(
-            hermes_host, "_registry", side_effect=AssertionError("cursor should not read the library")
-        ):
-            cursor = rpc({"cursorOnly": True})
-        self.assertTrue(cursor["ok"])
-        self.assertGreaterEqual(cursor["now"], second["t"])
-        self.assertEqual(cursor["presentations"], [])
-        answer = rpc({"since": first["t"]})
-        self.assertEqual([item["t"] for item in answer["presentations"]], [second["t"]])
-        self.assertGreaterEqual(answer["now"], second["t"])
-        self.assertEqual(len(rpc({})["presentations"]), 2)
-        self.assertEqual(len(rpc({"since": "bad"})["presentations"]), 2)
-        registry.upsert(str(root))  # other writes keep the presentations
-        self.assertEqual(len(registry.presentations()), 2)
 
     def test_thumb_rpc_stores_and_refuses(self):
         identifier, _root = make_library_game(self.home)

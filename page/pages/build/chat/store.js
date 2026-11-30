@@ -90,6 +90,24 @@ export async function chatRequest(method, params = {}, timeoutMs) {
     : host.request(method, params, timeoutMs)
 }
 
+/** Let go of the chats a delete removed (games.removed's `deleted`): their runtimes go, and each one Build holds is
+ *  gone (`missing`, `deleted`: never opened again) until its selection falls back to New game. */
+export function forgetDeletedChats(stored = []) {
+  const gone = new Set(stored)
+
+  for (const [runtime, owner] of buildRuntime) {
+    if (gone.has(owner)) {
+      buildRuntime.delete(runtime)
+    }
+  }
+
+  for (const id of gone) {
+    if (BUILD_CHATS.get()[id]) {
+      patchChat(id, chat => ({ ...chat, runtime: null, opening: false, busy: false, missing: true, deleted: true }))
+    }
+  }
+}
+
 export function patchChat(stored, change) {
   const all = BUILD_CHATS.get()
   const current = all[stored] ?? { stored, items: [], busy: false, segments: {} }

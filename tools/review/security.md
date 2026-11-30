@@ -22,8 +22,11 @@ Also look for:
 - a loopback route that serves data or acts on a game without its token and host check, or serves more than its
   route names; a tokenized URL reaching anywhere but where its route is meant to be opened (the page's player
   frame and captures, and `chromatic_present_game`'s `studio.playerUrl` in the chat);
-- the hardware tools (`flash`, `play`, `setup`, capture) reached without the user's `hardware_enabled`
-  setting and Hermes's approval prompt;
+- the hardware actions (`flash`, `play`, `setup`, capture) reached without the user's `hardware_enabled` setting
+  and Hermes's approval prompt, or, for the Games page's Install on Chromatic, without hermretro's own confirm
+  dialog and its single-use confirmation (bound to the profile, the game as reviewed, its ROM's SHA-256 and size,
+  and the device); an agent tool, skill, chat, the player frame or a capture route reaching `device_install` or the
+  broker's `page_flash` (the dialog guards against mistakes, not against a process running as the user);
 - downloaded or unpacked code trusted without its pinned SHA-256;
 - tokens, credentials or a person's files reaching logs, errors, another profile, or the page beyond the URLs
   above.

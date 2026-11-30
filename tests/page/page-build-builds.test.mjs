@@ -5,9 +5,9 @@ import { runScenario } from './harness.mjs'
 
 await runScenario(async ({ act, buildScenario, holdTimers, scenario, page, click, dom, settle, key, mount, check, answered, installAnswer }) => {
   buildScenario({ selected: 'fff666fff666' })
-  scenario.games = answered({ games: [{ id: 'fff666fff666', title: 'Frog Post', projectRoot: '/home/u/games/FrogPost', kind: 'gbstudio',
+  scenario.games = answered({ games: [{ id: 'fff666fff666', title: 'Frog Post', source: true, projectRoot: '/home/u/games/FrogPost', kind: 'gbstudio',
     state: 'ready', rom: null, webExport: true, thumb: null, chat: null, error: null, session: { storedId: 'st-frog' } },
-    { id: 'ddd666ddd666', title: 'Cloud Hop', projectRoot: '/home/u/games/CloudHop', kind: 'gbstudio', state: 'ready',
+    { id: 'ddd666ddd666', title: 'Cloud Hop', source: true, projectRoot: '/home/u/games/CloudHop', kind: 'gbstudio', state: 'ready',
       rom: null, webExport: true, session: { storedId: 'st-cloud' } }],
   device: { hardwareEnabled: false, skipped: true } })
   const callOf = (id, name) => ({ id, function: { name, arguments: '{}' } })

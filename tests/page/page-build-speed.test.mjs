@@ -9,7 +9,7 @@ await runScenario(async ({ buildScenario, act, dom, emit, scenario, page, click,
   // The test ends turns via events. A real open-request poll can otherwise report idle early on a loaded runner.
   holdTimers()
   buildScenario({ selected: 'fff666fff666' })
-  scenario.games = answered({ games: [{ id: 'fff666fff666', title: 'Frog Post', projectRoot: '/home/u/games/FrogPost', kind: 'gbstudio',
+  scenario.games = answered({ games: [{ id: 'fff666fff666', title: 'Frog Post', source: true, projectRoot: '/home/u/games/FrogPost', kind: 'gbstudio',
     state: 'ready', rom: null, webExport: true, thumb: null, chat: null, error: null, session: { storedId: 'st-frog' } }],
   device: { hardwareEnabled: false, skipped: true } })
   scenario.byMethod['session.resume'] = params => ({ session_id: `rt-of-${params.session_id}`, running: false, messages: [] })

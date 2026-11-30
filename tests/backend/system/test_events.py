@@ -18,8 +18,19 @@ class Events(unittest.TestCase):
             events.on("test.happened")(lambda **_payload: 1 / 0)
             events.on("test.happened")(lambda **payload: heard.append(("three", payload)))
             with self.assertLogs(events.logger, "ERROR"):
-                events.emit("test.happened", game="g")
+                failed = events.emit("test.happened", game="g")
         self.assertEqual(heard, [("one", {"game": "g"}), ("three", {"game": "g"})])
+        self.assertEqual(failed, 1)
+
+    def test_emit_counts_the_listeners_that_failed(self):
+        with mock.patch.dict(events._listeners, {}, clear=True), mock.patch.object(events, "_loaded", True):
+            self.assertEqual(events.emit("test.happened"), 0)
+            events.on("test.happened")(lambda **_payload: None)
+            self.assertEqual(events.emit("test.happened"), 0)
+            for _ in range(2):
+                events.on("test.happened")(lambda **_payload: 1 / 0)
+            with self.assertLogs(events.logger, "ERROR"):
+                self.assertEqual(events.emit("test.happened"), 2)
 
     def test_the_first_emit_loads_every_features_listeners(self):
         events.emit("test.nobody_listens")

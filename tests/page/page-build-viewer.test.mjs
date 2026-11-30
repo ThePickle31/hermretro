@@ -30,7 +30,7 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, key,
 
   buildScenario({ selected: game })
   scenario.games = answered({
-    games: [{ id: game, title: 'Frog Post', projectRoot, kind: 'gbstudio', state: 'ready',
+    games: [{ id: game, title: 'Frog Post', source: true, projectRoot, kind: 'gbstudio', state: 'ready',
       rom: null, webExport: true, thumb: null, chat: null, error: null, session: { storedId: 'st-frog' } }],
     device: { hardwareEnabled: false, skipped: true }
   })

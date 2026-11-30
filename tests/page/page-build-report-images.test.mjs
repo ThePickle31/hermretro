@@ -19,7 +19,7 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
   const reportResult = reportedAt => ({ ok: true, reportedAt, report: { title: 'Tinker Shop', changes: roomChange } })
 
   buildScenario({ selected: game })
-  scenario.games = answered({ games: [{ id: game, title: 'Tinker Shop', projectRoot, kind: 'gbstudio', state: 'ready',
+  scenario.games = answered({ games: [{ id: game, title: 'Tinker Shop', source: true, projectRoot, kind: 'gbstudio', state: 'ready',
     rom: null, webExport: true, thumb: null, chat: null, error: null, session: { storedId: 'st-tinker' } }],
   device: { hardwareEnabled: false, skipped: true } })
   scenario.byMethod['session.resume'] = params => ({ session_id: `rt-of-${params.session_id}`, running: false, messages: params.omit_messages ? [] : [

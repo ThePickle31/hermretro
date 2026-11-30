@@ -36,7 +36,8 @@ def isolated_home(test) -> SimpleNamespace:
     new temp folder, undone by the test's cleanups. Returns ``base`` (the temp folder), ``home`` (the
     ``HERMRETRO_HOME``), ``data`` (what ``host._data_dir()`` returns, created; its profile home is
     ``data.parents[1]``, so session lookups read nothing real either) and ``runtime`` (its own short
-    ``HERMRETRO_RUNTIME_DIR`` under /tmp, removed afterwards)."""
+    ``HERMRETRO_RUNTIME_DIR`` under /tmp, removed afterwards); ``XDG_DATA_HOME`` is ``base/data``, so the home trash
+    is ``base/data/Trash``."""
     return test.enterContext(home_isolation())
 
 
@@ -52,7 +53,8 @@ def home_isolation():
         # to the shared /tmp/hermretro-<uid> for a deep home, and an inherited HERMRETRO_RUNTIME_DIR would win).
         runtime = tempfile.mkdtemp(prefix="hrt-", dir="/tmp")
         environ = {key: value for key, value in os.environ.items() if key not in FOLDER_OVERRIDES}
-        environ.update(HERMRETRO_HOME=str(home), HERMRETRO_RUNTIME_DIR=runtime)
+        # The system trash too (backend/system/trash.py): a delete a test runs on Linux goes to its own home trash.
+        environ.update(HERMRETRO_HOME=str(home), HERMRETRO_RUNTIME_DIR=runtime, XDG_DATA_HOME=str(base / "data"))
         try:
             with mock.patch.dict(os.environ, environ, clear=True), throwaway_profile(base):
                 yield SimpleNamespace(base=base, home=home, data=data, runtime=Path(runtime))
@@ -411,8 +413,9 @@ def make_installed_game(
 ) -> tuple[str, Path]:
     """A game installed from a link into the library, as ``installs.install`` puts one there: a ``make_game_repo``
     repository installed through its ``file://`` link (``source`` with its project; ``allow_build`` the user's consent
-    to build it, recorded, with no build run). ``chat`` binds it to that conversation id. Returns ``(library id,
-    folder)``."""
+    to build it, recorded, with no build run). ``chat`` binds it to that conversation id (for a game without its
+    source, which no chat may bind now, the binding an earlier hermretro made: ``bind_before``). Returns ``(library
+    id, folder)``."""
     from backend.library import installs  # the library's own install, imported where it is used
 
     registry = hermes_host._registry()
@@ -429,6 +432,21 @@ def make_installed_game(
     )
     root = Path(done["root"])
     identifier = registry.game_for_root(str(root))["id"]
-    if chat is not None:
+    if chat is not None and source:
         registry.bind(identifier, chat, hermes_host._profile_identity())
+    elif chat is not None:
+        bind_before(registry, identifier, chat)
     return identifier, root
+
+
+def bind_before(registry, identifier: str, stored: str, profile: str | None = None) -> None:
+    """The binding of ``identifier`` to the conversation ``stored`` (in ``profile``, else this one) as an earlier
+    hermretro made it, written straight into the library: a game installed without its source kept one it may no
+    longer get (``bindings.bind`` refuses it)."""
+    profile = profile or hermes_host._profile_identity()
+    with registry._locked():
+        data = registry.load()
+        entry = data["games"][identifier]
+        entry["session"] = {"storedId": stored, "profile": profile, "createdAt": 1.0, "aliases": []}
+        entry["chat"] = {"conversationId": stored, "sessionId": stored, "profile": profile}
+        registry._save(data)

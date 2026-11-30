@@ -144,6 +144,7 @@ class RegistryReads(unittest.TestCase):
     def test_status_leaves_a_malformed_web_export_unavailable_until_it_can_be_read(self):
         config = self.root / "build" / "web" / "gbstudio.json"
         saved = config.read_bytes()
+        self.registry.library()  # the shelf gives the game its layout (its card's version) first
         first = self.status({"id": self.game})
         for contents in (b"{", b"[]", b'{"rom": ["wrong type"]}', b'{"rom": "rom/missing.gbc"}'):
             with self.subTest(contents=contents):

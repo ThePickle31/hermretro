@@ -14,7 +14,8 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
-from backend.hermes import host as hermes_host  # noqa: E402 - the repository root goes on sys.path first
+from backend.hermes import api as hermes_api  # noqa: E402 - the repository root goes on sys.path first
+from backend.hermes import host as hermes_host  # noqa: E402
 from backend.library import install_rpcs, jobs  # noqa: E402
 from backend.library import rpcs as library_rpcs  # noqa: E402
 from tests.support import isolated_home, make_installed_game  # noqa: E402
@@ -41,7 +42,7 @@ class Rpcs(unittest.TestCase):
         self.enterContext(mock.patch.object(hermes_host, "try_connect", lambda _dir: (None, None)))
         self.told = []
         self.enterContext(
-            mock.patch.object(install_rpcs.api, "broadcast", lambda event, payload: self.told.append((event, payload)))
+            mock.patch.object(hermes_api, "broadcast", lambda event, payload: self.told.append((event, payload)))
         )
         self.workers = self.enterContext(mock.patch.object(install_rpcs.game_workers, "BrokerWorkers"))
         self.studio = mock.Mock(profile_name="hermretro", get_config=lambda key, default=None: default)

@@ -44,6 +44,7 @@ import { StudioNav } from './nav.js'
 import { NotRunning } from './not-running.js'
 import { BackgroundLayer } from './background-layer.js'
 import { PageView } from './page-view.js'
+import { useRemovedGames } from './removed-games.js'
 import { flagsOn } from './flags.js'
 import { pageById, visiblePages } from './registry.js'
 import { UpdateChip } from './update/chip.js'
@@ -291,6 +292,7 @@ export function StudioPage({ ctx }) {
   const goRef = useRef(go)
   goRef.current = go
   useEffect(() => lendGo((id, selection) => goRef.current(id, selection)), [])
+  useRemovedGames()
 
   const refresh = () => {
     routing.scannedAt = 0 // look through the profiles again
@@ -376,8 +378,9 @@ export function StudioPage({ ctx }) {
 
   useEffect(() => () => releaseLive('page'), [])
 
+  // A game whose ROM is gone (Delete Game) is read again: the frame unloads, and the player's answer says why.
   const player = useQuery({
-    queryKey: [ID, 'player', game?.id ?? null, emu.reload],
+    queryKey: [ID, 'player', game?.id ?? null, emu.reload, Boolean(current) && !current.webExport],
     queryFn: () => callStudio(RPC_PLAYER, { id: game.id }, 30_000),
     enabled: running && emuOpened && Boolean(game) && pageLive,
     staleTime: Infinity,

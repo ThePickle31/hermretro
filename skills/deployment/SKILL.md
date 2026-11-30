@@ -131,19 +131,19 @@ evidence already available that identifies that file. If eligibility remains
 unclear, do not flash; ask only for the missing evidence. See the [flash guide](references/chromatic-device-testing.md#flash-the-exact-inspected-rom)
 for evidence examples and refusal wording.
 
-A game hermretro installed from a link carries its own evidence, and the Install on Chromatic
-prompt states only what hermretro verified for the exact ROM it names (path, size, SHA-256,
-repository and commit). Installed without its source, its author published that SHA-256 as
+A game hermretro installed from a link carries its own evidence. The user installs it on a
+Chromatic from the Games page themselves, with hermretro's own confirm dialog and no chat, and
+only a ROM that matches its author's published checksum or a build here of its source. When
+the user asks you to flash it from a chat instead, `chromatic_game_info` and the game's install
+record say where it came from. Installed without its source, its author published that SHA-256 as
 `romSha256` in `game.json` and hermretro checked the ROM against it on install: when
 `chromatic_rom_inspect` returns that same SHA-256, that is a creator-published checksum
 matching the file, even if other files of the game changed since. When the inspected SHA-256
 differs, that evidence no longer applies: do not flash, and tell the user to update the game.
-Installed with its source, the prompt claims a build here only for the ROM its one allowed
-build made from the commit installed; that ROM is homebrew you built, and the prompt says when
-it is also the ROM the game was installed with. A copy the user kept of an edited install (a
-remix) has no install record, so its prompt makes no claim: treat its ROM like any other
-supplied ROM. When the prompt says there is no proof, ask for the missing evidence as for any
-other ROM. Either way, still refuse a
+Installed with its source, a build here counts only for the ROM its one allowed build made from
+the commit installed; that ROM is homebrew you built. A copy the user kept of an edited install (a
+remix) has no install record: treat its ROM like any other supplied ROM. Without proof, ask for
+the missing evidence as for any other ROM. Either way, still refuse a
 known third-party commercial game.
 
 Before the first flash on a device, explain that it **will erase the selected
@@ -227,8 +227,9 @@ to code collection.
 - One hardware or setup operation runs at a time on this computer (`OPERATION_IN_PROGRESS`): read the
   original operation's status; never start a replacement. Device tools run only in the main conversation,
   never from `execute_code` or a delegated subagent.
-- The Studio's **Install** button (Games and Emulator pages) puts a flash prompt into the game's chat; the flash
-  then follows this skill. The Studio's own player does not install to a device; never press an
-  "Install on Chromatic" button in a player for the user.
+- The Studio's **Install on Chromatic** (Games and Emulator pages) is the user's own button: it flashes the game
+  with no chat and no agent turn, after hermretro's own confirm dialog, asked every time. Nothing a chat does
+  reaches it. The Studio's own player does not install to a device; never press an "Install on Chromatic"
+  button, in the Studio or in a player, for the user.
 - Links into `../<skill>/` are sibling hermretro skills: open them with
   `skill_view("hermretro:<skill>", file_path="references/<file>")`.

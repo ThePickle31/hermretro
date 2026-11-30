@@ -28,6 +28,8 @@ class ControlMixin(InstallMixin):
             else:
                 install = self.start_install(admit_before=request.get("admit_before") or 0)
             return {"ok": True, "install": install}
+        if op == "page_flash":
+            return self.page_flash(request)
         if op in ("hold_game", "release_game"):
             return self.game_hold(request)
         if op == "test_build":
@@ -158,6 +160,7 @@ class ControlMixin(InstallMixin):
                 and l.inflight == 0
                 and now - l.last_used >= (self.lane_idle * 4 if l.live_surface else self.lane_idle)
             ]
+        self.page_housekeeping()
         for lane in candidates:
             try:
                 status = lane.engine.call_tool("session_status", {}, timeout=15)
@@ -183,6 +186,8 @@ class ControlMixin(InstallMixin):
             not any_live
             and not held
             and not self.install_busy()
+            and not self.page_flash_busy()
+            and self.page_session is None
             and self.connections == 0
             and now - self.last_activity >= self.broker_idle
         ):
@@ -193,8 +198,7 @@ class ControlMixin(InstallMixin):
         """Process groups of this broker's live engine workers (each worker is its own session)."""
         with self.table_lock:
             engines = [lane.engine for lane in self.lanes.values() if lane.engine is not None]
-        if self.install_engine is not None:
-            engines.append(self.install_engine)
+        engines += [engine for engine in (self.install_engine, self.page_engine) if engine is not None]
         return {engine.pid for engine in engines if engine.pid and engine.alive()}
 
     def close_all(self) -> None:
@@ -204,3 +208,4 @@ class ControlMixin(InstallMixin):
             if lane.engine:
                 lane.engine.close()
         self.close_install_worker()  # an install cut short by a stopping broker
+        self.close_page_worker()  # a page flash's worker (a stopping broker waited for its flash)

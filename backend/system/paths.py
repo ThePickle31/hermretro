@@ -189,6 +189,18 @@ def library_dir_for(state_dir: Path) -> Path:
     return library_dir() if same else Path(state_dir)
 
 
+def device_dir() -> Path:
+    """What this computer knows of the games it put on a Chromatic (``library.device_records``): ``<hermretro
+    home>/device``."""
+    return hermretro_home() / "device"
+
+
+def device_dir_for(state_dir: Path) -> Path:
+    """The device records a broker writes: the per-user ones for the real broker, the broker's own state directory's
+    for any other (tests, acceptance runs), as ``library_dir_for``."""
+    return device_dir() if library_dir_for(state_dir) == library_dir() else Path(state_dir) / "device"
+
+
 def games_dir(create: bool = False) -> Path:
     """Where new games are made: ``<hermretro home>/games``. ``HERMRETRO_GAMES_DIR`` overrides it.
     Created on demand, because the engine only creates a project under an existing parent."""

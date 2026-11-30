@@ -31,7 +31,8 @@ def rpc_builds(ctx):
             bound = host._bound_game(stored, None) if isinstance(stored, str) and stored else None
             if not bound or bound["id"] != game or bound["session"]["storedId"] != stored:
                 stored = None
-            listed = snapshots.list_snapshots(_snapshots_dir(), game, stored=stored)
+            identity = library.game_identity(host._game_root(game))
+            listed = snapshots.list_snapshots(_snapshots_dir(), game, stored=stored, identity=identity)
             if stored:
                 confirm_build_calls(host._data_dir().parents[1] / "state.db", stored, listed)
             return {"ok": True, "builds": listed}
@@ -55,6 +56,8 @@ def rpc_build_restore(ctx):
             if root is None:
                 return {"ok": False, "code": "NO_GAME", "error": "Only a game in your library can be restored."}
             identifier = str(params.get("id") or "")
+            if not library.chat_allowed(root):
+                return {"ok": False, "code": "NO_SOURCE", "error": "This game has no source to restore."}
             with library.folder_lock(root):  # never while an installed game's update replaces its files
                 restored = snapshots.restore(
                     _snapshots_dir(),
@@ -63,6 +66,7 @@ def rpc_build_restore(ctx):
                     identifier,
                     build_ref=params.get("buildRef"),
                     build_at=params.get("buildAt"),
+                    identity=library.game_identity(root),
                 )
             if restored.get("problems"):
                 return {"ok": False, "code": "PARTIAL", "error": "Some files could not be restored.", **restored}

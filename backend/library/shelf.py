@@ -4,7 +4,19 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from . import freshness, game_card, install_build, install_previous, install_updates, layout, play, project, release
+from ..system import paths
+from . import (
+    device_records,
+    flash_rules,
+    freshness,
+    game_card,
+    install_build,
+    install_previous,
+    install_updates,
+    layout,
+    ownership,
+)
+from . import play, project, release
 
 # A failed build's error, as recorded in lastBuild and answered by the games RPC.
 ERROR_CHARS = 240
@@ -47,25 +59,44 @@ def last_build(entry: dict) -> dict:
 
 
 def artifacts_for(root: Path, last: dict, *, require_web_rom: bool = False) -> tuple[dict, float | None]:
-    """The game's ROM and what its player plays (``project.build_artifacts``). A game without its source has only its
-    checked ROM (``play``), never another file found in ``build/``: none when that ROM changed. A game the player's
-    shell plays shows that ROM as its playable copy."""
-    if play.rom_only_record(root) is not None:
+    """The game's ROM and what its player plays (``project.build_artifacts``), and when it was built. A game the
+    player's shell plays (installed from a link, or kept from one) has only the ROM the shell plays (``play``), never
+    another file found in ``build/``: none when that ROM changed or is gone."""
+    if play.plays_in_shell(root):
         artifacts = play.shell_artifacts(root, {"rom": None, "webExport": False, "web": None})
         return artifacts, (artifacts["rom"] or {}).get("builtAt")
-    shell = play.plays_in_shell(root)
-    artifacts, built = project.build_artifacts(root, last, require_web_rom=require_web_rom and not shell)
-    return (play.shell_artifacts(root, artifacts) if shell else artifacts), built
+    return project.build_artifacts(root, last, require_web_rom=require_web_rom)
 
 
-def game_details(entry: dict, identifier: str, root: Path, artifacts: dict) -> dict:
-    """The player's title, build artifacts and chat routing. No card reads or source walk."""
+def build_state(root: Path, last: dict, artifacts: dict, built: float | None, *, walk: bool = True) -> str:
+    """The shelf's ``state``: ``ready``, ``changed`` (sources newer than its ROM), ``failed`` (its last build),
+    ``unbuilt`` (no ROM: never built, or its ROM deleted) or, for a game without its source, ``romChanged`` (its
+    checked ROM is missing or changed). ``walk`` False reads no source file: ``changed`` is then ``ready``."""
+    if play.rom_only_record(root) is not None:  # nothing to build: it is its checked ROM, or that ROM changed
+        return "ready" if artifacts["rom"] else "romChanged"
+    if last.get("ok") is False and (built is None or project.timestamp(last.get("t")) >= built):
+        return "failed"
+    if built is None:
+        return "unbuilt"
+    return "changed" if walk and freshness.sources_newer_than(root, built) else "ready"
+
+
+def game_details(entry: dict, identifier: str, root: Path, artifacts: dict, state: str) -> dict:
+    """The player's title, build artifacts, ``state`` (``build_state``) and chat routing, and what the Games page and
+    the players decide by: ``section`` (``downloaded`` for a game with an install record, else ``mine``: a remix is
+    the user's own), ``source`` (``ownership.chat_allowed``: whether it may have a chat at all), ``version`` and
+    ``flash`` (``flash_rules.advisory``). No card walk."""
     chat = entry.get("chat")
     return {
         "id": identifier,
         "title": project.project_title(root, entry.get("title")),
         "projectRoot": str(root),
         **artifacts,
+        "state": state,
+        "section": "downloaded" if release.installed(root) is not None else "mine",
+        "source": ownership.chat_allowed(root),
+        "version": layout.game_version(root),
+        "flash": flash_rules.advisory(root, state, artifacts, entry.get("lastBuild")),
         "chat": chat if isinstance(chat, dict) else None,
         "session": public_session(entry.get("session")),
     }
@@ -78,39 +109,23 @@ def describe(entry: dict, identifier: str, root: Path, thumb) -> dict:
         pass
     last = last_build(entry)
     artifacts, built = artifacts_for(root, last)
-    if play.rom_only_record(root) is not None:  # nothing to build: it is its checked ROM, or that ROM changed
-        state = "ready" if artifacts["rom"] else "romChanged"
-    elif last.get("ok") is False and (built is None or project.timestamp(last.get("t")) >= built):
-        state = "failed"
-    elif built is None:
-        state = "unbuilt"
-    elif freshness.sources_newer_than(root, built):
-        state = "changed"
-    else:
-        state = "ready"
-    game = game_details(entry, identifier, root, artifacts)
+    state = build_state(root, last, artifacts, built)
+    game = game_details(entry, identifier, root, artifacts, state)
     card = game_card.public(root)
     cover = game_card.cover_data_url(root) if card and card["hasCover"] else None
     return {
         **game,
         "kind": project.project_kind(root),
-        "state": state,
         "thumb": cover or thumb(identifier),
         "cover": bool(cover),
         "card": card,
         "layout": layout.check(root),
         "install": installed_from(root),
         "displayTitle": (card or {}).get("title") or game["title"],
-        "version": game_version(root),
+        "deviceOp": device_records.page_record(paths.device_dir(), layout.game_identity(root)),
         "error": (str(last.get("error") or "The build failed."))[:ERROR_CHARS] if state == "failed" else None,
         "updatedAt": project.timestamp(entry.get("updatedAt"), None),
     }
-
-
-def game_version(root: Path) -> str | None:
-    """The card's ``gameVersion`` (``1.2.3``), or None."""
-    version = game_card.load(root).get("gameVersion")
-    return version if isinstance(version, str) and layout.VERSION_PATTERN.match(version) else None
 
 
 def installed_from(root: Path) -> dict | None:

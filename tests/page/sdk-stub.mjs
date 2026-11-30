@@ -2,20 +2,23 @@
 // Its react-query surface: useQuery(options) records the query (scenario.queries, scenario.fns[key]) and answers
 // scenario[queryKey[1]] (pending until a test sets it; queryFn never runs; a function there is called with the whole
 // queryKey, so a per-game query answers per game: scenario.player = key => answered(...key[3])); useQueryClient() gives
-// invalidateQueries (a no-op) and setQueryData(queryKey, value or updater) / getQueryData(queryKey) over one cache,
-// scenario.queryData (a Map keyed by JSON.stringify(queryKey)). Anything else from react-query is not here: add it.
+// invalidateQueries (recorded in scenario.invalidated, its queryKey each time; nothing is read again) and
+// setQueryData(queryKey, value or updater) / getQueryData(queryKey) over one cache, scenario.queryData (a Map keyed by
+// JSON.stringify(queryKey)), and resetQueries (scenario[queryKey[1]] goes back to unread, recorded in scenario.reset).
+// Anything else from react-query is not here: add it.
 import { useSyncExternalStore } from 'react'
 import { jsx, jsxs } from 'react/jsx-runtime'
 
 export const scenario = {
   status: null, doctor: null, activity: null, queries: [], notices: [], navigations: [], storage: {},
-  fns: {}, byMethod: {}, inserted: [], paramsByMethod: {}, ambient: null, routes: [], byProfile: {}, calls: [],
+  fns: {}, byMethod: {}, inserted: [], paramsByMethod: {}, timeoutByMethod: {}, ambient: null, routes: [], byProfile: {}, calls: [],
   // What the page copied (ctx.os.writeClipboard, in order) and showed (host.notify: { kind, message }).
   clipboard: [],
   // Gateway event listeners (host.onEvent) and the workspace tabs a plugin opened (host.openWorkspace).
   events: {}, workspaces: [],
-  // The query client's cache (setQueryData / getQueryData), keyed by JSON.stringify(queryKey).
-  queryData: new Map()
+  // The query client's cache (setQueryData / getQueryData), keyed by JSON.stringify(queryKey), and the keys it was
+  // asked to read again (invalidateQueries), in order.
+  queryData: new Map(), invalidated: [], reset: []
 }
 
 // Deliver a gateway event the way the app's tap does (contrib/events.ts): by type, then '*'.
@@ -33,10 +36,11 @@ export const host = {
     profile: { get: () => scenario.appProfile ?? 'default' }
   },
   // The profile the app is on.
-  request: async (method, params) => {
+  request: async (method, params, timeoutMs) => {
     scenario.calls.push(['request', method])
     scenario.lastParams = params
     scenario.paramsByMethod[method] = params
+    scenario.timeoutByMethod[method] = timeoutMs
     if (method in scenario.byMethod) {
       const answer = scenario.byMethod[method]
       return typeof answer === 'function' ? answer(params) : answer
@@ -113,7 +117,11 @@ export const useQuery = options => {
 }
 
 export const useQueryClient = () => ({
-  invalidateQueries: () => {},
+  invalidateQueries: options => { scenario.invalidated.push(options?.queryKey ?? null) },
+  resetQueries: options => {
+    scenario.reset.push(options.queryKey)
+    delete scenario[options.queryKey[1]]
+  },
   cancelQueries: async () => {},
   getQueryData: queryKey => scenario.queryData.get(JSON.stringify(queryKey)),
   setQueryData: (queryKey, value) => {

@@ -15,7 +15,7 @@ from pathlib import Path
 from unittest import mock
 
 from tests.acceptance.fixture import structured
-from tests.support import commit_all, git, home_isolation, make_game_folder, make_rom
+from tests.support import bind_before, commit_all, git, home_isolation, make_game_folder, make_rom
 
 OWNER_G = {"profile": "s01-profile", "conversation_id": "conv-installed-game"}
 OWNER_H = {"profile": "s01-profile", "conversation_id": "conv-installed-source"}
@@ -74,7 +74,8 @@ def check_installed_games(suite, client, rom_b: str):
             return root, registry.game_for_root(str(root))["id"], done
 
         game_root, game_id, _done = install(publish(suite, "Installed Rom", rom, source=False))
-        registry.bind(game_id, OWNER_G["conversation_id"], OWNER_G["profile"])
+        # A game without its source gets no new chat: its own conversation is one an earlier hermretro bound.
+        bind_before(registry, game_id, OWNER_G["conversation_id"], OWNER_G["profile"])
         source_root, source_id, source_done = install(
             publish(suite, "Installed Source", rom, source=True), allow_build=True
         )

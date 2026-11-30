@@ -18,6 +18,11 @@ Every change to the engine raises its version, `version` in `package.json` (2.0.
 version first. A note in this file is not a change to the engine. 2.0.0, the first version named `hermretro-engine`,
 holds every change since ModRetro's 1.0.34.
 
+## 2.0.38
+
+- docs/chromatic-device-testing.md: the Studio's Install on Chromatic is the user's own page button with hermretro's
+  own confirm dialog and no chat (it no longer puts a flash prompt in the game's chat)
+
 ## 2.0.37
 
 - device-capture/native-client.js: the capture page's client split by concern (its view and controls, the live view's

@@ -102,6 +102,12 @@ def write_state(root: Path, name: str, data: dict) -> None:
     paths.write_json_atomic(folder / name, data)
 
 
+def game_version(root: Path) -> str | None:
+    """The card's ``gameVersion`` (``1.2.3``), or None."""
+    version = game_card.load(root).get("gameVersion")
+    return version if isinstance(version, str) and VERSION_PATTERN.match(version) else None
+
+
 def game_identity(root: Path) -> str | None:
     """The game's id (32 hex digits): the same on every machine and through every publish, unlike the library's
     path-based id. None before ``ensure`` gave the game one."""

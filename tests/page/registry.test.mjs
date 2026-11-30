@@ -29,7 +29,7 @@ const { createSlots, PAGE_SLOTS, Slot } = await import('../../page/app/slots.js'
 const { PageView } = await import('../../page/app/page-view.js')
 const { composeStyles } = await import('../../page/app/style.js')
 const { InstallButton } = await import('../../page/pages/games/games-page.js')
-const { BUILD_INJECT, BUILD_PRESENTED } = await import('../../page/pages/build/chat/store.js')
+const { BUILD_CHATS, BUILD_INJECT, BUILD_PRESENTED, buildRuntime } = await import('../../page/pages/build/chat/store.js')
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
 const Text = text => () => jsx('span', { children: text })
@@ -103,7 +103,7 @@ test("each page's own Page is imported into index.js from its own file, not defi
 test('events are declared once, by the page their name starts with', () => {
   const declared = PAGE_EVENTS.declared()
 
-  assert.deepEqual([...declared.keys()].sort(), ['emulator.presented', 'games.chatPromptRequested', 'games.coverRequested', 'setup.demoRequested', 'setup.firstIdea'])
+  assert.deepEqual([...declared.keys()].sort(), ['emulator.presented', 'games.chatPromptRequested', 'games.coverRequested', 'games.removed', 'setup.demoRequested', 'setup.firstIdea'])
 
   for (const [name, { owner }] of declared) {
     assert.ok(name.startsWith(`${owner}.`), name)
@@ -153,21 +153,32 @@ test('a listener that throws is logged and never stops the others', () => {
   assert.ok(logged[0].includes('a listener of "a.done" failed'))
 })
 
-test('pages listen for their whole life: a cover request, an install request and a presentation reach Build', () => {
+test('pages listen for their whole life: a cover request, an install request, a presentation and a delete reach Build', () => {
   startPages({})
   startPages({}) // registering again replaces the listeners: nothing is handled twice
 
-  emit('games.coverRequested', { game: { id: 'frog', session: { storedId: 'st-9', thisProfile: true, exists: true } }, prompt: 'Draw it' })
+  emit('games.coverRequested', { game: { id: 'frog', source: true, session: { storedId: 'st-9', thisProfile: true, exists: true } }, prompt: 'Draw it' })
   assert.deepEqual(BUILD_INJECT.get()['st-9'], { seq: 1, text: 'Draw it' })
   // An installed game's Install: its own Build conversation's message box, or the new one Build binds on sending.
-  emit('games.chatPromptRequested', { game: { id: 'frog', session: { storedId: 'st-9', thisProfile: true, exists: true } }, prompt: 'Flash it' })
+  emit('games.chatPromptRequested', { game: { id: 'frog', source: true, session: { storedId: 'st-9', thisProfile: true, exists: true } }, prompt: 'Flash it' })
   assert.deepEqual(BUILD_INJECT.get()['st-9'], { seq: 2, text: 'Flash it' })
-  emit('games.chatPromptRequested', { game: { id: 'toad', chat: { sessionId: 'old-chat' } }, prompt: 'Flash toad' })
+  emit('games.chatPromptRequested', { game: { id: 'toad', source: true, chat: { sessionId: 'old-chat' } }, prompt: 'Flash toad' })
   assert.deepEqual(BUILD_INJECT.get()[''], { seq: 1, text: 'Flash toad' })
   assert.equal(BUILD_INJECT.get()['old-chat'], undefined)
 
   emit('emulator.presented', { gameId: 'frog', seq: 3, note: 'try it', t: 5 })
   assert.deepEqual(BUILD_PRESENTED.get().frog, { seq: 3, note: 'try it', t: 5 })
+
+  // A delete's chats: Build lets go of them, never opening them again; another game's chat stays.
+  BUILD_CHATS.set({ 'st-9': { stored: 'st-9', runtime: 'rt-9', items: [] }, 'st-1': { stored: 'st-1', runtime: 'rt-1', items: [] } })
+  buildRuntime.set('rt-9', 'st-9')
+  buildRuntime.set('rt-1', 'st-1')
+  emit('games.removed', { id: 'frog', part: 'everything', deleted: ['st-9'] })
+  const gone = BUILD_CHATS.get()['st-9']
+  assert.equal(gone.deleted === true && gone.missing === true && gone.runtime === null, true)
+  assert.equal(buildRuntime.has('rt-9'), false)
+  assert.equal(BUILD_CHATS.get()['st-1'].runtime, 'rt-1')
+  assert.equal(buildRuntime.get('rt-1'), 'st-1')
 })
 
 // Filling a real slot changes only `expected` in the `filled` assertion below (a new, empty slot only the declared list); the

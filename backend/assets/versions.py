@@ -9,6 +9,7 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import tempfile
 import unicodedata
 from contextlib import ExitStack, contextmanager
@@ -18,6 +19,7 @@ from stat import S_ISDIR, S_ISREG
 from ..hermes import host
 from ..library import valid_id
 from ..system.paths import write_json_atomic
+from . import fence
 from .writer_lock import RestoreConflict, project_writer_lock
 
 logger = host.logger  # one logger for the Hermes side of the backend,
@@ -215,9 +217,13 @@ def _version_lock(real: Path):
 
 def _versions_dir(real: Path, root: Path) -> Path:
     """Where the kept versions of ``real`` live as an image shown from ``root`` (``_image_root``): filed under the
-    game that owns it, so a folder that later becomes a game of its own starts with none of the outer game's."""
+    game that owns it, so a folder that later becomes a game of its own starts with none of the outer game's, and a
+    game deleted from ``root`` leaves none to the next one there (``fence.stale``: that folder is removed; one that
+    cannot be is an ``OSError``, never shown)."""
     base = host._data_dir() / "asset-versions"
     folder = base / _digest(f"{root}\0{real}")
+    if folder.is_dir() and fence.stale(folder, root):
+        shutil.rmtree(folder)
     if not folder.exists():
         _adopt_path_versions(base / _digest(str(real)), folder, real, root)
     return folder
@@ -240,6 +246,8 @@ def _adopt_path_versions(old: Path, folder: Path, real: Path, root: Path) -> Non
     """Versions kept by earlier releases were filed by path alone. They move to ``root`` only when it alone (a game or
     the saved frames) holds the image: with a game inside another's folder, the old ones could be either's."""
     try:
+        if old.is_dir() and fence.stale(old, root):  # a deleted game's, never the game's there now
+            return
         holders = list(AssetOwners().holders(real)) if old.is_dir() else []
         if len(holders) == 1 and _same_folder(holders[0], root):
             old.rename(folder)

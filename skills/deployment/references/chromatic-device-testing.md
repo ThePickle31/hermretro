@@ -17,8 +17,9 @@ Start with a request like:
 ## Flash from the browser preview
 
 This is the engine's own preview page (a `chromatic_web_preview` URL). The hermretro
-emulator does not install to a device: its **Install** puts the flash prompt into the game's
-chat, and the agent then uses `chromatic_flash` as described below.
+emulator does not install to a device: the Studio's **Install on Chromatic** is the user's own
+button, with hermretro's own confirm dialog and no chat. In a chat, the agent uses
+`chromatic_flash` as described below.
 
 Open your game with `chromatic_web_preview`. **Install on Chromatic** appears beneath the
 player and keyboard controls. Device checks start when you open that panel,

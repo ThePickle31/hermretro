@@ -11,10 +11,8 @@ import hashlib
 import json
 import os
 import re
-import shutil
 import stat
 import subprocess
-import sys
 import tempfile
 import threading
 import time
@@ -359,16 +357,11 @@ def _installed_by_hermes(profile_home: Path, name: str) -> bool:
     return isinstance(installed, dict) and name in installed
 
 
-def _hermes_command() -> list[str]:
-    found = shutil.which("hermes")
-    return [found] if found else [sys.executable, "-m", "hermes_cli.main"]
-
-
 def run_hermes(target: Path, *arguments: str) -> None:
     environment = {**os.environ, "HERMES_HOME": str(target)}
     try:
         done = subprocess.run(
-            [*_hermes_command(), *arguments],
+            [*hermes_api.hermes_command(), *arguments],
             env=environment,
             stdin=subprocess.DEVNULL,
             capture_output=True,

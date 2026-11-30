@@ -1,11 +1,11 @@
 {
  "manifest_schema": 1,
  "package_name": "hermretro-engine",
- "package_version": "2.0.37",
+ "package_version": "2.0.38",
  "distribution_directory_name": "engine",
  "file_count": 403,
  "symlink_count": 0,
- "total_bytes": 32321900,
+ "total_bytes": 32321955,
  "suffix_counts": {
   ".js": 217,
   ".md": 60,
@@ -26,7 +26,7 @@
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "d1744c38f21e1740bc39a2e32b9cc9b10f2c145ad5e651631bbd57af7e7761ee",
+ "aggregate_sha256": "e556c07dd0668979714639389c2e660d8bf61691407de1f20b4e7463ec71578e",
  "entries": [
   {
    "path": "LICENSE",
@@ -136,9 +136,9 @@
   {
    "path": "docs/chromatic-device-testing.md",
    "type": "file",
-   "size": 27934,
+   "size": 27989,
    "mode": "0o644",
-   "sha256": "a53d7826c1792bebd8cc469274e7ee483cf32af3b64f45d307e697e66de1ca8f"
+   "sha256": "383a2208c31aa3de39f3ef6421d3111cb05b2775d12a8bd7eca0af670b91dd0d"
   },
   {
    "path": "docs/native-device-capture.md",
@@ -1020,7 +1020,7 @@
    "type": "file",
    "size": 2866,
    "mode": "0o644",
-   "sha256": "176d8ad1cd6e6dc268e997679edc15b09ebf1e4a024d357c65b87f6a6609bc56"
+   "sha256": "38ed76ce58b7ffd44200c9337be62a609c86582d0c5b65dbcc1d86775d3c70c8"
   },
   {
    "path": "scripts/chromatic-runtime.mjs",

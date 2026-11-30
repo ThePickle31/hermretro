@@ -3,13 +3,22 @@
 ``games[id].session`` names the Hermes conversation that works on a game. ``pending[storedId]`` names
 a New Game conversation awaiting its first project. Matching uses the profile identity and session IDs.
 Each binding write uses the registry lock from load through save.
+
+``games[id].formerSessions`` keeps the bindings a game let go of (Stop editing, a replaced conversation), the newest
+``MAX_FORMER``: ``{storedId, profile, aliases, until}``. Deleting the game (``deletion.py``) deletes those chats too.
+A game without its source (``ownership.chat_allowed``) gets no conversation and no chat link: ``bind`` refuses it
+(``NO_SOURCE``) and the claims take nothing for it.
 """
 
 from __future__ import annotations
 
 import time
+from pathlib import Path
 
-from . import project
+from . import ownership, project
+
+MAX_FORMER = 32
+NO_SOURCE = "This game was installed without its source, so it has no chat."
 
 
 def _pending_name(name) -> str | None:
@@ -36,6 +45,41 @@ def _session_matches(binding, profile: str | None, wanted: set) -> bool:
     return bool(known & wanted)
 
 
+def chats_allowed(entry) -> bool:
+    """Whether the library entry's game may have a chat (``ownership.chat_allowed`` of its folder)."""
+    root = entry.get("projectRoot") if isinstance(entry, dict) else None
+    return isinstance(root, str) and bool(root) and ownership.chat_allowed(Path(root))
+
+
+def former_sessions(entry: dict) -> list[dict]:
+    former = entry.get("formerSessions")
+    return [item for item in former if isinstance(item, dict)] if isinstance(former, list) else []
+
+
+def _let_go(entry: dict, binding: dict) -> None:
+    """Keep the binding the game lets go of among its former ones, so Delete still finds its chats."""
+    if not isinstance(binding.get("storedId"), str):
+        return
+    dropped = {
+        "storedId": binding["storedId"],
+        "profile": binding.get("profile"),
+        "aliases": session_aliases(binding),
+        "until": time.time(),
+    }
+    kept = [item for item in former_sessions(entry) if item.get("storedId") != dropped["storedId"]]
+    entry["formerSessions"] = (kept + [dropped])[-MAX_FORMER:]
+
+
+def forget_game_chats(entry: dict) -> None:
+    """The game lets go of every chat it had: its conversation, the former ones and its chat link (Delete Source).
+    A first plan still owed stays owed."""
+    session = entry.pop("session", None)
+    if isinstance(session, dict) and session.get("plan") is True:
+        entry.setdefault("initialPlan", True)
+    entry.pop("formerSessions", None)
+    entry.pop("chat", None)
+
+
 def _takes_chat(entry: dict, chat: dict) -> bool:
     """Whether ``chat`` may become the game's chat link. A game with a Build conversation keeps that one: another
     chat that touches it (with the user's go-ahead) must never become the chat that finds this game later."""
@@ -57,8 +101,8 @@ def _chat_follows_session(entry: dict) -> None:
 
 
 def record_chat(entry: dict, chat: dict | None) -> None:
-    """Keep the game's chat link with its own conversation when one is bound."""
-    if chat and _takes_chat(entry, chat):
+    """Keep the game's chat link with its own conversation when one is bound; a game without its source keeps none."""
+    if chat and _takes_chat(entry, chat) and chats_allowed(entry):
         entry["chat"] = chat
 
 
@@ -121,6 +165,8 @@ def bind(registry, identifier: str, stored: str, profile: str | None, *, replace
         entry = data["games"].get(identifier)
         if not isinstance(entry, dict):
             raise BindingError("NO_GAME", "That game is not in the library.")
+        if not chats_allowed(entry):
+            raise BindingError("NO_SOURCE", NO_SOURCE)
         kind, _, other = _binding_in(data, profile, {stored})
         if kind == "game" and other is not entry:
             raise BindingError("BOUND", "This conversation already belongs to another game.")
@@ -137,6 +183,8 @@ def bind(registry, identifier: str, stored: str, profile: str | None, *, replace
                 raise BindingError("STALE", "This game's conversation changed since the page last looked.")
         elif replace is not None:
             raise BindingError("STALE", "This game no longer has the conversation being replaced.")
+        if isinstance(current, dict):
+            _let_go(entry, current)
         entry["session"] = {"storedId": stored, "profile": profile, "createdAt": time.time(), "aliases": []}
         if kind == "pending":
             entry.setdefault("initialPlan", other.get("plan") is True)
@@ -167,6 +215,7 @@ def unbind(registry, identifier: str, stored: str, profile: str | None) -> bool:
             return False
         if current.get("plan") is True:
             entry.setdefault("initialPlan", True)
+        _let_go(entry, current)
         del entry["session"]
         registry._save(data)
         return True
@@ -179,6 +228,8 @@ def claim_pending(registry, identifier: str, profile: str | None, ids) -> dict |
         record = next((r for r in data["pending"].values() if _session_matches(r, profile, wanted)), None)
         entry = data["games"].get(identifier)
         if record is None or not isinstance(entry, dict) or isinstance(entry.get("session"), dict):
+            return None
+        if not chats_allowed(entry):
             return None
         entry["session"] = {
             "storedId": record["storedId"],
@@ -206,6 +257,8 @@ def claim_in(data: dict, identifier: str, profile: str | None, conversation_id, 
     entry = data["games"].get(identifier)
     kind, _, _ = _binding_in(data, profile, wanted)
     if kind is not None or not isinstance(entry, dict) or isinstance(entry.get("session"), dict):
+        return False
+    if not chats_allowed(entry):
         return False
     aliases = [value for value in sessions_seen if isinstance(value, str) and value and value != conversation_id]
     entry["session"] = {

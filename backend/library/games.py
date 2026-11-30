@@ -133,6 +133,20 @@ class Registry:
         entry["updatedAt"] = now
         entry["title"] = project_title(real, entry.get("title"))
         entry["kind"] = project_kind(real)
+        identity = layout.game_identity(real)
+        if identity is not None:
+            entry["identity"] = identity
+
+    @staticmethod
+    def _entry_at(entry, real: Path, now: float) -> dict:
+        """The library entry of the game in ``real`` now: ``entry`` (the one keyed by that folder), or a new one when
+        there is none or it was another game's, one whose folder was deleted while its records stayed (a Delete that
+        stopped after its move): the game there now never takes that game's chats, builds or history."""
+        recorded = entry.get("identity") if isinstance(entry, dict) else None
+        here = layout.game_identity(real)
+        if isinstance(entry, dict) and not (isinstance(recorded, str) and isinstance(here, str) and recorded != here):
+            return entry
+        return {"id": game_id(real), "projectRoot": str(real), "addedAt": now}
 
     def upsert(
         self,
@@ -158,7 +172,7 @@ class Registry:
             entry = data["games"].get(identifier)
             if only_if_missing and identifier in data["games"]:
                 return project.identified_game(identifier, entry) if isinstance(entry, dict) else None
-            entry = entry if isinstance(entry, dict) else {"id": identifier, "projectRoot": str(real), "addedAt": now}
+            entry = self._entry_at(entry, real, now)
             self._update_project(entry, real, now)
             data["games"][identifier] = entry
             if claim is not None:
@@ -209,8 +223,44 @@ class Registry:
                     del entry["session"]
                 if isinstance(chat, dict) and not ({chat.get("sessionId"), chat.get("conversationId")} & kept):
                     del entry["chat"]
+                former = [
+                    item
+                    for item in bindings.former_sessions(entry)
+                    if {item.get("storedId"), *bindings.session_aliases(item)} & kept
+                ]
+                if former:
+                    entry["formerSessions"] = former
+                else:
+                    entry.pop("formerSessions", None)
             data["pending"] = {stored: value for stored, value in (data.get("pending") or {}).items() if stored in kept}
             self._save(data)
+
+    def remove(self, identifier: str) -> dict | None:
+        """Take the game ``identifier`` out of the library (Delete), with its presentations; its thumbnail goes too.
+        Returns the entry it had, or None when there was none. Safe to repeat."""
+        with self._locked():
+            data = self.load()
+            entry = data["games"].pop(identifier, None)
+            shown = [
+                item
+                for item in data["presentations"]
+                if not (isinstance(item, dict) and item.get("gameId") == identifier)
+            ]
+            if entry is not None or len(shown) != len(data["presentations"]):
+                data["presentations"] = shown
+                self._save(data)
+        if valid_id(identifier):
+            (self.thumbs / f"{identifier}.png").unlink(missing_ok=True)
+        return entry if isinstance(entry, dict) else None
+
+    def forget_game_chats(self, identifier: str) -> None:
+        """The game ``identifier`` lets go of every chat it had (``bindings.forget_game_chats``): Delete Source."""
+        with self._locked():
+            data = self.load()
+            entry = data["games"].get(identifier)
+            if isinstance(entry, dict):
+                bindings.forget_game_chats(entry)
+                self._save(data)
 
     def forget_builds(self, root: str) -> None:
         """Drop the recorded build and playable copy of a game whose files were replaced (an update)."""
@@ -237,8 +287,7 @@ class Registry:
         now = time.time()
         with self._locked():
             data = self.load()
-            entry = data["games"].get(identifier)
-            entry = entry if isinstance(entry, dict) else {"id": identifier, "projectRoot": str(real), "addedAt": now}
+            entry = self._entry_at(data["games"].get(identifier), real, now)
             self._update_project(entry, real, now)
             bindings.record_chat(entry, chat)
             entry["presented"] = {"t": now, "note": note, **({"unfinished": unfinished} if unfinished else {})}

@@ -132,11 +132,12 @@ class LifecycleMixin:
     def shutdown(self, force: bool) -> dict:
         """A plain stop (Setup's Remove downloaded tools, another copy of the plugin): refused while any work runs, a
         worker lives or a game is held for a change of its files (``holds.py``), unless forced. An installer whose exit
-        is unconfirmed counts as busy too. Decided under the admission lock, so nothing is admitted once it agreed."""
+        is unconfirmed counts as busy too, and so does the Games page's Install on Chromatic (``page_flash_busy``).
+        Decided under the admission lock, so nothing is admitted once it agreed."""
         with self.table_lock:
             busy = self.running or any(l.inflight or (l.engine and l.engine.alive()) for l in self.lanes.values())
             busy = busy or bool(self._live_holds())
-            if not force and (busy or self.install_busy()):
+            if not force and (busy or self.install_busy() or self.page_flash_busy()):
                 raise Denied("BUSY", "Conversations still have live Chromatic workers.")
             self.stopping.set()
         return {"ok": True}
@@ -168,6 +169,8 @@ class LifecycleMixin:
             return "running", []
         if self.install_busy():
             return "install", []
+        if self.page_flash_busy():  # a cartridge being written: the next broker could not follow it
+            return "page_flash", []
         if self._live_holds():  # a game's files are being changed: the next broker must find it held
             return "held", []
         now = time.monotonic()
@@ -242,6 +245,8 @@ class LifecycleMixin:
             work = "the " + ", ".join(tools) + " call running now finishes"
         elif self.install_busy():
             work = "the toolchain install running now finishes"
+        elif self.page_flash_busy():
+            work = "the install on your Chromatic running now finishes"
         else:
             work = "the work running now finishes"
         return f"hermretro was updated, and its game tools restart as soon as {work}."

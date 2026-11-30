@@ -9,7 +9,7 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, moun
   // The game card on the Games page: cover art, tagline and genres; a game without one offers to make it.
   scenario.games = answered({ games: [
     frogPost({ session: null, card: null, cover: false }),
-    { id: 'ccc333ccc333', title: 'Comet', displayTitle: 'Comet Drift', projectRoot: '/home/u/games/Comet', kind: 'gbstudio', state: 'ready',
+    { id: 'ccc333ccc333', title: 'Comet', displayTitle: 'Comet Drift', source: true, projectRoot: '/home/u/games/Comet', kind: 'gbstudio', state: 'ready',
       rom: { sha256: 'r1' }, webExport: true, thumb: 'data:image/png;base64,COVER', cover: true, chat: null, error: null, session: null,
       card: { title: 'Comet Drift', tagline: 'Dodge comets in a tiny ship.', description: 'Fly through three comet belts.', genres: ['Arcade', 'Action'],
         tags: [], controls: {}, complete: true, missing: [], hasCover: true } }], device: { hardwareEnabled: false, skipped: true } })

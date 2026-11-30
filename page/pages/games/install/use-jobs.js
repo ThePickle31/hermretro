@@ -4,6 +4,7 @@
 // by reading game_jobs every 2 s while one runs or one of the page's is not known yet. A job that fails tells its error
 // once; one that asks for a choice waits for it (choice.js).
 import { atom, host, randomUuid, useEffect, useQuery, useQueryClient, useValue } from '#sdk'
+import { emit } from '#app/events.js'
 import { callStudioOnly, describeRequestError, studioError } from '#app/backend.js'
 import { ID } from '#app/ids.js'
 import { StudioProfileMissing } from '#app/routing.js'
@@ -49,7 +50,17 @@ function record(ctx, job) {
 
   if (!running(job) && before?.state !== job.state) {
     STALE.set(STALE.get() + 1)
+    removed(job)
     settle(ctx, job)
+  }
+}
+
+/** A delete that removed something tells the pages and players showing the game (`games.removed`). */
+function removed(job) {
+  const done = job.kind === 'delete' ? (job.result ?? job.error) : null
+
+  if (done?.part && (job.state === 'succeeded' || done.trashed?.length)) {
+    emit('games.removed', { id: job.game, part: done.part, deleted: done.deleted ?? [] })
   }
 }
 
@@ -199,6 +210,7 @@ export function useJobs(ctx, viaProfile, games) {
   useEffect(() => {
     if (stale) {
       void queryClient.invalidateQueries({ queryKey: [ID, 'games'] })
+      void queryClient.invalidateQueries({ queryKey: [ID, 'gameBuildStatus'] })
     }
   }, [stale])
 

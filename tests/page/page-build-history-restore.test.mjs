@@ -7,7 +7,7 @@ import { runScenario } from './harness.mjs'
 await runScenario(async ({ buildScenario, scenario, page, click, settle, mount, check, answered, emit, act }) => {
   const game = 'fff666fff666'
   buildScenario({ selected: game })
-  scenario.games = answered({ games: [{ id: game, title: 'Frog Post', projectRoot: '/home/u/games/FrogPost', kind: 'gbstudio',
+  scenario.games = answered({ games: [{ id: game, title: 'Frog Post', source: true, projectRoot: '/home/u/games/FrogPost', kind: 'gbstudio',
     state: 'changed', rom: null, webExport: true, thumb: null, chat: null, error: null, session: { storedId: 'st-frog' } }],
   device: { hardwareEnabled: false, skipped: true } })
   const turn = (id, at, title) => [

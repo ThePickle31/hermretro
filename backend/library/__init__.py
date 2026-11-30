@@ -5,6 +5,7 @@ Front door: what other features may use. Standard library only (the broker impor
 and hooks.py are never imported from here.
 """
 
+from . import device_records, flash_rules
 from .game_card import cover_path, folder_lock
 from .install_locks import SwapError, changes_paused
 from .install_updates import FILES as UPDATE_FILES
@@ -22,7 +23,8 @@ from .games import (
 )
 from .games import _json as read_json
 from .freshness import plays_game_rom, source_digest
-from .ownership import editable, engine_path
+from .ownership import chat_allowed, editable, engine_path
+from .layout import GAME_ROMS, game_identity, game_version
 from .pipeline import after_build
 from .install_build import allowed as build_allowed
 from .install_build import record_test_build
@@ -32,6 +34,7 @@ from .release import installed as install_record
 from .release import installed_rom, publish_preview
 
 __all__ = [
+    "GAME_ROMS",
     "PNG_MAGIC",
     "ROM_STEM",
     "SELECTORS",
@@ -43,12 +46,17 @@ __all__ = [
     "built_rom_sha256",
     "canonical_rom",
     "changes_paused",
+    "chat_allowed",
     "cover_path",
+    "device_records",
     "editable",
     "engine_path",
     "file_sha256",
+    "flash_rules",
     "folder_lock",
     "game_id",
+    "game_identity",
+    "game_version",
     "has_web_export",
     "install_record",
     "installed_rom",
@@ -79,7 +87,12 @@ EVENTS = {
         "An installed game's edited copy became a game of its own in a new folder (an update's or a go back's "
         "keep_both): its "
         "library entry moved; old=<the library id it had, str>, new=<its library id now, str>, old_root=<the folder it was "
-        "in, str>, new_root=<its folder now, str>"
+        "in, str>, new_root=<its folder now, str>, identity=<the game id it had before it became a game of its own, str "
+        "or None>. When a listener fails, the copy moves back and this is told again the other way"
+    ),
+    "library.game_deleted": (
+        "Delete removed a game, or a downloaded game's source (its folder or project is in the system trash); "
+        "id=<its library id, str>, root=<its folder, str>, part=<\"everything\" or \"source\", str>"
     ),
     "library.game_presented": (
         "chromatic_present_game showed a game beside the chat; game=<library id, str>, root=<the project folder, str>"

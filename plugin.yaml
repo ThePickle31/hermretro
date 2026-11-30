@@ -6,7 +6,7 @@ author: hermretro contributors
 license: MIT
 homepage: https://github.com/ThePickle31/hermretro
 tags: [game-development, gameboy, gb-studio, modretro, chromatic, desktop]
-requires_hermes: ">=0.23.1"
+requires_hermes: ">=0.23.3"
 external_dependencies:
   - name: node
     check: "node --version"
@@ -19,7 +19,8 @@ config_schema:
     description: >-
       Allow device discovery, driver setup, streaming to a connected Chromatic, physical capture and
       cartridge flashing. Off by default. Flashing, streaming and driver setup go through Hermes's
-      approval prompt; if you have turned Approvals off in Hermes, they run without asking.
+      approval prompt; if you have turned Approvals off in Hermes, they run without asking. The Games page's
+      Install on Chromatic asks in its own dialog every time.
       Developer Mode activation always happens in ModRetro's own Updater.
   live_player:
     type: bool

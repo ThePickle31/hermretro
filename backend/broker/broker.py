@@ -33,6 +33,7 @@ from .installed import InstalledMixin
 from .lane import DEFAULT_CALL_TIMEOUT, Denied, Lane, LaneMixin, canonical_hash
 from .engine import EngineError
 from .operations_file import scene_apply_arguments
+from .page_flash import PageFlashMixin
 from .selection import SelectionMixin
 
 HARDWARE = frozenset({"device", "setup", "flash", "play", "device_capture"})
@@ -99,7 +100,7 @@ def _same_path(root: Path, asked, wanted: Path) -> bool:
     return first == second or (sys.platform == "darwin" and first.lower() == second.lower())
 
 
-class Broker(LaneMixin, SelectionMixin, ControlMixin, LifecycleMixin, HoldsMixin, InstalledMixin):
+class Broker(LaneMixin, SelectionMixin, ControlMixin, LifecycleMixin, HoldsMixin, InstalledMixin, PageFlashMixin):
     def __init__(self, state_dir: Path, node: str):
         self.state_dir = state_dir
         self.node = node
@@ -147,6 +148,8 @@ class Broker(LaneMixin, SelectionMixin, ControlMixin, LifecycleMixin, HoldsMixin
         self.writer_handoff_idle = _env_seconds("HERMRETRO_WRITER_HANDOFF_SECONDS", 45)
         self.lane_idle = _env_seconds("HERMRETRO_LANE_IDLE_SECONDS", 30 * 60)
         self.broker_idle = _env_seconds("HERMRETRO_BROKER_IDLE_SECONDS", 10 * 60)
+        # The Games page's Install on Chromatic (op page_flash; page_flash.py).
+        self.page_flash_init(paths.device_dir_for(state_dir))
 
     # -- evidence (names and outcomes only; never tool arguments or results) ----
     def trace(self, **record) -> None:
@@ -339,6 +342,8 @@ class Broker(LaneMixin, SelectionMixin, ControlMixin, LifecycleMixin, HoldsMixin
                 result = engine.call_tool(
                     tool, arguments, timeout=float(request.get("timeout") or DEFAULT_CALL_TIMEOUT)
                 )
+                if tool in ("flash", "device"):  # the flash receipts the Games page's Install dialog reads
+                    self.note_device_call(lane, tool, arguments, result, started)
                 if leases.is_lease_conflict(result) and lane.selected_root:
                     # The engine refused before starting anything. If the lease's owner is provably
                     # gone (killed without releasing it), clear it and run the call once more.

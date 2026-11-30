@@ -102,12 +102,37 @@ export async function sendPromptToChat(ctx, prompt, { fresh = false } = {}) {
   )
 }
 
+/** Whether a library game's source is known to be there (`source` in the games and game_build_status answers). From a
+ *  gateway older than that field, a game read from the library is a game installed without its source when its
+ *  install record says so; from the release before installs, every game read from the library (its `projectRoot`)
+ *  is the user's own. A game known only by its id and title (a tab beside a chat before its status) is not. */
+function hasSource(game) {
+  if (typeof game.source === 'boolean') {
+    return game.source
+  }
+
+  if ('install' in game) {
+    return game.install?.mode !== 'game'
+  }
+
+  return typeof game.projectRoot === 'string'
+}
+
+/** Whether a library game has no chat: any game whose source is not known to be there, so every chat action waits for
+ *  its answer. The demo cartridge keeps its Ask Hermes, which opens a fresh general chat. */
+export const chatless = game => Boolean(game) && game.id !== DEMO_ID && !hasSource(game)
+
 /** Open the game on the Build page, in its own Build conversation: never a Hermes chat. A game without one gets a
- *  blank conversation, bound to it by the first message. `prompt` goes into that message box, not sent. */
+ *  blank conversation, bound to it by the first message. `prompt` goes into that message box, not sent. A game
+ *  without its source has no chat: nothing opens. */
 export function openGameChat(ctx, game, prompt = null) {
   // The demo cartridge is not one of the user's games and has no Build page.
   if (game.id === DEMO_ID) {
     return prompt ? sendPromptToChat(ctx, prompt, { fresh: true }) : undefined
+  }
+
+  if (chatless(game)) {
+    return undefined
   }
 
   if (prompt) {

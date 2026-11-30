@@ -12,8 +12,10 @@ from ..hermes import host
 from ..hermes.declare import rpc
 from ..system import paths
 from . import games as library
+from . import delete_rpcs as _delete_rpcs_mod
+from . import device_rpcs as _device_rpcs_mod
 from . import install_rpcs as _install_rpcs_mod
-from . import play, shelf
+from . import ownership, play, shelf
 
 logger = host.logger
 
@@ -111,7 +113,8 @@ def _demo_entry() -> dict:
 def _route_games(
     listed: list[dict], entries: dict, pending: Sequence[dict] = (), *, lookup_titles: bool = False
 ) -> None:
-    """Resolve the page's chat links and Build conversations in the answering profile."""
+    """Resolve the page's chat links and Build conversations in the answering profile. A game without its source
+    (``source`` false) has neither: no chat is ever opened for it."""
     here = host._profile_identity()
     links = [shelf.chat_link(game["chat"]) for game in listed]
     wanted = {value for link in links if link for key in ("sessionId", "conversationId") if (value := link.get(key))}
@@ -132,6 +135,9 @@ def _route_games(
         item.pop("profile", None)
         item["exists"] = None if existing is None else item["storedId"] in existing
     for game, chat in zip(listed, links, strict=True):
+        if game.get("source") is False:
+            game["chat"] = game["session"] = None
+            continue
         session = game["session"]
         if session:
             owner = session.pop("profile")
@@ -214,6 +220,18 @@ def rpc_game_jobs(ctx):
     return _install_rpcs_mod.rpc_game_jobs(ctx)
 
 
+# Delete (delete_rpcs.py): studio profile only.
+@rpc("game_delete")
+def rpc_game_delete(ctx):
+    return _delete_rpcs_mod.rpc_game_delete(ctx)
+
+
+# Install on Chromatic (device_rpcs.py): studio profile only.
+@rpc("device_install")
+def rpc_device_install(ctx):
+    return _device_rpcs_mod.rpc_device_install(ctx)
+
+
 @rpc("game_build_status")
 def rpc_game_build_status(ctx):
     """Read one game's build artifacts and chat link for an emulator."""
@@ -231,8 +249,13 @@ def rpc_game_build_status(ctx):
             root = shelf.registered_root(entry)
             if root is None:
                 return missing
-            artifacts, _ = shelf.artifacts_for(root, shelf.last_build(entry), require_web_rom=True)
-            game = {**shelf.game_details(entry, identifier, root, artifacts), "install": shelf.installed_from(root)}
+            last = shelf.last_build(entry)
+            artifacts, built = shelf.artifacts_for(root, last, require_web_rom=True)
+            state = shelf.build_state(root, last, artifacts, built, walk=False)  # one game, no source walk
+            game = {
+                **shelf.game_details(entry, identifier, root, artifacts, state),
+                "install": shelf.installed_from(root),
+            }
             _route_games([game], entries)
             return {
                 "ok": True,
@@ -339,25 +362,32 @@ def rpc_presentations(ctx):
                 owner = item.get("profile")
                 ids = [value for value in (item.get("sessionId"), item.get("conversationId")) if value]
                 kind, bound = registry.binding_for(owner, ids) if ids else (None, None)
-                listed.append(
-                    {
-                        "gameId": item["gameId"],
-                        "title": item.get("title"),
-                        "t": item["t"],
-                        "note": item.get("note"),
-                        "sessionId": item.get("sessionId"),
-                        "conversationId": item.get("conversationId"),
-                        "profile": _profile_name(owner) if owner else None,
-                        "thisProfile": owner == here if owner else None,
-                        "buildConversation": kind == "game" and bound.get("id") == item["gameId"],
-                    }
-                )
+                shown = {
+                    "gameId": item["gameId"],
+                    "title": item.get("title"),
+                    "t": item["t"],
+                    "note": item.get("note"),
+                    "profile": _profile_name(owner) if owner else None,
+                    "thisProfile": owner == here if owner else None,
+                }
+                if _has_chat(item["gameId"]):  # a game without its source is shown with no chat to open
+                    shown["sessionId"] = item.get("sessionId")
+                    shown["conversationId"] = item.get("conversationId")
+                    shown["buildConversation"] = kind == "game" and bound.get("id") == item["gameId"]
+                listed.append(shown)
             return {"ok": True, "now": time.time(), "presentations": listed}
         except Exception as error:
             logger.exception("hermretro presentations failed")
             return {"ok": False, "error": f"{type(error).__name__}: {error}", "presentations": []}
 
     return presentations
+
+
+def _has_chat(identifier: str) -> bool:
+    """Whether the library game ``identifier`` may have a chat (``ownership.chat_allowed``); a game that is gone has
+    none."""
+    root = host._game_root(identifier)
+    return root is not None and ownership.chat_allowed(root)
 
 
 @rpc("captures")
