@@ -6,7 +6,7 @@ import { gamesStudio } from './games-fixture.mjs'
 import { runScenario } from './harness.mjs'
 
 await runScenario(async helpers => {
-  const { act, emit, scenario, page, mount, click, tab, currentTab, settle, check, answered } = helpers
+  const { act, dom, emit, scenario, page, mount, click, tab, currentTab, settle, check, answered } = helpers
   const { games, now2, studio } = await gamesStudio(helpers)
   scenario.player = answered({ url: 'http://127.0.0.1:4567/tok/x/index.html', romSha256: 'sha', title: 'x' })
   // The page's own player query (the tab beside the chat asks with 'side' in the same place).
@@ -83,31 +83,132 @@ await runScenario(async helpers => {
   })
   await seeding.close()
 
-  const captureTimers = new Set()
+  const captureTimers = new Map()
   const schedule = helpers.ctx.setTimeout
   helpers.ctx.setTimeout = (fn, ms) => {
-    if (ms !== 3_000) return schedule(fn, ms)
-    captureTimers.add(fn)
+    if (ms === 2_500) return () => {} // keep a snap in flight until its frame answers
+    if (ms !== 3_000 && ms !== 5_000) return schedule(fn, ms)
+    captureTimers.set(fn, ms)
     return () => captureTimers.delete(fn)
   }
+  const fireCapture = async () => {
+    const [run] = captureTimers.keys()
+    assert.ok(run, 'there is a thumbnail capture scheduled')
+    captureTimers.delete(run)
+    await act(async () => run())
+  }
+  let hidden = false
+  Object.defineProperty(dom.window.document, 'hidden', { configurable: true, get: () => hidden })
+  globalThis.getComputedStyle = dom.window.getComputedStyle.bind(dom.window)
+  const setHidden = async value => {
+    hidden = value
+    await act(async () => dom.window.document.dispatchEvent(new dom.window.Event('visibilitychange')))
+  }
+  const png = 'data:image/png;base64,AAAA'
+  globalThis.Image = class {
+    set src(value) { queueMicrotask(() => value ? this.onload() : this.onerror()) }
+  }
+  dom.window.HTMLCanvasElement.prototype.getContext = () => ({ drawImage() {}, getImageData: () => ({ data: [0, 0, 0, 255, 1, 0, 0, 255] }) })
+  dom.window.HTMLCanvasElement.prototype.toDataURL = () => png
+  const message = (frame, data) => act(async () => {
+    dom.window.dispatchEvent(new dom.window.MessageEvent('message', { source: frame.contentWindow, data }))
+  })
+  const loaded = frame => act(async () => frame.dispatchEvent(new dom.window.Event('load')))
+  const ready = (frame, paused = false) => message(frame, { cs: 'state', ready: true, paused })
+  const watchSnaps = frame => {
+    const snaps = []
+    frame.contentWindow.postMessage = command => { if (command.type === 'snap') snaps.push(command.id) }
+    return snaps
+  }
+  const thumbs = []
+  scenario.byMethod['plugin.hermretro.game_thumb'] = params => { thumbs.push(params); return { ok: true } }
   scenario.games = { isPending: true }
   scenario.gameBuildStatus = answered({ ok: true, game: { id: games[0].id, title: games[0].title } })
   const capturing = await mount(page)
   await tab('Emulator')
-  const frame = capturing.node.querySelector('.cs-rp-stage iframe')
-  await act(async () => frame.dispatchEvent(new helpers.dom.window.Event('load')))
+  const currentFrame = () => capturing.node.querySelector('.cs-rp-stage iframe')
+  const frame = currentFrame()
+  const snaps = watchSnaps(frame)
+  await loaded(frame)
+  await ready(frame)
   check('an early player load waits for a shelf thumbnail decision', () => assert.equal(captureTimers.size, 0))
+  library([{ ...games[0], thumb: null }])
+  scenario.games.isFetching = true
+  await capturing.rerender()
+  check('a visible playing frame waits for the shelf even when the cached thumbnail is missing', () => assert.equal(captureTimers.size, 0))
   library([{ ...games[0], thumb: 'saved-thumbnail' }])
   await capturing.rerender()
   check('a remembered game with saved artwork queues no capture', () => assert.equal(captureTimers.size, 0))
+  await tab('Games')
+  await message(frame, { cs: 'listening' })
+  await loaded(frame)
+  await ready(frame)
   library([{ ...games[0], thumb: null }])
   await capturing.rerender()
-  check('a loaded frame captures once the shelf confirms a missing thumbnail', () => assert.equal(captureTimers.size, 1))
+  check('the hidden loaded frame queues nothing even when its thumbnail is missing', () => assert.equal(captureTimers.size, 0))
+  await tab('Emulator')
+  check('the same loaded frame captures when visible and playing', () => {
+    assert.equal(currentFrame(), frame)
+    assert.deepEqual([...captureTimers.values()], [3_000])
+  })
   library([{ ...games[0], thumb: 'saved-while-queued' }])
   await capturing.rerender()
   check('a thumbnail saved while capture is queued cancels the job', () => assert.equal(captureTimers.size, 0))
+  library([{ ...games[0], thumb: null }])
+  await capturing.rerender()
+  await fireCapture()
+  await setHidden(true)
+  await message(frame, { cs: 'snap', id: snaps.at(-1), url: png })
+  check('hiding the studio document ignores a pending thumbnail reply', () => {
+    assert.equal(captureTimers.size, 0)
+    assert.deepEqual(thumbs, [])
+  })
+  await setHidden(false)
+  check('the rejected hidden reply did not spend a capture attempt', () => assert.deepEqual([...captureTimers.values()], [3_000]))
+  await fireCapture()
+  await message(frame, { cs: 'snap', id: snaps.at(-1), url: '' })
+  check('a visible attempt that sees a blank frame queues a retry', () => assert.deepEqual([...captureTimers.values()], [5_000]))
+  await ready(frame, true)
+  await tab('Games')
+  await tab('Emulator')
+  check('leaving and returning to a manually paused frame leaves the retry suspended', () => assert.equal(captureTimers.size, 0))
+  await ready(frame)
+  check('manual resume restores the retry', () => assert.deepEqual([...captureTimers.values()], [5_000]))
+  await fireCapture()
+  const beforeRestart = snaps.at(-1)
+  await message(frame, { cs: 'listening' })
+  await loaded(frame)
+  await message(frame, { cs: 'snap', id: beforeRestart, url: png })
+  check('an in-frame Restart drops the old reply and waits for the new document to play', () => {
+    assert.equal(currentFrame(), frame)
+    assert.equal(captureTimers.size, 0)
+    assert.deepEqual(thumbs, [])
+  })
+  await ready(frame)
+  check('the restarted document gets its own initial capture delay', () => assert.deepEqual([...captureTimers.values()], [3_000]))
+  await fireCapture()
+  const olderWindow = frame.contentWindow
+  const olderSnap = snaps.at(-1)
+  scenario.player = answered({ url: 'http://127.0.0.1:4567/tok/new/index.html', romSha256: 'new-sha' })
+  await capturing.rerender()
+  const replacement = currentFrame()
+  const replacementSnaps = watchSnaps(replacement)
+  await act(async () => dom.window.dispatchEvent(new dom.window.MessageEvent('message', { source: olderWindow, data: { cs: 'snap', id: olderSnap, url: png } })))
+  await loaded(replacement)
+  check('a replacement frame drops the old reply and waits for readiness', () => {
+    assert.notEqual(replacement, frame)
+    assert.equal(captureTimers.size, 0)
+    assert.deepEqual(thumbs, [])
+  })
+  await ready(replacement)
+  check('the replacement has its own initial capture delay', () => assert.deepEqual([...captureTimers.values()], [3_000]))
+  await fireCapture()
+  await message(replacement, { cs: 'snap', id: replacementSnaps.at(-1), url: png })
+  check('the still-visible replacement saves the title screen for the selected game', () => assert.deepEqual(thumbs, [{ id: games[0].id, png }]))
   await capturing.close()
   helpers.ctx.setTimeout = schedule
+  delete globalThis.Image
+  delete globalThis.getComputedStyle
   scenario.gameBuildStatus = answered({ ok: false, code: 'NO_GAME' })
 
   scenario.storage.emulatorGame = 'fff999fff999' // a game since removed from the library
