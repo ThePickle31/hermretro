@@ -125,7 +125,8 @@ class LoopbackStart(unittest.TestCase):
 
         with mock.patch.object(player_server._Handler, "_headers", record):
             self.assertEqual(fetch(server.url("missing"))[0], 404)
-        self.assertEqual(options, [1])
+        self.assertEqual(len(options), 1)
+        self.assertTrue(options[0], "TCP_NODELAY should be enabled on the accepted connection")
 
 
 class PlayerServer(unittest.TestCase):
