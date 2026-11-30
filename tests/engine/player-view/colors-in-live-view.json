@@ -1,0 +1,178 @@
+[
+  {
+    "step": "Leaf chosen, then the live view shown",
+    "value": {
+      "body": {
+        "style": "--cgv-background: #000000; --cgv-ink: #ffffff;"
+      },
+      "section#codex-player.codex-game-view": {
+        "aria-label": "Game player",
+        "data-annotating": "false",
+        "data-device-color": "wave",
+        "data-muted": "false",
+        "data-paused": "false",
+        "data-source": "device"
+      },
+      "section#codex-player.codex-game-view > header.cgv-header > div.cgv-header-actions > div.cgv-toolbar": {
+        "aria-hidden": "true",
+        "inert": true
+      },
+      "section#codex-player.codex-game-view > header.cgv-header > div.cgv-header-actions > div.cgv-device-actions": {
+        "aria-hidden": "false"
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player": {
+        "inert": true
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-colors": {
+        "aria-busy": "true",
+        "aria-label": "Device color",
+        "role": "group"
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-recording": {
+        "hidden": ""
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-device-view": {
+        "aria-hidden": "false",
+        "style": "--cgv-device-top: 0px;"
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > nav.cgv-source-modes > button.cgv-icon-button[source-emulator]": {
+        "aria-label": "Live view",
+        "aria-pressed": "true",
+        "data-action": "source-emulator",
+        "data-tooltip": "Return to emulation",
+        "type": "button"
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > nav.cgv-source-modes > span.cgv-device-choice": {
+        "hidden": ""
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > nav.cgv-source-modes > span.cgv-device-choice > button.cgv-icon-button[source-device]": {
+        "aria-label": "Live view",
+        "aria-pressed": "true",
+        "data-action": "source-device",
+        "data-tooltip": "Switch to live view",
+        "type": "button"
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-shared-footer > div.cgv-hint-area > div.cgv-keyboard-hints": {
+        "aria-hidden": "true",
+        "aria-label": "Keyboard controls",
+        "role": "group"
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-shared-footer > div.cgv-notice-stack > div.cgv-device-footer": {},
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-shared-footer > div.cgv-notice-stack > p.cgv-color-feedback": {
+        "aria-live": "polite",
+        "hidden": "",
+        "role": "button",
+        "tabindex": "0",
+        "title": "Dismiss message"
+      }
+    }
+  },
+  {
+    "step": "Leaf loaded in the live view",
+    "value": {
+      "section#codex-player.codex-game-view": {
+        "aria-label": "Game player",
+        "data-annotating": "false",
+        "data-device-color": "leaf",
+        "data-muted": "false",
+        "data-paused": "false",
+        "data-source": "device"
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-handheld > img.cgv-shell": {
+        "alt": "",
+        "aria-hidden": "true",
+        "draggable": "false",
+        "src": "./chromatic-leaf.webp"
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-colors": {
+        "aria-busy": "false",
+        "aria-label": "Device color",
+        "role": "group"
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-colors > button.cgv-color[device-color][wave]": {
+        "aria-label": "Wave device",
+        "aria-pressed": "false",
+        "data-action": "device-color",
+        "data-device-color": "wave",
+        "data-tooltip": "Wave",
+        "type": "button"
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-colors > button.cgv-color[device-color][leaf]": {
+        "aria-label": "Leaf device",
+        "aria-pressed": "true",
+        "data-action": "device-color",
+        "data-device-color": "leaf",
+        "data-tooltip": "Leaf",
+        "type": "button"
+      }
+    }
+  },
+  {
+    "step": "stored",
+    "value": "leaf"
+  },
+  {
+    "step": "back in the emulator: Leaf painted",
+    "value": {
+      "body": {
+        "style": "--cgv-background: #61c55a; --cgv-ink: #27272b;"
+      },
+      "section#codex-player.codex-game-view": {
+        "aria-label": "Game player",
+        "data-annotating": "false",
+        "data-device-color": "leaf",
+        "data-muted": "false",
+        "data-paused": "false",
+        "data-source": "emulator"
+      },
+      "section#codex-player.codex-game-view > header.cgv-header > div.cgv-header-actions > div.cgv-toolbar": {
+        "aria-hidden": "false"
+      },
+      "section#codex-player.codex-game-view > header.cgv-header > div.cgv-header-actions > div.cgv-device-actions": {
+        "aria-hidden": "true",
+        "inert": true
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player": {},
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-recording": {},
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-device-view": {
+        "aria-hidden": "true",
+        "style": "--cgv-device-top: 0px;",
+        "inert": true
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > nav.cgv-source-modes > button.cgv-icon-button[source-emulator]": {
+        "aria-label": "Live view",
+        "aria-pressed": "false",
+        "data-action": "source-emulator",
+        "data-tooltip": "Return to emulation",
+        "hidden": "",
+        "type": "button"
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > nav.cgv-source-modes > span.cgv-device-choice": {},
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > nav.cgv-source-modes > span.cgv-device-choice > button.cgv-icon-button[source-device]": {
+        "aria-label": "Live view",
+        "aria-pressed": "false",
+        "data-action": "source-device",
+        "data-tooltip": "Switch to live view",
+        "type": "button"
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-shared-footer > div.cgv-hint-area > div.cgv-keyboard-hints": {
+        "aria-hidden": "false",
+        "aria-label": "Keyboard controls",
+        "role": "group"
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-shared-footer > div.cgv-notice-stack > div.cgv-device-footer": {
+        "hidden": ""
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-shared-footer > div.cgv-notice-stack > p.cgv-color-feedback": {
+        "aria-live": "polite",
+        "role": "button",
+        "tabindex": "0",
+        "title": "Dismiss message"
+      }
+    }
+  },
+  {
+    "step": "back in the emulator, decoding",
+    "value": []
+  }
+]
