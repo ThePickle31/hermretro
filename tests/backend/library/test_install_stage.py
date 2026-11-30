@@ -2,20 +2,18 @@
 
 import errno
 import os
-import sys
+import threading
 import time
 import unittest
 import zipfile
 from pathlib import Path
 from unittest import mock
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
-
-from backend.library import install_check, install_git, install_stage, installs, release  # noqa: E402
-from backend.setup import reset  # noqa: E402
-from backend.system import paths  # noqa: E402
-from tests.backend.library.test_installs import Base  # noqa: E402
-from tests.support import commit_all, git, make_game_folder, make_game_repo  # noqa: E402
+from backend.library import install_check, install_git, install_stage, installs, release
+from backend.setup import reset
+from backend.system import paths
+from tests.backend.library.test_installs import Base
+from tests.support import commit_all, git, make_game_folder, make_game_repo
 
 
 class ReviewStage(Base):
@@ -33,7 +31,7 @@ class ReviewStage(Base):
 
     def archives(self):
         root = paths.install_review_dir()
-        return sorted(root.iterdir()) if root.is_dir() else []
+        return sorted(root.glob("*.zip*"))
 
     def test_confirmation_rechecks_the_tip_but_only_inspection_clones(self):
         repo, link = make_game_repo(self.repos, source=True)
@@ -207,13 +205,71 @@ class ReviewStage(Base):
         _, link = make_game_repo(self.repos)
         with mock.patch.dict(os.environ, {"HERMRETRO_GAMES_DIR": str(self.games)}):
             read = self.inspect(link)
+            [archive] = self.archives()
+            size = archive.stat().st_size
+            unrelated = paths.install_review_dir() / "notes.txt"
+            unrelated.write_text("keep")
+            with mock.patch.object(reset.studio_profile, "studio_dir", return_value=self.home.base / "studio"):
+                self.assertEqual(reset.plan(self.home.data)["parts"]["games"]["bytes"], size)
             cleared = reset.clear("games", self.home.data, [])
             self.assertTrue(cleared["ok"], cleared)
-            self.assertFalse(paths.install_review_dir().exists())
+            self.assertEqual(cleared["removed_bytes"], size)
+            self.assertEqual(self.archives(), [])
+            self.assertEqual(unrelated.read_text(), "keep")
             with mock.patch.object(install_git, "fetch", wraps=install_git.fetch) as clone:
                 done = self.confirm(read)
         self.assertEqual(clone.call_count, 1)
         self.assertEqual(release.installed(Path(done["root"]))["commit"], read["commit"])
+
+    def test_inspect_leaves_an_unclaimed_review_directory_alone(self):
+        _, link = make_game_repo(self.repos)
+        root = paths.install_review_dir()
+        root.mkdir(mode=0o700)
+        unrelated = root / ("0" * 32 + "-" + "1" * 32 + ".zip.part")
+        unrelated.write_text("keep")
+        self.inspect(link)
+        self.assertEqual(list(root.iterdir()), [unrelated])
+        self.assertEqual(unrelated.read_text(), "keep")
+
+    def test_an_idle_gateway_removes_an_archive_when_it_expires(self):
+        _, link = make_game_repo(self.repos)
+        removed = threading.Event()
+        unlink = install_stage._unlink
+
+        def notify_when_removed(directory, name):
+            deleted = unlink(directory, name)
+            if deleted and name.endswith(".zip"):
+                removed.set()
+            return deleted
+
+        with (
+            mock.patch.object(install_stage, "TTL", 0.1),
+            mock.patch.object(install_stage, "_unlink", side_effect=notify_when_removed),
+        ):
+            self.inspect(link)
+            self.assertTrue(removed.wait(5), "the idle gateway did not evict the archive")
+        self.assertEqual(self.archives(), [])
+
+    def test_startup_sweeps_expired_archives_and_interrupted_writes(self):
+        _, link = make_game_repo(self.repos)
+        with mock.patch.object(install_stage, "_schedule"):
+            self.inspect(link)
+        [archive] = self.archives()
+        past = time.time() - install_stage.TTL - 1
+        os.utime(archive, (past, past))
+        archive.with_suffix(".zip.part").touch()
+        swept = threading.Event()
+        prune = install_stage._prune
+
+        def notify_when_swept(root, directory, **options):
+            prune(root, directory, **options)
+            if root == archive.parent:
+                swept.set()
+
+        with mock.patch.object(install_stage, "_prune", side_effect=notify_when_swept):
+            install_stage.start_cleanup()
+            self.assertTrue(swept.wait(5), "studio startup did not sweep the cache")
+        self.assertEqual(self.archives(), [])
 
 
 if __name__ == "__main__":

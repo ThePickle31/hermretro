@@ -1,7 +1,7 @@
 """Short-lived raw payloads from inspected links. Only this gateway's memory can authorize a cache read.
 
 The disk holds uncompressed archives, each bounded by the checkout limits and named independently of its source.
-A directory lock covers publication, copying and eviction across gateways. A copy is checked in the install's
+An ownership marker and directory lock protect publication, copying and eviction across gateways. A copy is checked in the install's
 private workspace before it is opened, and nothing here invokes git or reads a cached checkout as a repository.
 """
 
@@ -36,6 +36,7 @@ _CHUNK = 128 * 1024
 _DIRECTORY = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
 _READ_FILE = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
 _NAME = re.compile(r"[0-9a-f]{32}-[0-9a-f]{32}\.zip")
+_MARKER = ".hermretro-review-cache"
 
 
 @dataclass(frozen=True)
@@ -49,6 +50,9 @@ class Entry:
 
 _entries: dict[tuple[Path, Source, str], Entry] = {}
 _inventory = threading.Lock()
+_expiry = threading.Condition()
+_deadlines: dict[Path, float] = {}
+_reaper: threading.Thread | None = None
 
 
 class _ArchiveOutput:
@@ -80,6 +84,8 @@ def remember(source: Source, commit: str, folder: Path, card: dict) -> None:
     name = f"{_identity(card['id'])}-{uuid.uuid4().hex}.zip"
     partial = name + ".part"
     try:
+        if os.path.realpath(root) in (os.path.realpath(paths.games_dir()), os.path.realpath(paths.library_dir())):
+            return
         with changes_open(), _locked(root, create=True) as directory:
             _prune(root, directory, reserve=min(MAX_BYTES, MAX_ARCHIVE_BYTES))
             fd = os.open(partial, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600, dir_fd=directory)
@@ -88,13 +94,15 @@ def remember(source: Source, commit: str, folder: Path, card: dict) -> None:
                     output = _ArchiveOutput(archive)
                     _pack(output, folder, card.get("rom"))
                     os.rename(partial, name, src_dir_fd=directory, dst_dir_fd=directory)
-                    stamp = _stamp(os.fstat(archive.fileno()))
+                    info = os.fstat(archive.fileno())
+                    stamp = _stamp(info)
                 key = (root, source, commit)
                 with _inventory:
                     before = _entries.pop(key, None)
                     _entries[key] = Entry(name, stamp, output.digest.digest(), time.monotonic() + TTL, os.getpid())
                 if before is not None:
                     _unlink(directory, before.name)
+                _schedule(root, info.st_mtime + TTL)
             except (OSError, ValueError, RecursionError):
                 _unlink(directory, partial)
                 _unlink(directory, name)
@@ -146,6 +154,72 @@ def forget(identity: str | None) -> None:
         pass
 
 
+def start_cleanup() -> None:
+    """Sweep an existing cache on studio startup, off the registration path."""
+    root = paths.install_review_dir()
+    try:
+        if (root / _MARKER).is_file():
+            _schedule(root, time.time())
+    except OSError:
+        pass
+
+
+def cache_bytes(*, clear: bool = False) -> int:
+    """Measure owned archives, or unlink and count them during a Games reset."""
+    root = paths.install_review_dir()
+    total = 0
+    try:
+        with _locked(root, wait=clear) as directory:
+            for name in os.listdir(directory):
+                if not _NAME.fullmatch(name.removesuffix(".part")):
+                    continue
+                info = os.stat(name, dir_fd=directory, follow_symlinks=False)
+                if clear and not _unlink(directory, name):
+                    continue
+                if _private_file(info):
+                    total += info.st_size
+            if clear:
+                _prune(root, directory)
+    except OSError:
+        pass
+    return total
+
+
+def _schedule(root: Path, expiry: float | None) -> None:
+    """Track one deadline per cache and run only one expiry thread in this gateway."""
+    global _reaper
+    with _expiry:
+        if expiry is None:
+            _deadlines.pop(root, None)
+        else:
+            deadline = time.monotonic() + max(0, expiry - time.time())
+            _deadlines[root] = min(deadline, _deadlines.get(root, deadline))
+            if _reaper is None:
+                _reaper = threading.Thread(target=_reap, name="hermretro-review-expiry", daemon=True)
+                _reaper.start()
+        _expiry.notify()
+
+
+def _reap() -> None:
+    global _reaper
+    while True:
+        with _expiry:
+            if not _deadlines:
+                _reaper = None
+                return
+            root = min(_deadlines, key=_deadlines.__getitem__)
+            delay = _deadlines[root] - time.monotonic()
+            if delay > 0:
+                _expiry.wait(delay)
+                continue
+            del _deadlines[root]
+        try:
+            with _locked(root, wait=True) as directory:
+                _prune(root, directory)
+        except OSError:
+            pass
+
+
 def _identity(identity: str) -> str:
     return hashlib.sha256(identity.encode()).hexdigest()[:32]
 
@@ -157,9 +231,11 @@ def _locked(root: Path, *, create: bool = False, wait: bool = False):
         root.parent.mkdir(parents=True, exist_ok=True)
     home = os.open(root.parent, _DIRECTORY)
     try:
+        made = False
         if create:
             try:
                 os.mkdir(root.name, mode=0o700, dir_fd=home)
+                made = True
             except FileExistsError:
                 pass
         directory = os.open(root.name, _DIRECTORY, dir_fd=home)
@@ -167,7 +243,13 @@ def _locked(root: Path, *, create: bool = False, wait: bool = False):
             info = os.fstat(directory)
             if info.st_uid != os.getuid() or info.st_mode & 0o077:
                 raise PermissionError("review cache is not private")
-            fcntl.flock(directory, fcntl.LOCK_EX | (0 if wait else fcntl.LOCK_NB))
+            fcntl.flock(directory, fcntl.LOCK_EX | (0 if wait or made else fcntl.LOCK_NB))
+            if made:
+                marker = os.open(_MARKER, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600, dir_fd=directory)
+                os.close(marker)
+            marker = os.stat(_MARKER, dir_fd=directory, follow_symlinks=False)
+            if not _private_file(marker) or marker.st_size:
+                raise PermissionError("review cache has no ownership marker")
             yield directory
         finally:
             os.close(directory)
@@ -175,16 +257,24 @@ def _locked(root: Path, *, create: bool = False, wait: bool = False):
         os.close(home)
 
 
-def _unlink(directory: int, name: str) -> None:
+def _unlink(directory: int, name: str) -> bool:
     try:
         os.unlink(name, dir_fd=directory)
     except OSError:
-        pass
+        return False
+    return True
 
 
 def _prune(root: Path, directory: int, *, reserve: int = 0) -> None:
     """Clean expired archives and interrupted writes, then make room from oldest to newest."""
     oldest = time.time() - TTL
+    now, owner = time.monotonic(), os.getpid()
+    with _inventory:
+        expired = {
+            entry.name
+            for key, entry in _entries.items()
+            if key[0] == root and entry.owner == owner and entry.expires <= now
+        }
     files = []
     for name in os.listdir(directory):
         if name.endswith(".part") and _NAME.fullmatch(name.removesuffix(".part")):
@@ -196,7 +286,7 @@ def _prune(root: Path, directory: int, *, reserve: int = 0) -> None:
             info = os.stat(name, dir_fd=directory, follow_symlinks=False)
         except FileNotFoundError:
             continue
-        if not _private_file(info) or info.st_mtime < oldest or info.st_size > MAX_ARCHIVE_BYTES:
+        if not _private_file(info) or name in expired or info.st_mtime <= oldest or info.st_size > MAX_ARCHIVE_BYTES:
             _unlink(directory, name)
         else:
             files.append((info.st_mtime, name, info.st_size))
@@ -207,11 +297,11 @@ def _prune(root: Path, directory: int, *, reserve: int = 0) -> None:
         os.unlink(name, dir_fd=directory)
         total -= size
     retained = {name for _, name, _ in files}
-    now, owner = time.monotonic(), os.getpid()
     with _inventory:
         for key, entry in list(_entries.items()):
             if entry.owner != owner or entry.expires <= now or (key[0] == root and entry.name not in retained):
                 del _entries[key]
+    _schedule(root, files[0][0] + TTL if files else None)
 
 
 def _private_file(info: os.stat_result) -> bool:

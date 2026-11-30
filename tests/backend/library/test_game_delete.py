@@ -56,12 +56,12 @@ class Everything(DeleteCase):
     def test_delete_removes_only_the_matching_games_review(self):
         game, root = make_installed_game(self.home)
         cache = paths.install_review_dir()
-        [matching] = cache.iterdir()
+        [matching] = cache.glob("*.zip")
         _, other = make_game_repo(self.home.base, "another", identifier="cd" * 16)
         installs.inspect(other, registry=self.registry, allow_local=True)
-        [unrelated] = set(cache.iterdir()) - {matching}
+        [unrelated] = set(cache.glob("*.zip")) - {matching}
         self.delete(game, root, "everything")
-        self.assertEqual(list(cache.iterdir()), [unrelated])
+        self.assertEqual(list(cache.glob("*.zip")), [unrelated])
 
     def test_the_folder_name_is_not_free_until_the_records_are_gone(self):
         game, root = make_library_game(self.home)

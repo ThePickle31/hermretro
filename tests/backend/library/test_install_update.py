@@ -135,9 +135,9 @@ class Racing(Base):
 
 
 class HoldingOffReset(Base):
-    def reset_during_tip_check(self, change):
-        """Run ``change()`` with a factory reset tried during its remote tip check: what the reset answered."""
-        remote_commit, outcomes = install_git.remote_commit, []
+    def reset_during_git_step(self, name, change):
+        """Run ``change()`` with a factory reset tried during one of its Git steps."""
+        real_step, outcomes = getattr(install_git, name), []
 
         def reset():
             try:
@@ -146,13 +146,13 @@ class HoldingOffReset(Base):
             except install_locks.SwapError as error:
                 outcomes.append(error.code)
 
-        def tip(*args):
+        def git_step(*args):
             thread = threading.Thread(target=reset)
             thread.start()
             thread.join()
-            return remote_commit(*args)
+            return real_step(*args)
 
-        with mock.patch.object(install_git, "remote_commit", side_effect=tip):
+        with mock.patch.object(install_git, name, side_effect=git_step):
             change()
         return outcomes
 
@@ -165,10 +165,12 @@ class HoldingOffReset(Base):
         def install():
             done.append(installs.install(found["source"], found["commit"], **options))
 
-        self.assertEqual(self.reset_during_tip_check(install), ["GAME_BUSY"])
+        with mock.patch.object(install_git, "fetch") as clone:
+            self.assertEqual(self.reset_during_git_step("remote_commit", install), ["GAME_BUSY"])
+        clone.assert_not_called()
         root = Path(done[0]["root"])
         self.new_version(repo)
-        self.assertEqual(self.reset_during_tip_check(lambda: self.update(root)), ["GAME_BUSY"])
+        self.assertEqual(self.reset_during_git_step("fetch", lambda: self.update(root)), ["GAME_BUSY"])
 
 
 class Keeping(Base):

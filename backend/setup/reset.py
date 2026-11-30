@@ -14,7 +14,7 @@ from contextlib import closing
 from pathlib import Path
 
 from ..hermes import api as hermes_api
-from ..library import UPDATE_FILES, Registry, SwapError, changes_paused
+from ..library import UPDATE_FILES, Registry, SwapError, changes_paused, install_review_bytes
 from ..player import DEMO_ID
 from ..system import paths
 from . import downloads, studio_profile, trees
@@ -233,7 +233,7 @@ def plan(data: Path) -> dict:
         "ok": True,
         "parts": {
             "games": {
-                "bytes": _bytes(*_places("games", data)),
+                "bytes": _bytes(*_places("games", data)) + install_review_bytes(),
                 "count": len(_game_roots()),
             },
             "history": {"bytes": _bytes(*_places("history", data))},
@@ -272,8 +272,6 @@ def _stages(part: str, data: Path) -> list[list[Path]] | None:
             own = _children(games)
         else:
             own = [*_own_games(strict=True), games / ".hermretro-installs"]
-        if _real_folder(paths.hermretro_home()) is not None:
-            own.append(paths.install_review_dir())
         return [own, _in_library(*LIBRARY)]
     return None
 
@@ -328,7 +326,10 @@ def clear(part: str, data: Path, homes: list[Path]) -> dict:
         # No install, update, go back, publish or update check runs while the games go, and none starts.
         try:
             with changes_paused():
-                return _clear_stages(part, data)
+                result = _clear_stages(part, data)
+                if result["ok"]:
+                    result["removed_bytes"] += install_review_bytes(clear=True)
+                return result
         except SwapError as busy:
             return {"ok": False, "code": busy.code, "error": busy.message}
     return _clear_stages(part, data)
