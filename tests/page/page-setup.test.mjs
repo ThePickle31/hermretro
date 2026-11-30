@@ -275,6 +275,17 @@ await runScenario(async ({ act, createRoot, dom, scenario, page, root, render, s
   await click('Continue')
   check('Continue returns to the finished setup', () => { assert.equal(heading(), 'Setup is complete') })
   await click('Game toolchain')
+  const removalRefused = 'A game is open in a chat or an install is running.'
+  scenario.byMethod['plugin.hermretro.remove_tools'] = () => ({ ok: false, code: 'BUSY', error: removalRefused })
+  await click('Remove downloaded tools')
+  await click('Remove', dom.window.document.querySelector('.cs-actions:has(> span)')); await settle()
+  await render()
+  check('a removal refusal stays visible after the health recheck unmounts the removal control', () => {
+    assert.ok(!button('Remove downloaded tools'))
+    assert.deepEqual(scenario.notices.at(-1), { kind: 'error', message: removalRefused })
+  })
+  scenario.doctor = answered(doctor([])); await render()
+  await click('Game toolchain')
   scenario.byMethod['plugin.hermretro.remove_tools'] = () => ({ ok: true, removed_bytes: 2_400_000_000, root: '/h/hermretro/.cache' })
   scenario.calls.length = 0
   await click('Remove downloaded tools')

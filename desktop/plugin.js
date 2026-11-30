@@ -5,8 +5,8 @@
  * Embeds provider logos (page/shared/art/providers/): each belongs to its company, is used only to name its
  * provider and is not covered by the MIT licence; its source is beside it in page/shared/art/providers/index.js.
  * build: esbuild 0.28.2
- * sources: sha256 36be0e8b87ea14a944e1d561b1beec68cb6281c5b146335a3d6f33ceb1f385a3
- * body: sha256 524b3d3608763c1f90550ed48a9298f683ac1017d4ea907339673b37b2b736fc
+ * sources: sha256 160a94222ad1423e457f0ef4fc4bd40c167c637f4056d022ba3fc03e93c8fddf
+ * body: sha256 2b2c25d065b4b26cd85bfcf62bd49ae2913c5555aa5147fe73df9483a157084b
  */
 import{atom,Button,Codicon,CopyButton,Dialog,DialogContent,DialogFooter,DialogHeader,DialogTitle,host,Input,ListRow,MessageTextContent,PALETTE_AREA,randomUuid,ROUTES_AREA,SandboxedFrame,ScrollArea,SegmentedControl,
 SIDEBAR_NAV_AREA,Tip,useQuery,useQueryClient,useTheme,useValue}from"@hermes/plugin-sdk";import{createContext,memo,useCallback,useContext,useEffect,useId,useLayoutEffect,useMemo,useRef,useState}from"react";
@@ -2536,14 +2536,14 @@ return null}if(profileStep?.state==="done"){return"done"}if(installer.profileWor
 ding"}function InstallPanel({ctx,status,install,step,profileStep,doctor}){const installer=useInstaller({ctx,doctor,install,status,toolchainDone:step.state==="done"});const data=install.data;return jsxs(
 "div",{className:"cs-content",children:[jsx(InstallFacts,{manifest:data?.manifest,root:data?.root,status}),jsx(InstallProgress,{elsewhere:installer.elsewhere,install:data?.install,phase:installer.phase,
 verifying:installer.verifying}),data?.manifest?jsx(DownloadTable,{install:data.install,manifest:data.manifest,phase:installer.phase,profileRow:profileRowState(installer,profileStep,status)}):install.isError?
-null:jsx(Working,{quiet:true,children:"Reading the download list…"}),jsx(InstallLog,{install:data?.install,phase:installer.phase}),...InstallError({installer}),jsx(InstallActions,{compact:true,installer})]})}function RemoveTools({status}){const queryClient=useQueryClient();const[state,setState]=useState("idle");const[failure,setFailure]=useState(null);const updating=useUpdating();const remove=async()=>{if(isUpdating()){
-setFailure(UPDATING_MESSAGE);setState("idle");return}setState("working");setFailure(null);try{const{data}=await callBackend(RPC_REMOVE_TOOLS,{},12e4);if(!data?.ok){throw new Error(data?.error||"The to\
-ols could not be removed.")}host.notify({kind:"success",message:`Downloaded tools removed (${formatBytes(data.removed_bytes,{unit:"MB"})}). Your games are untouched.`});setState("idle")}catch(error){const{
-message,notLoaded}=describeRequestError(error);setFailure(notLoaded?"This hermretro backend cannot remove the tools yet. Restart Hermes, then try again.":message||String(error));setState("idle")}finally{
-void status.refetch?.();void queryClient.resetQueries({queryKey:DOCTOR_QUERY})}};return jsxs("div",{className:"cs-col",style:{gap:8},children:[state==="confirm"?jsxs("div",{className:"cs-actions",children:[
-jsx("span",{children:"Delete the downloaded tools? Your games stay. Building again needs a new install (about a minute)."}),jsx(Button,{disabled:updating,onClick:()=>void remove(),size:"sm",variant:"d\
-estructive",children:"Remove"}),jsx(Button,{onClick:()=>setState("idle"),size:"sm",variant:"ghost",children:"Cancel"})]}):jsx("div",{children:jsx(Button,{disabled:state==="working"||updating,onClick:()=>setState(
-"confirm"),size:"sm",variant:"ghost",children:state==="working"?"Removing…":"Remove downloaded tools"})}),failure?jsx("p",{className:"cs-error",children:failure}):null]})}var COMPONENT_STATUS={ready:"Ready",missing:"Missing",incompatible:"Incompatible",unknown:"Unknown"};function ComponentRow({component}){const status=component.optional&&component.status!=="ready"?"opt\
+null:jsx(Working,{quiet:true,children:"Reading the download list…"}),jsx(InstallLog,{install:data?.install,phase:installer.phase}),...InstallError({installer}),jsx(InstallActions,{compact:true,installer})]})}function RemoveTools({status}){const queryClient=useQueryClient();const[state,setState]=useState("idle");const updating=useUpdating();const remove=async()=>{if(isUpdating()){host.notify({kind:"error",
+message:UPDATING_MESSAGE});setState("idle");return}setState("working");try{const{data}=await callBackend(RPC_REMOVE_TOOLS,{},12e4);if(!data?.ok){throw new Error(data?.error||"The tools could not be re\
+moved.")}host.notify({kind:"success",message:`Downloaded tools removed (${formatBytes(data.removed_bytes,{unit:"MB"})}). Your games are untouched.`});setState("idle")}catch(error){const{message,notLoaded}=describeRequestError(
+error);host.notify({kind:"error",message:notLoaded?"This hermretro backend cannot remove the tools yet. Restart Hermes, then try again.":message||String(error)});setState("idle")}finally{void status.refetch?.();
+void queryClient.resetQueries({queryKey:DOCTOR_QUERY})}};return jsxs("div",{className:"cs-col",style:{gap:8},children:[state==="confirm"?jsxs("div",{className:"cs-actions",children:[jsx("span",{children:"\
+Delete the downloaded tools? Your games stay. Building again needs a new install (about a minute)."}),jsx(Button,{disabled:updating,onClick:()=>void remove(),size:"sm",variant:"destructive",children:"\
+Remove"}),jsx(Button,{onClick:()=>setState("idle"),size:"sm",variant:"ghost",children:"Cancel"})]}):jsx("div",{children:jsx(Button,{disabled:state==="working"||updating,onClick:()=>setState("confirm"),
+size:"sm",variant:"ghost",children:state==="working"?"Removing…":"Remove downloaded tools"})})]})}var COMPONENT_STATUS={ready:"Ready",missing:"Missing",incompatible:"Incompatible",unknown:"Unknown"};function ComponentRow({component}){const status=component.optional&&component.status!=="ready"?"opt\
 ional":component.status??"unknown";const versions=[component.required?`needs ${component.required}`:null,component.detected?`found ${component.detected}`:component.status==="missing"?"not found":null].
 filter(Boolean).join(" · ");return jsxs("div",{className:"cs-comp",children:[jsx(Glyph,{state:component.status==="ready"?"done":component.status==="incompatible"?"error":"todo"}),jsxs("span",{className:"\
 name",children:[component.label??component.id,component.optional?jsx("small",{children:"optional"}):null]}),jsx("span",{className:"ver",children:versions}),jsx("span",{className:`st ${status}`,children:status===

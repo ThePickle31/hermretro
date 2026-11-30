@@ -8,19 +8,17 @@ import { isUpdating, UPDATING_MESSAGE, useUpdating } from '#app/update/lock.js'
 export function RemoveTools({ status }) {
   const queryClient = useQueryClient()
   const [state, setState] = useState('idle') // idle · confirm · working
-  const [failure, setFailure] = useState(null)
   const updating = useUpdating()
 
   const remove = async () => {
     if (isUpdating()) {
-      setFailure(UPDATING_MESSAGE)
+      host.notify({ kind: 'error', message: UPDATING_MESSAGE })
       setState('idle')
 
       return
     }
 
     setState('working')
-    setFailure(null)
 
     try {
       const { data } = await callBackend(RPC_REMOVE_TOOLS, {}, 120_000)
@@ -34,7 +32,8 @@ export function RemoveTools({ status }) {
     } catch (error) {
       const { message, notLoaded } = describeRequestError(error)
 
-      setFailure(notLoaded ? 'This hermretro backend cannot remove the tools yet. Restart Hermes, then try again.' : message || String(error))
+      // Rechecking the tools can unmount this control. Report the outcome through the same host as success.
+      host.notify({ kind: 'error', message: notLoaded ? 'This hermretro backend cannot remove the tools yet. Restart Hermes, then try again.' : message || String(error) })
       setState('idle')
     } finally {
       // Removal may have changed the files even if the final cleanup or reply failed.
@@ -64,8 +63,7 @@ export function RemoveTools({ status }) {
               variant: 'ghost',
               children: state === 'working' ? 'Removing…' : 'Remove downloaded tools'
             })
-          }),
-      failure ? jsx('p', { className: 'cs-error', children: failure }) : null
+          })
     ]
   })
 }
