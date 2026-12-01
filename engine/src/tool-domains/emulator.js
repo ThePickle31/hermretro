@@ -5,7 +5,8 @@ import { emptyInput, pathSchema } from "./schemas.js";
 import { emulatorSchemas, emulatorColorCorrection } from "./emulator-schemas.js";
 import { changeSession, closeSession, readOnly, replaceSession } from "./annotations.js";
 import { EmulatorError } from "../emulator/emulator-errors.js";
-import { MAX_EMULATOR_BRANCH_ID_LENGTH } from "../emulator/emulator-limits.js";
+import { MAX_EMULATOR_BRANCH_ID_LENGTH, MAX_EMULATOR_OUTCOME_REASON_LENGTH } from "../emulator/emulator-limits.js";
+import { utf16Prefix } from "../shared/values.js";
 
 // Two instances of the path schema: the SDK writes a schema used twice in one tool as a $ref to the first use, and
 // emulator_run and emulator_replay take a ROM path beside their recording's output path. The pinned contract has each
@@ -220,9 +221,10 @@ export function registerEmulatorTools(server, context) {
                   branchId: replayed.recording.branchId,
                 };
           if (finishRecording && recording !== undefined) {
-            const reason = [...verdict.problems, ...(verdict.unreadable === undefined ? [] : [verdict.unreadable])]
-              .join(" ")
-              .slice(0, 2_000);
+            const reason = utf16Prefix(
+              [...verdict.problems, ...(verdict.unreadable === undefined ? [] : [verdict.unreadable])].join(" "),
+              MAX_EMULATOR_OUTCOME_REASON_LENGTH,
+            );
             try {
               const stopped = await emulator.service.recordingStop({
                 outcome: verdict.outcome,

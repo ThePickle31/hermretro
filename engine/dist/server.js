@@ -24159,6 +24159,10 @@ function asString(value, fallback = "") {
 function asNumber(value) {
   return typeof value === "number" && Number.isFinite(value) ? value : null;
 }
+function utf16Prefix(text, limit) {
+  const high = text.charCodeAt(limit - 1), low = text.charCodeAt(limit);
+  return text.slice(0, high >= 55296 && high <= 56319 && low >= 56320 && low <= 57343 ? limit - 1 : limit);
+}
 function deepFreeze(value) {
   if (typeof value !== "object" || value === null || Object.isFrozen(value)) return value;
   for (const child of Object.values(value)) deepFreeze(child);
@@ -48744,7 +48748,10 @@ function registerEmulatorTools(server, context) {
             branchId: replayed.recording.branchId
           };
           if (finishRecording && recording !== void 0) {
-            const reason = [...verdict.problems, ...verdict.unreadable === void 0 ? [] : [verdict.unreadable]].join(" ").slice(0, 2e3);
+            const reason = utf16Prefix(
+              [...verdict.problems, ...verdict.unreadable === void 0 ? [] : [verdict.unreadable]].join(" "),
+              MAX_EMULATOR_OUTCOME_REASON_LENGTH
+            );
             try {
               const stopped = await emulator.service.recordingStop({
                 outcome: verdict.outcome,

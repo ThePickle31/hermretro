@@ -18,6 +18,11 @@ Every change to the engine raises its version, `version` in `package.json` (2.0.
 version first. A note in this file is not a change to the engine. 2.0.0, the first version named `hermretro-engine`,
 holds every change since ModRetro's 1.0.34.
 
+## 2.0.52
+
+- src/shared/values.js, tool-domains/emulator.js: emulator_replay's finishRecording cuts its reason to the bound with
+  utf16Prefix, never through a character, as the worker cuts its own
+
 ## 2.0.51
 
 - src/preview/browser-files.js (new), preview/web-preview.js, preview/web-preview-annotations.js,
