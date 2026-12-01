@@ -18,9 +18,16 @@ Every change to the engine raises its version, `version` in `package.json` (2.0.
 version first. A note in this file is not a change to the engine. 2.0.0, the first version named `hermretro-engine`,
 holds every change since ModRetro's 1.0.34.
 
-## 2.0.49
+## 2.0.50
 
 - build: attest stock GB Studio ROMs and their playable settings for direct Desktop playback
+
+## 2.0.49
+
+- src/tool-domains/playtest.js: emulator_clip's description says what holds for each kind of clip: both are held to
+  maxFrames; one interval, from the end of the recorded boot by default, is downsampled evenly to it when it has more
+  frames, and only montage cuts need exact endpoints, are never downsampled and are held to the 60 seconds of game
+  time (it said every clip needed exact endpoints and was held to 60 seconds)
 
 ## 2.0.48
 
