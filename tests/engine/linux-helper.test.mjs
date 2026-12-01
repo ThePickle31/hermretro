@@ -258,6 +258,29 @@ test("a disconnect as a recording reaches its deadline waits for the preview it 
   await pin("recording-deadline-disconnect");
 });
 
+test("a disconnect as a recording reaches its deadline fails when the reopened preview's device release is unconfirmed", async (t) => {
+  const { transcript, call, pin, connect, process, device } = await session(t, { nodes: [videoNode(0)] });
+  await connect();
+  await call("start_recording", { durationMs: 1000, captureId: CAPTURE });
+  await process("recording").packet();
+  // The preview's reopening waits at its device's open until the disconnect has arrived, and that descriptor's close fails.
+  const open = device.io.open;
+  let reopen;
+  const reopening = new Promise((resolve) => (reopen = resolve));
+  device.io.open = async (node) => {
+    await reopening;
+    device.closeFails = true;
+    return open(node);
+  };
+  await until(() => transcript.some((item) => item.event?.event === "recording_finished"), "the recording's end");
+  const disconnected = call("disconnect");
+  reopen();
+  const error = await disconnected;
+  assert.equal(error.code, "LINUX_CLOSE_UNKNOWN");
+  assert.equal(process("preview").stops, 1);
+  await pin("recording-deadline-disconnect-unconfirmed");
+});
+
 test("a recording whose process or device fails before its first frame is recorded as failed", async (t) => {
   const on = {};
   const { helper, device, call, pin, connect } = await session(t, { nodes: [videoNode(0)], on });

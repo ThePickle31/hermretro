@@ -57706,9 +57706,17 @@ var LinuxNativeHelper = class _LinuxNativeHelper {
       return this.status();
     }
     if (action === "disconnect") {
-      await this.recording?.ending?.catch(() => {
+      let unconfirmed;
+      await this.recording?.ending?.catch((error2) => {
+        if (error2 instanceof NativeHelperError && error2.uncertain) unconfirmed = error2;
       });
-      if (this.producer) await this.finishProducer(this.producer, "disconnect");
+      const closing = this.producer ? this.finishProducer(this.producer, "disconnect") : void 0;
+      if (unconfirmed) {
+        await closing?.catch(() => {
+        });
+        throw unconfirmed;
+      }
+      await closing;
       return this.status();
     }
     throw new Error("Unknown Linux capture action.");
