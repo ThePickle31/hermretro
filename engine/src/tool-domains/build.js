@@ -11,6 +11,7 @@ import { GameStudioProjectError } from "../project/project-error.js";
 import { reachOutside, readOnly, updateExisting } from "./annotations.js";
 import { boundedPath } from "./schemas.js";
 import { inspectRom } from "../build/rom-header.js";
+import { directPlayerReceipt, prepareDirectPlayer } from "../build/direct-player.js";
 import { spritePaletteWarnings } from "../graphics/sprite-analysis.js";
 
 function compactBuildDebug({ debugArtifacts, sourceDebug, ...result }) {
@@ -23,7 +24,7 @@ function compactBuildDebug({ debugArtifacts, sourceDebug, ...result }) {
 
 export function registerBuildTools(server, context) {
   const { session, emulator, configuredToolchain, safely, runActivity, runArtifact } = context;
-  async function buildSelectedRom({ detail = "compact", ...input }) {
+  async function buildSelectedRom({ detail = "compact", ...input }, reportDirectPlayer) {
     if (input.sourcePath) {
       if (input.projectPath) throw new Error("Provide either projectPath or sourcePath, not both.");
       return runActivity(() => buildRom({ ...input, projectRoot: emulator.authorizedRoot(), projectPath: undefined }));
@@ -46,6 +47,11 @@ export function registerBuildTools(server, context) {
           duplicates[0].resourcePath,
         );
       const shared = await authoringScripts(inventory);
+      const direct = before
+        ? await prepareDirectPlayer(before, project.projectPath, input.outputPath, configuredToolchain).catch(
+            () => null,
+          )
+        : null;
       const result = await buildRom({
         ...input,
         captureDebugArtifacts: input.captureDebugArtifacts ?? true,
@@ -57,13 +63,18 @@ export function registerBuildTools(server, context) {
           ...(await spritePaletteWarnings(inventory, shared)),
         ],
       });
-      if (before && result.success !== false && typeof result.outputPath === "string" && result.rom)
-        await rememberNativeRom(
+      if (before && result.success && result.rom) {
+        const sameSources = await rememberNativeRom(
           before,
           project.projectPath,
           { path: result.outputPath, sha256: result.rom.sha256 },
           configuredToolchain,
-        ).catch(() => {});
+        ).catch(() => false);
+        if (sameSources && direct) {
+          const receipt = await directPlayerReceipt(direct, result, configuredToolchain).catch(() => null);
+          if (receipt) reportDirectPlayer(receipt);
+        }
+      }
       const relative = path.relative(project.projectRoot, result.outputPath).split(path.sep).join("/");
       if (relative.startsWith("project/") || relative.startsWith("assets/"))
         await access.noteCommittedPaths([result.outputPath]);
@@ -113,8 +124,20 @@ export function registerBuildTools(server, context) {
         .strict(),
       annotations: updateExisting,
     },
-    async (input, extra) =>
-      safely(() => emulator.perform((signal) => buildSelectedRom({ ...input, signal }), extra.signal)),
+    async (input, extra) => {
+      let receipt;
+      const result = await safely(() =>
+        emulator.perform(
+          (signal) =>
+            buildSelectedRom({ ...input, signal }, (value) => {
+              receipt = value;
+            }),
+          extra.signal,
+        ),
+      );
+      if (receipt && !result.isError) result._meta = { ...result._meta, "hermretro/direct-player": receipt };
+      return result;
+    },
   );
   server.registerTool(
     "rom_inspect",

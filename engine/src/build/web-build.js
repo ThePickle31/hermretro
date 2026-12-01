@@ -1,8 +1,11 @@
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
-import { mkdir, mkdtemp, readFile, readdir, realpath, rename, rm, stat, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, realpath, rename, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { assertSafePlatformPath, sanitizeSubprocessEnvironment } from "../platform.js";
 import { runBuildCommand } from "./build-command.js";
+import { readRegularBytes } from "./build-paths.js";
+import { readRomBytes } from "./rom-header.js";
+import { readResource, RESOURCE_TOPS, settingsResources } from "./gb-studio-settings.js";
 import {
   isInside,
   exists,
@@ -110,13 +113,16 @@ function nativeRomSignature(attestationKey, receipt) {
     .update(JSON.stringify(receipt))
     .digest("hex");
 }
-async function batterylessProject(root) {
-  const read = async (file) => JSON.parse(await readFile(path.join(root, file), "utf8"));
-  const settings = await read(path.join("project", "settings.gbsres")).catch(() => null);
-  if (settings && typeof settings === "object") return settings.batterylessEnabled === true;
-  const descriptor = (await readdir(root)).find((name) => name.toLowerCase().endsWith(".gbsproj"));
-  const project = descriptor ? await read(descriptor).catch(() => null) : null;
-  return project?.settings?.batterylessEnabled === true;
+async function batterylessProject(root, source) {
+  // Even a split or ambiguous settings resource can enable batteryless. The official
+  // web compiler decides the effective value when any resource requests it.
+  for (const top of RESOURCE_TOPS) {
+    for await (const settings of settingsResources(path.join(root, top))) {
+      if (settings.batterylessEnabled === true) return true;
+    }
+  }
+  const project = await readResource(source);
+  return project?._resourceType !== "project" && project?.settings?.batterylessEnabled === true;
 }
 export async function rememberNativeRom(before, projectPath, rom, toolchainRoot) {
   const receiptPath = path.join(before.root, NATIVE_ROM_RECEIPT);
@@ -133,16 +139,18 @@ export async function rememberNativeRom(before, projectPath, rom, toolchainRoot)
   const temporary = `${receiptPath}.${process.pid}-${Date.now()}`;
   await writeFile(temporary, JSON.stringify({ ...receipt, signature }) + "\n", { flag: "wx", mode: 0o600 });
   await rename(temporary, receiptPath);
+  return true;
 }
-async function nativeRomFor(root, sourceRevision, attestationKey) {
+async function nativeReceiptFor(root, sourceRevision, attestationKey) {
   try {
-    if (await batterylessProject(root)) return null;
-    const { signature, ...receipt } = JSON.parse(await readFile(path.join(root, NATIVE_ROM_RECEIPT), "utf8"));
+    const raw = await readRegularBytes(path.join(root, NATIVE_ROM_RECEIPT), 32 * 1024, "Build receipt");
+    const { signature, ...receipt } = JSON.parse(raw);
     if (
       receipt.version !== 1 ||
       receipt.sourceRevision !== sourceRevision ||
       typeof receipt.romPath !== "string" ||
       typeof receipt.sha256 !== "string" ||
+      !/^[a-f\d]{64}$/u.test(receipt.sha256) ||
       typeof signature !== "string" ||
       !/^[a-f\d]{64}$/u.test(signature)
     )
@@ -151,9 +159,16 @@ async function nativeRomFor(root, sourceRevision, attestationKey) {
       !timingSafeEqual(Buffer.from(signature, "hex"), Buffer.from(nativeRomSignature(attestationKey, receipt), "hex"))
     )
       return null;
+    return receipt;
+  } catch {
+    return null;
+  }
+}
+async function nativeRomFor(root, receipt) {
+  try {
     const romPath = path.resolve(root, receipt.romPath);
     if (!isInside(root, romPath)) return null;
-    const bytes = await readFile(romPath);
+    const bytes = await readRomBytes(romPath);
     return createHash("sha256").update(bytes).digest("hex") === receipt.sha256
       ? { sha256: receipt.sha256, bytes }
       : null;
@@ -230,10 +245,19 @@ export async function buildWeb(options, platformOptions = {}) {
     try {
       if (options.signal?.aborted)
         throw Object.assign(new Error("The web build was cancelled before compilation."), { name: "AbortError" });
-      const native = options.revision === undefined ? await nativeRomFor(root, sourceRevision, attestationKey) : null;
+      const batteryless = await batterylessProject(root, source).catch(() => undefined);
+      if (batteryless === true) result.compilerOwnRom = true;
+      const receipt =
+        options.revision === undefined ? await nativeReceiptFor(root, sourceRevision, attestationKey) : null;
+      const native = batteryless === false && receipt ? await nativeRomFor(root, receipt) : null;
+      const nativeSha = batteryless === true ? receipt?.sha256 : native?.sha256;
       if (!options.force && (await exists(outputPath))) {
         const cached = await readCachedManifest(outputPath, sourceRevision, attestationKey);
-        const replacedRom = native && cached && exportIdentity(cached).rom.sha256 !== native.sha256;
+        const matchesNative = nativeSha && cached ? exportIdentity(cached).rom.sha256 === nativeSha : null;
+        // A previous exporter could have adopted a cartridge ROM when a split settings resource requested
+        // batteryless. Recompile once if the cached ROM is that cartridge ROM.
+        const replacedRom =
+          batteryless === true ? matchesNative === true : batteryless === false && matchesNative === false;
         if (cached && !replacedRom) {
           if ((await sourceFingerprint(root, source, options.revision)) !== sourceRevision) {
             throw new Error("Selected web-build source revision or plugin contents changed during cache validation.");

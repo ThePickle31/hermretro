@@ -23,7 +23,7 @@ from unittest import mock
 
 from backend.hermes import api as hermes_api
 from backend.hermes import host as hermes_host
-from backend.library import freshness
+from backend.library import direct_play, freshness
 from backend.system import paths
 
 
@@ -272,6 +272,28 @@ def record_build(root: Path, **fields) -> dict:
     """Register ``root`` in the library with ``recorded_build(root, **fields)`` as its last build (call
     ``isolated_home(self)`` first); returns the library entry."""
     return hermes_host._registry().upsert(str(root), build=recorded_build(root, **fields))
+
+
+def direct_receipt(root: Path) -> dict:
+    """A private worker receipt for the direct player test ROM and settings."""
+    descriptor = next(root.glob("*.gbsproj")).name
+    rom_path = "build/game.gbc"
+    return {
+        "profile": direct_play.PROFILE,
+        "cliSha256": direct_play.CLI_SHA256,
+        "sourceRevision": direct_play.source_revision(root, descriptor),
+        "descriptor": descriptor,
+        "romPath": rom_path,
+        "romSha256": hashlib.sha256((root / rom_path).read_bytes()).hexdigest(),
+        "config": {
+            "version": 1,
+            "rom": "rom/bolt.gbc",
+            "project": {"name": "Bolt & </title><script>", "author": 'A & "<tag>"'},
+            "colorCorrection": "none",
+            "customControls": {button: ["u"] if button == "a" else [] for button in direct_play.CONTROLS},
+        },
+        "background": "123456",
+    }
 
 
 def make_library_game(

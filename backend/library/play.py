@@ -46,9 +46,11 @@ def rom_only_record(root: Path) -> dict | None:
         rom = record.get("rom") if record["mode"] == "game" else None
         found = {**rom, "source": record["source"].get("canonical"), "commit": record.get("commit")} if rom else None
     else:
-        found = layout.state(root, KEPT_ROM_FILE) or None
-    if not isinstance(found, dict) or found.get("path") not in GAME_ROMS or not isinstance(found.get("sha256"), str):
+        found = layout.play_record(root, KEPT_ROM_FILE)
+    if found is None:
         return None
+    if not isinstance(found, dict) or found.get("path") not in GAME_ROMS or not isinstance(found.get("sha256"), str):
+        raise OSError("Invalid checked ROM record")
     return found
 
 

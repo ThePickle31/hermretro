@@ -6,7 +6,10 @@ import { frogJumpMessages, frogPost, reportedRobinBuild, resumeConversation } fr
 
 await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit, holdTimers, mount, page, scenario, settle, typeInto }) => {
   const clock = holdTimers()
-  const frog = frogPost({ web: { sha256: 'w1', builtAt: 2100 } })
+  const frog = frogPost({
+    rom: { sha256: 'w1' },
+    web: { sha256: 'w1', builtAt: 2100, buildId: 'frog-build' }
+  })
   buildScenario({ selected: frog.id })
   scenario.byMethod['plugin.hermretro.presentations'] = { ok: true, now: 98, presentations: [] }
   const showConversation = storedId => {
@@ -15,7 +18,8 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
   showConversation('st-old')
   const skins = [{ id: 'hermes-midnight', name: 'Nous Black', swatch: '#15171c' }, { id: 'hermes-blue', name: 'Nous Blue', swatch: '#0053fd' }]
   scenario.player = answered({
-    url: 'http://127.0.0.1:4567/tok/fff666fff666/index.html', romSha256: 'w1', title: 'Frog Post', skins, skin: 'hermes-midnight'
+    url: 'http://127.0.0.1:4567/tok/fff666fff666/index.html',
+    romSha256: 'w1', buildId: 'frog-build', title: 'Frog Post', skins, skin: 'hermes-midnight'
   })
   scenario.byMethod['prompt.submit'] = () => ({ ok: true })
   scenario.byMethod['session.resume'] = resumeConversation(frogJumpMessages)
@@ -31,7 +35,8 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
   await firstVisit.close()
 
   // The game plays inside the conversation while the agent is idle.
-  const tabsBefore = scenario.workspaces.length
+  const openTabs = () => scenario.workspaces.filter(tab => !tab.closed).length
+  const tabsBefore = openTabs()
   const conversation = await mount(page)
   await settle(100)
   const inlineFrame = () => conversation.node.querySelector('.cs-ip iframe')
@@ -47,6 +52,15 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
     assert.match(inlineFrame()?.getAttribute('src') ?? '', /tok\/fff666fff666\/index\.html/)
     assert.ok(conversation.node.querySelector('.cs-b-turn .cs-ip') && !conversation.node.querySelector('.cs-b-bc .cs-ip'), 'it plays under the build line'); assert.ok(!framePlay())
   })
+  const playingFrame = inlineFrame()
+  scenario.games = answered({ games: [{ ...frog, webExport: false, web: null, session: { storedId: 'st-old' } }] })
+  await conversation.rerender()
+  check('the newest Build reply retains its active frame after a source edit', () => {
+    assert.equal(inlineFrame(), playingFrame)
+    assert.ok(!framePlay())
+  })
+  showConversation('st-old')
+  await conversation.rerender()
   await typeInto(conversation.node.querySelector('textarea[aria-label="Message Hermes"]'), 'how do I jump?')
   await click('Send', conversation.node.querySelector('.cs-b-comp'))
   await settle()
@@ -57,6 +71,72 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
   await act(async () => { emit({ type: 'message.complete', session_id: runtime, payload: { text: 'Press A to jump.' } }) })
   await settle()
   check('a reply without a presentation brings the manually opened player back', () => assert.ok(inlineFrame()))
+  scenario.games = answered({ games: [{ ...frog, webExport: false, web: null, session: { storedId: 'st-old' } }] })
+  await conversation.rerender()
+  assert.ok(inlineFrame(), 'the stale direct frame is still running')
+  await typeInto(conversation.node.querySelector('textarea[aria-label="Message Hermes"]'), 'where is the next ledge?')
+  await click('Send', conversation.node.querySelector('.cs-b-comp'))
+  await settle()
+  assert.ok(!inlineFrame(), 'the busy turn unmounts the frame')
+  await act(async () => { emit({ type: 'message.complete', session_id: runtime, payload: { text: 'It is above you.' } }) })
+  await settle()
+  check('an idle transcript does not remount a stale frame after a question', () => {
+    assert.ok(!inlineFrame())
+    assert.ok(!framePlay())
+  })
+  showConversation('st-old')
+  await conversation.rerender()
+  assert.ok(inlineFrame(), 'a playable build can honor the remembered Play request')
+
+  const comet = frogPost({ id: 'aaa111aaa111', title: 'Comet Drift' })
+  const frogPlayer = scenario.player
+  scenario.player = key => key[3] === comet.id
+    ? answered({ url: `http://127.0.0.1:4567/tok/${comet.id}/index.html` })
+    : frogPlayer
+  await act(async () => {
+    emit({ type: 'tool.complete', session_id: 'rt-comet', payload: {
+      tool_id: 'present-comet', name: 'chromatic_present_game', args: {},
+      result: { ok: true, studio: { gameId: comet.id, title: comet.title, presentedAt: 98 } }
+    } })
+  })
+  const otherTab = scenario.workspaces.at(-1)
+  assert.equal(otherTab?.id, `hermretro.emulator.${comet.id}`)
+  const other = await mount({ render: otherTab.options.render })
+  check("a different game's side tab displaces Build's frame while the chat stays idle", () => {
+    assert.match(other.node.querySelector('iframe')?.getAttribute('src') ?? '', new RegExp(comet.id))
+    assert.ok(!inlineFrame())
+    assert.ok(conversation.node.querySelector('.cs-ip .cs-rp-away'))
+  })
+  scenario.games = answered({ games: [{ ...frog, webExport: false, web: null, session: { storedId: 'st-old' } }] })
+  await conversation.rerender()
+  const beforeRelease = scenario.queries.length
+  await other.close()
+  await act(async () => { otherTab.close() })
+  await settle()
+  check('releasing another game does not ask for an edited direct build that lost its frame', () => {
+    assert.ok(!conversation.node.querySelector('.cs-ip'))
+    assert.ok(!scenario.queries.slice(beforeRelease).some(query => query.key === 'player'
+      && query.queryKey[2] === 'build' && query.enabled))
+  })
+  scenario.player = frogPlayer
+  showConversation('st-old')
+  await conversation.rerender()
+  assert.ok(inlineFrame(), 'a playable build can honor the request after the handoff')
+  await closeGame()
+
+  scenario.player = answered({ ok: false, error: 'This game has no playable build yet.' })
+  await act(async () => { framePlay().click() })
+  await settle()
+  assert.ok(conversation.node.querySelector('.cs-ip .cs-rp-msg'))
+  assert.ok(!inlineFrame())
+  scenario.games = answered({ games: [{ ...frog, webExport: false, web: null, session: { storedId: 'st-old' } }] })
+  await conversation.rerender()
+  check('Build drops a failed initial Play after the shelf reports no playable build', () => {
+    assert.ok(!conversation.node.querySelector('.cs-ip'))
+  })
+  scenario.player = frogPlayer
+  showConversation('st-old')
+  await conversation.rerender()
   await closeGame()
   assert.ok(!inlineFrame(), 'the presentation starts with the player closed')
   await typeInto(conversation.node.querySelector('textarea[aria-label="Message Hermes"]'), 'make it rain')
@@ -84,7 +164,7 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
   await settle()
   await clock.fire()
   check('presenting from a Build conversation opens no tab beside the chat, and the game waits for the turn to end', () => {
-    assert.equal(scenario.workspaces.length, tabsBefore); assert.ok(!inlineFrame())
+    assert.equal(openTabs(), tabsBefore); assert.ok(!inlineFrame())
     assert.ok(!conversation.node.querySelector('.cs-b-pc'), 'no game frame while the agent works')
     assert.match(conversation.node.querySelector('.cs-b-history-row').textContent, /#1/)
   })

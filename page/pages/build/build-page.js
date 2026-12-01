@@ -14,7 +14,7 @@ import { HelperPanel } from './helper-panel.js'
 import { useHelperWidth, widthStyle } from './helper-width.js'
 import { ChatModelPicker, DraftModelPicker, useDraftPick } from './composer/model-picker.js'
 import { InlinePlayer } from './player/inline-player.js'
-import { PlayCard } from './player/play-card.js'
+import { canPlayInBuild, PlayCard } from './player/play-card.js'
 import { playerSelection, useInlinePlayer } from './player/use-inline-player.js'
 import { BuildStatus } from './transcript/status.js'
 import { rootOf } from './transcript/groups.js'
@@ -24,7 +24,6 @@ import { buildHistory, deriveTurns } from './transcript/turns.js'
 import { describeRequestError } from '#app/backend.js'
 import { AGENT } from '#app/ids.js'
 import { isUpdating, UPDATING_MESSAGE } from '#app/update/lock.js'
-import { playableSha } from '#app/player/stage.js'
 import { buildRpc, newGamePrompt } from './binding.js'
 import { BuildPill, BuildsMenu } from './builds-menu.js'
 import { restoreProjectBuild } from './build-restore.js'
@@ -144,7 +143,9 @@ export function BuildPage({ ctx, games, selection, onSelect, pendingGames, local
     }
   }, [stored, chat?.lastCompleteAt, chat?.busy])
 
-  const { onClosePlayer, onPlay, playerOpen, playerReady } = useInlinePlayer(playerVisit.state, game?.id, chat)
+  const { onClosePlayer, onFrame, onPlay, playerOpen, playerReady } = useInlinePlayer(
+    playerVisit.state, game, chat, !waitingForSelection && !elsewhere
+  )
   const select = key => {
     void playerVisit.choose(key === selected ? null : () => onSelect(key))
   }
@@ -422,7 +423,6 @@ export function BuildPage({ ctx, games, selection, onSelect, pendingGames, local
   // An open question or approval is asked in the message box (one at a time, the oldest first); only while a turn
   // runs: one its turn ended without settling has expired and must not hold the box.
   const openPrompt = shownChat?.busy ? (shownChat.items?.find(item => (item.kind === 'clarify' || item.kind === 'approval') && !item.answered) ?? null) : null
-  const playable = Boolean(game && game.webExport && playableSha(game))
   const emptyState = jsx('div', {
     className: 'cs-b-hello',
     children: jsxs('div', {
@@ -475,11 +475,11 @@ export function BuildPage({ ctx, games, selection, onSelect, pendingGames, local
         className: 'cs-b-col',
         children: [
           emptyState,
-          playable && !chat?.opening
+          (playerOpen || canPlayInBuild(game)) && !chat?.opening
             ? jsx('div', {
                 className: 'cs-b-her',
                 children: playerOpen
-                  ? jsx(InlinePlayer, { ctx, game, note: null, onClose: onClosePlayer, stored: shownStored }, `player:${game.id}`)
+                  ? jsx(InlinePlayer, { ctx, game, note: null, onClose: onClosePlayer, onFrame, stored: shownStored }, `player:${game.id}`)
                   : jsx(PlayCard, { game, onPlay, state: 'ready' })
               })
             : null
@@ -493,6 +493,7 @@ export function BuildPage({ ctx, games, selection, onSelect, pendingGames, local
       empty: emptyState,
       game,
       onClosePlayer,
+      onFrame,
       onPlay,
       onSend: (text, shown, attachments) => void send(text, attachments ?? [], shown ?? text),
       focusTurn: focusTurn?.stored === shownStored ? focusTurn : null,

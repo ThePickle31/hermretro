@@ -9,6 +9,7 @@ from typing import NamedTuple
 
 from ..system import paths
 from . import (
+    direct_play,
     device_records,
     flash_rules,
     freshness,
@@ -64,13 +65,28 @@ def last_build(entry: dict) -> dict:
     return last if isinstance(last, dict) else {}
 
 
-def artifacts_for(root: Path, last: dict, *, require_web_rom: bool = False) -> tuple[dict, float | None]:
+def artifacts_for(
+    root: Path, last: dict, *, require_web_rom: bool = False, shelf_listing: bool = False
+) -> tuple[dict, float | None]:
     """The game's ROM and what its player plays (``project.build_artifacts``), and when it was built. A game the
     player's shell plays (installed from a link, or kept from one) has only the ROM the shell plays (``play``), never
     another file found in ``build/``: none when that ROM changed or is gone."""
     if play.plays_in_shell(root):
         artifacts = play.shell_artifacts(root, {"rom": None, "webExport": False, "web": None})
         return artifacts, (artifacts["rom"] or {}).get("builtAt")
+    direct = (direct_play.shelf_playable if shelf_listing else direct_play.playable)(root, last)
+    if direct is not None:
+        built = direct["builtAt"]
+        return {
+            "rom": {
+                "path": str(root / direct["romPath"]),
+                "sha256": direct["romSha256"],
+                "size": direct["size"],
+                "builtAt": int(built),
+            },
+            "webExport": True,
+            "web": {"sha256": direct["romSha256"], "buildId": direct["identity"], "builtAt": int(built)},
+        }, built
     return project.build_artifacts(root, last, require_web_rom=require_web_rom)
 
 
@@ -116,7 +132,7 @@ def describe(entry: dict, identifier: str, root: Path, thumb, *, summary: bool =
     except OSError:
         pass
     last = last_build(entry)
-    artifacts, built = artifacts_for(root, last)
+    artifacts, built = artifacts_for(root, last, shelf_listing=True)
     state = build_state(root, last, artifacts, built)
     game = game_details(entry, identifier, root, artifacts, state)
     if summary:

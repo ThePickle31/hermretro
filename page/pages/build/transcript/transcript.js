@@ -18,10 +18,9 @@ import { BUILD_HELPER_PANEL } from '#pages/build/chat/store.js'
 import { waitingMessages } from '#pages/build/chat/reducer.js'
 import { useUpdating } from '#app/update/lock.js'
 import { InlinePlayer } from '#pages/build/player/inline-player.js'
-import { PlayCard } from '#pages/build/player/play-card.js'
+import { canPlayInBuild, PlayCard } from '#pages/build/player/play-card.js'
 import { AssetViewer } from '#pages/build/viewer/asset-viewer.js'
 import { AGENT } from '#app/ids.js'
-import { playableSha } from '#app/player/stage.js'
 import { AssetGame } from '#pages/build/assets/cache.js'
 import { sendAssetChange } from '#pages/build/assets/changes.js'
 import { findHelper, helperGroups } from './helpers/helper-groups.js'
@@ -31,7 +30,7 @@ import { buildHistory, deriveTurns, turnBuilt } from './turns.js'
 
 const TURN_PAGE = 40
 
-export function Transcript({ ctx, chat, stored, game, playerOpen, onPlay, onClosePlayer, onSend, empty, focusTurn = null, onFocusHandled }) {
+export function Transcript({ ctx, chat, stored, game, playerOpen, onPlay, onClosePlayer, onFrame, onSend, empty, focusTurn = null, onFocusHandled }) {
   const items = chat?.items ?? []
   const turns = useMemo(() => deriveTurns(items), [items])
   // Each turn's build (#n), the same object while it is unchanged so finished turns do not re-render.
@@ -248,7 +247,6 @@ export function Transcript({ ctx, chat, stored, game, playerOpen, onPlay, onClos
 
     return result
   }, [turns])
-  const playableGame = Boolean(game && game.webExport && playableSha(game))
   const providerOf = useHelperProviders(chat)
 
   return jsx(HelperProviders.Provider, {
@@ -297,6 +295,7 @@ export function Transcript({ ctx, chat, stored, game, playerOpen, onPlay, onClos
                   turnStartedAt: busy && index === lastIndex ? (chat?.turnStartedAt ?? null) : null,
                   previousModel: modelBefore[index] ?? null,
                   onClosePlayer,
+                  onFrame,
                   onOpenAsset: openAsset,
                   onPlay,
                   onSend,
@@ -324,11 +323,11 @@ export function Transcript({ ctx, chat, stored, game, playerOpen, onPlay, onClos
             chat?.lost?.length && !busy ? jsx(LostTurnCard, { chat, stored }, 'lost') : null,
             // A playable game whose conversation has not built it (it was built elsewhere): play it here, once the
             // agent is not working.
-            latestBuild === -1 && playableGame && turns.length && !busy
+            latestBuild === -1 && (playerOpen || canPlayInBuild(game)) && turns.length && !busy
               ? jsx('div', {
                   className: 'cs-b-her',
                   children: playerOpen
-                    ? jsx(InlinePlayer, { ctx, game, note: null, onClose: onClosePlayer, stored }, `player:${game.id}`)
+                    ? jsx(InlinePlayer, { ctx, game, note: null, onClose: onClosePlayer, onFrame, stored }, `player:${game.id}`)
                     : jsx(PlayCard, { game, onPlay, state: 'ready' })
                 })
               : null

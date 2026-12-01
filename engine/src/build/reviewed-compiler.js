@@ -146,6 +146,7 @@ export async function observeReviewedCompiler(projectRoot, profiles, configuredR
     return {
       fingerprint: digest([profiles, dependencies, selection, rows]),
       profileId: matched[0].id,
+      cliPath: selection.cliPath,
       ...(dependencies.length
         ? {
             dependencies: dependencies.map(({ path: name }) => {

@@ -78,7 +78,11 @@ Read-only paths use `host.try_connect` to reach an already running broker. The t
   - `updatedAt`: the last time the library recorded something about the game: the broker saw it created or selected (`project_create`, `project_create_blank`, `project_select`), built (`rom_build`) or exported (`web_preview` open), or `chromatic_present_game` showed it (`Registry.upsert` and `Registry.present`; each `games` RPC also adds projects the running broker has selected that the library lacks, setting it only for those). Binding a conversation, editing the game card or a thumbnail does not change it. The Games page lists games newest `updatedAt` first: this is what "recent" means. Nothing records when the user opened a game.
   - `chat`: `{conversationId, sessionId, profile}` of the chat that last selected, created (with `select`), built, exported or presented it (the seeded entries carry only `sessionId`).
   - `lastBuild`: the last `rom_build` the broker saw: `{t, ok, rom (path or null), sha256 (or null), error (`games.ERROR_CHARS`, 240, characters at most, or null), sources?}` (`sources`: after a successful build, `freshness.source_digest` of the sources the broker took before it started, kept only when they are the same when it ends; `pipeline.rom_state` compares it with the current one and never passes a build without it).
-  - `lastWebExport`: `{t, sources}` of the last successful `web_preview` open into the game's own `build/web` (the engine may reuse an export without rewriting it); `sources` is `freshness.source_digest` of the game's sources (`freshness.source_files`) at that moment, which `export_freshness` compares with the current one.
+    With the live-player preference on, a successful build using the supported stock GB Studio compiler also
+    records a private `directPlayer` receipt when its effective settings are supported. It binds the selected
+    descriptor, source revision, canonical output and ROM digest to its player config. A fresh direct build takes
+    precedence over an older export. Unsupported settings use `web_preview`, which remains available explicitly.
+  - `lastWebExport`: `{t, sources}` of the last successful `web_preview` open into the game's own `build/web` (the engine may reuse an export without rewriting it); `sources` is `freshness.source_digest` of the game's sources (`freshness.source_files`) at that moment, which `export_freshness` compares with the current one. When the exporter keeps the compiler's own batteryless-safe ROM, the record also binds that ROM's digest to the source snapshot.
   - `presented`: `{t, note, unfinished?}` of the last `chromatic_present_game` (`note` may be null; `unfinished`: `{request, notVerified[], notCurrent?}` when it was shown before it passed its checks).
   - `initialPlan`: the mode recorded when New Game first bound the project. True for Plan first, false for Build it.
     Kept across conversation changes. An older entry can still carry the mode in its session. For an older
@@ -106,8 +110,10 @@ Desktop reads the shelf with `games {summary: true}` and requests versioned artw
 cartridge enters the viewport. The emulator checks only its game through `game_build_status {id, summary: true}`.
 These reads use the current file metadata to recheck the card, ROM and artwork when they change. The full calls
 still supply exact install edit information, and install changes verify the files when they run.
-That RPC reads the build files and chat link, while shelf descriptions also inspect source timestamps and card
-files. A recorded native ROM path that cannot be read does not invalidate a healthy web ROM. The shelf keeps a
+The build status reads the build files and chat link, while shelf descriptions also inspect source timestamps and
+card files. Fresh direct playback sets `webExport` and supplies `web.buildId` alongside `web.sha256`. The
+`player` RPC returns the same build ID, which can change when a rebuild updates settings while keeping the ROM
+hash. A recorded native ROM path that cannot be read does not invalidate a healthy web ROM. The shelf keeps a
 game whose web ROM cannot be read, with `web: null`, and `game_build_status` reports `UNAVAILABLE` if the export
 exists but its ROM cannot be read. Card display validation and image encoding share a cache based on the cover file's identity. Presentation
 validates the current cover and checks for copies from `assets/` on every call.
@@ -126,6 +132,11 @@ same sources (`engine/CHANGES.md`), so `export_freshness` counts a copy that pla
 project with batteryless saves on, whose web copy GB Studio compiles without them. The shelf's
 `rom` is that file; a game last built before it existed falls back to `lastBuild.rom`, then to the web export's ROM.
 Other ROMs left in `build/` are never the game.
+
+The Games listing can reuse verified direct playback from a bounded in-process cache. Each refresh checks the
+descriptor selection, all source paths and metadata, read access, and the ROM's current identity. A changed or
+missing file takes the usual verification and web fallback path. The cache keeps only verification metadata.
+Emulator status, Play, presentation and serving the ROM use their own verification.
 
 ## The game folder
 

@@ -15,7 +15,7 @@ from . import games as library
 from . import delete_rpcs as _delete_rpcs_mod
 from . import device_rpcs as _device_rpcs_mod
 from . import install_rpcs as _install_rpcs_mod
-from . import game_card, jobs, ownership, play, shelf, shelf_reads
+from . import direct_play, game_card, jobs, ownership, play, shelf, shelf_reads
 from .thumbnails import read_thumbnail
 
 logger = host.logger
@@ -369,7 +369,9 @@ def rpc_player(ctx):
             if root is None:
                 return {"ok": False, "error": "Unknown game."}
             title = library.project_title(root)
-            if not play.plays_in_shell(root) and not library.has_web_export(root):
+            entry = host._registry().get(identifier) or {}
+            direct = direct_play.playable(root, entry.get("lastBuild"))
+            if direct is None and not play.plays_in_shell(root) and not library.has_web_export(root):
                 return {
                     "ok": False,
                     "title": title,
@@ -377,14 +379,17 @@ def rpc_player(ctx):
                     "then press Play again.",
                 }
             try:
-                build = player_server.game_build(root)
+                build = player_server.game_build(root, direct)
             except player_server.PlayerError as error:
                 return {"ok": False, "title": title, "error": str(error)}
             server = player_server.get_server(host._game_root)
             return {
                 "ok": True,
-                "url": server.url(identifier, build["romSha256"] if build.get("shell") else None),
+                "url": server.direct_url(identifier, direct)
+                if direct is not None
+                else server.url(identifier, build["romSha256"] if build.get("shell") else None),
                 "romSha256": build["romSha256"],
+                **({"buildId": direct["identity"], "builtAt": int(direct["builtAt"])} if direct is not None else {}),
                 "title": title,
                 **_skins(),
             }

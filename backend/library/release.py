@@ -253,9 +253,11 @@ def imported(root: Path) -> dict | None:
 
 
 def _install_record(root: Path, name: str) -> dict | None:
-    record = layout.state(root, name)
-    if not isinstance(record.get("source"), dict) or record.get("mode") not in INSTALL_MODES:
+    record = layout.play_record(root, name)
+    if record is None:
         return None
+    if not isinstance(record.get("source"), dict) or record.get("mode") not in INSTALL_MODES:
+        raise OSError(f"Invalid game provenance: {name}")
     return record
 
 
