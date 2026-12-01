@@ -2,6 +2,24 @@
 import { DEVICE_COLORS, DEVICE_RAIL_ORDER } from "./device-colors.js";
 export const DEVICE_COLOR_KEY = "codex-gb-studio:device-color:v1";
 /**
+ * The device color this browser remembers: the last one the person picked, in the emulator or the live view, from the
+ * moment they picked it. Each view shows it when it is shown again, and only a pick writes it.
+ */
+export function rememberedColor(view) {
+  try {
+    return DEVICE_COLORS.find((color) => color.id === view?.localStorage.getItem(DEVICE_COLOR_KEY));
+  } catch {
+    return undefined; // The colors also work when browser storage is unavailable.
+  }
+}
+export function rememberColor(view, id) {
+  try {
+    view?.localStorage.setItem(DEVICE_COLOR_KEY, id);
+  } catch {
+    /* Keep the current selection usable. */
+  }
+}
+/**
  * The player view's device colors on `root`: the rail of finishes, the handheld's image in the one chosen (decoded
  * before it is shown, remembered in the browser's storage) and the page painted in its colors while the emulator is
  * shown, with the message when one cannot load. `make` is the view's way of making elements (view-elements.js).
@@ -18,13 +36,7 @@ export function mountColorRail(root, make) {
   colorFeedback.setAttribute("role", "button");
   colorFeedback.setAttribute("aria-live", "polite");
   colorFeedback.tabIndex = 0;
-  let selectedColor = DEVICE_COLORS[0];
-  try {
-    const stored = doc.defaultView?.localStorage.getItem(DEVICE_COLOR_KEY);
-    selectedColor = DEVICE_COLORS.find((color) => color.id === stored) ?? selectedColor;
-  } catch {
-    /* The color picker also works when browser storage is unavailable. */
-  }
+  let selectedColor = rememberedColor(doc.defaultView) ?? DEVICE_COLORS[0];
   const previousBodyColors = ["--cgv-background", "--cgv-ink"].map((name) => ({
     name,
     value: doc.body.style.getPropertyValue(name),
@@ -77,14 +89,20 @@ export function mountColorRail(root, make) {
   };
   let shell = deviceImage(selectedColor);
   paintColor();
-  let colorGeneration = 0;
-  const selectColor = async (color) => {
+  let colorGeneration = 0,
+    loading;
+  /** Shows `color` once its artwork has decoded, remembered from the moment it is `picked` here. */
+  const selectColor = async (color, picked = false) => {
+    if (picked) rememberColor(doc.defaultView, color.id);
+    if (color.id === loading?.id) return;
     const generation = ++colorGeneration;
     colorFeedback.textContent = "";
     if (color.id === selectedColor.id) {
+      loading = undefined;
       colors.setAttribute("aria-busy", "false");
       return;
     }
+    loading = color;
     colors.setAttribute("aria-busy", "true");
     const next = deviceImage(color);
     try {
@@ -94,22 +112,23 @@ export function mountColorRail(root, make) {
       shell = next;
       selectedColor = color;
       paintColor();
-      try {
-        doc.defaultView?.localStorage.setItem(DEVICE_COLOR_KEY, color.id);
-      } catch {
-        /* Keep the current selection usable. */
-      }
     } catch {
-      if (!destroyed && generation === colorGeneration)
+      if (!destroyed && generation === colorGeneration) {
         colorFeedback.textContent = "That color could not load. Try again.";
+        // A pick that cannot be shown is not remembered: the color shown is again, unless a later pick took its place.
+        if (picked && rememberedColor(doc.defaultView) === color) rememberColor(doc.defaultView, selectedColor.id);
+      }
     } finally {
-      if (!destroyed && generation === colorGeneration) colors.setAttribute("aria-busy", "false");
+      if (!destroyed && generation === colorGeneration) {
+        loading = undefined;
+        colors.setAttribute("aria-busy", "false");
+      }
     }
   };
   const colorClick = (event) => {
     const id = event.target?.closest("button[data-device-color]")?.dataset.deviceColor;
     const color = DEVICE_COLORS.find((candidate) => candidate.id === id);
-    if (color) void selectColor(color);
+    if (color) void selectColor(color, true);
   };
   colors.addEventListener("click", colorClick);
   return {
@@ -119,15 +138,11 @@ export function mountColorRail(root, make) {
     get shell() {
       return shell;
     },
-    /** Back in the emulator: its color painted again, and the one stored chosen when it is another. */
+    /** Back in the emulator: its color painted again, and the one remembered shown when it is another. */
     restore() {
       paintColor();
-      try {
-        const color = DEVICE_COLORS.find((c) => c.id === doc.defaultView?.localStorage.getItem(DEVICE_COLOR_KEY));
-        if (color) void selectColor(color);
-      } catch {
-        /* Optional preference only. */
-      }
+      const color = rememberedColor(doc.defaultView);
+      if (color) void selectColor(color);
     },
     /** The page's own colors back, and no color shown after this. */
     dispose() {

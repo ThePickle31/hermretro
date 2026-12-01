@@ -1,0 +1,127 @@
+[
+  {
+    "step": "Leaf picked: remembered at once",
+    "value": "leaf"
+  },
+  {
+    "step": "back before it loaded: Leaf still decoding, nothing else",
+    "value": [
+      "./chromatic-leaf.webp"
+    ]
+  },
+  {
+    "step": "Leaf shown",
+    "value": {
+      "body": {
+        "style": "--cgv-background: #61c55a; --cgv-ink: #27272b;"
+      },
+      "section#codex-player.codex-game-view": {
+        "aria-label": "Game player",
+        "data-annotating": "false",
+        "data-device-color": "leaf",
+        "data-muted": "false",
+        "data-paused": "false",
+        "data-source": "emulator"
+      },
+      "section#codex-player.codex-game-view > header.cgv-header > div.cgv-header-actions > div.cgv-toolbar": {
+        "aria-hidden": "false"
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-handheld > img.cgv-shell": {
+        "alt": "",
+        "aria-hidden": "true",
+        "draggable": "false",
+        "src": "./chromatic-leaf.webp"
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-colors > button.cgv-color[device-color][wave]": {
+        "aria-label": "Wave device",
+        "aria-pressed": "false",
+        "data-action": "device-color",
+        "data-device-color": "wave",
+        "data-tooltip": "Wave",
+        "type": "button"
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-colors > button.cgv-color[device-color][leaf]": {
+        "aria-label": "Leaf device",
+        "aria-pressed": "true",
+        "data-action": "device-color",
+        "data-device-color": "leaf",
+        "data-tooltip": "Leaf",
+        "type": "button"
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > nav.cgv-source-modes > button.cgv-icon-button[source-emulator]": {
+        "aria-label": "Live view",
+        "aria-pressed": "false",
+        "data-action": "source-emulator",
+        "data-tooltip": "Return to emulation",
+        "hidden": "",
+        "type": "button"
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-shared-footer > div.cgv-hint-area > div.cgv-keyboard-hints": {
+        "aria-hidden": "false",
+        "aria-label": "Keyboard controls",
+        "role": "group"
+      }
+    }
+  },
+  {
+    "step": "back after the live view's pick: Cloud decoding after Inferno",
+    "value": [
+      "./chromatic-inferno.webp",
+      "./chromatic-cloud.webp"
+    ]
+  },
+  {
+    "step": "Inferno decoded after the live view's pick: Cloud shown",
+    "value": {
+      "body": {
+        "style": "--cgv-background: #e5e6e3; --cgv-ink: #27272b;"
+      },
+      "section#codex-player.codex-game-view": {
+        "aria-label": "Game player",
+        "data-annotating": "false",
+        "data-device-color": "cloud",
+        "data-muted": "false",
+        "data-paused": "false",
+        "data-source": "emulator"
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-handheld > img.cgv-shell": {
+        "alt": "",
+        "aria-hidden": "true",
+        "draggable": "false",
+        "src": "./chromatic-cloud.webp"
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-colors > button.cgv-color[device-color][cloud]": {
+        "aria-label": "Cloud device",
+        "aria-pressed": "true",
+        "data-action": "device-color",
+        "data-device-color": "cloud",
+        "data-tooltip": "Cloud",
+        "type": "button"
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-colors > button.cgv-color[device-color][leaf]": {
+        "aria-label": "Leaf device",
+        "aria-pressed": "false",
+        "data-action": "device-color",
+        "data-device-color": "leaf",
+        "data-tooltip": "Leaf",
+        "type": "button"
+      }
+    }
+  },
+  {
+    "step": "Volt could not load",
+    "value": {
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-shared-footer > div.cgv-notice-stack > p.cgv-color-feedback": {
+        "aria-live": "polite",
+        "role": "button",
+        "tabindex": "0",
+        "title": "Dismiss message",
+        "text": "That color could not load. Try again."
+      }
+    }
+  },
+  {
+    "step": "the color shown remembered again",
+    "value": "cloud"
+  }
+]

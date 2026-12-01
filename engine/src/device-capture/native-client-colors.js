@@ -1,15 +1,16 @@
 /// <reference lib="dom" />
-// The capture page's device colors: the finish drawn around the live view, chosen from the skin buttons once its
-// artwork has loaded, painted on the page while it is shown, and remembered in this browser.
+// The capture page's device colors: the finish drawn around the live view, picked from the skin buttons and shown once
+// its artwork has loaded, painted on the page while it is shown, and remembered in this browser (view-colors.js).
 import { DEVICE_COLORS } from "../web-annotations/device-colors.js";
-import { DEVICE_COLOR_KEY } from "../web-annotations/view-colors.js";
+import { rememberColor, rememberedColor } from "../web-annotations/view-colors.js";
 /**
  * The colors in the view's `element(id)`s, their artwork from the session's view at `base`. `shown()` says whether the
  * page may paint its own colors now.
  */
 export function mountDeviceColors(element, base, shown) {
   let selectedColor = DEVICE_COLORS[0],
-    colorGeneration = 0;
+    colorGeneration = 0,
+    loading;
   function paint() {
     if (shown()) {
       document.body.style.setProperty("--cgv-background", selectedColor.background);
@@ -18,9 +19,14 @@ export function mountDeviceColors(element, base, shown) {
     for (const color of DEVICE_COLORS)
       element(`skin-${color.id}`).setAttribute("aria-pressed", String(color.id === selectedColor.id));
   }
-  async function chooseColor(color) {
+  /** Shows `color` once its artwork has decoded, remembered from the moment it is `picked` here. */
+  async function chooseColor(color, picked = false) {
+    if (picked) rememberColor(window, color.id);
+    if (color.id === loading?.id) return;
     const generation = ++colorGeneration;
+    loading = undefined;
     if (color.id === selectedColor.id) return;
+    loading = color;
     const image = document.createElement("img");
     image.className = "shell";
     image.id = "device-shell";
@@ -35,29 +41,25 @@ export function mountDeviceColors(element, base, shown) {
       element("device-shell").replaceWith(image);
       selectedColor = color;
       paint();
-      try {
-        localStorage.setItem(DEVICE_COLOR_KEY, color.id);
-      } catch {
-        /* Optional preference only. */
-      }
     } catch {
       element("view-feedback").textContent = "That color could not load. Try another color.";
+      // A pick that cannot be shown is not remembered: the color shown is again, unless a later pick took its place.
+      if (picked && generation === colorGeneration && rememberedColor(window) === color)
+        rememberColor(window, selectedColor.id);
+    } finally {
+      if (generation === colorGeneration) loading = undefined;
     }
   }
   for (const color of DEVICE_COLORS)
     element(`skin-${color.id}`).addEventListener("click", () => {
-      void chooseColor(color);
+      void chooseColor(color, true);
     });
   return {
-    /** Paints the color chosen, then the one this browser remembers, once its artwork loads. */
+    /** Paints the color shown, then shows the one this browser remembers once its artwork loads. */
     restore() {
       paint();
-      try {
-        const stored = DEVICE_COLORS.find((c) => c.id === localStorage.getItem(DEVICE_COLOR_KEY));
-        if (stored) void chooseColor(stored);
-      } catch {
-        /* Optional preference only. */
-      }
+      const remembered = rememberedColor(window);
+      if (remembered) void chooseColor(remembered);
     },
     /** Drops a color still loading. */
     dispose() {
