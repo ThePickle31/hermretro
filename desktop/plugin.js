@@ -5,8 +5,8 @@
  * Embeds provider logos (page/shared/art/providers/): each belongs to its company, is used only to name its
  * provider and is not covered by the MIT licence; its source is beside it in page/shared/art/providers/index.js.
  * build: esbuild 0.28.2
- * sources: sha256 ab68b1eed52a5fce89e1139c08c4db3ba263b95a1f4083f473a496725f3f2c5c
- * body: sha256 3610bb9ec1858a5a49a085d0e3b2fb44760b4f237fb8b064899c91898078b0cf
+ * sources: sha256 5a34301f4ad5035c5433790a8afa051adc85cd9ec15bf84d6295f686f2ff60ae
+ * body: sha256 ba262b1e59c5121de25ecc6f7f15553a00cb834ab4fb4ab2e07f167ec4e1ed1a
  */
 import{atom,Button,Codicon,CopyButton,Dialog,DialogContent,DialogFooter,DialogHeader,DialogTitle,host,Input,ListRow,MessageTextContent,PALETTE_AREA,randomUuid,ROUTES_AREA,SandboxedFrame,ScrollArea,SegmentedControl,
 SIDEBAR_NAV_AREA,Tip,useQuery,useQueryClient,useTheme,useValue}from"@hermes/plugin-sdk";import{createContext,memo,useCallback,useContext,useEffect,useId,useLayoutEffect,useMemo,useRef,useState,useSyncExternalStore}from"react";
@@ -161,24 +161,24 @@ profile=routeProfile(found.route);routing.studio=routing.profile===STUDIO_PROFIL
 if(describeRequestError(inner).notLoaded){routing.route=null;routing.profile=null}throw inner}}}async function fetchStatus(sessionId){const{data,profile,target}=await callBackend(RPC_STATUS,sessionId?
 {chat:sessionId}:{});if(data?.ok&&data.profile&&!data.profile.is_studio&&data.profile.studio?.installed&&!routing.studio){const studio=await adoptStudioRoute();if(studio){return{...studio.data,via_profile:STUDIO_PROFILE,
 doctorTarget:backendTarget(studio.route,STUDIO_PROFILE)}}}const status=profile?{...data,via_profile:profile}:data;return status?.ok?{...status,doctorTarget:target}:status}var STATUS_QUERY=[ID,"status"];
-var DOCTOR_QUERY=[ID,"doctor"];async function fetchWhileCurrent({client,queryKey,signal},current2,fetch2){const cancel=()=>{if(!signal.aborted)void client.cancelQueries({queryKey,exact:true})};if(!current2()){
-cancel();return null}try{return await fetch2()}finally{if(!current2())cancel()}}async function fetchDoctor(target,query){if(target?.route){return host.requestProfile(target.route,RPC_DOCTOR,{},6e4)}if(!target){
-throw new Error("The toolchain profile is unavailable.")}return fetchWhileCurrent(query,()=>target.profile===activeProfile()&&target.connectionId===ambientConnection(),()=>host.request(RPC_DOCTOR,{},6e4))}
-function doctorQueryOptions(data,profile=activeProfile()){const target=data?.doctorTarget;return{queryKey:[...DOCTOR_QUERY,target?.profile??data?.via_profile??data?.profile?.name??profile,target?.connectionId??
-null,data?.deps?.toolchain_root,data?.deps?.engine_root,data?.engine?.version],queryFn:query=>fetchDoctor(target,query),staleTime:query=>query.state.status==="success"&&query.state.data?.ok&&query.state.
-data.missing_required?.length===0?6e4:0,retry:false}}function useBackend({fast,pollDoctor}){const gateway=useValue(host.state.gateway);const connectionState=useValue(host.state.connectionId??noConnectionState);
-const connectionId=host.activeConnectionId?.()??connectionState;const profile=activeProfile();const sessionId=useValue(host.state.focusedSessionId);const connected=gateway==="open";const status=useQuery(
-{queryKey:[...STATUS_QUERY,sessionId??null,profile,connectionId],queryFn:query=>fetchWhileCurrent(query,()=>connectionId===ambientConnection()&&profile===activeProfile(),()=>fetchStatus(sessionId)),enabled:connected,
-refetchInterval:fast?4e3:3e4,staleTime:2e3,retry:false});const statusOk=Boolean(status.data?.ok);const target=status.data?.doctorTarget;const targetReady=Boolean(target&&(target.route||target.connectionId===
-connectionId&&target.profile===profile));const doctor=useQuery({...doctorQueryOptions(status.data,profile),enabled:connected&&statusOk&&!status.isError&&targetReady,refetchInterval:pollDoctor?8e3:false,
-refetchOnReconnect:false,refetchOnWindowFocus:false});let backend="checking";if(!connected){backend="offline"}else if(status.isError){backend=describeRequestError(status.error).notLoaded?"unavailable":
-"failed"}else if(status.data&&!status.data.ok){backend="error"}else if(statusOk){backend="ok"}return{backend,connected,doctor,gateway,status}}function nodeState(node){if(!node){return{ok:false,label:"\
-Unknown"}}const required=parseInt(String(node.required??"22"),10)||22;const major=parseInt(String(node.version??"").replace(/^v/i,""),10);const ok=Boolean(node.found)&&Number.isFinite(major)&&major>=required;
-return{ok,required,version:node.found?node.version:null}}async function callStudio(method,params={},timeoutMs){return routing.route?host.requestProfile(routing.route,method,params,timeoutMs):host.request(
-method,params,timeoutMs)}async function readGamesShelf(){const data=await callStudio(RPC_GAMES,{summary:true});if(data?.ok!==true||!Array.isArray(data.games)){throw new Error(data?.error||"The games l\
-ist could not be read.")}return data}async function callStudioOnly(method,params={},timeoutMs){const target=studioTarget();if(!target){throw new StudioProfileMissing}return target.route?host.requestProfile(
-target.route,method,params,timeoutMs):host.request(method,params,timeoutMs)}function studioError(error,what){const{message,notLoaded}=describeRequestError(error);return notLoaded?`This hermretro backe\
-nd cannot ${what} yet. Update the plugin in the profile it runs in.`:message||"Unknown error"}var PRESENT_TOOL="chromatic_present_game";var ROM_BUILD_TOOL="chromatic_rom_build";var BUILD_TOOLS=new Set([ROM_BUILD_TOOL,"chromatic_web_preview"]);var REPORT_TOOL="chromatic_build_report";var DELEGATE_TOOL="\
+var DOCTOR_QUERY=[ID,"doctor"];async function fetchWhileCurrent(query,current2,fetch2){const cancel=()=>{const{client,queryKey,signal}=query;if(!signal.aborted)void client.cancelQueries({queryKey,exact:true})};
+if(!current2()){cancel();return null}try{return await fetch2()}finally{if(!current2())cancel()}}async function fetchDoctor(target,query){if(target?.route){return host.requestProfile(target.route,RPC_DOCTOR,
+{},6e4)}if(!target){throw new Error("The toolchain profile is unavailable.")}return fetchWhileCurrent(query,()=>target.profile===activeProfile()&&target.connectionId===ambientConnection(),()=>host.request(
+RPC_DOCTOR,{},6e4))}function doctorQueryOptions(data,profile=activeProfile()){const target=data?.doctorTarget;return{queryKey:[...DOCTOR_QUERY,target?.profile??data?.via_profile??data?.profile?.name??
+profile,target?.connectionId??null,data?.deps?.toolchain_root,data?.deps?.engine_root,data?.engine?.version],queryFn:query=>fetchDoctor(target,query),staleTime:query=>query.state.status==="success"&&query.
+state.data?.ok&&query.state.data.missing_required?.length===0?6e4:0,retry:false}}function useBackend({fast,pollDoctor}){const gateway=useValue(host.state.gateway);const connectionState=useValue(host.state.
+connectionId??noConnectionState);const connectionId=host.activeConnectionId?.()??connectionState;const profile=activeProfile();const sessionId=useValue(host.state.focusedSessionId);const connected=gateway===
+"open";const status=useQuery({queryKey:[...STATUS_QUERY,sessionId??null,profile,connectionId],queryFn:query=>fetchWhileCurrent(query,()=>connectionId===ambientConnection()&&profile===activeProfile(),()=>fetchStatus(
+sessionId)),enabled:connected,refetchInterval:fast?4e3:3e4,staleTime:2e3,retry:false});const statusOk=Boolean(status.data?.ok);const target=status.data?.doctorTarget;const targetReady=Boolean(target&&
+(target.route||target.connectionId===connectionId&&target.profile===profile));const doctor=useQuery({...doctorQueryOptions(status.data,profile),enabled:connected&&statusOk&&!status.isError&&targetReady,
+refetchInterval:pollDoctor?8e3:false,refetchOnReconnect:false,refetchOnWindowFocus:false});let backend="checking";if(!connected){backend="offline"}else if(status.isError){backend=describeRequestError(
+status.error).notLoaded?"unavailable":"failed"}else if(status.data&&!status.data.ok){backend="error"}else if(statusOk){backend="ok"}return{backend,connected,doctor,gateway,status}}function nodeState(node){
+if(!node){return{ok:false,label:"Unknown"}}const required=parseInt(String(node.required??"22"),10)||22;const major=parseInt(String(node.version??"").replace(/^v/i,""),10);const ok=Boolean(node.found)&&
+Number.isFinite(major)&&major>=required;return{ok,required,version:node.found?node.version:null}}async function callStudio(method,params={},timeoutMs){return routing.route?host.requestProfile(routing.
+route,method,params,timeoutMs):host.request(method,params,timeoutMs)}async function readGamesShelf(){const data=await callStudio(RPC_GAMES,{summary:true});if(data?.ok!==true||!Array.isArray(data.games)){
+throw new Error(data?.error||"The games list could not be read.")}return data}async function callStudioOnly(method,params={},timeoutMs){const target=studioTarget();if(!target){throw new StudioProfileMissing}
+return target.route?host.requestProfile(target.route,method,params,timeoutMs):host.request(method,params,timeoutMs)}function studioError(error,what){const{message,notLoaded}=describeRequestError(error);
+return notLoaded?`This hermretro backend cannot ${what} yet. Update the plugin in the profile it runs in.`:message||"Unknown error"}var PRESENT_TOOL="chromatic_present_game";var ROM_BUILD_TOOL="chromatic_rom_build";var BUILD_TOOLS=new Set([ROM_BUILD_TOOL,"chromatic_web_preview"]);var REPORT_TOOL="chromatic_build_report";var DELEGATE_TOOL="\
 delegate_task";var UPDATE_LOCK=atom(false);function isUpdating(){return Boolean(UPDATE_LOCK.get())}function useUpdating(){return Boolean(useValue(UPDATE_LOCK))}function setUpdating(active){UPDATE_LOCK.set(Boolean(active))}
 var UPDATING_MESSAGE="hermretro is updating. You can start again in a moment.";async function requestBuildSnapshots(game,stored3){const answer=await callStudioOnly(RPC_BUILDS,{game,stored:stored3},2e4);return answer?.ok&&Array.isArray(answer.builds)?answer.builds:false}function snapshotFor(build,snapshots){
 if(!Array.isArray(snapshots)){return null}const matches=snapshots.flatMap(snap=>{const refs=Array.isArray(snap.buildRefs)?snap.buildRefs:[];const calls=Array.isArray(snap.buildCalls)?snap.buildCalls:[];

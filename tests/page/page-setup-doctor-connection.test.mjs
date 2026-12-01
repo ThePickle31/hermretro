@@ -44,7 +44,19 @@ await runScenario(async ({ scenario, render, check, hides, answered, complete, d
   const firstDoctorKey = query('doctor').queryKey
   const previousStatus = scenario.fns.status
   const previousDoctor = scenario.fns.doctor
-  save(firstDoctorKey, answered(await previousDoctor()))
+  let signalRead = false
+  const controller = new AbortController()
+  const reportOnFirst = await previousDoctor({
+    get signal() {
+      signalRead = true
+      return controller.signal
+    }
+  })
+  check('a same-gateway doctor check can survive leaving and reopening Studio', () => {
+    assert.equal(signalRead, false)
+    assert.deepEqual(reportOnFirst, firstDoctor)
+  })
+  save(firstDoctorKey, answered(reportOnFirst))
   await render()
 
   const cachedStatus = read(firstKey).data

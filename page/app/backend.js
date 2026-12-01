@@ -112,9 +112,10 @@ async function fetchStatus(sessionId) {
 export const STATUS_QUERY = [ID, 'status']
 export const DOCTOR_QUERY = [ID, 'doctor']
 
-async function fetchWhileCurrent({ client, queryKey, signal }, current, fetch) {
-  // Revert the outgoing cache entry. A gateway switch is not a failed health check.
+async function fetchWhileCurrent(query, current, fetch) {
+  // Read the signal only when cancelling, so a same-gateway revisit can reuse the pending request.
   const cancel = () => {
+    const { client, queryKey, signal } = query
     if (!signal.aborted) void client.cancelQueries({ queryKey, exact: true })
   }
 
