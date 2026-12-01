@@ -1,8 +1,10 @@
 # Every night: hermretro against the newest Hermes (main), so a Hermes change that breaks installs, the scanner
 # verdict or registration is noticed before users update; and the real-engine tier on Linux, Apple Silicon
-# and Intel macOS. A failed scheduled night opens (or comments on) the issue "Nightly failed", labelled ci.
-# Schedules test dev; a manual run tests the dispatched commit. Pull requests that change the workflow test their
-# merge commit. Only the Sunday schedule bypasses the toolchain cache, on every system.
+# and Intel macOS. A failed night opens (or comments on) the issue "Nightly failed", labelled ci.
+# GitHub runs a schedule from the default branch's (main's) copy of this file, so the schedule only dispatches the
+# night on dev (nightly=true): the night then runs dev's copy of this workflow on dev's code, and a check added on
+# dev is tested the way dev's workflow says. A manual run tests the dispatched commit. Pull requests that change the
+# workflow test their merge commit. Only the Sunday night (cold=true) bypasses the toolchain cache, on every system.
 
 name: Nightly
 
@@ -11,6 +13,15 @@ on:
     - cron: "17 10 * * 1-6"
     - cron: "17 10 * * 0"
   workflow_dispatch:
+    inputs:
+      nightly:
+        description: Run as the night (the schedule sets it): update from the newest release, report a failure
+        type: boolean
+        default: false
+      cold:
+        description: Install every toolchain without the cache (the Sunday night)
+        type: boolean
+        default: false
   pull_request:
     branches: [dev]
     paths:
@@ -22,12 +33,28 @@ permissions:
   contents: read
 
 concurrency:
-  group: nightly-${{ github.event_name == 'schedule' && 'scheduled' || github.event.pull_request.number || github.run_id }}
+  group: nightly-${{ inputs.nightly && 'night' || github.event.pull_request.number || github.run_id }}
   cancel-in-progress: true
 
 jobs:
+  dispatch:
+    name: Dispatch the night on dev
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: gh workflow run nightly.yml --ref dev
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          COLD: ${{ github.event.schedule == '17 10 * * 0' }}
+        run: gh workflow run nightly.yml --ref dev -f nightly=true -f cold="$COLD"
+
   latest-hermes:
     name: Newest Hermes (${{ matrix.os }})
+    if: github.event_name != 'schedule'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     strategy:
@@ -38,7 +65,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          ref: ${{ github.event_name == 'schedule' && 'dev' || github.event_name == 'workflow_dispatch' && github.sha || '' }}
+          ref: ${{ github.event_name == 'workflow_dispatch' && github.sha || '' }}
           fetch-depth: 0  # both the release history and origin/main
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -67,10 +94,10 @@ jobs:
       - name: python tools/ci/clean_install_check.py
         run: python3 tools/ci/clean_install_check.py --hermes-python "$HERMES_RUNTIME_PY"
       - name: python tools/ci/clean_install_check.py --update-from
-        if: github.event_name != 'workflow_dispatch'
+        if: github.event_name != 'workflow_dispatch' || inputs.nightly
         run: python3 tools/ci/clean_install_check.py --hermes-python "$HERMES_RUNTIME_PY" --update-from
       - name: Upgrade from the release before this commit
-        if: github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'workflow_dispatch' && !inputs.nightly
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -81,22 +108,24 @@ jobs:
 
   integration:
     name: Integration
+    if: github.event_name != 'schedule'
     uses: ./.github/workflows/integration.yml
     with:
-      ref: ${{ github.event_name == 'schedule' && 'dev' || github.event_name == 'workflow_dispatch' && github.sha || '' }}
+      ref: ${{ github.event_name == 'workflow_dispatch' && github.sha || '' }}
       systems: '["ubuntu-latest", "macos-latest", "macos-15-intel"]'
       # Sunday proves the pinned downloads still exist; routine runs use the same acceptance with a warm cache.
-      restore: ${{ github.event_name != 'schedule' || github.event.schedule != '17 10 * * 0' }}
+      restore: ${{ !inputs.cold }}
 
   checks:
     name: Unit, bundle, engine, lint and page
     runs-on: ubuntu-latest
+    if: github.event_name != 'schedule'
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          ref: ${{ github.event_name == 'schedule' && 'dev' || github.event_name == 'workflow_dispatch' && github.sha || '' }}
+          ref: ${{ github.event_name == 'workflow_dispatch' && github.sha || '' }}
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: "24"
@@ -120,8 +149,8 @@ jobs:
 
   report:
     name: Report a failed night
-    needs: [latest-hermes, integration, checks]
-    if: failure() && github.event_name == 'schedule'
+    needs: [dispatch, latest-hermes, integration, checks]
+    if: failure() && (github.event_name == 'schedule' || inputs.nightly)
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

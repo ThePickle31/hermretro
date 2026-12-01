@@ -28,6 +28,8 @@ from __future__ import annotations
 import asyncio
 import json
 import os
+import shutil
+import signal
 import socket
 import subprocess
 import sys
@@ -35,7 +37,7 @@ import tempfile
 import time
 import uuid
 from collections.abc import Iterator
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # python -I leaves the script's folder out
@@ -56,6 +58,10 @@ FIX = (
     "FIX: the page's createBuildChat (page/pages/build/chat/actions.js) and this Hermes disagree on session.create; "
     "follow the answer shape this Hermes gives (.agents/skills/hermretro-dev-page/references/build-page.md, the Build gateway calls) or raise "
     "plugin.yaml requires_hermes"
+)
+CLEANUP_FIX = (
+    "FIX: a process Hermes started outlived it and kept writing to the throwaway folder; stop it in run_hermes or "
+    "remove() (tools/ci/build_session_check.py)"
 )
 IMPORT_FIX = (
     "FIX: run with a Python that imports Hermes and its dependencies (the Python of your Hermes install; "
@@ -172,7 +178,8 @@ def environment(base: Path) -> dict[str, str]:
 def run_hermes(
     base: Path, log: Path, args: list[str], extra_env: dict[str, str] | None = None
 ) -> Iterator[subprocess.Popen]:
-    """Own the foreground child directly; never infer the process to stop from a PID file."""
+    """Own the foreground child directly, in a process group of its own; never infer the process to stop from a PID
+    file."""
     with log.open("w") as out:
         child = subprocess.Popen(
             [sys.executable, "-I", "-m", "hermes_cli.main", *args],
@@ -181,16 +188,50 @@ def run_hermes(
             stdin=subprocess.DEVNULL,
             stdout=out,
             stderr=subprocess.STDOUT,
+            start_new_session=True,
         )
         try:
             yield child
         finally:
-            child.terminate()
-            try:
-                child.wait(15)
-            except subprocess.TimeoutExpired:
-                child.kill()
-                child.wait()
+            stop(child)
+
+
+def stop(child: subprocess.Popen) -> None:
+    """Stop Hermes and every process still in its group: SIGTERM, then SIGKILL after 15 seconds."""
+    with suppress(ProcessLookupError):
+        os.killpg(child.pid, signal.SIGTERM)
+    with suppress(subprocess.TimeoutExpired):
+        child.wait(15)
+    with suppress(ProcessLookupError):  # the group outlives its leader while a member runs
+        os.killpg(child.pid, signal.SIGKILL)
+    child.wait()
+
+
+def stragglers(base: Path) -> list[int]:
+    """Processes Hermes detached into a session of their own that still name the throwaway folder (an environment's
+    Python, a uv install)."""
+    listing = subprocess.run(["ps", "-axww", "-o", "pid=,command="], capture_output=True, text=True, check=True)
+    found = []
+    for line in listing.stdout.splitlines():
+        pid, _, command = line.strip().partition(" ")
+        if str(base) in command and int(pid) != os.getpid():
+            found.append(int(pid))
+    return found
+
+
+def remove(base: Path) -> str | None:
+    """Delete the throwaway folder after stopping what Hermes left running in it; the reason it stayed, if it did."""
+    for pid in stragglers(base):
+        with suppress(ProcessLookupError):
+            os.kill(pid, signal.SIGKILL)
+    for _attempt in range(5):  # a straggler that named no path may still be finishing a write
+        try:
+            shutil.rmtree(base)
+            return None
+        except OSError as error:
+            failure = f"the throwaway folder was not removed: {type(error).__name__}: {error}"
+        time.sleep(1)
+    return failure
 
 
 def canonical(base: Path) -> list[dict]:
@@ -261,8 +302,8 @@ def main(argv: list[str] | None = None) -> int:
         print(error, file=sys.stderr)
         return 1
     found, shown = [], []
-    with tempfile.TemporaryDirectory(prefix=PREFIX, dir=str(parent)) as tmp:
-        base = Path(tmp).resolve()
+    base = Path(tempfile.mkdtemp(prefix=PREFIX, dir=str(parent))).resolve()
+    try:
         home = base / "hermes-home"
         if home.is_relative_to(real_root.resolve()):
             print(f"refusing to use {home}: it is inside the real Hermes home", file=sys.stderr)
@@ -278,9 +319,14 @@ def main(argv: list[str] | None = None) -> int:
                 continue
             shown.append(evidence(gateway, answers))
             found += problems(gateway, answers)
+    finally:
+        left = remove(base)
     print("\n".join(shown))
     if found:
         print("\n".join(found) + "\n" + FIX, file=sys.stderr)
+    if left:  # after the answers, so a cleanup failure never hides them
+        print(f"{left}\n{CLEANUP_FIX}", file=sys.stderr)
+    if found or left:
         return 1
     print(
         f"ok: {len(requests())} untitled Build creates on each gateway: fresh sessions, no history, "

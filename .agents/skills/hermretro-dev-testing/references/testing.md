@@ -103,11 +103,13 @@ exclude`), so the engine keeps its own layout.
   checkout's `dev` parent (`HEAD^1`) runs on pull requests that delete or move files or change the install,
   registration, broker or update paths or a `.gitignore` (`UPGRADE`). The update from the newest release (job `update`) runs
   on every run, beside the validate job. A missing decision fails the job.
-- **Nightly** (`nightly.yml`, from `main`): the newest Hermes (validate, scan, clean install, update) on Linux and macOS,
+- **Nightly** (`nightly.yml`): the newest Hermes (validate, scan, clean install, update) on Linux and macOS,
   integration on Linux, Apple Silicon and Intel macOS, and the unit, bundle, engine, lint and page checks on Linux.
-  The schedule tests `dev` (with `main`'s copy of this workflow, so a check added on `dev` runs there only after the
-  next release); the Sunday run checks all three toolchains without the cache, while
-  other nights can reuse it. To test a published release separately, dispatch `nightly.yml` on its version tag
+  GitHub runs the schedule from `main`'s copy of the workflow, so the schedule only dispatches the night on `dev`
+  (`nightly=true`), which then runs `dev`'s copy on `dev`'s code: a check added on `dev` runs that night. The Sunday
+  night (`cold=true`) checks all three toolchains without the cache, while other nights can reuse it. An Intel Mac's
+  suite gets 45 minutes, the others 30 (`ACCEPTANCE_MINUTES` in `tools/check.py`). A failed night comments on the
+  open issue "Nightly failed" (or opens one). To test a published release separately, dispatch `nightly.yml` on its version tag
   once that tag contains this workflow. It tests the dispatched SHA and upgrades it from the preceding published
   stable release, not from itself or from a moving `dev`. Read back the run ID and verify `headSha` against the tag.
 

@@ -109,6 +109,14 @@ def _node() -> str:
     return node
 
 
+def _node_json(*args: str) -> object:
+    """What a Node module script prints, as JSON; a failed run raises with Node's own error."""
+    run = subprocess.run([_node(), "--input-type=module", *args], capture_output=True, text=True)
+    if run.returncode:
+        raise AssertionError(f"node exited {run.returncode}:\n{run.stderr.strip()}")
+    return json.loads(run.stdout)
+
+
 def _value(node: ast.AST, names: dict) -> object:
     """A module-level constant's value: numbers, the arithmetic between them, earlier names, and sets of strings."""
     if isinstance(node, ast.Constant):
@@ -128,43 +136,9 @@ def _value(node: ast.AST, names: dict) -> object:
 class EmulatorProtocolTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
-        node = _node()
-        cls.limits = json.loads(
-            subprocess.run(
-                [
-                    node,
-                    "--input-type=module",
-                    "-e",
-                    f"console.log(JSON.stringify(await import({json.dumps(LIMITS.as_uri())})))",
-                ],
-                check=True,
-                capture_output=True,
-                text=True,
-            ).stdout
-        )
-        cls.protocol = json.loads(
-            subprocess.run(
-                [
-                    node,
-                    "--input-type=module",
-                    "-e",
-                    f"console.log(JSON.stringify(await import({json.dumps(PROTOCOL.as_uri())})))",
-                ],
-                check=True,
-                capture_output=True,
-                text=True,
-            ).stdout
-        )
-        cls.requested = set(
-            json.loads(
-                subprocess.run(
-                    [node, "--input-type=module", "-e", REQUESTS, ACORN.as_uri(), str(SERVICE)],
-                    check=True,
-                    capture_output=True,
-                    text=True,
-                ).stdout
-            )
-        )
+        cls.limits = _node_json("-e", f"console.log(JSON.stringify(await import({json.dumps(LIMITS.as_uri())})))")
+        cls.protocol = _node_json("-e", f"console.log(JSON.stringify(await import({json.dumps(PROTOCOL.as_uri())})))")
+        cls.requested = set(_node_json("-e", REQUESTS, ACORN.as_uri(), str(SERVICE)))
         cls.tree = ast.parse(WORKER.read_text(encoding="utf-8"))
         cls.worker = {}
         for statement in cls.tree.body:
@@ -213,23 +187,14 @@ class EmulatorProtocolTests(unittest.TestCase):
             ),
             names,
         )
-        lengths, prefixes = json.loads(
-            subprocess.run(
-                [
-                    _node(),
-                    "--input-type=module",
-                    "-e",
-                    "const { utf16Prefix } = await import(process.argv[1]);"
-                    "const samples = JSON.parse(process.argv[2]);"
-                    "console.log(JSON.stringify([samples.map((text) => text.length),"
-                    " samples.map((text) => Array.from({ length: text.length + 2 }, (_, limit) => utf16Prefix(text, limit)))]))",
-                    VALUES.as_uri(),
-                    json.dumps(TEXT_SAMPLES),
-                ],
-                check=True,
-                capture_output=True,
-                text=True,
-            ).stdout
+        lengths, prefixes = _node_json(
+            "-e",
+            "const { utf16Prefix } = await import(process.argv[1]);"
+            "const samples = JSON.parse(process.argv[2]);"
+            "console.log(JSON.stringify([samples.map((text) => text.length),"
+            " samples.map((text) => Array.from({ length: text.length + 2 }, (_, limit) => utf16Prefix(text, limit)))]))",
+            VALUES.as_uri(),
+            json.dumps(TEXT_SAMPLES),
         )
         self.assertEqual([names["utf16_length"](text) for text in TEXT_SAMPLES], lengths)
         # The service's cut (`utf16Prefix`) and the worker's agree at every limit.
