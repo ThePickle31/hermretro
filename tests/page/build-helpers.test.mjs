@@ -374,3 +374,19 @@ test("the panel's width keeps it 320 px or wider and leaves the chat 420 px", ()
   assert.equal(fitWidth(1300, 1400), 980)
   assert.equal(fitWidth(500, 600), 320, 'a page too narrow for both keeps the panel usable')
 })
+
+test('the helper panel\'s header is exactly the chat header\'s height, so the lines under them meet', async () => {
+  const { JSDOM } = await import('jsdom')
+  const { HELPER_PANEL_CSS } = await import('#pages/build/helper-panel.css.js')
+  const { TRANSCRIPT_CSS } = await import('#pages/build/transcript/transcript.css.js')
+  const { document } = new JSDOM(`<!doctype html><style>${TRANSCRIPT_CSS}${HELPER_PANEL_CSS}</style>`).window
+  const rule = selector => [...document.styleSheets[0].cssRules].find(each => each.selectorText === selector).style
+  const heads = ['.cs-b-head', '.cs-b-hp-panel-head'].map(rule)
+  for (const head of heads) {
+    assert.equal(head.boxSizing, 'border-box')
+    assert.match(head.height, /^\d+px$/)
+    assert.equal(head.minHeight, '', 'a fixed height, not a least one the contents can grow past')
+    assert.equal(head.flexShrink, '0', 'a column short of room (a tall question card) does not squeeze one of them')
+  }
+  assert.equal(heads[0].height, heads[1].height)
+})
