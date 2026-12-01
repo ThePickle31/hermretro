@@ -12,6 +12,13 @@ export function asNumber(value) {
   return typeof value === "number" && Number.isFinite(value) ? value : null;
 }
 
+/** The longest start of `text` at most `limit` UTF-16 code units long that ends before a character it would split. */
+export function utf16Prefix(text, limit) {
+  const high = text.charCodeAt(limit - 1),
+    low = text.charCodeAt(limit);
+  return text.slice(0, high >= 0xd800 && high <= 0xdbff && low >= 0xdc00 && low <= 0xdfff ? limit - 1 : limit);
+}
+
 export function deepFreeze(value) {
   if (typeof value !== "object" || value === null || Object.isFrozen(value)) return value;
   for (const child of Object.values(value)) deepFreeze(child);
