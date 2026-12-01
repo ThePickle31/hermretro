@@ -6,7 +6,18 @@ from pathlib import Path
 from unittest.mock import Mock, patch
 
 from backend.hermes import host
-from backend.library import game_card, game_cover, jobs, layout, licence, release, rpcs, shelf_reads
+from backend.library import (
+    game_card,
+    game_cover,
+    install_build,
+    jobs,
+    layout,
+    licence,
+    play,
+    release,
+    rpcs,
+    shelf_reads,
+)
 from backend.library.games import game_id
 from backend.system import paths
 from tests.support import FakeBrokerClient, isolated_home, make_installed_game, make_library_game, make_project
@@ -32,25 +43,70 @@ class ShelfSummary(unittest.TestCase):
         record = root / layout.STATE_DIR / layout.INSTALL_FILE
         original_open = os.open
 
-        def replace_record(path, flags):
-            self.assertEqual(path, record)
-            self.assertTrue(flags & os.O_NONBLOCK)
-            record.unlink()
-            os.mkfifo(record)
-            return original_open(path, flags)
+        def replace_record(path, flags, **kwargs):
+            if path == record.name:
+                self.assertTrue(flags & os.O_NONBLOCK)
+                self.assertTrue(flags & os.O_NOFOLLOW)
+                record.unlink()
+                os.mkfifo(record)
+            return original_open(path, flags, **kwargs)
 
         for cached in (False, True):
             with self.subTest(cached=cached), shelf_reads.reading(cached):
                 layout.write_state(root, layout.INSTALL_FILE, {"source": {}, "mode": "game+source"})
-                with patch.object(os, "open", side_effect=replace_record) as opened:
-                    self.assertIsNone(release.installed(root))
-                opened.assert_called_once()
+                with patch.object(os, "open", side_effect=replace_record), self.assertRaises(OSError):
+                    release.installed(root)
                 record.unlink()
 
-        record.write_bytes(b"x" * (layout.MAX_PLAY_RECORD_BYTES + 1))
-        with patch.object(os, "open") as opened:
-            self.assertIsNone(release.installed(root))
-        opened.assert_not_called()
+        # A valid but oversized install record must not grant the privileges of a locally authored game.
+        record.write_text('{"mode":"game+source","source":{}}' + " " * layout.MAX_PLAY_RECORD_BYTES)
+        with self.assertRaises(OSError):
+            install_build.allowed(root)
+        with self.assertRaises(OSError):
+            play.plays_in_shell(root)
+        self.assertIn(game_id(root), self.games({"summary": True})["unavailable"])
+
+    def test_directory_replacement_closes_the_open_record_descriptor(self):
+        _, root = make_library_game(self.home)
+        record = root / layout.STATE_DIR / layout.INSTALL_FILE
+        layout.write_state(root, layout.INSTALL_FILE, {"source": {}, "mode": "game"})
+        original_open = os.open
+        acquired = []
+
+        def replace_with_directory(path, flags, **kwargs):
+            if path != record.name:
+                return original_open(path, flags, **kwargs)
+            record.unlink()
+            record.mkdir()
+            fd = original_open(path, flags, **kwargs)
+            acquired.append(fd)
+            return fd
+
+        with patch.object(os, "open", side_effect=replace_with_directory), self.assertRaises(OSError):
+            release.installed(root)
+        self.assertEqual(len(acquired), 1)
+        with self.assertRaises(OSError):
+            os.fstat(acquired[0])
+
+    def test_provenance_reads_reject_linked_records_and_state_directories(self):
+        _, root = make_library_game(self.home)
+        folder = root / layout.STATE_DIR
+        record = folder / layout.IMPORTED_FILE
+        layout.write_state(root, layout.IMPORTED_FILE, {"source": {}, "mode": "game+source"})
+        with shelf_reads.reading():
+            self.assertEqual(release.imported(root)["mode"], "game+source")
+            other = folder / "old.json"
+            record.rename(other)
+            record.symlink_to(other.name)
+            with self.assertRaises(OSError):
+                release.imported(root)
+            record.unlink()
+            other.rename(record)
+            real = root / "records"
+            folder.rename(real)
+            folder.symlink_to(real.name, target_is_directory=True)
+            with self.assertRaises(OSError):
+                release.imported(root)
 
     def test_150_covers_need_no_decodes_or_layout_repairs_on_refresh(self):
         for number in range(150):

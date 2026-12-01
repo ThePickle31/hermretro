@@ -89,15 +89,29 @@ def game_rom(root: Path) -> str:
 # -- the game's identity ------------------------------------------------------------------
 
 
-def state(root: Path, name: str, *, max_bytes: int | None = None) -> dict:
-    """One of the game's records in ``.hermretro/`` ({} when missing or unreadable).
-    Playback can require a bounded regular file for the ownership records it reads during capture publication.
-    """
+def state(root: Path, name: str) -> dict:
+    """A local state record. Unreadable provenance must not be mistaken for local authorship."""
+    if name in (INSTALL_FILE, IMPORTED_FILE):
+        return play_record(root, name) or {}
     try:
-        data = json.loads(shelf_reads.read_text(Path(root) / STATE_DIR / name, max_bytes=max_bytes))
+        data = json.loads(shelf_reads.read_text(Path(root) / STATE_DIR / name))
     except (OSError, ValueError, RecursionError):
         return {}
     return data if isinstance(data, dict) else {}
+
+
+def play_record(root: Path, name: str) -> dict | None:
+    """A missing provenance record is normal. An unreadable one cannot authorize playback or builds."""
+    try:
+        text = shelf_reads.record_text(Path(root) / STATE_DIR / name, MAX_PLAY_RECORD_BYTES)
+        if text is None:
+            return None
+        record = json.loads(text)
+    except (ValueError, RecursionError) as error:
+        raise OSError(f"Unreadable game record: {name}") from error
+    if not isinstance(record, dict):
+        raise OSError(f"Invalid game record: {name}")
+    return record
 
 
 def write_state(root: Path, name: str, data: dict) -> None:
