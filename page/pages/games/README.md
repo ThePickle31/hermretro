@@ -23,8 +23,10 @@ game already installed from the same source: `Update`, or `Installed` at that ve
 was read disables both until Read). For the same game from another source (`conflict`), either install opens
 `install/conflict-dialog.js`: Overwrite, Rename or Skip. Overwrite reads the Delete plan of the game the user has
 (`game_delete`) and asks again with what it changes (Deleted: the files and its chats; Replaced; Added), then installs
-with `conflict` `{ choice: 'overwrite', holder, revision }`; Rename installs with `{ choice: 'rename', holder }`; Skip
-installs nothing. An install that overwrote a game tells `games.removed` for it and shows a `warning` its result has. Every
+with `conflict` `{ choice: 'overwrite', holder, revision }`; Rename asks the title, starting from the one `conflict.rename`
+suggests (the title of a game in its `taken` not deleted since, letter case aside, or one over 60 characters, turns Rename
+off), and installs with `{ choice: 'rename', holder, title }`; Skip installs
+nothing. An install that overwrote a game tells `games.removed` for it and shows a `warning` its result has. Every
 change is a job (`install/use-jobs.js`): its `requestId` is kept in `ctx.storage` (`gameJobs`, with what was sent) before it
 is asked, `plugin.hermretro.job` events (heard from `register`, for the plugin's whole life) and `game_jobs` (when the
 page opens, and every 2 s while one runs) follow it, a failure's sentence (a `RECOVERY_NEEDED` one names where the copy

@@ -19,6 +19,7 @@ from ..system import paths
 from . import (
     delete_rpcs,
     deletion,
+    game_card,
     game_workers,
     install_conflict,
     install_steps,
@@ -171,8 +172,8 @@ def _choice(params: dict) -> tuple[str | None, dict | None]:
 
 def _conflict(params: dict) -> Conflict | None:
     """The user's choice about the game they already have from another source: ``conflict`` is ``{choice: "rename",
-    holder}`` or ``{choice: "overwrite", holder, revision}`` (``revision``: the Delete plan of ``holder`` the user
-    confirmed, so a game that changed since is refused)."""
+    holder, title?}`` (``title``: the one the user chose) or ``{choice: "overwrite", holder, revision}``
+    (``revision``: the Delete plan of ``holder`` the user confirmed, so a game that changed since is refused)."""
     asked = params.get("conflict")
     if asked is None:
         return None
@@ -182,7 +183,7 @@ def _conflict(params: dict) -> Conflict | None:
     if not valid_id(holder):
         raise InstallError("BAD_PARAMS", "conflict's holder is the library id of the game you have.")
     if asked["choice"] == "rename":
-        return Conflict("rename", holder)
+        return Conflict("rename", holder, title=_rename_title(asked.get("title")))
     revision = asked.get("revision")
     if not isinstance(revision, str) or not revision:
         raise InstallError("BAD_PARAMS", "Overwrite what the plan showed: its revision.")
@@ -200,7 +201,16 @@ def _conflict(params: dict) -> Conflict | None:
             step=step,
         )
 
-    return Conflict("overwrite", holder, trash)
+    return Conflict("overwrite", holder, trash=trash)
+
+
+def _rename_title(title) -> str | None:
+    low, high = game_card.LIMITS["title"]
+    if title is None:
+        return None
+    if not isinstance(title, str) or not low <= len(title.strip()) <= high:
+        raise InstallError("BAD_PARAMS", f"Rename's title is {low} to {high} characters.")
+    return title.strip()
 
 
 # -- what the shelf shows of them -----------------------------------------------------------------

@@ -176,7 +176,7 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
   // The same game from another source: Overwrite, Rename or Skip; Overwrite asks again with what it changes.
   const holder = { id: 'ddd444ddd444', title: 'Comet Drift', root: '/home/u/games/Comet' }
   const changes = { deleted: ['notes.md', 'project/'], replaced: ['game.json'], added: ['LICENSE'] }
-  scenario.byMethod['plugin.hermretro.game_inspect'] = () => ({ ...READ, alreadyInstalled: [{ ...holder, sameSource: false }], conflict: { holder, changes: { game: changes, 'game+source': null } } })
+  scenario.byMethod['plugin.hermretro.game_inspect'] = () => ({ ...READ, alreadyInstalled: [{ ...holder, sameSource: false }], conflict: { holder, changes: { game: changes, 'game+source': null }, rename: { title: 'Comet Drift (1)', taken: [{ id: 'ddd444ddd444', title: 'Comet Straße' }, { id: 'fff666fff666', title: 'Pixel Pals' }] } } })
   await click('Read', section())
   await settle()
   await click('Install game', review())
@@ -197,8 +197,41 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
   await settle()
   await click('Rename', dialog())
   await settle()
-  check('Rename installs beside the game you have', () => {
-    assert.deepEqual(sent('game_install').conflict, { choice: 'rename', holder: 'ddd444ddd444' })
+  const title = () => dialog().querySelector('input[aria-label="Title"]')
+  const rename = () => [...dialog().querySelectorAll('button')].find(node => node.textContent.startsWith('Rename'))
+  check('Rename asks the title, starting from the suggested one, with no length that cuts it', () => {
+    assert.equal(dialog().querySelector('h2').textContent, 'Rename')
+    assert.equal(title().value, 'Comet Drift (1)')
+    assert.equal(title().getAttribute('maxlength'), null)
+    assert.deepEqual(labels(), ['Rename', 'Cancel'])
+    assert.equal(sent('game_install').conflict, undefined)
+  })
+  const why = () => rename().querySelector('.cs-why')?.textContent
+  await typeInto(title(), 'comet STRAẞE ')
+  check('a title another library game has is refused, letter case aside as the backend compares it', () => {
+    assert.ok(rename().disabled)
+    assert.equal(why(), 'Taken')
+  })
+  await typeInto(title(), 'pixel pals')
+  check('a title the Read found is taken, though the shelf has not caught up with it', () => assert.equal(why(), 'Taken'))
+  await tell(job({ id: 'delete-0', kind: 'delete', game: 'fff666fff666', title: 'Pixel Pals', state: 'failed', step: null, error: { ok: false, part: 'everything', trashed: ['previous'], deleted: [] } }))
+  check('a delete that stopped part way leaves the title taken', () => assert.equal(why(), 'Taken'))
+  await tell(job({ id: 'delete-1', kind: 'delete', game: 'fff666fff666', title: 'Pixel Pals', state: 'succeeded', step: null, result: { ok: true, part: 'everything', deleted: [] } }))
+  check('a title whose game was deleted since the Read is free', () => assert.ok(!rename().disabled))
+  await typeInto(title(), '  ')
+  check('an empty title is refused', () => assert.ok(rename().disabled))
+  await typeInto(title(), ` ${'A'.repeat(59)}🎮 `)
+  check('a title is measured trimmed, in characters', () => assert.ok(!rename().disabled))
+  await typeInto(title(), 'A'.repeat(61))
+  check('a title longer than a card allows is refused', () => assert.equal(why(), 'Too long'))
+  await typeInto(title(), ' Comet Drift Again ')
+  const enter = composing => act(async () => { title().dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Enter', isComposing: composing, bubbles: true, cancelable: true })) })
+  await enter(true)
+  check('Enter while an input method composes installs nothing', () => assert.equal(sent('game_install').conflict, undefined))
+  await enter(false)
+  await settle()
+  check('Enter installs beside the game you have, as the title typed', () => {
+    assert.deepEqual(sent('game_install').conflict, { choice: 'rename', holder: 'ddd444ddd444', title: 'Comet Drift Again' })
     assert.equal(sent('game_install').mode, 'game')
     assert.equal(dialog(), null)
   })

@@ -64,8 +64,9 @@ def inspect(link, *, registry: Registry | None = None, allow_local: bool = False
     REPORT | null}`` (null when it has no source), each ``REPORT`` ``{ok, problems, size}``, so a game whose source
     is broken can still install alone. ``source`` (``{canonical, url, ref, subdir}``) and ``commit`` are what
     ``install`` is given. ``conflict``, for the same game from another source (else None): ``{holder: {id, title,
-    root}, changes: {game: CHANGES | null, "game+source": CHANGES | null}}``, what Overwrite would do in each mode
-    (``install_conflict.changes``; null for a mode that cannot install)."""
+    root}, changes: {game: CHANGES | null, "game+source": CHANGES | null}, rename: {title, taken}}``, what Overwrite
+    would do in each mode (``install_conflict.changes``; null for a mode that cannot install) and what Rename suggests
+    (``install_conflict.rename_offer``)."""
     source = steps.settled(link, allow_local)
     with tempfile.TemporaryDirectory(prefix="hermretro-inspect-") as workspace:
         workspace = Path(workspace)
@@ -81,7 +82,8 @@ def inspect(link, *, registry: Registry | None = None, allow_local: bool = False
         with_source = _review(folder, workspace / "game+source", "game+source") if project else None
         reported = (with_source or alone)[1]
         plugins = with_source[1].get("plugins", []) if with_source else []
-        holders = _holders(steps.registry_of(registry), card["id"], source)
+        registry = steps.registry_of(registry)
+        holders = _holders(registry, card["id"], source)
         reviews = {"game": alone, "game+source": with_source}
         found = {
             "ok": True,
@@ -104,16 +106,18 @@ def inspect(link, *, registry: Registry | None = None, allow_local: bool = False
             "needsBuildConsent": project,
             "plugins": plugins,
             "alreadyInstalled": holders,
-            "conflict": _conflict(holders, reviews, workspace, source, commit),
+            "conflict": _conflict(holders, reviews, workspace, source, commit, card, registry),
         }
         if any(review is not None and review[0]["ok"] for review in reviews.values()):
             install_stage.remember(source, commit, folder, card)
         return found
 
 
-def _conflict(holders: list[dict], reviews: dict, workspace: Path, source, commit: str) -> dict | None:
-    """``inspect``'s ``conflict``: the game the user has from another source, and what Overwrite would do to it in
-    each mode, measured on the payload each review took into ``workspace``."""
+def _conflict(
+    holders: list[dict], reviews: dict, workspace: Path, source, commit: str, card: dict, registry: Registry
+) -> dict | None:
+    """``inspect``'s ``conflict``: the game the user has from another source, what Overwrite would do to it in each
+    mode (measured on the payload each review took into ``workspace``) and what Rename suggests."""
     if not holders or any(holder["sameSource"] for holder in holders):
         return None
     holder = holders[0]
@@ -124,7 +128,11 @@ def _conflict(holders: list[dict], reviews: dict, workspace: Path, source, commi
         else None
         for mode, review in reviews.items()
     }
-    return {"holder": {"id": holder["id"], "title": holder["title"], "root": holder["root"]}, "changes": changes}
+    return {
+        "holder": {"id": holder["id"], "title": holder["title"], "root": holder["root"]},
+        "changes": changes,
+        "rename": install_conflict.rename_offer(card["title"], registry, paths.games_dir()),
+    }
 
 
 def _review(folder: Path, game: Path, mode: str) -> tuple[dict, dict]:

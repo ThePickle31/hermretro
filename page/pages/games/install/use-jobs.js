@@ -56,17 +56,20 @@ function record(ctx, job) {
 }
 
 /** A delete that removed something, or an install that overwrote a game (its result's `replaced`), tells the pages
- *  and players showing the game (`games.removed`). */
+ *  and players showing the game (`games.removed`); `left`: the game left the library (a whole delete that finished;
+ *  an overwrite may put the new game at the same id). */
 function removed(job) {
   const done = job.kind === 'delete' ? (job.result ?? job.error) : null
   const replaced = job.kind === 'install' && job.state === 'succeeded' ? job.result?.replaced : null
 
   if (done?.part && (job.state === 'succeeded' || done.trashed?.length)) {
-    emit('games.removed', { id: job.game, part: done.part, deleted: done.deleted ?? [] })
+    const left = done.part === 'everything' && job.state === 'succeeded'
+
+    emit('games.removed', { id: job.game, part: done.part, deleted: done.deleted ?? [], left })
   }
 
   if (replaced) {
-    emit('games.removed', { id: replaced.id, part: 'everything', deleted: replaced.deleted ?? [] })
+    emit('games.removed', { id: replaced.id, part: 'everything', deleted: replaced.deleted ?? [], left: false })
   }
 }
 
