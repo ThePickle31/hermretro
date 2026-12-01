@@ -16,6 +16,7 @@ from backend.broker.client import BrokerClient, spawn_broker
 from backend.system import host as host_os, paths
 
 HANDOFF = 3.0
+RUN_SECONDS = 3600  # longer than a run: the broker reclaims no worker while the suite runs
 OWNER_A = {"profile": "s01-profile", "conversation_id": "conv-A"}
 OWNER_B = {"profile": "s01-profile", "conversation_id": "conv-B"}
 OWNER_C = {"profile": "s01-profile", "conversation_id": "conv-C"}

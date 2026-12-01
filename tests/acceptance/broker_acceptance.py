@@ -45,7 +45,7 @@ from tests.acceptance import (  # noqa: E402 - direct script entry point
     tool_friction,
     update,
 )
-from tests.acceptance.fixture import HANDOFF, BrokerRun  # noqa: E402 - direct script entry point
+from tests.acceptance.fixture import HANDOFF, RUN_SECONDS, BrokerRun  # noqa: E402 - direct script entry point
 
 
 def check_election(suite, connections):
@@ -164,7 +164,17 @@ def run() -> int:
     name = time.strftime("%Y%m%dT%H%M%S")
     with (
         tempfile.TemporaryDirectory(prefix=f"chromatic-acceptance-{name}-") as work,
-        mock.patch.dict(os.environ, {"HERMRETRO_WRITER_HANDOFF_SECONDS": str(HANDOFF)}),
+        mock.patch.dict(
+            os.environ,
+            {
+                "HERMRETRO_WRITER_HANDOFF_SECONDS": str(HANDOFF),
+                # Its checks follow each chat's one worker through the run (O1, M3, I3, R0), which takes up to 15
+                # minutes on a slow Mac: the broker reclaims none while it runs. Reclaim has its own tests
+                # (tests/backend/broker).
+                "HERMRETRO_LANE_IDLE_SECONDS": str(RUN_SECONDS),
+                "HERMRETRO_LANE_PRESSURE_SECONDS": str(RUN_SECONDS),
+            },
+        ),
     ):
         suite = BrokerRun(Path(work), name)
         try:
