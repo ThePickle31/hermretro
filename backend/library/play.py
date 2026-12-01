@@ -46,7 +46,7 @@ def rom_only_record(root: Path) -> dict | None:
         rom = record.get("rom") if record["mode"] == "game" else None
         found = {**rom, "source": record["source"].get("canonical"), "commit": record.get("commit")} if rom else None
     else:
-        found = layout.state(root, KEPT_ROM_FILE) or None
+        found = layout.state(root, KEPT_ROM_FILE, max_bytes=layout.MAX_PLAY_RECORD_BYTES) or None
     if not isinstance(found, dict) or found.get("path") not in GAME_ROMS or not isinstance(found.get("sha256"), str):
         return None
     return found

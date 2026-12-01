@@ -34,7 +34,7 @@ function UserMessage({ user, notice = null, stored }) {
   })
 }
 
-function TurnBody({ turn, live, turnStartedAt = null, previousModel = null, chatBusy, latestBuild, build = null, game, root, ctx, stored, playerOpen, onPlay, onClosePlayer, onOpenAsset, onSend, isLast, helpers = null, pickedHelper = null }) {
+function TurnBody({ turn, live, turnStartedAt = null, previousModel = null, chatBusy, latestBuild, build = null, game, root, ctx, stored, playerOpen, onPlay, onClosePlayer, onFrame, onOpenAsset, onSend, isLast, helpers = null, pickedHelper = null }) {
   // A spawn whose helpers show in the turn's group is not a step as well.
   const group = helpers?.helpers ?? []
   const parts = withoutHelperSteps(turnParts(turn, root), helpers?.stepIds ?? [])
@@ -97,7 +97,7 @@ function TurnBody({ turn, live, turnStartedAt = null, previousModel = null, chat
     if (chatBusy) {
       playLabel = carded ? jsx('span', { className: 'cs-faint cs-small', children: `Playable again when ${AGENT} finishes` }) : null
     } else if (inlinePlaying) {
-      play = jsx(InlinePlayer, { build, ctx, game, note: parts.note, onClose: onClosePlayer, report, stored }, `player:${game.id}`)
+      play = jsx(InlinePlayer, { build, ctx, game, note: parts.note, onClose: onClosePlayer, onFrame, report, stored }, `player:${game.id}`)
     } else if (canPlayInBuild(game)) {
       play = jsx(PlayCard, { compact: compactPlayer, build: playsBuild(game, build) ? build.n : null, frame, game, note: parts.note, onPlay, state: 'ready' })
     } else {
@@ -267,5 +267,6 @@ export const TurnMemo = memo(
     previous.helpers === next.helpers &&
     previous.pickedHelper === next.pickedHelper &&
     (!next.latestBuild || previous.game === next.game) &&
+    previous.onFrame === next.onFrame &&
     previous.onOpenAsset === next.onOpenAsset
 )

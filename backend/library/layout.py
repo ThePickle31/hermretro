@@ -43,6 +43,7 @@ PENDING_FILE = "publish-pending.json"  # release.record_pending: a push whose ou
 INSTALL_FILE = "install.json"  # release.record_install
 # install.json of the version a remix was edited from (an update's or a go back's Keep both): release.imported
 IMPORTED_FILE = "imported.json"
+MAX_PLAY_RECORD_BYTES = 64 * 1024  # the small install and kept-ROM records playback can read during publication
 # What the previous version kept for Go back holds of the library (install_previous)
 SLOT_FILE = "slot.json"
 LICENCE_FILE = "licence.json"  # every LICENSE ensure wrote: {sha256: [...]}, the newest last
@@ -88,10 +89,12 @@ def game_rom(root: Path) -> str:
 # -- the game's identity ------------------------------------------------------------------
 
 
-def state(root: Path, name: str) -> dict:
-    """One of the game's records in ``.hermretro/`` ({} when it is missing or unreadable)."""
+def state(root: Path, name: str, *, max_bytes: int | None = None) -> dict:
+    """One of the game's records in ``.hermretro/`` ({} when missing or unreadable).
+    Playback can require a bounded regular file for the ownership records it reads during capture publication.
+    """
     try:
-        data = json.loads(shelf_reads.read_text(Path(root) / STATE_DIR / name))
+        data = json.loads(shelf_reads.read_text(Path(root) / STATE_DIR / name, max_bytes=max_bytes))
     except (OSError, ValueError, RecursionError):
         return {}
     return data if isinstance(data, dict) else {}

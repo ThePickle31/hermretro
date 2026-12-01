@@ -30,7 +30,7 @@ import { buildHistory, deriveTurns, turnBuilt } from './turns.js'
 
 const TURN_PAGE = 40
 
-export function Transcript({ ctx, chat, stored, game, playerOpen, onPlay, onClosePlayer, onSend, empty, focusTurn = null, onFocusHandled }) {
+export function Transcript({ ctx, chat, stored, game, playerOpen, onPlay, onClosePlayer, onFrame, onSend, empty, focusTurn = null, onFocusHandled }) {
   const items = chat?.items ?? []
   const turns = useMemo(() => deriveTurns(items), [items])
   // Each turn's build (#n), the same object while it is unchanged so finished turns do not re-render.
@@ -295,6 +295,7 @@ export function Transcript({ ctx, chat, stored, game, playerOpen, onPlay, onClos
                   turnStartedAt: busy && index === lastIndex ? (chat?.turnStartedAt ?? null) : null,
                   previousModel: modelBefore[index] ?? null,
                   onClosePlayer,
+                  onFrame,
                   onOpenAsset: openAsset,
                   onPlay,
                   onSend,
@@ -326,7 +327,7 @@ export function Transcript({ ctx, chat, stored, game, playerOpen, onPlay, onClos
               ? jsx('div', {
                   className: 'cs-b-her',
                   children: playerOpen
-                    ? jsx(InlinePlayer, { ctx, game, note: null, onClose: onClosePlayer, stored }, `player:${game.id}`)
+                    ? jsx(InlinePlayer, { ctx, game, note: null, onClose: onClosePlayer, onFrame, stored }, `player:${game.id}`)
                     : jsx(PlayCard, { game, onPlay, state: 'ready' })
                 })
               : null

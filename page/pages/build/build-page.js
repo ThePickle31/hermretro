@@ -143,7 +143,7 @@ export function BuildPage({ ctx, games, selection, onSelect, pendingGames, local
     }
   }, [stored, chat?.lastCompleteAt, chat?.busy])
 
-  const { onClosePlayer, onPlay, playerOpen, playerReady } = useInlinePlayer(
+  const { onClosePlayer, onFrame, onPlay, playerOpen, playerReady } = useInlinePlayer(
     playerVisit.state, game, chat, !waitingForSelection && !elsewhere
   )
   const select = key => {
@@ -479,7 +479,7 @@ export function BuildPage({ ctx, games, selection, onSelect, pendingGames, local
             ? jsx('div', {
                 className: 'cs-b-her',
                 children: playerOpen
-                  ? jsx(InlinePlayer, { ctx, game, note: null, onClose: onClosePlayer, stored: shownStored }, `player:${game.id}`)
+                  ? jsx(InlinePlayer, { ctx, game, note: null, onClose: onClosePlayer, onFrame, stored: shownStored }, `player:${game.id}`)
                   : jsx(PlayCard, { game, onPlay, state: 'ready' })
               })
             : null
@@ -493,6 +493,7 @@ export function BuildPage({ ctx, games, selection, onSelect, pendingGames, local
       empty: emptyState,
       game,
       onClosePlayer,
+      onFrame,
       onPlay,
       onSend: (text, shown, attachments) => void send(text, attachments ?? [], shown ?? text),
       focusTurn: focusTurn?.stored === shownStored ? focusTurn : null,

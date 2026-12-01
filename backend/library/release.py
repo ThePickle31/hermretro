@@ -253,7 +253,7 @@ def imported(root: Path) -> dict | None:
 
 
 def _install_record(root: Path, name: str) -> dict | None:
-    record = layout.state(root, name)
+    record = layout.state(root, name, max_bytes=layout.MAX_PLAY_RECORD_BYTES)
     if not isinstance(record.get("source"), dict) or record.get("mode") not in INSTALL_MODES:
         return None
     return record

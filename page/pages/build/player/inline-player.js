@@ -2,7 +2,7 @@
 // in the conversation"). The ModRetro player runs in its frame with its own controls hidden; this
 // draws them: one bar, the game at a whole-number scale (bare screen or the Chromatic around it), and
 // the play-test panel beside it (or under it in a narrow chat, or folded to a tab).
-import { jsx, jsxs, useEffect, useLayoutEffect, useMemo, useRef, useState, useValue } from '#sdk'
+import { jsx, jsxs, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useValue } from '#sdk'
 import { callStudio } from '#app/backend.js'
 import { usePlayerQuery } from '#app/player/query.js'
 import { RPC_PLAYER } from '#app/rpc.js'
@@ -69,7 +69,7 @@ function useFullScreen(ref) {
   return full
 }
 
-export function InlinePlayer({ ctx, game, stored, note, report, build, onClose }) {
+export function InlinePlayer({ ctx, game, stored, note, report, build, onClose, onFrame }) {
   const surface = `build:${game.id}`
   const owner = useValue(LIVE_PLAYER)
   const live = owner === surface
@@ -98,6 +98,10 @@ export function InlinePlayer({ ctx, game, stored, note, report, build, onClose }
 
   const rootRef = useRef(null)
   const frameRef = useRef(null)
+  const setFrame = useCallback(frame => {
+    frameRef.current = frame
+    onFrame(frame)
+  }, [onFrame])
   const screenRef = useRef(null)
   const frameKey = `${game.id}:${player.data?.buildId ?? player.data?.romSha256}:${reload}`
   // A new frame (rebuilt game, Refresh, or the game coming back from the tab beside the chat) starts over.
@@ -227,7 +231,7 @@ export function InlinePlayer({ ctx, game, stored, note, report, build, onClose }
             children: jsx('div', {
               className: 'cs-ip-fit',
               style: { width: `${size.width}px`, height: `${size.height}px` },
-              children: jsx(PlayerStage, { ctx, frameKey, frameRef, game, player, query, visible: true })
+              children: jsx(PlayerStage, { ctx, frameKey, frameRef: setFrame, game, player, query, visible: true })
             })
           })
         ]

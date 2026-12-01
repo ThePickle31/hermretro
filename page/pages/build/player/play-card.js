@@ -14,9 +14,9 @@ export function playsBuild(game, build) {
   return Boolean(build?.startAt && madeAt && madeAt * 1000 >= build.startAt - 2000)
 }
 
-// Keep an open Build player mounted while its game's ROM still exists.
-export function canPlayInBuild(game, open = false) {
-  return Boolean((game?.webExport && playableSha(game)) || (open && game?.rom))
+// A running frame can keep playing its ROM after the build becomes stale.
+export function canPlayInBuild(game, mounted = false) {
+  return Boolean((game?.webExport && playableSha(game)) || (mounted && game?.rom))
 }
 
 function PlayScreen({ game }) {

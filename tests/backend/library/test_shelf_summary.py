@@ -6,7 +6,7 @@ from pathlib import Path
 from unittest.mock import Mock, patch
 
 from backend.hermes import host
-from backend.library import game_card, game_cover, jobs, layout, licence, release, rpcs
+from backend.library import game_card, game_cover, jobs, layout, licence, release, rpcs, shelf_reads
 from backend.library.games import game_id
 from backend.system import paths
 from tests.support import FakeBrokerClient, isolated_home, make_installed_game, make_library_game, make_project
@@ -26,6 +26,31 @@ class ShelfSummary(unittest.TestCase):
         answer = self.games({"summary": True})
         self.assertTrue(answer["ok"], answer)
         return answer["games"]
+
+    def test_install_metadata_does_not_read_special_or_oversized_files(self):
+        _, root = make_library_game(self.home)
+        record = root / layout.STATE_DIR / layout.INSTALL_FILE
+        original_open = os.open
+
+        def replace_record(path, flags):
+            self.assertEqual(path, record)
+            self.assertTrue(flags & os.O_NONBLOCK)
+            record.unlink()
+            os.mkfifo(record)
+            return original_open(path, flags)
+
+        for cached in (False, True):
+            with self.subTest(cached=cached), shelf_reads.reading(cached):
+                layout.write_state(root, layout.INSTALL_FILE, {"source": {}, "mode": "game+source"})
+                with patch.object(os, "open", side_effect=replace_record) as opened:
+                    self.assertIsNone(release.installed(root))
+                opened.assert_called_once()
+                record.unlink()
+
+        record.write_bytes(b"x" * (layout.MAX_PLAY_RECORD_BYTES + 1))
+        with patch.object(os, "open") as opened:
+            self.assertIsNone(release.installed(root))
+        opened.assert_not_called()
 
     def test_150_covers_need_no_decodes_or_layout_repairs_on_refresh(self):
         for number in range(150):

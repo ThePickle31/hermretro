@@ -1,4 +1,4 @@
-import { atom, useEffect, useRef, useValue } from '#sdk'
+import { atom, useCallback, useEffect, useState, useValue } from '#sdk'
 import { callStudioOnly, describeRequestError } from '#app/backend.js'
 import { RPC_PRESENTATIONS } from '#app/rpc.js'
 import { BUILD_PRESENTED, buildRuntime } from '#pages/build/chat/store.js'
@@ -55,7 +55,8 @@ export function createBuildPlayerVisit() {
 
 export function useInlinePlayer(visit, game, chat, visible) {
   const gameId = game?.id
-  const shownGame = useRef(null)
+  const [mountedGame, setMountedGame] = useState(null)
+  const onFrame = useCallback(frame => setMountedGame(frame ? gameId : null), [gameId])
   const { openFor, since, capture } = useValue(visit)
   const selectedAt = useValue(since)
   const presentations = useValue(BUILD_PRESENTED)
@@ -83,16 +84,12 @@ export function useInlinePlayer(visit, game, chat, visible) {
   const playerReady = selectedAt !== undefined
   const idle = visible && !chat?.busy && !chat?.opening && !chat?.missing && !chat?.failure
   const playerOpen = Boolean(playerReady && idle && gameId && openFor === gameId
-    && canPlayInBuild(game, shownGame.current === gameId))
-
-  useEffect(() => {
-    // A busy turn removes the frame. Reopening then needs an available player, even if the ROM remains on disk.
-    shownGame.current = playerOpen ? gameId : null
-  }, [gameId, playerOpen])
+    && canPlayInBuild(game, mountedGame === gameId))
 
   return {
     playerReady,
     playerOpen,
+    onFrame,
     onPlay: () => gameId && visit.set({ ...visit.get(), openFor: gameId }),
     onClosePlayer: () => visit.set({ ...visit.get(), openFor: null, seen: BUILD_PRESENTED.get() })
   }
