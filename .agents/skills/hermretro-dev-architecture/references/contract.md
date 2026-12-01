@@ -336,7 +336,7 @@ and the author; other types and the `dev`, `ci`, `test`, `tests`, `docs` and `re
 is kept for 10 minutes; a failure is not kept. Never raises.
 
 ```
-{ ok: true, releases: [{ version: "0.0.13", date: "2026-11-24T04:00:00Z", url, notes: [{ kind: "new" | "fixed", text }] }] }
+{ ok: true, releases: [{ version: "0.0.9", date: "2026-11-24T04:00:00Z", url, notes: [{ kind: "new" | "fixed", text }] }] }
 { ok: false, error }
 ```
 
