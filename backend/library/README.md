@@ -20,7 +20,8 @@
 - `installs.py` installs and updates a game from a link (below): `install_source.py` (links), `install_git.py` (git,
   and a GitHub game's card at a commit), `install_check.py` (what a fetched game must be), `cartridge.py` (a ROM a
   Chromatic cartridge can hold), `install_steps.py` (the fetch, payload and record steps an install and an update
-  share), `install_update.py` (an update and a go back, in order), `install_locks.py` (the id and games locks, and
+  share), `install_stage.py` (short-lived payloads from inspected links), `install_update.py` (an update and a go back,
+  in order), `install_locks.py` (the id and games locks, and
   the factory reset's pause of them), `install_swap.py` (the reservation and the change of a game's folder),
   `install_carry.py` (carrying the user's files), `install_previous.py` (the previous version kept for Go back),
   `install_updates.py` (the update check and its cache), `game_workers.py` (the broker's hold on the game),
@@ -39,7 +40,7 @@
 
 ## What it adds
 
-- RPCs (`rpcs.py`): `games`, `game_build_status`, `game_thumb`, `player`, `presentations`, `captures`, `capture_image`, `build`; and, the studio profile only, `game_inspect`, `game_install`, `game_update`, `game_go_back`, `game_updates`, `game_jobs` (`install_rpcs.py`), `game_delete` (`delete_rpcs.py`) and `device_install` (`device_rpcs.py`).
+- RPCs (`rpcs.py`): `games`, `game_build_status`, `game_image`, `game_thumb`, `player`, `presentations`, `captures`, `capture_image`, `build`; and, the studio profile only, `game_inspect`, `game_install`, `game_update`, `game_go_back`, `game_updates`, `game_jobs` (`install_rpcs.py`), `game_delete` (`delete_rpcs.py`) and `device_install` (`device_rpcs.py`).
 - Tools (`tools.py`): `chromatic_present_game`, `chromatic_game_info`, `chromatic_playtest` (in `playtest_tools.py`:
   binds test-plan checks to recordings and replays them through the engine), `chromatic_build_report` (in
   `report_tools.py`, held to the game's test plan and the last playtest run by `report_plan.py` and `plan_checks.py`,
@@ -57,7 +58,7 @@
 
 ## Front door
 
-`backend.library`: `Registry`, `after_build`, `publish_preview` (what a push would publish, for its approval prompt), `built_rom_sha256`, `source_digest`, `ROM_STEM`, `canonical_rom`, `plays_game_rom`, `installed_rom`, `install_record`, `is_installed`, `plays_in_shell`, `rom_only_record`, `verified`, `shell_rom`, `no_shell_rom`, `build_allowed`, `record_test_build`, `editable`, `chat_allowed` (whether a game may have a chat), `game_identity`, `game_version`, `GAME_ROMS`, `flash_rules` and `device_records` (the broker's page flash), `folder_lock`, `game_id`, `valid_id`, `cover_path`, `project_file`, `has_web_export`, `web_dir`, `web_rom`, `file_sha256`, `read_json`, `SELECTORS`, `PNG_MAGIC`, and for the factory reset `changes_paused`, `SwapError` and `UPDATE_FILES` (the update cache's files). Standard library only (the broker and the player import it).
+`backend.library`: `Registry`, `after_build`, `publish_preview` (what a push would publish, for its approval prompt), `built_rom_sha256`, `source_digest`, `ROM_STEM`, `canonical_rom`, `plays_game_rom`, `installed_rom`, `install_record`, `is_installed`, `plays_in_shell`, `rom_only_record`, `verified`, `shell_rom`, `no_shell_rom`, `build_allowed`, `record_test_build`, `editable`, `chat_allowed` (whether a game may have a chat), `game_identity`, `game_version`, `GAME_ROMS`, `flash_rules` and `device_records` (the broker's page flash), `folder_lock`, `game_id`, `valid_id`, `cover_path`, `project_file`, `has_web_export`, `web_dir`, `web_rom`, `file_sha256`, `read_json`, `SELECTORS`, `PNG_MAGIC`, and for the factory reset `changes_paused`, `SwapError`, `install_review_bytes`, `clear_install_reviews` and `UPDATE_FILES` (the update cache's files). Studio startup calls `start_install_review_cleanup`. Standard library only (the broker and the player import it).
 
 ## Tests
 
@@ -101,7 +102,10 @@ the game id used by the shelf, chat bindings, and thumbnails. The `games` RPC re
 the games, pending conversations, and chat ownership. It skips registered broker lane roots and rereads the
 snapshot after attempting to register a missing root under lock. `Registry.library_listing()` returns the games
 described through `shelf.describe` in descending `updatedAt` order and the IDs of unreadable entries.
-The emulator checks one game through `game_build_status`, including whether its project is unavailable or gone.
+Desktop reads the shelf with `games {summary: true}` and requests versioned artwork through `game_image` when a
+cartridge enters the viewport. The emulator checks only its game through `game_build_status {id, summary: true}`.
+These reads use the current file metadata to recheck the card, ROM and artwork when they change. The full calls
+still supply exact install edit information, and install changes verify the files when they run.
 That RPC reads the build files and chat link, while shelf descriptions also inspect source timestamps and card
 files. A recorded native ROM path that cannot be read does not invalidate a healthy web ROM. The shelf keeps a
 game whose web ROM cannot be read, with `web: null`, and `game_build_status` reports `UNAVAILABLE` if the export
@@ -136,8 +140,8 @@ source, and updated without being reshaped:
   working files), `captures/`, `save-states/`,
   `artifacts/`, `node_modules/`, `.hermretro/`, and anything else (`check` warns about an unknown top-level entry).
 
-`layout.ensure(root)` runs when a project is created (`Registry.observe`), whenever the shelf describes a game
-(`shelf.describe`) and after `chromatic_game_info` changes the card. It gives the game an id (32 hex digits, the same
+`layout.ensure(root)` runs when a project is created (`Registry.observe`), when a library game needs its managed
+layout (`layout.needs_migration`) and after `chromatic_game_info` changes the card. It gives the game an id (32 hex digits, the same
 on every machine, unlike the library's path id) kept in `.hermretro/identity.json` and copied into `game.json`
 (`id`), `gameVersion` (`0.0.1` for a new game until a release raises it; a valid one is kept) and `rom` in `game.json` (`game_card.set_fields`; the card's
 own `version` is its schema), writes `CHANGELOG.md` and `.gitignore`, and restores an edited id. It rewrites only a
@@ -209,6 +213,13 @@ again here: Hermes's helpers are not plugin API). The Games page reaches it thro
   is listed first (`install_git.tree`) and refused before checkout for a link, a submodule, a file over 20 MB (or left
   out by the filter), more than 5000 files or 50 MB, or two paths that are one on a Mac's disk (letter case, Unicode
   spelling); then its card is read (`NOT_INSTALLABLE` for any of these: both modes stop).
+- **A reviewed fetch** rechecks the remote tip on confirmation. A gateway can reuse the raw payload it inspected
+  for that exact transport URL, branch, subfolder and commit. It copies the archive into private staging, verifies
+  the copy's SHA-256 against its in-memory inventory and runs the usual payload checks there. A cache miss uses
+  the shallow fetch. The cache under `<hermretro home>/install-reviews/` keeps up to eight archives and 128 MiB for
+  up to ten minutes of reuse. One gateway thread removes expired archives while idle and retries filesystem failures.
+  Studio startup sweeps expired archives and interrupted writes. A copy holds a claim until staged. Delete clears
+  the game's entries, and a Games reset clears archives in the marked cache directory while preserving its other files.
 - **Install modes** (`install_check.take_payload(checkout, game, mode)`): only what the mode publishes is taken. The
   game alone (`game`): the game files and the ROM its `game.json` names, never a project file, so a broken
   `.gbsproj` cannot block it. With its source (`game+source`, one regular `.gbsproj`, else `NO_SOURCE`): the
@@ -304,15 +315,17 @@ again here: Hermes's helpers are not plugin API). The Games page reaches it thro
 
 **`update(root, workers=, choice=, source=, commit=, expect=, repair=)`** (`install_update.py`) runs in this order:
 
-1. **The baseline**, read with nothing held and writing nothing: the root, library id, game id, canonical source,
-   branch, mode, commit and the edit check with its digest.
+1. **The baseline**, read under a shared library path lock: the root, library id, game id, canonical source, branch,
+   mode, commit and the edit check with its digest. The read leaves the installed game alone. Git runs after the
+   path lock is released.
 2. **A choice**: a game edited since it was installed answers `needsChoice` at once, with `expect: {baseline,
    source, commit}`: for the shelf's Update the tip `ls-remote` resolves, for a reviewed update (the link pasted
    again) the source and commit the user read, never a fresh lookup. The choice's run installs exactly those
    (`SOURCE_MOVED` otherwise); `keep_mine` changes nothing.
-3. **Staging**: the fetch, checkout and checks, in the recorded mode (a `game+source` install whose repository
-   dropped its source is `NO_SOURCE`, and stays as it is), into a `.install-*` folder. The game is not touched.
-4. **Reserving** (below): `GAME_BUSY` changes nothing.
+3. **Staging**: the reviewed or fresh fetch and checks, in the recorded mode (a `game+source` install whose
+   repository dropped its source is `NO_SOURCE`, and stays as it is), into a `.install-*` folder. A same-source
+   install carries its prepared payload into the update and checks the tip again after taking the game id lock.
+4. **Reserving** (below): use the baseline's game id before reading the folder again. `GAME_BUSY` changes nothing.
 5. **Comparing**: the baseline read again under the reservation, and `expect`: any difference is `CHANGED` (a staged
    update cannot land on a copy whose mode, commit or source changed meanwhile, and of two updates staged together
    the second is refused); an untouched game edited meanwhile answers `needsChoice`.
@@ -338,12 +351,15 @@ fetches it again.
 
 ### The reservation
 
-`install_swap.reserve(root, workers)`: the game's id lock without waiting (another install, update, go back, publish
-or delete of it is `GAME_BUSY`), then the broker's hold (`BrokerWorkers.hold`, which starts the broker when none runs:
-`GAME_BUSY` while a conversation has the game open). A refusal changes nothing, and nothing is written for it: the id
-lock ends with its process, and a hold a stopped gateway left ends on its own (`HOLD_SECONDS`). The broker does not
+`install_swap.reserve(root, workers)`: the game's id and library path locks without waiting (another install,
+update, go back, publish or delete of it is `GAME_BUSY`), then the broker's hold (`BrokerWorkers.hold`, which starts the
+broker when none runs: `GAME_BUSY` while a conversation has the game open). A refusal leaves the game and its records
+intact. The path lock file stays in the runtime directory. The locks end with their process, and a hold a stopped
+gateway left ends on its own (`HOLD_SECONDS`). The broker does not
 stop while it holds a game (a plain shutdown is `BUSY`, retirement and the idle exit wait), and a retiring broker takes
-no new hold (`RESTARTING`). Inside the reservation the order is id lock, hold, folder lock, games lock.
+no new hold (`RESTARTING`). The order is id lock, library path lock, hold, folder lock, games lock. The path lock
+is keyed by library id and stays available while a swap moves the folder or its library entry. Update and Go back
+check that the staged game's identity and install record are still present before asking for the hold.
 
 ### Changing an installed game
 
@@ -446,7 +462,7 @@ step), `test_install_updates.py`, `test_install_git.py`, `test_install_source.py
 
 ## Captures
 
-Screenshots and videos saved from the player live in `<project>/captures/` (the demo cartridge's in `<library>/captures/demo`): `captures_dir(root, game_id)` in `backend/player/captures.py` (not in the player's front door) names the folder, and `player.list_captures(root, game_id)` (`from ..player import list_captures`) lists its media files newest first as `{id, path, kind, createdAt, file}` (`kind` from the `.json` sidecar, else `screenshot` for a PNG and `video` otherwise; `createdAt` an ISO time; there is no size field: `stat` the `path`). The `captures` RPC (`rpcs.py`) reads them through `list_captures` and answers `{path, kind, createdAt, url}` for each. Writes go through `save_capture`: the `capture_image` RPC saves a page-sent game-screen PNG there as an `annotation` capture, and the player server's `codex-captures` POST saves the player's own.
+Screenshots and videos saved from the player live in `<project>/captures/` (the demo cartridge's in `<library>/captures/demo`): `captures_dir(root, game_id)` in `backend/player/captures.py` (not in the player's front door) names the folder, and `player.list_captures(root, game_id)` (`from ..player import list_captures`) lists its media files newest first as `{id, path, kind, createdAt, file}` (`kind` from the `.json` sidecar, else `screenshot` for a PNG and `video` otherwise; `createdAt` an ISO time; there is no size field: `stat` the `path`). The `captures` RPC (`rpcs.py`) reads them through `list_captures` and answers `{path, kind, createdAt, url}` for each. The `capture_image` RPC stages an annotation PNG through `save_capture`. The player server's `codex-captures` POST streams into its own stage. Both call `publish_capture` to save the media and sidecar.
 
 ## Save states
 
@@ -466,7 +482,7 @@ What the plugin reads from a GB Studio project (the engine writes them; `backend
 
 - `<root>/project/scenes/<folder>/scene.gbsres`: one scene, a JSON object with its `name` and `id` (and `_index`, its order); its actors are `<root>/project/scenes/<folder>/actors/*.gbsres`.
 - `<root>/project/settings.gbsres`: the project's settings (JSON).
-- Captures (screenshots, recordings, the page's annotated images; the plugin writes these, not the engine): media files directly in `<root>/captures/`, listed newest first by `player.list_captures(root, game_id)` and saved by `player.save_capture` (`backend/player/captures.py`). The demo cartridge has no project, so its captures live in `<library>/captures/demo/`. Get the right `root` for any game id with `player.capture_root(game_id, host._game_root)` (None for an unknown game), as the `captures` and `capture_image` RPCs and the player server do.
+- Captures (screenshots, recordings, the page's annotated images; the plugin writes these, not the engine): media files directly in `<root>/captures/`, listed newest first by `player.list_captures(root, game_id)` and saved through the shared publisher in `backend/player/captures.py`. The demo cartridge has no project, so its captures live in `<library>/captures/demo/`. Get the right `root` for any game id with `player.capture_root(game_id, host._game_root)` (None for an unknown game), as the `captures` and `capture_image` RPCs and the player server do.
 - `<root>/project/palettes/*.gbsres` (`id`, `colors`) and the sidecars `<root>/assets/sprites/*.gbsres` and `<root>/assets/backgrounds/*.gbsres` (`id`; the image is the same name without `.gbsres`).
 
 ## Adding here

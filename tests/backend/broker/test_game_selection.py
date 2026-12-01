@@ -4,9 +4,11 @@ import os
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
+from backend import library  # noqa: E402 - the repository root goes on sys.path first
 from backend.broker.broker import Denied, Lane  # noqa: E402 - the repository root goes on sys.path first
 from backend.library import games  # noqa: E402 - the repository root goes on sys.path first
 from tests.backend.broker.bare import EngineStub, bare_broker  # noqa: E402 - the repository root goes on sys.path first
@@ -114,16 +116,13 @@ class AutoSelect(unittest.TestCase):
         self.broker.select_bound_game(lane, engine)  # already selected: nothing more
         self.assertEqual(engine.calls, [])
 
-    def test_a_failed_sync_after_a_good_select_still_records_the_game(self):
+    def test_a_confirmed_selection_records_the_game_from_the_select_result(self):
         lane = Lane((PROFILE, "st-frog"))
         engine = lane.engine = EngineStub(self.frog)
 
-        def broken(_lane):
-            raise RuntimeError("status timed out")
-
-        self.broker._sync_selection = broken
         self.broker.select_bound_game(lane, engine)
         self.assertEqual(lane.selected_root, os.path.realpath(self.frog))
+        self.assertEqual(engine.calls, [("project_select", {"projectPath": str(self.frog / "frog-post.gbsproj")})])
 
     def test_a_failed_select_is_not_retried_on_every_call(self):
         lane = Lane((PROFILE, "st-frog"))
@@ -131,12 +130,39 @@ class AutoSelect(unittest.TestCase):
 
         def refuse(tool, arguments, timeout=None):
             engine.calls.append(tool)
+            if tool == "session_status":
+                return {"structuredContent": {"selected": False}}
             return {"isError": True}
 
         engine.call_tool = refuse
         self.broker.select_bound_game(lane, engine)
         self.broker.select_bound_game(lane, engine)
-        self.assertEqual(engine.calls, ["project_select"])
+        self.assertEqual(engine.calls, ["project_select", "session_status"])
+
+    def test_bound_selection_never_sends_a_descriptor_outside_the_project(self):
+        lane = Lane((PROFILE, "st-frog"))
+        engine = lane.engine = EngineStub(self.frog)
+        outside = make_project(self.base, "Outside") / "outside.gbsproj"
+        with mock.patch.object(library, "project_file", return_value=outside):
+            with self.assertRaises(Denied) as refused:
+                self.broker.select_bound_game(lane, engine)
+        self.assertEqual(refused.exception.code, "PROJECT_RESELECT_REQUIRED")
+        self.assertEqual(engine.calls, [])
+
+    def test_bound_selection_finds_an_uppercase_descriptor(self):
+        lane = Lane((PROFILE, "st-frog"))
+        engine = lane.engine = EngineStub(self.frog)
+        descriptor = (self.frog / "frog-post.gbsproj").rename(self.frog / "Game.GBSPROJ")
+        self.broker.select_bound_game(lane, engine)
+        self.assertEqual(engine.calls, [("project_select", {"projectPath": str(descriptor)})])
+
+    def test_bound_selection_resolves_a_same_root_descriptor_alias(self):
+        lane = Lane((PROFILE, "st-frog"))
+        engine = lane.engine = EngineStub(self.frog)
+        descriptor = self.frog / "frog-post.gbsproj"
+        (self.frog / "alias.gbsproj").symlink_to(descriptor.name)
+        self.broker.select_bound_game(lane, engine)
+        self.assertEqual(engine.calls, [("project_select", {"projectPath": str(descriptor)})])
 
     def test_other_conversations_are_left_alone(self):
         lane = Lane((PROFILE, "plain-chat"))

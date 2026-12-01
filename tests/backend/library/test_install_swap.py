@@ -8,6 +8,7 @@ import json
 import os
 import sys
 import unittest
+from contextlib import ExitStack
 from pathlib import Path
 from unittest import mock
 
@@ -15,6 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 from backend.library import install_carry, install_locks, install_previous, install_swap, layout  # noqa: E402 - the repository root goes first
 from backend.library.install_swap import SwapError  # noqa: E402
+from backend.system import capture_lock, capture_staging  # noqa: E402
 from tests.backend.library.swap_fixture import FakeRegistry, SwapCase, files_everywhere, tree  # noqa: E402
 
 
@@ -44,6 +46,16 @@ class Reserving(SwapCase):
         self.assertEqual(tree(self.root), before)
         with install_swap.reserve(self.root, mock.Mock()):
             pass  # the id lock was released
+
+    def test_a_game_away_between_another_changes_renames_is_busy(self):
+        away = self.root.with_name("away")
+        self.root.rename(away)  # another update has it in its change's folder for an instant
+        workers = mock.Mock()
+        with self.assertRaises(SwapError) as busy, install_swap.reserve(self.root, workers):
+            pass
+        self.assertEqual(busy.exception.code, "GAME_BUSY")
+        workers.hold.assert_not_called()
+        self.assertFalse((self.games / install_locks.STATE / "unknown.lock").exists())
 
 
 class Replacing(SwapCase):
@@ -79,6 +91,56 @@ class Replacing(SwapCase):
         self.assertFalse((older / "marker").exists() or (older / "docs").exists())  # the user's files are in the game
         self.assertFalse((self.root / ".hermretro" / layout.SLOT_FILE).exists())
         self.assertEqual(os.listdir(self.recovered), [])
+
+    def test_update_carries_published_captures_and_cancels_only_recorded_private_copies(self):
+        folder = self.root / "captures"
+        (folder / "shot.png").write_bytes(b"published capture")
+        info = folder.stat()
+        matching_name = f"{capture_staging.COPY_STAGE_PREFIX}{info.st_dev:x}-{info.st_ino:x}-" + "a" * 32
+        user_folder = folder / matching_name
+        user_folder.mkdir(mode=0o700)
+        (user_folder / "media").write_bytes(b"the user's unrelated file")
+        self.assertFalse((self.staged / "captures").exists())
+        with (
+            capture_staging.open_directory(folder) as capture_dir,
+            capture_staging.runtime_directory() as records,
+            ExitStack() as copy,
+        ):
+            with capture_lock.capture_changes():
+                local = copy.enter_context(
+                    capture_staging.stage_directory(capture_dir, capture_staging.COPY_STAGE_PREFIX, records=records)
+                )
+                stream = copy.enter_context(capture_staging.new_file(local, "media", "wb"))
+            stream.write(b"private stage")
+            install_swap.replace(self.root, self.staged, FakeRegistry(), slot=self.slot)
+            stream.write(b"the open file can finish after unlink")
+            self.assertEqual({path.name for path in folder.iterdir()}, {matching_name, "shot.png"})
+            self.assertEqual((user_folder / "media").read_bytes(), b"the user's unrelated file")
+            self.assertEqual((folder / "shot.png").read_bytes(), b"published capture")
+
+    def test_unrelated_copy_does_not_stop_an_update_with_a_search_only_captures_folder(self):
+        folder = self.root / "captures"
+        media = folder / "shot.png"
+        media.write_bytes(b"published capture")
+        unrelated = self.games / "unrelated-captures"
+        unrelated.mkdir()
+        mode = folder.stat().st_mode & 0o777
+        with (
+            capture_staging.open_directory(unrelated) as capture_dir,
+            capture_staging.runtime_directory() as records,
+            ExitStack() as copy,
+        ):
+            with capture_lock.capture_changes():
+                copy.enter_context(
+                    capture_staging.stage_directory(capture_dir, capture_staging.COPY_STAGE_PREFIX, records=records)
+                )
+            folder.chmod(0o300)
+            try:
+                install_swap.replace(self.root, self.staged, FakeRegistry(), slot=self.slot)
+                self.assertEqual(media.read_bytes(), b"published capture")
+                self.assertEqual(len(list(unrelated.iterdir())), 1)
+            finally:
+                folder.chmod(mode)
 
     def test_a_version_that_cannot_play_is_not_kept_for_go_back(self):
         (self.root / "build" / "game.gbc").unlink()  # its ROM was deleted (Delete Game)

@@ -222,7 +222,9 @@ a tool runs it reads the session's `open_requests` and renders them as cards. A 
   game's root) show as thumbnails under the step and as a "Latest" card while it works. Sprite sheets
   show one frame (a one-row sheet plays in the Latest card, CSS steps only). An image line in a reply
   (`MEDIA:<image>`) is drawn by the page too, at the version the reply delivered. Images come from the
-  `asset` RPC, cached per game, path and version, four at a time. The Build page provides its game's project folder
+  `asset` RPC, four at a time. Completed results are cached per game, path and version, up to 200 entries and
+  32 MiB of estimated payload storage. Mounted views can keep an evicted result, and queued loads with no
+  remaining views are dropped. The Build page provides its game's project folder
   (`AssetGame` in `page/pages/build/assets/cache.js`: the game's, else the one the conversation's first step made),
   and every `asset`, `asset_info` and `asset_restore` call sends it as `root`. A file put back (the viewer's Restore,
   a build card's Undo) goes through `forgetAsset(path, answer.path)`: every picture of that file on screen loads it
@@ -268,10 +270,10 @@ a tool runs it reads the session's `open_requests` and renders them as cards. A 
     for the agent), not sent. Esc or Cancel leaves it.
   - Ask HermRetro attaches the current frame to the message box, not sent.
 - **Helpers** (approved mockups A1-A4, `chromatic-studio-mockups/subagents`). A turn's `delegate_task`
-  spawns are one group row (faces, "N helpers", "2 working · 1 finished", time) opening to a row per helper (title,
+  spawns are one group row (faces: each its provider's logo, "N helpers", "2 working · 1 finished", time) opening to a row per helper (title,
   one live line, Working / Finished / Failed / Stopped, time, a hover card); "Waiting on N helpers" with Stop
   (`subagent.interrupt`, one per helper) while the agent waits; settled groups fade. A helper opens its own chat in
-  a column beside the Build chat (no Steer). Live from the parent session's `subagent.*` events, the `subagent.list`
+  a column beside the Build chat (no Steer), its width dragged from its left edge and remembered. Live from the parent session's `subagent.*` events, the `subagent.list`
   roster when a stored spawn may still run, else from the spawn's result and the gateway's completion message
   (`display_kind: async_delegation_complete`, also `message.start`'s `display_kind`; a row without one only by
   Hermes's own completion text), which is a "Helper finished" row and never a queued user message. While the turn

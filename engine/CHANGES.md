@@ -18,7 +18,7 @@ Every change to the engine raises its version, `version` in `package.json` (2.0.
 version first. A note in this file is not a change to the engine. 2.0.0, the first version named `hermretro-engine`,
 holds every change since ModRetro's 1.0.34.
 
-## 2.0.45
+## 2.0.50
 
 - src/preview/browser-files.js (new), preview/web-preview.js, preview/web-preview-annotations.js,
   device/native-device-capture.js, entry.js, tool-domains/web.js: each engine process reads the player page's and the
@@ -26,6 +26,35 @@ holds every change since ModRetro's 1.0.34.
   updated in place under a running worker (a development checkout, an installation without a prepared copy) can no
   longer give its pages scripts its own list does not name; the capture page's scripts gain the preview's
   canonical-file checks
+
+## 2.0.49
+
+- src/tool-domains/playtest.js: emulator_clip's description says what holds for each kind of clip: both are held to
+  maxFrames; one interval, from the end of the recorded boot by default, is downsampled evenly to it when it has more
+  frames, and only montage cuts need exact endpoints, are never downsampled and are held to the 60 seconds of game
+  time (it said every clip needed exact endpoints and was held to 60 seconds)
+
+## 2.0.48
+
+- session and preview: protect live emulator, capture and browser activity when a broker evicts idle workers
+- preview: require authorized browser activity and settle idle recording views before eviction
+- preview: retire stale managed recording views after their matching terminal journal receipt
+
+## 2.0.47
+
+- device-capture/linux-helper.js: stop_recording stops only a recording; a stop that arrives after the recording ended
+  (its deadline, or an earlier stop) leaves the restarted preview running instead of disconnecting it
+
+## 2.0.46
+
+- web-annotations/view-colors.js: a device color that finishes loading while the live view is shown no longer paints
+  the page in the emulator's colors under the live device; they come back when the emulator is shown again
+
+## 2.0.45
+
+- scripts/emulator_worker.py: the worker measures checkpoint labels and outcome reasons in UTF-16 code units, as the
+  service does (it counted code points, so a character past U+FFFF counted once there and twice in the service), and
+  cuts a failure's reason to that length without splitting a character
 
 ## 2.0.44
 

@@ -30,7 +30,7 @@ export function studioTarget() {
   return routing.ambientStudio || activeProfile() === STUDIO_PROFILE ? { route: null, profile: null } : null
 }
 
-function activeProfile() {
+export function activeProfile() {
   try {
     return host.state.profile?.get?.() ?? null
   } catch {
@@ -108,7 +108,7 @@ export async function adoptStudioRoute() {
       routing.profile = STUDIO_PROFILE
       routing.studio = true
 
-      return data
+      return { data, route }
     }
   } catch {
     // created, but its backend is not up yet: asked again on the next poll

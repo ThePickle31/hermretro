@@ -14,6 +14,7 @@ import os
 import unicodedata
 from pathlib import Path
 
+from ..system import capture_staging
 from . import game_card, layout, play
 
 # Records a change never carries: each belongs to the files it was made for (the LICENSE hermretro wrote, too).
@@ -47,6 +48,8 @@ def carry(old: Path, new: Path, moved: list, kept: list) -> None:
                 if item not in _FRESH_BUILD:
                     _merge(here / item, new / name, moved, kept)
         elif layout.kind_of(old, name) == "local":
+            if name.casefold() == "captures" and _folder(here):
+                capture_staging.cancel_copies(here)
             _merge(here, new, moved, kept)
 
 

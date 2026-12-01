@@ -3,8 +3,8 @@
  * Source: page/frame/. Rebuild: node tools/bundle/bundle.mjs
  * Inlined first in the player frame page by the player backend (backend/player/); imports nothing.
  * build: esbuild 0.28.2
- * sources: sha256 6bafc257cf1e003372472a551ee8e215587e80a95a3ae89be4a11e1134f1c070
- * body: sha256 5a1208987d9d56c979e400de5bda0b341afa059edc498206a8c360527f9af86d
+ * sources: sha256 82f0b1384183613d634fe7f51bc283d2d4de4582a6678f7fae5d9e75f4073a6b
+ * body: sha256 4127156901db0b14d06d928551d740a6eb9771aafe1273f61856a378346ce628
  */
 (() => {
   // page/shared/player/protocol.js
@@ -36,6 +36,8 @@
     // { id }: answer FROM_FRAME.TAKEN with the marks and their close-ups, then leave annotate
   });
   var FROM_FRAME = Object.freeze({
+    LISTENING: "listening",
+    // ready for commands, before the game has booted
     LOG: "log",
     // { level, text }
     FOCUS: "focus",
@@ -530,24 +532,73 @@ html[data-hr-ui=inline] .codex-game-view[data-annotating=true] .cgv-status{displ
     waiting.observe(document.documentElement, { childList: true, subtree: true });
   }
 
-  // page/frame/commands.js
-  var holdGame = (held) => {
-    const { vm, Audio: sound } = (
-      /** @type {any} */
-      globalThis
-    );
-    try {
-      if (held && vm && !vm.paused) {
-        vm.paused = true;
-        window.__hrHeld = true;
-      } else if (!held && vm && window.__hrHeld) {
-        vm.paused = false;
-        window.__hrHeld = false;
-      }
-      sound?.ctx?.[held ? "suspend" : "resume"]?.();
-    } catch {
+  // page/frame/playback.js
+  var RUNTIME_READY = "hermretro-player-runtime";
+  function hold(player) {
+    if (!player.isPaused || player.isRewinding) {
+      player.windowBlur();
     }
-  };
+    let resumeOnRelease = !player.isPaused;
+    if (resumeOnRelease) {
+      player.cancelAnimationFrame();
+      player.audio.pause();
+    }
+    const resume = player.resume;
+    player.resume = () => {
+      resumeOnRelease = true;
+    };
+    return () => {
+      player.resume = resume;
+      if (resumeOnRelease) {
+        resume.call(player);
+      }
+      return resumeOnRelease;
+    };
+  }
+  function installPlaybackHold() {
+    let hostHeld = false;
+    let player = null;
+    let audioContext = null;
+    let release = null;
+    let suspendedBeforeInput = false;
+    const sync = () => {
+      if (!hostHeld && !document.hidden) {
+        const resumed = release?.();
+        release = null;
+        if (resumed && suspendedBeforeInput && !player.audio.started) {
+          void audioContext.resume().catch(() => {
+          });
+        }
+        suspendedBeforeInput = false;
+      } else if (player && !release) {
+        release = hold(player);
+        if (!player.audio.started && audioContext?.state === "running") {
+          suspendedBeforeInput = true;
+          void audioContext.suspend().catch(() => {
+          });
+        }
+      }
+    };
+    addEventListener(RUNTIME_READY, ({ detail }) => {
+      const { Emulator, currentPlayer, context } = detail;
+      const start = Emulator.start;
+      Emulator.start = function(...args) {
+        const result = start.apply(this, args);
+        release = null;
+        player = currentPlayer();
+        audioContext = context;
+        sync();
+        return result;
+      };
+    }, { once: true });
+    document.addEventListener("visibilitychange", sync);
+    return (held) => {
+      hostHeld = held;
+      sync();
+    };
+  }
+
+  // page/frame/commands.js
   var setTheme = (css) => {
     let style = document.getElementById("hermes-theme");
     if (!style) {
@@ -558,6 +609,7 @@ html[data-hr-ui=inline] .codex-game-view[data-annotating=true] .cgv-status{displ
     style.textContent = typeof css === "string" ? css : "";
   };
   function listenForCommands(annotate) {
+    const holdGame = installPlaybackHold();
     const handlers = {
       // Dispatched on the body: the player's handlers call target.closest and ignore keys aimed at its
       // own buttons, and the event still bubbles up to window where the game reads it.
@@ -583,6 +635,7 @@ html[data-hr-ui=inline] .codex-game-view[data-annotating=true] .cgv-status{displ
     });
     addEventListener("focus", () => post({ cs: FROM_FRAME.FOCUS, value: true }));
     addEventListener("blur", () => post({ cs: FROM_FRAME.FOCUS, value: false }));
+    post({ cs: FROM_FRAME.LISTENING });
   }
 
   // page/frame/sandbox.js

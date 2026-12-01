@@ -3,7 +3,7 @@
 // follows them, as the service read them when it was made. tests/repo/test_engine_served_files.py checks the lists and
 // the template; this checks the page itself.
 import assert from "node:assert/strict";
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { cp, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -13,6 +13,7 @@ import { fileURLToPath } from "node:url";
 import * as acorn from "acorn";
 
 import { WebPreviewService } from "../../engine/src/preview/web-preview.js";
+import { PreviewRecordingBroker } from "../../engine/src/preview/web-preview-recording.js";
 import { copyStarter } from "./support.mjs";
 
 const REPO = new URL("../../", import.meta.url);
@@ -79,6 +80,112 @@ test("the assembled page's scripts, and every module they import, are served", a
     if (module) queue.push(...imports(source).map((request) => ({ url: new URL(request, url).href, module: true })));
   }
   assert.ok(seen.size > scripts.length, "the annotation module's imports were followed");
+  assert.equal(await service.stopIfIdle(), false, "recent browser activity protects the listener");
+  assert.equal(service.status().listening, true);
+});
+
+test("idle close protects live work and discards only settled stale recording views", async (t) => {
+  const project = await copyStarter(t);
+  const folder = await webExport(t);
+  const rom = await readFile(path.join(folder, ROM));
+  const assetsRoot = new URL("engine/src/web-annotations/", REPO).pathname;
+  const service = new WebPreviewService({ assetsRoot });
+  t.after(() => service.stop());
+  await service.start(folder);
+  assert.equal(await service.stopIfIdle(), false, "a preview without view tracking has unknown liveness");
+  const projectRoot = await realpath(path.dirname(project));
+  const annotations = {
+    assetsRoot,
+    deviceAssetsRoot: new URL("player/skins/", REPO).pathname,
+    romPath: ROM,
+    romSha256: createHash("sha256").update(rom).digest("hex"),
+    romSizeBytes: rom.length,
+    sourceRevision: "a".repeat(64),
+    projectRoot,
+  };
+  let preview = await service.start(folder, annotations);
+  assert.equal(await service.stopIfIdle(() => true), false, "a worker with active native work is protected");
+
+  const denied = await fetch(preview.url, { headers: { origin: "http://127.0.0.1:1" } });
+  assert.equal(denied.status, 403);
+  await denied.text();
+  assert.equal(await service.stopIfIdle(), true, "a rejected browser request does not protect the listener");
+  preview = await service.start(folder, annotations);
+
+  const { identity } = await service.control({ action: "status", projectRoot });
+  const viewId = randomUUID();
+  const now = Date.now;
+  const monotonicNow = performance.now.bind(performance);
+  let elapsed = 0;
+  t.mock.method(Date, "now", () => now() + elapsed);
+  t.mock.method(performance, "now", () => monotonicNow() + elapsed);
+  const poll = async (recordingStatus) => {
+    const response = await fetch(new URL("codex-player-control", preview.url), {
+      method: "POST",
+      headers: {
+        origin: new URL(preview.url).origin,
+        "content-type": "application/json",
+        "x-codex-preview-state": "1",
+      },
+      body: JSON.stringify({
+        ...identity,
+        viewId,
+        frame: 0,
+        paused: false,
+        recordingStatus: { generation: 1, available: true, visible: true, ...recordingStatus },
+      }),
+    });
+    assert.equal(response.status, 200);
+    await response.json();
+  };
+
+  await poll({ owner: "human", phase: "recording", pending: false });
+  elapsed += 121_000;
+  assert.equal(await service.stopIfIdle(), false, "an unconfirmed human recording must keep the preview open");
+  assert.equal(service.status().closureState, "open");
+
+  await poll({ owner: null, phase: "idle", pending: false });
+  assert.equal(await service.stopIfIdle(), false, "a recently polling view must keep the preview open");
+  elapsed += 121_000;
+  assert.equal(await service.stopIfIdle(), true, "a stale settled view cannot acknowledge closure");
+  assert.equal(service.status(), null);
+});
+
+test("a stale managed recording view needs its own terminal journal receipt", async (t) => {
+  const project = await copyStarter(t);
+  const recording = new PreviewRecordingBroker(await realpath(path.dirname(project)));
+  t.after(() => recording.dispose());
+  const viewId = randomUUID();
+  const idle = { generation: 1, available: true, visible: true, owner: null, phase: "idle", pending: false };
+  recording.poll(viewId, idle);
+  const job = await recording.start(
+    {
+      listenerId: "a".repeat(32),
+      viewId,
+      romSha256: "b".repeat(64),
+      runtimeSha256: "c".repeat(64),
+      sourceRevision: "d".repeat(64),
+      recordingGeneration: idle.generation,
+    },
+    1000,
+  );
+  assert.equal(recording.poll(viewId, idle).start.id, job.id);
+  const terminal = {
+    ...idle,
+    owner: "mcp",
+    phase: "failed",
+    recordingId: job.id,
+    stopped: true,
+    released: true,
+  };
+  recording.poll(viewId, terminal);
+  assert.equal(recording.forgetIdleViews(), false, "the browser status alone cannot settle the recording");
+  assert.equal((await recording.read(job.id)).phase, "failed");
+  const otherView = randomUUID();
+  recording.poll(otherView, terminal);
+  assert.equal(recording.forgetIdleViews(), false, "the receipt applies only to its own view");
+  recording.poll(otherView, idle);
+  assert.equal(recording.forgetIdleViews(), true);
 });
 
 test("the page serves the player's scripts as the service read them when it was made", async (t) => {

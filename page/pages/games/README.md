@@ -2,16 +2,17 @@
 
 **Shows:** the games from the `games` RPC in two sections (`games-page.js`), each a plain heading over a shelf:
 **My games** (`section` `mine`: the user's own, a remix too, then the Blank cartridge) and **Downloaded** (`section`
-`downloaded`, below), one card each with its split action and menu (`game-card.js`; the cartridge itself is
-`cartridge.js`, exported for Build's New Game shelf), the games folder, and the hardware chip. `model.js` is the library
-model.
-The cards read these fields of each game as the `games` RPC returns it (every field: [.agents/skills/hermretro-dev-architecture/references/contract.md, "The game object"](../../../.agents/skills/hermretro-dev-architecture/references/contract.md#the-game-object)):
-`id`, `title`, `displayTitle`, `state` (the status and the split action; `romChanged`: a game without its source whose checked ROM changed, Play disabled), `error`, `thumb` (the label art),
-`cover` (whether `thumb` is the cover art), `card` (`tagline`, `description`, `genres`, `complete`), `layout`
+`downloaded`, below), one card each with its split action and menu (`game-card.js`), the games folder, and the hardware chip.
+`model.js` supplies the library labels.
+The cards read these fields from `games {summary: true}` (every field: [.agents/skills/hermretro-dev-architecture/references/contract.md, "The game object"](../../../.agents/skills/hermretro-dev-architecture/references/contract.md#the-game-object)):
+`id`, `title`, `displayTitle`, `state` (the status and the split action; `romChanged`: a game without its source whose checked ROM changed, Play disabled), `error`,
+`imageVersion`, `card` (`tagline`, `description`, `genres`, `complete`), `layout`
 (a problem or warning shows the Layout tag, titled with each finding's message), `rom`,
-`webExport`, `install` (`update`, `previous` and `repair` a downloaded game's menu rows), `job` (a change running on it), `section`, `source` (false: a game without its source, with no chat: no Open its chat, cover art, Build or Fix in chat; `chatless`, `#app/chat-insert.js`), `flash` (why Install on Chromatic is disabled), `deviceOp` (its newest write to a Chromatic), `chat` and `projectRoot`. A game whose `thumb` is the title screen (`cover` false) gets the
-"No cover" tag (`.nocover`, in `cartridge.js`, styled in `games.css.js`); the same `Cartridge` draws Build's New
-Game shelf, so a change to it shows on both pages.
+`webExport`, `install` (`update`, `previous` and `repair` a downloaded game's menu rows), `job` (a change running on it), `section`, `source` (false: a game without its source, with no chat: no Open its chat, cover art, Build or Fix in chat; `chatless`, `#app/chat-insert.js`), `flash` (why Install on Chromatic is disabled), `deviceOp` (its newest write to a Chromatic), `chat` and `projectRoot`.
+When a cartridge enters the viewport, `useVisibleGameImage` resolves its `imageVersion` through `game_image`. Older
+gateways supply the inline `thumb` and `cover` fields. `CartridgeButton` in `cartridge.js` draws the artwork and adds
+the "No cover" tag (`.nocover`, styled in `games.css.js`) for an image that shows the title screen. Build's New Game
+shelf uses the same button through `Cartridge`.
 
 **Downloaded** (`install/`): installing and updating games from a link, below My games. `install/downloaded.js` is the
 section (its heading and the link field, always shown; the review card; the downloaded games' cards and a card for each

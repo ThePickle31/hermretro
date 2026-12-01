@@ -31494,6 +31494,9 @@ var ChromaticService = class {
       throw error2;
     }
   }
+  get busy() {
+    return this.#active !== void 0;
+  }
   status() {
     const { platform, arch, backend, pluginPlatformSupport, drivers, runtimePrerequisites } = hostSupport(
       this.#options
@@ -44226,7 +44229,19 @@ function registerChromaticTools(server, context) {
 
 // src/tool-domains/session.js
 function registerSessionTools(server, context) {
-  const { session, emulator, safely, ready, selectedProject, selectProject, createProject, runRead } = context;
+  const {
+    session,
+    emulator,
+    webPreview,
+    deviceCapture,
+    chromatic,
+    safely,
+    ready,
+    selectedProject,
+    selectProject,
+    createProject,
+    runRead
+  } = context;
   server.registerTool(
     "session_status",
     {
@@ -44247,6 +44262,9 @@ function registerSessionTools(server, context) {
         ...session.workspaceRoot === void 0 ? {} : { workspaceRoot: session.workspaceRoot },
         selectionGeneration: session.selectionGeneration,
         emulatorActive: emulator.active,
+        webPreviewActive: webPreview.status() !== null,
+        deviceCaptureActive: deviceCapture.busy,
+        deviceOperationActive: chromatic.busy,
         ...includeIndexStats === true ? { indexStats: session.indexStats() } : {}
       };
     })
@@ -47827,8 +47845,10 @@ var webPreviewInput = webBuildInput.extend({
 function registerWebTools(server, context) {
   const {
     session,
+    emulator,
     webPreview,
     deviceCapture,
+    chromatic,
     configuredToolchain,
     toolResult,
     errorResult,
@@ -48070,7 +48090,12 @@ function registerWebTools(server, context) {
       inputSchema: emptyInput,
       annotations: closeSession
     },
-    async () => safely(async () => {
+    async (_input, extra) => safely(async () => {
+      if (extra._meta?.["hermretro/idle-only"] === true) {
+        return {
+          idleClosed: await webPreview.stopIfIdle(() => emulator.active || deviceCapture.busy || chromatic.busy)
+        };
+      }
       try {
         return await webPreview.stop();
       } catch (error2) {
@@ -49086,7 +49111,7 @@ function registerPlaytestTools(server, context) {
     "emulator_clip",
     {
       title: "Extract a supporting playtest clip",
-      description: `Extract a GIF from genuine retained recorded frames without reopening or advancing a ROM. Restore maintenance-archived recordings first with emulator_recording. Requires exact retained endpoints, at most ${MAX_EMULATOR_CLIP_FRAMES} selected frame occurrences and ${MAX_EMULATOR_MONTAGE_SECONDS} seconds of native game time. Sparse samples are held, never interpolated; output never overwrites files. Returns source/output timing, gaps and digest.`,
+      description: `Extract a GIF from genuine retained recorded frames without reopening or advancing a ROM. Restore maintenance-archived recordings first with emulator_recording. Both forms select at most maxFrames frame occurrences (${MAX_EMULATOR_CLIP_FRAMES} by default and at most). One interval (startFrame/endFrame; by default from the end of the recorded boot, or the last retained frame if earlier, to the last retained frame; pass an earlier startFrame for boot samples) is evenly downsampled to maxFrames when longer; montage cuts require exact retained endpoints, are never downsampled, and a montage over maxFrames occurrences or ${MAX_EMULATOR_MONTAGE_SECONDS} seconds of total native game time is refused. Sparse samples are held, never interpolated; output never overwrites files. Returns source/output timing, gaps and digest.`,
       inputSchema: external_exports.object({
         outputPath: boundedPath.describe(
           "New .gif path inside the recording directory or the authorized artifacts directory."
@@ -50871,6 +50896,8 @@ var RecordingJournal = class {
 
 // src/preview/web-preview-recording.js
 var errorText = (error2) => (error2 instanceof Error ? error2.message : String(error2)).slice(0, 512);
+var idleView = (status) => status.owner === null && status.phase === "idle" && !status.pending && !status.recordingId && !status.closeEpoch;
+var settledView = ({ status, settled }) => settled !== void 0 && status.owner === "mcp" && status.recordingId === settled.id && status.generation === settled.generation && status.phase === settled.phase && status.stopped && status.released && !status.pending && !status.closeEpoch;
 var PreviewRecordingBroker = class {
   now;
   cartridgeType;
@@ -50916,6 +50943,12 @@ var PreviewRecordingBroker = class {
   }
   get active() {
     return this.busy || !!this.closeState;
+  }
+  forgetIdleViews() {
+    if (this.active || [...this.views.values()].some((view) => !idleView(view.status) && !settledView(view)))
+      return false;
+    this.views.clear();
+    return true;
   }
   state() {
     this.tick();
@@ -51065,7 +51098,7 @@ var PreviewRecordingBroker = class {
     if (value === void 0) return void 0;
     const status = parseRecordingState(value), now = this.mono();
     const retired = this.retired.get(viewId);
-    const idle = status.owner === null && status.phase === "idle" && !status.pending && !status.recordingId && !status.closeEpoch;
+    const idle = idleView(status);
     if (retired) {
       if (status.retireId === retired && idle) return { retired };
       throw new Error("This recording view has retired; stale activity is not accepted.");
@@ -51173,7 +51206,10 @@ var PreviewRecordingBroker = class {
     try {
       await this.persist();
       if (this.journalFailed || this.job?.phase === "unknown") throw new Error("Recording journal remains UNKNOWN.");
-      await this.journal.release(this.job.id);
+      const { id: id3, phase, binding } = this.job;
+      await this.journal.release(id3);
+      const view = this.views.get(binding.viewId);
+      if (view) view.settled = { id: id3, phase, generation: binding.recordingGeneration };
       this.completed = true;
     } catch (error2) {
       if (this.job) {
@@ -54257,6 +54293,13 @@ async function serveAsset(request, response, active) {
     reject(response, 403, "Forbidden");
     return;
   }
+  if (active.idleClosing) {
+    reject(response, 503, "The preview is closing");
+    return;
+  }
+  active.lastBrowserRequest = performance.now();
+  active.requests++;
+  response.once("close", () => active.requests--);
   const foldedRelative = relative6.toLowerCase();
   if (foldedRelative === DEVICE_VIEW_MOUNT || foldedRelative.startsWith(`${DEVICE_VIEW_MOUNT}${path76.sep}`)) {
     const projectRoot = active.annotations?.projectRoot;
@@ -54650,6 +54693,7 @@ var WebPreviewService = class {
         capability,
         status,
         platform: this.#platform,
+        requests: 0,
         stateWrites: /* @__PURE__ */ new Set(),
         acceptingStateRequests: true,
         flash: this.#flash,
@@ -54707,6 +54751,24 @@ var WebPreviewService = class {
     return this.#serialize(async () => {
       const previous = await pending;
       return this.#active ? this.#stopActive() : previous ?? this.#stopActive();
+    });
+  }
+  async stopIfIdle(workerBusy = () => false) {
+    return this.#serialize(async () => {
+      if (workerBusy()) return false;
+      const active = this.#active;
+      if (!active) return true;
+      const players = active.annotations?.players;
+      if (!players || !active.acceptingStateRequests || active.status.closureState !== "open" || active.requests || active.lastBrowserRequest !== void 0 && performance.now() - active.lastBrowserRequest < 12e4 || active.stateWrites.size || active.captureUpload || players.status().length || players.input.blocking)
+        return false;
+      if (players.recording && !players.recording.forgetIdleViews()) return false;
+      active.idleClosing = true;
+      try {
+        const result = await this.#stopActive();
+        return result.closed === true;
+      } finally {
+        active.idleClosing = false;
+      }
     });
   }
   async #serialize(operation) {
@@ -57418,8 +57480,12 @@ var LinuxNativeHelper = class _LinuxNativeHelper {
       }
       return this.status();
     }
-    if (action === "stop_recording" || action === "disconnect") {
-      if (this.producer) await this.finishProducer(this.producer, action === "disconnect" ? "disconnect" : "stop");
+    if (action === "stop_recording") {
+      if (this.producer?.recording) await this.finishProducer(this.producer, "stop");
+      return this.status();
+    }
+    if (action === "disconnect") {
+      if (this.producer) await this.finishProducer(this.producer, "disconnect");
       return this.status();
     }
     throw new Error("Unknown Linux capture action.");

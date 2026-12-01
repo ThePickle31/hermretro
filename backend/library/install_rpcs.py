@@ -12,6 +12,8 @@ elsewhere), so a job, its history and its chat all live in that profile, and nev
 
 from __future__ import annotations
 
+from pathlib import Path
+
 from ..hermes import host
 from ..system import paths
 from . import (
@@ -28,6 +30,7 @@ from . import (
 from .games import valid_id
 from .install_conflict import Conflict
 from .install_git import is_commit
+from .install_locks import root_lock
 from .installs import InstallError
 from .studio_rpcs import answered, bad, broadcast, game_param, game_root, request_id, started
 
@@ -85,10 +88,10 @@ def rpc_game_install(params: dict) -> dict:
         if holder is None:
             return installs.install(source, commit, mode=mode, identity=identity, conflict=conflict, **options)
         return installs.update(
-            game_root(holder), source=source, commit=commit, mode=mode, choice=choice, expect=expect, **options
+            _update_root(holder), source=source, commit=commit, mode=mode, choice=choice, expect=expect, **options
         )
 
-    return started(request, intent, run, (lambda: game_root(holder)) if holder is not None else None)
+    return started(request, intent, run, (lambda: _update_root(holder)) if holder is not None else None)
 
 
 @answered
@@ -100,7 +103,7 @@ def rpc_game_update(params: dict) -> dict:
 
     def run(job):
         return installs.update(
-            game_root(game),
+            _update_root(game),
             choice=choice,
             expect=expect,
             repair=repair,
@@ -109,7 +112,18 @@ def rpc_game_update(params: dict) -> dict:
             step=job.step,
         )
 
-    return started(request, intent, run, lambda: game_root(game))
+    return started(request, intent, run, lambda: _update_root(game))
+
+
+def _update_root(game: str) -> Path:
+    """A swap can temporarily hide the folder or, for Keep both, the registry entry."""
+    try:
+        return game_root(game)
+    except InstallError as error:
+        if error.code != "NO_GAME":
+            raise
+    with install_steps.entered(root_lock(game, shared=True, create=False)):
+        return game_root(game)
 
 
 @answered

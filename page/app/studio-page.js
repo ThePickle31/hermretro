@@ -16,8 +16,9 @@ import {
   useValue
 } from '#sdk'
 import { ART_DATA } from '#shared/art/index.js'
-import { callStudio, readGamesShelf, studioError, useBackend } from './backend.js'
+import { callStudio, doctorQueryOptions, DOCTOR_QUERY, readGamesShelf, STATUS_QUERY, studioError, useBackend } from './backend.js'
 import { lendGo } from './chat-insert.js'
+import { useGameImage } from './game-image.js'
 import { DEMO_GAME, DEMO_ID, ID } from './ids.js'
 import { forgetRoute, routing } from './routing.js'
 import { RPC_PLAYER } from './rpc.js'
@@ -294,10 +295,16 @@ export function StudioPage({ ctx }) {
   useEffect(() => lendGo((id, selection) => goRef.current(id, selection)), [])
   useRemovedGames()
 
-  const refresh = () => {
+  const refresh = async () => {
     routing.scannedAt = 0 // look through the profiles again
     forgetRoute() // and forget a profile that may have been removed or stopped
-    void queryClient.invalidateQueries({ queryKey: [ID] })
+    const backendQuery = query => [STATUS_QUERY[1], DOCTOR_QUERY[1]].includes(query.queryKey[1])
+    await queryClient.invalidateQueries({ queryKey: [ID], predicate: backendQuery, refetchType: 'none' })
+    const refreshed = await status.refetch?.()
+    if (refreshed?.isSuccess && refreshed.data?.ok && refreshed.data.doctorTarget) {
+      void queryClient.prefetchQuery(doctorQueryOptions(refreshed.data))
+    }
+    void queryClient.invalidateQueries({ queryKey: [ID], predicate: query => !backendQuery(query) })
   }
 
   const pick = id => setPinned(id === autoId ? null : id)
@@ -311,16 +318,6 @@ export function StudioPage({ ctx }) {
   const onEmulator = page === 'emulator'
   const liveOwner = useValue(LIVE_PLAYER)
   const pageLive = liveOwner === 'page'
-  const games = useQuery({
-    queryKey: [ID, 'games', viaProfile],
-    queryFn: readGamesShelf,
-    enabled: running,
-    refetchInterval: 30_000,
-    staleTime: 2_000,
-    retry: false
-  })
-  const gameList = Array.isArray(games.data?.games) ? games.data.games : []
-  const libraryError = games.isError ? studioError(games.error, 'list your games') : null
   const [emu, setEmu] = useState(() => ({ id: pickedGame(ctx), reload: 0 }))
   const [emuOpened, setEmuOpened] = useState(false)
   const [dismissed, setDismissed] = useState(null)
@@ -331,19 +328,34 @@ export function StudioPage({ ctx }) {
     queryFn: () => readGameBuildStatus(callStudio, emu.id),
     enabled: checkPicked,
     refetchInterval: checkPicked && onEmulator && pageLive ? 5_000 : false,
+    refetchOnWindowFocus: onEmulator && pageLive,
     retry: false
   })
+  const current = buildStatus.data?.game
+  const targetedImage = Boolean(current && 'imageVersion' in current)
+  const legacyStatus = buildStatusUnsupported(buildStatus.error)
+  const legacyAnswer = (current && !targetedImage) || (buildStatus.data?.code === 'NO_GAME' && !buildStatus.data.summary)
+  const usingShelf = page === 'games' || page === 'build' || (onEmulator && (legacyStatus || legacyAnswer))
+  const games = useQuery({
+    queryKey: [ID, 'games', viaProfile],
+    queryFn: readGamesShelf,
+    enabled: running && Boolean(usingShelf),
+    refetchInterval: usingShelf ? 30_000 : false,
+    refetchOnWindowFocus: usingShelf,
+    staleTime: 2_000,
+    retry: false
+  })
+  const gameList = Array.isArray(games.data?.games) ? games.data.games : []
+  const libraryError = games.isError ? studioError(games.error, 'list your games') : null
   const demo = { ...DEMO_GAME, ...(games.data?.demo && typeof games.data.demo === 'object' ? games.data.demo : {}), id: DEMO_ID }
   // The page plays the game picked on the Games page, or the demo when there is no pick.
-  const libraryKnown = Boolean(games.data) || games.isError
   const picked = gameList.find(item => item.id === emu.id)
   const unavailable = Array.isArray(games.data?.unavailable) && games.data.unavailable.includes(emu.id)
-  // The shelf can seed the pick from the broker after the status lookup has already answered NO_GAME.
   const shelfSettled = games.data?.ok === true && !games.isFetching && !games.isError
-  const removed = checkPicked && shelfSettled && !picked && !unavailable
-    && buildStatus.data?.code === 'NO_GAME' && !buildStatus.isFetching && !buildStatus.isError
-  const current = buildStatus.data?.game
-  const game = removed || emu.id === DEMO_ID || (!emu.id && libraryKnown)
+  // A summary status checks for broker registration and game jobs itself. Older gateways need the shelf's answer.
+  const missing = buildStatus.data?.code === 'NO_GAME' && !buildStatus.isFetching && !buildStatus.isError
+  const removed = checkPicked && missing && (buildStatus.data.summary === true || (shelfSettled && !picked && !unavailable))
+  const game = removed || emu.id === DEMO_ID || !emu.id
     ? demo
     : current ? { ...picked, ...current } : picked ?? null
   const gameError = game ? null : buildStatus.isError ? studioError(buildStatus.error, 'read the game build') : libraryError
@@ -391,15 +403,24 @@ export function StudioPage({ ctx }) {
   const frameRef = useRef(null)
   const stageRef = useRef(null)
   const loadedSha = player.data?.url ? (player.data.romSha256 ?? null) : null
-  const shelfBuild = buildStatusUnsupported(buildStatus.error) && !games.isError && games.data?.ok === true ? picked : null
+  const shelfBuild = legacyStatus && !games.isError && games.data?.ok === true ? picked : null
   const currentSha = playableSha(buildStatus.isError ? shelfBuild : current)
   const rebuilt = Boolean(pageLive && loadedSha && currentSha && loadedSha !== currentSha && dismissed !== currentSha)
 
-  const bridge = usePlayerBridge({ ctx, frameRef, onAnnotate: data => annotateGame(ctx, game, data), visible: onEmulator && running && pageLive })
+  const showPlayerStage = running && !onboardScreen && (emuOpened || onEmulator)
+  const playerVisible = showPlayerStage && pageLive && onEmulator
+  const frameKey = showPlayerStage && pageLive && game && player.data?.url && !player.isError && !player.data.error
+    ? `${game.id}:${emu.reload}:${player.data.url}`
+    : null
+  const bridge = usePlayerBridge({ ctx, frameKey, frameRef, onAnnotate: data => annotateGame(ctx, game, data), visible: playerVisible })
   const ask = () => askAboutGame(ctx, game, bridge.snap)
 
-  const thumbnailGame = shelfSettled && pageLive && !unavailable && picked && !picked.thumb && picked.id === game?.id ? picked.id : null
-  const onFrameLoad = useTitleScreen(ctx, frameRef, thumbnailGame, bridge.snap)
+  const legacyArtwork = (legacyStatus || legacyAnswer) && shelfSettled && !unavailable ? picked : null
+  const artwork = targetedImage && !legacyStatus ? (buildStatus.isError ? null : current) : legacyArtwork
+  const image = useGameImage(artwork, onEmulator && pageLive)
+  const thumbnailGame = onEmulator && pageLive && artwork?.id === game?.id && image && !image.thumb ? artwork?.id : null
+  const playing = playerVisible && bridge.frame.ready && !bridge.frame.paused
+  const onFrameLoad = useTitleScreen({ ctx, frameKey, frameRef, gameId: thumbnailGame, playing, snap: bridge.snap })
 
   const play = id => {
     setEmu(current => ({ id, reload: current.reload }))
@@ -495,9 +516,9 @@ export function StudioPage({ ctx }) {
   // The player stays mounted (hidden and paused) while another page is shown, so the game is not reloaded.
   // Beside the chat instead: the Emulator page says so; other pages drop the hidden frame.
   const stage =
-    running && !onboardScreen && (emuOpened || onEmulator)
+    showPlayerStage
       ? pageLive
-        ? jsx(PlayerStage, { ctx, frameKey: `${game?.id ?? 'none'}:${emu.reload}`, frameRef, game, gameError, onLoad: onFrameLoad, player, stageRef, visible: onEmulator }, 'player')
+        ? jsx(PlayerStage, { ctx, frameKey, frameRef, game, gameError, onLoad: onFrameLoad, player, stageRef, visible: playerVisible }, 'player')
         : onEmulator
           ? jsx(PlayerAway, { onBring: () => claimLive('page'), where: 'Playing beside the chat' }, 'player')
           : null

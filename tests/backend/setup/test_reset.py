@@ -1,5 +1,6 @@
 """The factory reset's backend half: each part deletes only what it names, and the RPC stops the broker first."""
 
+import errno
 import json
 import os
 import sqlite3
@@ -142,6 +143,17 @@ class Reset(unittest.TestCase):
             reset.clear("games", self.data, [])
         self.assertEqual(sorted(p.name for p in library.iterdir()), ["notes.txt"])
 
+    def test_a_configured_folder_at_the_review_cache_path_keeps_its_files(self):
+        shared = paths.install_review_dir()
+        shared.mkdir(mode=0o700)
+        note = write(shared / "notes.txt")
+        lookalike = write(shared / ("0" * 32 + "-" + "1" * 32 + ".zip"))
+        for name in ("HERMRETRO_GAMES_DIR", "HERMRETRO_LIBRARY_DIR"):
+            with self.subTest(name), mock.patch.dict(os.environ, {name: str(shared)}):
+                result = reset.clear("games", self.data, [])
+                self.assertTrue(result["ok"], result)
+                self.assertEqual(set(shared.iterdir()), {note, lookalike})
+
     def test_a_game_folder_a_link_now_stands_in_for_is_never_followed(self):
         target = self.places.base / "precious"
         write(target / "captures" / "keep.png", 3)
@@ -173,6 +185,32 @@ class Reset(unittest.TestCase):
         self.assertTrue((self.elsewhere / "captures" / "clip.webm").is_file())
         self.assertTrue((self.run_dir / "broker.token").is_file())
         self.assertTrue((self.frog / "frog.gbsproj").is_file())
+
+    def test_copy_cleanup_failure_reports_the_partial_logs_reset(self):
+        recording = write(self.places.home / "library" / CAPTURES_DEMO, 4)
+        destination = recording.parent
+        expected = reset.plan(self.data)["parts"]["logs"]["bytes"] - recording.stat().st_size
+        remove = reset._remove
+
+        def cancel(place, **options):
+            if place == destination:
+                raise OSError(errno.EROFS, "Read-only filesystem")
+
+        def remove_writable(place):
+            if place != destination:
+                remove(place)
+
+        with (
+            mock.patch.object(reset, "cancel_copies", side_effect=cancel),
+            mock.patch.object(reset, "_remove", side_effect=remove_writable),
+        ):
+            answer = reset.clear("logs", self.data, [])
+        self.assertEqual(
+            (answer["code"], answer["partly"], answer["removed_bytes"]), ("PARTLY_REMOVED", True, expected)
+        )
+        self.assertTrue(recording.is_file())
+        self.assertFalse((self.run_dir / "trace.jsonl").exists())
+        self.assertFalse((self.frog / "captures").exists())
 
     def _chats(self, rows):
         self.studio.mkdir()
@@ -318,6 +356,15 @@ class Reset(unittest.TestCase):
         reset.clear("logs", self.data, [])
         self.assertFalse((library / CAPTURES_DEMO).exists())
         self.assertTrue((library / "captures" / "mine.txt").is_file())
+
+    def test_logs_leave_demo_captures_when_the_configured_path_is_unreachable(self):
+        owned = write(self.places.home / "library" / CAPTURES_DEMO, 4)
+        configured = self.places.home / "absent" / ".." / "library"
+        self.assertFalse(configured.exists())
+        with mock.patch.dict(os.environ, {"HERMRETRO_LIBRARY_DIR": str(configured)}):
+            answer = reset.clear("logs", self.data, [])
+        self.assertTrue(answer["ok"], answer)
+        self.assertTrue(owned.is_file())
 
     def test_a_linked_games_list_never_says_what_to_delete(self):
         library = self.places.home / "library"

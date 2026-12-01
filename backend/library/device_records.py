@@ -32,6 +32,7 @@ from datetime import datetime
 from pathlib import Path
 
 from ..system.paths import write_json_atomic
+from . import shelf_reads
 
 PAGE_FILE = "page-flash.json"
 RECEIPTS_FILE = "flashes.json"
@@ -49,7 +50,7 @@ def operation_id(request_id: str) -> str:
 
 def _read(path: Path) -> dict:
     try:
-        data = json.loads(Path(path).read_text(encoding="utf-8"))
+        data = json.loads(shelf_reads.read_text(Path(path)))
     except (OSError, ValueError):
         return {}
     return data if isinstance(data, dict) else {}

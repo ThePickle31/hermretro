@@ -333,12 +333,12 @@ class Retirement(unittest.TestCase):
         broker = self.broker()
         worker = Worker(previews=[IN_USE, IN_USE])
         lane = with_worker(broker, CHAT, worker)
-        lane.preview_url, lane.live_surface = "http://127.0.0.1:1/", True
+        lane.preview_url = "http://127.0.0.1:1/"
         with self.assertRaises(Denied):
             broker.retire()
         self.assertTrue(stopped(broker))
         self.assertEqual(worker.asked, ["web_preview_close"] * 3)
-        self.assertEqual((lane.preview_url, lane.live_surface), (None, False))
+        self.assertIsNone(lane.preview_url)
         self.assertEqual([e["event"] for e in broker.events].count("preview_in_use"), 1)
 
     def test_a_hung_worker_does_not_hold_it_for_ever(self):
@@ -399,7 +399,7 @@ class Recordings(unittest.TestCase):
         lane.note_surface("web_preview", {"action": "start_recording"})  # the engine's default length
         self.assertGreaterEqual(lane.recording_until, before + 180 + 30)
         lane.note_surface("web_preview_close", {})
-        self.assertEqual((lane.recording_until, lane.live_surface), (0.0, False))
+        self.assertEqual(lane.recording_until, 0.0)
 
 
 class UnconfirmedEngineWork(unittest.TestCase):
@@ -426,6 +426,18 @@ class UnconfirmedEngineWork(unittest.TestCase):
         with self.assertRaises(EngineError):
             engine.request("tools/call", {}, timeout=0.05)
         engine._proc.poll.return_value = 0
+        self.assertFalse(engine.unconfirmed())
+
+    def test_an_answer_already_claimed_by_the_reader_cannot_leave_an_unanswered_id(self):
+        engine = self.engine()
+        engine._proc.stdout = [json.dumps({"jsonrpc": "2.0", "id": 1, "result": {}}) + "\n"]
+
+        def waiter_timed_out(*args):
+            engine._read_stdout()
+            raise queue.Empty
+
+        with mock.patch.object(engine, "_wait", side_effect=waiter_timed_out), self.assertRaises(EngineError):
+            engine.call_tool("session_status", {}, timeout=0)
         self.assertFalse(engine.unconfirmed())
 
     def test_an_answered_request_leaves_nothing_unconfirmed(self):

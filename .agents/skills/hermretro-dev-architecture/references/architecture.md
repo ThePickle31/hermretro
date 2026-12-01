@@ -86,7 +86,7 @@ layers. Each feature's `README.md` lists its RPCs, tools, hooks and events.
 |---|---|---|
 | `backend/hermes/` | the engine tools (`tools.py`), `pre_tool_call` (hardware approvals, and every publish's push), `subagent_start`, `subagent_stop`, `post_tool_call`, `post_compaction` (where a chat stands after a compaction, `chat_state.py`, carried by the next engine result) (`hooks.py`), the skills and the `hermretro.guide` section (`prompt.py`) | `host.py` (shared helpers: data folder, profile, library, the chat's project, broker client, and for a hook `tool_result_payload` and `library_game_for`), `declare.py`; `api.py` is the one door to Hermes |
 | `backend/setup/` | RPCs `status`, `doctor`, `activity`, `studio_profile`, `studio_claude_sign_in`, `install`, `remove_tools`, `releases`, `reset_plan`, `reset`; tool `chromatic_studio_device_cli`; `pre_tool_call` (the CLI download's approval) | the broker's install helpers; `setup.tools_removed`, `setup.studio_profile_ready` |
-| `backend/library/` | RPCs `games`, `game_build_status`, `game_thumb`, `player`, `presentations`, `captures`, `capture_image`, `build`, and the downloaded games' `game_inspect`, `game_install`, `game_update`, `game_go_back`, `game_updates`, `game_jobs` (`install_rpcs.py`), the Games page's `game_delete` (`delete_rpcs.py`) and `device_install` (Install on Chromatic, `device_rpcs.py`); tools `chromatic_present_game`, `chromatic_game_info`, `chromatic_playtest`, `chromatic_build_report`, `chromatic_game_publish`; `pre_llm_call` (the Build conversation's context), `pre_tool_call` (Hermes's file tools kept out of a game's `.hermretro/`, and out of a library game's folder except from its own conversation) | the library (`Registry`, `game_id`, `canonical_rom`, `publish_preview`, `plays_game_rom`, `installed_rom`, `folder_lock`, `cover_path`, `engine_path`, `after_build`, and for the factory reset `changes_paused`, `SwapError`, `UPDATE_FILES`, …; `chat_allowed`, `flash_rules`, `device_records` for the broker's page flash); `library.build_reported`, `library.game_presented`, `library.game_moved`, `library.game_deleted` |
+| `backend/library/` | RPCs `games`, `game_build_status`, `game_image`, `game_thumb`, `player`, `presentations`, `captures`, `capture_image`, `build`, and the downloaded games' `game_inspect`, `game_install`, `game_update`, `game_go_back`, `game_updates`, `game_jobs` (`install_rpcs.py`), the Games page's `game_delete` (`delete_rpcs.py`) and `device_install` (Install on Chromatic, `device_rpcs.py`); tools `chromatic_present_game`, `chromatic_game_info`, `chromatic_playtest`, `chromatic_build_report`, `chromatic_game_publish`; `pre_llm_call` (the Build conversation's context), `pre_tool_call` (Hermes's file tools kept out of a game's `.hermretro/`, and out of a library game's folder except from its own conversation) | the library (`Registry`, `game_id`, `canonical_rom`, `publish_preview`, `plays_game_rom`, `installed_rom`, `folder_lock`, `cover_path`, `engine_path`, `after_build`, and for the factory reset `changes_paused`, `SwapError`, `install_review_bytes`, `clear_install_reviews`, `UPDATE_FILES`, …; `chat_allowed`, `flash_rules`, `device_records` for the broker's page flash); `library.build_reported`, `library.game_presented`, `library.game_moved`, `library.game_deleted` |
 | `backend/assets/` | RPCs `asset`, `asset_info`, `asset_restore`, `assets`; `post_llm_call`, `post_tool_call` (kept image versions) | nothing; `assets.image_restored`; listens to `library.build_reported`, `library.game_moved`, `library.game_deleted` (the fence, `fence.py`) |
 | `backend/history/` | RPCs `builds`, `build_restore`; `post_tool_call` (a snapshot after each build); listens to `library.game_moved`, `library.game_deleted` | nothing; `history.build_kept` |
 | `backend/player/` | nothing | the loopback player server (`get_server`, `game_build`, …) |
@@ -149,7 +149,7 @@ Chromatic may flash), `backend/library/device_records.py` (the page flash record
 `backend/broker/page_flash.py`, `flash_follow.py` and `flash_receipts.py` (the broker's Install on Chromatic: its
 session, single-use confirmation, followed write and Check), `backend/library/jobs.py` (the long changes to one game, run beside the RPC that starts
 them, in memory: one admission per request id, the RPC's context carried to the job's thread),
-`backend/library/install_swap.py` (`reserve(root, workers)`: a game's id lock without waiting, then the broker's hold;
+`backend/library/install_swap.py` (`reserve(root, workers)`: the game id and library path locks without waiting, then the broker's hold;
 and the change of a game's folder in its own `recovered/` folder), `backend/library/install_previous.py` (the previous
 version kept for Go back), `backend/system/profiles.py` (the studio profile's name and rule; `host.serves_studio(ctx)`
 for a studio-only RPC), `backend/hermes/contracts.py` (pinned tool contracts → Hermes schemas),
@@ -225,7 +225,9 @@ Downloaded games keep, beside the games, `<games>/.hermretro-installs/`: the id 
 version Go back restores) and `recovered/<folder>-<UTC time>/` (each change's own folder, removed once it holds
 nothing of the user's: what a failure or a stop left, named by `RECOVERY_NEEDED`); the update check's cache is
 `<library>/updates.json` (with `updates.lock` and `updates.batch.lock`), and `run/changes.lock` keeps the factory
-reset and every change of the games apart. Jobs are in the gateway's memory only. `<hermretro home>/device/` holds
+reset and every change of the games apart. The gateway keeps a private, bounded archive of recently inspected
+payloads under `<hermretro home>/install-reviews/`, with its inventory in memory. Jobs are in the gateway's
+memory only. `<hermretro home>/device/` holds
 what this computer put on a Chromatic (`page-flash.json`, `flashes.json`, written by the broker and, to forget a
 deleted game, by Delete in the gateway, under the records' lock: `backend/library/device_records.py`). Delete moves to
 the system trash (`backend/system/trash.py`), and fences a deleted game's image versions in the profile's
@@ -237,6 +239,6 @@ the system trash (`backend/system/trash.py`), and fences a deleted game's image 
 | Process | Started by | Lives |
 |---|---|---|
 | Gateway | Hermes | The plugin's Python is imported here |
-| Broker | first tool call or page install | Until idle 10 min; own systemd scope on Linux when the gateway is a service |
-| Engine workers | the broker, per conversation lane | Until the lane is idle 30 min |
+| Broker | first tool call or page install | Until idle 10 min, with conversation state kept for at least 30 min after worker use; own systemd scope on Linux when the gateway is a service |
+| Engine workers | the broker, per conversation lane | Ordinary workers close after five idle minutes, or after one idle minute when more than four workers live. Active work is protected. Engine previews get two idle hours and must confirm closure is safe. |
 | Player server | the broker's lane / the page | With its lane |

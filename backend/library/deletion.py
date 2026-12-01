@@ -40,10 +40,13 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+from contextlib import nullcontext
 from pathlib import Path
 
 from ..system import trash
-from . import delete_chats, delete_records, install_previous, layout, ownership, play, release
+from ..system.capture_lock import capture_changes
+from ..system.capture_staging import cancel_copies, directory_identity
+from . import delete_chats, delete_records, install_previous, install_stage, layout, ownership, play, release
 from .install_locks import games_lock
 from .install_swap import reserve
 
@@ -200,6 +203,7 @@ def delete(
     root = Path(root)
     step("checking")
     with reserve(root, workers):
+        capture_owner = directory_identity(root) if part == "everything" else None
         data = registry.load()
         now = plan(identifier, root, data, games=games, home_of=home_of)
         if now["revision"] != revision:
@@ -218,13 +222,13 @@ def delete(
         moving = paths_for(root, part, own_slot(identifier, root, data))
         step("deleting")
         trashed: list[str] = []
-        if part == "everything":
-            with games_lock(games):  # no install takes the folder's name until its records are gone
-                _move(moving, trashed, part)
-                unfinished = delete_records.forget(identifier, root, part, registry, **facts)
-        else:
+        # A full delete holds the games lock until the old folder's library records are gone.
+        with capture_changes(), games_lock(games) if part == "everything" else nullcontext():
+            if capture_owner is not None:
+                cancel_copies(root / "captures", root_identity=capture_owner)
             _move(moving, trashed, part)
             unfinished = delete_records.forget(identifier, root, part, registry, **facts)
+        install_stage.forget(facts["identity"])
         deleted, left = delete_chats.delete(now["chats"]) if part != "game" else ([], [])
     result = {"part": part, "trashed": trashed, "deleted": deleted, "kept": [chat["ids"] for chat in now["kept"]]}
     chats_left = f"{len(left)} of its chats could not be deleted. Delete them from the sidebar."

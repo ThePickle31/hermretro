@@ -17,10 +17,11 @@ pages choose a background by its id (`tools/bundle/lint-rules.mjs`).
 
 A Game Boy Color style platformer where the Nous Girl plays one level by herself (no ROM: a canvas at native pixels,
 scaled x2 with pixelated scaling, dimmed). It is built for the page area's size and rebuilt only when that size, or
-the flat ground the page asks for (`data-at-flat`), changes; its sky follows the theme (day on a light page, night on
-a dark one). It tells the page where its ground is (`--cs-at-ground`) and the page colour (`--cs-at-bg`), stops
-drawing while the window or its layer is hidden, and shows one still frame under reduced motion. The Build page
-shows it behind New Game.
+the flat ground the page asks for (`data-at-flat`), changes. The ground offset (`--cs-at-ground`) sets the shelf and
+form geometry before their first paint. On first show and on return, level generation waits for a render
+opportunity. The sky follows the theme (day on a light page, night on a dark one) and supplies the page colour
+(`--cs-at-bg`). Hiding its layer or the window pauses the frame loop, and reduced motion shows a still frame.
+Visibility, motion, theme and layout changes wake it as needed.
 
 | File | What it is |
 |---|---|

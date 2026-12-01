@@ -346,3 +346,31 @@ test('a helper that thinks after a tool is no longer using it', () => {
 
   assert.equal(helperLine(hidden['sa-0']), 'Wrote heron.md')
 })
+
+const { helperProvider } = await import('#pages/build/transcript/helpers/helper-provider.js')
+const { fitWidth } = await import('#pages/build/helper-width.js')
+
+test("a helper's provider: the chat's own, else the one provider offering its model, else its maker by name", () => {
+  const info = { model: 'gpt-6.2-astra', provider: 'openai-codex' }
+  const providers = [
+    { slug: 'openai-codex', authenticated: true, models: ['gpt-6.2-astra'] },
+    { slug: 'openrouter', authenticated: true, models: ['qwen/qwen-9', 'gpt-6.2-astra'] },
+    { slug: 'nous', authenticated: true, models: ['hermes-7'] }
+  ]
+
+  assert.equal(helperProvider('gpt-6.2-astra', info, providers), 'openai-codex', 'the chat runs on it')
+  assert.equal(helperProvider('hermes-7', info, providers), 'nous', 'only Nous offers it')
+  assert.equal(helperProvider('qwen/qwen-9', info, providers), 'openrouter')
+  assert.equal(helperProvider('gpt-6.2-astra', { model: 'hermes-7', provider: 'nous' }, providers), 'openai-api', 'two offer it: its maker')
+  assert.equal(helperProvider('claude-opus-5-5', null, []), 'anthropic')
+  assert.equal(helperProvider('anthropic/claude-sonnet-5-5', null, []), 'anthropic', 'a routed name is read from its last part')
+  assert.equal(helperProvider('my-local-model', info, providers), null, 'nothing names one')
+  assert.equal(helperProvider(null, info, providers), null)
+})
+
+test("the panel's width keeps it 320 px or wider and leaves the chat 420 px", () => {
+  assert.equal(fitWidth(500, 1400), 500)
+  assert.equal(fitWidth(100, 1400), 320)
+  assert.equal(fitWidth(1300, 1400), 980)
+  assert.equal(fitWidth(500, 600), 320, 'a page too narrow for both keeps the panel usable')
+})
