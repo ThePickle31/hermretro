@@ -5,7 +5,7 @@
  "distribution_directory_name": "engine",
  "file_count": 424,
  "symlink_count": 0,
- "total_bytes": 32376315,
+ "total_bytes": 32377111,
  "suffix_counts": {
   ".js": 238,
   ".md": 60,
@@ -26,7 +26,7 @@
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "a41c1dd5544e4fdc0d335ad2f800d291296077fe3f32ebce94e2e84eb418a6b3",
+ "aggregate_sha256": "1542a81dc4604ade2c36272bd665fcf63725464a21433b2fd59d8985a75ed17f",
  "entries": [
   {
    "path": "LICENSE",
@@ -1858,9 +1858,9 @@
   {
    "path": "src/device-capture/native-client-colors.js",
    "type": "file",
-   "size": 3017,
+   "size": 3341,
    "mode": "0o644",
-   "sha256": "f7c361e82e4b56efeae881ca9dc36c3eb10f291676869bbaec6665a76edae244"
+   "sha256": "33dd6e845db73541fd09981c1558d29dff43ef3cfb03d88c28d5ccec558da817"
   },
   {
    "path": "src/device-capture/native-client-feed.js",
@@ -2852,9 +2852,9 @@
   {
    "path": "src/web-annotations/view-colors.js",
    "type": "file",
-   "size": 6558,
+   "size": 7030,
    "mode": "0o644",
-   "sha256": "420c75af6f2e2d9b8424becd4b25b9cf7a4ec047c5133b98821babc1b3d5c74e"
+   "sha256": "639363a76b330a4db6b5c89a1d4c4c6a48efb2924684f61af10f8525cc1a3828"
   },
   {
    "path": "src/web-annotations/view-elements.js",

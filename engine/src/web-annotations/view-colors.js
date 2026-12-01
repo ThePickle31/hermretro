@@ -2,8 +2,9 @@
 import { DEVICE_COLORS, DEVICE_RAIL_ORDER } from "./device-colors.js";
 export const DEVICE_COLOR_KEY = "codex-gb-studio:device-color:v1";
 /**
- * The device color this browser remembers: the last one the person picked, in the emulator or the live view, from the
- * moment they picked it. Each view shows it when it is shown again, and only a pick writes it.
+ * The device color this browser remembers: the last one the person picked, in the emulator or the live view, that
+ * loaded. Only a pick writes it, once its artwork has loaded and only when no other view remembered a newer pick since
+ * it was made; each view shows it when it is shown again, unless its own pick is still loading and none came since.
  */
 export function rememberedColor(view) {
   try {
@@ -90,19 +91,23 @@ export function mountColorRail(root, make) {
   let shell = deviceImage(selectedColor);
   paintColor();
   let colorGeneration = 0,
-    loading;
-  /** Shows `color` once its artwork has decoded, remembered from the moment it is `picked` here. */
+    loading; // The color loading; `picked` by the person, with the color remembered (`since`) when they did.
+  /** Shows `color` once its artwork has decoded; one the person `picked` is remembered then (rememberedColor). */
   const selectColor = async (color, picked = false) => {
-    if (picked) rememberColor(doc.defaultView, color.id);
-    if (color.id === loading?.id) return;
+    const remembered = () => rememberedColor(doc.defaultView);
+    if (color.id === loading?.color.id) {
+      if (picked && !loading.picked) Object.assign(loading, { picked, since: remembered() });
+      return;
+    }
     const generation = ++colorGeneration;
     colorFeedback.textContent = "";
     if (color.id === selectedColor.id) {
       loading = undefined;
       colors.setAttribute("aria-busy", "false");
+      if (picked) rememberColor(doc.defaultView, color.id);
       return;
     }
-    loading = color;
+    const load = (loading = { color, picked, since: picked ? remembered() : undefined });
     colors.setAttribute("aria-busy", "true");
     const next = deviceImage(color);
     try {
@@ -112,12 +117,10 @@ export function mountColorRail(root, make) {
       shell = next;
       selectedColor = color;
       paintColor();
+      if (load.picked && remembered() === load.since) rememberColor(doc.defaultView, color.id);
     } catch {
-      if (!destroyed && generation === colorGeneration) {
+      if (!destroyed && generation === colorGeneration)
         colorFeedback.textContent = "That color could not load. Try again.";
-        // A pick that cannot be shown is not remembered: the color shown is again, unless a later pick took its place.
-        if (picked && rememberedColor(doc.defaultView) === color) rememberColor(doc.defaultView, selectedColor.id);
-      }
     } finally {
       if (!destroyed && generation === colorGeneration) {
         loading = undefined;
@@ -138,10 +141,12 @@ export function mountColorRail(root, make) {
     get shell() {
       return shell;
     },
-    /** Back in the emulator: its color painted again, and the one remembered shown when it is another. */
+    /** Back in the emulator: its color painted again, and the one remembered shown, unless its own pick is still
+     * loading and no newer one was remembered since. */
     restore() {
       paintColor();
       const color = rememberedColor(doc.defaultView);
+      if (loading?.picked && color === loading.since) return;
       if (color) void selectColor(color);
     },
     /** The page's own colors back, and no color shown after this. */

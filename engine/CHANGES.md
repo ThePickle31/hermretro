@@ -20,9 +20,9 @@ holds every change since ModRetro's 1.0.34.
 
 ## 2.0.52
 
-- src/web-annotations/view-colors.js, device-capture/native-client-colors.js: a device color is remembered as it is
-  picked, in the emulator or the live view, and a view shown again shows that color without writing it, so a pick
-  still loading is kept and no view puts back an older one
+- src/web-annotations/view-colors.js, device-capture/native-client-colors.js: a view shown again shows the device color
+  remembered without writing it, and keeps its own pick still loading unless the other view remembered a newer one
+  since; a pick is remembered once loaded only when none was, so no view puts back an older color
 
 ## 2.0.51
 

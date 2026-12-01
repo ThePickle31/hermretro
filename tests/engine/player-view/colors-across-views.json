@@ -1,10 +1,6 @@
 [
   {
-    "step": "Leaf picked: remembered at once",
-    "value": "leaf"
-  },
-  {
-    "step": "back before it loaded: Leaf still decoding, nothing else",
+    "step": "back before Leaf loaded: still decoding, nothing else",
     "value": [
       "./chromatic-leaf.webp"
     ]
@@ -64,6 +60,10 @@
     }
   },
   {
+    "step": "Leaf remembered once loaded",
+    "value": "leaf"
+  },
+  {
     "step": "back after the live view's pick: Cloud decoding after Inferno",
     "value": [
       "./chromatic-inferno.webp",
@@ -109,6 +109,54 @@
     }
   },
   {
+    "step": "Midnight loaded after the live view's newer pick: not remembered",
+    "value": "wave"
+  },
+  {
+    "step": "back in the emulator: the live view's pick decoding",
+    "value": [
+      "./chromatic-wave.webp"
+    ]
+  },
+  {
+    "step": "Wave shown",
+    "value": {
+      "body": {
+        "style": "--cgv-background: #6dd6de; --cgv-ink: #27272b;"
+      },
+      "section#codex-player.codex-game-view": {
+        "aria-label": "Game player",
+        "data-annotating": "false",
+        "data-device-color": "wave",
+        "data-muted": "false",
+        "data-paused": "false",
+        "data-source": "emulator"
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-handheld > img.cgv-shell": {
+        "alt": "",
+        "aria-hidden": "true",
+        "draggable": "false",
+        "src": "./chromatic-wave.webp"
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-colors > button.cgv-color[device-color][cloud]": {
+        "aria-label": "Cloud device",
+        "aria-pressed": "false",
+        "data-action": "device-color",
+        "data-device-color": "cloud",
+        "data-tooltip": "Cloud",
+        "type": "button"
+      },
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-colors > button.cgv-color[device-color][wave]": {
+        "aria-label": "Wave device",
+        "aria-pressed": "true",
+        "data-action": "device-color",
+        "data-device-color": "wave",
+        "data-tooltip": "Wave",
+        "type": "button"
+      }
+    }
+  },
+  {
     "step": "Volt could not load",
     "value": {
       "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-shared-footer > div.cgv-notice-stack > p.cgv-color-feedback": {
@@ -121,7 +169,7 @@
     }
   },
   {
-    "step": "the color shown remembered again",
-    "value": "cloud"
+    "step": "Wave still remembered",
+    "value": "wave"
   }
 ]

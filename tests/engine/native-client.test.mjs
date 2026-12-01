@@ -204,13 +204,13 @@ test("the view shown again shows the color remembered, which only a pick on it w
   const remembered = () => localStorage.getItem("codex-gb-studio:device-color:v1");
   const pressed = (id) => element(`skin-${id}`).getAttribute("aria-pressed") === "true";
   await click("skin-midnight");
-  assert.equal(remembered(), "midnight");
   await until(() => pressed("midnight"), "Midnight shown");
+  assert.equal(remembered(), "midnight");
   client.setVisible(false);
   // A pick in the emulator, remembered there.
   localStorage.setItem("codex-gb-studio:device-color:v1", "leaf");
   client.setVisible(true);
-  // That pick could not load in the emulator, which remembers the color it shows again while Leaf loads here.
+  // The emulator's next pick, still loading as this view was shown, loads there and is remembered while Leaf loads here.
   localStorage.setItem("codex-gb-studio:device-color:v1", "wave");
   await until(() => pressed("leaf"), "Leaf shown");
   assert.equal(remembered(), "wave");

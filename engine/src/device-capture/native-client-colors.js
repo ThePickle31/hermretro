@@ -10,7 +10,7 @@ import { rememberColor, rememberedColor } from "../web-annotations/view-colors.j
 export function mountDeviceColors(element, base, shown) {
   let selectedColor = DEVICE_COLORS[0],
     colorGeneration = 0,
-    loading;
+    loading; // The color loading; `picked` by the person, with the color remembered (`since`) when they did.
   function paint() {
     if (shown()) {
       document.body.style.setProperty("--cgv-background", selectedColor.background);
@@ -19,14 +19,19 @@ export function mountDeviceColors(element, base, shown) {
     for (const color of DEVICE_COLORS)
       element(`skin-${color.id}`).setAttribute("aria-pressed", String(color.id === selectedColor.id));
   }
-  /** Shows `color` once its artwork has decoded, remembered from the moment it is `picked` here. */
+  /** Shows `color` once its artwork has decoded; one the person `picked` is remembered then (rememberedColor). */
   async function chooseColor(color, picked = false) {
-    if (picked) rememberColor(window, color.id);
-    if (color.id === loading?.id) return;
+    if (color.id === loading?.color.id) {
+      if (picked && !loading.picked) Object.assign(loading, { picked, since: rememberedColor(window) });
+      return;
+    }
     const generation = ++colorGeneration;
     loading = undefined;
-    if (color.id === selectedColor.id) return;
-    loading = color;
+    if (color.id === selectedColor.id) {
+      if (picked) rememberColor(window, color.id);
+      return;
+    }
+    const load = (loading = { color, picked, since: picked ? rememberedColor(window) : undefined });
     const image = document.createElement("img");
     image.className = "shell";
     image.id = "device-shell";
@@ -41,11 +46,9 @@ export function mountDeviceColors(element, base, shown) {
       element("device-shell").replaceWith(image);
       selectedColor = color;
       paint();
+      if (load.picked && rememberedColor(window) === load.since) rememberColor(window, color.id);
     } catch {
       element("view-feedback").textContent = "That color could not load. Try another color.";
-      // A pick that cannot be shown is not remembered: the color shown is again, unless a later pick took its place.
-      if (picked && generation === colorGeneration && rememberedColor(window) === color)
-        rememberColor(window, selectedColor.id);
     } finally {
       if (generation === colorGeneration) loading = undefined;
     }
@@ -55,10 +58,12 @@ export function mountDeviceColors(element, base, shown) {
       void chooseColor(color, true);
     });
   return {
-    /** Paints the color shown, then shows the one this browser remembers once its artwork loads. */
+    /** Paints the color shown, then shows the one this browser remembers once its artwork loads, unless its own pick
+     * is still loading and no newer one was remembered since. */
     restore() {
       paint();
       const remembered = rememberedColor(window);
+      if (loading?.picked && remembered === loading.since) return;
       if (remembered) void chooseColor(remembered);
     },
     /** Drops a color still loading. */
