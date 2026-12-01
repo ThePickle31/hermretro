@@ -5,8 +5,8 @@
  * Embeds provider logos (page/shared/art/providers/): each belongs to its company, is used only to name its
  * provider and is not covered by the MIT licence; its source is beside it in page/shared/art/providers/index.js.
  * build: esbuild 0.28.2
- * sources: sha256 c1bcf21da32184694981e879291a6ed3cf2e2b2a89e48b26007c4624a820226f
- * body: sha256 1378da2a3068ff8bee2867a4784c4e0cbbb179b2ce914c835025d5c64569d1d3
+ * sources: sha256 69d6107d885624ff430244facb948b9dab80c0073daee7b8df0d68b3d072776e
+ * body: sha256 e2c3a17ae0bb6010180c17f21099ae67539d5137eb872125e2435b199a32661a
  */
 import{atom,Button,Codicon,CopyButton,Dialog,DialogContent,DialogFooter,DialogHeader,DialogTitle,host,Input,ListRow,MessageTextContent,PALETTE_AREA,randomUuid,ROUTES_AREA,SandboxedFrame,ScrollArea,SegmentedControl,
 SIDEBAR_NAV_AREA,Tip,useQuery,useQueryClient,useTheme,useValue}from"@hermes/plugin-sdk";import{createContext,memo,useCallback,useContext,useEffect,useId,useLayoutEffect,useMemo,useRef,useState,useSyncExternalStore}from"react";
@@ -2924,6 +2924,52 @@ ize: 12px; gap: 8px; outline: none; padding: 6px 9px; text-align: left; }
 .cs-b-brow b { font-size: 12.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cs-b-brow small { color: var(--ui-text-quaternary); font-size: 11px; }
 .cs-b-brow-acts { display: flex; flex: none; gap: 4px; }
+`;var HEAD_HEIGHT=50;var TRANSCRIPT_CSS=`
+/* the conversation */
+.cs-b-chat { display: flex; flex-direction: column; min-height: 0; min-width: 0; position: relative; }
+.cs-b-head { align-items: center; border-bottom: 1px solid var(--ui-stroke-tertiary); box-sizing: border-box; display: flex; gap: 10px; height: ${HEAD_HEIGHT}px; padding: 8px clamp(14px, 3cqi, 28px); \
+width: 100%; }
+.cs-b-head .cs-word { font-size: 22px; }
+.cs-top-profile { align-items: center; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--ui-stroke-secondary); color: var(--ui-text-tertiary); cursor: default; display: inline-flex; font-size: 1\
+1px; gap: 5px; margin-left: 10px; padding: 1px 9px 1px 7px; white-space: nowrap; }
+.cs-b-txwrap { display: flex; flex: 1; flex-direction: column; min-height: 0; position: relative; }
+.cs-b-tx { flex: 1; -webkit-mask-image: linear-gradient(transparent, black 18px); mask-image: linear-gradient(transparent, black 18px); min-height: 0; overflow-anchor: none; overflow-y: auto; overscro\
+ll-behavior: contain; scrollbar-gutter: stable; }
+.cs-b-chat { --cs-b-width: 46rem; }
+.cs-b-col { box-sizing: border-box; display: flex; flex-direction: column; margin: 0 auto; max-width: calc(var(--cs-b-width) + 2 * clamp(14px, 3cqi, 28px)); padding: 22px clamp(14px, 3cqi, 28px) 18px;\
+ width: 100%; }
+.cs-b-earlier { display: flex; justify-content: center; }
+.cs-b-turn, .cs-b-turn-body { display: flex; flex-direction: column; min-width: 0; }
+.cs-b-turn-body { gap: 14px; }
+.cs-b-turn + .cs-b-turn, .cs-b-turn + .cs-b-user, .cs-b-earlier { margin-block-start: 18px; }
+.cs-b-turn[data-history] + .cs-b-turn[data-history] { margin-block-start: 0; }
+.cs-b-history { align-items: center; border-bottom: 1px solid var(--ui-stroke-tertiary); display: flex; gap: 8px; }
+.cs-b-history-row { align-items: center; appearance: none; background: transparent; border: 0; color: var(--ui-text-tertiary); cursor: pointer; display: flex; flex: 1; font: inherit; font-size: 12px; \
+gap: 10px; min-height: 30px; min-width: 0; padding: 3px 2px; text-align: start; }
+.cs-b-history-row:hover, .cs-b-history-row:focus-visible { color: var(--ui-text-primary); }
+.cs-b-history-number { color: var(--ui-accent); font-variant-numeric: tabular-nums; }
+.cs-b-history-title { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cs-b-history-failed { color: var(--ui-red); }
+.cs-b-history + .cs-b-turn-body { margin-block: 12px 18px; }
+.cs-b-turn:not([data-live]) { contain: layout style; }
+.cs-b-user { align-self: flex-end; animation: cs-b-in .18s ease-out; background: var(--ui-bg-quaternary); border-radius: 16px 16px 4px 16px; display: flex; flex-direction: column; gap: 6px; line-heigh\
+t: 1.55; max-width: min(78%, 640px); overflow-wrap: anywhere; padding: 9px 14px; white-space: pre-wrap; }
+.cs-b-user.queued { background: transparent; border: 1px dashed var(--ui-stroke-secondary); color: var(--ui-text-secondary); }
+.cs-b-qlabel { color: var(--ui-text-quaternary); font-size: 11px; }
+.cs-b-her { animation: cs-b-in .2s ease-out; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.cs-b-who { color: var(--ui-text-quaternary); font-size: 11.5px; }
+.cs-b-agent { color: var(--ui-text-primary); line-height: 1.65; min-width: 0; overflow-wrap: anywhere; }
+/* Hermes Desktop turns selection off for its whole window and back on only in its own chat: the words here are the
+   user's to copy too. Buttons inside stay unselectable (Desktop's own rule on them). */
+.cs-b-user, .cs-b-agent, .cs-b-card p, .cs-b-qt { -webkit-user-select: text; user-select: text; }
+/* The app un-does Typography's margins only inside its own chat ([data-slot='aui_assistant-message-content']).
+   Here its \`.prose :where(img) { margin: 2em 0 }\` would slide a MEDIA: image down out of its reserved frame,
+   over the next paragraph, and \`.prose :where(p)\` would space paragraphs looser than the chat. */
+.cs-b-agent .aui-md :where(p, [data-tool-media-paragraph]) { margin-block: var(--paragraph-gap, 0.7rem) 0; }
+.cs-b-agent .aui-md > :first-child { margin-top: 0; }
+.cs-b-agent .aui-md [data-slot='aui_markdown-image'] img { margin: 0; }
+.cs-b-note { border-left: 2px solid var(--ui-stroke-secondary); color: var(--ui-text-secondary); font-size: 12.5px; line-height: 1.5; margin: 2px 0; padding: 1px 0 1px 10px; white-space: pre-wrap; }
+@keyframes cs-b-in { from { opacity: 0; transform: translateY(4px); } }
 `;var HELPER_PANEL_CSS=`
 .cs-b[data-helper] { grid-template-columns: minmax(0, 1fr) clamp(320px, var(--cs-hp-w, min(420px, 45%)), max(320px, calc(100% - 420px))); }
 .cs-b-hp-panel { border-left: 1px solid var(--ui-stroke-tertiary); display: flex; flex-direction: column; min-height: 0; min-width: 0; position: relative; }
@@ -2932,7 +2978,7 @@ ize: 12px; gap: 8px; outline: none; padding: 6px 9px; text-align: left; }
 .cs-b-hp-edge:hover::after, .cs-b-hp-edge:focus-visible::after, .cs-b-hp-edge[data-dragging]::after { opacity: 1; }
 .cs-b-hp-edge:focus-visible { outline: none; }
 .cs-b:has(.cs-b-hp-edge[data-dragging]) { cursor: col-resize; user-select: none; -webkit-user-select: none; }
-.cs-b-hp-panel-head { align-items: center; border-bottom: 1px solid var(--ui-stroke-tertiary); box-sizing: border-box; display: flex; gap: 10px; min-height: 50px; padding: 8px 16px; }
+.cs-b-hp-panel-head { align-items: center; border-bottom: 1px solid var(--ui-stroke-tertiary); box-sizing: border-box; display: flex; gap: 10px; height: ${HEAD_HEIGHT}px; padding: 4px 16px; }
 .cs-b-hp-panel-head .cs-b-hp-main { gap: 1px; }
 .cs-b-hp-x { align-items: center; appearance: none; background: none; border: 0; border-radius: 6px; color: var(--ui-text-tertiary); cursor: pointer; display: inline-flex; padding: 4px; }
 .cs-b-hp-x:hover { color: var(--ui-text-primary); }
@@ -3240,52 +3286,6 @@ g: 6px 8px; white-space: pre-wrap; }
   .cs-b-hp-dot[data-status='working'] { animation: none; }
   .cs-b-hp-group { transition: none; }
 }
-`;var TRANSCRIPT_CSS=`
-/* the conversation */
-.cs-b-chat { display: flex; flex-direction: column; min-height: 0; min-width: 0; position: relative; }
-.cs-b-head { align-items: center; border-bottom: 1px solid var(--ui-stroke-tertiary); box-sizing: border-box; display: flex; gap: 10px; min-height: 50px; padding: 8px clamp(14px, 3cqi, 28px); width: 1\
-00%; }
-.cs-b-head .cs-word { font-size: 22px; }
-.cs-top-profile { align-items: center; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--ui-stroke-secondary); color: var(--ui-text-tertiary); cursor: default; display: inline-flex; font-size: 1\
-1px; gap: 5px; margin-left: 10px; padding: 1px 9px 1px 7px; white-space: nowrap; }
-.cs-b-txwrap { display: flex; flex: 1; flex-direction: column; min-height: 0; position: relative; }
-.cs-b-tx { flex: 1; -webkit-mask-image: linear-gradient(transparent, black 18px); mask-image: linear-gradient(transparent, black 18px); min-height: 0; overflow-anchor: none; overflow-y: auto; overscro\
-ll-behavior: contain; scrollbar-gutter: stable; }
-.cs-b-chat { --cs-b-width: 46rem; }
-.cs-b-col { box-sizing: border-box; display: flex; flex-direction: column; margin: 0 auto; max-width: calc(var(--cs-b-width) + 2 * clamp(14px, 3cqi, 28px)); padding: 22px clamp(14px, 3cqi, 28px) 18px;\
- width: 100%; }
-.cs-b-earlier { display: flex; justify-content: center; }
-.cs-b-turn, .cs-b-turn-body { display: flex; flex-direction: column; min-width: 0; }
-.cs-b-turn-body { gap: 14px; }
-.cs-b-turn + .cs-b-turn, .cs-b-turn + .cs-b-user, .cs-b-earlier { margin-block-start: 18px; }
-.cs-b-turn[data-history] + .cs-b-turn[data-history] { margin-block-start: 0; }
-.cs-b-history { align-items: center; border-bottom: 1px solid var(--ui-stroke-tertiary); display: flex; gap: 8px; }
-.cs-b-history-row { align-items: center; appearance: none; background: transparent; border: 0; color: var(--ui-text-tertiary); cursor: pointer; display: flex; flex: 1; font: inherit; font-size: 12px; \
-gap: 10px; min-height: 30px; min-width: 0; padding: 3px 2px; text-align: start; }
-.cs-b-history-row:hover, .cs-b-history-row:focus-visible { color: var(--ui-text-primary); }
-.cs-b-history-number { color: var(--ui-accent); font-variant-numeric: tabular-nums; }
-.cs-b-history-title { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cs-b-history-failed { color: var(--ui-red); }
-.cs-b-history + .cs-b-turn-body { margin-block: 12px 18px; }
-.cs-b-turn:not([data-live]) { contain: layout style; }
-.cs-b-user { align-self: flex-end; animation: cs-b-in .18s ease-out; background: var(--ui-bg-quaternary); border-radius: 16px 16px 4px 16px; display: flex; flex-direction: column; gap: 6px; line-heigh\
-t: 1.55; max-width: min(78%, 640px); overflow-wrap: anywhere; padding: 9px 14px; white-space: pre-wrap; }
-.cs-b-user.queued { background: transparent; border: 1px dashed var(--ui-stroke-secondary); color: var(--ui-text-secondary); }
-.cs-b-qlabel { color: var(--ui-text-quaternary); font-size: 11px; }
-.cs-b-her { animation: cs-b-in .2s ease-out; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-.cs-b-who { color: var(--ui-text-quaternary); font-size: 11.5px; }
-.cs-b-agent { color: var(--ui-text-primary); line-height: 1.65; min-width: 0; overflow-wrap: anywhere; }
-/* Hermes Desktop turns selection off for its whole window and back on only in its own chat: the words here are the
-   user's to copy too. Buttons inside stay unselectable (Desktop's own rule on them). */
-.cs-b-user, .cs-b-agent, .cs-b-card p, .cs-b-qt { -webkit-user-select: text; user-select: text; }
-/* The app un-does Typography's margins only inside its own chat ([data-slot='aui_assistant-message-content']).
-   Here its \`.prose :where(img) { margin: 2em 0 }\` would slide a MEDIA: image down out of its reserved frame,
-   over the next paragraph, and \`.prose :where(p)\` would space paragraphs looser than the chat. */
-.cs-b-agent .aui-md :where(p, [data-tool-media-paragraph]) { margin-block: var(--paragraph-gap, 0.7rem) 0; }
-.cs-b-agent .aui-md > :first-child { margin-top: 0; }
-.cs-b-agent .aui-md [data-slot='aui_markdown-image'] img { margin: 0; }
-.cs-b-note { border-left: 2px solid var(--ui-stroke-secondary); color: var(--ui-text-secondary); font-size: 12.5px; line-height: 1.5; margin: 2px 0; padding: 1px 0 1px 10px; white-space: pre-wrap; }
-@keyframes cs-b-in { from { opacity: 0; transform: translateY(4px); } }
 `;var WORKED_MODE_CSS=`
 /* Worked for…: Simple / Technical, and what it did in words */
 .cs-b-wk-mode { display: flex; justify-content: flex-end; margin: 2px 0 4px; max-width: 680px; }

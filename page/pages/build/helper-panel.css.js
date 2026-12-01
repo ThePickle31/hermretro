@@ -1,6 +1,8 @@
 // A helper's own chat, in a column beside the Build chat (the chat narrows). Its width is the one dragged
 // (`--cs-hp-w`, helper-width.js), kept between 320 px and what leaves the chat 420 px, so a window made narrower
-// after a drag narrows it too.
+// after a drag narrows it too. Its header is the chat's height (HEAD_HEIGHT), so the lines under them meet.
+import { HEAD_HEIGHT } from './transcript/transcript.css.js'
+
 export const HELPER_PANEL_CSS = `
 .cs-b[data-helper] { grid-template-columns: minmax(0, 1fr) clamp(320px, var(--cs-hp-w, min(420px, 45%)), max(320px, calc(100% - 420px))); }
 .cs-b-hp-panel { border-left: 1px solid var(--ui-stroke-tertiary); display: flex; flex-direction: column; min-height: 0; min-width: 0; position: relative; }
@@ -9,7 +11,7 @@ export const HELPER_PANEL_CSS = `
 .cs-b-hp-edge:hover::after, .cs-b-hp-edge:focus-visible::after, .cs-b-hp-edge[data-dragging]::after { opacity: 1; }
 .cs-b-hp-edge:focus-visible { outline: none; }
 .cs-b:has(.cs-b-hp-edge[data-dragging]) { cursor: col-resize; user-select: none; -webkit-user-select: none; }
-.cs-b-hp-panel-head { align-items: center; border-bottom: 1px solid var(--ui-stroke-tertiary); box-sizing: border-box; display: flex; gap: 10px; min-height: 50px; padding: 8px 16px; }
+.cs-b-hp-panel-head { align-items: center; border-bottom: 1px solid var(--ui-stroke-tertiary); box-sizing: border-box; display: flex; gap: 10px; height: ${HEAD_HEIGHT}px; padding: 4px 16px; }
 .cs-b-hp-panel-head .cs-b-hp-main { gap: 1px; }
 .cs-b-hp-x { align-items: center; appearance: none; background: none; border: 0; border-radius: 6px; color: var(--ui-text-tertiary); cursor: pointer; display: inline-flex; padding: 4px; }
 .cs-b-hp-x:hover { color: var(--ui-text-primary); }
