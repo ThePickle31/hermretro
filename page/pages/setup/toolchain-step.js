@@ -118,7 +118,7 @@ export function ToolchainBody({ ctx, step, status, doctor, install, steps }) {
             ]
           })
         : null,
-      step.state === 'done' ? jsx(RemoveTools, { doctor, status }) : null
+      step.state === 'done' ? jsx(RemoveTools, { status }) : null
     ]
   })
 }

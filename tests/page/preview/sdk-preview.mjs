@@ -135,7 +135,8 @@ const useScenarioQuery = options => {
   return preview.scenario[options.queryKey[1]] ?? { isPending: true, data: undefined }
 }
 
-const useScenarioQueryClient = () => ({ invalidateQueries: () => listeners.forEach(fn => fn()) })
+const refreshScenario = () => listeners.forEach(fn => fn())
+const useScenarioQueryClient = () => ({ invalidateQueries: refreshScenario, resetQueries: refreshScenario })
 
 // Live, the queries are the app's own (TanStack Query, as @hermes/plugin-sdk re-exports it) and run against the gateway.
 export const useQuery = liveToken ? useLiveQuery : useScenarioQuery

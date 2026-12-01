@@ -1,25 +1,24 @@
 // Setup: delete the downloaded tools (about 2.4 GB). Games stay; setup can install them again.
-import { Button, host, jsx, jsxs, useState } from '#sdk'
-import { callBackend, describeRequestError } from '#app/backend.js'
+import { Button, host, jsx, jsxs, useQueryClient, useState } from '#sdk'
+import { callBackend, describeRequestError, DOCTOR_QUERY } from '#app/backend.js'
 import { formatBytes } from '#app/format.js'
 import { RPC_REMOVE_TOOLS } from '#app/rpc.js'
 import { isUpdating, UPDATING_MESSAGE, useUpdating } from '#app/update/lock.js'
 
-export function RemoveTools({ status, doctor }) {
+export function RemoveTools({ status }) {
+  const queryClient = useQueryClient()
   const [state, setState] = useState('idle') // idle · confirm · working
-  const [failure, setFailure] = useState(null)
   const updating = useUpdating()
 
   const remove = async () => {
     if (isUpdating()) {
-      setFailure(UPDATING_MESSAGE)
+      host.notify({ kind: 'error', message: UPDATING_MESSAGE })
       setState('idle')
 
       return
     }
 
     setState('working')
-    setFailure(null)
 
     try {
       const { data } = await callBackend(RPC_REMOVE_TOOLS, {}, 120_000)
@@ -29,14 +28,17 @@ export function RemoveTools({ status, doctor }) {
       }
 
       host.notify({ kind: 'success', message: `Downloaded tools removed (${formatBytes(data.removed_bytes, { unit: 'MB' })}). Your games are untouched.` })
-      status.refetch?.()
-      doctor.refetch?.()
       setState('idle')
     } catch (error) {
       const { message, notLoaded } = describeRequestError(error)
 
-      setFailure(notLoaded ? 'This hermretro backend cannot remove the tools yet. Restart Hermes, then try again.' : message || String(error))
+      // Rechecking the tools can unmount this control. Report the outcome through the same host as success.
+      host.notify({ kind: 'error', message: notLoaded ? 'This hermretro backend cannot remove the tools yet. Restart Hermes, then try again.' : message || String(error) })
       setState('idle')
+    } finally {
+      // Removal may have changed the files even if the final cleanup or reply failed.
+      void status.refetch?.()
+      void queryClient.resetQueries({ queryKey: DOCTOR_QUERY })
     }
   }
 
@@ -61,8 +63,7 @@ export function RemoveTools({ status, doctor }) {
               variant: 'ghost',
               children: state === 'working' ? 'Removing…' : 'Remove downloaded tools'
             })
-          }),
-      failure ? jsx('p', { className: 'cs-error', children: failure }) : null
+          })
     ]
   })
 }
