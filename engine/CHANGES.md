@@ -18,6 +18,11 @@ Every change to the engine raises its version, `version` in `package.json` (2.0.
 version first. A note in this file is not a change to the engine. 2.0.0, the first version named `hermretro-engine`,
 holds every change since ModRetro's 1.0.34.
 
+## 2.0.52
+
+- src/tool-domains/playtest.js: emulator_clip's description says the per-cut timing and gaps come back for montages;
+  one interval returns its source frame range, source and encoded frame counts, duration and digest
+
 ## 2.0.51
 
 - src/preview/browser-files.js (new), preview/web-preview.js, preview/web-preview-annotations.js,
