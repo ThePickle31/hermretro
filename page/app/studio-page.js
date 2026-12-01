@@ -307,8 +307,9 @@ export function StudioPage({ ctx }) {
     if (refreshed?.isSuccess && refreshed.data?.ok && refreshed.data.doctorTarget) {
       void queryClient.prefetchQuery(doctorQueryOptions(refreshed.data))
     }
-    // Play and Reload own the frame URL. Refreshing Setup must leave a running game in place.
-    void queryClient.invalidateQueries({ queryKey: [ID], predicate: query => !backendQuery(query) && query.queryKey[1] !== 'player' })
+    // Preserve loaded frames. A player that failed while the route was unavailable can now retry.
+    const loadedPlayer = query => query.queryKey[1] === 'player' && query.state.status === 'success' && query.state.data?.url
+    void queryClient.invalidateQueries({ queryKey: [ID], predicate: query => !backendQuery(query) && !loadedPlayer(query) })
   }
 
   const pick = id => setPinned(id === autoId ? null : id)

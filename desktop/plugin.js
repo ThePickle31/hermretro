@@ -5,8 +5,8 @@
  * Embeds provider logos (page/shared/art/providers/): each belongs to its company, is used only to name its
  * provider and is not covered by the MIT licence; its source is beside it in page/shared/art/providers/index.js.
  * build: esbuild 0.28.2
- * sources: sha256 a7a6a27297ea642a106a95805c7e958944a101d33d47da028d17269a7b923930
- * body: sha256 91f2f9fed94a16a928576b4f3f33eb9e505c060767cf322df5f4a0a7637e7032
+ * sources: sha256 41f7a6205d6db01143c3b81332f96cf7e359f3c106a7b10fd5e9f2f7e54a44ee
+ * body: sha256 296fdf013967c66d9a69da6c0575c74e72d43587206754d9ac593c4c1937eeb3
  */
 import{atom,Button,Codicon,CopyButton,Dialog,DialogContent,DialogFooter,DialogHeader,DialogTitle,host,Input,ListRow,MessageTextContent,PALETTE_AREA,randomUuid,ROUTES_AREA,SandboxedFrame,ScrollArea,SegmentedControl,
 SIDEBAR_NAV_AREA,Tip,useQuery,useQueryClient,useTheme,useValue}from"@hermes/plugin-sdk";import{createContext,memo,useCallback,useContext,useEffect,useId,useLayoutEffect,useMemo,useRef,useState,useSyncExternalStore}from"react";
@@ -5041,41 +5041,42 @@ next)},[autoId,toolchainStep?.state,installElsewhere]);const go=(id,selection=nu
 id,current3.visit+1,selection));try{ctx.storage.set("page",id)}catch{}};const goRef=useRef(go);goRef.current=go;useEffect(()=>lendGo((id,selection)=>goRef.current(id,selection)),[]);useRemovedGames();
 const refresh=async()=>{routing.scannedAt=0;forgetRoute();const backendQuery=query=>[STATUS_QUERY[1],DOCTOR_QUERY[1]].includes(query.queryKey[1]);await queryClient.invalidateQueries({queryKey:[ID],predicate:backendQuery,
 refetchType:"none"});if(!isCurrentGateway())return;const refreshed=await status.refetch?.();if(!isCurrentGateway())return;if(refreshed?.isSuccess&&refreshed.data?.ok&&refreshed.data.doctorTarget){void queryClient.
-prefetchQuery(doctorQueryOptions(refreshed.data))}void queryClient.invalidateQueries({queryKey:[ID],predicate:query=>!backendQuery(query)&&query.queryKey[1]!=="player"})};const pick=id=>setPinned(id===
-autoId?null:id);const setUpDevice=()=>{update({hardwareSkipped:false,hardwareWanted:true,onboarded:true});setPinned(null);go("setup")};const onEmulator=page==="emulator";const liveOwner=useValue(LIVE_PLAYER);
-const pageLive=liveOwner==="page";const[emu,setEmu]=useState(()=>({id:pickedGame(ctx),reload:0}));const[emuOpened,setEmuOpened]=useState(false);const[dismissed,setDismissed]=useState(null);const[capturesOpen,
-setCapturesOpen]=useState(false);const checkPicked=running2&&Boolean(emu.id&&emu.id!==DEMO_ID);const buildStatus=useQuery({queryKey:[ID,"gameBuildStatus",viaProfile,emu.id],queryFn:()=>readGameBuildStatus(
-callStudio,emu.id),enabled:checkPicked,refetchInterval:checkPicked&&onEmulator&&pageLive?5e3:false,refetchOnWindowFocus:onEmulator&&pageLive,retry:false});const current2=buildStatus.data?.game;const targetedImage=Boolean(
-current2&&"imageVersion"in current2);const legacyStatus=buildStatusUnsupported(buildStatus.error);const legacyAnswer=current2&&!targetedImage||buildStatus.data?.code==="NO_GAME"&&!buildStatus.data.summary;
-const usingShelf=page==="games"||page==="build"||onEmulator&&(legacyStatus||legacyAnswer);const games=useQuery({queryKey:[ID,"games",viaProfile],queryFn:readGamesShelf,enabled:running2&&Boolean(usingShelf),
-refetchInterval:usingShelf?3e4:false,refetchOnWindowFocus:usingShelf,staleTime:2e3,retry:false});const gameList=Array.isArray(games.data?.games)?games.data.games:[];const libraryError=games.isError?studioError(
-games.error,"list your games"):null;const demo={...DEMO_GAME,...games.data?.demo&&typeof games.data.demo==="object"?games.data.demo:{},id:DEMO_ID};const picked=gameList.find(item=>item.id===emu.id);const unavailable2=Array.
-isArray(games.data?.unavailable)&&games.data.unavailable.includes(emu.id);const shelfSettled=games.data?.ok===true&&!games.isFetching&&!games.isError;const missing=buildStatus.data?.code==="NO_GAME"&&
-!buildStatus.isFetching&&!buildStatus.isError;const removed2=checkPicked&&missing&&(buildStatus.data.summary===true||shelfSettled&&!picked&&!unavailable2);const game=removed2||emu.id===DEMO_ID||!emu.id?
-demo:current2?{...picked,...current2}:picked??null;const gameError=game?null:buildStatus.isError?studioError(buildStatus.error,"read the game build"):libraryError;useEffect(()=>{if(removed2){setEmu(current3=>({
-id:null,reload:current3.reload}));try{ctx.storage.set(EMULATOR_GAME,null)}catch{}}},[removed2,emu.id]);useEffect(()=>{if(onEmulator&&game){setEmuOpened(true)}},[onEmulator,game?.id]);useEffect(()=>{if(onEmulator&&
-running2&&liveOwner===null){claimLive("page")}},[onEmulator,running2,liveOwner]);useEffect(()=>()=>releaseLive("page"),[]);const player=usePlayerQuery({id:game?.id??null,reload:emu.reload,game:current2,
-queryFn:()=>callStudio(RPC_PLAYER,{id:game.id},3e4),enabled:running2&&emuOpened&&Boolean(game)&&pageLive});const frameRef=useRef(null);const stageRef=useRef(null);const shelfBuild=legacyStatus&&!games.
-isError&&games.data?.ok===true?picked:null;const currentBuild=playableUpdate(buildStatus.isError?shelfBuild:current2,player.data);const rebuilt=Boolean(pageLive&&currentBuild&&dismissed!==currentBuild);
-const showPlayerStage=running2&&!onboardScreen&&(emuOpened||onEmulator);const playerVisible=showPlayerStage&&pageLive&&onEmulator;const frameKey=showPlayerStage&&pageLive&&game&&player.data?.url&&!player.
-isError&&!player.data.error?`${game.id}:${emu.reload}:${player.data.url}`:null;const bridge=usePlayerBridge({ctx,frameKey,frameRef,onAnnotate:data=>annotateGame(ctx,game,data),visible:playerVisible});
-const ask=()=>askAboutGame(ctx,game,bridge.snap);const legacyArtwork=(legacyStatus||legacyAnswer)&&shelfSettled&&!unavailable2?picked:null;const artwork=targetedImage&&!legacyStatus?buildStatus.isError?
-null:current2:legacyArtwork;const image=useGameImage(artwork,onEmulator&&pageLive);const thumbnailGame=onEmulator&&pageLive&&artwork?.id===game?.id&&image&&!image.thumb?artwork?.id:null;const playing=playerVisible&&
-bridge.frame.ready&&!bridge.frame.paused;const onFrameLoad=useTitleScreen({ctx,frameKey,frameRef,gameId:thumbnailGame,playing,snap:bridge.snap});const play=id=>{setEmu(current3=>({id,reload:current3.reload+
-1}));try{ctx.storage.set(EMULATOR_GAME,id)}catch{}go("emulator")};const shell={ctx,page,go,refresh,refreshing,backend,doctor,gateway,status,viaProfile,steps,memory,update,auto,autoId,choosing,shown,pick,
-unpin:()=>setPinned(null),install,pluginUpdate,hardwareOn,emulatorOnly,setUpDevice,buildSelection,buildPending,buildPlayer,changeBuildPending,selectBuild,games,gameList,libraryError,gamesChanged:()=>void queryClient.
-invalidateQueries({queryKey:[ID,"games"]}),play,player:{game,gameError,query:player,focused:bridge.focused,rebuilt,capturesOpen,ask,fullScreen:()=>void stageRef.current?.requestFullscreen?.()?.catch?.(
-()=>{}),later:()=>setDismissed(currentBuild),reload:()=>setEmu(current3=>({id:game.id,reload:current3.reload+1})),refresh:()=>{refresh();setEmu(current3=>({id:current3.id,reload:current3.reload+1}))},
-toggleCaptures:()=>setCapturesOpen(open=>!open)}};let body3;if(!running2){body3=[jsx(NotRunning,{backend,gateway,onRefresh:refresh,refreshing,status},"off")]}else if(onboardScreen){body3=[jsx(Onboarding,
-{ctx,doctor,install,onDevice:setUpDevice,onFinish:finishOnboarding,screen:onboardScreen,status,steps,update},"onboarding")]}else{body3=[jsx(PageView,{page:currentPage,shell},currentPage.id)]}const pad=running2&&
-!onboardScreen?currentPage.pad??null:null;const broken=running2&&settled2&&!onboardScreen&&page!=="setup"?steps.find(step=>!step.hardware&&!step.complete):null;const stage=showPlayerStage?pageLive?jsx(
-PlayerStage,{ctx,frameKey,frameRef,game,gameError,onLoad:onFrameLoad,player,stageRef,visible:playerVisible},"player"):onEmulator?jsx(PlayerAway,{onBring:()=>claimLive("page"),where:"Playing beside the\
- chat"},"player"):null:null;return jsx(ScrollArea,{className:"h-full",style:{height:"100%"},children:jsxs("div",{className:"cs-page","data-page":page,style:{"--cs-hermes":`url("${ART_DATA.hermes}")`,"\
---cs-cart":`url("${ART_DATA.cart}")`,"--cs-fly-body":`url("${ART_DATA.chromBody}")`,"--cs-fly-wing":`url("${ART_DATA.chromWing}")`},children:[jsx(PageStyle,{},"style"),jsx(UpdateCard,{update:pluginUpdate},
-"update-card"),jsx(UpdateDialog,{update:pluginUpdate},"update-dialog"),onboardScreen?jsx(OnboardHeader,{end:pluginUpdate.visible?jsx(UpdateChip,{update:pluginUpdate}):null,stage:ONBOARD_STAGES.some(([
-id])=>id===onboardScreen)?onboardScreen:null},"nav"):jsx(StudioNav,{nav:{page,playing:Boolean(stage&&game&&player.data?.url),setupPending:running2&&Boolean(auto)},onGo:go,pages,update:pluginUpdate,viaProfile},
-"nav"),jsxs("div",{className:pad?`cs-pad ${pad}`:"cs-pad",children:[jsx(BackgroundLayer,{},"background"),broken?jsxs("div",{className:"cs-repair",role:"status",children:[jsx(Codicon,{name:"warning",size:14}),
-jsx("span",{children:`${STEP_SHORT[broken.id]} needs attention: ${broken.title.toLowerCase()} again to keep building games.`}),jsx(Button,{onClick:()=>go("setup"),size:"sm",variant:"outline",children:"\
-Repair"})]},"repair"):null,...body3,stage,pad&&currentPage.BelowPlayer?jsx(currentPage.BelowPlayer,{shell},"side"):null,pad?null:jsx(Footer,{ctx},"foot")]},"pad")]})})}var index_default={id:ID,name:"hermretro",register(ctx){startPages(ctx);ctx.registerSettingsPage?.({id:"settings",title:"hermretro",icon:"game",render:()=>jsx(SettingsPage,{ctx})});ctx.registerMany([{
+prefetchQuery(doctorQueryOptions(refreshed.data))}const loadedPlayer=query=>query.queryKey[1]==="player"&&query.state.status==="success"&&query.state.data?.url;void queryClient.invalidateQueries({queryKey:[
+ID],predicate:query=>!backendQuery(query)&&!loadedPlayer(query)})};const pick=id=>setPinned(id===autoId?null:id);const setUpDevice=()=>{update({hardwareSkipped:false,hardwareWanted:true,onboarded:true});
+setPinned(null);go("setup")};const onEmulator=page==="emulator";const liveOwner=useValue(LIVE_PLAYER);const pageLive=liveOwner==="page";const[emu,setEmu]=useState(()=>({id:pickedGame(ctx),reload:0}));
+const[emuOpened,setEmuOpened]=useState(false);const[dismissed,setDismissed]=useState(null);const[capturesOpen,setCapturesOpen]=useState(false);const checkPicked=running2&&Boolean(emu.id&&emu.id!==DEMO_ID);
+const buildStatus=useQuery({queryKey:[ID,"gameBuildStatus",viaProfile,emu.id],queryFn:()=>readGameBuildStatus(callStudio,emu.id),enabled:checkPicked,refetchInterval:checkPicked&&onEmulator&&pageLive?5e3:
+false,refetchOnWindowFocus:onEmulator&&pageLive,retry:false});const current2=buildStatus.data?.game;const targetedImage=Boolean(current2&&"imageVersion"in current2);const legacyStatus=buildStatusUnsupported(
+buildStatus.error);const legacyAnswer=current2&&!targetedImage||buildStatus.data?.code==="NO_GAME"&&!buildStatus.data.summary;const usingShelf=page==="games"||page==="build"||onEmulator&&(legacyStatus||
+legacyAnswer);const games=useQuery({queryKey:[ID,"games",viaProfile],queryFn:readGamesShelf,enabled:running2&&Boolean(usingShelf),refetchInterval:usingShelf?3e4:false,refetchOnWindowFocus:usingShelf,staleTime:2e3,
+retry:false});const gameList=Array.isArray(games.data?.games)?games.data.games:[];const libraryError=games.isError?studioError(games.error,"list your games"):null;const demo={...DEMO_GAME,...games.data?.
+demo&&typeof games.data.demo==="object"?games.data.demo:{},id:DEMO_ID};const picked=gameList.find(item=>item.id===emu.id);const unavailable2=Array.isArray(games.data?.unavailable)&&games.data.unavailable.
+includes(emu.id);const shelfSettled=games.data?.ok===true&&!games.isFetching&&!games.isError;const missing=buildStatus.data?.code==="NO_GAME"&&!buildStatus.isFetching&&!buildStatus.isError;const removed2=checkPicked&&
+missing&&(buildStatus.data.summary===true||shelfSettled&&!picked&&!unavailable2);const game=removed2||emu.id===DEMO_ID||!emu.id?demo:current2?{...picked,...current2}:picked??null;const gameError=game?
+null:buildStatus.isError?studioError(buildStatus.error,"read the game build"):libraryError;useEffect(()=>{if(removed2){setEmu(current3=>({id:null,reload:current3.reload}));try{ctx.storage.set(EMULATOR_GAME,
+null)}catch{}}},[removed2,emu.id]);useEffect(()=>{if(onEmulator&&game){setEmuOpened(true)}},[onEmulator,game?.id]);useEffect(()=>{if(onEmulator&&running2&&liveOwner===null){claimLive("page")}},[onEmulator,
+running2,liveOwner]);useEffect(()=>()=>releaseLive("page"),[]);const player=usePlayerQuery({id:game?.id??null,reload:emu.reload,game:current2,queryFn:()=>callStudio(RPC_PLAYER,{id:game.id},3e4),enabled:running2&&
+emuOpened&&Boolean(game)&&pageLive});const frameRef=useRef(null);const stageRef=useRef(null);const shelfBuild=legacyStatus&&!games.isError&&games.data?.ok===true?picked:null;const currentBuild=playableUpdate(
+buildStatus.isError?shelfBuild:current2,player.data);const rebuilt=Boolean(pageLive&&currentBuild&&dismissed!==currentBuild);const showPlayerStage=running2&&!onboardScreen&&(emuOpened||onEmulator);const playerVisible=showPlayerStage&&
+pageLive&&onEmulator;const frameKey=showPlayerStage&&pageLive&&game&&player.data?.url&&!player.isError&&!player.data.error?`${game.id}:${emu.reload}:${player.data.url}`:null;const bridge=usePlayerBridge(
+{ctx,frameKey,frameRef,onAnnotate:data=>annotateGame(ctx,game,data),visible:playerVisible});const ask=()=>askAboutGame(ctx,game,bridge.snap);const legacyArtwork=(legacyStatus||legacyAnswer)&&shelfSettled&&
+!unavailable2?picked:null;const artwork=targetedImage&&!legacyStatus?buildStatus.isError?null:current2:legacyArtwork;const image=useGameImage(artwork,onEmulator&&pageLive);const thumbnailGame=onEmulator&&
+pageLive&&artwork?.id===game?.id&&image&&!image.thumb?artwork?.id:null;const playing=playerVisible&&bridge.frame.ready&&!bridge.frame.paused;const onFrameLoad=useTitleScreen({ctx,frameKey,frameRef,gameId:thumbnailGame,
+playing,snap:bridge.snap});const play=id=>{setEmu(current3=>({id,reload:current3.reload+1}));try{ctx.storage.set(EMULATOR_GAME,id)}catch{}go("emulator")};const shell={ctx,page,go,refresh,refreshing,backend,
+doctor,gateway,status,viaProfile,steps,memory,update,auto,autoId,choosing,shown,pick,unpin:()=>setPinned(null),install,pluginUpdate,hardwareOn,emulatorOnly,setUpDevice,buildSelection,buildPending,buildPlayer,
+changeBuildPending,selectBuild,games,gameList,libraryError,gamesChanged:()=>void queryClient.invalidateQueries({queryKey:[ID,"games"]}),play,player:{game,gameError,query:player,focused:bridge.focused,
+rebuilt,capturesOpen,ask,fullScreen:()=>void stageRef.current?.requestFullscreen?.()?.catch?.(()=>{}),later:()=>setDismissed(currentBuild),reload:()=>setEmu(current3=>({id:game.id,reload:current3.reload+
+1})),refresh:()=>{refresh();setEmu(current3=>({id:current3.id,reload:current3.reload+1}))},toggleCaptures:()=>setCapturesOpen(open=>!open)}};let body3;if(!running2){body3=[jsx(NotRunning,{backend,gateway,
+onRefresh:refresh,refreshing,status},"off")]}else if(onboardScreen){body3=[jsx(Onboarding,{ctx,doctor,install,onDevice:setUpDevice,onFinish:finishOnboarding,screen:onboardScreen,status,steps,update},"\
+onboarding")]}else{body3=[jsx(PageView,{page:currentPage,shell},currentPage.id)]}const pad=running2&&!onboardScreen?currentPage.pad??null:null;const broken=running2&&settled2&&!onboardScreen&&page!=="\
+setup"?steps.find(step=>!step.hardware&&!step.complete):null;const stage=showPlayerStage?pageLive?jsx(PlayerStage,{ctx,frameKey,frameRef,game,gameError,onLoad:onFrameLoad,player,stageRef,visible:playerVisible},
+"player"):onEmulator?jsx(PlayerAway,{onBring:()=>claimLive("page"),where:"Playing beside the chat"},"player"):null:null;return jsx(ScrollArea,{className:"h-full",style:{height:"100%"},children:jsxs("d\
+iv",{className:"cs-page","data-page":page,style:{"--cs-hermes":`url("${ART_DATA.hermes}")`,"--cs-cart":`url("${ART_DATA.cart}")`,"--cs-fly-body":`url("${ART_DATA.chromBody}")`,"--cs-fly-wing":`url("${ART_DATA.
+chromWing}")`},children:[jsx(PageStyle,{},"style"),jsx(UpdateCard,{update:pluginUpdate},"update-card"),jsx(UpdateDialog,{update:pluginUpdate},"update-dialog"),onboardScreen?jsx(OnboardHeader,{end:pluginUpdate.
+visible?jsx(UpdateChip,{update:pluginUpdate}):null,stage:ONBOARD_STAGES.some(([id])=>id===onboardScreen)?onboardScreen:null},"nav"):jsx(StudioNav,{nav:{page,playing:Boolean(stage&&game&&player.data?.url),
+setupPending:running2&&Boolean(auto)},onGo:go,pages,update:pluginUpdate,viaProfile},"nav"),jsxs("div",{className:pad?`cs-pad ${pad}`:"cs-pad",children:[jsx(BackgroundLayer,{},"background"),broken?jsxs(
+"div",{className:"cs-repair",role:"status",children:[jsx(Codicon,{name:"warning",size:14}),jsx("span",{children:`${STEP_SHORT[broken.id]} needs attention: ${broken.title.toLowerCase()} again to keep b\
+uilding games.`}),jsx(Button,{onClick:()=>go("setup"),size:"sm",variant:"outline",children:"Repair"})]},"repair"):null,...body3,stage,pad&&currentPage.BelowPlayer?jsx(currentPage.BelowPlayer,{shell},"\
+side"):null,pad?null:jsx(Footer,{ctx},"foot")]},"pad")]})})}var index_default={id:ID,name:"hermretro",register(ctx){startPages(ctx);ctx.registerSettingsPage?.({id:"settings",title:"hermretro",icon:"game",render:()=>jsx(SettingsPage,{ctx})});ctx.registerMany([{
 id:"page",area:ROUTES_AREA,data:{path:ROUTE},render:()=>jsx(StudioPage,{ctx})},{id:"nav",area:SIDEBAR_NAV_AREA,order:60,data:{codicon:"game",label:"HermRetro",path:ROUTE}},{id:"open",area:PALETTE_AREA,
 data:{id:`${ID}.open`,label:"hermretro: Open",keywords:["chromatic","modretro","game boy","gbc","gb studio","rom","cartridge"],run:()=>host.navigate(ROUTE)}}])}};export{index_default as default};
