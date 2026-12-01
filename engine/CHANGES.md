@@ -18,6 +18,14 @@ Every change to the engine raises its version, `version` in `package.json` (2.0.
 version first. A note in this file is not a change to the engine. 2.0.0, the first version named `hermretro-engine`,
 holds every change since ModRetro's 1.0.34.
 
+## 2.0.55
+
+- src/web-annotations/view-colors.js, device-capture/native-client-colors.js: the device color remembered is the one
+  clicked last, in the emulator or the live view, of those that loaded: each click is numbered
+  (`hermretro:device-color-clicks:v1`, and the remembered pick's in `hermretro:device-color-pick:v1`), a pick is
+  remembered once loaded unless a later click's is, and a view shown again shows the remembered color without writing
+  it, keeping its own pick still loading when that was clicked later; no view puts back an older color
+
 ## 2.0.54
 
 - src/device-capture/linux-helper.js: a disconnect that arrives as a recording reaches its deadline waits for the

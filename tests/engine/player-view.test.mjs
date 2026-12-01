@@ -1,7 +1,8 @@
 // engine/src/web-annotations/view.js: the player's view in a browser (jsdom, player-browser.mjs) on a game's page.
 // Mounting it around the game's canvas and taking it down again (the page as it was), what each of its setters shows,
 // the More panel and the saved-states menu (by pointer and by keyboard), the device's colors (decoded, refused, chosen
-// twice before either has loaded, remembered, one loading while the live view is shown) and the tooltips on its
+// twice before either has loaded, remembered, one loading while the live view is shown, a pick still loading kept as
+// the live view comes and goes, or given up for a newer one there) and the tooltips on its
 // controls. Each scenario's steps are compared with their expected copy in tests/engine/player-view/ (expected.mjs).
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -12,6 +13,7 @@ import { heldDecodes, playerWindow, steps, treeReader } from "./player-browser.m
 
 const matches = expectedCopies(new URL("./player-view/", import.meta.url));
 const { createPlayerView } = await import("../../engine/src/web-annotations/view.js");
+const { numberClick, rememberPick } = await import("../../engine/src/web-annotations/view-colors.js");
 const COLOR_KEY = "codex-gb-studio:device-color:v1";
 
 /** The view mounted on a game's page (`page`), with what changes on it read after each step. */
@@ -315,6 +317,71 @@ test("a color that loads while the live view is shown leaves the page in the liv
   read("back in the emulator: Leaf painted");
   s.add("back in the emulator, decoding", decodes.waiting());
   await s.check("colors-in-live-view");
+});
+
+test("a pick still loading is kept as the live view comes and goes, and gives way to a newer one there", async (t) => {
+  const { browser, view, read, s } = mounted(t, { stored: "wave" });
+  const decodes = heldDecodes(browser);
+  // A pick in the live view, remembered there once it loaded.
+  const pickedThere = (id) => rememberPick(window, id, numberClick(window));
+  swatch("leaf").click();
+  view.setSourceMode("device");
+  view.setSourceMode("emulator");
+  s.add("back before Leaf loaded: still decoding, nothing else, nothing remembered yet", {
+    decoding: decodes.waiting(),
+    remembered: localStorage.getItem(COLOR_KEY),
+  });
+  decodes.settle(true);
+  await delay(0);
+  read("Leaf shown");
+  s.add("Leaf remembered once loaded", localStorage.getItem(COLOR_KEY));
+  swatch("inferno").click();
+  view.setSourceMode("device");
+  pickedThere("cloud");
+  view.setSourceMode("emulator");
+  s.add("back after the live view's pick: Cloud decoding after Inferno", decodes.waiting());
+  decodes.settle(true);
+  await delay(0);
+  decodes.settle(true);
+  await delay(0);
+  read("Inferno decoded after the live view's pick: Cloud shown");
+  s.add("Cloud still remembered", localStorage.getItem(COLOR_KEY));
+  swatch("midnight").click();
+  view.setSourceMode("device");
+  // The color remembered, picked again there.
+  pickedThere("cloud");
+  decodes.settle(true);
+  await delay(0);
+  s.add("Midnight loaded after the live view picked Cloud again: not remembered", localStorage.getItem(COLOR_KEY));
+  view.setSourceMode("emulator");
+  s.add("back in the emulator: Cloud decoding", decodes.waiting());
+  decodes.settle(true);
+  await delay(0);
+  read("Cloud shown again");
+  assert.equal(swatch("cloud").getAttribute("aria-pressed"), "true");
+  swatch("leaf").click();
+  // The live view's pick loads while Leaf loads here, and Leaf is picked again after it.
+  pickedThere("wave");
+  swatch("leaf").click();
+  s.add("Leaf picked twice: one decode", decodes.waiting());
+  decodes.settle(true);
+  await delay(0);
+  s.add("Leaf, picked last, remembered", localStorage.getItem(COLOR_KEY));
+  // A click in the live view, its color still loading there when Inferno is clicked here, and loaded first.
+  const earlier = numberClick(window);
+  swatch("inferno").click();
+  rememberPick(window, "midnight", earlier);
+  s.add("the live view's earlier click loaded first: remembered for now", localStorage.getItem(COLOR_KEY));
+  decodes.settle(true);
+  await delay(0);
+  s.add("Inferno, clicked after it, remembered once loaded", localStorage.getItem(COLOR_KEY));
+  swatch("volt").click();
+  s.add("Volt decoding: Inferno still remembered", localStorage.getItem(COLOR_KEY));
+  decodes.settle(false);
+  await delay(0);
+  read("Volt could not load");
+  s.add("Inferno still remembered after it", localStorage.getItem(COLOR_KEY));
+  await s.check("colors-across-views");
 });
 
 test("the colors work when the browser's storage does not", async (t) => {

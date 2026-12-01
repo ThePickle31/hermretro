@@ -2,10 +2,12 @@
 // against a capture session's view, its native helper a stand-in (native-capture-fixture.mjs): a Linux page
 // (connecting, frames, a screenshot, a recording, disconnecting), a macOS page (enabling capture, settings, timed
 // frames and the timing diagnostics), the view inside the player (its toolbar and notices, colors, annotating, hiding
-// and showing, leaving), the stage trace across a reconnect, and the ways the page meets failure (a control's reply
-// lost, a control refused, the session not answering, each kind of frame it refuses, statuses saying it is connecting,
-// its frame unverified or the session no longer active, the helper failing). Each scenario's steps are compared with
-// their expected copy in tests/engine/native-client/ (expected.mjs).
+// and showing, leaving; shown again, the color remembered, which only a pick there writes, even of the color shown),
+// the stage trace across a reconnect, and the ways the page meets failure (a control's reply lost, a control refused,
+// the session not answering, each kind of frame it refuses, statuses saying it is connecting, its frame unverified or
+// the session no longer active, the helper failing). Each scenario's steps are compared with their expected copy in
+// tests/engine/native-client/ (expected.mjs).
+import assert from "node:assert/strict";
 import test from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
 
@@ -15,6 +17,7 @@ import { browserWindow, pageReader, retold } from "./native-client-browser.mjs";
 
 const matches = expectedCopies(new URL("./native-client/", import.meta.url));
 const { mountNativeCapture } = await import("../../engine/src/device-capture/native-client.js");
+const { numberClick, rememberPick } = await import("../../engine/src/web-annotations/view-colors.js");
 // The host page of the view inside the player: the places the player gives it.
 const PLAYER =
   '<!doctype html><html><body><div class="view"></div><div class="actions"></div><div class="footer"></div></body></html>';
@@ -196,6 +199,30 @@ test("a macOS page: enabling capture, settings, timed frames and the timing diag
   );
   s.add("the helper's requests", asked(c.helper()));
   await s.check("macos-page");
+});
+
+test("the view shown again shows the color remembered, which only a pick on it writes", async (t) => {
+  const { client, element, click } = await opened(t, { embedded: true });
+  const remembered = () => localStorage.getItem("codex-gb-studio:device-color:v1");
+  const pressed = (id) => element(`skin-${id}`).getAttribute("aria-pressed") === "true";
+  await click("skin-midnight");
+  await until(() => pressed("midnight"), "Midnight shown");
+  assert.equal(remembered(), "midnight");
+  client.setVisible(false);
+  // A pick in the emulator, remembered there.
+  localStorage.setItem("codex-gb-studio:device-color:v1", "leaf");
+  client.setVisible(true);
+  // The emulator's next pick, still loading as this view was shown, loads there and is remembered while Leaf loads here.
+  localStorage.setItem("codex-gb-studio:device-color:v1", "wave");
+  await until(() => pressed("leaf"), "Leaf shown");
+  assert.equal(remembered(), "wave");
+  // A pick in the emulator still loading as Leaf, the color shown here, is clicked again: Leaf is remembered at once,
+  // and the emulator's earlier pick is not, when it loads after.
+  const earlier = numberClick(window);
+  await click("skin-leaf");
+  assert.equal(remembered(), "leaf");
+  rememberPick(window, "cloud", earlier);
+  assert.equal(remembered(), "leaf");
 });
 
 test("the view inside the player: its toolbar and notices, colors, annotating, hiding, showing and leaving", async (t) => {
