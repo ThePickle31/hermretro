@@ -1,11 +1,11 @@
 {
  "manifest_schema": 1,
  "package_name": "hermretro-engine",
- "package_version": "2.0.53",
+ "package_version": "2.0.54",
  "distribution_directory_name": "engine",
  "file_count": 424,
  "symlink_count": 0,
- "total_bytes": 32376281,
+ "total_bytes": 32377358,
  "suffix_counts": {
   ".js": 238,
   ".md": 60,
@@ -26,7 +26,7 @@
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "bace5e95355c0396d3b192fcb980785b4c990424f7d7b0edf8df5af52ac561b9",
+ "aggregate_sha256": "da8cdc3eea701c915b7c7262a700502ed00ebe0ecd1c280f5f9f9c11ce093a33",
  "entries": [
   {
    "path": "LICENSE",
@@ -115,9 +115,9 @@
   {
    "path": "dist/server.js",
    "type": "file",
-   "size": 2657455,
+   "size": 2657852,
    "mode": "0o644",
-   "sha256": "0a92699324ece87f27c5133b179b7e59345e4868a7aae26ec466002c22adba9d"
+   "sha256": "5738a4f42f7de3bb27e5db9b8a81f859f257d0c9d99d95c030dda691f1ee86e3"
   },
   {
    "path": "docs/agent-guide.md",
@@ -1020,7 +1020,7 @@
    "type": "file",
    "size": 2866,
    "mode": "0o644",
-   "sha256": "35a07110b6c5bf9cba56532c8578d93f8cb9a6c1cee47ec6c5b56f620aa11e4a"
+   "sha256": "c090fa9ce3a7b948a5dcd1cd13d7d01ba97b1ced982a598b00810b0969402751"
   },
   {
    "path": "scripts/chromatic-runtime.mjs",
@@ -1823,9 +1823,9 @@
   {
    "path": "src/device-capture/linux-helper.js",
    "type": "file",
-   "size": 20716,
+   "size": 21396,
    "mode": "0o644",
-   "sha256": "ebdcd9d047ba2d403cbe0217f8b5d03da98d1e1e1a7e669613a641c5e54e7d86"
+   "sha256": "696ba1eacf9b6790e129ee781e0963c6c661fdddb5807522c86fd390148477e4"
   },
   {
    "path": "src/device-capture/linux-packet-stats.js",

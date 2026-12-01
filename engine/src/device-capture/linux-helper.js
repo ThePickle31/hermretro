@@ -352,6 +352,7 @@ export class LinuxNativeHelper {
       if (r && !error && !r.error && !this.cancelled && ["stop", "duration"].includes(reason))
         await this.startProducer();
     })();
+    if (producer.recording) producer.recording.ending = producer.stop;
     return producer.stop;
   }
   async writeImage(frame, png = false) {
@@ -519,7 +520,19 @@ export class LinuxNativeHelper {
       return this.status();
     }
     if (action === "disconnect") {
-      if (this.producer) await this.finishProducer(this.producer, "disconnect");
+      // A recording that reached its deadline as this arrived reopens the preview as it finishes: wait for that, then
+      // close the preview too. That finish reports its own failure; a device release it could not confirm fails the
+      // disconnect as well, ahead of the preview's own.
+      let unconfirmed;
+      await this.recording?.ending?.catch((error) => {
+        if (error instanceof NativeHelperError && error.uncertain) unconfirmed = error;
+      });
+      const closing = this.producer ? this.finishProducer(this.producer, "disconnect") : undefined;
+      if (unconfirmed) {
+        await closing?.catch(() => {});
+        throw unconfirmed;
+      }
+      await closing;
       return this.status();
     }
     throw new Error("Unknown Linux capture action.");
