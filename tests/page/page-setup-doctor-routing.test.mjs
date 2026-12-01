@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 
 import { runScenario } from './harness.mjs'
 
-await runScenario(async ({ scenario, render, click, settle, check, answered, complete, doctor }) => {
+await runScenario(async ({ scenario, render, click, tab, settle, check, answered, complete, doctor }) => {
   const statusRpc = 'plugin.hermretro.status'
   const doctorRpc = 'plugin.hermretro.doctor'
   const ambientStatus = { ...complete, profile: { ...complete.profile, name: 'default', is_studio: false } }
@@ -92,4 +92,36 @@ await runScenario(async ({ scenario, render, click, settle, check, answered, com
   check('failed status rediscovery makes no doctor request', () => {
     assert.ok(!scenario.calls.some(call => call.at(-1) === doctorRpc))
   })
+
+  // A refresh started on Setup may finish after the user has opened a player elsewhere.
+  for (const switchGateway of [false, true]) {
+    const rediscovery = Promise.withResolvers()
+    scenario.status = { ...answered(complete), refetch: () => rediscovery.promise }
+    scenario.doctor = answered(ambientDoctor)
+    scenario.player = answered({ url: 'http://127.0.0.1:4567/game/index.html', buildId: 'current' })
+    await render()
+    await tab('Setup')
+    await click('Check everything again')
+    if (switchGateway) scenario.connectionId = 'new-gateway'
+    await tab('Emulator')
+    const activePlayer = scenario.queries.findLast(query => query.key === 'player')
+    assert.ok(activePlayer.enabled)
+    const invalidated = []
+    scenario.invalidateQueriesHook = ({ queryKey, predicate }) => {
+      for (const query of [activePlayer, { key: 'games', queryKey: ['hermretro', 'games'] }]) {
+        if (queryKey.every((part, index) => query.queryKey[index] === part) && (!predicate || predicate(query))) {
+          invalidated.push(query.key)
+        }
+      }
+    }
+    const beforeReply = scenario.calls.length
+    const doctorTarget = { route, profile: 'hermretro', connectionId: route.connectionId }
+    rediscovery.resolve({ ...answered({ ...complete, doctorTarget }), isSuccess: true })
+    await settle()
+    check(`finishing Setup refresh leaves playback open on the ${switchGateway ? 'new' : 'same'} gateway`, () => {
+      assert.deepEqual(invalidated, switchGateway ? [] : ['games'])
+      const doctorCalls = scenario.calls.slice(beforeReply).filter(call => call.at(-1) === doctorRpc)
+      assert.equal(doctorCalls.length, switchGateway ? 0 : 1)
+    })
+  }
 })

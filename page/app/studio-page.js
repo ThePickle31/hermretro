@@ -103,7 +103,7 @@ export function StudioPage({ ctx }) {
   // Step the user chose to look at; null follows the first incomplete step.
   const [pinned, setPinned] = useState(null)
   const [polling, setPolling] = useState({ fast: true, pollDoctor: false })
-  const { backend, doctor, gateway, status } = useBackend(polling)
+  const { backend, doctor, gateway, isCurrentGateway, status } = useBackend(polling)
   const refreshing = status.isFetching || doctor.isFetching
 
   const running = backend === 'ok'
@@ -301,11 +301,14 @@ export function StudioPage({ ctx }) {
     forgetRoute() // and forget a profile that may have been removed or stopped
     const backendQuery = query => [STATUS_QUERY[1], DOCTOR_QUERY[1]].includes(query.queryKey[1])
     await queryClient.invalidateQueries({ queryKey: [ID], predicate: backendQuery, refetchType: 'none' })
+    if (!isCurrentGateway()) return
     const refreshed = await status.refetch?.()
+    if (!isCurrentGateway()) return
     if (refreshed?.isSuccess && refreshed.data?.ok && refreshed.data.doctorTarget) {
       void queryClient.prefetchQuery(doctorQueryOptions(refreshed.data))
     }
-    void queryClient.invalidateQueries({ queryKey: [ID], predicate: query => !backendQuery(query) })
+    // Play and Reload own the frame URL. Refreshing Setup must leave a running game in place.
+    void queryClient.invalidateQueries({ queryKey: [ID], predicate: query => !backendQuery(query) && query.queryKey[1] !== 'player' })
   }
 
   const pick = id => setPinned(id === autoId ? null : id)
