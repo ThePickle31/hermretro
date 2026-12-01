@@ -1,12 +1,14 @@
 /// <reference lib="dom" />
 import { DEVICE_COLORS, DEVICE_RAIL_ORDER } from "./device-colors.js";
 export const DEVICE_COLOR_KEY = "codex-gb-studio:device-color:v1";
-/** How many picks this browser has remembered, so a view can tell a pick made since its own, even of the same color. */
-const DEVICE_COLOR_PICKS_KEY = "hermretro:device-color-picks:v1";
+/** The number the last click on a color took, in either view, and the number of the click whose pick is remembered. */
+const DEVICE_COLOR_CLICKS_KEY = "hermretro:device-color-clicks:v1";
+const DEVICE_COLOR_PICK_KEY = "hermretro:device-color-pick:v1";
 /**
- * The device color this browser remembers: the last one the person picked, in the emulator or the live view, that
- * loaded. Only a pick writes it, once its artwork has loaded and only when no other pick was remembered since it was
- * made (rememberedPicks); each view shows it when it is shown again, unless its own pick is still loading and none was.
+ * The device color this browser remembers: the one the person clicked last, in the emulator or the live view, of those
+ * that loaded. Each click is numbered (numberClick); a pick is remembered once its artwork has loaded unless a later
+ * click's pick already is (rememberPick), and a view shown again shows it, unless its own pick still loading was
+ * clicked later.
  */
 export function rememberedColor(view) {
   try {
@@ -15,19 +17,33 @@ export function rememberedColor(view) {
     return undefined; // The colors also work when browser storage is unavailable.
   }
 }
-/** The count of picks this browser has remembered, unchanged until another is (null without storage or a pick). */
-export function rememberedPicks(view) {
+function storedNumber(view, key) {
   try {
-    return view?.localStorage.getItem(DEVICE_COLOR_PICKS_KEY) ?? null;
+    return Number(view?.localStorage.getItem(key)) || 0;
   } catch {
-    return null;
+    return 0;
   }
 }
-/** Remembers the person's pick of the color `id`, and counts it. */
-export function rememberColor(view, id) {
+/** A number for a click on a color, after every click before it in this browser (0 without storage). */
+export function numberClick(view) {
+  const click = storedNumber(view, DEVICE_COLOR_CLICKS_KEY) + 1;
+  try {
+    view?.localStorage.setItem(DEVICE_COLOR_CLICKS_KEY, String(click));
+    return click;
+  } catch {
+    return 0;
+  }
+}
+/** The number of the click whose pick is remembered (0 for none). */
+export function rememberedClick(view) {
+  return storedNumber(view, DEVICE_COLOR_PICK_KEY);
+}
+/** Remembers the color `id` picked by click number `click`, unless a later click's pick is remembered. */
+export function rememberPick(view, id, click) {
+  if (click < rememberedClick(view)) return;
   try {
     view?.localStorage.setItem(DEVICE_COLOR_KEY, id);
-    view?.localStorage.setItem(DEVICE_COLOR_PICKS_KEY, String((Number(rememberedPicks(view)) || 0) + 1));
+    view?.localStorage.setItem(DEVICE_COLOR_PICK_KEY, String(click));
   } catch {
     /* Keep the current selection usable. */
   }
@@ -103,13 +119,12 @@ export function mountColorRail(root, make) {
   let shell = deviceImage(selectedColor);
   paintColor();
   let colorGeneration = 0,
-    loading; // The color loading; `picked` by the person, with the picks remembered (`since`) when they last did.
-  /** Shows `color` once its artwork has decoded; one the person `picked` is remembered then (rememberedColor). */
-  const selectColor = async (color, picked = false) => {
-    const picks = () => rememberedPicks(doc.defaultView);
+    loading; // The color loading, with the number of the person's last `click` on it when they picked it.
+  /** Shows `color` once its artwork has decoded; one the person picked with `click` is remembered then (rememberPick). */
+  const selectColor = async (color, click) => {
     if (color.id === loading?.color.id) {
-      // Picked again (or first, as a restore loads it): the person's newest pick.
-      if (picked) Object.assign(loading, { picked, since: picks() });
+      // Picked again (or first, as a restore loads it): that click is the pick's.
+      if (click !== undefined) loading.click = click;
       return;
     }
     const generation = ++colorGeneration;
@@ -117,10 +132,10 @@ export function mountColorRail(root, make) {
     if (color.id === selectedColor.id) {
       loading = undefined;
       colors.setAttribute("aria-busy", "false");
-      if (picked) rememberColor(doc.defaultView, color.id);
+      if (click !== undefined) rememberPick(doc.defaultView, color.id, click);
       return;
     }
-    const load = (loading = { color, picked, since: picked ? picks() : undefined });
+    const load = (loading = { color, click });
     colors.setAttribute("aria-busy", "true");
     const next = deviceImage(color);
     try {
@@ -130,7 +145,7 @@ export function mountColorRail(root, make) {
       shell = next;
       selectedColor = color;
       paintColor();
-      if (load.picked && picks() === load.since) rememberColor(doc.defaultView, color.id);
+      if (load.click !== undefined) rememberPick(doc.defaultView, color.id, load.click);
     } catch {
       if (!destroyed && generation === colorGeneration)
         colorFeedback.textContent = "That color could not load. Try again.";
@@ -144,7 +159,7 @@ export function mountColorRail(root, make) {
   const colorClick = (event) => {
     const id = event.target?.closest("button[data-device-color]")?.dataset.deviceColor;
     const color = DEVICE_COLORS.find((candidate) => candidate.id === id);
-    if (color) void selectColor(color, true);
+    if (color) void selectColor(color, numberClick(doc.defaultView));
   };
   colors.addEventListener("click", colorClick);
   return {
@@ -154,11 +169,11 @@ export function mountColorRail(root, make) {
     get shell() {
       return shell;
     },
-    /** Back in the emulator: its color painted again, and the one remembered shown, unless its own pick is still
-     * loading and no newer one was remembered since. */
+    /** Back in the emulator: its color painted again, and the one remembered shown, unless its own pick still loading
+     * was clicked later. */
     restore() {
       paintColor();
-      if (loading?.picked && rememberedPicks(doc.defaultView) === loading.since) return;
+      if (loading?.click !== undefined && loading.click > rememberedClick(doc.defaultView)) return;
       const color = rememberedColor(doc.defaultView);
       if (color) void selectColor(color);
     },

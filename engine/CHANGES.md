@@ -20,10 +20,11 @@ holds every change since ModRetro's 1.0.34.
 
 ## 2.0.52
 
-- src/web-annotations/view-colors.js, device-capture/native-client-colors.js: a view shown again shows the device color
-  remembered without writing it, and keeps its own pick still loading unless the other view remembered a pick since;
-  a pick is remembered once loaded only when none was (the browser's storage counts the picks remembered, in
-  `hermretro:device-color-picks:v1`), so no view puts back an older color
+- src/web-annotations/view-colors.js, device-capture/native-client-colors.js: the device color remembered is the one
+  clicked last, in the emulator or the live view, of those that loaded: each click is numbered
+  (`hermretro:device-color-clicks:v1`, and the remembered pick's in `hermretro:device-color-pick:v1`), a pick is
+  remembered once loaded unless a later click's is, and a view shown again shows the remembered color without writing
+  it, keeping its own pick still loading when that was clicked later; no view puts back an older color
 
 ## 2.0.51
 

@@ -2,7 +2,7 @@
 // The capture page's device colors: the finish drawn around the live view, picked from the skin buttons and shown once
 // its artwork has loaded, painted on the page while it is shown, and remembered in this browser (view-colors.js).
 import { DEVICE_COLORS } from "../web-annotations/device-colors.js";
-import { rememberColor, rememberedColor, rememberedPicks } from "../web-annotations/view-colors.js";
+import { numberClick, rememberPick, rememberedClick, rememberedColor } from "../web-annotations/view-colors.js";
 /**
  * The colors in the view's `element(id)`s, their artwork from the session's view at `base`. `shown()` says whether the
  * page may paint its own colors now.
@@ -10,7 +10,7 @@ import { rememberColor, rememberedColor, rememberedPicks } from "../web-annotati
 export function mountDeviceColors(element, base, shown) {
   let selectedColor = DEVICE_COLORS[0],
     colorGeneration = 0,
-    loading; // The color loading; `picked` by the person, with the picks remembered (`since`) when they last did.
+    loading; // The color loading, with the number of the person's last `click` on it when they picked it.
   function paint() {
     if (shown()) {
       document.body.style.setProperty("--cgv-background", selectedColor.background);
@@ -19,20 +19,20 @@ export function mountDeviceColors(element, base, shown) {
     for (const color of DEVICE_COLORS)
       element(`skin-${color.id}`).setAttribute("aria-pressed", String(color.id === selectedColor.id));
   }
-  /** Shows `color` once its artwork has decoded; one the person `picked` is remembered then (rememberedColor). */
-  async function chooseColor(color, picked = false) {
+  /** Shows `color` once its artwork has decoded; one the person picked with `click` is remembered then (rememberPick). */
+  async function chooseColor(color, click) {
     if (color.id === loading?.color.id) {
-      // Picked again (or first, as a restore loads it): the person's newest pick.
-      if (picked) Object.assign(loading, { picked, since: rememberedPicks(window) });
+      // Picked again (or first, as a restore loads it): that click is the pick's.
+      if (click !== undefined) loading.click = click;
       return;
     }
     const generation = ++colorGeneration;
     loading = undefined;
     if (color.id === selectedColor.id) {
-      if (picked) rememberColor(window, color.id);
+      if (click !== undefined) rememberPick(window, color.id, click);
       return;
     }
-    const load = (loading = { color, picked, since: picked ? rememberedPicks(window) : undefined });
+    const load = (loading = { color, click });
     const image = document.createElement("img");
     image.className = "shell";
     image.id = "device-shell";
@@ -47,7 +47,7 @@ export function mountDeviceColors(element, base, shown) {
       element("device-shell").replaceWith(image);
       selectedColor = color;
       paint();
-      if (load.picked && rememberedPicks(window) === load.since) rememberColor(window, color.id);
+      if (load.click !== undefined) rememberPick(window, color.id, load.click);
     } catch {
       element("view-feedback").textContent = "That color could not load. Try another color.";
     } finally {
@@ -56,14 +56,14 @@ export function mountDeviceColors(element, base, shown) {
   }
   for (const color of DEVICE_COLORS)
     element(`skin-${color.id}`).addEventListener("click", () => {
-      void chooseColor(color, true);
+      void chooseColor(color, numberClick(window));
     });
   return {
     /** Paints the color shown, then shows the one this browser remembers once its artwork loads, unless its own pick
-     * is still loading and no newer one was remembered since. */
+     * still loading was clicked later. */
     restore() {
       paint();
-      if (loading?.picked && rememberedPicks(window) === loading.since) return;
+      if (loading?.click !== undefined && loading.click > rememberedClick(window)) return;
       const remembered = rememberedColor(window);
       if (remembered) void chooseColor(remembered);
     },

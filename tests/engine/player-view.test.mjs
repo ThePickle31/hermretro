@@ -13,7 +13,7 @@ import { heldDecodes, playerWindow, steps, treeReader } from "./player-browser.m
 
 const matches = expectedCopies(new URL("./player-view/", import.meta.url));
 const { createPlayerView } = await import("../../engine/src/web-annotations/view.js");
-const { rememberColor } = await import("../../engine/src/web-annotations/view-colors.js");
+const { numberClick, rememberPick } = await import("../../engine/src/web-annotations/view-colors.js");
 const COLOR_KEY = "codex-gb-studio:device-color:v1";
 
 /** The view mounted on a game's page (`page`), with what changes on it read after each step. */
@@ -323,7 +323,7 @@ test("a pick still loading is kept as the live view comes and goes, and gives wa
   const { browser, view, read, s } = mounted(t, { stored: "wave" });
   const decodes = heldDecodes(browser);
   // A pick in the live view, remembered there once it loaded.
-  const pickedThere = (id) => rememberColor(window, id);
+  const pickedThere = (id) => rememberPick(window, id, numberClick(window));
   swatch("leaf").click();
   view.setSourceMode("device");
   view.setSourceMode("emulator");
@@ -367,12 +367,20 @@ test("a pick still loading is kept as the live view comes and goes, and gives wa
   decodes.settle(true);
   await delay(0);
   s.add("Leaf, picked last, remembered", localStorage.getItem(COLOR_KEY));
+  // A click in the live view, its color still loading there when Inferno is clicked here, and loaded first.
+  const earlier = numberClick(window);
+  swatch("inferno").click();
+  rememberPick(window, "midnight", earlier);
+  s.add("the live view's earlier click loaded first: remembered for now", localStorage.getItem(COLOR_KEY));
+  decodes.settle(true);
+  await delay(0);
+  s.add("Inferno, clicked after it, remembered once loaded", localStorage.getItem(COLOR_KEY));
   swatch("volt").click();
-  s.add("Volt decoding: Leaf still remembered", localStorage.getItem(COLOR_KEY));
+  s.add("Volt decoding: Inferno still remembered", localStorage.getItem(COLOR_KEY));
   decodes.settle(false);
   await delay(0);
   read("Volt could not load");
-  s.add("Leaf still remembered after it", localStorage.getItem(COLOR_KEY));
+  s.add("Inferno still remembered after it", localStorage.getItem(COLOR_KEY));
   await s.check("colors-across-views");
 });
 

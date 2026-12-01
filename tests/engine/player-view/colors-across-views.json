@@ -140,19 +140,27 @@
     "value": "leaf"
   },
   {
-    "step": "Volt decoding: Leaf still remembered",
-    "value": "leaf"
+    "step": "the live view's earlier click loaded first: remembered for now",
+    "value": "midnight"
+  },
+  {
+    "step": "Inferno, clicked after it, remembered once loaded",
+    "value": "inferno"
+  },
+  {
+    "step": "Volt decoding: Inferno still remembered",
+    "value": "inferno"
   },
   {
     "step": "Volt could not load",
     "value": {
       "body": {
-        "style": "--cgv-background: #61c55a; --cgv-ink: #27272b;"
+        "style": "--cgv-background: #ff6d1f; --cgv-ink: #27272b;"
       },
       "section#codex-player.codex-game-view": {
         "aria-label": "Game player",
         "data-annotating": "false",
-        "data-device-color": "leaf",
+        "data-device-color": "inferno",
         "data-muted": "false",
         "data-paused": "false",
         "data-source": "emulator"
@@ -161,7 +169,7 @@
         "alt": "",
         "aria-hidden": "true",
         "draggable": "false",
-        "src": "./chromatic-leaf.webp"
+        "src": "./chromatic-inferno.webp"
       },
       "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-colors > button.cgv-color[device-color][cloud]": {
         "aria-label": "Cloud device",
@@ -171,12 +179,12 @@
         "data-tooltip": "Cloud",
         "type": "button"
       },
-      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-colors > button.cgv-color[device-color][leaf]": {
-        "aria-label": "Leaf device",
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-colors > button.cgv-color[device-color][inferno]": {
+        "aria-label": "Inferno device",
         "aria-pressed": "true",
         "data-action": "device-color",
-        "data-device-color": "leaf",
-        "data-tooltip": "Leaf",
+        "data-device-color": "inferno",
+        "data-tooltip": "Inferno",
         "type": "button"
       },
       "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-shared-footer > div.cgv-notice-stack > p.cgv-color-feedback": {
@@ -189,7 +197,7 @@
     }
   },
   {
-    "step": "Leaf still remembered after it",
-    "value": "leaf"
+    "step": "Inferno still remembered after it",
+    "value": "inferno"
   }
 ]
