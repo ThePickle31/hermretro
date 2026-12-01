@@ -26,7 +26,7 @@ from pathlib import Path
 from .. import library, setup
 from ..system import paths
 from . import leases
-from .control import PREVIEW_IDLE_SECONDS, ControlMixin
+from .control import PREVIEW_IDLE_SECONDS, PRESSURE_IDLE_SECONDS, ControlMixin
 from .engine import EngineError
 from .holds import HoldsMixin
 from .installed import InstalledMixin
@@ -155,6 +155,7 @@ class Broker(LaneMixin, SelectionMixin, ControlMixin, LifecycleMixin, HoldsMixin
         self.last_activity = time.monotonic()
         self.writer_handoff_idle = _env_seconds("HERMRETRO_WRITER_HANDOFF_SECONDS", 45)
         self.lane_idle = _env_seconds("HERMRETRO_LANE_IDLE_SECONDS", 5 * 60)
+        self.pressure_idle = _env_seconds("HERMRETRO_LANE_PRESSURE_SECONDS", PRESSURE_IDLE_SECONDS)
         self.preview_idle = _env_seconds("HERMRETRO_PREVIEW_IDLE_SECONDS", PREVIEW_IDLE_SECONDS)
         self.broker_idle = _env_seconds("HERMRETRO_BROKER_IDLE_SECONDS", 10 * 60)
         # The Games page's Install on Chromatic (op page_flash; page_flash.py).

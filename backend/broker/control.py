@@ -193,7 +193,7 @@ class ControlMixin(InstallMixin):
                 now = time.monotonic()
                 engine, last_used = lane.engine, lane.last_used
                 age = now - last_used
-                threshold = min(self.lane_idle, PRESSURE_IDLE_SECONDS) if pressure else self.lane_idle
+                threshold = min(self.lane_idle, self.pressure_idle) if pressure else self.lane_idle
                 if age < threshold or not self._worker_can_be_probed(lane, engine, now):
                     return False
             status = self._worker_status(engine, timeout=IDLE_PROBE_SECONDS)
