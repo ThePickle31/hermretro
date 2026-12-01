@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 
 import { runScenario } from './harness.mjs'
 
-await runScenario(async ({ scenario, render, check, answered, complete, doctor }) => {
+await runScenario(async ({ scenario, render, check, hides, answered, complete, doctor }) => {
   const statusRpc = 'plugin.hermretro.status'
   const doctorRpc = 'plugin.hermretro.doctor'
   const status = { ...complete, profile: { name: 'default', is_studio: false } }
@@ -13,6 +13,22 @@ await runScenario(async ({ scenario, render, check, answered, complete, doctor }
   const answers = new Map()
   const save = (key, value) => answers.set(JSON.stringify(key), value)
   const read = key => answers.get(JSON.stringify(key))
+  const cancelled = []
+  const refetch = async (key, queryFn) => {
+    const controller = new AbortController()
+    const client = { cancelQueries: filters => {
+      assert.deepEqual(filters, { queryKey: key, exact: true })
+      cancelled.push(key)
+      controller.abort()
+    } }
+
+    try {
+      const data = await queryFn({ client, queryKey: key, signal: controller.signal })
+      if (!controller.signal.aborted) save(key, answered(data))
+    } catch (error) {
+      if (!controller.signal.aborted) save(key, { ...read(key), isError: true, error })
+    }
+  }
 
   scenario.storage = { page: 'setup', setup: { hardwareSkipped: true, onboarded: true } }
   scenario.connectionId = 'first'
@@ -35,10 +51,11 @@ await runScenario(async ({ scenario, render, check, answered, complete, doctor }
   scenario.byMethod[statusRpc] = () => pending.promise
   scenario.calls.length = 0
   // Desktop can invalidate the old observers on switch before React renders the new connection.
-  const oldStatus = previousStatus().catch(error => error)
-  const oldDoctor = await previousDoctor().catch(error => error)
-  assert.ok(oldDoctor instanceof Error)
-  save(firstDoctorKey, { isError: true, error: oldDoctor })
+  const oldStatus = refetch(firstKey, previousStatus)
+  await refetch(firstDoctorKey, previousDoctor)
+  check('no outgoing status or doctor RPC reaches the incoming gateway', () => {
+    assert.deepEqual(scenario.calls, [])
+  })
   await render()
   const nextKey = query('status').queryKey
   const nextStatus = scenario.fns.status()
@@ -53,10 +70,7 @@ await runScenario(async ({ scenario, render, check, answered, complete, doctor }
   }
 
   const incoming = await nextStatus
-  const outgoing = await oldStatus
-  check('the outgoing status observer cannot fetch under the old gateway key', () => {
-    assert.ok(outgoing instanceof Error)
-  })
+  await oldStatus
   save(nextKey, answered(incoming))
   await render()
   const report = await scenario.fns.doctor()
@@ -65,5 +79,27 @@ await runScenario(async ({ scenario, render, check, answered, complete, doctor }
     assert.notDeepEqual(query('doctor').queryKey, firstDoctorKey)
     assert.deepEqual(report, secondDoctor)
     assert.equal(query('doctor').staleTime({ state: { status: 'success', data: firstDoctor } }), 60_000)
+  })
+
+  scenario.connectionId = 'first'
+  const returning = Promise.withResolvers()
+  scenario.byMethod[statusRpc] = () => returning.promise
+  save(firstKey, { ...read(firstKey), isFetching: true })
+  await render()
+  const returned = scenario.fns.status()
+  try {
+    check('returning to the healthy gateway keeps its status and report while fresh status is pending', () => {
+      hides("Could not read hermretro's status")
+      assert.equal(query('doctor').enabled, true)
+      assert.deepEqual(query('doctor').queryKey, firstDoctorKey)
+      assert.deepEqual(read(firstDoctorKey).data, firstDoctor)
+      assert.equal(read(firstDoctorKey).isError, undefined)
+    })
+  } finally {
+    returning.resolve(status)
+    await returned
+  }
+  check('superseded callbacks cancelled both exact old queries', () => {
+    assert.deepEqual(cancelled, [firstKey, firstDoctorKey])
   })
 })

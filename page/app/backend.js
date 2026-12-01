@@ -112,14 +112,32 @@ async function fetchStatus(sessionId) {
 export const STATUS_QUERY = [ID, 'status']
 export const DOCTOR_QUERY = [ID, 'doctor']
 
-async function fetchDoctor(target) {
+async function fetchWhileCurrent({ client, queryKey, signal }, current, fetch) {
+  // Revert the outgoing cache entry. A gateway switch is not a failed health check.
+  const cancel = () => {
+    if (!signal.aborted) void client.cancelQueries({ queryKey, exact: true })
+  }
+
+  if (!current()) {
+    cancel()
+    return null
+  }
+  try {
+    return await fetch()
+  } finally {
+    if (!current()) cancel()
+  }
+}
+
+async function fetchDoctor(target, query) {
   if (target?.route) {
     return host.requestProfile(target.route, RPC_DOCTOR, {}, 60_000)
   }
-  if (!target || target.profile !== activeProfile() || target.connectionId !== ambientConnection()) {
+  if (!target) {
     throw new Error('The toolchain profile is unavailable.')
   }
-  return host.request(RPC_DOCTOR, {}, 60_000)
+  return fetchWhileCurrent(query, () => target.profile === activeProfile() && target.connectionId === ambientConnection(),
+    () => host.request(RPC_DOCTOR, {}, 60_000))
 }
 
 // A doctor call starts a worker. Reopening a ready studio within a minute can reuse its check.
@@ -129,7 +147,7 @@ export function doctorQueryOptions(data, profile = activeProfile()) {
   return {
     queryKey: [...DOCTOR_QUERY, target?.profile ?? data?.via_profile ?? data?.profile?.name ?? profile,
       target?.connectionId ?? null, data?.deps?.toolchain_root, data?.deps?.engine_root, data?.engine?.version],
-    queryFn: () => fetchDoctor(target),
+    queryFn: query => fetchDoctor(target, query),
     staleTime: query => query.state.status === 'success' && query.state.data?.ok && query.state.data.missing_required?.length === 0 ? 60_000 : 0,
     retry: false
   }
@@ -145,14 +163,8 @@ export function useBackend({ fast, pollDoctor }) {
 
   const status = useQuery({
     queryKey: [...STATUS_QUERY, sessionId ?? null, profile, connectionId],
-    queryFn: async () => {
-      // Desktop can invalidate the old observer as it publishes a gateway switch.
-      if (connectionId === ambientConnection()) {
-        const result = await fetchStatus(sessionId)
-        if (connectionId === ambientConnection()) return result
-      }
-      throw new Error('The gateway connection changed.')
-    },
+    queryFn: query => fetchWhileCurrent(query, () => connectionId === ambientConnection() && profile === activeProfile(),
+      () => fetchStatus(sessionId)),
     enabled: connected,
     // Cheap and passive. Poll quickly during setup so a finished step is noticed at once.
     refetchInterval: fast ? 4_000 : 30_000,

@@ -109,11 +109,15 @@ export const atom = initial => {
 const still = () => () => {}
 export const useValue = store => useSyncExternalStore(store.listen ?? still, store.get, store.get)
 
+const queryContext = queryKey => ({
+  queryKey, client: { cancelQueries: async () => {} }, signal: new AbortController().signal
+})
+
 export const useQuery = options => {
   const key = options.queryKey[1]
 
   scenario.queries.push({ key, queryKey: options.queryKey, enabled: options.enabled, staleTime: options.staleTime, refetchOnMount: options.refetchOnMount, refetchInterval: options.refetchInterval })
-  scenario.fns[key] = options.queryFn
+  scenario.fns[key] = (context = queryContext(options.queryKey)) => options.queryFn(context)
 
   const answer = typeof scenario[key] === 'function' ? scenario[key](options.queryKey) : scenario[key]
 
@@ -126,7 +130,7 @@ export const useQueryClient = () => ({
     return scenario.invalidateQueriesHook?.(options)
   },
   prefetchQuery: async ({ queryKey, queryFn }) => {
-    scenario.queryData.set(JSON.stringify(queryKey), await queryFn())
+    scenario.queryData.set(JSON.stringify(queryKey), await queryFn(queryContext(queryKey)))
   },
   resetQueries: options => {
     scenario.reset.push(options.queryKey)
