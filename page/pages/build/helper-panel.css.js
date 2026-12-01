@@ -11,7 +11,7 @@ export const HELPER_PANEL_CSS = `
 .cs-b-hp-edge:hover::after, .cs-b-hp-edge:focus-visible::after, .cs-b-hp-edge[data-dragging]::after { opacity: 1; }
 .cs-b-hp-edge:focus-visible { outline: none; }
 .cs-b:has(.cs-b-hp-edge[data-dragging]) { cursor: col-resize; user-select: none; -webkit-user-select: none; }
-.cs-b-hp-panel-head { align-items: center; border-bottom: 1px solid var(--ui-stroke-tertiary); box-sizing: border-box; display: flex; gap: 10px; height: ${HEAD_HEIGHT}px; padding: 4px 16px; }
+.cs-b-hp-panel-head { align-items: center; border-bottom: 1px solid var(--ui-stroke-tertiary); box-sizing: border-box; display: flex; flex: none; gap: 10px; height: ${HEAD_HEIGHT}px; padding: 4px 16px; }
 .cs-b-hp-panel-head .cs-b-hp-main { gap: 1px; }
 .cs-b-hp-x { align-items: center; appearance: none; background: none; border: 0; border-radius: 6px; color: var(--ui-text-tertiary); cursor: pointer; display: inline-flex; padding: 4px; }
 .cs-b-hp-x:hover { color: var(--ui-text-primary); }

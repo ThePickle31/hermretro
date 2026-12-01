@@ -5,8 +5,8 @@
  * Embeds provider logos (page/shared/art/providers/): each belongs to its company, is used only to name its
  * provider and is not covered by the MIT licence; its source is beside it in page/shared/art/providers/index.js.
  * build: esbuild 0.28.2
- * sources: sha256 69d6107d885624ff430244facb948b9dab80c0073daee7b8df0d68b3d072776e
- * body: sha256 e2c3a17ae0bb6010180c17f21099ae67539d5137eb872125e2435b199a32661a
+ * sources: sha256 6c7265adef4af7601cb28f6804398902294b5212dbb4ac03cd0322648b31c72c
+ * body: sha256 a055feda0849f49636f2f92e8cb67723a96e01e264f4fa1200885f117bcf6d94
  */
 import{atom,Button,Codicon,CopyButton,Dialog,DialogContent,DialogFooter,DialogHeader,DialogTitle,host,Input,ListRow,MessageTextContent,PALETTE_AREA,randomUuid,ROUTES_AREA,SandboxedFrame,ScrollArea,SegmentedControl,
 SIDEBAR_NAV_AREA,Tip,useQuery,useQueryClient,useTheme,useValue}from"@hermes/plugin-sdk";import{createContext,memo,useCallback,useContext,useEffect,useId,useLayoutEffect,useMemo,useRef,useState,useSyncExternalStore}from"react";
@@ -2927,8 +2927,8 @@ ize: 12px; gap: 8px; outline: none; padding: 6px 9px; text-align: left; }
 `;var HEAD_HEIGHT=50;var TRANSCRIPT_CSS=`
 /* the conversation */
 .cs-b-chat { display: flex; flex-direction: column; min-height: 0; min-width: 0; position: relative; }
-.cs-b-head { align-items: center; border-bottom: 1px solid var(--ui-stroke-tertiary); box-sizing: border-box; display: flex; gap: 10px; height: ${HEAD_HEIGHT}px; padding: 8px clamp(14px, 3cqi, 28px); \
-width: 100%; }
+.cs-b-head { align-items: center; border-bottom: 1px solid var(--ui-stroke-tertiary); box-sizing: border-box; display: flex; flex: none; gap: 10px; height: ${HEAD_HEIGHT}px; padding: 8px clamp(14px, 3\
+cqi, 28px); width: 100%; }
 .cs-b-head .cs-word { font-size: 22px; }
 .cs-top-profile { align-items: center; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--ui-stroke-secondary); color: var(--ui-text-tertiary); cursor: default; display: inline-flex; font-size: 1\
 1px; gap: 5px; margin-left: 10px; padding: 1px 9px 1px 7px; white-space: nowrap; }
@@ -2978,7 +2978,8 @@ t: 1.55; max-width: min(78%, 640px); overflow-wrap: anywhere; padding: 9px 14px;
 .cs-b-hp-edge:hover::after, .cs-b-hp-edge:focus-visible::after, .cs-b-hp-edge[data-dragging]::after { opacity: 1; }
 .cs-b-hp-edge:focus-visible { outline: none; }
 .cs-b:has(.cs-b-hp-edge[data-dragging]) { cursor: col-resize; user-select: none; -webkit-user-select: none; }
-.cs-b-hp-panel-head { align-items: center; border-bottom: 1px solid var(--ui-stroke-tertiary); box-sizing: border-box; display: flex; gap: 10px; height: ${HEAD_HEIGHT}px; padding: 4px 16px; }
+.cs-b-hp-panel-head { align-items: center; border-bottom: 1px solid var(--ui-stroke-tertiary); box-sizing: border-box; display: flex; flex: none; gap: 10px; height: ${HEAD_HEIGHT}px; padding: 4px 16px\
+; }
 .cs-b-hp-panel-head .cs-b-hp-main { gap: 1px; }
 .cs-b-hp-x { align-items: center; appearance: none; background: none; border: 0; border-radius: 6px; color: var(--ui-text-tertiary); cursor: pointer; display: inline-flex; padding: 4px; }
 .cs-b-hp-x:hover { color: var(--ui-text-primary); }

@@ -386,6 +386,7 @@ test('the helper panel\'s header is exactly the chat header\'s height, so the li
     assert.equal(head.boxSizing, 'border-box')
     assert.match(head.height, /^\d+px$/)
     assert.equal(head.minHeight, '', 'a fixed height, not a least one the contents can grow past')
+    assert.equal(head.flexShrink, '0', 'a column short of room (a tall question card) does not squeeze one of them')
   }
   assert.equal(heads[0].height, heads[1].height)
 })
