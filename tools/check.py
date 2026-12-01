@@ -22,6 +22,7 @@ import argparse
 import hashlib
 import json
 import os
+import platform
 import re
 import shlex
 import shutil
@@ -390,8 +391,10 @@ def check_scan(args) -> str:
 
 # How long the real-engine suite may take. On a macOS CI runner it took about 17 of its first 20 minutes before the
 # repeatable-build checks (R1-R4: a copy of a project, built and compiled for the web; signature edits) added about 10
-# builds; this leaves room for those and the next stages, inside the integration job's 50 minutes.
-ACCEPTANCE_MINUTES = 30
+# builds; this leaves room for those and the next stages, inside the integration job's 50 minutes. An Intel Mac
+# runner takes 19 to 28 of those minutes with the toolchain warm, so it gets 45 (its job has 70, room for a cold
+# install before the suite).
+ACCEPTANCE_MINUTES = 45 if sys.platform == "darwin" and platform.machine() == "x86_64" else 30
 
 
 def acceptance_env(paths) -> tuple[dict, Path]:

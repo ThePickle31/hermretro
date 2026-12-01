@@ -28,6 +28,8 @@ from __future__ import annotations
 import asyncio
 import json
 import os
+import shutil
+import signal
 import socket
 import subprocess
 import sys
@@ -35,7 +37,7 @@ import tempfile
 import time
 import uuid
 from collections.abc import Iterator
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # python -I leaves the script's folder out
@@ -52,10 +54,16 @@ PAGE_EXTRA = {"reasoning_effort": "high", "fast": True}
 CONFIG = "model:\n  default: openai/gpt-oss-120b\n  provider: openrouter\n"
 TOKEN = uuid.uuid4().hex  # the throwaway serve's dashboard token, never shown in output
 PREFIX = "hermretro-build-session-"
+# Every process this run starts inherits it, so cleanup finds what Hermes detached, during shutdown too.
+MARK = f"HERMRETRO_BUILD_SESSION_RUN={uuid.uuid4().hex}"
 FIX = (
     "FIX: the page's createBuildChat (page/pages/build/chat/actions.js) and this Hermes disagree on session.create; "
     "follow the answer shape this Hermes gives (.agents/skills/hermretro-dev-page/references/build-page.md, the Build gateway calls) or raise "
     "plugin.yaml requires_hermes"
+)
+CLEANUP_FIX = (
+    "FIX: a process Hermes started outlived the check or kept writing to the throwaway folder; see how it escaped "
+    "sweep() (tools/ci/build_session_check.py)"
 )
 IMPORT_FIX = (
     "FIX: run with a Python that imports Hermes and its dependencies (the Python of your Hermes install; "
@@ -165,14 +173,22 @@ async def _canonical_answers() -> list[dict]:
 def environment(base: Path) -> dict[str, str]:
     """Keep only process basics; the gateway cannot see the caller's secrets or profile settings."""
     kept = {key: os.environ[key] for key in ("PATH", "LANG", "LC_ALL", "LC_CTYPE") if key in os.environ}
-    return {**kept, "HOME": str(base / "home"), "HERMES_HOME": str(base / "hermes-home"), "TMPDIR": str(base)}
+    marker, _, run = MARK.partition("=")
+    return {
+        **kept,
+        "HOME": str(base / "home"),
+        "HERMES_HOME": str(base / "hermes-home"),
+        "TMPDIR": str(base),
+        marker: run,
+    }
 
 
 @contextmanager
 def run_hermes(
     base: Path, log: Path, args: list[str], extra_env: dict[str, str] | None = None
 ) -> Iterator[subprocess.Popen]:
-    """Own the foreground child directly; never infer the process to stop from a PID file."""
+    """Own the foreground child directly, in a process group of its own; never infer the process to stop from a PID
+    file."""
     with log.open("w") as out:
         child = subprocess.Popen(
             [sys.executable, "-I", "-m", "hermes_cli.main", *args],
@@ -181,16 +197,80 @@ def run_hermes(
             stdin=subprocess.DEVNULL,
             stdout=out,
             stderr=subprocess.STDOUT,
+            start_new_session=True,
         )
         try:
             yield child
         finally:
-            child.terminate()
-            try:
-                child.wait(15)
-            except subprocess.TimeoutExpired:
-                child.kill()
-                child.wait()
+            stop(child)
+
+
+def stop(child: subprocess.Popen) -> None:
+    """Stop Hermes and its process group: SIGTERM, then SIGKILL after 15 seconds. What it detached into sessions of
+    its own is left to sweep()."""
+    with suppress(ProcessLookupError, PermissionError):
+        os.killpg(child.pid, signal.SIGTERM)
+    with suppress(subprocess.TimeoutExpired):
+        child.wait(15)
+    with suppress(ProcessLookupError, PermissionError):  # the group outlives its leader while a member runs
+        os.killpg(child.pid, signal.SIGKILL)
+    child.wait()
+
+
+def marked() -> set[int]:
+    """The processes that carry this run's MARK in their environment (as they started: /proc on Linux, ps -E on
+    macOS)."""
+    if sys.platform == "darwin":
+        listing = subprocess.run(
+            ["ps", "-axww", "-E", "-o", "pid=,command="], capture_output=True, text=True, check=True, timeout=30
+        )
+        rows = (line.strip().partition(" ") for line in listing.stdout.splitlines())
+        return {int(pid) for pid, _, command in rows if MARK in command.split()}
+    found = set()
+    for environ in Path("/proc").glob("[0-9]*/environ"):
+        with suppress(OSError):  # gone, or not this user's
+            if MARK.encode() in environ.read_bytes().split(b"\0"):
+                found.add(int(environ.parent.name))
+    return found
+
+
+def holders(base: Path) -> set[int]:
+    """The processes with a file or their working folder open under ``base``: macOS hides a system binary's
+    environment from ps -E (Hermes's shutdown diagnostic runs /bin/bash), not its open files."""
+    lsof = shutil.which("lsof") or ("/usr/sbin/lsof" if Path("/usr/sbin/lsof").exists() else None)
+    if lsof is None:
+        return set()
+    listing = subprocess.run([lsof, "-t", "+D", str(base)], capture_output=True, text=True, timeout=60)
+    return {int(pid) for pid in listing.stdout.split()}  # lsof exits 1 when nothing holds a file there
+
+
+def sweep(base: Path) -> str | None:
+    """Stop every process still carrying this run's MARK or holding a file in ``base``: SIGTERM, then SIGKILL after 5
+    seconds; what would not stop (or could not be listed), if anything."""
+    try:
+        deadline = time.monotonic() + 10
+        number = signal.SIGTERM
+        while pids := (marked() | holders(base)) - {os.getpid()}:
+            if time.monotonic() > deadline:
+                return f"processes Hermes started are still running after cleanup: {sorted(pids)}"
+            if time.monotonic() > deadline - 5:
+                number = signal.SIGKILL
+            for pid in pids:
+                with suppress(ProcessLookupError, PermissionError):
+                    os.kill(pid, number)
+            time.sleep(0.5)
+    except (OSError, subprocess.SubprocessError) as error:
+        return f"the processes Hermes started could not be listed: {type(error).__name__}: {error}"
+    return None
+
+
+def remove(base: Path) -> str | None:
+    """Delete the throwaway folder; the reason it stayed, if it did."""
+    try:
+        shutil.rmtree(base)
+    except OSError as error:
+        return f"the throwaway folder was not removed: {type(error).__name__}: {error}"
+    return None
 
 
 def canonical(base: Path) -> list[dict]:
@@ -256,13 +336,13 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     real_root = Path.home() / ".hermes"
     try:
-        parent = work_parent(os.environ, real_root)
+        parent = work_parent(os.environ, real_root).resolve()  # /tmp is a link on macOS
     except ValueError as error:
         print(error, file=sys.stderr)
         return 1
     found, shown = [], []
-    with tempfile.TemporaryDirectory(prefix=PREFIX, dir=str(parent)) as tmp:
-        base = Path(tmp).resolve()
+    base = Path(tempfile.mkdtemp(prefix=PREFIX, dir=str(parent)))  # as made: never a link it was replaced with
+    try:
         home = base / "hermes-home"
         if home.is_relative_to(real_root.resolve()):
             print(f"refusing to use {home}: it is inside the real Hermes home", file=sys.stderr)
@@ -278,9 +358,14 @@ def main(argv: list[str] | None = None) -> int:
                 continue
             shown.append(evidence(gateway, answers))
             found += problems(gateway, answers)
+    finally:
+        left = "\n".join(filter(None, (sweep(base), remove(base))))
     print("\n".join(shown))
     if found:
         print("\n".join(found) + "\n" + FIX, file=sys.stderr)
+    if left:  # after the answers, so a cleanup failure never hides them
+        print(f"{left}\n{CLEANUP_FIX}", file=sys.stderr)
+    if found or left:
         return 1
     print(
         f"ok: {len(requests())} untitled Build creates on each gateway: fresh sessions, no history, "
