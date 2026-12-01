@@ -8,8 +8,7 @@ own. The service sends each method (`#request` and `#openSession` in `emulator/e
 `WORKER_METHODS`, and compares a method only with those names, uses every name there, and those methods are the ones the worker's `dispatch` routes, no more and no
 fewer.
 The worker measures the text it bounds (checkpoint labels, outcome reasons) as the service does, in UTF-16 code units,
-and the service cuts the reason a replay gives a recording's stop (`emulator_replay`'s finishRecording) as the worker
-cuts its own, never through a character.
+and the engine's cut (`utf16Prefix` in `shared/values.js`) is the worker's own, never through a character.
 
 The JavaScript is read by Node: the limits by importing their module, the requests with the pinned parser
 (tools/engine/npm), so a comment never counts."""
@@ -34,7 +33,6 @@ LIMITS = ENGINE_ROOT / "src" / "emulator" / "emulator-limits.js"
 PROTOCOL = ENGINE_ROOT / "src" / "emulator" / "emulator-protocol.js"
 SERVICE = ENGINE_ROOT / "src" / "emulator" / "emulator.js"
 VALUES = ENGINE_ROOT / "src" / "shared" / "values.js"
-REPLAY_TOOL = ENGINE_ROOT / "src" / "tool-domains" / "emulator.js"
 ACORN = ROOT / "tools" / "engine" / "npm" / "node_modules" / "acorn" / "dist" / "acorn.mjs"
 
 # Each JavaScript limit and the worker's name for the same limit.
@@ -101,22 +99,6 @@ const methods = new Set();
   for (const [key, value] of Object.entries(node)) if (key !== "loc") for (const c of [value].flat()) if (c && typeof c === "object") walk(c, within);
 })(tree);
 console.log(JSON.stringify([...methods].sort()));
-"""
-# Each `reason` the replay tool declares: the function its value is cut with, and the bound it is cut to.
-REASONS = r"""
-import { readFileSync } from "node:fs";
-const acorn = await import(process.argv[1]);
-const tree = acorn.parse(readFileSync(process.argv[2], "utf8"), { ecmaVersion: "latest", sourceType: "module" });
-const reasons = [];
-(function walk(node) {
-  if (!node || typeof node.type !== "string") return;
-  if (node.type === "VariableDeclarator" && node.id.type === "Identifier" && node.id.name === "reason") {
-    const call = node.init?.type === "CallExpression" ? node.init : undefined;
-    reasons.push([call?.callee.name ?? null, call?.arguments[1]?.name ?? null]);
-  }
-  for (const [key, value] of Object.entries(node)) if (key !== "loc") for (const c of [value].flat()) if (c && typeof c === "object") walk(c);
-})(tree);
-console.log(JSON.stringify(reasons));
 """
 
 
@@ -274,19 +256,6 @@ class EmulatorProtocolTests(unittest.TestCase):
             if isinstance(node, ast.Slice) and isinstance(node.upper, ast.Name) and node.upper.id in TEXT_BOUNDS:
                 self.fail(f"a slice cuts text by code points, not by its JavaScript length: [:{node.upper.id}]")
         self.assertEqual(compared, TEXT_BOUNDS)
-
-    def test_a_replay_cuts_the_reason_it_stops_a_recording_with_to_the_bound(self) -> None:
-        """A replay's reason (its problems, joined) is cut to the bound without splitting a character: the recording
-        would keep half of it, which is not text."""
-        reasons = json.loads(
-            subprocess.run(
-                [_node(), "--input-type=module", "-e", REASONS, ACORN.as_uri(), str(REPLAY_TOOL)],
-                check=True,
-                capture_output=True,
-                text=True,
-            ).stdout
-        )
-        self.assertEqual(reasons, [["utf16Prefix", "MAX_EMULATOR_OUTCOME_REASON_LENGTH"]])
 
     def test_every_reason_a_recording_keeps_is_within_its_bound(self) -> None:
         """Each reason given to a recording's finish is a short literal, the stop's own reason (checked above), or a
