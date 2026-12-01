@@ -4,7 +4,8 @@
 # GitHub runs a schedule from the default branch's (main's) copy of this file, so the schedule only dispatches the
 # night on dev (nightly=true): the night then runs dev's copy of this workflow on dev's code, and a check added on
 # dev is tested the way dev's workflow says. A manual run tests the dispatched commit. Pull requests that change the
-# workflow test their merge commit. Only the Sunday night (cold=true) bypasses the toolchain cache, on every system.
+# workflow test their merge commit. The Sunday night (cold=true) is the only scheduled one that bypasses the toolchain
+# cache, on every system; a manual run can set cold too.
 
 name: Nightly
 
@@ -15,7 +16,7 @@ on:
   workflow_dispatch:
     inputs:
       nightly:
-        description: Run as the night (the schedule sets it): update from the newest release, report a failure
+        description: "Run as the night (the schedule sets it): update from the newest release, report a failure"
         type: boolean
         default: false
       cold:

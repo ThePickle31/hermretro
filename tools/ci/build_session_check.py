@@ -60,8 +60,8 @@ FIX = (
     "plugin.yaml requires_hermes"
 )
 CLEANUP_FIX = (
-    "FIX: a process Hermes started outlived it and kept writing to the throwaway folder; stop it in run_hermes or "
-    "remove() (tools/ci/build_session_check.py)"
+    "FIX: a process Hermes started outlived it and kept writing to the throwaway folder; find how it escaped stop() "
+    "(tools/ci/build_session_check.py)"
 )
 IMPORT_FIX = (
     "FIX: run with a Python that imports Hermes and its dependencies (the Python of your Hermes install; "
@@ -197,34 +197,60 @@ def run_hermes(
 
 
 def stop(child: subprocess.Popen) -> None:
-    """Stop Hermes and every process still in its group: SIGTERM, then SIGKILL after 15 seconds."""
-    with suppress(ProcessLookupError):
-        os.killpg(child.pid, signal.SIGTERM)
+    """Stop Hermes, its process group and every process it started: SIGTERM, then SIGKILL after 15 seconds. The tree
+    is read first, while Hermes is still the parent of what it detached into sessions of its own."""
+    tree = descendants(child.pid, processes())
+    signal_all(child, tree, signal.SIGTERM)
     with suppress(subprocess.TimeoutExpired):
         child.wait(15)
-    with suppress(ProcessLookupError):  # the group outlives its leader while a member runs
-        os.killpg(child.pid, signal.SIGKILL)
+    signal_all(child, tree, signal.SIGKILL)
     child.wait()
 
 
-def stragglers(base: Path) -> list[int]:
-    """Processes Hermes detached into a session of their own that still name the throwaway folder (an environment's
-    Python, a uv install)."""
-    listing = subprocess.run(["ps", "-axww", "-o", "pid=,command="], capture_output=True, text=True, check=True)
-    found = []
+def processes() -> dict[int, tuple[int, str]]:
+    """``{pid: (parent pid, start time)}`` for every process; empty when ps fails (remove() then reports the folder)."""
+    try:
+        listing = subprocess.run(
+            ["ps", "-axo", "pid=,ppid=,lstart="], capture_output=True, text=True, check=True, timeout=30
+        )
+    except (OSError, subprocess.SubprocessError):
+        return {}
+    table = {}
     for line in listing.stdout.splitlines():
-        pid, _, command = line.strip().partition(" ")
-        if str(base) in command and int(pid) != os.getpid():
-            found.append(int(pid))
+        pid, parent, started = line.split(None, 2)
+        table[int(pid)] = (int(parent), started)
+    return table
+
+
+def descendants(root: int, table: dict[int, tuple[int, str]]) -> dict[int, str]:
+    """``{pid: start time}`` of every process below ``root``."""
+    found: dict[int, str] = {}
+    below = [root]
+    while below:
+        parent = below.pop()
+        for pid, (ppid, started) in table.items():
+            if ppid == parent and pid not in found:
+                found[pid] = started
+                below.append(pid)
     return found
 
 
+def signal_all(child: subprocess.Popen, tree: dict[int, str], number: int) -> None:
+    """Signal Hermes's group and each process of ``tree`` that is still the one recorded (a reused PID is left
+    alone)."""
+    with suppress(ProcessLookupError, PermissionError):  # the group outlives its leader while a member runs
+        os.killpg(child.pid, number)
+    now = processes()
+    for pid, started in tree.items():
+        if pid in now and now[pid][1] == started:
+            with suppress(ProcessLookupError, PermissionError):
+                os.kill(pid, number)
+
+
 def remove(base: Path) -> str | None:
-    """Delete the throwaway folder after stopping what Hermes left running in it; the reason it stayed, if it did."""
-    for pid in stragglers(base):
-        with suppress(ProcessLookupError):
-            os.kill(pid, signal.SIGKILL)
-    for _attempt in range(5):  # a straggler that named no path may still be finishing a write
+    """Delete the throwaway folder; the reason it stayed, if it did."""
+    failure = None
+    for _attempt in range(5):  # a process started during shutdown may still be finishing a write
         try:
             shutil.rmtree(base)
             return None
@@ -297,12 +323,12 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     real_root = Path.home() / ".hermes"
     try:
-        parent = work_parent(os.environ, real_root)
+        parent = work_parent(os.environ, real_root).resolve()  # /tmp is a link on macOS
     except ValueError as error:
         print(error, file=sys.stderr)
         return 1
     found, shown = [], []
-    base = Path(tempfile.mkdtemp(prefix=PREFIX, dir=str(parent))).resolve()
+    base = Path(tempfile.mkdtemp(prefix=PREFIX, dir=str(parent)))  # as made: never a link it was replaced with
     try:
         home = base / "hermes-home"
         if home.is_relative_to(real_root.resolve()):
