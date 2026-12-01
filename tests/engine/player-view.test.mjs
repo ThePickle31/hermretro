@@ -13,6 +13,7 @@ import { heldDecodes, playerWindow, steps, treeReader } from "./player-browser.m
 
 const matches = expectedCopies(new URL("./player-view/", import.meta.url));
 const { createPlayerView } = await import("../../engine/src/web-annotations/view.js");
+const { rememberColor } = await import("../../engine/src/web-annotations/view-colors.js");
 const COLOR_KEY = "codex-gb-studio:device-color:v1";
 
 /** The view mounted on a game's page (`page`), with what changes on it read after each step. */
@@ -321,18 +322,22 @@ test("a color that loads while the live view is shown leaves the page in the liv
 test("a pick still loading is kept as the live view comes and goes, and gives way to a newer one there", async (t) => {
   const { browser, view, read, s } = mounted(t, { stored: "wave" });
   const decodes = heldDecodes(browser);
+  // A pick in the live view, remembered there once it loaded.
+  const pickedThere = (id) => rememberColor(window, id);
   swatch("leaf").click();
   view.setSourceMode("device");
   view.setSourceMode("emulator");
-  s.add("back before Leaf loaded: still decoding, nothing else", decodes.waiting());
+  s.add("back before Leaf loaded: still decoding, nothing else, nothing remembered yet", {
+    decoding: decodes.waiting(),
+    remembered: localStorage.getItem(COLOR_KEY),
+  });
   decodes.settle(true);
   await delay(0);
   read("Leaf shown");
   s.add("Leaf remembered once loaded", localStorage.getItem(COLOR_KEY));
   swatch("inferno").click();
   view.setSourceMode("device");
-  // A pick in the live view, remembered there once it loaded.
-  localStorage.setItem(COLOR_KEY, "cloud");
+  pickedThere("cloud");
   view.setSourceMode("emulator");
   s.add("back after the live view's pick: Cloud decoding after Inferno", decodes.waiting());
   decodes.settle(true);
@@ -340,23 +345,34 @@ test("a pick still loading is kept as the live view comes and goes, and gives wa
   decodes.settle(true);
   await delay(0);
   read("Inferno decoded after the live view's pick: Cloud shown");
-  assert.equal(swatch("cloud").getAttribute("aria-pressed"), "true");
+  s.add("Cloud still remembered", localStorage.getItem(COLOR_KEY));
   swatch("midnight").click();
   view.setSourceMode("device");
-  localStorage.setItem(COLOR_KEY, "wave");
+  // The color remembered, picked again there.
+  pickedThere("cloud");
   decodes.settle(true);
   await delay(0);
-  s.add("Midnight loaded after the live view's newer pick: not remembered", localStorage.getItem(COLOR_KEY));
+  s.add("Midnight loaded after the live view picked Cloud again: not remembered", localStorage.getItem(COLOR_KEY));
   view.setSourceMode("emulator");
-  s.add("back in the emulator: the live view's pick decoding", decodes.waiting());
+  s.add("back in the emulator: Cloud decoding", decodes.waiting());
   decodes.settle(true);
   await delay(0);
-  read("Wave shown");
+  read("Cloud shown again");
+  assert.equal(swatch("cloud").getAttribute("aria-pressed"), "true");
+  swatch("leaf").click();
+  // The live view's pick loads while Leaf loads here, and Leaf is picked again after it.
+  pickedThere("wave");
+  swatch("leaf").click();
+  s.add("Leaf picked twice: one decode", decodes.waiting());
+  decodes.settle(true);
+  await delay(0);
+  s.add("Leaf, picked last, remembered", localStorage.getItem(COLOR_KEY));
   swatch("volt").click();
+  s.add("Volt decoding: Leaf still remembered", localStorage.getItem(COLOR_KEY));
   decodes.settle(false);
   await delay(0);
   read("Volt could not load");
-  s.add("Wave still remembered", localStorage.getItem(COLOR_KEY));
+  s.add("Leaf still remembered after it", localStorage.getItem(COLOR_KEY));
   await s.check("colors-across-views");
 });
 

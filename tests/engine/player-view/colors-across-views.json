@@ -1,9 +1,12 @@
 [
   {
-    "step": "back before Leaf loaded: still decoding, nothing else",
-    "value": [
-      "./chromatic-leaf.webp"
-    ]
+    "step": "back before Leaf loaded: still decoding, nothing else, nothing remembered yet",
+    "value": {
+      "decoding": [
+        "./chromatic-leaf.webp"
+      ],
+      "remembered": "wave"
+    }
   },
   {
     "step": "Leaf shown",
@@ -109,25 +112,47 @@
     }
   },
   {
-    "step": "Midnight loaded after the live view's newer pick: not remembered",
-    "value": "wave"
+    "step": "Cloud still remembered",
+    "value": "cloud"
   },
   {
-    "step": "back in the emulator: the live view's pick decoding",
+    "step": "Midnight loaded after the live view picked Cloud again: not remembered",
+    "value": "cloud"
+  },
+  {
+    "step": "back in the emulator: Cloud decoding",
     "value": [
-      "./chromatic-wave.webp"
+      "./chromatic-cloud.webp"
     ]
   },
   {
-    "step": "Wave shown",
+    "step": "Cloud shown again",
+    "value": {}
+  },
+  {
+    "step": "Leaf picked twice: one decode",
+    "value": [
+      "./chromatic-leaf.webp"
+    ]
+  },
+  {
+    "step": "Leaf, picked last, remembered",
+    "value": "leaf"
+  },
+  {
+    "step": "Volt decoding: Leaf still remembered",
+    "value": "leaf"
+  },
+  {
+    "step": "Volt could not load",
     "value": {
       "body": {
-        "style": "--cgv-background: #6dd6de; --cgv-ink: #27272b;"
+        "style": "--cgv-background: #61c55a; --cgv-ink: #27272b;"
       },
       "section#codex-player.codex-game-view": {
         "aria-label": "Game player",
         "data-annotating": "false",
-        "data-device-color": "wave",
+        "data-device-color": "leaf",
         "data-muted": "false",
         "data-paused": "false",
         "data-source": "emulator"
@@ -136,7 +161,7 @@
         "alt": "",
         "aria-hidden": "true",
         "draggable": "false",
-        "src": "./chromatic-wave.webp"
+        "src": "./chromatic-leaf.webp"
       },
       "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-colors > button.cgv-color[device-color][cloud]": {
         "aria-label": "Cloud device",
@@ -146,19 +171,14 @@
         "data-tooltip": "Cloud",
         "type": "button"
       },
-      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-colors > button.cgv-color[device-color][wave]": {
-        "aria-label": "Wave device",
+      "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-views-stage > div.cgv-player > div.cgv-device-stage > div.cgv-colors > button.cgv-color[device-color][leaf]": {
+        "aria-label": "Leaf device",
         "aria-pressed": "true",
         "data-action": "device-color",
-        "data-device-color": "wave",
-        "data-tooltip": "Wave",
+        "data-device-color": "leaf",
+        "data-tooltip": "Leaf",
         "type": "button"
-      }
-    }
-  },
-  {
-    "step": "Volt could not load",
-    "value": {
+      },
       "section#codex-player.codex-game-view > div.cgv-mode-views > div.cgv-shared-footer > div.cgv-notice-stack > p.cgv-color-feedback": {
         "aria-live": "polite",
         "role": "button",
@@ -169,7 +189,7 @@
     }
   },
   {
-    "step": "Wave still remembered",
-    "value": "wave"
+    "step": "Leaf still remembered after it",
+    "value": "leaf"
   }
 ]

@@ -1,10 +1,12 @@
 /// <reference lib="dom" />
 import { DEVICE_COLORS, DEVICE_RAIL_ORDER } from "./device-colors.js";
 export const DEVICE_COLOR_KEY = "codex-gb-studio:device-color:v1";
+/** How many picks this browser has remembered, so a view can tell a pick made since its own, even of the same color. */
+const DEVICE_COLOR_PICKS_KEY = "hermretro:device-color-picks:v1";
 /**
  * The device color this browser remembers: the last one the person picked, in the emulator or the live view, that
- * loaded. Only a pick writes it, once its artwork has loaded and only when no other view remembered a newer pick since
- * it was made; each view shows it when it is shown again, unless its own pick is still loading and none came since.
+ * loaded. Only a pick writes it, once its artwork has loaded and only when no other pick was remembered since it was
+ * made (rememberedPicks); each view shows it when it is shown again, unless its own pick is still loading and none was.
  */
 export function rememberedColor(view) {
   try {
@@ -13,9 +15,19 @@ export function rememberedColor(view) {
     return undefined; // The colors also work when browser storage is unavailable.
   }
 }
+/** The count of picks this browser has remembered, unchanged until another is (null without storage or a pick). */
+export function rememberedPicks(view) {
+  try {
+    return view?.localStorage.getItem(DEVICE_COLOR_PICKS_KEY) ?? null;
+  } catch {
+    return null;
+  }
+}
+/** Remembers the person's pick of the color `id`, and counts it. */
 export function rememberColor(view, id) {
   try {
     view?.localStorage.setItem(DEVICE_COLOR_KEY, id);
+    view?.localStorage.setItem(DEVICE_COLOR_PICKS_KEY, String((Number(rememberedPicks(view)) || 0) + 1));
   } catch {
     /* Keep the current selection usable. */
   }
@@ -91,12 +103,13 @@ export function mountColorRail(root, make) {
   let shell = deviceImage(selectedColor);
   paintColor();
   let colorGeneration = 0,
-    loading; // The color loading; `picked` by the person, with the color remembered (`since`) when they did.
+    loading; // The color loading; `picked` by the person, with the picks remembered (`since`) when they last did.
   /** Shows `color` once its artwork has decoded; one the person `picked` is remembered then (rememberedColor). */
   const selectColor = async (color, picked = false) => {
-    const remembered = () => rememberedColor(doc.defaultView);
+    const picks = () => rememberedPicks(doc.defaultView);
     if (color.id === loading?.color.id) {
-      if (picked && !loading.picked) Object.assign(loading, { picked, since: remembered() });
+      // Picked again (or first, as a restore loads it): the person's newest pick.
+      if (picked) Object.assign(loading, { picked, since: picks() });
       return;
     }
     const generation = ++colorGeneration;
@@ -107,7 +120,7 @@ export function mountColorRail(root, make) {
       if (picked) rememberColor(doc.defaultView, color.id);
       return;
     }
-    const load = (loading = { color, picked, since: picked ? remembered() : undefined });
+    const load = (loading = { color, picked, since: picked ? picks() : undefined });
     colors.setAttribute("aria-busy", "true");
     const next = deviceImage(color);
     try {
@@ -117,7 +130,7 @@ export function mountColorRail(root, make) {
       shell = next;
       selectedColor = color;
       paintColor();
-      if (load.picked && remembered() === load.since) rememberColor(doc.defaultView, color.id);
+      if (load.picked && picks() === load.since) rememberColor(doc.defaultView, color.id);
     } catch {
       if (!destroyed && generation === colorGeneration)
         colorFeedback.textContent = "That color could not load. Try again.";
@@ -145,8 +158,8 @@ export function mountColorRail(root, make) {
      * loading and no newer one was remembered since. */
     restore() {
       paintColor();
+      if (loading?.picked && rememberedPicks(doc.defaultView) === loading.since) return;
       const color = rememberedColor(doc.defaultView);
-      if (loading?.picked && color === loading.since) return;
       if (color) void selectColor(color);
     },
     /** The page's own colors back, and no color shown after this. */
