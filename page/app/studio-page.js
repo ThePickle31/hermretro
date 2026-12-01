@@ -38,7 +38,8 @@ import { annotateGame, askAboutGame } from './player/capture.js'
 import { buildStatusUnsupported, readGameBuildStatus } from './player/build-status.js'
 import { useTitleScreen } from './player/title-screen.js'
 import { claimLive, LIVE_PLAYER, releaseLive } from '#shared/player/live.js'
-import { playableSha, PlayerAway, PlayerStage } from './player/stage.js'
+import { playableUpdate, PlayerAway, PlayerStage } from './player/stage.js'
+import { usePlayerQuery } from './player/query.js'
 import { PageStyle } from './style.js'
 import { Footer } from '#shared/ui/page.js'
 import { StudioNav } from './nav.js'
@@ -102,7 +103,7 @@ export function StudioPage({ ctx }) {
   // Step the user chose to look at; null follows the first incomplete step.
   const [pinned, setPinned] = useState(null)
   const [polling, setPolling] = useState({ fast: true, pollDoctor: false })
-  const { backend, doctor, gateway, status } = useBackend(polling)
+  const { backend, doctor, gateway, isCurrentGateway, status } = useBackend(polling)
   const refreshing = status.isFetching || doctor.isFetching
 
   const running = backend === 'ok'
@@ -300,11 +301,15 @@ export function StudioPage({ ctx }) {
     forgetRoute() // and forget a profile that may have been removed or stopped
     const backendQuery = query => [STATUS_QUERY[1], DOCTOR_QUERY[1]].includes(query.queryKey[1])
     await queryClient.invalidateQueries({ queryKey: [ID], predicate: backendQuery, refetchType: 'none' })
+    if (!isCurrentGateway()) return
     const refreshed = await status.refetch?.()
+    if (!isCurrentGateway()) return
     if (refreshed?.isSuccess && refreshed.data?.ok && refreshed.data.doctorTarget) {
       void queryClient.prefetchQuery(doctorQueryOptions(refreshed.data))
     }
-    void queryClient.invalidateQueries({ queryKey: [ID], predicate: query => !backendQuery(query) })
+    // Preserve loaded frames. A player that failed while the route was unavailable can now retry.
+    const loadedPlayer = query => query.queryKey[1] === 'player' && query.state.status === 'success' && query.state.data?.url
+    void queryClient.invalidateQueries({ queryKey: [ID], predicate: query => !backendQuery(query) && !loadedPlayer(query) })
   }
 
   const pick = id => setPinned(id === autoId ? null : id)
@@ -390,22 +395,18 @@ export function StudioPage({ ctx }) {
 
   useEffect(() => () => releaseLive('page'), [])
 
-  // A game whose ROM is gone (Delete Game) is read again: the frame unloads, and the player's answer says why.
-  const player = useQuery({
-    queryKey: [ID, 'player', game?.id ?? null, emu.reload, Boolean(current) && !current.webExport],
+  const player = usePlayerQuery({
+    id: game?.id ?? null,
+    reload: emu.reload,
+    game: current,
     queryFn: () => callStudio(RPC_PLAYER, { id: game.id }, 30_000),
-    enabled: running && emuOpened && Boolean(game) && pageLive,
-    staleTime: Infinity,
-    refetchOnWindowFocus: false,
-    refetchOnReconnect: false,
-    retry: false
+    enabled: running && emuOpened && Boolean(game) && pageLive
   })
   const frameRef = useRef(null)
   const stageRef = useRef(null)
-  const loadedSha = player.data?.url ? (player.data.romSha256 ?? null) : null
   const shelfBuild = legacyStatus && !games.isError && games.data?.ok === true ? picked : null
-  const currentSha = playableSha(buildStatus.isError ? shelfBuild : current)
-  const rebuilt = Boolean(pageLive && loadedSha && currentSha && loadedSha !== currentSha && dismissed !== currentSha)
+  const currentBuild = playableUpdate(buildStatus.isError ? shelfBuild : current, player.data)
+  const rebuilt = Boolean(pageLive && currentBuild && dismissed !== currentBuild)
 
   const showPlayerStage = running && !onboardScreen && (emuOpened || onEmulator)
   const playerVisible = showPlayerStage && pageLive && onEmulator
@@ -423,7 +424,7 @@ export function StudioPage({ ctx }) {
   const onFrameLoad = useTitleScreen({ ctx, frameKey, frameRef, gameId: thumbnailGame, playing, snap: bridge.snap })
 
   const play = id => {
-    setEmu(current => ({ id, reload: current.reload }))
+    setEmu(current => ({ id, reload: current.reload + 1 }))
     try {
       ctx.storage.set(EMULATOR_GAME, id)
     } catch {
@@ -482,7 +483,7 @@ export function StudioPage({ ctx }) {
       capturesOpen,
       ask,
       fullScreen: () => void stageRef.current?.requestFullscreen?.()?.catch?.(() => {}),
-      later: () => setDismissed(currentSha),
+      later: () => setDismissed(currentBuild),
       reload: () => setEmu(current => ({ id: game.id, reload: current.reload + 1 })),
       refresh: () => {
         refresh()

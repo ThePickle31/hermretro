@@ -153,12 +153,13 @@ Verify the change at the level the request needs: reread the native resources, b
   game in a new folder in the Studio's games folder; the result's `projectRoot` gives the project's root.
   Created, selected and built projects appear on the Studio's Games page.
 - With the plugin setting "Keep the playable copy current" on (the default), each successful
-  `chromatic_rom_build` of the project also refreshes the playable web copy; its result's `player` and
+  `chromatic_rom_build` of the project also prepares the Desktop player; its result's `player` and
   `nextStep` say so. A game installed from a link has no web copy (its player plays its `build/game.gb[c]`), and a `sourcePath` build
   refreshes nothing.
   If `player.ready` is false, say the playable copy could not be updated and why. `chromatic_present_game`
-  returns `BUILD_FIRST` until the playable copy (that web copy, or an installed game's ROM) is the current
-  build; its `nextStep` says what to do. An emulator the user already has
+  returns `BUILD_FIRST` until the current build can be presented. Desktop uses the verified cartridge when
+  `player.mode: "direct"`, the official web export for other authored builds, or the ROM for an installed game.
+  Follow the result's `nextStep`. An emulator the user already has
   open offers a newer build with a banner. You never see that player: do not claim what it shows.
 - In the player the user can mark part of the screen or press **Ask Hermes**: the frame is saved under
   `<project>/captures/` and a message with `Screenshot: <path>` is put into this game's chat. Open that file.

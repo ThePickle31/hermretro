@@ -39,9 +39,10 @@ tool results).
 Errors inside the player frame reach the app's developer console as `[Chromatic player] <text>` warnings
 (`page/shared/player/bridge.js`, forwarded by `page/frame/sandbox.js`). The stage (`page/app/player/stage.js`)
 says what it is waiting for: "Starting the player for <game>…" while the `player` RPC runs, "The player could not
-start" with Refresh when that RPC failed, and with Build it in chat when the game has no web export. A frame that
-loads but stays black: compare the game's `webExport` and `web.sha256` (the `game_build_status` RPC) with the `player` RPC's
-`romSha256`; when they differ after a successful status check, the bar offers "Load the new build" (`emulator-bar.js`). More in
+start" with Refresh when that RPC failed, and with Build it in chat when the game has no playable build. If a frame
+loads but stays black, compare the game's `web.buildId` or `web.sha256` (`game_build_status`) with `buildId` or
+`romSha256` (`player`). When they differ after a successful status check, the bar offers "Load the new build"
+(`emulator-bar.js`). More in
 `.agents/skills/hermretro-dev-debugging/references/debugging.md`, "Common symptoms".
 
 ## Adding a tab here

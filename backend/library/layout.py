@@ -43,6 +43,7 @@ PENDING_FILE = "publish-pending.json"  # release.record_pending: a push whose ou
 INSTALL_FILE = "install.json"  # release.record_install
 # install.json of the version a remix was edited from (an update's or a go back's Keep both): release.imported
 IMPORTED_FILE = "imported.json"
+MAX_PLAY_RECORD_BYTES = 64 * 1024  # the small install and kept-ROM records playback can read during publication
 # What the previous version kept for Go back holds of the library (install_previous)
 SLOT_FILE = "slot.json"
 LICENCE_FILE = "licence.json"  # every LICENSE ensure wrote: {sha256: [...]}, the newest last
@@ -89,12 +90,28 @@ def game_rom(root: Path) -> str:
 
 
 def state(root: Path, name: str) -> dict:
-    """One of the game's records in ``.hermretro/`` ({} when it is missing or unreadable)."""
+    """A local state record. Unreadable provenance must not be mistaken for local authorship."""
+    if name in (INSTALL_FILE, IMPORTED_FILE):
+        return play_record(root, name) or {}
     try:
         data = json.loads(shelf_reads.read_text(Path(root) / STATE_DIR / name))
     except (OSError, ValueError, RecursionError):
         return {}
     return data if isinstance(data, dict) else {}
+
+
+def play_record(root: Path, name: str) -> dict | None:
+    """A missing provenance record is normal. An unreadable one cannot authorize playback or builds."""
+    try:
+        text = shelf_reads.record_text(Path(root) / STATE_DIR / name, MAX_PLAY_RECORD_BYTES)
+        if text is None:
+            return None
+        record = json.loads(text)
+    except (ValueError, RecursionError) as error:
+        raise OSError(f"Unreadable game record: {name}") from error
+    if not isinstance(record, dict):
+        raise OSError(f"Invalid game record: {name}")
+    return record
 
 
 def write_state(root: Path, name: str, data: dict) -> None:

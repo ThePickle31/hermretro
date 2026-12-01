@@ -161,11 +161,11 @@ export function useBackend({ fast, pollDoctor }) {
   const profile = activeProfile()
   const sessionId = useValue(host.state.focusedSessionId)
   const connected = gateway === 'open'
+  const isCurrentGateway = () => connectionId === ambientConnection() && profile === activeProfile()
 
   const status = useQuery({
     queryKey: [...STATUS_QUERY, sessionId ?? null, profile, connectionId],
-    queryFn: query => fetchWhileCurrent(query, () => connectionId === ambientConnection() && profile === activeProfile(),
-      () => fetchStatus(sessionId)),
+    queryFn: query => fetchWhileCurrent(query, isCurrentGateway, () => fetchStatus(sessionId)),
     enabled: connected,
     // Cheap and passive. Poll quickly during setup so a finished step is noticed at once.
     refetchInterval: fast ? 4_000 : 30_000,
@@ -198,7 +198,7 @@ export function useBackend({ fast, pollDoctor }) {
     backend = 'ok'
   }
 
-  return { backend, connected, doctor, gateway, status }
+  return { backend, connected, doctor, gateway, isCurrentGateway, status }
 }
 
 export function nodeState(node) {

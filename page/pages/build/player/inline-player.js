@@ -2,14 +2,14 @@
 // in the conversation"). The ModRetro player runs in its frame with its own controls hidden; this
 // draws them: one bar, the game at a whole-number scale (bare screen or the Chromatic around it), and
 // the play-test panel beside it (or under it in a narrow chat, or folded to a tab).
-import { jsx, jsxs, useEffect, useLayoutEffect, useMemo, useQuery, useRef, useState, useValue } from '#sdk'
+import { jsx, jsxs, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useValue } from '#sdk'
 import { callStudio } from '#app/backend.js'
-import { ID } from '#app/ids.js'
+import { usePlayerQuery } from '#app/player/query.js'
 import { RPC_PLAYER } from '#app/rpc.js'
 import { usePlayerBridge } from '#shared/player/bridge.js'
 import { claimLive, LIVE_PLAYER, releaseLive } from '#shared/player/live.js'
 import { CMD } from '#shared/player/protocol.js'
-import { PlayerAway, PlayerNotice, PlayerStage, playableSha } from '#app/player/stage.js'
+import { PlayerAway, PlayerNotice, PlayerStage } from '#app/player/stage.js'
 import { AnnotateBar, AnnotatePanel } from './annotate-panel.js'
 import { sendMarks, useAnnotate } from './annotate.js'
 import { BarButton, ControlBar } from './control-bar.js'
@@ -69,7 +69,7 @@ function useFullScreen(ref) {
   return full
 }
 
-export function InlinePlayer({ ctx, game, stored, note, report, build, onClose }) {
+export function InlinePlayer({ ctx, game, stored, note, report, build, onClose, onFrame }) {
   const surface = `build:${game.id}`
   const owner = useValue(LIVE_PLAYER)
   const live = owner === surface
@@ -84,25 +84,26 @@ export function InlinePlayer({ ctx, game, stored, note, report, build, onClose }
 
   useEffect(() => () => releaseLive(surface), [surface])
 
-  const sha = playableSha(game)
   const [reload, setReload] = useState(0)
   const [prefs, setPrefs] = usePlayerPrefs(ctx)
-  const player = useQuery({
-    queryKey: [ID, 'player', 'build', game.id, sha, reload],
+  const player = usePlayerQuery({
+    scope: 'build',
+    id: game.id,
+    reload,
+    game,
     queryFn: () => callStudio(RPC_PLAYER, { id: game.id }, 30_000),
     enabled: live,
-    staleTime: Infinity,
-    // asked again each time the player opens, so its finish menu lists the skins there are now
-    refetchOnMount: 'always',
-    refetchOnWindowFocus: false,
-    refetchOnReconnect: false,
-    retry: false
+    followBuild: true
   })
 
   const rootRef = useRef(null)
   const frameRef = useRef(null)
+  const setFrame = useCallback(frame => {
+    frameRef.current = frame
+    onFrame(frame)
+  }, [onFrame])
   const screenRef = useRef(null)
-  const frameKey = `${game.id}:${sha}:${reload}`
+  const frameKey = `${game.id}:${player.data?.buildId ?? player.data?.romSha256}:${reload}`
   // A new frame (rebuilt game, Refresh, or the game coming back from the tab beside the chat) starts over.
   const frameId = live && player.data?.url ? `${frameKey}:${player.data.url}` : null
   const bridge = usePlayerBridge({ ctx, frameKey: frameId, frameRef, scopeRef: rootRef, visible: live })
@@ -230,7 +231,7 @@ export function InlinePlayer({ ctx, game, stored, note, report, build, onClose }
             children: jsx('div', {
               className: 'cs-ip-fit',
               style: { width: `${size.width}px`, height: `${size.height}px` },
-              children: jsx(PlayerStage, { ctx, frameKey, frameRef, game, player, query, visible: true })
+              children: jsx(PlayerStage, { ctx, frameKey, frameRef: setFrame, game, player, query, visible: true })
             })
           })
         ]

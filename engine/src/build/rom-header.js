@@ -1,9 +1,7 @@
 // A ROM's header read and checked: its title, cartridge type, sizes, logo and checksums (rom_inspect).
-import fs from "node:fs/promises";
 import { realpath } from "node:fs/promises";
 import path from "node:path";
-import { resolveExistingWithinRoot } from "./build-paths.js";
-import { constants } from "node:fs";
+import { readRegularBytes, resolveExistingWithinRoot } from "./build-paths.js";
 import { createHash } from "node:crypto";
 const HEADER_MINIMUM_BYTES = 0x150;
 const MAX_ROM_BYTES = 8 * 1024 * 1024;
@@ -59,6 +57,9 @@ function romSizeFromCode(code) {
   }
   return { 0x52: 72 * 16 * 1024, 0x53: 80 * 16 * 1024, 0x54: 96 * 16 * 1024 }[code] ?? null;
 }
+export function readRomBytes(absolute) {
+  return readRegularBytes(absolute, MAX_ROM_BYTES, "ROM");
+}
 /** Read and validate the bytes the Game Boy boot ROM actually checks. */
 export async function inspectRom(romPath, projectRoot) {
   let absolute;
@@ -68,39 +69,7 @@ export async function inspectRom(romPath, projectRoot) {
   } else {
     absolute = await realpath(path.resolve(romPath));
   }
-  const before = await fs.lstat(absolute);
-  if (!before.isFile() || before.size > MAX_ROM_BYTES) {
-    throw new Error("ROM must be a regular file no larger than 8 MiB");
-  }
-  const sameFile = (a, b) =>
-    ["dev", "ino", "size", "mode", "nlink", "uid", "gid", "mtimeMs", "ctimeMs"].every((key) => a[key] === b[key]);
-  const handle = await fs.open(
-    absolute,
-    constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0) | (constants.O_NONBLOCK ?? 0),
-  );
-  let bytes;
-  try {
-    const opened = await handle.stat();
-    if (!opened.isFile() || !sameFile(before, opened)) throw new Error("ROM changed while opening");
-    bytes = Buffer.alloc(before.size);
-    let offset = 0;
-    while (offset < bytes.length) {
-      const read = await handle.read(bytes, offset, bytes.length - offset, offset);
-      if (read.bytesRead === 0) throw new Error("ROM changed while reading");
-      offset += read.bytesRead;
-    }
-    const extra = await handle.read(Buffer.alloc(1), 0, 1, offset);
-    if (
-      extra.bytesRead !== 0 ||
-      !sameFile(opened, await handle.stat()) ||
-      !sameFile(opened, await fs.lstat(absolute)) ||
-      (await realpath(absolute)) !== absolute
-    ) {
-      throw new Error("ROM changed while reading");
-    }
-  } finally {
-    await handle.close();
-  }
+  const bytes = await readRomBytes(absolute);
   if (bytes.length < HEADER_MINIMUM_BYTES) {
     throw new Error(`ROM is too small to contain a complete Game Boy cartridge header: ${bytes.length} bytes`);
   }

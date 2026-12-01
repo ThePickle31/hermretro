@@ -143,6 +143,8 @@ def encode(
             "showsThisBuild": "after chromatic_present_game, or when the user "
             "loads it in an emulator that is already open",
         }
+        if player.get("mode") == "direct":
+            payload["player"]["mode"] = "direct"
         payload["nextStep"] = "Continue with your work: the playable copy of this build is ready. " + present
     elif isinstance(player, dict):
         payload["player"] = {"ready": False, "error": player.get("error")}

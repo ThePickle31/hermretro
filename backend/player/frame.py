@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import re
 from functools import lru_cache
+from html import escape
 from pathlib import Path
 
 from .. import library
@@ -160,11 +161,28 @@ def shell_build(root: Path) -> dict:
     }
 
 
-def game_build(root: Path) -> dict:
+def direct_build(root: Path, direct: dict) -> dict:
+    """The bundled runtime and the exact native ROM and settings named by a trusted build."""
+    web = demo_web_dir()
+    _shell_player(web)
+    return {
+        "web": web,
+        "rom": root / direct["romPath"],
+        "romPath": direct["config"]["rom"],
+        "romSha256": direct["romSha256"],
+        "runtimeSha256": library.file_sha256(web / "js" / "binjgb.wasm"),
+        "sourceRevision": direct["sourceRevision"],
+        "direct": direct,
+    }
+
+
+def game_build(root: Path, direct: dict | None = None) -> dict:
     """What the frame needs to know about what a game plays: its ROM in the shell (``shell_build``), else its web
     export, verified like the engine does."""
     if library.plays_in_shell(root):
         return shell_build(root)
+    if direct is not None:
+        return direct_build(root, direct)
     web = library.web_dir(root)
     if not library.has_web_export(root):
         raise PlayerError("This game has no playable web build yet.")
@@ -172,11 +190,11 @@ def game_build(root: Path) -> dict:
     if rom is None:
         raise PlayerError("The web build names no ROM inside it.")
     rom_path = rom.relative_to(web).as_posix()
-    if not re.fullmatch(r"(?:[^./\\:%?#][^/\\:%?#]*/)*[^./\\:%?#][^/\\:%?#]*\.gbc?", rom_path, re.I):
+    if not re.fullmatch(r"(?:[^./\\:%?#][^/\\:%?#]*/)*[^./\\:%?#][^/\\:%?#]*\.gbc?", rom_path, re.IGNORECASE):
         raise PlayerError("The web build's ROM path is not a plain relative .gb or .gbc file.")
     rom_sha = library.file_sha256(rom)
     runtime_sha = library.file_sha256(web / "js" / "binjgb.wasm")
-    record = library.read_json(web / ".codex-web-build.json")  # noqa: SLF001 - shared helper
+    record = library.read_json(web / ".codex-web-build.json")
     revision = record.get("sourceRevision") if isinstance(record.get("sourceRevision"), str) else None
     if not revision or not (0 < len(revision) <= 1024):
         revision = "hermes-" + rom_sha[:16]
@@ -212,17 +230,44 @@ def build_for(identifier: str, root: Path) -> dict:
     return demo_build() if is_demo(identifier) else game_build(root)
 
 
+# These three lines are the demo values in the reviewed stock GB Studio HTML.
+_DEMO_HEAD = re.compile(
+    r'<title>Hello Color</title>|<meta name="author" content="ModRetro" />|'
+    r'<style type="text/css"> body \{ background-color:#193142; \}</style>'
+)
+
+
+def _direct_document(html: str, direct: dict) -> str:
+    metadata = direct["config"]["project"]
+    # The exporter strips these three characters. Escape the remaining title and attribute as text.
+    title, author = (escape(re.sub(r'["<>]', "", metadata[key])) for key in ("name", "author"))
+    background = direct["background"]
+    fields = {
+        "<title>Hello Color</title>": f"<title>{title}</title>",
+        '<meta name="author" content="ModRetro" />': f'<meta name="author" content="{author}" />',
+        '<style type="text/css"> body { background-color:#193142; }</style>': (
+            f'<style type="text/css"> body {{ background-color:#{background}; }}</style>' if background else ""
+        ),
+    }
+    return _DEMO_HEAD.sub(lambda match: fields[match[0]], html)
+
+
 def frame_document(build: dict, capture_generation: str, annotation_path: str) -> bytes:
     """The game's own ``index.html`` with the shim, the engine bootstrap and the player modules."""
-    html = version_web_assets((build["web"] / "index.html").read_text(encoding="utf-8"), build["web"])
+    html = (build["web"] / "index.html").read_text(encoding="utf-8")
+    if build.get("direct") is not None:
+        html = _direct_document(html, build["direct"])
+    html = version_web_assets(html, build["web"])
     player = re.search(
-        r"<script\b[^>]*\bsrc\s*=\s*([\"'])(?:\./)?js/script\.js(?:\?[^\"'<>]*)?\1[^>]*>\s*</script>", html, re.I
+        r"<script\b[^>]*\bsrc\s*=\s*([\"'])(?:\./)?js/script\.js(?:\?[^\"'<>]*)?\1[^>]*>\s*</script>",
+        html,
+        re.IGNORECASE,
     )
     if not player:
         raise PlayerError("This web build does not use the official GB Studio browser player.")
     html = html[: player.start()] + engine_bootstrap(build["runtimeSha256"], annotation_path) + html[player.start() :]
     shim = "<script>" + frame_shim() + "</script>\n"
-    head = re.search(r"<head\b[^>]*>", html, re.I)
+    head = re.search(r"<head\b[^>]*>", html, re.IGNORECASE)
     html = html[: head.end()] + "\n" + shim + html[head.end() :] if head else shim + html
     context = {
         "romSha256": build["romSha256"],
@@ -238,6 +283,6 @@ def frame_document(build: dict, capture_generation: str, annotation_path: str) -
         + annotation_path
         + "/bridge.js\"></script>\n"
     )
-    closing = [m.start() for m in re.finditer(r"</body\s*>", html, re.I)]
+    closing = [m.start() for m in re.finditer(r"</body\s*>", html, re.IGNORECASE)]
     at = closing[-1] if closing else len(html)
     return (html[:at] + injection + html[at:]).encode("utf-8")

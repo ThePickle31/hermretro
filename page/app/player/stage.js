@@ -14,6 +14,21 @@ export function playableSha(game) {
   return game?.web === undefined ? game?.rom?.sha256 ?? null : game.web?.sha256 ?? null
 }
 
+/** A direct frame also changes when its settings change without changing ROM bytes. */
+export function playableIdentity(game) {
+  return game?.web?.buildId ?? playableSha(game)
+}
+
+/** An older web export can still be played while a direct build's sources are being edited. */
+export function playableUpdate(game, player) {
+  const loaded = player?.url && (player.buildId ?? player.romSha256)
+  const candidate = playableIdentity(game)
+  const sameOrOlderExport = player?.buildId && !game?.web?.buildId
+    && (candidate === player.romSha256 || game?.web?.builtAt < player.builtAt)
+
+  return loaded && candidate !== loaded && !sameOrOlderExport ? candidate : null
+}
+
 /** Why the player RPC failed, worded for the person looking at the page; null while it has not. */
 function playerFailure(game, player) {
   if (player?.isError) {

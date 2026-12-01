@@ -28,6 +28,10 @@ from .games import _json as read_json
 from .freshness import plays_game_rom, source_digest
 from .ownership import chat_allowed, editable, engine_path
 from .layout import GAME_ROMS, game_identity, game_version
+from .direct_play import RECEIPT as DIRECT_PLAYER_RECEIPT
+from .direct_play import current as direct_player
+from .direct_play import playable as playable_direct_player
+from .direct_play import read_rom as read_direct_rom
 from .pipeline import after_build
 from .install_build import allowed as build_allowed
 from .install_build import record_test_build
@@ -44,6 +48,10 @@ __all__ = [
     "UPDATE_FILES",
     "Registry",
     "SwapError",
+    "DIRECT_PLAYER_RECEIPT",
+    "direct_player",
+    "playable_direct_player",
+    "read_direct_rom",
     "after_build",
     "build_allowed",
     "built_rom_sha256",

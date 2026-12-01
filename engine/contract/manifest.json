@@ -1,13 +1,13 @@
 {
  "manifest_schema": 1,
  "package_name": "hermretro-engine",
- "package_version": "2.0.49",
+ "package_version": "2.0.50",
  "distribution_directory_name": "engine",
- "file_count": 421,
+ "file_count": 423,
  "symlink_count": 0,
- "total_bytes": 32351305,
+ "total_bytes": 32371657,
  "suffix_counts": {
-  ".js": 235,
+  ".js": 237,
   ".md": 60,
   ".gbsres": 42,
   ".json": 21,
@@ -26,7 +26,7 @@
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "e4fcaf6db4e682153afba18465c4aa98db33af7942f40d63eece67e2fac7a83f",
+ "aggregate_sha256": "091dc44f4f96f4cdad0325becef0f24a249fa09a269008fc448f1a8eddd616a0",
  "entries": [
   {
    "path": "LICENSE",
@@ -115,9 +115,9 @@
   {
    "path": "dist/server.js",
    "type": "file",
-   "size": 2647111,
+   "size": 2656417,
    "mode": "0o644",
-   "sha256": "04f2e9e8d6d0d8aec63b3ffcb86aa8a60da6d67d9456b6e43f063a685eb820bb"
+   "sha256": "0c40ce40b40f17deb0b4baa3180999c35d11dbdd824a037490003aa2373f0935"
   },
   {
    "path": "docs/agent-guide.md",
@@ -1020,7 +1020,7 @@
    "type": "file",
    "size": 2866,
    "mode": "0o644",
-   "sha256": "e865d0a71a31f43101a15df9ec317c34ce30f4a21ed0960be1abb8ed1d0189fa"
+   "sha256": "96c361daf3914a88b99ba04a94082f4e006a36e6b49beec49d30c67751a74819"
   },
   {
    "path": "scripts/chromatic-runtime.mjs",
@@ -1501,9 +1501,9 @@
   {
    "path": "src/build/build-paths.js",
    "type": "file",
-   "size": 2216,
+   "size": 3788,
    "mode": "0o644",
-   "sha256": "3216278ae3a0d20e56514ab4a5e1f6ec3c6dd7de4450e1681c3eb3a0d2834b37"
+   "sha256": "6cdb944f0dfbbe390ed8bd91dbd695b8bc4f2db0c80081befa0016587461a565"
   },
   {
    "path": "src/build/build-provenance.js",
@@ -1527,18 +1527,32 @@
    "sha256": "068070e40fb2e594763366ed0c756b1f10cdaf19b6b777fb50d5d2b353b2ebc8"
   },
   {
+   "path": "src/build/direct-player.js",
+   "type": "file",
+   "size": 7646,
+   "mode": "0o644",
+   "sha256": "ce6916eb9a178c4b623e119e7ff0b1d00053f611596a351acfd39499c8688186"
+  },
+  {
+   "path": "src/build/gb-studio-settings.js",
+   "type": "file",
+   "size": 1185,
+   "mode": "0o644",
+   "sha256": "9a9113333de42241821a3376655a98c5e1111726220fce32de763ce8edda2612"
+  },
+  {
    "path": "src/build/reviewed-compiler.js",
    "type": "file",
-   "size": 7086,
+   "size": 7120,
    "mode": "0o644",
-   "sha256": "9578b4113e72293d4cc142b8688fa9aba2146121fad242486b91f00321c94189"
+   "sha256": "7f00671996c81f214a161fe828ba16292980582c27c01f8e82f1e32c8c5211dc"
   },
   {
    "path": "src/build/rom-header.js",
    "type": "file",
-   "size": 5709,
+   "size": 4526,
    "mode": "0o644",
-   "sha256": "a549f5bf729c00f2a8f05bd21f63b441467fd183e032a7a27be3eb6288095f28"
+   "sha256": "91fa4d2a60c5198fe3f3ac4beb86a6a9ea2cd37980e8f7280840930c5a65b547"
   },
   {
    "path": "src/build/toolchain-prepare.js",
@@ -1578,9 +1592,9 @@
   {
    "path": "src/build/web-build.js",
    "type": "file",
-   "size": 15219,
+   "size": 16227,
    "mode": "0o644",
-   "sha256": "2581493d01434a720f90dea11e4faffcebb014569ffed3c1f03cf6c1f20346af"
+   "sha256": "b5febf6f3a7d4755963aa911bc65b0040a097de49ae64a3776fcab9d61bce896"
   },
   {
    "path": "src/debug/debug-symbols.js",
@@ -2509,9 +2523,9 @@
   {
    "path": "src/tool-domains/build.js",
    "type": "file",
-   "size": 9527,
+   "size": 10311,
    "mode": "0o644",
-   "sha256": "7278613f5136558af852b5e8ca2a8af4309bc797139e1d6ed8935eec09d8e1b6"
+   "sha256": "46c4e83bb3ebd36b2cd0f95dce0254d62d0807088db5108740cea3e61a098a20"
   },
   {
    "path": "src/tool-domains/chromatic.js",

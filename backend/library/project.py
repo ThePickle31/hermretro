@@ -49,20 +49,41 @@ def _file_stamp(info: os.stat_result) -> tuple:
     return (info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns)
 
 
-def file_sha256(path: Path) -> str:
-    key = (str(path), *_file_stamp(path.stat()))
-    with _hash_lock:
-        known = _hash_cache.get(key)
-    if known:
-        return known
+def file_sha256(path: Path, *, regular: os.stat_result | None = None, memo: bool = True) -> str:
+    info = regular if regular is not None else path.stat()
+    if regular and not stat.S_ISREG(info.st_mode):
+        raise OSError("Expected a regular file")
+    key = (str(path), *_file_stamp(info))
+    if memo:
+        with _hash_lock:
+            known = _hash_cache.get(key)
+        if known:
+            return known
     digest = hashlib.sha256()
-    with path.open("rb") as handle:
-        before = _file_stamp(os.fstat(handle.fileno()))
-        for block in iter(lambda: handle.read(1 << 20), b""):
-            digest.update(block)
-        after = _file_stamp(os.fstat(handle.fileno()))
+    flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
+    stream = os.fdopen(os.open(path, flags), "rb") if regular else path.open("rb")
+    with stream:
+        before = _file_stamp(os.fstat(stream.fileno()))
+        if regular and _file_stamp(info) != before:
+            raise OSError("The file changed before it was read")
+        if regular is None:
+            for block in iter(lambda: stream.read(1 << 20), b""):
+                digest.update(block)
+        else:
+            left = info.st_size
+            while left:
+                block = stream.read(min(left, 1 << 20))
+                if not block:
+                    raise OSError("The file changed while it was read")
+                digest.update(block)
+                left -= len(block)
+            if stream.read(1):
+                raise OSError("The file changed while it was read")
+        after = _file_stamp(os.fstat(stream.fileno()))
+    if regular and (before != after or after != _file_stamp(path.lstat())):
+        raise OSError("The file changed while it was read")
     value = digest.hexdigest()
-    if before == after:
+    if memo and before == after:
         with _hash_lock:
             if len(_hash_cache) > 256:
                 _hash_cache.clear()
@@ -77,11 +98,18 @@ def timestamp(value, default=0.0):
         return default
 
 
-def project_file(root: Path) -> Path | None:
+def project_file(root: Path, *, max_entries: int | None = None) -> Path | None:
+    first = None
     try:
-        return next(iter(sorted(root.glob("*.gbsproj"))), None)
+        with os.scandir(root) as entries:
+            for index, entry in enumerate(entries):
+                if max_entries is not None and index >= max_entries:
+                    return None
+                if entry.name.endswith(".gbsproj") and (first is None or entry.name < first):
+                    first = entry.name
     except OSError:
         return None
+    return root / first if first is not None else None
 
 
 def game_build(root: Path, arguments: dict) -> bool:
