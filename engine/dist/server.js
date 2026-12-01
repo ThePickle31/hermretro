@@ -57554,6 +57554,7 @@ var LinuxNativeHelper = class _LinuxNativeHelper {
       if (r && !error2 && !r.error && !this.cancelled && ["stop", "duration"].includes(reason))
         await this.startProducer();
     })();
+    if (producer.recording) producer.recording.ending = producer.stop;
     return producer.stop;
   }
   async writeImage(frame3, png = false) {
@@ -57705,6 +57706,8 @@ var LinuxNativeHelper = class _LinuxNativeHelper {
       return this.status();
     }
     if (action === "disconnect") {
+      await this.recording?.ending?.catch(() => {
+      });
       if (this.producer) await this.finishProducer(this.producer, "disconnect");
       return this.status();
     }

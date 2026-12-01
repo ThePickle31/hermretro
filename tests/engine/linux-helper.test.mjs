@@ -238,6 +238,26 @@ test("a recording that reaches its duration finishes on its own, and a stop afte
   await pin("recording-duration");
 });
 
+test("a disconnect as a recording reaches its deadline waits for the preview it reopens, then closes it", async (t) => {
+  const on = {};
+  const { helper, transcript, call, pin, connect, process } = await session(t, { nodes: [videoNode(0)], on });
+  await connect();
+  const first = process("preview");
+  // The reopened preview holds its first frame, so the disconnect arrives while the recording is still finishing.
+  on.preview = () => {};
+  await call("start_recording", { durationMs: 1000, captureId: CAPTURE });
+  await process("recording").packet();
+  await until(() => process("preview") !== first, "the reopened preview");
+  const disconnected = call("disconnect");
+  await process("preview").frame();
+  await disconnected;
+  assert.equal(helper.connection, "disconnected");
+  assert.equal(process("preview").stops, 1);
+  assert.ok(transcript.every((item) => item.event?.event !== "fatal"));
+  await call("close");
+  await pin("recording-deadline-disconnect");
+});
+
 test("a recording whose process or device fails before its first frame is recorded as failed", async (t) => {
   const on = {};
   const { helper, device, call, pin, connect } = await session(t, { nodes: [videoNode(0)], on });

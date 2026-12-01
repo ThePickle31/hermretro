@@ -352,6 +352,7 @@ export class LinuxNativeHelper {
       if (r && !error && !r.error && !this.cancelled && ["stop", "duration"].includes(reason))
         await this.startProducer();
     })();
+    if (producer.recording) producer.recording.ending = producer.stop;
     return producer.stop;
   }
   async writeImage(frame, png = false) {
@@ -519,6 +520,9 @@ export class LinuxNativeHelper {
       return this.status();
     }
     if (action === "disconnect") {
+      // A recording that reached its deadline as this arrived reopens the preview as it finishes: wait for that, then
+      // close the preview too. That finish reports its own failure.
+      await this.recording?.ending?.catch(() => {});
       if (this.producer) await this.finishProducer(this.producer, "disconnect");
       return this.status();
     }
