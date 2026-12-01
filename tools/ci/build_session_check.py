@@ -234,13 +234,23 @@ def marked() -> set[int]:
     return found
 
 
-def sweep() -> str | None:
-    """Stop every process still carrying this run's MARK: SIGTERM, then SIGKILL after 5 seconds; what would not stop
-    (or could not be listed), if anything."""
+def holders(base: Path) -> set[int]:
+    """The processes with a file or their working folder open under ``base``: macOS hides a system binary's
+    environment from ps -E (Hermes's shutdown diagnostic runs /bin/bash), not its open files."""
+    lsof = shutil.which("lsof") or ("/usr/sbin/lsof" if Path("/usr/sbin/lsof").exists() else None)
+    if lsof is None:
+        return set()
+    listing = subprocess.run([lsof, "-t", "+D", str(base)], capture_output=True, text=True, timeout=60)
+    return {int(pid) for pid in listing.stdout.split()}  # lsof exits 1 when nothing holds a file there
+
+
+def sweep(base: Path) -> str | None:
+    """Stop every process still carrying this run's MARK or holding a file in ``base``: SIGTERM, then SIGKILL after 5
+    seconds; what would not stop (or could not be listed), if anything."""
     try:
         deadline = time.monotonic() + 10
         number = signal.SIGTERM
-        while pids := marked() - {os.getpid()}:
+        while pids := (marked() | holders(base)) - {os.getpid()}:
             if time.monotonic() > deadline:
                 return f"processes Hermes started are still running after cleanup: {sorted(pids)}"
             if time.monotonic() > deadline - 5:
@@ -349,7 +359,7 @@ def main(argv: list[str] | None = None) -> int:
             shown.append(evidence(gateway, answers))
             found += problems(gateway, answers)
     finally:
-        left = "\n".join(filter(None, (sweep(), remove(base))))
+        left = "\n".join(filter(None, (sweep(base), remove(base))))
     print("\n".join(shown))
     if found:
         print("\n".join(found) + "\n" + FIX, file=sys.stderr)
