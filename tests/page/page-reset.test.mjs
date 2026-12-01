@@ -112,6 +112,7 @@ await runScenario(async ({ act, dom, scenario, settingsPages, mount, settle, cli
   await click('Reset', dialog()); await settle(60)
   check('the backend parts go first, in order, then the update', () => {
     assert.deepEqual(log, ['stop', 'history', 'logs', 'chats', 'settings', 'toolchain', 'update:update'])
+    assert.deepEqual(scenario.reset.at(-1), ['hermretro', 'doctor'], 'a toolchain reset discards every cached health report')
     assert.ok(!scenario.calls.some(call => call[0] === 'deleteProfile'))
   })
   check('the done screen says what was deleted, kept and the version', () => {

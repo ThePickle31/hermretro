@@ -28,13 +28,17 @@ export const emit = event => {
 
 const readable = value => ({ get: () => value })
 const notLoaded = () => Object.assign(new Error('unknown method'), { code: -32601 })
+const connectionId = () => scenario.connectionId ?? null
 
 export const host = {
   state: {
-    gateway: readable('open'), focusedSessionId: readable('rt-1'), focusedStoredSessionId: readable('st-1'),
+    gateway: readable('open'), focusedStoredSessionId: readable('st-1'),
+    focusedSessionId: { get: () => scenario.focusedSessionId === undefined ? 'rt-1' : scenario.focusedSessionId },
+    connectionId: { get: connectionId },
     // The profile the app is on: scenario.appProfile, default 'default'.
     profile: { get: () => scenario.appProfile ?? 'default' }
   },
+  activeConnectionId: connectionId,
   // The profile the app is on.
   request: async (method, params, timeoutMs) => {
     scenario.calls.push(['request', method])
@@ -105,11 +109,15 @@ export const atom = initial => {
 const still = () => () => {}
 export const useValue = store => useSyncExternalStore(store.listen ?? still, store.get, store.get)
 
+const queryContext = queryKey => ({
+  queryKey, client: { cancelQueries: async () => {} }, signal: new AbortController().signal
+})
+
 export const useQuery = options => {
   const key = options.queryKey[1]
 
-  scenario.queries.push({ key, queryKey: options.queryKey, enabled: options.enabled, refetchInterval: options.refetchInterval })
-  scenario.fns[key] = options.queryFn
+  scenario.queries.push({ key, queryKey: options.queryKey, enabled: options.enabled, staleTime: options.staleTime, refetchOnMount: options.refetchOnMount, refetchInterval: options.refetchInterval })
+  scenario.fns[key] = (context = queryContext(options.queryKey)) => options.queryFn(context)
 
   const answer = typeof scenario[key] === 'function' ? scenario[key](options.queryKey) : scenario[key]
 
@@ -117,7 +125,13 @@ export const useQuery = options => {
 }
 
 export const useQueryClient = () => ({
-  invalidateQueries: options => { scenario.invalidated.push(options?.queryKey ?? null) },
+  invalidateQueries: options => {
+    scenario.invalidated.push(options?.queryKey ?? null)
+    return scenario.invalidateQueriesHook?.(options)
+  },
+  prefetchQuery: async ({ queryKey, queryFn }) => {
+    scenario.queryData.set(JSON.stringify(queryKey), await queryFn(queryContext(queryKey)))
+  },
   resetQueries: options => {
     scenario.reset.push(options.queryKey)
     delete scenario[options.queryKey[1]]

@@ -1,7 +1,7 @@
 // The factory reset's state for its dialog: what each part holds (read when the dialog opens), the user's choices,
 // the run's progress and its summary, and restarting Hermes's gateway afterwards.
-import { host, useEffect, useState } from '#sdk'
-import { describeRequestError } from '#app/backend.js'
+import { host, useEffect, useQueryClient, useState } from '#sdk'
+import { describeRequestError, DOCTOR_QUERY } from '#app/backend.js'
 import { STUDIO_PROFILE } from '#app/ids.js'
 import { routeProfile } from '#app/routing.js'
 import { RPC_RESET_PLAN, RPC_STATUS } from '#app/rpc.js'
@@ -164,6 +164,7 @@ async function readContext() {
 
 /** `phase`: closed, loading, failed (the context could not be read), choose, confirm, running, done. */
 export function useReset(ctx) {
+  const queryClient = useQueryClient()
   const [state, setState] = useState(() => {
     const summary = pendingReset(ctx)
 
@@ -231,6 +232,9 @@ export function useReset(ctx) {
       })
     } finally {
       setUpdating(false)
+      if (settled.choices.toolchain === 'delete') {
+        void queryClient.resetQueries({ queryKey: DOCTOR_QUERY })
+      }
     }
 
     setState(current => ({ ...current, phase: 'done', summary }))

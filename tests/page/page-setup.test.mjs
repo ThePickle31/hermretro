@@ -88,6 +88,11 @@ await runScenario(async ({ act, createRoot, dom, scenario, page, root, render, s
     assert.equal(install.refetchInterval({ state: { data: scenario.install.data } }), 1_500, 'fast while it runs')
     assert.equal(install.refetchInterval({ state: { data: installAnswer({ state: 'done' }).data } }), 5_000, 'slower once it is done')
     assert.equal(last('doctor').refetchInterval, false, 'the doctor is not polled')
+    assert.equal(last('doctor').refetchOnMount ?? true, true, 'refetch on mount only when stale')
+    const freshFor = (data, status = 'success') => last('doctor').staleTime({ state: { data, status } })
+    assert.equal(freshFor(doctor([])), 60_000, 'a healthy check survives a quick revisit')
+    assert.equal(freshFor(doctor(['cli'])), 0, 'an incomplete install is rechecked on return')
+    assert.equal(freshFor(doctor([]), 'error'), 0, 'a failed recheck can retry despite older healthy data')
   })
   scenario.install = installAnswer({ state: 'failed', started_at: 1, error: 'cli: yarn: ENOTFOUND registry.npmjs.org', run: { components: {
     gbdk: { state: 'done', checks: [] }, cli: { state: 'failed', error: 'yarn: ENOTFOUND registry.npmjs.org', checks: [] } } } })
@@ -270,8 +275,20 @@ await runScenario(async ({ act, createRoot, dom, scenario, page, root, render, s
   await click('Continue')
   check('Continue returns to the finished setup', () => { assert.equal(heading(), 'Setup is complete') })
   await click('Game toolchain')
+  const removalRefused = 'A game is open in a chat or an install is running.'
+  scenario.byMethod['plugin.hermretro.remove_tools'] = () => ({ ok: false, code: 'BUSY', error: removalRefused })
+  await click('Remove downloaded tools')
+  await click('Remove', dom.window.document.querySelector('.cs-actions:has(> span)')); await settle()
+  await render()
+  check('a removal refusal stays visible after the health recheck unmounts the removal control', () => {
+    assert.ok(!button('Remove downloaded tools'))
+    assert.deepEqual(scenario.notices.at(-1), { kind: 'error', message: removalRefused })
+  })
+  scenario.doctor = answered(doctor([])); await render()
+  await click('Game toolchain')
   scenario.byMethod['plugin.hermretro.remove_tools'] = () => ({ ok: true, removed_bytes: 2_400_000_000, root: '/h/hermretro/.cache' })
   scenario.calls.length = 0
+  scenario.reset.length = 0
   await click('Remove downloaded tools')
   check('Remove downloaded tools asks first and says the games stay', () => {
     shows(/Delete the downloaded tools\? Your games stay/)
@@ -280,8 +297,11 @@ await runScenario(async ({ act, createRoot, dom, scenario, page, root, render, s
   await click('Remove', dom.window.document.querySelector('.cs-actions:has(> span)') ?? dom.window.document); await settle()
   check('confirming removes them through the backend and reports the size', () => {
     assert.ok(scenario.calls.some(call => call[0] === 'request' && call[1] === 'plugin.hermretro.remove_tools'))
+    assert.deepEqual(scenario.reset.at(-1), ['hermretro', 'doctor'], 'drops reports for every engine and profile')
     assert.match(scenario.notices.at(-1).message, /Downloaded tools removed \(2,400 MB\)\. Your games are untouched/)
   })
+  scenario.doctor = answered(doctor([]))
+  await render()
   delete scenario.byMethod['plugin.hermretro.remove_tools']
   await click('Continue')
 
@@ -304,16 +324,15 @@ await runScenario(async ({ act, createRoot, dom, scenario, page, root, render, s
       ['requestProfile', 'chromatic-dev', 'plugin.hermretro.status'],
       ['requestProfile', 'chromatic-dev', 'plugin.hermretro.status']])
   })
+  scenario.status = answered(found)
+  await render()
   scenario.calls.length = 0
   await scenario.fns.status(); await scenario.fns.doctor()
   check('later reads go straight to that profile; the profile list is not rescanned', () => {
     assert.deepEqual(scenario.calls, [['request', 'plugin.hermretro.status'],
       ['requestProfile', 'chromatic-dev', 'plugin.hermretro.status'],
-      ['request', 'plugin.hermretro.doctor'],
       ['requestProfile', 'chromatic-dev', 'plugin.hermretro.doctor']])
   })
-  scenario.status = answered(found)
-  await render()
   await tab('Games')
   check('the page says which profile it is showing', () => {
     const chip = dom.window.document.querySelector('.cs-top .cs-top-profile')
