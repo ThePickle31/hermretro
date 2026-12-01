@@ -5,8 +5,8 @@
  * Embeds provider logos (page/shared/art/providers/): each belongs to its company, is used only to name its
  * provider and is not covered by the MIT licence; its source is beside it in page/shared/art/providers/index.js.
  * build: esbuild 0.28.2
- * sources: sha256 90798af62c98875c201aa142c34607cc9562ff5835ab8b63e1b72ba2a46b20f2
- * body: sha256 091d17bef33a43feb09df069081fe6635d5bc7d999e234f5cbbed74e9dbb16b9
+ * sources: sha256 c1bcf21da32184694981e879291a6ed3cf2e2b2a89e48b26007c4624a820226f
+ * body: sha256 1378da2a3068ff8bee2867a4784c4e0cbbb179b2ce914c835025d5c64569d1d3
  */
 import{atom,Button,Codicon,CopyButton,Dialog,DialogContent,DialogFooter,DialogHeader,DialogTitle,host,Input,ListRow,MessageTextContent,PALETTE_AREA,randomUuid,ROUTES_AREA,SandboxedFrame,ScrollArea,SegmentedControl,
 SIDEBAR_NAV_AREA,Tip,useQuery,useQueryClient,useTheme,useValue}from"@hermes/plugin-sdk";import{createContext,memo,useCallback,useContext,useEffect,useId,useLayoutEffect,useMemo,useRef,useState,useSyncExternalStore}from"react";
@@ -2926,7 +2926,7 @@ ize: 12px; gap: 8px; outline: none; padding: 6px 9px; text-align: left; }
 .cs-b-brow-acts { display: flex; flex: none; gap: 4px; }
 `;var HELPER_PANEL_CSS=`
 .cs-b[data-helper] { grid-template-columns: minmax(0, 1fr) clamp(320px, var(--cs-hp-w, min(420px, 45%)), max(320px, calc(100% - 420px))); }
-.cs-b-hp-panel { background: var(--ui-bg-secondary); border-left: 1px solid var(--ui-stroke-tertiary); display: flex; flex-direction: column; min-height: 0; min-width: 0; position: relative; }
+.cs-b-hp-panel { border-left: 1px solid var(--ui-stroke-tertiary); display: flex; flex-direction: column; min-height: 0; min-width: 0; position: relative; }
 .cs-b-hp-edge { bottom: 0; cursor: col-resize; left: -4px; position: absolute; top: 0; touch-action: none; width: 7px; z-index: 2; }
 .cs-b-hp-edge::after { background: var(--ui-accent); bottom: 0; content: ''; left: 3px; opacity: 0; position: absolute; top: 0; transition: opacity .12s; width: 2px; }
 .cs-b-hp-edge:hover::after, .cs-b-hp-edge:focus-visible::after, .cs-b-hp-edge[data-dragging]::after { opacity: 1; }
