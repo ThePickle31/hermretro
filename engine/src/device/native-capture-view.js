@@ -20,7 +20,7 @@ import {
 } from "./native-capture-http.js";
 import { frameMatchesStatus, waitFrameChange } from "./native-capture-frames.js";
 const NEXT_FRAME_WAIT_MS = 250;
-/** The page's scripts, read from the engine's modules when a session opens. */
+/** The page's scripts, read from the engine's modules once, as the capture service is made (browser-files.js). */
 export const ASSETS = [
   "device-capture/native-client.js",
   "device-capture/native-client-colors.js",

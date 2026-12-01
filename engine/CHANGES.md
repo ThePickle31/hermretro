@@ -18,6 +18,15 @@ Every change to the engine raises its version, `version` in `package.json` (2.0.
 version first. A note in this file is not a change to the engine. 2.0.0, the first version named `hermretro-engine`,
 holds every change since ModRetro's 1.0.34.
 
+## 2.0.51
+
+- src/preview/browser-files.js (new), preview/web-preview.js, preview/web-preview-annotations.js,
+  device/native-device-capture.js, entry.js, tool-domains/web.js: each engine process reads the player page's and the
+  capture page's scripts once, as it starts, and serves them as read, so once that read has completed an engine tree
+  updated in place under a running worker (a development checkout, an installation without a prepared copy) can no
+  longer give its pages scripts its own list does not name; the capture page's scripts gain the preview's
+  canonical-file checks
+
 ## 2.0.50
 
 - build: attest stock GB Studio ROMs and their playable settings for direct Desktop playback

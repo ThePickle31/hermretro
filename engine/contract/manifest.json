@@ -1,13 +1,13 @@
 {
  "manifest_schema": 1,
  "package_name": "hermretro-engine",
- "package_version": "2.0.50",
+ "package_version": "2.0.51",
  "distribution_directory_name": "engine",
- "file_count": 423,
+ "file_count": 424,
  "symlink_count": 0,
- "total_bytes": 32371657,
+ "total_bytes": 32375222,
  "suffix_counts": {
-  ".js": 237,
+  ".js": 238,
   ".md": 60,
   ".gbsres": 42,
   ".json": 21,
@@ -26,7 +26,7 @@
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "091dc44f4f96f4cdad0325becef0f24a249fa09a269008fc448f1a8eddd616a0",
+ "aggregate_sha256": "1082f166fac3b3fb8b8553bd19bc232a1f42b56609a9f97c6ad8b150f96cf010",
  "entries": [
   {
    "path": "LICENSE",
@@ -38,9 +38,9 @@
   {
    "path": "README.md",
    "type": "file",
-   "size": 18126,
+   "size": 18877,
    "mode": "0o644",
-   "sha256": "01690ffb007d2b34bcb1434c33f7c93a221c0279893fa588cb4ad07c55e635ee"
+   "sha256": "649c52e66dcd27b823f758ee518bb64a86a975d32e3ff7b01018f2a18d2c4cf2"
   },
   {
    "path": "THIRD_PARTY_NOTICES.md",
@@ -115,9 +115,9 @@
   {
    "path": "dist/server.js",
    "type": "file",
-   "size": 2656417,
+   "size": 2657021,
    "mode": "0o644",
-   "sha256": "0c40ce40b40f17deb0b4baa3180999c35d11dbdd824a037490003aa2373f0935"
+   "sha256": "ba3e9ad19bbd1d7600749be2d1f4a0bd3f5360a2aa48c1d8b0ce21ee61bd5d9f"
   },
   {
    "path": "docs/agent-guide.md",
@@ -1020,7 +1020,7 @@
    "type": "file",
    "size": 2866,
    "mode": "0o644",
-   "sha256": "96c361daf3914a88b99ba04a94082f4e006a36e6b49beec49d30c67751a74819"
+   "sha256": "54efc93107d6a347a19630b5c81a1b7ad7eaf7101b3470c8aba45f86241be22f"
   },
   {
    "path": "scripts/chromatic-runtime.mjs",
@@ -1781,16 +1781,16 @@
   {
    "path": "src/device/native-capture-view.js",
    "type": "file",
-   "size": 16256,
+   "size": 16291,
    "mode": "0o644",
-   "sha256": "44972cadd6dcad47e8e9d72a20fa95dfd6b673e32716f9a9decd73e69f33e57f"
+   "sha256": "f05b1eb03f870c4dd59160ea4930cb12b55ac788191defe994bb42f445dfcad7"
   },
   {
    "path": "src/device/native-device-capture.js",
    "type": "file",
-   "size": 23047,
+   "size": 23193,
    "mode": "0o644",
-   "sha256": "9ba32f0e3cea0f1f0f97456a0ce8611235d1e15c58e7107e412483462acccf8f"
+   "sha256": "e2e40bb823bb1065b0087ac3163ceb775ec1548001589e18cb954630b60ef992"
   },
   {
    "path": "src/device-capture/device-picker.js",
@@ -2075,9 +2075,9 @@
   {
    "path": "src/entry.js",
    "type": "file",
-   "size": 10723,
+   "size": 10775,
    "mode": "0o644",
-   "sha256": "04f76b6d544aadbc67647f1fdcf20d7dd8ae233bbf31d6560f3878b51fe7dc1e"
+   "sha256": "6287c528f3c6a29efe71f142b6992418b2c4b10b52abea7de831edda698bdee6"
   },
   {
    "path": "src/events/event-catalog.js",
@@ -2199,6 +2199,13 @@
    "sha256": "fda776afdcd340bacd47f7139eaa699fab468ac8ca6163cb784efa96384e5a1a"
   },
   {
+   "path": "src/preview/browser-files.js",
+   "type": "file",
+   "size": 3910,
+   "mode": "0o644",
+   "sha256": "5c8a57743d69d703125a452fe70c6621b15fe7ed46e14cd244279fa6476beb71"
+  },
+  {
    "path": "src/preview/loopback-listener.js",
    "type": "file",
    "size": 785,
@@ -2208,9 +2215,9 @@
   {
    "path": "src/preview/web-preview-annotations.js",
    "type": "file",
-   "size": 13308,
+   "size": 11008,
    "mode": "0o644",
-   "sha256": "83dd2a37c560c64158be9cb751622e5b1c9949f90d64d3cfc698be81270ba5aa"
+   "sha256": "3b83dfcf1bd8104e28d3655be03e73194ebfda4bc870db119d246f6c3fb62d69"
   },
   {
    "path": "src/preview/web-preview-capture-checks.js",
@@ -2299,9 +2306,9 @@
   {
    "path": "src/preview/web-preview.js",
    "type": "file",
-   "size": 22679,
+   "size": 23209,
    "mode": "0o644",
-   "sha256": "323d55ee71d2726c640c856fdea6c312cb7c99bd72f15f7723d2c8f28bfd13fe"
+   "sha256": "567d9f3de7292624e4c1ca02bfa2ceeccf8a60a20cd035c811e33509d8b9c3de"
   },
   {
    "path": "src/project/inventory.js",
@@ -2614,9 +2621,9 @@
   {
    "path": "src/tool-domains/web.js",
    "type": "file",
-   "size": 22324,
+   "size": 22161,
    "mode": "0o644",
-   "sha256": "812aae9074abf5759f082232197ae282392567c9ce51aee29bb5eed6fc1ff7ef"
+   "sha256": "ed359da3c18d58897722c13f97888c84111050183e1f8a5e1eb838958ad3d63c"
   },
   {
    "path": "src/tool-domains/world-schemas.js",
