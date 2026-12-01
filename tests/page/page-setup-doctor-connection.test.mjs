@@ -47,14 +47,34 @@ await runScenario(async ({ scenario, render, check, hides, answered, complete, d
   save(firstDoctorKey, answered(await previousDoctor()))
   await render()
 
+  const cachedStatus = read(firstKey).data
+  const lateStatus = Promise.withResolvers()
+  const lateDoctor = Promise.withResolvers()
+  scenario.byMethod[statusRpc] = () => lateStatus.promise
+  scenario.byMethod[doctorRpc] = () => lateDoctor.promise
+  scenario.calls.length = 0
+  const inFlightStatus = refetch(firstKey, previousStatus)
+  const inFlightDoctor = refetch(firstDoctorKey, previousDoctor)
+  assert.deepEqual(scenario.calls, [['request', statusRpc], ['request', doctorRpc]])
+
   scenario.connectionId = 'second'
   scenario.byMethod[statusRpc] = () => pending.promise
+  scenario.byMethod[doctorRpc] = secondDoctor
   scenario.calls.length = 0
   // Desktop can invalidate the old observers on switch before React renders the new connection.
   const oldStatus = refetch(firstKey, previousStatus)
   await refetch(firstDoctorKey, previousDoctor)
   check('no outgoing status or doctor RPC reaches the incoming gateway', () => {
     assert.deepEqual(scenario.calls, [])
+  })
+  lateStatus.resolve({ ...status, deps: { ...status.deps, toolchain_root: '/outgoing' } })
+  await inFlightStatus
+  lateDoctor.reject(new Error('Outgoing socket closed'))
+  await inFlightDoctor
+  check('late outgoing success and failure leave the healthy cache unchanged', () => {
+    assert.deepEqual(read(firstKey), answered(cachedStatus))
+    assert.deepEqual(read(firstDoctorKey), answered(firstDoctor))
+    assert.deepEqual(cancelled, [firstKey, firstDoctorKey, firstKey, firstDoctorKey])
   })
   await render()
   const nextKey = query('status').queryKey
@@ -99,7 +119,4 @@ await runScenario(async ({ scenario, render, check, hides, answered, complete, d
     returning.resolve(status)
     await returned
   }
-  check('superseded callbacks cancelled both exact old queries', () => {
-    assert.deepEqual(cancelled, [firstKey, firstDoctorKey])
-  })
 })
