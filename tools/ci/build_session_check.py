@@ -54,14 +54,16 @@ PAGE_EXTRA = {"reasoning_effort": "high", "fast": True}
 CONFIG = "model:\n  default: openai/gpt-oss-120b\n  provider: openrouter\n"
 TOKEN = uuid.uuid4().hex  # the throwaway serve's dashboard token, never shown in output
 PREFIX = "hermretro-build-session-"
+# Every process this run starts inherits it, so cleanup finds what Hermes detached, during shutdown too.
+MARK = f"HERMRETRO_BUILD_SESSION_RUN={uuid.uuid4().hex}"
 FIX = (
     "FIX: the page's createBuildChat (page/pages/build/chat/actions.js) and this Hermes disagree on session.create; "
     "follow the answer shape this Hermes gives (.agents/skills/hermretro-dev-page/references/build-page.md, the Build gateway calls) or raise "
     "plugin.yaml requires_hermes"
 )
 CLEANUP_FIX = (
-    "FIX: a process Hermes started outlived it and kept writing to the throwaway folder; find how it escaped stop() "
-    "(tools/ci/build_session_check.py)"
+    "FIX: a process Hermes started outlived the check or kept writing to the throwaway folder; see how it escaped "
+    "sweep() (tools/ci/build_session_check.py)"
 )
 IMPORT_FIX = (
     "FIX: run with a Python that imports Hermes and its dependencies (the Python of your Hermes install; "
@@ -171,7 +173,14 @@ async def _canonical_answers() -> list[dict]:
 def environment(base: Path) -> dict[str, str]:
     """Keep only process basics; the gateway cannot see the caller's secrets or profile settings."""
     kept = {key: os.environ[key] for key in ("PATH", "LANG", "LC_ALL", "LC_CTYPE") if key in os.environ}
-    return {**kept, "HOME": str(base / "home"), "HERMES_HOME": str(base / "hermes-home"), "TMPDIR": str(base)}
+    marker, _, run = MARK.partition("=")
+    return {
+        **kept,
+        "HOME": str(base / "home"),
+        "HERMES_HOME": str(base / "hermes-home"),
+        "TMPDIR": str(base),
+        marker: run,
+    }
 
 
 @contextmanager
@@ -197,67 +206,61 @@ def run_hermes(
 
 
 def stop(child: subprocess.Popen) -> None:
-    """Stop Hermes, its process group and every process it started: SIGTERM, then SIGKILL after 15 seconds. The tree
-    is read first, while Hermes is still the parent of what it detached into sessions of its own."""
-    tree = descendants(child.pid, processes())
-    signal_all(child, tree, signal.SIGTERM)
+    """Stop Hermes and its process group: SIGTERM, then SIGKILL after 15 seconds. What it detached into sessions of
+    its own is left to sweep()."""
+    with suppress(ProcessLookupError, PermissionError):
+        os.killpg(child.pid, signal.SIGTERM)
     with suppress(subprocess.TimeoutExpired):
         child.wait(15)
-    signal_all(child, tree, signal.SIGKILL)
+    with suppress(ProcessLookupError, PermissionError):  # the group outlives its leader while a member runs
+        os.killpg(child.pid, signal.SIGKILL)
     child.wait()
 
 
-def processes() -> dict[int, tuple[int, str]]:
-    """``{pid: (parent pid, start time)}`` for every process; empty when ps fails (remove() then reports the folder)."""
-    try:
+def marked() -> set[int]:
+    """The processes that carry this run's MARK in their environment (as they started: /proc on Linux, ps -E on
+    macOS)."""
+    if sys.platform == "darwin":
         listing = subprocess.run(
-            ["ps", "-axo", "pid=,ppid=,lstart="], capture_output=True, text=True, check=True, timeout=30
+            ["ps", "-axww", "-E", "-o", "pid=,command="], capture_output=True, text=True, check=True, timeout=30
         )
-    except (OSError, subprocess.SubprocessError):
-        return {}
-    table = {}
-    for line in listing.stdout.splitlines():
-        pid, parent, started = line.split(None, 2)
-        table[int(pid)] = (int(parent), started)
-    return table
-
-
-def descendants(root: int, table: dict[int, tuple[int, str]]) -> dict[int, str]:
-    """``{pid: start time}`` of every process below ``root``."""
-    found: dict[int, str] = {}
-    below = [root]
-    while below:
-        parent = below.pop()
-        for pid, (ppid, started) in table.items():
-            if ppid == parent and pid not in found:
-                found[pid] = started
-                below.append(pid)
+        rows = (line.strip().partition(" ") for line in listing.stdout.splitlines())
+        return {int(pid) for pid, _, command in rows if MARK in command.split()}
+    found = set()
+    for environ in Path("/proc").glob("[0-9]*/environ"):
+        with suppress(OSError):  # gone, or not this user's
+            if MARK.encode() in environ.read_bytes().split(b"\0"):
+                found.add(int(environ.parent.name))
     return found
 
 
-def signal_all(child: subprocess.Popen, tree: dict[int, str], number: int) -> None:
-    """Signal Hermes's group and each process of ``tree`` that is still the one recorded (a reused PID is left
-    alone)."""
-    with suppress(ProcessLookupError, PermissionError):  # the group outlives its leader while a member runs
-        os.killpg(child.pid, number)
-    now = processes()
-    for pid, started in tree.items():
-        if pid in now and now[pid][1] == started:
-            with suppress(ProcessLookupError, PermissionError):
-                os.kill(pid, number)
+def sweep() -> str | None:
+    """Stop every process still carrying this run's MARK: SIGTERM, then SIGKILL after 5 seconds; what would not stop
+    (or could not be listed), if anything."""
+    try:
+        deadline = time.monotonic() + 10
+        number = signal.SIGTERM
+        while pids := marked() - {os.getpid()}:
+            if time.monotonic() > deadline:
+                return f"processes Hermes started are still running after cleanup: {sorted(pids)}"
+            if time.monotonic() > deadline - 5:
+                number = signal.SIGKILL
+            for pid in pids:
+                with suppress(ProcessLookupError, PermissionError):
+                    os.kill(pid, number)
+            time.sleep(0.5)
+    except (OSError, subprocess.SubprocessError) as error:
+        return f"the processes Hermes started could not be listed: {type(error).__name__}: {error}"
+    return None
 
 
 def remove(base: Path) -> str | None:
     """Delete the throwaway folder; the reason it stayed, if it did."""
-    failure = None
-    for _attempt in range(5):  # a process started during shutdown may still be finishing a write
-        try:
-            shutil.rmtree(base)
-            return None
-        except OSError as error:
-            failure = f"the throwaway folder was not removed: {type(error).__name__}: {error}"
-        time.sleep(1)
-    return failure
+    try:
+        shutil.rmtree(base)
+    except OSError as error:
+        return f"the throwaway folder was not removed: {type(error).__name__}: {error}"
+    return None
 
 
 def canonical(base: Path) -> list[dict]:
@@ -346,7 +349,7 @@ def main(argv: list[str] | None = None) -> int:
             shown.append(evidence(gateway, answers))
             found += problems(gateway, answers)
     finally:
-        left = remove(base)
+        left = "\n".join(filter(None, (sweep(), remove(base))))
     print("\n".join(shown))
     if found:
         print("\n".join(found) + "\n" + FIX, file=sys.stderr)
