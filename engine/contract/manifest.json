@@ -1,11 +1,11 @@
 {
  "manifest_schema": 1,
  "package_name": "hermretro-engine",
- "package_version": "2.0.52",
+ "package_version": "2.0.54",
  "distribution_directory_name": "engine",
  "file_count": 424,
  "symlink_count": 0,
- "total_bytes": 32376299,
+ "total_bytes": 32377358,
  "suffix_counts": {
   ".js": 238,
   ".md": 60,
@@ -26,7 +26,7 @@
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "890f79b82ee358458d90d5167039a3d6aad8396f820ff3a94e9cea8e24db3e0f",
+ "aggregate_sha256": "da8cdc3eea701c915b7c7262a700502ed00ebe0ecd1c280f5f9f9c11ce093a33",
  "entries": [
   {
    "path": "LICENSE",
@@ -115,9 +115,9 @@
   {
    "path": "dist/server.js",
    "type": "file",
-   "size": 2657418,
+   "size": 2657852,
    "mode": "0o644",
-   "sha256": "8b11ec816879a42215d098ccd29c41365f456bac357e8a9863b940f20a8c8657"
+   "sha256": "5738a4f42f7de3bb27e5db9b8a81f859f257d0c9d99d95c030dda691f1ee86e3"
   },
   {
    "path": "docs/agent-guide.md",
@@ -1020,7 +1020,7 @@
    "type": "file",
    "size": 2866,
    "mode": "0o644",
-   "sha256": "95058a28b8e5c65afcacf8b16b09e76339a1b838fd40a1847aebc54377deb943"
+   "sha256": "c090fa9ce3a7b948a5dcd1cd13d7d01ba97b1ced982a598b00810b0969402751"
   },
   {
    "path": "scripts/chromatic-runtime.mjs",
@@ -2474,9 +2474,9 @@
   {
    "path": "src/shared/values.js",
    "type": "file",
-   "size": 1355,
+   "size": 1709,
    "mode": "0o644",
-   "sha256": "08e807ce53ad757eb761e9c91c55c7c556978308fe9d7376fcdf708cf1dd7032"
+   "sha256": "8e6572b60783aa89f41d6f46274d309a30c19ecd0171b6e9252e4461821d6778"
   },
   {
    "path": "src/tilemaps/tilemap-compile.js",
@@ -2558,9 +2558,9 @@
   {
    "path": "src/tool-domains/emulator.js",
    "type": "file",
-   "size": 28233,
+   "size": 28366,
    "mode": "0o644",
-   "sha256": "e795caf2fa4c317891beb2b78119bc9566aa1f58881b5759ffe4beeb2b245ba0"
+   "sha256": "ce26d30f376451e5225d847d13491f48938624517f848337445531176d1baa60"
   },
   {
    "path": "src/tool-domains/graphics-schemas.js",
@@ -2572,9 +2572,9 @@
   {
    "path": "src/tool-domains/playtest.js",
    "type": "file",
-   "size": 22287,
+   "size": 22425,
    "mode": "0o644",
-   "sha256": "093e8554b8eaf738764deb925b15b774437e3ec937dad1bcb770f4d2917dcdd5"
+   "sha256": "e449b946cbe888626606b303c14f70418c1fc26c5b86e7ccefff5e2313e45d5e"
   },
   {
    "path": "src/tool-domains/register.js",

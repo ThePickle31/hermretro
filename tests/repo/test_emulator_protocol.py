@@ -7,7 +7,8 @@ shared, held inline by the worker (its comparison checked where the worker makes
 own. The service sends each method (`#request` and `#openSession` in `emulator/emulator.js`) by its name in
 `WORKER_METHODS`, and compares a method only with those names, uses every name there, and those methods are the ones the worker's `dispatch` routes, no more and no
 fewer.
-The worker measures the text it bounds (checkpoint labels, outcome reasons) as the service does, in UTF-16 code units.
+The worker measures the text it bounds (checkpoint labels, outcome reasons) as the service does, in UTF-16 code units,
+and the engine's cut (`utf16Prefix` in `shared/values.js`) is the worker's own, never through a character.
 
 The JavaScript is read by Node: the limits by importing their module, the requests with the pinned parser
 (tools/engine/npm), so a comment never counts."""
@@ -31,6 +32,7 @@ WORKER = ENGINE_ROOT / "scripts" / "emulator_worker.py"
 LIMITS = ENGINE_ROOT / "src" / "emulator" / "emulator-limits.js"
 PROTOCOL = ENGINE_ROOT / "src" / "emulator" / "emulator-protocol.js"
 SERVICE = ENGINE_ROOT / "src" / "emulator" / "emulator.js"
+VALUES = ENGINE_ROOT / "src" / "shared" / "values.js"
 ACORN = ROOT / "tools" / "engine" / "npm" / "node_modules" / "acorn" / "dist" / "acorn.mjs"
 
 # Each JavaScript limit and the worker's name for the same limit.
@@ -71,7 +73,7 @@ INLINE = {
 }
 # The worker's bounds on text: it measures the text as JavaScript does, in UTF-16 code units.
 TEXT_BOUNDS = {"MAX_CHECKPOINT_LABEL_LENGTH", "MAX_OUTCOME_REASON_LENGTH"}
-TEXT_SAMPLES = ["", "label", "é", "日本語", "😀", "a😀b", "😀" * 81, "\ud83d", "\ude00a"]
+TEXT_SAMPLES = ["", "label", "é", "日本語", "😀", "a😀b", "😀" * 81, "\ud83d", "\ude00a", "\ud83dx"]
 REQUESTS = r"""
 import { readFileSync } from "node:fs";
 const acorn = await import(process.argv[1]);
@@ -211,12 +213,17 @@ class EmulatorProtocolTests(unittest.TestCase):
             ),
             names,
         )
-        javascript = json.loads(
+        lengths, prefixes = json.loads(
             subprocess.run(
                 [
                     _node(),
+                    "--input-type=module",
                     "-e",
-                    "console.log(JSON.stringify(JSON.parse(process.argv[1]).map((text) => text.length)))",
+                    "const { utf16Prefix } = await import(process.argv[1]);"
+                    "const samples = JSON.parse(process.argv[2]);"
+                    "console.log(JSON.stringify([samples.map((text) => text.length),"
+                    " samples.map((text) => Array.from({ length: text.length + 2 }, (_, limit) => utf16Prefix(text, limit)))]))",
+                    VALUES.as_uri(),
                     json.dumps(TEXT_SAMPLES),
                 ],
                 check=True,
@@ -224,7 +231,15 @@ class EmulatorProtocolTests(unittest.TestCase):
                 text=True,
             ).stdout
         )
-        self.assertEqual([names["utf16_length"](text) for text in TEXT_SAMPLES], javascript)
+        self.assertEqual([names["utf16_length"](text) for text in TEXT_SAMPLES], lengths)
+        # The service's cut (`utf16Prefix`) and the worker's agree at every limit.
+        self.assertEqual(
+            [
+                [names["utf16_prefix"](text, limit) for limit in range(len(cut))]
+                for text, cut in zip(TEXT_SAMPLES, prefixes, strict=True)
+            ],
+            prefixes,
+        )
         # A prefix ends before a character it would split.
         self.assertEqual(names["utf16_prefix"]("a😀b", 2), "a")
         self.assertEqual(names["utf16_prefix"]("a😀b", 3), "a😀")

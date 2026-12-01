@@ -24159,6 +24159,10 @@ function asString(value, fallback = "") {
 function asNumber(value) {
   return typeof value === "number" && Number.isFinite(value) ? value : null;
 }
+function utf16Prefix(text, limit) {
+  const high = text.charCodeAt(limit - 1), low = text.charCodeAt(limit);
+  return text.slice(0, high >= 55296 && high <= 56319 && low >= 56320 && low <= 57343 ? limit - 1 : limit);
+}
 function deepFreeze(value) {
   if (typeof value !== "object" || value === null || Object.isFrozen(value)) return value;
   for (const child of Object.values(value)) deepFreeze(child);
@@ -48744,7 +48748,10 @@ function registerEmulatorTools(server, context) {
             branchId: replayed.recording.branchId
           };
           if (finishRecording && recording !== void 0) {
-            const reason = [...verdict.problems, ...verdict.unreadable === void 0 ? [] : [verdict.unreadable]].join(" ").slice(0, 2e3);
+            const reason = utf16Prefix(
+              [...verdict.problems, ...verdict.unreadable === void 0 ? [] : [verdict.unreadable]].join(" "),
+              MAX_EMULATOR_OUTCOME_REASON_LENGTH
+            );
             try {
               const stopped = await emulator.service.recordingStop({
                 outcome: verdict.outcome,
@@ -49331,7 +49338,7 @@ function registerPlaytestTools(server, context) {
     "emulator_clip",
     {
       title: "Extract a supporting playtest clip",
-      description: `Extract a GIF from genuine retained recorded frames without reopening or advancing a ROM. Restore maintenance-archived recordings first with emulator_recording. Both forms select at most maxFrames frame occurrences (${MAX_EMULATOR_CLIP_FRAMES} by default and at most). One interval (startFrame/endFrame; by default from the end of the recorded boot, or the last retained frame if earlier, to the last retained frame; pass an earlier startFrame for boot samples) is evenly downsampled to maxFrames when longer; montage cuts require exact retained endpoints, are never downsampled, and a montage over maxFrames occurrences or ${MAX_EMULATOR_MONTAGE_SECONDS} seconds of total native game time is refused. Sparse samples are held, never interpolated; output never overwrites files. Returns source/output timing, gaps and digest.`,
+      description: `Extract a GIF from genuine retained recorded frames without reopening or advancing a ROM. Restore maintenance-archived recordings first with emulator_recording. Both forms select at most maxFrames frame occurrences (${MAX_EMULATOR_CLIP_FRAMES} by default and at most). One interval (startFrame/endFrame; by default from the end of the recorded boot, or the last retained frame if earlier, to the last retained frame; pass an earlier startFrame for boot samples) is evenly downsampled to maxFrames when longer; montage cuts require exact retained endpoints, are never downsampled, and a montage over maxFrames occurrences or ${MAX_EMULATOR_MONTAGE_SECONDS} seconds of total native game time is refused. Sparse samples are held, never interpolated; output never overwrites files. Returns the GIF's source frame range, source and encoded frame counts, duration and digest; a montage also maps each cut's samples to output time, with the gaps where a sample is held.`,
       inputSchema: external_exports.object({
         outputPath: boundedPath.describe(
           "New .gif path inside the recording directory or the authorized artifacts directory."
