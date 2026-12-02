@@ -28,17 +28,24 @@ export const emit = event => {
 
 const readable = value => ({ get: () => value })
 const notLoaded = () => Object.assign(new Error('unknown method'), { code: -32601 })
-const connectionId = () => scenario.connectionId ?? null
+const identity = (name, fallback) => {
+  const store = atom(undefined)
+  Object.defineProperty(scenario, name, { get: store.get, set: store.set, enumerable: true })
+  return { get: () => store.get() ?? fallback, listen: store.listen }
+}
+
+const connectionId = identity('connectionId', null)
+const profile = identity('appProfile', 'default')
 
 export const host = {
   state: {
     gateway: readable('open'), focusedStoredSessionId: readable('st-1'),
     focusedSessionId: { get: () => scenario.focusedSessionId === undefined ? 'rt-1' : scenario.focusedSessionId },
-    connectionId: { get: connectionId },
+    connectionId,
     // The profile the app is on: scenario.appProfile, default 'default'.
-    profile: { get: () => scenario.appProfile ?? 'default' }
+    profile
   },
-  activeConnectionId: connectionId,
+  activeConnectionId: connectionId.get,
   // The profile the app is on.
   request: async (method, params, timeoutMs) => {
     scenario.calls.push(['request', method])
@@ -97,7 +104,7 @@ export const host = {
   }
 }
 
-export const atom = initial => {
+export function atom(initial) {
   let value = initial
   const listeners = new Set()
   return {
@@ -124,7 +131,7 @@ export const useQuery = options => {
   return answer ?? { isPending: true, isFetching: false, data: undefined }
 }
 
-export const useQueryClient = () => ({
+export const useQueryClient = () => scenario.queryClient ?? ({
   invalidateQueries: options => {
     scenario.invalidated.push(options?.queryKey ?? null)
     return scenario.invalidateQueriesHook?.(options)

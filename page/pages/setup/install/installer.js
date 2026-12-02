@@ -2,7 +2,7 @@
 import { useState } from '#sdk'
 import { callBackend, describeRequestError, nodeState } from '#app/backend.js'
 import { sendPromptToChat } from '#app/chat-insert.js'
-import { forgetRoute, routing } from '#app/routing.js'
+import { forgetRoute, routingVisit } from '#app/routing.js'
 import { RPC_INSTALL, RPC_STUDIO_CLAUDE_SIGN_IN, RPC_STUDIO_PROFILE } from '#app/rpc.js'
 import { isUpdating, UPDATING_MESSAGE, useUpdating } from '#app/update/lock.js'
 import { confirmedInstall, INSTALL_STATUS_UNKNOWN } from './install-status.js'
@@ -108,14 +108,14 @@ export function useInstaller({ ctx, status, install, toolchainDone, doctor }) {
       return
     }
 
+    const owner = routingVisit()
     setProfileWork({ state: 'running', error: null })
 
     try {
       await createStudioProfileOnce(profile)
-      routing.scannedAt = 0
-      forgetRoute()
+      const discovery = forgetRoute({ owner, rescan: true })
       setProfileWork({ state: 'done', error: null })
-      await status.refetch?.()
+      if (discovery) await status.refetch?.()
     } catch (error) {
       setProfileWork({ state: 'failed', error: String(error?.message ?? error) })
     }
