@@ -1,9 +1,42 @@
 // An active frame keeps its URL until an explicit open, handoff, or its ROM goes away.
-import { useEffect, useQuery, useState } from '#sdk'
+import { atom, host, useEffect, useQuery, useState, useValue } from '#sdk'
 import { ID } from '#app/ids.js'
+import { RPC_PLAYER } from '#app/rpc.js'
 import { playableUpdate } from './stage.js'
 
 let nextRequest = 0
+const absent = atom(null)
+
+async function recoverOpen(queryClient, query, target, isCurrentGateway) {
+  if (query.state.data?.url) return
+  const settledCount = () => query.state.dataUpdateCount + query.state.errorUpdateCount
+  const pending = query.state.fetchStatus !== 'idle'
+  const expectedCount = settledCount() + Number(pending)
+
+  // TanStack joins a pending first fetch even when it is asked to refetch. Wait for that fetch to
+  // settle, then check whether this is still the failed open that the surface is observing.
+  if (pending) await query.promise?.catch(() => {})
+  if (!isCurrentGateway() || host.state.gateway.get() !== 'open' || !query.isActive() || settledCount() !== expectedCount
+    || query.state.fetchStatus !== 'idle' || query.state.status === 'pending' || query.state.data?.url) return
+
+  const params = { id: query.meta.playerId }
+  const timeout = 30_000
+  await queryClient.fetchQuery({
+    ...query.options,
+    staleTime: 0,
+    // Use the verified gateway route immediately, even if the renderer considers itself offline.
+    networkMode: 'always',
+    queryFn: () => target.route
+      ? host.requestProfile(target.route, RPC_PLAYER, params, timeout)
+      : host.request(RPC_PLAYER, params, timeout)
+  }).catch(() => {}) // The player query shows the error if the second open also fails.
+}
+
+export function recoverPlayerOpens(queryClient, target, isCurrentGateway) {
+  for (const query of queryClient.getQueryCache().findAll({ queryKey: [ID, 'player'], type: 'active' })) {
+    void recoverOpen(queryClient, query, target, isCurrentGateway)
+  }
+}
 
 function unavailable(game, playing) {
   const retained = playing?.buildId && game?.rom
@@ -12,14 +45,20 @@ function unavailable(game, playing) {
 }
 
 export function usePlayerQuery({ scope, id, reload, enabled, game, queryFn, followBuild = false }) {
+  const connectionState = useValue(host.state.connectionId ?? absent)
+  const profile = useValue(host.state.profile ?? absent)
+  const connectionId = host.activeConnectionId?.() ?? connectionState
   const [loaded, setLoaded] = useState(null)
-  const [last, setLast] = useState(() => ({ id, reload, enabled, empty: unavailable(game, null), key: ++nextRequest }))
+  const [last, setLast] = useState(() => ({
+    id, reload, enabled, empty: unavailable(game, null), connectionId, profile, key: ++nextRequest
+  }))
   const playing = loaded?.key === last.key ? loaded : null
   const empty = unavailable(game, playing)
   const build = followBuild ? playableUpdate(game, playing) : null
   const reopen = last.id !== id || last.reload !== reload || last.enabled !== enabled || last.empty !== empty
+    || last.connectionId !== connectionId || last.profile !== profile
     || (build && build !== last.build)
-  const request = reopen ? { id, reload, enabled, empty, build, key: ++nextRequest } : last
+  const request = reopen ? { id, reload, enabled, empty, build, connectionId, profile, key: ++nextRequest } : last
 
   if (reopen) {
     setLast(request)
@@ -28,6 +67,7 @@ export function usePlayerQuery({ scope, id, reload, enabled, game, queryFn, foll
   const player = useQuery({
     queryKey: [ID, 'player', ...(scope ? [scope] : []), id, reload, request.key],
     queryFn,
+    meta: { playerId: id },
     enabled,
     staleTime: Infinity,
     refetchOnWindowFocus: false,

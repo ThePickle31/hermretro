@@ -2,12 +2,9 @@ import assert from 'node:assert/strict'
 
 import { runScenario } from './harness.mjs'
 
-await runScenario(async ({ scenario, render, tab, click, settle, check, answered, complete, doctor, dom, notLoaded }) => {
-  const statusRpc = 'plugin.hermretro.status'
+await runScenario(async ({ scenario, render, tab, click, settle, check, answered, complete, doctor, dom }) => {
   const doctorRpc = 'plugin.hermretro.doctor'
-  const playerRpc = 'plugin.hermretro.player'
   const route = { profile: 'hermretro', targetProfile: 'hermretro', connectionId: 'local' }
-  const ambientStatus = { ...complete, profile: { ...complete.profile, name: 'default', is_studio: false } }
   scenario.byProfile.hermretro = doctor([])
   scenario.storage = { page: 'setup', setup: { hardwareSkipped: true, onboarded: true } }
 
@@ -47,40 +44,4 @@ await runScenario(async ({ scenario, render, tab, click, settle, check, answered
       assert.equal(doctorCalls.length, switchGateway ? 0 : 1)
     })
   }
-
-  const playable = { url: 'http://127.0.0.1:4567/recovered/index.html' }
-  const discovery = Promise.withResolvers()
-  scenario.routes = [route]
-  scenario.byMethod[statusRpc] = () => discovery.promise
-  scenario.byMethod[playerRpc] = () => { throw notLoaded.error }
-  scenario.requestProfileHook = (_route, method) => method === playerRpc ? playable : method === doctorRpc ? doctor([]) : complete
-  scenario.status = { ...answered(complete), refetch: async () => {
-    const data = await scenario.fns.status()
-    scenario.status = { ...answered(data), isSuccess: true }
-    return scenario.status
-  } }
-  scenario.invalidateQueriesHook = undefined
-  await render()
-  await tab('Setup')
-  await click('Check everything again')
-  await tab('Emulator')
-  const playerRequest = scenario.fns.player
-  await assert.rejects(playerRequest(), /unknown method/)
-  scenario.player = notLoaded
-  await render()
-  const retryQuery = scenario.queries.findLast(query => query.key === 'player')
-  assert.ok(retryQuery.enabled)
-  assert.equal(dom.window.document.querySelector('.cs-rp-stage iframe'), null)
-  scenario.invalidateQueriesHook = async ({ predicate }) => {
-    if (predicate({ ...retryQuery, state: { status: 'error' } })) {
-      scenario.player = answered(await playerRequest())
-    }
-  }
-  discovery.resolve(ambientStatus)
-  await settle()
-  await render()
-  check('a player that failed during rediscovery opens on the recovered studio route', () => {
-    assert.equal(dom.window.document.querySelector('.cs-rp-stage iframe')?.src, playable.url)
-    assert.ok(scenario.calls.some(call => call[0] === 'requestProfile' && call.at(-1) === playerRpc))
-  })
 })

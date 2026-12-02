@@ -39,7 +39,7 @@ import { buildStatusUnsupported, readGameBuildStatus } from './player/build-stat
 import { useTitleScreen } from './player/title-screen.js'
 import { claimLive, LIVE_PLAYER, releaseLive } from '#shared/player/live.js'
 import { playableUpdate, PlayerAway, PlayerStage } from './player/stage.js'
-import { usePlayerQuery } from './player/query.js'
+import { recoverPlayerOpens, usePlayerQuery } from './player/query.js'
 import { PageStyle } from './style.js'
 import { Footer } from '#shared/ui/page.js'
 import { StudioNav } from './nav.js'
@@ -306,10 +306,9 @@ export function StudioPage({ ctx }) {
     if (!isCurrentGateway()) return
     if (refreshed?.isSuccess && refreshed.data?.ok && refreshed.data.doctorTarget) {
       void queryClient.prefetchQuery(doctorQueryOptions(refreshed.data))
+      recoverPlayerOpens(queryClient, refreshed.data.doctorTarget, isCurrentGateway)
     }
-    // Preserve loaded frames. A player that failed while the route was unavailable can now retry.
-    const loadedPlayer = query => query.queryKey[1] === 'player' && query.state.status === 'success' && query.state.data?.url
-    void queryClient.invalidateQueries({ queryKey: [ID], predicate: query => !backendQuery(query) && !loadedPlayer(query) })
+    void queryClient.invalidateQueries({ queryKey: [ID], predicate: query => !backendQuery(query) && query.queryKey[1] !== 'player' })
   }
 
   const pick = id => setPinned(id === autoId ? null : id)
