@@ -537,7 +537,8 @@
           "serviceWaitMs": "<ms>",
           "decodeMs": "<ms>",
           "connectionId": "<connection>",
-          "previewSequence": "2"
+          "previewSequence": "2",
+          "captureStageTrace": "<measurement>"
         }
       },
       "#device-empty": {
@@ -661,6 +662,26 @@
         "nativeSessionId": "<native-session>",
         "connectionId": "<connection>",
         "endReason": "connection-change",
+        "lastAtMs": {}
+      },
+      "captureStageTrace": {
+        "scope": "observed browser events; unknown coverage and paused intervals are not source inactivity; RAF is an opportunity, not scanout",
+        "clock": "browser-performance-now",
+        "coverageMethod": "inferred between render heartbeats at most 500ms apart; longer gaps are unknown, not proof of inactivity",
+        "eventCounting": "classifications may overlap and are not exclusive request outcomes",
+        "retentionScope": "up to 60 one-second buckets including the current partial bucket",
+        "anchorClock": "service-performance-now; native system-uptime; same response only, clocks not aligned; legacy continuity may be unverified",
+        "connectionContinuity": "connection-id",
+        "durationAttribution": "maxima belong to the bucket where the stage completed, including operations started earlier",
+        "durationScope": {
+          "delivered": "fetch start to body; includes service wait",
+          "decoded": "decode start to accepted decode",
+          "submitted": "accepted decode to DOM submission",
+          "rafOpportunities": "submission to RAF callback"
+        },
+        "serviceSessionId": "<id-1>",
+        "nativeSessionId": "<native-session>",
+        "connectionId": "<connection>",
         "lastAtMs": {}
       }
     }
