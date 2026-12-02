@@ -24,16 +24,17 @@ SENSITIVE_PATHS = (
     (".github/actions/*", "CI and the update and install checks"),
     ("tools/ci/*", "CI and the update and install checks"),
 )
-# Generated files and lockfiles: their lines don't count towards a change's size.
-UNCOUNTED = (
+# Files built from others, which CI checks they match: what changes in them is judged by what they are built from.
+GENERATED = (
     "desktop/plugin.js",
     "player/frame-shim.js",
     "page/app/rpc-names.js",
     "page/pages/build/workflow.js",
     "engine/dist/server.js",
     "engine/contract/manifest.json",
-    "*package-lock.json",
 )
+# Generated files and lockfiles: their lines don't count towards a change's size.
+UNCOUNTED = (*GENERATED, "*package-lock.json")
 # Markdown an agent acts on: never light.
 AGENT_FACING = ("skills/*", "profile/*", ".agents/*", "AGENTS.md", "tools/review/*")
 
@@ -90,7 +91,8 @@ NOTHING, TESTS, PASS = "nothing", "tests", "pass"
 
 def later(changed: list[Changed]) -> str:
     """What the files changed since a pass need of the review (a test or a README on a sensitive path is read as part
-    of the change)."""
+    of the change; a generated file, as what it is built from)."""
+    changed = [file for file in changed if not _matches(file.path, GENERATED)]
     if any(sensitive(file.path) for file in changed):
         return PASS
     if all(is_documentation(file.path) for file in changed):
