@@ -89,14 +89,14 @@ function validateRecordingReview(input, context) {
     input.toActionIndex - input.fromActionIndex > MAX_EMULATOR_REVIEW_ACTIONS
   ) {
     context.addIssue({
-      code: z.ZodIssueCode.custom,
+      code: "custom",
       path: ["toActionIndex"],
       message: `Review requires an ordered interval of at most ${MAX_EMULATOR_REVIEW_ACTIONS} normalized actions.`,
     });
   }
   if ((input.fromFrame === undefined) !== (input.toFrame === undefined)) {
     context.addIssue({
-      code: z.ZodIssueCode.custom,
+      code: "custom",
       path: ["fromFrame"],
       message: "Review frame bounds must be supplied together.",
     });
@@ -107,15 +107,15 @@ function validateRecordingReview(input, context) {
     (input.toFrame < input.fromFrame || input.toFrame - input.fromFrame > MAX_EMULATOR_FRAMES)
   ) {
     context.addIssue({
-      code: z.ZodIssueCode.custom,
+      code: "custom",
       path: ["toFrame"],
       message: `Review requires an ordered interval of at most ${MAX_EMULATOR_FRAMES} native frames.`,
     });
   }
 }
 export const recordingReviewSchema = z.object(recordingReviewShape).strict().superRefine(validateRecordingReview);
-// Keep the registered v3 schema a plain object: the SDK's discovery conversion
-// does not expose fields wrapped in ZodEffects. Cross-field checks run below.
+// The registered schema is a plain object with the output options; the
+// cross-field checks run below.
 const recordingReviewToolSchema = z
   .object({
     ...recordingReviewShape,

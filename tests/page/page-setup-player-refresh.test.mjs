@@ -20,7 +20,10 @@ await runScenario(async ({ scenario, render, tab, click, settle, check, answered
     await render()
     await tab('Setup')
     await click('Check everything again')
-    if (switchGateway) scenario.connectionId = 'new-gateway'
+    if (switchGateway) {
+      scenario.connectionId = 'new-gateway'
+      await render()
+    }
     await tab('Emulator')
     const activePlayer = scenario.queries.findLast(query => query.key === 'player')
     assert.ok(activePlayer.enabled)
@@ -41,7 +44,7 @@ await runScenario(async ({ scenario, render, tab, click, settle, check, answered
     await settle()
     await render()
     check(`finishing Setup refresh leaves playback open on the ${switchGateway ? 'new' : 'same'} gateway`, () => {
-      assert.equal(dom.window.document.querySelector('.cs-rp-stage iframe'), frame)
+      assert.ok(dom.window.document.querySelector('.cs-rp-stage iframe') === frame, 'Setup refresh replaced the open iframe')
       assert.deepEqual(invalidated, switchGateway ? [] : ['games'])
       const doctorCalls = scenario.calls.slice(beforeReply).filter(call => call.at(-1) === doctorRpc)
       assert.equal(doctorCalls.length, switchGateway ? 0 : 1)
@@ -70,7 +73,7 @@ await runScenario(async ({ scenario, render, tab, click, settle, check, answered
   await render()
   const retryQuery = scenario.queries.findLast(query => query.key === 'player')
   assert.ok(retryQuery.enabled)
-  assert.equal(dom.window.document.querySelector('.cs-rp-stage iframe'), null)
+  assert.ok(dom.window.document.querySelector('.cs-rp-stage iframe') === null, 'the failed player request has no iframe')
   scenario.invalidateQueriesHook = async ({ predicate }) => {
     if (predicate({ ...retryQuery, state: { status: 'error' } })) {
       scenario.player = answered(await playerRequest())

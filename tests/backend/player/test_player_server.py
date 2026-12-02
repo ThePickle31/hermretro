@@ -4,6 +4,7 @@ import base64
 import hashlib
 import json
 import logging
+import os
 import re
 import shutil
 import socket
@@ -136,7 +137,7 @@ class PlayerServer(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.tmp = tempfile.TemporaryDirectory()
-        cls.root = make_export(Path(cls.tmp.name))
+        cls.root = make_export(Path(cls.tmp.name).resolve())
         cls.gid = games.game_id(cls.root)
         cls.server = player_server.get_server(lambda i: cls.root if i == cls.gid else None)
 
@@ -196,12 +197,14 @@ class PlayerServer(unittest.TestCase):
         path = directory / "large.webm"
         path.write_bytes(media)
         url = self.url(f"codex-captures/{captures.capture_id(self.gid, path.name)}/media")
-        original = Path.open
+        original = os.fdopen
+        target = path.stat()
         sizes = []
 
-        def opened(file, *args, **kwargs):
-            stream = original(file, *args, **kwargs)
-            if file == path:
+        def opened(fd, *args, **kwargs):
+            stream = original(fd, *args, **kwargs)
+            info = os.fstat(fd)
+            if (info.st_dev, info.st_ino) == (target.st_dev, target.st_ino):
                 read = stream.read
 
                 def recorded(size=-1):
@@ -211,7 +214,7 @@ class PlayerServer(unittest.TestCase):
                 stream.read = recorded
             return stream
 
-        with mock.patch.object(Path, "open", opened):
+        with mock.patch.object(os, "fdopen", opened):
             for method in ("HEAD", "GET"):
                 status, headers, body = fetch(url, method=method)
                 self.assertEqual((status, headers["Content-Length"]), (200, str(len(media))))

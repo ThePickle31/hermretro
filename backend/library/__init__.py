@@ -36,7 +36,7 @@ from .pipeline import after_build
 from .install_build import allowed as build_allowed
 from .install_build import record_test_build
 from .play import is_installed, no_shell_rom, plays_in_shell, rom_only_record, shell_rom, verified
-from .project import ROM_STEM, built_rom_sha256, canonical_rom
+from .project import ROM_STEM, built_rom_sha256, canonical_rom, web_export_metadata
 from .release import installed as install_record
 from .release import installed_rom, publish_preview
 
@@ -88,6 +88,7 @@ __all__ = [
     "valid_id",
     "verified",
     "web_dir",
+    "web_export_metadata",
     "web_rom",
 ]
 

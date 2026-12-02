@@ -24,7 +24,7 @@ await runScenario(async ({ act, answered, buildScenario, check, mount, page, sce
   check('a Play card stands by with its image request disabled outside the viewport', () => {
     assert.ok(target)
     assert.equal(artwork().enabled, false)
-    assert.equal(play().querySelector('img'), null)
+    assert.ok(play().querySelector('img') === null, 'the Play control does not show an image')
   })
 
   const cover = 'data:image/png;base64,COVER'

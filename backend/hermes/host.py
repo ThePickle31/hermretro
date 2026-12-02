@@ -515,8 +515,8 @@ def _publish_approval(args: dict, kwargs: dict):
 
 
 def _capture_approval(args):
-    """Watching or recording the device writes nothing to it, so one rule key per action: the user's
-    "always" in Hermes's prompt then means always allow that kind of capture."""
+    """Watching or recording the device writes nothing to it, but still asks every time. A fresh rule key keeps
+    Hermes's session and permanent approval choices from covering a later capture."""
     action = args.get("action")
     if not isinstance(action, str) or action not in _CAPTURE_APPROVAL_ACTIONS:
         return None  # a malformed action is the engine's to refuse
@@ -532,4 +532,8 @@ def _capture_approval(args):
             f"Record the connected Chromatic's USB feed (video, and audio when connected) for up to "
             f"{duration / 1000:g} s."
         )
-    return {"action": "approve", "message": message, "rule_key": f"hermretro:chromatic_device_capture:{action}"}
+    return {
+        "action": "approve",
+        "message": message,
+        "rule_key": f"hermretro:chromatic_device_capture:request:{secrets.token_hex(16)}",
+    }

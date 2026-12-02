@@ -51,6 +51,7 @@ export class StandInProcess {
   stops = 0;
   failure;
   closed = false;
+  stopHeld = false;
   #settle;
   #pts = 0;
   #packets = 0;
@@ -111,9 +112,10 @@ export class StandInProcess {
   wait() {
     return this.finished;
   }
+  /** Asks the process to stop; with `stopHeld`, it exits only when the test calls exit(). */
   stop() {
     this.stops += 1;
-    this.exit();
+    if (!this.stopHeld) this.exit();
     return this.finished;
   }
 }

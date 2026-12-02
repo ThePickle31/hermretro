@@ -41,8 +41,8 @@ def _regular_text(path: Path, limit: int, revision: tuple[int, ...], directory: 
         if not S_ISREG(info.st_mode) or info.st_size > limit or stamp(info) != revision:
             raise _FileChanged("The record changed before it could be read")
         with os.fdopen(fd, "rb", closefd=False) as handle:
-            value = handle.read(limit + 1)
-        if len(value) > limit or stamp(os.fstat(fd)) != revision:
+            value = handle.read(info.st_size + 1)
+        if len(value) != info.st_size or stamp(os.fstat(fd)) != revision:
             raise _FileChanged("The record changed while being read")
     finally:
         os.close(fd)
@@ -63,21 +63,66 @@ def read_text(path: Path, info: os.stat_result | None = None) -> str:
     return path.read_text(encoding="utf-8")
 
 
+def _open_record_directory(path: Path) -> int:
+    flags = getattr(os, "O_SEARCH", getattr(os, "O_PATH", os.O_RDONLY)) | os.O_DIRECTORY | os.O_NOFOLLOW
+    return os.open(path, flags)
+
+
+def _record_info(directory: int | None, name: str | Path) -> os.stat_result | None:
+    try:
+        return os.stat(name, dir_fd=directory, follow_symlinks=False)
+    except FileNotFoundError:
+        return None
+
+
+def _record_text(path: Path, limit: int, directory: int, info: os.stat_result | None, *, cached: bool) -> str | None:
+    if info is None:
+        return None
+    if not S_ISREG(info.st_mode) or info.st_size > limit:
+        raise OSError(f"Expected a bounded regular file for {path.name}")
+    reader = _cached_text if cached and info.st_size <= _MAX_TEXT_BYTES else _regular_text
+    return reader(path, limit, stamp(info), directory)
+
+
 def record_text(path: Path, limit: int) -> str | None:
     """Read a provenance record relative to the game's own state directory. Only absence returns None."""
-    flags = getattr(os, "O_SEARCH", getattr(os, "O_PATH", os.O_RDONLY)) | os.O_DIRECTORY | os.O_NOFOLLOW
     try:
-        directory = os.open(path.parent, flags)
+        directory = _open_record_directory(path.parent)
     except FileNotFoundError:
         return None
     try:
-        try:
-            info = os.stat(path.name, dir_fd=directory, follow_symlinks=False)
-        except FileNotFoundError:
-            return None
-        if not S_ISREG(info.st_mode) or info.st_size > limit:
-            raise OSError(f"Expected a bounded regular file for {path.name}")
-        reader = _cached_text if _active.get() and info.st_size <= _MAX_TEXT_BYTES else _regular_text
-        return reader(path, limit, stamp(info), directory)
+        info = _record_info(directory, path.name)
+        return _record_text(path, limit, directory, info, cached=_active.get())
+    finally:
+        os.close(directory)
+
+
+@contextmanager
+def stable_records(folder: Path):
+    """Read related records from one directory and provide a verifier that needs only stat calls."""
+    directory = _open_record_directory(folder)
+    try:
+        published = stamp(os.fstat(directory))
+        revisions = {}
+
+        def read(name: str, limit: int) -> str | None:
+            info = _record_info(directory, name)
+            revisions[name] = stamp(info) if info is not None else None
+            return _record_text(folder / name, limit, directory, info, cached=False)
+
+        def check_directory():
+            if stamp(folder.lstat()) != published:
+                raise _FileChanged("The record directory changed while it was in use")
+
+        def verify():
+            check_directory()
+            for name, revision in revisions.items():
+                current = _record_info(None, folder / name)
+                if (stamp(current) if current is not None else None) != revision:
+                    raise _FileChanged("The record changed while it was in use")
+            check_directory()
+
+        yield read, verify
+        verify()
     finally:
         os.close(directory)

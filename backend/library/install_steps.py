@@ -19,7 +19,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from ..system import paths
-from . import game_card, install_build, install_check, install_git, install_stage, layout, release
+from . import game_card, install_build, install_check, install_git, install_stage, layout, release, shelf
 from .games import Registry
 from .install_locks import SwapError, changes_open
 from .install_source import Source, SourceError, resolve, within
@@ -212,6 +212,14 @@ def done(root: Path, mode: str, commit: str | None, *, changed: bool) -> dict:
 
 def registry_of(registry: Registry | None) -> Registry:
     return registry if registry is not None else Registry(paths.library_dir())
+
+
+def registered_root(entry: dict | None) -> Path:
+    """The library entry's existing folder, or NO_GAME when either is gone."""
+    root = shelf.registered_root(entry) if entry is not None else None
+    if root is None:
+        raise InstallError("NO_GAME", "This game is not in the library any more.")
+    return root
 
 
 def record_of(root: Path) -> dict:

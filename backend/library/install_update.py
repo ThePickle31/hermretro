@@ -19,7 +19,7 @@ game it was read against:
    an untouched game edited meanwhile asks first (``needsChoice``).
 6. **The change** (``install_swap``): ``replace`` (an update or Take theirs keeps the old version for Go back),
    ``keep_both``, or, for Reinstall (``repair``, the same commit again for a game whose ROM was deleted), ``replace``
-   keeping no previous version. A Reinstall whose branch moved is ``MOVED``.
+   keeping no previous version. A Reinstall whose branch moved is ``MOVED`` if the installed version still matches.
 
 Every update (and a Reinstall's ``MOVED``) tells the update cache what its fetch saw (``install_updates.observe``).
 Go back takes the same reservation and comparison, and restores the slot (``install_previous``).
@@ -30,6 +30,7 @@ from __future__ import annotations
 import os
 import shutil
 from contextlib import contextmanager
+from dataclasses import dataclass
 from pathlib import Path
 
 from . import (
@@ -48,9 +49,40 @@ from .install_steps import CHOICES, InstallError, guard
 from . import install_steps as steps
 
 
+@dataclass(frozen=True)
+class GoBackTarget:
+    """The registered path and game identity an admitted Go back job is bound to."""
+
+    library_id: str
+    root: Path
+    identity: str | None
+
+
+def go_back_target(registry, library_id: str) -> GoBackTarget:
+    """Read the registered game under its shared library path lock."""
+    entry = registry.get(library_id)
+    root = steps.registered_root(entry)
+    if project.game_id(root) != library_id:
+        raise _changed()
+    identity = layout.game_identity(root, bounded=True)
+    recorded = (entry or {}).get("identity")
+    if isinstance(recorded, str) and recorded != identity:
+        raise _changed()
+    return GoBackTarget(library_id, root, identity)
+
+
 def baseline(root: Path, registry, record: dict) -> dict:
     """What the change is read against: ``{root, libraryId, identity, canonical, ref, mode, commit, edited, digest}``.
     Writes nothing."""
+    return {
+        **_selection(root, registry, record),
+        "edited": release.local_edits(root, upgrade=False) is True,
+        "digest": release.installed_digest(root, mode=record["mode"]),
+    }
+
+
+def _selection(root: Path, registry, record: dict) -> dict:
+    """The registered game and installed version, without reading its payload."""
     entry = registry.game_for_root(str(root)) or {}
     return {
         "root": str(root),
@@ -60,8 +92,6 @@ def baseline(root: Path, registry, record: dict) -> dict:
         "ref": record["source"].get("ref"),
         "mode": record["mode"],
         "commit": record.get("commit"),
-        "edited": release.local_edits(root, upgrade=False) is True,
-        "digest": release.installed_digest(root, mode=record["mode"]),
     }
 
 
@@ -125,7 +155,10 @@ def update(
                 "ANOTHER_GAME", "The source now holds a different game; it was not installed over this one."
             )
         if repair and head != base["commit"]:
-            with _current(root, base):
+            with _current(root, base) as current:
+                selected = _selection(root, registry, current)
+                if selected != {field: base[field] for field in selected}:
+                    raise _changed()
                 install_updates.observe(root, seen)
             raise InstallError("MOVED", "This version is no longer at its link. Update it instead.", commit=head)
         target = {"source": source.record(), "commit": head}
@@ -163,16 +196,26 @@ def update(
 
 @steps.holding_off_reset
 def go_back(
-    root: Path, *, workers, choice: str | None = None, expect: dict | None = None, registry=None, step=steps.quiet
+    root: Path | GoBackTarget,
+    *,
+    workers,
+    choice: str | None = None,
+    expect: dict | None = None,
+    registry=None,
+    step=steps.quiet,
 ) -> dict:
     """Put the previous version kept for Go back in place of the installed game: its ROM, its files and its build
     record (``install_previous``), carrying the user's files; the newer version is deleted. An edited game asks first
     (``needsChoice``, ``expect: {baseline, previous}``): Take theirs drops the edits, Keep both makes the edited copy a
     game of its own. ``NO_PREVIOUS`` when there is no previous version it may restore."""
-    root = Path(root)
+    target = root if isinstance(root, GoBackTarget) else None
+    root = target.root if target is not None else Path(root)
+    library_id = target.library_id if target is not None else project.game_id(root)
     steps.check_params(choice=choice)
     registry = steps.registry_of(registry)
-    with steps.entered(root_lock(project.game_id(root), shared=True)):
+    with steps.entered(root_lock(library_id, shared=True)):
+        if target is not None and go_back_target(registry, library_id) != target:
+            raise _changed()
         base = baseline(root, registry, steps.record_of(root))
         kept = install_previous.previous(root)
         if kept is None:
@@ -252,16 +295,19 @@ def _seen(source, head: str, card: dict, at: float) -> dict:
 
 @contextmanager
 def _current(root: Path, base: dict):
-    """Take the original id and path locks, checking the game is still there before entering its folder lock."""
+    """Take the original id and path locks and yield the install record of the game still there."""
     if not project.project_exists(root.parent):
         raise _changed()
     with (
         steps.entered(id_lock(root.parent, base["identity"] or "unknown", wait=0)),
         steps.entered(root_lock(project.game_id(root))),
     ):
-        if layout.game_identity(root) != base["identity"] or release.installed(root) is None:
+        if layout.game_identity(root) != base["identity"]:
             raise _changed()
-        yield
+        record = release.installed(root)
+        if record is None:
+            raise _changed()
+        yield record
 
 
 def _last_build(registry, root: Path) -> dict | None:

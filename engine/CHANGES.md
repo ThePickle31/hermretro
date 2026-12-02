@@ -18,6 +18,29 @@ Every change to the engine raises its version, `version` in `package.json` (2.0.
 version first. A note in this file is not a change to the engine. 2.0.0, the first version named `hermretro-engine`,
 holds every change since ModRetro's 1.0.34.
 
+## 2.0.59
+
+- scripts/setup.mjs, src/build/toolchain-prepare.js: check the session toolchain binding before setup claims its root
+  and show the specific preflight refusal in chat
+
+## 2.0.58
+
+- package.json, scripts/runtime-package*.json, licenses/bundled-javascript.txt, src/ (zod schemas),
+  contract/tools.json: the MCP SDK 1.32.2 and zod 4.6.7, with hono, @hono/node-server, fast-uri, ip-address,
+  proxy-addr, qs, cross-spawn and body-parser raised past their open advisories; UUID fields use z.guid(), which
+  accepts the same IDs zod 3's uuid() did, and the pinned contract takes zod 4's equivalent JSON Schema output
+
+## 2.0.57
+
+- device-capture/native-client-colors.js: a color that fails to load says so in the Live view only while it is the one
+  picked last, not after a pick since has loaded or while one is loading; the next pick clears it
+
+## 2.0.56
+
+- device-capture/linux-helper.js: a Close as a recording reaches its deadline waits for the preview it reopens, so the
+  devices are reported released only once that preview's device is; a release it could not confirm fails the Close,
+  and a reopen the Close cut short is not reported as a failure, and the Close stops a reopened preview without waiting for its first frame
+
 ## 2.0.55
 
 - src/web-annotations/view-colors.js, device-capture/native-client-colors.js: the device color remembered is the one

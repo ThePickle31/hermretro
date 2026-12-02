@@ -107,19 +107,22 @@ class PlayerHTTPResponse(BaseHTTPRequestHandler):
         except OSError:
             return self._text(404, "Not found.")
         with stream:
-            remaining = os.fstat(stream.fileno()).st_size
-            self._headers(200, content_type or _mime(path), remaining)
-            if self.command == "HEAD":
+            self._stream(stream, content_type or _mime(path))
+
+    def _stream(self, stream, content_type: str) -> None:
+        remaining = os.fstat(stream.fileno()).st_size
+        self._headers(200, content_type, remaining)
+        if self.command == "HEAD":
+            return
+        while remaining:
+            try:
+                chunk = stream.read(min(remaining, 256 * 1024))
+                if chunk:
+                    self.wfile.write(chunk)
+            except OSError:
+                self.close_connection = True
                 return
-            while remaining:
-                try:
-                    chunk = stream.read(min(remaining, 256 * 1024))
-                    if chunk:
-                        self.wfile.write(chunk)
-                except OSError:
-                    self.close_connection = True
-                    return
-                if not chunk:
-                    self.close_connection = True
-                    return
-                remaining -= len(chunk)
+            if not chunk:
+                self.close_connection = True
+                return
+            remaining -= len(chunk)

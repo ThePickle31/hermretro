@@ -9,6 +9,9 @@ import math
 import os
 import stat
 import threading
+from collections.abc import Callable
+from contextlib import contextmanager
+from dataclasses import dataclass
 from pathlib import Path
 
 from . import shelf_reads
@@ -25,6 +28,10 @@ GAME_FILES = ("game.json", "cover.png", "README.md", "CHANGELOG.md", "LICENSE", 
 SAVE_LEFTOVERS = (".bak", ".new")
 # The game's one ROM, without its extension (``canonical_rom``).
 ROM_STEM = "build/game"
+
+_MAX_WEB_CONFIG_BYTES = 64 * 1024
+# Match the engine's manifest reader. Capture publication verifies the earlier reads by stamp.
+_MAX_WEB_MANIFEST_BYTES = 128 * 1024 * 1024
 
 
 _hash_cache: dict[tuple, str] = {}
@@ -196,30 +203,81 @@ def project_exists(root: Path) -> bool:
         return False
 
 
+def _web_rom_path(web: Path, rel) -> Path | None:
+    if (
+        isinstance(rel, str)
+        and "\x00" not in rel
+        and not rel.startswith("/")
+        and ".." not in rel.split("/")
+        and rel.lower().endswith((".gb", ".gbc"))
+    ):
+        path = web / rel
+        try:
+            if _file_info(path) is not None and path.resolve().is_relative_to(web.resolve()):
+                return path
+        except RuntimeError as error:  # a symlink loop on Python 3.11 and 3.12
+            raise OSError("Could not resolve the web build's ROM.") from error
+    return None
+
+
 def web_rom(root: Path, *, required: bool = False) -> Path | None:
     """The ROM inside the web export, from its ``gbstudio.json`` (path-checked)."""
     web = web_dir(root)
     try:
         rel = _json(web / "gbstudio.json", required=required).get("rom")
-        if (
-            isinstance(rel, str)
-            and "\x00" not in rel
-            and not rel.startswith("/")
-            and ".." not in rel.split("/")
-            and rel.lower().endswith((".gb", ".gbc"))
-        ):
-            path = web / rel
-            if _file_info(path) is not None and path.resolve().is_relative_to(web.resolve()):
-                return path
-    except RuntimeError as error:  # a symlink loop on Python 3.11 and 3.12
-        if required:
-            raise OSError("Could not resolve the web build's ROM.") from error
+        path = _web_rom_path(web, rel)
+        if path is not None:
+            return path
     except OSError:
         if required:
             raise
     if required:
         raise OSError("The web build names no readable ROM inside it.")
     return None
+
+
+def _web_record(read, name: str, limit: int) -> dict:
+    try:
+        text = read(name, limit)
+        if text is None:
+            return {}
+        value = json.loads(text)
+    except (ValueError, RecursionError) as error:
+        raise OSError(f"Could not read {name}") from error
+    if not isinstance(value, dict):
+        raise OSError(f"Expected a JSON object in {name}")
+    return value
+
+
+@dataclass(frozen=True)
+class _WebExportMetadata:
+    relative_rom: str | None
+    source_revision: str | None
+    verify: Callable[[], None]
+
+
+@contextmanager
+def web_export_metadata(root: Path, *, previous: _WebExportMetadata | None = None):
+    """The legacy ROM and metadata snapshot, verified again after computing build identity."""
+    web = web_dir(root)
+    if previous is not None:
+        previous.verify()
+        yield _web_rom_path(web, previous.relative_rom), previous
+        previous.verify()
+        return
+    with shelf_reads.stable_records(web) as (read, verify):
+        config = _web_record(read, "gbstudio.json", _MAX_WEB_CONFIG_BYTES)
+        rom = _web_rom_path(web, config.get("rom"))
+        record = _web_record(read, ".codex-web-build.json", _MAX_WEB_MANIFEST_BYTES) if rom else {}
+        revision = record.get("sourceRevision")
+        yield (
+            rom,
+            _WebExportMetadata(
+                rom.relative_to(web).as_posix() if rom else None,
+                revision if isinstance(revision, str) and 0 < len(revision) <= 1024 else None,
+                verify,
+            ),
+        )
 
 
 def canonical_rom(root: Path) -> str:
