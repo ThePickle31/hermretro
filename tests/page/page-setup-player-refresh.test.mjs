@@ -17,7 +17,10 @@ await runScenario(async ({ act, scenario, render, tab, click, settle, check, ans
     await render()
     await tab('Setup')
     await click('Check everything again')
-    if (switchGateway) await act(async () => { scenario.connectionId = 'new-gateway' })
+    if (switchGateway) {
+      await act(async () => { scenario.connectionId = 'new-gateway' })
+      await render()
+    }
     await tab('Emulator')
     const activePlayer = scenario.queries.findLast(query => query.key === 'player')
     assert.ok(activePlayer.enabled)
@@ -38,7 +41,7 @@ await runScenario(async ({ act, scenario, render, tab, click, settle, check, ans
     await settle()
     await render()
     check(`finishing Setup refresh leaves playback open on the ${switchGateway ? 'new' : 'same'} gateway`, () => {
-      assert.equal(dom.window.document.querySelector('.cs-rp-stage iframe'), frame)
+      assert.ok(dom.window.document.querySelector('.cs-rp-stage iframe') === frame, 'Setup refresh replaced the open iframe')
       assert.deepEqual(invalidated, switchGateway ? [] : ['games'])
       const doctorCalls = scenario.calls.slice(beforeReply).filter(call => call.at(-1) === doctorRpc)
       assert.equal(doctorCalls.length, switchGateway ? 0 : 1)

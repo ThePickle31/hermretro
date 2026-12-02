@@ -23,6 +23,7 @@ from . import (
     game_workers,
     install_conflict,
     install_steps,
+    install_update,
     install_updates,
     installs,
     jobs,
@@ -132,18 +133,26 @@ def rpc_game_go_back(params: dict) -> dict:
     request, game = request_id(params), game_param(params)
     choice, expect = _choice(params)
     intent = {"kind": "go_back", "game": game, "choice": choice, "expect": expect}
+    registry = host._registry()
+    target: install_update.GoBackTarget
+
+    def check():
+        nonlocal target
+        _update_root(game)  # A missing game should not leave a new path lock file.
+        with install_steps.entered(root_lock(game, shared=True)):
+            target = install_update.go_back_target(registry, game)
 
     def run(job):
         return installs.go_back(
-            game_root(game),
+            target,
             choice=choice,
             expect=expect,
             workers=game_workers.BrokerWorkers(),
-            registry=host._registry(),
+            registry=registry,
             step=job.step,
         )
 
-    return started(request, intent, run, lambda: game_root(game))
+    return started(request, intent, run, check)
 
 
 @answered

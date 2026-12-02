@@ -20,7 +20,8 @@
 - every choice: the previous version kept for Go back goes to the trash first, so Go back never brings back what was
   deleted, and a failed move leaves the game's own files in place for Delete to run again. Only an installed game's
   own: while another library game is a copy of it (the same game id, ``shelf.mark_duplicates``), its previous version,
-  update check entry and Chromatic records are that copy's too, and stay.
+  update check entry and Chromatic records are that copy's too, and stay. Its cached install reviews are removed
+  after the moves, with any incomplete cleanup reported and retried from the cache.
 
 **What it may touch** (``boundary``, ``_linked``): a real folder directly in the games folder at its real path, every
 path to move reached without a link (the previous version's from the games folder), and no other library game in any
@@ -193,6 +194,8 @@ def plan(identifier: str, root: Path, data: dict, *, games: Path, home_of) -> di
 
 
 DONE = {"everything": "The game is", "game": "Its ROM is", "source": "Its source is"}
+REVIEWS = "its cached install reviews"
+PENDING_REVIEWS = "Cached install reviews are pending cleanup."
 
 
 def delete(
@@ -224,11 +227,12 @@ def delete(
         trashed: list[str] = []
         # A full delete holds the games lock until the old folder's library records are gone.
         with capture_changes(), games_lock(games) if part == "everything" else nullcontext():
-            if capture_owner is not None:
-                cancel_copies(root / "captures", root_identity=capture_owner)
-            _move(moving, trashed, part)
+            reviews_left = _move_and_forget(
+                moving, trashed, part, facts["identity"], root=root, capture_owner=capture_owner
+            )
             unfinished = delete_records.forget(identifier, root, part, registry, **facts)
-        install_stage.forget(facts["identity"])
+        if reviews_left:
+            unfinished.append(REVIEWS)
         deleted, left = delete_chats.delete(now["chats"]) if part != "game" else ([], [])
     result = {"part": part, "trashed": trashed, "deleted": deleted, "kept": [chat["ids"] for chat in now["kept"]]}
     chats_left = f"{len(left)} of its chats could not be deleted. Delete them from the sidebar."
@@ -246,6 +250,37 @@ def delete(
     return result
 
 
+def _move_and_forget(
+    paths: list[Path],
+    trashed: list[str],
+    part: str,
+    identity: str | None,
+    *,
+    root: Path,
+    capture_owner: tuple[int, int] | None,
+) -> set[str]:
+    left: set[str] | None = None
+    try:
+        with install_stage.forget_after_move(identity) as left:
+            if capture_owner is not None:
+                cancel_copies(root / "captures", root_identity=capture_owner)
+            _move(paths, trashed, part)
+    except DeleteError as error:
+        moved = f" Already in the trash: {', '.join(trashed)}." if trashed else ""
+        other = PENDING_REVIEWS if left else "Nothing else was changed."
+        raise DeleteError(error.code, f"{error.message} {other}{moved}", **error.details) from error
+    except OSError as error:
+        reason = error.strerror or str(error)
+        if left is None:
+            raise DeleteError(
+                "IO_ERROR", f"Cached install reviews could not be marked for removal. {reason}"
+            ) from error
+        if left:
+            raise DeleteError("IO_ERROR", f"{reason.rstrip('.')}. {PENDING_REVIEWS}") from error
+        raise
+    return left
+
+
 def _move(paths: list[Path], trashed: list[str], part: str) -> None:
     """Each path to the trash, in order; one no longer at its place is skipped. ``TRASH_FAILED`` names what moved (and
     the ``part`` it was for, so the page reads the game again)."""
@@ -256,8 +291,5 @@ def _move(paths: list[Path], trashed: list[str], part: str) -> None:
             trash.move(path)
         except (trash.TrashError, OSError) as error:  # a disk error too: what moved before it is named all the same
             why = error.message if isinstance(error, trash.TrashError) else f"{path} could not be moved to the trash."
-            moved = f" Already in the trash: {', '.join(trashed)}." if trashed else ""
-            raise DeleteError(
-                "TRASH_FAILED", f"{why} Nothing else was changed.{moved}", part=part, trashed=trashed
-            ) from error
+            raise DeleteError("TRASH_FAILED", why, part=part, trashed=trashed) from error
         trashed.append(str(path))

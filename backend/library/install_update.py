@@ -30,6 +30,7 @@ from __future__ import annotations
 import os
 import shutil
 from contextlib import contextmanager
+from dataclasses import dataclass
 from pathlib import Path
 
 from . import (
@@ -46,6 +47,28 @@ from . import (
 from .install_locks import id_lock, root_lock
 from .install_steps import CHOICES, InstallError, guard
 from . import install_steps as steps
+
+
+@dataclass(frozen=True)
+class GoBackTarget:
+    """The registered path and game identity an admitted Go back job is bound to."""
+
+    library_id: str
+    root: Path
+    identity: str | None
+
+
+def go_back_target(registry, library_id: str) -> GoBackTarget:
+    """Read the registered game under its shared library path lock."""
+    entry = registry.get(library_id)
+    root = steps.registered_root(entry)
+    if project.game_id(root) != library_id:
+        raise _changed()
+    identity = layout.game_identity(root, bounded=True)
+    recorded = (entry or {}).get("identity")
+    if isinstance(recorded, str) and recorded != identity:
+        raise _changed()
+    return GoBackTarget(library_id, root, identity)
 
 
 def baseline(root: Path, registry, record: dict) -> dict:
@@ -163,16 +186,26 @@ def update(
 
 @steps.holding_off_reset
 def go_back(
-    root: Path, *, workers, choice: str | None = None, expect: dict | None = None, registry=None, step=steps.quiet
+    root: Path | GoBackTarget,
+    *,
+    workers,
+    choice: str | None = None,
+    expect: dict | None = None,
+    registry=None,
+    step=steps.quiet,
 ) -> dict:
     """Put the previous version kept for Go back in place of the installed game: its ROM, its files and its build
     record (``install_previous``), carrying the user's files; the newer version is deleted. An edited game asks first
     (``needsChoice``, ``expect: {baseline, previous}``): Take theirs drops the edits, Keep both makes the edited copy a
     game of its own. ``NO_PREVIOUS`` when there is no previous version it may restore."""
-    root = Path(root)
+    target = root if isinstance(root, GoBackTarget) else None
+    root = target.root if target is not None else Path(root)
+    library_id = target.library_id if target is not None else project.game_id(root)
     steps.check_params(choice=choice)
     registry = steps.registry_of(registry)
-    with steps.entered(root_lock(project.game_id(root), shared=True)):
+    with steps.entered(root_lock(library_id, shared=True)):
+        if target is not None and go_back_target(registry, library_id) != target:
+            raise _changed()
         base = baseline(root, registry, steps.record_of(root))
         kept = install_previous.previous(root)
         if kept is None:
