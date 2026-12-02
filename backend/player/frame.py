@@ -94,8 +94,9 @@ def engine_bootstrap(runtime_sha256: str, annotation_path: str) -> str:
         + ")]).then(([wasmBinary,input])=>factory({...options,wasmBinary}).then(module=>{module.codexRuntimeSha256=expected;"
         "input.installInputOwner(module);return module;}));};return true;}"
         'if(!bindFactory())document.addEventListener("load",function onScriptLoad({target}){'
-        'if(target instanceof HTMLScriptElement && bindFactory())document.removeEventListener("load",onScriptLoad,true);'
-        "},true);})();</script>\n"
+        'if(target instanceof HTMLScriptElement && bindFactory())'
+        'document.removeEventListener("load",onScriptLoad,{capture:true});'
+        "},{capture:true});})();</script>\n"
     )
 
 
