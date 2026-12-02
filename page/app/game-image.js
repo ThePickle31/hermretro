@@ -3,7 +3,7 @@
 import { host, useEffect, useQuery, useRef, useState, useValue } from '#sdk'
 import { callStudio } from './backend.js'
 import { ID } from './ids.js'
-import { routing } from './routing.js'
+import { currentRouting } from './routing.js'
 import { RPC_GAME_IMAGE } from './rpc.js'
 
 const targets = new Map()
@@ -37,7 +37,7 @@ const noProfile = { get: () => null }
 
 export function useGameImage(game, visible) {
   const ambient = useValue(host.state.profile ?? noProfile)
-  const profile = routing.profile ?? ambient
+  const profile = currentRouting().selection?.profile ?? ambient
   const version = game?.imageVersion
   const id = game?.id
   const query = useQuery({

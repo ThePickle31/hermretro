@@ -32,7 +32,9 @@ A change's tier comes from the paths it changes, against `origin/dev`:
 3. **Another pass** runs only when an Important finding was fixed, or commits came after the pass that no
    answer accounts for. It reads what changed since the last pass, and how it fits the rest of the change;
    commits of tests alone get a pass that reads the tests alone, and commits of Markdown nothing acts on
-   (as for Light) none. A fixed Nit or a changed Question needs none.
+   (as for Light) none. A fixed Nit or a changed Question needs none. What a merge from `dev` brings in is not
+   the change's, nor the engine version it renumbers to one above `dev`'s; a generated file counts as what it is built
+   from.
 4. **Three passes at most.** A fourth runs only when the maintainer asks for it.
 
 Each pass's brief, findings and answers stay out of the repository, in `notes/reviews/<branch>/<pass>/`,

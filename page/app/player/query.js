@@ -2,6 +2,7 @@
 import { atom, host, useEffect, useQuery, useState, useValue } from '#sdk'
 import { ID } from '#app/ids.js'
 import { RPC_PLAYER } from '#app/rpc.js'
+import { routingVisit } from '#app/routing.js'
 import { playableUpdate } from './stage.js'
 
 let nextRequest = 0
@@ -44,22 +45,23 @@ function unavailable(game, playing) {
   return Boolean(game) && !game.webExport && !retained
 }
 
-export function usePlayerQuery({ scope, id, reload, enabled, game, queryFn, followBuild = false }) {
-  const connectionState = useValue(host.state.connectionId ?? absent)
-  const profile = useValue(host.state.profile ?? absent)
-  const connectionId = host.activeConnectionId?.() ?? connectionState
+export function usePlayerQuery({ scope, id, reload, enabled, game, queryFn, followBuild = false, canRequest = true }) {
+  useValue(host.state.connectionId ?? absent)
+  useValue(host.state.profile ?? absent)
+  const visit = routingVisit()
+  const { connectionId } = visit
   const [loaded, setLoaded] = useState(null)
   const [last, setLast] = useState(() => ({
-    id, reload, enabled, empty: unavailable(game, null), connectionId, profile, key: ++nextRequest
+    id, reload, enabled, empty: unavailable(game, null), connectionId, visit, key: ++nextRequest
   }))
   const playing = loaded?.key === last.key ? loaded : null
   const empty = unavailable(game, playing)
-  const build = followBuild ? playableUpdate(game, playing) : null
+  const build = followBuild && canRequest ? playableUpdate(game, playing) : null
   // A profile switch can supersede an open, while an iframe already playing on the gateway stays usable.
-  const changedGateway = last.connectionId !== connectionId || (!playing && last.profile !== profile)
+  const changedGateway = last.connectionId !== connectionId || (!playing && last.visit !== visit)
   const reopen = last.id !== id || last.reload !== reload || last.enabled !== enabled || last.empty !== empty
     || changedGateway || (build && build !== last.build)
-  const request = reopen ? { id, reload, enabled, empty, build, connectionId, profile, key: ++nextRequest } : last
+  const request = reopen ? { id, reload, enabled, empty, build, connectionId, visit, key: ++nextRequest } : last
 
   if (reopen) {
     setLast(request)
@@ -69,7 +71,7 @@ export function usePlayerQuery({ scope, id, reload, enabled, game, queryFn, foll
     queryKey: [ID, 'player', ...(scope ? [scope] : []), id, reload, request.key],
     queryFn,
     meta: { playerId: id },
-    enabled,
+    enabled: enabled && canRequest,
     staleTime: Infinity,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,

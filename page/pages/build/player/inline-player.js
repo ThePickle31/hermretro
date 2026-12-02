@@ -2,10 +2,9 @@
 // in the conversation"). The ModRetro player runs in its frame with its own controls hidden; this
 // draws them: one bar, the game at a whole-number scale (bare screen or the Chromatic around it), and
 // the play-test panel beside it (or under it in a narrow chat, or folded to a tab).
-import { jsx, jsxs, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useValue } from '#sdk'
-import { callStudio } from '#app/backend.js'
+import { jsx, jsxs, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useValue } from '#sdk'
+import { PlayerRouteConfirmed, studioPlayerRequest } from '#app/backend.js'
 import { usePlayerQuery } from '#app/player/query.js'
-import { RPC_PLAYER } from '#app/rpc.js'
 import { usePlayerBridge } from '#shared/player/bridge.js'
 import { claimLive, LIVE_PLAYER, releaseLive } from '#shared/player/live.js'
 import { CMD } from '#shared/player/protocol.js'
@@ -73,6 +72,7 @@ export function InlinePlayer({ ctx, game, stored, note, report, build, onClose, 
   const surface = `build:${game.id}`
   const owner = useValue(LIVE_PLAYER)
   const live = owner === surface
+  const canOpenPlayer = useContext(PlayerRouteConfirmed)
 
   // Opening it is the user's (or the agent's) explicit "play now": it takes the game from the Emulator
   // page, not from a tab beside the chat, which offers "Bring it here" instead.
@@ -91,8 +91,9 @@ export function InlinePlayer({ ctx, game, stored, note, report, build, onClose, 
     id: game.id,
     reload,
     game,
-    queryFn: () => callStudio(RPC_PLAYER, { id: game.id }, 30_000),
+    queryFn: studioPlayerRequest(game.id, canOpenPlayer),
     enabled: live,
+    canRequest: canOpenPlayer(),
     followBuild: true
   })
 
