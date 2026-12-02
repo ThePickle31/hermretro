@@ -53,7 +53,7 @@ test('pages share a running background and get it back as they left it', async (
     await page(jsx('section', { children: jsx(Background, { id: 'platformer' }) }, 'build'))
     assert.equal(runs.length, 1, 'started once')
     assert.equal(layer().hidden, false)
-    assert.equal(runs[0].host, node.querySelector('.cs-pad'), 'drawn in the page area')
+    assert.ok(runs[0].host === node.querySelector('.cs-pad'), 'drawn in the page area')
 
     await page(jsx('article', { children: jsx(Background, { id: 'platformer' }) }, 'games'))
     assert.equal(runs.length, 1, 'another page with the same background: still the first run')

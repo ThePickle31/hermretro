@@ -13,7 +13,8 @@ tests in jsdom), scan (Hermes's install scanner on exactly what a commit would s
 
 Every failure ends with a line starting "FIX:". In GitHub Actions the results also go to the run summary.
 Options: --hermes-source DIR (a hermes-agent checkout for the scan; default $HERMES_SOURCE, then
-~/.hermes/hermes-agent), --strict (CI: a check that cannot run fails instead of being skipped).
+~/.hermes/hermes-agent), --strict (CI: a check that cannot run fails instead of being skipped),
+--bounded (local Linux: run checks in a separate systemd scope with memory and swap limits).
 """
 
 from __future__ import annotations
@@ -37,6 +38,7 @@ ROOT = Path(__file__).resolve().parent.parent
 HELPERS = str(Path(__file__).resolve().parent / "py")  # check.py's helpers
 if HELPERS not in sys.path:
     sys.path.insert(0, HELPERS)
+import check_resources  # noqa: E402 - tools/py/ goes on sys.path first
 import dev_toolchain  # noqa: E402 - tools/py/ goes on sys.path first
 import page_summary  # noqa: E402 - tools/py/ goes on sys.path first
 import step_summary  # noqa: E402 - tools/py/ goes on sys.path first
@@ -472,7 +474,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("checks", nargs="*", help="fast (default), full, fix, or check names: " + ", ".join(ALL))
     parser.add_argument("--hermes-source")
     parser.add_argument("--strict", action="store_true")
+    parser.add_argument("--bounded", action="store_true", help="limit a local Linux run in its own systemd scope")
     args = parser.parse_args(argv)
+    if args.bounded:
+        check_args = (["--strict"] if args.strict else []) + (
+            [f"--hermes-source={args.hermes_source}"] if args.hermes_source is not None else []
+        )
+        return check_resources.run_bounded(ROOT, check_args + args.checks)
     names = args.checks or ["fast"]
     if names == ["fix"]:
         return fix(args)

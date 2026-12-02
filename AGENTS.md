@@ -30,6 +30,7 @@ Python and page source files warn above 400 lines and fail above 600 (`tools/lay
 ```sh
 python tools/dev setup           # once per checkout, again when a tools/ lockfile changes (Node 22 or newer)
 python tools/check.py            # fast checks: unit, bundle, engine, lint, page, scan
+python tools/check.py --bounded  # run local Linux checks in their own memory-limited scope
 python tools/check.py fix        # automatic lint fixes, the Python formatting and the engine's format
 python tools/check.py full       # plus the real-engine run (its toolchain: hermretro-dev-testing)
 python -m unittest tests.backend.<feature>.test_<name>   # one module (unittest, not pytest)
@@ -44,6 +45,9 @@ python tools/dev remote <host>   # the unit tests of this commit on another mach
 CI runs the same checks plus a clean install, the update from the newest release and, when a change touches
 `backend/`, `engine/` or the toolchain, the real-engine run on Linux and macOS. Every failure ends with a `FIX:` line.
 Read CI with `gh pr checks <n>` and `gh run view <run> --log-failed`.
+
+On a Linux desktop with a systemd 254+ user manager and cgroup v2, use `--bounded` from a shared agent session.
+It also takes named checks or `full`, and applies the same limits to test-owned Python, Node, broker and compiler processes.
 
 ## Rules that protect users
 

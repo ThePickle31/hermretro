@@ -65,7 +65,7 @@ await runScenario(async ({ act, dom, scenario, root, render, settle, click, butt
   check('focus moves into the dialog', () => { assert.ok(scrim().contains(document.activeElement)) })
   const key = async name => { await act(async () => { dom.window.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: name, bubbles: true })) }) }
   await key('Escape')
-  check('Escape closes it and focus goes back to the chip', () => { assert.ok(!scrim()); assert.equal(document.activeElement, chip()) })
+  check('Escape closes it and focus goes back to the chip', () => { assert.ok(!scrim()); assert.ok(document.activeElement === chip(), 'focus returns to the update chip') })
   await openChip()
 
   // Update now: Hermes's update, the hermretro profile refreshed and reloaded, then the page refreshed.
