@@ -18,7 +18,7 @@ import re
 import secrets
 import socketserver
 import threading
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass
 from http.server import ThreadingHTTPServer
 from pathlib import Path
@@ -44,12 +44,11 @@ from .capture_upload import (
     read_capture,
 )
 from .captures import (
-    MEDIA_EXTENSIONS,
     PREVIEW_CHANGED,
     CaptureChanged,
     CaptureRoot,
     capture_root,
-    find_capture,
+    open_capture,
     pauses,
     publish_capture,
     staged_media,
@@ -495,15 +494,17 @@ class _Handler(PlayerHTTPResponse):
     def _capture_get(self, root: Path, identifier: str, rest: list[str]):
         if len(rest) != 2 or rest[1] not in ("media", "metadata"):
             return self._text(404, "Not found.")
-        path = find_capture(root, identifier, rest[0])
-        if path is None:
-            return self._text(404, "This capture is unavailable.")
-        if rest[1] == "media":
-            return self._file(path, MEDIA_EXTENSIONS[path.suffix.lower()])
-        sidecar = path.with_name(path.name + ".json")
-        if sidecar.is_file():
-            return self._file(sidecar, "application/json; charset=utf-8")
-        return self._json(200, {"id": rest[0], "media": path.name})
+        cid, part = rest
+        with ExitStack() as files:
+            try:
+                name, stream, mime = files.enter_context(
+                    open_capture(root, identifier, cid, metadata=part == "metadata")
+                )
+            except OSError:
+                return self._text(404, "This capture is unavailable.")
+            if stream is None:
+                return self._json(200, {"id": cid, "media": name})
+            return self._stream(stream, mime)
 
     def _capture_post(self, player: PlayerServer, identifier: str, length: int):
         asked = pauses()
