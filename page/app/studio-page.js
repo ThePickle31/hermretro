@@ -353,7 +353,7 @@ export function StudioPage({ ctx }) {
   const demo = { ...DEMO_GAME, ...(sample && typeof sample === 'object' ? sample : {}), id: DEMO_ID }
   const picked = gameList.find(item => item.id === emu.id)
   // The clicked card seeds the stage while Play and build status check that game independently.
-  if (emu.catalogScope && emu.catalogScope !== catalogScope) {
+  if (running && emu.catalogScope && emu.catalogScope !== catalogScope) {
     setEmu({ ...emu, catalogScope: null })
   }
   const catalogPick = emu.catalogScope === catalogScope ? catalog?.games.find(item => item.id === emu.id) : null

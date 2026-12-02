@@ -5,8 +5,8 @@
  * Embeds provider logos (page/shared/art/providers/): each belongs to its company, is used only to name its
  * provider and is not covered by the MIT licence; its source is beside it in page/shared/art/providers/index.js.
  * build: esbuild 0.28.2
- * sources: sha256 5cead36b308889bf5a59f04242a99203cb820de6db104a01393c6c82d3d998d4
- * body: sha256 382be208175ef2a641d6b44afeb0d60ed7d184950169bc74ac9fb719deb13bdc
+ * sources: sha256 13353da97c0891a451dc2ffc7c23547ee453e1e356e9e004825700c2b6883cc0
+ * body: sha256 1b663f28fe1e9b9ddb7903bda81a979d655c5859c4dcc632d6bf11bb8bc784c7
  */
 import{atom,Button,Codicon,CopyButton,Dialog,DialogContent,DialogFooter,DialogHeader,DialogTitle,host,Input,ListRow,MessageTextContent,PALETTE_AREA,randomUuid,ROUTES_AREA,SandboxedFrame,ScrollArea,SegmentedControl,
 SIDEBAR_NAV_AREA,Tip,useQuery,useQueryClient,useTheme,useValue}from"@hermes/plugin-sdk";import{createContext,memo,useCallback,useContext,useEffect,useId,useLayoutEffect,useMemo,useRef,useState,useSyncExternalStore}from"react";
@@ -5064,7 +5064,7 @@ false,refetchOnWindowFocus:onEmulator&&pageLive,retry:false});const current2=bui
 buildStatus.error);const legacyAnswer=current2&&!targetedImage||buildStatus.data?.code==="NO_GAME"&&!buildStatus.data.summary;const usingShelf=page==="games"||page==="build"||onEmulator&&(legacyStatus||
 legacyAnswer);const{games,shelf,catalog,scope:catalogScope}=useGamesShelf({enabled:running2,showingGames:page==="games",usingShelf:Boolean(usingShelf),viaProfile,target:status.data?.doctorTarget});const gameList=Array.
 isArray(games.data?.games)?games.data.games:[];const libraryError=shelf.isError?studioError(shelf.error,"list your games"):null;const sample=(games.data??catalog)?.demo;const demo={...DEMO_GAME,...sample&&
-typeof sample==="object"?sample:{},id:DEMO_ID};const picked=gameList.find(item=>item.id===emu.id);if(emu.catalogScope&&emu.catalogScope!==catalogScope){setEmu({...emu,catalogScope:null})}const catalogPick=emu.
+typeof sample==="object"?sample:{},id:DEMO_ID};const picked=gameList.find(item=>item.id===emu.id);if(running2&&emu.catalogScope&&emu.catalogScope!==catalogScope){setEmu({...emu,catalogScope:null})}const catalogPick=emu.
 catalogScope===catalogScope?catalog?.games.find(item=>item.id===emu.id):null;const unavailable2=Array.isArray(games.data?.unavailable)&&games.data.unavailable.includes(emu.id);const shelfSettled=games.
 data?.ok===true&&!games.isFetching&&!games.isError;const missing=buildStatus.data?.code==="NO_GAME"&&!buildStatus.isFetching&&!buildStatus.isError;const removed2=checkPicked&&missing&&(buildStatus.data.
 summary===true||shelfSettled&&!picked&&!unavailable2);const game=removed2||emu.id===DEMO_ID||!emu.id?demo:current2?{...catalogPick??picked,...current2}:catalogPick??picked??null;const gameError=game?null:

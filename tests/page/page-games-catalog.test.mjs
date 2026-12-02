@@ -6,6 +6,11 @@ import { runScenario } from './harness.mjs'
 await runScenario(async ({ answered, buildScenario, check, click, mount, page, scenario }) => {
   buildScenario()
   scenario.storage.page = 'games'
+  scenario.connectionId = 'original-gateway'
+  const connected = answered({
+    ...scenario.status.data, doctorTarget: { profile: 'default', connectionId: scenario.connectionId }
+  })
+  scenario.status = connected
   const [comet, , , orbit] = libraryGames(1000)
   const unchecked = { ...orbit, state: 'unchecked', webExport: false, rom: null }
   let catalog = answered({ ok: true, games: [comet, unchecked], unavailable: [], pending: [] })
@@ -47,6 +52,20 @@ await runScenario(async ({ answered, buildScenario, check, click, mount, page, s
     assert.equal(playerKey()[2], orbit.id)
     assert.notDeepEqual(playerKey(), opening)
   })
+
+  for (const [state, unavailable] of [
+    ['pending', { isPending: true }],
+    ['failed', { isError: true, error: new Error('Status timed out') }]
+  ]) {
+    scenario.status = unavailable
+    await studio.rerender()
+    scenario.status = connected
+    await studio.rerender()
+    check(`Play resumes on the same gateway after a ${state} status read`, () => {
+      assert.equal(playerKey()[2], orbit.id)
+      assert.equal(scenario.queries.findLast(query => query.key === 'player').enabled, true)
+    })
+  }
 
   scenario.connectionId = 'different-gateway'
   scenario.status = answered({
