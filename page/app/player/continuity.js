@@ -27,6 +27,7 @@ function matchesRoute(backend) {
 export function usePlayerContinuity({ backend, gatewayKey, isCurrentGateway, viaProfile, status, page, buildPlayer }) {
   const previous = useRef(null)
   const available = useRef(false)
+  const retainedBuild = useRef(null)
   const running = backend === 'ok'
   const transient = backend === 'failed' || backend === 'checking'
   const target = status.data?.doctorTarget
@@ -49,7 +50,12 @@ export function usePlayerContinuity({ backend, gatewayKey, isCurrentGateway, via
   const frameRef = useRef(null)
   const buildFrame = useValue(buildPlayer?.mountedGame ?? noBuildFrame)
   const retainingEmulator = !running && Boolean(current && pageLive && frameRef.current)
-  const retainingBuild = !running && Boolean(current && page === 'build' && buildFrame)
+  // Closing a retained player must leave its mounted editor and unsent draft in place.
+  const retainingBuild = !running && Boolean(current && page === 'build' && buildPlayer
+    && (buildFrame || retainedBuild.current === buildPlayer))
+  useLayoutEffect(() => {
+    retainedBuild.current = retainingBuild ? buildPlayer : null
+  }, [retainingBuild, buildPlayer])
 
   // Refresh may forget a confirmed route while it discovers the next one. Reads prompted by
   // a deletion still belong to the backend that served the retained frame.

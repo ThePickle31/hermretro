@@ -307,6 +307,21 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
     assert.equal(scenario.calls.filter(call => call.at(-1) === captureRpc).length, 2)
   })
   delete globalThis.getComputedStyle
+  const keptComposer = composer()
+  await typeInto(keptComposer, 'Keep my edit and the attached mark')
+  const keptChips = controls.node.querySelector('.cs-b-chips')
+  scenario.status = timeout
+  await controls.rerender()
   await act(async () => { ip().querySelector('.cs-ip-bar button[aria-label="Close the game"]').click() })
+  assert.equal(ip(), null)
+  assert.ok(composer() === keptComposer)
+  scenario.status = healthy
+  await controls.rerender()
+  check('closing the retained game keeps the same editor and unsent draft through recovery', () => {
+    assert.equal(ip(), null)
+    assert.ok(composer() === keptComposer)
+    assert.equal(composer().value, 'Keep my edit and the attached mark')
+    assert.ok(controls.node.querySelector('.cs-b-chips') === keptChips)
+  })
   await controls.close()
 })

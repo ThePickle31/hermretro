@@ -15,7 +15,7 @@ export function AnnotateBar({ title, count, busy, onCancel, onDone }) {
       jsx('b', { className: 'cs-ip-title', children: `Annotating ${title}` }),
       jsx('span', { className: count ? 'cs-ip-hint marked' : 'cs-faint cs-ip-hint', children: count ? `${count} marked` : 'click a sprite or tile \u00b7 Esc to finish' }),
       jsx('span', { className: 'cs-grow' }),
-      jsx(BarButton, { icon: 'close', label: 'Cancel and let the game run', onClick: onCancel, text: 'Cancel' }),
+      jsx(BarButton, { icon: 'close', label: 'Cancel and let the game run', local: true, onClick: onCancel, text: 'Cancel' }),
       jsx(BarButton, { disabled: !count || busy, icon: 'arrow-right', label: 'Add the marks to your message', onClick: onDone, primary: true, text: 'Add to message' })
     ]
   })

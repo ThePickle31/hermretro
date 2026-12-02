@@ -253,6 +253,38 @@ await runScenario(async ({ act, answered, buildScenario, check, click, complete,
     assert.deepEqual(inlinePosts.map(message => [message.type, message.action]), [['press', 'sound']])
   })
   inlinePosts.length = 0
+  const stage = inline.closest('.cs-ip-stage')
+  const keyboard = (type, key, extra = {}) => new dom.window.KeyboardEvent(type, { key, bubbles: true, cancelable: true, ...extra })
+  const forwardTab = keyboard('keydown', 'Tab')
+  const backTab = keyboard('keydown', 'Tab', { shiftKey: true })
+  const switcher = dom.window.document.querySelector('button.cs-b-sw')
+  await act(async () => {
+    switcher.dispatchEvent(forwardTab)
+    switcher.dispatchEvent(backTab)
+    stage.dispatchEvent(new dom.window.MouseEvent('pointerdown', { bubbles: true }))
+    stage.dispatchEvent(keyboard('keydown', 'ArrowUp'))
+    stage.dispatchEvent(keyboard('keyup', 'ArrowUp'))
+  })
+  check('Tab and Shift+Tab remain available and ordinary keys reach the retained game', () => {
+    assert.equal(forwardTab.defaultPrevented, false)
+    assert.equal(backTab.defaultPrevented, false)
+    assert.deepEqual(inlinePosts.map(message => [message.type, message.key, message.down]), [
+      ['key', 'ArrowUp', true], ['key', 'ArrowUp', false]
+    ])
+  })
+  await send(inline, { cs: 'state', paused: true, annotating: true })
+  inlinePosts.length = 0
+  const beforeCancel = scenario.calls.length
+  await act(async () => {
+    inline.closest('.cs-ip').querySelector('button[aria-label="Cancel and let the game run"]').click()
+    stage.dispatchEvent(keyboard('keydown', 'Escape'))
+  })
+  check('Cancel and Escape end local annotation during the timeout without a backend request', () => {
+    assert.deepEqual(inlinePosts.map(message => [message.type, message.on]), [['annotate', false], ['annotate', false]])
+    assert.equal(scenario.calls.length, beforeCancel)
+  })
+  await send(inline, { cs: 'state', paused: true })
+  inlinePosts.length = 0
   scenario.status = answered(routedStatus)
   await render()
   await refreshPlayer()

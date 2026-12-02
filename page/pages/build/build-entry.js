@@ -13,6 +13,12 @@ function blockRetainedControls(event) {
   event.stopPropagation()
 }
 
+function blockRetainedKeys(event) {
+  if (event.key === 'Tab' || event.key === 'Escape' || event.target.closest?.('.cs-ip-stage')) return
+
+  blockRetainedControls(event)
+}
+
 export function Build({ shell }) {
   // A game without its source has no chat, so no place on Build: a selection or a go('build', id) of it, or one
   // remembered, falls back to New game as for a game that is gone.
@@ -43,7 +49,7 @@ export function Build({ shell }) {
   const block = shell.retainingBuild ? blockRetainedControls : undefined
   return jsx('div', {
     onClickCapture: block,
-    onKeyDownCapture: block,
+    onKeyDownCapture: shell.retainingBuild ? blockRetainedKeys : undefined,
     onSubmitCapture: block,
     style: { display: 'contents' },
     children: build
