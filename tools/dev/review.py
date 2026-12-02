@@ -107,22 +107,26 @@ class Review:
         return tier.numstat(git(self.root, "diff", "--numstat", "--no-renames", "-z", *revisions))
 
     def since(self, old: str, new: str) -> list[tier.Changed]:
-        """What the branch changed from old to new, what merges of dev brought in left out: each merge of dev is
-        compared with the tree git makes of its own parents, each other commit with its parent. The engine version a
-        merge renumbers is left out when that is all the branch did to the engine's package (renumbered)."""
+        """What the branch changed from old to new, what merges of dev brought in left out. The span is cut at each
+        merge of dev into runs of the branch's own work, each compared as a whole (an edit undone within one is no
+        change): from where it starts, old or the tree git makes merging that dev into the merge's first parent, to
+        where it ends, the next merge's first parent or new. The engine version a merge renumbers is left out when that
+        is all the branch did to the engine's package (renumbered)."""
         history = git(self.root, "rev-list", "--first-parent", "--reverse", "--parents", f"{old}..{new}")
         steps = [line.split() for line in history.splitlines()]  # each commit, its first parent, the one it merged
-        if not self.descends(new, old) or not any(len(step) > 2 and self.descends(BASE, step[2]) for step in steps):
+        merges = [(parent, others[0]) for _, parent, *others in steps if others and self.descends(BASE, others[0])]
+        if not self.descends(new, old) or not merges:
             return self.changed(old, new)
         found: dict[str, tier.Changed] = {}
         version_alone = True
-        for commit, parent, *others in steps:
-            dev = others[0] if others and self.descends(BASE, others[0]) else None
-            start = self.merged(parent, dev) if dev else parent
-            for file in self.changed(start, commit):
+        parent, start, dev = old, old, None
+        for end, merging in [*merges, (new, None)]:
+            for file in self.changed(start, end):
                 if file.path == ENGINE_PACKAGE:
-                    version_alone = version_alone and self.version_alone(parent, dev, start, commit)
+                    version_alone = version_alone and self.version_alone(parent, dev, start, end)
                 found[file.path] = file
+            if merging:
+                parent, start, dev = end, self.merged(end, merging), merging
         if ENGINE_PACKAGE in found and version_alone and self.renumbered(old, new):
             del found[ENGINE_PACKAGE]
         # An edit undone within the span: the file is as reviewed, and dev did not change it either.
@@ -155,12 +159,12 @@ class Review:
             raise ReviewError(f"git merge-tree: {done.stderr.strip()}\nFIX: use git 2.38 or newer")
         return done.stdout.split("\n", 1)[0]
 
-    def version_alone(self, parent: str, dev: str | None, start: str, commit: str) -> bool:
-        """Whether commit changes the engine's package from start (its parent, or the tree of its merge of dev) in its
-        version line alone: its mode as git leaves it, and the rest of it as git merges dev's into the parent's."""
-        if self.mode(start) != self.mode(commit):
+    def version_alone(self, parent: str, dev: str | None, start: str, end: str) -> bool:
+        """Whether a run changes the engine's package from start (parent, or the tree of parent's merge of dev) to end
+        in its version line alone: its mode as git leaves it, and the rest of it as git merges dev's into parent's."""
+        if self.mode(start) != self.mode(end):
             return False
-        rest = [self.blob(revision, ENGINE_PACKAGE) for revision in (parent, commit)]
+        rest = [self.blob(revision, ENGINE_PACKAGE) for revision in (parent, end)]
         if dev:
             rest += [
                 self.blob(git(self.root, "merge-base", parent, dev).strip(), ENGINE_PACKAGE),

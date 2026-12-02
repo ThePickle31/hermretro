@@ -362,6 +362,16 @@ class Pass(unittest.TestCase):
         self.push("broker undone")
         self.assertTrue(self.review.status().endswith("No other pass is due."))
 
+    def test_an_edit_undone_after_a_merge_of_dev_in_a_file_dev_changed_needs_no_pass(self):
+        self.assertIn("No other pass is due", self.run_pass(1, "No findings.\n", ""))
+        self.on_dev("backend/broker/client.py", "Z = 1\n")
+        self.merge_dev()
+        self.write("backend/broker/client.py", "Z = 2\n")
+        self.commit("broker")
+        self.write("backend/broker/client.py", "Z = 1\n")
+        self.push("broker undone")
+        self.assertTrue(self.review.status().endswith("No other pass is due."))
+
     def test_an_undone_change_of_dev_s_after_its_merge_is_the_branchs(self):
         self.assertIn("No other pass is due", self.run_pass(1, "No findings.\n", ""))
         self.on_dev("AGENTS.md", "# guide, from dev\n")
