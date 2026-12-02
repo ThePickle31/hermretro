@@ -1,6 +1,6 @@
 # Every night: hermretro against the newest Hermes (main), so a Hermes change that breaks installs, the scanner
-# verdict or registration is noticed before users update; and the real-engine tier on Linux, Apple Silicon
-# and Intel macOS. A failed night opens (or comments on) the issue "Nightly failed", labelled ci.
+# verdict or registration is noticed before users update; the real-engine tier on Linux, Apple Silicon
+# and Intel macOS; and the unit tests on Intel macOS, which pull requests leave out. A failed night opens (or comments on) the issue "Nightly failed", labelled ci.
 # GitHub runs a schedule from the default branch's (main's) copy of this file, so the schedule only dispatches the
 # night on dev (nightly=true): the night then runs dev's copy of this workflow on dev's code, and a check added on
 # dev is tested the way dev's workflow says. A manual run tests the dispatched commit. Pull requests that change the
@@ -28,7 +28,7 @@ on:
     paths:
       - .github/workflows/nightly.yml
       - .github/workflows/integration.yml
-      - .github/actions/**
+      - .github/actions/hermes/**
 
 permissions:
   contents: read
@@ -148,9 +148,26 @@ jobs:
       - name: python tools/check.py unit bundle engine lint page
         run: python tools/check.py unit bundle engine lint page --strict
 
+  # ci.yml leaves Intel out of its pull request runs; the night, and a run of this workflow started by hand, runs
+  # these there whatever was pushed, once the same tests passed on Linux (job checks).
+  unit-intel:
+    name: Unit and engine tests (macos-15-intel, Python 3.14)
+    needs: checks
+    runs-on: macos-15-intel
+    if: github.event_name == 'workflow_dispatch'
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+      - uses: ./.github/actions/unit
+        with:
+          python: "3.14"
+
   report:
     name: Report a failed night
-    needs: [dispatch, latest-hermes, integration, checks]
+    needs: [dispatch, latest-hermes, integration, checks, unit-intel]
     if: failure() && (github.event_name == 'schedule' || inputs.nightly)
     runs-on: ubuntu-latest
     timeout-minutes: 5

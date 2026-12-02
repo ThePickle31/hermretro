@@ -1,8 +1,12 @@
 # hermretro's checks. The only required check is "All checks pass" (all-checks-pass), which sums up the
 # others, so jobs can be added, split or skipped without touching the repository rules. The integration tier
-# (real engine) runs for pull requests that touch the backend, engine, player or toolchain, and on every push to
+# (real engine) runs for pull requests that touch the backend, engine, player or toolchain, and on a push to
 # dev, except a change of only plugin.yaml's version line (job `changes`). The same job picks whether job
 # update-dev runs; when it fails, so does this.
+# macOS runners are few (five jobs at once for the whole account), and waiting for one was most of a run's time.
+# So the macOS jobs start only once the Linux unit and page jobs passed, a pull request runs the Apple Silicon
+# unit tests and leaves Intel to dev's pushes, and its real-engine run is on Linux alone unless it touches what
+# differs between the systems (job `changes`, macos). A push to dev runs everything.
 # main is not built: it only ever fast-forwards to a dev commit whose push run is green already (tools/release.py
 # checks it), and the main rule reads that same commit's checks. Every check here is also
 # `python tools/check.py <name>` locally: fix a failure there, using the FIX: line it prints.
@@ -22,9 +26,12 @@ permissions:
   contents: read
 
 concurrency:
-  # Pull requests: a new push cancels the old run. Pushes: one group per commit, so every dev commit gets a
-  # finished run (a release needs a green dev commit).
-  group: ci-${{ github.event.pull_request.number || github.sha }}
+  # Pull requests: a new push cancels the old run. Pushes to dev: one run at a time and one waiting, the newest
+  # (a commit pushed while another waits takes its place, and the one that waited is cancelled untested). A run
+  # that started always finishes, so dev's newest commit gets a finished run (a release needs it green). A run
+  # started by hand and a push's run started again are each in a group of their own: neither takes the place of
+  # the newest push's waiting run.
+  group: ci-${{ github.event.pull_request.number || (github.event_name == 'push' && github.run_attempt == 1 && github.ref) || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
@@ -65,34 +72,39 @@ jobs:
     name: Unit and engine tests (${{ matrix.os }}, Python ${{ matrix.python }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
-    # Linux and macOS (Apple Silicon and Intel) are equally required: hermretro must behave the same on both.
     strategy:
       fail-fast: false
       matrix:
         include:
           - { os: ubuntu-latest, python: "3.11" }
           - { os: ubuntu-latest, python: "3.14" }
-          - { os: macos-latest, python: "3.14" }
-          - { os: macos-15-intel, python: "3.14" }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      - uses: ./.github/actions/unit
         with:
-          python-version: ${{ matrix.python }}
-      # Node.js lets the unit tests start a real broker (tests/backend/broker/test_broker_socket.py) on each system.
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+          python: ${{ matrix.python }}
+
+  # Linux and macOS (Apple Silicon and Intel) are equally required: hermretro must behave the same on both. The
+  # same tests as job unit, once it and the page job passed (a change they fail takes no macOS runner). Intel runs
+  # on a push to dev and each night (nightly.yml), not on a pull request.
+  unit-macos:
+    name: Unit and engine tests (${{ matrix.os }}, Python 3.14)
+    needs: [unit, page]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(github.event_name == 'pull_request' && '["macos-latest"]' || '["macos-latest", "macos-15-intel"]') }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          node-version: "24"
-          cache: npm
-          cache-dependency-path: tools/engine/npm/package-lock.json
-      # The engine's build tools and packages: tests/repo/test_engine_bundle.py builds a small engine with them, and the
-      # engine check builds dist/server.js from its modules and runs tests/engine/ on them, on each system.
-      - name: Install the engine's build tools
-        run: npm ci --prefix tools/engine/npm --ignore-scripts --no-audit --no-fund
-      - name: python tools/check.py unit engine
-        run: python tools/check.py unit engine --strict
+          persist-credentials: false
+      - uses: ./.github/actions/unit
+        with:
+          python: "3.14"
 
   page:
     name: Lint, page bundle and page tests
@@ -216,36 +228,47 @@ jobs:
     name: What changed
     runs-on: ubuntu-latest
     timeout-minutes: 2
+    permissions:
+      contents: read
+      actions: read  # a push asks whether the commit before it has a green run
     outputs:
       engine: ${{ steps.diff.outputs.engine }}
+      macos: ${{ steps.diff.outputs.macos }}
       upgrade: ${{ steps.diff.outputs.upgrade }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           fetch-depth: 2
-      - name: Does this need the real engine or the update from dev?
+      - name: Does this need the real engine, on macOS too, or the update from dev?
         id: diff
         shell: bash
         # tools/ci/changes.py decides (its paths, and why a change of only plugin.yaml's version line skips the
         # real-engine run). A pull request's checkout is its merge commit: the first parent is the base. A push is
-        # judged only when it pushed one commit (before is HEAD's parent); any other push runs everything.
+        # judged only when it pushed one commit (before is HEAD's parent) whose parent has a green push run: a
+        # commit that waited behind another run and was cancelled untested is covered by the next one, which then
+        # runs everything. Any other push runs everything too.
         env:
           BEFORE: ${{ github.event.before }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         # Every decision must be there, true or false, or this job fails (and with it All checks pass).
         run: |
+          before_is_green() {
+            [ "$(gh run list --workflow ci.yml --event push --commit "$BEFORE" --limit 1 --json conclusion --jq '.[0].conclusion' || true)" = success ]
+          }
           if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
             said=$(python3 tools/ci/changes.py HEAD^1 HEAD)
-          elif [ "$GITHUB_EVENT_NAME" = push ] && [ "$BEFORE" = "$(git rev-parse -q --verify HEAD^1 || true)" ]; then
+          elif [ "$GITHUB_EVENT_NAME" = push ] && [ "$BEFORE" = "$(git rev-parse -q --verify HEAD^1 || true)" ] && before_is_green; then
             said=$(python3 tools/ci/changes.py --push "$BEFORE" HEAD)
           else
-            said=$(printf 'engine=true\nupgrade=true')
+            said=$(printf 'engine=true\nmacos=true\nupgrade=true')
           fi
           echo "$said"
           values='(true|false)'
-          format="^engine=$values"$'\n'"upgrade=$values"'$'
+          format="^engine=$values"$'\n'"macos=$values"$'\n'"upgrade=$values"'$'
           if ! [[ "$said" =~ $format ]]; then
-            echo "::error::Invalid CI check selection. FIX: tools/ci/changes.py must print engine and upgrade once, in order, each true or false"
+            echo "::error::Invalid CI check selection. FIX: tools/ci/changes.py must print engine, macos and upgrade once, in order, each true or false"
             exit 1
           fi
           printf '%s\n' "$said" >> "$GITHUB_OUTPUT"
@@ -255,11 +278,22 @@ jobs:
     needs: changes
     if: needs.changes.outputs.engine == 'true'
     uses: ./.github/workflows/integration.yml
+    with:
+      systems: '["ubuntu-latest"]'
+
+  # The same run on macOS, when job `changes` asks for it, once the Linux unit and page jobs passed.
+  integration-macos:
+    name: Integration
+    needs: [changes, unit, page]
+    if: needs.changes.outputs.macos == 'true'
+    uses: ./.github/workflows/integration.yml
+    with:
+      systems: '["macos-latest"]'
 
   all-checks-pass:
     name: All checks pass
     if: always()
-    needs: [base, engine-version, unit, page, scan, validate, update, update-dev, changes, integration]
+    needs: [base, engine-version, unit, unit-macos, page, scan, validate, update, update-dev, changes, integration, integration-macos]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
