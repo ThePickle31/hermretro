@@ -57693,7 +57693,9 @@ var LinuxNativeHelper = class _LinuxNativeHelper {
       this.recordings++;
       r.timer = setTimeout(() => {
         if (this.producer?.recording === r)
-          void this.finishProducer(this.producer, "duration").catch((error2) => this.fatal(error2));
+          void this.finishProducer(this.producer, "duration").catch((error2) => {
+            if (!this.cancelled || error2 instanceof NativeHelperError && error2.uncertain) this.fatal(error2);
+          });
       }, expires - performance.now());
       try {
         await this.startProducer(r);
@@ -57733,6 +57735,8 @@ var LinuxNativeHelper = class _LinuxNativeHelper {
     this.cancelled = true;
     this.closing = (async () => {
       await this.operation?.catch(() => {
+      });
+      await this.recording?.ending?.catch(() => {
       });
       if (this.producer)
         await this.finishProducer(this.producer, "close").catch((error2) => {

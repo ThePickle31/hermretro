@@ -499,7 +499,10 @@ export class LinuxNativeHelper {
       this.recordings++;
       r.timer = setTimeout(() => {
         if (this.producer?.recording === r)
-          void this.finishProducer(this.producer, "duration").catch((error) => this.fatal(error));
+          void this.finishProducer(this.producer, "duration").catch((error) => {
+            // A preview reopen that a close cut short is no failure; a device release it could not confirm is.
+            if (!this.cancelled || (error instanceof NativeHelperError && error.uncertain)) this.fatal(error);
+          });
       }, expires - performance.now());
       try {
         await this.startProducer(r);
@@ -542,6 +545,9 @@ export class LinuxNativeHelper {
     this.cancelled = true;
     this.closing = (async () => {
       await this.operation?.catch(() => {});
+      // A recording that reached its deadline reopens the preview as it finishes: wait for that, so the device it opens
+      // is closed before the devices are reported released. A release it could not confirm fails the close (fatal).
+      await this.recording?.ending?.catch(() => {});
       if (this.producer)
         await this.finishProducer(this.producer, "close").catch((error) => {
           if (!(error instanceof NativeHelperError) || error.uncertain) throw error;

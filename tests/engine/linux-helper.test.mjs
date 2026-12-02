@@ -238,6 +238,24 @@ test("a recording that reaches its duration finishes on its own, and a stop afte
   await pin("recording-duration");
 });
 
+/** Asserts that `answer` is still unanswered a while after it was asked: it waits for a device open that is held. */
+async function heldBy(answer) {
+  assert.equal(await Promise.race([answer.then(() => "answered"), delay(200).then(() => "waiting")]), "waiting");
+}
+
+/** Holds the device's next open until the returned function is called, then lets `opened` run on the descriptor. */
+function holdOpen(device, opened = () => {}) {
+  const open = device.io.open;
+  let release;
+  const released = new Promise((resolve) => (release = resolve));
+  device.io.open = async (node) => {
+    await released;
+    opened();
+    return open(node);
+  };
+  return release;
+}
+
 test("a disconnect as a recording reaches its deadline waits for the preview it reopens, then closes it", async (t) => {
   const on = {};
   const { helper, transcript, call, pin, connect, process } = await session(t, { nodes: [videoNode(0)], on });
@@ -264,14 +282,7 @@ test("a disconnect as a recording reaches its deadline fails when the reopened p
   await call("start_recording", { durationMs: 1000, captureId: CAPTURE });
   await process("recording").packet();
   // The preview's reopening waits at its device's open until the disconnect has arrived, and that descriptor's close fails.
-  const open = device.io.open;
-  let reopen;
-  const reopening = new Promise((resolve) => (reopen = resolve));
-  device.io.open = async (node) => {
-    await reopening;
-    device.closeFails = true;
-    return open(node);
-  };
+  const reopen = holdOpen(device, () => (device.closeFails = true));
   await until(() => transcript.some((item) => item.event?.event === "recording_finished"), "the recording's end");
   const disconnected = call("disconnect");
   reopen();
@@ -279,6 +290,40 @@ test("a disconnect as a recording reaches its deadline fails when the reopened p
   assert.equal(error.code, "LINUX_CLOSE_UNKNOWN");
   assert.equal(process("preview").stops, 1);
   await pin("recording-deadline-disconnect-unconfirmed");
+});
+
+test("a close as a recording reaches its deadline reports the devices released once the reopened preview's is", async (t) => {
+  const { transcript, call, pin, connect, process, device } = await session(t, { nodes: [videoNode(0)] });
+  await connect();
+  await call("start_recording", { durationMs: 1000, captureId: CAPTURE });
+  await process("recording").packet();
+  // The preview's reopening waits at its device's open until the close has arrived.
+  const reopen = holdOpen(device);
+  await until(() => transcript.some((item) => item.event?.event === "recording_finished"), "the recording's end");
+  const closed = call("close");
+  await heldBy(closed);
+  reopen();
+  await closed;
+  assert.equal(device.descriptors.length, 4);
+  assert.ok(device.descriptors.every((item) => item.closed));
+  assert.ok(transcript.every((item) => item.event?.event !== "fatal"));
+  await pin("recording-deadline-close");
+});
+
+test("a close as a recording reaches its deadline fails when the reopened preview's device release is unconfirmed", async (t) => {
+  const { transcript, call, pin, connect, process, device } = await session(t, { nodes: [videoNode(0)] });
+  await connect();
+  await call("start_recording", { durationMs: 1000, captureId: CAPTURE });
+  await process("recording").packet();
+  const reopen = holdOpen(device, () => (device.closeFails = true));
+  await until(() => transcript.some((item) => item.event?.event === "recording_finished"), "the recording's end");
+  const closed = call("close");
+  await heldBy(closed);
+  reopen();
+  const error = await closed;
+  assert.equal(error.message, "Linux video descriptor closure is unconfirmed.");
+  assert.ok(transcript.every((item) => item.event?.event !== "closed"));
+  await pin("recording-deadline-close-unconfirmed");
 });
 
 test("a recording whose process or device fails before its first frame is recorded as failed", async (t) => {
