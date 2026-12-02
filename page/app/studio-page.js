@@ -340,7 +340,7 @@ export function StudioPage({ ctx }) {
   const legacyStatus = buildStatusUnsupported(buildStatus.error)
   const legacyAnswer = (current && !targetedImage) || (buildStatus.data?.code === 'NO_GAME' && !buildStatus.data.summary)
   const usingShelf = page === 'games' || page === 'build' || (onEmulator && (legacyStatus || legacyAnswer))
-  const { games, shelf, catalog } = useGamesShelf({
+  const { games, shelf, catalog, scope: catalogScope } = useGamesShelf({
     enabled: running,
     showingGames: page === 'games',
     usingShelf: Boolean(usingShelf),
@@ -351,11 +351,12 @@ export function StudioPage({ ctx }) {
   const libraryError = shelf.isError ? studioError(shelf.error, 'list your games') : null
   const sample = (games.data ?? catalog)?.demo
   const demo = { ...DEMO_GAME, ...(sample && typeof sample === 'object' ? sample : {}), id: DEMO_ID }
-  // The page plays the game picked on the Games page, or the demo when there is no pick.
   const picked = gameList.find(item => item.id === emu.id)
-  // Only the clicked card can seed the stage from the catalog. The player and
-  // selected build status still read that game independently.
-  const catalogPick = emu.catalog === catalog ? catalog?.games.find(item => item.id === emu.id) : null
+  // The clicked card seeds the stage while Play and build status check that game independently.
+  if (emu.catalogScope && emu.catalogScope !== catalogScope) {
+    setEmu({ ...emu, catalogScope: null })
+  }
+  const catalogPick = emu.catalogScope === catalogScope ? catalog?.games.find(item => item.id === emu.id) : null
   const unavailable = Array.isArray(games.data?.unavailable) && games.data.unavailable.includes(emu.id)
   const shelfSettled = games.data?.ok === true && !games.isFetching && !games.isError
   // A summary status checks for broker registration and game jobs itself. Older gateways need the shelf's answer.
@@ -425,7 +426,7 @@ export function StudioPage({ ctx }) {
   const onFrameLoad = useTitleScreen({ ctx, frameKey, frameRef, gameId: thumbnailGame, playing, snap: bridge.snap })
 
   const play = id => {
-    setEmu(current => ({ id, reload: current.reload + 1, catalog }))
+    setEmu(current => ({ id, reload: current.reload + 1, catalogScope }))
     try {
       ctx.storage.set(EMULATOR_GAME, id)
     } catch {
@@ -485,10 +486,10 @@ export function StudioPage({ ctx }) {
       ask,
       fullScreen: () => void stageRef.current?.requestFullscreen?.()?.catch?.(() => {}),
       later: () => setDismissed(currentBuild),
-      reload: () => setEmu(current => ({ id: game.id, reload: current.reload + 1 })),
+      reload: () => setEmu(current => ({ ...current, id: game.id, reload: current.reload + 1 })),
       refresh: () => {
         refresh()
-        setEmu(current => ({ id: current.id, reload: current.reload + 1 }))
+        setEmu(current => ({ ...current, reload: current.reload + 1 }))
       },
       toggleCaptures: () => setCapturesOpen(open => !open)
     }

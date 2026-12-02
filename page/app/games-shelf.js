@@ -25,5 +25,5 @@ export function useGamesShelf({ enabled, showingGames, usingShelf, viaProfile, t
   })
   const shown = !catalog.data && games.data ? { ...catalog, data: games.data } : catalog
 
-  return { games, shelf: showingGames ? shown : games, catalog: catalog.data }
+  return { games, shelf: showingGames ? shown : games, catalog: catalog.data, scope: JSON.stringify(key) }
 }

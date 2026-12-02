@@ -869,11 +869,11 @@ One entry of the `games` RPC's `games[]` (`describe` in `backend/library/shelf.p
 |---|---|
 | id, title, displayTitle | The game's id, its project's title, and the card's title when set (else `title`) |
 | projectRoot, kind | The project folder; `gbstudio` (it has a `.gbsproj`) or `gbdk` |
-| state, error | `ready`, `changed` (sources newer than the ROM), `unbuilt`, `failed` or, for a game without its source, `romChanged`; `error` only when `failed` |
+| state, error | `ready`, `changed` (sources newer than the ROM), `unbuilt`, `failed`, `romChanged` (a game without its source), or `unchecked` (a native build deferred by the Games catalog); `error` only when `failed` |
 | rom | `{ path, sha256, size, builtAt }` of the game's ROM (`build/game.gbc` or `build/game.gb`, the newer); for a game last built before it had one, the last recorded build's ROM, else the newest in `build/`, else the web export's; or null. A game the bundled player plays has only `build/game.gb[c]`: null without them |
 | section | `downloaded` for a game installed from a link (it has `install`), else `mine` (a remix too) |
 | source | Whether it may have a chat (`ownership.chat_allowed`): false for a game without its source, installed so or kept from one, or an installed game whose source files are not there; then `chat` and `session` are null |
-| flash | What Install on Chromatic shows: `{ ok: true }` or `{ ok: false, code }` (`flash_rules.advisory`, from the records, never file times: a game of the user's own is `CHANGED` when its ROM is not the one its last recorded build made; the broker checks the ROM and the sources' digest itself) |
+| flash | What Install on Chromatic shows: `{ ok: true }` or `{ ok: false, code }` (`flash_rules.advisory`, from the records, never file times: a game of the user's own is `CHANGED` when its ROM is not the one its last recorded build made; the broker checks the ROM and the sources' digest itself). Null on an unchecked catalog row. |
 | deviceOp | Its newest page flash (`RECORD`, "Install on Chromatic" above), or null |
 | webExport, web | Whether the player is available from a direct build, an installed ROM or a web export; its ROM `{ sha256, builtAt }`, plus `buildId` for direct builds, or null |
 | thumb, cover | A data URL for the shelf (the cover, else the captured title screen, else null); whether it is the cover |
