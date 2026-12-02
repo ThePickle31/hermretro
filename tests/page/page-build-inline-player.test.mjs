@@ -56,7 +56,7 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
   scenario.games = answered({ games: [{ ...frog, webExport: false, web: null, session: { storedId: 'st-old' } }] })
   await conversation.rerender()
   check('the newest Build reply retains its active frame after a source edit', () => {
-    assert.equal(inlineFrame(), playingFrame)
+    assert.ok(inlineFrame() === playingFrame, 'editing keeps the playing iframe')
     assert.ok(!framePlay())
   })
   showConversation('st-old')

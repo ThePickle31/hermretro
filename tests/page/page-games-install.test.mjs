@@ -80,9 +80,9 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
   })
 
   await typeInto(field(), 'someone/other-game')
-  check('a review gives way when the field holds another link', () => assert.equal(review(), null))
+  check('a review gives way when the field holds another link', () => assert.ok(review() === null, 'the review card is closed'))
   await typeInto(field(), 'someone/space-game')
-  check('and stays gone when the field holds its link again: it is read again', () => assert.equal(review(), null))
+  check('and stays gone when the field holds its link again: it is read again', () => assert.ok(review() === null, 'the review card is closed'))
   await click('Read', section())
   await act(async () => { replies.at(-1).resolve(READ) })
   await settle()
@@ -96,7 +96,7 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
     assert.ok(installJob.requestId && scenario.storage.gameJobs[installJob.requestId])
     assert.equal(scenario.calls.filter(([kind, method]) => kind === 'request' && method === 'plugin.hermretro.game_install').length, 1)
     assert.ok(button('Installing…', review())?.disabled)
-    assert.equal(section().querySelector('.cs-gcard'), null, 'no second card while its review card shows it')
+    assert.ok(section().querySelector('.cs-gcard') === null, 'no second card while its review card shows it')
     assert.ok(button('Cancel', review()).disabled)
     assert.match(section().querySelector('[aria-live="polite"]').textContent, /Space Game: Installing…/)
     assert.equal(scenario.queries.filter(query => query.key === 'gameJobs').at(-1).refetchInterval, 2_000, 'read every 2 s while it runs')
@@ -104,7 +104,7 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
   await typeInto(field(), 'someone/other-game')
   await typeInto(field(), 'someone/space-game')
   check('an edit while it installs drops the review and keeps the install in sight', () => {
-    assert.equal(review(), null)
+    assert.ok(review() === null, 'the review card is closed')
     assert.match(section().textContent, /Installing…/)
   })
   await click('Read', section())
@@ -114,7 +114,7 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
     assert.ok(button('Install game', review())?.disabled)
     assert.ok(button('Install game + source', review())?.disabled)
     assert.match(review().textContent, /Installing…/)
-    assert.equal(section().querySelector('.cs-gcard'), null, 'one card for it')
+    assert.ok(section().querySelector('.cs-gcard') === null, 'one card for it')
   })
   await tell(job({ id: installJob.requestId, kind: 'install', game: 'ab'.repeat(16), title: 'Space Game', state: 'failed', step: null, error: { ok: false, code: 'SOURCE_MOVED', error: 'The game changed since it was read; read it again.' } }))
   await settle()
@@ -130,7 +130,7 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
   await tell(job({ id: ownJob.requestId, kind: 'install', game: 'ab'.repeat(16), title: 'Space Game', state: 'succeeded', step: null, result: { ok: true } }))
   await settle()
   check('its own install finished closes the review card, and it is no longer followed', () => {
-    assert.equal(review(), null)
+    assert.ok(review() === null, 'the review card is closed')
     assert.equal(scenario.storage.gameJobs[ownJob.requestId], undefined)
   })
 
@@ -159,7 +159,7 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
   check('an edited game asks first: the dialog and its three choices', () => {
     assert.equal(dialog()?.querySelector('h2').textContent, 'You edited this game')
     assert.deepEqual([...dialog().querySelectorAll('button')].map(node => node.textContent), ['Keep mine', 'Take theirs', 'Keep both'])
-    assert.equal(review(), null, 'the review card gave way to the choice')
+    assert.ok(review() === null, 'the review card gave way to the choice')
   })
   await click('Take theirs', dialog())
   await settle()
@@ -169,7 +169,7 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
     assert.equal(again.choice, 'take_theirs')
     assert.deepEqual(again.expect.source, SOURCE)
     assert.equal(again.holder, 'ddd444ddd444')
-    assert.equal(dialog(), null)
+    assert.ok(dialog() === null, 'the dialog closes')
   })
   await tell(job({ id: sent('game_install').requestId, state: 'succeeded', step: null, result: { ok: true } }))
 
@@ -189,7 +189,7 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
   await click('Skip', dialog())
   await settle()
   check('Skip installs nothing', () => {
-    assert.equal(dialog(), null)
+    assert.ok(dialog() === null, 'the dialog closes')
     assert.equal(sent('game_install').conflict, undefined)
   })
   scenario.byMethod['plugin.hermretro.game_install'] = params => ({ ok: true, job: job({ id: params.requestId, kind: 'install', game: params.identity, title: params.title }) })
@@ -233,7 +233,7 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
   check('Enter installs beside the game you have, as the title typed', () => {
     assert.deepEqual(sent('game_install').conflict, { choice: 'rename', holder: 'ddd444ddd444', title: 'Comet Drift Again' })
     assert.equal(sent('game_install').mode, 'game')
-    assert.equal(dialog(), null)
+    assert.ok(dialog() === null, 'the dialog closes')
   })
   const renamed = sent('game_install')
   await tell(job({ id: renamed.requestId, kind: 'install', game: 'ab'.repeat(16), title: 'Space Game', state: 'succeeded', step: null, result: { ok: true } }))
@@ -258,7 +258,7 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
   const overwrote = sent('game_install')
   check('confirmed, Overwrite installs with the plan it showed', () => {
     assert.deepEqual(overwrote.conflict, { choice: 'overwrite', holder: 'ddd444ddd444', revision: 'r'.repeat(64) })
-    assert.equal(dialog(), null)
+    assert.ok(dialog() === null, 'the dialog closes')
   })
   await tell(job({ id: overwrote.requestId, kind: 'install', game: 'ab'.repeat(16), title: 'Space Game', state: 'succeeded', step: null, result: { ok: true, replaced: { id: 'ddd444ddd444', deleted: ['s1', 's2'] }, warning: '1 of its chats could not be deleted.' } }))
   await settle()
@@ -328,7 +328,7 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
   await shelf.rerender()
   await settle()
   check('the dialog closes by itself once the game changed since it asked', () => {
-    assert.equal(dialog(), null)
+    assert.ok(dialog() === null, 'the dialog closes')
     assert.equal(scenario.storage.gameJobs[goBack.requestId], undefined)
   })
 
