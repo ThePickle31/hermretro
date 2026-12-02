@@ -50,10 +50,10 @@ function markDetail(mark, framePath, build) {
 }
 
 /** Done: take the marks from the frame, save the frame, and put chips and numbered notes in the composer. */
-export async function sendMarks({ bridge, game, stored, build, notes, canUseBackend }) {
+export async function sendMarks({ bridge, game, stored, build, notes, canUseBackend, sameFrame, defer }) {
   if (!canUseBackend()) return
   const taken = await bridge.takeMarks()
-  if (!canUseBackend()) return
+  if (!sameFrame()) return
 
   if (!taken) {
     host.notify({ kind: 'warning', message: 'The game did not hand over the marks in time. Mark them again, then Add to message.' })
@@ -65,8 +65,24 @@ export async function sendMarks({ bridge, game, stored, build, notes, canUseBack
     return
   }
 
-  const { path, failure } = await saveCapture(game, taken.image)
-  if (!canUseBackend()) return
+  let capture = null
+  const submit = async () => {
+    if (!sameFrame()) return
+    if (canUseBackend()) capture ??= await saveCapture(game, taken.image)
+    if (!sameFrame()) return
+    if (!canUseBackend()) {
+      defer(submit)
+      return
+    }
+
+    attachMarks({ stored, build, notes, taken, capture })
+  }
+
+  await submit()
+}
+
+function attachMarks({ stored, build, notes, taken, capture }) {
+  const { path, failure } = capture
   // The saved frame's path is unique per take; without one, the time is.
   const take = path || String(Date.now())
   const attachments = taken.marks.map(mark => ({

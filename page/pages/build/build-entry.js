@@ -7,6 +7,8 @@ import { BuildPage } from './build-page.js'
 import { StudioNeeded } from './studio-needed.js'
 
 function blockRetainedControls(event) {
+  if (event.target.closest?.('.cs-ip [data-player-local]')) return
+
   event.preventDefault()
   event.stopPropagation()
 }
@@ -31,15 +33,15 @@ export function Build({ shell }) {
     onSelect: shell.selectBuild,
     pendingGames: shell.games.data?.pending ?? [],
     playerVisit: shell.buildPlayer,
+    backendReady: !shell.retainingBuild,
     selection: shell.buildSelection,
     unavailable: shell.games.data?.unavailable,
     updating: shell.pluginUpdate?.phase === 'updating'
   }, 'build')
 
-  // The inline iframe stays interactive. Controls in the surrounding document wait for Studio.
+  // The retained game and its local controls stay interactive while Studio is unavailable.
   const block = shell.retainingBuild ? blockRetainedControls : undefined
-  return jsx('fieldset', {
-    disabled: shell.retainingBuild,
+  return jsx('div', {
     onClickCapture: block,
     onKeyDownCapture: block,
     onSubmitCapture: block,

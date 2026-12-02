@@ -249,6 +249,64 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
   check('clicking into the message box lets go of a held key, and typing there never reaches the game', () => {
     assert.deepEqual(sentKeys, ['ArrowUp:down', 'ArrowUp:up'])
   })
+
+  const healthy = scenario.status
+  const timeout = { ...healthy, isError: true, error: new Error('gateway timed out') }
+  const captureRpc = 'plugin.hermretro.capture_image'
+  const playerFrame = () => ip().querySelector('iframe')
+  const composer = () => controls.node.querySelector('textarea[aria-label="Message Hermes"]')
+  const capture = async note => {
+    const source = playerFrame().contentWindow
+    const image = 'data:image/png;base64,AAAA'
+    const marks = [{ id: 'sprite-1', n: 1, name: 'Robin', role: 'game-sprite', image }]
+    const pending = Promise.withResolvers()
+    const post = data => dom.window.dispatchEvent(new dom.window.MessageEvent('message', { source, data }))
+    source.postMessage = command => {
+      if (command.type === 'marks-take') {
+        post({ cs: 'marks-taken', id: command.id, marks, image })
+        post({ cs: 'state', annotating: false })
+      }
+    }
+    scenario.byMethod[captureRpc] = () => pending.promise
+    await act(async () => {
+      post({ cs: 'state', annotating: true })
+      post({ cs: 'marks', marks })
+    })
+    await typeInto(ip().querySelector('.cs-ip-mark-note'), note)
+    await click('Add to message', ip())
+    assert.equal(scenario.calls.at(-1).at(-1), captureRpc)
+    return pending
+  }
+
+  globalThis.getComputedStyle = dom.window.getComputedStyle.bind(dom.window)
+  const keptFrame = playerFrame()
+  const sameStudio = await capture('Keep this mark')
+  scenario.status = timeout
+  await controls.rerender()
+  await act(async () => sameStudio.resolve({ path: '/studio-a/captures/robin.png' }))
+  assert.equal(composer().value, '')
+  scenario.status = healthy
+  await controls.rerender()
+  check('submitted marks reach the same frame’s composer after a temporary status timeout', () => {
+    assert.ok(playerFrame() === keptFrame)
+    assert.equal(composer().value, '1. Keep this mark')
+    assert.ok(controls.node.querySelector('.cs-b-chips'))
+    assert.equal(scenario.calls.filter(call => call.at(-1) === captureRpc).length, 1)
+  })
+
+  const otherStudio = await capture('Do not carry this mark')
+  scenario.status = timeout
+  await controls.rerender()
+  await act(async () => otherStudio.resolve({ path: '/studio-a/captures/private.png' }))
+  scenario.connectionId = 'another-gateway'
+  scenario.status = healthy
+  await controls.rerender()
+  check('marks still waiting when the frame is replaced never reach another gateway’s draft', () => {
+    assert.ok(playerFrame() !== keptFrame)
+    assert.equal(composer().value, '1. Keep this mark')
+    assert.equal(scenario.calls.filter(call => call.at(-1) === captureRpc).length, 2)
+  })
+  delete globalThis.getComputedStyle
   await act(async () => { ip().querySelector('.cs-ip-bar button[aria-label="Close the game"]').click() })
   await controls.close()
 })

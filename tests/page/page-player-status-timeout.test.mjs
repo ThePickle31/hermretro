@@ -247,6 +247,12 @@ await runScenario(async ({ act, answered, buildScenario, check, click, complete,
   await refreshPlayer()
   assert.ok(frame() === inline)
   assert.equal(playerQuery().enabled, false)
+  const mute = inline.closest('.cs-ip').querySelector('button[aria-label="Mute"]')
+  await act(async () => mute.click())
+  check('the retained Build player accepts local controls during a timeout', () => {
+    assert.deepEqual(inlinePosts.map(message => [message.type, message.action]), [['press', 'sound']])
+  })
+  inlinePosts.length = 0
   scenario.status = answered(routedStatus)
   await render()
   await refreshPlayer()
@@ -291,10 +297,23 @@ await runScenario(async ({ act, answered, buildScenario, check, click, complete,
 
   const rediscovery = Promise.withResolvers()
   scenario.status = { ...statusFailed(routedStatus), refetch: () => rediscovery.promise }
+  shelf = [...shelf, { ...game, id: 'bbb222bbb222', session: { storedId: 'other-conversation' } }]
   await render()
-  assert.ok(frame())
+  const waitingFrame = frame()
+  assert.ok(waitingFrame)
   await click('Refresh')
   assert.ok(composer().matches(':disabled'))
+  const refresh = [...dom.window.document.querySelectorAll('button')].find(button => button.textContent === 'Refresh')
+  const beforeShortcut = scenario.calls.length
+  await act(async () => {
+    refresh.focus()
+    refresh.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: '2', ctrlKey: true, bubbles: true, cancelable: true }))
+  })
+  check('Build ignores its global shortcut while Refresh is pending', () => {
+    assert.equal(scenario.storage.buildSelected, game.id)
+    assert.ok(frame() === waitingFrame)
+    assert.equal(scenario.calls.length, beforeShortcut)
+  })
   const beforeDelete = scenario.calls.length
   await deleteGame('delete-from-build')
   await render()
