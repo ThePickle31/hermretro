@@ -1,4 +1,5 @@
-import { atom, host, useLayoutEffect, useRef, useValue } from '#sdk'
+import { atom, host, useLayoutEffect, useQueryClient, useRef, useValue } from '#sdk'
+import { fetchWhileCurrent, STATUS_QUERY } from '#app/backend.js'
 import { currentRouting, routeStillPresent, routingVisit } from '#app/routing.js'
 import { LIVE_PLAYER } from '#shared/player/live.js'
 
@@ -41,8 +42,11 @@ function playerBackend(owner, target) {
   return { route, connection, key: JSON.stringify([connection, profile]), viaProfile: route ? profile : null }
 }
 
+const sameMetadataBackend = (first, second) => first.key === second.key && first.viaProfile === second.viaProfile
+
 /** Only a mounted frame can outlive Studio's status check, within the backend that last answered it. */
 export function usePlayerContinuity({ backend, canOpenPlayer, status, page, buildPlayer }) {
+  const queryClient = useQueryClient()
   const previous = useRef(null)
   const available = useRef(false)
   const retainedBuild = useRef(null)
@@ -86,28 +90,30 @@ export function usePlayerContinuity({ backend, canOpenPlayer, status, page, buil
     retainedBuild.current = retainingBuild ? buildPlayer : null
   }, [retainingBuild, buildPlayer])
 
-  // Refresh may forget a confirmed route while it discovers the next one. Reads prompted by
-  // a deletion still belong to the backend that served the retained frame.
   const stillCurrent = () => Boolean(current && owner === routingVisit() && previous.current?.token === current.token
     && routeStillPresent(current.owner, current.route, current.revision))
   const onServingBackend = () => playerBackend(owner, currentRouting().selection).key === current.key
   const canUseBackend = () => available.current && stillCurrent() && canOpenPlayer() && onServingBackend()
-  const readRetained = async (method, params) => {
-    if (!stillCurrent()) throw new Error('The player backend changed.')
-    const data = current.route
-      ? await host.requestProfile(current.route, method, params)
-      : await host.request(method, params)
-    if (!stillCurrent()) throw new Error('The player backend changed.')
-
-    return data
+  // Query invalidation can run before React sees either a provisional selection or its confirmed status.
+  const metadataCurrent = () => {
+    if (!stillCurrent() || !sameMetadataBackend(current, previous.current)) return false
+    const chat = host.state.focusedSessionId.get() ?? null
+    const latest = queryClient.getQueryData([...STATUS_QUERY, chat, owner.profile, owner.connectionId])
+    return latest?.routeVisit !== owner.stamp || sameMetadataBackend(current, playerBackend(owner, latest.doctorTarget))
   }
+  const readMetadata = (query, read) => fetchWhileCurrent(query, metadataCurrent, () => read((method, params) => {
+    const selected = playerBackend(owner, currentRouting().selection)
+    // Reuse a refreshed descriptor for this backend. A different provisional target cannot take the read.
+    const route = sameMetadataBackend(current, selected) ? selected.route : current.route
+    return route ? host.requestProfile(route, method, params) : host.request(method, params)
+  }))
+  const canMovePlayer = () => metadataCurrent() && sameMetadataBackend(current, playerBackend(owner, currentRouting().selection))
 
   return {
     liveOwner, pageLive, frameRef, buildFrame, retainingEmulator, retainingBuild,
-    canUseBackend, actionsReady,
+    canUseBackend, actionsReady, canMovePlayer, readMetadata,
     canHandoff: Boolean(current && serving.key === current.key),
     playerTarget: current?.frameKey ?? 'null',
-    gamesProfile: current?.viaProfile ?? null,
-    readRetained: retainingEmulator || retainingBuild ? readRetained : null
+    gamesProfile: current?.viaProfile ?? null
   }
 }

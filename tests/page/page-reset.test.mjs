@@ -313,9 +313,15 @@ await runScenario(async ({
     ? { ok: true, games: [], target: route }
     : beforeDelete(route, method, params)
   scenario.byMethod[gamesRpc] = scenario.byMethod[playerRpc] = { ok: true, games: [], target: 'ambient' }
+  const showStatus = async (page, status = scenario.fns.status()) => {
+    const data = await status
+    scenario.status = answered(data)
+    await page.rerender()
+    return data
+  }
   await act(async () => { scenario.connectionId = 'local' })
   const studioPage = await mount(studioEntry)
-  assert.equal((await scenario.fns.status()).via_profile, 'hermretro')
+  assert.equal((await showStatus(studioPage)).via_profile, 'hermretro')
   const games = scenario.fns.games
   assert.equal((await games()).target, STUDIO)
   await studioPage.close()
@@ -326,9 +332,15 @@ await runScenario(async ({
     assert.equal(scenario.appProfile, 'default')
     assert.match(said(), /hermretro is reset/)
   })
-  const returnedGames = await games()
+  scenario.routes = [HOME]
+  const ambientPage = await mount(studioEntry)
+  await showStatus(ambientPage)
+  const returnedGames = await scenario.fns.games()
+  await ambientPage.close()
+  const formerGames = await games()
   check('returning to the default profile clears its remembered route to the deleted studio', () => {
     assert.equal(returnedGames.target, 'ambient')
+    assert.equal(formerGames, null)
   })
   scenario.restartAnswer = false
   await click('Reload & restart gateway', dialog()); await settle()
@@ -340,7 +352,7 @@ await runScenario(async ({
   const remoteStudio = { ...STUDIO, connectionId: 'vps' }
   scenario.routes = [HOME, remoteStudio]
   const fallbackPage = await mount(studioEntry)
-  assert.equal((await scenario.fns.status()).doctorTarget.route, remoteStudio)
+  assert.equal((await showStatus(fallbackPage)).doctorTarget.route, remoteStudio)
   const fallbackGames = scenario.fns.games
   await fallbackPage.close()
   scenario.routes = [STUDIO, HOME, remoteStudio]
@@ -355,7 +367,7 @@ await runScenario(async ({
   await open()
   await act(async () => { scenario.connectionId = 'vps' })
   const remotePage = await mount(studioEntry)
-  assert.equal((await scenario.fns.status()).doctorTarget.route, remoteStudio)
+  assert.equal((await showStatus(remotePage)).doctorTarget.route, remoteStudio)
   const remoteGames = scenario.fns.games
   await remotePage.close()
   await confirm()
@@ -393,9 +405,9 @@ await runScenario(async ({
     scenario.routes = [ordinary]
     const adoptingPage = await mount(studioEntry)
     const fetchStatus = scenario.fns.status
-    const fallbackShelf = scenario.fns.games
     const fallbackPlayer = scenario.fns.player
-    assert.equal((await fetchStatus()).doctorTarget.route, ordinary)
+    assert.equal((await showStatus(adoptingPage, fetchStatus())).doctorTarget.route, ordinary)
+    const fallbackShelf = scenario.fns.games
     await adoptingPage.close()
     studioInstalled = true
     scenario.routes = [STUDIO, HOME, ordinary]

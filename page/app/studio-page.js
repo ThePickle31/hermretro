@@ -16,7 +16,7 @@ import {
 } from '#sdk'
 import { ART_DATA } from '#shared/art/index.js'
 import {
-  callStudio, doctorQueryOptions, DOCTOR_QUERY, PlayerRouteConfirmed, readGamesShelf, STATUS_QUERY,
+  doctorQueryOptions, DOCTOR_QUERY, PlayerRouteConfirmed, readGamesShelf, STATUS_QUERY,
   studioError, studioPlayerRequest, useBackend
 } from './backend.js'
 import { lendGo } from './chat-insert.js'
@@ -319,7 +319,7 @@ function StudioContents({ ctx, backendState, setPolling }) {
   }
 
   // ── games and the player ──
-  const { liveOwner, pageLive, frameRef, buildFrame, playerTarget, gamesProfile, readRetained, retainingEmulator, retainingBuild, actionsReady, canUseBackend, canHandoff } =
+  const { liveOwner, pageLive, frameRef, buildFrame, playerTarget, gamesProfile, readMetadata, retainingEmulator, retainingBuild, actionsReady, canUseBackend, canHandoff, canMovePlayer } =
     usePlayerContinuity({ backend, canOpenPlayer, status, page, buildPlayer })
   const onEmulator = page === 'emulator'
   const [emu, setEmu] = useState(() => ({ id: pickedGame(ctx), reload: 0 }))
@@ -330,7 +330,7 @@ function StudioContents({ ctx, backendState, setPolling }) {
   const checkPicked = actionsReady && pickedLibraryGame
   const buildStatus = useQuery({
     queryKey: [ID, 'gameBuildStatus', gamesProfile, emu.id],
-    queryFn: () => readGameBuildStatus(readRetained ?? callStudio, emu.id),
+    queryFn: query => readMetadata(query, request => readGameBuildStatus(request, emu.id)),
     enabled: checkPicked,
     refetchInterval: checkPicked && onEmulator && pageLive ? 5_000 : false,
     refetchOnWindowFocus: onEmulator && pageLive,
@@ -343,7 +343,7 @@ function StudioContents({ ctx, backendState, setPolling }) {
   const usingShelf = page === 'games' || page === 'build' || (onEmulator && (legacyStatus || legacyAnswer))
   const games = useQuery({
     queryKey: [ID, 'games', gamesProfile],
-    queryFn: () => readGamesShelf(readRetained ?? callStudio),
+    queryFn: query => readMetadata(query, readGamesShelf),
     enabled: actionsReady && Boolean(usingShelf),
     refetchInterval: usingShelf ? 30_000 : false,
     refetchOnWindowFocus: usingShelf,
@@ -587,7 +587,7 @@ function StudioContents({ ctx, backendState, setPolling }) {
                 : null,
               body,
               stage,
-              pad && canHandoff && currentPage.BelowPlayer ? jsx(currentPage.BelowPlayer, { shell }, 'side') : null,
+              pad && canHandoff && selected && currentPage.BelowPlayer ? jsx(currentPage.BelowPlayer, { shell, canMovePlayer }, 'side') : null,
               retainingPage ? statusPanel : null,
               pad ? null : jsx(Footer, { ctx }, 'foot')
             ]

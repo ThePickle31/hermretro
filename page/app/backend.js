@@ -237,14 +237,15 @@ async function fetchStatusForQuery(query, sessionId, profile, connectionId) {
   return null
 }
 
-async function fetchWhileCurrent(query, current, fetch) {
+export async function fetchWhileCurrent(query, current, fetch) {
   // Read the signal only when cancelling, so a same-gateway revisit can reuse the pending request.
   if (!current()) {
     cancelQuery(query)
     return null
   }
   try {
-    return await fetch()
+    const data = await fetch()
+    return current() ? data : null
   } finally {
     if (!current()) cancelQuery(query)
   }
@@ -339,7 +340,6 @@ export function nodeState(node) {
   const required = parseInt(String(node.required ?? '22'), 10) || 22
   const major = parseInt(String(node.version ?? '').replace(/^v/i, ''), 10)
   const ok = Boolean(node.found) && Number.isFinite(major) && major >= required
-
   return { ok, required, version: node.found ? node.version : null }
 }
 

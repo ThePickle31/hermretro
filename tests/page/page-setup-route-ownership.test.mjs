@@ -237,11 +237,17 @@ await runScenario(async ({ act, scenario, render, check, answered, click, comple
     assert.deepEqual(scenario.calls, [['requestProfile', 'hermretro', statusRpc]])
   })
   scenario.requestProfileHook = oldHook
+  const priorShelf = scenario.fns.games
   const refreshedRoute = { ...a, label: 'Refreshed route' }
   scenario.routes = [refreshedRoute]
   await click('Check everything again')
   assert.ok(refreshed, 'explicit refresh starts despite the older status RPC still pending')
   assert.deepEqual((await refreshed).data.doctorTarget.route, refreshedRoute)
+  replies = []
+  await priorShelf()
+  check('a previous observer can read from the refreshed descriptor for its verified backend', () => {
+    assert.deepEqual(replies, [[gamesRpc, refreshedRoute]])
+  })
   await act(async () => held.reject(missing()))
   await expectRoute('explicit refresh chooses the new studio before the old status transport settles', refreshedRoute)
   rejoin()
