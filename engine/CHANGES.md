@@ -18,6 +18,11 @@ Every change to the engine raises its version, `version` in `package.json` (2.0.
 version first. A note in this file is not a change to the engine. 2.0.0, the first version named `hermretro-engine`,
 holds every change since ModRetro's 1.0.34.
 
+## 2.0.57
+
+- device-capture/native-client-colors.js: a color that fails to load says so in the Live view only while it is the one
+  picked last, not after a pick since has loaded or while one is loading; the next pick clears it
+
 ## 2.0.56
 
 - device-capture/linux-helper.js: a Close as a recording reaches its deadline waits for the preview it reopens, so the
