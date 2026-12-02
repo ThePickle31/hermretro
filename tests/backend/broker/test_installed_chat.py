@@ -12,10 +12,12 @@ import sys
 import threading
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
-from backend.broker.broker import HARDWARE, Broker, Denied  # noqa: E402 - the repository root goes on sys.path first
+from backend.broker import lifecycle  # noqa: E402 - the repository root goes on sys.path first
+from backend.broker.broker import HARDWARE, Denied  # noqa: E402
 from backend.broker.installed import ROM_ONLY_TOOLS  # noqa: E402
 from backend.broker.lane import canonical_hash  # noqa: E402
 from backend.hermes import host  # noqa: E402
@@ -205,10 +207,15 @@ class WithSource(Base):
         self.assertEqual(busy.exception.code, "GAME_BUSY")
 
     def test_the_test_build_is_work_retirement_waits_for(self):
-        from backend.broker.lifecycle import WORK_OPS
-
-        self.assertIn("test_build", WORK_OPS)
-        self.assertTrue(issubclass(Broker, type(self.broker)) or isinstance(self.broker, Broker))
+        self.enterContext(mock.patch.object(lifecycle, "RETIRE_RECHECK", 0.05))
+        self.broker.install_busy = lambda: False  # no page install: only the admitted work is waited for
+        self.assertTrue(self.broker.admit({"op": "test_build"}))
+        with self.assertRaises(Denied) as waiting:
+            self.broker.retire()
+        self.assertEqual(waiting.exception.code, "RETIRING")
+        self.assertFalse(self.broker.stopping.wait(0.2), "it stopped under the test build it had admitted")
+        self.broker.answered({"ok": True}, delivered=True)
+        self.assertTrue(self.broker.stopping.wait(5.0))
 
 
 class RemixOfImportedSource(Base):

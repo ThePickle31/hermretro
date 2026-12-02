@@ -39,7 +39,7 @@ class Environment(unittest.TestCase):
         self.assertNotIn("GIT_DIR", environment)
         self.assertIn("BatchMode=yes", environment["GIT_SSH_COMMAND"])
 
-    def run_refused(self, stderr, **environment):
+    def run_refused(self, stderr, url=GH + "o/r.git", **environment):
         calls = []
 
         def run(command, **kwargs):
@@ -53,7 +53,7 @@ class Environment(unittest.TestCase):
             mock.patch.object(install_git, "_github_token", return_value=environment.get("token")),
             self.assertRaises(SourceError),
         ):
-            install_git.run_git(["ls-remote", GH + "o/r.git"], cwd=Path("/"), url=GH + "o/r.git")
+            install_git.run_git(["ls-remote", url], cwd=Path("/"), url=url)
         return calls
 
     def test_a_refused_github_fetch_retries_once_with_the_token_in_the_environment_only(self):
@@ -87,6 +87,11 @@ class Environment(unittest.TestCase):
             os.environ.pop("GH_TOKEN", None)
             self.assertEqual(install_git._github_token(), "tok")
         self.assertEqual(gh.call_args.args[0][1:], ["auth", "token", "--hostname", "github.com"])
+        for url in ("https://gitlab.com/o/r.git", "https://github.com.example.org/o/r.git", "git@github.com:o/r.git"):
+            with self.subTest(url):
+                calls = self.run_refused("fatal: Authentication failed", url=url, token="tok123")
+                self.assertEqual(len(calls), 1, "refused elsewhere, it was tried again with the GitHub token")
+                self.assertNotIn("AUTHORIZATION", " ".join(calls[0][1].values()))
 
     def test_output_is_capped(self):
         with mock.patch.object(install_git, "MAX_OUTPUT_BYTES", 10), self.assertRaises(SourceError) as refused:
