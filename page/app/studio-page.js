@@ -39,7 +39,7 @@ import { useTitleScreen } from './player/title-screen.js'
 import { claimLive, releaseLive } from '#shared/player/live.js'
 import { EMULATOR_GAME, pickedGame, usePlayerContinuity } from './player/continuity.js'
 import { playableUpdate, PlayerAway, PlayerStage } from './player/stage.js'
-import { PlayerRequestsAllowed, usePlayerQuery } from './player/query.js'
+import { PlayerRequestsAllowed, StudioPlayerTarget, usePlayerQuery } from './player/query.js'
 import { PageStyle } from './style.js'
 import { Footer } from '#shared/ui/page.js'
 import { StudioNav } from './nav.js'
@@ -291,7 +291,6 @@ function StudioContents({ ctx, backendState, setPolling }) {
   const goRef = useRef(go)
   goRef.current = go
   useEffect(() => lendGo((id, selection) => goRef.current(id, selection)), [])
-  useRemovedGames()
 
   const refresh = async () => {
     routing.scannedAt = 0 // look through the profiles again
@@ -317,7 +316,7 @@ function StudioContents({ ctx, backendState, setPolling }) {
   }
 
   // ── games and the player ──
-  const { liveOwner, pageLive, frameRef, playerTarget, gamesProfile, retainingEmulator, retainingBuild } =
+  const { liveOwner, pageLive, frameRef, buildFrame, playerTarget, gamesProfile, routedConnection, retainingEmulator, retainingBuild } =
     usePlayerContinuity({ backend, gatewayKey, viaProfile, status, page, buildPlayer })
   const onEmulator = page === 'emulator'
   const [emu, setEmu] = useState(() => ({ id: pickedGame(ctx), reload: 0 }))
@@ -347,6 +346,10 @@ function StudioContents({ ctx, backendState, setPolling }) {
     refetchOnWindowFocus: usingShelf,
     staleTime: 2_000,
     retry: false
+  })
+  useRemovedGames({
+    emulator: retainingEmulator ? emu.id : null, inline: retainingBuild ? buildFrame : null,
+    refetchBuild: buildStatus.refetch, refetchShelf: games.refetch, isCurrentGateway, gamesProfile, routedConnection
   })
   const gameList = Array.isArray(games.data?.games) ? games.data.games : []
   const libraryError = games.isError ? studioError(games.error, 'list your games') : null
@@ -498,7 +501,10 @@ function StudioContents({ ctx, backendState, setPolling }) {
   const showPage = (running && !onboardScreen) || retainingPage
   const statusPanel = running ? null : jsx(NotRunning, { backend, gateway, onRefresh: refresh, refreshing, status }, 'off')
   const body = showPage
-    ? jsx(PageView, { page: currentPage, shell }, page === 'build' ? playerTarget : page)
+    ? jsx(StudioPlayerTarget.Provider, {
+        value: playerTarget,
+        children: jsx(PageView, { page: currentPage, shell }, page)
+      }, 'page')
     : statusPanel ?? jsx(Onboarding, {
         ctx, doctor, install, onDevice: setUpDevice, onFinish: finishOnboarding, screen: onboardScreen, status, steps, update
       }, 'onboarding')

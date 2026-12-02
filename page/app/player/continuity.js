@@ -33,9 +33,10 @@ export function usePlayerContinuity({ backend, gatewayKey, viaProfile, status, p
   const buildFrame = useValue(buildPlayer?.mountedGame ?? noBuildFrame)
 
   return {
-    liveOwner, pageLive, frameRef,
+    liveOwner, pageLive, frameRef, buildFrame,
     playerTarget: JSON.stringify(current),
     gamesProfile: current?.viaProfile ?? null,
+    routedConnection: current?.routedConnection ?? null,
     retainingEmulator: !running && Boolean(current && pageLive && frameRef.current),
     retainingBuild: !running && Boolean(current && page === 'build' && buildFrame)
   }

@@ -7,6 +7,7 @@ let nextRequest = 0
 
 // Surfaces inside Studio can keep their loaded query while the status request recovers.
 export const PlayerRequestsAllowed = createContext(true)
+export const StudioPlayerTarget = createContext(null)
 
 function unavailable(game, playing) {
   const retained = playing?.buildId && game?.rom
@@ -20,7 +21,7 @@ export function usePlayerQuery({ scope, id, reload, enabled, game, queryFn, foll
   const [last, setLast] = useState(() => ({ target, id, reload, enabled, empty: unavailable(game, null), key: ++nextRequest }))
   const playing = loaded?.key === last.key ? loaded : null
   const empty = unavailable(game, playing)
-  const build = followBuild ? playableUpdate(game, playing) : null
+  const build = followBuild && canRequest ? playableUpdate(game, playing) : null
   const reopen = last.target !== target || last.id !== id || last.reload !== reload || last.enabled !== enabled || last.empty !== empty
     || (build && build !== last.build)
   const request = reopen ? { target, id, reload, enabled, empty, build, key: ++nextRequest } : last

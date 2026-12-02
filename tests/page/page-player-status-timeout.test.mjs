@@ -2,10 +2,11 @@ import assert from 'node:assert/strict'
 
 import { runScenario } from './harness.mjs'
 
-await runScenario(async ({ act, answered, buildScenario, check, click, complete, doctor, dom, mount, notLoaded, render, scenario, shows, tab }) => {
+await runScenario(async ({ act, answered, buildScenario, check, click, complete, doctor, dom, emit, mount, notLoaded, render, scenario, shows, tab, typeInto }) => {
   const game = { id: 'aaa111aaa111', title: 'Comet Drift', source: true, webExport: true, imageVersion: null, web: { sha256: 'first' } }
   const statusRpc = 'plugin.hermretro.status'
   const playerRpc = 'plugin.hermretro.player'
+  const buildRpc = 'plugin.hermretro.game_build_status'
   const timeout = new Error('gateway timed out')
   const statusFailed = data => ({ ...answered(data), isError: true, error: timeout })
   const playerUrl = 'http://127.0.0.1:4567/comet/index.html'
@@ -23,6 +24,11 @@ await runScenario(async ({ act, answered, buildScenario, check, click, complete,
   }
   const send = (node, data) => act(async () => {
     dom.window.dispatchEvent(new dom.window.MessageEvent('message', { source: node.contentWindow, data }))
+  })
+  const deleteGame = id => act(async () => {
+    emit({ type: 'plugin.hermretro.job', payload: {
+      id, game: game.id, kind: 'delete', state: 'succeeded', result: { part: 'everything' }
+    } })
   })
 
   // The SDK stub does not fetch automatically. Ask once for each enabled, uncached query key, as the
@@ -164,11 +170,17 @@ await runScenario(async ({ act, answered, buildScenario, check, click, complete,
   await act(async () => workspace.close())
   await side.close()
 
+  scenario.byMethod[buildRpc] = { ok: false, code: 'NO_GAME', summary: true }
+  scenario.gameBuildStatus.refetch = async () => {
+    scenario.gameBuildStatus = answered(await scenario.fns.gameBuildStatus())
+    return scenario.gameBuildStatus
+  }
   await pollStatus(timeout)
-  scenario.gameBuildStatus = answered({ ok: false, code: 'NO_GAME', summary: true })
+  await deleteGame('delete-from-emulator')
   await render()
   await refreshPlayer()
   check('confirmed removal drops the retained frame and clears the pick even during the timeout', () => {
+    assert.deepEqual(scenario.paramsByMethod[buildRpc], { id: game.id, summary: true })
     assert.equal(frame(), null)
     assert.equal(scenario.storage.emulatorGame, null)
     assert.equal(playerCalls(), 6)
@@ -187,7 +199,12 @@ await runScenario(async ({ act, answered, buildScenario, check, click, complete,
   const routedStatus = await scenario.fns.status()
   assert.equal(routedStatus.via_profile, 'hermretro')
   scenario.status = answered(routedStatus)
-  scenario.games = key => key[2] === 'hermretro' ? answered({ ok: true, games: [game] }) : undefined
+  let shelf = [game]
+  scenario.byMethod['plugin.hermretro.games'] = () => ({ ok: true, games: [] })
+  scenario.games = key => key[2] === 'hermretro' ? {
+    ...answered({ ok: true, games: shelf }),
+    refetch: async () => { shelf = (await scenario.fns.games()).games }
+  } : undefined
   scenario.byMethod['plugin.hermretro.presentations'] = { ok: true, now: 1, presentations: [] }
   await render()
   await tab('Build')
@@ -221,5 +238,46 @@ await runScenario(async ({ act, answered, buildScenario, check, click, complete,
     assert.deepEqual(inlinePosts, [])
     assert.equal(playerCalls(), openedBeforeTimeout)
   })
+
+  scenario.status = statusFailed(routedStatus)
+  await render()
+  shelf = [{ ...game, web: { sha256: 'third' } }]
+  scenario.byMethod[playerRpc] = () => ({ url: playerUrl, romSha256: 'third' })
+  await render()
+  await refreshPlayer()
+  check('a newer shelf build waits while a status timeout blocks inline player opens', () => {
+    assert.ok(frame() === inline)
+    assert.deepEqual(playerQuery().queryKey, inlineKey)
+    assert.equal(playerCalls(), openedBeforeTimeout)
+  })
+
+  scenario.status = answered(routedStatus)
+  await render()
+  await refreshPlayer()
+  const followed = frame()
+  assert.ok(followed && followed !== inline)
+
+  const composer = () => dom.window.document.querySelector('.cs-b-comp textarea')
+  const draft = composer()
+  await typeInto(draft, 'Keep this draft')
+  scenario.appProfile = 'third-profile'
+  await render()
+  await refreshPlayer()
+  check('a target switch replaces the inline frame and keeps the Build draft', () => {
+    assert.ok(frame() && frame() !== followed)
+    assert.ok(composer() === draft)
+    assert.equal(composer().value, 'Keep this draft')
+  })
+
+  scenario.status = statusFailed(routedStatus)
+  await render()
+  assert.ok(frame())
+  await deleteGame('delete-from-build')
+  await render()
+  check('Build revalidates the shelf on deletion during a status timeout', () => {
+    assert.deepEqual(shelf, [])
+    assert.equal(frame(), null)
+  })
+
   delete globalThis.getComputedStyle
 })
