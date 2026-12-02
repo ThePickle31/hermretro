@@ -359,7 +359,8 @@ its build record (the slot's `lastBuild`, only while its `sha256` is the restore
 `source_digest`). Save states are carried with the user's files (the Desktop player serves none yet). An edited game
 asks first (`expect: {baseline, previous}`): Keep mine changes nothing, Take theirs drops the edits, Keep both makes
 the edited copy a remix and restores the slot. The newer version is deleted: going back runs one way, and Update
-fetches it again.
+fetches it again. The Go back RPC resolves the library path under its shared lock at admission and job startup.
+A replacement holding the lock answers `GAME_BUSY`. The job can only restore the game identity it was admitted for.
 
 ### The reservation
 
