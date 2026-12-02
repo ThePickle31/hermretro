@@ -1,4 +1,5 @@
-import { atom, useLayoutEffect, useRef, useValue } from '#sdk'
+import { atom, host, useLayoutEffect, useRef, useValue } from '#sdk'
+import { routing } from '#app/routing.js'
 import { LIVE_PLAYER } from '#shared/player/live.js'
 
 const noBuildFrame = atom(null)
@@ -15,29 +16,62 @@ export function pickedGame(ctx) {
   }
 }
 
+function matchesRoute(backend) {
+  return backend.route
+    ? Boolean(routing.route) && routing.profile === backend.viaProfile
+      && (routing.route.connectionId ?? null) === backend.connection
+    : !routing.route
+}
+
 /** Only a mounted frame can outlive Studio's status check, within the backend that last answered it. */
-export function usePlayerContinuity({ backend, gatewayKey, viaProfile, status, page, buildPlayer }) {
+export function usePlayerContinuity({ backend, gatewayKey, isCurrentGateway, viaProfile, status, page, buildPlayer }) {
   const previous = useRef(null)
+  const available = useRef(false)
   const running = backend === 'ok'
   const transient = backend === 'failed' || backend === 'checking'
   const target = status.data?.doctorTarget
+  const route = target?.route ?? null
+  const connection = route ? target.connectionId ?? null : null
+  const key = JSON.stringify([gatewayKey, viaProfile, connection])
+  const last = previous.current
   const current = running
-    ? { gatewayKey, viaProfile, routedConnection: target?.route ? target.connectionId ?? null : null }
-    : transient && previous.current?.gatewayKey === gatewayKey ? previous.current : null
+    ? { gatewayKey, viaProfile, key, route, connection, visit: last?.key === key ? last.visit : {} }
+    : transient && last?.gatewayKey === gatewayKey && (!routing.route || matchesRoute(last)) ? last : null
 
-  useLayoutEffect(() => { previous.current = current }, [current])
+  useLayoutEffect(() => {
+    previous.current = current
+    available.current = running
+    return () => { available.current = false }
+  }, [current, running])
 
   const liveOwner = useValue(LIVE_PLAYER)
   const pageLive = liveOwner === 'page'
   const frameRef = useRef(null)
   const buildFrame = useValue(buildPlayer?.mountedGame ?? noBuildFrame)
+  const retainingEmulator = !running && Boolean(current && pageLive && frameRef.current)
+  const retainingBuild = !running && Boolean(current && page === 'build' && buildFrame)
+
+  // Refresh may forget a confirmed route while it discovers the next one. Reads prompted by
+  // a deletion still belong to the backend that served the retained frame.
+  const stillCurrent = () => Boolean(current && isCurrentGateway() && previous.current?.visit === current.visit)
+  const canUseBackend = () => available.current && stillCurrent() && matchesRoute(current)
+  const readRetained = async (method, params) => {
+
+    if (!stillCurrent()) throw new Error('The player backend changed.')
+    const data = current.route
+      ? await host.requestProfile(current.route, method, params)
+      : await host.request(method, params)
+    if (!stillCurrent()) throw new Error('The player backend changed.')
+
+    return data
+  }
 
   return {
-    liveOwner, pageLive, frameRef, buildFrame,
-    playerTarget: JSON.stringify(current),
+    liveOwner, pageLive, frameRef, buildFrame, retainingEmulator, retainingBuild,
+    canUseBackend,
+    canHandoff: Boolean(current && matchesRoute(current)),
+    playerTarget: current?.key ?? 'null',
     gamesProfile: current?.viaProfile ?? null,
-    routedConnection: current?.routedConnection ?? null,
-    retainingEmulator: !running && Boolean(current && pageLive && frameRef.current),
-    retainingBuild: !running && Boolean(current && page === 'build' && buildFrame)
+    readRetained: retainingEmulator || retainingBuild ? readRetained : null
   }
 }

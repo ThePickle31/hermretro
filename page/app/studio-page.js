@@ -316,8 +316,8 @@ function StudioContents({ ctx, backendState, setPolling }) {
   }
 
   // ── games and the player ──
-  const { liveOwner, pageLive, frameRef, buildFrame, playerTarget, gamesProfile, routedConnection, retainingEmulator, retainingBuild } =
-    usePlayerContinuity({ backend, gatewayKey, viaProfile, status, page, buildPlayer })
+  const { liveOwner, pageLive, frameRef, buildFrame, playerTarget, gamesProfile, readRetained, retainingEmulator, retainingBuild, canUseBackend, canHandoff } =
+    usePlayerContinuity({ backend, gatewayKey, isCurrentGateway, viaProfile, status, page, buildPlayer })
   const onEmulator = page === 'emulator'
   const [emu, setEmu] = useState(() => ({ id: pickedGame(ctx), reload: 0 }))
   const [emuOpened, setEmuOpened] = useState(false)
@@ -327,7 +327,7 @@ function StudioContents({ ctx, backendState, setPolling }) {
   const checkPicked = running && pickedLibraryGame
   const buildStatus = useQuery({
     queryKey: [ID, 'gameBuildStatus', gamesProfile, emu.id],
-    queryFn: () => readGameBuildStatus(callStudio, emu.id),
+    queryFn: () => readGameBuildStatus(readRetained ?? callStudio, emu.id),
     enabled: checkPicked,
     refetchInterval: checkPicked && onEmulator && pageLive ? 5_000 : false,
     refetchOnWindowFocus: onEmulator && pageLive,
@@ -340,7 +340,7 @@ function StudioContents({ ctx, backendState, setPolling }) {
   const usingShelf = page === 'games' || page === 'build' || (onEmulator && (legacyStatus || legacyAnswer))
   const games = useQuery({
     queryKey: [ID, 'games', gamesProfile],
-    queryFn: readGamesShelf,
+    queryFn: () => readGamesShelf(readRetained ?? callStudio),
     enabled: running && Boolean(usingShelf),
     refetchInterval: usingShelf ? 30_000 : false,
     refetchOnWindowFocus: usingShelf,
@@ -349,7 +349,7 @@ function StudioContents({ ctx, backendState, setPolling }) {
   })
   useRemovedGames({
     emulator: retainingEmulator ? emu.id : null, inline: retainingBuild ? buildFrame : null,
-    refetchBuild: buildStatus.refetch, refetchShelf: games.refetch, isCurrentGateway, gamesProfile, routedConnection
+    refetchBuild: buildStatus.refetch, refetchShelf: games.refetch, isCurrentGateway
   })
   const gameList = Array.isArray(games.data?.games) ? games.data.games : []
   const libraryError = games.isError ? studioError(games.error, 'list your games') : null
@@ -416,15 +416,15 @@ function StudioContents({ ctx, backendState, setPolling }) {
     : null
   const playerVisible = Boolean(showPlayerStage || frameKey) && pageLive && onEmulator
   const retainingPage = retainingBuild || (!running && playerVisible)
-  const bridge = usePlayerBridge({ ctx, frameKey, frameRef, onAnnotate: data => annotateGame(ctx, game, data), visible: playerVisible })
-  const ask = () => askAboutGame(ctx, game, bridge.snap)
+  const bridge = usePlayerBridge({ ctx, frameKey, frameRef, onAnnotate: data => annotateGame(ctx, game, data, canUseBackend), visible: playerVisible })
+  const ask = () => askAboutGame(ctx, game, bridge.snap, canUseBackend)
 
   const legacyArtwork = (legacyStatus || legacyAnswer) && shelfSettled && !unavailable ? picked : null
   const artwork = targetedImage && !legacyStatus ? (buildStatus.isError ? null : current) : legacyArtwork
   const image = useGameImage(artwork, running && onEmulator && pageLive)
   const thumbnailGame = running && onEmulator && pageLive && artwork?.id === game?.id && image && !image.thumb ? artwork?.id : null
   const playing = playerVisible && bridge.frame.ready && !bridge.frame.paused
-  const onFrameLoad = useTitleScreen({ ctx, frameKey, frameRef, gameId: thumbnailGame, playing, snap: bridge.snap })
+  const onFrameLoad = useTitleScreen({ ctx, frameKey, frameRef, gameId: thumbnailGame, playing, snap: bridge.snap, canUseBackend })
 
   const play = id => {
     setEmu(current => ({ id, reload: current.reload + 1 }))
@@ -502,7 +502,7 @@ function StudioContents({ ctx, backendState, setPolling }) {
   const statusPanel = running ? null : jsx(NotRunning, { backend, gateway, onRefresh: refresh, refreshing, status }, 'off')
   const body = showPage
     ? jsx(StudioPlayerTarget.Provider, {
-        value: playerTarget,
+        value: { key: playerTarget, canUseBackend },
         children: jsx(PageView, { page: currentPage, shell }, page)
       }, 'page')
     : statusPanel ?? jsx(Onboarding, {
@@ -583,7 +583,7 @@ function StudioContents({ ctx, backendState, setPolling }) {
                 : null,
               body,
               stage,
-              pad && currentPage.BelowPlayer ? jsx(currentPage.BelowPlayer, { shell }, 'side') : null,
+              pad && (running || canHandoff) && currentPage.BelowPlayer ? jsx(currentPage.BelowPlayer, { shell }, 'side') : null,
               retainingPage ? statusPanel : null,
               pad ? null : jsx(Footer, { ctx }, 'foot')
             ]

@@ -86,7 +86,7 @@ export function InlinePlayer({ ctx, game, stored, note, report, build, onClose, 
 
   const [reload, setReload] = useState(0)
   const [prefs, setPrefs] = usePlayerPrefs(ctx)
-  const target = useContext(StudioPlayerTarget)
+  const { key: target, canUseBackend } = useContext(StudioPlayerTarget)
   const player = usePlayerQuery({
     scope: 'build',
     id: game.id,
@@ -171,7 +171,7 @@ export function InlinePlayer({ ctx, game, stored, note, report, build, onClose, 
     setPrefs({ panel: !panelOpen })
   }
   const actions = {
-    onAsk: () => void askAboutMoment({ bridge, game, stored }),
+    onAsk: () => void askAboutMoment({ bridge, game, stored, canUseBackend }),
     onAnnotate: annotate.start,
     onShot: () => bridge.press('screenshot')
   }
@@ -179,7 +179,7 @@ export function InlinePlayer({ ctx, game, stored, note, report, build, onClose, 
     setSending(true)
 
     try {
-      await sendMarks({ bridge, build: build?.n ?? null, game, notes: annotate.notes, stored })
+      await sendMarks({ bridge, build: build?.n ?? null, game, notes: annotate.notes, stored, canUseBackend })
     } finally {
       setSending(false)
     }
@@ -193,7 +193,7 @@ export function InlinePlayer({ ctx, game, stored, note, report, build, onClose, 
           build: build?.n ?? null,
           layout: narrow ? 'tabs' : 'side',
           note,
-          onWrong: item => void reportCheck({ bridge, game, item, playtest, stored }),
+          onWrong: item => void reportCheck({ bridge, game, item, playtest, stored, canUseBackend }),
           playtest,
           ready
         })

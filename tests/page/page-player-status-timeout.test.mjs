@@ -78,6 +78,10 @@ await runScenario(async ({ act, answered, buildScenario, check, click, complete,
   }
 
   await pollStatus(timeout)
+  const captureRpc = 'plugin.hermretro.capture_image'
+  await send(original, {
+    cs: 'annotate', target: { name: 'Marker', role: 'game-sprite' }, image: 'data:image/png;base64,AAAA'
+  })
   check('a visible game keeps its iframe and query through an RPC timeout', () => {
     shows('Could not read hermretro')
     assert.ok(frame() === original)
@@ -88,6 +92,9 @@ await runScenario(async ({ act, answered, buildScenario, check, click, complete,
     assert.equal(playerQuery().enabled, false)
     assert.deepEqual(posted, [])
     assert.equal(playerCalls(), 1)
+    assert.ok(dom.window.document.querySelector('button[aria-label="Ask Hermes"]').disabled)
+    assert.ok(dom.window.document.querySelector('button[aria-label="Captures"]').disabled)
+    assert.ok(!scenario.calls.some(call => call.at(-1) === captureRpc))
   })
   await pollStatus(null)
   check('recovery keeps the game running without another player request', () => {
@@ -127,6 +134,13 @@ await runScenario(async ({ act, answered, buildScenario, check, click, complete,
   assert.ok(reloaded && reloaded !== original, 'recovery opens the explicitly requested replacement')
   assert.equal(playerCalls(), 2)
 
+  const delayedCapture = Promise.withResolvers()
+  scenario.byMethod[captureRpc] = () => delayedCapture.promise
+  await send(reloaded, {
+    cs: 'annotate', target: { name: 'Marker', role: 'game-sprite' }, image: 'data:image/png;base64,AAAA'
+  })
+  assert.equal(scenario.calls.at(-1).at(-1), captureRpc)
+
   scenario.connectionId = 'gateway-b'
   scenario.status = statusFailed()
   await render()
@@ -138,6 +152,12 @@ await runScenario(async ({ act, answered, buildScenario, check, click, complete,
   await pollStatus(null)
   const onNewGateway = frame()
   assert.ok(onNewGateway && onNewGateway !== reloaded)
+  await act(async () => delayedCapture.resolve({ path: '/gateway-a/marked-frame.png' }))
+  check('a delayed capture from the old gateway cannot open a draft on the new one', () => {
+    assert.equal(scenario.storage.page, 'emulator')
+    assert.ok(frame() === onNewGateway)
+    assert.deepEqual(scenario.clipboard, [])
+  })
 
   scenario.appProfile = 'another-profile'
   scenario.status = answered({ ...complete, doctorTarget: { route: null, connectionId: 'gateway-b', profile: 'another-profile' } })
@@ -269,14 +289,56 @@ await runScenario(async ({ act, answered, buildScenario, check, click, complete,
     assert.equal(composer().value, 'Keep this draft')
   })
 
-  scenario.status = statusFailed(routedStatus)
+  const rediscovery = Promise.withResolvers()
+  scenario.status = { ...statusFailed(routedStatus), refetch: () => rediscovery.promise }
   await render()
   assert.ok(frame())
+  await click('Refresh')
+  assert.ok(composer().matches(':disabled'))
+  const beforeDelete = scenario.calls.length
   await deleteGame('delete-from-build')
   await render()
-  check('Build revalidates the shelf on deletion during a status timeout', () => {
+  check('Build revalidates a deletion on its retained route while Refresh is still pending', () => {
+    assert.deepEqual(scenario.calls.slice(beforeDelete).filter(call => call.at(-1) === 'plugin.hermretro.games'),
+      [['requestProfile', 'hermretro', 'plugin.hermretro.games']])
     assert.deepEqual(shelf, [])
     assert.equal(frame(), null)
+  })
+  rediscovery.resolve({ ...statusFailed(routedStatus), isSuccess: false })
+
+  shelf = [game]
+  scenario.byMethod[playerRpc] = () => ({ url: playerUrl, romSha256: 'first' })
+  const healthy = await scenario.fns.status()
+  scenario.status = answered(healthy)
+  await render()
+  await refreshPlayer()
+  const beforeSwitch = frame()
+  assert.ok(beforeSwitch)
+
+  const otherRoute = { profile: 'hermretro', connectionId: 'replacement' }
+  scenario.routes = [otherRoute]
+  let replacementRequests = 0
+  scenario.requestProfileHook = (route, method) => {
+    assert.equal(route, otherRoute)
+    assert.equal(method, statusRpc)
+    if (++replacementRequests === 1) return complete
+    throw timeout
+  }
+  scenario.status = {
+    ...statusFailed(healthy),
+    refetch: async () => {
+      await assert.rejects(scenario.fns.status(), error => error === timeout)
+      return scenario.status
+    }
+  }
+  await render()
+  assert.ok(frame() === beforeSwitch)
+  await click('Refresh')
+  await render()
+  check('a timeout after discovering a different route retires the old frame and its controls', () => {
+    assert.equal(replacementRequests, 2)
+    assert.equal(frame(), null)
+    assert.equal(composer(), null)
   })
 
   delete globalThis.getComputedStyle

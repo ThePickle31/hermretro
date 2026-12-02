@@ -7,7 +7,7 @@ let nextRequest = 0
 
 // Surfaces inside Studio can keep their loaded query while the status request recovers.
 export const PlayerRequestsAllowed = createContext(true)
-export const StudioPlayerTarget = createContext(null)
+export const StudioPlayerTarget = createContext({ key: null, canUseBackend: () => true })
 
 function unavailable(game, playing) {
   const retained = playing?.buildId && game?.rom

@@ -57,7 +57,7 @@ const HOSTS = {
       draw: async () => {
         const player = { game, query: playerQuery, focused: false, capturesOpen: false, rebuilt: false, ask() {}, fullScreen() {}, later() {}, reload() {}, refresh() {}, toggleCaptures() {} }
 
-        return render(jsx(ownPage(pageOf('emulator')), { shell: { ctx, go() {}, hardwareOn: true, player } }))
+        return render(jsx(ownPage(pageOf('emulator')), { shell: pageShell({ ctx, hardwareOn: true, player }) }))
       }
     },
     {

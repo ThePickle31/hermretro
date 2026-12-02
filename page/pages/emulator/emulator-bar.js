@@ -51,7 +51,7 @@ function Captures({ game, open }) {
 /** The rebuilt banner and the bar above the player: only the player's controls. Below a narrow width
  *  the bar's buttons drop their labels (`.cs-lbl`) and keep their icons and tooltips. Drawn by the Emulator
  *  page and by the emulator tab beside the chat. */
-export function EmulatorBar({ ctx, game, player, focused, hardwareOn, rebuilt, capturesOpen, onAsk, onToggleCaptures, onFull, onReload, onLater }) {
+export function EmulatorBar({ ctx, game, player, focused, hardwareOn, rebuilt, capturesOpen, onAsk, onToggleCaptures, onFull, onReload, onLater, backendReady = true }) {
   const onDemo = game?.id === DEMO_ID
 
   return [
@@ -82,15 +82,15 @@ export function EmulatorBar({ ctx, game, player, focused, hardwareOn, rebuilt, c
             label: 'Lit while the player has keyboard focus. Keys typed on this page also reach the game.',
             children: jsxs('span', { className: focused ? 'cs-rp-focus on' : 'cs-rp-focus', children: [jsx('i', {}), jsx('span', { className: 'cs-lbl', children: 'Keyboard' })] })
           }),
-          game && !onDemo ? jsx(Slot, { name: 'emulator.barActions', props: { ctx, game, hardwareOn } }) : null,
-          chatless(game) ? null : jsx(AsyncButton, { disabled: !player?.data?.url, icon: 'comment-discussion', run: onAsk, title: "Puts this frame and a note into the game's chat, not sent", variant: 'ghost', children: 'Ask Hermes' }),
+          backendReady && game && !onDemo ? jsx(Slot, { name: 'emulator.barActions', props: { ctx, game, hardwareOn } }) : null,
+          chatless(game) ? null : jsx(AsyncButton, { disabled: !backendReady || !player?.data?.url, icon: 'comment-discussion', run: onAsk, title: "Puts this frame and a note into the game's chat, not sent", variant: 'ghost', children: 'Ask Hermes' }),
           jsx(Tip, {
             label: 'Screenshots and videos of this game',
             children: jsx('span', {
               style: { display: 'inline-flex' },
               children: jsxs(Button, {
                 'aria-label': 'Captures',
-                disabled: !game,
+                disabled: !backendReady || !game,
                 onClick: onToggleCaptures,
                 size: 'sm',
                 variant: capturesOpen ? 'secondary' : 'ghost',
@@ -109,6 +109,6 @@ export function EmulatorBar({ ctx, game, player, focused, hardwareOn, rebuilt, c
       },
       'bar'
     ),
-    jsx(Captures, { game, open: capturesOpen }, 'caps')
+    jsx(Captures, { game, open: backendReady && capturesOpen }, 'caps')
   ]
 }

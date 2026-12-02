@@ -6,6 +6,11 @@ import { studioTarget } from '#app/routing.js'
 import { BuildPage } from './build-page.js'
 import { StudioNeeded } from './studio-needed.js'
 
+function blockRetainedControls(event) {
+  event.preventDefault()
+  event.stopPropagation()
+}
+
 export function Build({ shell }) {
   // A game without its source has no chat, so no place on Build: a selection or a go('build', id) of it, or one
   // remembered, falls back to New game as for a game that is gone.
@@ -15,10 +20,10 @@ export function Build({ shell }) {
   if (!shell.retainingBuild && !studioTarget()) {
     return jsx(StudioNeeded, { status: shell.status }, 'studio-needed')
   }
-  return jsx(BuildPage, {
+  const build = jsx(BuildPage, {
     ctx: shell.ctx,
     games,
-    loaded: Boolean(shell.games.data) && !shell.games.isError,
+    loaded: Boolean(shell.games.data) && !shell.games.isError && !shell.retainingBuild,
     libraryError: shell.libraryError,
     localPending: shell.buildPending,
     changePending: shell.changeBuildPending,
@@ -30,4 +35,15 @@ export function Build({ shell }) {
     unavailable: shell.games.data?.unavailable,
     updating: shell.pluginUpdate?.phase === 'updating'
   }, 'build')
+
+  // The inline iframe stays interactive. Controls in the surrounding document wait for Studio.
+  const block = shell.retainingBuild ? blockRetainedControls : undefined
+  return jsx('fieldset', {
+    disabled: shell.retainingBuild,
+    onClickCapture: block,
+    onKeyDownCapture: block,
+    onSubmitCapture: block,
+    style: { display: 'contents' },
+    children: build
+  })
 }
