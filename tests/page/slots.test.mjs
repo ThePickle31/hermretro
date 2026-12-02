@@ -78,7 +78,7 @@ const HOSTS = {
       where: 'Games shelf',
       draw: async () => {
         const games = { data: { games: [game], device: { hardwareEnabled: true } }, isFetching: false }
-        const shown = await render(jsx(ownPage(pageOf('games')), { shell: { ctx, games, gameList: [game], hardwareOn: true, go() {}, openPrompt() {}, play() {}, setUpDevice() {} } }))
+        const shown = await render(jsx(ownPage(pageOf('games')), { shell: { ctx, games, gameList: [game], hardwareOn: true, go() {}, play() {}, setUpDevice() {} } }))
         const caret = shown.node.querySelector('.cs-split .caret')
 
         assert.ok(caret, 'the card has its arrow menu')
@@ -230,6 +230,7 @@ test('every rendered slot has a host recipe here, and a place for its conditiona
   }
 
   assert.deepEqual(problems, [])
+  assert.deepEqual([...rendered.keys()].sort(), Object.keys(HOSTS).sort(), 'FIX: HOSTS in tests/page/slots.test.mjs has one recipe per slot the page sources render')
 })
 
 test('each host passes a contribution exactly the props its slot documents', async () => {
@@ -279,9 +280,9 @@ test('Games draws from pageShell(), the fixture a host recipe uses', async () =>
   await shown.close()
 })
 
-// The real shell (page/app/studio-page.js) with a probe in Games' place: pageShell() has exactly its fields, each
-// with the same kind of value, so a page that starts reading any shell field (shell.viaProfile) finds it there.
-test("pageShell() matches the shell a page really gets", async () => {
+// The real shell (page/app/studio-page.js) with a probe in Games' place: every shell field a page reads
+// (shell.viaProfile) is one the real shell has, and pageShell() has exactly its fields, each with the same kind of value.
+test('pages read only shell fields the real shell provides, and pageShell() matches it', async () => {
   const { StudioPage } = await import('../../page/app/studio-page.js')
   const probe = pageOf('games')
   const original = probe.Page
@@ -312,7 +313,8 @@ test("pageShell() matches the shell a page really gets", async () => {
     assert.deepEqual(differ.map(key => `${key}: real ${shapeOf(shell[key])}, fixture ${shapeOf(fixture[key])}`), [], 'FIX: give the field its real shape in pageShell()')
     const reads = pageSources().filter(([file]) => file.startsWith('page/pages/')).flatMap(([file, text]) => [...text.matchAll(/\bshell\.(\w+)/g)].map(match => `${match[1]} (${file})`))
 
-    assert.deepEqual([...new Set(reads)].filter(read => !(read.split(' ')[0] in fixture)), [], 'FIX: add the shell field a page now reads to pageShell() in tests/page/shells.mjs')
+    assert.ok(reads.length, 'the pages\' shell reads were found in their sources')
+    assert.deepEqual([...new Set(reads)].filter(read => !(read.split(' ')[0] in shell)), [], 'FIX: a page reads a shell field the real shell (page/app/studio-page.js) does not provide')
     await shown.close()
   } finally {
     probe.Page = original

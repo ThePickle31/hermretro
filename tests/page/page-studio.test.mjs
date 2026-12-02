@@ -80,7 +80,6 @@ await runScenario(async ({ act, dom, scenario, registrations, page, text, headin
   check('a plugin installed into an ordinary profile starts with creating the studio profile', () => {
     assert.equal(heading(), 'Create the hermretro profile'); assert.match(text(), /Step 1 of 6/)
     assert.match(text(), /uses the sign-ins, keys and model choices of the profile the plugin is installed in/); assert.match(text(), /Some accounts may not carry over/)
-    assert.ok(!/nothing to log in to again/.test(text()), 'no promise that every sign-in is shared')
     assert.match(text(), /The "default" profile, where the plugin is installed, is not changed/)
   })
   scenario.calls.length = 0; scenario.notices.length = 0

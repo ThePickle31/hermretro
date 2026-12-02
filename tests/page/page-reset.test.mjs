@@ -321,10 +321,11 @@ await runScenario(async ({
   await studioPage.close()
   await act(async () => { scenario.appProfile = 'hermretro' })
   const before = scenario.calls.filter(call => call[0] === 'restartGateway').length
+  const mark = scenario.calls.length
   await open(); await confirm()
-  check('after deleting the studio profile the app was on, the app is on its default profile', () => {
-    assert.equal(scenario.appProfile, 'default')
-    assert.match(said(), /hermretro is reset/)
+  check('the studio profile the app was on is deleted through Hermes, and the reset finishes', () => {
+    assert.deepEqual(scenario.calls.slice(mark).filter(call => call[0] === 'deleteProfile').map(call => call[1]), ['hermretro'])
+    assert.match(said(), /hermretro is reset/); assert.doesNotMatch(said(), /Stopped at/)
   })
   const returnedGames = await games()
   check('returning to the default profile clears its remembered route to the deleted studio', () => {
@@ -551,7 +552,7 @@ await runScenario(async ({
   const whole = scenario.requestProfileHook
   scenario.requestProfileHook = (route, method, params) => {
     if (method === 'plugin.hermretro.reset' && params.part === 'logs') {
-      log.push('logs'); return { ok: false, code: 'PARTLY_REMOVED', error: '1 of its files or folders could not be deleted', removed_bytes: 2e6 }
+      log.push('logs'); return { ok: false, code: 'PARTLY_REMOVED', error: '1 of its files or folders could not be deleted', removed_bytes: 2e6, partly: true }
     }
     return whole(route, method, params)
   }
@@ -560,7 +561,7 @@ await runScenario(async ({
     assert.deepEqual(log, ['stop', 'history', 'logs'])
     assert.match(said(), /Stopped atLogs & captures: 1 of its files/)
     assert.match(said(), /Deleted3\.0 MB/)
-    assert.match(said(), /KeptGames, Studio chats, Studio profile, Plugin settings, Toolchain & engine/)
+    assert.match(said(), /KeptGames, Studio chats, Studio profile, Plugin settings, Toolchain & engineVersion/)
   })
   scenario.requestProfileHook = whole
   await click('Close', dialog())

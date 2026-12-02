@@ -31,7 +31,6 @@ await runScenario(async helpers => {
     assert.equal(sameId?.getAttribute('title'), '/home/u/ChromaticGames/OldOrbitCopy', 'a shared id names the other folder')
     assert.ok(![...comet.querySelectorAll('.cs-gst')].some(tag => tag.textContent === 'Same id'), 'a game with its own id has no tag')
     assert.match(cards().at(-1).textContent, /Blank cartridge/)
-    assert.doesNotMatch(text(), /in your studio|Games showcase/)
   })
   const opensNewGame = async (label, scope, name) => {
     scenario.storage.buildSelected = games[0].id

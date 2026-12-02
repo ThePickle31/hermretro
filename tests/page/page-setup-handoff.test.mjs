@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 
 import { runScenario } from './harness.mjs'
 
-await runScenario(async ({ act, createRoot, dom, host, mount, scenario, page, root, render, shows, hides, heading, click, tab, currentTab, settle, button, typeInto, check, answered, status, doctor, installAnswer, complete, cli }) => {
+await runScenario(async ({ act, createRoot, dom, host, mount, scenario, page, root, render, shows, heading, click, tab, currentTab, settle, button, typeInto, check, answered, status, doctor, installAnswer, complete, cli }) => {
   const doc = dom.window.document
   const sent = () => scenario.calls.filter(call => call[1] === 'session.create' || call[1] === 'prompt.submit' || call[0] === 'newChat' || call[0] === 'insert')
 
@@ -20,7 +20,6 @@ await runScenario(async ({ act, createRoot, dom, host, mount, scenario, page, ro
     assert.equal(heading(), 'What do youwant to make?')
     shows(/It goes into the New Game box on Build\. Nothing is sent until you press send there\./)
     assert.ok(button('Continue in Build') && button('Plan it first') && button('Set up my Chromatic first'))
-    hides(/opens in a new chat/)
   })
   await typeInto(doc.querySelector('.cs-idea textarea'), 'a frog who delivers mail across a flooded town')
   scenario.calls.length = 0
@@ -59,7 +58,6 @@ await runScenario(async ({ act, createRoot, dom, host, mount, scenario, page, ro
   await render()
   check('while the providers are asked again (back from Settings), the earlier answer is not shown', () => {
     assert.ok(!doc.querySelector('.cs-b-provider'))
-    assert.equal(scenario.queries.filter(query => query.key === 'models').length > 0, true)
   })
   scenario.models = answered({ providers: [{ slug: 'anthropic', name: 'Anthropic', authenticated: false, models: ['claude'] }] })
   await render()

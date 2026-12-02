@@ -14,7 +14,7 @@ await runScenario(async ({ answered, buildScenario, check, mount, page, scenario
   await settle()
   check('the page asks game_jobs when it opens', () => {
     const jobs = scenario.queries.filter(query => query.key === 'gameJobs')
-    assert.ok(jobs.length > 0, 'it reads the jobs')
+    assert.equal(jobs.at(-1)?.refetchOnMount, 'always', 'it reads the jobs again on every visit')
   })
   scenario.gameJobs = answered({ ok: true, jobs: [{ id: 'install-1', kind: 'install', game: 'ab'.repeat(16), title: 'Space Game', state: 'running', step: 'fetching' }] })
   await shelf.rerender()

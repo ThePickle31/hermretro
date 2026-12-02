@@ -23,11 +23,14 @@ await runScenario(async ({ act, dom, scenario, root, render, shows, hides, headi
     assert.ok(button('Download and install').disabled)
     shows(/download list could not be read/); assert.ok(button('Check again'))
   })
+  const read = []
+  for (const name of ['install', 'status', 'doctor']) scenario[name] = { ...scenario[name], refetch: async () => { read.push(name) } }
+  await render()
   scenario.calls.length = 0
   await click('Check again'); await settle()
   check('Check again reads the list again and installs nothing', () => {
-    assert.ok(!scenario.paramsByMethod['plugin.hermretro.install'] || scenario.paramsByMethod['plugin.hermretro.install'].action !== 'start')
-    assert.ok(!requests().includes('plugin.hermretro.studio_profile'))
+    assert.deepEqual(read.sort(), ['doctor', 'install', 'status'])
+    assert.ok(!requests().includes('plugin.hermretro.install') && !requests().includes('plugin.hermretro.studio_profile'))
   })
 
   // 2. A profile named hermretro that someone else made: named before any download.

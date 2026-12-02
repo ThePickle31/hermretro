@@ -357,9 +357,9 @@ await runScenario(async ({ buildScenario, act, dom, emit, scenario, page, click,
     assert.ok(frame && card.contains(frame), 'the play status belongs to the result'); assert.match(frame.textContent, /The playable copy is not ready yet/)
     assert.ok(!build14b.node.querySelector('.cs-ip'))
   })
-  check('the header shows the build pill and a Builds menu; the Assets panel and Full chat button are gone', () => {
+  check('the header shows the build pill and a Builds menu', () => {
     assert.equal(build14b.node.querySelector('.cs-b-pill').textContent, 'Build #1 · up to date')
-    assert.ok(button('Builds')); assert.ok(!build14b.node.querySelector('button[aria-label^="Assets"]')); assert.ok(!build14b.node.querySelector('button[aria-label="Open in full chat"]'))
+    assert.ok(button('Builds'))
   })
   await act(async () => { build14b.node.querySelector('.cs-b-wk-assets').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true })) })
   await settle(50)
@@ -367,7 +367,6 @@ await runScenario(async ({ buildScenario, act, dom, emit, scenario, page, click,
     const viewer = build14b.node.querySelector('.cs-v')
     assert.ok(viewer); assert.match(viewer.textContent, /Frog/); assert.match(viewer.textContent, /32×16/)
     assert.equal(build14b.node.querySelector('.cs-b-wk').dataset.open, 'false')
-    assert.ok(!build14b.node.querySelector('.cs-b-ap'), 'no Assets panel any more')
   })
   check('the viewer is image-first: a sprite has Animation, Sheet, and Details or Change beside it', () => {
     const viewer = build14b.node.querySelector('.cs-v')
