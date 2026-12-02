@@ -28,7 +28,7 @@ from .studio_settings import COMPACT_AT_TOKENS, DISABLED_TOOLSETS, MARKER
 DESCRIPTION = "hermretro: Game Boy Color development for the ModRetro Chromatic"
 SOUL_FILE = paths.PLUGIN_ROOT / "profile" / "SOUL.md"
 # SHA-256 of every SOUL.md this plugin has shipped, the current one last: a change to profile/SOUL.md adds its hash at
-# the end (tests/backend/setup/test_studio_profile.py fails until it does), so the one before it stays listed.
+# the end (tests/backend/setup/test_studio_soul.py fails until it does), so the one before it stays listed.
 SHIPPED_SOULS = (
     "4a5f6954d64a86470419d70d67340d0e0d551aaae10a21bfd24a8d6a241ad1c5",
     "27585f72bfd4de1c745b0ba4df21b891577fb3a7eeb3c3faf5ca84314056e385",

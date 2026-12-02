@@ -27,7 +27,7 @@
   registration updates change one key (`studio_settings._update_config`, through `api.write_profile_config_key`), never through a `config.yaml` link (it
   would write the linked profile's) and never over a change made meanwhile (read again just before the write; a
   changed config waits for the next registration). Checked by
-  `tests/backend/setup/test_studio_profile.py`, `test_disabled_toolsets.py` and
+  `tests/backend/setup/test_studio_profile.py`, `test_studio_soul.py`, `test_disabled_toolsets.py` and
   `tests/backend/hermes/test_registration.py`.
 - After a context compaction (any kind but `prune_tool_results`), the chat's next engine tool result that reached the
   engine leads with `hermretroContext`, images or not: the project, the last build and its SHA-256, the live
