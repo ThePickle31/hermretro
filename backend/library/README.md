@@ -274,7 +274,6 @@ again here: Hermes's helpers are not plugin API). The Games page reaches it thro
   updates from the link. **Overwrite** moves the game the user has to the trash as Delete does (everything, its chats too,
   `deletion.delete` with the plan's `revision` the user confirmed, under the install's id lock), then puts the new one
   in; the answer's `replaced` names that game and the chats deleted with it, and `warning` what Delete left.
-- **`check_update(root)`** reads the branch with `git ls-remote`.
 - **Locks.** Each game id has one install, update, go back or publish at a time (`install_locks.id_lock`,
   `<games>/.hermretro-installs/<id>.lock`, outside every game folder); names and folders in the games folder change
   under its `games.lock`, so no install claims a game's name while a change has it vacant. An install, update and go

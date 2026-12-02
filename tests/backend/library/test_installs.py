@@ -16,8 +16,9 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
-from backend.library import install_build, install_swap, installs, layout, ownership, release  # noqa: E402 - the repository root goes on sys.path first
+from backend.library import install_build, install_swap, install_updates, installs, layout, ownership, release  # noqa: E402 - the repository root goes on sys.path first
 from backend.library.games import Registry  # noqa: E402
+from backend.library.install_source import SourceError  # noqa: E402
 from backend.library.installs import InstallError  # noqa: E402
 from backend.system import paths  # noqa: E402
 from tests.support import (  # noqa: E402 - the repository root goes on sys.path first
@@ -313,14 +314,6 @@ class Installing(Base):
 
 
 class Updating(Base):
-    def test_check_update_reads_the_branch(self):
-        repo, link = make_game_repo(self.repos)
-        root = Path(self.install(link)["root"])
-        self.assertFalse(installs.check_update(root, allow_local=True)["available"])
-        moved = self.new_version(repo)
-        self.assertEqual(installs.check_update(root, allow_local=True)["remoteCommit"], moved)
-        self.refused("NOT_INSTALLED", lambda: installs.check_update(self.home.base))
-
     def test_an_untouched_game_updates_and_keeps_the_users_files(self):
         repo, link = make_game_repo(self.repos, source=True)
         root = Path(self.install(link)["root"])
@@ -471,14 +464,20 @@ class Updating(Base):
     def test_a_tampered_record_is_refused_at_the_git_boundary(self):
         _, link = make_game_repo(self.repos)
         root = Path(self.install(link)["root"])
+
+        def check_refused(**options):
+            with self.assertRaises(SourceError) as caught:
+                install_updates.look(root, **options)
+            self.assertEqual(caught.exception.code, "BAD_LINK")
+
         record = json.loads((root / ".hermretro" / "install.json").read_text())
         record["source"]["url"] = "https://evil.example/game.git"
         (root / ".hermretro" / "install.json").write_text(json.dumps(record))
         self.refused("BAD_LINK", lambda: self.update(root))
-        self.refused("BAD_LINK", lambda: installs.check_update(root, allow_local=True))
+        check_refused(allow_local=True)
         record["source"]["url"] = link
         (root / ".hermretro" / "install.json").write_text(json.dumps(record))
-        self.refused("BAD_LINK", lambda: installs.check_update(root))  # local sources only where allowed
+        check_refused()  # local sources only where allowed
 
     def test_two_updates_at_once_install_once(self):
         repo, link = make_game_repo(self.repos)
