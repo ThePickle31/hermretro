@@ -9,7 +9,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 from backend.setup import studio_profile as sp  # noqa: E402 - the repository root goes on sys.path first
-from tests.support import isolated_home  # noqa: E402 - the repository root goes on sys.path first
+from tests.support import fake_profile_config, isolated_home  # noqa: E402 - the repository root goes on sys.path first
 
 
 def read_profile_config(home):
@@ -41,6 +41,7 @@ class StudioFixture(unittest.TestCase):
         (self.home / "plugins" / "other" / "plugin.yaml").write_text("name: other\nkind: tool\n")
         self.commands = []
         self.notifications = []
+        self.written = fake_profile_config(self, sp.hermes_api)
         for name, effect in (
             ("prepare_profile", self.prepare_profile),
             ("notify_profile_created", self.notifications.append),

@@ -185,6 +185,15 @@ class StudioProfile(StudioFixture):
         self.assertEqual((self.target / "SOUL.md").read_text(), "edited by the user")
         self.assertEqual(self.read_config(self.target)["agent"]["max_turns"], 47)
 
+    def test_a_repair_removes_the_turn_limit_an_earlier_release_seeded(self):
+        self.created()
+        self.finish()
+        (self.target / "config.yaml").write_text('{"agent": {"max_turns": 1000, "other": 1}}')
+        self.assertTrue(self.finish()["ok"])
+        self.assertEqual(self.read_config(self.target)["agent"].get("other"), 1)
+        self.assertNotIn("max_turns", self.read_config(self.target)["agent"])
+        self.assertEqual(self.written, [("agent.max_turns", None)])
+
     def test_a_repair_keeps_the_toolsets_and_the_starting_folder_the_user_chose(self):
         self.created()
         self.finish()

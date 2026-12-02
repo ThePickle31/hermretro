@@ -2,7 +2,7 @@
 
 The studio profile is prepared in a private directory, with its initial settings and SOUL in
 place, before Hermes or the user can see it. Existing profiles keep their own turn limit and SOUL
-edits. Only Hermes config commands write the studio's config.
+edits. Only Hermes config commands and its own key writer write the studio's config.
 """
 
 from __future__ import annotations
@@ -435,6 +435,8 @@ def _configure(
     set_toolsets = studio_settings.toolsets_are_the_plugins(hermes_api.read_profile_config(target), finished)
     if set_toolsets:
         configure("config", "set", "agent.disabled_toolsets", json.dumps(list(DISABLED_TOOLSETS)))
+    check()
+    studio_settings.refresh_turn_limit(target)  # the limit earlier releases seeded
     # No Hermes default skills, only the essential hermes-agent one (Hermes always keeps it) and the
     # plugin's own. The profile is created with no_skills; this keeps `hermes update` from seeding
     # them later even when the profile was made some other way. Nothing on disk is deleted.
