@@ -17,6 +17,7 @@ from __future__ import annotations
 import json
 import re
 import subprocess
+import tempfile
 from pathlib import Path
 
 import review_findings as findings
@@ -29,9 +30,10 @@ KINDS = {  # a review: its template, its brief, findings and answers files
     "code": ("brief.md", "brief.md", "findings.md", "answers.md"),
     "security": ("security.md", "security-brief.md", "security-findings.md", "security-answers.md"),
 }
-# Lines the branch's own change renumbers as it merges dev, by path: the engine's version, which each engine change
-# raises (CI checks it is raised).
-RENUMBERED = {"engine/package.json": re.compile(r'^[+-]\s*"version": ')}
+# The engine's version: each engine change raises it to one above dev's (CI checks it is raised), so merging dev
+# into an engine branch renumbers it.
+ENGINE_PACKAGE = "engine/package.json"
+ENGINE_VERSION = re.compile(r'^  "version": "(\d+)\.(\d+)\.(\d+)",?\n', re.MULTILINE)
 # What a reviewer reads besides AGENTS.md and the rules, by the paths the change touches.
 READING = (
     (
@@ -82,7 +84,6 @@ class Review:
             raise ReviewError("not on a branch\nFIX: review from the change's worktree")
         self.slug = self.branch.replace("/", "-")
         self.folder = self.root / "notes" / "reviews" / self.slug
-        self.owned: dict[str, dict[str, tuple[str, ...]]] = {}
 
     def pass_folder(self, n: int) -> Path:
         return self.folder / str(n)
@@ -94,41 +95,50 @@ class Review:
         path = self.pass_folder(n) / name
         return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
 
-    def changed(self, revisions: str) -> list[tier.Changed]:
-        return tier.numstat(git(self.root, "diff", "--numstat", "--no-renames", "-z", revisions))
-
-    def own(self, head: str) -> dict[str, tuple[str, ...]]:
-        """The branch's own change at head, by path: the lines it adds and removes against where it last met dev,
-        without context or line numbers, so that what a merge from dev brings in, or moves, is not the branch's. A
-        file with no lines to show (a binary one, an empty one) is its header: what it is, and the contents it goes
-        between."""
-        if head not in self.owned:
-            met = git(self.root, "merge-base", BASE, head).strip()
-            patch = git(self.root, "-c", "core.quotePath=false", "diff", "-U0", "--no-renames", "--no-color", met, head)
-            files: dict[str, tuple[list[str], list[str]]] = {}  # by path: its header, and its lines if it has any
-            for line in patch.splitlines():
-                if line.startswith("diff --git "):
-                    pair = line.removeprefix("diff --git ")
-                    path = pair[2 : (len(pair) - 1) // 2]  # "a/<path> b/<path>": no renames, so both are the path
-                    header, lines = files.setdefault(path, ([], []))
-                    hunks = False
-                elif line.startswith("@@"):
-                    hunks, header[:] = True, []
-                elif not hunks:
-                    header.append(line)
-                elif not (path in RENUMBERED and RENUMBERED[path].match(line)):
-                    lines.append(line)
-            self.owned[head] = {path: tuple(lines or header) for path, (header, lines) in files.items()}
-        return self.owned[head]
+    def changed(self, *revisions: str) -> list[tier.Changed]:
+        return tier.numstat(git(self.root, "diff", "--numstat", "--no-renames", "-z", *revisions))
 
     def since(self, old: str, new: str) -> list[tier.Changed]:
-        """What the branch changed from old to new, what merges from dev brought in left out."""
-        before, after = self.own(old), self.own(new)
+        """What the branch changed from old to new. When dev was merged in between, what it brought in is left out:
+        new is compared with old as git merges that dev into it, and the engine version the merge renumbers to one
+        above dev's is not the branch's change."""
+        before, after = (git(self.root, "merge-base", BASE, head).strip() for head in (old, new))
+        if before == after:
+            return self.changed(old, new)
         return [
-            tier.Changed(path, len(set(before.get(path, ())) ^ set(after.get(path, ()))))
-            for path in sorted(before.keys() | after.keys())
-            if before.get(path, ()) != after.get(path, ())
+            file
+            for file in self.changed(self.merged(old, after), new)
+            if not (file.path == ENGINE_PACKAGE and self.renumbered(old, before, after, new))
         ]
+
+    def merged(self, head: str, onto: str) -> str:
+        """The tree git makes merging onto into head; a conflict leaves its markers in the files it is in."""
+        done = subprocess.run(
+            ["git", "merge-tree", "--write-tree", "--no-messages", head, onto],
+            cwd=self.root,
+            capture_output=True,
+            text=True,
+        )
+        if done.returncode not in (0, 1):  # 1: it conflicts
+            raise ReviewError(f"git merge-tree: {done.stderr.strip()}\nFIX: use git 2.38 or newer")
+        return done.stdout.split("\n", 1)[0]
+
+    def renumbered(self, old: str, dev_old: str, dev_new: str, new: str) -> bool:
+        """Whether the engine's package at new is the one at old with dev's changes to it merged in, its version one
+        above dev's."""
+        texts = [self.blob(revision, ENGINE_PACKAGE) for revision in (old, dev_old, dev_new, new)]
+        if None in texts:
+            return False
+        ours, base, theirs, result = texts
+        dev, raised = ENGINE_VERSION.search(theirs), ENGINE_VERSION.search(result)
+        if not dev or not raised or [int(n) for n in raised.groups()] != [*map(int, dev.groups()[:2]), int(dev[3]) + 1]:
+            return False
+        ours, base, theirs, result = (ENGINE_VERSION.sub("", text, count=1) for text in texts)
+        return merge_file(ours, base, theirs) == result
+
+    def blob(self, revision: str, path: str) -> str | None:
+        done = subprocess.run(["git", "show", f"{revision}:{path}"], cwd=self.root, capture_output=True, text=True)
+        return done.stdout if done.returncode == 0 else None
 
     def judged(self, head: str) -> tier.Judged:
         return tier.judge(self.changed(f"{BASE}...{head}"))
@@ -368,6 +378,17 @@ class Review:
         if prepared:
             return f"Tier {tier_name}. Pass {prepared[0]['pass']} is prepared: take it once its reviewers answered."
         return f"Tier {tier_name}. {len(records)} pass(es) recorded. {self.next_step(self.due(head))}"
+
+
+def merge_file(ours: str, base: str, theirs: str) -> str | None:
+    """git merge-file of three texts: the merged text, or None when it conflicts."""
+    with tempfile.TemporaryDirectory() as folder:
+        paths = []
+        for name, text in (("ours", ours), ("base", base), ("theirs", theirs)):
+            (Path(folder) / name).write_text(text, encoding="utf-8")
+            paths.append(str(Path(folder) / name))
+        done = subprocess.run(["git", "merge-file", "-p", "--quiet", *paths], capture_output=True, text=True)
+    return done.stdout if done.returncode == 0 else None
 
 
 def fill(template: str, values: dict) -> str:

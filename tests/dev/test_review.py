@@ -215,6 +215,12 @@ class Pass(unittest.TestCase):
         self.git(self.root, "push", "--quiet", "origin", "HEAD")
 
     def test_what_a_merge_of_dev_brings_in_needs_no_pass(self):
+        # Whatever the developer's own diff settings.
+        prefix = {"GIT_CONFIG_COUNT": "5", "GIT_CONFIG_KEY_4": "diff.noprefix", "GIT_CONFIG_VALUE_4": "true"}
+        with mock.patch.dict(os.environ, prefix):
+            self.merge_of_dev_brings_in()
+
+    def merge_of_dev_brings_in(self):
         self.write("AGENTS.md", "# guide\n\n\nRead the tools.\n")
         self.push("more")
         self.assertIn("No other pass is due", self.run_pass(1, "No findings.\n", ""))
@@ -239,9 +245,47 @@ class Pass(unittest.TestCase):
         self.on_dev("engine/dist/server.js", "// built at 2.0.2, from dev\n")
         self.merge_dev({"engine/package.json": version % "2.0.3", "engine/dist/server.js": "// built at 2.0.3\n"})
         self.assertTrue(self.review.status().endswith("No other pass is due."))
-        # The version raised again, with anything else in the engine's package, is a change to read.
+        # A version raised past one above dev's, with no merge, is the branch's own change.
+        self.write("engine/package.json", version % "2.0.4")
+        self.push("version")
+        self.assertTrue(self.review.status().endswith("Pass 2 is due: prepare --pass 2."))
+
+    def test_a_merge_of_dev_that_renumbers_the_engine_and_changes_its_package_needs_a_pass(self):
+        version = '{\n  "name": "engine",\n  "version": "%s",\n  "type": "module"\n}\n'
+        self.git(self.root, "checkout", "--quiet", "dev")
+        self.write("engine/package.json", version % "2.0.1")
+        self.push("engine")
+        self.git(self.root, "checkout", "--quiet", "feat/thing")
+        self.merge_dev()
+        self.write("engine/package.json", version % "2.0.2")
+        self.push("engine change")
+        self.assertIn("No other pass is due", self.run_pass(1, "No findings.\n", ""))
+        self.on_dev("engine/package.json", version % "2.0.2")
+        self.merge_dev()
         self.write("engine/package.json", version.replace("module", "commonjs") % "2.0.3")
-        self.push("package type")
+        self.push("renumbered, and a package type")
+        self.assertTrue(self.review.status().endswith("Pass 2 is due: prepare --pass 2."))
+
+    def test_a_reviewed_edit_dev_also_makes_is_not_the_branchs_again(self):
+        self.write("AGENTS.md", "# guide\n\nCheck first.\n")
+        self.push("guard")
+        self.assertIn("No other pass is due", self.run_pass(1, "No findings.\n", ""))
+        self.on_dev("AGENTS.md", "# guide\n\nCheck first.\n")  # another change landed the same edit on dev
+        self.merge_dev()
+        self.assertTrue(self.review.status().endswith("No other pass is due."))
+
+    def test_a_line_the_branch_moves_after_a_merge_of_dev_needs_a_pass(self):
+        flow = "def first():\n    start()\n\n\ndef second():\n    finish()\n"
+        self.on_dev("backend/flow.py", flow)
+        self.merge_dev()
+        self.write("backend/flow.py", flow.replace("    start()\n", "    start()\n    audit()\n"))
+        self.push("audit")
+        self.assertIn("No other pass is due", self.run_pass(1, "No findings.\n", ""))
+        self.on_dev("backend/other.py", "Y = 1\n")
+        self.merge_dev()
+        # The same line added, in the other function: it runs at another time.
+        self.write("backend/flow.py", flow.replace("    finish()\n", "    finish()\n    audit()\n"))
+        self.push("audit later")
         self.assertTrue(self.review.status().endswith("Pass 2 is due: prepare --pass 2."))
 
     def test_a_change_the_branch_makes_as_it_merges_dev_still_needs_a_pass(self):
