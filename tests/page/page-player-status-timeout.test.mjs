@@ -1,0 +1,225 @@
+import assert from 'node:assert/strict'
+
+import { runScenario } from './harness.mjs'
+
+await runScenario(async ({ act, answered, buildScenario, check, click, complete, doctor, dom, mount, notLoaded, render, scenario, shows, tab }) => {
+  const game = { id: 'aaa111aaa111', title: 'Comet Drift', source: true, webExport: true, imageVersion: null, web: { sha256: 'first' } }
+  const statusRpc = 'plugin.hermretro.status'
+  const playerRpc = 'plugin.hermretro.player'
+  const timeout = new Error('gateway timed out')
+  const statusFailed = data => ({ ...answered(data), isError: true, error: timeout })
+  const playerUrl = 'http://127.0.0.1:4567/comet/index.html'
+  const cache = new Map()
+  const playerQuery = () => scenario.queries.findLast(query => query.key === 'player')
+  const playerCalls = () => scenario.calls.filter(call => call.at(-1) === playerRpc).length
+  const frame = () => dom.window.document.querySelector('#root .cs-rp-stage iframe')
+  const refreshPlayer = async (rerender = render) => {
+    const { queryKey, enabled } = playerQuery()
+    const key = JSON.stringify(queryKey)
+    if (enabled && !cache.has(key)) {
+      cache.set(key, answered(await scenario.fns.player()))
+      await rerender()
+    }
+  }
+  const send = (node, data) => act(async () => {
+    dom.window.dispatchEvent(new dom.window.MessageEvent('message', { source: node.contentWindow, data }))
+  })
+
+  // The SDK stub does not fetch automatically. Ask once for each enabled, uncached query key, as the
+  // player observer does with an infinite stale time. Distinct opens deliberately get the same URL.
+  scenario.player = key => cache.get(JSON.stringify(key))
+  scenario.byMethod[playerRpc] = () => ({ url: playerUrl, romSha256: 'first' })
+  scenario.byMethod[statusRpc] = () => complete
+  scenario.appProfile = 'hermretro'
+  scenario.connectionId = 'gateway-a'
+  scenario.storage = { page: 'emulator', emulatorGame: game.id, setup: { hardwareSkipped: true, onboarded: true } }
+  scenario.doctor = answered(doctor([]))
+  scenario.gameBuildStatus = answered({ ok: true, game })
+  scenario.status = statusFailed()
+  await render()
+  await refreshPlayer()
+  check('a cold status failure shows recovery and opens no player', () => {
+    shows('Could not read hermretro')
+    assert.equal(frame(), null)
+    assert.equal(playerCalls(), 0)
+  })
+
+  scenario.status = answered(await scenario.fns.status())
+  await render()
+  await refreshPlayer()
+  const original = frame()
+  assert.ok(original)
+  const gameWindow = original.contentWindow
+  gameWindow.progress = 123
+  const posted = []
+  gameWindow.postMessage = message => posted.push(message)
+  const originalKey = playerQuery().queryKey
+  let statusError = null
+  scenario.byMethod[statusRpc] = () => {
+    if (statusError) throw statusError
+    return complete
+  }
+  const pollStatus = async error => {
+    statusError = error
+    try {
+      scenario.status = answered(await scenario.fns.status())
+    } catch (failure) {
+      assert.equal(failure, error)
+      scenario.status = statusFailed(scenario.status.data)
+    }
+    await render()
+    await refreshPlayer()
+  }
+
+  await pollStatus(timeout)
+  check('a visible game keeps its iframe and query through an RPC timeout', () => {
+    shows('Could not read hermretro')
+    assert.ok(frame() === original)
+    assert.equal(frame().src, playerUrl)
+    assert.equal(frame().contentWindow.progress, 123)
+    assert.equal(frame().parentElement.classList.contains('off'), false)
+    assert.deepEqual(playerQuery().queryKey, originalKey)
+    assert.equal(playerQuery().enabled, false)
+    assert.deepEqual(posted, [])
+    assert.equal(playerCalls(), 1)
+  })
+  await pollStatus(null)
+  check('recovery keeps the game running without another player request', () => {
+    assert.ok(frame() === original)
+    assert.equal(frame().contentWindow, gameWindow)
+    assert.equal(playerCalls(), 1)
+    assert.deepEqual(posted, [])
+  })
+
+  await tab('Games')
+  assert.deepEqual(posted.map(message => message.type), ['hold'])
+  scenario.focusedSessionId = 'another-chat'
+  scenario.status = { isPending: true, isFetching: true }
+  await render()
+  await pollStatus(timeout)
+  await pollStatus(null)
+  check('a hidden game stays mounted and held through a new status check and recovery', () => {
+    assert.ok(frame() === original)
+    assert.ok(frame().parentElement.classList.contains('off'))
+    assert.deepEqual(posted.map(message => message.type), ['hold'])
+    assert.equal(playerCalls(), 1)
+  })
+  await tab('Emulator')
+  assert.deepEqual(posted.map(message => message.type), ['hold', 'release'])
+
+  scenario.gameBuildStatus = answered({ ok: true, game: { ...game, web: { sha256: 'second' } } })
+  await pollStatus(timeout)
+  await click('Load the new build')
+  await refreshPlayer()
+  check('an explicit reload drops the frame and waits for the backend during the timeout', () => {
+    assert.equal(frame(), null)
+    assert.notDeepEqual(playerQuery().queryKey, originalKey)
+    assert.equal(playerCalls(), 1)
+  })
+  await pollStatus(null)
+  const reloaded = frame()
+  assert.ok(reloaded && reloaded !== original, 'recovery opens the explicitly requested replacement')
+  assert.equal(playerCalls(), 2)
+
+  scenario.connectionId = 'gateway-b'
+  scenario.status = statusFailed()
+  await render()
+  await refreshPlayer()
+  check('a genuine gateway switch drops the old frame before the new gateway answers', () => {
+    assert.equal(frame(), null)
+    assert.equal(playerCalls(), 2)
+  })
+  await pollStatus(null)
+  const onNewGateway = frame()
+  assert.ok(onNewGateway && onNewGateway !== reloaded)
+
+  scenario.appProfile = 'another-profile'
+  scenario.status = answered({ ...complete, doctorTarget: { route: null, connectionId: 'gateway-b', profile: 'another-profile' } })
+  await render()
+  await refreshPlayer()
+  check('a healthy profile switch also opens a different frame', () => {
+    assert.ok(frame() && frame() !== onNewGateway)
+    assert.equal(playerCalls(), 4)
+  })
+
+  await pollStatus(timeout)
+  const beforeHandoff = frame()
+  await click('Open beside the chat')
+  const workspace = scenario.workspaces.at(-1)
+  const side = await mount({ render: workspace.options.render })
+  await refreshPlayer(side.rerender)
+  const sideFrame = side.node.querySelector('iframe')
+  assert.ok(sideFrame && sideFrame !== beforeHandoff)
+  await pollStatus(null)
+  await side.rerender()
+  check('a handoff during a timeout leaves the side tab as the sole owner after recovery', () => {
+    assert.equal(frame(), null)
+    assert.ok(side.node.querySelector('iframe') === sideFrame)
+    assert.equal(playerCalls(), 5)
+  })
+  await click('Bring it here')
+  await render()
+  await refreshPlayer()
+  assert.ok(frame() && frame() !== beforeHandoff)
+  await act(async () => workspace.close())
+  await side.close()
+
+  await pollStatus(timeout)
+  scenario.gameBuildStatus = answered({ ok: false, code: 'NO_GAME', summary: true })
+  await render()
+  await refreshPlayer()
+  check('confirmed removal drops the retained frame and clears the pick even during the timeout', () => {
+    assert.equal(frame(), null)
+    assert.equal(scenario.storage.emulatorGame, null)
+    assert.equal(playerCalls(), 6)
+  })
+
+  await tab('Games')
+  await pollStatus(null)
+  buildScenario({ selected: game.id })
+  scenario.routes = [{ profile: 'hermretro', connectionId: 'studio' }]
+  scenario.byMethod[statusRpc] = () => { throw notLoaded.error }
+  scenario.requestProfileHook = (_route, method) => {
+    if (method === statusRpc) return complete
+    const result = scenario.byMethod[method]
+    return typeof result === 'function' ? result() : result
+  }
+  const routedStatus = await scenario.fns.status()
+  assert.equal(routedStatus.via_profile, 'hermretro')
+  scenario.status = answered(routedStatus)
+  scenario.games = key => key[2] === 'hermretro' ? answered({ ok: true, games: [game] }) : undefined
+  scenario.byMethod['plugin.hermretro.presentations'] = { ok: true, now: 1, presentations: [] }
+  await render()
+  await tab('Build')
+  const play = dom.window.document.querySelector('.cs-b-pc-go')
+  assert.ok(play)
+  await act(async () => play.click())
+  await refreshPlayer()
+  const inline = frame()
+  assert.ok(inline?.closest('.cs-ip'))
+  const inlineKey = playerQuery().queryKey
+  const openedBeforeTimeout = playerCalls()
+  const inlinePosts = []
+  inline.contentWindow.postMessage = message => inlinePosts.push(message)
+  globalThis.getComputedStyle = dom.window.getComputedStyle.bind(dom.window)
+  await send(inline, { cs: 'state', paused: true })
+  inlinePosts.length = 0
+
+  scenario.status = statusFailed(routedStatus)
+  await render()
+  await refreshPlayer()
+  assert.ok(frame() === inline)
+  assert.equal(playerQuery().enabled, false)
+  scenario.status = answered(routedStatus)
+  await render()
+  await refreshPlayer()
+  check('the same routed Build frame stays manually paused through timeout and recovery', () => {
+    assert.ok(frame() === inline)
+    assert.deepEqual(playerQuery().queryKey, inlineKey)
+    const resume = inline.closest('.cs-ip').querySelector('button[aria-label="Resume"]')
+    assert.ok(resume && !resume.disabled)
+    assert.deepEqual(inlinePosts, [])
+    assert.equal(playerCalls(), openedBeforeTimeout)
+  })
+  delete globalThis.getComputedStyle
+})

@@ -12,8 +12,7 @@ import {
   useQuery,
   useQueryClient,
   useRef,
-  useState,
-  useValue
+  useState
 } from '#sdk'
 import { ART_DATA } from '#shared/art/index.js'
 import { callStudio, doctorQueryOptions, DOCTOR_QUERY, readGamesShelf, STATUS_QUERY, studioError, useBackend } from './backend.js'
@@ -37,9 +36,10 @@ import { usePlayerBridge } from '#shared/player/bridge.js'
 import { annotateGame, askAboutGame } from './player/capture.js'
 import { buildStatusUnsupported, readGameBuildStatus } from './player/build-status.js'
 import { useTitleScreen } from './player/title-screen.js'
-import { claimLive, LIVE_PLAYER, releaseLive } from '#shared/player/live.js'
+import { claimLive, releaseLive } from '#shared/player/live.js'
+import { EMULATOR_GAME, pickedGame, usePlayerContinuity } from './player/continuity.js'
 import { playableUpdate, PlayerAway, PlayerStage } from './player/stage.js'
-import { usePlayerQuery } from './player/query.js'
+import { PlayerRequestsAllowed, usePlayerQuery } from './player/query.js'
 import { PageStyle } from './style.js'
 import { Footer } from '#shared/ui/page.js'
 import { StudioNav } from './nav.js'
@@ -54,18 +54,6 @@ import { UpdateCard } from './update/update-card.js'
 import { UpdateDialog } from './update/update-dialog.js'
 import { usePluginUpdate } from './update/use-update.js'
 
-// The game the user last picked to play on the Emulator page (a library id, or the demo's).
-const EMULATOR_GAME = 'emulatorGame'
-
-function pickedGame(ctx) {
-  try {
-    const id = ctx.storage.get(EMULATOR_GAME, null)
-    return typeof id === 'string' && id ? id : null
-  } catch {
-    return null
-  }
-}
-
 function pageVisit(page, visit, selection = null) {
   const build = page === 'build'
   return {
@@ -77,6 +65,16 @@ function pageVisit(page, visit, selection = null) {
 }
 
 export function StudioPage({ ctx }) {
+  const [polling, setPolling] = useState({ fast: true, pollDoctor: false })
+  const backendState = useBackend(polling)
+
+  return jsx(PlayerRequestsAllowed.Provider, {
+    value: backendState.backend === 'ok',
+    children: jsx(StudioContents, { ctx, backendState, setPolling })
+  })
+}
+
+function StudioContents({ ctx, backendState, setPolling }) {
   const queryClient = useQueryClient()
   const [memory, update] = useSetupMemory(ctx)
   // Build's selection and player survive a backend outage that unmounts the page.
@@ -102,8 +100,7 @@ export function StudioPage({ ctx }) {
   }
   // Step the user chose to look at; null follows the first incomplete step.
   const [pinned, setPinned] = useState(null)
-  const [polling, setPolling] = useState({ fast: true, pollDoctor: false })
-  const { backend, doctor, gateway, isCurrentGateway, status } = useBackend(polling)
+  const { backend, doctor, gateway, gatewayKey, isCurrentGateway, status } = backendState
   const refreshing = status.isFetching || doctor.isFetching
 
   const running = backend === 'ok'
@@ -320,16 +317,17 @@ export function StudioPage({ ctx }) {
   }
 
   // ── games and the player ──
+  const { liveOwner, pageLive, frameRef, playerTarget, gamesProfile, retainingEmulator, retainingBuild } =
+    usePlayerContinuity({ backend, gatewayKey, viaProfile, status, page, buildPlayer })
   const onEmulator = page === 'emulator'
-  const liveOwner = useValue(LIVE_PLAYER)
-  const pageLive = liveOwner === 'page'
   const [emu, setEmu] = useState(() => ({ id: pickedGame(ctx), reload: 0 }))
   const [emuOpened, setEmuOpened] = useState(false)
   const [dismissed, setDismissed] = useState(null)
   const [capturesOpen, setCapturesOpen] = useState(false)
-  const checkPicked = running && Boolean(emu.id && emu.id !== DEMO_ID)
+  const pickedLibraryGame = Boolean(emu.id && emu.id !== DEMO_ID)
+  const checkPicked = running && pickedLibraryGame
   const buildStatus = useQuery({
-    queryKey: [ID, 'gameBuildStatus', viaProfile, emu.id],
+    queryKey: [ID, 'gameBuildStatus', gamesProfile, emu.id],
     queryFn: () => readGameBuildStatus(callStudio, emu.id),
     enabled: checkPicked,
     refetchInterval: checkPicked && onEmulator && pageLive ? 5_000 : false,
@@ -342,7 +340,7 @@ export function StudioPage({ ctx }) {
   const legacyAnswer = (current && !targetedImage) || (buildStatus.data?.code === 'NO_GAME' && !buildStatus.data.summary)
   const usingShelf = page === 'games' || page === 'build' || (onEmulator && (legacyStatus || legacyAnswer))
   const games = useQuery({
-    queryKey: [ID, 'games', viaProfile],
+    queryKey: [ID, 'games', gamesProfile],
     queryFn: readGamesShelf,
     enabled: running && Boolean(usingShelf),
     refetchInterval: usingShelf ? 30_000 : false,
@@ -359,7 +357,8 @@ export function StudioPage({ ctx }) {
   const shelfSettled = games.data?.ok === true && !games.isFetching && !games.isError
   // A summary status checks for broker registration and game jobs itself. Older gateways need the shelf's answer.
   const missing = buildStatus.data?.code === 'NO_GAME' && !buildStatus.isFetching && !buildStatus.isError
-  const removed = checkPicked && missing && (buildStatus.data.summary === true || (shelfSettled && !picked && !unavailable))
+  const removed = pickedLibraryGame && (running || retainingEmulator) && missing
+    && (buildStatus.data.summary === true || (shelfSettled && !picked && !unavailable))
   const game = removed || emu.id === DEMO_ID || !emu.id
     ? demo
     : current ? { ...picked, ...current } : picked ?? null
@@ -400,26 +399,27 @@ export function StudioPage({ ctx }) {
     reload: emu.reload,
     game: current,
     queryFn: () => callStudio(RPC_PLAYER, { id: game.id }, 30_000),
-    enabled: running && emuOpened && Boolean(game) && pageLive
+    enabled: (running || retainingEmulator) && emuOpened && Boolean(game) && pageLive,
+    target: playerTarget
   })
-  const frameRef = useRef(null)
   const stageRef = useRef(null)
   const shelfBuild = legacyStatus && !games.isError && games.data?.ok === true ? picked : null
   const currentBuild = playableUpdate(buildStatus.isError ? shelfBuild : current, player.data)
   const rebuilt = Boolean(pageLive && currentBuild && dismissed !== currentBuild)
 
   const showPlayerStage = running && !onboardScreen && (emuOpened || onEmulator)
-  const playerVisible = showPlayerStage && pageLive && onEmulator
-  const frameKey = showPlayerStage && pageLive && game && player.data?.url && !player.isError && !player.data.error
-    ? `${game.id}:${emu.reload}:${player.data.url}`
+  const frameKey = (showPlayerStage || retainingEmulator) && pageLive && game && player.data?.url && !player.isError && !player.data.error
+    ? `${playerTarget}:${game.id}:${emu.reload}:${player.data.url}`
     : null
+  const playerVisible = Boolean(showPlayerStage || frameKey) && pageLive && onEmulator
+  const retainingPage = retainingBuild || (!running && playerVisible)
   const bridge = usePlayerBridge({ ctx, frameKey, frameRef, onAnnotate: data => annotateGame(ctx, game, data), visible: playerVisible })
   const ask = () => askAboutGame(ctx, game, bridge.snap)
 
   const legacyArtwork = (legacyStatus || legacyAnswer) && shelfSettled && !unavailable ? picked : null
   const artwork = targetedImage && !legacyStatus ? (buildStatus.isError ? null : current) : legacyArtwork
-  const image = useGameImage(artwork, onEmulator && pageLive)
-  const thumbnailGame = onEmulator && pageLive && artwork?.id === game?.id && image && !image.thumb ? artwork?.id : null
+  const image = useGameImage(artwork, running && onEmulator && pageLive)
+  const thumbnailGame = running && onEmulator && pageLive && artwork?.id === game?.id && image && !image.thumb ? artwork?.id : null
   const playing = playerVisible && bridge.frame.ready && !bridge.frame.paused
   const onFrameLoad = useTitleScreen({ ctx, frameKey, frameRef, gameId: thumbnailGame, playing, snap: bridge.snap })
 
@@ -466,6 +466,7 @@ export function StudioPage({ ctx }) {
     buildSelection,
     buildPending,
     buildPlayer,
+    retainingBuild,
     changeBuildPending,
     selectBuild,
     games,
@@ -494,30 +495,22 @@ export function StudioPage({ ctx }) {
   }
 
   // ── body ──
-  let body
-
-  if (!running) {
-    body = [jsx(NotRunning, { backend, gateway, onRefresh: refresh, refreshing, status }, 'off')]
-  } else if (onboardScreen) {
-    body = [
-      jsx(
-        Onboarding,
-        { ctx, doctor, install, onDevice: setUpDevice, onFinish: finishOnboarding, screen: onboardScreen, status, steps, update },
-        'onboarding'
-      )
-    ]
-  } else {
-    body = [jsx(PageView, { page: currentPage, shell }, currentPage.id)]
-  }
+  const showPage = (running && !onboardScreen) || retainingPage
+  const statusPanel = running ? null : jsx(NotRunning, { backend, gateway, onRefresh: refresh, refreshing, status }, 'off')
+  const body = showPage
+    ? jsx(PageView, { page: currentPage, shell }, page === 'build' ? playerTarget : page)
+    : statusPanel ?? jsx(Onboarding, {
+        ctx, doctor, install, onDevice: setUpDevice, onFinish: finishOnboarding, screen: onboardScreen, status, steps, update
+      }, 'onboarding')
 
   // The page's own padding ('flush' or 'build', each without the footer), only once it is shown.
-  const pad = running && !onboardScreen ? (currentPage.pad ?? null) : null
+  const pad = showPage ? (currentPage.pad ?? null) : null
   // After onboarding a broken game step is a banner, not the onboarding again.
   const broken = running && settled && !onboardScreen && page !== 'setup' ? steps.find(step => !step.hardware && !step.complete) : null
   // The player stays mounted (hidden and paused) while another page is shown, so the game is not reloaded.
   // Beside the chat instead: the Emulator page says so; other pages drop the hidden frame.
   const stage =
-    showPlayerStage
+    showPlayerStage || frameKey
       ? pageLive
         ? jsx(PlayerStage, { ctx, frameKey, frameRef, game, gameError, onLoad: onFrameLoad, player, stageRef, visible: playerVisible }, 'player')
         : onEmulator
@@ -582,9 +575,10 @@ export function StudioPage({ ctx }) {
                     'repair'
                   )
                 : null,
-              ...body,
+              body,
               stage,
               pad && currentPage.BelowPlayer ? jsx(currentPage.BelowPlayer, { shell }, 'side') : null,
+              retainingPage ? statusPanel : null,
               pad ? null : jsx(Footer, { ctx }, 'foot')
             ]
           },

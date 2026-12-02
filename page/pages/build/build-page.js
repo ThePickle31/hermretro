@@ -144,7 +144,7 @@ export function BuildPage({ ctx, games, selection, onSelect, pendingGames, local
   }, [stored, chat?.lastCompleteAt, chat?.busy])
 
   const { onClosePlayer, onFrame, onPlay, playerOpen, playerReady } = useInlinePlayer(
-    playerVisit.state, game, chat, !waitingForSelection && !elsewhere
+    playerVisit, game, chat, !waitingForSelection && !elsewhere
   )
   const select = key => {
     void playerVisit.choose(key === selected ? null : () => onSelect(key))

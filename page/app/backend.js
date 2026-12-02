@@ -158,7 +158,7 @@ export function useBackend({ fast, pollDoctor }) {
   const gateway = useValue(host.state.gateway)
   const connectionState = useValue(host.state.connectionId ?? noConnectionState)
   const connectionId = host.activeConnectionId?.() ?? connectionState
-  const profile = activeProfile()
+  const profile = useValue(host.state.profile ?? noConnectionState)
   const sessionId = useValue(host.state.focusedSessionId)
   const connected = gateway === 'open'
   const isCurrentGateway = () => connectionId === ambientConnection() && profile === activeProfile()
@@ -198,7 +198,9 @@ export function useBackend({ fast, pollDoctor }) {
     backend = 'ok'
   }
 
-  return { backend, connected, doctor, gateway, isCurrentGateway, status }
+  const gatewayKey = JSON.stringify([connectionId, profile])
+
+  return { backend, connected, doctor, gateway, gatewayKey, isCurrentGateway, status }
 }
 
 export function nodeState(node) {

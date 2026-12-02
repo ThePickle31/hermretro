@@ -12,7 +12,7 @@ export function Build({ shell }) {
   const games = useMemo(() => shell.gameList.filter(game => !chatless(game)), [shell.gameList])
 
   // Build chats run only in the hermretro profile: without it there is nothing to fall back to.
-  if (!studioTarget()) {
+  if (!shell.retainingBuild && !studioTarget()) {
     return jsx(StudioNeeded, { status: shell.status }, 'studio-needed')
   }
   return jsx(BuildPage, {
