@@ -5,8 +5,8 @@
  * Embeds provider logos (page/shared/art/providers/): each belongs to its company, is used only to name its
  * provider and is not covered by the MIT licence; its source is beside it in page/shared/art/providers/index.js.
  * build: esbuild 0.28.2
- * sources: sha256 fad5c0440d67ae0c6b063b9096af6e2158127c71d3d03a07dc9541ca045acba3
- * body: sha256 b0b7c3e24fe4589a611c6806111ba6dc29f3edbe3c40a2f018b2295ca6a54e70
+ * sources: sha256 26043a791df0e22c2b06778382ca33971bcd41493b0bdd912815660604ec30e8
+ * body: sha256 74ae86a12aeacce1e1f28182da35d8b59da46c36770556ce53d59e275a571040
  */
 import{atom,Button,Codicon,CopyButton,Dialog,DialogContent,DialogFooter,DialogHeader,DialogTitle,host,Input,ListRow,MessageTextContent,PALETTE_AREA,randomUuid,ROUTES_AREA,SandboxedFrame,ScrollArea,SegmentedControl,
 SIDEBAR_NAV_AREA,Tip,useQuery,useQueryClient,useTheme,useValue}from"@hermes/plugin-sdk";import{createContext,memo,useCallback,useContext,useEffect,useId,useLayoutEffect,useMemo,useRef,useState,useSyncExternalStore}from"react";
@@ -33,17 +33,16 @@ void 0;knownRoutes.clear();if(previous)cancel(previous)})}var currentRouting=()=
 return restartDiscovery(owner,null,rescan)}function restartDiscovery(owner,selection,rescan=false){const{ambientStudio,scannedAt}=owner.discovery;owner.discovery=newDiscovery(selection,rescan?0:scannedAt,
 ambientStudio);cancelStatus?.(owner);return owner.discovery}function forgetDeletedStudio(owner,route){const active=routingVisit();const connectionId=route?.connectionId??owner.connectionId??"local";const profile=routeProfile(
 route)??STUDIO_PROFILE;const matches=(selection2,ambientConnectionId)=>selection2?.route&&selection2.profile===profile&&(selection2.route.connectionId??ambientConnectionId??"local")===connectionId;for(const[
-key,selection2]of knownRoutes){if(matches(selection2))knownRoutes.delete(key)}const{selection}=active.discovery;const selectedDeletedStudio=matches(selection,active.connectionId);if((active.connectionId??
-"local")===connectionId||selectedDeletedStudio){restartDiscovery(active,selectedDeletedStudio?null:selection)}}var StudioProfileMissing=class extends Error{constructor(){super("The hermretro profile i\
-s not set up. Repair it from the Build page or Setup.");this.code="STUDIO_PROFILE_MISSING"}};function studioTarget(){const{selection,ambientStudio}=currentRouting();if(selection?.profile===STUDIO_PROFILE)
-return selection;return ambientStudio||activeProfile()===STUDIO_PROFILE?{route:null,profile:null}:null}var ROUTE_SCAN_EVERY_MS=3e4;function routeProfile(route){return typeof route==="string"?route:route?.
-targetProfile??route?.profile??null}async function profileRoutes(owner,current2){if(typeof host.profileRoutes!=="function"||typeof host.requestProfile!=="function")return[];const routes=await host.profileRoutes().
-catch(()=>[])??[];if(!current2())return[];const rank=route=>Number(routeProfile(route)===STUDIO_PROFILE)*2+Number(Boolean(owner.connectionId)&&route?.connectionId===owner.connectionId);return[...routes].
-sort((a,b)=>rank(b)-rank(a))}async function findRoute(owner,current2){const routes=await profileRoutes(owner,current2);for(const route of routes){if(!current2())break;if((route?.profile??routeProfile(
-route))===owner.profile&&(!owner.connectionId||!route?.connectionId||route.connectionId===owner.connectionId)){continue}try{const data=await host.requestProfile(route,RPC_STATUS,{});if(data&&typeof data===
-"object"&&"ok"in data){return{route,profile:routeProfile(route)}}}catch{}}return null}async function readStudioRoute(owner,current2){const routes=await profileRoutes(owner,current2);const route=routes.
-find(candidate=>routeProfile(candidate)===STUDIO_PROFILE);if(!route||!current2())return null;try{const data=await host.requestProfile(route,RPC_STATUS,{});if(data?.ok&&data.profile?.is_studio)return{data,
-route}}catch{}return null}var PlayerRouteConfirmed=createContext(true);function describeRequestError(error){const message=String(error?.message??error??"");const notLoaded=error?.code===-32601||/-32601|unknown method|method not found/i.
+key,selection2]of knownRoutes){if(matches(selection2))knownRoutes.delete(key)}const{selection}=active.discovery;const selectedDeletedStudio=matches(selection,active.connectionId);restartDiscovery(active,
+selectedDeletedStudio?null:selection)}var StudioProfileMissing=class extends Error{constructor(){super("The hermretro profile is not set up. Repair it from the Build page or Setup.");this.code="STUDIO\
+_PROFILE_MISSING"}};function studioTarget(){const{selection,ambientStudio}=currentRouting();if(selection?.profile===STUDIO_PROFILE)return selection;return ambientStudio||activeProfile()===STUDIO_PROFILE?
+{route:null,profile:null}:null}var ROUTE_SCAN_EVERY_MS=3e4;function routeProfile(route){return typeof route==="string"?route:route?.targetProfile??route?.profile??null}async function profileRoutes(owner,current2){
+if(typeof host.profileRoutes!=="function"||typeof host.requestProfile!=="function")return[];const routes=await host.profileRoutes().catch(()=>[])??[];if(!current2())return[];const rank=route=>Number(routeProfile(
+route)===STUDIO_PROFILE)*2+Number(Boolean(owner.connectionId)&&route?.connectionId===owner.connectionId);return[...routes].sort((a,b)=>rank(b)-rank(a))}async function findRoute(owner,current2){const routes=await profileRoutes(
+owner,current2);for(const route of routes){if(!current2())break;if((route?.profile??routeProfile(route))===owner.profile&&(!owner.connectionId||!route?.connectionId||route.connectionId===owner.connectionId)){
+continue}try{const data=await host.requestProfile(route,RPC_STATUS,{});if(data&&typeof data==="object"&&"ok"in data){return{route,profile:routeProfile(route)}}}catch{}}return null}async function readStudioRoute(owner,current2){
+const routes=await profileRoutes(owner,current2);const route=routes.find(candidate=>routeProfile(candidate)===STUDIO_PROFILE);if(!route||!current2())return null;try{const data=await host.requestProfile(
+route,RPC_STATUS,{});if(data?.ok&&data.profile?.is_studio)return{data,route}}catch{}return null}var PlayerRouteConfirmed=createContext(true);function describeRequestError(error){const message=String(error?.message??error??"");const notLoaded=error?.code===-32601||/-32601|unknown method|method not found/i.
 test(message);return{message,notLoaded}}var noIdentityState=atom(null);function backendTarget(route,profile){return route?{route,profile,connectionId:route.connectionId??null}:{route:null,profile:activeProfile(),
 connectionId:ambientConnection()}}async function requestBackend(method,params,timeoutMs,route=null,profile=null){const target=backendTarget(route,profile);const data=route?await host.requestProfile(route,
 method,params,timeoutMs):await host.request(method,params,timeoutMs);return{data,profile,target}}function callBackend(method,params={},timeoutMs){const owner=routingVisit();const discovery=owner.discovery;

@@ -77,7 +77,7 @@ function restartDiscovery(owner, selection, rescan = false) {
   return owner.discovery
 }
 
-/** Hermes can switch profiles while deleting the studio, before the delete call returns. */
+/** Retire discovery after the deletion, since a pending probe can cross connections. */
 export function forgetDeletedStudio(owner, route) {
   const active = routingVisit()
   const connectionId = route?.connectionId ?? owner.connectionId ?? 'local'
@@ -90,9 +90,7 @@ export function forgetDeletedStudio(owner, route) {
   }
   const { selection } = active.discovery
   const selectedDeletedStudio = matches(selection, active.connectionId)
-  if ((active.connectionId ?? 'local') === connectionId || selectedDeletedStudio) {
-    restartDiscovery(active, selectedDeletedStudio ? null : selection)
-  }
+  restartDiscovery(active, selectedDeletedStudio ? null : selection)
 }
 
 /** Thrown by anything that must run in the hermretro profile when that profile is not ready. */

@@ -298,10 +298,12 @@ await runScenario(async ({ act, dom, scenario, settingsPages, page: studioEntry,
   scenario.storage.updatePending = null
 
   const beforeDelete = scenario.requestProfileHook
-  scenario.requestProfileHook = (route, method, params) => method === 'plugin.hermretro.games'
+  const gamesRpc = 'plugin.hermretro.games'
+  const playerRpc = 'plugin.hermretro.player'
+  scenario.requestProfileHook = (route, method, params) => [gamesRpc, playerRpc].includes(method)
     ? { ok: true, games: [], target: route }
     : beforeDelete(route, method, params)
-  scenario.byMethod['plugin.hermretro.games'] = { ok: true, games: [], target: 'ambient' }
+  scenario.byMethod[gamesRpc] = scenario.byMethod[playerRpc] = { ok: true, games: [], target: 'ambient' }
   await act(async () => { scenario.connectionId = 'local' })
   const studioPage = await mount(studioEntry)
   assert.equal((await scenario.fns.status()).via_profile, 'hermretro')
@@ -358,42 +360,54 @@ await runScenario(async ({ act, dom, scenario, settingsPages, page: studioEntry,
   await act(async () => { scenario.connectionId = 'local' })
   const statusRpc = 'plugin.hermretro.status'
   const readAmbient = scenario.byMethod[statusRpc]
-  const ordinary = { ...HOME, profile: 'work', targetProfile: 'work' }
-  const studioProbe = Promise.withResolvers()
-  const probeStarted = Promise.withResolvers()
-  let studioInstalled = false
-  scenario.requestProfileHook = (route, method, params) => {
-    if (route === ordinary && method === statusRpc) {
-      return { ...readAmbient(), profile: { name: 'work', studio: { installed: studioInstalled } } }
+  for (const probeConnection of ['local', 'probe-vps']) {
+    const ordinary = { ...HOME, connectionId: probeConnection, profile: 'work', targetProfile: 'work' }
+    const studioProbe = Promise.withResolvers()
+    const probeStarted = Promise.withResolvers()
+    let studioInstalled = false
+    scenario.requestProfileHook = (route, method, params) => {
+      if (route === ordinary && method === statusRpc) {
+        return { ...readAmbient(), profile: { name: 'work', studio: { installed: studioInstalled } } }
+      }
+      if (route === STUDIO && method === statusRpc && params.sync !== false) {
+        probeStarted.resolve()
+        return studioProbe.promise
+      }
+      return gameRoute(route, method, params)
     }
-    if (route === STUDIO && method === statusRpc && params.sync !== false) {
-      probeStarted.resolve()
-      return studioProbe.promise
+    const switched = probeConnection !== scenario.connectionId
+    if (switched) {
+      await open()
+      await act(async () => { scenario.connectionId = probeConnection })
     }
-    return gameRoute(route, method, params)
+    scenario.byMethod[statusRpc] = () => { throw Object.assign(new Error('unknown method'), { code: -32601 }) }
+    scenario.routes = [ordinary]
+    const adoptingPage = await mount(studioEntry)
+    const fetchStatus = scenario.fns.status
+    const fallbackShelf = scenario.fns.games
+    const fallbackPlayer = scenario.fns.player
+    assert.equal((await fetchStatus()).doctorTarget.route, ordinary)
+    await adoptingPage.close()
+    studioInstalled = true
+    scenario.routes = [STUDIO, HOME, ordinary]
+    const pendingAdoption = fetchStatus()
+    await probeStarted.promise
+    scenario.byMethod[statusRpc] = readAmbient
+    if (!switched) await open()
+    await confirm()
+    studioProbe.resolve({ ...readAmbient(), profile: { is_studio: true } })
+    const lateStatus = await pendingAdoption
+    const shelfAfterDelete = await fallbackShelf()
+    const playerAfterDelete = await fallbackPlayer()
+    check(`deleting a studio retires the pending probe from ${probeConnection} and keeps its verified fallback`, () => {
+      assert.match(said(), /hermretro is reset/)
+      assert.equal(lateStatus, null)
+      assert.equal(shelfAfterDelete.target, ordinary)
+      assert.equal(playerAfterDelete.target, ordinary)
+    })
+    await click('Close', dialog())
   }
-  scenario.byMethod[statusRpc] = () => { throw Object.assign(new Error('unknown method'), { code: -32601 }) }
-  scenario.routes = [HOME, ordinary]
-  const adoptingPage = await mount(studioEntry)
-  const fetchStatus = scenario.fns.status
-  const fallbackShelf = scenario.fns.games
-  assert.equal((await fetchStatus()).doctorTarget.route, ordinary)
-  await adoptingPage.close()
-  studioInstalled = true
-  scenario.routes = [STUDIO, HOME, ordinary]
-  const pendingAdoption = fetchStatus()
-  await probeStarted.promise
-  scenario.byMethod[statusRpc] = readAmbient
-  await open(); await confirm()
-  studioProbe.resolve({ ...readAmbient(), profile: { is_studio: true } })
-  const lateStatus = await pendingAdoption
-  const shelfAfterDelete = await fallbackShelf()
-  check('deleting a studio retires its pending probe and keeps the verified fallback', () => {
-    assert.match(said(), /hermretro is reset/)
-    assert.equal(lateStatus, null)
-    assert.equal(shelfAfterDelete.target, ordinary)
-  })
-  await click('Close', dialog())
+  await act(async () => { scenario.connectionId = 'local' })
   scenario.requestProfileHook = beforeDelete
   scenario.routes = [STUDIO, HOME]
   scenario.appProfile = undefined
