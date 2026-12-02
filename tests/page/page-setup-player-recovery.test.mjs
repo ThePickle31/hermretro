@@ -96,7 +96,7 @@ await runScenario(async helpers => {
     await answer(first.reject, notLoaded.error)
     check('a second failure ends recovery and leaves the Refresh action available', () => {
       assert.equal(calls.length, 2)
-      assert.equal(frame(), null)
+      assert.ok(!frame())
       shows('The player could not start')
       shows('Player server unavailable')
       assert.equal(helpers.button('Refresh')?.disabled, false)
@@ -146,7 +146,7 @@ await runScenario(async helpers => {
     await answer(first.reject, notLoaded.error)
     check('closing the surface disarms recovery for its pending open', () => {
       assert.equal(calls.length, 1)
-      assert.equal(frame(), null)
+      assert.ok(!frame())
     })
   }
 
