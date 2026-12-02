@@ -6,7 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from unittest import mock
 
-from backend.library import install_steps, install_swap, release
+from backend.library import install_steps, install_swap, install_update, install_updates, layout, release
 from tests.backend.library.test_installs import Base
 from tests.support import git, make_game_repo, make_rom
 
@@ -123,6 +123,100 @@ class ConcurrentUpdates(Base):
         self.assertEqual((removed / previous_rom).read_bytes(), make_rom())
         self.assertEqual(list(self.games.glob(".install-*")), [])
         self.assertEqual(self.workers.held, [])
+
+    def repair_after(self, root, change, **options):
+        """Finish a peer change just before a staged repair takes the game id lock."""
+        caller = threading.current_thread()
+        reserving, changed = threading.Event(), threading.Event()
+        real_id_lock = install_update.id_lock
+
+        def id_lock(*args, **kwargs):
+            if threading.current_thread() is not caller:
+                reserving.set()
+                self.assertTrue(changed.wait(5), "the peer did not finish")
+            return real_id_lock(*args, **kwargs)
+
+        with (
+            mock.patch.object(install_update, "id_lock", side_effect=id_lock),
+            mock.patch.object(install_updates, "observe", wraps=install_updates.observe) as observe,
+            ThreadPoolExecutor(max_workers=1) as pool,
+        ):
+            pending = pool.submit(self.update, root, repair=True, **options)
+            try:
+                self.assertTrue(reserving.wait(5), "the repair did not reach the reservation")
+                result = change()
+                observe.reset_mock()
+            finally:
+                changed.set()
+            self.refused("CHANGED", pending.result)
+            observe.assert_not_called()
+        self.assertEqual(list(self.games.glob(".install-*")), [])
+        self.assertEqual(self.workers.held, [])
+        return result
+
+    def test_confirmed_reinstall_is_stale_after_a_peer_installs_the_tip(self):
+        repo, link = make_game_repo(self.repos, name="with-source", source=True, identifier="cd" * 16)
+        root = Path(self.install(link)["root"])
+        (root / "build" / "game.gbc").unlink()
+        (root / "project" / "scene.gbsres").write_text('{"name": "Edited"}')
+        tip = self.new_version(repo)
+        asked = self.update(root, repair=True)
+        self.assertTrue(asked["needsChoice"])
+        self.assertEqual(asked["expect"]["commit"], tip)
+
+        def update():
+            done = self.update(root, choice="take_theirs", expect=asked["expect"], allow_build=True)
+            self.assertEqual((done["commit"], done["changed"]), (tip, True))
+            return release.installed(root)
+
+        peer_record = self.repair_after(root, update, choice="take_theirs", expect=asked["expect"])
+        self.assertEqual(peer_record["buildConsent"]["commit"], tip)
+        self.assertEqual(release.installed(root), peer_record)
+        self.assertEqual((root / release.installed_rom_path(root)).read_bytes(), make_rom(fill=1))
+        self.assertFalse(install_updates.update_info(root)["available"])
+
+    def test_reinstall_is_stale_after_a_peer_switches_branches_at_the_same_commit(self):
+        record = release.installed(self.root)
+        (self.root / release.installed_rom_path(self.root)).unlink()
+        git(self.repo, "branch", "beta")
+        self.new_version(self.repo)
+        beta = {**record["source"], "ref": "beta"}
+
+        def switch():
+            # A game without source counts a missing ROM as an edit.
+            self.update(self.root, source=beta, commit=record["commit"], choice="take_theirs")
+            return release.installed(self.root)
+
+        peer_record = self.repair_after(self.root, switch, choice="take_theirs")
+        self.assertEqual((peer_record["source"], peer_record["commit"]), (beta, record["commit"]))
+        self.assertEqual(release.installed(self.root), peer_record)
+        self.assertEqual((self.root / release.installed_rom_path(self.root)).read_bytes(), make_rom())
+
+    def test_reinstall_is_stale_after_the_game_is_removed(self):
+        record = release.installed(self.root)
+        self.new_version(self.repo)
+        removed = self.home.base / "removed"
+
+        self.repair_after(self.root, lambda: self.root.rename(removed))
+        self.assertFalse(self.root.exists())
+        self.assertEqual(release.installed(removed), record)
+
+    def test_reinstall_is_stale_after_a_different_game_takes_the_path(self):
+        self.new_version(self.repo)
+        _, link = make_game_repo(self.repos, name="replacement", identifier="cd" * 16)
+        removed = self.home.base / "removed"
+
+        def replace():
+            self.root.rename(removed)
+            self.registry.remove(self.registry.game_for_root(str(self.root))["id"])
+            installed = self.install(link)
+            self.assertEqual(Path(installed["root"]), self.root)
+            return release.installed(self.root)
+
+        replacement = self.repair_after(self.root, replace)
+        self.assertEqual(layout.game_identity(self.root), "cd" * 16)
+        self.assertEqual(release.installed(self.root), replacement)
+        self.assertEqual((self.root / release.installed_rom_path(self.root)).read_bytes(), make_rom())
 
     def test_same_commit_consent_does_not_follow_a_peer_to_another_version(self):
         repo, link = make_game_repo(self.repos, name="with-source", source=True, identifier="cd" * 16)
