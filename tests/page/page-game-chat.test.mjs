@@ -2,6 +2,7 @@
 // on it nor a new one (starting state: games-fixture.mjs).
 import assert from 'node:assert/strict'
 
+import { resumeConversation } from './frog-post-fixture.mjs'
 import { gamesStudio } from './games-fixture.mjs'
 import { runScenario } from './harness.mjs'
 
@@ -39,10 +40,13 @@ await runScenario(async helpers => {
 
   await tab('Games')
   scenario.calls.length = 0
+  // Its conversation resumes, so the message box is live and a send would reach Hermes.
+  scenario.byMethod['session.resume'] = resumeConversation()
   await click('Fix in chat', card('Robo Run'))
   await settle()
   check("a game's prompt goes into its Build conversation's message box, not sent", () => {
     onBuild('Robo Run')
+    assert.equal(doc.querySelector('textarea[aria-label="Message Hermes"]').disabled, false, 'the message box is live')
     assert.match(composer(), /212 tiles/)
   })
 
