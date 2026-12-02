@@ -125,7 +125,15 @@ class Review:
                 found[file.path] = file
         if ENGINE_PACKAGE in found and version_alone and self.renumbered(old, new):
             del found[ENGINE_PACKAGE]
-        return list(found.values())
+        # An edit undone within the span: the file is as reviewed, and dev did not change it either.
+        bases = [git(self.root, "merge-base", BASE, head).strip() for head in (old, new)]
+        return [
+            file for file in found.values() if not (self.same(old, new, file.path) and self.same(*bases, file.path))
+        ]
+
+    def same(self, one: str, other: str, path: str) -> bool:
+        """Whether path is the same file (contents and mode, or absent) in both revisions."""
+        return git(self.root, "ls-tree", one, "--", path) == git(self.root, "ls-tree", other, "--", path)
 
     def descends(self, commit: str, ancestor: str) -> bool:
         done = subprocess.run(
@@ -164,13 +172,14 @@ class Review:
         return (merge_file(ours, *merging) if merging else ours) == result
 
     def renumbered(self, old: str, new: str) -> bool:
-        """Whether the engine's version moved from one above dev's to one above dev's new one, dev's having moved."""
+        """Whether the engine's version is the one tools/engine/bump.py gives after dev was merged: the branch had
+        raised it above dev's, the dev merged in reached it, and it is now one above that dev's."""
         bases = [git(self.root, "merge-base", BASE, head).strip() for head in (old, new)]
         versions = [self.version(revision) for revision in (old, *bases, new)]
         if None in versions:
             return False
         reviewed, dev_then, dev_now, raised = versions
-        return dev_then != dev_now and reviewed == above(dev_then) and raised == above(dev_now)
+        return dev_then < reviewed <= dev_now and raised == above(dev_now)
 
     def mode(self, revision: str) -> str:
         return git(self.root, "ls-tree", revision, "--", ENGINE_PACKAGE).split(" ", 1)[0]

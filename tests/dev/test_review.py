@@ -275,6 +275,23 @@ class Pass(unittest.TestCase):
         self.push("renumbered, executable")
         self.assertTrue(self.review.status().endswith("Pass 2 is due: prepare --pass 2."))
 
+    def test_a_version_bumped_from_a_dev_newer_than_the_branchs_base_and_renumbered_needs_no_pass(self):
+        version = '{\n  "name": "engine",\n  "version": "%s"\n}\n'
+        self.git(self.root, "checkout", "--quiet", "dev")
+        self.write("engine/package.json", version % "2.0.1")
+        self.push("engine")
+        self.git(self.root, "checkout", "--quiet", "feat/thing")
+        self.merge_dev()
+        self.on_dev("engine/package.json", version % "2.0.2")  # fetched, not merged: the bump reads it
+        self.write("engine/package.json", version % "2.0.3")
+        self.push("engine change")
+        self.assertIn("No other pass is due", self.run_pass(1, "No findings.\n", ""))
+        self.on_dev("engine/package.json", version % "2.0.3")
+        self.merge_dev()
+        self.write("engine/package.json", version % "2.0.4")  # the bump again, now that dev reached 2.0.3
+        self.push("renumbered")
+        self.assertTrue(self.review.status().endswith("No other pass is due."))
+
     def test_a_merge_of_dev_that_renumbers_the_engine_and_changes_its_package_needs_a_pass(self):
         version = '{\n  "name": "engine",\n  "version": "%s",\n  "type": "module"\n}\n'
         self.git(self.root, "checkout", "--quiet", "dev")
@@ -334,6 +351,24 @@ class Pass(unittest.TestCase):
         self.on_dev("AGENTS.md", "# guide\nFLAG = 2\n")
         self.merge_dev()
         self.assertTrue(self.review.status().endswith("No other pass is due."))
+
+    def test_an_edit_undone_after_a_merge_of_dev_needs_no_pass(self):
+        self.assertIn("No other pass is due", self.run_pass(1, "No findings.\n", ""))
+        self.on_dev("backend/other.py", "Y = 1\n")
+        self.merge_dev()
+        self.write("backend/broker/client.py", "Z = 1\n")
+        self.commit("broker")
+        (self.root / "backend" / "broker" / "client.py").unlink()
+        self.push("broker undone")
+        self.assertTrue(self.review.status().endswith("No other pass is due."))
+
+    def test_an_undone_change_of_dev_s_after_its_merge_is_the_branchs(self):
+        self.assertIn("No other pass is due", self.run_pass(1, "No findings.\n", ""))
+        self.on_dev("AGENTS.md", "# guide, from dev\n")
+        self.merge_dev()
+        self.write("AGENTS.md", "# guide\n")  # back as the reviewed head had it, against dev's change
+        self.push("dev's guide undone")
+        self.assertTrue(self.review.status().endswith("Pass 2 is due: prepare --pass 2."))
 
     def test_a_change_the_branch_makes_as_it_merges_dev_still_needs_a_pass(self):
         self.assertIn("No other pass is due", self.run_pass(1, "No findings.\n", ""))
