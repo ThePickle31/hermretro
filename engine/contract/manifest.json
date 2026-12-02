@@ -5,7 +5,7 @@
  "distribution_directory_name": "engine",
  "file_count": 424,
  "symlink_count": 0,
- "total_bytes": 32381058,
+ "total_bytes": 32382470,
  "suffix_counts": {
   ".js": 238,
   ".md": 60,
@@ -26,7 +26,7 @@
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "c7b2e5e691c41ba431d3e6f6df96cd3a94eaf971d141d9e1fb36ab3ae0b11284",
+ "aggregate_sha256": "a6aa695c5976ed5dd0c0dbd4ff865e214648a67c19883550471647ae7704f111",
  "entries": [
   {
    "path": "LICENSE",
@@ -115,9 +115,9 @@
   {
    "path": "dist/server.js",
    "type": "file",
-   "size": 2658019,
+   "size": 2658615,
    "mode": "0o644",
-   "sha256": "f0c8cd282486d0e22d1b6c048a6e6128d0283221b11f72c228250869833d3c4f"
+   "sha256": "a423b58dba7c94da30de988c59ed68f5dc80a487b021030c91b8cbf6127607cb"
   },
   {
    "path": "docs/agent-guide.md",
@@ -1816,16 +1816,16 @@
   {
    "path": "src/device-capture/linux-frame-stream.js",
    "type": "file",
-   "size": 5396,
+   "size": 5547,
    "mode": "0o644",
-   "sha256": "951100563143497594200e47d8aaa8162e7e44917292dba5d0f17737bad49a07"
+   "sha256": "55e0e5149fe6f59ee5596e0707abda6f64ee8a6698391fa6cc4ec926e20d253d"
   },
   {
    "path": "src/device-capture/linux-helper.js",
    "type": "file",
-   "size": 21906,
+   "size": 22571,
    "mode": "0o644",
-   "sha256": "38d06e4f0a2a734e5f663e689ec4fa2870d99fc3c15ba24e96815aaaed6fd66c"
+   "sha256": "6cb1c0c9116d70e0bef71be4c9d98ed456b4e2a8635373bc385f9ca4c981fb0f"
   },
   {
    "path": "src/device-capture/linux-packet-stats.js",

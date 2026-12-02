@@ -56861,9 +56861,10 @@ var LinuxFrameStream = class _LinuxFrameStream {
       this.receive({ bytes: bytes2, sha256: sha2562, ...this.dimensions, pts: packet.pts, timeBase: this.timeBase, sourcePTS });
     }
   }
-  finish() {
+  /** Ends the stream: what it holds must be whole frames, and at least one, unless it was `stopped` before its first. */
+  finish(stopped = false) {
     this.ended = true;
-    if (this.metadata || this.packets.length || this.bytes.length || !this.count)
+    if (this.metadata || this.packets.length || this.bytes.length || !this.count && !stopped)
       throw new Error("Linux preview ended with missing or unmatched packet evidence.");
   }
 };
@@ -57275,6 +57276,8 @@ var LinuxNativeHelper = class _LinuxNativeHelper {
   cancelled = false;
   unresolved;
   operation;
+  launching;
+  // The producer last launched: its device opened, its process started, its descriptor closed.
   processes = [];
   owned = [];
   diagnostics = { bytes: 0 };
@@ -57428,11 +57431,8 @@ var LinuxNativeHelper = class _LinuxNativeHelper {
     };
     return this.inventory;
   }
-  async startProducer(recording) {
-    this.capacity();
-    this.assertOpen();
-    if (this.producer || !this.node)
-      throw new Error("The previous Linux producer must close before another can start.");
+  /** Opens the device, launches the producer on it and closes the descriptor: the producer, with its `first` frame. */
+  async launchProducer(recording) {
     const node = this.node, fd = await this.io.open(node);
     let resolveFirst;
     const first = new Promise((resolve7) => {
@@ -57484,6 +57484,14 @@ var LinuxNativeHelper = class _LinuxNativeHelper {
         throw new NativeHelperError("Linux video descriptor closure is unconfirmed.", true, "LINUX_CLOSE_UNKNOWN");
       }
     }
+    return producer;
+  }
+  async startProducer(recording) {
+    this.capacity();
+    this.assertOpen();
+    if (this.producer || !this.node)
+      throw new Error("The previous Linux producer must close before another can start.");
+    const producer = await (this.launching = this.launchProducer(recording));
     void producer.process.finished.then(() => {
       if (!producer.stop)
         void this.finishProducer(producer, "error").catch((error2) => {
@@ -57493,7 +57501,7 @@ var LinuxNativeHelper = class _LinuxNativeHelper {
     let timer;
     try {
       await Promise.race([
-        first,
+        producer.first,
         producer.process.finished.then(() => {
           throw new Error("Linux capture exited before its first complete frame.");
         }),
@@ -57531,7 +57539,7 @@ var LinuxNativeHelper = class _LinuxNativeHelper {
           `Linux capture exited with ${result.record.signal ?? result.record.exitCode ?? "unknown status"}.`
         );
       try {
-        producer.preview.finish();
+        producer.preview.finish(reason === "close");
         producer.recording?.stats.finish();
       } catch (failure) {
         error2 ??= failure;
@@ -57736,12 +57744,14 @@ var LinuxNativeHelper = class _LinuxNativeHelper {
     this.closing = (async () => {
       await this.operation?.catch(() => {
       });
-      await this.recording?.ending?.catch(() => {
+      await this.launching?.catch(() => {
       });
       if (this.producer)
         await this.finishProducer(this.producer, "close").catch((error2) => {
           if (!(error2 instanceof NativeHelperError) || error2.uncertain) throw error2;
         });
+      await this.recording?.ending?.catch(() => {
+      });
       for (const process3 of this.owned)
         if (!process3.record.closedAt || !process3.record.streamsSettled) await process3.stop();
       if (this.recording && !this.recording.final) await this.recording.file.close();

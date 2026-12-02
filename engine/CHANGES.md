@@ -22,7 +22,7 @@ holds every change since ModRetro's 1.0.34.
 
 - device-capture/linux-helper.js: a Close as a recording reaches its deadline waits for the preview it reopens, so the
   devices are reported released only once that preview's device is; a release it could not confirm fails the Close,
-  and a reopen the Close cut short is not reported as a failure
+  and a reopen the Close cut short is not reported as a failure, and the Close stops a reopened preview without waiting for its first frame
 
 ## 2.0.55
 

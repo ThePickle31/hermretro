@@ -243,15 +243,24 @@ async function heldBy(answer) {
   assert.equal(await Promise.race([answer.then(() => "answered"), delay(200).then(() => "waiting")]), "waiting");
 }
 
-/** Holds the device's next open until the returned function is called, then lets `opened` run on the descriptor. */
-function holdOpen(device, opened = () => {}) {
+/**
+ * Holds the device's next open until the returned function is called; `opened` runs as it opens, `closed` once its
+ * descriptor has closed.
+ */
+function holdOpen(device, opened = () => {}, closed = () => {}) {
   const open = device.io.open;
   let release;
   const released = new Promise((resolve) => (release = resolve));
   device.io.open = async (node) => {
     await released;
     opened();
-    return open(node);
+    const descriptor = await open(node);
+    const close = descriptor.close;
+    descriptor.close = async () => {
+      await close();
+      closed();
+    };
+    return descriptor;
   };
   return release;
 }
@@ -298,16 +307,39 @@ test("a close as a recording reaches its deadline reports the devices released o
   await call("start_recording", { durationMs: 1000, captureId: CAPTURE });
   await process("recording").packet();
   // The preview's reopening waits at its device's open until the close has arrived.
-  const reopen = holdOpen(device);
+  const reported = () => transcript.some((item) => item.event?.event === "closed");
+  let reportedBeforeRelease;
+  const reopen = holdOpen(device, undefined, () => (reportedBeforeRelease = reported()));
   await until(() => transcript.some((item) => item.event?.event === "recording_finished"), "the recording's end");
   const closed = call("close");
   await heldBy(closed);
+  assert.ok(!reported());
   reopen();
   await closed;
+  assert.equal(reportedBeforeRelease, false, "the reopened descriptor closed before the devices were reported released");
   assert.equal(device.descriptors.length, 4);
   assert.ok(device.descriptors.every((item) => item.closed));
   assert.ok(transcript.every((item) => item.event?.event !== "fatal"));
   await pin("recording-deadline-close");
+});
+
+test("a close as a recording reaches its deadline stops the preview it reopens without waiting for its first frame", async (t) => {
+  const on = {};
+  const { transcript, call, pin, connect, process, device } = await session(t, { nodes: [videoNode(0)], on });
+  await connect();
+  const first = process("preview");
+  // The reopened preview holds its first frame.
+  on.preview = () => {};
+  await call("start_recording", { durationMs: 1000, captureId: CAPTURE });
+  await process("recording").packet();
+  await until(() => process("preview") !== first, "the reopened preview");
+  const started = Date.now();
+  await call("close");
+  assert.ok(Date.now() - started < 5000, "the close did not wait for the frame");
+  assert.equal(process("preview").stops, 1);
+  assert.ok(device.descriptors.every((item) => item.closed));
+  assert.ok(transcript.every((item) => item.event?.event !== "fatal" && item.event?.status?.connection !== "failed"));
+  await pin("recording-deadline-close-first-frame");
 });
 
 test("a close as a recording reaches its deadline fails when the reopened preview's device release is unconfirmed", async (t) => {
