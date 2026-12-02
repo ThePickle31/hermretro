@@ -186,17 +186,18 @@ def game_build(root: Path, direct: dict | None = None) -> dict:
     web = library.web_dir(root)
     if not library.has_web_export(root):
         raise PlayerError("This game has no playable web build yet.")
-    rom = library.web_rom(root)
-    if rom is None:
-        raise PlayerError("The web build names no ROM inside it.")
-    rom_path = rom.relative_to(web).as_posix()
-    if not re.fullmatch(r"(?:[^./\\:%?#][^/\\:%?#]*/)*[^./\\:%?#][^/\\:%?#]*\.gbc?", rom_path, re.IGNORECASE):
-        raise PlayerError("The web build's ROM path is not a plain relative .gb or .gbc file.")
-    rom_sha = library.file_sha256(rom)
-    runtime_sha = library.file_sha256(web / "js" / "binjgb.wasm")
-    record = library.read_json(web / ".codex-web-build.json")
-    revision = record.get("sourceRevision") if isinstance(record.get("sourceRevision"), str) else None
-    if not revision or not (0 < len(revision) <= 1024):
+    try:
+        with library.web_export_metadata(root) as (rom, revision):
+            if rom is None:
+                raise PlayerError("The web build names no ROM inside it.")
+            rom_path = rom.relative_to(web).as_posix()
+            if not re.fullmatch(r"(?:[^./\\:%?#][^/\\:%?#]*/)*[^./\\:%?#][^/\\:%?#]*\.gbc?", rom_path, re.IGNORECASE):
+                raise PlayerError("The web build's ROM path is not a plain relative .gb or .gbc file.")
+            rom_sha = library.file_sha256(rom)
+            runtime_sha = library.file_sha256(web / "js" / "binjgb.wasm")
+    except OSError as error:
+        raise PlayerError("The web build could not be verified.") from error
+    if not isinstance(revision, str) or not 0 < len(revision) <= 1024:
         revision = "hermes-" + rom_sha[:16]
     return {
         "web": web,
