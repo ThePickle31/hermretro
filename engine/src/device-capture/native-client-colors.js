@@ -49,7 +49,9 @@ export function mountDeviceColors(element, base, shown) {
       paint();
       if (load.click !== undefined) rememberPick(window, color.id, load.click);
     } catch {
-      element("view-feedback").textContent = "That color could not load. Try another color.";
+      // Only the color picked last says it could not load; one picked since has loaded, or is loading.
+      if (generation === colorGeneration)
+        element("view-feedback").textContent = "That color could not load. Try another color.";
     } finally {
       if (generation === colorGeneration) loading = undefined;
     }

@@ -1,11 +1,11 @@
 {
  "manifest_schema": 1,
  "package_name": "hermretro-engine",
- "package_version": "2.0.55",
+ "package_version": "2.0.56",
  "distribution_directory_name": "engine",
  "file_count": 424,
  "symlink_count": 0,
- "total_bytes": 32380381,
+ "total_bytes": 32380529,
  "suffix_counts": {
   ".js": 238,
   ".md": 60,
@@ -26,7 +26,7 @@
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "4aed0a95ce23b312ecd2cc6ff0a4a0014da4dce57d99e3ec779a519574ca8c41",
+ "aggregate_sha256": "0a857cc817292d277edd57019da139c2a202b2d523721d1590d6244112c3f3f1",
  "entries": [
   {
    "path": "LICENSE",
@@ -1020,7 +1020,7 @@
    "type": "file",
    "size": 2866,
    "mode": "0o644",
-   "sha256": "d240e984b7a336f35199f777b3e344bcc746b374a82e353f3e957b194dbd3ac6"
+   "sha256": "b521a49806840d1e0cbfc4c3680968197f94b5c9c680563a05f73b506359dea6"
   },
   {
    "path": "scripts/chromatic-runtime.mjs",
@@ -1858,9 +1858,9 @@
   {
    "path": "src/device-capture/native-client-colors.js",
    "type": "file",
-   "size": 3361,
+   "size": 3509,
    "mode": "0o644",
-   "sha256": "7588b923d53fc5f61fa0197f87e71ab6435cd1317fa8e096eef76a22fa21fb39"
+   "sha256": "49ec15713479de9a994634e705a10575cd2a49ac354c3ae225751b77dafecb53"
   },
   {
    "path": "src/device-capture/native-client-feed.js",
