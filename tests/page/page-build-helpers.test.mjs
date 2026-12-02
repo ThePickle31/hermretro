@@ -220,17 +220,6 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
     assert.equal(build().style.getPropertyValue('--cs-hp-w'), '664px')
   })
 
-  // A page too narrow for both: the chat's 420 px would leave the panel 180, so the panel keeps its least width.
-  Object.defineProperty(build(), 'clientWidth', { configurable: true, value: 600 })
-  panel().getBoundingClientRect = () => ({ width: 420 })
-  await pointer('pointerdown', 500)
-  await pointer('pointermove', 420)
-  await pointer('pointerup', 420)
-  check('on a page too narrow for both, the panel stays 320 px wide', () => {
-    assert.equal(scenario.storage.buildHelperWidth, 320)
-    assert.equal(build().style.getPropertyValue('--cs-hp-w'), '320px')
-  })
-
   await click('Stop', panel().querySelector('.cs-b-hp-panel-foot'))
   await settle()
   check('Stop in the panel stops that helper', () => {
@@ -366,7 +355,7 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
   await click(GOALS[1], twinGroup())
   await settle(40)
   check('the child’s row is the one open', () => {
-    assert.match(texts(twinGroup(), '.cs-b-hp-row')[0], /Working1m 0\ds$/, 'the roster’s helper, with its own clock, is the first row')
+    assert.equal(sent['session.transcript'].at(-1).subagent_id, 'sa-1', 'the first row is the roster’s helper: opening it reads that helper’s chat')
     assert.deepEqual(pressed(), ['true', 'false'])
   })
   await act(async () => {

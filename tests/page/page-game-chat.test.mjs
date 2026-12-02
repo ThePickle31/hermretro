@@ -25,7 +25,7 @@ await runScenario(async helpers => {
   const onBuild = title => {
     assert.equal(currentTab(), 'Build')
     assert.equal(doc.querySelector('.cs-b-sw h2')?.textContent, title)
-    assert.ok(!scenario.calls.some(call => /send|submit|openSession|newChat|insert/i.test(call[0])), 'no Hermes chat is opened or written to, and nothing is sent')
+    assert.ok(!scenario.calls.some(call => call.some(part => typeof part === 'string' && /send|submit|openSession|newChat|insert/i.test(part))), 'no Hermes chat is opened or written to, and nothing is sent')
   }
   const composer = () => doc.querySelector('textarea[aria-label="Message Hermes"]')?.value ?? ''
 
