@@ -9,7 +9,9 @@ import math
 import os
 import stat
 import threading
+from collections.abc import Callable
 from contextlib import contextmanager
+from dataclasses import dataclass
 from pathlib import Path
 
 from . import shelf_reads
@@ -27,10 +29,9 @@ SAVE_LEFTOVERS = (".bak", ".new")
 # The game's one ROM, without its extension (``canonical_rom``).
 ROM_STEM = "build/game"
 
-# The player revalidates these records while captures share a publication lock.
 _MAX_WEB_CONFIG_BYTES = 64 * 1024
-# The engine's manifest can enumerate up to 4,096 artifacts, with their paths and hashes.
-_MAX_WEB_MANIFEST_BYTES = 4 * 1024 * 1024
+# Match the engine's manifest reader. Capture publication verifies the earlier reads by stamp.
+_MAX_WEB_MANIFEST_BYTES = 128 * 1024 * 1024
 
 
 _hash_cache: dict[tuple, str] = {}
@@ -248,15 +249,35 @@ def _web_record(read, name: str, limit: int) -> dict:
     return value
 
 
+@dataclass(frozen=True)
+class _WebExportMetadata:
+    relative_rom: str | None
+    source_revision: str | None
+    verify: Callable[[], None]
+
+
 @contextmanager
-def web_export_metadata(root: Path):
-    """The legacy player ROM and revision, revalidated after the caller computes the build identity."""
+def web_export_metadata(root: Path, *, previous: _WebExportMetadata | None = None):
+    """The legacy ROM and metadata snapshot, verified again after computing build identity."""
     web = web_dir(root)
-    with shelf_reads.stable_records(web) as read:
+    if previous is not None:
+        previous.verify()
+        yield _web_rom_path(web, previous.relative_rom), previous
+        previous.verify()
+        return
+    with shelf_reads.stable_records(web) as (read, verify):
         config = _web_record(read, "gbstudio.json", _MAX_WEB_CONFIG_BYTES)
         rom = _web_rom_path(web, config.get("rom"))
         record = _web_record(read, ".codex-web-build.json", _MAX_WEB_MANIFEST_BYTES) if rom else {}
-        yield rom, record.get("sourceRevision")
+        revision = record.get("sourceRevision")
+        yield (
+            rom,
+            _WebExportMetadata(
+                rom.relative_to(web).as_posix() if rom else None,
+                revision if isinstance(revision, str) and 0 < len(revision) <= 1024 else None,
+                verify,
+            ),
+        )
 
 
 def canonical_rom(root: Path) -> str:

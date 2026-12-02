@@ -3,16 +3,18 @@
 import errno
 import hashlib
 import json
+import os
 import re
 import shutil
 import unittest
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
 from pathlib import Path
 from threading import Barrier
 from unittest import mock
 
 from backend.library import game_id, project, shelf_reads
-from backend.player import captures
+from backend.player import captures, frame
 from backend.player.server import PlayerServer
 from tests.backend.player.http_client import fetch, multipart
 from tests.backend.player.test_player_server import make_export
@@ -65,10 +67,12 @@ class CaptureExportMetadataTest(unittest.TestCase):
 
     def test_legacy_revisions_with_large_older_and_absent_manifests(self):
         manifest = self.web / MANIFEST
-        # Multiple long path components fit the exporter's shape and keep the fixture near the player limit.
+        # Use the exporter inventory's formatting and long, valid directory components.
         files = [{"path": f"{'directory/' * 90}{index}", "sha256": "a" * 64, "sizeBytes": 1} for index in range(4096)]
-        manifest.write_text(json.dumps({"version": 1, "sourceRevision": "rev-123", "files": files}), encoding="utf-8")
-        self.assertGreater(manifest.stat().st_size, 3 * 1024 * 1024)
+        manifest.write_text(
+            json.dumps({"version": 1, "sourceRevision": "rev-123", "files": files}, indent=2), encoding="utf-8"
+        )
+        self.assertGreater(manifest.stat().st_size, 4 * 1024 * 1024)
         self.assert_capture(self.capture(self.root, self.generation(self.root)), "rev-123")
         fallback = "hermes-" + self.rom_sha[:16]
         manifest.write_text('{"version":0}', encoding="utf-8")
@@ -98,11 +102,10 @@ class CaptureExportMetadataTest(unittest.TestCase):
                         raise OSError(errno.EXDEV, "simulated separate volume")
                     return rename(*args, **kwargs)
 
-                oversized = initial.ljust(limit + 1, b" ")
-
-                def copy_then_grow(*args, record=record, oversized=oversized, **kwargs):
+                def copy_then_grow(*args, record=record, limit=limit, **kwargs):
                     copy(*args, **kwargs)
-                    record.write_bytes(oversized)
+                    with record.open("r+b") as stream:
+                        stream.truncate(limit + 1)
 
                 with (
                     mock.patch.object(captures, "rename_unoccupied", side_effect=cross_volume),
@@ -111,15 +114,16 @@ class CaptureExportMetadataTest(unittest.TestCase):
                 ):
                     self.capture(self.root, generation, expected=409)
                 copied.assert_called_once()
-                # One body read before upload, one before the shared lock is released for the copy, and no third read.
-                self.assertEqual(sum(call.args[0] == record for call in read.call_args_list), 2)
+                # The record body is read only before the upload.
+                self.assertEqual(sum(call.args[0] == record for call in read.call_args_list), 1)
                 self.assertEqual(list((self.root / "captures").iterdir()), [])
                 self.assert_clean_stages()
                 self.assert_capture(self.capture(self.other, self.generation(self.other)), "rev-123")
                 record.write_bytes(initial)
 
     def test_record_and_directory_replacements_during_recheck_refuse_publication(self):
-        read = shelf_reads._regular_text
+        hash_file = frame.library.file_sha256
+        rom = self.web / "rom/test.gbc"
         manifest = self.web / MANIFEST
 
         def replace_entry():
@@ -135,22 +139,53 @@ class CaptureExportMetadataTest(unittest.TestCase):
         for replace in (replace_entry, replace_directory):
             with self.subTest(replace=replace.__name__):
                 generation = self.generation(self.root)
-                manifest_reads = 0
+                rom_hashes = 0
 
-                def replace_after_read(path, *args, replace=replace, **kwargs):
-                    nonlocal manifest_reads
-                    value = read(path, *args, **kwargs)
-                    if path == manifest:
-                        manifest_reads += 1
-                        if manifest_reads == 2:
+                def replace_after_hash(path, *args, replace=replace, **kwargs):
+                    nonlocal rom_hashes
+                    value = hash_file(path, *args, **kwargs)
+                    if path == rom:
+                        rom_hashes += 1
+                        if rom_hashes == 2:
                             replace()
                     return value
 
-                with mock.patch.object(shelf_reads, "_regular_text", side_effect=replace_after_read):
+                with mock.patch.object(frame.library, "file_sha256", side_effect=replace_after_hash):
                     self.capture(self.root, generation, expected=409)
-                self.assertEqual(manifest_reads, 2)
+                self.assertEqual(rom_hashes, 2)
                 self.assertFalse((self.root / "captures").exists())
                 self.assert_clean_stages()
+
+    def test_read_size_stays_bounded_when_the_manifest_grows_after_stat(self):
+        generation = self.generation(self.root)
+        manifest = self.web / MANIFEST
+        info = manifest.stat()
+        opened = os.fdopen
+        requested = []
+
+        @contextmanager
+        def growing(stream):
+            def read(size=-1):
+                requested.append(size)
+                with manifest.open("ab") as output:
+                    output.write(b" " * 100)
+                return stream.read(size)
+
+            with stream:
+                reader = mock.Mock()
+                reader.read.side_effect = read
+                yield reader
+
+        def observe(fd, *args, **kwargs):
+            stream = opened(fd, *args, **kwargs)
+            current = os.fstat(fd)
+            return growing(stream) if (current.st_dev, current.st_ino) == (info.st_dev, info.st_ino) else stream
+
+        with mock.patch.object(shelf_reads.os, "fdopen", side_effect=observe):
+            self.capture(self.root, generation, expected=409)
+        self.assertEqual(requested, [info.st_size + 1])
+        self.assertFalse((self.root / "captures").exists())
+        self.assert_clean_stages()
 
     def test_unreadable_manifest_cannot_match_a_generation_using_the_fallback(self):
         manifest = self.web / MANIFEST

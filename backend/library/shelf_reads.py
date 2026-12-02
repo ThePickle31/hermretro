@@ -68,7 +68,7 @@ def _open_record_directory(path: Path) -> int:
     return os.open(path, flags)
 
 
-def _record_info(directory: int, name: str) -> os.stat_result | None:
+def _record_info(directory: int | None, name: str | Path) -> os.stat_result | None:
     try:
         return os.stat(name, dir_fd=directory, follow_symlinks=False)
     except FileNotFoundError:
@@ -99,7 +99,7 @@ def record_text(path: Path, limit: int) -> str | None:
 
 @contextmanager
 def stable_records(folder: Path):
-    """Read related records from one published directory and recheck them when leaving."""
+    """Read related records from one directory and provide a verifier that needs only stat calls."""
     directory = _open_record_directory(folder)
     try:
         published = stamp(os.fstat(directory))
@@ -110,12 +110,19 @@ def stable_records(folder: Path):
             revisions[name] = stamp(info) if info is not None else None
             return _record_text(folder / name, limit, directory, info, cached=False)
 
-        yield read
-        for name, revision in revisions.items():
-            current = _record_info(directory, name)
-            if (stamp(current) if current is not None else None) != revision:
-                raise _FileChanged("The record changed while it was in use")
-        if stamp(folder.lstat()) != published:
-            raise _FileChanged("The record directory changed while it was in use")
+        def check_directory():
+            if stamp(folder.lstat()) != published:
+                raise _FileChanged("The record directory changed while it was in use")
+
+        def verify():
+            check_directory()
+            for name, revision in revisions.items():
+                current = _record_info(None, folder / name)
+                if (stamp(current) if current is not None else None) != revision:
+                    raise _FileChanged("The record changed while it was in use")
+            check_directory()
+
+        yield read, verify
+        verify()
     finally:
         os.close(directory)

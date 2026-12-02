@@ -516,7 +516,7 @@ class _Handler(PlayerHTTPResponse):
             raise UploadError(400, "Expected a multipart form.")
         boundary = form_boundary(types[0])
 
-        def recheck():
+        def recheck(previous=None):
             current = capture_root(identifier, player.resolve)
             if (
                 player.generation(identifier, token) != generation
@@ -529,14 +529,17 @@ class _Handler(PlayerHTTPResponse):
                 direct = self._direct(player, identifier, root, verify_sources=True)
                 if direct is not None:
                     self._direct_rom(root, direct)
-                build = direct_build(root, direct) if direct is not None else build_for(identifier, root)
+                build = (
+                    direct_build(root, direct) if direct is not None else build_for(identifier, root, previous=previous)
+                )
             except (PlayerError, OSError) as error:
                 raise CaptureChanged(PREVIEW_CHANGED) from error
             if (build["romSha256"], build["sourceRevision"]) != (generation.rom_sha, generation.source_revision):
                 raise CaptureChanged(PREVIEW_CHANGED)
+            return build
 
         with player.uploads.take(length) as shrink:
-            recheck()
+            checked = recheck()
             with staged_media(asked) as media:
                 with self._post_body(length) as reader:
                     kind, media_type, metadata = read_capture(reader, boundary, media)
@@ -550,7 +553,7 @@ class _Handler(PlayerHTTPResponse):
                     metadata,
                     asked,
                     extra={"romSha256": generation.rom_sha, "sourceRevision": generation.source_revision},
-                    recheck=recheck,
+                    recheck=lambda: recheck(checked),
                     reserve_bytes=player.uploads.extra,
                 )
         return self._json(200, receipt)
