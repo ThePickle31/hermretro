@@ -3,7 +3,7 @@ plugin registers in the hermretro profile): the list the plugin gave the profile
 the user's own. Also how the automatic config updates write (``_update_config``), and what Hermes leaves the profile.
 
 Run alone: python -m unittest tests.backend.setup.test_disabled_toolsets
-(HERMES_SOURCE=<a hermes-agent checkout> runs the Hermes toolset check too.)
+(HERMES_SOURCE=<a hermes-agent checkout> runs the Hermes toolset check too; CI runs it in its scan job and nightly.)
 """
 
 import importlib.util

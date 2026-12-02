@@ -92,6 +92,10 @@ jobs:
         run: '"$HERMES_RUNTIME_PY" -I tools/ci/build_session_check.py'
       - name: python tools/check.py scan (newest scanner)
         run: python3 tools/check.py scan --strict --hermes-source "$HERMES_SOURCE"
+      - name: python -m unittest tests.backend.setup.test_disabled_toolsets.WhatHermesLeaves (newest toolsets)
+        run: |
+          test -f "$HERMES_SOURCE/toolsets.py" || { echo "FIX: Hermes has no toolsets.py: point hermes_toolsets() in tests/backend/setup/test_disabled_toolsets.py at where its toolsets are now"; exit 1; }
+          python3 -m unittest tests.backend.setup.test_disabled_toolsets.WhatHermesLeaves
       - name: python tools/ci/clean_install_check.py
         run: python3 tools/ci/clean_install_check.py --hermes-python "$HERMES_RUNTIME_PY"
       - name: python tools/ci/clean_install_check.py --update-from
