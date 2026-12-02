@@ -33,10 +33,10 @@ class Cartridge(unittest.TestCase):
     def test_what_gb_studio_writes_fits(self):
         # buildMakeScript.ts: -Wm-yt0x1E (or 0x10 for MBC3), -Wm-ya4 (128 KiB RAM), -Wm-yc (colour).
         for kind in (0x1E, 0x10):
-            for size in (64 * 1024, 1024 * 1024):
+            for size, code in ((64 * 1024, 0x01), (1024 * 1024, 0x05)):
                 with self.subTest(kind=kind, size=size):
                     rom = make_rom(size, kind=kind, ram=4)
-                    self.assertEqual((rom[0x143], rom[0x147], rom[0x149]), (0x80, kind, 4))
+                    self.assertEqual((rom[0x143], rom[0x147], rom[0x148], rom[0x149]), (0x80, kind, code, 4))
                     info = cartridge.check_bytes(rom)
                     self.assertTrue(info["ok"], info)
                     self.assertTrue(info["colour"])
