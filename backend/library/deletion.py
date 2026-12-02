@@ -226,9 +226,9 @@ def delete(
         trashed: list[str] = []
         # A full delete holds the games lock until the old folder's library records are gone.
         with capture_changes(), games_lock(games) if part == "everything" else nullcontext():
-            if capture_owner is not None:
-                cancel_copies(root / "captures", root_identity=capture_owner)
-            reviews_left = _move_and_forget(moving, trashed, part, facts["identity"])
+            reviews_left = _move_and_forget(
+                moving, trashed, part, facts["identity"], root=root, capture_owner=capture_owner
+            )
             unfinished = delete_records.forget(identifier, root, part, registry, **facts)
         if reviews_left:
             unfinished.append(REVIEWS)
@@ -249,10 +249,20 @@ def delete(
     return result
 
 
-def _move_and_forget(paths: list[Path], trashed: list[str], part: str, identity: str | None) -> set[str]:
+def _move_and_forget(
+    paths: list[Path],
+    trashed: list[str],
+    part: str,
+    identity: str | None,
+    *,
+    root: Path,
+    capture_owner: tuple[int, int] | None,
+) -> set[str]:
     left: set[str] | None = None
     try:
         with install_stage.forget_after_move(identity) as left:
+            if capture_owner is not None:
+                cancel_copies(root / "captures", root_identity=capture_owner)
             _move(paths, trashed, part)
     except DeleteError as error:
         moved = f" Already in the trash: {', '.join(trashed)}." if trashed else ""

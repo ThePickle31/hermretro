@@ -14,10 +14,10 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 from backend.hermes import host as hermes_host  # noqa: E402 - the repository root goes on sys.path first
-from backend.library import device_records, install_git, install_stage, install_updates, installs, layout, release  # noqa: E402
-from backend.library.install_source import resolve  # noqa: E402
-from backend.setup import reset  # noqa: E402
-from backend.system import paths, trash  # noqa: E402
+from backend.library import device_records, install_git, install_stage, install_updates, installs, layout, release  # noqa: E402 - the repository root goes on sys.path first
+from backend.library.install_source import resolve  # noqa: E402 - the repository root goes on sys.path first
+from backend.setup import reset  # noqa: E402 - the repository root goes on sys.path first
+from backend.system import capture_staging, paths, trash  # noqa: E402 - the repository root goes on sys.path first
 from tests.backend.library.delete_case import DeleteCase  # noqa: E402
 from tests.backend.library.test_device_records import FACTS, admission, finished  # noqa: E402
 from tests.support import make_installed_game, make_library_game  # noqa: E402
@@ -180,10 +180,22 @@ class CachedReviews(DeleteCase):
         self.assertIsNone(install_stage.restore(source, commit, self.staging("after-retry")))
         self.assertTrue(other_archive.exists())
 
-    def test_delete_refuses_before_the_move_if_it_cannot_fence_the_review(self):
+    def test_delete_leaves_the_game_and_active_capture_if_it_cannot_fence_the_review(self):
         game, root, source, commit, archive = self.review()
-        with mock.patch.object(install_stage, "_write_pending", side_effect=PermissionError("read-only cache")):
-            failed = self.refused("IO_ERROR", game, root, "everything")
+        captures = root / "captures"
+        captures.mkdir()
+        media = b"capture in staging"
+        with (
+            capture_staging.open_directory(captures) as parent,
+            capture_staging.runtime_directory() as records,
+            capture_staging.stage_directory(parent, "", records=records) as staged,
+        ):
+            with capture_staging.new_file(staged, "media", "wb") as output:
+                output.write(media)
+            [active] = captures.iterdir()
+            with mock.patch.object(install_stage, "_write_pending", side_effect=PermissionError("read-only cache")):
+                failed = self.refused("IO_ERROR", game, root, "everything")
+            self.assertEqual((active / "media").read_bytes(), media)
         self.assertIn("Cached install reviews could not be marked for removal", failed.message)
         self.assertTrue(root.is_dir())
         self.assertEqual(self.trashed(), set())
@@ -196,6 +208,7 @@ class CachedReviews(DeleteCase):
 
         def move(path):
             if path == root:
+                self.assertIn(archive.name, (archive.parent / install_stage._MARKER).read_text())
                 raise OSError(errno.EIO, "trash refused")
             return real(path)
 
@@ -240,16 +253,23 @@ class CachedReviews(DeleteCase):
         game, root, source, commit, archive = self.review()
         copied, finish = threading.Event(), threading.Event()
         unpack = install_stage._unpack
+        move = trash.move
 
         def use_copy(copy, target):
             copied.set()
             self.assertTrue(finish.wait(5))
             unpack(copy, target)
 
+        def move_with_review_fenced(path):
+            if path == root:
+                self.assertIn(archive.name, (archive.parent / install_stage._MARKER).read_text())
+            return move(path)
+
         with (
             ThreadPoolExecutor(max_workers=1) as pool,
             mock.patch.object(install_stage, "_unpack", side_effect=use_copy),
             mock.patch.object(install_git, "fetch", wraps=install_git.fetch) as fetch,
+            mock.patch.object(trash, "move", side_effect=move_with_review_fenced),
         ):
             install = pool.submit(
                 installs.install,
