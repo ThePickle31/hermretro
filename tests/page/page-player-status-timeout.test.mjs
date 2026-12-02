@@ -46,7 +46,7 @@ await runScenario(async ({ act, answered, buildScenario, check, click, complete,
   await refreshPlayer()
   check('a cold status failure shows recovery and opens no player', () => {
     shows('Could not read hermretro')
-    assert.equal(frame(), null)
+    assert.ok(frame() === null, 'no player frame')
     assert.equal(playerCalls(), 0)
   })
 
@@ -99,7 +99,7 @@ await runScenario(async ({ act, answered, buildScenario, check, click, complete,
   await pollStatus(null)
   check('recovery keeps the game running without another player request', () => {
     assert.ok(frame() === original)
-    assert.equal(frame().contentWindow, gameWindow)
+    assert.ok(frame().contentWindow === gameWindow, 'the same game window')
     assert.equal(playerCalls(), 1)
     assert.deepEqual(posted, [])
   })
@@ -125,7 +125,7 @@ await runScenario(async ({ act, answered, buildScenario, check, click, complete,
   await click('Load the new build')
   await refreshPlayer()
   check('an explicit reload drops the frame and waits for the backend during the timeout', () => {
-    assert.equal(frame(), null)
+    assert.ok(frame() === null, 'the frame is dropped')
     assert.notDeepEqual(playerQuery().queryKey, originalKey)
     assert.equal(playerCalls(), 1)
   })
@@ -146,7 +146,7 @@ await runScenario(async ({ act, answered, buildScenario, check, click, complete,
   await render()
   await refreshPlayer()
   check('a genuine gateway switch drops the old frame before the new gateway answers', () => {
-    assert.equal(frame(), null)
+    assert.ok(frame() === null, 'the old frame is dropped')
     assert.equal(playerCalls(), 2)
   })
   await pollStatus(null)
@@ -179,7 +179,7 @@ await runScenario(async ({ act, answered, buildScenario, check, click, complete,
   await pollStatus(null)
   await side.rerender()
   check('a handoff during a timeout leaves the side tab as the sole owner after recovery', () => {
-    assert.equal(frame(), null)
+    assert.ok(frame() === null, 'no frame in the page')
     assert.ok(side.node.querySelector('iframe') === sideFrame)
     assert.equal(playerCalls(), 5)
   })
@@ -201,7 +201,7 @@ await runScenario(async ({ act, answered, buildScenario, check, click, complete,
   await refreshPlayer()
   check('confirmed removal drops the retained frame and clears the pick even during the timeout', () => {
     assert.deepEqual(scenario.paramsByMethod[buildRpc], { id: game.id, summary: true })
-    assert.equal(frame(), null)
+    assert.ok(frame() === null, 'the retained frame is dropped')
     assert.equal(scenario.storage.emulatorGame, null)
     assert.equal(playerCalls(), 6)
   })
@@ -379,7 +379,7 @@ await runScenario(async ({ act, answered, buildScenario, check, click, complete,
     assert.deepEqual(scenario.calls.slice(beforeDelete).filter(call => call.at(-1) === 'plugin.hermretro.games'),
       [['requestProfile', 'hermretro', 'plugin.hermretro.games']])
     assert.deepEqual(shelf, [])
-    assert.equal(frame(), null)
+    assert.ok(frame() === null, 'the deleted game has no frame')
   })
   rediscovery.resolve({ ...statusFailed(routedStatus), isSuccess: false })
 
@@ -414,8 +414,8 @@ await runScenario(async ({ act, answered, buildScenario, check, click, complete,
   await render()
   check('a timeout after discovering a different route retires the old frame and its controls', () => {
     assert.equal(replacementRequests, 2)
-    assert.equal(frame(), null)
-    assert.equal(composer(), null)
+    assert.ok(frame() === null, 'no player frame')
+    assert.ok(composer() === null, 'no composer')
   })
 
   delete globalThis.getComputedStyle

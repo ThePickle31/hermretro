@@ -315,12 +315,12 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
   scenario.status = timeout
   await controls.rerender()
   await act(async () => { ip().querySelector('.cs-ip-bar button[aria-label="Close the game"]').click() })
-  assert.equal(ip(), null)
+  assert.ok(ip() === null, 'the inline player closed')
   assert.ok(composer() === keptComposer)
   scenario.status = healthy
   await controls.rerender()
   check('closing the retained game keeps the same editor and unsent draft through recovery', () => {
-    assert.equal(ip(), null)
+    assert.ok(ip() === null, 'the inline player stays closed')
     assert.ok(composer() === keptComposer)
     assert.equal(composer().value, 'Keep my edit and the attached mark')
     assert.ok(attachment() === keptChip)
