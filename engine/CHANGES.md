@@ -18,6 +18,12 @@ Every change to the engine raises its version, `version` in `package.json` (2.0.
 version first. A note in this file is not a change to the engine. 2.0.0, the first version named `hermretro-engine`,
 holds every change since ModRetro's 1.0.34.
 
+## 2.0.58
+
+- package.json, scripts/runtime-package.json, scripts/runtime-package-lock.json, licenses/bundled-javascript.txt:
+  @modelcontextprotocol/sdk 1.30.0 to 1.32.2, and every package the lock names through it at its newest, for the
+  advisories on them (in the bundle: fast-uri 3.1.9, cross-spawn 7.1.2)
+
 ## 2.0.57
 
 - device-capture/native-client-colors.js: a color that fails to load says so in the Live view only while it is the one

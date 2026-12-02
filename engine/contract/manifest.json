@@ -1,11 +1,11 @@
 {
  "manifest_schema": 1,
  "package_name": "hermretro-engine",
- "package_version": "2.0.57",
+ "package_version": "2.0.58",
  "distribution_directory_name": "engine",
  "file_count": 424,
  "symlink_count": 0,
- "total_bytes": 32383054,
+ "total_bytes": 32390826,
  "suffix_counts": {
   ".js": 238,
   ".md": 60,
@@ -26,7 +26,7 @@
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "bb45db5a50825a98bd6ecc6f3c8b9dcda506ae1614a84f4476db8163283f9c51",
+ "aggregate_sha256": "541ed602f37bdd40f1f111e6d6424f92947a8edba407339e1e1f77cae68ff804",
  "entries": [
   {
    "path": "LICENSE",
@@ -115,9 +115,9 @@
   {
    "path": "dist/server.js",
    "type": "file",
-   "size": 2658635,
+   "size": 2664790,
    "mode": "0o644",
-   "sha256": "18114faff2f61845e9597c30c9886c82c6f55bf5649b2da3b37d811decffd345"
+   "sha256": "3467d8b0655de0aff9ff54197afcc42819e6743acbff69fda9e34a6bb32fac59"
   },
   {
    "path": "docs/agent-guide.md",
@@ -887,7 +887,7 @@
    "type": "file",
    "size": 16524,
    "mode": "0o644",
-   "sha256": "bff6d78bce44789bda4d61a922751a028fe9cece480c1201385d3aaf14f04dc8"
+   "sha256": "f664a211b3d3f07c82b3a77ad6978bffceacdbee9620c5380ae36f907ffc8782"
   },
   {
    "path": "licenses/native-capture/FFmpeg-LGPL-2.1.txt",
@@ -1020,7 +1020,7 @@
    "type": "file",
    "size": 2866,
    "mode": "0o644",
-   "sha256": "f8667572c1d5758c9a766ae5224c0c86d4051a5589766a87eb860a99b7123b85"
+   "sha256": "fc3146919bb43e25e196a438bf471aeb9027491cf102bc7ce74e2e5045de767a"
   },
   {
    "path": "scripts/chromatic-runtime.mjs",
@@ -1074,16 +1074,16 @@
   {
    "path": "scripts/runtime-package-lock.json",
    "type": "file",
-   "size": 41965,
+   "size": 43582,
    "mode": "0o644",
-   "sha256": "cb8ff08c9bc4d29808d843d17743d66da39bacd1ceb590bf346d6c199a24e03e"
+   "sha256": "2d0972a0385f88518ae7288231f07f66f0aa58ff904bf57a2fc200e5141f6022"
   },
   {
    "path": "scripts/runtime-package.json",
    "type": "file",
    "size": 385,
    "mode": "0o644",
-   "sha256": "a0e0bd407f70d0e94fde63651d8ba145de9f6aa0963ac702a1a1ec9f0c137ffe"
+   "sha256": "ae55b8d2761468cb4d4be5ef2106d8fa1ecacd6f1f4bad79f649307bcab35740"
   },
   {
    "path": "scripts/setup-compiler.mjs",
