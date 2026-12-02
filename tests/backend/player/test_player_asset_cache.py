@@ -1,5 +1,6 @@
 """Caching follows the bytes an iframe can load and the freshness of its mutable routes."""
 
+import os
 import re
 import shutil
 import unittest
@@ -127,14 +128,20 @@ class PlayerAssetCache(unittest.TestCase):
 
     def test_annotation_read_closes_descriptor_when_the_stream_cannot_open(self):
         path = self.web / "js/script.js"
+        open_fd, opened = os.open, []
+
+        def tracked_open(*args, **kwargs):
+            opened.append(open_fd(*args, **kwargs))
+            return opened[-1]
+
         with (
-            mock.patch.object(assets.os, "open", return_value=5),
-            mock.patch.object(assets.os, "fstat", return_value=path.stat()),
+            mock.patch.object(assets.os, "open", side_effect=tracked_open),
             mock.patch.object(assets.os, "fdopen", side_effect=OSError),
-            mock.patch.object(assets.os, "close") as close,
         ):
             self.assertIsNone(assets.annotation_bytes(path))
-        close.assert_called_once_with(5)
+        [descriptor] = opened
+        with self.assertRaises(OSError):
+            os.fstat(descriptor)
 
     def test_a_new_annotation_module_gets_a_new_graph_url(self):
         modules = self.home.base / "annotations"

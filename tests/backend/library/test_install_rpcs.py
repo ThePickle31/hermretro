@@ -135,6 +135,13 @@ class Rpcs(unittest.TestCase):
         options = updated.call_args.kwargs
         self.assertEqual((options["source"], options["commit"], options["mode"]), (INSTALL["source"], COMMIT, "game"))
         self.assertEqual((options["choice"], options["expect"]), ("take_theirs", {"x": 1}))
+        record = release.installed(root)  # the same game and commit, read in another mode than it was installed in
+        other = {**INSTALL, "requestId": "request-0006", "holder": identifier, "mode": "game+source"}
+        self.call("game_install", {**other, "source": record["source"], "commit": record["commit"]})
+        settle()
+        [job] = self.call("game_jobs", {"ids": ["request-0006"]})["jobs"]
+        self.assertEqual((job["state"], job["error"]["code"]), ("failed", "MODE_DIFFERS"))
+        self.assertEqual(release.installed(root)["mode"], "game")
 
     def test_update_admission_during_keep_both_uses_the_original_library_path(self):
         registry = hermes_host._registry()
