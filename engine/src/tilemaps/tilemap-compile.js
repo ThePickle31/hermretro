@@ -28,9 +28,12 @@ import { sha256Hex } from "../shared/bytes.js";
 import { isDeepStrictEqual } from "node:util";
 import { PNG } from "pngjs";
 import { applyBackgroundPaletteEdits, decodeBackgroundPaletteTiles } from "../graphics/background-palettes.js";
-import { MAX_TILEMAP_JSON_BYTES, tilemapSchemas, roomSchema } from "./tilemap-schema.js";
+import { MAX_TILEMAP_JSON_BYTES, storedRoomSchema, tilemapSchemas } from "./tilemap-schema.js";
 import { applyCollisionEdits } from "../authoring/collisions.js";
 import { stableResourceId } from "../project/project-files.js";
+function primitiveMeaning(primitive) {
+  return Object.fromEntries(Object.entries(primitive).filter(([key]) => key !== "name"));
+}
 export async function compileRoom(projectPath, input, operations, access) {
   const { value, ...transaction } = await applyPreparedProjectTransaction(
     projectPath,
@@ -68,11 +71,10 @@ export async function compileRoom(projectPath, input, operations, access) {
             tilemapError("TILEMAP_ATLAS_REBIND", `Replacement atlas changes or removes existing tile ${id}.`);
         }
         for (const primitive of bound.atlas.primitives) {
+          const replacement = target.atlas.primitives.find((entry) => entry.id === primitive.id);
           if (
-            !isDeepStrictEqual(
-              target.atlas.primitives.find((entry) => entry.id === primitive.id),
-              primitive,
-            )
+            replacement === undefined ||
+            !isDeepStrictEqual(primitiveMeaning(replacement), primitiveMeaning(primitive))
           ) {
             tilemapError(
               "TILEMAP_ATLAS_REBIND",
@@ -172,7 +174,7 @@ export async function loadBoundRoom(snapshot, recipePath, access, adoption) {
   await ownedPath(snapshot.projectRoot, recipePath, "recipe");
   const recipeBytes = await readBytes(snapshot.projectRoot, recipePath, MAX_TILEMAP_JSON_BYTES);
   const rawRoom = parseJson(recipeBytes);
-  parse(roomSchema, rawRoom);
+  parse(storedRoomSchema, rawRoom);
   // Schema validation must not normalize full retained records (for example names).
   const room = rawRoom;
   if (

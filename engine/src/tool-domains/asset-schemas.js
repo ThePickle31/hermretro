@@ -1,6 +1,7 @@
 // The inputs of the asset tools: images, sprites and audio imported, inspected, updated and deleted, and music
 // composed.
 import { z } from "zod";
+import { utf16Max } from "../zod-validation.js";
 import { DUTY_INSTRUMENTS, WAVE_INSTRUMENTS } from "../assets/music-compose.js";
 import { BUNDLED_TRACKS } from "../assets/audio.js";
 import { boundedName, boundedPath, colorCorrectionOption, identifier, revision } from "./schemas.js";
@@ -42,11 +43,7 @@ const simpleSpriteImport = z
       .max(128)
       .optional()
       .describe("metasprite only: frame height, a multiple of 16; the PNG is one row of frames this tall."),
-    sceneType: z
-      .string()
-      .trim()
-      .min(1)
-      .max(64)
+    sceneType: utf16Max(z.string().trim().min(1), 64)
       .optional()
       .describe(
         "Scene type the sprite is for, e.g. TOPDOWN or PLATFORM; defaults to the project's default scene type. TOPDOWN on a 16 px top-down grid gives the 16-pixel profiles a 16x16 collision box.",
@@ -62,12 +59,9 @@ const spriteLookup = {
   spriteId: identifier.optional(),
   includeFrames: z.boolean().optional(),
 };
-const songRows = z
-  .string()
-  .max(8_000)
-  .describe(
-    "Rows separated by spaces: a note in scientific pitch (C4, F#3, Bb5), . to rest, - to hold; :N makes a row last N rows (C4:4).",
-  );
+const songRows = utf16Max(z.string(), 8_000).describe(
+  "Rows separated by spaces: a note in scientific pitch (C4, F#3, Bb5), . to rest, - to hold; :N makes a row last N rows (C4:4).",
+);
 const songPulseInstrument = z.enum(Object.keys(DUTY_INSTRUMENTS));
 const songWaveInstrument = z.enum(Object.keys(WAVE_INSTRUMENTS));
 const songPulseChannel = z
@@ -174,7 +168,7 @@ export const assetSchemas = {
         .array(
           z
             .object({
-              name: z.string().trim().min(1).max(32),
+              name: utf16Max(z.string().trim().min(1), 32),
               pulse1: songPulseChannel.optional(),
               pulse2: songPulseChannel.optional(),
               wave: songWaveChannel.optional(),
@@ -189,7 +183,7 @@ export const assetSchemas = {
         .optional()
         .describe("Named passages. A channel left out is silent; a shorter channel holds to the section's longest."),
       order: z
-        .array(z.string().trim().min(1).max(32))
+        .array(utf16Max(z.string().trim().min(1), 32))
         .min(1)
         .max(64)
         .optional()

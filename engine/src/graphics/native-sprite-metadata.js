@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
+import { codePointMax, utf16Max } from "../zod-validation.js";
 import { resourceSlug, stableResourceId } from "../project/project-files.js";
 import { GameStudioProjectError } from "../project/project-error.js";
 export const MAX_NATIVE_METADATA_BYTES = 2 * 1024 * 1024;
@@ -14,10 +15,14 @@ export const NATIVE_SPRITE_LIMITS = {
 };
 const uuid = z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
 const signed = z.number().int().min(-128).max(127);
-const name = z
-  .string()
-  .max(200)
-  .refine((value) => !/[\x00-\x1f]/.test(value), "Names cannot contain control characters");
+const name = utf16Max(z.string(), 200).refine(
+  (value) => !/[\x00-\x1f]/.test(value),
+  "Names cannot contain control characters",
+);
+const filename = utf16Max(z.string().min(1), 255).refine(
+  (value) => !/[\\/\x00-\x1f]/.test(value) && value !== "." && value !== "..",
+  "filename must be a basename",
+);
 const tile = z
   .object({
     id: uuid,
@@ -61,14 +66,7 @@ const schema = z
     id: uuid,
     name,
     symbol: z.string().regex(/^[A-Za-z_][A-Za-z0-9_]{0,199}$/),
-    filename: z
-      .string()
-      .min(1)
-      .max(255)
-      .refine(
-        (value) => !/[\\/\x00-\x1f]/.test(value) && value !== "." && value !== "..",
-        "filename must be a basename",
-      ),
+    filename,
     width: z.number().int().min(1).max(2040),
     height: z.number().int().min(1).max(2040),
     checksum: z.string().regex(/^[0-9a-f]{40}$/i),
@@ -86,6 +84,20 @@ const schema = z
     states: z.array(state).min(1).max(NATIVE_SPRITE_LIMITS.states),
   })
   .strict();
+const storedName = codePointMax(z.string(), 200).refine(
+  (value) => !/[\x00-\x1f]/.test(value),
+  "Names cannot contain control characters",
+);
+const storedFilename = codePointMax(z.string().min(1), 255).refine(
+  (value) => !/[\\/\x00-\x1f]/.test(value) && value !== "." && value !== "..",
+  "filename must be a basename",
+);
+const storedState = state.extend({ name: storedName });
+const storedSchema = schema.extend({
+  name: storedName,
+  filename: storedFilename,
+  states: z.array(storedState).min(1).max(NATIVE_SPRITE_LIMITS.states),
+});
 function fail(message) {
   throw new GameStudioProjectError("INVALID_NATIVE_SPRITE_METADATA", message);
 }
@@ -190,7 +202,7 @@ export function pattern(image, x, y) {
     }
   return result;
 }
-export function createNativeSpriteMetadata(bytes, pngBytes, image, output, existingIds) {
+export function createNativeSpriteMetadata(bytes, pngBytes, image, output, existingIds, options = {}) {
   const parsed = parse(bytes);
   // Reject oversized nested arrays before the schema allocates validated copies.
   let totalFrames = 0,
@@ -214,7 +226,8 @@ export function createNativeSpriteMetadata(bytes, pngBytes, image, output, exist
           }
       }
   }
-  const checked = schema.safeParse(parsed);
+  const validator = options.allowCodePointNames ? storedSchema : schema;
+  const checked = validator.safeParse(parsed);
   if (!checked.success)
     fail(
       `Unsupported native sprite metadata: ${checked.error.issues
@@ -223,6 +236,11 @@ export function createNativeSpriteMetadata(bytes, pngBytes, image, output, exist
         .join("; ")}`,
     );
   const source = checked.data;
+  if (
+    options.expectedSourceId !== undefined &&
+    source.id.toLowerCase() !== String(options.expectedSourceId).toLowerCase()
+  )
+    fail("Native sprite metadata identity does not match the indexed source pair.");
   if (source.width !== image.width || source.height !== image.height)
     fail("Native sprite metadata dimensions do not match the paired PNG.");
   if (source.checksum.toLowerCase() !== createHash("sha1").update(pngBytes).digest("hex"))
@@ -278,11 +296,13 @@ export function createNativeSpriteMetadata(bytes, pngBytes, image, output, exist
   });
   for (const id of outputIds)
     if (sourceIds.has(id)) fail("Destination identities must be distinct from every source identity.");
+  if (!name.safeParse(output.name).success || !filename.safeParse(output.filename).success)
+    fail("Output name or filename is invalid for native sprite metadata.");
   source.name = output.name;
   source.symbol = `sprite_${resourceSlug(output.name, "sprite")}`.slice(0, 200);
   source.filename = output.filename;
   source.checksum = createHash("sha1").update(pngBytes).digest("hex");
-  const validOutput = schema.safeParse(source);
+  const validOutput = validator.safeParse(source);
   if (!validOutput.success) fail("Output name, filename or identity is invalid for native sprite metadata.");
   return {
     metadata: source,

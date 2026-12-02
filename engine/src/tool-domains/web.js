@@ -1,5 +1,6 @@
 // The browser build and its player: web_build, web_preview, device_capture and web_preview_close.
 import { z } from "zod";
+import { utf16Max } from "../zod-validation.js";
 import { doctor } from "../build/build.js";
 import { webBuildFailureResult, buildWeb } from "../build/web-build.js";
 import { nativeSelectionSchema } from "../device-capture/native-protocol.js";
@@ -64,7 +65,7 @@ const webPreviewInput = webBuildInput
       .object({
         generation: z.string().regex(/^[a-f0-9]{32}$/),
         requestId: z.guid(),
-        operationId: z.string().min(1).max(128),
+        operationId: utf16Max(z.string().min(1), 128),
       })
       .strict()
       .optional()
@@ -88,7 +89,7 @@ const webPreviewInput = webBuildInput
         viewId: z.guid(),
         romSha256: z.string().regex(/^[a-f0-9]{64}$/),
         runtimeSha256: z.string().regex(/^[a-f0-9]{64}$/),
-        sourceRevision: z.string().min(1).max(1024),
+        sourceRevision: utf16Max(z.string().min(1), 1024),
         inputGeneration: z.number().int().nonnegative(),
       })
       .strict()
@@ -114,7 +115,7 @@ const webPreviewInput = webBuildInput
         viewId: z.guid(),
         romSha256: z.string().regex(/^[a-f0-9]{64}$/),
         runtimeSha256: z.string().regex(/^[a-f0-9]{64}$/),
-        sourceRevision: z.string().min(1).max(1024),
+        sourceRevision: utf16Max(z.string().min(1), 1024),
         recordingGeneration: z.number().int().nonnegative(),
       })
       .strict()

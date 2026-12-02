@@ -5,7 +5,7 @@ import path from "node:path";
 import { resolveProjectPath, stableResourceId } from "../project/project-files.js";
 import { lstat, open } from "node:fs/promises";
 import { constants } from "node:fs";
-import { MAX_TILEMAP_JSON_BYTES, atlasSchema } from "./tilemap-schema.js";
+import { MAX_TILEMAP_JSON_BYTES, storedAtlasSchema } from "./tilemap-schema.js";
 import { sha256Hex } from "../shared/bytes.js";
 import { decodePngBytes, validateBackgroundPng } from "../assets/png.js";
 import { decodeResourceBytes } from "../project/resource-codec.js";
@@ -147,7 +147,7 @@ export async function readAtlas(root, atlasPath, binding) {
   await ownedPath(root, atlasPath, "atlas");
   const bytes = await readBytes(root, atlasPath, MAX_TILEMAP_JSON_BYTES);
   const rawAtlas = parseJson(bytes);
-  parse(atlasSchema, rawAtlas);
+  parse(storedAtlasSchema, rawAtlas);
   const atlas = rawAtlas;
   if (
     binding &&
