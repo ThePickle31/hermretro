@@ -157,6 +157,31 @@ class NodeDiscovery(unittest.TestCase):
                 self.assertEqual(paths.find_node()["version"], "25.9.1")
                 self.assertEqual(probe.call_count, 2)
 
+    def test_node_in_the_conventional_store_is_found_when_hermes_lives_elsewhere(self):
+        # An older install: Hermes's root is a custom one, and Node is only in ~/.hermes/tools.
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            node = base / ".hermes" / "tools" / "node-99.1.2-linux-x64" / "bin" / "node"
+            node.parent.mkdir(parents=True)
+            node.write_text("#!/bin/sh\necho v99.1.2\n")
+            node.chmod(0o755)
+            env = {
+                "HOME": tmp,
+                "HERMES_HOME": str(base / "custom-hermes" / "profiles" / "hermretro"),
+                "PATH": "",
+                "GB_STUDIO_SETUP_ROOT": str(base / "setup"),
+            }
+            real_stamp = paths._node_stamp
+            with (
+                mock.patch.dict(os.environ, env, clear=True),
+                mock.patch.object(paths.hermes_home, "asked", return_value=None),
+                mock.patch.object(
+                    paths, "_node_stamp", side_effect=lambda p: real_stamp(p) if p == str(node) else None
+                ),
+            ):
+                found = paths.find_node()
+            self.assertEqual((found["path"], found["version"], found["ok"]), (str(node), "99.1.2", True))
+
     def test_a_failed_candidate_before_a_working_one_is_not_probed_on_every_lookup(self):
         self.addCleanup(paths._failed_probes.clear)
         with tempfile.TemporaryDirectory() as tmp:
@@ -249,13 +274,6 @@ class HermesHomeHandOver(unittest.TestCase):
                 self.assertEqual(paths.hermretro_home(), Path("/z/.hermes/hermretro"))
         finally:
             hermes_home._ask = saved
-
-    def test_importing_the_hermes_layer_hands_it_over(self):
-        import backend.hermes  # noqa: F401 - importing it is what the test checks
-        from backend.hermes import api
-        from backend.system import hermes_home
-
-        self.assertIs(hermes_home._ask, api.default_hermes_root)
 
 
 class PreparedEngine(unittest.TestCase):

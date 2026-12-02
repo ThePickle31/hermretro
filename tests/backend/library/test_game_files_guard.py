@@ -1,4 +1,5 @@
-"""Hermes's file tools write into a library game's folder only from that game's own conversation.
+"""Hermes's file tools write into a library game's folder only from that game's own conversation, and never into a
+game's record (``.hermretro/``), in the library or not.
 
 Run alone: python -m unittest tests.backend.library.test_game_files_guard
 """
@@ -204,6 +205,29 @@ class GameFilesGuard(unittest.TestCase):
 
     def test_the_games_record_stays_closed_even_to_its_own_conversation(self):
         self.assertTrue(self.blocked(self.root_a / ".hermretro" / "identity.json", "chat-a"))
+
+    def test_a_record_is_closed_in_a_folder_the_library_does_not_have(self):
+        loose = make_project(self.home.base, "Loose Game")
+        record = loose / ".hermretro" / "identity.json"
+        self.assertTrue(self.blocked(record, None))
+        patch = f"*** Begin Patch\n*** Update File: {record}\n@@\n-a\n+b\n*** End Patch"
+        self.assertTrue(self.blocked(patch, None, tool="patch"))
+        self.assertTrue(self.blocked(loose / ".HermRetro" / "identity.json", None))
+        record.parent.mkdir(exist_ok=True)
+        alias = self.home.base / "alias"
+        alias.symlink_to(record.parent)
+        self.assertTrue(self.blocked(alias / "identity.json", None))
+        for name in ("game.json", "notes.hermretro"):
+            with self.subTest(name=name):
+                self.assertIsNone(self.write(loose / name, None))
+        self.assertIsNone(hooks.guard_game_record(tool_name="read_file", args={"path": str(record)}))
+
+    def test_a_patch_is_judged_by_the_files_it_names_not_by_its_text(self):
+        notes = (
+            f"*** Begin Patch\n*** Update File: {self.home.base / 'notes.md'}\n@@\n"
+            "+ids live in .hermretro/identity.json\n*** End Patch"
+        )
+        self.assertFalse(self.blocked(notes, None, tool="patch"))
 
 
 class PatchGrammar(unittest.TestCase):

@@ -70,6 +70,12 @@ class OneWorkflow(unittest.TestCase):
         self.assertIn(workflow.GAME_STEPS, section)
         self.assertIn(workflow.GAME_RULES, section)
 
+    def test_the_prompt_section_says_the_game_is_presented_not_opened_by_itself(self):
+        section = workflow.SYSTEM_PROMPT_SECTION
+        self.assertIn("chromatic_present_game", section)
+        self.assertIn("Nothing opens for the user after a build", section)
+        self.assertNotIn("by itself", section)
+
     def test_the_rules_keep_the_game_in_the_tools(self):
         for rule in (
             ".gbsres",

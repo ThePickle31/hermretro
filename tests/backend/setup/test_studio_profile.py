@@ -55,12 +55,16 @@ class StudioProfile(StudioFixture):
         self.assertEqual(raised.exception.code, "NOT_CREATED")
 
     def test_a_profile_of_that_name_made_by_someone_else_is_left_alone(self):
-        self.created(description="my own profile")
-        with self.assertRaises(sp.StudioProfileError) as raised:
-            self.finish()
-        self.assertEqual(raised.exception.code, "NAME_TAKEN")
-        self.assertFalse((self.target / "plugins").exists())
-        self.assertEqual(self.commands, [])
+        for description in ("my own profile", "hermretro: my own notes"):  # the second only resembles ours
+            with self.subTest(description=description):
+                shutil.rmtree(self.target, ignore_errors=True)
+                self.created(description=description)
+                with self.assertRaises(sp.StudioProfileError) as raised:
+                    self.finish()
+                self.assertEqual(raised.exception.code, "NAME_TAKEN")
+                self.assertFalse((self.target / "plugins").exists())
+                self.assertEqual((self.target / "SOUL.md").read_text(), "default soul")
+                self.assertEqual(self.commands, [])
 
     def test_creation_links_the_plugin_carries_model_providers_and_sets_the_tools(self):
         result = self.finish(create=True)

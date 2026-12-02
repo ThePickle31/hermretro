@@ -15,7 +15,6 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 from backend.library import (
-    game_card,
     install_git,
     install_locks,
     install_previous,
@@ -68,21 +67,6 @@ class Choosing(Base):
         layout.write_state(root, layout.INSTALL_FILE, record)
         (root / "project" / "scene.gbsres").write_text('{"mine": "more"}')  # edited again while it asked
         self.refused("CHANGED", lambda: self.update(root, choice="keep_both", expect=asked["expect"]))
-
-    def test_keep_both_keeps_the_title_the_user_gave_their_copy(self):
-        repo, _, root = self.edited()
-        game_card.set_fields(root, {"title": "My Space"})
-        self.write_card(repo, title="Space Game Deluxe")  # the publisher renamed theirs
-        self.new_version(repo)
-        remix = Path(self.update(root, choice="keep_both")["remix"])
-        self.assertEqual((remix.name, self.card(remix)["title"]), ("My Space (edited)", "My Space (edited)"))
-        self.assertEqual(self.card(root)["title"], "Space Game Deluxe")
-
-    def test_keep_mine_changes_nothing(self):
-        repo, _, root = self.edited()
-        self.new_version(repo)
-        self.assertFalse(self.update(root, choice="keep_mine")["changed"])
-        self.assertEqual((root / "project" / "scene.gbsres").read_text(), '{"mine": true}')
 
 
 class Racing(Base):

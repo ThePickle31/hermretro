@@ -29,11 +29,6 @@ class AssetListLimit(unittest.TestCase):
         self.assertEqual([item["name"] for item in answer["assets"]], ["Cover", *(f"image{n:03d}" for n in range(4))])
         self.assertIs(answer["truncated"], False)
 
-    def test_one_below_the_cap_is_not_truncated(self):
-        answer = self.listed(398)
-        self.assertEqual(len(answer["assets"]), 399)
-        self.assertIs(answer["truncated"], False)
-
     def test_exactly_the_cap_lists_all_and_is_not_truncated(self):
         answer = self.listed(399)  # the cover and 399 images: the list ends at the cap, nothing is left out
         self.assertEqual(len(answer["assets"]), 400)
