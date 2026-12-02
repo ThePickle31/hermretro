@@ -104,7 +104,7 @@ def check_swapped_constants(suite, client, copy: Path):
         for path, text in saved.items():
             path.write_text(text)
     suite.check(
-        "R10",
+        "H10",
         "After two constants' names are swapped, keeping their values in order, the build gives the ROM a compile "
         "without GB Studio's cache gives",
         before.get("success") is True and swapped.get("success") is True and bool(cold) and swapped["sha256"] == cold,
@@ -125,14 +125,14 @@ def check_repeatable(suite, client, rom_b: str):
     copied = build(client, copy)
     first_compiled = compiled(copied)  # before the next build replaces the log
     suite.check(
-        "R1",
+        "H1",
         "A byte-identical copy of a project in another folder, with other inodes, builds the original's ROM",
         bool(original) and copied.get("success") is True and copied["sha256"] == original,
         original=original,
         copy=copied["sha256"] or copied.get("error"),
     )
     suite.check(
-        "R2",
+        "H2",
         "The copy's web compile, with no native ROM to adopt, plays that same ROM",
         bool(original) and web == original,
         web=web,
@@ -143,7 +143,7 @@ def check_repeatable(suite, client, rom_b: str):
     rebuilt = build(client, copy)
     again_compiled = compiled(rebuilt)
     suite.check(
-        "R9",
+        "H9",
         "Building the copy again takes every engine file from GB Studio's cache of its first build, compiles the game's "
         "own files again and gives that same ROM",
         bool(original)
@@ -165,7 +165,7 @@ def check_repeatable(suite, client, rom_b: str):
     unlisted_image.write_bytes(encode_png(160, 144, lambda x, y: (0, 0, 0, 255) if (x // 8 + y // 8) % 2 else WHITE))
     unlisted = [build(client, copy) for _ in range(2)]
     suite.check(
-        "R3",
+        "H3",
         "A project with an asset that has no .gbsres builds to the same ROM twice",
         all(entry.get("success") is True for entry in unlisted) and unlisted[0]["sha256"] == unlisted[1]["sha256"],
         sha256=[entry["sha256"] or entry.get("error") for entry in unlisted],
@@ -196,7 +196,7 @@ def check_repeatable(suite, client, rom_b: str):
     builds = (base, with_arg, with_engine, plugin_changed)
     signatures = [entry["signature"] for entry in builds]
     suite.check(
-        "R4",
+        "H4",
         "The save signature changes with an event's own _v arg, with engine code the project brings and with a plugin's "
         "event script",
         all(entry.get("success") is True for entry in builds) and all(signatures) and len(set(signatures)) == 4,

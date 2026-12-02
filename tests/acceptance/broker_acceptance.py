@@ -185,7 +185,13 @@ def run() -> int:
             count = sum(check["passed"] for check in suite.checks)
             print(
                 json.dumps(
-                    {"passed": passed, "checks": f"{count}/{len(suite.checks)}", "evidence": str(evidence)}, indent=2
+                    {
+                        "passed": passed,
+                        "checks": f"{count}/{len(suite.checks)}",
+                        "skipped": [check["id"] for check in suite.skipped],
+                        "evidence": str(evidence),
+                    },
+                    indent=2,
                 )
             )
             return 0 if passed else 1

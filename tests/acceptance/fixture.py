@@ -40,11 +40,17 @@ class BrokerRun:
         self.launches: list[subprocess.Popen] = []
         self.brokers: set[int] = set()
         self.checks: list[dict] = []
+        self.skipped: list[dict] = []
         self.observations: dict = {}
 
     def check(self, check_id: str, title: str, passed: bool, **detail) -> None:
         self.checks.append({"id": check_id, "title": title, "passed": bool(passed), "detail": detail})
         print(("PASS " if passed else "FAIL ") + check_id + " " + title, flush=True)
+
+    def skip(self, check_id: str, title: str, why: str) -> None:
+        """A check this machine cannot run: recorded as not proven, never as passed."""
+        self.skipped.append({"id": check_id, "title": title, "why": why})
+        print(f"SKIP {check_id} {title}: {why}", flush=True)
 
     def spawn_broker(self, state_dir: Path, node: str, *, deadline: float | None = None) -> subprocess.Popen:
         process = spawn_broker(state_dir, node, deadline=deadline)
@@ -104,6 +110,7 @@ class BrokerRun:
                 "Any hardware operation beyond a no-USB status read",
             ],
             "checks": self.checks,
+            "skipped": self.skipped,
             "observations": self.observations,
             "trace_events": len(trace),
             "trace_tail": trace[-40:] if not passed else [],
