@@ -99,7 +99,7 @@ exclude`), so the engine keeps its own layout.
 ## CI tiers
 
 - **Every pull request** (`.github/workflows/ci.yml`): plugin and repository unit tests on Linux (Python 3.11 and
-  3.14) and Apple Silicon macOS; Intel macOS runs them on a push to `dev`. CI also runs bundle, engine (with the engine's build tools) and page, the install scan,
+  3.14) and Apple Silicon macOS; Intel macOS runs them on a push to `dev` and each night. CI also runs bundle, engine (with the engine's build tools) and page, the install scan,
   `plugins validate`, the clean install and the update from the newest release with the oldest supported Hermes. Job
   `engine-version` fails a pull request that changes the engine without raising its version
   (`tools/engine/version.py`).
@@ -107,8 +107,9 @@ exclude`), so the engine keeps its own layout.
   touch the backend, engine or toolchain, and on Apple Silicon macOS too for those that touch the engine,
   `backend/system/`, `backend/setup/`, the acceptance suite or CI (`MACOS` in `tools/ci/changes.py`); on both for a
   push. Not for a change of only `plugin.yaml`'s `version:` line (a pull request, or a push of that one commit onto a
-  commit whose own push run is green). A toolchain cache key that changed (an engine version, a pin) starts from the
-  newest toolchain saved for that system and the install brings it up to date.
+  commit whose own push run is green). The toolchain cache is keyed by what installs it, then by the engine's
+  contract: a new engine version alone starts from the newest toolchain the same installer made and the install
+  brings it up to date, while a new pin or setup change installs afresh.
 - **macOS runners are few** (five jobs at once for the whole account; waiting for one was most of a run's time).
   The macOS jobs start once the Linux unit and page jobs passed. A new push to a pull request cancels its old run.
   Pushes to `dev` run one at a time with the newest waiting: a commit pushed while another waits takes its place,
@@ -119,7 +120,8 @@ exclude`), so the engine keeps its own layout.
   registration, broker or update paths or a `.gitignore` (`UPGRADE`). The update from the newest release (job `update`) runs
   on every run, beside the validate job. A missing decision fails the job.
 - **Nightly** (`nightly.yml`): the newest Hermes (validate, scan, clean install, update) on Linux and macOS,
-  integration on Linux, Apple Silicon and Intel macOS, and the unit, bundle, engine, lint and page checks on Linux.
+  integration on Linux, Apple Silicon and Intel macOS, the unit, bundle, engine, lint and page checks on Linux, and
+  the unit and engine tests on Intel macOS.
   GitHub runs the schedule from `main`'s copy of the workflow, so the schedule only dispatches the night on `dev`
   (`nightly=true`), which then runs `dev`'s copy on `dev`'s code: a check added on `dev` runs that night. The Sunday
   night (`cold=true`) checks all three toolchains without the cache, while other nights can reuse it. An Intel Mac's

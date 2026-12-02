@@ -43,8 +43,8 @@ python tools/dev remote <host>   # the unit tests of this commit on another mach
 ```
 
 CI runs the same checks plus a clean install, the update from the newest release and, when a change touches
-`backend/`, `engine/` or the toolchain, the real-engine run on Linux (on macOS too for the engine, the system layer
-and setup). A push to `dev` runs everything, Intel macOS included. Every failure ends with a `FIX:` line.
+`backend/`, `engine/` or the toolchain, the real-engine run on Linux, and on macOS too for some of them. A push to
+`dev` adds Intel macOS (which runs what, and when: `hermretro-dev-testing`, "CI tiers"). Every failure ends with a `FIX:` line.
 Read CI with `gh pr checks <n>` and `gh run view <run> --log-failed`; run a flaky failure again with
 `gh run rerun <run> --failed`, never the whole run.
 

@@ -28,8 +28,9 @@ permissions:
 concurrency:
   # Pull requests: a new push cancels the old run. Pushes to dev: one run at a time and one waiting, the newest
   # (a commit pushed while another waits takes its place, and the one that waited is cancelled untested). A run
-  # that started always finishes, so dev's newest commit gets a finished run (a release needs it green).
-  group: ci-${{ github.event.pull_request.number || github.ref }}
+  # that started always finishes, so dev's newest commit gets a finished run (a release needs it green). A run
+  # started by hand is in a group of its own: it never takes the place of a push's waiting run.
+  group: ci-${{ github.event.pull_request.number || (github.event_name == 'push' && github.ref) || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
@@ -86,7 +87,7 @@ jobs:
 
   # Linux and macOS (Apple Silicon and Intel) are equally required: hermretro must behave the same on both. The
   # same tests as job unit, once it and the page job passed (a change they fail takes no macOS runner). Intel runs
-  # on a push to dev, not on a pull request.
+  # on a push to dev and each night (nightly.yml), not on a pull request.
   unit-macos:
     name: Unit and engine tests (${{ matrix.os }}, Python 3.14)
     needs: [unit, page]
