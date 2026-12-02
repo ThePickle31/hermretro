@@ -167,12 +167,9 @@ def rpc_games(ctx):
             registry = host._registry()
             snapshot = _seed_library(registry, registry.load())
             summary = isinstance(params, dict) and params.get("summary") is True
-            if summary and params.get("first") is True:
-                listed, unavailable, partial = registry.first_shelf_cards(snapshot=snapshot)
-            else:
-                listed, unavailable = registry.library_listing(snapshot=snapshot, summary=summary)
-                partial = False
-            _install_rpcs_mod.with_jobs(listed, unavailable, {} if partial else snapshot["games"])
+            catalog = summary and params.get("catalog") is True
+            listed, unavailable = registry.library_listing(snapshot=snapshot, summary=summary, catalog=catalog)
+            _install_rpcs_mod.with_jobs(listed, unavailable, snapshot["games"])
             pending = registry.pending(host._profile_identity(), snapshot=snapshot)
             _route_games(listed, snapshot["games"], pending, lookup_titles=True)
             for game in listed:
@@ -187,7 +184,6 @@ def rpc_games(ctx):
                 "demo": _demo_entry(),
                 "gamesDir": str(_games_dir_made()),
                 "device": {"hardwareEnabled": bool(ctx.get_config("hardware_enabled", False)), "skipped": False},
-                **({"partial": True} if partial else {}),
             }
         except Exception as error:
             logger.exception("hermretro games failed")

@@ -106,9 +106,10 @@ the game id used by the shelf, chat bindings, and thumbnails. The `games` RPC re
 the games, pending conversations, and chat ownership. It skips registered broker lane roots and rereads the
 snapshot after attempting to register a missing root under lock. `Registry.library_listing()` returns the games
 described through `shelf.describe` in descending `updatedAt` order and the IDs of unreadable entries.
-Desktop can ask for the first few cards per section with `games {summary: true, first: true}`. An answer marked
-`partial: true` is followed by the complete summary. Desktop requests versioned artwork through `game_image` when
-a cartridge enters the viewport. The emulator checks only its game through `game_build_status {id, summary: true}`.
+Desktop's Games page asks for `games {summary: true, catalog: true}`. It checks the first few builds per section
+and can defer checks for later native builds until Play or Install. Desktop requests versioned artwork through
+`game_image` when a cartridge enters the viewport. The emulator checks only its game through
+`game_build_status {id, summary: true}`.
 These reads use the current file metadata to recheck the card, ROM and artwork when they change. The full calls
 still supply exact install edit information, and install changes verify the files when they run.
 The build status reads the build files and chat link, while shelf descriptions also inspect source timestamps and

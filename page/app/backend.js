@@ -220,8 +220,8 @@ export async function callStudio(method, params = {}, timeoutMs) {
   return routing.route ? host.requestProfile(routing.route, method, params, timeoutMs) : host.request(method, params, timeoutMs)
 }
 
-export async function readGamesShelf({ first = false, target, query } = {}) {
-  const params = first ? { summary: true, first: true } : { summary: true }
+export async function readGamesShelf({ catalog = false, target, query } = {}) {
+  const params = catalog ? { summary: true, catalog: true } : { summary: true }
   const data = !target
     ? await callStudio(RPC_GAMES, params)
     : target.route

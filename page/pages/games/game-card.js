@@ -30,7 +30,7 @@ function primaryAction(ctx, game, onPlay) {
     return { icon: 'play', label: 'Play', tone: 'outline', disabled: true, title: 'ROM changed since it was installed', run: () => null }
   }
 
-  if (chatless(game) && game.state !== 'ready') {
+  if (chatless(game) && !['ready', 'unchecked'].includes(game.state)) {
     return { icon: 'play', label: 'Play', tone: 'outline', disabled: true, title: 'No ROM to play', run: () => null }
   }
 
@@ -247,8 +247,8 @@ export function GameCard({ ctx, game, job = null, changes = null, deviceOp = nul
   const busy = running(job) || writing(deviceOp)
   const hasBuild = !['unbuilt', 'failed', 'romChanged'].includes(game.state)
   const playable = hasBuild && !busy
-  const [tone, status] = GAME_STATUS[game.state] ?? GAME_STATUS.unbuilt
-  const meta = gameMeta(game, { kind: false })
+  const [tone, status] = GAME_STATUS[game.state] ?? (game.state === 'unchecked' ? [] : GAME_STATUS.unbuilt)
+  const meta = status ? gameMeta(game, { kind: false }) : []
   const built = meta[meta.length - 1]
 
   return jsxs('article', {
@@ -277,7 +277,7 @@ export function GameCard({ ctx, game, job = null, changes = null, deviceOp = nul
             className: 'cs-gline',
             title: meta.join(' · '),
             children: [
-              jsxs('span', { className: `cs-gst ${tone}`, children: [jsx('i', {}), status] }),
+              status ? jsxs('span', { className: `cs-gst ${tone}`, children: [jsx('i', {}), status] }) : null,
               jsx('span', { children: built }),
               jsx(ChangeTag, { deviceOp, game, job }),
               jsx(LayoutTag, { layout: game.layout }),

@@ -340,7 +340,7 @@ export function StudioPage({ ctx }) {
   const legacyStatus = buildStatusUnsupported(buildStatus.error)
   const legacyAnswer = (current && !targetedImage) || (buildStatus.data?.code === 'NO_GAME' && !buildStatus.data.summary)
   const usingShelf = page === 'games' || page === 'build' || (onEmulator && (legacyStatus || legacyAnswer))
-  const { games, shelf, partial } = useGamesShelf({
+  const { games, shelf, catalog } = useGamesShelf({
     enabled: running,
     showingGames: page === 'games',
     usingShelf: Boolean(usingShelf),
@@ -348,13 +348,14 @@ export function StudioPage({ ctx }) {
     target: status.data?.doctorTarget
   })
   const gameList = Array.isArray(games.data?.games) ? games.data.games : []
-  const libraryError = games.isError ? studioError(games.error, 'list your games') : null
-  const demo = { ...DEMO_GAME, ...(games.data?.demo && typeof games.data.demo === 'object' ? games.data.demo : {}), id: DEMO_ID }
+  const libraryError = shelf.isError ? studioError(shelf.error, 'list your games') : null
+  const sample = (games.data ?? catalog)?.demo
+  const demo = { ...DEMO_GAME, ...(sample && typeof sample === 'object' ? sample : {}), id: DEMO_ID }
   // The page plays the game picked on the Games page, or the demo when there is no pick.
   const picked = gameList.find(item => item.id === emu.id)
-  // Play can start while the rest of the shelf loads. Only the clicked card seeds the stage; the player and
+  // Only the clicked card can seed the stage from the catalog. The player and
   // selected build status still read that game independently.
-  const firstPick = emu.first === partial ? partial?.games.find(item => item.id === emu.id) : null
+  const catalogPick = emu.catalog === catalog ? catalog?.games.find(item => item.id === emu.id) : null
   const unavailable = Array.isArray(games.data?.unavailable) && games.data.unavailable.includes(emu.id)
   const shelfSettled = games.data?.ok === true && !games.isFetching && !games.isError
   // A summary status checks for broker registration and game jobs itself. Older gateways need the shelf's answer.
@@ -362,7 +363,7 @@ export function StudioPage({ ctx }) {
   const removed = checkPicked && missing && (buildStatus.data.summary === true || (shelfSettled && !picked && !unavailable))
   const game = removed || emu.id === DEMO_ID || !emu.id
     ? demo
-    : current ? { ...picked, ...current } : picked ?? firstPick ?? null
+    : current ? { ...(catalogPick ?? picked), ...current } : catalogPick ?? picked ?? null
   const gameError = game ? null : buildStatus.isError ? studioError(buildStatus.error, 'read the game build') : libraryError
 
   // A picked game gone from the library is forgotten, so a different game made later in its folder (with the same
@@ -424,7 +425,7 @@ export function StudioPage({ ctx }) {
   const onFrameLoad = useTitleScreen({ ctx, frameKey, frameRef, gameId: thumbnailGame, playing, snap: bridge.snap })
 
   const play = id => {
-    setEmu(current => ({ id, reload: current.reload + 1, first: partial }))
+    setEmu(current => ({ id, reload: current.reload + 1, catalog }))
     try {
       ctx.storage.set(EMULATOR_GAME, id)
     } catch {

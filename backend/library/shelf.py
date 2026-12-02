@@ -122,13 +122,22 @@ def game_details(entry: dict, identifier: str, root: Path, artifacts: dict, stat
         "section": game_section(root),
         "source": ownership.chat_allowed(root),
         "version": layout.game_version(root),
-        "flash": flash_rules.advisory(root, state, artifacts, entry.get("lastBuild")),
+        "flash": None if state == "unchecked" else flash_rules.advisory(root, state, artifacts, entry.get("lastBuild")),
         "chat": chat if isinstance(chat, dict) else None,
         "session": public_session(entry.get("session")),
     }
 
 
-def describe(entry: dict, identifier: str, root: Path, thumb, *, summary: bool = False, thumb_path=None) -> dict:
+def describe(
+    entry: dict,
+    identifier: str,
+    root: Path,
+    thumb,
+    *,
+    summary: bool = False,
+    thumb_path=None,
+    defer_direct: bool = False,
+) -> dict:
     try:
         if layout.needs_migration(root):
             with reading(False):
@@ -136,8 +145,11 @@ def describe(entry: dict, identifier: str, root: Path, thumb, *, summary: bool =
     except OSError:
         pass
     last = last_build(entry)
-    artifacts, built = artifacts_for(root, last, shelf_listing=True)
-    state = build_state(root, last, artifacts, built)
+    if defer_direct and direct_play.shelf_candidate(root, last):
+        artifacts, state = {"rom": None, "webExport": False, "web": None}, "unchecked"
+    else:
+        artifacts, built = artifacts_for(root, last, shelf_listing=True)
+        state = build_state(root, last, artifacts, built)
     game = game_details(entry, identifier, root, artifacts, state)
     if summary:
         artwork = image_version(root, thumb_path, has_card=bool(game_card.load(root)))

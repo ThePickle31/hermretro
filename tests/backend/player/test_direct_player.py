@@ -11,7 +11,7 @@ from unittest.mock import Mock, patch
 from urllib.parse import urljoin, urlsplit
 
 from backend.hermes import host
-from backend.library import direct_play, rpcs, shelf
+from backend.library import direct_play, games, rpcs, shelf
 from backend.player import http_response, server as player_server
 from backend.player.server import PlayerServer
 from tests.backend.player.http_client import fetch, multipart
@@ -217,8 +217,9 @@ class DirectPlayer(unittest.TestCase):
         (web / "js" / "binjgb.wasm").write_bytes(b"\0asm")
         ctx = Mock()
         ctx.get_config.return_value = False
-        first = rpcs.rpc_games(ctx)({"summary": True, "first": True})
-        self.assertIn("buildId", first["games"][0]["web"])
+        with patch.object(games, "FIRST_CARDS_PER_SECTION", 0):
+            catalog = rpcs.rpc_games(ctx)({"summary": True, "catalog": True})
+        self.assertEqual(catalog["games"][0]["state"], "unchecked")
         descriptor = self.root / self.receipt["descriptor"]
         stamp = descriptor.stat()
         original = descriptor.read_bytes()

@@ -519,25 +519,16 @@ class Registry:
         listed, _ = self.library_listing(snapshot=snapshot)
         return listed
 
-    def library_listing(self, *, snapshot: dict | None = None, summary: bool = False) -> tuple[list[dict], list[str]]:
+    def library_listing(
+        self, *, snapshot: dict | None = None, summary: bool = False, catalog: bool = False
+    ) -> tuple[list[dict], list[str]]:
         """Describe the shelf and identify registered games whose projects cannot be read."""
-        games, unavailable, _ = self._list_games(snapshot=snapshot, summary=summary)
-        return games, unavailable
-
-    def first_shelf_cards(self, *, snapshot: dict) -> tuple[list[dict], list[str], bool]:
-        """Describe only the first few cards in each section. The last value says if entries were omitted."""
-        return self._list_games(snapshot=snapshot, summary=True, first=True)
-
-    def _list_games(
-        self, *, snapshot: dict | None, summary: bool, first: bool = False
-    ) -> tuple[list[dict], list[str], bool]:
         data = self.load() if snapshot is None else snapshot
         games = []
         unavailable = []
-        partial = False
         entries = data["games"].items()
         slots = {"mine": FIRST_CARDS_PER_SECTION, "downloaded": FIRST_CARDS_PER_SECTION}
-        if first:
+        if catalog:
             entries = sorted(
                 entries,
                 key=lambda item: project.timestamp(item[1].get("updatedAt") if isinstance(item[1], dict) else None),
@@ -547,32 +538,29 @@ class Registry:
             for identifier, entry in entries:
                 if not valid_id(identifier):
                     continue
-                if first and not any(slots.values()):
-                    partial = True
-                    break
                 try:
                     root = shelf.registered_root(entry)
                     if root is None:
                         continue
-                    section = shelf.game_section(root) if first else None
-                    if section is not None:
-                        if not slots[section]:
-                            partial = True
-                            continue
-                        slots[section] -= 1
+                    section = shelf.game_section(root) if catalog else None
                     thumb_path = self.thumb_path(identifier) if summary else None
                     described = shelf.describe(
-                        entry, identifier, root, self.thumb, summary=summary, thumb_path=thumb_path
+                        entry,
+                        identifier,
+                        root,
+                        self.thumb,
+                        summary=summary,
+                        thumb_path=thumb_path,
+                        defer_direct=section is not None and slots[section] == 0,
                     )
                 except OSError:
                     unavailable.append(identifier)
                     continue
-                if section is not None and described["section"] != section:
-                    partial = True
-                    continue
+                if catalog:
+                    actual = described["section"]
+                    slots[actual] = max(0, slots[actual] - 1)
                 games.append(described)
-            if not first:
+            if not catalog:
                 games.sort(key=lambda g: project.timestamp(g.get("updatedAt")), reverse=True)
-            if not partial:
-                shelf.mark_duplicates(games)
-        return games, unavailable, partial
+            shelf.mark_duplicates(games)
+        return games, unavailable

@@ -276,6 +276,18 @@ def playable(root: Path, last_build: dict | None) -> dict | None:
     return {**direct, "size": len(data)} if data is not None else None
 
 
+def shelf_candidate(root: Path, last_build: dict) -> bool:
+    """A receipt and a ROM file can offer Play. Its selection still verifies bytes and source revision."""
+    direct = current(root, last_build)
+    if direct is None:
+        return False
+    try:
+        info = (root / direct["romPath"]).lstat()
+    except OSError:
+        return False
+    return stat.S_ISREG(info.st_mode) and 0 < info.st_size <= play.MAX_ROM_BYTES
+
+
 @dataclass
 class _ShelfProbe:
     digest: bytes
