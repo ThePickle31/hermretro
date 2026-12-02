@@ -48169,25 +48169,20 @@ async function prepareToolchain(packageRoot, components, options = {}) {
   const moduleUrl = pathToFileURL(path68.join(packageRoot, "scripts/setup.mjs")).href;
   const run = options.run ?? (await import(moduleUrl)).runSetup;
   const args = ["--components", [...new Set(components)].join(","), "--json"];
-  const context = { packageRoot, environment, signal: options.signal };
+  const boundRoot = readPlatformEnvironmentVariable(environment, "GB_STUDIO_TOOLCHAIN_ROOT");
+  const context = {
+    packageRoot,
+    environment,
+    signal: options.signal,
+    boundToolchainRoot: boundRoot ? path68.resolve(boundRoot) : void 0
+  };
   const plan = await run(["plan", ...args], context);
-  const boundRoot = Object.entries(environment).find(
-    ([key]) => process.platform === "win32" ? key.toUpperCase() === "GB_STUDIO_TOOLCHAIN_ROOT" : key === "GB_STUDIO_TOOLCHAIN_ROOT"
-  )?.[1];
-  if (boundRoot && typeof plan.root === "string" && path68.resolve(boundRoot) !== path68.resolve(plan.root, "toolchain")) {
-    return {
-      success: false,
-      stage: "blocked",
-      message: "This session uses a separately configured toolchain. Keep that binding; do not install into a different root or recreate the plugin.",
-      plan
-    };
-  }
   if (!plan.canApply)
     return {
       success: false,
       stage: "blocked",
       plan,
-      message: "Game tools could not be prepared. Keep the existing installation and inspect the setup result."
+      message: plan.bindingIssue ?? plan.rootIssue ?? "Game tools could not be prepared. Keep the existing installation and inspect the setup result."
     };
   const result = await run(["apply", ...args, "--yes"], context);
   return {
@@ -48481,7 +48476,11 @@ function registerBuildTools(server, context) {
       }).strict(),
       annotations: reachOutside
     },
-    async ({ components }, extra) => safely(() => prepareToolchain(session.runtimeRoot, components, { signal: extra.signal }))
+    async ({ components }, extra) => {
+      const result = await safely(() => prepareToolchain(session.runtimeRoot, components, { signal: extra.signal }));
+      if (result.structuredContent?.stage === "blocked") result.content[0].text = result.structuredContent.message;
+      return result;
+    }
   );
   server.registerTool(
     "toolchain_doctor",

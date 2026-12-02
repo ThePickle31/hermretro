@@ -2,13 +2,15 @@
 // connection. Its tools are exactly the pinned contract (engine/contract/tools.json, which the plugin and Hermes rely
 // on), and arguments a tool does not take are refused as a tool error, with the server still answering.
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { readFile, realpath } from "node:fs/promises";
+import path from "node:path";
 import test from "node:test";
 
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 
 import { createGbStudioServer } from "../../engine/src/entry.js";
+import { copyStarter } from "./support.mjs";
 
 const CONTRACT = JSON.parse(await readFile(new URL("../../engine/contract/tools.json", import.meta.url), "utf8"));
 const FIELDS = ["title", "description", "inputSchema", "outputSchema", "annotations", "execution"];
@@ -51,4 +53,22 @@ test("arguments a tool does not take are a tool error, and the server goes on an
   assert.match(refused.content[0].text, /Invalid arguments for tool project_inventory/);
   const { tools } = await client.listTools();
   assert.equal(tools.length, CONTRACT.tools.length);
+});
+
+test("setup puts the specific preflight refusal in the tool text and keeps the plan", async (t) => {
+  const setupRoot = await realpath(path.dirname(await copyStarter(t)));
+  const previous = process.env.GB_STUDIO_SETUP_ROOT;
+  t.after(() => {
+    if (previous === undefined) delete process.env.GB_STUDIO_SETUP_ROOT;
+    else process.env.GB_STUDIO_SETUP_ROOT = previous;
+  });
+  process.env.GB_STUDIO_SETUP_ROOT = setupRoot;
+
+  const client = await connected(t);
+  const result = await client.callTool({ name: "toolchain_prepare", arguments: { components: ["build"] } });
+  assert.equal(result.structuredContent.stage, "blocked");
+  const { rootIssue } = result.structuredContent.plan;
+  assert.match(rootIssue, /Refusing a nonempty unowned dependency root/);
+  assert.equal(result.structuredContent.message, rootIssue);
+  assert.equal(result.content[0].text, rootIssue);
 });

@@ -1,11 +1,11 @@
 {
  "manifest_schema": 1,
  "package_name": "hermretro-engine",
- "package_version": "2.0.57",
+ "package_version": "2.0.58",
  "distribution_directory_name": "engine",
  "file_count": 424,
  "symlink_count": 0,
- "total_bytes": 32383054,
+ "total_bytes": 32383734,
  "suffix_counts": {
   ".js": 238,
   ".md": 60,
@@ -26,7 +26,7 @@
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "bb45db5a50825a98bd6ecc6f3c8b9dcda506ae1614a84f4476db8163283f9c51",
+ "aggregate_sha256": "4ecccfe62448aed358e797c5f4b322e59f3b01a88bf2d6de222b7d28607849ad",
  "entries": [
   {
    "path": "LICENSE",
@@ -115,9 +115,9 @@
   {
    "path": "dist/server.js",
    "type": "file",
-   "size": 2658635,
+   "size": 2658475,
    "mode": "0o644",
-   "sha256": "18114faff2f61845e9597c30c9886c82c6f55bf5649b2da3b37d811decffd345"
+   "sha256": "e95241d1eba2682e0484f1a96efd87d6cb0c778d7ce1067ee9db379e3f854797"
   },
   {
    "path": "docs/agent-guide.md",
@@ -1020,7 +1020,7 @@
    "type": "file",
    "size": 2866,
    "mode": "0o644",
-   "sha256": "f8667572c1d5758c9a766ae5224c0c86d4051a5589766a87eb860a99b7123b85"
+   "sha256": "f4d1a6065cb95b38e45f1ea2b843fbd040b7e7d9550852fa9c7f91dcb9cf5b02"
   },
   {
    "path": "scripts/chromatic-runtime.mjs",
@@ -1137,9 +1137,9 @@
   {
    "path": "scripts/setup.mjs",
    "type": "file",
-   "size": 42002,
+   "size": 42933,
    "mode": "0o644",
-   "sha256": "2179d20a38ee7333edb2cb9070ed5df80b3d0bc6ed8f3802d2d749dd0e97cc57"
+   "sha256": "a4738f537fa24a4b306283e614fe75bfc9ee01c9baac225c43771f77b9b02892"
   },
   {
    "path": "scripts/setup.ps1",
@@ -1557,9 +1557,9 @@
   {
    "path": "src/build/toolchain-prepare.js",
    "type": "file",
-   "size": 1909,
+   "size": 1651,
    "mode": "0o644",
-   "sha256": "45693065487e6d4d922db252e1911aa774a6ea9301f9011adf7d2d497d2cc49b"
+   "sha256": "ca8a113819aa6be12c4be3067b2be026cb1e2372fa458ba86c600b250f90ea7f"
   },
   {
    "path": "src/build/web-build-artifacts.js",
@@ -2530,9 +2530,9 @@
   {
    "path": "src/tool-domains/build.js",
    "type": "file",
-   "size": 10311,
+   "size": 10478,
    "mode": "0o644",
-   "sha256": "46c4e83bb3ebd36b2cd0f95dce0254d62d0807088db5108740cea3e61a098a20"
+   "sha256": "370a482113937d023f697a404130270b6629017899121de33c82dff015e2686c"
   },
   {
    "path": "src/tool-domains/chromatic.js",
