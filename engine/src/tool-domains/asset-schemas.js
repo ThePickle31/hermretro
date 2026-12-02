@@ -11,8 +11,7 @@ const spritePreviewColors = {
   colorCorrection: colorCorrectionOption.optional(),
 };
 const newAssetId = z
-  .string()
-  .uuid()
+  .guid()
   .describe("A UUID for the new asset. Leave it out: one is made from its path, and it stays the same.");
 const backgroundImportOptions = z.object({ autoColor: z.boolean().optional() }).strict();
 const simpleSpriteImport = z
@@ -134,8 +133,7 @@ export const assetSchemas = {
         .describe(
           "compact (default) returns each asset's id, paths and analysis; full adds a native_metadata import's ID map and pattern accounting.",
         ),
-      // Keep a ZodObject: the MCP SDK cannot publish a top-level ZodEffects schema.
-      // importAsset enforces the cross-field requirements before preparing any writes.
+      // A plain object: importAsset enforces the cross-field requirements before preparing any writes.
     })
     .strict(),
   assetInspect: z.object(assetLookup).strict(),

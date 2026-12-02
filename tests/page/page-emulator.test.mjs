@@ -79,7 +79,7 @@ await runScenario(async helpers => {
   await studio.rerender()
   check('an unreadable web ROM never compares the native ROM with the playing web copy', () => {
     assert.ok(!text().includes('Hermes rebuilt'))
-    assert.equal(frame(), loadedFrame)
+    assert.ok(frame() === loadedFrame, 'the player keeps its loaded iframe')
   })
   const unavailable = { ok: false, code: 'UNAVAILABLE', error: 'Could not read the web build.' }
   scenario.byMethod['plugin.hermretro.game_build_status'] = unavailable
@@ -165,7 +165,7 @@ await runScenario(async helpers => {
   await studio.rerender()
   check('the running direct frame keeps its query and iframe while its ROM is intact', () => {
     assert.deepEqual(requestKey(), directRequest)
-    assert.equal(frame(), directFrame)
+    assert.ok(frame() === directFrame, 'the direct player keeps its iframe')
   })
   scenario.gameBuildStatus = answered({
     ok: true,
@@ -174,7 +174,7 @@ await runScenario(async helpers => {
   await studio.rerender()
   check('the running direct frame stays loaded while a new ROM waits for its web export', () => {
     assert.deepEqual(requestKey(), directRequest)
-    assert.equal(frame(), directFrame)
+    assert.ok(frame() === directFrame, 'the direct player keeps its iframe')
     assert.ok(!button('Load the new build'))
   })
   scenario.gameBuildStatus = answered({ ok: true, game: { ...directGame, web: { sha256: 'sha-one', buildId: 'new-settings' } } })
@@ -197,7 +197,7 @@ await runScenario(async helpers => {
   await studio.rerender()
   check('a failed status refresh hides the cached rebuild action and keeps the frame', () => {
     assert.ok(!button('Load the new build'))
-    assert.equal(frame(), loadedFrame)
+    assert.ok(frame() === loadedFrame, 'the loaded iframe stays mounted')
   })
   scenario.byMethod['plugin.hermretro.game_build_status'] = () => { throw notLoaded.error }
   const unsupported = await scenario.fns.gameBuildStatus().catch(error => error)
@@ -207,14 +207,14 @@ await runScenario(async helpers => {
   check('an older backend without game status can announce a build from the current shelf', () => {
     assert.equal(scenario.queries.filter(query => query.key === 'games').at(-1).refetchInterval, 30_000)
     assert.ok(button('Load the new build'))
-    assert.equal(frame(), loadedFrame)
+    assert.ok(frame() === loadedFrame, 'the loaded iframe stays mounted')
     assert.equal(scenario.storage.emulatorGame, games[0].id)
   })
   scenario.games = { ...scenario.games, isError: true, error: new Error('could not read the shelf') }
   await studio.rerender()
   check('an older backend does not announce a cached shelf build after a failed refresh', () => {
     assert.ok(!button('Load the new build'))
-    assert.equal(frame(), loadedFrame)
+    assert.ok(frame() === loadedFrame, 'the loaded iframe stays mounted')
   })
   scenario.gameBuildStatus = answered(rebuilt)
   await studio.rerender()

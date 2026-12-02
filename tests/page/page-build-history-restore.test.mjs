@@ -80,7 +80,7 @@ await runScenario(async ({ buildScenario, scenario, page, click, settle, mount, 
     assert.match(reused.textContent, /outcome unknown/)
     const unknown = view.node.querySelector('.cs-b-bc[data-build="4"]')
     assert.match(unknown.textContent, /#4.*Outcome unknown/)
-    assert.equal(unknown.querySelector('.cs-b-pc-go'), null)
+    assert.ok(unknown.querySelector('.cs-b-pc-go') === null, 'the unconfirmed build has no Open button')
     assert.match(view.node.querySelector('.cs-b-pill').textContent, /Build #4 · outcome unknown/)
   })
   await confirm(first)
@@ -110,7 +110,7 @@ await runScenario(async ({ buildScenario, scenario, page, click, settle, mount, 
     assert.equal(prompts.length, 1)
     assert.match(prompts[0].text, /I restored the game to build #1.*Please build it again/)
     assert.match(scenario.notices.at(-1).message, /Build #1 was restored.*rebuild request could not be confirmed/)
-    assert.equal(view.node.querySelector('.cs-b-builds'), null)
+    assert.ok(view.node.querySelector('.cs-b-builds') === null, 'the builds panel is absent')
   })
 
   rejectSubmit = false
@@ -145,7 +145,7 @@ await runScenario(async ({ buildScenario, scenario, page, click, settle, mount, 
     assert.equal(prompts.length, 3)
     assert.ok(prompts.at(-1).text.includes(`saved snapshot from ${date} (snapshot 43)`))
     assert.doesNotMatch(prompts.at(-1).text, /build #/)
-    assert.equal(view.node.querySelector('.cs-b-builds'), null)
+    assert.ok(view.node.querySelector('.cs-b-builds') === null, 'the builds panel is closed')
   })
   await act(async () => emit({ type: 'message.complete', session_id: 'rt-of-st-frog', payload: { text: 'Rebuilt.' } }))
   const backupDate = dateFormat.format(backupAt)

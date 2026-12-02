@@ -53,11 +53,12 @@ test("the view mounts around the game's canvas and leaves the page as it was", a
   });
   s.add("mounted", page.read());
   // The game's own element, the one running (not a copy), its canvas still in it, in the handheld's screen.
-  assert.equal(document.querySelector("#game"), before.game);
+  assert.ok(document.querySelector("#game") === before.game, "the game element is preserved");
   assert.equal(before.game.parentElement.className, "cgv-screen");
-  assert.equal(before.canvas.parentElement, before.game);
+  assert.ok(before.canvas.parentElement === before.game, "the canvas stays in the game element");
   // The canvas the page finds (the frame's screenshots read the first) is that one, and the only one.
-  assert.deepEqual(Array.from(document.querySelectorAll("#mainCanvas")), [before.canvas]);
+  const canvases = document.querySelectorAll("#mainCanvas");
+  assert.ok(canvases.length === 1 && canvases[0] === before.canvas, "the only canvas is the original one");
   assert.match(document.body.outerHTML, /<!--Official browser player location-->/);
   view.destroy();
   read("destroyed");
@@ -66,8 +67,8 @@ test("the view mounts around the game's canvas and leaves the page as it was", a
     style: before.style,
   });
   // The same game back where it was, before what followed it.
-  assert.equal(before.game.nextElementSibling, document.querySelector("#after"));
-  assert.equal(before.canvas.parentElement, before.game);
+  assert.ok(before.game.nextElementSibling === document.querySelector("#after"), "the game stays in its original position");
+  assert.ok(before.canvas.parentElement === before.game, "the canvas stays in the game element");
   view.destroy();
   read("destroyed twice");
   await s.check("mounting");

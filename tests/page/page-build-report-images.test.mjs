@@ -97,7 +97,7 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
   check('the result features the room comparison and keeps additional edits folded', () => {
     assert.equal(cards[1].querySelectorAll('.cs-b-ba').length, 1)
     assert.ok(cards[1].querySelector('button[aria-label="Look closer at before version of workshop.png"]'))
-    assert.equal(cards[1].querySelector('.cs-b-bc-details'), null)
+    assert.ok(cards[1].querySelector('.cs-b-bc-details') === null, 'the second card has no report details')
   })
   for (const card of cards) {
     await click('Details', card)

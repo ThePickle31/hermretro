@@ -67,6 +67,7 @@ await runScenario(async helpers => {
     if (firstSettles === 'before') {
       await answer(first.reject, notLoaded.error)
       shows('The player could not start')
+      assert.ok(!frame(), 'the failed player request has no iframe')
     }
     await discover()
     if (firstSettles === 'after') {

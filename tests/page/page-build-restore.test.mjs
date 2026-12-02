@@ -69,7 +69,7 @@ await runScenario(async ({ act, buildScenario, dom, scenario, page, click, key, 
   })
   await key('keydown', 'Escape', view.node.querySelector('[role="dialog"]'))
   check('Escape while the image is reloading focuses the original button', () => {
-    assert.equal(view.node.querySelector('[role="dialog"]'), null)
+    assert.ok(view.node.querySelector('[role="dialog"]') === null, 'the dialog closes after restore')
     assert.ok(dom.window.document.activeElement === opener)
   })
   await act(async () => finishReload())
