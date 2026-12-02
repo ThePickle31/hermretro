@@ -68,18 +68,22 @@ def check_events(suite, client):
 def check_catalog(suite):
     module = catalog_module()
     source = module.toolchain_gb_studio()
+    title = "The event catalog matches the toolchain's GB Studio event definitions"
     if not (source / "src" / "lib" / "events").is_dir():
+        # Setup builds the compiler in GB Studio's checkout, so a toolchain without the source is a broken one.
+        toolchain = module.paths.setup_root()
         suite.check(
             "C1",
-            "The event catalog matches the toolchain's GB Studio",
-            True,
-            skipped=f"no GB Studio source at {source}",
+            title,
+            False,
+            problem=f"no GB Studio source at {source}",
+            fix=f"FIX: install the toolchain again: move {toolchain} away, then python tools/ci/prepare_toolchain.py",
         )
         return
     generated = module.generate(source)
     suite.check(
         "C1",
-        "The event catalog matches the toolchain's GB Studio event definitions",
+        title,
         generated == module.CATALOG.read_text(),
         source=str(source),
         generated_events=len(json.loads(generated)["events"]),
