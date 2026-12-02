@@ -319,13 +319,31 @@ await runScenario(async ({ act, dom, scenario, settingsPages, page: studioEntry,
   check('returning to the default profile clears its remembered route to the deleted studio', () => {
     assert.equal(returnedGames.target, 'ambient')
   })
-  scenario.requestProfileHook = beforeDelete
   scenario.restartAnswer = false
   await click('Reload & restart gateway', dialog()); await settle()
   check('and Reload & restart gateway still restarts it there', () => {
     assert.equal(scenario.calls.filter(call => call[0] === 'restartGateway').length, before + 1)
   })
   await click('Close', dialog())
+
+  const remoteStudio = { ...STUDIO, connectionId: 'vps' }
+  scenario.routes = [STUDIO, HOME, remoteStudio]
+  await open()
+  await act(async () => { scenario.connectionId = 'vps' })
+  const remotePage = await mount(studioEntry)
+  assert.equal((await scenario.fns.status()).doctorTarget.route, remoteStudio)
+  const remoteGames = scenario.fns.games
+  await remotePage.close()
+  await confirm()
+  const gamesAfterReset = await remoteGames()
+  check('finishing a reset opened on another connection leaves the current studio route in place', () => {
+    assert.match(said(), /hermretro is reset/)
+    assert.equal(gamesAfterReset.target, 'hermretro')
+  })
+  await click('Close', dialog())
+  scenario.requestProfileHook = beforeDelete
+  scenario.routes = [STUDIO, HOME]
+  await act(async () => { scenario.connectionId = 'local' })
   scenario.appProfile = undefined
 
   installedIn = { profile: 'default', linked: false }; plan.parts.profile = { ours: false }

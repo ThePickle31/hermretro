@@ -77,15 +77,18 @@ export function forgetRoute({ owner = routingVisit(), rescan = false } = {}) {
 /** Hermes can switch profiles while deleting the studio, before the delete call returns. */
 export function forgetDeletedStudio(owner, route) {
   const active = routingVisit()
-  const connectionId = route?.connectionId ?? owner.connectionId
+  const connectionId = route?.connectionId ?? owner.connectionId ?? 'local'
   const profile = routeProfile(route) ?? STUDIO_PROFILE
-  const matches = (selection, source) => selection?.route && selection.profile === profile &&
-    (selection.route.connectionId ?? source) === connectionId
+  const matches = (selection, ambientConnectionId) => selection?.route && selection.profile === profile &&
+    (selection.route.connectionId ?? ambientConnectionId ?? 'local') === connectionId
 
   for (const [key, selection] of knownRoutes) {
     if (matches(selection)) knownRoutes.delete(key)
   }
-  if (active === owner || matches(active.discovery.selection, active.connectionId)) forgetRoute({ owner: active })
+  if ((active === owner && (active.connectionId ?? 'local') === connectionId) ||
+      matches(active.discovery.selection, active.connectionId)) {
+    forgetRoute({ owner: active })
+  }
 }
 
 /** Thrown by anything that must run in the hermretro profile when that profile is not ready. */

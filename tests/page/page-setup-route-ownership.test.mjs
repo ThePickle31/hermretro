@@ -98,44 +98,67 @@ await runScenario(async ({ act, scenario, render, check, answered, click, comple
   }
 
   pendingMethod = null
-  await switchTo('fallback home')
-  scenario.byMethod[statusRpc] = ambient(false)
-  await render()
-  const fallbackOptions = options()
-  await client.fetchQuery(fallbackOptions)
-  const remoteStudio = route('fallback remote')
-  const ordinary = { ...route('fallback home'), profile: 'work', targetProfile: 'work' }
-  scenario.routes = [ordinary, remoteStudio]
-  const fallbackProbe = Promise.withResolvers()
-  const probeStarted = Promise.withResolvers()
-  const replacementAmbient = Promise.withResolvers()
-  const normalRequest = scenario.requestProfileHook
-  const tried = []
-  scenario.requestProfileHook = (target, method, params) => {
-    if (method === statusRpc) {
-      tried.push(target)
-      if (tried.length === 1) {
-        probeStarted.resolve()
-        return fallbackProbe.promise
+  for (const recovered of [false, true]) {
+    const connection = recovered ? 'recovered home' : 'fallback home'
+    await switchTo(connection)
+    scenario.byMethod[statusRpc] = ambient(false)
+    await render()
+    const fallbackOptions = options()
+    await client.fetchQuery(fallbackOptions)
+    const remoteStudio = route('fallback remote')
+    const ordinary = { ...route(connection), profile: 'work', targetProfile: 'work' }
+    scenario.routes = [ordinary, remoteStudio]
+    const fallbackProbe = Promise.withResolvers()
+    const probeStarted = Promise.withResolvers()
+    const replacementAmbient = Promise.withResolvers()
+    const normalRequest = scenario.requestProfileHook
+    const tried = []
+    scenario.requestProfileHook = (target, method, params) => {
+      if (method === statusRpc) {
+        tried.push(target)
+        if (tried.length === 1) {
+          probeStarted.resolve()
+          return fallbackProbe.promise
+        }
       }
+      return normalRequest(target, method, params)
     }
-    return normalRequest(target, method, params)
+    scenario.byMethod[statusRpc] = () => { throw missing() }
+    const fallbackObserver = new QueryObserver(client, fallbackOptions)
+    const superseded = fallbackObserver.refetch()
+    await probeStarted.promise
+    scenario.byMethod[statusRpc] = () => replacementAmbient.promise
+    const replacement = fallbackObserver.refetch()
+    await act(async () => fallbackProbe.resolve(complete))
+    if (recovered) replacementAmbient.resolve(ambient(false))
+    else replacementAmbient.reject(missing())
+    const selectedByReplacement = await replacement
+    await superseded
+
+    if (recovered) {
+      assert.equal(selectedByReplacement.data?.via_profile, undefined)
+      assert.deepEqual(tried, [remoteStudio])
+      scenario.routes = [ordinary]
+      scenario.byMethod[statusRpc] = () => { throw missing() }
+      const now = Date.now
+      Date.now = () => now() + 31_000
+      try {
+        const rescanned = await fallbackObserver.refetch()
+        check('healthy ambient status discards the unused probe so a later failure scans the current routes', () => {
+          assert.deepEqual(tried, [remoteStudio, ordinary, ordinary])
+          assert.equal(rescanned.data?.doctorTarget.route, ordinary)
+        })
+      } finally {
+        Date.now = now
+      }
+    } else {
+      check('a replacement refetch can claim the studio probe before trying an ordinary profile', () => {
+        assert.deepEqual(tried, [remoteStudio, remoteStudio])
+        assert.equal(selectedByReplacement.data?.doctorTarget.route, remoteStudio)
+      })
+    }
+    scenario.requestProfileHook = normalRequest
   }
-  scenario.byMethod[statusRpc] = () => { throw missing() }
-  const fallbackObserver = new QueryObserver(client, fallbackOptions)
-  const superseded = fallbackObserver.refetch()
-  await probeStarted.promise
-  scenario.byMethod[statusRpc] = () => replacementAmbient.promise
-  const replacement = fallbackObserver.refetch()
-  await act(async () => fallbackProbe.resolve(complete))
-  replacementAmbient.reject(missing())
-  const selectedByReplacement = await replacement
-  await superseded
-  check('a replacement refetch can claim the studio probe before trying an ordinary profile', () => {
-    assert.deepEqual(tried, [remoteStudio, remoteStudio])
-    assert.equal(selectedByReplacement.data?.doctorTarget.route, remoteStudio)
-  })
-  scenario.requestProfileHook = normalRequest
 
   const a = route('round trip A')
   const b = route('round trip B')

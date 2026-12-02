@@ -55,7 +55,10 @@ async function callDiscoveredBackend(owner, discovery, current, method, params, 
   const previous = discovery.selection
   try {
     const answer = await requestBackend(method, params, timeoutMs)
-    if (current() && discovery.selection === previous) discovery.selection = { route: null, profile: null }
+    if (current() && discovery.selection === previous) {
+      discovery.selection = { route: null, profile: null }
+      if (method === RPC_STATUS && answer.data?.ok) discovery.scan = null
+    }
     return answer
   } catch (error) {
     if (!describeRequestError(error).notLoaded || !current()) throw error
@@ -65,10 +68,11 @@ async function callDiscoveredBackend(owner, discovery, current, method, params, 
     if (!discovery.selection?.route) {
       if (!discovery.scan && Date.now() - discovery.scannedAt >= ROUTE_SCAN_EVERY_MS) {
         discovery.scannedAt = Date.now()
-        discovery.scan = findRoute(owner, () => currentRouting() === discovery).then(found => {
-          if (!found) discovery.scan = null
+        const probe = findRoute(owner, () => currentRouting() === discovery).then(found => {
+          if (!found && discovery.scan === probe) discovery.scan = null
           return found
         })
+        discovery.scan = probe
       }
       const scan = discovery.scan
       const found = await scan
