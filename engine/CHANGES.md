@@ -18,6 +18,11 @@ Every change to the engine raises its version, `version` in `package.json` (2.0.
 version first. A note in this file is not a change to the engine. 2.0.0, the first version named `hermretro-engine`,
 holds every change since ModRetro's 1.0.34.
 
+## 2.0.59
+
+- scripts/setup.mjs, src/build/toolchain-prepare.js: check the session toolchain binding before setup claims its root
+  and show the specific preflight refusal in chat
+
 ## 2.0.58
 
 - package.json, scripts/runtime-package*.json, licenses/bundled-javascript.txt, src/ (zod schemas),
