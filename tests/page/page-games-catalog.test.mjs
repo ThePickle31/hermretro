@@ -3,19 +3,19 @@ import assert from 'node:assert/strict'
 import { libraryGames } from './games-fixture.mjs'
 import { runScenario } from './harness.mjs'
 
-await runScenario(async ({ answered, buildScenario, check, click, mount, page, scenario }) => {
+await runScenario(async ({ act, answered, buildScenario, check, click, mount, page, scenario }) => {
   buildScenario()
   scenario.storage.page = 'games'
   scenario.connectionId = 'original-gateway'
-  const connected = answered({
-    ...scenario.status.data, doctorTarget: { profile: 'default', connectionId: scenario.connectionId }
-  })
-  scenario.status = connected
+  scenario.byMethod['plugin.hermretro.status'] = scenario.status.data
   const [comet, , , orbit] = libraryGames(1000)
   const unchecked = { ...orbit, state: 'unchecked', webExport: false, rom: null }
   let catalog = answered({ ok: true, games: [comet, unchecked], unavailable: [], pending: [] })
   scenario.games = key => key.at(-1) === 'catalog' ? catalog : undefined
   const studio = await mount(page)
+  const connected = answered(await scenario.fns.status())
+  scenario.status = connected
+  await studio.rerender()
   const card = [...studio.node.querySelectorAll('article.cs-gcard')]
     .find(node => node.querySelector('h3')?.textContent === orbit.title)
 
@@ -67,10 +67,9 @@ await runScenario(async ({ answered, buildScenario, check, click, mount, page, s
     })
   }
 
-  scenario.connectionId = 'different-gateway'
-  scenario.status = answered({
-    ...scenario.status.data, doctorTarget: { profile: 'default', connectionId: scenario.connectionId }
-  })
+  await act(async () => { scenario.connectionId = 'different-gateway' })
+  await studio.rerender()
+  scenario.status = answered(await scenario.fns.status())
   await studio.rerender()
   check('a gateway change clears the catalog selection seed', () => {
     assert.equal(playerKey()[2], null)

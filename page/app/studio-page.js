@@ -23,7 +23,7 @@ import {
 import { lendGo } from './chat-insert.js'
 import { useGameImage } from './game-image.js'
 import { useGamesShelf } from './games-shelf.js'
-import { DEMO_GAME, DEMO_ID, ID } from './ids.js'
+import { DEMO_ID, ID } from './ids.js'
 import { currentRouting, forgetRoute } from './routing.js'
 import {
   computeSteps,
@@ -343,17 +343,14 @@ export function StudioPage({ ctx }) {
   const legacyStatus = buildStatusUnsupported(buildStatus.error)
   const legacyAnswer = (current && !targetedImage) || (buildStatus.data?.code === 'NO_GAME' && !buildStatus.data.summary)
   const usingShelf = page === 'games' || page === 'build' || (onEmulator && (legacyStatus || legacyAnswer))
-  const { games, shelf, catalog, scope: catalogScope } = useGamesShelf({
+  const { games, shelf, catalog, demo, gameList, scope: catalogScope } = useGamesShelf({
     enabled: running,
     showingGames: page === 'games',
     usingShelf: Boolean(usingShelf),
     viaProfile,
     target: status.data?.doctorTarget
   })
-  const gameList = Array.isArray(games.data?.games) ? games.data.games : []
   const libraryError = shelf.isError ? studioError(shelf.error, 'list your games') : null
-  const sample = (games.data ?? catalog)?.demo
-  const demo = { ...DEMO_GAME, ...(sample && typeof sample === 'object' ? sample : {}), id: DEMO_ID }
   const picked = gameList.find(item => item.id === emu.id)
   // The clicked card seeds the stage while Play and build status check that game independently.
   if (running && emu.catalogScope && emu.catalogScope !== catalogScope) {

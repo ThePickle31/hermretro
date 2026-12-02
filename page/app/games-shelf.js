@@ -1,6 +1,6 @@
 import { useQuery } from '#sdk'
 import { readGamesShelf } from './backend.js'
-import { ID } from './ids.js'
+import { DEMO_GAME, DEMO_ID, ID } from './ids.js'
 import { useRemovedGames } from './removed-games.js'
 
 export function useGamesShelf({ enabled, showingGames, usingShelf, viaProfile, target }) {
@@ -25,5 +25,9 @@ export function useGamesShelf({ enabled, showingGames, usingShelf, viaProfile, t
   })
   const shown = !catalog.data && games.data ? { ...catalog, data: games.data } : catalog
 
-  return { games, shelf: showingGames ? shown : games, catalog: catalog.data, scope: JSON.stringify(key) }
+  const gameList = Array.isArray(games.data?.games) ? games.data.games : []
+  const sample = (games.data ?? catalog.data)?.demo
+  const demo = { ...DEMO_GAME, ...(sample && typeof sample === 'object' ? sample : {}), id: DEMO_ID }
+
+  return { games, demo, gameList, shelf: showingGames ? shown : games, catalog: catalog.data, scope: JSON.stringify(key) }
 }

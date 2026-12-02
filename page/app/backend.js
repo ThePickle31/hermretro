@@ -2,7 +2,7 @@
 import { atom, createContext, host, useEffect, useQuery, useQueryClient, useValue } from '#sdk'
 import { ID, STUDIO_PROFILE } from './ids.js'
 import {
-  activeProfile, ambientConnection, currentRouting, findRoute, readRouteStatus, readStudioRoute,
+  activeProfile, ambientConnection, currentDescriptor, currentRouting, findRoute, readRouteStatus, readStudioRoute,
   routeRevisions, ROUTE_SCAN_EVERY_MS, routeStillPresent, routingVisit, StudioProfileMissing, studioTarget, watchRouting
 } from './routing.js'
 import { RPC_DOCTOR, RPC_GAMES, RPC_PLAYER, RPC_STATUS } from './rpc.js'
@@ -355,10 +355,11 @@ export function studioPlayerRequest(id, canOpenPlayer) {
 
 export async function readGamesShelf({ catalog = false, target, query } = {}) {
   const params = catalog ? { summary: true, catalog: true } : { summary: true }
+  const route = currentDescriptor(target)
   const data = !target
     ? await callStudio(RPC_GAMES, params)
-    : target.route
-      ? await host.requestProfile(target.route, RPC_GAMES, params)
+    : route
+      ? await host.requestProfile(route, RPC_GAMES, params)
       : await fetchWhileCurrent(query, () => target.profile === activeProfile() && target.connectionId === ambientConnection(),
         () => host.request(RPC_GAMES, params))
 
