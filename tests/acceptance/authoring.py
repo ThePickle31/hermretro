@@ -355,6 +355,8 @@ def check_older_events(suite, client, scene_file: Path, start, cellar, third):
         and ids.count(spoken_id) == ids.count(again_id) == 1,
         unrelated=unrelated.get("error"),
         spoken=spoken.get("error") or spoken_id,
+        updated=updated.get("error"),
+        deleted=deleted.get("error"),
         left=left,
         again=again.get("error") or again_id,
         ids=ids,
