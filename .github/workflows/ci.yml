@@ -153,7 +153,7 @@ jobs:
           HERMES_SOURCE: ${{ runner.temp }}/hermes
         run: |
           test -f "$HERMES_SOURCE/toolsets.py" || { echo "FIX: Hermes has no toolsets.py: point hermes_toolsets() in tests/backend/setup/test_disabled_toolsets.py at where its toolsets are now"; exit 1; }
-          python3 -m unittest tests.backend.setup.test_disabled_toolsets.WhatHermesLeaves
+          python3 -m unittest tests.backend.setup.test_disabled_toolsets.WhatHermesLeaves || { echo "FIX: Hermes at HERMES_REF names or groups its toolsets differently: bring DISABLED_TOOLSETS in backend/setup/studio_profile.py in line with its toolsets.py"; exit 1; }
 
   # The install checks run as parallel jobs, each with its own Hermes: validate and the clean install, the update
   # from the newest release, and (when job `changes` asks) the update from the dev base.

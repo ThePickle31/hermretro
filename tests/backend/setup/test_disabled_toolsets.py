@@ -3,7 +3,7 @@ plugin registers in the hermretro profile): the list the plugin gave the profile
 the user's own. Also how the automatic config updates write (``_update_config``), and what Hermes leaves the profile.
 
 Run alone: python -m unittest tests.backend.setup.test_disabled_toolsets
-(HERMES_SOURCE=<a hermes-agent checkout> runs the Hermes toolset check too; CI runs it in its scan job and nightly.)
+(HERMES_SOURCE=<a hermes-agent checkout> runs the Hermes toolset check too; CI runs it in its scan job.)
 """
 
 import importlib.util
@@ -146,7 +146,8 @@ class AutomaticUpdates(unittest.TestCase):
 
 
 def hermes_toolsets():
-    """Hermes's own toolsets.py (it imports nothing of Hermes) from HERMES_SOURCE, or None."""
+    """Hermes's own toolsets.py from HERMES_SOURCE, or None. Loaded alone: at the oldest supported Hermes it imports
+    nothing of Hermes (on Hermes main it forwards to tools.toolsets, which this does not follow)."""
     source = Path(os.environ.get("HERMES_SOURCE") or "/nonexistent") / "toolsets.py"
     if not source.is_file():
         return None
