@@ -67,9 +67,12 @@ export const currentRouting = () => routingVisit().discovery
 /** Supersede a pending discovery and forget the found route for this visit. */
 export function forgetRoute({ owner = routingVisit(), rescan = false } = {}) {
   if (owner !== routingVisit()) return null
+  return restartDiscovery(owner, null, rescan)
+}
 
+function restartDiscovery(owner, selection, rescan = false) {
   const { ambientStudio, scannedAt } = owner.discovery
-  owner.discovery = newDiscovery(null, rescan ? 0 : scannedAt, ambientStudio)
+  owner.discovery = newDiscovery(selection, rescan ? 0 : scannedAt, ambientStudio)
   cancelStatus?.(owner)
   return owner.discovery
 }
@@ -86,9 +89,9 @@ export function forgetDeletedStudio(owner, route) {
     if (matches(selection)) knownRoutes.delete(key)
   }
   const { selection } = active.discovery
-  const ownsDeletedSource = active === owner && (active.connectionId ?? 'local') === connectionId
-  if (matches(selection, active.connectionId) || (!selection?.route && ownsDeletedSource)) {
-    forgetRoute({ owner: active })
+  const selectedDeletedStudio = matches(selection, active.connectionId)
+  if ((active.connectionId ?? 'local') === connectionId || selectedDeletedStudio) {
+    restartDiscovery(active, selectedDeletedStudio ? null : selection)
   }
 }
 

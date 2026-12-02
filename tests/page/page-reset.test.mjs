@@ -299,14 +299,14 @@ await runScenario(async ({ act, dom, scenario, settingsPages, page: studioEntry,
 
   const beforeDelete = scenario.requestProfileHook
   scenario.requestProfileHook = (route, method, params) => method === 'plugin.hermretro.games'
-    ? { ok: true, games: [], target: route.profile }
+    ? { ok: true, games: [], target: route }
     : beforeDelete(route, method, params)
   scenario.byMethod['plugin.hermretro.games'] = { ok: true, games: [], target: 'ambient' }
   await act(async () => { scenario.connectionId = 'local' })
   const studioPage = await mount(studioEntry)
   assert.equal((await scenario.fns.status()).via_profile, 'hermretro')
   const games = scenario.fns.games
-  assert.equal((await games()).target, 'hermretro')
+  assert.equal((await games()).target, STUDIO)
   await studioPage.close()
   await act(async () => { scenario.appProfile = 'hermretro' })
   const before = scenario.calls.filter(call => call[0] === 'restartGateway').length
@@ -337,7 +337,7 @@ await runScenario(async ({ act, dom, scenario, settingsPages, page: studioEntry,
   const gamesOnFallback = await fallbackGames()
   check('resetting the active gateway keeps a studio route selected on another gateway', () => {
     assert.match(said(), /hermretro is reset/)
-    assert.equal(gamesOnFallback.target, 'hermretro')
+    assert.equal(gamesOnFallback.target, remoteStudio)
   })
   await click('Close', dialog())
 
@@ -351,12 +351,51 @@ await runScenario(async ({ act, dom, scenario, settingsPages, page: studioEntry,
   const gamesAfterReset = await remoteGames()
   check('finishing a reset opened on another connection leaves the current studio route in place', () => {
     assert.match(said(), /hermretro is reset/)
-    assert.equal(gamesAfterReset.target, 'hermretro')
+    assert.equal(gamesAfterReset.target, remoteStudio)
+  })
+  await click('Close', dialog())
+  const gameRoute = scenario.requestProfileHook
+  await act(async () => { scenario.connectionId = 'local' })
+  const statusRpc = 'plugin.hermretro.status'
+  const readAmbient = scenario.byMethod[statusRpc]
+  const ordinary = { ...HOME, profile: 'work', targetProfile: 'work' }
+  const studioProbe = Promise.withResolvers()
+  const probeStarted = Promise.withResolvers()
+  let studioInstalled = false
+  scenario.requestProfileHook = (route, method, params) => {
+    if (route === ordinary && method === statusRpc) {
+      return { ...readAmbient(), profile: { name: 'work', studio: { installed: studioInstalled } } }
+    }
+    if (route === STUDIO && method === statusRpc && params.sync !== false) {
+      probeStarted.resolve()
+      return studioProbe.promise
+    }
+    return gameRoute(route, method, params)
+  }
+  scenario.byMethod[statusRpc] = () => { throw Object.assign(new Error('unknown method'), { code: -32601 }) }
+  scenario.routes = [HOME, ordinary]
+  const adoptingPage = await mount(studioEntry)
+  const fetchStatus = scenario.fns.status
+  const fallbackShelf = scenario.fns.games
+  assert.equal((await fetchStatus()).doctorTarget.route, ordinary)
+  await adoptingPage.close()
+  studioInstalled = true
+  scenario.routes = [STUDIO, HOME, ordinary]
+  const pendingAdoption = fetchStatus()
+  await probeStarted.promise
+  scenario.byMethod[statusRpc] = readAmbient
+  await open(); await confirm()
+  studioProbe.resolve({ ...readAmbient(), profile: { is_studio: true } })
+  const lateStatus = await pendingAdoption
+  const shelfAfterDelete = await fallbackShelf()
+  check('deleting a studio retires its pending probe and keeps the verified fallback', () => {
+    assert.match(said(), /hermretro is reset/)
+    assert.equal(lateStatus, null)
+    assert.equal(shelfAfterDelete.target, ordinary)
   })
   await click('Close', dialog())
   scenario.requestProfileHook = beforeDelete
   scenario.routes = [STUDIO, HOME]
-  await act(async () => { scenario.connectionId = 'local' })
   scenario.appProfile = undefined
 
   installedIn = { profile: 'default', linked: false }; plan.parts.profile = { ours: false }
