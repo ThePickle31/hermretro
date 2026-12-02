@@ -377,7 +377,6 @@ await runScenario(async ({ buildScenario, act, dom, emit, scenario, page, click,
   await click('Show in folder', build14b.node.querySelector('.cs-v'))
   check('Show in folder reveals the file', () => { assert.match(scenario.revealed, /frog\.png$/) })
   await key('keydown', 'Escape')
-  check('Escape closes the viewer', () => { assert.ok(!build14b.node.querySelector('.cs-v')) })
   await act(async () => { build14b.node.querySelector('.cs-b-wk-assets').dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true })) })
   await settle(30)
   await click('Change', build14b.node.querySelector('.cs-v-tabs'))

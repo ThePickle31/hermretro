@@ -212,7 +212,7 @@ const literal = expected => expected instanceof RegExp
   ? expected.source.split(/\\[dDsSwWbB]|(?<!\\)[[\](){}|?*+^$.]/).map(part => part.replace(/\\(.)/g, '$1'))
     .reduce((a, b) => (b.length > a.length ? b : a), '')
   : expected
-export function nearest(page, expected) {
+function nearest(page, expected) {
   const needle = literal(expected)
   for (let length = needle.length; length >= 3; length--) {
     const at = page.indexOf(needle.slice(0, length))

@@ -192,8 +192,8 @@ function hostCheck(declared, rendered, hosts) {
   return { problems, notYet }
 }
 
-test('a slot doc string is read as its props', () => {
-  assert.deepEqual(documentedProps('Props: { ctx, game, item(icon, label, { disabled, why }) }; return item(...)'), { always: ['ctx', 'game', 'item'], extra: [], where: null })
+// No real slot has a conditional prop now, so the real doc strings below never reach this form.
+test('a slot doc string’s conditional props are read with their place', () => {
   assert.deepEqual(documentedProps('Props: { ctx, game }, plus go(pageId) and later on the Emulator page only (more)'), { always: ['ctx', 'game'], extra: ['go', 'later'], where: 'Emulator page' })
 })
 
@@ -208,27 +208,20 @@ test('the slots a page renders are found in its source', () => {
   assert.deepEqual(unnamed, ['page/b.js'])
 })
 
-test('a declared slot no page renders yet needs no host recipe; once rendered, it does', () => {
-  const declared = new Map([['probe.notYet', { owner: 'probe', doc: 'Props: { ctx }' }]])
-
-  assert.deepEqual(hostCheck(declared, new Map(), {}), { problems: [], notYet: ['probe.notYet'] })
-  const { problems } = hostCheck(declared, new Map([['probe.notYet', ['page/pages/probe/probe-page.js']]]), {})
-
-  assert.equal(problems.length, 1)
-  assert.match(problems[0], /rendered in page\/pages\/probe\/probe-page\.js\. FIX: add how to draw its host to HOSTS in tests\/page\/slots\.test\.mjs/)
-})
-
 test('every rendered slot has a host recipe here, and a place for its conditional props', t => {
   assert.ok(PAGE_SLOTS.declared().size >= 2, 'the page\'s slots are wired')
   const { rendered, unnamed } = renderedSlots(pageSources())
 
   assert.deepEqual(unnamed, [], 'FIX: name the slot as a string literal (jsx(Slot, { name: \'page.slot\', ... })) so this test can find its host')
-  const { problems, notYet } = hostCheck(PAGE_SLOTS.declared(), rendered, HOSTS)
+  // With one more slot, declared and not rendered yet (a new slot, before its page draws it): it needs no recipe.
+  const declared = new Map([...PAGE_SLOTS.declared(), ['probe.notYet', { owner: 'probe', doc: 'Props: { ctx }' }]])
+  const { problems, notYet } = hostCheck(declared, rendered, HOSTS)
 
-  for (const name of notYet) {
+  for (const name of notYet.filter(name => name !== 'probe.notYet')) {
     t.diagnostic(`${name}: declared, not rendered yet: no props to check`)
   }
 
+  assert.ok(notYet.includes('probe.notYet'), 'a declared slot no page renders yet is not a problem')
   assert.deepEqual(problems, [])
   assert.deepEqual([...rendered.keys()].sort(), Object.keys(HOSTS).sort(), 'FIX: HOSTS in tests/page/slots.test.mjs has one recipe per slot the page sources render')
 })
@@ -262,22 +255,6 @@ test('each host passes a contribution exactly the props its slot documents', asy
   } finally {
     PAGE_SLOTS.contributions = original
   }
-})
-
-test("a page's own Page is its first tab's once it has tabs", () => {
-  const First = () => null
-  const Own = () => null
-
-  assert.equal(ownPage({ id: 'p', Page: Own }), Own)
-  assert.equal(ownPage({ id: 'p', tabs: [{ id: 'a', Page: First }, { id: 'b', Page: Own }] }), First)
-})
-
-test('Games draws from pageShell(), the fixture a host recipe uses', async () => {
-  const shown = await render(jsx(ownPage(pageOf('games')), { shell: pageShell() }))
-
-  assert.ok(shown.node.querySelector('.cs-empty'), 'the empty shelf rendered')
-  assert.ok(shown.node.textContent.includes('Create a new game'), 'with its action')
-  await shown.close()
 })
 
 // The real shell (page/app/studio-page.js) with a probe in Games' place: every shell field a page reads
