@@ -81,6 +81,11 @@ test("a batch that succeeds writes its actor and moves the revision", async (t) 
   const added = [...after.keys()].filter((name) => !before.has(name));
   assert.equal(added.length, 1, `one new file, not ${added.join(", ")}`);
   assert.match(JSON.stringify(JSON.parse(after.get(added[0]))), /"name":"Written"/);
-  assert.notEqual((await loadProjectSnapshot(project)).revision, revision);
-  assert.ok(result);
+  const moved = (await loadProjectSnapshot(project)).revision;
+  assert.notEqual(moved, revision);
+  assert.deepEqual(
+    { previousRevision: result.previousRevision, revision: result.revision, changedPaths: result.changedPaths },
+    { previousRevision: revision, revision: moved, changedPaths: added },
+    "the batch answers with the revisions it moved between and the file it wrote",
+  );
 });

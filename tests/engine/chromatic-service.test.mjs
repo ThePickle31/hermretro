@@ -159,7 +159,7 @@ test("a service's status, and the inputs it refuses before any vendor run", asyn
   await matches("refusals", `{\n${outcomes.join(",\n")}\n}\n`);
 });
 
-test("a flash or a play is refused when its ROM binding or play time is not one it takes", async (t) => {
+test("a flash or a play starts with a ROM binding and play time it takes, and is refused with one it does not", async (t) => {
   const sha = "a".repeat(64);
   const rom = { romPath: "game.gb", expectedSha256: sha, expectedSizeBytes: 0x8000 };
   /** Each case on a service of its own that has just listed its devices, with the token of the first. */
@@ -178,11 +178,13 @@ test("a flash or a play is refused when its ROM binding or play time is not one 
     }
   };
   const cases = [
+    ["a flash with a binding it takes", { command: "flash", ...rom }],
     ["a flash with no ROM", { command: "flash", ...rom, romPath: undefined }],
     ["a flash with no root", { command: "flash", ...rom }, null],
     ["a flash with a digest in capitals", { command: "flash", ...rom, expectedSha256: sha.toUpperCase() }],
     ["a flash of a ROM too small", { command: "flash", ...rom, expectedSizeBytes: 0x14f }],
     ["a flash of a ROM over 8 MiB", { command: "flash", ...rom, expectedSizeBytes: 8 * 1024 * 1024 + 1 }],
+    ["a play of 300 seconds with isolated saves", { command: "play", ...rom, durationSeconds: 300, saveMode: "isolated" }],
     ["a play of 0 seconds", { command: "play", ...rom, durationSeconds: 0 }],
     ["a play of 301 seconds", { command: "play", ...rom, durationSeconds: 301 }],
     ["a play with an unknown save mode", { command: "play", ...rom, saveMode: "shared" }],
