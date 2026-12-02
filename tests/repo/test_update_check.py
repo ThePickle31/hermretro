@@ -214,9 +214,27 @@ class FailedDrive(unittest.TestCase):
                 mock.patch.object(update_inside, "rpc", side_effect=rpc),
                 mock.patch.object(update_inside, "module", lambda role: fake_paths if role == "paths" else mock.Mock()),
                 mock.patch.object(update_inside, "answering_broker", return_value=(9, "")),
+                mock.patch.object(update_inside, "old_soul_kept", return_value=False),
             ):
                 found = update_inside._use_the_plugin("new", folder / "new.json")
         self.assertEqual(found, {"fatal": "plugin.hermretro.doctor answered {}", "broker_pid": 9})
+
+    def test_a_soul_the_old_version_shipped_must_become_the_new_versions(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            plugin, studio = Path(tmp) / "plugin", Path(tmp) / "studio"
+            (plugin / "profile").mkdir(parents=True)
+            studio.mkdir()
+            (plugin / update_inside.SOUL).write_text("the new SOUL")
+
+            def replaces(home):
+                (home / "SOUL.md").write_text("the new SOUL")
+
+            for refresh, kept in ((replaces, False), (lambda home: None, True)):  # its hash listed, or dropped
+                (studio / "SOUL.md").write_text("the old SOUL")
+                loaded = mock.Mock(studio_dir=lambda: studio, refresh_soul=refresh)
+                self.assertEqual(update_inside.old_soul_kept(loaded, plugin), kept)
+            (studio / "SOUL.md").write_text("the new SOUL")  # unchanged between the versions: nothing to replace
+            self.assertFalse(update_inside.old_soul_kept(mock.Mock(studio_dir=lambda: studio), plugin))
 
     def test_a_failed_doctor_call_keeps_only_the_end_of_its_error(self):
         with mock.patch.object(update_inside, "answering_broker", return_value=(9, "")):

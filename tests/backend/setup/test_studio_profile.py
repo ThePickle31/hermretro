@@ -3,7 +3,6 @@
 import json
 import shutil
 import os
-import stat
 import sys
 import unittest
 import unittest.mock
@@ -13,81 +12,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 from backend.system import paths  # noqa: E402 - the repository root goes on sys.path first
 from backend.setup import studio_profile as sp  # noqa: E402 - the repository root goes on sys.path first
-from tests.support import isolated_home  # noqa: E402 - the repository root goes on sys.path first
+from tests.backend.setup.studio_fixture import StudioFixture  # noqa: E402 - the repository root goes on sys.path first
 
 
-def read_profile_config(home):
-    """The tests' profiles write config.yaml as JSON (YAML reads it the same)."""
-    try:
-        return json.loads((home / "config.yaml").read_text())
-    except FileNotFoundError:
-        return {}
-
-
-def read_profile_env(home):
-    try:
-        lines = (home / ".env").read_text().splitlines()
-    except FileNotFoundError:
-        return {}
-    return dict(line.split("=", 1) for line in lines if "=" in line)
-
-
-class StudioProfile(unittest.TestCase):
-    def setUp(self):
-        root = self.base = isolated_home(self).base
-        self.home = root / "profiles" / "work"  # where the user installed the plugin
-        self.target = root / "profiles" / sp.STUDIO_PROFILE
-        (self.home / "plugins" / "my-provider").mkdir(parents=True)
-        (self.home / "plugins" / "my-provider" / "plugin.yaml").write_text("name: my-provider\nkind: model-provider\n")
-        (self.home / "plugins" / "other").mkdir()
-        (self.home / "plugins" / "other" / "plugin.yaml").write_text("name: other\nkind: tool\n")
-        self.commands = []
-        self.notifications = []
-        for name, effect in (
-            ("prepare_profile", self.prepare_profile),
-            ("notify_profile_created", self.notifications.append),
-            ("read_profile_config", read_profile_config),
-            ("read_profile_env", read_profile_env),
-            ("provider_env_keys", lambda: {"MY_PROVIDER_API_KEY"}),
-        ):
-            patch = unittest.mock.patch.object(sp.hermes_api, name, side_effect=effect)
-            patch.start()
-            self.addCleanup(patch.stop)
-
-    @staticmethod
-    def prepare_profile(staging, *, description, soul):
-        (staging / "profile.yaml").write_text(f"description: '{description}'\n")
-        (staging / "SOUL.md").write_text(soul)
-        (staging / "config.yaml").write_text('{"model": {"provider": "example"}}')
-
-    def created(self, description=sp.DESCRIPTION):
-        """An existing profile created before setup staged its preferences."""
-        self.target.mkdir(parents=True)
-        (self.target / "profile.yaml").write_text(f"description: '{description}'\n")
-        (self.target / "SOUL.md").write_text("default soul")
-        (self.target / "config.yaml").write_text("{}")
-
-    @staticmethod
-    def read_config(target):
-        return json.loads((target / "config.yaml").read_text())
-
-    def run_command(self, target, *args):
-        self.commands.append((target, args))
-        if args[:2] == ("config", "set") and args[2] in ("agent.max_turns", "compression.threshold_tokens"):
-            section, key = args[2].split(".")
-            config = self.read_config(target)
-            config.setdefault(section, {})[key] = int(args[3])
-            (target / "config.yaml").write_text(json.dumps(config))
-
-    def finish(self, *, create=False, run=None):
-        return sp.finish(
-            self.home,
-            target=self.target,
-            enabled=["my-provider", "other", "gone"],
-            run=run or self.run_command,
-            create=create,
-        )
-
+class StudioProfile(StudioFixture):
     def test_the_page_is_told_which_profile_answers_and_whether_the_studio_exists(self):
         told = sp.describe(self.home, self.target)
         self.assertEqual((told["name"], told["is_studio"]), ("work", False))
@@ -177,8 +105,9 @@ class StudioProfile(unittest.TestCase):
             self.read_config(self.target),
             {
                 "model": {"provider": "example"},
-                "agent": {"max_turns": 1000},
+                "agent": {"max_turns": 1000, "disabled_toolsets": json.dumps(list(sp.DISABLED_TOOLSETS))},
                 "compression": {"threshold_tokens": 300000},
+                "terminal": {"cwd": str((self.target / "workspace").resolve())},
             },
         )
         self.assertEqual(self.notifications, [self.target])
@@ -253,6 +182,87 @@ class StudioProfile(unittest.TestCase):
         self.assertEqual((self.target / "SOUL.md").read_text(), "edited by the user")
         self.assertEqual(self.read_config(self.target)["agent"]["max_turns"], 47)
 
+    def test_a_repair_keeps_the_toolsets_and_the_starting_folder_the_user_chose(self):
+        self.created()
+        self.finish()
+        given = json.dumps(list(sp.DISABLED_TOOLSETS))
+        workspace = str((self.target / "workspace").resolve())
+        self.assertEqual(self.read_config(self.target)["agent"]["disabled_toolsets"], given)
+        self.assertEqual(self.read_config(self.target)["terminal"], {"cwd": workspace})
+        # Still as the plugin gave them: set again, and the marker records the list.
+        self.commands.clear()
+        self.finish()
+        settings = [args[2] for _target, args in self.commands if args[:2] == ("config", "set")]
+        self.assertIn("agent.disabled_toolsets", settings)
+        self.assertIn("terminal.cwd", settings)
+        self.assertEqual(json.loads((self.target / sp.MARKER).read_text())["workspace"], workspace)
+        # The user's own: kept, and the marker still says what the plugin gave, so no later release replaces it. The
+        # folder is kept while it is not there too (a drive that is not plugged in).
+        # A folder of the user's named like the profile's is theirs too.
+        for own, own_folder in (
+            (["tts"], self.base / "drive" / "my games"),
+            ([], self.base / "drive" / sp.STUDIO_PROFILE / "workspace"),
+        ):
+            with self.subTest(own=own):
+                config = {"agent": {"disabled_toolsets": own}, "terminal": {"cwd": str(own_folder)}}
+                (self.target / "config.yaml").write_text(json.dumps(config))
+                self.commands.clear()
+                self.finish()
+                settings = [args[2] for _target, args in self.commands if args[:2] == ("config", "set")]
+                self.assertNotIn("agent.disabled_toolsets", settings)
+                self.assertNotIn("terminal.cwd", settings)
+                self.assertIn("approvals.mode", settings, "the approval prompt stays pinned")
+                self.assertEqual(self.read_config(self.target)["agent"]["disabled_toolsets"], own)
+                self.assertEqual(self.read_config(self.target)["terminal"]["cwd"], str(own_folder))
+                marker = json.loads((self.target / sp.MARKER).read_text())
+                self.assertEqual(marker["disabled_toolsets"], list(sp.DISABLED_TOOLSETS))
+                self.assertEqual(marker["workspace"], workspace)
+        # A list an earlier release gave gets this release's, as registering in the profile would; this release's
+        # list set by the user of such a profile is theirs, and the marker goes on saying so.
+        older = ["tts", "connections", "computer_use", "cronjob"]
+        legacy = {"made_by": "hermretro", "from_profile": "work"}
+        (self.target / "config.yaml").write_text(
+            json.dumps({"agent": {"disabled_toolsets": list(sp.DISABLED_TOOLSETS)}})
+        )
+        (self.target / sp.MARKER).write_text(json.dumps(legacy))
+        self.commands.clear()
+        self.finish()
+        self.assertNotIn("agent.disabled_toolsets", [args[2] for _target, args in self.commands if len(args) > 2])
+        self.assertNotIn("disabled_toolsets", json.loads((self.target / sp.MARKER).read_text()))
+        (self.target / "config.yaml").write_text(json.dumps({"agent": {"disabled_toolsets": older}}))
+        self.finish()
+        self.assertEqual(self.read_config(self.target)["agent"]["disabled_toolsets"], given)
+        self.assertEqual(
+            json.loads((self.target / sp.MARKER).read_text())["disabled_toolsets"], list(sp.DISABLED_TOOLSETS)
+        )
+
+    def test_a_repair_gives_the_workspace_back_when_chats_have_nowhere_to_start(self):
+        self.created()
+        self.finish()
+        workspace = str((self.target / "workspace").resolve())
+        moved = str(self.base / "old home" / "profiles" / sp.STUDIO_PROFILE / "workspace")  # the Hermes home moved
+        for broken in ({}, {"terminal": {"cwd": moved}}, {"terminal": {"cwd": "."}}):
+            with self.subTest(broken=broken):
+                (self.target / "config.yaml").write_text(json.dumps(broken))
+                marker = json.loads((self.target / sp.MARKER).read_text())
+                (self.target / sp.MARKER).write_text(json.dumps({**marker, "workspace": moved}))
+                self.finish()
+                self.assertEqual(self.read_config(self.target)["terminal"]["cwd"], workspace)
+                self.assertEqual(json.loads((self.target / sp.MARKER).read_text())["workspace"], workspace)
+        # The new workspace, set by the user before the repair of a moved profile, is theirs: the record stays.
+        (self.target / "config.yaml").write_text(json.dumps({"terminal": {"cwd": workspace}}))
+        (self.target / sp.MARKER).write_text(json.dumps({**marker, "workspace": moved}))
+        self.commands.clear()
+        self.finish()
+        self.assertNotIn("terminal.cwd", [args[2] for _target, args in self.commands if len(args) > 2])
+        self.assertEqual(json.loads((self.target / sp.MARKER).read_text())["workspace"], moved)
+        # A marker from before the workspace was recorded: a folder that only looks like one is the user's.
+        (self.target / "config.yaml").write_text(json.dumps({"terminal": {"cwd": moved}}))
+        marker.pop("workspace")
+        (self.target / sp.MARKER).write_text(json.dumps(marker))
+        self.finish()
+        self.assertEqual(self.read_config(self.target)["terminal"]["cwd"], moved)
+
     def test_an_existing_studio_gets_the_compaction_cap_and_a_cap_of_its_own_is_kept(self):
         self.created()
         self.finish()
@@ -269,100 +279,6 @@ class StudioProfile(unittest.TestCase):
             self.finish()
             self.assertFalse(any("compression.threshold_tokens" in args for _target, args in self.commands))
             self.assertEqual(self.read_config(self.target)["compression"], own)
-
-    def test_running_it_again_updates_a_soul_left_as_an_older_release_shipped_it(self):
-        self.created()
-        self.finish()
-        older = b"an older shipped soul"
-        (self.target / "SOUL.md").write_bytes(older)
-        import hashlib
-
-        with unittest.mock.patch.object(sp, "OLDER_SOULS", frozenset({hashlib.sha256(older).hexdigest()})):
-            again = self.finish()
-        self.assertTrue(again["soul_written"])
-        soul = (self.target / "SOUL.md").read_text()
-        self.assertEqual(soul, sp.SOUL_FILE.read_text())
-
-    def test_an_older_shipped_soul_is_replaced_and_any_other_kept(self):
-        import hashlib
-
-        self.target.mkdir(parents=True)
-        soul = self.target / "SOUL.md"
-        older = b"an older shipped soul"
-        with unittest.mock.patch.object(sp, "OLDER_SOULS", frozenset({hashlib.sha256(older).hexdigest()})):
-            self.assertFalse(sp.refresh_soul(self.target), "no SOUL: nothing is written")
-            self.assertFalse(soul.exists())
-            soul.write_bytes(older)
-            self.assertTrue(sp.refresh_soul(self.target))
-            self.assertEqual(soul.read_bytes(), sp.SOUL_FILE.read_bytes())
-            self.assertFalse(sp.refresh_soul(self.target), "the current SOUL is left alone")
-            soul.write_text("edited by the user")
-            self.assertFalse(sp.refresh_soul(self.target))
-            self.assertEqual(soul.read_text(), "edited by the user")
-            mine = self.target / "my-soul.md"
-            mine.write_bytes(older)
-            soul.unlink()
-            soul.symlink_to(mine)
-            self.assertFalse(sp.refresh_soul(self.target), "a link is the user's own arrangement")
-            self.assertTrue(soul.is_symlink())
-            soul.unlink()
-            os.mkfifo(soul)
-            self.assertFalse(sp.refresh_soul(self.target), "a pipe is never read (it would wait for a writer)")
-            soul.unlink()
-        self.assertEqual([path.name for path in self.target.iterdir() if path.name.endswith(".tmp")], [])
-
-    def test_a_refreshed_soul_keeps_its_permissions(self):
-        import hashlib
-
-        self.target.mkdir(parents=True)
-        soul = self.target / "SOUL.md"
-        older = b"an older shipped soul"
-        soul.write_bytes(older)
-        soul.chmod(0o640)
-        with unittest.mock.patch.object(sp, "OLDER_SOULS", frozenset({hashlib.sha256(older).hexdigest()})):
-            self.assertTrue(sp.refresh_soul(self.target))
-        self.assertEqual(stat.S_IMODE(soul.stat().st_mode), 0o640)
-
-    def test_an_edit_made_while_the_soul_is_being_refreshed_is_kept(self):
-        import hashlib
-
-        self.target.mkdir(parents=True)
-        soul = self.target / "SOUL.md"
-        older = b"an older shipped soul"
-        soul.write_bytes(older)
-        checks = []
-        real = sp._shipped_before
-
-        def edited_after_the_first_check(path):
-            answer = real(path)
-            checks.append(answer)
-            if len(checks) == 1:
-                soul.write_text("edited by the user")
-            return answer
-
-        with (
-            unittest.mock.patch.object(sp, "OLDER_SOULS", frozenset({hashlib.sha256(older).hexdigest()})),
-            unittest.mock.patch.object(sp, "_shipped_before", edited_after_the_first_check),
-        ):
-            self.assertFalse(sp.refresh_soul(self.target))
-        self.assertEqual(soul.read_text(), "edited by the user")
-        self.assertEqual([path.name for path in self.target.iterdir()], ["SOUL.md"])
-
-    def test_finishing_again_reports_a_soul_it_could_not_update(self):
-        import hashlib
-
-        self.created()
-        self.finish()
-        older = b"an older shipped soul"
-        (self.target / "SOUL.md").write_bytes(older)
-        with (
-            unittest.mock.patch.object(sp, "OLDER_SOULS", frozenset({hashlib.sha256(older).hexdigest()})),
-            unittest.mock.patch.object(sp.os, "replace", side_effect=PermissionError("read-only")),
-        ):
-            with self.assertRaises(PermissionError):
-                self.finish()
-        self.assertEqual((self.target / "SOUL.md").read_bytes(), older)
-        self.assertEqual([path.name for path in self.target.iterdir() if path.name.endswith(".tmp")], [])
 
     def test_a_failed_hermes_command_is_reported_and_the_step_can_be_run_again(self):
         self.created()
@@ -586,13 +502,6 @@ class StudioProfile(unittest.TestCase):
                 with self.assertRaises(sp.StudioProfileError) as raised:
                     sp.run_hermes(self.target, "plugins", "enable", "x")
             self.assertEqual(raised.exception.code, "HERMES_COMMAND_FAILED")
-
-    def test_a_profile_that_only_resembles_ours_keeps_its_soul(self):
-        self.created(description="hermretro: my own notes")
-        with self.assertRaises(sp.StudioProfileError) as raised:
-            self.finish()
-        self.assertEqual(raised.exception.code, "NAME_TAKEN")
-        self.assertEqual((self.target / "SOUL.md").read_text(), "default soul")
 
 
 if __name__ == "__main__":

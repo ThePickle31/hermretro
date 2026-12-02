@@ -3,7 +3,8 @@ HERMES_HOME the throwaway home), and the helpers update_check.py uses to start i
 
 Run as `clean_install_check.py --inside PHASE OUT` (`inside_command`, `inside_environment`), each phase uses the
 installed plugin the way the page does and writes what it finds into OUT as JSON for update_check.py to judge: `old`
-and `new` call the page's RPCs through Hermes's plugin loader and start its broker; `kept`, the gateway of a published
+and `new` call the page's RPCs through Hermes's plugin loader and start its broker, and `new` checks that the studio
+profile's SOUL.md, left as `old` shipped it, becomes the one it ships; `kept`, the gateway of a published
 release still running after the update (`OldGateway`), waits for the go, then calls `doctor` and reads which broker
 answered. Outside Hermes, update_check.py holds a silent connection to the old broker with `hold_open` and lets it go
 with `drive_holding`, which `old_broker_gone` and `alive` judge.
@@ -14,6 +15,7 @@ from __future__ import annotations
 import base64
 import json
 import os
+import shutil
 import socket
 import subprocess
 import sys
@@ -51,6 +53,7 @@ PNG = (
 
 
 FATAL_CHARS = 3000  # the end of a failure is kept: what the caller prints
+SOUL = Path("profile") / "SOUL.md"  # in the plugin: the studio profile's SOUL template
 
 
 def doctor_failed(failed: SystemExit) -> dict:
@@ -143,6 +146,8 @@ def _use_the_plugin(phase: str, out: Path) -> dict:
         marker.parent.mkdir(parents=True, exist_ok=True)
         marker.write_text("{}")
         studio_profile.finish(Path(os.environ["HERMES_HOME"]), enabled=[], run=lambda *_: None)
+        # As a profile this version made has it: the new version must put its own in its place.
+        shutil.copyfile(paths.PLUGIN_ROOT / SOUL, studio_profile.studio_dir() / "SOUL.md")
         project = paths.games_dir(create=True) / "update-check"
         project.mkdir()
         (project / "update-check.gbsproj").write_text(json.dumps({"name": "Update Check"}))
@@ -152,6 +157,12 @@ def _use_the_plugin(phase: str, out: Path) -> dict:
         paths.DEPS_ROOT.mkdir(parents=True, exist_ok=True)
         (paths.DEPS_ROOT / "update-check.txt").write_text("downloads stay")
     else:
+        if old_soul_kept(module("studio_profile"), paths.PLUGIN_ROOT):
+            result["problems"].append("the hermretro profile still has the SOUL.md the old version shipped")
+            result["fix"] = (
+                "add the hash of the new profile/SOUL.md at the end of SHIPPED_SOULS in "
+                "backend/setup/studio_profile.py, keeping every hash before it"
+            )
         for kept in (paths.library_dir() / "thumbs", paths.DEPS_ROOT / "update-check.txt"):
             if not (any(kept.iterdir()) if kept.is_dir() else kept.is_file()):
                 result["problems"].append(f"{kept} is gone after the update")
@@ -186,6 +197,14 @@ def _use_the_plugin(phase: str, out: Path) -> dict:
             result["problems"].append(f"the old version's broker (pid {old_pid}) is still running")
             result["fix"] = "a broker from another build must exit when asked to shut down while idle"
     return result
+
+
+def old_soul_kept(studio_profile, plugin: Path) -> bool:
+    """Whether the studio profile's SOUL.md, left as the old version shipped it, is still not the new version's after
+    what registering in the hermretro profile does (``refresh_soul``)."""
+    home = studio_profile.studio_dir()
+    studio_profile.refresh_soul(home)
+    return (home / "SOUL.md").read_bytes() != (plugin / SOUL).read_bytes()
 
 
 READY, GO = "the old gateway is running", "go"

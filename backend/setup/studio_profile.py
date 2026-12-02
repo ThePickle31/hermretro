@@ -22,37 +22,25 @@ from pathlib import Path
 from ..hermes import api as hermes_api
 from ..system import paths
 from ..system.profiles import STUDIO_PROFILE, is_studio, profile_name  # noqa: F401 - is_studio: callers read it here
-from . import claude_login, profile_publication, provider_sync
+from . import claude_login, profile_publication, provider_sync, studio_settings
+from .studio_settings import COMPACT_AT_TOKENS, DISABLED_TOOLSETS, MARKER
 
 DESCRIPTION = "hermretro: Game Boy Color development for the ModRetro Chromatic"
-# Toolsets the studio profile does without. Everything else keeps Hermes's defaults. code_execution: one-shot chats
-# refuse execute_code (nobody is there to approve it) and the chromatic_* tools refuse calls from inside it, so helper
-# code runs from a script file in the game's scratch/ folder.
-DISABLED_TOOLSETS = ("tts", "connections", "computer_use", "cronjob", "code_execution")
-# The profile's marker records the disabled_toolsets the plugin gave it; one from before it did stands for these.
-# A profile that still has exactly that list gets this release's when the plugin registers in it
-# (refresh_disabled_toolsets); any other list, or none, is the user's.
-OLDER_DISABLED_TOOLSETS = frozenset({frozenset({"tts", "connections", "computer_use", "cronjob"})})
 SOUL_FILE = paths.PLUGIN_ROOT / "profile" / "SOUL.md"
-# SHA-256 of every SOUL.md this plugin shipped before the current one. A profile whose SOUL is still
-# exactly one of these was never edited by the user, so it is updated (refresh_soul).
-OLDER_SOULS = frozenset(
-    {
-        "4a5f6954d64a86470419d70d67340d0e0d551aaae10a21bfd24a8d6a241ad1c5",
-        "27585f72bfd4de1c745b0ba4df21b891577fb3a7eeb3c3faf5ca84314056e385",
-        "5f6b61c41f1be0c5c691243dbd176dd5ff13da82fdf6be432c37ddde3ac67cb3",
-        "0d723cea8a6bb62e7819d0a371a802a4481895b1c9de751f8e32ff859ce01218",
-        "fc761b6efa1d664e24b9e444be7732b7a42a4b6e985f9b43a48984e25d494749",
-    }
+# SHA-256 of every SOUL.md this plugin has shipped, the current one last: a change to profile/SOUL.md adds its hash at
+# the end (tests/backend/setup/test_studio_soul.py fails until it does), so the one before it stays listed.
+SHIPPED_SOULS = (
+    "4a5f6954d64a86470419d70d67340d0e0d551aaae10a21bfd24a8d6a241ad1c5",
+    "27585f72bfd4de1c745b0ba4df21b891577fb3a7eeb3c3faf5ca84314056e385",
+    "5f6b61c41f1be0c5c691243dbd176dd5ff13da82fdf6be432c37ddde3ac67cb3",
+    "0d723cea8a6bb62e7819d0a371a802a4481895b1c9de751f8e32ff859ce01218",
+    "fc761b6efa1d664e24b9e444be7732b7a42a4b6e985f9b43a48984e25d494749",
+    "6d377ff6cab65ce8e963c86054fba870633afc4bf6f3e8464559741c6438adea",
 )
-MARKER = Path("plugin-data") / paths.PLUGIN_ID / "studio-profile.json"
+# Every one before the current. A profile whose SOUL is still exactly one of these was never edited by the user, so it
+# is updated (refresh_soul).
+OLDER_SOULS = frozenset(SHIPPED_SOULS) - {SHIPPED_SOULS[-1]}
 TURN_LIMIT = 1000
-# Studio chats grow fast (builds, emulator steps, frames): Hermes compacts them by this many tokens of context at the
-# latest (compression.threshold_tokens is a cap: its ratio or the summarizer's window can come first). Set where the
-# profile has none or one an earlier release set (OLDER_COMPACT_AT): when it is made or repaired, and when the plugin
-# registers in it (refresh_compaction_cap). Any other value, null included (the ratio alone decides), is the user's.
-COMPACT_AT_TOKENS = 300_000
-OLDER_COMPACT_AT = frozenset({200_000})
 # The profile's own empty working folder: new chats in the profile start here (terminal.cwd).
 WORKSPACE = "workspace"
 
@@ -64,88 +52,6 @@ def refresh_soul(profile_home: Path) -> bool:
     OSError."""
     soul = profile_home / "SOUL.md"
     return _replace_soul(soul, _shipped_before)
-
-
-def compaction_cap_due(compression) -> bool:
-    """Whether a profile's raw ``compression`` section gets ``COMPACT_AT_TOKENS``: it has no ``threshold_tokens`` (an
-    explicit null is kept) or one an earlier release set."""
-    if compression is None:
-        return True
-    if not isinstance(compression, dict):
-        return False
-    if "threshold_tokens" not in compression:
-        return True
-    cap = compression["threshold_tokens"]
-    return isinstance(cap, int) and not isinstance(cap, bool) and cap in OLDER_COMPACT_AT
-
-
-def refresh_compaction_cap(profile_home: Path) -> bool:
-    """Set the compaction cap in the studio profile's config where ``compaction_cap_due``, so the profile gets each
-    release's cap however the plugin was updated, as ``refresh_soul`` does the SOUL. Answers whether it was
-    written."""
-    return _update_config(
-        profile_home,
-        "compression.threshold_tokens",
-        COMPACT_AT_TOKENS,
-        lambda config: compaction_cap_due(config.get("compression")),
-    )
-
-
-def _toolset_names(value) -> frozenset[str] | None:
-    """A raw ``agent.disabled_toolsets`` as a set of names: Hermes keeps a list or, from ``config set``, its JSON."""
-    if isinstance(value, str):
-        try:
-            value = json.loads(value)
-        except ValueError:
-            return None
-    if not isinstance(value, list) or not all(isinstance(name, str) for name in value):
-        return None
-    return frozenset(value)
-
-
-def refresh_disabled_toolsets(profile_home: Path) -> bool:
-    """Put ``DISABLED_TOOLSETS`` in place of the list the plugin gave the profile before, as ``refresh_compaction_cap``
-    does the cap, at most once: the marker records the list given (by creation, repair or this), so a list the user
-    sets afterwards stays theirs, an earlier release's included. Answers whether it was written."""
-    marker = _read_marker(profile_home)
-    if marker is None:
-        return False
-    given = _toolset_names(marker.get("disabled_toolsets"))
-    if given == frozenset(DISABLED_TOOLSETS):
-        return False
-    givens = OLDER_DISABLED_TOOLSETS if given is None else {given}
-
-    def due(config: dict) -> bool:
-        agent = config.get("agent")
-        return isinstance(agent, dict) and _toolset_names(agent.get("disabled_toolsets")) in givens
-
-    if not _update_config(profile_home, "agent.disabled_toolsets", list(DISABLED_TOOLSETS), due):
-        return False
-    paths.write_json_atomic(
-        profile_home / MARKER, {**marker, "disabled_toolsets": list(DISABLED_TOOLSETS)}, indent=None
-    )
-    return True
-
-
-def _update_config(profile_home: Path, key: str, value, due: Callable[[dict], bool]) -> bool:
-    """Set one dotted ``key`` in the profile's config.yaml where ``due`` holds for the config as written. Never through
-    a link (Hermes would write its target, maybe another profile's config) nor over a change made meanwhile: Hermes
-    has no lock on the file, so it is read again just before the write and, if it changed, left for the next time."""
-    read = hermes_api.read_profile_config(profile_home)
-    if not due(read):
-        return False
-    if hermes_api.read_profile_config(profile_home) != read or (profile_home / "config.yaml").is_symlink():
-        return False
-    hermes_api.write_profile_config_key(profile_home, key, value)
-    return True
-
-
-def _read_marker(profile_home: Path) -> dict | None:
-    try:
-        marker = json.loads((profile_home / MARKER).read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return None
-    return marker if isinstance(marker, dict) else None
 
 
 def _read_soul(soul: str | Path, directory: int | None = None) -> bytes | None:
@@ -526,7 +432,11 @@ def _configure(
         configure("plugins", "enable", name)
     with provider_sync.lock:
         synced = provider_sync.sync(home, target, configure, plugins=providers)
-    configure("config", "set", "agent.disabled_toolsets", json.dumps(list(DISABLED_TOOLSETS)))
+    # A finished profile being repaired keeps the list and the starting folder the user chose since.
+    finished = studio_settings.read_marker(target)
+    set_toolsets = studio_settings.toolsets_are_the_plugins(hermes_api.read_profile_config(target), finished)
+    if set_toolsets:
+        configure("config", "set", "agent.disabled_toolsets", json.dumps(list(DISABLED_TOOLSETS)))
     # No Hermes default skills, only the essential hermes-agent one (Hermes always keeps it) and the
     # plugin's own. The profile is created with no_skills; this keeps `hermes update` from seeding
     # them later even when the profile was made some other way. Nothing on disk is deleted.
@@ -538,17 +448,24 @@ def _configure(
     # Pinned, not inherited: the approval prompt before anything touches the Chromatic only appears
     # while approvals are on.
     configure("config", "set", "approvals.mode", "smart")
-    if compaction_cap_due(hermes_api.read_profile_config(target).get("compression")):
+    if studio_settings.compaction_cap_due(hermes_api.read_profile_config(target).get("compression")):
         configure("config", "set", "compression.threshold_tokens", str(COMPACT_AT_TOKENS))
     # Every chat in the profile opens in its own workspace folder (an absolute, existing directory is
     # what Hermes accepts as terminal.cwd). Games themselves still go in the plugin's games folder.
     check()
     (target / WORKSPACE).mkdir(parents=True, exist_ok=True)
-    configure("config", "set", "terminal.cwd", str(workspace))
+    set_cwd = studio_settings.cwd_is_the_plugins(hermes_api.read_profile_config(target), finished, workspace)
+    if set_cwd:
+        configure("config", "set", "terminal.cwd", str(workspace))
 
     check()
     write_soul = refresh_soul(target)
     check()
+    # What the plugin gave: this release's, or what the marker held while the user's own was kept.
+    given = {
+        "disabled_toolsets": list(DISABLED_TOOLSETS) if set_toolsets else finished.get("disabled_toolsets"),
+        "workspace": str(workspace) if set_cwd else finished.get("workspace"),
+    }
     marker = target / MARKER
     marker.parent.mkdir(parents=True, exist_ok=True)
     marker.write_text(
@@ -558,7 +475,7 @@ def _configure(
                 "version": paths.PLUGIN_VERSION,
                 "from_profile": profile_name(home),
                 "at": int(time.time()),
-                "disabled_toolsets": list(DISABLED_TOOLSETS),
+                **{name: value for name, value in given.items() if value is not None},
             }
         ),
         encoding="utf-8",

@@ -30,7 +30,7 @@ request into `dev` and CI.
    `profile/` is different: it holds templates that the page's setup copies into the `hermretro` profile when it
    makes it. A restart does not change a profile that already exists, and finishing setup again keeps its
    `SOUL.md` unless that file is an unedited older template (its hash is in `OLDER_SOULS` in
-   `backend/setup/studio_profile.py`). Try a template change with a fresh studio profile in a throwaway Hermes
+   `backend/setup/studio_profile.py`). A changed `SOUL.md` adds its hash at the end of `SHIPPED_SOULS` there. Try a template change with a fresh studio profile in a throwaway Hermes
    home (`HERMES_HOME=<temp folder>`).
 4. The plugin's tools, skills and prompt exist only in the profile named `hermretro` (the page's first setup step
    makes it). To try them from another profile, start the gateway with `HERMRETRO_EVERY_PROFILE=1` in its
