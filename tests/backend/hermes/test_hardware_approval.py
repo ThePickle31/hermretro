@@ -32,8 +32,10 @@ class HardwareApproval(unittest.TestCase):
         self.assertNotEqual(answer["rule_key"], ask("chromatic_flash", {**args, "requestId": "r2"})["rule_key"])
 
     def test_connecting_or_recording_the_capture_feed_asks_with_a_fresh_key_every_time(self):
+        hook = host.make_pre_tool_call(_Ctx(True))
+
         def capture(**args):
-            return ask("chromatic_device_capture", args, tool_call_id="provider-reused-this-id")
+            return hook(tool_name="chromatic_device_capture", args=args, tool_call_id="provider-reused-this-id")
 
         connect_args = {"action": "connect", "selection": {"videoLabel": "Chromatic - Player 01"}}
         connect = capture(**connect_args)
