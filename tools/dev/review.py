@@ -29,6 +29,9 @@ KINDS = {  # a review: its template, its brief, findings and answers files
     "code": ("brief.md", "brief.md", "findings.md", "answers.md"),
     "security": ("security.md", "security-brief.md", "security-findings.md", "security-answers.md"),
 }
+# Lines the branch's own change renumbers as it merges dev, by path: the engine's version, which each engine change
+# raises (CI checks it is raised).
+RENUMBERED = {"engine/package.json": re.compile(r'^[+-]\s*"version": ')}
 # What a reviewer reads besides AGENTS.md and the rules, by the paths the change touches.
 READING = (
     (
@@ -79,6 +82,7 @@ class Review:
             raise ReviewError("not on a branch\nFIX: review from the change's worktree")
         self.slug = self.branch.replace("/", "-")
         self.folder = self.root / "notes" / "reviews" / self.slug
+        self.owned: dict[str, dict[str, tuple[str, ...]]] = {}
 
     def pass_folder(self, n: int) -> Path:
         return self.folder / str(n)
@@ -92,6 +96,39 @@ class Review:
 
     def changed(self, revisions: str) -> list[tier.Changed]:
         return tier.numstat(git(self.root, "diff", "--numstat", "--no-renames", "-z", revisions))
+
+    def own(self, head: str) -> dict[str, tuple[str, ...]]:
+        """The branch's own change at head, by path: the lines it adds and removes against where it last met dev,
+        without context or line numbers, so that what a merge from dev brings in, or moves, is not the branch's. A
+        file with no lines to show (a binary one, an empty one) is its header: what it is, and the contents it goes
+        between."""
+        if head not in self.owned:
+            met = git(self.root, "merge-base", BASE, head).strip()
+            patch = git(self.root, "-c", "core.quotePath=false", "diff", "-U0", "--no-renames", "--no-color", met, head)
+            files: dict[str, tuple[list[str], list[str]]] = {}  # by path: its header, and its lines if it has any
+            for line in patch.splitlines():
+                if line.startswith("diff --git "):
+                    pair = line.removeprefix("diff --git ")
+                    path = pair[2 : (len(pair) - 1) // 2]  # "a/<path> b/<path>": no renames, so both are the path
+                    header, lines = files.setdefault(path, ([], []))
+                    hunks = False
+                elif line.startswith("@@"):
+                    hunks, header[:] = True, []
+                elif not hunks:
+                    header.append(line)
+                elif not (path in RENUMBERED and RENUMBERED[path].match(line)):
+                    lines.append(line)
+            self.owned[head] = {path: tuple(lines or header) for path, (header, lines) in files.items()}
+        return self.owned[head]
+
+    def since(self, old: str, new: str) -> list[tier.Changed]:
+        """What the branch changed from old to new, what merges from dev brought in left out."""
+        before, after = self.own(old), self.own(new)
+        return [
+            tier.Changed(path, len(set(before.get(path, ())) ^ set(after.get(path, ()))))
+            for path in sorted(before.keys() | after.keys())
+            if before.get(path, ()) != after.get(path, ())
+        ]
 
     def judged(self, head: str) -> tier.Judged:
         return tier.judge(self.changed(f"{BASE}...{head}"))
@@ -127,7 +164,7 @@ class Review:
         last = records[-1]
         if last["head"] == head:
             return None
-        needs = tier.later(self.changed(f"{last['head']}..{head}"))
+        needs = tier.later(self.since(last["head"], head))
         if needs == tier.NOTHING:
             return None
         if any(o["label"] == "Important" and fixed(o) for o in last["outcomes"]):
@@ -138,7 +175,7 @@ class Review:
         spans = [(reviewed, taken), (recorded, head)]
         if not any(fixed(o) for o in last["outcomes"]):
             spans.append((taken, recorded))
-        unaccounted = [file for old, new in spans if old != new for file in self.changed(f"{old}..{new}")]
+        unaccounted = [file for old, new in spans if old != new for file in self.since(old, new)]
         if unaccounted and tier.later(unaccounted) != tier.NOTHING:
             return last["pass"] + 1, needs
         return None
@@ -171,7 +208,7 @@ class Review:
                 kinds.append("security")
         else:
             last = self.load(n - 1, "record.json")
-            delta = self.changed(f"{last['head']}..{head}")
+            delta = self.since(last["head"], head)
             paths = [file.path for file in delta]
             if due[1] == tier.TESTS:
                 scope = f"the tests changed since pass {n - 1}, alone"
