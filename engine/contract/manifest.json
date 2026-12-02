@@ -5,7 +5,7 @@
  "distribution_directory_name": "engine",
  "file_count": 424,
  "symlink_count": 0,
- "total_bytes": 32380529,
+ "total_bytes": 32380822,
  "suffix_counts": {
   ".js": 238,
   ".md": 60,
@@ -26,7 +26,7 @@
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "0a857cc817292d277edd57019da139c2a202b2d523721d1590d6244112c3f3f1",
+ "aggregate_sha256": "d29f7becc303ea3282b330dd6b2b8404530f7b9bc5862eb1ba71de636056e473",
  "entries": [
   {
    "path": "LICENSE",
@@ -1858,9 +1858,9 @@
   {
    "path": "src/device-capture/native-client-colors.js",
    "type": "file",
-   "size": 3509,
+   "size": 3802,
    "mode": "0o644",
-   "sha256": "49ec15713479de9a994634e705a10575cd2a49ac354c3ae225751b77dafecb53"
+   "sha256": "48e6865b3897e6ed2a41fdde1a04672fe0a26015b5078974e5a7888b66b357b3"
   },
   {
    "path": "src/device-capture/native-client-feed.js",

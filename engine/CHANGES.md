@@ -21,7 +21,7 @@ holds every change since ModRetro's 1.0.34.
 ## 2.0.56
 
 - device-capture/native-client-colors.js: a color that fails to load says so in the Live view only while it is the one
-  picked last, not after a pick since has loaded or while one is loading
+  picked last, not after a pick since has loaded or while one is loading; the next pick clears it
 
 ## 2.0.55
 

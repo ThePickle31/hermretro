@@ -225,7 +225,7 @@ test("the view shown again shows the color remembered, which only a pick on it w
   assert.equal(remembered(), "leaf");
 });
 
-test("a color that cannot load says so only while it is the one picked last", async (t) => {
+test("a color that cannot load says so only while it is the one picked last, until the next pick", async (t) => {
   const { element, click } = await opened(t, { embedded: true });
   const pressed = (id) => element(`skin-${id}`).getAttribute("aria-pressed") === "true";
   const notice = () => element("view-feedback").textContent;
@@ -259,6 +259,22 @@ test("a color that cannot load says so only while it is the one picked last", as
   await until(() => notice() !== "", "the notice");
   assert.equal(notice(), "That color could not load. Try another color.");
   assert.ok(pressed("leaf"));
+  // The next pick clears it as it starts, and it stays clear once that pick has loaded; so does a click on the color
+  // shown.
+  await click("skin-wave");
+  assert.equal(notice(), "");
+  held[4].resolve();
+  await until(() => pressed("wave"), "Wave shown");
+  assert.equal(notice(), "");
+  await click("skin-cloud");
+  held[5].fail();
+  await until(() => notice() !== "", "the notice again");
+  await click("skin-wave");
+  assert.equal(notice(), "");
+  // Another notice there (an annotation's answer) is not the color's to clear.
+  element("view-feedback").textContent = "Ready to send. Send the annotation to ask about this view.";
+  await click("skin-leaf");
+  assert.equal(notice(), "Ready to send. Send the annotation to ask about this view.");
 });
 
 test("the view inside the player: its toolbar and notices, colors, annotating, hiding, showing and leaving", async (t) => {
