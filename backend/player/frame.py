@@ -72,6 +72,7 @@ def _frame_shim(source: Path, inode: int, size: int, changed: int, modified: int
 def engine_bootstrap(runtime_sha256: str, annotation_path: str) -> str:
     """Adapt the engine's bootstrap (``prepareAnnotations``) for verified WASM and the input owner.
 
+    A deferred factory's script load fires after it runs and before the next deferred script runs.
     The vendor calls Binjgb while declaring its lexical bindings. At the end of that script's turn, hand
     the bindings to the visibility shim before the ROM loader can read Emulator.start.
     """
@@ -79,7 +80,7 @@ def engine_bootstrap(runtime_sha256: str, annotation_path: str) -> str:
     return (
         "<script>(function(){const expected="
         + json.dumps(runtime_sha256)
-        + ";const factory=Binjgb;const bytes=fetch("
+        + ';function bindFactory(){if(typeof Binjgb!=="function")return false;const factory=Binjgb;const bytes=fetch('
         + json.dumps(f"./{ANNOTATION_MOUNT}/{runtime_name}")
         + ").then(async response=>{if(!response.ok)throw new Error(\"The game runtime is unavailable.\");const bytes=new "
         "Uint8Array(await response.arrayBuffer());const hash=Array.from(new Uint8Array(await crypto.subtle.digest(\"SHA-256\","
@@ -91,7 +92,11 @@ def engine_bootstrap(runtime_sha256: str, annotation_path: str) -> str:
         "context:Audio.ctx}}));}});return Promise.all([bytes,import("
         + json.dumps(f"./{annotation_path}/input-owner.js")
         + ")]).then(([wasmBinary,input])=>factory({...options,wasmBinary}).then(module=>{module.codexRuntimeSha256=expected;"
-        "input.installInputOwner(module);return module;}));};})();</script>\n"
+        "input.installInputOwner(module);return module;}));};return true;}"
+        'if(!bindFactory())document.addEventListener("load",function onScriptLoad({target}){'
+        'if(target instanceof HTMLScriptElement && bindFactory())'
+        'document.removeEventListener("load",onScriptLoad,{capture:true});'
+        "},{capture:true});})();</script>\n"
     )
 
 
