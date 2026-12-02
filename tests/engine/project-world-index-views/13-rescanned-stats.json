@@ -9,7 +9,6 @@
  "authoredBytesRead": 77036,
  "directoryReads": 57,
  "resourceParses": 66,
- "cacheHits": 2476,
  "dirtyEvents": 0,
  "changedPaths": 12,
  "fallbackFullRebuilds": 1

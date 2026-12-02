@@ -1,8 +1,8 @@
-"""Replacing a compiled CLI: setup keeps the old one until its replacement is ready, and what the engine kept from the
-old compiler (a cached web export, the native ROM receipt) is not reused with the new one."""
+"""Replacing a compiled CLI: setup keeps the old one until its replacement is ready. (What the engine kept from the old
+compiler, a cached web export and the native ROM receipt, is not reused with the new one:
+tests/engine/web-build.test.mjs.)"""
 
 import json
-import re
 import shutil
 import subprocess
 import unittest
@@ -55,39 +55,6 @@ steps.seen = seen;
 process.stdout.write(JSON.stringify(steps));
 """
 
-# The engine's compiler-bound signing key, taken from its module (src/build/web-build-artifacts.js), over a CLI folder.
-KEY = """
-import { createHash, createHmac } from "node:crypto";
-import { createReadStream } from "node:fs";
-import { writeFile } from "node:fs/promises";
-import path from "node:path";
-const [source, cli] = process.argv.slice(1);
-const compilerBoundKey = new Function("createHash", "createHmac", "createReadStream", "path",
-  source + "\\nreturn compilerBoundKey;")(createHash, createHmac, createReadStream, path);
-const key = Buffer.alloc(32, 7);
-const hex = async () => (await compilerBoundKey(key, cli)).toString("hex");
-const first = await hex();
-const again = await hex();
-await writeFile(path.join(path.dirname(cli), "buildWorker.js"), "// another compiler\\n");
-const replaced = await hex();
-process.stdout.write(JSON.stringify({ first, again, replaced }));
-"""
-
-
-WEB_BUILD = ENGINE / "src" / "build" / "web-build.js"
-WEB_BUILD_ARTIFACTS = ENGINE / "src" / "build" / "web-build-artifacts.js"
-
-
-def module_functions(*names: str) -> str:
-    """The named top-level functions of the engine's web-build artifacts module, as its source text."""
-    module = WEB_BUILD_ARTIFACTS.read_text()
-    found = []
-    for name in names:
-        match = re.search(rf"^(?:export )?((?:async )?function {name}\(.*?^}}\n)", module, re.M | re.S)
-        assert match, name
-        found.append(match.group(1))
-    return "\n".join(found)
-
 
 class NodeTest(unittest.TestCase):
     def setUp(self):
@@ -120,28 +87,6 @@ class UpgradeOrder(NodeTest):
         self.assertEqual(steps["quarantined"], 1)
         # Each preparation ran with the previous CLI still in place.
         self.assertEqual([entry["previous"] for entry in steps["seen"]], [None, "build 1", "build 1"])
-
-
-class CompilerBoundKey(NodeTest):
-    def test_a_replaced_build_worker_changes_the_key(self):
-        cli = self.tmp / "out" / "cli" / "gb-studio-cli.js"
-        cli.parent.mkdir(parents=True)
-        cli.write_text("// cli\n")
-        (cli.parent / "buildWorker.js").write_text("// compiler\n")
-        source = module_functions("hashFile", "updateHash", "compilerBoundKey")
-        keys = self.node_json(KEY, source, str(cli))
-        self.assertEqual(keys["first"], keys["again"])
-        self.assertNotEqual(keys["first"], keys["replaced"])
-
-    def test_the_web_cache_and_the_native_receipt_use_it(self):
-        module = WEB_BUILD.read_text()
-        self.assertIn("const attestationKey = await compilerBoundKey(signing, cli);", module)
-        self.assertIn(
-            "const key = await compilerBoundKey(await signingKey(before.root, official.toolchainRoot, runtime), "
-            "official.cliPath);",
-            module,
-        )
-        self.assertEqual(module.count("await signingKey("), 2)
 
 
 if __name__ == "__main__":

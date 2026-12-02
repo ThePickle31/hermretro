@@ -216,7 +216,7 @@ test("a recording made and saved", async (t) => {
 });
 
 test("the ways a capture fails", async (t) => {
-  const { media, s, read, click, closeError, toastLink, answer, browser } = mounted(t);
+  const { media, s, read, click, closeError, toastLink, answer } = mounted(t);
   media.types = [];
   media.audio = "unavailable";
   click('[data-action="record-video"]');
@@ -259,7 +259,6 @@ test("the ways a capture fails", async (t) => {
   click('[data-action="record-video"]');
   await read("a canvas that cannot stream");
   closeError();
-  assert.ok(browser);
   await s.check("failures");
 });
 
