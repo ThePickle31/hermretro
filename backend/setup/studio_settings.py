@@ -29,6 +29,12 @@ OLDER_DISABLED_TOOLSETS = frozenset({frozenset({"tts", "connections", "computer_
 # registers in it (refresh_compaction_cap). Any other value, null included (the ratio alone decides), is the user's.
 COMPACT_AT_TOKENS = 300_000
 OLDER_COMPACT_AT = frozenset({200_000})
+# The profile has no agent.max_turns of the plugin's: Hermes then sets no limit, and a whole game is built in one turn.
+# Earlier releases seeded one (OLDER_TURN_LIMITS). A profile that still has exactly that loses it once, when the plugin
+# registers in it (refresh_turn_limit) or it is repaired: the marker then records NO_TURN_LIMIT, and any limit set
+# afterwards, that one included, is the user's.
+OLDER_TURN_LIMITS = frozenset({1000})
+NO_TURN_LIMIT = "unlimited"
 
 
 def read_marker(profile_home: Path) -> dict | None:
@@ -117,6 +123,29 @@ def refresh_disabled_toolsets(profile_home: Path) -> bool:
     return True
 
 
+def turn_limit_is_the_plugins(config: dict, marker: dict | None) -> bool:
+    """Whether a profile's ``agent.max_turns`` is the limit an earlier release seeded and no release has cleared yet
+    (the marker has no ``turn_limit``). Any other limit, or none, is the user's."""
+    agent = config.get("agent")
+    limit = agent.get("max_turns") if isinstance(agent, dict) else None
+    seeded = isinstance(limit, int) and not isinstance(limit, bool) and limit in OLDER_TURN_LIMITS
+    return seeded and (marker is None or "turn_limit" not in marker)
+
+
+def refresh_turn_limit(profile_home: Path) -> bool:
+    """Remove the turn limit an earlier release seeded, as ``refresh_disabled_toolsets`` replaces the list, at most
+    once: the marker then records ``NO_TURN_LIMIT``. Answers whether the limit was removed."""
+    marker = read_marker(profile_home)
+    if marker is None or "turn_limit" in marker:
+        return False
+    removed = _update_config(
+        profile_home, "agent.max_turns", None, lambda config: turn_limit_is_the_plugins(config, marker)
+    )
+    if removed or not turn_limit_is_the_plugins(hermes_api.read_profile_config(profile_home), marker):
+        paths.write_json_atomic(profile_home / MARKER, {**marker, "turn_limit": NO_TURN_LIMIT}, indent=None)
+    return removed
+
+
 def cwd_is_the_plugins(config: dict, marker: dict | None, workspace: Path) -> bool:
     """Whether a profile's ``terminal.cwd`` is still the plugin's to set to ``workspace``: the profile was never
     finished (no marker), the value is one Hermes does not accept (none, or not absolute), or it is exactly the
@@ -131,7 +160,8 @@ def cwd_is_the_plugins(config: dict, marker: dict | None, workspace: Path) -> bo
 
 
 def _update_config(profile_home: Path, key: str, value, due: Callable[[dict], bool]) -> bool:
-    """Set one dotted ``key`` in the profile's config.yaml where ``due`` holds for the config as written. Never through
+    """Set one dotted ``key`` in the profile's config.yaml (None removes it) where ``due`` holds for the config as
+    written. Never through
     a link (Hermes would write its target, maybe another profile's config) nor over a change made meanwhile: Hermes
     has no lock on the file, so it is read again just before the write and, if it changed, left for the next time."""
     read = hermes_api.read_profile_config(profile_home)

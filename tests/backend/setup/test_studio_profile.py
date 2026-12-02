@@ -85,7 +85,6 @@ class StudioProfile(StudioFixture):
         self.assertEqual(
             self.commands,
             [
-                (staging, ("config", "set", "agent.max_turns", "1000")),
                 (staging, ("plugins", "enable", paths.PLUGIN_ID)),
                 (staging, ("plugins", "enable", "my-provider")),
                 (
@@ -109,7 +108,7 @@ class StudioProfile(StudioFixture):
             self.read_config(self.target),
             {
                 "model": {"provider": "example"},
-                "agent": {"max_turns": 1000, "disabled_toolsets": json.dumps(list(sp.DISABLED_TOOLSETS))},
+                "agent": {"disabled_toolsets": json.dumps(list(sp.DISABLED_TOOLSETS))},
                 "compression": {"threshold_tokens": 300000},
                 "terminal": {"cwd": str((self.target / "workspace").resolve())},
             },
@@ -185,6 +184,26 @@ class StudioProfile(StudioFixture):
         self.assertEqual((again["ok"], again["soul_written"]), (True, False))
         self.assertEqual((self.target / "SOUL.md").read_text(), "edited by the user")
         self.assertEqual(self.read_config(self.target)["agent"]["max_turns"], 47)
+
+    def test_a_repair_removes_the_turn_limit_an_earlier_release_seeded_once(self):
+        self.created()
+        self.finish()
+        marker = self.target / sp.MARKER
+        seeded = {name: value for name, value in json.loads(marker.read_text()).items() if name != "turn_limit"}
+        marker.write_text(json.dumps(seeded))  # as an earlier release left it
+        (self.target / "config.yaml").write_text('{"agent": {"max_turns": 1000, "other": 1}}')
+        self.finish()
+        self.assertEqual(self.read_config(self.target)["agent"].get("other"), 1)
+        self.assertNotIn("max_turns", self.read_config(self.target)["agent"])
+        self.assertEqual(json.loads(marker.read_text())["turn_limit"], "unlimited")
+        # The same limit set afterwards is the user's.
+        config = self.read_config(self.target)
+        config["agent"]["max_turns"] = 1000
+        (self.target / "config.yaml").write_text(json.dumps(config))
+        self.commands.clear()
+        self.finish()
+        self.assertFalse(any("agent.max_turns" in args for _target, args in self.commands))
+        self.assertEqual(self.read_config(self.target)["agent"]["max_turns"], 1000)
 
     def test_a_repair_keeps_the_toolsets_and_the_starting_folder_the_user_chose(self):
         self.created()
@@ -303,8 +322,8 @@ class StudioProfile(StudioFixture):
     def test_interruption_after_seeding_leaves_no_editable_profile_until_retry(self):
         def interrupted(staging, *args):
             self.run_command(staging, *args)
-            if args[:3] == ("config", "set", "agent.max_turns"):
-                self.assertEqual(self.read_config(staging)["agent"]["max_turns"], 1000)
+            if args[:3] == ("config", "set", "agent.disabled_toolsets"):
+                self.assertIn("disabled_toolsets", self.read_config(staging)["agent"])
                 self.assertFalse(self.target.exists())
                 raise sp.StudioProfileError("HERMES_COMMAND_FAILED", "interrupted after persist")
 
@@ -314,7 +333,7 @@ class StudioProfile(StudioFixture):
         self.assertEqual(list(self.target.parent.iterdir()), [self.home])
         self.assertEqual(self.notifications, [])
         self.assertTrue(self.finish(create=True)["ok"])
-        self.assertEqual(self.read_config(self.target)["agent"]["max_turns"], 1000)
+        self.assertNotIn("max_turns", self.read_config(self.target)["agent"])
 
     def test_retry_after_publication_keeps_a_cleared_limit_and_an_edited_soul(self):
         with unittest.mock.patch.object(sp.hermes_api, "notify_profile_created", side_effect=OSError("lost reply")):
@@ -357,7 +376,7 @@ class StudioProfile(StudioFixture):
     def test_a_profile_published_by_someone_else_during_setup_is_preserved(self):
         def race(staging, *args):
             self.run_command(staging, *args)
-            if args[:3] == ("config", "set", "agent.max_turns"):
+            if args[:3] == ("config", "set", "agent.disabled_toolsets"):
                 self.created(description="my own profile")
                 (self.target / "config.yaml").write_text('{"agent": {"max_turns": 61}}')
 
@@ -383,7 +402,7 @@ class StudioProfile(StudioFixture):
         self.assertFalse(marker.exists())
         [archive] = self.target.parent.glob(".hermretro-deleted-*")
         self.assertEqual((archive / self.target.name / "logs" / "old.log").read_text(), "old runtime data")
-        self.assertEqual(self.read_config(self.target)["agent"]["max_turns"], 1000)
+        self.assertNotIn("max_turns", self.read_config(self.target)["agent"])
         self.assertEqual(self.notifications, [self.target])
 
     def interrupted_publication(self):

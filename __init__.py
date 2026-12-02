@@ -74,6 +74,7 @@ def _refresh_studio():
         ("SOUL.md", studio_profile.refresh_soul),
         ("compaction cap", studio_settings.refresh_compaction_cap),
         ("disabled toolsets", studio_settings.refresh_disabled_toolsets),
+        ("turn limit", studio_settings.refresh_turn_limit),
     ):
         try:
             refresh(hermes_host._data_dir().parents[1])
