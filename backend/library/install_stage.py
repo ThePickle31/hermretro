@@ -38,6 +38,8 @@ _DIRECTORY = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
 _READ_FILE = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
 _NAME = re.compile(r"[0-9a-f]{32}-[0-9a-f]{32}\.zip")
 _MARKER = ".hermretro-review-cache"
+_MARKER_PART = _MARKER + ".part"
+_MAX_PENDING_BYTES = 64 * 1024
 _CLEANUP_RETRY = 60
 
 
@@ -92,8 +94,8 @@ def remember(source: Source, commit: str, folder: Path, card: dict) -> None:
     try:
         if os.path.realpath(root) in (os.path.realpath(paths.games_dir()), os.path.realpath(paths.library_dir())):
             return
-        with changes_open(), _locked(root, create=True) as directory:
-            if not _prune(root, directory, reserve=min(MAX_BYTES, MAX_ARCHIVE_BYTES)):
+        with changes_open(), _locked(root, create=True) as (directory, pending):
+            if not _prune(root, directory, pending=pending, reserve=min(MAX_BYTES, MAX_ARCHIVE_BYTES)):
                 return
             fd = os.open(partial, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600, dir_fd=directory)
             try:
@@ -124,8 +126,8 @@ def restore(source: Source, commit: str, workspace: Path) -> Path | None:
     target = workspace / "review"
     try:
         with ExitStack() as files:
-            with _locked(root) as directory:
-                _prune(root, directory)
+            with _locked(root) as (directory, pending):
+                _prune(root, directory, pending=pending)
                 with _inventory:
                     entry = _entries.get(key)
                 if entry is None:
@@ -145,20 +147,57 @@ def restore(source: Source, commit: str, workspace: Path) -> Path | None:
     return target
 
 
-def forget(identity: str | None) -> None:
-    """Remove a deleted game's reviews, including files left by another gateway. An active copy finishes first."""
+@contextmanager
+def forget_after_move(identity: str | None):
+    """Fence a game's reviews while its files move to the trash, then unlink them. Yield the names left behind."""
+    left: set[str] = set()
     if identity is None:
+        yield left
         return
     root = paths.install_review_dir()
     prefix = _identity(identity) + "-"
-    try:
-        with _locked(root, wait=True) as directory:
-            for name in os.listdir(directory):
-                if name.startswith(prefix) and _NAME.fullmatch(name):
-                    _unlink(directory, name)
-            _prune(root, directory)
-    except OSError:
-        pass
+    with ExitStack() as lock:
+        cache = None
+        try:
+            cache = lock.enter_context(_locked(root, wait=True))
+        except (FileNotFoundError, NotADirectoryError, _UnownedCache):
+            pass
+        except OSError as error:
+            if error.errno != errno.ELOOP:
+                raise
+        if cache is None:
+            yield left
+            return
+
+        directory, pending = cache
+        names = {name for name, _ in _archive_entries(directory, prefix=prefix)}
+        marked = pending | names
+        if marked != pending:
+            _write_pending(directory, marked)
+        try:
+            yield left
+        except BaseException:
+            if marked != pending:
+                try:
+                    _write_pending(directory, pending)
+                except OSError:
+                    left.update(marked - pending)
+                    _schedule(root, time.time() + _CLEANUP_RETRY)
+            raise
+
+        for name in names:
+            try:
+                _unlink(directory, name, strict=True)
+            except OSError:
+                left.add(name)
+        remaining = (pending - names) | left
+        if remaining != marked:
+            try:
+                _write_pending(directory, remaining)
+            except OSError:
+                remaining = marked
+        if remaining:
+            _schedule(root, time.time() + _CLEANUP_RETRY)
 
 
 def start_cleanup() -> None:
@@ -174,7 +213,7 @@ def start_cleanup() -> None:
 def cache_bytes() -> int:
     """Size of the private archive files that a Games reset would clear."""
     try:
-        with _locked(paths.install_review_dir()) as directory:
+        with _locked(paths.install_review_dir()) as (directory, _pending):
             sizes = (info.st_size for _, info in _archive_entries(directory) if _private_file(info))
             return sum(sizes)
     except OSError:
@@ -186,7 +225,7 @@ def clear_cache() -> tuple[int, list[Path]]:
     root = paths.install_review_dir()
     removed, left = 0, []
     try:
-        with _locked(root, wait=True) as directory:
+        with _locked(root, wait=True) as (directory, pending):
             for name, info in _archive_entries(directory):
                 try:
                     if _unlink(directory, name, strict=True) and _private_file(info):
@@ -196,7 +235,7 @@ def clear_cache() -> tuple[int, list[Path]]:
             if left:
                 _schedule(root, time.time() + _CLEANUP_RETRY)
             else:
-                _prune(root, directory)
+                _prune(root, directory, pending=pending)
     except (FileNotFoundError, NotADirectoryError, _UnownedCache):
         pass
     except OSError as error:
@@ -205,9 +244,9 @@ def clear_cache() -> tuple[int, list[Path]]:
     return removed, left
 
 
-def _archive_entries(directory: int):
+def _archive_entries(directory: int, *, prefix: str = ""):
     for name in os.listdir(directory):
-        if not _NAME.fullmatch(name.removesuffix(".part")):
+        if not name.startswith(prefix) or not _NAME.fullmatch(name.removesuffix(".part")):
             continue
         try:
             info = os.stat(name, dir_fd=directory, follow_symlinks=False)
@@ -246,8 +285,8 @@ def _reap() -> None:
                 continue
             del _deadlines[root]
         try:
-            with _locked(root, wait=True) as directory:
-                _prune(root, directory)
+            with _locked(root, wait=True) as (directory, pending):
+                _prune(root, directory, pending=pending)
         except (FileNotFoundError, NotADirectoryError, _UnownedCache):
             pass
         except OSError as error:
@@ -279,6 +318,7 @@ def _locked(root: Path, *, create: bool = False, wait: bool = False):
             if info.st_uid != os.getuid() or info.st_mode & 0o077:
                 raise _UnownedCache("review cache is not private")
             fcntl.flock(directory, fcntl.LOCK_EX | (0 if wait or made else fcntl.LOCK_NB))
+            pending = set()
             try:
                 marker = os.stat(_MARKER, dir_fd=directory, follow_symlinks=False)
             except FileNotFoundError:
@@ -288,13 +328,43 @@ def _locked(root: Path, *, create: bool = False, wait: bool = False):
                 fd = os.open(_MARKER, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600, dir_fd=directory)
                 os.close(fd)
             else:
-                if not _private_file(marker) or marker.st_size:
+                if not _private_file(marker):
                     raise _UnownedCache("review cache has no valid ownership marker")
-            yield directory
+                if marker.st_size:
+                    pending = _read_pending(directory)
+            yield directory, pending
         finally:
             os.close(directory)
     finally:
         os.close(home)
+
+
+def _read_pending(directory: int) -> set[str]:
+    with os.fdopen(os.open(_MARKER, _READ_FILE, dir_fd=directory), "rb") as marker:
+        if not _private_file(os.fstat(marker.fileno())):
+            raise _UnownedCache("review cache has no valid ownership marker")
+        data = marker.read(_MAX_PENDING_BYTES + 1)
+    if len(data) <= _MAX_PENDING_BYTES and data.isascii():
+        names = set(data.decode("ascii").splitlines())
+        if all(_NAME.fullmatch(name.removesuffix(".part")) for name in names):
+            return names
+    raise _UnownedCache("review cache has no valid ownership marker")
+
+
+def _write_pending(directory: int, names: set[str]) -> None:
+    """An empty marker is understood by older gateways. A nonempty one fences their cache reads."""
+    data = "".join(f"{name}\n" for name in sorted(names)).encode("ascii")
+    if len(data) > _MAX_PENDING_BYTES:
+        raise OSError("Too many cached install reviews to record their removal.")
+    _unlink(directory, _MARKER_PART, strict=True)
+    fd = os.open(_MARKER_PART, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600, dir_fd=directory)
+    try:
+        with os.fdopen(fd, "wb") as marker:
+            marker.write(data)
+        os.replace(_MARKER_PART, _MARKER, src_dir_fd=directory, dst_dir_fd=directory)
+    except BaseException:
+        _unlink(directory, _MARKER_PART)
+        raise
 
 
 def _unlink(directory: int, name: str, *, strict: bool = False) -> bool:
@@ -309,7 +379,7 @@ def _unlink(directory: int, name: str, *, strict: bool = False) -> bool:
     return True
 
 
-def _prune(root: Path, directory: int, *, reserve: int = 0) -> bool:
+def _prune(root: Path, directory: int, *, pending: set[str], reserve: int = 0) -> bool:
     """Clean expired archives and interrupted writes. Return whether there is room for the requested write."""
     oldest = time.time() - TTL
     now, owner = time.monotonic(), os.getpid()
@@ -331,10 +401,12 @@ def _prune(root: Path, directory: int, *, reserve: int = 0) -> bool:
         return True
 
     files = []
+    remaining = set()
     total = count = 0
     for name, info in _archive_entries(directory):
         if (
-            name.endswith(".part")
+            name in pending
+            or name.endswith(".part")
             or not _private_file(info)
             or name in expired
             or info.st_mtime <= oldest
@@ -342,12 +414,19 @@ def _prune(root: Path, directory: int, *, reserve: int = 0) -> bool:
         ):
             if remove(name):
                 continue
+            if name in pending:
+                remaining.add(name)
         else:
             files.append((info.st_mtime, name, info.st_size))
         count += 1
         if stat.S_ISREG(info.st_mode):
             total += info.st_size
 
+    if remaining != pending:
+        try:
+            _write_pending(directory, remaining)
+        except OSError:
+            retry = True
     files.sort()
     retained = {name: mtime for mtime, name, _ in files}
     for _, name, size in files:

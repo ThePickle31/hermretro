@@ -451,12 +451,13 @@ something, `warning`. Each failure is `{ ok: false, code, error }`, and the page
   (`targets`: every row), `kept` those that reach another game's chat (left whole); `busy` while one has what Hermes's
   idle rule refuses (unfinished work, a live turn lease or compression lock) or its store cannot be read. `revision` digests the game, its install's commit and mode, and those chats.
 - **`delete`**: a job (kind `delete`, `step` `checking`, `deleting`) that reserves the game, checks everything again
-  (`CHANGED` when it is not the planned game now, `GAME_BUSY`, the codes above, `NO_TRASH`), moves the paths to the
-  trash, changes the records, then deletes the chats. `result`: `{ part, trashed, deleted, kept }` (`deleted` the chat
-  ids it deleted). Failures: `TRASH_FAILED` (any move that failed, a disk error too; `part`, `trashed`: what went; nothing else changed but an
-  empty trash entry it could not remove again, which `error` names; the game's folder moves last, so Delete runs again), `DELETE_UNFINISHED` (`unfinished`: the record steps that failed, the others and the
-  chats done; `left` too when chats were refused), `CHATS_LEFT` (`left`: the chats Hermes refused, after everything
-  else), each with what it did.
+  (`CHANGED` when it is not the planned game now, `GAME_BUSY`, the codes above, `NO_TRASH`), marks the cached reviews
+  for removal, moves the paths to the trash, removes the marked reviews, changes the records, then deletes the chats.
+  `result` is `{ part, trashed, deleted, kept }` (`deleted` holds the chat ids it deleted).
+  `IO_ERROR` can refuse the move when the cache cannot be marked. `TRASH_FAILED` names what moved in `part` and
+  `trashed` and reports any leftover trash placeholder or pending cache cleanup. `DELETE_UNFINISHED` lists the
+  record and cache steps that failed in `unfinished` and any chats refused in `left`. The cache retries pending
+  archive removals after the game moves. `CHATS_LEFT` lists the chats Hermes refused in `left` after everything else.
 
 ### Install on Chromatic
 

@@ -229,8 +229,10 @@ again here: Hermes's helpers are not plugin API). The Games page reaches it thro
   the copy's SHA-256 against its in-memory inventory and runs the usual payload checks there. A cache miss uses
   the shallow fetch. The cache under `<hermretro home>/install-reviews/` keeps up to eight archives and 128 MiB for
   up to ten minutes of reuse. One gateway thread removes expired archives while idle and retries filesystem failures.
-  Studio startup sweeps expired archives and interrupted writes. A copy holds a claim until staged. Delete clears
-  the game's entries, and a Games reset clears archives in the marked cache directory while preserving its other files.
+  Studio startup sweeps expired archives, interrupted writes and pending deletions. A copy holds a claim until staged.
+  Delete marks the game's archives before moving its files, then removes the archives. The cache retries any that
+  could not be removed and excludes them from claims while they remain. A Games reset clears archives in the marked
+  cache directory while preserving its other files.
 - **Install modes** (`install_check.take_payload(checkout, game, mode)`): only what the mode publishes is taken. The
   game alone (`game`): the game files and the ROM its `game.json` names, never a project file, so a broken
   `.gbsproj` cannot block it. With its source (`game+source`, one regular `.gbsproj`, else `NO_SOURCE`): the
@@ -597,7 +599,8 @@ another (`NESTED_GAME`) or one with no usable trash (`NO_TRASH`) is refused.
 
 The order: reserve the game (`install_swap.reserve`: `GAME_BUSY` while another change, an open chat or a page flash
 holds it), check everything again (`CHANGED` when the game is not the planned one now; Source's checked ROM read again),
-one trash move per path, then the records (`delete_records.py`; everything: `Registry.remove`, the update check's
+mark any cached reviews for removal, move the game files to the trash, remove its marked reviews, then the records
+(`delete_records.py`; everything: `Registry.remove`, the update check's
 entry, the Chromatic records (`device_records.forget`), then `library.game_deleted`, whose listeners remove the build
 history and fence the image versions; Game: the recorded builds and `testBuild`; Source: `install.json` becomes a game
 alone, `Registry.forget_game_chats`, then `library.game_deleted`; a failed step does not stop the others and ends the
@@ -605,7 +608,9 @@ job `DELETE_UNFINISHED`, naming it), then the chats, last (`delete_chats.py`: th
 another game's or a pending one's, each conversation as Hermes's own reader says its delete reaches, each row deleted
 by its exact id through `hermes sessions delete`, read again just before). A full delete keeps the games folder's lock
 from its first move until its records are gone. A failed move or a stop leaves what moved in the trash and the rest in
-place: the game's folder moves last, so its card stays and Delete runs again.
+place: the game's folder moves last, so its card stays and Delete runs again. If the cached reviews cannot be
+marked, Delete returns `IO_ERROR` before moving the game. If the reviews cannot be removed after the moves, Delete
+names them in `DELETE_UNFINISHED` and the cache retries their removal after the game's folder is gone.
 
 ## Install on Chromatic
 
