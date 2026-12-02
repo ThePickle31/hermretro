@@ -129,6 +129,8 @@ class ConcurrentUpdates(Base):
         caller = threading.current_thread()
         reserving, changed = threading.Event(), threading.Event()
         real_id_lock = install_update.id_lock
+        real_observe = install_updates.observe
+        repair_observations = []
 
         def id_lock(*args, **kwargs):
             if threading.current_thread() is not caller:
@@ -136,20 +138,24 @@ class ConcurrentUpdates(Base):
                 self.assertTrue(changed.wait(5), "the peer did not finish")
             return real_id_lock(*args, **kwargs)
 
+        def observe(*args, **kwargs):
+            if threading.current_thread() is not caller:
+                repair_observations.append((args, kwargs))
+            return real_observe(*args, **kwargs)
+
         with (
             mock.patch.object(install_update, "id_lock", side_effect=id_lock),
-            mock.patch.object(install_updates, "observe", wraps=install_updates.observe) as observe,
+            mock.patch.object(install_updates, "observe", new=observe),
             ThreadPoolExecutor(max_workers=1) as pool,
         ):
             pending = pool.submit(self.update, root, repair=True, **options)
             try:
                 self.assertTrue(reserving.wait(5), "the repair did not reach the reservation")
                 result = change()
-                observe.reset_mock()
             finally:
                 changed.set()
             self.refused("CHANGED", pending.result)
-            observe.assert_not_called()
+        self.assertEqual(repair_observations, [])
         self.assertEqual(list(self.games.glob(".install-*")), [])
         self.assertEqual(self.workers.held, [])
         return result
