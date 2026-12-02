@@ -1,5 +1,6 @@
 import path from "node:path";
 import { z } from "zod";
+import { utf16Max } from "../zod-validation.js";
 import { deleteActor, inspectActor, updateActor } from "../authoring/actors.js";
 import { deleteAsset, importAsset, inspectAsset, updateAsset } from "../assets/assets.js";
 import { editCollisions, inspectCollisions } from "../authoring/collisions.js";
@@ -299,11 +300,7 @@ export function registerProjectDomains(server, context) {
         "Read one project-global four-color palette by paletteId, or list a bounded page. Returns the reserved UI palette and affected scene counts. Follow nextCursor to continue; if the project changes, restart without cursor.",
       inputSchema: z
         .object({
-          paletteId: z
-            .string()
-            .trim()
-            .min(1)
-            .max(256)
+          paletteId: utf16Max(z.string().trim().min(1), 256)
             .optional()
             .describe("Exact palette ID. Returns one item in palettes; omit limit and cursor."),
           limit: z
@@ -315,10 +312,7 @@ export function registerProjectDomains(server, context) {
             .describe(
               "Maximum palettes to list per page (default 250); the response byte limit can return fewer. Omit with paletteId.",
             ),
-          cursor: z
-            .string()
-            .min(1)
-            .max(2048)
+          cursor: utf16Max(z.string().min(1), 2048)
             .optional()
             .describe(
               "Use the prior nextCursor to continue the same project listing. Omit with paletteId; restart without cursor after a project change.",

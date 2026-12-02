@@ -1,20 +1,13 @@
 import { z } from "zod";
+import { codePointMax, utf16Max } from "../zod-validation.js";
 export const TILEMAP_TILE_SIZE = 8;
 export const MAX_ROOM_CELLS = 16_380;
 export const MAX_EDIT_CELLS = 4_096;
 export const MAX_TILEMAP_JSON_BYTES = 4 * 1024 * 1024;
-const name = z
-  .string()
-  .min(1)
-  .max(200)
-  .refine((value) => value.trim().length > 0);
+const name = utf16Max(z.string().min(1), 200).refine((value) => value.trim().length > 0);
 const id = z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,63}$/u);
-const resourceId = z.string().min(1).max(256);
-const filePath = z
-  .string()
-  .min(1)
-  .max(4_096)
-  .refine((value) => !value.includes("\0"));
+const resourceId = utf16Max(z.string().min(1), 256);
+const filePath = utf16Max(z.string().min(1), 4_096).refine((value) => !value.includes("\0"));
 const hash = z.string().regex(/^[a-f0-9]{64}$/u);
 const coordinate = z.number().int().min(0).max(254);
 const dimension = z.number().int().min(1).max(255);
@@ -114,27 +107,52 @@ export const roomCellSchema = z
     collisionByte: byte,
   })
   .strict();
-export const roomSchema = z
+// Engine 2.0.58 could persist Zod 4's code-point-bounded strings. Readers retain those files while every writer and
+// tool input above uses the restored UTF-16 boundaries.
+const storedName = codePointMax(z.string().min(1), 200).refine((value) => value.trim().length > 0);
+const storedResourceId = codePointMax(z.string().min(1), 256);
+const storedFilePath = codePointMax(z.string().min(1), 4_096).refine((value) => !value.includes("\0"));
+const storedPrimitiveSchema = tilePrimitiveSchema.safeExtend({ name: storedName.optional() });
+const storedAtlasBinding = adoptedBinding.shape.atlas.extend({
+  path: storedFilePath,
+  id: storedResourceId,
+  sourcePath: storedFilePath,
+});
+const storedAdoptedBinding = adoptedBinding.extend({
+  recipePath: storedFilePath,
+  roomId: storedResourceId,
+  sceneId: storedResourceId,
+  backgroundId: storedResourceId,
+  backgroundPath: storedFilePath,
+  atlas: storedAtlasBinding,
+});
+export const storedAtlasSchema = atlasSchema.extend({
+  id: storedResourceId,
+  name: storedName,
+  sourcePath: storedFilePath,
+  primitives: z.array(storedPrimitiveSchema).min(1).max(256),
+});
+export const storedRoomSchema = z
   .object({
     format: z.literal("gb-studio-tilemap-room"),
     version: z.literal(1),
-    id: resourceId,
-    name,
+    id: storedResourceId,
+    name: storedName,
     units: z.literal("8px-tiles"),
-    atlasPath: filePath,
+    atlasPath: storedFilePath,
     atlasSha256: hash,
-    sceneId: resourceId,
-    backgroundId: resourceId,
-    backgroundPath: filePath,
-    predecessorBackgroundId: resourceId,
+    sceneId: storedResourceId,
+    backgroundId: storedResourceId,
+    backgroundPath: storedFilePath,
+    predecessorBackgroundId: storedResourceId,
     width: dimension,
     height: dimension,
     cells: z.array(roomCellSchema).min(1).max(MAX_ROOM_CELLS),
     protectedRegions: z.array(rectangle).max(256),
     reservedPaletteSlots: z.array(slot).max(8),
     maxUniqueTiles: z.number().int().min(1).max(384).optional(),
-    native: z.object({ pngSha256: hash, metadataSha256: hash, collisions: z.string().max(200_000) }).strict(),
-    adoptedBinding: adoptedBinding.optional(),
+    native: z.object({ pngSha256: hash, metadataSha256: hash, collisions: codePointMax(z.string(), 200_000) }).strict(),
+    adoptedBinding: storedAdoptedBinding.optional(),
   })
   .strict()
   .superRefine((room, context) => {

@@ -18,6 +18,10 @@ Every change to the engine raises its version, `version` in `package.json` (2.0.
 version first. A note in this file is not a change to the engine. 2.0.0, the first version named `hermretro-engine`,
 holds every change since ModRetro's 1.0.34.
 
+## 2.0.60
+
+- src, docs: restore UTF-16 input limits while keeping 2.0.58-authored tilemaps and indexed native sprites usable
+
 ## 2.0.59
 
 - scripts/setup.mjs, src/build/toolchain-prepare.js: check the session toolchain binding before setup claims its root

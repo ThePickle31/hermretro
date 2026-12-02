@@ -50,7 +50,8 @@ cells, with optional palette slots and collision). It changes no scene or backgr
   (`null` leaves a room cell untouched). `expectedRevision`: the project revision. `dryRun: true` checks without
   writing.
 - **Use it:** first, before `chromatic_tilemap_create`. To add tiles later, register a new atlas version that keeps
-  every existing tile's pixels and every primitive's definition.
+  every existing tile's pixels and every primitive's behavioral fields. Its optional display `name` may be omitted
+  or replaced with another valid name.
 - **Refusals:** `TILEMAP_ALREADY_EXISTS`: an atlas never overwrites; choose a new `atlasPath`.
   `INVALID_TILEMAP_ATLAS`: the PNG is not whole 8 × 8 tiles or uses other colours than the four opaque shades.
   `INVALID_TILEMAP_PATH`: the path is not a normalized one under `project/tilemaps/`. `STALE_PROJECT_REVISION`: read
@@ -113,7 +114,8 @@ the last three each alone in its call:
   `TILEMAP_OUT_OF_BOUNDS`: a primitive does not fit the room (nothing is clipped). `INVALID_TILEMAP_OPERATION`: an
   exclusive operation shares its call, or `place`/`fill` was given a larger primitive. `TILEMAP_RESERVED_PALETTE`,
   `UI_PALETTE_SLOT_RESERVED`, `UNASSIGNED_PALETTE_SLOT`: the cell's palette slot is not one the room may use.
-  `TILEMAP_ATLAS_REBIND`: a replacement atlas changes an existing tile or primitive. `TILEMAP_SHARED_BACKGROUND`:
+  `TILEMAP_ATLAS_REBIND`: a replacement atlas changes an existing tile or a primitive's behavioral fields (its
+  optional display `name` may differ). `TILEMAP_SHARED_BACKGROUND`:
   another scene uses this background; create a new room version. `TRANSACTION_RECOVERY_CONFLICT`: a concurrent edit
   was kept; inspect the paths it names before retrying.
 - **Example:** `chromatic_tilemap_edit {"recipePath": "project/tilemaps/room-v1.room.json", "operations": [{"type": "fill", "primitiveId": "wall", "x": 0, "y": 0, "width": 20, "height": 1}, {"type": "stamp", "primitiveId": "wall-block", "x": 8, "y": 6}], "dryRun": true, "expectedRevision": "<revision from chromatic_tilemap_inspect>"}`

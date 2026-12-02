@@ -1,5 +1,6 @@
 // The first editing tools: a scene, an actor, dialogue, the game's settings, and the graphics analysis.
 import { z } from "zod";
+import { utf16Max } from "../zod-validation.js";
 import { analyzeDialogue } from "../authoring/dialogue.js";
 import { analyzeGraphics } from "../graphics/graphics.js";
 import { customProperties, dimension, direction, identifier, revision, tileCoordinate } from "./schemas.js";
@@ -17,6 +18,13 @@ const dialogueMutationOptions = {
   wrap: z.enum(["none", "word"]).optional(),
   paginate: z.boolean().optional(),
 };
+const defaultPlayerSprites = z.preprocess(
+  (value) =>
+    value !== null && typeof value === "object" && !Array.isArray(value) && Object.hasOwn(value, "__proto__")
+      ? null
+      : value,
+  z.record(z.string().regex(/^[A-Z][A-Z0-9_]{0,99}$/), identifier),
+);
 function boundedDialogueFit(analysis) {
   return {
     dialogueFit: {
@@ -76,15 +84,15 @@ export function registerEditingTools(server, context) {
       description: "Create one native scene in the selected distributed or legacy native game project.",
       inputSchema: z
         .object({
-          name: z.string().trim().min(1).max(200),
+          name: utf16Max(z.string().trim().min(1), 200),
           id: identifier.optional(),
-          type: z.string().trim().min(1).max(100).optional(),
+          type: utf16Max(z.string().trim().min(1), 100).optional(),
           width: sceneDimension.optional(),
           height: sceneDimension.optional(),
           x: position.optional(),
           y: position.optional(),
           backgroundId: identifier.optional(),
-          symbol: z.string().trim().min(1).max(100).optional(),
+          symbol: utf16Max(z.string().trim().min(1), 100).optional(),
           properties: customProperties.optional(),
         })
         .strict(),
@@ -100,8 +108,8 @@ export function registerEditingTools(server, context) {
       inputSchema: z
         .object({
           sceneId: identifier,
-          name: z.string().trim().min(1).max(200).optional(),
-          type: z.string().trim().min(1).max(100).optional(),
+          name: utf16Max(z.string().trim().min(1), 200).optional(),
+          type: utf16Max(z.string().trim().min(1), 100).optional(),
           width: sceneDimension.optional(),
           height: sceneDimension.optional(),
           x: position.optional(),
@@ -123,13 +131,13 @@ export function registerEditingTools(server, context) {
       inputSchema: z
         .object({
           sceneId: identifier,
-          name: z.string().trim().min(1).max(200),
+          name: utf16Max(z.string().trim().min(1), 200),
           id: identifier.optional(),
           spriteSheetId: identifier.optional(),
           x: tileCoordinate.optional().describe("Tile X coordinate inside the selected scene."),
           y: tileCoordinate.optional().describe("Tile Y coordinate inside the selected scene."),
           direction: direction.optional(),
-          dialogue: z.string().max(10_000).optional(),
+          dialogue: utf16Max(z.string(), 10_000).optional(),
           properties: customProperties.optional(),
           ...dialogueMutationOptions,
         })
@@ -203,8 +211,8 @@ export function registerEditingTools(server, context) {
             .describe(
               "Exact dialogue event ID; omit to update the first recursive EVENT_TEXT or create one if none exists.",
             ),
-          text: z.union([z.string().max(10_000), z.array(z.string().max(10_000)).min(1).max(100)]),
-          scriptKey: z.string().trim().min(1).max(100).optional(),
+          text: z.union([utf16Max(z.string(), 10_000), z.array(utf16Max(z.string(), 10_000)).min(1).max(100)]),
+          scriptKey: utf16Max(z.string().trim().min(1), 100).optional(),
           expectedRevision: revision
             .optional()
             .describe(
@@ -263,14 +271,14 @@ export function registerEditingTools(server, context) {
                   "Player move speed in pixels per frame in TOPDOWN, SHMUP and POINTNCLICK scenes: GB Studio offers 0.25, 0.5, 1 (default), 2, 3 and 4. PLATFORM scenes use the plat_* engine fields and ADVENTURE scenes adv_walk_vel and adv_run_vel (engine_field_update).",
                 ),
               defaultSceneTypeId: identifier.optional(),
-              cartType: z.string().trim().min(1).max(100).optional(),
-              musicDriver: z.string().trim().min(1).max(100).optional(),
+              cartType: utf16Max(z.string().trim().min(1), 100).optional(),
+              musicDriver: utf16Max(z.string().trim().min(1), 100).optional(),
               compilerPreset: z
                 .union([z.literal(1_000), z.literal(3_000), z.literal(50_000), z.literal(100_000)])
                 .optional(),
               defaultFontId: identifier.optional(),
               playerSpriteSheetId: identifier.optional(),
-              defaultPlayerSprites: z.record(z.string().regex(/^[A-Z][A-Z0-9_]{0,99}$/), identifier).optional(),
+              defaultPlayerSprites: defaultPlayerSprites.optional(),
               defaultBackgroundPaletteIds: z.array(identifier).max(8).optional(),
               defaultSpritePaletteIds: z.array(identifier).max(8).optional(),
               defaultSpritePaletteId: identifier.optional(),

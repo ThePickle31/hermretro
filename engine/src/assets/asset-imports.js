@@ -345,6 +345,14 @@ export async function importNativeMetadata(projectRoot, input, access) {
       }
       const image = decodePngBytes(png.bytes, input.sourcePath);
       validatePixels(image, "sprite", false);
+      const indexedSource = snapshot.inventory.assets.find(
+        (asset) =>
+          asset.type === "sprite" &&
+          asset.resourcePath === input.sourcePath &&
+          asset.metadataPath === options.metadataPath &&
+          typeof asset.id === "string" &&
+          asset.id !== "",
+      );
       const id = (input.id ?? stableResourceId("asset", "sprite", input.assetPath)).toLowerCase();
       const name = ensureName(input.name ?? path.basename(input.assetPath, ".png"));
       const existingIds = new Set(),
@@ -366,6 +374,10 @@ export async function importNativeMetadata(projectRoot, input, access) {
         image,
         { id, name, filename: path.basename(input.assetPath) },
         existingIds,
+        {
+          allowCodePointNames: indexedSource !== undefined,
+          ...(indexedSource === undefined ? {} : { expectedSourceId: indexedSource.id }),
+        },
       );
       const outputMetadata = Buffer.from(`${JSON.stringify(created.metadata, null, 2)}\n`);
       return {

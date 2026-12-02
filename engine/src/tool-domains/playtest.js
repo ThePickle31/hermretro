@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { constants } from "node:fs";
 import { lstat, open, realpath } from "node:fs/promises";
 import { z } from "zod";
+import { utf16Max } from "../zod-validation.js";
 import { renderContactSheetPng } from "../graphics/contact-sheet.js";
 import { isPathWithinRoot } from "../platform.js";
 import { boundedPath, identifier, imageLayoutSchema, liveStateSelectors } from "./schemas.js";
@@ -39,9 +40,7 @@ const recordingReviewShape = {
     .string()
     .regex(/^[0-9a-f]{32}$/u)
     .describe("Exact sessionId from emulator_step's recordingSpan."),
-  branchId: z
-    .string()
-    .max(MAX_EMULATOR_BRANCH_ID_LENGTH)
+  branchId: utf16Max(z.string(), MAX_EMULATOR_BRANCH_ID_LENGTH)
     .regex(/^branch-[0-9]{4,}$/u)
     .describe("Exact branchId from the same recordingSpan."),
   fromActionIndex: z
@@ -283,11 +282,7 @@ export function registerPlaytestTools(server, context) {
           recordingPath: boundedPath
             .optional()
             .describe("Restore only; optional directory containing the original recording and checkpoint."),
-          label: z
-            .string()
-            .trim()
-            .min(1)
-            .max(MAX_EMULATOR_CHECKPOINT_LABEL_LENGTH)
+          label: utf16Max(z.string().trim().min(1), MAX_EMULATOR_CHECKPOINT_LABEL_LENGTH)
             .optional()
             .describe("Save only; an optional label for the new checkpoint."),
         })
@@ -350,9 +345,7 @@ export function registerPlaytestTools(server, context) {
             .enum(["passed", "failed", "needs-review", "cancelled"])
             .optional()
             .describe("Stop only; optional assessment when finalizing the active recording."),
-          reason: z
-            .string()
-            .max(1_000)
+          reason: utf16Max(z.string(), 1_000)
             .optional()
             .describe("Stop only; optional explanation for the active recording's outcome."),
         })

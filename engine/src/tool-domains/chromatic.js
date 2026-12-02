@@ -1,11 +1,12 @@
 import { z } from "zod";
+import { utf16Max } from "../zod-validation.js";
 import {
   CHROMATIC_LIVE_DEFAULT_DURATION_SECONDS,
   CHROMATIC_LIVE_MIN_DURATION_SECONDS,
   CHROMATIC_LIVE_MAX_DURATION_SECONDS,
 } from "../../scripts/chromatic.mjs";
 import { changesDevice, readsDevice } from "./annotations.js";
-const identifier = z.string().min(1).max(128);
+const identifier = utf16Max(z.string().min(1), 128);
 const requestId = identifier.describe(
   "Unique ID for the authorized attempt. If the reply is lost, retrieve this same ID through device operation_status; it never starts another attempt.",
 );
@@ -168,7 +169,7 @@ export function registerChromaticTools(server, context) {
       inputSchema: z
         .object({
           deviceToken,
-          romPath: z.string().min(1).max(4096),
+          romPath: utf16Max(z.string().min(1), 4096),
           expectedSha256: z.string().regex(/^[a-f0-9]{64}$/u),
           expectedSizeBytes: z
             .number()
@@ -194,7 +195,7 @@ export function registerChromaticTools(server, context) {
       inputSchema: z
         .object({
           deviceToken,
-          romPath: z.string().min(1).max(4096),
+          romPath: utf16Max(z.string().min(1), 4096),
           expectedSha256: z.string().regex(/^[a-f0-9]{64}$/u),
           expectedSizeBytes: z
             .number()

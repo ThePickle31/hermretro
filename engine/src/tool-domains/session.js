@@ -1,5 +1,6 @@
 // The session's tools: its status, and finding, choosing, creating and reading a project.
 import { z } from "zod";
+import { utf16Max } from "../zod-validation.js";
 import { inspectProject } from "../project/project-snapshot.js";
 import { BLANK_PROJECT_GAME_TYPES, BLANK_PROJECT_COLOR_MODES } from "../project/project-session.js";
 import { emptyInput, identifier } from "./schemas.js";
@@ -87,10 +88,10 @@ export function registerSessionTools(server, context) {
         "Create an editable project from the bundled starter, which is never modified. With no workspace configured, use an absolute new destination under an existing canonical parent; otherwise stay within the workspace. Select only when requested.",
       inputSchema: z
         .object({
-          name: z.string().trim().min(1).max(200),
+          name: utf16Max(z.string().trim().min(1), 200),
           destinationPath: boundedPath,
           template: z.enum(["starter"]),
-          author: z.string().trim().min(1).max(200).optional(),
+          author: utf16Max(z.string().trim().min(1), 200).optional(),
           select: z.boolean().optional(),
         })
         .strict(),
@@ -109,9 +110,9 @@ export function registerSessionTools(server, context) {
         "Create a new editable project with one empty Start scene and original minimal resources, without sample quests, actors or triggers. Configure its native game type and color mode; defaults are TOPDOWN and color. The destination must be new: use an absolute path under an existing parent when no workspace is configured, otherwise stay within the authorized workspace. Select only when requested. No compiler or emulator is required.",
       inputSchema: z
         .object({
-          name: z.string().trim().min(1).max(200),
+          name: utf16Max(z.string().trim().min(1), 200),
           destinationPath: boundedPath,
-          author: z.string().trim().min(1).max(200).optional(),
+          author: utf16Max(z.string().trim().min(1), 200).optional(),
           gameType: z.enum(BLANK_PROJECT_GAME_TYPES).optional(),
           colorMode: z
             .enum(BLANK_PROJECT_COLOR_MODES)
@@ -160,10 +161,7 @@ export function registerSessionTools(server, context) {
             .array(z.enum(["background", "sprite", "tileset", "font", "avatar", "emote", "music", "sound", "ui"]))
             .max(9)
             .optional(),
-          query: z
-            .string()
-            .min(1)
-            .max(128)
+          query: utf16Max(z.string().min(1), 128)
             .refine((value) => value.trim().length > 0, "Query must contain a non-whitespace character")
             .optional()
             .describe(
@@ -177,10 +175,7 @@ export function registerSessionTools(server, context) {
           includeSettings: z.boolean().optional(),
           includeReferencedResources: z.boolean().optional(),
           limit: z.number().int().min(1).max(250).optional(),
-          cursor: z
-            .string()
-            .min(1)
-            .max(4096)
+          cursor: utf16Max(z.string().min(1), 4096)
             .optional()
             .describe(
               "Pass the preceding result's nextCursor with the same filters. Reinspect if the cursor becomes stale.",

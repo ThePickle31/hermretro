@@ -1,5 +1,6 @@
 // Running a ROM in the headless emulator: run, replay, step, observe, inspect, listen, and close.
 import { z } from "zod";
+import { utf16Max } from "../zod-validation.js";
 import { displayPng, renderContactSheetPng } from "../graphics/contact-sheet.js";
 import { emptyInput, pathSchema } from "./schemas.js";
 import { emulatorSchemas, emulatorColorCorrection } from "./emulator-schemas.js";
@@ -37,15 +38,11 @@ const replayExpectSchema = z
       .describe(
         "match (default): a frame that differs from the recording fails; ignore: only the scene and variables decide (replay with onDivergence:'continue').",
       ),
-    scene: z
-      .string()
-      .trim()
-      .min(1)
-      .max(256)
+    scene: utf16Max(z.string().trim().min(1), 256)
       .optional()
       .describe("The scene's name or symbol where the replay ends, read in source debug mode."),
     variables: z
-      .record(z.string().trim().min(1).max(256), z.number().int().min(-32_768).max(65_535))
+      .record(utf16Max(z.string().trim().min(1), 256), z.number().int().min(-32_768).max(65_535))
       .optional()
       .describe(
         `Up to ${MAX_REPLAY_EXPECTED_VARIABLES} variable names or symbols and their values where the replay ends, read in source debug mode.`,
@@ -135,9 +132,7 @@ export function registerEmulatorTools(server, context) {
             .describe(
               "The attempt's sessionId: the replay is refused, leaving the current session running, when recordingPath holds another attempt.",
             ),
-          branchId: z
-            .string()
-            .max(MAX_EMULATOR_BRANCH_ID_LENGTH)
+          branchId: utf16Max(z.string(), MAX_EMULATOR_BRANCH_ID_LENGTH)
             .regex(/^branch-[0-9]{4,}$/u)
             .optional()
             .describe("The attempt's branch to replay; defaults to its current branch."),

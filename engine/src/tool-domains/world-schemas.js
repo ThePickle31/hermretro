@@ -1,6 +1,7 @@
 // The inputs of the tools that read and edit a game's world: its scenes, actors, triggers and collisions, and what
 // depends on what.
 import { z } from "zod";
+import { utf16Max } from "../zod-validation.js";
 import {
   boundedName,
   customProperties,
@@ -77,7 +78,7 @@ const sceneBatchOperation = z
     beforeEventId: identifier.optional(),
     afterEventId: identifier.optional(),
     destinationSceneId: identifier.optional(),
-    fadeSpeed: z.union([z.string().max(32), z.number().int().min(0).max(255)]).optional(),
+    fadeSpeed: z.union([utf16Max(z.string(), 32), z.number().int().min(0).max(255)]).optional(),
     edits: z.array(collisionEdit).max(1_024).optional(),
     resetInvalid: z.boolean().optional(),
     symbol: identifier.optional(),
@@ -200,12 +201,15 @@ export const worldSchemas = {
         })
         .strict(),
       direction: z.enum(["incoming", "outgoing", "both"]).optional(),
-      relations: z.array(z.string().trim().min(1).max(64)).max(32).optional(),
+      relations: z
+        .array(utf16Max(z.string().trim().min(1), 64))
+        .max(32)
+        .optional(),
       sceneId: identifier.optional(),
       depth: z.union([z.literal(1), z.literal(2), z.literal(3)]).optional(),
       limit: z.number().int().min(1).max(250).optional(),
-      cursor: z.string().min(1).max(2_048).optional(),
-      coverageCursor: z.string().min(1).max(2_048).optional(),
+      cursor: utf16Max(z.string().min(1), 2_048).optional(),
+      coverageCursor: utf16Max(z.string().min(1), 2_048).optional(),
     })
     .strict(),
 };

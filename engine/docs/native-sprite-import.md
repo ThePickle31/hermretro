@@ -1,9 +1,10 @@
 # Import a native sprite PNG and metadata pair
 
 `asset_import` supports `sprite.profile: "native_metadata"` for complete, original
-native sprite artwork. Stage the PNG and its JSON metadata inside the selected
+native sprite artwork. Stage a new PNG and its JSON metadata inside the selected
 distributed project, refresh the project, and use that whole-project revision.
-The source pair is read-only. Both destination files must be new.
+To reuse an existing indexed sprite pair, pass its exact inventory paths instead
+of staging a copy. The source pair is read-only. Both destination files must be new.
 
 ```json
 {
@@ -59,8 +60,13 @@ Resource caps are 16 MiB of PNG, 2 MiB of UTF-8 JSON, depth 12, 32 states, eight
 animations per state, 32 frames per animation, 1,024 frames total, 40 objects per
 frame, and 8,192 objects total. Atlas dimensions are at most 2,040 pixels per axis.
 These are importer resource bounds, not runtime hardware guarantees. JSON with
-duplicate keys or prototype keys is rejected. Names are at most 200 characters;
-metadata cannot provide arbitrary output paths or executable fields.
+duplicate keys or prototype keys is rejected. New names, including the destination
+root name, are at most 200 UTF-16 code units. An exact project-indexed PNG/sidecar
+pair may be read when its existing source root and state names are at most 200
+Unicode code points for compatibility with engine 2.0.58. The destination gets
+its new strict root name, while the legacy state names are retained. A staged copy
+uses the strict UTF-16 limit. Metadata cannot provide arbitrary output paths or
+executable fields.
 
 `numTiles` is preserved as a nonnegative safe integer. It does not control memory
 allocation and need not equal the measured deduplicated pattern count. The
