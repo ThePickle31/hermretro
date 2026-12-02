@@ -12,14 +12,6 @@ from backend.setup import studio_profile as sp  # noqa: E402 - the repository ro
 from tests.support import fake_profile_config, isolated_home  # noqa: E402 - the repository root goes on sys.path first
 
 
-def read_profile_config(home):
-    """The tests' profiles write config.yaml as JSON (YAML reads it the same)."""
-    try:
-        return json.loads((home / "config.yaml").read_text())
-    except FileNotFoundError:
-        return {}
-
-
 def read_profile_env(home):
     try:
         lines = (home / ".env").read_text().splitlines()
@@ -45,7 +37,6 @@ class StudioFixture(unittest.TestCase):
         for name, effect in (
             ("prepare_profile", self.prepare_profile),
             ("notify_profile_created", self.notifications.append),
-            ("read_profile_config", read_profile_config),
             ("read_profile_env", read_profile_env),
             ("provider_env_keys", lambda: {"MY_PROVIDER_API_KEY"}),
         ):

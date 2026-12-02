@@ -28,9 +28,9 @@
   not; one that is unset, not absolute or exactly the workspace the plugin gave (the marker's `workspace`, another
   path once the Hermes home moved, or the profile's own for a marker without one;
   `studio_settings.cwd_is_the_plugins`) gets the profile's `workspace` folder, which the marker then records. The finish answer's `disabled_toolsets` and `workspace` are the plugin's own, whichever
-  the profile kept. The registration updates of the config (the cap, the list and the turn limit) change one key (`studio_settings._update_config`, through
+  the profile kept. The registration updates of the config (the cap, the list and the turn limit, which Repair removes the same way) change one key (`studio_settings._update_config`, through
   `api.write_profile_config_key`), never through a `config.yaml` link (it would write the linked profile's) and never
-  over a change made meanwhile (read again just before the write; a changed config waits for the next registration).
+  over a change made meanwhile (read again just before the write; a changed or linked config keeps what it has).
   Checked by `tests/backend/setup/test_studio_profile.py`, `test_studio_soul.py`, `test_turn_limit.py`, `test_disabled_toolsets.py` and
   `tests/backend/hermes/test_registration.py`.
 - After a context compaction (any kind but `prune_tool_results`), the chat's next engine tool result that reached the
