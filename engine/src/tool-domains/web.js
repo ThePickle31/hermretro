@@ -55,8 +55,7 @@ const webPreviewInput = webBuildInput
         "Default open. Recover reopens a verified existing export without rebuilding. State commands control the already-open player.",
       ),
     viewId: z
-      .string()
-      .uuid()
+      .guid()
       .optional()
       .describe(
         "For capture_state or restore_state: use a player ID from status when more than one browser view is open.",
@@ -64,7 +63,7 @@ const webPreviewInput = webBuildInput
     installationBinding: z
       .object({
         generation: z.string().regex(/^[a-f0-9]{32}$/),
-        requestId: z.string().uuid(),
+        requestId: z.guid(),
         operationId: z.string().min(1).max(128),
       })
       .strict()
@@ -73,8 +72,7 @@ const webPreviewInput = webBuildInput
         "dismiss_install_failure only: exact generation/requestId/operationId from install_status. Explicitly acknowledges the known-closed failed attempt without erasing evidence or writing a cartridge; fresh selection and confirmation are still required.",
       ),
     installationRequestId: z
-      .string()
-      .uuid()
+      .guid()
       .optional()
       .describe(
         "install_status only: original preview request ID. When supplied, return only that request with no fallback; when omitted, return the latest manual request. Match the returned request ID and generation before adopting its result.",
@@ -87,7 +85,7 @@ const webPreviewInput = webBuildInput
     binding: z
       .object({
         listenerId: z.string().regex(/^[a-f0-9]{32}$/),
-        viewId: z.string().uuid(),
+        viewId: z.guid(),
         romSha256: z.string().regex(/^[a-f0-9]{64}$/),
         runtimeSha256: z.string().regex(/^[a-f0-9]{64}$/),
         sourceRevision: z.string().min(1).max(1024),
@@ -113,7 +111,7 @@ const webPreviewInput = webBuildInput
     recordingBinding: z
       .object({
         listenerId: z.string().regex(/^[a-f0-9]{32}$/),
-        viewId: z.string().uuid(),
+        viewId: z.guid(),
         romSha256: z.string().regex(/^[a-f0-9]{64}$/),
         runtimeSha256: z.string().regex(/^[a-f0-9]{64}$/),
         sourceRevision: z.string().min(1).max(1024),
@@ -130,8 +128,7 @@ const webPreviewInput = webBuildInput
       .optional()
       .describe("Start recording only: fixed duration, 180000 ms by default; at most 600000 ms."),
     recordingId: z
-      .string()
-      .uuid()
+      .guid()
       .optional()
       .describe(
         "Original job ID for recording_status, stop_recording or read_capture. Never retry an uncertain start.",
@@ -359,10 +356,10 @@ export function registerWebTools(server, context) {
             "stop_recording",
             "close",
           ]),
-          inventoryId: z.string().uuid().optional(),
+          inventoryId: z.guid().optional(),
           selection: nativeSelectionSchema.optional(),
           durationMs: z.number().int().min(1_000).max(600_000).optional(),
-          captureId: z.string().uuid().optional(),
+          captureId: z.guid().optional(),
           tab: z.enum(["connection", "recording"]).optional(),
           diagnosticTrace: z
             .boolean()

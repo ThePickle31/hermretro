@@ -16,7 +16,4 @@ bump changes the engine (its lock, the bundle built with them and `tools/engine/
 so it is made by hand as an engine change: GitHub's alerts for them stay open as accepted risks until then, and
 Dependabot opens no pull requests for that folder.
 
-- **zod 3.25.76, GHSA-mrhx-c7xc-m3w5** (fixed in 4.6.6): validating an oversized constrained collection can
-  exhaust memory. The engine validates tool arguments with zod; its only input is the local agent's tool calls,
-  sent as the same user over a private socket. The worst case is one engine worker running out of memory, which
-  the broker replaces. Accepted until the engine moves to zod 4.
+None at present.

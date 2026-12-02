@@ -37,7 +37,7 @@ export const nativeSelectionSchema = z
     const audio = /([0-9]{2})\)?$/.exec(value.audioLabel ?? "")?.[1];
     return (value.audioId === undefined && value.audioLabel === undefined) || (!!value.audioId && video === audio);
   }, "Select matching Chromatic USB audio explicitly, or use video only.");
-const sequence = { sessionId: z.string().uuid(), stateSequence: integer };
+const sequence = { sessionId: z.guid(), stateSequence: integer };
 const count = z
   .object({
     total: integer.max(1024),
@@ -49,7 +49,7 @@ const count = z
 export const nativeInventorySchema = z
   .object({
     ...sequence,
-    inventoryId: z.string().uuid(),
+    inventoryId: z.guid(),
     permissions: nativePermissionsSchema,
     videoDevices: z
       .array(
@@ -166,13 +166,13 @@ const previewStatsSchema = z
     return Number.isSafeInteger(total) && total === value.replacedSamples;
   }, "Native preview replacement counts are incomplete or inconsistent.");
 const previewEvidence = {
-  connectionId: z.string().uuid().optional(),
+  connectionId: z.guid().optional(),
   previewSequence: integer.positive().optional(),
   timing: previewTimingSchema.optional(),
 };
 const activeRecording = z
   .object({
-    captureId: z.string().uuid(),
+    captureId: z.guid(),
     state: z.enum(["recording", "finishing", "complete", "partial", "failed"]),
     durationMs: finite.max(NATIVE_LIMITS.maxDurationMs + 15_000),
     requestedDurationMs: integer.min(1000).max(NATIVE_LIMITS.maxDurationMs),
@@ -277,7 +277,7 @@ export const nativeImageSchema = z
     format: z.enum(["jpeg", "png"]),
     ...clockEvidence,
     ...previewEvidence,
-    leaseId: z.string().uuid().optional(),
+    leaseId: z.guid().optional(),
   })
   .strict()
   .refine(
@@ -287,14 +287,14 @@ export const nativeImageSchema = z
     "Frame exceeds its pixel or byte limit.",
   );
 export const nativeFrameReleaseSchema = z
-  .object({ ...sequence, leaseId: z.string().uuid(), released: z.literal(true) })
+  .object({ ...sequence, leaseId: z.guid(), released: z.literal(true) })
   .strict();
 export const nativeClockSchema = z
   .object({ ...sequence, clock: z.literal("system-uptime"), uptimeMs: finite })
   .strict();
 export const nativeRecordingSchema = z
   .object({
-    captureId: z.string().uuid(),
+    captureId: z.guid(),
     state: z.enum(["complete", "partial", "failed"]),
     basename: z
       .string()
@@ -346,7 +346,7 @@ export const nativeReadySchema = z
     event: z.literal("ready"),
     protocolVersion: z.literal(1),
     stateSequence: integer,
-    sessionId: z.string().uuid(),
+    sessionId: z.guid(),
     sessionDir: z.string().min(1).max(4096),
     platform: z.enum(["macOS", "Linux"]),
     limits: z
@@ -364,7 +364,7 @@ export const nativeReadySchema = z
 export const nativeFatalSchema = z
   .object({
     event: z.literal("fatal"),
-    sessionId: z.string().uuid().nullable(),
+    sessionId: z.guid().nullable(),
     error: nativeErrorSchema,
     devicesReleased: z.literal(false),
   })
@@ -376,6 +376,6 @@ export const nativeEventSchema = z.union([
   nativeFatalSchema,
 ]);
 export const nativeResponseSchema = z.union([
-  z.object({ requestId: z.string().uuid(), ok: z.literal(true), result: z.object(sequence).passthrough() }).strict(),
-  z.object({ requestId: z.string().uuid(), ok: z.literal(false), error: nativeErrorSchema, ...sequence }).strict(),
+  z.object({ requestId: z.guid(), ok: z.literal(true), result: z.object(sequence).passthrough() }).strict(),
+  z.object({ requestId: z.guid(), ok: z.literal(false), error: nativeErrorSchema, ...sequence }).strict(),
 ]);
