@@ -20,9 +20,9 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
-export const TOOLS = path.join(ROOT, "tools", "engine", "npm");
+const TOOLS = path.join(ROOT, "tools", "engine", "npm");
 export const ENGINE = path.join(ROOT, "engine");
-export const MISSING = "esbuild and the engine's packages were not found (npm ci --prefix tools/engine/npm --ignore-scripts)";
+const MISSING = "esbuild and the engine's packages were not found (npm ci --prefix tools/engine/npm --ignore-scripts)";
 const NOTICES = path.join("licenses", "bundled-javascript.txt");
 const LOCK = path.join("scripts", "runtime-package-lock.json");
 // The names ModRetro's build looks for a package's licence under, in its order.
@@ -33,7 +33,7 @@ const NOT_COPIED = new Set([".bin", "esbuild", "@esbuild"]);
 
 // Whether the module at url is the script node was started with, through a link to it or not (Node resolves links
 // in import.meta.url but not in process.argv).
-export function runsAsScript(url) {
+function runsAsScript(url) {
   if (!process.argv[1]) return false;
   try {
     return realpathSync(process.argv[1]) === realpathSync(fileURLToPath(url));
