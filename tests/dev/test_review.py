@@ -215,12 +215,6 @@ class Pass(unittest.TestCase):
         self.git(self.root, "push", "--quiet", "origin", "HEAD")
 
     def test_what_a_merge_of_dev_brings_in_needs_no_pass(self):
-        # Whatever the developer's own diff settings.
-        prefix = {"GIT_CONFIG_COUNT": "5", "GIT_CONFIG_KEY_4": "diff.noprefix", "GIT_CONFIG_VALUE_4": "true"}
-        with mock.patch.dict(os.environ, prefix):
-            self.merge_of_dev_brings_in()
-
-    def merge_of_dev_brings_in(self):
         self.write("AGENTS.md", "# guide\n\n\nRead the tools.\n")
         self.push("more")
         self.assertIn("No other pass is due", self.run_pass(1, "No findings.\n", ""))
@@ -248,6 +242,37 @@ class Pass(unittest.TestCase):
         # A version raised past one above dev's, with no merge, is the branch's own change.
         self.write("engine/package.json", version % "2.0.4")
         self.push("version")
+        self.assertTrue(self.review.status().endswith("Pass 2 is due: prepare --pass 2."))
+
+    def engine_branch(self, version: str, raise_it: bool) -> None:
+        """An engine at 2.0.1 on dev, merged into the branch, which raises it to 2.0.2 when `raise_it`; pass 1 then."""
+        self.git(self.root, "checkout", "--quiet", "dev")
+        self.write("engine/package.json", version % "2.0.1")
+        self.push("engine")
+        self.git(self.root, "checkout", "--quiet", "feat/thing")
+        self.merge_dev()
+        if raise_it:
+            self.write("engine/package.json", version % "2.0.2")
+            self.push("engine change")
+        self.assertIn("No other pass is due", self.run_pass(1, "No findings.\n", ""))
+
+    def test_a_version_the_branch_raises_after_a_merge_that_left_dev_s_is_its_own(self):
+        version = '{\n  "name": "engine",\n  "version": "%s"\n}\n'
+        self.engine_branch(version, raise_it=False)
+        self.on_dev("backend/other.py", "Y = 1\n")
+        self.merge_dev()
+        self.write("engine/package.json", version % "2.0.2")  # one above dev's, which this merge did not move
+        self.push("version")
+        self.assertTrue(self.review.status().endswith("Pass 2 is due: prepare --pass 2."))
+
+    def test_a_renumber_that_changes_the_packages_mode_is_the_branchs(self):
+        version = '{\n  "name": "engine",\n  "version": "%s"\n}\n'
+        self.engine_branch(version, raise_it=True)
+        self.on_dev("engine/package.json", version % "2.0.2")
+        self.merge_dev()
+        self.write("engine/package.json", version % "2.0.3")
+        (self.root / "engine" / "package.json").chmod(0o755)
+        self.push("renumbered, executable")
         self.assertTrue(self.review.status().endswith("Pass 2 is due: prepare --pass 2."))
 
     def test_a_merge_of_dev_that_renumbers_the_engine_and_changes_its_package_needs_a_pass(self):
@@ -287,6 +312,28 @@ class Pass(unittest.TestCase):
         self.write("backend/flow.py", flow.replace("    finish()\n", "    finish()\n    audit()\n"))
         self.push("audit later")
         self.assertTrue(self.review.status().endswith("Pass 2 is due: prepare --pass 2."))
+
+    def test_a_merge_of_dev_and_the_branchs_own_sensitive_change_under_any_diff_settings(self):
+        prefix = {"GIT_CONFIG_COUNT": "5", "GIT_CONFIG_KEY_4": "diff.noprefix", "GIT_CONFIG_VALUE_4": "true"}
+        with mock.patch.dict(os.environ, prefix):
+            self.run_pass(
+                1, "## Important: backend/thing.py:1 X\n", "## Important: backend/thing.py:1 X\nAnswer: fixed\n"
+            )
+            self.on_dev("backend/other.py", "Y = 1\n")
+            self.merge_dev()
+            self.write("backend/broker/client.py", "Z = 1\n")
+            self.push("broker")
+            self.assertIn("security-brief.md", self.review.prepare(2))
+
+    def test_reviewed_edits_dev_adopts_then_changes_over_two_merges_are_not_the_branchs(self):
+        self.write("AGENTS.md", "# guide\nFLAG = 1\n")
+        self.push("flag")
+        self.assertIn("No other pass is due", self.run_pass(1, "No findings.\n", ""))
+        self.on_dev("AGENTS.md", "# guide\nFLAG = 1\n")
+        self.merge_dev()
+        self.on_dev("AGENTS.md", "# guide\nFLAG = 2\n")
+        self.merge_dev()
+        self.assertTrue(self.review.status().endswith("No other pass is due."))
 
     def test_a_change_the_branch_makes_as_it_merges_dev_still_needs_a_pass(self):
         self.assertIn("No other pass is due", self.run_pass(1, "No findings.\n", ""))

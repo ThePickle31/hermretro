@@ -28,7 +28,12 @@ CAP = 3
 BASE = "origin/dev"
 KINDS = {  # a review: its template, its brief, findings and answers files
     "code": ("brief.md", "brief.md", "findings.md", "answers.md"),
-    "security": ("security.md", "security-brief.md", "security-findings.md", "security-answers.md"),
+    "security": (
+        "security.md",
+        "security-brief.md",
+        "security-findings.md",
+        "security-answers.md",
+    ),
 }
 # The engine's version: each engine change raises it to one above dev's (CI checks it is raised), so merging dev
 # into an engine branch renumbers it.
@@ -41,7 +46,10 @@ READING = (
         ".agents/skills/hermretro-dev-architecture/references/architecture.md",
     ),
     (("page/", "player/"), ".agents/skills/hermretro-dev-page/SKILL.md"),
-    (("tests/", "tools/ci/", ".github/"), ".agents/skills/hermretro-dev-testing/references/testing.md"),
+    (
+        ("tests/", "tools/ci/", ".github/"),
+        ".agents/skills/hermretro-dev-testing/references/testing.md",
+    ),
     (("engine/",), "engine/README.md"),
 )
 
@@ -99,17 +107,33 @@ class Review:
         return tier.numstat(git(self.root, "diff", "--numstat", "--no-renames", "-z", *revisions))
 
     def since(self, old: str, new: str) -> list[tier.Changed]:
-        """What the branch changed from old to new. When dev was merged in between, what it brought in is left out:
-        new is compared with old as git merges that dev into it, and the engine version the merge renumbers to one
-        above dev's is not the branch's change."""
-        before, after = (git(self.root, "merge-base", BASE, head).strip() for head in (old, new))
-        if before == after:
+        """What the branch changed from old to new, what merges of dev brought in left out: each merge of dev is
+        compared with the tree git makes of its own parents, each other commit with its parent. The engine version a
+        merge renumbers is left out when that is all the branch did to the engine's package (renumbered)."""
+        history = git(self.root, "rev-list", "--first-parent", "--reverse", "--parents", f"{old}..{new}")
+        steps = [line.split() for line in history.splitlines()]  # each commit, its first parent, the one it merged
+        if not self.descends(new, old) or not any(len(step) > 2 and self.descends(BASE, step[2]) for step in steps):
             return self.changed(old, new)
-        return [
-            file
-            for file in self.changed(self.merged(old, after), new)
-            if not (file.path == ENGINE_PACKAGE and self.renumbered(old, before, after, new))
-        ]
+        found: dict[str, tier.Changed] = {}
+        version_alone = True
+        for commit, parent, *others in steps:
+            dev = others[0] if others and self.descends(BASE, others[0]) else None
+            start = self.merged(parent, dev) if dev else parent
+            for file in self.changed(start, commit):
+                if file.path == ENGINE_PACKAGE:
+                    version_alone = version_alone and self.version_alone(parent, dev, start, commit)
+                found[file.path] = file
+        if ENGINE_PACKAGE in found and version_alone and self.renumbered(old, new):
+            del found[ENGINE_PACKAGE]
+        return list(found.values())
+
+    def descends(self, commit: str, ancestor: str) -> bool:
+        done = subprocess.run(
+            ["git", "merge-base", "--is-ancestor", ancestor, commit],
+            cwd=self.root,
+            capture_output=True,
+        )
+        return done.returncode == 0
 
     def merged(self, head: str, onto: str) -> str:
         """The tree git makes merging onto into head; a conflict leaves its markers in the files it is in."""
@@ -123,21 +147,45 @@ class Review:
             raise ReviewError(f"git merge-tree: {done.stderr.strip()}\nFIX: use git 2.38 or newer")
         return done.stdout.split("\n", 1)[0]
 
-    def renumbered(self, old: str, dev_old: str, dev_new: str, new: str) -> bool:
-        """Whether the engine's package at new is the one at old with dev's changes to it merged in, its version one
-        above dev's."""
-        texts = [self.blob(revision, ENGINE_PACKAGE) for revision in (old, dev_old, dev_new, new)]
-        if None in texts:
+    def version_alone(self, parent: str, dev: str | None, start: str, commit: str) -> bool:
+        """Whether commit changes the engine's package from start (its parent, or the tree of its merge of dev) in its
+        version line alone: its mode as git leaves it, and the rest of it as git merges dev's into the parent's."""
+        if self.mode(start) != self.mode(commit):
             return False
-        ours, base, theirs, result = texts
-        dev, raised = ENGINE_VERSION.search(theirs), ENGINE_VERSION.search(result)
-        if not dev or not raised or [int(n) for n in raised.groups()] != [*map(int, dev.groups()[:2]), int(dev[3]) + 1]:
+        rest = [self.blob(revision, ENGINE_PACKAGE) for revision in (parent, commit)]
+        if dev:
+            rest += [
+                self.blob(git(self.root, "merge-base", parent, dev).strip(), ENGINE_PACKAGE),
+                self.blob(dev, ENGINE_PACKAGE),
+            ]
+        if None in rest:
             return False
-        ours, base, theirs, result = (ENGINE_VERSION.sub("", text, count=1) for text in texts)
-        return merge_file(ours, base, theirs) == result
+        ours, result, *merging = (ENGINE_VERSION.sub("", text, count=1) for text in rest)
+        return (merge_file(ours, *merging) if merging else ours) == result
+
+    def renumbered(self, old: str, new: str) -> bool:
+        """Whether the engine's version moved from one above dev's to one above dev's new one, dev's having moved."""
+        bases = [git(self.root, "merge-base", BASE, head).strip() for head in (old, new)]
+        versions = [self.version(revision) for revision in (old, *bases, new)]
+        if None in versions:
+            return False
+        reviewed, dev_then, dev_now, raised = versions
+        return dev_then != dev_now and reviewed == above(dev_then) and raised == above(dev_now)
+
+    def mode(self, revision: str) -> str:
+        return git(self.root, "ls-tree", revision, "--", ENGINE_PACKAGE).split(" ", 1)[0]
+
+    def version(self, revision: str) -> tuple[int, ...] | None:
+        found = ENGINE_VERSION.search(self.blob(revision, ENGINE_PACKAGE) or "")
+        return tuple(int(n) for n in found.groups()) if found else None
 
     def blob(self, revision: str, path: str) -> str | None:
-        done = subprocess.run(["git", "show", f"{revision}:{path}"], cwd=self.root, capture_output=True, text=True)
+        done = subprocess.run(
+            ["git", "show", f"{revision}:{path}"],
+            cwd=self.root,
+            capture_output=True,
+            text=True,
+        )
         return done.stdout if done.returncode == 0 else None
 
     def judged(self, head: str) -> tier.Judged:
@@ -181,7 +229,11 @@ class Review:
             return last["pass"] + 1, needs
         # Only commits made after the author took the findings and before the record can answer them, and only when
         # an answer changed the code: those made while the reviewers read, or after the record, answer nothing.
-        reviewed, taken, recorded = last["head"], last.get("taken_head", last["head"]), last["recorded_head"]
+        reviewed, taken, recorded = (
+            last["head"],
+            last.get("taken_head", last["head"]),
+            last["recorded_head"],
+        )
         spans = [(reviewed, taken), (recorded, head)]
         if not any(fixed(o) for o in last["outcomes"]):
             spans.append((taken, recorded))
@@ -212,7 +264,11 @@ class Review:
         if due[0] != n:
             raise ReviewError(f"the pass due is {due[0]}, not {n}\nFIX: prepare --pass {due[0]}")
         if n == 1:
-            scope, diff, kinds = "the whole change", f"git diff {BASE}...{head}", ["code"]
+            scope, diff, kinds = (
+                "the whole change",
+                f"git diff {BASE}...{head}",
+                ["code"],
+            )
             paths = [file.path for file in self.changed(f"{BASE}...{head}")]
             if judged.tier == tier.SENSITIVE:
                 kinds.append("security")
@@ -362,7 +418,10 @@ class Review:
         body = json.loads(gh(self.root, "pr", "view", self.branch, "--json", "body"))["body"]
         path = self.folder / "pr-body.md"
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(review_pr.replace_section(body, "Review", review_pr.review_text(records)), encoding="utf-8")
+        path.write_text(
+            review_pr.replace_section(body, "Review", review_pr.review_text(records)),
+            encoding="utf-8",
+        )
         gh(self.root, "pr", "edit", self.branch, "--body-file", str(path))
 
     # -- status --------------------------------------------------------------------------------------------------
@@ -380,6 +439,11 @@ class Review:
         return f"Tier {tier_name}. {len(records)} pass(es) recorded. {self.next_step(self.due(head))}"
 
 
+def above(version: tuple[int, ...]) -> tuple[int, ...]:
+    """The version one patch above version."""
+    return (*version[:2], version[2] + 1)
+
+
 def merge_file(ours: str, base: str, theirs: str) -> str | None:
     """git merge-file of three texts: the merged text, or None when it conflicts."""
     with tempfile.TemporaryDirectory() as folder:
@@ -387,7 +451,11 @@ def merge_file(ours: str, base: str, theirs: str) -> str | None:
         for name, text in (("ours", ours), ("base", base), ("theirs", theirs)):
             (Path(folder) / name).write_text(text, encoding="utf-8")
             paths.append(str(Path(folder) / name))
-        done = subprocess.run(["git", "merge-file", "-p", "--quiet", *paths], capture_output=True, text=True)
+        done = subprocess.run(
+            ["git", "merge-file", "-p", "--quiet", *paths],
+            capture_output=True,
+            text=True,
+        )
     return done.stdout if done.returncode == 0 else None
 
 
