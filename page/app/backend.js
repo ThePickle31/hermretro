@@ -2,7 +2,7 @@
 import { atom, createContext, host, useEffect, useQuery, useQueryClient, useValue } from '#sdk'
 import { ID, STUDIO_PROFILE } from './ids.js'
 import {
-  activeProfile, ambientConnection, currentRouting, findRoute, readStudioRoute,
+  activeProfile, ambientConnection, currentRouting, findRoute, readStudioRoute, routeGuard,
   ROUTE_SCAN_EVERY_MS, routingVisit, StudioProfileMissing, studioTarget, watchRouting
 } from './routing.js'
 import { RPC_DOCTOR, RPC_GAMES, RPC_PLAYER, RPC_STATUS } from './rpc.js'
@@ -25,10 +25,16 @@ function backendTarget(route, profile) {
     : { route: null, profile: activeProfile(), connectionId: ambientConnection() }
 }
 
-async function requestBackend(method, params, timeoutMs, route = null, profile = null) {
+async function requestBackend(owner, method, params, timeoutMs, route = null, profile = null) {
   const target = backendTarget(route, profile)
-  const data = route ? await host.requestProfile(route, method, params, timeoutMs) : await host.request(method, params, timeoutMs)
-  return { data, profile, target }
+  const stillPresent = method === RPC_STATUS ? routeGuard(owner, route) : null
+  let data
+  try {
+    data = route ? await host.requestProfile(route, method, params, timeoutMs) : await host.request(method, params, timeoutMs)
+  } catch (error) {
+    if (!stillPresent || stillPresent()) throw error
+  }
+  return { data, profile, target, stillPresent }
 }
 
 /** Call the plugin's backend: in the hermretro profile when there is one, else in the
@@ -41,11 +47,38 @@ export function callBackend(method, params = {}, timeoutMs) {
   return callDiscoveredBackend(owner, discovery, () => currentRouting() === discovery, method, params, timeoutMs)
 }
 
+async function discoverFallback(owner, discovery, current, previous) {
+  while (!discovery.selection?.route && current()) {
+    if (!discovery.scan) {
+      if (Date.now() - discovery.scannedAt < ROUTE_SCAN_EVERY_MS) return
+      discovery.scannedAt = Date.now()
+      const probe = findRoute(owner, () => currentRouting() === discovery).then(found => {
+        if (!found && discovery.scan === probe) discovery.scan = null
+        return found
+      })
+      discovery.scan = probe
+    }
+    const scan = discovery.scan
+    const found = await scan
+    if (!current() || !found || discovery.scan !== scan) return
+    // A superseded caller can leave a successful probe for a later refetch to claim.
+    if (!found.stillPresent()) {
+      discovery.scan = null
+      continue
+    }
+    if (discovery.selection === previous) {
+      discovery.scan = null
+      discovery.selection = { route: found.route, profile: found.profile }
+    }
+    return
+  }
+}
+
 async function callDiscoveredBackend(owner, discovery, current, method, params, timeoutMs) {
   const studio = discovery.selection
   if (studio?.profile === STUDIO_PROFILE) {
     try {
-      return await requestBackend(method, params, timeoutMs, studio.route, studio.profile)
+      return await requestBackend(owner, method, params, timeoutMs, studio.route, studio.profile)
     } catch (error) {
       if (!describeRequestError(error).notLoaded || !current() || discovery.selection !== studio) throw error
       discovery.selection = null
@@ -54,8 +87,8 @@ async function callDiscoveredBackend(owner, discovery, current, method, params, 
 
   const previous = discovery.selection
   try {
-    const answer = await requestBackend(method, params, timeoutMs)
-    if (current()) {
+    const answer = await requestBackend(owner, method, params, timeoutMs)
+    if (current() && answer.stillPresent?.() !== false) {
       if (discovery.selection === previous) discovery.selection = null
       if (method === RPC_STATUS && answer.data?.ok && !discovery.selection?.route) discovery.scan = null
     }
@@ -66,29 +99,15 @@ async function callDiscoveredBackend(owner, discovery, current, method, params, 
     // Asking every profile is not free: do it on open and on Refresh (Setup's Check everything again,
     // the not-running panel), then only now and again.
     if (!discovery.selection?.route) {
-      if (!discovery.scan && Date.now() - discovery.scannedAt >= ROUTE_SCAN_EVERY_MS) {
-        discovery.scannedAt = Date.now()
-        const probe = findRoute(owner, () => currentRouting() === discovery).then(found => {
-          if (!found && discovery.scan === probe) discovery.scan = null
-          return found
-        })
-        discovery.scan = probe
-      }
-      const scan = discovery.scan
-      const found = await scan
+      await discoverFallback(owner, discovery, current, previous)
       if (!current()) throw error
-      // Only a current caller can claim the shared probe, until another answer retires it.
-      if (found && discovery.scan === scan && discovery.selection === previous) {
-        discovery.scan = null
-        discovery.selection = found
-      }
     }
 
     const fallback = discovery.selection
     if (!fallback?.route) throw error
 
     try {
-      return await requestBackend(method, params, timeoutMs, fallback.route, fallback.profile)
+      return await requestBackend(owner, method, params, timeoutMs, fallback.route, fallback.profile)
     } catch (inner) {
       if (describeRequestError(inner).notLoaded && current() && discovery.selection === fallback) {
         discovery.selection = null
@@ -103,14 +122,14 @@ async function fetchStatus(owner, discovery, current, sessionId) {
   // `chat` only picks which conversation's project to report. It is deliberately not sent as
   // `session_id`: the gateway treats that as a session to authorize and rejects the whole call
   // (not_found) for a chat that has no live session yet, such as a new draft.
-  const { data, profile, target } = await callDiscoveredBackend(
+  const { data, profile, target, stillPresent } = await callDiscoveredBackend(
     owner, discovery, current, RPC_STATUS, sessionId ? { chat: sessionId } : {}
   )
   if (!current()) return null
 
   // Answered by the profile the plugin was installed into, and the dedicated profile has since
   // been made: move over to it.
-  if (data?.ok && data.profile && !data.profile.is_studio && data.profile.studio?.installed &&
+  if (stillPresent() && data?.ok && data.profile && !data.profile.is_studio && data.profile.studio?.installed &&
     discovery.selection?.profile !== STUDIO_PROFILE) {
     discovery.adoption ??= readStudioRoute(owner, () => currentRouting() === discovery).finally(() => {
       discovery.adoption = null
@@ -118,19 +137,22 @@ async function fetchStatus(owner, discovery, current, sessionId) {
     const studio = await discovery.adoption
     if (!current()) return null
 
-    if (studio) {
+    if (studio?.stillPresent()) {
       if (discovery.selection?.profile !== STUDIO_PROFILE) {
         discovery.scan = null
         discovery.selection = { route: studio.route, profile: STUDIO_PROFILE }
       }
       if (discovery.selection.route === studio.route) {
-        return { ...studio.data, via_profile: STUDIO_PROFILE, doctorTarget: backendTarget(studio.route, STUDIO_PROFILE) }
+        return {
+          data: { ...studio.data, via_profile: STUDIO_PROFILE, doctorTarget: backendTarget(studio.route, STUDIO_PROFILE) },
+          stillPresent: studio.stillPresent
+        }
       }
     }
   }
 
   const status = profile ? { ...data, via_profile: profile } : data
-  return status?.ok ? { ...status, doctorTarget: target } : status
+  return { data: status?.ok ? { ...status, doctorTarget: target } : status, stillPresent }
 }
 
 export const STATUS_QUERY = [ID, 'status']
@@ -169,8 +191,12 @@ async function fetchStatusForQuery(query, sessionId, profile, connectionId) {
   const current = () => currentRouting() === discovery &&
     (!request || (cached.promise === request && cached.state.fetchStatus === 'fetching'))
   const status = await fetchStatus(owner, discovery, current, sessionId)
-  if (!current()) return null
-  return status?.ok ? { ...status, routeVisit: owner.stamp } : status
+  if (!current() || !status) return null
+  if (!status.stillPresent()) {
+    cancelQuery(query)
+    return null
+  }
+  return status.data?.ok ? { ...status.data, routeVisit: owner.stamp } : status.data
 }
 
 async function fetchWhileCurrent(query, current, fetch) {

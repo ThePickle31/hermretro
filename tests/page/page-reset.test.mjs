@@ -2,10 +2,19 @@
 // typing "reset", then the steps in order (the backend's parts, the studio profile through Hermes, the update) and how it ended; Reload & restart gateway afterwards. Nothing is deleted while a game is being built, and
 // the studio profile stays when hermretro is installed in it.
 import assert from 'node:assert/strict'
+import { createRequire } from 'node:module'
+import path from 'node:path'
 
+import { findModules } from '../../tools/bundle/node-modules.mjs'
 import { runScenario } from './harness.mjs'
 
-await runScenario(async ({ act, dom, scenario, settingsPages, page: studioEntry, mount, settle, click, check, typeInto }) => {
+const modules = findModules(['@tanstack/query-core'])
+assert.ok(modules, 'Run npm ci --prefix tools/npm --ignore-scripts to install the page test dependencies')
+const { QueryClient } = createRequire(import.meta.url)(path.join(modules, '@tanstack/query-core'))
+
+await runScenario(async ({
+  act, answered, complete, doctor, dom, scenario, settingsPages, page: studioEntry, mount, settle, click, check, typeInto
+}) => {
   const document = dom.window.document
   const STUDIO = { connectionId: 'local', profile: 'hermretro', targetProfile: 'hermretro' }
   const log = []
@@ -401,12 +410,87 @@ await runScenario(async ({ act, dom, scenario, settingsPages, page: studioEntry,
     const playerAfterDelete = await fallbackPlayer()
     check(`deleting a studio retires the pending probe from ${probeConnection} and keeps its verified fallback`, () => {
       assert.match(said(), /hermretro is reset/)
-      assert.equal(lateStatus, null)
+      assert.equal(lateStatus.doctorTarget.route, ordinary)
       assert.equal(shelfAfterDelete.target, ordinary)
       assert.equal(playerAfterDelete.target, ordinary)
     })
     await click('Close', dialog())
   }
+  const client = new QueryClient({ defaultOptions: { queries: { gcTime: Infinity, retry: false } } })
+  scenario.queryClient = client
+  scenario.status = key => {
+    const data = client.getQueryData(key)
+    return data && answered(data)
+  }
+  scenario.doctor = answered(doctor([]))
+  scenario.storage.page = 'emulator'
+  scenario.storage.setup = { onboarded: true, hardwareSkipped: true }
+  for (const lookup of ['fallback', 'adoption', 'deleted fallback']) {
+    await act(async () => { scenario.connectionId = 'local' })
+    scenario.routes = [STUDIO, HOME]
+    await open()
+    const deletedProbe = lookup === 'deleted fallback'
+    const connectionId = 'VPS ' + lookup
+    const probed = deletedProbe ? STUDIO : { ...STUDIO, connectionId }
+    const recreated = { ...STUDIO }
+    const pending = Promise.withResolvers()
+    const started = Promise.withResolvers()
+    let probeCalls = 0
+    scenario.requestProfileHook = (route, method, params) => {
+      if (method === statusRpc && params.sync !== false && (route === probed || route === recreated)) {
+        if (++probeCalls === 1) {
+          started.resolve()
+          return pending.promise
+        }
+        return complete
+      }
+      return gameRoute(route, method, params)
+    }
+    await act(async () => { scenario.connectionId = connectionId })
+    scenario.routes = [probed]
+    const unavailable = () => { throw Object.assign(new Error('unknown method'), { code: -32601 }) }
+    scenario.byMethod[statusRpc] = lookup === 'adoption'
+      ? { ...complete, profile: { name: 'default', studio: { installed: true } } }
+      : unavailable
+    const firstPlayPage = await mount(studioEntry)
+    const statusOptions = { ...scenario.queries.findLast(query => query.key === 'status'), queryFn: scenario.fns.status }
+    const playerQuery = () => scenario.queries.findLast(query => query.key === 'player')
+    const firstStatus = client.fetchQuery(statusOptions).then(data => ({ data }), error => ({ error }))
+    await started.promise
+    assert.equal(playerQuery().enabled, false)
+    scenario.byMethod[statusRpc] = readAmbient
+    await confirm()
+    const fetchStatus = client.getQueryState(statusOptions.queryKey).fetchStatus
+    pending.resolve(complete)
+    const firstResult = await firstStatus
+    assert.match(said(), /hermretro is reset/)
+    if (deletedProbe) {
+      assert.match(firstResult.error?.message ?? '', /unknown method/)
+      scenario.routes = [recreated]
+      scenario.byMethod[statusRpc] = unavailable
+      const status = await client.fetchQuery(statusOptions)
+      check('a recreated studio can be discovered immediately after its old fallback probe is discarded', () => {
+        assert.equal(status.doctorTarget.route, recreated)
+        assert.equal(probeCalls, 3)
+      })
+      scenario.byMethod[statusRpc] = readAmbient
+    } else {
+      await firstPlayPage.rerender()
+      const play = await scenario.fns.player()
+      check(`resetting local preserves the VPS ${lookup} that enables the first Play`, () => {
+        assert.equal(fetchStatus, 'fetching')
+        assert.equal(firstResult.data?.doctorTarget.route, probed)
+        assert.equal(playerQuery().enabled, true)
+        assert.equal(play.target, probed)
+        assert.equal(probeCalls, lookup === 'adoption' ? 1 : 2)
+      })
+    }
+    await firstPlayPage.close()
+    await click('Close', dialog())
+  }
+  client.clear()
+  scenario.queryClient = undefined
+  scenario.status = undefined
   await act(async () => { scenario.connectionId = 'local' })
   scenario.requestProfileHook = beforeDelete
   scenario.routes = [STUDIO, HOME]
