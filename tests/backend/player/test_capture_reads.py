@@ -67,6 +67,27 @@ class CaptureReadTest(unittest.TestCase):
                     directory.unlink()
                     moved.rename(directory)
 
+    def test_demo_uses_configured_parent_alias_and_handles_a_loop(self):
+        library = paths.library_dir()
+        directory = captures.captures_dir(library, "demo")
+        directory.mkdir(parents=True)
+        (directory / "screen.png").write_bytes(b"screen")
+        alias = self.base / "library-parent"
+        alias.symlink_to(library.parent, target_is_directory=True)
+        root = alias / library.name
+        server = PlayerServer(lambda _: None)
+        self.addCleanup(server.close)
+        cid = captures.capture_id("demo", "screen.png")
+        url = server.capture_url("demo", cid)
+        with mock.patch.dict(os.environ, HERMRETRO_LIBRARY_DIR=str(root)):
+            self.assertEqual([row["file"] for row in captures.list_captures(root, "demo")], ["screen.png"])
+            self.assertEqual(fetch(url)[2], b"screen")
+            alias.unlink()
+            alias.symlink_to(alias, target_is_directory=True)
+            self.assertEqual(captures.list_captures(root, "demo"), [])
+            status, _, body = fetch(url)
+            self.assertEqual((status, body), (404, b"This capture is unavailable."))
+
     def test_a_directory_replaced_during_lookup_does_not_redirect_the_read(self):
         name = "recording.webm"
         (self.directory / name).write_bytes(b"original")

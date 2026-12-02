@@ -288,8 +288,9 @@ def publish_capture(
 def _read_directory(root: Path, identifier: str):
     # Registry paths are already canonical. The demo's configured library can have parent aliases.
     path = root.absolute()
-    real_path = path.parent.resolve() / path.name if is_demo(identifier) else path
-    return _capture_directory(CaptureRoot(path, real_path, None), identifier, create=False)
+    if is_demo(identifier):
+        path = Path(os.path.realpath(path.parent, strict=True)) / path.name
+    return _capture_directory(CaptureRoot(root, path, None), identifier, create=False)
 
 
 def _media_entries(entries, identifier: str):
@@ -376,7 +377,10 @@ def list_captures(root: Path, identifier: str) -> list[dict]:
 
 @contextmanager
 def open_capture(root: Path, identifier: str, cid: str, *, metadata: bool):
-    """Yield the checked stream, or no stream for the metadata of a legacy capture."""
+    """Open the current file at the name matching the stable ID, then yield its checked stream.
+
+    A legacy capture with no sidecar yields no metadata stream.
+    """
     with ExitStack() as files:
         with _read_directory(root, identifier) as directory, os.scandir(directory) as entries:
             for filename, media_type, candidate in _media_entries(entries, identifier):
