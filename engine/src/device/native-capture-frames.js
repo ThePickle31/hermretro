@@ -12,7 +12,7 @@ export async function readImage(a, action) {
     raw = await helper.request(action);
   const record = raw && typeof raw === "object" ? raw : undefined;
   const hasLease = !!record && Object.hasOwn(record, "leaseId");
-  const parsedLease = hasLease ? z.string().uuid().safeParse(record.leaseId) : undefined;
+  const parsedLease = hasLease ? z.guid().safeParse(record.leaseId) : undefined;
   let frame,
     failed = false,
     firstError;

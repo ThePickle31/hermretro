@@ -18,6 +18,13 @@ Every change to the engine raises its version, `version` in `package.json` (2.0.
 version first. A note in this file is not a change to the engine. 2.0.0, the first version named `hermretro-engine`,
 holds every change since ModRetro's 1.0.34.
 
+## 2.0.57
+
+- package.json, scripts/runtime-package*.json, licenses/bundled-javascript.txt, src/ (zod schemas),
+  contract/tools.json: the MCP SDK 1.32.2 and zod 4.6.7, with hono, @hono/node-server, fast-uri, ip-address,
+  proxy-addr, qs, cross-spawn and body-parser raised past their open advisories; UUID fields use z.guid(), which
+  accepts the same IDs zod 3's uuid() did, and the pinned contract takes zod 4's equivalent JSON Schema output
+
 ## 2.0.56
 
 - device-capture/linux-helper.js: a Close as a recording reaches its deadline waits for the preview it reopens, so the

@@ -1,11 +1,11 @@
 {
  "manifest_schema": 1,
  "package_name": "hermretro-engine",
- "package_version": "2.0.56",
+ "package_version": "2.0.57",
  "distribution_directory_name": "engine",
  "file_count": 424,
  "symlink_count": 0,
- "total_bytes": 32382613,
+ "total_bytes": 33006313,
  "suffix_counts": {
   ".js": 238,
   ".md": 60,
@@ -26,7 +26,7 @@
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "1649d8081a296d77feda9fef0d4e45c3c8ba49e0a8685295b0e66bc39f5939ea",
+ "aggregate_sha256": "e16341ad55d465e857735814b273799abffd7c368932ccaba2184290b2b6b90a",
  "entries": [
   {
    "path": "LICENSE",
@@ -115,9 +115,9 @@
   {
    "path": "dist/server.js",
    "type": "file",
-   "size": 2658635,
+   "size": 3282628,
    "mode": "0o644",
-   "sha256": "18114faff2f61845e9597c30c9886c82c6f55bf5649b2da3b37d811decffd345"
+   "sha256": "1e54c5678c6ed5e7ffcd2aa253c0a91b78938efe9c3b521ab5786273fc170e59"
   },
   {
    "path": "docs/agent-guide.md",
@@ -885,9 +885,9 @@
   {
    "path": "licenses/bundled-javascript.txt",
    "type": "file",
-   "size": 16524,
+   "size": 16522,
    "mode": "0o644",
-   "sha256": "bff6d78bce44789bda4d61a922751a028fe9cece480c1201385d3aaf14f04dc8"
+   "sha256": "2be0e870881a845d5f904483db10c2dbe19e72ccc2fa51ef23e624f1b8bf93c2"
   },
   {
    "path": "licenses/native-capture/FFmpeg-LGPL-2.1.txt",
@@ -1018,9 +1018,9 @@
   {
    "path": "package.json",
    "type": "file",
-   "size": 2866,
+   "size": 2864,
    "mode": "0o644",
-   "sha256": "b521a49806840d1e0cbfc4c3680968197f94b5c9c680563a05f73b506359dea6"
+   "sha256": "fffd65424ac43409bb2476773c8b40ea7db3f62e5736ad56e45c7b95db2bc0c5"
   },
   {
    "path": "scripts/chromatic-runtime.mjs",
@@ -1074,16 +1074,16 @@
   {
    "path": "scripts/runtime-package-lock.json",
    "type": "file",
-   "size": 41965,
+   "size": 42089,
    "mode": "0o644",
-   "sha256": "cb8ff08c9bc4d29808d843d17743d66da39bacd1ceb590bf346d6c199a24e03e"
+   "sha256": "5b21042f98261c93180519ef10f9e3b074d393a51294cf7ae17cb41956c69d69"
   },
   {
    "path": "scripts/runtime-package.json",
    "type": "file",
-   "size": 385,
+   "size": 383,
    "mode": "0o644",
-   "sha256": "a0e0bd407f70d0e94fde63651d8ba145de9f6aa0963ac702a1a1ec9f0c137ffe"
+   "sha256": "b7c7908d5ca1ad646be5439d10f29aa6ada4442f37a7dcef02c3bdb0f2b63391"
   },
   {
    "path": "scripts/setup-compiler.mjs",
@@ -1725,16 +1725,16 @@
   {
    "path": "src/device/native-capture-frames.js",
    "type": "file",
-   "size": 4593,
+   "size": 4584,
    "mode": "0o644",
-   "sha256": "33e5545932412663a0196782c2c0fc99358609ae4e55846d0c5e2a9f25961b71"
+   "sha256": "9a0cac141f027a42ffd71041bb1e51bd04269c056673d18a081cd6d9ac386296"
   },
   {
    "path": "src/device/native-capture-http.js",
    "type": "file",
-   "size": 5505,
+   "size": 5469,
    "mode": "0o644",
-   "sha256": "f65d3646ccb576a2dc135b13a93969a749ead070f05ba23c184500b5edc5d103"
+   "sha256": "51e206f4419ac46188e6c9281162ab38d90011902196ed99453e1b84b0acf8e6"
   },
   {
    "path": "src/device/native-capture-launch.js",
@@ -1956,9 +1956,9 @@
   {
    "path": "src/device-capture/native-protocol.js",
    "type": "file",
-   "size": 13839,
+   "size": 13740,
    "mode": "0o644",
-   "sha256": "86fac9825c6fb51a9b25bd7f86905e78f94cbc7e26699602053d52b4e6870cb3"
+   "sha256": "79632162c5e3a85cf4777058112a614ad61120b8449216e1f91678bc2b3f7053"
   },
   {
    "path": "src/device-capture/native-timing-diagnostics.js",
@@ -2523,9 +2523,9 @@
   {
    "path": "src/tool-domains/asset-schemas.js",
    "type": "file",
-   "size": 10001,
+   "size": 9920,
    "mode": "0o644",
-   "sha256": "bc30fa6e33c79ef0e9e7087628d1379a3a3225f3aebf999c7b95c41bc6534654"
+   "sha256": "1829bc69612b74b163cc0ee187ffde03bfc033d59cea61fed91a89957ed49069"
   },
   {
    "path": "src/tool-domains/build.js",
@@ -2572,9 +2572,9 @@
   {
    "path": "src/tool-domains/playtest.js",
    "type": "file",
-   "size": 22425,
+   "size": 22332,
    "mode": "0o644",
-   "sha256": "e449b946cbe888626606b303c14f70418c1fc26c5b86e7ccefff5e2313e45d5e"
+   "sha256": "87088cd67dd719be8b48c430fba9452660071d6e94d302fcd80d262ee666020c"
   },
   {
    "path": "src/tool-domains/register.js",
@@ -2621,9 +2621,9 @@
   {
    "path": "src/tool-domains/web.js",
    "type": "file",
-   "size": 22161,
+   "size": 22068,
    "mode": "0o644",
-   "sha256": "ed359da3c18d58897722c13f97888c84111050183e1f8a5e1eb838958ad3d63c"
+   "sha256": "cd31aae4bb87f880eb46f01f97b1aa2b150981f23f786e93fff922c0f625d778"
   },
   {
    "path": "src/tool-domains/world-schemas.js",
