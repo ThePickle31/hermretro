@@ -178,6 +178,15 @@ function statusTargetPresent(owner, data) {
   return !data?.doctorTarget || routeStillPresent(owner, data.doctorTarget.route, data.routeRevision)
 }
 
+function statusMatchesSelection(owner, target) {
+  const selection = owner.discovery.selection
+  if (!selection?.route) {
+    return !target.route && target.profile === owner.profile && target.connectionId === owner.connectionId
+  }
+  return Boolean(target.route) && target.profile === selection.profile &&
+    (target.connectionId ?? owner.connectionId) === (selection.route.connectionId ?? owner.connectionId)
+}
+
 export function startBackend(ctx) {
   watchRouting(ctx, owner => {
     // Includes queries paused before their query function starts. Cancel now so a return to this
@@ -291,9 +300,10 @@ export function useBackend({ fast, pollDoctor }) {
   const data = status.data
   const statusOk = Boolean(data?.ok)
   const target = data?.doctorTarget
-  // Keep warm status on screen, but a previous visit's ambient answer does not confirm where to open a new player.
-  const canOpenPlayer = () => statusTargetPresent(owner, data) &&
-    (!target || data.routeVisit === owner.stamp || Boolean(owner.discovery.selection?.route))
+  // Refresh may select a candidate before its status has settled. Check the actual transport
+  // at dispatch as an outgoing observer can still hold the status for the previous selection.
+  const canOpenPlayer = () => isCurrentGateway() && connected && statusOk && !status.isError && statusTargetPresent(owner, data) &&
+    (!target || (statusMatchesSelection(owner, target) && (data.routeVisit === owner.stamp || Boolean(target.route))))
   const targetReady = Boolean(target && statusTargetPresent(owner, data) &&
     (target.route || (target.connectionId === connectionId && target.profile === profile)))
 
@@ -318,7 +328,7 @@ export function useBackend({ fast, pollDoctor }) {
     backend = 'ok'
   }
 
-  return { backend, canOpenPlayer, connected, doctor, gateway, isCurrentGateway, routeConfirmed: canOpenPlayer(), status }
+  return { backend, canOpenPlayer, connected, doctor, gateway, isCurrentGateway, status }
 }
 
 export function nodeState(node) {

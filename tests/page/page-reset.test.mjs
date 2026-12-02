@@ -407,12 +407,19 @@ await runScenario(async ({
     studioProbe.resolve({ ...readAmbient(), profile: { is_studio: true } })
     const lateStatus = await pendingAdoption
     const shelfAfterDelete = await fallbackShelf()
-    const playerAfterDelete = await fallbackPlayer()
+    const outgoingPlayer = await fallbackPlayer()
+    const previousStatus = scenario.status
+    scenario.status = answered(lateStatus)
+    const returnedPage = await mount(studioEntry)
+    const playerAfterDelete = await scenario.fns.player()
+    await returnedPage.close()
+    scenario.status = previousStatus
     check(`deleting a studio retires the pending probe from ${probeConnection} and keeps its verified fallback`, () => {
       assert.match(said(), /hermretro is reset/)
       assert.equal(lateStatus.doctorTarget.route, ordinary)
       assert.equal(shelfAfterDelete.target, ordinary)
       assert.equal(playerAfterDelete.target, ordinary)
+      assert.equal(outgoingPlayer, null)
     })
     await click('Close', dialog())
   }

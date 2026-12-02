@@ -50,6 +50,7 @@ await runScenario(async ({ act, scenario, render, check, answered, click, comple
     return doctor([])
   }
   const expectRoute = async (label, target) => {
+    await render()
     replies = []
     await scenario.fns.games()
     await scenario.fns.player()

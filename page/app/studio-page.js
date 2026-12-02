@@ -39,7 +39,7 @@ import { annotateGame, askAboutGame } from './player/capture.js'
 import { buildStatusUnsupported, readGameBuildStatus } from './player/build-status.js'
 import { useTitleScreen } from './player/title-screen.js'
 import { claimLive, releaseLive } from '#shared/player/live.js'
-import { EMULATOR_GAME, pickedGame, usePlayerContinuity } from './player/continuity.js'
+import { EMULATOR_GAME, pickedGame, useMountedGame, usePlayerContinuity } from './player/continuity.js'
 import { playableUpdate, PlayerAway, PlayerStage } from './player/stage.js'
 import { PlayerRequestsAllowed, StudioPlayerTarget, usePlayerQuery } from './player/query.js'
 import { PageStyle } from './style.js'
@@ -102,7 +102,7 @@ function StudioContents({ ctx, backendState, setPolling }) {
   }
   // Step the user chose to look at; null follows the first incomplete step.
   const [pinned, setPinned] = useState(null)
-  const { backend, canOpenPlayer, doctor, gateway, isCurrentGateway, routeConfirmed, status } = backendState
+  const { backend, canOpenPlayer, doctor, gateway, isCurrentGateway, status } = backendState
   const refreshing = status.isFetching || doctor.isFetching
 
   const running = backend === 'ok'
@@ -320,19 +320,19 @@ function StudioContents({ ctx, backendState, setPolling }) {
 
   // ── games and the player ──
   const { liveOwner, pageLive, frameRef, buildFrame, playerTarget, gamesProfile, readRetained, retainingEmulator, retainingBuild, actionsReady, canUseBackend, canHandoff } =
-    usePlayerContinuity({ backend, canOpenPlayer, routeConfirmed, status, page, buildPlayer })
+    usePlayerContinuity({ backend, canOpenPlayer, status, page, buildPlayer })
   const onEmulator = page === 'emulator'
   const [emu, setEmu] = useState(() => ({ id: pickedGame(ctx), reload: 0 }))
   const [emuOpened, setEmuOpened] = useState(false)
   const [dismissed, setDismissed] = useState(null)
   const [capturesOpen, setCapturesOpen] = useState(false)
   const pickedLibraryGame = Boolean(emu.id && emu.id !== DEMO_ID)
-  const checkPicked = running && pickedLibraryGame
+  const checkPicked = actionsReady && pickedLibraryGame
   const buildStatus = useQuery({
     queryKey: [ID, 'gameBuildStatus', gamesProfile, emu.id],
     queryFn: () => readGameBuildStatus(readRetained ?? callStudio, emu.id),
-    enabled: checkPicked && !readRetained,
-    refetchInterval: checkPicked && !readRetained && onEmulator && pageLive ? 5_000 : false,
+    enabled: checkPicked,
+    refetchInterval: checkPicked && onEmulator && pageLive ? 5_000 : false,
     refetchOnWindowFocus: onEmulator && pageLive,
     retry: false
   })
@@ -344,7 +344,7 @@ function StudioContents({ ctx, backendState, setPolling }) {
   const games = useQuery({
     queryKey: [ID, 'games', gamesProfile],
     queryFn: () => readGamesShelf(readRetained ?? callStudio),
-    enabled: running && !readRetained && Boolean(usingShelf),
+    enabled: actionsReady && Boolean(usingShelf),
     refetchInterval: usingShelf ? 30_000 : false,
     refetchOnWindowFocus: usingShelf,
     staleTime: 2_000,
@@ -357,7 +357,6 @@ function StudioContents({ ctx, backendState, setPolling }) {
   const gameList = Array.isArray(games.data?.games) ? games.data.games : []
   const libraryError = games.isError ? studioError(games.error, 'list your games') : null
   const demo = { ...DEMO_GAME, ...(games.data?.demo && typeof games.data.demo === 'object' ? games.data.demo : {}), id: DEMO_ID }
-  // The page plays the game picked on the Games page, or the demo when there is no pick.
   const picked = gameList.find(item => item.id === emu.id)
   const unavailable = Array.isArray(games.data?.unavailable) && games.data.unavailable.includes(emu.id)
   const shelfSettled = games.data?.ok === true && !games.isFetching && !games.isError
@@ -365,11 +364,12 @@ function StudioContents({ ctx, backendState, setPolling }) {
   const missing = buildStatus.data?.code === 'NO_GAME' && !buildStatus.isFetching && !buildStatus.isError
   const removed = pickedLibraryGame && (running || retainingEmulator) && missing
     && (buildStatus.data.summary === true || (shelfSettled && !picked && !unavailable))
-  const game = removed || emu.id === DEMO_ID || !emu.id
+  const selected = removed || emu.id === DEMO_ID || !emu.id
     ? demo
     : current ? { ...picked, ...current } : picked ?? null
+  const game = useMountedGame({ frameRef: pageLive ? frameRef : null, target: playerTarget, profile: gamesProfile, selection: emu, game: selected,
+    absent: legacyStatus && shelfSettled && !picked && !unavailable })
   const gameError = game ? null : buildStatus.isError ? studioError(buildStatus.error, 'read the game build') : libraryError
-
   // A picked game gone from the library is forgotten, so a different game made later in its folder (with the same
   // id) is never played here without a new Play.
   useEffect(() => {
@@ -404,9 +404,9 @@ function StudioContents({ ctx, backendState, setPolling }) {
     id: game?.id ?? null,
     reload: emu.reload,
     game: current,
-    queryFn: studioPlayerRequest(game?.id, canOpenPlayer),
+    queryFn: studioPlayerRequest(game?.id, () => Boolean(selected) && canOpenPlayer()),
     enabled: (running || retainingEmulator) && emuOpened && Boolean(game) && pageLive,
-    canRequest: routeConfirmed,
+    canRequest: actionsReady && Boolean(selected),
     target: playerTarget
   })
   const stageRef = useRef(null)

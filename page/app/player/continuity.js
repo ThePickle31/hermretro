@@ -16,6 +16,24 @@ export function pickedGame(ctx) {
   }
 }
 
+/** The same mounted library game can wait for metadata from a newly adopted profile. */
+export function useMountedGame({ frameRef, target, profile, selection, game, absent }) {
+  const mounted = useRef(null)
+  const last = mounted.current
+  const sameGame = last && last.frame === frameRef?.current && last.target === target && last.selection === selection
+
+  useLayoutEffect(() => {
+    const frame = frameRef?.current
+    if (frame && game && game.id === selection.id) {
+      mounted.current = { frame, target, profile, selection, game }
+    } else if (!frame || !sameGame || absent) {
+      mounted.current = null
+    }
+  })
+
+  return game ?? (sameGame && last.profile !== profile && !absent ? last.game : null)
+}
+
 function playerBackend(owner, target) {
   const route = target?.route ?? null
   const connection = route?.connectionId ?? owner.connectionId
@@ -24,33 +42,31 @@ function playerBackend(owner, target) {
 }
 
 /** Only a mounted frame can outlive Studio's status check, within the backend that last answered it. */
-export function usePlayerContinuity({ backend, canOpenPlayer, routeConfirmed, status, page, buildPlayer }) {
+export function usePlayerContinuity({ backend, canOpenPlayer, status, page, buildPlayer }) {
   const previous = useRef(null)
   const available = useRef(false)
   const retainedBuild = useRef(null)
   const owner = routingVisit()
   const selection = currentRouting().selection
-  const reported = status.data?.doctorTarget
   const serving = playerBackend(owner, selection)
-  // Refresh may clear selection before status stops showing its last successful routed answer.
-  const proposed = selection?.route || !reported?.route ? serving : playerBackend(owner, reported)
   const revision = status.data?.routeRevision ?? 0
   const running = backend === 'ok'
-  const confirmed = running && routeConfirmed && routeStillPresent(owner, proposed.route, revision)
-  const unsettled = running || backend === 'failed' || backend === 'checking'
+  const confirmed = running && canOpenPlayer() && routeStillPresent(owner, serving.route, revision)
+  const awaitingStatus = running || backend === 'checking'
   const last = previous.current
   const lastPresent = last && routeStillPresent(last.owner, last.route, last.revision)
-  const sameBackend = lastPresent && last.key === proposed.key
+  const sameBackend = lastPresent && last.key === serving.key
   // The ambient and dedicated profiles on one gateway share the player server. An in-place
   // adoption can keep the frame, while callbacks still take their authority from the new route.
-  const samePlayer = sameBackend || (lastPresent && last.owner === owner && last.connection === proposed.connection
-    && Boolean(last.route) !== Boolean(proposed.route))
-  const compatible = lastPresent && (selection?.route ? serving.key === last.key
-    : owner.connectionId === last.owner.connectionId && (last.route || owner.profile === last.owner.profile))
+  const samePlayer = sameBackend || (lastPresent && last.owner === owner && last.connection === serving.connection
+    && Boolean(last.route) !== Boolean(serving.route))
+  // A cached answer can still describe this visit while a different candidate's status is pending.
+  const compatible = lastPresent && ((awaitingStatus && last.owner === owner) || (selection?.route ? sameBackend
+    : owner.connectionId === last.owner.connectionId && (last.route || owner.profile === last.owner.profile)))
   const current = confirmed
-    ? { ...proposed, owner, revision, frameKey: samePlayer ? last.frameKey : JSON.stringify([proposed.key, revision]), token: sameBackend ? last.token : {} }
-    : unsettled && compatible ? last : null
-  const actionsReady = confirmed && serving.key === current?.key
+    ? { ...serving, owner, revision, frameKey: samePlayer ? last.frameKey : JSON.stringify([serving.key, revision]), token: sameBackend ? last.token : {} }
+    : (awaitingStatus || backend === 'failed') && compatible ? last : null
+  const actionsReady = confirmed
 
   useLayoutEffect(() => {
     previous.current = current
@@ -77,13 +93,11 @@ export function usePlayerContinuity({ backend, canOpenPlayer, routeConfirmed, st
   const onServingBackend = () => playerBackend(owner, currentRouting().selection).key === current.key
   const canUseBackend = () => available.current && stillCurrent() && canOpenPlayer() && onServingBackend()
   const readRetained = async (method, params) => {
-    const canRead = () => stillCurrent() && (!currentRouting().selection?.route || onServingBackend())
-
-    if (!canRead()) throw new Error('The player backend changed.')
+    if (!stillCurrent()) throw new Error('The player backend changed.')
     const data = current.route
       ? await host.requestProfile(current.route, method, params)
       : await host.request(method, params)
-    if (!canRead()) throw new Error('The player backend changed.')
+    if (!stillCurrent()) throw new Error('The player backend changed.')
 
     return data
   }
