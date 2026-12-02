@@ -8,6 +8,7 @@ import os
 import json
 import re
 import shutil
+import stat
 import uuid
 from contextlib import ExitStack, contextmanager, nullcontext
 from dataclasses import dataclass
@@ -284,54 +285,112 @@ def publish_capture(
             return publish(active, local)
 
 
+def _read_directory(root: Path, identifier: str):
+    # Registry paths are already canonical. The demo's configured library can have parent aliases.
+    path = root.absolute()
+    if is_demo(identifier):
+        path = Path(os.path.realpath(path.parent, strict=True)) / path.name
+    return _capture_directory(CaptureRoot(root, path, None), identifier, create=False)
+
+
+def _media_entries(entries, identifier: str):
+    for entry in entries:
+        name = entry.name
+        mime = MEDIA_EXTENSIONS.get(Path(name).suffix.lower())
+        if mime is None or name.startswith("."):
+            continue
+        try:
+            cid = capture_id(identifier, name)
+        except UnicodeError:
+            continue
+        yield name, mime, cid
+
+
+@contextmanager
+def _open_regular(directory: int, name: str, *, missing_ok: bool = False):
+    try:
+        before = os.stat(name, dir_fd=directory, follow_symlinks=False)
+    except FileNotFoundError:
+        if not missing_ok:
+            raise
+        yield None, None
+        return
+    if not stat.S_ISREG(before.st_mode) or before.st_nlink != 1:
+        raise OSError("Expected an unshared regular capture file.")
+    # A FIFO substituted after stat must not block the open.
+    fd = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=directory)
+    try:
+        info = os.fstat(fd)
+        if (
+            not stat.S_ISREG(info.st_mode)
+            or info.st_nlink != 1
+            or (info.st_dev, info.st_ino) != (before.st_dev, before.st_ino)
+        ):
+            raise OSError("The capture file changed before it could be read.")
+        with os.fdopen(fd, "rb", closefd=False) as stream:
+            yield stream, info
+    finally:
+        os.close(fd)
+
+
+def _sidecar_metadata(directory: int, name: str) -> dict:
+    try:
+        with _open_regular(directory, name + ".json") as (stream, _):
+            data = json.loads(stream.read().decode("utf-8"))
+            return data if isinstance(data, dict) else {}
+    except (OSError, ValueError, RecursionError):
+        return {}
+
+
 def list_captures(root: Path, identifier: str) -> list[dict]:
     """Media files directly in ``<project>/captures/``, newest first."""
-    directory = captures_dir(root, identifier)
+    folder = captures_dir(root, identifier)
     found = []
     try:
-        entries = list(directory.iterdir())
+        with _read_directory(root, identifier) as directory, os.scandir(directory) as entries:
+            for name, mime, cid in _media_entries(entries, identifier):
+                try:
+                    with _open_regular(directory, name) as (_, info):
+                        sidecar = _sidecar_metadata(directory, name)
+                except OSError:
+                    continue
+                kind = sidecar.get("kind")
+                created = sidecar.get("createdAt")
+                found.append(
+                    {
+                        "id": cid,
+                        "path": str(folder / name),
+                        "kind": kind if isinstance(kind, str) else ("screenshot" if mime == "image/png" else "video"),
+                        "createdAt": created
+                        if isinstance(created, str)
+                        else datetime.fromtimestamp(info.st_mtime, UTC)
+                        .isoformat(timespec="milliseconds")
+                        .replace("+00:00", "Z"),
+                        "file": name,
+                    }
+                )
     except OSError:
         return []
-    for path in entries:
-        if path.suffix.lower() not in MEDIA_EXTENSIONS or path.name.startswith(".") or not path.is_file():
-            continue
-        sidecar = library.read_json(path.with_name(path.name + ".json"))  # noqa: SLF001 - the library's shared JSON reader
-        kind = (
-            sidecar.get("kind")
-            if isinstance(sidecar.get("kind"), str)
-            else ("screenshot" if path.suffix.lower() == ".png" else "video")
-        )
-        created = (
-            sidecar.get("createdAt")
-            if isinstance(sidecar.get("createdAt"), str)
-            else datetime.fromtimestamp(path.stat().st_mtime, UTC)
-            .isoformat(timespec="milliseconds")
-            .replace("+00:00", "Z")
-        )
-        found.append(
-            {
-                "id": capture_id(identifier, path.name),
-                "path": str(path),
-                "kind": kind,
-                "createdAt": created,
-                "file": path.name,
-            }
-        )
     found.sort(key=lambda c: c["createdAt"], reverse=True)
     return found
 
 
-def find_capture(root: Path, identifier: str, cid: str) -> Path | None:
-    directory = captures_dir(root, identifier)
-    try:
-        for path in directory.iterdir():
-            if (
-                not path.name.startswith(".")
-                and path.suffix.lower() in MEDIA_EXTENSIONS
-                and capture_id(identifier, path.name) == cid
-                and path.is_file()
-            ):
-                return path
-    except OSError:
-        pass
-    return None
+@contextmanager
+def open_capture(root: Path, identifier: str, cid: str, *, metadata: bool):
+    """Open the current file at the name matching the stable ID, then yield its checked stream.
+
+    A legacy capture with no sidecar yields no metadata stream.
+    """
+    with ExitStack() as files:
+        with _read_directory(root, identifier) as directory, os.scandir(directory) as entries:
+            for filename, media_type, candidate in _media_entries(entries, identifier):
+                if candidate == cid:
+                    name, mime = filename, media_type
+                    break
+            else:
+                raise FileNotFoundError(cid)
+            stream, _ = files.enter_context(_open_regular(directory, name))
+            if metadata:
+                stream, _ = files.enter_context(_open_regular(directory, name + ".json", missing_ok=True))
+                mime = "application/json; charset=utf-8"
+        yield name, stream, mime
