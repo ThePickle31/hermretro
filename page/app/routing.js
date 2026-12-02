@@ -85,8 +85,9 @@ export function forgetDeletedStudio(owner, route) {
   for (const [key, selection] of knownRoutes) {
     if (matches(selection)) knownRoutes.delete(key)
   }
-  if ((active === owner && (active.connectionId ?? 'local') === connectionId) ||
-      matches(active.discovery.selection, active.connectionId)) {
+  const { selection } = active.discovery
+  const ownsDeletedSource = active === owner && (active.connectionId ?? 'local') === connectionId
+  if (matches(selection, active.connectionId) || (!selection?.route && ownsDeletedSource)) {
     forgetRoute({ owner: active })
   }
 }

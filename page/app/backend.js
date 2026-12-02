@@ -55,9 +55,9 @@ async function callDiscoveredBackend(owner, discovery, current, method, params, 
   const previous = discovery.selection
   try {
     const answer = await requestBackend(method, params, timeoutMs)
-    if (current() && discovery.selection === previous) {
-      discovery.selection = { route: null, profile: null }
-      if (method === RPC_STATUS && answer.data?.ok) discovery.scan = null
+    if (current()) {
+      if (discovery.selection === previous) discovery.selection = null
+      if (method === RPC_STATUS && answer.data?.ok && !discovery.selection?.route) discovery.scan = null
     }
     return answer
   } catch (error) {
@@ -77,9 +77,11 @@ async function callDiscoveredBackend(owner, discovery, current, method, params, 
       const scan = discovery.scan
       const found = await scan
       if (!current()) throw error
-      // A replacement refetch can still use a probe that the superseded caller could not claim.
-      if (discovery.scan === scan) discovery.scan = null
-      if (found && discovery.selection === previous) discovery.selection = found
+      // Only a current caller can claim the shared probe, until another answer retires it.
+      if (found && discovery.scan === scan && discovery.selection === previous) {
+        discovery.scan = null
+        discovery.selection = found
+      }
     }
 
     const fallback = discovery.selection
@@ -118,6 +120,7 @@ async function fetchStatus(owner, discovery, current, sessionId) {
 
     if (studio) {
       if (discovery.selection?.profile !== STUDIO_PROFILE) {
+        discovery.scan = null
         discovery.selection = { route: studio.route, profile: STUDIO_PROFILE }
       }
       if (discovery.selection.route === studio.route) {

@@ -327,7 +327,20 @@ await runScenario(async ({ act, dom, scenario, settingsPages, page: studioEntry,
   await click('Close', dialog())
 
   const remoteStudio = { ...STUDIO, connectionId: 'vps' }
+  scenario.routes = [HOME, remoteStudio]
+  const fallbackPage = await mount(studioEntry)
+  assert.equal((await scenario.fns.status()).doctorTarget.route, remoteStudio)
+  const fallbackGames = scenario.fns.games
+  await fallbackPage.close()
   scenario.routes = [STUDIO, HOME, remoteStudio]
+  await open(); await confirm()
+  const gamesOnFallback = await fallbackGames()
+  check('resetting the active gateway keeps a studio route selected on another gateway', () => {
+    assert.match(said(), /hermretro is reset/)
+    assert.equal(gamesOnFallback.target, 'hermretro')
+  })
+  await click('Close', dialog())
+
   await open()
   await act(async () => { scenario.connectionId = 'vps' })
   const remotePage = await mount(studioEntry)

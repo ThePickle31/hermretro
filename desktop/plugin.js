@@ -5,8 +5,8 @@
  * Embeds provider logos (page/shared/art/providers/): each belongs to its company, is used only to name its
  * provider and is not covered by the MIT licence; its source is beside it in page/shared/art/providers/index.js.
  * build: esbuild 0.28.2
- * sources: sha256 c54694c6dacbf47d2df10f7ffd987a9d3b80a984b0a1bebef9e99099b7dd6bf1
- * body: sha256 2ab188c3d70cadbd6871d2367b791e6c8a14a348a8e7ed34a9b249d4616906e0
+ * sources: sha256 16b1edc128f8d2f26e65272a7efdfa4cca43d42e6e19cfbc0eb06d81de47b64e
+ * body: sha256 c1d74b701e605e7fee58d700836b55ca2767661fc757b37fe782d5c9cc8ec1b0
  */
 import{atom,Button,Codicon,CopyButton,Dialog,DialogContent,DialogFooter,DialogHeader,DialogTitle,host,Input,ListRow,MessageTextContent,PALETTE_AREA,randomUuid,ROUTES_AREA,SandboxedFrame,ScrollArea,SegmentedControl,
 SIDEBAR_NAV_AREA,Tip,useQuery,useQueryClient,useTheme,useValue}from"@hermes/plugin-sdk";import{createContext,memo,useCallback,useContext,useEffect,useId,useLayoutEffect,useMemo,useRef,useState,useSyncExternalStore}from"react";
@@ -31,45 +31,45 @@ profile,key,stamp:Symbol(),discovery:newDiscovery(knownRoutes.get(key))};if(prev
 state.connectionId?.listen?.(routingVisit);const stopProfile=host.state.profile?.listen?.(routingVisit);ctx.onDispose?.(()=>{stopConnection?.();stopProfile?.();const previous=visit;visit=void 0;cancelStatus=
 void 0;knownRoutes.clear();if(previous)cancel(previous)})}var currentRouting=()=>routingVisit().discovery;function forgetRoute({owner=routingVisit(),rescan=false}={}){if(owner!==routingVisit())return null;
 const{ambientStudio,scannedAt}=owner.discovery;owner.discovery=newDiscovery(null,rescan?0:scannedAt,ambientStudio);cancelStatus?.(owner);return owner.discovery}function forgetDeletedStudio(owner,route){
-const active=routingVisit();const connectionId=route?.connectionId??owner.connectionId??"local";const profile=routeProfile(route)??STUDIO_PROFILE;const matches=(selection,ambientConnectionId)=>selection?.
-route&&selection.profile===profile&&(selection.route.connectionId??ambientConnectionId??"local")===connectionId;for(const[key,selection]of knownRoutes){if(matches(selection))knownRoutes.delete(key)}if(active===
-owner&&(active.connectionId??"local")===connectionId||matches(active.discovery.selection,active.connectionId)){forgetRoute({owner:active})}}var StudioProfileMissing=class extends Error{constructor(){super(
-"The hermretro profile is not set up. Repair it from the Build page or Setup.");this.code="STUDIO_PROFILE_MISSING"}};function studioTarget(){const{selection,ambientStudio}=currentRouting();if(selection?.
-profile===STUDIO_PROFILE)return selection;return ambientStudio||activeProfile()===STUDIO_PROFILE?{route:null,profile:null}:null}var ROUTE_SCAN_EVERY_MS=3e4;function routeProfile(route){return typeof route===
-"string"?route:route?.targetProfile??route?.profile??null}async function profileRoutes(owner,current2){if(typeof host.profileRoutes!=="function"||typeof host.requestProfile!=="function")return[];const routes=await host.
-profileRoutes().catch(()=>[])??[];if(!current2())return[];const rank=route=>Number(routeProfile(route)===STUDIO_PROFILE)*2+Number(Boolean(owner.connectionId)&&route?.connectionId===owner.connectionId);
-return[...routes].sort((a,b)=>rank(b)-rank(a))}async function findRoute(owner,current2){const routes=await profileRoutes(owner,current2);for(const route of routes){if(!current2())break;if((route?.profile??
-routeProfile(route))===owner.profile&&(!owner.connectionId||!route?.connectionId||route.connectionId===owner.connectionId)){continue}try{const data=await host.requestProfile(route,RPC_STATUS,{});if(data&&
-typeof data==="object"&&"ok"in data){return{route,profile:routeProfile(route)}}}catch{}}return null}async function readStudioRoute(owner,current2){const routes=await profileRoutes(owner,current2);const route=routes.
-find(candidate=>routeProfile(candidate)===STUDIO_PROFILE);if(!route||!current2())return null;try{const data=await host.requestProfile(route,RPC_STATUS,{});if(data?.ok&&data.profile?.is_studio)return{data,
-route}}catch{}return null}var PlayerRouteConfirmed=createContext(true);function describeRequestError(error){const message=String(error?.message??error??"");const notLoaded=error?.code===-32601||/-32601|unknown method|method not found/i.
+const active=routingVisit();const connectionId=route?.connectionId??owner.connectionId??"local";const profile=routeProfile(route)??STUDIO_PROFILE;const matches=(selection2,ambientConnectionId)=>selection2?.
+route&&selection2.profile===profile&&(selection2.route.connectionId??ambientConnectionId??"local")===connectionId;for(const[key,selection2]of knownRoutes){if(matches(selection2))knownRoutes.delete(key)}
+const{selection}=active.discovery;const ownsDeletedSource=active===owner&&(active.connectionId??"local")===connectionId;if(matches(selection,active.connectionId)||!selection?.route&&ownsDeletedSource){
+forgetRoute({owner:active})}}var StudioProfileMissing=class extends Error{constructor(){super("The hermretro profile is not set up. Repair it from the Build page or Setup.");this.code="STUDIO_PROFILE_\
+MISSING"}};function studioTarget(){const{selection,ambientStudio}=currentRouting();if(selection?.profile===STUDIO_PROFILE)return selection;return ambientStudio||activeProfile()===STUDIO_PROFILE?{route:null,
+profile:null}:null}var ROUTE_SCAN_EVERY_MS=3e4;function routeProfile(route){return typeof route==="string"?route:route?.targetProfile??route?.profile??null}async function profileRoutes(owner,current2){
+if(typeof host.profileRoutes!=="function"||typeof host.requestProfile!=="function")return[];const routes=await host.profileRoutes().catch(()=>[])??[];if(!current2())return[];const rank=route=>Number(routeProfile(
+route)===STUDIO_PROFILE)*2+Number(Boolean(owner.connectionId)&&route?.connectionId===owner.connectionId);return[...routes].sort((a,b)=>rank(b)-rank(a))}async function findRoute(owner,current2){const routes=await profileRoutes(
+owner,current2);for(const route of routes){if(!current2())break;if((route?.profile??routeProfile(route))===owner.profile&&(!owner.connectionId||!route?.connectionId||route.connectionId===owner.connectionId)){
+continue}try{const data=await host.requestProfile(route,RPC_STATUS,{});if(data&&typeof data==="object"&&"ok"in data){return{route,profile:routeProfile(route)}}}catch{}}return null}async function readStudioRoute(owner,current2){
+const routes=await profileRoutes(owner,current2);const route=routes.find(candidate=>routeProfile(candidate)===STUDIO_PROFILE);if(!route||!current2())return null;try{const data=await host.requestProfile(
+route,RPC_STATUS,{});if(data?.ok&&data.profile?.is_studio)return{data,route}}catch{}return null}var PlayerRouteConfirmed=createContext(true);function describeRequestError(error){const message=String(error?.message??error??"");const notLoaded=error?.code===-32601||/-32601|unknown method|method not found/i.
 test(message);return{message,notLoaded}}var noIdentityState=atom(null);function backendTarget(route,profile){return route?{route,profile,connectionId:route.connectionId??null}:{route:null,profile:activeProfile(),
 connectionId:ambientConnection()}}async function requestBackend(method,params,timeoutMs,route=null,profile=null){const target=backendTarget(route,profile);const data=route?await host.requestProfile(route,
 method,params,timeoutMs):await host.request(method,params,timeoutMs);return{data,profile,target}}function callBackend(method,params={},timeoutMs){const owner=routingVisit();const discovery=owner.discovery;
 return callDiscoveredBackend(owner,discovery,()=>currentRouting()===discovery,method,params,timeoutMs)}async function callDiscoveredBackend(owner,discovery,current2,method,params,timeoutMs){const studio=discovery.
 selection;if(studio?.profile===STUDIO_PROFILE){try{return await requestBackend(method,params,timeoutMs,studio.route,studio.profile)}catch(error){if(!describeRequestError(error).notLoaded||!current2()||
-discovery.selection!==studio)throw error;discovery.selection=null}}const previous=discovery.selection;try{const answer=await requestBackend(method,params,timeoutMs);if(current2()&&discovery.selection===
-previous){discovery.selection={route:null,profile:null};if(method===RPC_STATUS&&answer.data?.ok)discovery.scan=null}return answer}catch(error){if(!describeRequestError(error).notLoaded||!current2())throw error;
-if(!discovery.selection?.route){if(!discovery.scan&&Date.now()-discovery.scannedAt>=ROUTE_SCAN_EVERY_MS){discovery.scannedAt=Date.now();const probe=findRoute(owner,()=>currentRouting()===discovery).then(
-found2=>{if(!found2&&discovery.scan===probe)discovery.scan=null;return found2});discovery.scan=probe}const scan=discovery.scan;const found=await scan;if(!current2())throw error;if(discovery.scan===scan)
-discovery.scan=null;if(found&&discovery.selection===previous)discovery.selection=found}const fallback=discovery.selection;if(!fallback?.route)throw error;try{return await requestBackend(method,params,
+discovery.selection!==studio)throw error;discovery.selection=null}}const previous=discovery.selection;try{const answer=await requestBackend(method,params,timeoutMs);if(current2()){if(discovery.selection===
+previous)discovery.selection=null;if(method===RPC_STATUS&&answer.data?.ok&&!discovery.selection?.route)discovery.scan=null}return answer}catch(error){if(!describeRequestError(error).notLoaded||!current2())
+throw error;if(!discovery.selection?.route){if(!discovery.scan&&Date.now()-discovery.scannedAt>=ROUTE_SCAN_EVERY_MS){discovery.scannedAt=Date.now();const probe=findRoute(owner,()=>currentRouting()===discovery).
+then(found2=>{if(!found2&&discovery.scan===probe)discovery.scan=null;return found2});discovery.scan=probe}const scan=discovery.scan;const found=await scan;if(!current2())throw error;if(found&&discovery.
+scan===scan&&discovery.selection===previous){discovery.scan=null;discovery.selection=found}}const fallback=discovery.selection;if(!fallback?.route)throw error;try{return await requestBackend(method,params,
 timeoutMs,fallback.route,fallback.profile)}catch(inner){if(describeRequestError(inner).notLoaded&&current2()&&discovery.selection===fallback){discovery.selection=null}throw inner}}}async function fetchStatus(owner,discovery,current2,sessionId){
 const{data,profile,target}=await callDiscoveredBackend(owner,discovery,current2,RPC_STATUS,sessionId?{chat:sessionId}:{});if(!current2())return null;if(data?.ok&&data.profile&&!data.profile.is_studio&&
 data.profile.studio?.installed&&discovery.selection?.profile!==STUDIO_PROFILE){discovery.adoption??=readStudioRoute(owner,()=>currentRouting()===discovery).finally(()=>{discovery.adoption=null});const studio=await discovery.
-adoption;if(!current2())return null;if(studio){if(discovery.selection?.profile!==STUDIO_PROFILE){discovery.selection={route:studio.route,profile:STUDIO_PROFILE}}if(discovery.selection.route===studio.route){
-return{...studio.data,via_profile:STUDIO_PROFILE,doctorTarget:backendTarget(studio.route,STUDIO_PROFILE)}}}}const status=profile?{...data,via_profile:profile}:data;return status?.ok?{...status,doctorTarget:target}:
-status}var STATUS_QUERY=[ID,"status"];var DOCTOR_QUERY=[ID,"doctor"];var statusClient;function startBackend(ctx){watchRouting(ctx,owner=>{void statusClient?.cancelQueries({queryKey:STATUS_QUERY,predicate:({
-queryKey})=>queryKey[3]===owner.profile&&queryKey[4]===owner.connectionId})});ctx.onDispose?.(()=>{statusClient=void 0})}function cancelQuery({client,queryKey,signal}){if(!signal.aborted)void client.cancelQueries(
-{queryKey,exact:true})}async function fetchStatusForQuery(query,sessionId,profile,connectionId){const owner=routingVisit();if(owner.profile!==profile||owner.connectionId!==connectionId){cancelQuery(query);
-return null}const discovery=owner.discovery;const cached=query.client.getQueryCache?.().find?.({queryKey:query.queryKey,exact:true});const request=cached?.promise;const current2=()=>currentRouting()===
-discovery&&(!request||cached.promise===request&&cached.state.fetchStatus==="fetching");const status=await fetchStatus(owner,discovery,current2,sessionId);if(!current2())return null;return status?.ok?{
-...status,routeVisit:owner.stamp}:status}async function fetchWhileCurrent(query,current2,fetch2){if(!current2()){cancelQuery(query);return null}try{return await fetch2()}finally{if(!current2())cancelQuery(
-query)}}async function fetchDoctor(target,query){if(target?.route){return host.requestProfile(target.route,RPC_DOCTOR,{},6e4)}if(!target){throw new Error("The toolchain profile is unavailable.")}return fetchWhileCurrent(
-query,()=>target.profile===activeProfile()&&target.connectionId===ambientConnection(),()=>host.request(RPC_DOCTOR,{},6e4))}function doctorQueryOptions(data,profile=activeProfile()){const target=data?.
-doctorTarget;return{queryKey:[...DOCTOR_QUERY,target?.profile??data?.via_profile??data?.profile?.name??profile,target?.connectionId??null,data?.deps?.toolchain_root,data?.deps?.engine_root,data?.engine?.
-version],queryFn:query=>fetchDoctor(target,query),staleTime:query=>query.state.status==="success"&&query.state.data?.ok&&query.state.data.missing_required?.length===0?6e4:0,retry:false}}function useBackend({
-fast,pollDoctor}){const client=useQueryClient();useEffect(()=>{statusClient=client},[client]);const gateway=useValue(host.state.gateway);useValue(host.state.connectionId??noIdentityState);useValue(host.
-state.profile??noIdentityState);const owner=routingVisit();const{connectionId,profile}=owner;const sessionId=useValue(host.state.focusedSessionId);const connected=gateway==="open";const isCurrentGateway=()=>owner===
+adoption;if(!current2())return null;if(studio){if(discovery.selection?.profile!==STUDIO_PROFILE){discovery.scan=null;discovery.selection={route:studio.route,profile:STUDIO_PROFILE}}if(discovery.selection.
+route===studio.route){return{...studio.data,via_profile:STUDIO_PROFILE,doctorTarget:backendTarget(studio.route,STUDIO_PROFILE)}}}}const status=profile?{...data,via_profile:profile}:data;return status?.
+ok?{...status,doctorTarget:target}:status}var STATUS_QUERY=[ID,"status"];var DOCTOR_QUERY=[ID,"doctor"];var statusClient;function startBackend(ctx){watchRouting(ctx,owner=>{void statusClient?.cancelQueries(
+{queryKey:STATUS_QUERY,predicate:({queryKey})=>queryKey[3]===owner.profile&&queryKey[4]===owner.connectionId})});ctx.onDispose?.(()=>{statusClient=void 0})}function cancelQuery({client,queryKey,signal}){
+if(!signal.aborted)void client.cancelQueries({queryKey,exact:true})}async function fetchStatusForQuery(query,sessionId,profile,connectionId){const owner=routingVisit();if(owner.profile!==profile||owner.
+connectionId!==connectionId){cancelQuery(query);return null}const discovery=owner.discovery;const cached=query.client.getQueryCache?.().find?.({queryKey:query.queryKey,exact:true});const request=cached?.
+promise;const current2=()=>currentRouting()===discovery&&(!request||cached.promise===request&&cached.state.fetchStatus==="fetching");const status=await fetchStatus(owner,discovery,current2,sessionId);
+if(!current2())return null;return status?.ok?{...status,routeVisit:owner.stamp}:status}async function fetchWhileCurrent(query,current2,fetch2){if(!current2()){cancelQuery(query);return null}try{return await fetch2()}finally{
+if(!current2())cancelQuery(query)}}async function fetchDoctor(target,query){if(target?.route){return host.requestProfile(target.route,RPC_DOCTOR,{},6e4)}if(!target){throw new Error("The toolchain prof\
+ile is unavailable.")}return fetchWhileCurrent(query,()=>target.profile===activeProfile()&&target.connectionId===ambientConnection(),()=>host.request(RPC_DOCTOR,{},6e4))}function doctorQueryOptions(data,profile=activeProfile()){
+const target=data?.doctorTarget;return{queryKey:[...DOCTOR_QUERY,target?.profile??data?.via_profile??data?.profile?.name??profile,target?.connectionId??null,data?.deps?.toolchain_root,data?.deps?.engine_root,
+data?.engine?.version],queryFn:query=>fetchDoctor(target,query),staleTime:query=>query.state.status==="success"&&query.state.data?.ok&&query.state.data.missing_required?.length===0?6e4:0,retry:false}}
+function useBackend({fast,pollDoctor}){const client=useQueryClient();useEffect(()=>{statusClient=client},[client]);const gateway=useValue(host.state.gateway);useValue(host.state.connectionId??noIdentityState);
+useValue(host.state.profile??noIdentityState);const owner=routingVisit();const{connectionId,profile}=owner;const sessionId=useValue(host.state.focusedSessionId);const connected=gateway==="open";const isCurrentGateway=()=>owner===
 routingVisit();const status=useQuery({queryKey:[...STATUS_QUERY,sessionId??null,profile,connectionId],queryFn:query=>fetchStatusForQuery(query,sessionId,profile,connectionId),enabled:connected,refetchInterval:fast?
 4e3:3e4,staleTime:2e3,retry:false});const statusOk=Boolean(status.data?.ok);const target=status.data?.doctorTarget;const routeConfirmed=!target||status.data.routeVisit===owner.stamp||Boolean(owner.discovery.
 selection?.route);const targetReady=Boolean(target&&(target.route||target.connectionId===connectionId&&target.profile===profile));const doctor=useQuery({...doctorQueryOptions(status.data,profile),enabled:connected&&

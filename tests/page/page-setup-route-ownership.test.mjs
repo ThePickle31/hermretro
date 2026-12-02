@@ -130,8 +130,14 @@ await runScenario(async ({ act, scenario, render, check, answered, click, comple
     scenario.byMethod[statusRpc] = () => replacementAmbient.promise
     const replacement = fallbackObserver.refetch()
     await act(async () => fallbackProbe.resolve(complete))
-    if (recovered) replacementAmbient.resolve(ambient(false))
-    else replacementAmbient.reject(missing())
+    if (recovered) {
+      const releases = { ok: true, releases: [] }
+      scenario.byMethod['plugin.hermretro.releases'] = releases
+      assert.deepEqual(await scenario.fns.releases(), releases)
+      replacementAmbient.resolve(ambient(false))
+    } else {
+      replacementAmbient.reject(missing())
+    }
     const selectedByReplacement = await replacement
     await superseded
 
@@ -144,7 +150,7 @@ await runScenario(async ({ act, scenario, render, check, answered, click, comple
       Date.now = () => now() + 31_000
       try {
         const rescanned = await fallbackObserver.refetch()
-        check('healthy ambient status discards the unused probe so a later failure scans the current routes', () => {
+        check('healthy ambient status retires the unused probe even after releases also answers', () => {
           assert.deepEqual(tried, [remoteStudio, ordinary, ordinary])
           assert.equal(rescanned.data?.doctorTarget.route, ordinary)
         })
