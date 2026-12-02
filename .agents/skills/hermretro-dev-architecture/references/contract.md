@@ -11,10 +11,10 @@
   `SHIPPED_SOULS` but the last; an edited one or a link is kept). A change to `profile/SOUL.md` adds its hash at the
   end of `SHIPPED_SOULS` (a test fails until it does; the update check fails when the hash of the SOUL it updates
   from, the newest release's or the tested dev base's, was dropped). Fresh creation installs the studio SOUL
-  before publishing the profile and sets no `agent.max_turns` (Hermes then has no turn limit). Repair keeps the
-  user's turn limit and any custom or missing SOUL; the 1000 earlier releases seeded (`OLDER_TURN_LIMITS`) is removed
-  once, by repair or by registering in the `hermretro` profile (`studio_settings.refresh_turn_limit`), and the marker's
-  `turn_limit` records it, so the same limit set afterwards stays. The compaction cap `compression.threshold_tokens` (Hermes compacts at
+  before publishing the profile and sets no `agent.max_turns` (Hermes then has no turn limit). Repair keeps any turn
+  limit and any custom or missing SOUL. Registering in the `hermretro` profile removes an `agent.max_turns` of exactly
+  1000, which earlier releases seeded (`studio_settings.refresh_turn_limit`, `OLDER_TURN_LIMITS`); any other limit is
+  the user's. The compaction cap `compression.threshold_tokens` (Hermes compacts at
   the lower of it and its ratio) is set to 300,000 (`COMPACT_AT_TOKENS`) where the profile's raw config has no such
   key or a value an earlier release set (`OLDER_COMPACT_AT`): by creation and repair, and by registering in the
   `hermretro` profile (`studio_settings.refresh_compaction_cap`), so a Studio-only or `hermes plugins update` gets it

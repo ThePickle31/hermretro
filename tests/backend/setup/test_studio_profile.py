@@ -185,26 +185,6 @@ class StudioProfile(StudioFixture):
         self.assertEqual((self.target / "SOUL.md").read_text(), "edited by the user")
         self.assertEqual(self.read_config(self.target)["agent"]["max_turns"], 47)
 
-    def test_a_repair_removes_the_turn_limit_an_earlier_release_seeded_once(self):
-        self.created()
-        self.finish()
-        marker = self.target / sp.MARKER
-        seeded = {name: value for name, value in json.loads(marker.read_text()).items() if name != "turn_limit"}
-        marker.write_text(json.dumps(seeded))  # as an earlier release left it
-        (self.target / "config.yaml").write_text('{"agent": {"max_turns": 1000, "other": 1}}')
-        self.finish()
-        self.assertEqual(self.read_config(self.target)["agent"].get("other"), 1)
-        self.assertNotIn("max_turns", self.read_config(self.target)["agent"])
-        self.assertEqual(json.loads(marker.read_text())["turn_limit"], "unlimited")
-        # The same limit set afterwards is the user's.
-        config = self.read_config(self.target)
-        config["agent"]["max_turns"] = 1000
-        (self.target / "config.yaml").write_text(json.dumps(config))
-        self.commands.clear()
-        self.finish()
-        self.assertFalse(any("agent.max_turns" in args for _target, args in self.commands))
-        self.assertEqual(self.read_config(self.target)["agent"]["max_turns"], 1000)
-
     def test_a_repair_keeps_the_toolsets_and_the_starting_folder_the_user_chose(self):
         self.created()
         self.finish()

@@ -29,12 +29,10 @@ OLDER_DISABLED_TOOLSETS = frozenset({frozenset({"tts", "connections", "computer_
 # registers in it (refresh_compaction_cap). Any other value, null included (the ratio alone decides), is the user's.
 COMPACT_AT_TOKENS = 300_000
 OLDER_COMPACT_AT = frozenset({200_000})
-# The profile has no agent.max_turns of the plugin's: Hermes then sets no limit, and a whole game is built in one turn.
-# Earlier releases seeded one (OLDER_TURN_LIMITS). A profile that still has exactly that loses it once, when the plugin
-# registers in it (refresh_turn_limit) or it is repaired: the marker then records NO_TURN_LIMIT, and any limit set
-# afterwards, that one included, is the user's.
+# The plugin sets no agent.max_turns: Hermes then has no turn limit, and a whole game is built in one turn. Earlier
+# releases seeded one (OLDER_TURN_LIMITS) when they made the profile; a profile that has exactly that loses it whenever
+# the plugin registers in it (refresh_turn_limit). Any other limit is the user's.
 OLDER_TURN_LIMITS = frozenset({1000})
-NO_TURN_LIMIT = "unlimited"
 
 
 def read_marker(profile_home: Path) -> dict | None:
@@ -123,27 +121,19 @@ def refresh_disabled_toolsets(profile_home: Path) -> bool:
     return True
 
 
-def turn_limit_is_the_plugins(config: dict, marker: dict | None) -> bool:
-    """Whether a profile's ``agent.max_turns`` is the limit an earlier release seeded and no release has cleared yet
-    (the marker has no ``turn_limit``). Any other limit, or none, is the user's."""
+def turn_limit_due(config: dict) -> bool:
+    """Whether a profile's raw config has the turn limit an earlier release seeded, where Hermes's writer removes it:
+    under ``agent``, with no literal ``agent.max_turns`` key beside it (the writer would take that one instead)."""
     agent = config.get("agent")
     limit = agent.get("max_turns") if isinstance(agent, dict) else None
     seeded = isinstance(limit, int) and not isinstance(limit, bool) and limit in OLDER_TURN_LIMITS
-    return seeded and (marker is None or "turn_limit" not in marker)
+    return seeded and "agent.max_turns" not in config
 
 
 def refresh_turn_limit(profile_home: Path) -> bool:
-    """Remove the turn limit an earlier release seeded, as ``refresh_disabled_toolsets`` replaces the list, at most
-    once: the marker then records ``NO_TURN_LIMIT``. Answers whether the limit was removed."""
-    marker = read_marker(profile_home)
-    if marker is None or "turn_limit" in marker:
-        return False
-    removed = _update_config(
-        profile_home, "agent.max_turns", None, lambda config: turn_limit_is_the_plugins(config, marker)
-    )
-    if removed or not turn_limit_is_the_plugins(hermes_api.read_profile_config(profile_home), marker):
-        paths.write_json_atomic(profile_home / MARKER, {**marker, "turn_limit": NO_TURN_LIMIT}, indent=None)
-    return removed
+    """Remove the turn limit an earlier release seeded from the studio profile's config, as ``refresh_compaction_cap``
+    replaces the cap. Answers whether it was removed."""
+    return _update_config(profile_home, "agent.max_turns", None, turn_limit_due)
 
 
 def cwd_is_the_plugins(config: dict, marker: dict | None, workspace: Path) -> bool:

@@ -69,7 +69,7 @@ class StudioFixture(unittest.TestCase):
     def read_config(target):
         return json.loads((target / "config.yaml").read_text())
 
-    # The settings a repair decides from the profile's config: `config set` and `unset` are played on the file for these.
+    # The settings a repair decides from the profile's config: `config set` is played on the file for these.
     KEPT_SETTINGS = {
         "agent.max_turns": int,
         "compression.threshold_tokens": int,
@@ -83,11 +83,6 @@ class StudioFixture(unittest.TestCase):
             section, key = args[2].split(".")
             config = self.read_config(target)
             config.setdefault(section, {})[key] = self.KEPT_SETTINGS[args[2]](args[3])
-            (target / "config.yaml").write_text(json.dumps(config))
-        if args[:2] == ("config", "unset") and args[2] in self.KEPT_SETTINGS:
-            section, key = args[2].split(".")
-            config = self.read_config(target)
-            config.get(section, {}).pop(key, None)
             (target / "config.yaml").write_text(json.dumps(config))
 
     def finish(self, *, create=False, run=None):
