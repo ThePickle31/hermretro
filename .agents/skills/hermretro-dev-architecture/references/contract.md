@@ -406,7 +406,8 @@ It marks confirmed `NO_GAME` with `summary: true`. The full shapes above remain 
 
 Handled in `backend/library/install_rpcs.py` (`backend/library/README.md`, "Installing a game from a link" and
 "Updating, going back and the update check"). Params are checked first: `BAD_PARAMS`, `BAD_MODE`, `BAD_CHOICE`,
-`BAD_COMMIT`; an unknown or missing game is `NO_GAME`. A choice (`take_theirs`, `keep_both`) is sent with the `expect`
+`BAD_COMMIT`; an unknown or missing game is `NO_GAME`. A new Go back request can also return `GAME_BUSY` during
+replacement or `CHANGED` when the game at the registered path has changed. A choice (`take_theirs`, `keep_both`) is sent with the `expect`
 its `needsChoice` gave. An install's `conflict` is `{ choice: "rename", holder, title? }` or `{ choice: "overwrite",
 holder, revision }` (`holder`: the library id of the game the user has; `title`: Rename's, 1 to 60 characters, and one
 another library game has is `TITLE_TAKEN`, none the suggested one; `revision`: its `game_delete` plan's, so a game that
@@ -433,7 +434,7 @@ something, `warning`. Each failure is `{ ok: false, code, error }`, and the page
 - **Codes a job ends with**: `SOURCE_MOVED` (the branch moved since it was read), `NOT_INSTALLABLE` (`problems`),
   `NO_SOURCE`, `MODE_DIFFERS`, `ALREADY_HAVE`, `ANOTHER_GAME`, `CHANGED` (the game changed since the change was read or
   asked; nothing changed), `GAME_BUSY` (another change has it, a conversation has it open, or a reset runs),
-  `RESTARTING`, `NO_PREVIOUS`, `MOVED` (Reinstall of a branch that moved: update it instead), `SWAP_FAILED` (nothing
+  `NO_GAME` (the game was removed before Go back started), `RESTARTING`, `NO_PREVIOUS`, `MOVED` (Reinstall of a branch that moved: update it instead), `SWAP_FAILED` (nothing
   was changed; Keep both too when the edited copy's build history or image versions could not move with it), `RECOVERY_NEEDED` (`kept`: the folder that holds what the user may need, named in `error`),
   `IO_ERROR`, `INTERNAL`.
 - **`game_updates`**: one batch at a time (`checking: true` while one runs), each game at most every 15 minutes,

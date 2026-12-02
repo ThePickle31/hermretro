@@ -121,13 +121,14 @@ class GoBackConcurrency(Base):
         self.assertEqual(jobs.status(set(answers)), [])
 
     def test_job_start_is_busy_during_the_missing_registry_entry(self):
-        records = []
         with self.paused_job(self.params) as finish:
-            self.keep_both(when_renamed=lambda: records.append(finish()))
 
-        [record] = records
-        self.assertEqual((record["state"], record["error"]["code"]), ("failed", "GAME_BUSY"))
-        self.assertEqual(self.go_back(self.params)["job"]["error"]["code"], "GAME_BUSY")
+            def retry():
+                record = finish()
+                self.assertEqual((record["state"], record["error"]["code"]), ("failed", "GAME_BUSY"))
+                self.assertEqual(self.go_back(self.params)["job"], record)
+
+            self.keep_both(when_renamed=retry)
 
     def test_a_game_removed_after_admission_is_missing_at_job_start(self):
         with self.paused_job(self.params) as finish:
@@ -149,6 +150,15 @@ class GoBackConcurrency(Base):
 
         self.assertEqual(release.installed(self.root)["commit"], second)
         self.assertEqual(install_previous.previous(self.root)["commit"], first)
+
+    def test_admission_checks_the_registered_path_before_reading_identity(self):
+        with (
+            mock.patch("backend.library.install_update.project.game_id", return_value="different-game"),
+            mock.patch.object(layout, "game_identity") as read_identity,
+        ):
+            answer = self.go_back(self.params)
+        self.assertEqual(answer.get("code"), "CHANGED", answer)
+        read_identity.assert_not_called()
 
     def test_admission_refuses_a_stale_registry_identity(self):
         with self.registry._locked():

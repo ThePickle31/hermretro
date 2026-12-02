@@ -62,9 +62,11 @@ def go_back_target(registry, library_id: str) -> GoBackTarget:
     """Read the registered game under its shared library path lock."""
     entry = registry.get(library_id)
     root = steps.registered_root(entry)
+    if project.game_id(root) != library_id:
+        raise _changed()
     identity = layout.game_identity(root, bounded=True)
     recorded = (entry or {}).get("identity")
-    if project.game_id(root) != library_id or (isinstance(recorded, str) and recorded != identity):
+    if isinstance(recorded, str) and recorded != identity:
         raise _changed()
     return GoBackTarget(library_id, root, identity)
 
