@@ -70,14 +70,16 @@ def check_catalog(suite):
     source = module.toolchain_gb_studio()
     title = "The event catalog matches the toolchain's GB Studio event definitions"
     if not (source / "src" / "lib" / "events").is_dir():
-        # Setup builds the compiler in GB Studio's checkout, so a toolchain without the source is a broken one.
-        toolchain = module.paths.setup_root()
+        # Setup builds the compiler in GB Studio's checkout, so a toolchain without the source is a broken one. The
+        # fix leaves it where it is (it may be the one the page installed) and names a new folder for a whole one.
         suite.check(
             "C1",
             title,
             False,
             problem=f"no GB Studio source at {source}",
-            fix=f"FIX: install the toolchain again: move {toolchain} away, then python tools/ci/prepare_toolchain.py",
+            fix="FIX: prepare a whole toolchain in a new folder and run on it, with GB_STUDIO_SETUP_ROOT unset: "
+            "HERMRETRO_DEPS_ROOT=<new folder> python tools/ci/prepare_toolchain.py, then "
+            "HERMRETRO_DEPS_ROOT=<new folder> python tools/check.py acceptance",
         )
         return
     generated = module.generate(source)

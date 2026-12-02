@@ -334,25 +334,35 @@ def check_older_events(suite, client, scene_file: Path, start, cellar, third):
     first = call(client, "script_edit", {"action": "insert", "target": owner, "event": wait})["event"]
     spoken = call(client, "dialogue_update", {**owner, "text": "Hello"})
     spoken_id = (spoken.get("event") or {}).get("id")
-    call(client, "script_edit", {"action": "update", "target": owner, "eventId": spoken_id, "patch": wait})
-    call(client, "script_edit", {"action": "delete", "target": owner, "eventId": first["id"]})
+    updated = call(client, "script_edit", {"action": "update", "target": owner, "eventId": spoken_id, "patch": wait})
+    deleted = call(client, "script_edit", {"action": "delete", "target": owner, "eventId": first["id"]})
+    # The former dialogue is now the only event, where the first wait was: the next dialogue's own id would be its.
+    left = [(event.get("id"), event.get("command")) for event in script_events(client, owner)]
     again = call(client, "dialogue_update", {**owner, "text": "Hello again"})
     again_id = (again.get("event") or {}).get("id")
-    ids = event_ids(call(client, "script_inspect", {"target": owner}).get("events", []))
+    ids = event_ids(script_events(client, owner))
     suite.check(
         "S9",
         "An unchanged older id-less event stays accepted, and dialogue_update gives a new event an unused id",
         not unrelated["failed"]
         and not spoken["failed"]
+        and not updated["failed"]
+        and not deleted["failed"]
+        and left == [(spoken_id, "EVENT_WAIT")]
         and not again["failed"]
         and bool(spoken_id and again_id)
         and again_id != spoken_id
         and ids.count(spoken_id) == ids.count(again_id) == 1,
         unrelated=unrelated.get("error"),
         spoken=spoken.get("error") or spoken_id,
+        left=left,
         again=again.get("error") or again_id,
         ids=ids,
     )
+
+
+def script_events(client, owner: dict) -> list:
+    return call(client, "script_inspect", {"target": owner}).get("events", [])
 
 
 def event_ids(events: list) -> list:
