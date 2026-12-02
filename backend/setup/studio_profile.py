@@ -454,14 +454,18 @@ def _configure(
     # what Hermes accepts as terminal.cwd). Games themselves still go in the plugin's games folder.
     check()
     (target / WORKSPACE).mkdir(parents=True, exist_ok=True)
-    if not studio_settings.keeps_cwd(hermes_api.read_profile_config(target), finished, workspace):
+    set_cwd = studio_settings.cwd_is_the_plugins(hermes_api.read_profile_config(target), finished, workspace)
+    if set_cwd:
         configure("config", "set", "terminal.cwd", str(workspace))
 
     check()
     write_soul = refresh_soul(target)
     check()
-    # The list the plugin gave: this release's, or what the marker held while the user's own list was kept.
-    given = list(DISABLED_TOOLSETS) if set_toolsets else finished.get("disabled_toolsets")
+    # What the plugin gave: this release's, or what the marker held while the user's own was kept.
+    given = {
+        "disabled_toolsets": list(DISABLED_TOOLSETS) if set_toolsets else finished.get("disabled_toolsets"),
+        "workspace": str(workspace) if set_cwd else finished.get("workspace"),
+    }
     marker = target / MARKER
     marker.parent.mkdir(parents=True, exist_ok=True)
     marker.write_text(
@@ -471,7 +475,7 @@ def _configure(
                 "version": paths.PLUGIN_VERSION,
                 "from_profile": profile_name(home),
                 "at": int(time.time()),
-                **({} if given is None else {"disabled_toolsets": given}),
+                **{name: value for name, value in given.items() if value is not None},
             }
         ),
         encoding="utf-8",

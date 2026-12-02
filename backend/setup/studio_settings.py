@@ -117,15 +117,16 @@ def refresh_disabled_toolsets(profile_home: Path) -> bool:
     return True
 
 
-def keeps_cwd(config: dict, marker: dict | None, workspace: Path) -> bool:
-    """Whether a finished profile's ``terminal.cwd`` stays as it is: its ``workspace`` already, or a folder the user
-    chose since, there or not (a drive that is not plugged in). The profile's workspace at another path (the Hermes
-    home moved) and a value Hermes does not accept (none, or not absolute) get the workspace."""
+def cwd_is_the_plugins(config: dict, marker: dict | None, workspace: Path) -> bool:
+    """Whether a profile's ``terminal.cwd`` is still the plugin's to set to ``workspace``: the profile was never
+    finished (no marker), the value is one Hermes does not accept (none, or not absolute), or it is exactly the
+    workspace the plugin gave (the marker's ``workspace``: another path once the Hermes home moved) or this one. Any
+    other absolute folder is the user's, there or not (a drive that is not plugged in)."""
     terminal = config.get("terminal")
     cwd = terminal.get("cwd") if isinstance(terminal, dict) else None
     if marker is None or not isinstance(cwd, str) or not os.path.isabs(cwd):
-        return False
-    return Path(cwd) == workspace or Path(cwd).parts[-2:] != workspace.parts[-2:]
+        return True
+    return cwd in (str(workspace), marker.get("workspace"))
 
 
 def _update_config(profile_home: Path, key: str, value, due: Callable[[dict], bool]) -> bool:

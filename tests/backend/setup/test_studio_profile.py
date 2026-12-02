@@ -194,11 +194,15 @@ class StudioProfile(StudioFixture):
         self.finish()
         settings = [args[2] for _target, args in self.commands if args[:2] == ("config", "set")]
         self.assertIn("agent.disabled_toolsets", settings)
-        self.assertNotIn("terminal.cwd", settings, "the workspace is already where chats start")
+        self.assertIn("terminal.cwd", settings)
+        self.assertEqual(json.loads((self.target / sp.MARKER).read_text())["workspace"], workspace)
         # The user's own: kept, and the marker still says what the plugin gave, so no later release replaces it. The
         # folder is kept while it is not there too (a drive that is not plugged in).
-        own_folder = self.base / "drive" / "my games"
-        for own in (["tts"], []):
+        # A folder of the user's named like the profile's is theirs too.
+        for own, own_folder in (
+            (["tts"], self.base / "drive" / "my games"),
+            ([], self.base / "drive" / sp.STUDIO_PROFILE / "workspace"),
+        ):
             with self.subTest(own=own):
                 config = {"agent": {"disabled_toolsets": own}, "terminal": {"cwd": str(own_folder)}}
                 (self.target / "config.yaml").write_text(json.dumps(config))
@@ -209,8 +213,10 @@ class StudioProfile(StudioFixture):
                 self.assertNotIn("terminal.cwd", settings)
                 self.assertIn("approvals.mode", settings, "the approval prompt stays pinned")
                 self.assertEqual(self.read_config(self.target)["agent"]["disabled_toolsets"], own)
+                self.assertEqual(self.read_config(self.target)["terminal"]["cwd"], str(own_folder))
                 marker = json.loads((self.target / sp.MARKER).read_text())
                 self.assertEqual(marker["disabled_toolsets"], list(sp.DISABLED_TOOLSETS))
+                self.assertEqual(marker["workspace"], workspace)
         # A list an earlier release gave gets this release's, as registering in the profile would; this release's
         # list set by the user of such a profile is theirs, and the marker goes on saying so.
         older = ["tts", "connections", "computer_use", "cronjob"]
@@ -234,12 +240,21 @@ class StudioProfile(StudioFixture):
         self.created()
         self.finish()
         workspace = str((self.target / "workspace").resolve())
-        moved = self.base / "old home" / "profiles" / sp.STUDIO_PROFILE / "workspace"  # the Hermes home moved
-        for broken in ({}, {"terminal": {"cwd": str(moved)}}, {"terminal": {"cwd": "."}}):
+        moved = str(self.base / "old home" / "profiles" / sp.STUDIO_PROFILE / "workspace")  # the Hermes home moved
+        for broken in ({}, {"terminal": {"cwd": moved}}, {"terminal": {"cwd": "."}}):
             with self.subTest(broken=broken):
                 (self.target / "config.yaml").write_text(json.dumps(broken))
+                marker = json.loads((self.target / sp.MARKER).read_text())
+                (self.target / sp.MARKER).write_text(json.dumps({**marker, "workspace": moved}))
                 self.finish()
                 self.assertEqual(self.read_config(self.target)["terminal"]["cwd"], workspace)
+                self.assertEqual(json.loads((self.target / sp.MARKER).read_text())["workspace"], workspace)
+        # A marker from before the workspace was recorded: a folder that only looks like one is the user's.
+        (self.target / "config.yaml").write_text(json.dumps({"terminal": {"cwd": moved}}))
+        marker.pop("workspace")
+        (self.target / sp.MARKER).write_text(json.dumps(marker))
+        self.finish()
+        self.assertEqual(self.read_config(self.target)["terminal"]["cwd"], moved)
 
     def test_an_existing_studio_gets_the_compaction_cap_and_a_cap_of_its_own_is_kept(self):
         self.created()
