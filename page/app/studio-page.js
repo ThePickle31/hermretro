@@ -15,12 +15,14 @@ import {
   useState
 } from '#sdk'
 import { ART_DATA } from '#shared/art/index.js'
-import { callStudio, doctorQueryOptions, DOCTOR_QUERY, readGamesShelf, STATUS_QUERY, studioError, useBackend } from './backend.js'
+import {
+  callStudio, doctorQueryOptions, DOCTOR_QUERY, PlayerRouteConfirmed, readGamesShelf, STATUS_QUERY,
+  studioError, studioPlayerRequest, useBackend
+} from './backend.js'
 import { lendGo } from './chat-insert.js'
 import { useGameImage } from './game-image.js'
 import { DEMO_GAME, DEMO_ID, ID } from './ids.js'
-import { forgetRoute, routing } from './routing.js'
-import { RPC_PLAYER } from './rpc.js'
+import { currentRouting, forgetRoute } from './routing.js'
 import {
   computeSteps,
   createBuildPlayerVisit,
@@ -70,7 +72,7 @@ export function StudioPage({ ctx }) {
 
   return jsx(PlayerRequestsAllowed.Provider, {
     value: backendState.backend === 'ok',
-    children: jsx(StudioContents, { ctx, backendState, setPolling })
+    children: jsx(PlayerRouteConfirmed.Provider, { value: backendState.canOpenPlayer, children: jsx(StudioContents, { ctx, backendState, setPolling }) })
   })
 }
 
@@ -100,7 +102,7 @@ function StudioContents({ ctx, backendState, setPolling }) {
   }
   // Step the user chose to look at; null follows the first incomplete step.
   const [pinned, setPinned] = useState(null)
-  const { backend, doctor, gateway, gatewayKey, isCurrentGateway, status } = backendState
+  const { backend, canOpenPlayer, doctor, gateway, isCurrentGateway, routeConfirmed, status } = backendState
   const refreshing = status.isFetching || doctor.isFetching
 
   const running = backend === 'ok'
@@ -116,7 +118,7 @@ function StudioContents({ ctx, backendState, setPolling }) {
   // The app itself is on the hermretro profile: Build chats and prompts use its own connection.
   // Only an answer changes it: one failed poll must not swap a running Build chat for the repair panel.
   if (running) {
-    routing.ambientStudio = !viaProfile && Boolean(status.data.profile?.is_studio)
+    currentRouting().ambientStudio = !viaProfile && Boolean(status.data.profile?.is_studio)
   }
   // The pages and tabs the feature flags that are on show (app/flags.js). A page they hide is never on screen: the
   // remembered page opens the first one instead (and stays remembered for its flag), and go() to it does nothing.
@@ -293,13 +295,14 @@ function StudioContents({ ctx, backendState, setPolling }) {
   useEffect(() => lendGo((id, selection) => goRef.current(id, selection)), [])
 
   const refresh = async () => {
-    routing.scannedAt = 0 // look through the profiles again
-    forgetRoute() // and forget a profile that may have been removed or stopped
+    if (!isCurrentGateway()) return
+    const discovery = forgetRoute({ rescan: true })
+    const current = () => currentRouting() === discovery
     const backendQuery = query => [STATUS_QUERY[1], DOCTOR_QUERY[1]].includes(query.queryKey[1])
     await queryClient.invalidateQueries({ queryKey: [ID], predicate: backendQuery, refetchType: 'none' })
-    if (!isCurrentGateway()) return
+    if (!current()) return
     const refreshed = await status.refetch?.()
-    if (!isCurrentGateway()) return
+    if (!current()) return
     if (refreshed?.isSuccess && refreshed.data?.ok && refreshed.data.doctorTarget) {
       void queryClient.prefetchQuery(doctorQueryOptions(refreshed.data))
     }
@@ -316,8 +319,8 @@ function StudioContents({ ctx, backendState, setPolling }) {
   }
 
   // ── games and the player ──
-  const { liveOwner, pageLive, frameRef, buildFrame, playerTarget, gamesProfile, readRetained, retainingEmulator, retainingBuild, canUseBackend, canHandoff } =
-    usePlayerContinuity({ backend, gatewayKey, isCurrentGateway, viaProfile, status, page, buildPlayer })
+  const { liveOwner, pageLive, frameRef, buildFrame, playerTarget, gamesProfile, readRetained, retainingEmulator, retainingBuild, actionsReady, canUseBackend, canHandoff } =
+    usePlayerContinuity({ backend, canOpenPlayer, routeConfirmed, status, page, buildPlayer })
   const onEmulator = page === 'emulator'
   const [emu, setEmu] = useState(() => ({ id: pickedGame(ctx), reload: 0 }))
   const [emuOpened, setEmuOpened] = useState(false)
@@ -328,8 +331,8 @@ function StudioContents({ ctx, backendState, setPolling }) {
   const buildStatus = useQuery({
     queryKey: [ID, 'gameBuildStatus', gamesProfile, emu.id],
     queryFn: () => readGameBuildStatus(readRetained ?? callStudio, emu.id),
-    enabled: checkPicked,
-    refetchInterval: checkPicked && onEmulator && pageLive ? 5_000 : false,
+    enabled: checkPicked && !readRetained,
+    refetchInterval: checkPicked && !readRetained && onEmulator && pageLive ? 5_000 : false,
     refetchOnWindowFocus: onEmulator && pageLive,
     retry: false
   })
@@ -341,7 +344,7 @@ function StudioContents({ ctx, backendState, setPolling }) {
   const games = useQuery({
     queryKey: [ID, 'games', gamesProfile],
     queryFn: () => readGamesShelf(readRetained ?? callStudio),
-    enabled: running && Boolean(usingShelf),
+    enabled: running && !readRetained && Boolean(usingShelf),
     refetchInterval: usingShelf ? 30_000 : false,
     refetchOnWindowFocus: usingShelf,
     staleTime: 2_000,
@@ -401,8 +404,9 @@ function StudioContents({ ctx, backendState, setPolling }) {
     id: game?.id ?? null,
     reload: emu.reload,
     game: current,
-    queryFn: () => callStudio(RPC_PLAYER, { id: game.id }, 30_000),
+    queryFn: studioPlayerRequest(game?.id, canOpenPlayer),
     enabled: (running || retainingEmulator) && emuOpened && Boolean(game) && pageLive,
+    canRequest: routeConfirmed,
     target: playerTarget
   })
   const stageRef = useRef(null)
@@ -421,8 +425,8 @@ function StudioContents({ ctx, backendState, setPolling }) {
 
   const legacyArtwork = (legacyStatus || legacyAnswer) && shelfSettled && !unavailable ? picked : null
   const artwork = targetedImage && !legacyStatus ? (buildStatus.isError ? null : current) : legacyArtwork
-  const image = useGameImage(artwork, running && onEmulator && pageLive)
-  const thumbnailGame = running && onEmulator && pageLive && artwork?.id === game?.id && image && !image.thumb ? artwork?.id : null
+  const image = useGameImage(artwork, actionsReady && onEmulator && pageLive)
+  const thumbnailGame = actionsReady && onEmulator && pageLive && artwork?.id === game?.id && image && !image.thumb ? artwork?.id : null
   const playing = playerVisible && bridge.frame.ready && !bridge.frame.paused
   const onFrameLoad = useTitleScreen({ ctx, frameKey, frameRef, gameId: thumbnailGame, playing, snap: bridge.snap, canUseBackend })
 
@@ -502,7 +506,7 @@ function StudioContents({ ctx, backendState, setPolling }) {
   const statusPanel = running ? null : jsx(NotRunning, { backend, gateway, onRefresh: refresh, refreshing, status }, 'off')
   const body = showPage
     ? jsx(StudioPlayerTarget.Provider, {
-        value: { key: playerTarget, canUseBackend },
+        value: { key: playerTarget, actionsReady, canUseBackend },
         children: jsx(PageView, { page: currentPage, shell }, page)
       }, 'page')
     : statusPanel ?? jsx(Onboarding, {
@@ -583,7 +587,7 @@ function StudioContents({ ctx, backendState, setPolling }) {
                 : null,
               body,
               stage,
-              pad && (running || canHandoff) && currentPage.BelowPlayer ? jsx(currentPage.BelowPlayer, { shell }, 'side') : null,
+              pad && canHandoff && currentPage.BelowPlayer ? jsx(currentPage.BelowPlayer, { shell }, 'side') : null,
               retainingPage ? statusPanel : null,
               pad ? null : jsx(Footer, { ctx }, 'foot')
             ]

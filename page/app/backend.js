@@ -1,8 +1,13 @@
 // Calls to the hermretro backend through the gateway, and the status / doctor queries.
-import { atom, host, useQuery, useValue } from '#sdk'
+import { atom, createContext, host, useEffect, useQuery, useQueryClient, useValue } from '#sdk'
 import { ID, STUDIO_PROFILE } from './ids.js'
-import { activeProfile, adoptStudioRoute, findRoute, ROUTE_SCAN_EVERY_MS, routeProfile, routing, StudioProfileMissing, studioTarget } from './routing.js'
-import { RPC_DOCTOR, RPC_GAMES, RPC_STATUS } from './rpc.js'
+import {
+  activeProfile, ambientConnection, currentRouting, findRoute, readRouteStatus, readStudioRoute,
+  routeRevisions, ROUTE_SCAN_EVERY_MS, routeStillPresent, routingVisit, StudioProfileMissing, studioTarget, watchRouting
+} from './routing.js'
+import { RPC_DOCTOR, RPC_GAMES, RPC_PLAYER, RPC_STATUS } from './rpc.js'
+
+export const PlayerRouteConfirmed = createContext(() => true)
 
 /** A rejected `host.request` (backend not loaded, unknown method, gateway down). */
 export function describeRequestError(error) {
@@ -12,8 +17,7 @@ export function describeRequestError(error) {
   return { message, notLoaded }
 }
 
-const ambientConnection = () => host.activeConnectionId?.() ?? host.state.connectionId?.get() ?? null
-const noConnectionState = atom(null)
+const noIdentityState = atom(null)
 
 function backendTarget(route, profile) {
   return route
@@ -21,8 +25,11 @@ function backendTarget(route, profile) {
     : { route: null, profile: activeProfile(), connectionId: ambientConnection() }
 }
 
-async function requestBackend(method, params, timeoutMs, route = null, profile = null) {
+async function requestBackend(owner, method, params, timeoutMs, route = null, profile = null) {
   const target = backendTarget(route, profile)
+  if (method === RPC_STATUS) {
+    return { ...await readRouteStatus(owner, route, params, timeoutMs), profile, target }
+  }
   const data = route ? await host.requestProfile(route, method, params, timeoutMs) : await host.request(method, params, timeoutMs)
   return { data, profile, target }
 }
@@ -31,57 +38,81 @@ async function requestBackend(method, params, timeoutMs, route = null, profile =
  *  profile the app is on, else in any profile that has it. Resolves to `{ data, profile, target }`:
  *  the RPC answer, the routed profile or null, and the backend the request went to.
  *  callStudio and callStudioOnly (below) resolve to the answer itself. */
-export async function callBackend(method, params = {}, timeoutMs) {
-  if (routing.studio && routing.route) {
-    try {
-      return await requestBackend(method, params, timeoutMs, routing.route, routing.profile)
-    } catch (error) {
-      if (!describeRequestError(error).notLoaded) {
-        throw error
-      }
+export function callBackend(method, params = {}, timeoutMs) {
+  const owner = routingVisit()
+  const discovery = owner.discovery
+  return callDiscoveredBackend(owner, discovery, () => currentRouting() === discovery, method, params, timeoutMs)
+}
 
-      routing.route = null
-      routing.profile = null
-      routing.studio = false
+function keepFallbackProbe(discovery, pending) {
+  const probe = pending.then(found => {
+    if (!found && discovery.scan === probe) discovery.scan = null
+    return found
+  })
+  discovery.scan = probe
+}
+
+async function discoverFallback(owner, discovery, current, previous) {
+  while (!discovery.selection?.route && current()) {
+    if (!discovery.scan) {
+      if (Date.now() - discovery.scannedAt < ROUTE_SCAN_EVERY_MS) return
+      discovery.scannedAt = Date.now()
+      keepFallbackProbe(discovery, findRoute(owner, () => currentRouting() === discovery))
+    }
+    const scan = discovery.scan
+    const found = await scan
+    if (!current() || !found || !discovery.scan) return
+    if (discovery.scan !== scan) continue // Another waiter is already checking the next candidate.
+    // A superseded caller can leave a successful probe for a later refetch to claim.
+    if (!found.stillPresent()) {
+      keepFallbackProbe(discovery, found.resume())
+      continue
+    }
+    if (discovery.selection === previous) {
+      discovery.scan = null
+      discovery.selection = { route: found.route, profile: found.profile }
+    }
+    return
+  }
+}
+
+async function callDiscoveredBackend(owner, discovery, current, method, params, timeoutMs) {
+  const studio = discovery.selection
+  if (studio?.profile === STUDIO_PROFILE) {
+    try {
+      return await requestBackend(owner, method, params, timeoutMs, studio.route, studio.profile)
+    } catch (error) {
+      if (!describeRequestError(error).notLoaded || !current() || discovery.selection !== studio) throw error
+      discovery.selection = null
     }
   }
 
+  const previous = discovery.selection
   try {
-    const answer = await requestBackend(method, params, timeoutMs)
-
-    routing.route = null
-    routing.profile = null
-
+    const answer = await requestBackend(owner, method, params, timeoutMs)
+    if (current() && answer.stillPresent?.() !== false) {
+      if (discovery.selection === previous) discovery.selection = null
+      if (method === RPC_STATUS && answer.data?.ok && !discovery.selection?.route) discovery.scan = null
+    }
     return answer
   } catch (error) {
-    if (!describeRequestError(error).notLoaded) {
-      throw error
-    }
+    if (!describeRequestError(error).notLoaded || !current()) throw error
 
     // Asking every profile is not free: do it on open and on Refresh (Setup's Check everything again,
     // the not-running panel), then only now and again.
-    if (!routing.route && Date.now() - routing.scannedAt >= ROUTE_SCAN_EVERY_MS) {
-      routing.scannedAt = Date.now()
-
-      const found = await findRoute()
-
-      if (found) {
-        routing.route = found.route
-        routing.profile = routeProfile(found.route)
-        routing.studio = routing.profile === STUDIO_PROFILE
-      }
+    if (!discovery.selection?.route) {
+      await discoverFallback(owner, discovery, current, previous)
+      if (!current()) throw error
     }
 
-    if (!routing.route) {
-      throw error
-    }
+    const fallback = discovery.selection
+    if (!fallback?.route) throw error
 
     try {
-      return await requestBackend(method, params, timeoutMs, routing.route, routing.profile)
+      return await requestBackend(owner, method, params, timeoutMs, fallback.route, fallback.profile)
     } catch (inner) {
-      if (describeRequestError(inner).notLoaded) {
-        routing.route = null
-        routing.profile = null
+      if (describeRequestError(inner).notLoaded && current() && discovery.selection === fallback) {
+        discovery.selection = null
       }
 
       throw inner
@@ -89,44 +120,124 @@ export async function callBackend(method, params = {}, timeoutMs) {
   }
 }
 
-async function fetchStatus(sessionId) {
+async function fetchStatus(owner, discovery, current, sessionId) {
   // `chat` only picks which conversation's project to report. It is deliberately not sent as
   // `session_id`: the gateway treats that as a session to authorize and rejects the whole call
   // (not_found) for a chat that has no live session yet, such as a new draft.
-  const { data, profile, target } = await callBackend(RPC_STATUS, sessionId ? { chat: sessionId } : {})
+  const { data, profile, target, stillPresent, revision } = await callDiscoveredBackend(
+    owner, discovery, current, RPC_STATUS, sessionId ? { chat: sessionId } : {}
+  )
+  if (!current()) return null
 
   // Answered by the profile the plugin was installed into, and the dedicated profile has since
   // been made: move over to it.
-  if (data?.ok && data.profile && !data.profile.is_studio && data.profile.studio?.installed && !routing.studio) {
-    const studio = await adoptStudioRoute()
+  if (stillPresent() && data?.ok && data.profile && !data.profile.is_studio && data.profile.studio?.installed &&
+    discovery.selection?.profile !== STUDIO_PROFILE) {
+    // The first candidate and its continuations belong to the same lookup. A refetch can
+    // join while the next studio is being checked after the previous one was deleted.
+    const adoption = discovery.adoption ??= {
+      first: readStudioRoute(owner, () => currentRouting() === discovery),
+      waiters: 0
+    }
+    adoption.waiters++
+    let studio
+    try {
+      studio = await adoption.first
+      while (current() && studio && !studio.stillPresent()) studio = await studio.resume()
+    } finally {
+      adoption.waiters--
+      if (adoption.waiters === 0) discovery.adoption = null
+    }
+    if (!current()) return null
 
-    if (studio) {
-      return { ...studio.data, via_profile: STUDIO_PROFILE, doctorTarget: backendTarget(studio.route, STUDIO_PROFILE) }
+    if (studio?.stillPresent()) {
+      if (discovery.selection?.profile !== STUDIO_PROFILE) {
+        discovery.scan = null
+        discovery.selection = { route: studio.route, profile: STUDIO_PROFILE }
+      }
+      if (discovery.selection.route === studio.route) {
+        return {
+          data: { ...studio.data, via_profile: STUDIO_PROFILE, doctorTarget: backendTarget(studio.route, STUDIO_PROFILE) },
+          stillPresent: studio.stillPresent,
+          revision: studio.revision
+        }
+      }
     }
   }
 
   const status = profile ? { ...data, via_profile: profile } : data
-  return status?.ok ? { ...status, doctorTarget: target } : status
+  return { data: status?.ok ? { ...status, doctorTarget: target } : status, stillPresent, revision }
 }
 
 export const STATUS_QUERY = [ID, 'status']
 export const DOCTOR_QUERY = [ID, 'doctor']
 
-async function fetchWhileCurrent(query, current, fetch) {
-  // Read the signal only when cancelling, so a same-gateway revisit can reuse the pending request.
-  const cancel = () => {
-    const { client, queryKey, signal } = query
-    if (!signal.aborted) void client.cancelQueries({ queryKey, exact: true })
+let statusClient
+
+function statusTargetPresent(owner, data) {
+  return !data?.doctorTarget || routeStillPresent(owner, data.doctorTarget.route, data.routeRevision)
+}
+
+export function startBackend(ctx) {
+  watchRouting(ctx, owner => {
+    // Includes queries paused before their query function starts. Cancel now so a return to this
+    // exact key can start a fresh request while the previous transport is still settling.
+    void statusClient?.cancelQueries({
+      queryKey: STATUS_QUERY,
+      predicate: ({ queryKey }) => queryKey[3] === owner.profile && queryKey[4] === owner.connectionId
+    })
+  })
+  const stopRevising = routeRevisions.listen(() => {
+    void statusClient?.invalidateQueries({
+      queryKey: STATUS_QUERY,
+      predicate: ({ queryKey, state }) => !statusTargetPresent({ profile: queryKey[3], connectionId: queryKey[4] }, state?.data)
+    }, { cancelRefetch: false })
+  })
+  ctx.onDispose?.(() => {
+    stopRevising()
+    statusClient = undefined
+  })
+}
+
+function cancelQuery({ client, queryKey, signal }) {
+  if (!signal.aborted) void client.cancelQueries({ queryKey, exact: true })
+}
+
+async function fetchStatusForQuery(query, sessionId, profile, connectionId) {
+  const owner = routingVisit()
+  if (owner.profile !== profile || owner.connectionId !== connectionId) {
+    cancelQuery(query) // A host refetch can run an outgoing observer before React updates its key.
+    return null
   }
 
+  const discovery = owner.discovery
+  const cached = query.client.getQueryCache?.().find?.({ queryKey: query.queryKey, exact: true })
+  const request = cached?.promise
+  // An invalidation can replace a refetch within this visit. Track the actual fetch without
+  // consuming its signal, which would cancel reuse when the page is temporarily unmounted.
+  const current = () => currentRouting() === discovery &&
+    (!request || (cached.promise === request && cached.state.fetchStatus === 'fetching'))
+  while (current()) {
+    const status = await fetchStatus(owner, discovery, current, sessionId)
+    if (!current() || !status) return null
+    // A deleted transport no longer owns this result. Let callers sharing the key await the next backend.
+    if (status.stillPresent()) {
+      return status.data?.ok ? { ...status.data, routeVisit: owner.stamp, routeRevision: status.revision } : status.data
+    }
+  }
+  return null
+}
+
+async function fetchWhileCurrent(query, current, fetch) {
+  // Read the signal only when cancelling, so a same-gateway revisit can reuse the pending request.
   if (!current()) {
-    cancel()
+    cancelQuery(query)
     return null
   }
   try {
     return await fetch()
   } finally {
-    if (!current()) cancel()
+    if (!current()) cancelQuery(query)
   }
 }
 
@@ -155,17 +266,21 @@ export function doctorQueryOptions(data, profile = activeProfile()) {
 }
 
 export function useBackend({ fast, pollDoctor }) {
+  const client = useQueryClient()
+  useEffect(() => { statusClient = client }, [client])
   const gateway = useValue(host.state.gateway)
-  const connectionState = useValue(host.state.connectionId ?? noConnectionState)
-  const connectionId = host.activeConnectionId?.() ?? connectionState
-  const profile = useValue(host.state.profile ?? noConnectionState)
+  useValue(host.state.connectionId ?? noIdentityState)
+  useValue(host.state.profile ?? noIdentityState)
+  useValue(routeRevisions)
+  const owner = routingVisit()
+  const { connectionId, profile } = owner
   const sessionId = useValue(host.state.focusedSessionId)
   const connected = gateway === 'open'
-  const isCurrentGateway = () => connectionId === ambientConnection() && profile === activeProfile()
+  const isCurrentGateway = () => owner === routingVisit()
 
   const status = useQuery({
     queryKey: [...STATUS_QUERY, sessionId ?? null, profile, connectionId],
-    queryFn: query => fetchWhileCurrent(query, isCurrentGateway, () => fetchStatus(sessionId)),
+    queryFn: query => fetchStatusForQuery(query, sessionId, profile, connectionId),
     enabled: connected,
     // Cheap and passive. Poll quickly during setup so a finished step is noticed at once.
     refetchInterval: fast ? 4_000 : 30_000,
@@ -173,9 +288,14 @@ export function useBackend({ fast, pollDoctor }) {
     retry: false
   })
 
-  const statusOk = Boolean(status.data?.ok)
-  const target = status.data?.doctorTarget
-  const targetReady = Boolean(target && (target.route || (target.connectionId === connectionId && target.profile === profile)))
+  const data = status.data
+  const statusOk = Boolean(data?.ok)
+  const target = data?.doctorTarget
+  // Keep warm status on screen, but a previous visit's ambient answer does not confirm where to open a new player.
+  const canOpenPlayer = () => statusTargetPresent(owner, data) &&
+    (!target || data.routeVisit === owner.stamp || Boolean(owner.discovery.selection?.route))
+  const targetReady = Boolean(target && statusTargetPresent(owner, data) &&
+    (target.route || (target.connectionId === connectionId && target.profile === profile)))
 
   const doctor = useQuery({
     ...doctorQueryOptions(status.data, profile),
@@ -198,9 +318,7 @@ export function useBackend({ fast, pollDoctor }) {
     backend = 'ok'
   }
 
-  const gatewayKey = JSON.stringify([connectionId, profile])
-
-  return { backend, connected, doctor, gateway, gatewayKey, isCurrentGateway, status }
+  return { backend, canOpenPlayer, connected, doctor, gateway, isCurrentGateway, routeConfirmed: canOpenPlayer(), status }
 }
 
 export function nodeState(node) {
@@ -219,7 +337,20 @@ export function nodeState(node) {
  *  backend that predates them answers -32601, which the pages report as "needs an update".
  *  Resolves to the RPC's answer itself (`await callStudio(RPC_GAMES)` is the games list), not `{ data }`. */
 export async function callStudio(method, params = {}, timeoutMs) {
-  return routing.route ? host.requestProfile(routing.route, method, params, timeoutMs) : host.request(method, params, timeoutMs)
+  const route = currentRouting().selection?.route
+  return route ? host.requestProfile(route, method, params, timeoutMs) : host.request(method, params, timeoutMs)
+}
+
+/** Host invalidation can invoke the outgoing player query before React applies its new visit. */
+export function studioPlayerRequest(id, canOpenPlayer) {
+  const owner = routingVisit()
+  return query => {
+    if (owner !== routingVisit() || !canOpenPlayer()) {
+      cancelQuery(query)
+      return null
+    }
+    return callStudio(RPC_PLAYER, { id }, 30_000)
+  }
 }
 
 export async function readGamesShelf(request = callStudio) {

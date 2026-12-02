@@ -141,8 +141,10 @@ await runScenario(async ({ act, answered, buildScenario, check, click, complete,
   })
   assert.equal(scenario.calls.at(-1).at(-1), captureRpc)
 
-  scenario.connectionId = 'gateway-b'
-  scenario.status = statusFailed()
+  await act(async () => {
+    scenario.connectionId = 'gateway-b'
+    scenario.status = statusFailed()
+  })
   await render()
   await refreshPlayer()
   check('a genuine gateway switch drops the old frame before the new gateway answers', () => {
@@ -159,11 +161,15 @@ await runScenario(async ({ act, answered, buildScenario, check, click, complete,
     assert.deepEqual(scenario.clipboard, [])
   })
 
-  scenario.appProfile = 'another-profile'
-  scenario.status = answered({ ...complete, doctorTarget: { route: null, connectionId: 'gateway-b', profile: 'another-profile' } })
+  await act(async () => { scenario.appProfile = 'another-profile' })
   await render()
   await refreshPlayer()
-  check('a healthy profile switch also opens a different frame', () => {
+  check('cached healthy status does not open a player on an unconfirmed ambient profile', () => {
+    assert.equal(frame(), null)
+    assert.equal(playerCalls(), 3)
+  })
+  await pollStatus(null)
+  check('a confirmed switch to a different ambient profile opens a different frame', () => {
     assert.ok(frame() && frame() !== onNewGateway)
     assert.equal(playerCalls(), 4)
   })
@@ -216,7 +222,7 @@ await runScenario(async ({ act, answered, buildScenario, check, click, complete,
     const result = scenario.byMethod[method]
     return typeof result === 'function' ? result() : result
   }
-  const routedStatus = await scenario.fns.status()
+  let routedStatus = await scenario.fns.status()
   assert.equal(routedStatus.via_profile, 'hermretro')
   scenario.status = answered(routedStatus)
   let shelf = [game]
@@ -344,13 +350,21 @@ await runScenario(async ({ act, answered, buildScenario, check, click, complete,
   const composer = () => dom.window.document.querySelector('.cs-b-comp textarea')
   const draft = composer()
   await typeInto(draft, 'Keep this draft')
-  scenario.appProfile = 'third-profile'
+  const beforeProfile = playerCalls()
+  await act(async () => { scenario.appProfile = 'third-profile' })
   await render()
   await refreshPlayer()
-  check('a target switch replaces the inline frame and keeps the Build draft', () => {
-    assert.ok(frame() && frame() !== followed)
+  assert.ok(frame() === followed)
+  assert.equal(playerQuery().enabled, false)
+  routedStatus = await scenario.fns.status()
+  scenario.status = answered(routedStatus)
+  await render()
+  await refreshPlayer()
+  check('a new ambient visit to the same routed studio keeps the inline frame and the Build draft', () => {
+    assert.ok(frame() === followed)
     assert.ok(composer() === draft)
     assert.equal(composer().value, 'Keep this draft')
+    assert.equal(playerCalls(), beforeProfile)
   })
 
   const rediscovery = Promise.withResolvers()

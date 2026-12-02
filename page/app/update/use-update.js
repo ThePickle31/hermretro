@@ -6,7 +6,7 @@ import { LINKS } from '#shared/ui/links.js'
 import { callBackend } from '#app/backend.js'
 import { ID, PLUGINS_HREF, STUDIO_PROFILE } from '#app/ids.js'
 import { RPC_RELEASES } from '#app/rpc.js'
-import { routing } from '#app/routing.js'
+import { currentRouting } from '#app/routing.js'
 import { busyChats, busySentence, installTarget, pluginRow, requestOn, runReload, runUpdate, studioReloadTarget, UPDATE_MARKER, UPDATE_PENDING } from './flow.js'
 import { setUpdating } from './lock.js'
 import { releasesBetween } from './versions.js'
@@ -268,7 +268,7 @@ export function usePluginUpdate({ ctx, status, running, installing = false, inst
       let studio = null
 
       try {
-        studio = (await studioReloadTarget(studioExists)) ?? { route: routing.route ?? null, profile: routing.profile ?? null }
+        studio = (await studioReloadTarget(studioExists)) ?? currentRouting().selection ?? { route: null, profile: null }
       } catch (error) {
         outcome = { kind: 'failed', error: `Could not reach the hermretro profile (${String(error?.message ?? error)})` }
       }

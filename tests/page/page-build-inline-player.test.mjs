@@ -298,8 +298,10 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
   scenario.status = timeout
   await controls.rerender()
   await act(async () => otherStudio.resolve({ path: '/studio-a/captures/private.png' }))
-  scenario.connectionId = 'another-gateway'
-  scenario.status = healthy
+  await act(async () => {
+    scenario.connectionId = 'another-gateway'
+    scenario.status = healthy
+  })
   await controls.rerender()
   check('marks still waiting when the frame is replaced never reach another gateway’s draft', () => {
     assert.ok(playerFrame() !== keptFrame)
