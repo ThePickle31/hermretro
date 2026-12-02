@@ -301,7 +301,8 @@ export class LinuxNativeHelper {
       if (this.producer !== producer) throw new Error("Linux producer closed during connection.");
       this.connection = "connected";
     } catch (error) {
-      producer.process.fail(error instanceof Error ? error : new Error(String(error)));
+      // A stop already under way (a close's) ends this producer as it would have: its outcome stands.
+      if (!producer.stop) producer.process.fail(error instanceof Error ? error : new Error(String(error)));
       await this.finishProducer(producer, "error");
       throw error;
     } finally {

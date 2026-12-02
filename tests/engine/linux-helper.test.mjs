@@ -342,6 +342,27 @@ test("a close as a recording reaches its deadline stops the preview it reopens w
   await pin("recording-deadline-close-first-frame");
 });
 
+test("a first frame that arrives as a close stops the reopened preview leaves the stop to end it", async (t) => {
+  const on = {};
+  const { transcript, call, pin, connect, process } = await session(t, { nodes: [videoNode(0)], on });
+  await connect();
+  const first = process("preview");
+  on.preview = (preview) => (preview.stopHeld = true);
+  await call("start_recording", { durationMs: 1000, captureId: CAPTURE });
+  await process("recording").packet();
+  await until(() => process("preview") !== first, "the reopened preview");
+  const preview = process("preview");
+  const closed = call("close");
+  await until(() => preview.stops === 1, "the close's stop");
+  await preview.frame();
+  preview.exit();
+  await closed;
+  assert.equal(preview.record.signal, null, "the stop ended it, not a kill");
+  assert.ok(transcript.every((item) => item.event?.event !== "fatal" && item.event?.status?.connection !== "failed"));
+  assert.ok(transcript.some((item) => item.event?.event === "closed"));
+  await pin("recording-deadline-close-frame-during-stop");
+});
+
 test("a close as a recording reaches its deadline fails when the reopened preview's device release is unconfirmed", async (t) => {
   const { transcript, call, pin, connect, process, device } = await session(t, { nodes: [videoNode(0)] });
   await connect();

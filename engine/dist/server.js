@@ -57513,7 +57513,7 @@ var LinuxNativeHelper = class _LinuxNativeHelper {
       if (this.producer !== producer) throw new Error("Linux producer closed during connection.");
       this.connection = "connected";
     } catch (error2) {
-      producer.process.fail(error2 instanceof Error ? error2 : new Error(String(error2)));
+      if (!producer.stop) producer.process.fail(error2 instanceof Error ? error2 : new Error(String(error2)));
       await this.finishProducer(producer, "error");
       throw error2;
     } finally {
