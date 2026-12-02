@@ -33,6 +33,7 @@
  */
 
 import { host, jsx, PALETTE_AREA, ROUTES_AREA, SIDEBAR_NAV_AREA } from './sdk.js'
+import { startBackend } from './app/backend.js'
 import { ID, ROUTE } from './app/ids.js'
 import { startPages } from './app/registry.js'
 import { SettingsPage } from './app/reset/settings-page.js'
@@ -42,6 +43,7 @@ export default {
   id: ID,
   name: 'hermretro',
   register(ctx) {
+    startBackend(ctx)
     // Each page's own start-up work (gateway listeners) and its page-event listeners (app/registry.js).
     startPages(ctx)
     // Its page under Settings → Plugins: the factory reset (a Hermes without settings pages has none).

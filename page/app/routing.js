@@ -3,31 +3,12 @@ import { host } from '#sdk'
 import { STUDIO_PROFILE } from './ids.js'
 import { RPC_STATUS } from './rpc.js'
 
-// The page is app-wide, the plugin's backend is per profile. When the profile the app is on
-// does not have it, use a profile that does (without switching the app to it) and send
-// "Use in chat" prompts to that profile.
-// `studio` is set when the route is the dedicated hermretro profile: it is then preferred
-// over the profile the app is on, even when that one has the plugin too. `ambientStudio` is set when the
-// app itself is on the hermretro profile (no route needed).
-export const routing = { route: null, profile: null, scannedAt: 0, studio: false, ambientStudio: false }
+let visit
+let cancelStatus
+const knownRoutes = new Map()
 
-/** Thrown by anything that must run in the hermretro profile when that profile is not ready. */
-export class StudioProfileMissing extends Error {
-  constructor() {
-    super('The hermretro profile is not set up. Repair it from the Build page or Setup.')
-    this.code = 'STUDIO_PROFILE_MISSING'
-  }
-}
-
-/** Where Build chats, game chats and prompts go: ONLY the hermretro profile (its tools and prompt exist
- *  nowhere else). `{ route, profile }` for a routed call, `{ route: null, profile: null }` when the app is on
- *  that profile itself, or null when it is not ready: never another profile. */
-export function studioTarget() {
-  if (routing.studio && routing.route) {
-    return { route: routing.route, profile: STUDIO_PROFILE }
-  }
-
-  return routing.ambientStudio || activeProfile() === STUDIO_PROFILE ? { route: null, profile: null } : null
+function newDiscovery(selection = null, scannedAt = 0, ambientStudio = false) {
+  return { selection, scannedAt, ambientStudio, scan: null, adoption: null }
 }
 
 export function activeProfile() {
@@ -38,38 +19,102 @@ export function activeProfile() {
   }
 }
 
-/** Forget the found route (ambientStudio follows the status the page renders, so it stays). */
-export function forgetRoute() {
-  routing.route = null
-  routing.profile = null
-  routing.studio = false
+export const ambientConnection = () => host.activeConnectionId?.() ?? host.state.connectionId?.get() ?? null
+
+// Sample the host at each use as its own listeners can refetch before ours are notified.
+export function routingVisit() {
+  const connectionId = ambientConnection()
+  const profile = activeProfile()
+
+  if (visit?.connectionId !== connectionId || visit?.profile !== profile) {
+    const previous = visit
+    const key = JSON.stringify([connectionId, profile])
+    if (previous) {
+      const selection = previous.discovery.selection
+      // Cached status can be used before rediscovery. Keep its route only when the descriptor names the same source.
+      if (previous.connectionId && selection?.route?.connectionId === previous.connectionId) {
+        knownRoutes.set(previous.key, selection)
+      } else {
+        knownRoutes.delete(previous.key)
+      }
+    }
+
+    visit = { connectionId, profile, key, stamp: Symbol(), discovery: newDiscovery(knownRoutes.get(key)) }
+    if (previous) cancelStatus?.(previous)
+  }
+
+  return visit
 }
+
+export function watchRouting(ctx, cancel) {
+  cancelStatus = cancel
+  const stopConnection = host.state.connectionId?.listen?.(routingVisit)
+  const stopProfile = host.state.profile?.listen?.(routingVisit)
+
+  ctx.onDispose?.(() => {
+    stopConnection?.()
+    stopProfile?.()
+    const previous = visit
+    visit = undefined
+    cancelStatus = undefined
+    knownRoutes.clear()
+    if (previous) cancel(previous)
+  })
+}
+
+export const currentRouting = () => routingVisit().discovery
+
+/** Supersede a pending discovery and forget the found route for this visit. */
+export function forgetRoute({ owner = routingVisit(), rescan = false } = {}) {
+  if (owner !== routingVisit()) return null
+
+  const { ambientStudio, scannedAt } = owner.discovery
+  owner.discovery = newDiscovery(null, rescan ? 0 : scannedAt, ambientStudio)
+  cancelStatus?.(owner)
+  return owner.discovery
+}
+
+/** Thrown by anything that must run in the hermretro profile when that profile is not ready. */
+export class StudioProfileMissing extends Error {
+  constructor() {
+    super('The hermretro profile is not set up. Repair it from the Build page or Setup.')
+    this.code = 'STUDIO_PROFILE_MISSING'
+  }
+}
+
+/** Where Build chats, game chats and prompts go: only the hermretro profile. */
+export function studioTarget() {
+  const { selection, ambientStudio } = currentRouting()
+  if (selection?.profile === STUDIO_PROFILE) return selection
+
+  return ambientStudio || activeProfile() === STUDIO_PROFILE ? { route: null, profile: null } : null
+}
+
 export const ROUTE_SCAN_EVERY_MS = 30_000
 
 export function routeProfile(route) {
   return typeof route === 'string' ? route : (route?.targetProfile ?? route?.profile ?? null)
 }
 
-export async function findRoute() {
-  if (typeof host.profileRoutes !== 'function' || typeof host.requestProfile !== 'function') {
-    return null
-  }
+async function profileRoutes(owner, current) {
+  if (typeof host.profileRoutes !== 'function' || typeof host.requestProfile !== 'function') return []
 
-  let active = null
+  const routes = (await host.profileRoutes().catch(() => [])) ?? []
+  if (!current()) return []
 
-  try {
-    active = host.state.profile?.get?.() ?? null
-  } catch {
-    active = null
-  }
+  // Prefer profiles from the active source when names are shared across the roster.
+  const rank = route => Number(Boolean(owner.connectionId) && route?.connectionId === owner.connectionId) * 2
+    + Number(routeProfile(route) === STUDIO_PROFILE)
+  return [...routes].sort((a, b) => rank(b) - rank(a))
+}
 
-  const routes = [...((await host.profileRoutes().catch(() => [])) ?? [])]
-
-  // The dedicated profile first, when there is one.
-  routes.sort((a, b) => Number(routeProfile(b) === STUDIO_PROFILE) - Number(routeProfile(a) === STUDIO_PROFILE))
+export async function findRoute(owner, current) {
+  const routes = await profileRoutes(owner, current)
 
   for (const route of routes) {
-    if (route?.profile === active) {
+    if (!current()) break
+    if ((route?.profile ?? routeProfile(route)) === owner.profile &&
+      (!owner.connectionId || !route?.connectionId || route.connectionId === owner.connectionId)) {
       continue // already asked, through the ambient connection
     }
 
@@ -77,7 +122,7 @@ export async function findRoute() {
       const data = await host.requestProfile(route, RPC_STATUS, {})
 
       if (data && typeof data === 'object' && 'ok' in data) {
-        return { route }
+        return { route, profile: routeProfile(route) }
       }
     } catch {
       // not on in that profile, or its backend is not reachable right now
@@ -87,29 +132,16 @@ export async function findRoute() {
   return null
 }
 
-/** Point the page at the dedicated hermretro profile, once it exists and answers. */
-export async function adoptStudioRoute() {
-  if (typeof host.profileRoutes !== 'function' || typeof host.requestProfile !== 'function') {
-    return null
-  }
-
-  const routes = (await host.profileRoutes().catch(() => [])) ?? []
+/** Read the dedicated profile's status before choosing it. */
+export async function readStudioRoute(owner, current) {
+  const routes = await profileRoutes(owner, current)
   const route = routes.find(candidate => routeProfile(candidate) === STUDIO_PROFILE)
 
-  if (!route) {
-    return null
-  }
+  if (!route || !current()) return null
 
   try {
     const data = await host.requestProfile(route, RPC_STATUS, {})
-
-    if (data?.ok && data.profile?.is_studio) {
-      routing.route = route
-      routing.profile = STUDIO_PROFILE
-      routing.studio = true
-
-      return { data, route }
-    }
+    if (data?.ok && data.profile?.is_studio) return { data, route }
   } catch {
     // created, but its backend is not up yet: asked again on the next poll
   }

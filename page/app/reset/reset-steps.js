@@ -4,7 +4,7 @@
 // can be tested on their own.
 import { host } from '#sdk'
 import { STUDIO_PROFILE } from '#app/ids.js'
-import { forgetRoute } from '#app/routing.js'
+import { forgetRoute, routingVisit } from '#app/routing.js'
 import { RPC_RESET } from '#app/rpc.js'
 import { busyChats, busySentence, requestOn, runUpdate, UPDATE_MARKER, UPDATE_PENDING } from '#app/update/flow.js'
 
@@ -98,13 +98,13 @@ export function resetSteps(choices) {
   ]
 }
 
-async function deleteStudioProfile(studio) {
+async function deleteStudioProfile(studio, owner) {
   if (typeof host.deleteProfile !== 'function') {
     throw new Error('This Hermes cannot delete a profile from a plugin. Update Hermes, then try again.')
   }
 
   await host.deleteProfile(studio.route ?? STUDIO_PROFILE)
-  forgetRoute()
+  forgetRoute({ owner })
 }
 
 /** One backend part: its bytes deleted. A refusal throws, carrying what it deleted before stopping (`removed`). */
@@ -160,6 +160,7 @@ function remember(ctx, key, value) {
  *  done screen shows, never throws: `{ deleted, kept, failed: { step, error } | null, update, from }`, `update` being
  *  runUpdate's outcome (null when the update did not run). */
 export async function runReset({ ctx, choices, here, ambient, target, studio, install, version, onStep = () => {} }) {
+  const owner = routingVisit()
   const steps = resetSteps(choices)
   const gone = new Set()
   // What is still there: the parts no finished step deleted (the profile takes its chats and build history).
@@ -187,7 +188,7 @@ export async function runReset({ ctx, choices, here, ambient, target, studio, in
       } else if (BACKEND_PARTS.includes(step.id)) {
         summary.deleted += await backendPart(target, step.id)
       } else if (step.id === 'profile') {
-        await deleteStudioProfile(studio)
+        await deleteStudioProfile(studio, owner)
         // Gone from here on, whatever happens next: the summary says so even if what follows fails.
         gone.add('profile').add('chats').add('history').add('settings')
         summary.kept = kept()
