@@ -14,7 +14,16 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 from backend.hermes import host as hermes_host  # noqa: E402 - the repository root goes on sys.path first
-from backend.library import device_records, install_git, install_stage, install_updates, installs, layout, release  # noqa: E402 - the repository root goes on sys.path first
+from backend.library import (  # noqa: E402 - the repository root goes on sys.path first
+    deletion,
+    device_records,
+    install_git,
+    install_stage,
+    install_updates,
+    installs,
+    layout,
+    release,
+)
 from backend.library.install_source import resolve  # noqa: E402 - the repository root goes on sys.path first
 from backend.setup import reset  # noqa: E402 - the repository root goes on sys.path first
 from backend.system import capture_staging, paths, trash  # noqa: E402 - the repository root goes on sys.path first
@@ -248,6 +257,24 @@ class CachedReviews(DeleteCase):
         self.assertEqual(install_stage.clear_cache(), (size, []))
         self.assertEqual(install_stage.clear_cache(), (0, []))
         self.assertIsNone(install_stage.restore(source, commit, self.staging("after-clear")))
+
+    def test_capture_cancellation_error_reports_pending_archive_cleanup(self):
+        game, root, _, _, archive = self.review()
+        write_pending = install_stage._write_pending
+
+        def refuse_rollback(directory, names):
+            if not names:
+                raise OSError(errno.ENOSPC, "cache is out of space")
+            write_pending(directory, names)
+
+        with (
+            mock.patch.object(deletion, "cancel_copies", side_effect=OSError(errno.EIO, "capture error")),
+            mock.patch.object(install_stage, "_write_pending", side_effect=refuse_rollback),
+        ):
+            failed = self.refused("IO_ERROR", game, root, "everything")
+        self.assertEqual(failed.message, "capture error. Cached install reviews are pending cleanup.")
+        self.assertTrue(root.is_dir())
+        self.assertIn(archive.name, (archive.parent / install_stage._MARKER).read_text())
 
     def test_install_with_a_verified_copy_can_finish_after_delete_and_reset_waits(self):
         game, root, source, commit, archive = self.review()

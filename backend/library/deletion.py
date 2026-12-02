@@ -195,6 +195,7 @@ def plan(identifier: str, root: Path, data: dict, *, games: Path, home_of) -> di
 
 DONE = {"everything": "The game is", "game": "Its ROM is", "source": "Its source is"}
 REVIEWS = "its cached install reviews"
+PENDING_REVIEWS = "Cached install reviews are pending cleanup."
 
 
 def delete(
@@ -266,13 +267,17 @@ def _move_and_forget(
             _move(paths, trashed, part)
     except DeleteError as error:
         moved = f" Already in the trash: {', '.join(trashed)}." if trashed else ""
-        other = " Cached install reviews are pending cleanup." if left else " Nothing else was changed."
-        raise DeleteError(error.code, f"{error.message}{other}{moved}", **error.details) from error
+        other = PENDING_REVIEWS if left else "Nothing else was changed."
+        raise DeleteError(error.code, f"{error.message} {other}{moved}", **error.details) from error
     except OSError as error:
-        if left is not None:
-            raise
         reason = error.strerror or str(error)
-        raise DeleteError("IO_ERROR", f"Cached install reviews could not be marked for removal. {reason}") from error
+        if left is None:
+            raise DeleteError(
+                "IO_ERROR", f"Cached install reviews could not be marked for removal. {reason}"
+            ) from error
+        if left:
+            raise DeleteError("IO_ERROR", f"{reason.rstrip('.')}. {PENDING_REVIEWS}") from error
+        raise
     return left
 
 
