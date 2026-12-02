@@ -149,7 +149,7 @@ await runScenario(async ({ act, answered, complete, doctor, host, scenario, sett
   check('the deleted reply leaves the verified status, library route and first frame intact', () => {
     assert.equal(client.getQueryData(initial.queryKey), beforeLateReply)
     assert.equal(shelf.route, surviving)
-    assert.equal(emulator.node.querySelector('iframe'), frame)
+    assert.ok(emulator.node.querySelector('iframe') === frame, 'the same frame')
     assert.equal(playCalls, 1)
     assert.equal(ambientPlayCalls, 0)
   })
@@ -174,7 +174,7 @@ await runScenario(async ({ act, answered, complete, doctor, host, scenario, sett
     assert.equal(unrelatedFrame?.src, url)
     assert.equal(client.getQueryData(initial.queryKey), untouched)
     assert.equal(client.getQueryState(initial.queryKey).isInvalidated, false)
-    assert.equal(mounted.node.querySelector('iframe'), unrelatedFrame)
+    assert.ok(mounted.node.querySelector('iframe') === unrelatedFrame, 'the unrelated frame stays')
     assert.equal(playCalls, opens)
   })
   await mounted.close()
