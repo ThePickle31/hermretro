@@ -10,6 +10,10 @@ from backend.library import install_steps, install_swap, install_update, install
 from tests.backend.library.test_installs import Base
 from tests.support import git, make_game_repo, make_rom
 
+# How long one side waits for the other's step. Each is a real install or update (git and all): a tenth of a
+# second here, many seconds on a loaded CI runner. The bound only matters when the other side never gets there.
+PEER = 60
+
 
 class ConcurrentUpdates(Base):
     def setUp(self):
@@ -26,12 +30,12 @@ class ConcurrentUpdates(Base):
         def pause_at_staging(step):
             if step == "installing":
                 staged.set()
-                self.assertTrue(away.wait(5), "first update never moved the game aside")
+                self.assertTrue(away.wait(PEER), "first update never moved the game aside")
 
         def peer():
             try:
                 if not already_staged:
-                    self.assertTrue(away.wait(5), "first update never moved the game aside")
+                    self.assertTrue(away.wait(PEER), "first update never moved the game aside")
                 return self.update(root, step=pause_at_staging if already_staged else install_steps.quiet)
             finally:
                 finished.set()
@@ -39,14 +43,14 @@ class ConcurrentUpdates(Base):
         def replace(source, target, *args, **kwargs):
             if Path(source).name == "folder.lock" and not root.exists():
                 away.set()
-                self.assertTrue(finished.wait(5), "peer did not answer while the game was away")
+                self.assertTrue(finished.wait(PEER), "peer did not answer while the game was away")
             return real_replace(source, target, *args, **kwargs)
 
         with ThreadPoolExecutor(max_workers=1) as executor:
             pending = executor.submit(peer)
             try:
                 if already_staged:
-                    self.assertTrue(staged.wait(5), "peer did not stage while the game was present")
+                    self.assertTrue(staged.wait(PEER), "peer did not stage while the game was present")
                 with mock.patch.object(install_swap.os, "replace", side_effect=replace):
                     first = self.update(root)
             finally:
@@ -76,18 +80,18 @@ class ConcurrentUpdates(Base):
         def local_edits(*args, **kwargs):
             if not reading.is_set():
                 reading.set()
-                self.assertTrue(peer_fetching.wait(5), "the peer could not read while the first baseline was open")
+                self.assertTrue(peer_fetching.wait(PEER), "the peer could not read while the first baseline was open")
             return real_local_edits(*args, **kwargs)
 
         def first_step(step):
             if step == "installing":
                 staged.set()
-                self.assertTrue(installed.wait(5), "the peer did not install")
+                self.assertTrue(installed.wait(PEER), "the peer did not install")
 
         def peer_step(step):
             if step == "fetching":
                 peer_fetching.set()
-                self.assertTrue(staged.wait(5), "the first update could not stage")
+                self.assertTrue(staged.wait(PEER), "the first update could not stage")
 
         with (
             mock.patch.object(release, "local_edits", side_effect=local_edits),
@@ -95,7 +99,7 @@ class ConcurrentUpdates(Base):
         ):
             first = pool.submit(self.update, self.root, step=first_step)
             try:
-                self.assertTrue(reading.wait(5), "the first update did not read its baseline")
+                self.assertTrue(reading.wait(PEER), "the first update did not read its baseline")
                 peer = self.update(self.root, step=peer_step)
             finally:
                 peer_fetching.set()
@@ -135,7 +139,7 @@ class ConcurrentUpdates(Base):
         def id_lock(*args, **kwargs):
             if threading.current_thread() is not caller:
                 reserving.set()
-                self.assertTrue(changed.wait(5), "the peer did not finish")
+                self.assertTrue(changed.wait(PEER), "the peer did not finish")
             return real_id_lock(*args, **kwargs)
 
         def observe(*args, **kwargs):
@@ -150,7 +154,7 @@ class ConcurrentUpdates(Base):
         ):
             pending = pool.submit(self.update, root, repair=True, **options)
             try:
-                self.assertTrue(reserving.wait(5), "the repair did not reach the reservation")
+                self.assertTrue(reserving.wait(PEER), "the repair did not reach the reservation")
                 result = change()
             finally:
                 changed.set()
@@ -238,13 +242,13 @@ class ConcurrentUpdates(Base):
             result = real_fetch(source, *args, **kwargs)
             if source.ref == record["source"]["ref"]:
                 fetched.set()
-                self.assertTrue(replaced.wait(5), "peer did not publish the newer version")
+                self.assertTrue(replaced.wait(PEER), "peer did not publish the newer version")
             return result
 
         with mock.patch.object(install_steps, "fetch", side_effect=fetch), ThreadPoolExecutor(max_workers=1) as pool:
             pending = pool.submit(self.update, root, allow_build=True)
             try:
-                self.assertTrue(fetched.wait(5), "the original update did not fetch")
+                self.assertTrue(fetched.wait(PEER), "the original update did not fetch")
                 self.assertEqual(self.update(root, source=beta, commit=tip)["commit"], tip)
             finally:
                 replaced.set()
