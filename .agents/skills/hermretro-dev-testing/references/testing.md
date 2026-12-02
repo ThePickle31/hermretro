@@ -2,11 +2,12 @@
 
 `python tools/check.py` runs the fast checks (unit, bundle, engine, lint, page, scan) at the same time; CI runs the same ones. Every failure ends with a `FIX:` line. This page gives no times: they depend on the machine.
 
-On a Linux desktop with systemd 254 or newer, a user manager and cgroup v2, run local checks from a shared agent
-session with `python tools/check.py --bounded`. Pass named checks, `full` or `--strict` as usual. The test run and its children
-share a temporary scope with at most 6 GiB of RAM or one quarter of physical memory, whichever is smaller,
-512 MiB of swap, up to six available CPUs and a 45-minute backstop. A failed launch reports how to inspect the
-scope. On macOS and in CI, use the regular commands below.
+On a Linux desktop with a systemd 254+ user manager and cgroup v2, run local checks from a shared agent session
+with `python tools/check.py --bounded`. Pass named checks, `full` or `--strict` as usual. The test run and its
+children share a temporary scope with at most 6 GiB of RAM or one quarter of physical memory, whichever is
+smaller, 512 MiB of swap, up to six available CPUs and a 45-minute backstop. Limits apply per run. Available
+memory in capped parent groups is checked at startup, and concurrent runs can consume the same headroom.
+A failed launch reports how to inspect the scope. On macOS and in CI, use the regular commands below.
 
 One test module: `python -m unittest tests.backend.<feature>.test_<name>` (unittest; pytest is not used), or `-k <pattern>` for some of its tests. One page test file: `node tests/page/<file>.test.mjs`; a scenario on `harness.mjs` (`page-*.test.mjs`) also takes an optional node_modules folder, relative or absolute (`node tests/page/page-games.test.mjs tools/npm/node_modules`; without one it looks where `tools/bundle/node-modules.mjs` says). A scenario tests the built bundle, so after editing `page/` run `node tools/bundle/bundle.mjs` first: otherwise it stops with `desktop/plugin.js is stale (...)` and `Run: node tools/bundle/bundle.mjs`.
 

@@ -46,8 +46,8 @@ CI runs the same checks plus a clean install, the update from the newest release
 `backend/`, `engine/` or the toolchain, the real-engine run on Linux and macOS. Every failure ends with a `FIX:` line.
 Read CI with `gh pr checks <n>` and `gh run view <run> --log-failed`.
 
-On a Linux desktop, use `--bounded` when running checks from a shared agent session. It also takes named checks
-or `full`, and applies the same limits to test-owned Python, Node, broker and compiler processes.
+On a Linux desktop with a systemd 254+ user manager and cgroup v2, use `--bounded` from a shared agent session.
+It also takes named checks or `full`, and applies the same limits to test-owned Python, Node, broker and compiler processes.
 
 ## Rules that protect users
 
