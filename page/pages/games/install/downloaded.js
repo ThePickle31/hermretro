@@ -69,7 +69,7 @@ function Announcer({ jobs, games }) {
   return jsx('div', { 'aria-live': 'polite', className: 'cs-sr', children: [...new Set(said)].join('. ') })
 }
 
-export function Downloaded({ ctx, cards = [], games, jobs }) {
+export function Downloaded({ ctx, cards = [], games, jobs, partial }) {
   const review = useLinkReview()
   const answer = review.review?.answer?.ok ? review.review.answer : null
   // An install shows as a card of its own when its review card is not on screen (after a reload, from another window).
@@ -81,9 +81,9 @@ export function Downloaded({ ctx, cards = [], games, jobs }) {
     children: [
       jsxs('div', { className: 'cs-dl-head', children: [jsx('h3', { className: 'cs-dl-title', children: 'Downloaded' }), jsx(LinkBox, { review })] }),
       jsx(Read, { review }),
-      answer ? jsx(ReviewCard, { ctx, answer, games, jobs, onClose: review.close }, `${review.review.link}:${answer.commit}`) : null,
+      answer && !partial ? jsx(ReviewCard, { ctx, answer, games, jobs, onClose: review.close }, `${review.review.link}:${answer.commit}`) : null,
       cards.length || installing.length ? jsx('div', { className: 'cs-shelf', children: [...cards, ...installing.map(job => jsx(Installing, { job }, job.id))] }) : null,
-      jsx(ChoiceDialog, { ctx, games, jobs }),
+      partial ? null : jsx(ChoiceDialog, { ctx, games, jobs }),
       jsx(Announcer, { games, jobs })
     ]
   })

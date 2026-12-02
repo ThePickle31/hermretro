@@ -7,7 +7,7 @@ import re
 import unittest
 from collections import OrderedDict
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 from urllib.parse import urljoin, urlsplit
 
 from backend.hermes import host
@@ -215,10 +215,18 @@ class DirectPlayer(unittest.TestCase):
         (web / "index.html").write_text('<html><head></head><script src="js/script.js"></script></html>')
         (web / "gbstudio.json").write_text('{"rom":"rom/old.gb"}')
         (web / "js" / "binjgb.wasm").write_bytes(b"\0asm")
-        initial = self.open_player()
-        (self.root / "project" / "scene.gbsres").write_text('{"changed": true}')
+        ctx = Mock()
+        ctx.get_config.return_value = False
+        first = rpcs.rpc_games(ctx)({"summary": True, "first": True})
+        self.assertIn("buildId", first["games"][0]["web"])
+        descriptor = self.root / self.receipt["descriptor"]
+        stamp = descriptor.stat()
+        original = descriptor.read_bytes()
+        changed = original.replace(b"Bolt", b"Volt")
+        self.assertNotEqual(original, changed)
+        descriptor.write_bytes(changed)
+        os.utime(descriptor, ns=(stamp.st_atime_ns, stamp.st_mtime_ns))
         result = self.open_player()
-        self.assertNotEqual(result["url"], initial["url"])
         self.assertNotIn("buildId", result)
         self.assertEqual(fetch(urljoin(result["url"], "rom/old.gb"))[2], b"older ROM")
 

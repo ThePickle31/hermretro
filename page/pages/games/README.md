@@ -4,7 +4,10 @@
 **My games** (`section` `mine`: the user's own, a remix too, then the Blank cartridge) and **Downloaded** (`section`
 `downloaded`, below), one card each with its split action and menu (`game-card.js`), the games folder, and the hardware chip.
 `model.js` supplies the library labels.
-The cards read these fields from `games {summary: true}` (every field: [.agents/skills/hermretro-dev-architecture/references/contract.md, "The game object"](../../../.agents/skills/hermretro-dev-architecture/references/contract.md#the-game-object)):
+On a cold Games visit, `games {summary: true, first: true}` reads the first cards in shelf order. An answer marked
+`partial` stays on Games while the complete shelf loads. The link review and pending update choices use the complete
+response. The same Play action opens a first card or a card from the complete response.
+The cards read these fields from the shelf summary (every field: [.agents/skills/hermretro-dev-architecture/references/contract.md, "The game object"](../../../.agents/skills/hermretro-dev-architecture/references/contract.md#the-game-object)):
 `id`, `title`, `displayTitle`, `state` (the status and the split action; `romChanged`: a game without its source whose checked ROM changed, Play disabled), `error`,
 `imageVersion`, `card` (`tagline`, `description`, `genres`, `complete`), `layout`
 (a problem or warning shows the Layout tag, titled with each finding's message), `rom`,

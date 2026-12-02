@@ -110,7 +110,7 @@ export function GamesPage({ ctx, games, jobs = {}, device = { ops: {}, check: nu
       onMakeCover,
       onPlay
     }, game.id)
-  const downloaded = jsx(Downloaded, { ctx, cards: (list ?? []).filter(game => game.section === 'downloaded').map(card), games: list ?? [], jobs }, 'downloaded')
+  const downloaded = jsx(Downloaded, { ctx, cards: (list ?? []).filter(game => game.section === 'downloaded').map(card), games: list ?? [], jobs, partial: games.data?.partial === true }, 'downloaded')
 
   const notice = libraryError ? jsx(Lede, { children: libraryError }) : null
 

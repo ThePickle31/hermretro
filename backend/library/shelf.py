@@ -103,6 +103,10 @@ def build_state(root: Path, last: dict, artifacts: dict, built: float | None, *,
     return "changed" if walk and freshness.sources_newer_than(root, built) else "ready"
 
 
+def game_section(root: Path) -> str:
+    return "downloaded" if release.installed(root) is not None else "mine"
+
+
 def game_details(entry: dict, identifier: str, root: Path, artifacts: dict, state: str) -> dict:
     """The player's title, build artifacts, ``state`` (``build_state``) and chat routing, and what the Games page and
     the players decide by: ``section`` (``downloaded`` for a game with an install record, else ``mine``: a remix is
@@ -115,7 +119,7 @@ def game_details(entry: dict, identifier: str, root: Path, artifacts: dict, stat
         "projectRoot": str(root),
         **artifacts,
         "state": state,
-        "section": "downloaded" if release.installed(root) is not None else "mine",
+        "section": game_section(root),
         "source": ownership.chat_allowed(root),
         "version": layout.game_version(root),
         "flash": flash_rules.advisory(root, state, artifacts, entry.get("lastBuild")),

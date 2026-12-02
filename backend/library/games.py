@@ -55,6 +55,7 @@ SELECTORS = frozenset({"project_select", "project_create", "project_create_blank
 MAX_PRESENTATIONS = 100
 MAX_PENDING = 50
 MAX_NOTE_CHARS = 300
+FIRST_CARDS_PER_SECTION = 4
 
 
 def _atomic_write(path: Path, data: bytes, *, replace: bool = True) -> None:
@@ -514,33 +515,64 @@ class Registry:
             return None
         return shelf.describe(entry, identifier if identifier is not None else game_id(root), root, self.thumb)
 
-    def _summary(self, entry: dict, identifier: str) -> dict | None:
-        root = shelf.registered_root(entry)
-        if root is None:
-            return None
-        return shelf.describe(entry, identifier, root, self.thumb, summary=True, thumb_path=self.thumb_path(identifier))
-
     def library(self, *, snapshot: dict | None = None) -> list[dict]:
         listed, _ = self.library_listing(snapshot=snapshot)
         return listed
 
     def library_listing(self, *, snapshot: dict | None = None, summary: bool = False) -> tuple[list[dict], list[str]]:
         """Describe the shelf and identify registered games whose projects cannot be read."""
+        games, unavailable, _ = self._list_games(snapshot=snapshot, summary=summary)
+        return games, unavailable
+
+    def first_shelf_cards(self, *, snapshot: dict) -> tuple[list[dict], list[str], bool]:
+        """Describe only the first few cards in each section. The last value says if entries were omitted."""
+        return self._list_games(snapshot=snapshot, summary=True, first=True)
+
+    def _list_games(
+        self, *, snapshot: dict | None, summary: bool, first: bool = False
+    ) -> tuple[list[dict], list[str], bool]:
         data = self.load() if snapshot is None else snapshot
         games = []
         unavailable = []
-        describe = self._summary if summary else self.describe
+        partial = False
+        entries = data["games"].items()
+        slots = {"mine": FIRST_CARDS_PER_SECTION, "downloaded": FIRST_CARDS_PER_SECTION}
+        if first:
+            entries = sorted(
+                entries,
+                key=lambda item: project.timestamp(item[1].get("updatedAt") if isinstance(item[1], dict) else None),
+                reverse=True,
+            )
         with shelf_reads.reading(summary):
-            for identifier, entry in data["games"].items():
+            for identifier, entry in entries:
                 if not valid_id(identifier):
                     continue
+                if first and not any(slots.values()):
+                    partial = True
+                    break
                 try:
-                    described = describe(entry, identifier=identifier)
+                    root = shelf.registered_root(entry)
+                    if root is None:
+                        continue
+                    section = shelf.game_section(root) if first else None
+                    if section is not None:
+                        if not slots[section]:
+                            partial = True
+                            continue
+                        slots[section] -= 1
+                    thumb_path = self.thumb_path(identifier) if summary else None
+                    described = shelf.describe(
+                        entry, identifier, root, self.thumb, summary=summary, thumb_path=thumb_path
+                    )
                 except OSError:
                     unavailable.append(identifier)
                     continue
-                if described:
-                    games.append(described)
-            games.sort(key=lambda g: project.timestamp(g.get("updatedAt")), reverse=True)
-            shelf.mark_duplicates(games)
-        return games, unavailable
+                if section is not None and described["section"] != section:
+                    partial = True
+                    continue
+                games.append(described)
+            if not first:
+                games.sort(key=lambda g: project.timestamp(g.get("updatedAt")), reverse=True)
+            if not partial:
+                shelf.mark_duplicates(games)
+        return games, unavailable, partial

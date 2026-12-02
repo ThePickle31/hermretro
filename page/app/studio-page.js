@@ -16,9 +16,10 @@ import {
   useValue
 } from '#sdk'
 import { ART_DATA } from '#shared/art/index.js'
-import { callStudio, doctorQueryOptions, DOCTOR_QUERY, readGamesShelf, STATUS_QUERY, studioError, useBackend } from './backend.js'
+import { callStudio, doctorQueryOptions, DOCTOR_QUERY, STATUS_QUERY, studioError, useBackend } from './backend.js'
 import { lendGo } from './chat-insert.js'
 import { useGameImage } from './game-image.js'
+import { useGamesShelf } from './games-shelf.js'
 import { DEMO_GAME, DEMO_ID, ID } from './ids.js'
 import { forgetRoute, routing } from './routing.js'
 import { RPC_PLAYER } from './rpc.js'
@@ -46,7 +47,6 @@ import { StudioNav } from './nav.js'
 import { NotRunning } from './not-running.js'
 import { BackgroundLayer } from './background-layer.js'
 import { PageView } from './page-view.js'
-import { useRemovedGames } from './removed-games.js'
 import { flagsOn } from './flags.js'
 import { pageById, visiblePages } from './registry.js'
 import { UpdateChip } from './update/chip.js'
@@ -294,7 +294,6 @@ export function StudioPage({ ctx }) {
   const goRef = useRef(go)
   goRef.current = go
   useEffect(() => lendGo((id, selection) => goRef.current(id, selection)), [])
-  useRemovedGames()
 
   const refresh = async () => {
     routing.scannedAt = 0 // look through the profiles again
@@ -341,20 +340,21 @@ export function StudioPage({ ctx }) {
   const legacyStatus = buildStatusUnsupported(buildStatus.error)
   const legacyAnswer = (current && !targetedImage) || (buildStatus.data?.code === 'NO_GAME' && !buildStatus.data.summary)
   const usingShelf = page === 'games' || page === 'build' || (onEmulator && (legacyStatus || legacyAnswer))
-  const games = useQuery({
-    queryKey: [ID, 'games', viaProfile],
-    queryFn: readGamesShelf,
-    enabled: running && Boolean(usingShelf),
-    refetchInterval: usingShelf ? 30_000 : false,
-    refetchOnWindowFocus: usingShelf,
-    staleTime: 2_000,
-    retry: false
+  const { games, shelf, partial } = useGamesShelf({
+    enabled: running,
+    showingGames: page === 'games',
+    usingShelf: Boolean(usingShelf),
+    viaProfile,
+    target: status.data?.doctorTarget
   })
   const gameList = Array.isArray(games.data?.games) ? games.data.games : []
   const libraryError = games.isError ? studioError(games.error, 'list your games') : null
   const demo = { ...DEMO_GAME, ...(games.data?.demo && typeof games.data.demo === 'object' ? games.data.demo : {}), id: DEMO_ID }
   // The page plays the game picked on the Games page, or the demo when there is no pick.
   const picked = gameList.find(item => item.id === emu.id)
+  // Play can start while the rest of the shelf loads. Only the clicked card seeds the stage; the player and
+  // selected build status still read that game independently.
+  const firstPick = emu.first === partial ? partial?.games.find(item => item.id === emu.id) : null
   const unavailable = Array.isArray(games.data?.unavailable) && games.data.unavailable.includes(emu.id)
   const shelfSettled = games.data?.ok === true && !games.isFetching && !games.isError
   // A summary status checks for broker registration and game jobs itself. Older gateways need the shelf's answer.
@@ -362,7 +362,7 @@ export function StudioPage({ ctx }) {
   const removed = checkPicked && missing && (buildStatus.data.summary === true || (shelfSettled && !picked && !unavailable))
   const game = removed || emu.id === DEMO_ID || !emu.id
     ? demo
-    : current ? { ...picked, ...current } : picked ?? null
+    : current ? { ...picked, ...current } : picked ?? firstPick ?? null
   const gameError = game ? null : buildStatus.isError ? studioError(buildStatus.error, 'read the game build') : libraryError
 
   // A picked game gone from the library is forgotten, so a different game made later in its folder (with the same
@@ -424,7 +424,7 @@ export function StudioPage({ ctx }) {
   const onFrameLoad = useTitleScreen({ ctx, frameKey, frameRef, gameId: thumbnailGame, playing, snap: bridge.snap })
 
   const play = id => {
-    setEmu(current => ({ id, reload: current.reload + 1 }))
+    setEmu(current => ({ id, reload: current.reload + 1, first: partial }))
     try {
       ctx.storage.set(EMULATOR_GAME, id)
     } catch {
@@ -468,7 +468,7 @@ export function StudioPage({ ctx }) {
     buildPlayer,
     changeBuildPending,
     selectBuild,
-    games,
+    games: shelf,
     gameList,
     libraryError,
     gamesChanged: () => void queryClient.invalidateQueries({ queryKey: [ID, 'games'] }),

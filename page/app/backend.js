@@ -220,8 +220,14 @@ export async function callStudio(method, params = {}, timeoutMs) {
   return routing.route ? host.requestProfile(routing.route, method, params, timeoutMs) : host.request(method, params, timeoutMs)
 }
 
-export async function readGamesShelf() {
-  const data = await callStudio(RPC_GAMES, { summary: true })
+export async function readGamesShelf({ first = false, target, query } = {}) {
+  const params = first ? { summary: true, first: true } : { summary: true }
+  const data = !target
+    ? await callStudio(RPC_GAMES, params)
+    : target.route
+      ? await host.requestProfile(target.route, RPC_GAMES, params)
+      : await fetchWhileCurrent(query, () => target.profile === activeProfile() && target.connectionId === ambientConnection(),
+        () => host.request(RPC_GAMES, params))
 
   if (data?.ok !== true || !Array.isArray(data.games)) {
     throw new Error(data?.error || 'The games list could not be read.')
