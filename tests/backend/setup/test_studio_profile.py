@@ -195,9 +195,9 @@ class StudioProfile(StudioFixture):
         settings = [args[2] for _target, args in self.commands if args[:2] == ("config", "set")]
         self.assertIn("agent.disabled_toolsets", settings)
         self.assertNotIn("terminal.cwd", settings, "the workspace is already where chats start")
-        # The user's own: kept, and the marker still says what the plugin gave, so no later release replaces it.
-        own_folder = self.base / "my games"
-        own_folder.mkdir()
+        # The user's own: kept, and the marker still says what the plugin gave, so no later release replaces it. The
+        # folder is kept while it is not there too (a drive that is not plugged in).
+        own_folder = self.base / "drive" / "my games"
         for own in (["tts"], []):
             with self.subTest(own=own):
                 config = {"agent": {"disabled_toolsets": own}, "terminal": {"cwd": str(own_folder)}}
@@ -211,18 +211,31 @@ class StudioProfile(StudioFixture):
                 self.assertEqual(self.read_config(self.target)["agent"]["disabled_toolsets"], own)
                 marker = json.loads((self.target / sp.MARKER).read_text())
                 self.assertEqual(marker["disabled_toolsets"], list(sp.DISABLED_TOOLSETS))
-        # A list an earlier release gave gets this release's, as registering in the profile would.
+        # A list an earlier release gave gets this release's, as registering in the profile would; this release's
+        # list set by the user of such a profile is theirs, and the marker goes on saying so.
         older = ["tts", "connections", "computer_use", "cronjob"]
+        legacy = {"made_by": "hermretro", "from_profile": "work"}
+        (self.target / "config.yaml").write_text(
+            json.dumps({"agent": {"disabled_toolsets": list(sp.DISABLED_TOOLSETS)}})
+        )
+        (self.target / sp.MARKER).write_text(json.dumps(legacy))
+        self.commands.clear()
+        self.finish()
+        self.assertNotIn("agent.disabled_toolsets", [args[2] for _target, args in self.commands if len(args) > 2])
+        self.assertNotIn("disabled_toolsets", json.loads((self.target / sp.MARKER).read_text()))
         (self.target / "config.yaml").write_text(json.dumps({"agent": {"disabled_toolsets": older}}))
-        (self.target / sp.MARKER).write_text(json.dumps({"made_by": "hermretro", "from_profile": "work"}))
         self.finish()
         self.assertEqual(self.read_config(self.target)["agent"]["disabled_toolsets"], given)
+        self.assertEqual(
+            json.loads((self.target / sp.MARKER).read_text())["disabled_toolsets"], list(sp.DISABLED_TOOLSETS)
+        )
 
     def test_a_repair_gives_the_workspace_back_when_chats_have_nowhere_to_start(self):
         self.created()
         self.finish()
         workspace = str((self.target / "workspace").resolve())
-        for broken in ({}, {"terminal": {"cwd": str(self.base / "gone")}}, {"terminal": {"cwd": "."}}):
+        moved = self.base / "old home" / "profiles" / sp.STUDIO_PROFILE / "workspace"  # the Hermes home moved
+        for broken in ({}, {"terminal": {"cwd": str(moved)}}, {"terminal": {"cwd": "."}}):
             with self.subTest(broken=broken):
                 (self.target / "config.yaml").write_text(json.dumps(broken))
                 self.finish()

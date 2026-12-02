@@ -454,7 +454,7 @@ def _configure(
     # what Hermes accepts as terminal.cwd). Games themselves still go in the plugin's games folder.
     check()
     (target / WORKSPACE).mkdir(parents=True, exist_ok=True)
-    if not studio_settings.has_own_cwd(hermes_api.read_profile_config(target), finished):
+    if not studio_settings.keeps_cwd(hermes_api.read_profile_config(target), finished, workspace):
         configure("config", "set", "terminal.cwd", str(workspace))
 
     check()

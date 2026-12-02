@@ -61,9 +61,9 @@ class StudioProviders(unittest.TestCase):
             self.assertIsNone(studio_providers.sync_pair(self.studio))
         shutil.rmtree(self.source)
         self.assertIsNone(studio_providers.sync_pair(self.studio))
-        with unittest.mock.patch.object(studio_providers.provider_sync, "sync") as sync:
+        with unittest.mock.patch.object(studio_providers.threading, "Thread") as thread:
             studio_providers.sync_soon(self.studio)
-        sync.assert_not_called()
+        thread.assert_not_called()
 
     def test_a_provider_turned_on_after_setup_is_linked_and_on_before_its_route_is_copied(self):
         provider = self.source / "plugins" / "new-provider"
@@ -98,6 +98,21 @@ class StudioProviders(unittest.TestCase):
         sign_in.assert_called_once_with(self.studio)
         self.assertEqual(commands, [(self.studio, "config", "set", claude_login.SETTING, "/studio/claude")])
         self.assertEqual(answer, {"ok": True, "claude_login": {"signed_in": True}})
+
+    def test_the_studio_signs_in_with_its_installing_profile_gone(self):
+        shutil.rmtree(self.source)
+        with (
+            unittest.mock.patch.object(claude_login, "sign_in", return_value="/studio/claude") as sign_in,
+            unittest.mock.patch.object(sp, "run_hermes"),
+            unittest.mock.patch.object(claude_login, "state", return_value={"signed_in": True}),
+        ):
+            self.assertTrue(studio_providers.sign_in_to_claude(self.studio)["ok"])
+        sign_in.assert_called_once_with(self.studio)
+        other = self.studio.parent / "other"
+        other.mkdir()
+        with self.assertRaises(sp.StudioProfileError) as refused:
+            studio_providers.sign_in_to_claude(other)  # still never from a profile that did not make the studio
+        self.assertEqual(refused.exception.code, "NOT_CREATED")
 
 
 if __name__ == "__main__":

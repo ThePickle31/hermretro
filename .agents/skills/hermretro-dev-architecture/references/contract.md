@@ -9,7 +9,8 @@
   plugin development); the page's RPCs in every profile the plugin is on. Registering in the `hermretro` profile also
   replaces a `SOUL.md` an earlier release shipped (`studio_profile.refresh_soul`: its hash is in `OLDER_SOULS`,
   every entry of `SHIPPED_SOULS` but the last; an edited one or a link is kept). A change to `profile/SOUL.md` adds
-  its hash at the end of `SHIPPED_SOULS` (a test fails until it does). Fresh creation seeds `agent.max_turns` to 1000
+  its hash at the end of `SHIPPED_SOULS` (a test fails until it does; the update check fails when a hash before it
+  was dropped). Fresh creation seeds `agent.max_turns` to 1000
   and installs the studio SOUL before publishing the profile. Repair keeps any existing turn limit, including a cleared one, and any custom
   or missing SOUL. The compaction cap `compression.threshold_tokens` (Hermes compacts at the lower of it and its
   ratio) is set to 300,000 (`COMPACT_AT_TOKENS`) where the profile's raw config has no such key or a value an earlier
@@ -21,8 +22,9 @@
   (`studio-profile.json`, `disabled_toolsets`), and by repair and once by registering where the profile still has
   exactly the list the marker records (`OLDER_DISABLED_TOOLSETS` for a marker without one;
   `studio_settings.refresh_disabled_toolsets` records the new one); any other list, or none, is the user's, and a
-  repair that keeps it leaves the marker's record as it was. Repair also keeps a `terminal.cwd` that is an absolute,
-  existing folder (`studio_settings.has_own_cwd`); any other gets the profile's `workspace` folder again. The
+  repair that keeps it leaves the marker's record as it was. Repair also keeps an absolute `terminal.cwd`
+  (`studio_settings.keeps_cwd`), there or not; one that is unset, not absolute or the profile's `workspace` at another
+  path (the Hermes home moved) gets the profile's `workspace` folder again. The
   finish answer's `disabled_toolsets` and `workspace` are the plugin's own, whichever the profile kept. Both
   registration updates change one key (`studio_settings._update_config`, through `api.write_profile_config_key`), never through a `config.yaml` link (it
   would write the linked profile's) and never over a change made meanwhile (read again just before the write; a

@@ -89,10 +89,9 @@ def _given_toolsets(marker: dict) -> frozenset[frozenset[str]]:
 
 def toolsets_are_the_plugins(config: dict, marker: dict | None) -> bool:
     """Whether a profile's disabled toolsets are still the plugin's to set: it was never finished (no marker), or it
-    has exactly the list the plugin gave it or this release's. Any other list, or none, is the user's."""
-    if marker is None:
-        return True
-    return _disabled_toolsets(config) in {frozenset(DISABLED_TOOLSETS), *_given_toolsets(marker)}
+    has exactly the list the plugin gave it. Any other list, or none, is the user's: this release's too, where the
+    marker records another."""
+    return marker is None or _disabled_toolsets(config) in _given_toolsets(marker)
 
 
 def refresh_disabled_toolsets(profile_home: Path) -> bool:
@@ -118,12 +117,15 @@ def refresh_disabled_toolsets(profile_home: Path) -> bool:
     return True
 
 
-def has_own_cwd(config: dict, marker: dict | None) -> bool:
-    """Whether a finished profile's chats already start in a folder Hermes accepts (absolute and existing): the
-    workspace setup gave it, or one the user chose since."""
+def keeps_cwd(config: dict, marker: dict | None, workspace: Path) -> bool:
+    """Whether a finished profile's ``terminal.cwd`` stays as it is: its ``workspace`` already, or a folder the user
+    chose since, there or not (a drive that is not plugged in). The profile's workspace at another path (the Hermes
+    home moved) and a value Hermes does not accept (none, or not absolute) get the workspace."""
     terminal = config.get("terminal")
     cwd = terminal.get("cwd") if isinstance(terminal, dict) else None
-    return marker is not None and isinstance(cwd, str) and os.path.isabs(cwd) and os.path.isdir(cwd)
+    if marker is None or not isinstance(cwd, str) or not os.path.isabs(cwd):
+        return False
+    return Path(cwd) == workspace or Path(cwd).parts[-2:] != workspace.parts[-2:]
 
 
 def _update_config(profile_home: Path, key: str, value, due: Callable[[dict], bool]) -> bool:

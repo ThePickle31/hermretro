@@ -14,7 +14,8 @@ from tests.backend.setup.studio_fixture import StudioFixture  # noqa: E402 - the
 
 
 class StudioSoul(StudioFixture):
-    def test_the_shipped_soul_is_the_last_one_listed_so_the_one_before_it_stays_listed(self):
+    def test_the_shipped_soul_is_the_last_one_listed(self):
+        # That the one before it stays listed is the update check's (tools/ci/update_inside.py): it has both versions.
         import hashlib
 
         shipped = hashlib.sha256(sp.SOUL_FILE.read_bytes()).hexdigest()

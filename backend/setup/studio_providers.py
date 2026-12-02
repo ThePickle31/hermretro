@@ -17,11 +17,10 @@ from . import claude_login, provider_sync, studio_profile
 logger = logging.getLogger(__name__)
 
 
-def sync_pair(home: Path) -> tuple[Path, Path] | None:
-    """``(installing profile, studio profile)`` from either side: the profile that made the studio profile (its finish
-    marker's ``from_profile``), never another one the plugin is also installed in, and never a deleted studio. None
-    too once the installing profile is deleted or gone: it would read as one with no providers, and the sync would
-    take the studio's away."""
+def _studio_for(home: Path) -> tuple[Path, str] | None:
+    """The finished studio profile ``home`` may act on, and the name of the profile that made it (its finish marker's
+    ``from_profile``): ``home`` is the studio itself or that profile, never another one the plugin is also installed
+    in, and the studio is never a deleted one."""
     studio = home if studio_profile.profile_name(home) == studio_profile.STUDIO_PROFILE else studio_profile.studio_dir()
     if not studio_profile.is_finished(studio) or hermes_api.profile_is_deleted(studio):
         return None
@@ -31,6 +30,16 @@ def sync_pair(home: Path) -> tuple[Path, Path] | None:
         return None
     if studio != home and made_by != studio_profile.profile_name(home):
         return None
+    return studio, made_by
+
+
+def sync_pair(home: Path) -> tuple[Path, Path] | None:
+    """``(installing profile, studio profile)`` from either side (``_studio_for``). None too once the installing
+    profile is deleted or gone: it would read as one with no providers, and the sync would take the studio's away."""
+    found = _studio_for(home)
+    if found is None:
+        return None
+    studio, made_by = found
     source = home if studio != home else hermes_api.profile_dir(made_by)
     if source == studio or not hermes_api.profile_has_identity(source) or hermes_api.profile_is_deleted(source):
         return None
@@ -74,10 +83,10 @@ def _sync(source: Path, studio: Path) -> None:
 
 def sign_in_to_claude(home: Path) -> dict:
     """Give the studio profile a Claude login of its own (claude_login.sign_in) and select it."""
-    pair = sync_pair(home)
-    if pair is None:
+    found = _studio_for(home)  # the login is the studio's own: the installing profile need not be there any more
+    if found is None:
         raise studio_profile.StudioProfileError("NOT_CREATED", "The hermretro profile has not been created yet.")
-    studio = pair[1]
+    studio = found[0]
     folder = claude_login.sign_in(studio)
     with provider_sync.lock:
         studio_profile.run_hermes(studio, "config", "set", claude_login.SETTING, folder)
