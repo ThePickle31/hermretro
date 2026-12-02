@@ -425,19 +425,23 @@ await runScenario(async ({
   scenario.doctor = answered(doctor([]))
   scenario.storage.page = 'emulator'
   scenario.storage.setup = { onboarded: true, hardwareSkipped: true }
-  for (const lookup of ['fallback', 'adoption', 'deleted fallback']) {
+  for (const lookup of ['fallback', 'adoption', 'deleted fallback', 'deleted adoption', 'stale roster']) {
     await act(async () => { scenario.connectionId = 'local' })
     scenario.routes = [STUDIO, HOME]
     await open()
-    const deletedProbe = lookup === 'deleted fallback'
+    const deletedProbe = lookup.startsWith('deleted') || lookup === 'stale roster'
+    const adoption = lookup.endsWith('adoption')
+    const hasSurvivor = lookup === 'deleted adoption' || lookup === 'stale roster'
     const connectionId = 'VPS ' + lookup
     const probed = deletedProbe ? STUDIO : { ...STUDIO, connectionId }
+    const survivor = { ...STUDIO, connectionId: 'surviving ' + lookup }
     const recreated = { ...STUDIO }
     const pending = Promise.withResolvers()
     const started = Promise.withResolvers()
     let probeCalls = 0
     scenario.requestProfileHook = (route, method, params) => {
-      if (method === statusRpc && params.sync !== false && (route === probed || route === recreated)) {
+      if (method === statusRpc && params.sync !== false &&
+        (route === probed || route === recreated || route === survivor)) {
         if (++probeCalls === 1) {
           started.resolve()
           return pending.promise
@@ -447,9 +451,9 @@ await runScenario(async ({
       return gameRoute(route, method, params)
     }
     await act(async () => { scenario.connectionId = connectionId })
-    scenario.routes = [probed]
+    scenario.routes = lookup === 'deleted adoption' ? [probed, survivor] : [probed]
     const unavailable = () => { throw Object.assign(new Error('unknown method'), { code: -32601 }) }
-    scenario.byMethod[statusRpc] = lookup === 'adoption'
+    scenario.byMethod[statusRpc] = adoption
       ? { ...complete, profile: { name: 'default', studio: { installed: true } } }
       : unavailable
     const firstPlayPage = await mount(studioEntry)
@@ -459,12 +463,20 @@ await runScenario(async ({
     await started.promise
     assert.equal(playerQuery().enabled, false)
     scenario.byMethod[statusRpc] = readAmbient
+    if (lookup === 'stale roster') scenario.routes = [survivor]
+    if (lookup === 'deleted fallback') scenario.routes = []
     await confirm()
     const fetchStatus = client.getQueryState(statusOptions.queryKey).fetchStatus
-    pending.resolve(complete)
+    if (!deletedProbe) pending.resolve(complete)
     const firstResult = await firstStatus
     assert.match(said(), /hermretro is reset/)
-    if (deletedProbe) {
+    if (hasSurvivor) {
+      check(lookup === 'stale roster' ? 'fallback rereads an exhausted roster after a candidate is deleted' :
+        'adoption tries the next studio after the first studio is deleted', () => {
+        assert.equal(firstResult.data?.doctorTarget.route, survivor)
+        assert.equal(probeCalls, adoption ? 2 : 3)
+      })
+    } else if (deletedProbe) {
       assert.match(firstResult.error?.message ?? '', /unknown method/)
       scenario.routes = [recreated]
       scenario.byMethod[statusRpc] = unavailable
@@ -485,6 +497,7 @@ await runScenario(async ({
         assert.equal(probeCalls, lookup === 'adoption' ? 1 : 2)
       })
     }
+    if (deletedProbe) await act(async () => pending.resolve(complete))
     await firstPlayPage.close()
     await click('Close', dialog())
   }

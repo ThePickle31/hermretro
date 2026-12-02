@@ -28,9 +28,12 @@ await runScenario(async ({ act, answered, complete, doctor, scenario, settingsPa
   }
   const oldReply = Promise.withResolvers()
   const oldRequestStarted = Promise.withResolvers()
+  const replacement = Promise.withResolvers()
+  const replacementStarted = Promise.withResolvers()
   let holdOldRequest = false
   let vpsStatusCalls = 0
   let playCalls = 0
+  let ambientPlayCalls = 0
 
   scenario.queryClient = client
   scenario.connectionId = 'local'
@@ -39,13 +42,21 @@ await runScenario(async ({ act, answered, complete, doctor, scenario, settingsPa
   scenario.status = scenario.player = fromCache
   scenario.doctor = answered(doctor([]))
   scenario.byMethod[statusRpc] = ambient
+  scenario.byMethod['plugin.hermretro.player'] = () => {
+    ambientPlayCalls++
+    return { url: 'https://player.invalid/ambient/index.html' }
+  }
   scenario.requestProfileHook = (route, method, params) => {
     if (method === statusRpc) {
       if (route === deleted && params.sync !== false && holdOldRequest) {
         oldRequestStarted.resolve()
         return oldReply.promise
       }
-      if (route === surviving) vpsStatusCalls++
+      if (route === surviving) {
+        vpsStatusCalls++
+        replacementStarted.resolve()
+        return replacement.promise
+      }
       return route === home ? ambient : status
     }
     if (method === 'plugin.hermretro.reset_plan') return plan
@@ -62,34 +73,55 @@ await runScenario(async ({ act, answered, complete, doctor, scenario, settingsPa
 
   const settings = await mount(settingsPages[0])
   const dialog = () => settings.node.querySelector('[role=dialog]')
-  await click('Factory reset…', settings.node)
-  await settle()
-  assert.match(dialog().textContent, /Continue/)
+  const openReset = async () => {
+    await click('Factory reset…', settings.node)
+    await settle()
+    assert.match(dialog().textContent, /Continue/)
+  }
+  const confirmReset = async () => {
+    await click('Continue', dialog())
+    await typeInto(dialog().querySelector('input'), 'reset')
+    await click('Reset', dialog())
+    await settle()
+  }
+  await openReset()
   await act(async () => { scenario.connectionId = 'vps' })
   const setup = await mount(page)
-  assert.equal((await scenario.fns.status()).doctorTarget.route, deleted)
+  const initial = { ...options('status'), staleTime: 0 }
+  const cached = await client.fetchQuery(initial)
+  assert.equal(cached.doctorTarget.route, deleted)
   holdOldRequest = true
-  const initial = options('status')
   const first = client.fetchQuery(initial).then(data => ({ data }), error => ({ error }))
   await oldRequestStarted.promise
   await setup.close()
 
   scenario.routes = [surviving]
-  await click('Continue', dialog())
-  await typeInto(dialog().querySelector('input'), 'reset')
-  await click('Reset', dialog())
-  await settle()
+  await confirmReset()
   assert.deepEqual(scenario.calls.find(call => call[0] === 'deleteProfile'), ['deleteProfile', 'hermretro', 'local'])
 
   scenario.storage.page = 'emulator'
   const emulator = await mount(page)
   assert.deepEqual(query('status').queryKey, initial.queryKey)
-  const second = client.fetchQuery(options('status')).then(data => ({ data }), error => ({ error }))
+  const second = client.fetchQuery({ ...options('status'), staleTime: 0 }).then(data => ({ data }), error => ({ error }))
+  await replacementStarted.promise
   await act(async () => {})
+  await emulator.rerender()
+  if (query('player').enabled) await client.fetchQuery(options('player'))
+  check('cached status from a deleted studio leaves first Play waiting for the held replacement', () => {
+    assert.equal(client.getQueryData(initial.queryKey), cached)
+    assert.equal(query('player').enabled, false)
+    assert.equal(ambientPlayCalls, 0)
+    assert.equal(playCalls, 0)
+  })
+
+  await act(async () => replacement.resolve(status))
+  const [originalResult, refetchResult] = await Promise.all([first, second])
   await emulator.rerender()
   const beforeLateReply = client.getQueryData(initial.queryKey)
   check('the identical status key reaches the surviving studio while the deleted transport is still held', () => {
-    assert.equal(beforeLateReply?.doctorTarget.route, surviving)
+    assert.deepEqual(beforeLateReply?.doctorTarget.route, surviving)
+    assert.deepEqual(originalResult.data?.doctorTarget.route, surviving)
+    assert.deepEqual(refetchResult.data?.doctorTarget.route, surviving)
     assert.equal(vpsStatusCalls, 1)
     assert.equal(query('player').enabled, true)
   })
@@ -100,7 +132,6 @@ await runScenario(async ({ act, answered, complete, doctor, scenario, settingsPa
   assert.equal(frame?.src, url)
 
   await act(async () => oldReply.resolve({ ...status, stale: true }))
-  await Promise.all([first, second])
   await emulator.rerender()
   const shelf = await scenario.fns.games()
   check('the deleted reply leaves the verified status, library route and first frame intact', () => {
@@ -108,8 +139,32 @@ await runScenario(async ({ act, answered, complete, doctor, scenario, settingsPa
     assert.equal(shelf.route, surviving)
     assert.equal(emulator.node.querySelector('iframe'), frame)
     assert.equal(playCalls, 1)
+    assert.equal(ambientPlayCalls, 0)
   })
   await emulator.close()
+
+  await click('Close', dialog())
+  await act(async () => { scenario.connectionId = 'local' })
+  scenario.routes = [deleted, home]
+  await openReset()
+  await act(async () => { scenario.connectionId = 'vps' })
+  const mounted = await mount(page)
+  assert.equal(query('player').enabled, true)
+  assert.equal((await client.fetchQuery(options('player'))).route, surviving)
+  await mounted.rerender()
+  const unrelatedFrame = mounted.node.querySelector('iframe')
+  const untouched = client.getQueryData(initial.queryKey)
+  const opens = playCalls
+  await confirmReset()
+  await mounted.rerender()
+  check('another local reset leaves the unrelated cached status and mounted frame intact', () => {
+    assert.equal(unrelatedFrame?.src, url)
+    assert.equal(client.getQueryData(initial.queryKey), untouched)
+    assert.equal(client.getQueryState(initial.queryKey).isInvalidated, false)
+    assert.equal(mounted.node.querySelector('iframe'), unrelatedFrame)
+    assert.equal(playCalls, opens)
+  })
+  await mounted.close()
   await settings.close()
   client.clear()
 })

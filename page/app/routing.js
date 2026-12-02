@@ -1,11 +1,11 @@
 // Which Hermes profile answers for hermretro, and how the page finds it.
-import { host } from '#sdk'
+import { atom, host } from '#sdk'
 import { STUDIO_PROFILE } from './ids.js'
 import { RPC_STATUS } from './rpc.js'
 
 let visit
 let cancelStatus
-let deletionRevision = 0
+export const routeRevisions = atom(0)
 const knownRoutes = new Map()
 const routeReads = new Map()
 
@@ -83,12 +83,13 @@ export function forgetRoute({ owner = routingVisit(), rescan = false } = {}) {
 const routeKey = (connectionId, profile) => JSON.stringify([connectionId ?? 'local', profile])
 const targetRouteKey = (owner, route) => routeKey(route?.connectionId ?? owner.connectionId, routeProfile(route) ?? owner.profile)
 const deletedAfter = (key, revision) => (routeReads.get(key)?.deletedAt ?? 0) > revision
+export const routeStillPresent = (owner, route, revision = 0) => !deletedAfter(targetRouteKey(owner, route), revision)
 
 /** Retire a status read at deletion even when the transport has yet to settle. */
-export async function readRouteStatus(owner, route, params = {}, timeoutMs, revision = deletionRevision) {
+export async function readRouteStatus(owner, route, params = {}, timeoutMs, revision = routeRevisions.get()) {
   const key = targetRouteKey(owner, route)
   const stillPresent = () => !deletedAfter(key, revision)
-  if (!stillPresent()) return { stillPresent }
+  if (!stillPresent()) return { stillPresent, revision }
 
   const entry = routeReads.get(key) ?? { deletedAt: 0, pending: new Set() }
   routeReads.set(key, entry)
@@ -105,14 +106,14 @@ export async function readRouteStatus(owner, route, params = {}, timeoutMs, revi
     entry.pending.delete(retire)
     if (!entry.deletedAt && !entry.pending.size && routeReads.get(key) === entry) routeReads.delete(key)
   }
-  return { data, stillPresent }
+  return { data, stillPresent, revision }
 }
 
 export function forgetDeletedStudio(owner, route) {
   const active = routingVisit()
   const key = routeKey(route?.connectionId ?? owner.connectionId, routeProfile(route) ?? STUDIO_PROFILE)
   const entry = routeReads.get(key) ?? { deletedAt: 0, pending: new Set() }
-  entry.deletedAt = ++deletionRevision
+  entry.deletedAt = routeRevisions.get() + 1
   routeReads.set(key, entry)
 
   const matches = (selection, ambientConnectionId) => selection?.route &&
@@ -125,6 +126,7 @@ export function forgetDeletedStudio(owner, route) {
   if (matches(discovery.selection, active.connectionId)) discovery.selection = null
   discovery.scannedAt = 0 // The roster changed. Let the next scan run as soon as it is needed.
   for (const retire of entry.pending) retire()
+  routeRevisions.set(entry.deletedAt)
 }
 
 /** Thrown by anything that must run in the hermretro profile when that profile is not ready. */
@@ -162,25 +164,26 @@ async function profileRoutes(owner, current) {
 }
 
 export async function findRoute(owner, current) {
-  const revision = deletionRevision
-  const routes = await profileRoutes(owner, current)
+  const startedAt = routeRevisions.get()
+  while (current()) {
+    const revision = routeRevisions.get()
+    const routes = await profileRoutes(owner, current)
+    const candidates = routes.filter(route => (route?.profile ?? routeProfile(route)) !== owner.profile ||
+      (owner.connectionId && route?.connectionId && route.connectionId !== owner.connectionId))
 
-  for (const route of routes) {
-    if (!current()) break
-    if ((route?.profile ?? routeProfile(route)) === owner.profile &&
-      (!owner.connectionId || !route?.connectionId || route.connectionId === owner.connectionId)) {
-      continue // already asked, through the ambient connection
-    }
-
-    try {
-      const { data, stillPresent } = await readRouteStatus(owner, route, {}, undefined, revision)
-
-      if (stillPresent() && data && typeof data === 'object' && 'ok' in data) {
-        return { route, profile: routeProfile(route), stillPresent }
+    for (const route of candidates) {
+      if (!current()) return null
+      try {
+        const { data, stillPresent } = await readRouteStatus(owner, route, {}, undefined, startedAt)
+        if (stillPresent() && data && typeof data === 'object' && 'ok' in data) {
+          return { route, profile: routeProfile(route), stillPresent }
+        }
+      } catch {
+        // not on in that profile, or its backend is not reachable right now
       }
-    } catch {
-      // not on in that profile, or its backend is not reachable right now
     }
+    // Only reread when a candidate in this snapshot was deleted while we were looking.
+    if (!candidates.some(route => deletedAfter(targetRouteKey(owner, route), revision))) break
   }
 
   return null
@@ -188,18 +191,21 @@ export async function findRoute(owner, current) {
 
 /** Read the dedicated profile's status before choosing it. */
 export async function readStudioRoute(owner, current) {
-  const revision = deletionRevision
+  const revision = routeRevisions.get()
   const routes = await profileRoutes(owner, current)
-  const route = routes.find(candidate => routeProfile(candidate) === STUDIO_PROFILE &&
-    !deletedAfter(targetRouteKey(owner, candidate), revision))
 
-  if (!route || !current()) return null
-
-  try {
-    const { data, stillPresent } = await readRouteStatus(owner, route, {}, undefined, revision)
-    if (stillPresent() && data?.ok && data.profile?.is_studio) return { data, route, stillPresent }
-  } catch {
-    // created, but its backend is not up yet: asked again on the next poll
+  for (const route of routes) {
+    if (!current()) break
+    if (routeProfile(route) !== STUDIO_PROFILE) continue
+    try {
+      const { data, stillPresent } = await readRouteStatus(owner, route, {}, undefined, revision)
+      if (!stillPresent()) continue
+      if (data?.ok && data.profile?.is_studio) return { data, route, stillPresent, revision }
+    } catch {
+      if (deletedAfter(targetRouteKey(owner, route), revision)) continue
+    }
+    // A studio that still exists but is not up yet is tried again on the next poll.
+    break
   }
 
   return null

@@ -105,7 +105,7 @@ export function StudioPage({ ctx }) {
   // Step the user chose to look at; null follows the first incomplete step.
   const [pinned, setPinned] = useState(null)
   const [polling, setPolling] = useState({ fast: true, pollDoctor: false })
-  const { backend, doctor, gateway, isCurrentGateway, routeConfirmed, status } = useBackend(polling)
+  const { backend, canOpenPlayer, doctor, gateway, isCurrentGateway, routeConfirmed, status } = useBackend(polling)
   const refreshing = status.isFetching || doctor.isFetching
 
   const running = backend === 'ok'
@@ -402,8 +402,9 @@ export function StudioPage({ ctx }) {
     id: game?.id ?? null,
     reload: emu.reload,
     game: current,
-    queryFn: studioPlayerRequest(game?.id),
-    enabled: running && routeConfirmed && emuOpened && Boolean(game) && pageLive
+    queryFn: studioPlayerRequest(game?.id, canOpenPlayer),
+    enabled: running && emuOpened && Boolean(game) && pageLive,
+    canRequest: routeConfirmed
   })
   const frameRef = useRef(null)
   const stageRef = useRef(null)
@@ -510,7 +511,7 @@ export function StudioPage({ ctx }) {
       )
     ]
   } else {
-    body = [jsx(PlayerRouteConfirmed.Provider, { value: routeConfirmed, children: jsx(PageView, { page: currentPage, shell }) }, currentPage.id)]
+    body = [jsx(PlayerRouteConfirmed.Provider, { value: canOpenPlayer, children: jsx(PageView, { page: currentPage, shell }) }, currentPage.id)]
   }
 
   // The page's own padding ('flush' or 'build', each without the footer), only once it is shown.

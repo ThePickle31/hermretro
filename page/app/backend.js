@@ -3,11 +3,11 @@ import { atom, createContext, host, useEffect, useQuery, useQueryClient, useValu
 import { ID, STUDIO_PROFILE } from './ids.js'
 import {
   activeProfile, ambientConnection, currentRouting, findRoute, readRouteStatus, readStudioRoute,
-  ROUTE_SCAN_EVERY_MS, routingVisit, StudioProfileMissing, studioTarget, watchRouting
+  routeRevisions, ROUTE_SCAN_EVERY_MS, routeStillPresent, routingVisit, StudioProfileMissing, studioTarget, watchRouting
 } from './routing.js'
 import { RPC_DOCTOR, RPC_GAMES, RPC_PLAYER, RPC_STATUS } from './rpc.js'
 
-export const PlayerRouteConfirmed = createContext(true)
+export const PlayerRouteConfirmed = createContext(() => true)
 
 /** A rejected `host.request` (backend not loaded, unknown method, gateway down). */
 export function describeRequestError(error) {
@@ -119,7 +119,7 @@ async function fetchStatus(owner, discovery, current, sessionId) {
   // `chat` only picks which conversation's project to report. It is deliberately not sent as
   // `session_id`: the gateway treats that as a session to authorize and rejects the whole call
   // (not_found) for a chat that has no live session yet, such as a new draft.
-  const { data, profile, target, stillPresent } = await callDiscoveredBackend(
+  const { data, profile, target, stillPresent, revision } = await callDiscoveredBackend(
     owner, discovery, current, RPC_STATUS, sessionId ? { chat: sessionId } : {}
   )
   if (!current()) return null
@@ -142,20 +142,25 @@ async function fetchStatus(owner, discovery, current, sessionId) {
       if (discovery.selection.route === studio.route) {
         return {
           data: { ...studio.data, via_profile: STUDIO_PROFILE, doctorTarget: backendTarget(studio.route, STUDIO_PROFILE) },
-          stillPresent: studio.stillPresent
+          stillPresent: studio.stillPresent,
+          revision: studio.revision
         }
       }
     }
   }
 
   const status = profile ? { ...data, via_profile: profile } : data
-  return { data: status?.ok ? { ...status, doctorTarget: target } : status, stillPresent }
+  return { data: status?.ok ? { ...status, doctorTarget: target } : status, stillPresent, revision }
 }
 
 export const STATUS_QUERY = [ID, 'status']
 export const DOCTOR_QUERY = [ID, 'doctor']
 
 let statusClient
+
+function statusTargetPresent(owner, data) {
+  return !data?.doctorTarget || routeStillPresent(owner, data.doctorTarget.route, data.routeRevision)
+}
 
 export function startBackend(ctx) {
   watchRouting(ctx, owner => {
@@ -166,7 +171,16 @@ export function startBackend(ctx) {
       predicate: ({ queryKey }) => queryKey[3] === owner.profile && queryKey[4] === owner.connectionId
     })
   })
-  ctx.onDispose?.(() => { statusClient = undefined })
+  const stopRevising = routeRevisions.listen(() => {
+    void statusClient?.invalidateQueries({
+      queryKey: STATUS_QUERY,
+      predicate: ({ queryKey, state }) => !statusTargetPresent({ profile: queryKey[3], connectionId: queryKey[4] }, state?.data)
+    }, { cancelRefetch: false })
+  })
+  ctx.onDispose?.(() => {
+    stopRevising()
+    statusClient = undefined
+  })
 }
 
 function cancelQuery({ client, queryKey, signal }) {
@@ -192,7 +206,7 @@ async function fetchStatusForQuery(query, sessionId, profile, connectionId) {
     if (!current() || !status) return null
     // A deleted transport no longer owns this result. Let callers sharing the key await the next backend.
     if (status.stillPresent()) {
-      return status.data?.ok ? { ...status.data, routeVisit: owner.stamp } : status.data
+      return status.data?.ok ? { ...status.data, routeVisit: owner.stamp, routeRevision: status.revision } : status.data
     }
   }
   return null
@@ -241,6 +255,7 @@ export function useBackend({ fast, pollDoctor }) {
   const gateway = useValue(host.state.gateway)
   useValue(host.state.connectionId ?? noIdentityState)
   useValue(host.state.profile ?? noIdentityState)
+  useValue(routeRevisions)
   const owner = routingVisit()
   const { connectionId, profile } = owner
   const sessionId = useValue(host.state.focusedSessionId)
@@ -257,11 +272,14 @@ export function useBackend({ fast, pollDoctor }) {
     retry: false
   })
 
-  const statusOk = Boolean(status.data?.ok)
-  const target = status.data?.doctorTarget
+  const data = status.data
+  const statusOk = Boolean(data?.ok)
+  const target = data?.doctorTarget
   // Keep warm status on screen, but a previous visit's ambient answer does not confirm where to open a new player.
-  const routeConfirmed = !target || status.data.routeVisit === owner.stamp || Boolean(owner.discovery.selection?.route)
-  const targetReady = Boolean(target && (target.route || (target.connectionId === connectionId && target.profile === profile)))
+  const canOpenPlayer = () => Boolean(owner.discovery.selection?.route) ||
+    (!target || (data.routeVisit === owner.stamp && statusTargetPresent(owner, data)))
+  const targetReady = Boolean(target && statusTargetPresent(owner, data) &&
+    (target.route || (target.connectionId === connectionId && target.profile === profile)))
 
   const doctor = useQuery({
     ...doctorQueryOptions(status.data, profile),
@@ -284,7 +302,7 @@ export function useBackend({ fast, pollDoctor }) {
     backend = 'ok'
   }
 
-  return { backend, connected, doctor, gateway, isCurrentGateway, routeConfirmed, status }
+  return { backend, canOpenPlayer, connected, doctor, gateway, isCurrentGateway, routeConfirmed: canOpenPlayer(), status }
 }
 
 export function nodeState(node) {
@@ -308,10 +326,10 @@ export async function callStudio(method, params = {}, timeoutMs) {
 }
 
 /** Host invalidation can invoke the outgoing player query before React applies its new visit. */
-export function studioPlayerRequest(id) {
+export function studioPlayerRequest(id, canOpenPlayer) {
   const owner = routingVisit()
   return query => {
-    if (owner !== routingVisit()) {
+    if (owner !== routingVisit() || !canOpenPlayer()) {
       cancelQuery(query)
       return null
     }

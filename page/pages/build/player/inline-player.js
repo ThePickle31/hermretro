@@ -72,7 +72,7 @@ export function InlinePlayer({ ctx, game, stored, note, report, build, onClose, 
   const surface = `build:${game.id}`
   const owner = useValue(LIVE_PLAYER)
   const live = owner === surface
-  const routeConfirmed = useContext(PlayerRouteConfirmed)
+  const canOpenPlayer = useContext(PlayerRouteConfirmed)
 
   // Opening it is the user's (or the agent's) explicit "play now": it takes the game from the Emulator
   // page, not from a tab beside the chat, which offers "Bring it here" instead.
@@ -91,8 +91,9 @@ export function InlinePlayer({ ctx, game, stored, note, report, build, onClose, 
     id: game.id,
     reload,
     game,
-    queryFn: studioPlayerRequest(game.id),
-    enabled: live && routeConfirmed,
+    queryFn: studioPlayerRequest(game.id, canOpenPlayer),
+    enabled: live,
+    canRequest: canOpenPlayer(),
     followBuild: true
   })
 
