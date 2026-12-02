@@ -27,9 +27,13 @@ test('the DOM rule catches object diffs and lets small assertions through', { sk
     "assert.equal(document.querySelectorAll('iframe').length, 1)",
     "assert.deepEqual(Array.from(document.querySelectorAll('iframe'), frame => frame.src), expected)",
     "assert.deepEqual({ source: 'about:blank' }, expected)",
-    "function other(assert) { assert.equal(frame(), loaded) }"
+    "function other(assert) { assert.equal(frame(), loaded) }",
+    "const button = () => [...document.querySelectorAll('button')].find(node => node.textContent === 'Open')",
+    'assert.equal(button(), undefined)',
+    "assert.equal(Array.from(document.querySelectorAll('button')).at(-1), expected)",
+    "assert.equal(['a', 'b'].find(value => value === 'a'), 'a')"
   ].join('\n'), rules)
 
   assert.deepEqual(findings.map(({ ruleId, line }) => [ruleId, line]),
-    [4, 5, 6, 7, 8].map(line => ['hermretro/dom-assertions', line]))
+    [4, 5, 6, 7, 8, 16, 17].map(line => ['hermretro/dom-assertions', line]))
 })

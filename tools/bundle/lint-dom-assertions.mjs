@@ -12,6 +12,7 @@ const DOM_MEMBERS = new Set([
   'activeElement', 'contentDocument', 'contentWindow', 'documentElement', 'firstElementChild', 'lastElementChild',
   'nextElementSibling', 'ownerDocument', 'parentElement', 'previousElementSibling'
 ])
+const COLLECTION_LOOKUPS = new Set(['at', 'find', 'findLast'])
 
 function memberName(node) {
   if (node?.type !== 'MemberExpression') return undefined
@@ -63,6 +64,7 @@ function domValue(source, node, seen = new Set()) {
       const arrayFrom = method === 'from' && node.callee.object.name === 'Array' && node.arguments.length === 1
       return DOM_CALLS.has(method)
         || (arrayFrom && domValue(source, node.arguments[0], seen))
+        || (COLLECTION_LOOKUPS.has(method) && domValue(source, node.callee.object, seen))
         || domValue(source, resultOf(binding(source, node.callee)), seen)
     }
     case 'Identifier':

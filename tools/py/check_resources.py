@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import re
 import shlex
 import shutil
 import subprocess
@@ -15,6 +16,7 @@ CGROUP_ROOT = Path("/sys/fs/cgroup")
 MAX_CPUS = 6
 MAX_MEMORY = 6144 * MIB
 MAX_SWAP = 512 * MIB
+MIN_SYSTEMD_VERSION = 254  # systemd-run --expand-environment=no
 
 
 def _problem(reason: str, fix: str) -> int:
@@ -53,7 +55,17 @@ def run_bounded(root: Path, check_args: list[str]) -> int:
         return _problem("Linux with a systemd user manager is required", "run python tools/check.py on this system")
     runner, systemctl = shutil.which("systemd-run"), shutil.which("systemctl")
     if not runner or not systemctl:
-        return _problem("systemd-run and systemctl are required", "run the bounded check from a Linux systemd session")
+        return _problem("systemd-run and systemctl are required", "run from a Linux systemd user session")
+    fix = f"use a Linux systemd {MIN_SYSTEMD_VERSION}+ user session with cgroup v2"
+    try:
+        version = subprocess.run([runner, "--version"], capture_output=True, text=True, timeout=5, check=True).stdout
+    except (OSError, subprocess.SubprocessError) as error:
+        return _problem(str(error), fix)
+    match = re.match(r"systemd (\d+)", version)
+    if not match or int(match[1]) < MIN_SYSTEMD_VERSION:
+        return _problem("the systemd version does not support bounded checks", fix)
+    if not (CGROUP_ROOT / "cgroup.controllers").is_file():
+        return _problem("the cgroup v2 hierarchy is unavailable", fix)
 
     total = os.sysconf("SC_PHYS_PAGES") * os.sysconf("SC_PAGE_SIZE")
     memory = min(MAX_MEMORY, total // (4 * MIB) * MIB)
@@ -103,7 +115,7 @@ def _verify_scope(group: Path, memory: int) -> None:
         if parent == CGROUP_ROOT:
             break
         limit = (parent / "memory.max").read_text().strip()
-        if limit != "max" and int(limit) <= memory:
+        if limit != "max" and int((parent / "memory.current").read_text()) + memory >= int(limit):
             raise OSError("the check's memory budget would reach a shared systemd memory limit")
 
 

@@ -41,13 +41,23 @@ class BoundedChecks(unittest.TestCase):
                 resources._verify_scope(group, memory)
             (group / "memory.swap.max").write_text(f"{resources.MAX_SWAP}\n")
             (parent / "memory.max").write_text(f"{memory}\n")
+            (parent / "memory.current").write_text("0\n")
             with self.assertRaisesRegex(OSError, "shared systemd memory limit"):
                 resources._verify_scope(group, memory)
+
+            (parent / "memory.max").write_text(f"{8 * 1024 * resources.MIB}\n")
+            (parent / "memory.current").write_text(f"{5 * 1024 * resources.MIB}\n")
+            with self.assertRaisesRegex(OSError, "shared systemd memory limit"):
+                resources._verify_scope(group, memory)
+            (parent / "memory.current").write_text(f"{1024 * resources.MIB}\n")
+            resources._verify_scope(group, memory)
 
     def test_signal_status_and_cleanup_name_the_scope_that_was_launched(self):
         calls = []
 
         def run(command, **kwargs):
+            if command == ["systemd-run", "--version"]:
+                return subprocess.CompletedProcess(command, 0, "systemd 254")
             calls.append(command)
             if command[0] == "systemd-run":
                 return subprocess.CompletedProcess(command, -9)
@@ -58,6 +68,7 @@ class BoundedChecks(unittest.TestCase):
         with (
             mock.patch.object(resources.sys, "platform", "linux"),
             mock.patch.object(resources.shutil, "which", side_effect=lambda name: name),
+            mock.patch.object(resources.Path, "is_file", return_value=True),
             mock.patch.object(resources.os, "sysconf", side_effect=[8 * 1024**2, 4096], create=True),
             mock.patch.object(resources.subprocess, "run", side_effect=run),
         ):

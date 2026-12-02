@@ -141,7 +141,7 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
   const tags = () => [...review().querySelectorAll('.cs-gst')].map(tag => tag.textContent)
   check('the same source at another commit offers Update, in the holder\'s mode and its size', () => {
     assert.ok(!button('Update', review()).disabled)
-    assert.equal(button('Install game', review()), undefined)
+    assert.ok(button('Install game', review()) === undefined, 'an update does not offer Install game')
     assert.ok(!tags().includes('Contains code'), 'a game alone takes none of the code')
     assert.equal(review().querySelector('.cs-dl-meta').textContent, 'Someone · 0.2.0 · 128 KB · MIT')
   })

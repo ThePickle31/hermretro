@@ -2,8 +2,8 @@
 
 `python tools/check.py` runs the fast checks (unit, bundle, engine, lint, page, scan) at the same time; CI runs the same ones. Every failure ends with a `FIX:` line. This page gives no times: they depend on the machine.
 
-On a Linux desktop with a systemd user manager, run local checks from a shared agent session with
-`python tools/check.py --bounded`. Pass named checks, `full` or `--strict` as usual. The test run and its children
+On a Linux desktop with systemd 254 or newer, a user manager and cgroup v2, run local checks from a shared agent
+session with `python tools/check.py --bounded`. Pass named checks, `full` or `--strict` as usual. The test run and its children
 share a temporary scope with at most 6 GiB of RAM or one quarter of physical memory, whichever is smaller,
 512 MiB of swap, up to six available CPUs and a 45-minute backstop. A failed launch reports how to inspect the
 scope. On macOS and in CI, use the regular commands below.
