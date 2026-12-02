@@ -29,6 +29,10 @@ OLDER_DISABLED_TOOLSETS = frozenset({frozenset({"tts", "connections", "computer_
 # registers in it (refresh_compaction_cap). Any other value, null included (the ratio alone decides), is the user's.
 COMPACT_AT_TOKENS = 300_000
 OLDER_COMPACT_AT = frozenset({200_000})
+# The plugin sets no agent.max_turns: Hermes then has no turn limit, and a whole game is built in one turn. Earlier
+# releases seeded one (OLDER_TURN_LIMITS) when they made the profile; a profile that has exactly that loses it whenever
+# the plugin registers in it (refresh_turn_limit). Any other limit is the user's.
+OLDER_TURN_LIMITS = frozenset({1000})
 
 
 def read_marker(profile_home: Path) -> dict | None:
@@ -117,6 +121,21 @@ def refresh_disabled_toolsets(profile_home: Path) -> bool:
     return True
 
 
+def turn_limit_due(config: dict) -> bool:
+    """Whether a profile's raw config has the turn limit an earlier release seeded, where Hermes's writer removes it:
+    under ``agent``, with no literal ``agent.max_turns`` key beside it (the writer would take that one instead)."""
+    agent = config.get("agent")
+    limit = agent.get("max_turns") if isinstance(agent, dict) else None
+    seeded = isinstance(limit, int) and not isinstance(limit, bool) and limit in OLDER_TURN_LIMITS
+    return seeded and "agent.max_turns" not in config
+
+
+def refresh_turn_limit(profile_home: Path) -> bool:
+    """Remove the turn limit an earlier release seeded from the studio profile's config, as ``refresh_compaction_cap``
+    replaces the cap. Answers whether it was removed."""
+    return _update_config(profile_home, "agent.max_turns", None, turn_limit_due)
+
+
 def cwd_is_the_plugins(config: dict, marker: dict | None, workspace: Path) -> bool:
     """Whether a profile's ``terminal.cwd`` is still the plugin's to set to ``workspace``: the profile was never
     finished (no marker), the value is one Hermes does not accept (none, or not absolute), or it is exactly the
@@ -131,7 +150,8 @@ def cwd_is_the_plugins(config: dict, marker: dict | None, workspace: Path) -> bo
 
 
 def _update_config(profile_home: Path, key: str, value, due: Callable[[dict], bool]) -> bool:
-    """Set one dotted ``key`` in the profile's config.yaml where ``due`` holds for the config as written. Never through
+    """Set one dotted ``key`` in the profile's config.yaml (None removes it) where ``due`` holds for the config as
+    written. Never through
     a link (Hermes would write its target, maybe another profile's config) nor over a change made meanwhile: Hermes
     has no lock on the file, so it is read again just before the write and, if it changed, left for the next time."""
     read = hermes_api.read_profile_config(profile_home)

@@ -10,9 +10,11 @@
   an earlier release shipped (`studio_profile.refresh_soul`: its hash is in `OLDER_SOULS`, every entry of
   `SHIPPED_SOULS` but the last; an edited one or a link is kept). A change to `profile/SOUL.md` adds its hash at the
   end of `SHIPPED_SOULS` (a test fails until it does; the update check fails when the hash of the SOUL it updates
-  from, the newest release's or the tested dev base's, was dropped). Fresh creation seeds `agent.max_turns` to 1000
-  and installs the studio SOUL before publishing the profile. Repair keeps any existing turn limit, including a
-  cleared one, and any custom or missing SOUL. The compaction cap `compression.threshold_tokens` (Hermes compacts at
+  from, the newest release's or the tested dev base's, was dropped). Fresh creation installs the studio SOUL
+  before publishing the profile and sets no `agent.max_turns` (Hermes then has no turn limit). Repair keeps any
+  custom or missing SOUL. Repair and registering in the `hermretro` profile remove an `agent.max_turns` of exactly
+  1000, which earlier releases seeded (`studio_settings.refresh_turn_limit`, `OLDER_TURN_LIMITS`); any other limit is
+  the user's. The compaction cap `compression.threshold_tokens` (Hermes compacts at
   the lower of it and its ratio) is set to 300,000 (`COMPACT_AT_TOKENS`) where the profile's raw config has no such
   key or a value an earlier release set (`OLDER_COMPACT_AT`): by creation and repair, and by registering in the
   `hermretro` profile (`studio_settings.refresh_compaction_cap`), so a Studio-only or `hermes plugins update` gets it
@@ -26,10 +28,10 @@
   not; one that is unset, not absolute or exactly the workspace the plugin gave (the marker's `workspace`, another
   path once the Hermes home moved, or the profile's own for a marker without one;
   `studio_settings.cwd_is_the_plugins`) gets the profile's `workspace` folder, which the marker then records. The finish answer's `disabled_toolsets` and `workspace` are the plugin's own, whichever
-  the profile kept. Both registration updates change one key (`studio_settings._update_config`, through
+  the profile kept. The registration updates of the config (the cap, the list and the turn limit, which Repair removes the same way) change one key (`studio_settings._update_config`, through
   `api.write_profile_config_key`), never through a `config.yaml` link (it would write the linked profile's) and never
-  over a change made meanwhile (read again just before the write; a changed config waits for the next registration).
-  Checked by `tests/backend/setup/test_studio_profile.py`, `test_studio_soul.py`, `test_disabled_toolsets.py` and
+  over a change made meanwhile (read again just before the write; a changed or linked config keeps what it has).
+  Checked by `tests/backend/setup/test_studio_profile.py`, `test_studio_soul.py`, `test_turn_limit.py`, `test_disabled_toolsets.py` and
   `tests/backend/hermes/test_registration.py`.
 - After a context compaction (any kind but `prune_tool_results`), the chat's next engine tool result that reached the
   engine leads with `hermretroContext`, images or not: the project, the last build and its SHA-256, the live
