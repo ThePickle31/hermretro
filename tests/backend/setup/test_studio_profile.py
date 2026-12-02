@@ -71,12 +71,20 @@ class StudioProfile(unittest.TestCase):
     def read_config(target):
         return json.loads((target / "config.yaml").read_text())
 
+    # The settings a repair decides from the profile's config: `config set` is played on the file for these.
+    KEPT_SETTINGS = {
+        "agent.max_turns": int,
+        "compression.threshold_tokens": int,
+        "agent.disabled_toolsets": str,  # Hermes keeps the JSON text it was given
+        "terminal.cwd": str,
+    }
+
     def run_command(self, target, *args):
         self.commands.append((target, args))
-        if args[:2] == ("config", "set") and args[2] in ("agent.max_turns", "compression.threshold_tokens"):
+        if args[:2] == ("config", "set") and args[2] in self.KEPT_SETTINGS:
             section, key = args[2].split(".")
             config = self.read_config(target)
-            config.setdefault(section, {})[key] = int(args[3])
+            config.setdefault(section, {})[key] = self.KEPT_SETTINGS[args[2]](args[3])
             (target / "config.yaml").write_text(json.dumps(config))
 
     def finish(self, *, create=False, run=None):
@@ -177,8 +185,9 @@ class StudioProfile(unittest.TestCase):
             self.read_config(self.target),
             {
                 "model": {"provider": "example"},
-                "agent": {"max_turns": 1000},
+                "agent": {"max_turns": 1000, "disabled_toolsets": json.dumps(list(sp.DISABLED_TOOLSETS))},
                 "compression": {"threshold_tokens": 300000},
+                "terminal": {"cwd": str((self.target / "workspace").resolve())},
             },
         )
         self.assertEqual(self.notifications, [self.target])
@@ -252,6 +261,65 @@ class StudioProfile(unittest.TestCase):
         self.assertEqual((again["ok"], again["soul_written"]), (True, False))
         self.assertEqual((self.target / "SOUL.md").read_text(), "edited by the user")
         self.assertEqual(self.read_config(self.target)["agent"]["max_turns"], 47)
+
+    def test_a_repair_keeps_the_toolsets_and_the_starting_folder_the_user_chose(self):
+        self.created()
+        self.finish()
+        given = json.dumps(list(sp.DISABLED_TOOLSETS))
+        workspace = str((self.target / "workspace").resolve())
+        self.assertEqual(self.read_config(self.target)["agent"]["disabled_toolsets"], given)
+        self.assertEqual(self.read_config(self.target)["terminal"], {"cwd": workspace})
+        # Still as the plugin gave them: set again, and the marker records the list.
+        self.commands.clear()
+        self.finish()
+        settings = [args[2] for _target, args in self.commands if args[:2] == ("config", "set")]
+        self.assertIn("agent.disabled_toolsets", settings)
+        self.assertNotIn("terminal.cwd", settings, "the workspace is already where chats start")
+        # The user's own: kept, and the marker still says what the plugin gave, so no later release replaces it.
+        own_folder = self.base / "my games"
+        own_folder.mkdir()
+        for own in (["tts"], []):
+            with self.subTest(own=own):
+                config = {"agent": {"disabled_toolsets": own}, "terminal": {"cwd": str(own_folder)}}
+                (self.target / "config.yaml").write_text(json.dumps(config))
+                self.commands.clear()
+                self.finish()
+                settings = [args[2] for _target, args in self.commands if args[:2] == ("config", "set")]
+                self.assertNotIn("agent.disabled_toolsets", settings)
+                self.assertNotIn("terminal.cwd", settings)
+                self.assertIn("approvals.mode", settings, "the approval prompt stays pinned")
+                self.assertEqual(self.read_config(self.target)["agent"]["disabled_toolsets"], own)
+                marker = json.loads((self.target / sp.MARKER).read_text())
+                self.assertEqual(marker["disabled_toolsets"], list(sp.DISABLED_TOOLSETS))
+        # A list an earlier release gave gets this release's, as registering in the profile would.
+        older = ["tts", "connections", "computer_use", "cronjob"]
+        (self.target / "config.yaml").write_text(json.dumps({"agent": {"disabled_toolsets": older}}))
+        (self.target / sp.MARKER).write_text(json.dumps({"made_by": "hermretro", "from_profile": "work"}))
+        self.finish()
+        self.assertEqual(self.read_config(self.target)["agent"]["disabled_toolsets"], given)
+
+    def test_a_repair_gives_the_workspace_back_when_chats_have_nowhere_to_start(self):
+        self.created()
+        self.finish()
+        workspace = str((self.target / "workspace").resolve())
+        for broken in ({}, {"terminal": {"cwd": str(self.base / "gone")}}, {"terminal": {"cwd": "."}}):
+            with self.subTest(broken=broken):
+                (self.target / "config.yaml").write_text(json.dumps(broken))
+                self.finish()
+                self.assertEqual(self.read_config(self.target)["terminal"]["cwd"], workspace)
+
+    def test_the_shipped_soul_is_the_last_one_listed_so_the_one_before_it_stays_listed(self):
+        import hashlib
+
+        shipped = hashlib.sha256(sp.SOUL_FILE.read_bytes()).hexdigest()
+        self.assertEqual(
+            shipped,
+            sp.SHIPPED_SOULS[-1],
+            "profile/SOUL.md changed: profiles with the SOUL before it would keep it for good.\n"
+            f"FIX: add {shipped} at the end of SHIPPED_SOULS in backend/setup/studio_profile.py",
+        )
+        self.assertNotIn(shipped, sp.OLDER_SOULS, "the current SOUL is never replaced by itself")
+        self.assertEqual(sp.OLDER_SOULS, frozenset(sp.SHIPPED_SOULS[:-1]))
 
     def test_an_existing_studio_gets_the_compaction_cap_and_a_cap_of_its_own_is_kept(self):
         self.created()

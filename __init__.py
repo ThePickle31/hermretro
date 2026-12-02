@@ -27,7 +27,7 @@ if not _UNSUPPORTED:
     from .backend.hermes import contracts, declare, host as hermes_host
     from .backend.features import FEATURES
     from .backend.library import start_install_review_cleanup
-    from .backend.setup import studio_profile
+    from .backend.setup import studio_profile, studio_settings
 
 
 def register(ctx):
@@ -72,8 +72,8 @@ def _refresh_studio():
     plugin was updated. It never stops registration."""
     for what, refresh in (
         ("SOUL.md", studio_profile.refresh_soul),
-        ("compaction cap", studio_profile.refresh_compaction_cap),
-        ("disabled toolsets", studio_profile.refresh_disabled_toolsets),
+        ("compaction cap", studio_settings.refresh_compaction_cap),
+        ("disabled toolsets", studio_settings.refresh_disabled_toolsets),
     ):
         try:
             refresh(hermes_host._data_dir().parents[1])

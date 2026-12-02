@@ -19,7 +19,9 @@ logger = logging.getLogger(__name__)
 
 def sync_pair(home: Path) -> tuple[Path, Path] | None:
     """``(installing profile, studio profile)`` from either side: the profile that made the studio profile (its finish
-    marker's ``from_profile``), never another one the plugin is also installed in, and never a deleted studio."""
+    marker's ``from_profile``), never another one the plugin is also installed in, and never a deleted studio. None
+    too once the installing profile is deleted or gone: it would read as one with no providers, and the sync would
+    take the studio's away."""
     studio = home if studio_profile.profile_name(home) == studio_profile.STUDIO_PROFILE else studio_profile.studio_dir()
     if not studio_profile.is_finished(studio) or hermes_api.profile_is_deleted(studio):
         return None
@@ -30,7 +32,9 @@ def sync_pair(home: Path) -> tuple[Path, Path] | None:
     if studio != home and made_by != studio_profile.profile_name(home):
         return None
     source = home if studio != home else hermes_api.profile_dir(made_by)
-    return (source, studio) if source != studio else None
+    if source == studio or not hermes_api.profile_has_identity(source) or hermes_api.profile_is_deleted(source):
+        return None
+    return source, studio
 
 
 def sync_soon(home: Path) -> None:
