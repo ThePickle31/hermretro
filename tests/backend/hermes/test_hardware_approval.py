@@ -19,8 +19,8 @@ class _Ctx:
         return self.hardware if key == "hardware_enabled" else default
 
 
-def ask(tool, args, hardware=True):
-    return host.make_pre_tool_call(_Ctx(hardware))(tool_name=tool, args=args)
+def ask(tool, args, hardware=True, **kwargs):
+    return host.make_pre_tool_call(_Ctx(hardware))(tool_name=tool, args=args, **kwargs)
 
 
 class HardwareApproval(unittest.TestCase):
@@ -31,21 +31,23 @@ class HardwareApproval(unittest.TestCase):
         self.assertIn("/g/rom.gbc", answer["message"])
         self.assertNotEqual(answer["rule_key"], ask("chromatic_flash", {**args, "requestId": "r2"})["rule_key"])
 
-    def test_connecting_or_recording_the_capture_feed_asks_with_one_key_per_action(self):
+    def test_connecting_or_recording_the_capture_feed_asks_with_a_fresh_key_every_time(self):
         def capture(**args):
-            return ask("chromatic_device_capture", args)
+            return ask("chromatic_device_capture", args, tool_call_id="provider-reused-this-id")
 
-        connect = capture(action="connect", selection={"videoLabel": "Chromatic - Player 01"})
+        connect_args = {"action": "connect", "selection": {"videoLabel": "Chromatic - Player 01"}}
+        connect = capture(**connect_args)
         self.assertEqual(connect["action"], "approve")
         self.assertIn("Chromatic - Player 01", connect["message"])
         self.assertIn("video and audio", capture(action="connect", selection={"audioId": "a"})["message"])
-        self.assertEqual(connect["rule_key"], capture(action="connect", inventoryId="other")["rule_key"])
-        record = capture(action="start_recording", durationMs=60_000)
+        self.assertNotEqual(connect["rule_key"], capture(**connect_args)["rule_key"])
+        record_args = {"action": "start_recording", "durationMs": 60_000}
+        record = capture(**record_args)
         self.assertEqual(record["action"], "approve")
         self.assertIn("60 s", record["message"])
         self.assertIn("1.5 s", capture(action="start_recording", durationMs=1500.0)["message"])
         self.assertIn("180 s", capture(action="start_recording", durationMs=True)["message"])
-        self.assertEqual(record["rule_key"], capture(action="start_recording")["rule_key"])
+        self.assertNotEqual(record["rule_key"], capture(**record_args)["rule_key"])
         self.assertNotEqual(connect["rule_key"], record["rule_key"])
 
     def test_every_other_capture_action_and_a_malformed_one_does_not_ask(self):
