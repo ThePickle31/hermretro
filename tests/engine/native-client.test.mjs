@@ -364,6 +364,8 @@ test("the stage trace: a connection's trace, its end, and the next connection's"
   await inSettings("connect");
   await shown(2);
   await until(() => element("video").dataset.captureStageTraceEnded !== undefined, "the ended trace kept");
+  // The new connection's trace is written at most once a second after the last one: wait for it, however fast.
+  await until(() => element("video").dataset.captureStageTrace !== undefined, "the next trace");
   read("connected again");
   s.add("the next trace and the ended one", c.page.diagnostics(element("video")));
   c.client.dispose();

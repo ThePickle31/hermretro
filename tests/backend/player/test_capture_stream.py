@@ -35,6 +35,23 @@ PARTS = (
 )
 END = b"\r\n--" + BOUNDARY + b"--\r\n"
 CONTINUE = b"HTTP/1.1 100 Continue\r\n\r\n"
+# A reset in another interpreter. The unit run keeps no bytecode, so it compiles its imports from source: under a
+# second here, several on a loaded CI runner.
+RESET_SECONDS = 60
+
+
+def reset_in_another_process():
+    subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            "from pathlib import Path\nfrom backend.setup.reset import clear\n"
+            "assert clear('logs', Path('unused'), [])['ok']",
+        ],
+        cwd=Path(__file__).resolve().parents[3],
+        check=True,
+        timeout=RESET_SECONDS,
+    )
 
 
 class ChunkedBytes(io.BytesIO):
@@ -88,8 +105,8 @@ class CaptureStreamTest(unittest.TestCase):
         context = re.search(rb'id="codex-web-annotations-context">(.*?)</script>', html).group(1)
         return json.loads(context)["captures"]["generation"]
 
-    def begin(self, length, *, pin=None, generation=None, content_type=CONTENT_TYPE):
-        sock = socket.create_connection(("127.0.0.1", self.server.port), timeout=5)
+    def begin(self, length, *, pin=None, generation=None, content_type=CONTENT_TYPE, timeout=5):
+        sock = socket.create_connection(("127.0.0.1", self.server.port), timeout=timeout)
         self.addCleanup(sock.close)
         route = f"rom-{pin}/" if pin else ""
         sock.sendall(
@@ -129,9 +146,9 @@ class CaptureStreamTest(unittest.TestCase):
         self.assertEqual(list(self.home.runtime.glob("capture-*")), [])
         self.assertEqual(list(self.home.runtime.glob(".capture-copy-*")), [])
 
-    def post_media(self, media=b"media", expected=200):
+    def post_media(self, media=b"media", expected=200, timeout=5):
         form = PARTS + media + END
-        sock = self.begin(len(form))
+        sock = self.begin(len(form), timeout=timeout)
         self.expect_continue(sock)
         sock.sendall(form)
         return self.finish(sock, expected)
@@ -232,21 +249,13 @@ class CaptureStreamTest(unittest.TestCase):
 
     def test_reset_in_another_process_during_upload(self):
         form = PARTS + b"media" + END
-        sock = self.begin(len(form))
-        self.expect_continue(sock)
-        subprocess.run(
-            [
-                sys.executable,
-                "-c",
-                "from pathlib import Path\nfrom backend.setup.reset import clear\n"
-                "assert clear('logs', Path('unused'), [])['ok']",
-            ],
-            cwd=Path(__file__).resolve().parents[3],
-            check=True,
-            timeout=5,
-        )
-        sock.sendall(form)
-        answer = self.finish(sock, 400)
+        # The server waits for the body while the reset runs; its own idle limit is shorter than a slow reset.
+        with mock.patch.object(capture_upload, "READ_IDLE_SECONDS", RESET_SECONDS):
+            sock = self.begin(len(form))
+            self.expect_continue(sock)
+            reset_in_another_process()
+            sock.sendall(form)
+            answer = self.finish(sock, 400)
         self.assertIn("reset", answer["error"])
         self.assertFalse((self.root / "captures").exists())
         self.assert_no_stage()
@@ -414,21 +423,11 @@ class CaptureStreamTest(unittest.TestCase):
         copy = shutil.copyfileobj
 
         def copy_during_reset(*args, **kwargs):
-            subprocess.run(
-                [
-                    sys.executable,
-                    "-c",
-                    "from pathlib import Path\nfrom backend.setup.reset import clear\n"
-                    "assert clear('logs', Path('unused'), [])['ok']",
-                ],
-                cwd=Path(__file__).resolve().parents[3],
-                check=True,
-                timeout=5,
-            )
+            reset_in_another_process()
             copy(*args, **kwargs)
 
         with self.another_device(), mock.patch.object(captures.shutil, "copyfileobj", side_effect=copy_during_reset):
-            receipt = self.post_media(expected=400)
+            receipt = self.post_media(expected=400, timeout=RESET_SECONDS + 5)  # the reply waits for the reset
         self.assertIn("reset", receipt["error"])
         self.assertEqual(list((self.root / "captures").iterdir()), [])
         self.assert_no_stage()

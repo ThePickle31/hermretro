@@ -190,15 +190,22 @@ class EngineProcess:
                 self._signal_group(signal.SIGKILL)
                 proc.wait(timeout=5)
         # The launcher can die while the server, compiler or emulator it started live on
-        # (they share our pipe, so they never see end-of-file). Reap the whole session.
+        # (they share our pipe, so they never see end-of-file). Reap the whole session, and return only once it
+        # is gone: until then its processes still hold what they opened, such as their engine copy's lease.
         if self._group_exists():
             self._signal_group(signal.SIGTERM)
-            deadline = time.monotonic() + 3
-            while time.monotonic() < deadline and self._group_exists():
-                time.sleep(0.05)
-            if self._group_exists():
+            if not self._group_gone_within(3):
                 self._signal_group(signal.SIGKILL)
+                self._group_gone_within(5)
         return proc.returncode
+
+    def _group_gone_within(self, seconds: float) -> bool:
+        deadline = time.monotonic() + seconds
+        while self._group_exists():
+            if time.monotonic() >= deadline:
+                return False
+            time.sleep(0.05)
+        return True
 
     def _group_exists(self) -> bool:
         try:
