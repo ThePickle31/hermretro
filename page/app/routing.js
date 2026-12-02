@@ -7,7 +7,7 @@ let visit
 let cancelStatus
 let deletionRevision = 0
 const knownRoutes = new Map()
-const deletions = new Map()
+const routeReads = new Map()
 
 function newDiscovery(selection = null, scannedAt = 0, ambientStudio = false) {
   return { selection, scannedAt, ambientStudio, scan: null, adoption: null }
@@ -60,7 +60,10 @@ export function watchRouting(ctx, cancel) {
     visit = undefined
     cancelStatus = undefined
     knownRoutes.clear()
-    deletions.clear()
+    for (const { pending } of routeReads.values()) {
+      for (const retire of pending) retire()
+    }
+    routeReads.clear()
     if (previous) cancel(previous)
   })
 }
@@ -78,17 +81,39 @@ export function forgetRoute({ owner = routingVisit(), rescan = false } = {}) {
 }
 
 const routeKey = (connectionId, profile) => JSON.stringify([connectionId ?? 'local', profile])
+const targetRouteKey = (owner, route) => routeKey(route?.connectionId ?? owner.connectionId, routeProfile(route) ?? owner.profile)
+const deletedAfter = (key, revision) => (routeReads.get(key)?.deletedAt ?? 0) > revision
 
-/** A route can be discovered again after deletion. Only work started before it is stale. */
-export function routeGuard(owner, route, revision = deletionRevision) {
-  const key = routeKey(route?.connectionId ?? owner.connectionId, routeProfile(route) ?? owner.profile)
-  return () => (deletions.get(key) ?? 0) <= revision
+/** Retire a status read at deletion even when the transport has yet to settle. */
+export async function readRouteStatus(owner, route, params = {}, timeoutMs, revision = deletionRevision) {
+  const key = targetRouteKey(owner, route)
+  const stillPresent = () => !deletedAfter(key, revision)
+  if (!stillPresent()) return { stillPresent }
+
+  const entry = routeReads.get(key) ?? { deletedAt: 0, pending: new Set() }
+  routeReads.set(key, entry)
+  const { promise: retired, resolve: retire } = Promise.withResolvers()
+  entry.pending.add(retire)
+  let data
+
+  try {
+    const request = route ? host.requestProfile(route, RPC_STATUS, params, timeoutMs) : host.request(RPC_STATUS, params, timeoutMs)
+    data = await Promise.race([request, retired])
+  } catch (error) {
+    if (stillPresent()) throw error
+  } finally {
+    entry.pending.delete(retire)
+    if (!entry.deletedAt && !entry.pending.size && routeReads.get(key) === entry) routeReads.delete(key)
+  }
+  return { data, stillPresent }
 }
 
 export function forgetDeletedStudio(owner, route) {
   const active = routingVisit()
   const key = routeKey(route?.connectionId ?? owner.connectionId, routeProfile(route) ?? STUDIO_PROFILE)
-  deletions.set(key, ++deletionRevision)
+  const entry = routeReads.get(key) ?? { deletedAt: 0, pending: new Set() }
+  entry.deletedAt = ++deletionRevision
+  routeReads.set(key, entry)
 
   const matches = (selection, ambientConnectionId) => selection?.route &&
     routeKey(selection.route.connectionId ?? ambientConnectionId, selection.profile) === key
@@ -99,6 +124,7 @@ export function forgetDeletedStudio(owner, route) {
   const discovery = active.discovery
   if (matches(discovery.selection, active.connectionId)) discovery.selection = null
   discovery.scannedAt = 0 // The roster changed. Let the next scan run as soon as it is needed.
+  for (const retire of entry.pending) retire()
 }
 
 /** Thrown by anything that must run in the hermretro profile when that profile is not ready. */
@@ -146,11 +172,8 @@ export async function findRoute(owner, current) {
       continue // already asked, through the ambient connection
     }
 
-    const stillPresent = routeGuard(owner, route, revision)
-    if (!stillPresent()) continue
-
     try {
-      const data = await host.requestProfile(route, RPC_STATUS, {})
+      const { data, stillPresent } = await readRouteStatus(owner, route, {}, undefined, revision)
 
       if (stillPresent() && data && typeof data === 'object' && 'ok' in data) {
         return { route, profile: routeProfile(route), stillPresent }
@@ -167,13 +190,13 @@ export async function findRoute(owner, current) {
 export async function readStudioRoute(owner, current) {
   const revision = deletionRevision
   const routes = await profileRoutes(owner, current)
-  const route = routes.find(candidate => routeProfile(candidate) === STUDIO_PROFILE && routeGuard(owner, candidate, revision)())
+  const route = routes.find(candidate => routeProfile(candidate) === STUDIO_PROFILE &&
+    !deletedAfter(targetRouteKey(owner, candidate), revision))
 
   if (!route || !current()) return null
 
-  const stillPresent = routeGuard(owner, route, revision)
   try {
-    const data = await host.requestProfile(route, RPC_STATUS, {})
+    const { data, stillPresent } = await readRouteStatus(owner, route, {}, undefined, revision)
     if (stillPresent() && data?.ok && data.profile?.is_studio) return { data, route, stillPresent }
   } catch {
     // created, but its backend is not up yet: asked again on the next poll

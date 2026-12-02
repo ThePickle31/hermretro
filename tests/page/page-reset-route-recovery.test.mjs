@@ -1,0 +1,115 @@
+import assert from 'node:assert/strict'
+import { createRequire } from 'node:module'
+import path from 'node:path'
+
+import { findModules } from '../../tools/bundle/node-modules.mjs'
+import { runScenario } from './harness.mjs'
+
+const modules = findModules(['@tanstack/query-core'])
+assert.ok(modules, 'Run npm ci --prefix tools/npm --ignore-scripts to install the page test dependencies')
+const { QueryClient } = createRequire(import.meta.url)(path.join(modules, '@tanstack/query-core'))
+
+await runScenario(async ({ act, answered, complete, doctor, scenario, settingsPages, page, mount, settle, click, check, typeInto }) => {
+  const studio = connectionId => ({ connectionId, profile: 'hermretro', targetProfile: 'hermretro' })
+  const deleted = studio('local')
+  const surviving = studio('vps')
+  const home = { connectionId: 'local', profile: 'default', targetProfile: 'default' }
+  const statusRpc = 'plugin.hermretro.status'
+  const status = { ...complete, plugin: { ...complete.plugin, installed_in: { profile: 'default', linked: false } } }
+  const ambient = { ...status, profile: { name: 'default', studio: { installed: true, exists: true, ours: true } } }
+  const plan = { ok: true, parts: { games: {}, history: {}, chats: {}, profile: { ours: true }, settings: {}, toolchain: {}, logs: {} } }
+  const url = 'https://player.invalid/vps/index.html'
+  const client = new QueryClient({ defaultOptions: { queries: { gcTime: Infinity, retry: false } } })
+  const query = name => scenario.queries.findLast(item => item.key === name)
+  const options = name => ({ ...query(name), queryFn: scenario.fns[name] })
+  const fromCache = key => {
+    const data = client.getQueryData(key)
+    return data && answered(data)
+  }
+  const oldReply = Promise.withResolvers()
+  const oldRequestStarted = Promise.withResolvers()
+  let holdOldRequest = false
+  let vpsStatusCalls = 0
+  let playCalls = 0
+
+  scenario.queryClient = client
+  scenario.connectionId = 'local'
+  scenario.routes = [deleted, home]
+  scenario.storage = { page: 'setup', setup: { onboarded: true, hardwareSkipped: true } }
+  scenario.status = scenario.player = fromCache
+  scenario.doctor = answered(doctor([]))
+  scenario.byMethod[statusRpc] = ambient
+  scenario.requestProfileHook = (route, method, params) => {
+    if (method === statusRpc) {
+      if (route === deleted && params.sync !== false && holdOldRequest) {
+        oldRequestStarted.resolve()
+        return oldReply.promise
+      }
+      if (route === surviving) vpsStatusCalls++
+      return route === home ? ambient : status
+    }
+    if (method === 'plugin.hermretro.reset_plan') return plan
+    if (method === 'plugin.hermretro.reset') return { ok: true, removed_bytes: 0 }
+    if (method === 'session.active_list') return { sessions: [] }
+    if (method === 'plugins.manage') return { ok: true, unchanged: true }
+    if (method === 'plugin.hermretro.games') return { ok: true, games: [], route }
+    if (method === 'plugin.hermretro.player') {
+      playCalls++
+      return { url, route }
+    }
+    throw new Error('Unexpected routed RPC: ' + method)
+  }
+
+  const settings = await mount(settingsPages[0])
+  const dialog = () => settings.node.querySelector('[role=dialog]')
+  await click('Factory reset…', settings.node)
+  await settle()
+  assert.match(dialog().textContent, /Continue/)
+  await act(async () => { scenario.connectionId = 'vps' })
+  const setup = await mount(page)
+  assert.equal((await scenario.fns.status()).doctorTarget.route, deleted)
+  holdOldRequest = true
+  const initial = options('status')
+  const first = client.fetchQuery(initial).then(data => ({ data }), error => ({ error }))
+  await oldRequestStarted.promise
+  await setup.close()
+
+  scenario.routes = [surviving]
+  await click('Continue', dialog())
+  await typeInto(dialog().querySelector('input'), 'reset')
+  await click('Reset', dialog())
+  await settle()
+  assert.deepEqual(scenario.calls.find(call => call[0] === 'deleteProfile'), ['deleteProfile', 'hermretro', 'local'])
+
+  scenario.storage.page = 'emulator'
+  const emulator = await mount(page)
+  assert.deepEqual(query('status').queryKey, initial.queryKey)
+  const second = client.fetchQuery(options('status')).then(data => ({ data }), error => ({ error }))
+  await act(async () => {})
+  await emulator.rerender()
+  const beforeLateReply = client.getQueryData(initial.queryKey)
+  check('the identical status key reaches the surviving studio while the deleted transport is still held', () => {
+    assert.equal(beforeLateReply?.doctorTarget.route, surviving)
+    assert.equal(vpsStatusCalls, 1)
+    assert.equal(query('player').enabled, true)
+  })
+  const result = await client.fetchQuery(options('player'))
+  assert.equal(result.route, surviving)
+  await emulator.rerender()
+  const frame = emulator.node.querySelector('iframe')
+  assert.equal(frame?.src, url)
+
+  await act(async () => oldReply.resolve({ ...status, stale: true }))
+  await Promise.all([first, second])
+  await emulator.rerender()
+  const shelf = await scenario.fns.games()
+  check('the deleted reply leaves the verified status, library route and first frame intact', () => {
+    assert.equal(client.getQueryData(initial.queryKey), beforeLateReply)
+    assert.equal(shelf.route, surviving)
+    assert.equal(emulator.node.querySelector('iframe'), frame)
+    assert.equal(playCalls, 1)
+  })
+  await emulator.close()
+  await settings.close()
+  client.clear()
+})

@@ -2,7 +2,7 @@
 import { atom, createContext, host, useEffect, useQuery, useQueryClient, useValue } from '#sdk'
 import { ID, STUDIO_PROFILE } from './ids.js'
 import {
-  activeProfile, ambientConnection, currentRouting, findRoute, readStudioRoute, routeGuard,
+  activeProfile, ambientConnection, currentRouting, findRoute, readRouteStatus, readStudioRoute,
   ROUTE_SCAN_EVERY_MS, routingVisit, StudioProfileMissing, studioTarget, watchRouting
 } from './routing.js'
 import { RPC_DOCTOR, RPC_GAMES, RPC_PLAYER, RPC_STATUS } from './rpc.js'
@@ -27,14 +27,11 @@ function backendTarget(route, profile) {
 
 async function requestBackend(owner, method, params, timeoutMs, route = null, profile = null) {
   const target = backendTarget(route, profile)
-  const stillPresent = method === RPC_STATUS ? routeGuard(owner, route) : null
-  let data
-  try {
-    data = route ? await host.requestProfile(route, method, params, timeoutMs) : await host.request(method, params, timeoutMs)
-  } catch (error) {
-    if (!stillPresent || stillPresent()) throw error
+  if (method === RPC_STATUS) {
+    return { ...await readRouteStatus(owner, route, params, timeoutMs), profile, target }
   }
-  return { data, profile, target, stillPresent }
+  const data = route ? await host.requestProfile(route, method, params, timeoutMs) : await host.request(method, params, timeoutMs)
+  return { data, profile, target }
 }
 
 /** Call the plugin's backend: in the hermretro profile when there is one, else in the
@@ -190,13 +187,15 @@ async function fetchStatusForQuery(query, sessionId, profile, connectionId) {
   // consuming its signal, which would cancel reuse when the page is temporarily unmounted.
   const current = () => currentRouting() === discovery &&
     (!request || (cached.promise === request && cached.state.fetchStatus === 'fetching'))
-  const status = await fetchStatus(owner, discovery, current, sessionId)
-  if (!current() || !status) return null
-  if (!status.stillPresent()) {
-    cancelQuery(query)
-    return null
+  while (current()) {
+    const status = await fetchStatus(owner, discovery, current, sessionId)
+    if (!current() || !status) return null
+    // A deleted transport no longer owns this result. Let callers sharing the key await the next backend.
+    if (status.stillPresent()) {
+      return status.data?.ok ? { ...status.data, routeVisit: owner.stamp } : status.data
+    }
   }
-  return status.data?.ok ? { ...status.data, routeVisit: owner.stamp } : status.data
+  return null
 }
 
 async function fetchWhileCurrent(query, current, fetch) {
