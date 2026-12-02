@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { cp, mkdir, readFile, writeFile } from "node:fs/promises";
+import { cp, mkdir, readFile, realpath, writeFile } from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
 
@@ -94,7 +94,7 @@ function replacement(atlasPath, atlasSha256, cell, collisionByte = cell.collisio
 }
 
 test("2.0.58 tilemaps remain editable without weakening atlas or cell guards", async (t) => {
-  const project = await copyStarter(t);
+  const project = await realpath(await copyStarter(t));
   const root = path.dirname(project);
   await mkdir(path.join(root, "project/tilemaps"), { recursive: true });
   await cp(path.join(root, "assets/backgrounds/workshop.png"), path.join(root, SOURCE));

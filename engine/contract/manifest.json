@@ -5,7 +5,7 @@
  "distribution_directory_name": "engine",
  "file_count": 425,
  "symlink_count": 0,
- "total_bytes": 33016736,
+ "total_bytes": 33016375,
  "suffix_counts": {
   ".js": 239,
   ".md": 60,
@@ -26,7 +26,7 @@
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "060e5b062e90b990daf0f8d571a7f4206e1fbbb7cb93274f85064cc39efcd38b",
+ "aggregate_sha256": "181cb07af331ab6be5f0a988441f97e4e3a5a2ab7649eb49cfdab782de92c5c8",
  "entries": [
   {
    "path": "LICENSE",
@@ -115,9 +115,9 @@
   {
    "path": "dist/server.js",
    "type": "file",
-   "size": 3286922,
+   "size": 3286559,
    "mode": "0o644",
-   "sha256": "a3a732617f04685d1429556cd2fcd4f77014dfd45ed06934b0869ca8f4686e69"
+   "sha256": "6435b4d5e8f9e0c87dbadf97b291b73a163b3507f74fde2e563336cc9824474b"
   },
   {
    "path": "docs/agent-guide.md",
@@ -150,9 +150,9 @@
   {
    "path": "docs/native-sprite-import.md",
    "type": "file",
-   "size": 6682,
+   "size": 7040,
    "mode": "0o644",
-   "sha256": "4c7d462dc6208f1739f5ab4f42a3d7d4a3cd7c4b24a25cf22dd71be426504458"
+   "sha256": "e08c17ec0da3d1700e1306ab001829eaba68224bf1258027882fab369be307cc"
   },
   {
    "path": "docs/recorded-playtesting.md",
@@ -2502,9 +2502,9 @@
   {
    "path": "src/tilemaps/tilemap-schema.js",
    "type": "file",
-   "size": 9643,
+   "size": 9287,
    "mode": "0o644",
-   "sha256": "19ed811eb810b73dedbdf72f531a8be3838918bf06f69ad7ff2bdf31e1be5fa8"
+   "sha256": "8607bcfae6eb211be419a1e5a063eb3693ae147efbc94378254dd084b3a58d2a"
   },
   {
    "path": "src/tilemaps/tilemaps.js",

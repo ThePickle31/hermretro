@@ -107,35 +107,6 @@ export const roomCellSchema = z
     collisionByte: byte,
   })
   .strict();
-export const roomSchema = z
-  .object({
-    format: z.literal("gb-studio-tilemap-room"),
-    version: z.literal(1),
-    id: resourceId,
-    name,
-    units: z.literal("8px-tiles"),
-    atlasPath: filePath,
-    atlasSha256: hash,
-    sceneId: resourceId,
-    backgroundId: resourceId,
-    backgroundPath: filePath,
-    predecessorBackgroundId: resourceId,
-    width: dimension,
-    height: dimension,
-    cells: z.array(roomCellSchema).min(1).max(MAX_ROOM_CELLS),
-    protectedRegions: z.array(rectangle).max(256),
-    reservedPaletteSlots: z.array(slot).max(8),
-    maxUniqueTiles: z.number().int().min(1).max(384).optional(),
-    native: z.object({ pngSha256: hash, metadataSha256: hash, collisions: utf16Max(z.string(), 200_000) }).strict(),
-    adoptedBinding: adoptedBinding.optional(),
-  })
-  .strict()
-  .superRefine((room, context) => {
-    if (room.cells.length !== room.width * room.height) {
-      context.addIssue({ code: "custom", message: "Room cells must be a complete row-major width × height grid." });
-    }
-  });
-
 // Engine 2.0.58 could persist Zod 4's code-point-bounded strings. Readers retain those files while every writer and
 // tool input above uses the restored UTF-16 boundaries.
 const storedName = codePointMax(z.string().min(1), 200).refine((value) => value.trim().length > 0);
@@ -161,17 +132,34 @@ export const storedAtlasSchema = atlasSchema.extend({
   sourcePath: storedFilePath,
   primitives: z.array(storedPrimitiveSchema).min(1).max(256),
 });
-export const storedRoomSchema = roomSchema.safeExtend({
-  id: storedResourceId,
-  name: storedName,
-  atlasPath: storedFilePath,
-  sceneId: storedResourceId,
-  backgroundId: storedResourceId,
-  backgroundPath: storedFilePath,
-  predecessorBackgroundId: storedResourceId,
-  native: roomSchema.shape.native.extend({ collisions: codePointMax(z.string(), 200_000) }),
-  adoptedBinding: storedAdoptedBinding.optional(),
-});
+export const storedRoomSchema = z
+  .object({
+    format: z.literal("gb-studio-tilemap-room"),
+    version: z.literal(1),
+    id: storedResourceId,
+    name: storedName,
+    units: z.literal("8px-tiles"),
+    atlasPath: storedFilePath,
+    atlasSha256: hash,
+    sceneId: storedResourceId,
+    backgroundId: storedResourceId,
+    backgroundPath: storedFilePath,
+    predecessorBackgroundId: storedResourceId,
+    width: dimension,
+    height: dimension,
+    cells: z.array(roomCellSchema).min(1).max(MAX_ROOM_CELLS),
+    protectedRegions: z.array(rectangle).max(256),
+    reservedPaletteSlots: z.array(slot).max(8),
+    maxUniqueTiles: z.number().int().min(1).max(384).optional(),
+    native: z.object({ pngSha256: hash, metadataSha256: hash, collisions: codePointMax(z.string(), 200_000) }).strict(),
+    adoptedBinding: storedAdoptedBinding.optional(),
+  })
+  .strict()
+  .superRefine((room, context) => {
+    if (room.cells.length !== room.width * room.height) {
+      context.addIssue({ code: "custom", message: "Room cells must be a complete row-major width × height grid." });
+    }
+  });
 export const tilemapOperationSchema = z.discriminatedUnion("type", [
   z
     .object({

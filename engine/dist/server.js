@@ -64748,31 +64748,6 @@ var roomCellSchema = external_exports.object({
   paletteByte: byte,
   collisionByte: byte
 }).strict();
-var roomSchema = external_exports.object({
-  format: external_exports.literal("gb-studio-tilemap-room"),
-  version: external_exports.literal(1),
-  id: resourceId,
-  name: name2,
-  units: external_exports.literal("8px-tiles"),
-  atlasPath: filePath,
-  atlasSha256: hash2,
-  sceneId: resourceId,
-  backgroundId: resourceId,
-  backgroundPath: filePath,
-  predecessorBackgroundId: resourceId,
-  width: dimension3,
-  height: dimension3,
-  cells: external_exports.array(roomCellSchema).min(1).max(MAX_ROOM_CELLS),
-  protectedRegions: external_exports.array(rectangle).max(256),
-  reservedPaletteSlots: external_exports.array(slot).max(8),
-  maxUniqueTiles: external_exports.number().int().min(1).max(384).optional(),
-  native: external_exports.object({ pngSha256: hash2, metadataSha256: hash2, collisions: utf16Max(external_exports.string(), 2e5) }).strict(),
-  adoptedBinding: adoptedBinding.optional()
-}).strict().superRefine((room, context) => {
-  if (room.cells.length !== room.width * room.height) {
-    context.addIssue({ code: "custom", message: "Room cells must be a complete row-major width \xD7 height grid." });
-  }
-});
 var storedName2 = codePointMax(external_exports.string().min(1), 200).refine((value) => value.trim().length > 0);
 var storedResourceId = codePointMax(external_exports.string().min(1), 256);
 var storedFilePath = codePointMax(external_exports.string().min(1), 4096).refine((value) => !value.includes("\0"));
@@ -64796,16 +64771,30 @@ var storedAtlasSchema = atlasSchema.extend({
   sourcePath: storedFilePath,
   primitives: external_exports.array(storedPrimitiveSchema).min(1).max(256)
 });
-var storedRoomSchema = roomSchema.safeExtend({
+var storedRoomSchema = external_exports.object({
+  format: external_exports.literal("gb-studio-tilemap-room"),
+  version: external_exports.literal(1),
   id: storedResourceId,
   name: storedName2,
+  units: external_exports.literal("8px-tiles"),
   atlasPath: storedFilePath,
+  atlasSha256: hash2,
   sceneId: storedResourceId,
   backgroundId: storedResourceId,
   backgroundPath: storedFilePath,
   predecessorBackgroundId: storedResourceId,
-  native: roomSchema.shape.native.extend({ collisions: codePointMax(external_exports.string(), 2e5) }),
+  width: dimension3,
+  height: dimension3,
+  cells: external_exports.array(roomCellSchema).min(1).max(MAX_ROOM_CELLS),
+  protectedRegions: external_exports.array(rectangle).max(256),
+  reservedPaletteSlots: external_exports.array(slot).max(8),
+  maxUniqueTiles: external_exports.number().int().min(1).max(384).optional(),
+  native: external_exports.object({ pngSha256: hash2, metadataSha256: hash2, collisions: codePointMax(external_exports.string(), 2e5) }).strict(),
   adoptedBinding: storedAdoptedBinding.optional()
+}).strict().superRefine((room, context) => {
+  if (room.cells.length !== room.width * room.height) {
+    context.addIssue({ code: "custom", message: "Room cells must be a complete row-major width \xD7 height grid." });
+  }
 });
 var tilemapOperationSchema = external_exports.discriminatedUnion("type", [
   external_exports.object({
