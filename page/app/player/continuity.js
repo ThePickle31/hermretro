@@ -114,6 +114,7 @@ export function usePlayerContinuity({ backend, canOpenPlayer, status, page, buil
     canUseBackend, actionsReady, canMovePlayer, readMetadata,
     canHandoff: Boolean(current && serving.key === current.key),
     playerTarget: current?.frameKey ?? 'null',
-    gamesProfile: current?.viaProfile ?? null
+    gamesProfile: current?.viaProfile ?? null,
+    metadataScope: current?.key ?? null
   }
 }

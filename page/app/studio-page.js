@@ -319,7 +319,7 @@ function StudioContents({ ctx, backendState, setPolling }) {
   }
 
   // ── games and the player ──
-  const { liveOwner, pageLive, frameRef, buildFrame, playerTarget, gamesProfile, readMetadata, retainingEmulator, retainingBuild, actionsReady, canUseBackend, canHandoff, canMovePlayer } =
+  const { liveOwner, pageLive, frameRef, buildFrame, playerTarget, gamesProfile, metadataScope, readMetadata, retainingEmulator, retainingBuild, actionsReady, canUseBackend, canHandoff, canMovePlayer } =
     usePlayerContinuity({ backend, canOpenPlayer, status, page, buildPlayer })
   const onEmulator = page === 'emulator'
   const [emu, setEmu] = useState(() => ({ id: pickedGame(ctx), reload: 0 }))
@@ -329,7 +329,7 @@ function StudioContents({ ctx, backendState, setPolling }) {
   const pickedLibraryGame = Boolean(emu.id && emu.id !== DEMO_ID)
   const checkPicked = actionsReady && pickedLibraryGame
   const buildStatus = useQuery({
-    queryKey: [ID, 'gameBuildStatus', gamesProfile, emu.id],
+    queryKey: [ID, 'gameBuildStatus', gamesProfile, emu.id, metadataScope],
     queryFn: query => readMetadata(query, request => readGameBuildStatus(request, emu.id)),
     enabled: checkPicked,
     refetchInterval: checkPicked && onEmulator && pageLive ? 5_000 : false,
@@ -342,7 +342,7 @@ function StudioContents({ ctx, backendState, setPolling }) {
   const legacyAnswer = (current && !targetedImage) || (buildStatus.data?.code === 'NO_GAME' && !buildStatus.data.summary)
   const usingShelf = page === 'games' || page === 'build' || (onEmulator && (legacyStatus || legacyAnswer))
   const games = useQuery({
-    queryKey: [ID, 'games', gamesProfile],
+    queryKey: [ID, 'games', gamesProfile, metadataScope],
     queryFn: query => readMetadata(query, readGamesShelf),
     enabled: actionsReady && Boolean(usingShelf),
     refetchInterval: usingShelf ? 30_000 : false,

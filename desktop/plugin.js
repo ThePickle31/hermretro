@@ -5,8 +5,8 @@
  * Embeds provider logos (page/shared/art/providers/): each belongs to its company, is used only to name its
  * provider and is not covered by the MIT licence; its source is beside it in page/shared/art/providers/index.js.
  * build: esbuild 0.28.2
- * sources: sha256 74248d2f5318c616581f48a40bf6a54d8270cc59d0e9a51e0a322ab21abb6c3b
- * body: sha256 ef047c413a7294f5199928a39c5676e1f91e3f72de12c648317eecb1774d0195
+ * sources: sha256 d5a60753b889c6fc5646b4ddf75b393ceb738e7b4543b12a7ae4ef1a4da3a65a
+ * body: sha256 af0246fbaa451c37e15b2bf146796c011fc6b6b338c787b10f9fcec003a1ecc3
  */
 import{atom,Button,Codicon,CopyButton,Dialog,DialogContent,DialogFooter,DialogHeader,DialogTitle,host,Input,ListRow,MessageTextContent,PALETTE_AREA,randomUuid,ROUTES_AREA,SandboxedFrame,ScrollArea,SegmentedControl,
 SIDEBAR_NAV_AREA,Tip,useQuery,useQueryClient,useTheme,useValue}from"@hermes/plugin-sdk";import{createContext,memo,useCallback,useContext,useEffect,useId,useLayoutEffect,useMemo,useRef,useState,useSyncExternalStore}from"react";
@@ -4969,7 +4969,7 @@ chat,owner.profile,owner.connectionId]);return latest?.routeVisit!==owner.stamp|
 query,metadataCurrent,()=>read((method,params)=>{const selected=playerBackend(owner,currentRouting().selection);const route=sameMetadataBackend(current2,selected)?selected.route:current2.route;return route?
 host.requestProfile(route,method,params):host.request(method,params)}));const canMovePlayer=()=>metadataCurrent()&&sameMetadataBackend(current2,playerBackend(owner,currentRouting().selection));return{
 liveOwner,pageLive,frameRef,buildFrame,retainingEmulator,retainingBuild,canUseBackend,actionsReady,canMovePlayer,readMetadata,canHandoff:Boolean(current2&&serving.key===current2.key),playerTarget:current2?.
-frameKey??"null",gamesProfile:current2?.viaProfile??null}}var CHIP={idle:["accent","Update ready"],updating:["accent","Updating"],review:["warn","Needs a look"],failed:["bad","Update failed"],restart:["warn","Restart to finish"],partial:["bad","Finish update"],
+frameKey??"null",gamesProfile:current2?.viaProfile??null,metadataScope:current2?.key??null}}var CHIP={idle:["accent","Update ready"],updating:["accent","Updating"],review:["warn","Needs a look"],failed:["bad","Update failed"],restart:["warn","Restart to finish"],partial:["bad","Finish update"],
 done:["good","Updated"]};function UpdateChip({update}){if(!update.visible){return null}const{open,phase,setOpen}=update;const[tone,label3]=CHIP[phase]??CHIP.idle;return jsx("span",{className:"cs-upd",
 children:jsxs("button",{"aria-expanded":open,"aria-haspopup":"dialog","aria-label":`hermretro: ${label3}`,className:`cs-chip cs-upd-chip ${tone}`,"data-phase":phase,onClick:()=>setOpen(true),title:label3,
 type:"button",children:[phase==="updating"?jsx(Codicon,{name:"loading",size:11,spinning:true}):jsx("i",{}),jsx("span",{className:"cs-lbl",children:label3})]})})}function StudioNav({pages,nav,onGo,viaProfile=null,update=null}){const page=nav.page;return jsxs("header",{className:"cs-top",children:[jsxs("div",{className:"cs-top-start",children:[jsxs("button",{"a\
@@ -5133,14 +5133,14 @@ set("page",id)}catch{}};const goRef=useRef(go);goRef.current=go;useEffect(()=>le
 predicate:backendQuery,refetchType:"none"});if(!current3())return;const refreshed=await status.refetch?.();if(!current3())return;if(refreshed?.isSuccess&&refreshed.data?.ok&&refreshed.data.doctorTarget){
 void queryClient.prefetchQuery(doctorQueryOptions(refreshed.data))}const loadedPlayer=query=>query.queryKey[1]==="player"&&query.state.status==="success"&&query.state.data?.url;void queryClient.invalidateQueries(
 {queryKey:[ID],predicate:query=>!backendQuery(query)&&!loadedPlayer(query)})};const pick=id=>setPinned(id===autoId?null:id);const setUpDevice=()=>{update({hardwareSkipped:false,hardwareWanted:true,onboarded:true});
-setPinned(null);go("setup")};const{liveOwner,pageLive,frameRef,buildFrame,playerTarget,gamesProfile,readMetadata,retainingEmulator,retainingBuild,actionsReady,canUseBackend,canHandoff,canMovePlayer}=usePlayerContinuity(
+setPinned(null);go("setup")};const{liveOwner,pageLive,frameRef,buildFrame,playerTarget,gamesProfile,metadataScope,readMetadata,retainingEmulator,retainingBuild,actionsReady,canUseBackend,canHandoff,canMovePlayer}=usePlayerContinuity(
 {backend,canOpenPlayer,status,page,buildPlayer});const onEmulator=page==="emulator";const[emu,setEmu]=useState(()=>({id:pickedGame(ctx),reload:0}));const[emuOpened,setEmuOpened]=useState(false);const[
 dismissed,setDismissed]=useState(null);const[capturesOpen,setCapturesOpen]=useState(false);const pickedLibraryGame=Boolean(emu.id&&emu.id!==DEMO_ID);const checkPicked=actionsReady&&pickedLibraryGame;const buildStatus=useQuery(
-{queryKey:[ID,"gameBuildStatus",gamesProfile,emu.id],queryFn:query=>readMetadata(query,request=>readGameBuildStatus(request,emu.id)),enabled:checkPicked,refetchInterval:checkPicked&&onEmulator&&pageLive?
-5e3:false,refetchOnWindowFocus:onEmulator&&pageLive,retry:false});const current2=buildStatus.data?.game;const targetedImage=Boolean(current2&&"imageVersion"in current2);const legacyStatus=buildStatusUnsupported(
+{queryKey:[ID,"gameBuildStatus",gamesProfile,emu.id,metadataScope],queryFn:query=>readMetadata(query,request=>readGameBuildStatus(request,emu.id)),enabled:checkPicked,refetchInterval:checkPicked&&onEmulator&&
+pageLive?5e3:false,refetchOnWindowFocus:onEmulator&&pageLive,retry:false});const current2=buildStatus.data?.game;const targetedImage=Boolean(current2&&"imageVersion"in current2);const legacyStatus=buildStatusUnsupported(
 buildStatus.error);const legacyAnswer=current2&&!targetedImage||buildStatus.data?.code==="NO_GAME"&&!buildStatus.data.summary;const usingShelf=page==="games"||page==="build"||onEmulator&&(legacyStatus||
-legacyAnswer);const games=useQuery({queryKey:[ID,"games",gamesProfile],queryFn:query=>readMetadata(query,readGamesShelf),enabled:actionsReady&&Boolean(usingShelf),refetchInterval:usingShelf?3e4:false,
-refetchOnWindowFocus:usingShelf,staleTime:2e3,retry:false});useRemovedGames({emulator:retainingEmulator?emu.id:null,inline:retainingBuild?buildFrame:null,refetchBuild:buildStatus.refetch,refetchShelf:games.
+legacyAnswer);const games=useQuery({queryKey:[ID,"games",gamesProfile,metadataScope],queryFn:query=>readMetadata(query,readGamesShelf),enabled:actionsReady&&Boolean(usingShelf),refetchInterval:usingShelf?
+3e4:false,refetchOnWindowFocus:usingShelf,staleTime:2e3,retry:false});useRemovedGames({emulator:retainingEmulator?emu.id:null,inline:retainingBuild?buildFrame:null,refetchBuild:buildStatus.refetch,refetchShelf:games.
 refetch,isCurrentGateway});const gameList=Array.isArray(games.data?.games)?games.data.games:[];const libraryError=games.isError?studioError(games.error,"list your games"):null;const demo={...DEMO_GAME,
 ...games.data?.demo&&typeof games.data.demo==="object"?games.data.demo:{},id:DEMO_ID};const picked=gameList.find(item=>item.id===emu.id);const unavailable2=Array.isArray(games.data?.unavailable)&&games.
 data.unavailable.includes(emu.id);const shelfSettled=games.data?.ok===true&&!games.isFetching&&!games.isError;const missing=buildStatus.data?.code==="NO_GAME"&&!buildStatus.isFetching&&!buildStatus.isError;

@@ -128,8 +128,15 @@ await runScenario(async env => {
   })
 
   await render()
+  await client.fetchQuery(options('gameBuildStatus'))
+  await render()
+  await client.fetchQuery(options('games'))
+  await render()
   await fetchPlayer()
-  for (const { key, observer } of metadata) observer.setOptions(options(key))
+  for (const entry of metadata) {
+    entry.query = options(entry.key)
+    entry.observer.setOptions(entry.query)
+  }
   const bFrame = frame()
   bHasGame = false
   await act(async () => { notice('confirmed-delete'); await Promise.all(verifying()) })
