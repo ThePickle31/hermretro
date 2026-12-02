@@ -1,11 +1,11 @@
 {
  "manifest_schema": 1,
  "package_name": "hermretro-engine",
- "package_version": "2.0.60",
+ "package_version": "2.0.61",
  "distribution_directory_name": "engine",
  "file_count": 425,
  "symlink_count": 0,
- "total_bytes": 33016476,
+ "total_bytes": 33016662,
  "suffix_counts": {
   ".js": 239,
   ".md": 60,
@@ -26,7 +26,7 @@
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "57843fc188ff98fb41be783a68f4abb7af3e3e1e2121fbd2be2b012dccab8f59",
+ "aggregate_sha256": "68267f69c3c50bd64d548d2d8a28ca012ac7ee5e958ec891807cba1a262a4d7e",
  "entries": [
   {
    "path": "LICENSE",
@@ -1020,7 +1020,7 @@
    "type": "file",
    "size": 2864,
    "mode": "0o644",
-   "sha256": "68bf98807111388da31db39249229663a208f9d1f8bedd847e3a90910ce30019"
+   "sha256": "9bde37ac65c6a4c28899aa6e5709d2fd58646385fc15fb0216fc9bd30a9a83c7"
   },
   {
    "path": "scripts/chromatic-runtime.mjs",
@@ -1900,9 +1900,9 @@
   {
    "path": "src/device-capture/native-client-stage-trace.js",
    "type": "file",
-   "size": 14005,
+   "size": 14191,
    "mode": "0o644",
-   "sha256": "0808b9856187b240cbeac09e1d27615b429c2644a3d2b0bb68820f8db997ef8b"
+   "sha256": "082298d82afe3434e232cb643155944437e481b39d271b4d1e25f7a8c4398059"
   },
   {
    "path": "src/device-capture/native-client-view.js",

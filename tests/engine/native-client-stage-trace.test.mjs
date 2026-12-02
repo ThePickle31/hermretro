@@ -3,6 +3,7 @@
 // one-second buckets, its publication (at most once a second unless forced), its end, and the buckets it leaves out to
 // stay within its size. Each scenario's snapshots are compared with their expected copy in
 // tests/engine/native-client-stage-trace/ (expected.mjs).
+import assert from "node:assert/strict";
 import test from "node:test";
 
 import { BrowserStageTrace } from "../../engine/src/device-capture/native-client-stage-trace.js";
@@ -137,4 +138,19 @@ test("the trace's window of 60 one-second buckets, and the buckets it leaves out
     count: read.buckets.length,
   });
   await s.check("window");
+});
+
+test("coverage crosses a second whose boundary rounds into the second before it", () => {
+  // From this start, start + 2000 divides back to just under 2 seconds: the boundary reads as the second before it.
+  const start = 1849.26107032579;
+  const trace = new BrowserStageTrace("key-4", IDENTITY, start, "active");
+  for (let at = 400; at <= 2400; at += 400) trace.heartbeat(start + at, "active");
+  assert.equal(trace.lastClockAnomaly, null);
+  assert.equal(trace.clockAnomalyCount, 0);
+  const covered = trace.buckets.filter(Boolean).map((bucket) => [bucket.index, Math.round(bucket.activeObservedMs)]);
+  assert.deepEqual(covered, [
+    [0, 1000],
+    [1, 1000],
+    [2, 400],
+  ]);
 });

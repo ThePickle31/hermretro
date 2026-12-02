@@ -88,7 +88,9 @@ export class BrowserStageTrace {
     if (now - this.beatAt <= 500) {
       let at = this.beatAt;
       while (at < now) {
-        const index = this.index(at),
+        // A second's boundary can divide back to just under it: `at` is then the start of the next second.
+        const read = this.index(at),
+          index = this.startedAtMs + (read + 1) * 1000 > at ? read : read + 1,
           end = Math.min(now, this.startedAtMs + (index + 1) * 1000);
         if (!(end > at)) {
           this.anomaly("unsafe-index");
