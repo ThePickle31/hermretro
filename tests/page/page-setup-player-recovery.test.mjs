@@ -150,22 +150,40 @@ await runScenario(async helpers => {
     })
   }
 
-  {
+  for (const pendingOnB of [false, true]) {
     const { calls, discover, first, studio } = await openWhileDiscovering()
     await discover()
+    const fromB = Promise.withResolvers()
+    if (pendingOnB) {
+      const requestAmbient = scenario.byMethod[playerRpc]
+      const requestRouted = scenario.requestProfileHook
+      const onB = (kind, id) => {
+        calls.push([kind, 'gateway-b', id])
+        return fromB.promise
+      }
+      scenario.byMethod[playerRpc] = params => scenario.connectionId === 'gateway-b'
+        ? onB('ambient', params.id) : requestAmbient(params)
+      scenario.requestProfileHook = (target, method, params) => scenario.connectionId === 'gateway-b' && method === playerRpc
+        ? onB('routed', params.id) : requestRouted(target, method, params)
+    }
     scenario.status = answered(complete)
     await act(async () => { scenario.connectionId = 'gateway-b' })
     await studio.rerender()
     await settle()
     const second = frame()
+    if (pendingOnB) assert.ok(second === null)
     await act(async () => { scenario.connectionId = route.connectionId })
     await studio.rerender()
     await settle()
     const third = frame()
+    if (pendingOnB) await answer(fromB.resolve, playable('outgoing-b'))
     await answer(first.reject, notLoaded.error)
-    check('an open from the first gateway visit cannot retry in a later visit to that gateway', () => {
+    check(pendingOnB
+      ? 'returning to a known studio never adopts the outgoing gateway open'
+      : 'an open from the first gateway visit cannot retry in a later visit to that gateway', () => {
       assert.deepEqual(calls.map(call => call[1]), [route.connectionId, 'gateway-b', route.connectionId])
-      assert.ok(second && third && second !== third)
+      assert.equal(third?.src, playable('studio-3').url)
+      assert.ok(third !== second)
       assert.ok(frame() === third)
     })
     await studio.close()
