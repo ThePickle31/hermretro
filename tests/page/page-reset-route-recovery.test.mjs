@@ -7,9 +7,9 @@ import { runScenario } from './harness.mjs'
 
 const modules = findModules(['@tanstack/query-core'])
 assert.ok(modules, 'Run npm ci --prefix tools/npm --ignore-scripts to install the page test dependencies')
-const { QueryClient } = createRequire(import.meta.url)(path.join(modules, '@tanstack/query-core'))
+const { QueryClient, QueryObserver } = createRequire(import.meta.url)(path.join(modules, '@tanstack/query-core'))
 
-await runScenario(async ({ act, answered, complete, doctor, scenario, settingsPages, page, mount, settle, click, check, typeInto }) => {
+await runScenario(async ({ act, answered, complete, doctor, host, scenario, settingsPages, page, mount, settle, click, check, typeInto }) => {
   const studio = connectionId => ({ connectionId, profile: 'hermretro', targetProfile: 'hermretro' })
   const deleted = studio('local')
   const surviving = studio('vps')
@@ -178,6 +178,85 @@ await runScenario(async ({ act, answered, complete, doctor, scenario, settingsPa
     assert.equal(playCalls, opens)
   })
   await mounted.close()
+  const releasesRpc = 'plugin.hermretro.releases'
+  const unavailable = () => { throw Object.assign(new Error('unknown method'), { code: -32601 }) }
+  for (const adoption of [false, true]) {
+    await click('Close', dialog())
+    await act(async () => { scenario.connectionId = 'local' })
+    scenario.byMethod[statusRpc] = ambient
+    scenario.routes = [deleted, home]
+    const answerReset = scenario.requestProfileHook
+    await openReset()
+    const firstProbe = Promise.withResolvers()
+    const probeStarted = Promise.withResolvers()
+    const survivorReply = Promise.withResolvers()
+    const survivorStarted = Promise.withResolvers()
+    const deleteStarted = Promise.withResolvers()
+    const finishDeletion = Promise.withResolvers()
+    const deleteProfile = host.deleteProfile
+    host.deleteProfile = route => {
+      void deleteProfile(route)
+      deleteStarted.resolve()
+      return finishDeletion.promise
+    }
+
+    let deletedReads = 0
+    let survivorReads = 0
+    scenario.requestProfileHook = (route, method, params) => {
+      if (method === statusRpc && params.sync !== false) {
+        if (route === deleted) {
+          if (++deletedReads > 1) return unavailable()
+          probeStarted.resolve()
+          return firstProbe.promise
+        }
+        if (route === surviving) {
+          survivorReads++
+          survivorStarted.resolve()
+          return survivorReply.promise
+        }
+      }
+      if (method === releasesRpc && route === surviving) return { ok: true, route }
+      return answerReset(route, method, params)
+    }
+    scenario.routes = [deleted, surviving]
+    await act(async () => { scenario.connectionId = 'waiting for ' + (adoption ? 'adoption' : 'fallback') })
+    scenario.byMethod[statusRpc] = adoption ? ambient : unavailable
+    scenario.byMethod[releasesRpc] = unavailable
+    const view = await mount(page)
+    const statusOptions = options('status')
+    client.setQueryData(statusOptions.queryKey, ambient)
+    const observer = new QueryObserver(client, statusOptions)
+    const firstStatus = observer.refetch()
+    await probeStarted.promise
+    const releases = adoption ? null : scenario.fns.releases().catch(error => ({ error }))
+    await confirmReset()
+    await deleteStarted.promise
+    // Complete the approved deletion after the probe checks its result and before a caller selects it.
+    const firstAnswer = adoption
+      ? { ...status, profile: { get is_studio() { finishDeletion.resolve(); return true } } }
+      : new Proxy(status, { has(target, field) {
+        if (field === 'ok') finishDeletion.resolve()
+        return Reflect.has(target, field)
+      } })
+    await act(async () => firstProbe.resolve(firstAnswer))
+    await survivorStarted.promise
+    const nextStatus = adoption ? observer.refetch() : firstStatus
+    await settle()
+    survivorReply.resolve(status)
+    const result = await nextStatus
+    const releaseResult = await releases
+    await firstStatus
+    check(adoption ? 'a replacement status shares the pending adoption of the surviving studio'
+      : 'Status and Releases both finish on the surviving fallback', () => {
+      assert.equal(result.data?.doctorTarget?.route, surviving)
+      assert.equal(deletedReads, 1)
+      assert.equal(survivorReads, adoption ? 1 : 2)
+      if (!adoption) assert.equal(releaseResult.route, surviving)
+    })
+    host.deleteProfile = deleteProfile
+    scenario.requestProfileHook = answerReset
+    await view.close()
+  }
   await settings.close()
   client.clear()
 })

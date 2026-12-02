@@ -61,7 +61,8 @@ async function discoverFallback(owner, discovery, current, previous) {
     }
     const scan = discovery.scan
     const found = await scan
-    if (!current() || !found || discovery.scan !== scan) return
+    if (!current() || !found || !discovery.scan) return
+    if (discovery.scan !== scan) continue // Another waiter is already checking the next candidate.
     // A superseded caller can leave a successful probe for a later refetch to claim.
     if (!found.stillPresent()) {
       keepFallbackProbe(discovery, found.resume())
@@ -132,11 +133,21 @@ async function fetchStatus(owner, discovery, current, sessionId) {
   // been made: move over to it.
   if (stillPresent() && data?.ok && data.profile && !data.profile.is_studio && data.profile.studio?.installed &&
     discovery.selection?.profile !== STUDIO_PROFILE) {
-    discovery.adoption ??= readStudioRoute(owner, () => currentRouting() === discovery).finally(() => {
-      discovery.adoption = null
-    })
-    let studio = await discovery.adoption
-    while (current() && studio && !studio.stillPresent()) studio = await studio.resume()
+    // The first candidate and its continuations belong to the same lookup. A refetch can
+    // join while the next studio is being checked after the previous one was deleted.
+    const adoption = discovery.adoption ??= {
+      first: readStudioRoute(owner, () => currentRouting() === discovery),
+      waiters: 0
+    }
+    adoption.waiters++
+    let studio
+    try {
+      studio = await adoption.first
+      while (current() && studio && !studio.stillPresent()) studio = await studio.resume()
+    } finally {
+      adoption.waiters--
+      if (adoption.waiters === 0) discovery.adoption = null
+    }
     if (!current()) return null
 
     if (studio?.stillPresent()) {

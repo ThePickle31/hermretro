@@ -5,8 +5,8 @@
  * Embeds provider logos (page/shared/art/providers/): each belongs to its company, is used only to name its
  * provider and is not covered by the MIT licence; its source is beside it in page/shared/art/providers/index.js.
  * build: esbuild 0.28.2
- * sources: sha256 c8d5a24bb83511e92a18942f1039541acdf0d14ea8c19e58f4c7ab1e78ea31b7
- * body: sha256 66a0834dd1e06c871a76b66d985f22713534eb9bcd5325bd8420f8c6b65ceec7
+ * sources: sha256 381ace4b69c4ac0b977dafd7014c741067f9f2ee5ef11822da63ca93c557be32
+ * body: sha256 744e42d516851f82898b8b918028fa1a74843b75638a276d2a8db6b24a8284d2
  */
 import{atom,Button,Codicon,CopyButton,Dialog,DialogContent,DialogFooter,DialogHeader,DialogTitle,host,Input,ListRow,MessageTextContent,PALETTE_AREA,randomUuid,ROUTES_AREA,SandboxedFrame,ScrollArea,SegmentedControl,
 SIDEBAR_NAV_AREA,Tip,useQuery,useQueryClient,useTheme,useValue}from"@hermes/plugin-sdk";import{createContext,memo,useCallback,useContext,useEffect,useId,useLayoutEffect,useMemo,useRef,useState,useSyncExternalStore}from"react";
@@ -58,46 +58,47 @@ owner,route,params,timeoutMs),profile,target}}const data=route?await host.reques
 const owner=routingVisit();const discovery=owner.discovery;return callDiscoveredBackend(owner,discovery,()=>currentRouting()===discovery,method,params,timeoutMs)}function keepFallbackProbe(discovery,pending){
 const probe=pending.then(found=>{if(!found&&discovery.scan===probe)discovery.scan=null;return found});discovery.scan=probe}async function discoverFallback(owner,discovery,current2,previous){while(!discovery.
 selection?.route&&current2()){if(!discovery.scan){if(Date.now()-discovery.scannedAt<ROUTE_SCAN_EVERY_MS)return;discovery.scannedAt=Date.now();keepFallbackProbe(discovery,findRoute(owner,()=>currentRouting()===
-discovery))}const scan=discovery.scan;const found=await scan;if(!current2()||!found||discovery.scan!==scan)return;if(!found.stillPresent()){keepFallbackProbe(discovery,found.resume());continue}if(discovery.
-selection===previous){discovery.scan=null;discovery.selection={route:found.route,profile:found.profile}}return}}async function callDiscoveredBackend(owner,discovery,current2,method,params,timeoutMs){const studio=discovery.
-selection;if(studio?.profile===STUDIO_PROFILE){try{return await requestBackend(owner,method,params,timeoutMs,studio.route,studio.profile)}catch(error){if(!describeRequestError(error).notLoaded||!current2()||
-discovery.selection!==studio)throw error;discovery.selection=null}}const previous=discovery.selection;try{const answer=await requestBackend(owner,method,params,timeoutMs);if(current2()&&answer.stillPresent?.()!==
-false){if(discovery.selection===previous)discovery.selection=null;if(method===RPC_STATUS&&answer.data?.ok&&!discovery.selection?.route)discovery.scan=null}return answer}catch(error){if(!describeRequestError(
-error).notLoaded||!current2())throw error;if(!discovery.selection?.route){await discoverFallback(owner,discovery,current2,previous);if(!current2())throw error}const fallback=discovery.selection;if(!fallback?.
-route)throw error;try{return await requestBackend(owner,method,params,timeoutMs,fallback.route,fallback.profile)}catch(inner){if(describeRequestError(inner).notLoaded&&current2()&&discovery.selection===
-fallback){discovery.selection=null}throw inner}}}async function fetchStatus(owner,discovery,current2,sessionId){const{data,profile,target,stillPresent,revision}=await callDiscoveredBackend(owner,discovery,
-current2,RPC_STATUS,sessionId?{chat:sessionId}:{});if(!current2())return null;if(stillPresent()&&data?.ok&&data.profile&&!data.profile.is_studio&&data.profile.studio?.installed&&discovery.selection?.profile!==
-STUDIO_PROFILE){discovery.adoption??=readStudioRoute(owner,()=>currentRouting()===discovery).finally(()=>{discovery.adoption=null});let studio=await discovery.adoption;while(current2()&&studio&&!studio.
-stillPresent())studio=await studio.resume();if(!current2())return null;if(studio?.stillPresent()){if(discovery.selection?.profile!==STUDIO_PROFILE){discovery.scan=null;discovery.selection={route:studio.
-route,profile:STUDIO_PROFILE}}if(discovery.selection.route===studio.route){return{data:{...studio.data,via_profile:STUDIO_PROFILE,doctorTarget:backendTarget(studio.route,STUDIO_PROFILE)},stillPresent:studio.
-stillPresent,revision:studio.revision}}}}const status=profile?{...data,via_profile:profile}:data;return{data:status?.ok?{...status,doctorTarget:target}:status,stillPresent,revision}}var STATUS_QUERY=[
-ID,"status"];var DOCTOR_QUERY=[ID,"doctor"];var statusClient;function statusTargetPresent(owner,data){return!data?.doctorTarget||routeStillPresent(owner,data.doctorTarget.route,data.routeRevision)}function startBackend(ctx){
-watchRouting(ctx,owner=>{void statusClient?.cancelQueries({queryKey:STATUS_QUERY,predicate:({queryKey})=>queryKey[3]===owner.profile&&queryKey[4]===owner.connectionId})});const stopRevising=routeRevisions.
-listen(()=>{void statusClient?.invalidateQueries({queryKey:STATUS_QUERY,predicate:({queryKey,state})=>!statusTargetPresent({profile:queryKey[3],connectionId:queryKey[4]},state?.data)},{cancelRefetch:false})});
-ctx.onDispose?.(()=>{stopRevising();statusClient=void 0})}function cancelQuery({client,queryKey,signal}){if(!signal.aborted)void client.cancelQueries({queryKey,exact:true})}async function fetchStatusForQuery(query,sessionId,profile,connectionId){
-const owner=routingVisit();if(owner.profile!==profile||owner.connectionId!==connectionId){cancelQuery(query);return null}const discovery=owner.discovery;const cached=query.client.getQueryCache?.().find?.(
-{queryKey:query.queryKey,exact:true});const request=cached?.promise;const current2=()=>currentRouting()===discovery&&(!request||cached.promise===request&&cached.state.fetchStatus==="fetching");while(current2()){
-const status=await fetchStatus(owner,discovery,current2,sessionId);if(!current2()||!status)return null;if(status.stillPresent()){return status.data?.ok?{...status.data,routeVisit:owner.stamp,routeRevision:status.
-revision}:status.data}}return null}async function fetchWhileCurrent(query,current2,fetch2){if(!current2()){cancelQuery(query);return null}try{return await fetch2()}finally{if(!current2())cancelQuery(query)}}
-async function fetchDoctor(target,query){if(target?.route){return host.requestProfile(target.route,RPC_DOCTOR,{},6e4)}if(!target){throw new Error("The toolchain profile is unavailable.")}return fetchWhileCurrent(
-query,()=>target.profile===activeProfile()&&target.connectionId===ambientConnection(),()=>host.request(RPC_DOCTOR,{},6e4))}function doctorQueryOptions(data,profile=activeProfile()){const target=data?.
-doctorTarget;return{queryKey:[...DOCTOR_QUERY,target?.profile??data?.via_profile??data?.profile?.name??profile,target?.connectionId??null,data?.deps?.toolchain_root,data?.deps?.engine_root,data?.engine?.
-version],queryFn:query=>fetchDoctor(target,query),staleTime:query=>query.state.status==="success"&&query.state.data?.ok&&query.state.data.missing_required?.length===0?6e4:0,retry:false}}function useBackend({
-fast,pollDoctor}){const client=useQueryClient();useEffect(()=>{statusClient=client},[client]);const gateway=useValue(host.state.gateway);useValue(host.state.connectionId??noIdentityState);useValue(host.
-state.profile??noIdentityState);useValue(routeRevisions);const owner=routingVisit();const{connectionId,profile}=owner;const sessionId=useValue(host.state.focusedSessionId);const connected=gateway==="o\
-pen";const isCurrentGateway=()=>owner===routingVisit();const status=useQuery({queryKey:[...STATUS_QUERY,sessionId??null,profile,connectionId],queryFn:query=>fetchStatusForQuery(query,sessionId,profile,
-connectionId),enabled:connected,refetchInterval:fast?4e3:3e4,staleTime:2e3,retry:false});const data=status.data;const statusOk=Boolean(data?.ok);const target=data?.doctorTarget;const canOpenPlayer=()=>statusTargetPresent(
-owner,data)&&(!target||data.routeVisit===owner.stamp||Boolean(owner.discovery.selection?.route));const targetReady=Boolean(target&&statusTargetPresent(owner,data)&&(target.route||target.connectionId===
-connectionId&&target.profile===profile));const doctor=useQuery({...doctorQueryOptions(status.data,profile),enabled:connected&&statusOk&&!status.isError&&targetReady,refetchInterval:pollDoctor?8e3:false,
-refetchOnReconnect:false,refetchOnWindowFocus:false});let backend="checking";if(!connected){backend="offline"}else if(status.isError){backend=describeRequestError(status.error).notLoaded?"unavailable":
-"failed"}else if(status.data&&!status.data.ok){backend="error"}else if(statusOk){backend="ok"}return{backend,canOpenPlayer,connected,doctor,gateway,isCurrentGateway,routeConfirmed:canOpenPlayer(),status}}
-function nodeState(node){if(!node){return{ok:false,label:"Unknown"}}const required=parseInt(String(node.required??"22"),10)||22;const major=parseInt(String(node.version??"").replace(/^v/i,""),10);const ok=Boolean(
-node.found)&&Number.isFinite(major)&&major>=required;return{ok,required,version:node.found?node.version:null}}async function callStudio(method,params={},timeoutMs){const route=currentRouting().selection?.
-route;return route?host.requestProfile(route,method,params,timeoutMs):host.request(method,params,timeoutMs)}function studioPlayerRequest(id,canOpenPlayer){const owner=routingVisit();return query=>{if(owner!==
-routingVisit()||!canOpenPlayer()){cancelQuery(query);return null}return callStudio(RPC_PLAYER,{id},3e4)}}async function readGamesShelf(){const data=await callStudio(RPC_GAMES,{summary:true});if(data?.
-ok!==true||!Array.isArray(data.games)){throw new Error(data?.error||"The games list could not be read.")}return data}async function callStudioOnly(method,params={},timeoutMs){const target=studioTarget();
-if(!target){throw new StudioProfileMissing}return target.route?host.requestProfile(target.route,method,params,timeoutMs):host.request(method,params,timeoutMs)}function studioError(error,what){const{message,
-notLoaded}=describeRequestError(error);return notLoaded?`This hermretro backend cannot ${what} yet. Update the plugin in the profile it runs in.`:message||"Unknown error"}function createEvents(){const declared=new Map;const listeners2=new Map;const known=name=>{if(!declared.has(name)){throw new Error(`unknown page event "${name}": declare it in the owning page's index.\
+discovery))}const scan=discovery.scan;const found=await scan;if(!current2()||!found||!discovery.scan)return;if(discovery.scan!==scan)continue;if(!found.stillPresent()){keepFallbackProbe(discovery,found.
+resume());continue}if(discovery.selection===previous){discovery.scan=null;discovery.selection={route:found.route,profile:found.profile}}return}}async function callDiscoveredBackend(owner,discovery,current2,method,params,timeoutMs){
+const studio=discovery.selection;if(studio?.profile===STUDIO_PROFILE){try{return await requestBackend(owner,method,params,timeoutMs,studio.route,studio.profile)}catch(error){if(!describeRequestError(error).
+notLoaded||!current2()||discovery.selection!==studio)throw error;discovery.selection=null}}const previous=discovery.selection;try{const answer=await requestBackend(owner,method,params,timeoutMs);if(current2()&&
+answer.stillPresent?.()!==false){if(discovery.selection===previous)discovery.selection=null;if(method===RPC_STATUS&&answer.data?.ok&&!discovery.selection?.route)discovery.scan=null}return answer}catch(error){
+if(!describeRequestError(error).notLoaded||!current2())throw error;if(!discovery.selection?.route){await discoverFallback(owner,discovery,current2,previous);if(!current2())throw error}const fallback=discovery.
+selection;if(!fallback?.route)throw error;try{return await requestBackend(owner,method,params,timeoutMs,fallback.route,fallback.profile)}catch(inner){if(describeRequestError(inner).notLoaded&&current2()&&
+discovery.selection===fallback){discovery.selection=null}throw inner}}}async function fetchStatus(owner,discovery,current2,sessionId){const{data,profile,target,stillPresent,revision}=await callDiscoveredBackend(
+owner,discovery,current2,RPC_STATUS,sessionId?{chat:sessionId}:{});if(!current2())return null;if(stillPresent()&&data?.ok&&data.profile&&!data.profile.is_studio&&data.profile.studio?.installed&&discovery.
+selection?.profile!==STUDIO_PROFILE){const adoption=discovery.adoption??={first:readStudioRoute(owner,()=>currentRouting()===discovery),waiters:0};adoption.waiters++;let studio;try{studio=await adoption.
+first;while(current2()&&studio&&!studio.stillPresent())studio=await studio.resume()}finally{adoption.waiters--;if(adoption.waiters===0)discovery.adoption=null}if(!current2())return null;if(studio?.stillPresent()){
+if(discovery.selection?.profile!==STUDIO_PROFILE){discovery.scan=null;discovery.selection={route:studio.route,profile:STUDIO_PROFILE}}if(discovery.selection.route===studio.route){return{data:{...studio.
+data,via_profile:STUDIO_PROFILE,doctorTarget:backendTarget(studio.route,STUDIO_PROFILE)},stillPresent:studio.stillPresent,revision:studio.revision}}}}const status=profile?{...data,via_profile:profile}:
+data;return{data:status?.ok?{...status,doctorTarget:target}:status,stillPresent,revision}}var STATUS_QUERY=[ID,"status"];var DOCTOR_QUERY=[ID,"doctor"];var statusClient;function statusTargetPresent(owner,data){
+return!data?.doctorTarget||routeStillPresent(owner,data.doctorTarget.route,data.routeRevision)}function startBackend(ctx){watchRouting(ctx,owner=>{void statusClient?.cancelQueries({queryKey:STATUS_QUERY,
+predicate:({queryKey})=>queryKey[3]===owner.profile&&queryKey[4]===owner.connectionId})});const stopRevising=routeRevisions.listen(()=>{void statusClient?.invalidateQueries({queryKey:STATUS_QUERY,predicate:({
+queryKey,state})=>!statusTargetPresent({profile:queryKey[3],connectionId:queryKey[4]},state?.data)},{cancelRefetch:false})});ctx.onDispose?.(()=>{stopRevising();statusClient=void 0})}function cancelQuery({
+client,queryKey,signal}){if(!signal.aborted)void client.cancelQueries({queryKey,exact:true})}async function fetchStatusForQuery(query,sessionId,profile,connectionId){const owner=routingVisit();if(owner.
+profile!==profile||owner.connectionId!==connectionId){cancelQuery(query);return null}const discovery=owner.discovery;const cached=query.client.getQueryCache?.().find?.({queryKey:query.queryKey,exact:true});
+const request=cached?.promise;const current2=()=>currentRouting()===discovery&&(!request||cached.promise===request&&cached.state.fetchStatus==="fetching");while(current2()){const status=await fetchStatus(
+owner,discovery,current2,sessionId);if(!current2()||!status)return null;if(status.stillPresent()){return status.data?.ok?{...status.data,routeVisit:owner.stamp,routeRevision:status.revision}:status.data}}
+return null}async function fetchWhileCurrent(query,current2,fetch2){if(!current2()){cancelQuery(query);return null}try{return await fetch2()}finally{if(!current2())cancelQuery(query)}}async function fetchDoctor(target,query){
+if(target?.route){return host.requestProfile(target.route,RPC_DOCTOR,{},6e4)}if(!target){throw new Error("The toolchain profile is unavailable.")}return fetchWhileCurrent(query,()=>target.profile===activeProfile()&&
+target.connectionId===ambientConnection(),()=>host.request(RPC_DOCTOR,{},6e4))}function doctorQueryOptions(data,profile=activeProfile()){const target=data?.doctorTarget;return{queryKey:[...DOCTOR_QUERY,
+target?.profile??data?.via_profile??data?.profile?.name??profile,target?.connectionId??null,data?.deps?.toolchain_root,data?.deps?.engine_root,data?.engine?.version],queryFn:query=>fetchDoctor(target,
+query),staleTime:query=>query.state.status==="success"&&query.state.data?.ok&&query.state.data.missing_required?.length===0?6e4:0,retry:false}}function useBackend({fast,pollDoctor}){const client=useQueryClient();
+useEffect(()=>{statusClient=client},[client]);const gateway=useValue(host.state.gateway);useValue(host.state.connectionId??noIdentityState);useValue(host.state.profile??noIdentityState);useValue(routeRevisions);
+const owner=routingVisit();const{connectionId,profile}=owner;const sessionId=useValue(host.state.focusedSessionId);const connected=gateway==="open";const isCurrentGateway=()=>owner===routingVisit();const status=useQuery(
+{queryKey:[...STATUS_QUERY,sessionId??null,profile,connectionId],queryFn:query=>fetchStatusForQuery(query,sessionId,profile,connectionId),enabled:connected,refetchInterval:fast?4e3:3e4,staleTime:2e3,retry:false});
+const data=status.data;const statusOk=Boolean(data?.ok);const target=data?.doctorTarget;const canOpenPlayer=()=>statusTargetPresent(owner,data)&&(!target||data.routeVisit===owner.stamp||Boolean(owner.
+discovery.selection?.route));const targetReady=Boolean(target&&statusTargetPresent(owner,data)&&(target.route||target.connectionId===connectionId&&target.profile===profile));const doctor=useQuery({...doctorQueryOptions(
+status.data,profile),enabled:connected&&statusOk&&!status.isError&&targetReady,refetchInterval:pollDoctor?8e3:false,refetchOnReconnect:false,refetchOnWindowFocus:false});let backend="checking";if(!connected){
+backend="offline"}else if(status.isError){backend=describeRequestError(status.error).notLoaded?"unavailable":"failed"}else if(status.data&&!status.data.ok){backend="error"}else if(statusOk){backend="o\
+k"}return{backend,canOpenPlayer,connected,doctor,gateway,isCurrentGateway,routeConfirmed:canOpenPlayer(),status}}function nodeState(node){if(!node){return{ok:false,label:"Unknown"}}const required=parseInt(
+String(node.required??"22"),10)||22;const major=parseInt(String(node.version??"").replace(/^v/i,""),10);const ok=Boolean(node.found)&&Number.isFinite(major)&&major>=required;return{ok,required,version:node.
+found?node.version:null}}async function callStudio(method,params={},timeoutMs){const route=currentRouting().selection?.route;return route?host.requestProfile(route,method,params,timeoutMs):host.request(
+method,params,timeoutMs)}function studioPlayerRequest(id,canOpenPlayer){const owner=routingVisit();return query=>{if(owner!==routingVisit()||!canOpenPlayer()){cancelQuery(query);return null}return callStudio(
+RPC_PLAYER,{id},3e4)}}async function readGamesShelf(){const data=await callStudio(RPC_GAMES,{summary:true});if(data?.ok!==true||!Array.isArray(data.games)){throw new Error(data?.error||"The games list\
+ could not be read.")}return data}async function callStudioOnly(method,params={},timeoutMs){const target=studioTarget();if(!target){throw new StudioProfileMissing}return target.route?host.requestProfile(
+target.route,method,params,timeoutMs):host.request(method,params,timeoutMs)}function studioError(error,what){const{message,notLoaded}=describeRequestError(error);return notLoaded?`This hermretro backe\
+nd cannot ${what} yet. Update the plugin in the profile it runs in.`:message||"Unknown error"}function createEvents(){const declared=new Map;const listeners2=new Map;const known=name=>{if(!declared.has(name)){throw new Error(`unknown page event "${name}": declare it in the owning page's index.\
 js (events: { '${name}': '...' })`)}};return{declare(name,owner,doc){if(declared.has(name)){throw new Error(`page event "${name}" is declared by both ${declared.get(name).owner} and ${owner}: one page\
  owns each event`)}declared.set(name,{owner,doc})},declared:()=>new Map(declared),on(name,fn){known(name);const set=listeners2.get(name)??new Set;listeners2.set(name,set);set.add(fn);return()=>set.delete(
 fn)},emit(name,payload){known(name);for(const fn of[...listeners2.get(name)??[]]){try{fn(payload)}catch(error){console.error(`[hermretro] a listener of "${name}" failed:`,error)}}}}}var PAGE_EVENTS=createEvents();
