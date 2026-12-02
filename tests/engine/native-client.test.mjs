@@ -2,8 +2,8 @@
 // against a capture session's view, its native helper a stand-in (native-capture-fixture.mjs): a Linux page
 // (connecting, frames, a screenshot, a recording, disconnecting), a macOS page (enabling capture, settings, timed
 // frames and the timing diagnostics), the view inside the player (its toolbar and notices, colors, annotating, hiding
-// and showing, leaving; shown again, the color remembered, which only a pick there writes, even of the color shown),
-// the stage trace across a reconnect, and the ways the page meets failure (a control's reply lost, a control refused,
+// and showing, leaving; shown again, the color remembered, which only a pick there writes, even of the color shown; a
+// color that cannot load, said only of the one picked last), the stage trace across a reconnect, and the ways the page meets failure (a control's reply lost, a control refused,
 // the session not answering, each kind of frame it refuses, statuses saying it is connecting, its frame unverified or
 // the session no longer active, the helper failing). Each scenario's steps are compared with their expected copy in
 // tests/engine/native-client/ (expected.mjs).
@@ -223,6 +223,58 @@ test("the view shown again shows the color remembered, which only a pick on it w
   assert.equal(remembered(), "leaf");
   rememberPick(window, "cloud", earlier);
   assert.equal(remembered(), "leaf");
+});
+
+test("a color that cannot load says so only while it is the one picked last, until the next pick", async (t) => {
+  const { element, click } = await opened(t, { embedded: true });
+  const pressed = (id) => element(`skin-${id}`).getAttribute("aria-pressed") === "true";
+  const notice = () => element("view-feedback").textContent;
+  // Each device color's artwork decodes when the test settles it.
+  const decode = window.HTMLImageElement.prototype.decode;
+  const held = [];
+  Object.defineProperty(window.HTMLImageElement.prototype, "decode", {
+    configurable: true,
+    value() {
+      if (!this.getAttribute("src").includes("/assets/devices/")) return decode.call(this);
+      return new Promise((resolve, reject) =>
+        held.push({ resolve, fail: () => reject(new DOMException("No.", "EncodingError")) }),
+      );
+    },
+  });
+  // Midnight fails after Leaf, picked after it, has loaded.
+  await click("skin-midnight");
+  await click("skin-leaf");
+  held[1].resolve();
+  await until(() => pressed("leaf"), "Leaf shown");
+  held[0].fail();
+  await delay(0);
+  assert.equal(notice(), "");
+  // Wave fails while Cloud, picked after it, is still loading; then Cloud fails, and says so.
+  await click("skin-wave");
+  await click("skin-cloud");
+  held[2].fail();
+  await delay(0);
+  assert.equal(notice(), "");
+  held[3].fail();
+  await until(() => notice() !== "", "the notice");
+  assert.equal(notice(), "That color could not load. Try another color.");
+  assert.ok(pressed("leaf"));
+  // The next pick clears it as it starts, and it stays clear once that pick has loaded; so does a click on the color
+  // shown.
+  await click("skin-wave");
+  assert.equal(notice(), "");
+  held[4].resolve();
+  await until(() => pressed("wave"), "Wave shown");
+  assert.equal(notice(), "");
+  await click("skin-cloud");
+  held[5].fail();
+  await until(() => notice() !== "", "the notice again");
+  await click("skin-wave");
+  assert.equal(notice(), "");
+  // Another notice there (an annotation's answer) is not the color's to clear.
+  element("view-feedback").textContent = "Ready to send. Send the annotation to ask about this view.";
+  await click("skin-leaf");
+  assert.equal(notice(), "Ready to send. Send the annotation to ask about this view.");
 });
 
 test("the view inside the player: its toolbar and notices, colors, annotating, hiding, showing and leaving", async (t) => {

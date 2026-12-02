@@ -132,7 +132,13 @@ async function noLinks(candidate) {
   }
 }
 
-export async function validateSetupRoot(root, packageRoot = PACKAGE_ROOT) {
+function toolchainBindingIssue(root, boundToolchainRoot) {
+  if (boundToolchainRoot && boundToolchainRoot !== path.join(root, "toolchain"))
+    return "This session uses a separately configured toolchain. Keep that binding; do not install into a different root or recreate the plugin.";
+  return undefined;
+}
+
+export async function validateSetupRoot(root, packageRoot = PACKAGE_ROOT, boundToolchainRoot) {
   if (!path.isAbsolute(root) || path.dirname(root) === root)
     throw new Error("Select a dedicated absolute dependency directory, not a filesystem root.");
   const requested = path.resolve(root);
@@ -165,6 +171,8 @@ export async function validateSetupRoot(root, packageRoot = PACKAGE_ROOT) {
       "Refusing a nonempty unowned dependency root. Use a new empty --root; existing toolchains are not adopted or replaced.",
     );
   }
+  const bindingIssue = toolchainBindingIssue(selected, boundToolchainRoot);
+  if (bindingIssue) throw Object.assign(new Error(bindingIssue), { code: "SETUP_PREFLIGHT" });
   return { root: selected, owned: Boolean(marker), exists: Boolean(metadata) };
 }
 
@@ -178,15 +186,19 @@ async function atomicJson(filename, value) {
   await rename(temporary, filename);
 }
 
-async function ownRoot(root, packageRoot) {
-  const validation = await validateSetupRoot(root, packageRoot);
-  if (!validation.exists) await mkdir(root, { recursive: true, mode: 0o700 });
-  await noLinks(root);
+async function ownRoot(root, packageRoot, boundToolchainRoot) {
+  let validation = await validateSetupRoot(root, packageRoot, boundToolchainRoot);
+  if (!validation.exists) {
+    await mkdir(validation.root, { recursive: true, mode: 0o700 });
+    validation = await validateSetupRoot(root, packageRoot, boundToolchainRoot);
+  }
+  await noLinks(validation.root);
   if (!validation.owned)
-    await writeFile(path.join(root, MARKER), `${JSON.stringify({ schemaVersion: 1, owner: OWNER })}\n`, {
+    await writeFile(path.join(validation.root, MARKER), `${JSON.stringify({ schemaVersion: 1, owner: OWNER })}\n`, {
       flag: "wx",
       mode: 0o600,
     });
+  return validation.root;
 }
 
 export async function acquireSetupLock(root, runId = randomUUID()) {
@@ -316,8 +328,10 @@ export async function planSetup(options = {}) {
   )
     throw usageError("Invalid setup components.");
   let rootIssue;
+  let bindingIssue;
   try {
     root = (await validateSetupRoot(root, packageRoot)).root;
+    bindingIssue = toolchainBindingIssue(root, options.boundToolchainRoot);
   } catch (error) {
     rootIssue = error.message;
   }
@@ -380,8 +394,9 @@ export async function planSetup(options = {}) {
     components,
     requestedComponents: [...groups],
     report,
-    canApply: supported && !rootIssue,
+    canApply: supported && !rootIssue && !bindingIssue,
     ...(rootIssue ? { rootIssue } : {}),
+    ...(bindingIssue ? { bindingIssue } : {}),
     ...(lock ? { lock } : {}),
     writes: [
       bundled
@@ -392,6 +407,7 @@ export async function planSetup(options = {}) {
     activation: "not-selected",
     nextSteps: [
       rootIssue ||
+        bindingIssue ||
         (!supported
           ? "This platform has no packaged installer; no changes will be attempted."
           : "Review versions, sources and destinations, then run apply with --yes for these components."),
@@ -523,7 +539,10 @@ export async function applySetup(options = {}) {
   if (options.dryRun) return planSetup(options);
   const plan = await planSetup(options);
   if (!plan.canApply)
-    throw Object.assign(new Error(plan.rootIssue ?? "Unsupported setup platform."), { code: "SETUP_PREFLIGHT", plan });
+    throw Object.assign(new Error(plan.rootIssue ?? plan.bindingIssue ?? "Unsupported setup platform."), {
+      code: "SETUP_PREFLIGHT",
+      plan,
+    });
   if (Number(process.versions.node.split(".")[0]) < 22)
     throw new Error("Use the packaged shell/PowerShell bootstrap to install a supported Node runtime first.");
   const packageRoot = options.packageRoot ?? PACKAGE_ROOT;
@@ -535,8 +554,7 @@ export async function applySetup(options = {}) {
         "Cross-platform installation is unsupported; platform overrides are for isolated fixture adapters only.",
       );
   }
-  const root = plan.root;
-  await ownRoot(root, packageRoot);
+  const root = await ownRoot(plan.root, packageRoot, options.boundToolchainRoot);
   const runId = randomUUID();
   const release = await acquireSetupLock(root, runId);
   const run = {

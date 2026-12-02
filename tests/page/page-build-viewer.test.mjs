@@ -127,7 +127,7 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, key,
     })
     await key('keydown', 'Escape', reopened)
     check('Escape closes the viewer and restores the opener focus', () => {
-      assert.equal(view.node.querySelector('[role="dialog"]'), null)
+      assert.ok(view.node.querySelector('[role="dialog"]') === null, 'the viewer closes on Escape')
       assert.ok(active() === opener)
     })
 
@@ -136,7 +136,7 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, key,
     await act(async () => composer.focus())
     await key('keydown', 'Escape', composer)
     check('closing the viewer preserves focus already moved outside it', () => {
-      assert.equal(view.node.querySelector('[role="dialog"]'), null)
+      assert.ok(view.node.querySelector('[role="dialog"]') === null, 'the viewer closes after dismissal')
       assert.ok(active() === composer)
     })
   } finally {

@@ -29,6 +29,6 @@ await runScenario(async ({ answered, buildScenario, check, mount, page, scenario
   await shelf.rerender()
   check('once the gateway knows it no more (it restarted), the job is dropped and its card goes', () => {
     assert.equal(scenario.storage.gameJobs['install-1'], undefined)
-    assert.equal(shelf.node.querySelector('section[aria-label="Downloaded"] .cs-gcard'), null)
+    assert.ok(shelf.node.querySelector('section[aria-label="Downloaded"] .cs-gcard') === null, 'the Downloaded shelf has no game card')
   })
 })

@@ -213,7 +213,7 @@ await runScenario(async ({ buildScenario, scenario, page, act, emit, mount, sett
     assert.equal(calls[beforeEdit + 3][1].text, `About ${path}:\nmake the frog jump`)
     assert.equal(edit().value, '')
     assert.equal(view.node.querySelector(sendEdit).disabled, true)
-    assert.equal(view.node.querySelector('.cs-b-comp .cs-b-chips'), null)
+    assert.ok(view.node.querySelector('.cs-b-comp .cs-b-chips') === null, 'the composer has no model chips')
     assert.equal(view.node.querySelector('.cs-b-user').textContent.includes('make the frog jump'), true)
   })
   scenario.byMethod['prompt.submit'] = submit
@@ -242,7 +242,7 @@ await runScenario(async ({ buildScenario, scenario, page, act, emit, mount, sett
   await press(sendEdit)
   await settle()
   await tab('Games')
-  assert.equal(edit(), null, 'Build unmounted')
+  assert.ok(edit() === null, 'Build unmounted')
   await tab('Build')
   await settle()
   check('reopening Build cannot start another replacement while the first create is pending', () => {

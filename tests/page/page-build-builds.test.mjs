@@ -68,7 +68,7 @@ await runScenario(async ({ act, buildScenario, holdTimers, scenario, page, click
   await key('keydown', 'Escape', dialog)
   check('a replay frame opens its picture and returns focus to the replay thumbnail', () => {
     assert.equal(framePath, '/home/u/games/FrogPost/playtests/start.png')
-    assert.equal(dom.window.document.activeElement, frameOpener)
+    assert.ok(dom.window.document.activeElement === frameOpener, 'focus returns to the frame opener')
   })
   const openMenu = async () => {
     await click('Builds', view.node.querySelector('.cs-b-head'))

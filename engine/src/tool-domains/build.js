@@ -172,8 +172,11 @@ export function registerBuildTools(server, context) {
         .strict(),
       annotations: reachOutside,
     },
-    async ({ components }, extra) =>
-      safely(() => prepareToolchain(session.runtimeRoot, components, { signal: extra.signal })),
+    async ({ components }, extra) => {
+      const result = await safely(() => prepareToolchain(session.runtimeRoot, components, { signal: extra.signal }));
+      if (result.structuredContent?.stage === "blocked") result.content[0].text = result.structuredContent.message;
+      return result;
+    },
   );
   server.registerTool(
     "toolchain_doctor",

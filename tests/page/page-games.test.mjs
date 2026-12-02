@@ -74,7 +74,7 @@ await runScenario(async helpers => {
     await studio.rerender()
     check('losing the backend unmounts the current Build conversation, without leaving Build', () => {
       assert.equal(currentTab(), 'Build')
-      assert.equal(dom.window.document.querySelector('.cs-b-user'), null)
+      assert.ok(dom.window.document.querySelector('.cs-b-user') === null, 'the transcript has no user message')
     })
     scenario.status = initialStatus
     await studio.rerender()

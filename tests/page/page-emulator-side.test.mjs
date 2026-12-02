@@ -114,7 +114,7 @@ await runScenario(async helpers => {
   await side.rerender()
   check('the tab keeps playing without a rebuild banner when only the native ROM is known', () => {
     assert.ok(!side.node.textContent.includes('Hermes rebuilt'))
-    assert.equal(sideFrame(), loadedFrame)
+    assert.ok(sideFrame() === loadedFrame, 'the side tab keeps its loaded iframe')
   })
   library13[0] = readyGame
   const firstSideRequest = sideRequest()
@@ -183,7 +183,7 @@ await runScenario(async helpers => {
   await side.rerender()
   check('a failed side status refresh hides the cached rebuild action and keeps the frame', () => {
     assert.ok(!side.node.textContent.includes('Load the new build'))
-    assert.equal(sideFrame(), frameBefore)
+    assert.ok(sideFrame() === frameBefore, 'the side tab keeps its iframe')
   })
   scenario.byMethod[statusMethod] = params => buildStatus(params.id)
   buildError = null
