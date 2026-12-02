@@ -272,7 +272,21 @@ await runScenario(async ({ act, answered, buildScenario, check, click, complete,
       ['key', 'ArrowUp', true], ['key', 'ArrowUp', false]
     ])
   })
+  inlinePosts.length = 0
+  const screenshot = inline.closest('.cs-ip').querySelector('button[aria-label^="Screenshot"]')
+  await act(async () => {
+    screenshot.focus()
+    screenshot.dispatchEvent(keyboard('keydown', 'ArrowUp'))
+    screenshot.dispatchEvent(keyboard('keyup', 'ArrowUp'))
+  })
+  check('game keys still reach the frame with focus on a gated player button', () => {
+    assert.ok(dom.window.document.activeElement === screenshot)
+    assert.deepEqual(inlinePosts.map(message => [message.type, message.key, message.down]), [
+      ['key', 'ArrowUp', true], ['key', 'ArrowUp', false]
+    ])
+  })
   await send(inline, { cs: 'state', paused: true, annotating: true })
+  await send(inline, { cs: 'marks', marks: [{ id: 'tile', n: 1, name: 'Tile' }] })
   inlinePosts.length = 0
   const beforeCancel = scenario.calls.length
   await act(async () => {
@@ -281,6 +295,18 @@ await runScenario(async ({ act, answered, buildScenario, check, click, complete,
   })
   check('Cancel and Escape end local annotation during the timeout without a backend request', () => {
     assert.deepEqual(inlinePosts.map(message => [message.type, message.on]), [['annotate', false], ['annotate', false]])
+    assert.equal(scenario.calls.length, beforeCancel)
+  })
+  inlinePosts.length = 0
+  const note = inline.closest('.cs-ip').querySelector('.cs-ip-mark-note')
+  await act(async () => {
+    note.focus()
+    note.dispatchEvent(keyboard('keydown', 'ArrowUp'))
+    note.dispatchEvent(keyboard('keydown', 'Escape'))
+  })
+  check('Escape in the focused mark note cancels locally and its editing keys stay in the note', () => {
+    assert.ok(dom.window.document.activeElement === note)
+    assert.deepEqual(inlinePosts.map(message => [message.type, message.on]), [['annotate', false]])
     assert.equal(scenario.calls.length, beforeCancel)
   })
   await send(inline, { cs: 'state', paused: true })

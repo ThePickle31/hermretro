@@ -309,7 +309,9 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
   delete globalThis.getComputedStyle
   const keptComposer = composer()
   await typeInto(keptComposer, 'Keep my edit and the attached mark')
-  const keptChips = controls.node.querySelector('.cs-b-chips')
+  const attachment = () => controls.node.querySelector('.cs-b-comp .cs-b-chip[title="/studio-a/captures/robin.png"]')
+  const keptChip = attachment()
+  assert.ok(keptChip)
   scenario.status = timeout
   await controls.rerender()
   await act(async () => { ip().querySelector('.cs-ip-bar button[aria-label="Close the game"]').click() })
@@ -321,7 +323,7 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
     assert.equal(ip(), null)
     assert.ok(composer() === keptComposer)
     assert.equal(composer().value, 'Keep my edit and the attached mark')
-    assert.ok(controls.node.querySelector('.cs-b-chips') === keptChips)
+    assert.ok(attachment() === keptChip)
   })
   await controls.close()
 })

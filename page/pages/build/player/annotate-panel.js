@@ -69,7 +69,7 @@ function Colors({ mark, onColor }) {
   })
 }
 
-function MarkCard({ mark, note, onNote, onColor, onRemove }) {
+function MarkCard({ mark, note, onNote, onColor, onRemove, onCancel }) {
   return jsxs('li', {
     className: 'cs-ip-mark',
     children: [
@@ -88,7 +88,10 @@ function MarkCard({ mark, note, onNote, onColor, onRemove }) {
         className: 'cs-ip-mark-note',
         onChange: event => onNote(mark.id, event.target.value),
         // Keys typed here are the note's, not the game's.
-        onKeyDown: event => event.stopPropagation(),
+        onKeyDown: event => {
+          event.stopPropagation()
+          if (event.key === 'Escape' && !event.nativeEvent.isComposing) onCancel()
+        },
         placeholder: 'What should change here?',
         rows: 2,
         value: note ?? ''
@@ -107,7 +110,7 @@ export function AnnotatePanel({ layout, annotate }) {
         ? jsx('ol', {
             className: 'cs-ip-marks',
             children: annotate.marks.map(mark =>
-              jsx(MarkCard, { mark, note: annotate.notes[mark.id], onColor: annotate.setColor, onNote: annotate.setNote, onRemove: annotate.remove }, mark.id)
+              jsx(MarkCard, { mark, note: annotate.notes[mark.id], onColor: annotate.setColor, onNote: annotate.setNote, onRemove: annotate.remove, onCancel: annotate.cancel }, mark.id)
             )
           })
         : jsx('p', { className: 'cs-ip-note', children: `The game is frozen. Click a sprite or a tile to mark it; each one gets a number and a note for ${AGENT}. Change its colours here to try them on the frozen frame.` })

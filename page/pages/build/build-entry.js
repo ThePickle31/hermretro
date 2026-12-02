@@ -3,6 +3,7 @@
 import { jsx, useMemo } from '#sdk'
 import { chatless } from '#app/chat-insert.js'
 import { studioTarget } from '#app/routing.js'
+import { forwardsGameKey } from '#shared/player/bridge.js'
 import { BuildPage } from './build-page.js'
 import { StudioNeeded } from './studio-needed.js'
 
@@ -15,6 +16,8 @@ function blockRetainedControls(event) {
 
 function blockRetainedKeys(event) {
   if (event.key === 'Tab' || event.key === 'Escape' || event.target.closest?.('.cs-ip-stage')) return
+
+  if (event.target.closest?.('.cs-ip') && forwardsGameKey(event)) return
 
   blockRetainedControls(event)
 }
