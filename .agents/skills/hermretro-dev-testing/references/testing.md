@@ -99,13 +99,21 @@ exclude`), so the engine keeps its own layout.
 ## CI tiers
 
 - **Every pull request** (`.github/workflows/ci.yml`): plugin and repository unit tests on Linux (Python 3.11 and
-  3.14), Apple Silicon and Intel macOS. CI also runs bundle, engine (with the engine's build tools) and page, the install scan,
+  3.14) and Apple Silicon macOS; Intel macOS runs them on a push to `dev`. CI also runs bundle, engine (with the engine's build tools) and page, the install scan,
   `plugins validate`, the clean install and the update from the newest release with the oldest supported Hermes. Job
   `engine-version` fails a pull request that changes the engine without raising its version
   (`tools/engine/version.py`).
-- **Integration** (`integration.yml`): toolchain install (cached) and acceptance on Linux and Apple Silicon
-  macOS, for pull requests that touch the backend, engine or toolchain, and on every push; not for a change of only
-  `plugin.yaml`'s `version:` line (a pull request, or a push of that one commit: `tools/ci/changes.py`).
+- **Integration** (`integration.yml`): toolchain install (cached) and acceptance on Linux, for pull requests that
+  touch the backend, engine or toolchain, and on Apple Silicon macOS too for those that touch the engine,
+  `backend/system/`, `backend/setup/`, the acceptance suite or CI (`MACOS` in `tools/ci/changes.py`); on both for a
+  push. Not for a change of only `plugin.yaml`'s `version:` line (a pull request, or a push of that one commit onto a
+  commit whose own push run is green). A toolchain cache key that changed (an engine version, a pin) starts from the
+  newest toolchain saved for that system and the install brings it up to date.
+- **macOS runners are few** (five jobs at once for the whole account; waiting for one was most of a run's time).
+  The macOS jobs start once the Linux unit and page jobs passed. A new push to a pull request cancels its old run.
+  Pushes to `dev` run one at a time with the newest waiting: a commit pushed while another waits takes its place,
+  and the one that waited shows a cancelled run (the next run covers it and runs everything). After a flaky
+  failure, `gh run rerun <run> --failed` runs the failed jobs again, never the whole run.
 - **Update scope** (`tools/ci/changes.py`, the same `changes` job): the `update-dev` job's update from the PR
   checkout's `dev` parent (`HEAD^1`) runs on pull requests that delete or move files or change the install,
   registration, broker or update paths or a `.gitignore` (`UPGRADE`). The update from the newest release (job `update`) runs

@@ -1,7 +1,7 @@
 """What does a change need beyond the checks every run has? CI's job `changes` asks, with two revisions.
 
-    python tools/ci/changes.py [--push] OLD NEW     prints engine= and upgrade= (true or false) lines
-                                                    for $GITHUB_OUTPUT
+    python tools/ci/changes.py [--push] OLD NEW     prints engine=, macos= and upgrade= (true or false)
+                                                    lines for $GITHUB_OUTPUT
 
 engine: the integration tier (the real-engine run). A pull request (OLD is the merge commit's first parent, the
 base) needs it when it touches the backend, the engine, the player, the toolchain or CI itself (ENGINE). A push
@@ -10,6 +10,11 @@ difference is the `version:` line of plugin.yaml does not. The backend does read
 (backend/system/paths.py: PLUGIN_VERSION, and plugin.yaml's bytes in code_fingerprint), but the engine run only
 records the value: parsing it is tested by the unit job (tests/repo/test_version.py), and a changed fingerprint
 (the broker replaced after an update) by the update job's check, which both still run.
+
+macos: the real-engine run on macOS as well as on Linux. macOS runners are few, so a pull request gets it only when
+it touches what differs between the systems or the run itself (MACOS): the engine, the toolchain's install, the
+backend's system layer, the acceptance suite or CI. Any other pull request that needs the engine run gets it on
+Linux, and on macOS once it is on dev: a push that needs the engine run always has both.
 
 upgrade: the update-dev job's update from dev as it is now to this commit (the update from the newest
 published release always runs). A pull request needs it when it deletes or moves a file (a running process may
@@ -29,6 +34,10 @@ import sys
 ENGINE = re.compile(
     r"^(backend/|engine/|player/|tests/acceptance/|__init__\.py$|plugin\.yaml$|tools/check\.py$|tools/ci/"
     r"|\.github/(workflows|actions)/|profile/)"
+)
+MACOS = re.compile(
+    r"^(engine/|backend/system/|backend/setup/|tests/acceptance/|tools/check\.py$|tools/ci/"
+    r"|\.github/(workflows|actions)/)"
 )
 # A clean install already checks the generated page bundle. The extra dev upgrade is for registration, the
 # backend and broker, installer inputs and the update flow itself, not an ordinary generated bundle change. Ignore
@@ -71,9 +80,10 @@ def decide(old: str, new: str, push: bool) -> dict[str, bool]:
     names = [path for _, path in files]
     plain = git("diff", "--no-color", "--no-ext-diff", "--no-renames", "-U0", old, new, "--", "plugin.yaml")
     if names == ["plugin.yaml"] and only_version_line(plain):
-        return {"engine": False, "upgrade": False}
+        return {"engine": False, "macos": False, "upgrade": False}
     return {
         "engine": push or any(ENGINE.match(name) for name in names),
+        "macos": push or any(MACOS.match(name) for name in names),
         "upgrade": push or any(status == "D" or UPGRADE.match(name) for status, name in files),
     }
 
