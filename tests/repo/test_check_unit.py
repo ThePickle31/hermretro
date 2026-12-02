@@ -41,28 +41,6 @@ def seed_stale_bytecode(folder: Path) -> None:
 
 
 class UnitCheckBytecodeTests(unittest.TestCase):
-    def test_the_unit_run_writes_no_bytecode(self):
-        calls = []
-
-        def fake_run(cmd, **kwargs):
-            calls.append((cmd, kwargs))
-            return subprocess.CompletedProcess(cmd, 0, "", OK)
-
-        with mock.patch.object(check, "run", fake_run):
-            check.check_unit(None)
-        (cmd, kwargs), *_ = calls
-        self.assertEqual(
-            cmd[1:4],
-            ["-B", "-m", "unittest"],
-            "tools/check.py's unit run must pass -B\nFIX: run [sys.executable, '-B', '-m', 'unittest', ...]",
-        )
-        self.assertEqual(
-            kwargs["env"].get("PYTHONDONTWRITEBYTECODE"),
-            "1",
-            "tools/check.py's unit run must set PYTHONDONTWRITEBYTECODE=1 for its subprocess\n"
-            "FIX: add it to the env check_unit passes",
-        )
-
     def test_the_unit_run_runs_an_edit_that_kept_the_size_and_time_of_its_cached_bytecode(self):
         folder = Path(tempfile.mkdtemp(prefix="hermretro-pyc-test-"))
         self.addCleanup(shutil.rmtree, folder, ignore_errors=True)
@@ -70,11 +48,16 @@ class UnitCheckBytecodeTests(unittest.TestCase):
         plain = {key: value for key, value in os.environ.items() if not key.startswith("PYTHON")}
         control = subprocess.run([sys.executable, *PROBE], cwd=folder, env=plain, text=True, capture_output=True)
         self.assertEqual(control.stdout.strip(), "stale", f"the probe must reuse its seeded .pyc\n{control.stderr}")
-        seen = []
+        seen, written = [], []
 
         def fake_run(cmd, **kwargs):  # the probe under exactly the interpreter flags and env the unit run gets
-            probe = [cmd[0], *cmd[1 : cmd.index("-m")], *PROBE]
-            seen.append(subprocess.run(probe, cwd=folder, env=kwargs["env"], text=True, capture_output=True))
+            flags, env = cmd[1 : cmd.index("-m")], kwargs["env"]
+            seen.append(subprocess.run([cmd[0], *flags, *PROBE], cwd=folder, env=env, text=True, capture_output=True))
+            # A process a test starts gets the env without the flags; the flags hold without the env's switch.
+            subprocess.run([cmd[0], *PROBE], cwd=folder, env=env, capture_output=True)
+            bare = {key: value for key, value in env.items() if key != "PYTHONDONTWRITEBYTECODE"}
+            subprocess.run([cmd[0], *flags, *PROBE], cwd=folder, env=bare, capture_output=True)
+            written.extend(path.name for path in Path(env["PYTHONPYCACHEPREFIX"]).rglob("*.pyc"))
             return subprocess.CompletedProcess(cmd, 0, "", OK)
 
         with mock.patch.object(check, "run", fake_run):
@@ -84,6 +67,12 @@ class UnitCheckBytecodeTests(unittest.TestCase):
             "fresh",
             "tools/check.py's unit run read a stale .pyc (-B and PYTHONDONTWRITEBYTECODE only stop writes)\n"
             f"{seen[0].stderr}\nFIX: give the run a fresh, empty PYTHONPYCACHEPREFIX in check_unit",
+        )
+        self.assertEqual(
+            written,
+            [],
+            "tools/check.py's unit run wrote bytecode\n"
+            "FIX: run [sys.executable, '-B', '-m', 'unittest', ...] with PYTHONDONTWRITEBYTECODE=1 in its env",
         )
 
 
