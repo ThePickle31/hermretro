@@ -120,13 +120,14 @@ def refresh_disabled_toolsets(profile_home: Path) -> bool:
 def cwd_is_the_plugins(config: dict, marker: dict | None, workspace: Path) -> bool:
     """Whether a profile's ``terminal.cwd`` is still the plugin's to set to ``workspace``: the profile was never
     finished (no marker), the value is one Hermes does not accept (none, or not absolute), or it is exactly the
-    workspace the plugin gave (the marker's ``workspace``: another path once the Hermes home moved) or this one. Any
-    other absolute folder is the user's, there or not (a drive that is not plugged in)."""
+    workspace the plugin gave: the marker's ``workspace`` (another path once the Hermes home moved), or this one for a
+    marker from before it was recorded. Any other absolute folder is the user's, there or not (a drive that is not
+    plugged in)."""
     terminal = config.get("terminal")
     cwd = terminal.get("cwd") if isinstance(terminal, dict) else None
     if marker is None or not isinstance(cwd, str) or not os.path.isabs(cwd):
         return True
-    return cwd in (str(workspace), marker.get("workspace"))
+    return cwd == marker.get("workspace", str(workspace))
 
 
 def _update_config(profile_home: Path, key: str, value, due: Callable[[dict], bool]) -> bool:

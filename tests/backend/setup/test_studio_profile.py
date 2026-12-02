@@ -249,6 +249,13 @@ class StudioProfile(StudioFixture):
                 self.finish()
                 self.assertEqual(self.read_config(self.target)["terminal"]["cwd"], workspace)
                 self.assertEqual(json.loads((self.target / sp.MARKER).read_text())["workspace"], workspace)
+        # The new workspace, set by the user before the repair of a moved profile, is theirs: the record stays.
+        (self.target / "config.yaml").write_text(json.dumps({"terminal": {"cwd": workspace}}))
+        (self.target / sp.MARKER).write_text(json.dumps({**marker, "workspace": moved}))
+        self.commands.clear()
+        self.finish()
+        self.assertNotIn("terminal.cwd", [args[2] for _target, args in self.commands if len(args) > 2])
+        self.assertEqual(json.loads((self.target / sp.MARKER).read_text())["workspace"], moved)
         # A marker from before the workspace was recorded: a folder that only looks like one is the user's.
         (self.target / "config.yaml").write_text(json.dumps({"terminal": {"cwd": moved}}))
         marker.pop("workspace")
