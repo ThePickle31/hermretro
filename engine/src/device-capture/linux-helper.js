@@ -44,6 +44,7 @@ export class LinuxNativeHelper {
   cancelled = false;
   unresolved;
   operation;
+  launching; // The producer last launched: its device opened, its process started, its descriptor closed.
   processes = [];
   owned = [];
   diagnostics = { bytes: 0 };
@@ -215,11 +216,8 @@ export class LinuxNativeHelper {
     };
     return this.inventory;
   }
-  async startProducer(recording) {
-    this.capacity();
-    this.assertOpen();
-    if (this.producer || !this.node)
-      throw new Error("The previous Linux producer must close before another can start.");
+  /** Opens the device, launches the producer on it and closes the descriptor: the producer, with its `first` frame. */
+  async launchProducer(recording) {
     const node = this.node,
       fd = await this.io.open(node);
     let resolveFirst;
@@ -273,6 +271,15 @@ export class LinuxNativeHelper {
         throw new NativeHelperError("Linux video descriptor closure is unconfirmed.", true, "LINUX_CLOSE_UNKNOWN");
       }
     }
+    return producer;
+  }
+  async startProducer(recording) {
+    this.capacity();
+    this.assertOpen();
+    if (this.producer || !this.node)
+      throw new Error("The previous Linux producer must close before another can start.");
+    // A close waits for the launch (the device's open), not for the first frame.
+    const producer = await (this.launching = this.launchProducer(recording));
     void producer.process.finished.then(() => {
       if (!producer.stop)
         void this.finishProducer(producer, "error").catch((error) => {
@@ -282,7 +289,7 @@ export class LinuxNativeHelper {
     let timer;
     try {
       await Promise.race([
-        first,
+        producer.first,
         producer.process.finished.then(() => {
           throw new Error("Linux capture exited before its first complete frame.");
         }),
@@ -294,7 +301,8 @@ export class LinuxNativeHelper {
       if (this.producer !== producer) throw new Error("Linux producer closed during connection.");
       this.connection = "connected";
     } catch (error) {
-      producer.process.fail(error instanceof Error ? error : new Error(String(error)));
+      // A stop already under way (a close's) ends this producer as it would have: its outcome stands.
+      if (!producer.stop) producer.process.fail(error instanceof Error ? error : new Error(String(error)));
       await this.finishProducer(producer, "error");
       throw error;
     } finally {
@@ -322,7 +330,8 @@ export class LinuxNativeHelper {
           `Linux capture exited with ${result.record.signal ?? result.record.exitCode ?? "unknown status"}.`,
         );
       try {
-        producer.preview.finish();
+        // A preview a close stopped before its first frame has none to show, and nothing missing.
+        producer.preview.finish(reason === "close");
         producer.recording?.stats.finish();
       } catch (failure) {
         error ??= failure;
@@ -499,7 +508,10 @@ export class LinuxNativeHelper {
       this.recordings++;
       r.timer = setTimeout(() => {
         if (this.producer?.recording === r)
-          void this.finishProducer(this.producer, "duration").catch((error) => this.fatal(error));
+          void this.finishProducer(this.producer, "duration").catch((error) => {
+            // A preview reopen that a close cut short is no failure; a device release it could not confirm is.
+            if (!this.cancelled || (error instanceof NativeHelperError && error.uncertain)) this.fatal(error);
+          });
       }, expires - performance.now());
       try {
         await this.startProducer(r);
@@ -542,10 +554,15 @@ export class LinuxNativeHelper {
     this.cancelled = true;
     this.closing = (async () => {
       await this.operation?.catch(() => {});
+      // A recording that reached its deadline reopens the preview as it finishes: once that preview's device is open,
+      // it is closed with the rest, and its finish ends, before the devices are reported released. A release it could
+      // not confirm fails the close (fatal).
+      await this.launching?.catch(() => {});
       if (this.producer)
         await this.finishProducer(this.producer, "close").catch((error) => {
           if (!(error instanceof NativeHelperError) || error.uncertain) throw error;
         });
+      await this.recording?.ending?.catch(() => {});
       for (const process of this.owned)
         if (!process.record.closedAt || !process.record.streamsSettled) await process.stop();
       if (this.recording && !this.recording.final) await this.recording.file.close();

@@ -126,10 +126,11 @@ def game_version(root: Path) -> str | None:
     return version if isinstance(version, str) and VERSION_PATTERN.match(version) else None
 
 
-def game_identity(root: Path) -> str | None:
+def game_identity(root: Path, *, bounded: bool = False) -> str | None:
     """The game's id (32 hex digits): the same on every machine and through every publish, unlike the library's
-    path-based id. None before ``ensure`` gave the game one."""
-    value = state(root, IDENTITY_FILE).get("id")
+    path-based id. None before ``ensure`` gave the game one. A bounded read refuses an unreadable record."""
+    record = (play_record(root, IDENTITY_FILE) or {}) if bounded else state(root, IDENTITY_FILE)
+    value = record.get("id")
     return value if isinstance(value, str) and ID_PATTERN.match(value) else None
 
 

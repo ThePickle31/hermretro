@@ -240,9 +240,9 @@ def update(root: Path, *, workers, **options) -> dict:
     return install_update.update(Path(root), workers=workers, **options)
 
 
-def go_back(root: Path, *, workers, **options) -> dict:
+def go_back(root: Path | install_update.GoBackTarget, *, workers, **options) -> dict:
     """``install_update.go_back``: the previous version kept for Go back in place of the installed game."""
-    return install_update.go_back(Path(root), workers=workers, **options)
+    return install_update.go_back(root, workers=workers, **options)
 
 
 # -- the library ------------------------------------------------------------------------------------

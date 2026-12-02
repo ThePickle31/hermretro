@@ -10,7 +10,7 @@ import re
 from pathlib import Path
 
 from ..hermes import api, host
-from . import jobs, shelf
+from . import install_steps, jobs
 from .games import valid_id
 from .installs import InstallError
 
@@ -71,11 +71,7 @@ def game_param(params: dict, key: str = "id") -> str:
 
 def game_root(game: str) -> Path:
     """The folder of the library game ``game``: ``NO_GAME`` when the library has none, or its folder is gone."""
-    entry = host._registry().get(game)
-    root = shelf.registered_root(entry) if entry else None
-    if root is None:
-        raise InstallError("NO_GAME", "This game is not in the library any more.")
-    return root
+    return install_steps.registered_root(host._registry().get(game))
 
 
 def title_of(game: str) -> str | None:
