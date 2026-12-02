@@ -29,6 +29,7 @@ await runScenario(async helpers => {
       return scenario.status
     }
     scenario.connectionId = route.connectionId
+    scenario.appProfile = 'default'
     scenario.storage = { page: 'setup', setup: { hardwareSkipped: true, onboarded: true } }
     scenario.status = { ...answered(complete), refetch }
     scenario.doctor = answered(doctor([]))
@@ -75,6 +76,16 @@ await runScenario(async helpers => {
       assert.deepEqual(calls, [['ambient', route.connectionId, demo], ['routed', route.connectionId, demo]])
       assert.equal(frame()?.src, playable('studio-2').url, helpers.text())
     })
+    if (firstSettles === 'after') {
+      const original = frame()
+      await act(async () => { scenario.appProfile = 'other' })
+      await studio.rerender()
+      await settle()
+      check('changing the ambient profile keeps an already-loaded routed iframe', () => {
+        assert.equal(calls.length, 2)
+        assert.ok(frame() === original)
+      })
+    }
     await studio.close()
   }
 
@@ -141,11 +152,11 @@ await runScenario(async helpers => {
   {
     const { calls, discover, first, studio } = await openWhileDiscovering()
     await discover()
-    scenario.connectionId = 'gateway-b'
+    await act(async () => { scenario.connectionId = 'gateway-b' })
     await studio.rerender()
     await settle()
     const second = frame()
-    scenario.connectionId = route.connectionId
+    await act(async () => { scenario.connectionId = route.connectionId })
     await studio.rerender()
     await settle()
     const third = frame()

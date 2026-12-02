@@ -5,8 +5,8 @@
  * Embeds provider logos (page/shared/art/providers/): each belongs to its company, is used only to name its
  * provider and is not covered by the MIT licence; its source is beside it in page/shared/art/providers/index.js.
  * build: esbuild 0.28.2
- * sources: sha256 f9dd27b7ab4addb344ca06a230242d786fdbd6b757b8b3931b7abdae90b9c571
- * body: sha256 bdafeeebc9fe0d90a77f942dd20a85644b7c784574bef97577f1bf83825012da
+ * sources: sha256 ac3ebce3000d009bad9c6bdc6d78a7b7fd3c8f0befb81eb428b871b3bd7e13cb
+ * body: sha256 6c3649d0d054b59da26c8cb34ea74fb2f1fa6e7b5651836a0f77c52c1c4f6f72
  */
 import{atom,Button,Codicon,CopyButton,Dialog,DialogContent,DialogFooter,DialogHeader,DialogTitle,host,Input,ListRow,MessageTextContent,PALETTE_AREA,randomUuid,ROUTES_AREA,SandboxedFrame,ScrollArea,SegmentedControl,
 SIDEBAR_NAV_AREA,Tip,useQuery,useQueryClient,useTheme,useValue}from"@hermes/plugin-sdk";import{createContext,memo,useCallback,useContext,useEffect,useId,useLayoutEffect,useMemo,useRef,useState,useSyncExternalStore}from"react";
@@ -1148,11 +1148,11 @@ params,timeout)}).catch(()=>{})}function recoverPlayerOpens(queryClient,target,i
 queryClient,query,target,isCurrentGateway)}}function unavailable(game,playing){const retained=playing?.buildId&&game?.rom;return Boolean(game)&&!game.webExport&&!retained}function usePlayerQuery({scope,
 id,reload,enabled,game,queryFn,followBuild=false}){const connectionState=useValue(host.state.connectionId??absent);const profile=useValue(host.state.profile??absent);const connectionId=host.activeConnectionId?.()??
 connectionState;const[loaded,setLoaded]=useState(null);const[last,setLast]=useState(()=>({id,reload,enabled,empty:unavailable(game,null),connectionId,profile,key:++nextRequest}));const playing=loaded?.
-key===last.key?loaded:null;const empty=unavailable(game,playing);const build=followBuild?playableUpdate(game,playing):null;const reopen=last.id!==id||last.reload!==reload||last.enabled!==enabled||last.
-empty!==empty||last.connectionId!==connectionId||last.profile!==profile||build&&build!==last.build;const request=reopen?{id,reload,enabled,empty,build,connectionId,profile,key:++nextRequest}:last;if(reopen){
-setLast(request)}const player=useQuery({queryKey:[ID,"player",...scope?[scope]:[],id,reload,request.key],queryFn,meta:{playerId:id},enabled,staleTime:Infinity,refetchOnWindowFocus:false,refetchOnReconnect:false,
-retry:false});const{url,buildId,romSha256,builtAt}=player.data??{};useEffect(()=>{if(enabled&&url){setLoaded({key:request.key,url,buildId,romSha256,builtAt})}},[request.key,enabled,url,buildId,romSha256,
-builtAt]);return player}function backgroundOf(el,getStyle){for(let node=el;node&&node.nodeType===1;node=node.parentElement){const css=getStyle(node).backgroundColor,nums=(css.match(/[\d.]+/g)||[]).map(Number);const unit=css.
+key===last.key?loaded:null;const empty=unavailable(game,playing);const build=followBuild?playableUpdate(game,playing):null;const changedGateway=last.connectionId!==connectionId||!playing&&last.profile!==
+profile;const reopen=last.id!==id||last.reload!==reload||last.enabled!==enabled||last.empty!==empty||changedGateway||build&&build!==last.build;const request=reopen?{id,reload,enabled,empty,build,connectionId,
+profile,key:++nextRequest}:last;if(reopen){setLast(request)}const player=useQuery({queryKey:[ID,"player",...scope?[scope]:[],id,reload,request.key],queryFn,meta:{playerId:id},enabled,staleTime:Infinity,
+refetchOnWindowFocus:false,refetchOnReconnect:false,retry:false});const{url,buildId,romSha256,builtAt}=player.data??{};useEffect(()=>{if(enabled&&url){setLoaded({key:request.key,url,buildId,romSha256,
+builtAt})}},[request.key,enabled,url,buildId,romSha256,builtAt]);return player}function backgroundOf(el,getStyle){for(let node=el;node&&node.nodeType===1;node=node.parentElement){const css=getStyle(node).backgroundColor,nums=(css.match(/[\d.]+/g)||[]).map(Number);const unit=css.
 startsWith("color(")?255:1;if(nums.length>=3&&(nums.length<4||nums[3]>.5))return{css,rgb:nums.slice(0,3).map(v=>v*unit)}}return{css:"rgb(16 18 24)",rgb:[16,18,24]}}var PNG=/^data:image\/png;base64,[A-Za-z0-9+/=]+$/;var COLOR=/^#[0-9a-f]{6}$/i;var MAX_MARKS=20;var MAX_IMAGE=4e6;var text2=(value,max=300)=>typeof value==="string"?value.slice(0,max):"";var cleanImage=value=>typeof value===
 "string"&&value.length<=MAX_IMAGE&&PNG.test(value)?value:"";var cleanColors=value=>Array.isArray(value)?value.slice(0,4).filter(color=>typeof color==="string"&&COLOR.test(color)):null;function cleanMetadata(value){
 if(!value||typeof value!=="object"){return{}}return Object.fromEntries(Object.entries(value).slice(0,12).map(([key,entry])=>[text2(key,40),Number.isFinite(entry)||typeof entry==="boolean"?entry:text2(

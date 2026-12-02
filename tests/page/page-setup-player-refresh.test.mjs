@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 
 import { runScenario } from './harness.mjs'
 
-await runScenario(async ({ scenario, render, tab, click, settle, check, answered, complete, doctor, dom }) => {
+await runScenario(async ({ act, scenario, render, tab, click, settle, check, answered, complete, doctor, dom }) => {
   const doctorRpc = 'plugin.hermretro.doctor'
   const route = { profile: 'hermretro', targetProfile: 'hermretro', connectionId: 'local' }
   scenario.byProfile.hermretro = doctor([])
@@ -17,7 +17,7 @@ await runScenario(async ({ scenario, render, tab, click, settle, check, answered
     await render()
     await tab('Setup')
     await click('Check everything again')
-    if (switchGateway) scenario.connectionId = 'new-gateway'
+    if (switchGateway) await act(async () => { scenario.connectionId = 'new-gateway' })
     await tab('Emulator')
     const activePlayer = scenario.queries.findLast(query => query.key === 'player')
     assert.ok(activePlayer.enabled)

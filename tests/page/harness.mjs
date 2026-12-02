@@ -9,6 +9,7 @@
 // scenario.player, ...) while the page renders, so set that value before render() (or rerender after changing it);
 // a value set afterwards is not seen. A function there gets the query's whole key and answers for it (a per-game
 // query: scenario.captures = key => answered({ captures: byGame[key[2]] })).
+// Pass { liveQueries: ['player'] } to run the named query through TanStack Query's real cache and observer.
 // scenario.byMethod[<rpc>] is what a direct host.request call answers.
 // A slot's contributions render in PAGES order (page/pages/index.js), not in the order pages were written.
 // Assert DOM presence and identity as booleans so failures do not inspect React's object graph, and the page's text
@@ -51,10 +52,11 @@ async function load(liveQueries) {
   }
 
   const packages = ['react', 'react-dom', 'jsdom', ...(liveQueries.length ? ['@tanstack/query-core'] : [])]
-  const modules = modulesFrom(process.argv) || findModules(packages)
+  const requestedModules = modulesFrom(process.argv)
+  const modules = findModules(packages, requestedModules ? [requestedModules] : undefined)
 
   if (!modules) {
-    console.error(`react, react-dom and jsdom were not found; ${MISSING_HINT}`)
+    console.error(`Page test packages (${packages.join(', ')}) were not found together in a node_modules folder; ${MISSING_HINT}`)
     process.exit(1)
   }
   const work = mkdtempSync(path.join(os.tmpdir(), 'chromatic-page-'))

@@ -55,9 +55,10 @@ export function usePlayerQuery({ scope, id, reload, enabled, game, queryFn, foll
   const playing = loaded?.key === last.key ? loaded : null
   const empty = unavailable(game, playing)
   const build = followBuild ? playableUpdate(game, playing) : null
+  // A profile switch can supersede an open, while an iframe already playing on the gateway stays usable.
+  const changedGateway = last.connectionId !== connectionId || (!playing && last.profile !== profile)
   const reopen = last.id !== id || last.reload !== reload || last.enabled !== enabled || last.empty !== empty
-    || last.connectionId !== connectionId || last.profile !== profile
-    || (build && build !== last.build)
+    || changedGateway || (build && build !== last.build)
   const request = reopen ? { id, reload, enabled, empty, build, connectionId, profile, key: ++nextRequest } : last
 
   if (reopen) {
