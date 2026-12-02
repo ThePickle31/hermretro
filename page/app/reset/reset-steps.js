@@ -4,7 +4,7 @@
 // can be tested on their own.
 import { host } from '#sdk'
 import { STUDIO_PROFILE } from '#app/ids.js'
-import { forgetRoute, routingVisit } from '#app/routing.js'
+import { forgetDeletedStudio, routingVisit } from '#app/routing.js'
 import { RPC_RESET } from '#app/rpc.js'
 import { busyChats, busySentence, requestOn, runUpdate, UPDATE_MARKER, UPDATE_PENDING } from '#app/update/flow.js'
 
@@ -104,7 +104,7 @@ async function deleteStudioProfile(studio, owner) {
   }
 
   await host.deleteProfile(studio.route ?? STUDIO_PROFILE)
-  forgetRoute({ owner })
+  forgetDeletedStudio(owner, studio.route)
 }
 
 /** One backend part: its bytes deleted. A refusal throws, carrying what it deleted before stopping (`removed`). */

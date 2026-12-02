@@ -73,6 +73,7 @@ await runScenario(async ({ act, scenario, render, check, hides, answered, comple
   lateStatus.resolve({ ...status, deps: { ...status.deps, toolchain_root: '/outgoing' } })
   lateDoctor.reject(new Error('Outgoing socket closed'))
   assert.deepEqual(await inFlightDoctor, firstDoctor)
+  assert.deepEqual(await refetch(firstDoctorOptions), firstDoctor)
   check('the old status and Doctor leave the healthy caches intact', () => {
     assert.deepEqual(scenario.calls, [])
     assert.deepEqual(client.getQueryData(firstKey), cachedStatus)

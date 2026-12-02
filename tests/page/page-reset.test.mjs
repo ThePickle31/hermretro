@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 
 import { runScenario } from './harness.mjs'
 
-await runScenario(async ({ act, dom, scenario, settingsPages, mount, settle, click, check, typeInto }) => {
+await runScenario(async ({ act, dom, scenario, settingsPages, page: studioEntry, mount, settle, click, check, typeInto }) => {
   const document = dom.window.document
   const STUDIO = { connectionId: 'local', profile: 'hermretro', targetProfile: 'hermretro' }
   const log = []
@@ -297,13 +297,29 @@ await runScenario(async ({ act, dom, scenario, settingsPages, mount, settle, cli
   await click('Close', dialog())
   scenario.storage.updatePending = null
 
-  scenario.appProfile = 'hermretro'
+  const beforeDelete = scenario.requestProfileHook
+  scenario.requestProfileHook = (route, method, params) => method === 'plugin.hermretro.games'
+    ? { ok: true, games: [], target: route.profile }
+    : beforeDelete(route, method, params)
+  scenario.byMethod['plugin.hermretro.games'] = { ok: true, games: [], target: 'ambient' }
+  await act(async () => { scenario.connectionId = 'local' })
+  const studioPage = await mount(studioEntry)
+  assert.equal((await scenario.fns.status()).via_profile, 'hermretro')
+  const games = scenario.fns.games
+  assert.equal((await games()).target, 'hermretro')
+  await studioPage.close()
+  await act(async () => { scenario.appProfile = 'hermretro' })
   const before = scenario.calls.filter(call => call[0] === 'restartGateway').length
   await open(); await confirm()
   check('after deleting the studio profile the app was on, the app is on its default profile', () => {
     assert.equal(scenario.appProfile, 'default')
     assert.match(said(), /hermretro is reset/)
   })
+  const returnedGames = await games()
+  check('returning to the default profile clears its remembered route to the deleted studio', () => {
+    assert.equal(returnedGames.target, 'ambient')
+  })
+  scenario.requestProfileHook = beforeDelete
   scenario.restartAnswer = false
   await click('Reload & restart gateway', dialog()); await settle()
   check('and Reload & restart gateway still restarts it there', () => {

@@ -98,6 +98,45 @@ await runScenario(async ({ act, scenario, render, check, answered, click, comple
   }
 
   pendingMethod = null
+  await switchTo('fallback home')
+  scenario.byMethod[statusRpc] = ambient(false)
+  await render()
+  const fallbackOptions = options()
+  await client.fetchQuery(fallbackOptions)
+  const remoteStudio = route('fallback remote')
+  const ordinary = { ...route('fallback home'), profile: 'work', targetProfile: 'work' }
+  scenario.routes = [ordinary, remoteStudio]
+  const fallbackProbe = Promise.withResolvers()
+  const probeStarted = Promise.withResolvers()
+  const replacementAmbient = Promise.withResolvers()
+  const normalRequest = scenario.requestProfileHook
+  const tried = []
+  scenario.requestProfileHook = (target, method, params) => {
+    if (method === statusRpc) {
+      tried.push(target)
+      if (tried.length === 1) {
+        probeStarted.resolve()
+        return fallbackProbe.promise
+      }
+    }
+    return normalRequest(target, method, params)
+  }
+  scenario.byMethod[statusRpc] = () => { throw missing() }
+  const fallbackObserver = new QueryObserver(client, fallbackOptions)
+  const superseded = fallbackObserver.refetch()
+  await probeStarted.promise
+  scenario.byMethod[statusRpc] = () => replacementAmbient.promise
+  const replacement = fallbackObserver.refetch()
+  await act(async () => fallbackProbe.resolve(complete))
+  replacementAmbient.reject(missing())
+  const selectedByReplacement = await replacement
+  await superseded
+  check('a replacement refetch can claim the studio probe before trying an ordinary profile', () => {
+    assert.deepEqual(tried, [remoteStudio, remoteStudio])
+    assert.equal(selectedByReplacement.data?.doctorTarget.route, remoteStudio)
+  })
+  scenario.requestProfileHook = normalRequest
+
   const a = route('round trip A')
   const b = route('round trip B')
   await switchTo(a.connectionId)

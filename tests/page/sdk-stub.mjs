@@ -126,9 +126,6 @@ export const useQuery = options => {
   scenario.queries.push({ key, queryKey: options.queryKey, enabled: options.enabled, staleTime: options.staleTime, refetchOnMount: options.refetchOnMount, refetchInterval: options.refetchInterval })
   scenario.fns[key] = (context = queryContext(options.queryKey)) => options.queryFn(context)
 
-  const live = scenario.useQuery?.(options)
-  if (live) return live
-
   const answer = typeof scenario[key] === 'function' ? scenario[key](options.queryKey) : scenario[key]
 
   return answer ?? { isPending: true, isFetching: false, data: undefined }

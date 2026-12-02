@@ -65,12 +65,16 @@ async function callDiscoveredBackend(owner, discovery, current, method, params, 
     if (!discovery.selection?.route) {
       if (!discovery.scan && Date.now() - discovery.scannedAt >= ROUTE_SCAN_EVERY_MS) {
         discovery.scannedAt = Date.now()
-        discovery.scan = findRoute(owner, () => currentRouting() === discovery).finally(() => {
-          discovery.scan = null
+        discovery.scan = findRoute(owner, () => currentRouting() === discovery).then(found => {
+          if (!found) discovery.scan = null
+          return found
         })
       }
-      const found = await discovery.scan
+      const scan = discovery.scan
+      const found = await scan
       if (!current()) throw error
+      // A replacement refetch can still use a probe that the superseded caller could not claim.
+      if (discovery.scan === scan) discovery.scan = null
       if (found && discovery.selection === previous) discovery.selection = found
     }
 

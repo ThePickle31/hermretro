@@ -74,6 +74,20 @@ export function forgetRoute({ owner = routingVisit(), rescan = false } = {}) {
   return owner.discovery
 }
 
+/** Hermes can switch profiles while deleting the studio, before the delete call returns. */
+export function forgetDeletedStudio(owner, route) {
+  const active = routingVisit()
+  const connectionId = route?.connectionId ?? owner.connectionId
+  const profile = routeProfile(route) ?? STUDIO_PROFILE
+  const matches = (selection, source) => selection?.route && selection.profile === profile &&
+    (selection.route.connectionId ?? source) === connectionId
+
+  for (const [key, selection] of knownRoutes) {
+    if (matches(selection)) knownRoutes.delete(key)
+  }
+  if (active === owner || matches(active.discovery.selection, active.connectionId)) forgetRoute({ owner: active })
+}
+
 /** Thrown by anything that must run in the hermretro profile when that profile is not ready. */
 export class StudioProfileMissing extends Error {
   constructor() {
@@ -102,9 +116,9 @@ async function profileRoutes(owner, current) {
   const routes = (await host.profileRoutes().catch(() => [])) ?? []
   if (!current()) return []
 
-  // Prefer profiles from the active source when names are shared across the roster.
-  const rank = route => Number(Boolean(owner.connectionId) && route?.connectionId === owner.connectionId) * 2
-    + Number(routeProfile(route) === STUDIO_PROFILE)
+  // Try the dedicated profile first and prefer the active source among equivalent routes.
+  const rank = route => Number(routeProfile(route) === STUDIO_PROFILE) * 2
+    + Number(Boolean(owner.connectionId) && route?.connectionId === owner.connectionId)
   return [...routes].sort((a, b) => rank(b) - rank(a))
 }
 
