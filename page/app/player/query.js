@@ -11,7 +11,7 @@ function unavailable(game, playing) {
   return Boolean(game) && !game.webExport && !retained
 }
 
-export function usePlayerQuery({ scope, id, reload, enabled, game, queryFn, followBuild = false }) {
+export function usePlayerQuery({ scope, id, reload, enabled, game, queryFn, followBuild = false, canRequest = true }) {
   const [loaded, setLoaded] = useState(null)
   const [last, setLast] = useState(() => ({ id, reload, enabled, empty: unavailable(game, null), key: ++nextRequest }))
   const playing = loaded?.key === last.key ? loaded : null
@@ -28,7 +28,7 @@ export function usePlayerQuery({ scope, id, reload, enabled, game, queryFn, foll
   const player = useQuery({
     queryKey: [ID, 'player', ...(scope ? [scope] : []), id, reload, request.key],
     queryFn,
-    enabled,
+    enabled: enabled && canRequest,
     staleTime: Infinity,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
