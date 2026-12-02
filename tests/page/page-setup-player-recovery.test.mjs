@@ -57,6 +57,7 @@ await runScenario(async helpers => {
     const discover = async () => {
       await answer(discovery.resolve, ambientStatus)
       assert.equal(scenario.status.data.doctorTarget?.route, route)
+      await studio.rerender()
     }
     return { calls, discover, first, studio }
   }
@@ -152,6 +153,7 @@ await runScenario(async helpers => {
   {
     const { calls, discover, first, studio } = await openWhileDiscovering()
     await discover()
+    scenario.status = answered(complete)
     await act(async () => { scenario.connectionId = 'gateway-b' })
     await studio.rerender()
     await settle()
