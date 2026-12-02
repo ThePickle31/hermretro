@@ -163,50 +163,53 @@ async function profileRoutes(owner, current) {
   return [...routes].sort((a, b) => rank(b) - rank(a))
 }
 
-export async function findRoute(owner, current) {
+async function* probeRoutes(owner, current, studioOnly) {
   const startedAt = routeRevisions.get()
+  const attempted = new Set()
   while (current()) {
     const revision = routeRevisions.get()
     const routes = await profileRoutes(owner, current)
-    const candidates = routes.filter(route => (route?.profile ?? routeProfile(route)) !== owner.profile ||
-      (owner.connectionId && route?.connectionId && route.connectionId !== owner.connectionId))
+    const candidates = studioOnly
+      ? routes.filter(route => routeProfile(route) === STUDIO_PROFILE)
+      : routes.filter(route => (route?.profile ?? routeProfile(route)) !== owner.profile ||
+        (owner.connectionId && route?.connectionId && route.connectionId !== owner.connectionId))
 
     for (const route of candidates) {
-      if (!current()) return null
+      if (!current()) return
+      const key = targetRouteKey(owner, route)
+      if (attempted.has(key)) continue
+      attempted.add(key)
       try {
         const { data, stillPresent } = await readRouteStatus(owner, route, {}, undefined, startedAt)
-        if (stillPresent() && data && typeof data === 'object' && 'ok' in data) {
-          return { route, profile: routeProfile(route), stillPresent }
+        const usable = studioOnly ? data?.ok && data.profile?.is_studio :
+          data && typeof data === 'object' && 'ok' in data
+        if (stillPresent() && usable) {
+          yield { data, route, profile: routeProfile(route), stillPresent, revision: startedAt }
         }
       } catch {
-        // not on in that profile, or its backend is not reachable right now
+        // This profile is not reachable right now.
       }
+      // A studio that still exists but is starting is checked again on the next poll.
+      if (studioOnly && !deletedAfter(key, startedAt)) return
     }
     // Only reread when a candidate in this snapshot was deleted while we were looking.
-    if (!candidates.some(route => deletedAfter(targetRouteKey(owner, route), revision))) break
+    if (!candidates.some(route => deletedAfter(targetRouteKey(owner, route), revision))) return
   }
+}
 
-  return null
+async function nextCandidate(probes) {
+  const { value } = await probes.next()
+  if (!value) return null
+
+  let next
+  return { ...value, resume: () => (next ??= nextCandidate(probes)) }
+}
+
+export function findRoute(owner, current) {
+  return nextCandidate(probeRoutes(owner, current, false))
 }
 
 /** Read the dedicated profile's status before choosing it. */
-export async function readStudioRoute(owner, current) {
-  const revision = routeRevisions.get()
-  const routes = await profileRoutes(owner, current)
-
-  for (const route of routes) {
-    if (!current()) break
-    if (routeProfile(route) !== STUDIO_PROFILE) continue
-    try {
-      const { data, stillPresent } = await readRouteStatus(owner, route, {}, undefined, revision)
-      if (!stillPresent()) continue
-      if (data?.ok && data.profile?.is_studio) return { data, route, stillPresent, revision }
-    } catch {
-      if (deletedAfter(targetRouteKey(owner, route), revision)) continue
-    }
-    // A studio that still exists but is not up yet is tried again on the next poll.
-    break
-  }
-
-  return null
+export function readStudioRoute(owner, current) {
+  return nextCandidate(probeRoutes(owner, current, true))
 }

@@ -13,6 +13,7 @@ await runScenario(async ({ act, answered, complete, doctor, scenario, settingsPa
   const studio = connectionId => ({ connectionId, profile: 'hermretro', targetProfile: 'hermretro' })
   const deleted = studio('local')
   const surviving = studio('vps')
+  const ordinary = { ...surviving, profile: 'work', targetProfile: 'work' }
   const home = { connectionId: 'local', profile: 'default', targetProfile: 'default' }
   const statusRpc = 'plugin.hermretro.status'
   const status = { ...complete, plugin: { ...complete.plugin, installed_in: { profile: 'default', linked: false } } }
@@ -32,6 +33,7 @@ await runScenario(async ({ act, answered, complete, doctor, scenario, settingsPa
   const replacementStarted = Promise.withResolvers()
   let holdOldRequest = false
   let vpsStatusCalls = 0
+  let ordinaryStatusCalls = 0
   let playCalls = 0
   let ambientPlayCalls = 0
 
@@ -56,6 +58,10 @@ await runScenario(async ({ act, answered, complete, doctor, scenario, settingsPa
         vpsStatusCalls++
         replacementStarted.resolve()
         return replacement.promise
+      }
+      if (route === ordinary) {
+        if (++ordinaryStatusCalls === 2) scenario.routes = [surviving, ordinary]
+        return ambient
       }
       return route === home ? ambient : status
     }
@@ -90,12 +96,15 @@ await runScenario(async ({ act, answered, complete, doctor, scenario, settingsPa
   const initial = { ...options('status'), staleTime: 0 }
   const cached = await client.fetchQuery(initial)
   assert.equal(cached.doctorTarget.route, deleted)
+  await setup.rerender()
+  const retainedPlay = scenario.fns.player
   holdOldRequest = true
   const first = client.fetchQuery(initial).then(data => ({ data }), error => ({ error }))
   await oldRequestStarted.promise
   await setup.close()
 
-  scenario.routes = [surviving]
+  scenario.routes = [ordinary]
+  scenario.byMethod[statusRpc] = () => { throw Object.assign(new Error('unknown method'), { code: -32601 }) }
   await confirmReset()
   assert.deepEqual(scenario.calls.find(call => call[0] === 'deleteProfile'), ['deleteProfile', 'hermretro', 'local'])
 
@@ -106,9 +115,12 @@ await runScenario(async ({ act, answered, complete, doctor, scenario, settingsPa
   await replacementStarted.promise
   await act(async () => {})
   await emulator.rerender()
+  const attempted = await retainedPlay()
   if (query('player').enabled) await client.fetchQuery(options('player'))
   check('cached status from a deleted studio leaves first Play waiting for the held replacement', () => {
     assert.equal(client.getQueryData(initial.queryKey), cached)
+    assert.equal(ordinaryStatusCalls, 2)
+    assert.equal(attempted, null)
     assert.equal(query('player').enabled, false)
     assert.equal(ambientPlayCalls, 0)
     assert.equal(playCalls, 0)
@@ -145,6 +157,7 @@ await runScenario(async ({ act, answered, complete, doctor, scenario, settingsPa
 
   await click('Close', dialog())
   await act(async () => { scenario.connectionId = 'local' })
+  scenario.byMethod[statusRpc] = ambient
   scenario.routes = [deleted, home]
   await openReset()
   await act(async () => { scenario.connectionId = 'vps' })

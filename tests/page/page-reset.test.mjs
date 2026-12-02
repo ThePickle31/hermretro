@@ -13,7 +13,7 @@ assert.ok(modules, 'Run npm ci --prefix tools/npm --ignore-scripts to install th
 const { QueryClient } = createRequire(import.meta.url)(path.join(modules, '@tanstack/query-core'))
 
 await runScenario(async ({
-  act, answered, complete, doctor, dom, scenario, settingsPages, page: studioEntry, mount, settle, click, check, typeInto
+  act, answered, complete, doctor, dom, host, scenario, settingsPages, page: studioEntry, mount, settle, click, check, typeInto
 }) => {
   const document = dom.window.document
   const STUDIO = { connectionId: 'local', profile: 'hermretro', targetProfile: 'hermretro' }
@@ -425,21 +425,29 @@ await runScenario(async ({
   scenario.doctor = answered(doctor([]))
   scenario.storage.page = 'emulator'
   scenario.storage.setup = { onboarded: true, hardwareSkipped: true }
-  for (const lookup of ['fallback', 'adoption', 'deleted fallback', 'deleted adoption', 'stale roster']) {
+  for (const lookup of ['fallback', 'adoption', 'deleted fallback', 'deleted adoption', 'retired adoption', 'stale roster']) {
     await act(async () => { scenario.connectionId = 'local' })
     scenario.routes = [STUDIO, HOME]
     await open()
-    const deletedProbe = lookup.startsWith('deleted') || lookup === 'stale roster'
+    const retiredClaim = lookup === 'retired adoption'
+    const staleRoster = lookup === 'stale roster'
+    const deletedProbe = lookup.startsWith('deleted') || retiredClaim || staleRoster
     const adoption = lookup.endsWith('adoption')
-    const hasSurvivor = lookup === 'deleted adoption' || lookup === 'stale roster'
+    const hasSurvivor = (adoption && deletedProbe) || staleRoster
     const connectionId = 'VPS ' + lookup
     const probed = deletedProbe ? STUDIO : { ...STUDIO, connectionId }
     const survivor = { ...STUDIO, connectionId: 'surviving ' + lookup }
     const recreated = { ...STUDIO }
+    const offline = { ...STUDIO, connectionId }
     const pending = Promise.withResolvers()
     const started = Promise.withResolvers()
     let probeCalls = 0
+    let offlineCalls = 0
     scenario.requestProfileHook = (route, method, params) => {
+      if (staleRoster && route.connectionId === offline.connectionId && method === statusRpc) {
+        offlineCalls++
+        throw new Error('The other gateway timed out')
+      }
       if (method === statusRpc && params.sync !== false &&
         (route === probed || route === recreated || route === survivor)) {
         if (++probeCalls === 1) {
@@ -451,7 +459,7 @@ await runScenario(async ({
       return gameRoute(route, method, params)
     }
     await act(async () => { scenario.connectionId = connectionId })
-    scenario.routes = lookup === 'deleted adoption' ? [probed, survivor] : [probed]
+    scenario.routes = adoption && deletedProbe ? [probed, survivor] : staleRoster ? [offline, probed] : [probed]
     const unavailable = () => { throw Object.assign(new Error('unknown method'), { code: -32601 }) }
     scenario.byMethod[statusRpc] = adoption
       ? { ...complete, profile: { name: 'default', studio: { installed: true } } }
@@ -463,18 +471,39 @@ await runScenario(async ({
     await started.promise
     assert.equal(playerQuery().enabled, false)
     scenario.byMethod[statusRpc] = readAmbient
-    if (lookup === 'stale roster') scenario.routes = [survivor]
+    if (staleRoster) scenario.routes = [{ ...offline }, survivor]
     if (lookup === 'deleted fallback') scenario.routes = []
+    const deleteProfile = host.deleteProfile
+    const deleteStarted = Promise.withResolvers()
+    const confirmDeletion = Promise.withResolvers()
+    if (retiredClaim) {
+      host.deleteProfile = route => {
+        void deleteProfile(route)
+        deleteStarted.resolve()
+        return confirmDeletion.promise
+      }
+    }
     await confirm()
+    if (retiredClaim) {
+      await deleteStarted.promise
+      // A verified reply has been read when the reset completes, but the status caller has not yet claimed it.
+      await act(async () => pending.resolve({ ...complete, profile: { get is_studio() { confirmDeletion.resolve(); return true } } }))
+    }
     const fetchStatus = client.getQueryState(statusOptions.queryKey).fetchStatus
     if (!deletedProbe) pending.resolve(complete)
     const firstResult = await firstStatus
+    if (retiredClaim) {
+      host.deleteProfile = deleteProfile
+      await settle()
+    }
     assert.match(said(), /hermretro is reset/)
     if (hasSurvivor) {
-      check(lookup === 'stale roster' ? 'fallback rereads an exhausted roster after a candidate is deleted' :
-        'adoption tries the next studio after the first studio is deleted', () => {
+      const label = staleRoster ? 'fallback rereads the roster without retrying the same offline profile' :
+        'adoption resumes after the first studio is ' + (retiredClaim ? 'deleted before claim' : 'deleted during its read')
+      check(label, () => {
         assert.equal(firstResult.data?.doctorTarget.route, survivor)
         assert.equal(probeCalls, adoption ? 2 : 3)
+        if (staleRoster) assert.equal(offlineCalls, 1)
       })
     } else if (deletedProbe) {
       assert.match(firstResult.error?.message ?? '', /unknown method/)

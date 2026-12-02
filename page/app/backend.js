@@ -44,23 +44,27 @@ export function callBackend(method, params = {}, timeoutMs) {
   return callDiscoveredBackend(owner, discovery, () => currentRouting() === discovery, method, params, timeoutMs)
 }
 
+function keepFallbackProbe(discovery, pending) {
+  const probe = pending.then(found => {
+    if (!found && discovery.scan === probe) discovery.scan = null
+    return found
+  })
+  discovery.scan = probe
+}
+
 async function discoverFallback(owner, discovery, current, previous) {
   while (!discovery.selection?.route && current()) {
     if (!discovery.scan) {
       if (Date.now() - discovery.scannedAt < ROUTE_SCAN_EVERY_MS) return
       discovery.scannedAt = Date.now()
-      const probe = findRoute(owner, () => currentRouting() === discovery).then(found => {
-        if (!found && discovery.scan === probe) discovery.scan = null
-        return found
-      })
-      discovery.scan = probe
+      keepFallbackProbe(discovery, findRoute(owner, () => currentRouting() === discovery))
     }
     const scan = discovery.scan
     const found = await scan
     if (!current() || !found || discovery.scan !== scan) return
     // A superseded caller can leave a successful probe for a later refetch to claim.
     if (!found.stillPresent()) {
-      discovery.scan = null
+      keepFallbackProbe(discovery, found.resume())
       continue
     }
     if (discovery.selection === previous) {
@@ -131,7 +135,8 @@ async function fetchStatus(owner, discovery, current, sessionId) {
     discovery.adoption ??= readStudioRoute(owner, () => currentRouting() === discovery).finally(() => {
       discovery.adoption = null
     })
-    const studio = await discovery.adoption
+    let studio = await discovery.adoption
+    while (current() && studio && !studio.stillPresent()) studio = await studio.resume()
     if (!current()) return null
 
     if (studio?.stillPresent()) {
@@ -276,8 +281,8 @@ export function useBackend({ fast, pollDoctor }) {
   const statusOk = Boolean(data?.ok)
   const target = data?.doctorTarget
   // Keep warm status on screen, but a previous visit's ambient answer does not confirm where to open a new player.
-  const canOpenPlayer = () => Boolean(owner.discovery.selection?.route) ||
-    (!target || (data.routeVisit === owner.stamp && statusTargetPresent(owner, data)))
+  const canOpenPlayer = () => statusTargetPresent(owner, data) &&
+    (!target || data.routeVisit === owner.stamp || Boolean(owner.discovery.selection?.route))
   const targetReady = Boolean(target && statusTargetPresent(owner, data) &&
     (target.route || (target.connectionId === connectionId && target.profile === profile)))
 
