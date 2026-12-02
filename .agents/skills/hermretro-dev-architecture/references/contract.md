@@ -24,8 +24,8 @@
   `studio_settings.refresh_disabled_toolsets` records the new one); any other list, or none, is the user's, and a
   repair that keeps it leaves the marker's record as it was. Repair also keeps an absolute `terminal.cwd`, there or
   not; one that is unset, not absolute or exactly the workspace the plugin gave (the marker's `workspace`, another
-  path once the Hermes home moved; `studio_settings.cwd_is_the_plugins`) gets the profile's `workspace` folder, which
-  the marker then records. The finish answer's `disabled_toolsets` and `workspace` are the plugin's own, whichever
+  path once the Hermes home moved, or the profile's own for a marker without one;
+  `studio_settings.cwd_is_the_plugins`) gets the profile's `workspace` folder, which the marker then records. The finish answer's `disabled_toolsets` and `workspace` are the plugin's own, whichever
   the profile kept. Both registration updates change one key (`studio_settings._update_config`, through
   `api.write_profile_config_key`), never through a `config.yaml` link (it would write the linked profile's) and never
   over a change made meanwhile (read again just before the write; a changed config waits for the next registration).
