@@ -147,6 +147,13 @@ jobs:
           git -C "$RUNNER_TEMP/hermes" checkout -q --detach FETCH_HEAD
       - name: python tools/check.py scan
         run: python3 tools/check.py scan --strict --hermes-source "$RUNNER_TEMP/hermes"
+      # The unit jobs have no Hermes, so they skip this test of the toolsets Hermes leaves the studio profile.
+      - name: python -m unittest tests.backend.setup.test_disabled_toolsets.WhatHermesLeaves
+        env:
+          HERMES_SOURCE: ${{ runner.temp }}/hermes
+        run: |
+          test -f "$HERMES_SOURCE/toolsets.py" || { echo "FIX: Hermes has no toolsets.py: point hermes_toolsets() in tests/backend/setup/test_disabled_toolsets.py at where its toolsets are now"; exit 1; }
+          python3 -m unittest tests.backend.setup.test_disabled_toolsets.WhatHermesLeaves || { echo "FIX: a failed assertion: bring DISABLED_TOOLSETS in backend/setup/studio_settings.py in line with the toolsets of Hermes at HERMES_REF; an error before any assertion: hermes_toolsets() in the test can not load this Hermes's toolsets.py (testing.md says what it needs)"; exit 1; }
 
   # The install checks run as parallel jobs, each with its own Hermes: validate and the clean install, the update
   # from the newest release, and (when job `changes` asks) the update from the dev base.

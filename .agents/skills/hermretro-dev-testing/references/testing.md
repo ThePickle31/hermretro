@@ -148,6 +148,12 @@ hermes --run-module site | grep site-packages   # the .../venv/lib/python3.X/sit
 Another Python fails first with each module's import error and a `FIX:` saying to use this Python, never with a
 rename `FIX:`.
 
+The unit jobs have no Hermes, so they skip `tests/backend/setup/test_disabled_toolsets.py` `WhatHermesLeaves` (the tools
+Hermes leaves the studio profile, read from Hermes's own `toolsets.py`). The scan job runs it at `HERMES_REF`;
+locally, `HERMES_SOURCE=<a hermes-agent checkout>` runs it. It loads that one file alone, so it needs a Hermes whose
+`toolsets.py` imports nothing of Hermes: on Hermes `main` the file forwards to `tools.toolsets`, and the nightly
+does not run the test.
+
 CI and nightly also run `tools/ci/build_session_check.py` with that Python. The check starts
 Hermes in a throwaway home, creates untitled Build sessions on both supported gateway paths, and checks that the
 sessions are distinct, empty, and on the requested model/provider. One pick is created twice with identical
