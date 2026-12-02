@@ -165,7 +165,7 @@ await runScenario(async ({ act, answered, buildScenario, check, click, complete,
   await render()
   await refreshPlayer()
   check('cached healthy status does not open a player on an unconfirmed ambient profile', () => {
-    assert.equal(frame(), null)
+    assert.ok(frame() === null)
     assert.equal(playerCalls(), 3)
   })
   await pollStatus(null)
