@@ -62,9 +62,11 @@ frame, and 8,192 objects total. Atlas dimensions are at most 2,040 pixels per ax
 These are importer resource bounds, not runtime hardware guarantees. JSON with
 duplicate keys or prototype keys is rejected. New names, including the destination
 root name, are at most 200 UTF-16 code units. An exact project-indexed PNG/sidecar
-pair may retain existing source root and state names of at most 200 Unicode code
-points for compatibility with engine 2.0.58; a staged copy uses the strict UTF-16
-limit. Metadata cannot provide arbitrary output paths or executable fields.
+pair may be read when its existing source root and state names are at most 200
+Unicode code points for compatibility with engine 2.0.58. The destination gets
+its new strict root name, while the legacy state names are retained. A staged copy
+uses the strict UTF-16 limit. Metadata cannot provide arbitrary output paths or
+executable fields.
 
 `numTiles` is preserved as a nonnegative safe integer. It does not control memory
 allocation and need not equal the measured deduplicated pattern count. The

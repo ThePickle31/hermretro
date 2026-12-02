@@ -5,7 +5,7 @@
  "distribution_directory_name": "engine",
  "file_count": 425,
  "symlink_count": 0,
- "total_bytes": 33016375,
+ "total_bytes": 33016476,
  "suffix_counts": {
   ".js": 239,
   ".md": 60,
@@ -26,7 +26,7 @@
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "181cb07af331ab6be5f0a988441f97e4e3a5a2ab7649eb49cfdab782de92c5c8",
+ "aggregate_sha256": "57843fc188ff98fb41be783a68f4abb7af3e3e1e2121fbd2be2b012dccab8f59",
  "entries": [
   {
    "path": "LICENSE",
@@ -150,9 +150,9 @@
   {
    "path": "docs/native-sprite-import.md",
    "type": "file",
-   "size": 7040,
+   "size": 7141,
    "mode": "0o644",
-   "sha256": "e08c17ec0da3d1700e1306ab001829eaba68224bf1258027882fab369be307cc"
+   "sha256": "0f7986a1df0bf4f9ffeac0d6911a474192aac7c7a17a5a422d49694549e5e79a"
   },
   {
    "path": "docs/recorded-playtesting.md",
