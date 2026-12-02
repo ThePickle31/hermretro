@@ -72,6 +72,7 @@ def _frame_shim(source: Path, inode: int, size: int, changed: int, modified: int
 def engine_bootstrap(runtime_sha256: str, annotation_path: str) -> str:
     """Adapt the engine's bootstrap (``prepareAnnotations``) for verified WASM and the input owner.
 
+    A deferred factory's script load fires after it runs and before the next deferred script runs.
     The vendor calls Binjgb while declaring its lexical bindings. At the end of that script's turn, hand
     the bindings to the visibility shim before the ROM loader can read Emulator.start.
     """
@@ -79,7 +80,7 @@ def engine_bootstrap(runtime_sha256: str, annotation_path: str) -> str:
     return (
         "<script>(function(){const expected="
         + json.dumps(runtime_sha256)
-        + ";const factory=Binjgb;const bytes=fetch("
+        + ';function bindFactory(){if(typeof Binjgb!=="function")return false;const factory=Binjgb;const bytes=fetch('
         + json.dumps(f"./{ANNOTATION_MOUNT}/{runtime_name}")
         + ").then(async response=>{if(!response.ok)throw new Error(\"The game runtime is unavailable.\");const bytes=new "
         "Uint8Array(await response.arrayBuffer());const hash=Array.from(new Uint8Array(await crypto.subtle.digest(\"SHA-256\","
@@ -91,7 +92,11 @@ def engine_bootstrap(runtime_sha256: str, annotation_path: str) -> str:
         "context:Audio.ctx}}));}});return Promise.all([bytes,import("
         + json.dumps(f"./{annotation_path}/input-owner.js")
         + ")]).then(([wasmBinary,input])=>factory({...options,wasmBinary}).then(module=>{module.codexRuntimeSha256=expected;"
-        "input.installInputOwner(module);return module;}));};})();</script>\n"
+        "input.installInputOwner(module);return module;}));};return true;}"
+        'if(!bindFactory())document.addEventListener("load",function onScriptLoad({target}){'
+        'if(target instanceof HTMLScriptElement && bindFactory())'
+        'document.removeEventListener("load",onScriptLoad,{capture:true});'
+        "},{capture:true});})();</script>\n"
     )
 
 
@@ -176,35 +181,43 @@ def direct_build(root: Path, direct: dict) -> dict:
     }
 
 
-def game_build(root: Path, direct: dict | None = None) -> dict:
+def game_build(root: Path, direct: dict | None = None, *, previous: dict | None = None) -> dict:
     """What the frame needs to know about what a game plays: its ROM in the shell (``shell_build``), else its web
     export, verified like the engine does."""
-    if library.plays_in_shell(root):
+    shell = library.plays_in_shell(root)
+    if previous is not None and shell != bool(previous.get("shell")):
+        raise PlayerError("The web build could not be verified.")
+    if shell:
         return shell_build(root)
     if direct is not None:
         return direct_build(root, direct)
     web = library.web_dir(root)
     if not library.has_web_export(root):
         raise PlayerError("This game has no playable web build yet.")
-    rom = library.web_rom(root)
-    if rom is None:
-        raise PlayerError("The web build names no ROM inside it.")
-    rom_path = rom.relative_to(web).as_posix()
-    if not re.fullmatch(r"(?:[^./\\:%?#][^/\\:%?#]*/)*[^./\\:%?#][^/\\:%?#]*\.gbc?", rom_path, re.IGNORECASE):
-        raise PlayerError("The web build's ROM path is not a plain relative .gb or .gbc file.")
-    rom_sha = library.file_sha256(rom)
-    runtime_sha = library.file_sha256(web / "js" / "binjgb.wasm")
-    record = library.read_json(web / ".codex-web-build.json")
-    revision = record.get("sourceRevision") if isinstance(record.get("sourceRevision"), str) else None
-    if not revision or not (0 < len(revision) <= 1024):
-        revision = "hermes-" + rom_sha[:16]
+    try:
+        with library.web_export_metadata(
+            root, previous=previous["legacyMetadata"] if previous is not None else None
+        ) as (
+            rom,
+            metadata,
+        ):
+            if rom is None:
+                raise PlayerError("The web build names no ROM inside it.")
+            rom_path = rom.relative_to(web).as_posix()
+            if not re.fullmatch(r"(?:[^./\\:%?#][^/\\:%?#]*/)*[^./\\:%?#][^/\\:%?#]*\.gbc?", rom_path, re.IGNORECASE):
+                raise PlayerError("The web build's ROM path is not a plain relative .gb or .gbc file.")
+            rom_sha = library.file_sha256(rom)
+            runtime_sha = library.file_sha256(web / "js" / "binjgb.wasm")
+    except OSError as error:
+        raise PlayerError("The web build could not be verified.") from error
     return {
         "web": web,
         "rom": rom,
         "romPath": rom_path,
         "romSha256": rom_sha,
         "runtimeSha256": runtime_sha,
-        "sourceRevision": revision,
+        "sourceRevision": metadata.source_revision or "hermes-" + rom_sha[:16],
+        "legacyMetadata": metadata,
     }
 
 
@@ -226,8 +239,8 @@ def demo_build() -> dict:
     }
 
 
-def build_for(identifier: str, root: Path) -> dict:
-    return demo_build() if is_demo(identifier) else game_build(root)
+def build_for(identifier: str, root: Path, *, previous: dict | None = None) -> dict:
+    return demo_build() if is_demo(identifier) else game_build(root, previous=previous)
 
 
 # These three lines are the demo values in the reviewed stock GB Studio HTML.

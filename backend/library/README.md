@@ -58,7 +58,7 @@
 
 ## Front door
 
-`backend.library`: `Registry`, `after_build`, `publish_preview` (what a push would publish, for its approval prompt), `built_rom_sha256`, `source_digest`, `ROM_STEM`, `canonical_rom`, `plays_game_rom`, `installed_rom`, `install_record`, `is_installed`, `plays_in_shell`, `rom_only_record`, `verified`, `shell_rom`, `no_shell_rom`, `build_allowed`, `record_test_build`, `editable`, `chat_allowed` (whether a game may have a chat), `game_identity`, `game_version`, `GAME_ROMS`, `flash_rules` and `device_records` (the broker's page flash), `folder_lock`, `game_id`, `valid_id`, `cover_path`, `project_file`, `has_web_export`, `web_dir`, `web_rom`, `file_sha256`, `read_json`, `SELECTORS`, `PNG_MAGIC`, and for the factory reset `changes_paused`, `SwapError`, `install_review_bytes`, `clear_install_reviews` and `UPDATE_FILES` (the update cache's files). Studio startup calls `start_install_review_cleanup`. Standard library only (the broker and the player import it).
+`backend.library`: `Registry`, `after_build`, `publish_preview` (what a push would publish, for its approval prompt), `built_rom_sha256`, `source_digest`, `ROM_STEM`, `canonical_rom`, `plays_game_rom`, `installed_rom`, `install_record`, `is_installed`, `plays_in_shell`, `rom_only_record`, `verified`, `shell_rom`, `no_shell_rom`, `build_allowed`, `record_test_build`, `editable`, `chat_allowed` (whether a game may have a chat), `game_identity`, `game_version`, `GAME_ROMS`, `flash_rules` and `device_records` (the broker's page flash), `folder_lock`, `game_id`, `valid_id`, `cover_path`, `project_file`, `has_web_export`, `web_dir`, `web_export_metadata` (bounded legacy player records), `web_rom`, `file_sha256`, `read_json`, `SELECTORS`, `PNG_MAGIC`, and for the factory reset `changes_paused`, `SwapError`, `install_review_bytes`, `clear_install_reviews` and `UPDATE_FILES` (the update cache's files). Studio startup calls `start_install_review_cleanup`. Standard library only (the broker and the player import it).
 
 ## Tests
 
@@ -229,8 +229,10 @@ again here: Hermes's helpers are not plugin API). The Games page reaches it thro
   the copy's SHA-256 against its in-memory inventory and runs the usual payload checks there. A cache miss uses
   the shallow fetch. The cache under `<hermretro home>/install-reviews/` keeps up to eight archives and 128 MiB for
   up to ten minutes of reuse. One gateway thread removes expired archives while idle and retries filesystem failures.
-  Studio startup sweeps expired archives and interrupted writes. A copy holds a claim until staged. Delete clears
-  the game's entries, and a Games reset clears archives in the marked cache directory while preserving its other files.
+  Studio startup sweeps expired archives, interrupted writes and pending deletions. A copy holds a claim until staged.
+  Delete marks the game's archives before moving its files, then removes the archives. The cache retries any that
+  could not be removed and excludes them from claims while they remain. A Games reset clears archives in the marked
+  cache directory while preserving its other files.
 - **Install modes** (`install_check.take_payload(checkout, game, mode)`): only what the mode publishes is taken. The
   game alone (`game`): the game files and the ROM its `game.json` names, never a project file, so a broken
   `.gbsproj` cannot block it. With its source (`game+source`, one regular `.gbsproj`, else `NO_SOURCE`): the
@@ -359,7 +361,8 @@ its build record (the slot's `lastBuild`, only while its `sha256` is the restore
 `source_digest`). Save states are carried with the user's files (the Desktop player serves none yet). An edited game
 asks first (`expect: {baseline, previous}`): Keep mine changes nothing, Take theirs drops the edits, Keep both makes
 the edited copy a remix and restores the slot. The newer version is deleted: going back runs one way, and Update
-fetches it again.
+fetches it again. The Go back RPC resolves the library path under its shared lock at admission and job startup.
+A replacement holding the lock answers `GAME_BUSY`. The job can only restore the game identity it was admitted for.
 
 ### The reservation
 
@@ -456,8 +459,9 @@ games.
 `game_install`, `game_update` and `game_go_back` start a job and answer at once with its record; `game_jobs` lists
 the records this gateway knows, and each step and end is told as `plugin.hermretro.job` (`api.broadcast`). The page
 picks each job's `requestId` and keeps it before it asks: the same id with the same params is the same job (running or
-ended, with its result), with others `REQUEST_REUSED`; only then are the game's preconditions checked (`NO_GAME`). The
-job runs in a copy of the RPC's context, so the studio profile's history and assets follow it. A record is `{id, kind,
+ended, with its result), with others `REQUEST_REUSED`. A new Go back request can return `NO_GAME` for a missing game,
+`GAME_BUSY` during replacement, or `CHANGED` for a different game at that path. If the check fails after admission,
+the job records the error. The job runs in a copy of the RPC's context, so the studio profile's history and assets follow it. A record is `{id, kind,
 game, title, state, step, result?, error?, choices?, expect?}`, `state` `running`, `needsChoice`, `succeeded` or
 `failed` (`error`: an `InstallError`'s or `SwapError`'s own answer, `IO_ERROR` for a disk failure, `INTERNAL`
 otherwise). Jobs live in memory: after a restart `game_jobs` knows none, and the newest 100 ended jobs are kept. The
@@ -597,7 +601,8 @@ another (`NESTED_GAME`) or one with no usable trash (`NO_TRASH`) is refused.
 
 The order: reserve the game (`install_swap.reserve`: `GAME_BUSY` while another change, an open chat or a page flash
 holds it), check everything again (`CHANGED` when the game is not the planned one now; Source's checked ROM read again),
-one trash move per path, then the records (`delete_records.py`; everything: `Registry.remove`, the update check's
+mark any cached reviews for removal, move the game files to the trash, remove its marked reviews, then the records
+(`delete_records.py`; everything: `Registry.remove`, the update check's
 entry, the Chromatic records (`device_records.forget`), then `library.game_deleted`, whose listeners remove the build
 history and fence the image versions; Game: the recorded builds and `testBuild`; Source: `install.json` becomes a game
 alone, `Registry.forget_game_chats`, then `library.game_deleted`; a failed step does not stop the others and ends the
@@ -605,7 +610,9 @@ job `DELETE_UNFINISHED`, naming it), then the chats, last (`delete_chats.py`: th
 another game's or a pending one's, each conversation as Hermes's own reader says its delete reaches, each row deleted
 by its exact id through `hermes sessions delete`, read again just before). A full delete keeps the games folder's lock
 from its first move until its records are gone. A failed move or a stop leaves what moved in the trash and the rest in
-place: the game's folder moves last, so its card stays and Delete runs again.
+place: the game's folder moves last, so its card stays and Delete runs again. If the cached reviews cannot be
+marked, Delete returns `IO_ERROR` before moving the game. If the reviews cannot be removed after the moves, Delete
+names them in `DELETE_UNFINISHED` and the cache retries their removal after the game's folder is gone.
 
 ## Install on Chromatic
 
