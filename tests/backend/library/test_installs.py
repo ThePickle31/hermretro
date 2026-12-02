@@ -18,7 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 from backend.library import install_build, install_swap, install_updates, installs, layout, ownership, release  # noqa: E402 - the repository root goes on sys.path first
 from backend.library.games import Registry  # noqa: E402
-from backend.library.install_source import SourceError  # noqa: E402
+from backend.library.install_source import SourceError
 from backend.library.installs import InstallError  # noqa: E402
 from backend.system import paths  # noqa: E402
 from tests.support import (  # noqa: E402 - the repository root goes on sys.path first
