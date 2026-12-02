@@ -57,6 +57,7 @@ export function pageShell(overrides = {}) {
     buildSelection: null,
     buildPending: [],
     buildPlayer: overrides.page === 'build' ? createBuildPlayerVisit() : null,
+    retainingBuild: false,
     changeBuildPending: noop,
     selectBuild: noop,
     games: answered({ games: [], device: { hardwareEnabled: false } }),
