@@ -361,7 +361,8 @@ its build record (the slot's `lastBuild`, only while its `sha256` is the restore
 `source_digest`). Save states are carried with the user's files (the Desktop player serves none yet). An edited game
 asks first (`expect: {baseline, previous}`): Keep mine changes nothing, Take theirs drops the edits, Keep both makes
 the edited copy a remix and restores the slot. The newer version is deleted: going back runs one way, and Update
-fetches it again.
+fetches it again. The Go back RPC resolves the library path under its shared lock at admission and job startup.
+A replacement holding the lock answers `GAME_BUSY`. The job can only restore the game identity it was admitted for.
 
 ### The reservation
 
@@ -458,8 +459,9 @@ games.
 `game_install`, `game_update` and `game_go_back` start a job and answer at once with its record; `game_jobs` lists
 the records this gateway knows, and each step and end is told as `plugin.hermretro.job` (`api.broadcast`). The page
 picks each job's `requestId` and keeps it before it asks: the same id with the same params is the same job (running or
-ended, with its result), with others `REQUEST_REUSED`; only then are the game's preconditions checked (`NO_GAME`). The
-job runs in a copy of the RPC's context, so the studio profile's history and assets follow it. A record is `{id, kind,
+ended, with its result), with others `REQUEST_REUSED`. A new Go back request can return `NO_GAME` for a missing game,
+`GAME_BUSY` during replacement, or `CHANGED` for a different game at that path. If the check fails after admission,
+the job records the error. The job runs in a copy of the RPC's context, so the studio profile's history and assets follow it. A record is `{id, kind,
 game, title, state, step, result?, error?, choices?, expect?}`, `state` `running`, `needsChoice`, `succeeded` or
 `failed` (`error`: an `InstallError`'s or `SwapError`'s own answer, `IO_ERROR` for a disk failure, `INTERNAL`
 otherwise). Jobs live in memory: after a restart `game_jobs` knows none, and the newest 100 ended jobs are kept. The
