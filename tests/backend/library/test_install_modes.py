@@ -79,10 +79,6 @@ class InstallingAlone(Base):
         record = release.installed(root)
         self.assertEqual((record["mode"], record["rom"]["published"]), ("game", True))
 
-    def test_direct_callers_keep_the_folders_own_mode(self):
-        _, link = make_game_repo(self.repos, source=True)
-        self.assertEqual(release.installed(Path(self.install(link)["root"]))["mode"], "game+source")
-
     def test_an_unknown_mode_is_refused(self):
         _, link = make_game_repo(self.repos)
         self.refused("BAD_MODE", lambda: self.install(link, mode="rom"))

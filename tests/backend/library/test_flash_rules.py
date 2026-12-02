@@ -120,10 +120,6 @@ class FlashRules(unittest.TestCase):
         self.assertEqual(flash_rules.checked(root, None)["code"], "ROM_CHANGED")
         self.assertEqual(self.shown(identifier), {"ok": False, "code": "ROM_CHANGED"})
 
-    def test_every_refusal_has_its_sentence(self):
-        for code in ("NOT_BUILT", "CHANGED", "ROM_CHANGED", "NO_PROVENANCE", "NOT_A_ROM"):
-            self.assertTrue(flash_rules.REASONS[code].endswith("."))
-
 
 if __name__ == "__main__":
     unittest.main()

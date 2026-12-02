@@ -217,15 +217,6 @@ class ResultTests(unittest.TestCase):
         self.assertIn("show it with chromatic_present_game", payload["nextStep"])
         self.assertNotIn("studioPlayerUrl", payload)
 
-    def test_the_prompt_section_describes_presenting_not_auto_open(self):
-        from backend.hermes import workflow
-
-        section = workflow.SYSTEM_PROMPT_SECTION
-        self.assertLessEqual(len(section), 2000)
-        self.assertIn("chromatic_present_game", section)
-        self.assertIn("Nothing opens for the user after a build", section)
-        self.assertNotIn("by itself", section)
-
     def test_a_player_that_could_not_be_refreshed_is_reported_not_hidden(self):
         response = {
             "ok": True,

@@ -399,10 +399,16 @@ class PlayerRpcs(unittest.TestCase):
         self.assertIn({"id": "hermes-blue", "name": "Nous Blue", "swatch": "#0053fd"}, answer["skins"])
 
     def test_player_rpc_explains_a_missing_web_build(self):
-        (self.root / "build/web/js/binjgb.wasm").unlink()
-        answer = library_rpcs.rpc_player(self.ctx)({"id": self.gid})
-        self.assertFalse(answer["ok"])
-        self.assertIn("chat", answer["error"])
+        for missing in ("js/binjgb.wasm", "index.html"):  # either half of a web export
+            with self.subTest(missing=missing):
+                file = self.root / "build/web" / missing
+                kept = file.read_bytes()
+                file.unlink()
+                answer = library_rpcs.rpc_player(self.ctx)({"id": self.gid})
+                self.assertFalse(answer["ok"])
+                self.assertIn("no playable build", answer["error"])
+                self.assertIn("chat", answer["error"])
+                file.write_bytes(kept)
         self.assertFalse(library_rpcs.rpc_player(self.ctx)({"id": "nope"})["ok"])
 
     def test_capture_image_then_captures_lists_it_with_a_loopback_url(self):
@@ -582,14 +588,6 @@ class DemoCartridge(unittest.TestCase):
             answer["demo"], {"id": "demo", "title": "Hello Color", "kind": "gbdk", "note": "ModRetro example"}
         )
         self.assertNotIn("url", answer["demo"])
-
-    def test_a_user_game_without_a_web_export_still_errors(self):
-        root = make_export(self.base)
-        (root / "build/web/index.html").unlink()
-        gid = games.Registry(paths.library_dir()).upsert(str(root))["id"]
-        answer = library_rpcs.rpc_player(self.ctx)({"id": gid})
-        self.assertFalse(answer["ok"])
-        self.assertIn("no playable build", answer["error"])
 
 
 if __name__ == "__main__":

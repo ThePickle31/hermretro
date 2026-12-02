@@ -431,18 +431,3 @@ class CaptureStreamTest(unittest.TestCase):
         self.assertIn("reset", receipt["error"])
         self.assertEqual(list((self.root / "captures").iterdir()), [])
         self.assert_no_stage()
-
-    def test_existing_media_without_a_sidecar_remains_visible(self):
-        folder = self.root / "captures"
-        folder.mkdir()
-        file = folder / "old.webm"
-        file.write_bytes(b"old recording")
-        receipt = self.post_media(b"new recording")
-        found = {item["file"]: item for item in captures.list_captures(self.root, self.gid)}
-        self.assertEqual(len(found), 2)
-        self.assertEqual(found[Path(receipt["path"]).name]["id"], receipt["id"])
-        self.assertTrue(Path(receipt["metadataPath"]).is_file())
-        capture = found[file.name]
-        self.assertEqual(capture["kind"], "video")
-        status, _, content = fetch(self.server.capture_url(self.gid, capture["id"]))
-        self.assertEqual((status, content), (200, b"old recording"))

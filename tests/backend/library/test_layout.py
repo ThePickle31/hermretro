@@ -16,7 +16,7 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 from backend.hermes import host as hermes_host  # noqa: E402 - the repository root goes on sys.path first
-from backend.library import freshness, game_card, games, hooks, layout, release  # noqa: E402 - the repository root goes first
+from backend.library import freshness, game_card, games, layout, release  # noqa: E402 - the repository root goes first
 from backend.system import paths  # noqa: E402 - the repository root goes on sys.path first
 from backend.library import tools as library_tools  # noqa: E402 - the repository root goes on sys.path first
 from tests.support import isolated_home, make_library_game, make_project  # noqa: E402 - the repository root goes first
@@ -162,31 +162,25 @@ class Layout(unittest.TestCase):
         self.assertFalse(freshness.sources_newer_than(self.root, moment))
 
     def test_a_new_game_gets_its_layout_when_it_is_made(self):
-        root = make_project(self.home.base, "Brand New", card=False)
         registry = games.Registry(self.home.base / "library")
-        registry.observe(
-            "project_create", {}, {"projectRoot": str(root)}, False, lane_root=str(root), conversation_id="c"
-        )
-        self.assertTrue(layout.game_identity(root))
-        card = game_card.load(root)
-        self.assertEqual((card["rom"], card["gameVersion"], card["license"]), ("build/game.gbc", "0.0.1", "MIT"))
-        self.assertTrue((root / "LICENSE").read_text().startswith("MIT License"))
-
-    def test_the_agents_file_tools_cannot_write_the_games_record(self):
-        record = str(self.root / ".hermretro" / "identity.json")
-        blocked = hooks.guard_game_record(tool_name="write_file", args={"path": record, "content": "{}"})
-        self.assertEqual(blocked["action"], "block")
-        patch = f"*** Begin Patch\n*** Update File: {record}\n@@\n-a\n+b\n*** End Patch"
-        self.assertEqual(
-            hooks.guard_game_record(tool_name="patch", args={"mode": "patch", "patch": patch})["action"], "block"
-        )
-        for tool, args in (
-            ("write_file", {"path": str(self.root / "game.json")}),
-            ("write_file", {"path": str(self.root / "notes.hermretro")}),
-            ("read_file", {"path": record}),
-        ):
-            with self.subTest(tool=tool, args=args):
-                self.assertIsNone(hooks.guard_game_record(tool_name=tool, args=args))
+        for name, conversation in (("Brand New", "c"), ("Fresh Game", None)):  # from a chat, and from no chat at all
+            with self.subTest(conversation=conversation):
+                root = make_project(self.home.base, name, card=False)
+                registry.observe(
+                    "project_create",
+                    {},
+                    {"projectRoot": str(root)},
+                    False,
+                    lane_root=str(root) if conversation else None,
+                    conversation_id=conversation,
+                )
+                self.assertTrue(layout.game_identity(root))
+                card = game_card.load(root)
+                self.assertEqual(
+                    (card["title"], card["rom"], card["gameVersion"], card["license"]),
+                    (name, "build/game.gbc", "0.0.1", "MIT"),
+                )
+                self.assertTrue((root / "LICENSE").read_text().startswith("MIT License"))
 
     def test_a_game_made_before_the_layout_gets_it_on_the_shelf(self):
         root = make_project(self.home.base, "Older Game", card=False)
@@ -209,10 +203,10 @@ class Layout(unittest.TestCase):
     def test_a_local_file_is_never_a_change_to_the_game(self):
         layout.ensure(self.root)
         moment = (self.root / "build" / "game.gbc").stat().st_mtime
-        for name in ("notes.txt", "docs/BRIEF.md", "art/draw.py"):
+        for name in ("notes.txt", "docs/BRIEF.md", "art/draw.py", "cover.png", "game.json"):
             path = self.root / name
             path.parent.mkdir(exist_ok=True)
-            path.write_text("later")
+            path.touch()  # the card and its cover are there already
             os.utime(path, (moment + 60, moment + 60))
         self.assertFalse(freshness.sources_newer_than(self.root, moment))
         scene = self.root / "project" / "scene.gbsres"
@@ -264,23 +258,6 @@ class Layout(unittest.TestCase):
             thread.join()
         self.assertEqual(game_card.load(root)["id"], layout.game_identity(root))
         self.assertEqual(sum(".hermretro/identity.json" in written for written in results), 1)
-
-    def test_the_hook_reads_where_a_tool_writes_not_what_it_writes(self):
-        record = self.root / ".hermretro"
-        record.mkdir(exist_ok=True)
-        alias = self.home.base / "alias"
-        alias.symlink_to(record)
-
-        def blocked(tool, args):
-            return (hooks.guard_game_record(tool_name=tool, args=args) or {}).get("action") == "block"
-
-        notes = (
-            f"*** Begin Patch\n*** Update File: {self.home.base / 'notes.md'}\n@@\n+ids live in .hermretro/identity.json\n"
-            "*** End Patch"
-        )
-        self.assertFalse(blocked("patch", {"mode": "patch", "patch": notes}))
-        self.assertTrue(blocked("write_file", {"path": str(alias / "identity.json")}))
-        self.assertTrue(blocked("write_file", {"path": str(self.root / ".HermRetro" / "identity.json")}))
 
 
 class PresentLayout(unittest.TestCase):

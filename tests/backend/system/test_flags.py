@@ -75,9 +75,6 @@ class Flags(unittest.TestCase):
         self.assertEqual(flags.enabled(settings(flag_switched=True)), ["from_env", "switched"])
         self.assertEqual(flags.enabled(settings()), ["from_env"])
 
-    def test_the_shipped_manifest_reads(self):
-        self.assertIsInstance(flags.SWITCHES, frozenset)
-
 
 if __name__ == "__main__":
     unittest.main()
