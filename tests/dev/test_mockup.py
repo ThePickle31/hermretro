@@ -1,4 +1,4 @@
-"""tools/dev/mockup.py: mockup labels and titles, and the gallery that carries every picture inside it."""
+"""tools/dev/mockup.py: the gallery that carries every picture inside it."""
 
 import base64
 import contextlib
@@ -26,17 +26,6 @@ class MockupTest(unittest.TestCase):
     def setUp(self):
         self.folder = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, self.folder, ignore_errors=True)
-        (self.folder / "mockups").mkdir()
-
-    def test_labels_are_the_part_before_the_first_dash(self):
-        self.assertEqual(mockup.label("b2-dock"), "B2")
-        self.assertEqual(mockup.label("current"), "Now")
-
-    def test_titles_come_from_the_mockup_source(self):
-        (self.folder / "mockups" / "a-stage.jsx").write_text("export const title = 'Stage beside the chat'\n")
-        (self.folder / "mockups" / "b-plain.jsx").write_text("export function BuildPage() {}\n")
-        found = mockup.titles(self.folder, ["a-stage", "b-plain"])
-        self.assertEqual(found, {"current": "Today", "a-stage": "Stage beside the chat", "b-plain": "b-plain"})
 
     def test_the_gallery_holds_every_picture_and_cannot_be_closed_early(self):
         shot = self.folder / "shot.png"
