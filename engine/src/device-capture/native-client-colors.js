@@ -3,6 +3,7 @@
 // its artwork has loaded, painted on the page while it is shown, and remembered in this browser (view-colors.js).
 import { DEVICE_COLORS } from "../web-annotations/device-colors.js";
 import { numberClick, rememberPick, rememberedClick, rememberedColor } from "../web-annotations/view-colors.js";
+const COULD_NOT_LOAD = "That color could not load. Try another color.";
 /**
  * The colors in the view's `element(id)`s, their artwork from the session's view at `base`. `shown()` says whether the
  * page may paint its own colors now.
@@ -28,6 +29,9 @@ export function mountDeviceColors(element, base, shown) {
     }
     const generation = ++colorGeneration;
     loading = undefined;
+    // A pick after one that could not load: that notice no longer holds. The notice can say something else (an
+    // annotation's answer), which stays.
+    if (element("view-feedback").textContent === COULD_NOT_LOAD) element("view-feedback").textContent = "";
     if (color.id === selectedColor.id) {
       if (click !== undefined) rememberPick(window, color.id, click);
       return;
@@ -49,7 +53,8 @@ export function mountDeviceColors(element, base, shown) {
       paint();
       if (load.click !== undefined) rememberPick(window, color.id, load.click);
     } catch {
-      element("view-feedback").textContent = "That color could not load. Try another color.";
+      // Only the color picked last says it could not load; one picked since has loaded, or is loading.
+      if (generation === colorGeneration) element("view-feedback").textContent = COULD_NOT_LOAD;
     } finally {
       if (generation === colorGeneration) loading = undefined;
     }

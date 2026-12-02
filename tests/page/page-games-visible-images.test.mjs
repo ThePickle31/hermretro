@@ -46,7 +46,7 @@ await runScenario(async ({ act, answered, buildScenario, check, mount, page, sce
   await studio.rerender()
   check('the visible cover is displayed using the actual image kind', () => {
     assert.equal(cometButton.querySelector('img').alt, 'Comet Drift cover art')
-    assert.equal(roboButton.querySelector('img'), null)
+    assert.ok(roboButton.querySelector('img') === null, 'Robo has no visible image')
   })
 
   await act(async () => visible(cometButton, false))
@@ -55,7 +55,7 @@ await runScenario(async ({ act, answered, buildScenario, check, mount, page, sce
   check('an external artwork change invalidates its cache key and waits until the cartridge is visible again', () => {
     assert.equal(artwork(comet.id).queryKey[4], 'second')
     assert.equal(artwork(comet.id).enabled, false)
-    assert.equal(cometButton.querySelector('img'), null)
+    assert.ok(cometButton.querySelector('img') === null, 'Comet has no visible image')
   })
   await tab('Emulator')
   check('leaving Games releases its image observers', () => assert.equal(targets.size, 0))

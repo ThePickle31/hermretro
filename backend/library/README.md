@@ -354,8 +354,9 @@ and `web/`, `.hermretro/`'s own files), merging folders, and keeps a file whose 
 it as `<name> (yours)` (`install_carry`). It drops the game's recorded build. A source that now holds another game is
 refused (`ANOTHER_GAME`). **Reinstall** (`repair=True`) puts a deleted ROM back: when the branch is still at the
 recorded commit it installs it again in the recorded mode (skipping the "unchanged" answer) and keeps no previous
-version; when the branch moved it is `MOVED`, and the tip it found goes into the update cache, so Update shows at
-once.
+version. When the branch moved, Reinstall rechecks the selected installation under the game and path locks.
+If the installation still matches, it returns `MOVED` and records the tip so Update shows at once. If another
+action changed the selection while Reinstall staged the files, it returns `CHANGED`.
 
 **`go_back(root, workers=, choice=, expect=)`** restores the previous version (`install_previous.previous`: the slot
 must be this game's id, source and mode, with a ROM the shell can play, else `NO_PREVIOUS`): its ROM, its files and

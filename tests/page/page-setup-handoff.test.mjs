@@ -31,7 +31,7 @@ await runScenario(async ({ act, createRoot, dom, host, mount, scenario, page, ro
     assert.equal(box()?.value, 'a frog who delivers mail across a flooded town')
     assert.equal(doc.querySelector('[data-mode="plan"]').getAttribute('aria-checked'), 'true')
     assert.equal(doc.querySelector('.cs-b-new .cs-b-send').getAttribute('aria-label'), 'Start planning')
-    assert.equal(doc.activeElement, box(), 'the box has focus, ready to send or edit')
+    assert.ok(doc.activeElement === box(), 'the box has focus, ready to send or edit')
     assert.deepEqual(sent(), [], 'no session, no submit, no Hermes chat or composer')
   })
   check('with a signed-in provider there is no provider notice', () => { assert.ok(!doc.querySelector('.cs-b-provider')) })

@@ -13,15 +13,18 @@
  * engine's lint). ESLint, its React hooks plugin and `globals` come from tools/npm.
  */
 import { eslintTools, isMain, missing, printReport, runEslint } from './eslint-run.mjs'
+import { domAssertions } from './lint-dom-assertions.mjs'
 import { RULES } from './lint-rules.mjs'
 
 const FIX = 'node tools/bundle/lint-page.mjs --fix'
+const DOM_TESTS = ['tests/page/**/*.mjs', 'tests/engine/**/*.mjs']
 // These files are generated through tools/bundle/page_declarations.py.
 const GENERATED = ['page/app/rpc-names.js', 'page/pages/build/workflow.js']
 
 // What each rule protects and how to fix a report, printed under every message.
 const HELP = {
   'hermretro/boundaries': ['', ''],
+  'hermretro/dom-assertions': ['a failed comparison can make Node format the entire DOM and React graph', 'use assert.ok with a boolean comparison and a short message'],
   'no-undef': ['a name that is never declared or imported fails only when that line runs', 'import it (React and SDK names come from #sdk) or declare it'],
   'no-unused-vars': ['an unused name is usually a leftover or a typo', 'remove it, or use it'],
   'no-dupe-keys': ['the second key silently replaces the first', 'remove or rename one of them'],
@@ -63,6 +66,13 @@ function pageConfig({ hooks, globals }) {
         'prefer-const': ['warn', { destructuring: 'all' }],
         'react-hooks/rules-of-hooks': 'error'
       }
+    },
+    {
+      files: DOM_TESTS,
+      languageOptions: { ecmaVersion: 'latest', sourceType: 'module' },
+      linterOptions: { noInlineConfig: true, reportUnusedDisableDirectives: 'off' },
+      plugins: { hermretro: { rules: { 'dom-assertions': domAssertions } } },
+      rules: { 'hermretro/dom-assertions': 'error' }
     }
   ]
 }
@@ -78,7 +88,7 @@ export async function lintPage({ fix = false, files = [] } = {}) {
 
   const config = pageConfig({ hooks: found['eslint-plugin-react-hooks'], globals: found.globals })
 
-  return runEslint({ eslint: found.eslint, config, patterns: ['page/**/*.js'], help: HELP, fix, files })
+  return runEslint({ eslint: found.eslint, config, patterns: ['page/**/*.js', ...DOM_TESTS], help: HELP, fix, files })
 }
 
 if (isMain(import.meta.url)) {

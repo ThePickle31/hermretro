@@ -136,7 +136,7 @@ async function reconnectBeforeBinding({ act, answered, buildScenario, check, emi
   const reconnect = async () => {
     scenario.status = notLoaded
     await view.rerender()
-    assert.equal(view.node.querySelector('.cs-b-sw'), null, 'the outage unmounts Build')
+    assert.ok(view.node.querySelector('.cs-b-sw') === null, 'the outage unmounts Build')
     scenario.status = online
     await view.rerender()
   }

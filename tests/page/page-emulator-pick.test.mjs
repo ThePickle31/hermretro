@@ -148,7 +148,7 @@ await runScenario(async helpers => {
   check('the hidden loaded frame queues nothing even when its thumbnail is missing', () => assert.equal(captureTimers.size, 0))
   await tab('Emulator')
   check('the same loaded frame captures when visible and playing', () => {
-    assert.equal(currentFrame(), frame)
+    assert.ok(currentFrame() === frame, 'showing the Emulator keeps its loaded iframe')
     assert.deepEqual([...captureTimers.values()], [3_000])
   })
   library([{ ...games[0], thumb: 'saved-while-queued' }])
@@ -158,7 +158,7 @@ await runScenario(async helpers => {
   scenario.gameBuildStatus = { isError: true, error: new Error('Game is being changed') }
   await capturing.rerender()
   check('a failed initial selected-game read does not use cached shelf artwork', () => {
-    assert.equal(currentFrame(), frame)
+    assert.ok(currentFrame() === frame, 'the active iframe stays mounted')
     assert.equal(captureTimers.size, 0)
   })
   const targeted = { ok: true, game: { id: games[0].id, title: games[0].title, imageVersion: null } }
@@ -170,7 +170,7 @@ await runScenario(async helpers => {
   scenario.gameBuildStatus = { ...answered(targeted), isError: true, error: new Error('Game is being changed') }
   await capturing.rerender()
   check('a failed selected-game refresh cancels capture but keeps the player', () => {
-    assert.equal(currentFrame(), frame)
+    assert.ok(currentFrame() === frame, 'the active iframe survives the failed refresh')
     assert.equal(captureTimers.size, 0)
   })
   scenario.gameBuildStatus = answered(targeted)
@@ -205,7 +205,7 @@ await runScenario(async helpers => {
   await loaded(frame)
   await message(frame, { cs: 'snap', id: beforeRestart, url: png })
   check('an in-frame Restart drops the old reply and waits for the new document to play', () => {
-    assert.equal(currentFrame(), frame)
+    assert.ok(currentFrame() === frame, 'the active iframe stays mounted')
     assert.equal(captureTimers.size, 0)
     assert.deepEqual(thumbs, [])
   })
@@ -221,7 +221,7 @@ await runScenario(async helpers => {
   await act(async () => dom.window.dispatchEvent(new dom.window.MessageEvent('message', { source: olderWindow, data: { cs: 'snap', id: olderSnap, url: png } })))
   await loaded(replacement)
   check('a replacement frame drops the old reply and waits for readiness', () => {
-    assert.notEqual(replacement, frame)
+    assert.ok(replacement !== frame, 'the player uses a replacement iframe')
     assert.equal(captureTimers.size, 0)
     assert.deepEqual(thumbs, [])
   })

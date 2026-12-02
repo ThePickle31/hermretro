@@ -73,7 +73,7 @@ await runScenario(async ({ scenario, render, tab, click, settle, check, answered
   await render()
   const retryQuery = scenario.queries.findLast(query => query.key === 'player')
   assert.ok(retryQuery.enabled)
-  assert.equal(dom.window.document.querySelector('.cs-rp-stage iframe'), null)
+  assert.ok(dom.window.document.querySelector('.cs-rp-stage iframe') === null, 'the failed player request has no iframe')
   scenario.invalidateQueriesHook = async ({ predicate }) => {
     if (predicate({ ...retryQuery, state: { status: 'error' } })) {
       scenario.player = answered(await playerRequest())
