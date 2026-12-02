@@ -28,6 +28,11 @@ class FlashRules(unittest.TestCase):
     def last(self, identifier: str) -> dict:
         return shelf.last_build(self.registry.load()["games"][identifier])
 
+    def refused(self, found: dict, code: str):
+        """``found`` refuses with ``code`` and the sentence the page shows for it."""
+        self.assertEqual(found["code"], code)
+        self.assertTrue(found["error"].endswith("."), found)
+
     def shown(self, identifier: str) -> dict:
         [game] = [game for game in self.registry.library() if game["id"] == identifier]
         return game["flash"]
@@ -54,10 +59,10 @@ class FlashRules(unittest.TestCase):
         scene.write_text('{"changed": true}')
         later = time.time() + 60
         os.utime(scene, (later, later))
-        self.assertEqual(flash_rules.checked(root, self.last(identifier))["code"], "CHANGED")
+        self.refused(flash_rules.checked(root, self.last(identifier)), "CHANGED")
         self.assertEqual(self.shown(identifier), {"ok": True})  # its sources are the broker's digest, never a file time
         (root / "build" / "game.gbc").unlink()
-        self.assertEqual(flash_rules.checked(root, self.last(identifier))["code"], "NOT_BUILT")
+        self.refused(flash_rules.checked(root, self.last(identifier)), "NOT_BUILT")
 
     def test_the_page_decides_by_the_build_record_never_by_file_times(self):
         identifier, root = self.mine()
@@ -76,7 +81,7 @@ class FlashRules(unittest.TestCase):
 
     def test_a_rom_no_cartridge_holds_is_refused(self):
         identifier, root = make_library_game(self.home)  # its ROM is 512 bytes of nothing
-        self.assertEqual(flash_rules.checked(root, self.last(identifier))["code"], "NOT_A_ROM")
+        self.refused(flash_rules.checked(root, self.last(identifier)), "NOT_A_ROM")
 
     def test_a_game_alone_flashes_exactly_its_checked_rom(self):
         identifier, root = make_installed_game(self.home)
@@ -88,7 +93,7 @@ class FlashRules(unittest.TestCase):
         (root / "build" / "game.gb").write_bytes(make_rom(colour=False))  # another canonical name never counts
         self.assertEqual(flash_rules.checked(root, None)["relative"], "build/game.gbc")
         (root / "build" / "game.gbc").write_bytes(make_rom(fill=7))
-        self.assertEqual(flash_rules.checked(root, None)["code"], "ROM_CHANGED")
+        self.refused(flash_rules.checked(root, None), "ROM_CHANGED")
         self.assertEqual(self.shown(identifier), {"ok": False, "code": "ROM_CHANGED"})
         (root / "build" / "game.gbc").unlink()
         self.assertEqual(flash_rules.checked(root, None)["code"], "NOT_BUILT")
@@ -99,7 +104,7 @@ class FlashRules(unittest.TestCase):
         self.assertTrue(flash_rules.checked(root, None)["ok"])  # its author published romSha256
         record = layout.state(root, layout.INSTALL_FILE)
         install_record(root, rom={**record["rom"], "published": False})
-        self.assertEqual(flash_rules.checked(root, None)["code"], "NO_PROVENANCE")
+        self.refused(flash_rules.checked(root, None), "NO_PROVENANCE")
         self.assertEqual(self.shown(identifier), {"ok": False, "code": "NO_PROVENANCE"})
         sha256 = record["rom"]["sha256"]
         install_record(root, testBuild={"sha256": sha256, "commit": record["commit"], "matches": True, "t": 1})

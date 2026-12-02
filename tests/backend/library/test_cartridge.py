@@ -35,7 +35,9 @@ class Cartridge(unittest.TestCase):
         for kind in (0x1E, 0x10):
             for size in (64 * 1024, 1024 * 1024):
                 with self.subTest(kind=kind, size=size):
-                    info = cartridge.check_bytes(make_rom(size, kind=kind, ram=4))
+                    rom = make_rom(size, kind=kind, ram=4)
+                    self.assertEqual((rom[0x143], rom[0x147], rom[0x149]), (0x80, kind, 4))
+                    info = cartridge.check_bytes(rom)
                     self.assertTrue(info["ok"], info)
                     self.assertTrue(info["colour"])
         self.assertTrue(cartridge.check_bytes(make_rom(colour=False, kind=0x00, ram=0))["ok"])
