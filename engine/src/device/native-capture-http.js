@@ -45,7 +45,7 @@ export async function readBody(req) {
 }
 export const controlSchema = z
   .object({
-    sessionId: z.string().uuid(),
+    sessionId: z.guid(),
     generation: z.number().int().nonnegative(),
     action: z.enum([
       "list_devices",
@@ -62,7 +62,7 @@ export const controlSchema = z
       "disable",
     ]),
     durationMs: z.number().int().min(1000).max(600000).optional(),
-    inventoryId: z.string().uuid().optional(),
+    inventoryId: z.guid().optional(),
     selection: nativeSelectionSchema.optional(),
     audio: z.boolean().optional(),
     tab: z.enum(["connection", "recording"]).optional(),
@@ -70,10 +70,10 @@ export const controlSchema = z
   .strict();
 const afterIdentitySchema = z
   .object({
-    nativeSessionId: z.string().uuid(),
+    nativeSessionId: z.guid(),
     frameId: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER),
     sha256: z.string().regex(/^[a-f0-9]{64}$/),
-    connectionId: z.string().uuid().optional(),
+    connectionId: z.guid().optional(),
     sourceGeneration: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER).optional(),
     previewSequence: z.number().int().min(1).max(Number.MAX_SAFE_INTEGER).optional(),
   })

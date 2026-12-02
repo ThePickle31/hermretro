@@ -4,7 +4,9 @@ An agent that learns a field from one tool uses it the same way in the next, so 
 schema (at any depth, ``$ref`` resolved) is compared with each other field of the same name and meaning. Two fields
 agree when each accepts exactly what the other does: the same JSON types, enum values, number, length and item
 ranges, patterns and formats, object keys and required keys, and items that agree. Two forms of one ``anyOf`` are
-alternatives, not two uses of a name, so their fields are not compared with each other.
+alternatives, not two uses of a name, so their fields are not compared with each other. A ``oneOf`` whose forms one
+required key's values tell apart (as zod writes a discriminated union) accepts what the same ``anyOf`` does, and is read
+as one.
 
 Real differences are listed by path in tests/repo/tool_shape_differences.py, each with why: ``OWN`` fields mean
 something of their own and are compared with none of their name, ``GROUPS`` fields share a meaning of their own and
@@ -98,18 +100,38 @@ def resolve(root: dict, node: dict) -> dict:
     return node
 
 
+def discriminated(root: dict, options: list) -> bool:
+    """Whether one key every form requires takes values (its ``const`` or ``enum``) no other form takes, so a value
+    matches one form at most."""
+    forms = [resolve(root, option) for option in options]
+    for key in set.intersection(*(set(form.get("required", ())) for form in forms)) if forms else ():
+        keys = [resolve(root, form.get("properties", {}).get(key, {})) for form in forms]
+        values = [[node["const"]] if "const" in node else node.get("enum") for node in keys]
+        if None not in values:
+            taken = [json.dumps(value) for each in values for value in each]
+            if len(taken) == len(set(taken)):
+                return True
+    return False
+
+
 def branches(root: dict, node: dict) -> list[dict]:
-    """The forms node accepts: itself, or each ``anyOf`` option with node's own constraints added."""
+    """The forms node accepts: itself, or each ``anyOf`` (or discriminated ``oneOf``) option with node's own
+    constraints added."""
     node = resolve(root, node)
     if not isinstance(node, dict):
         raise UnsupportedSchema(f"{json.dumps(node)[:80]} is not a schema object")
-    unknown = sorted(node.keys() - COMPARED - ANNOTATIONS - DEFINITIONS - {"anyOf"})
+    unknown = sorted(node.keys() - COMPARED - ANNOTATIONS - DEFINITIONS - {"anyOf", "oneOf"})
     if unknown:
         raise UnsupportedSchema(f"schema keywords {unknown} are not compared")
-    if "anyOf" not in node:
+    if "oneOf" in node and ("anyOf" in node or not discriminated(root, node["oneOf"])):
+        raise UnsupportedSchema(
+            "schema keywords ['oneOf'] are compared only when one key's values tell its forms apart"
+        )
+    options = node.get("anyOf", node.get("oneOf"))
+    if options is None:
         return [node]
-    rest = {key: value for key, value in node.items() if key != "anyOf"}
-    return [_merged(branch, rest, "anyOf") for option in node["anyOf"] for branch in branches(root, option)]
+    rest = {key: value for key, value in node.items() if key not in ("anyOf", "oneOf")}
+    return [_merged(branch, rest, "anyOf") for option in options for branch in branches(root, option)]
 
 
 def contains(root_a: dict, a: dict, root_b: dict, b: dict) -> bool:
@@ -353,6 +375,31 @@ class ToolShapeTests(unittest.TestCase):
                 "a.f[].anyOf[1].type / b.f.type",
             ],
         )
+
+    def test_a_discriminated_oneof_is_its_anyof(self):
+        options = [
+            {
+                "type": "object",
+                "properties": {"type": {"const": "fill"}, "g": {"type": "string"}},
+                "required": ["type"],
+            },
+            {"type": "object", "properties": {"type": {"const": "place"}}, "required": ["type"]},
+        ]
+        elsewhere = tool("b", {"type": "object", "properties": {"type": {"type": "string"}, "g": {"type": "integer"}}})
+        self.assertEqual(
+            mismatches([tool("a", {"oneOf": options}), elsewhere]),
+            mismatches([tool("a", {"anyOf": options}), elsewhere]),
+        )
+        enum = {"type": "object", "properties": {"type": {"enum": ["line", "box"]}}, "required": ["type"]}
+        self.assertEqual(mismatches([tool("a", {"oneOf": [*options, enum]})]), {})
+        # Without one required key whose values differ in each form, two forms may both match: not compared.
+        for untold in (
+            [{**option, "required": []} for option in options],
+            [options[0], {**options[1], "properties": {"type": {"const": "fill"}}}],
+            [options[0], {**enum, "properties": {"type": {"enum": ["fill", "box"]}}}],
+        ):
+            with self.subTest(untold=untold), self.assertRaises(UnsupportedSchema):
+                mismatches([tool("a", {"oneOf": untold}), tool("b", {"type": "string"})])
 
     def test_unsupported_forms_are_refused(self):
         for form in (
