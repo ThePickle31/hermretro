@@ -29,8 +29,9 @@ concurrency:
   # Pull requests: a new push cancels the old run. Pushes to dev: one run at a time and one waiting, the newest
   # (a commit pushed while another waits takes its place, and the one that waited is cancelled untested). A run
   # that started always finishes, so dev's newest commit gets a finished run (a release needs it green). A run
-  # started by hand is in a group of its own: it never takes the place of a push's waiting run.
-  group: ci-${{ github.event.pull_request.number || (github.event_name == 'push' && github.ref) || github.run_id }}
+  # started by hand and a push's run started again are each in a group of their own: neither takes the place of
+  # the newest push's waiting run.
+  group: ci-${{ github.event.pull_request.number || (github.event_name == 'push' && github.run_attempt == 1 && github.ref) || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
