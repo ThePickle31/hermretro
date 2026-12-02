@@ -97,7 +97,7 @@ await runScenario(async ({ act, buildScenario, holdTimers, scenario, page, click
   })
   snapshots = [{ id: 'backup', at: 1_010_000, builds: [], reason: 'before-restore' }]
   const backup = await openMenu()
-  check('the time a restore backup was made does not match a build', () => {
+  check('a restore backup is listed as a Before-restore backup, and the numbered Restore stays disabled', () => {
     assert.equal(backup.restore.disabled, true)
     assert.equal(backup.rows.length, 3)
     assert.match(backup.rows[2], /^Before-restore backup.*Restore$/)
