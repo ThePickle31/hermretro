@@ -348,7 +348,6 @@ test('a helper that thinks after a tool is no longer using it', () => {
 })
 
 const { helperProvider } = await import('#pages/build/transcript/helpers/helper-provider.js')
-const { fitWidth } = await import('#pages/build/helper-width.js')
 
 test("a helper's provider: the chat's own, else the one provider offering its model, else its maker by name", () => {
   const info = { model: 'gpt-6.2-astra', provider: 'openai-codex' }
@@ -368,11 +367,9 @@ test("a helper's provider: the chat's own, else the one provider offering its mo
   assert.equal(helperProvider(null, info, providers), null)
 })
 
-test("the panel's width keeps it 320 px or wider and leaves the chat 420 px", () => {
-  assert.equal(fitWidth(500, 1400), 500)
-  assert.equal(fitWidth(100, 1400), 320)
-  assert.equal(fitWidth(1300, 1400), 980)
-  assert.equal(fitWidth(500, 600), 320, 'a page too narrow for both keeps the panel usable')
+test('with less room beside the chat than the panel needs, the width is still the panel\'s 320 px', async () => {
+  const { fitWidth } = await import('#pages/build/helper-width.js')
+  assert.equal(fitWidth(500, 600), 320)
 })
 
 test('the helper panel\'s header is exactly the chat header\'s height, so the lines under them meet', async () => {

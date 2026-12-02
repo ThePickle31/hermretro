@@ -4,15 +4,9 @@ import test from 'node:test'
 
 import path from 'node:path'
 
-import { assertHides, assertShows, modulesFrom, nearest } from './harness.mjs'
+import { assertHides, assertShows, modulesFrom } from './harness.mjs'
 
 const page = 'x'.repeat(50_000) + ' Node.js 26.13.0 (from Hermes) ' + 'y'.repeat(50_000)
-
-test('the closest match is the longest leading part of a string or a RegExp the page has', () => {
-  assert.deepEqual(nearest(page, 'Node.js 26.13.0 (from Python)'), { at: 50_001, matched: 'Node.js 26.13.0 (from ' })
-  assert.equal(nearest(page, /Node\.js 26\.13\.0 \(from Python\)/).matched, 'Node.js 26.13.0 (from ')
-  assert.equal(nearest(page, 'Nothing like it').matched, '')
-})
 
 test('a failure shows about 300 characters around the closest match, not the whole page', () => {
   const failure = (fn) => { try { fn() } catch (error) { return error.message } assert.fail('it passed') }
@@ -24,13 +18,11 @@ test('a failure shows about 300 characters around the closest match, not the who
     assert.ok(message.length < 500, `${message.length} chars`)
   }
   assert.match(failure(() => assertShows(page, /from Python/, 'the source')), /^the source: .*closest: "from " at 50018[^]*\(from Hermes\)/)
-})
-
-test('a passing assertion says nothing', () => {
-  assertShows(page, /from Hermes/)
-  assertShows(page, 'Node.js 26.13.0')
-  assertHides(page, 'from Python')
-  assertHides(page, /Step \d of/)
+  // The closest match is the longest leading part of the string, or of the RegExp's text, that the page has.
+  for (const expected of ['Node.js 26.13.0 (from Python)', /Node\.js 26\.13\.0 \(from Python\)/]) {
+    assert.ok(failure(() => assertShows(page, expected)).includes('closest: "Node.js 26.13.0 (from " at 50001'), String(expected))
+  }
+  assert.ok(failure(() => assertShows(page, 'Nothing like it')).includes('nothing close; the start of the page'))
 })
 
 test('a relative node_modules argument is made absolute (the temp folder links to it); none means look it up', () => {

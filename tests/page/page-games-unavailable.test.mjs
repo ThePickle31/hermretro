@@ -107,6 +107,7 @@ await runScenario(async ({ answered, buildScenario, check, hides, mount, notLoad
   await studio.rerender()
   check('a successful empty library shows the empty state', () => {
     shows('No games yet')
+    assert.equal(Boolean(studio.node.querySelector('.cs-empty')), true, 'in the layout that sets the instructions beside the artwork')
     hides(partialFailure)
   })
   await tab('Build')
