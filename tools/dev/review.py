@@ -17,6 +17,7 @@ from __future__ import annotations
 import json
 import re
 import subprocess
+import tempfile
 from pathlib import Path
 
 import review_findings as findings
@@ -27,8 +28,17 @@ CAP = 3
 BASE = "origin/dev"
 KINDS = {  # a review: its template, its brief, findings and answers files
     "code": ("brief.md", "brief.md", "findings.md", "answers.md"),
-    "security": ("security.md", "security-brief.md", "security-findings.md", "security-answers.md"),
+    "security": (
+        "security.md",
+        "security-brief.md",
+        "security-findings.md",
+        "security-answers.md",
+    ),
 }
+# The engine's version: each engine change raises it to one above dev's (CI checks it is raised), so merging dev
+# into an engine branch renumbers it.
+ENGINE_PACKAGE = "engine/package.json"
+ENGINE_VERSION = re.compile(r'^  "version": "(\d+)\.(\d+)\.(\d+)",?\n', re.MULTILINE)
 # What a reviewer reads besides AGENTS.md and the rules, by the paths the change touches.
 READING = (
     (
@@ -36,7 +46,10 @@ READING = (
         ".agents/skills/hermretro-dev-architecture/references/architecture.md",
     ),
     (("page/", "player/"), ".agents/skills/hermretro-dev-page/SKILL.md"),
-    (("tests/", "tools/ci/", ".github/"), ".agents/skills/hermretro-dev-testing/references/testing.md"),
+    (
+        ("tests/", "tools/ci/", ".github/"),
+        ".agents/skills/hermretro-dev-testing/references/testing.md",
+    ),
     (("engine/",), "engine/README.md"),
 )
 
@@ -90,8 +103,103 @@ class Review:
         path = self.pass_folder(n) / name
         return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
 
-    def changed(self, revisions: str) -> list[tier.Changed]:
-        return tier.numstat(git(self.root, "diff", "--numstat", "--no-renames", "-z", revisions))
+    def changed(self, *revisions: str) -> list[tier.Changed]:
+        return tier.numstat(git(self.root, "diff", "--numstat", "--no-renames", "-z", *revisions))
+
+    def since(self, old: str, new: str) -> list[tier.Changed]:
+        """What the branch changed from old to new, what merges of dev brought in left out. The span is cut at each
+        merge of dev into runs of the branch's own work, each compared as a whole (an edit undone within one is no
+        change): from where it starts, old or the tree git makes merging that dev into the merge's first parent, to
+        where it ends, the next merge's first parent or new. The engine version a merge renumbers is left out when that
+        is all the branch did to the engine's package (renumbered)."""
+        history = git(self.root, "rev-list", "--first-parent", "--reverse", "--parents", f"{old}..{new}")
+        steps = [line.split() for line in history.splitlines()]  # each commit, its first parent, the one it merged
+        merges = [(parent, others[0]) for _, parent, *others in steps if others and self.descends(BASE, others[0])]
+        if not self.descends(new, old) or not merges:
+            return self.changed(old, new)
+        found: dict[str, tier.Changed] = {}
+        version_alone = True
+        parent, start, dev = old, old, None
+        for end, merging in [*merges, (new, None)]:
+            for file in self.changed(start, end):
+                if file.path == ENGINE_PACKAGE:
+                    version_alone = version_alone and self.version_alone(parent, dev, start, end)
+                found[file.path] = file
+            if merging:
+                parent, start, dev = end, self.merged(end, merging), merging
+        if ENGINE_PACKAGE in found and version_alone and self.renumbered(old, new):
+            del found[ENGINE_PACKAGE]
+        # An edit undone within the span: the file is as reviewed, and dev did not change it either.
+        bases = [git(self.root, "merge-base", BASE, head).strip() for head in (old, new)]
+        return [
+            file for file in found.values() if not (self.same(old, new, file.path) and self.same(*bases, file.path))
+        ]
+
+    def same(self, one: str, other: str, path: str) -> bool:
+        """Whether path is the same file (contents and mode, or absent) in both revisions."""
+        return git(self.root, "ls-tree", one, "--", path) == git(self.root, "ls-tree", other, "--", path)
+
+    def descends(self, commit: str, ancestor: str) -> bool:
+        done = subprocess.run(
+            ["git", "merge-base", "--is-ancestor", ancestor, commit],
+            cwd=self.root,
+            capture_output=True,
+        )
+        return done.returncode == 0
+
+    def merged(self, head: str, onto: str) -> str:
+        """The tree git makes merging onto into head; a conflict leaves its markers in the files it is in."""
+        done = subprocess.run(
+            ["git", "merge-tree", "--write-tree", "--no-messages", head, onto],
+            cwd=self.root,
+            capture_output=True,
+            text=True,
+        )
+        if done.returncode not in (0, 1):  # 1: it conflicts
+            raise ReviewError(f"git merge-tree: {done.stderr.strip()}\nFIX: use git 2.38 or newer")
+        return done.stdout.split("\n", 1)[0]
+
+    def version_alone(self, parent: str, dev: str | None, start: str, end: str) -> bool:
+        """Whether a run changes the engine's package from start (parent, or the tree of parent's merge of dev) to end
+        in its version line alone: its mode as git leaves it, and the rest of it as git merges dev's into parent's."""
+        if self.mode(start) != self.mode(end):
+            return False
+        rest = [self.blob(revision, ENGINE_PACKAGE) for revision in (parent, end)]
+        if dev:
+            rest += [
+                self.blob(git(self.root, "merge-base", parent, dev).strip(), ENGINE_PACKAGE),
+                self.blob(dev, ENGINE_PACKAGE),
+            ]
+        if None in rest:
+            return False
+        ours, result, *merging = (ENGINE_VERSION.sub("", text, count=1) for text in rest)
+        return (merge_file(ours, *merging) if merging else ours) == result
+
+    def renumbered(self, old: str, new: str) -> bool:
+        """Whether the engine's version is the one tools/engine/bump.py gives after dev was merged: the branch had
+        raised it above dev's, the dev merged in reached it, and it is now one above that dev's."""
+        bases = [git(self.root, "merge-base", BASE, head).strip() for head in (old, new)]
+        versions = [self.version(revision) for revision in (old, *bases, new)]
+        if None in versions:
+            return False
+        reviewed, dev_then, dev_now, raised = versions
+        return dev_then < reviewed <= dev_now and raised == above(dev_now)
+
+    def mode(self, revision: str) -> str:
+        return git(self.root, "ls-tree", revision, "--", ENGINE_PACKAGE).split(" ", 1)[0]
+
+    def version(self, revision: str) -> tuple[int, ...] | None:
+        found = ENGINE_VERSION.search(self.blob(revision, ENGINE_PACKAGE) or "")
+        return tuple(int(n) for n in found.groups()) if found else None
+
+    def blob(self, revision: str, path: str) -> str | None:
+        done = subprocess.run(
+            ["git", "show", f"{revision}:{path}"],
+            cwd=self.root,
+            capture_output=True,
+            text=True,
+        )
+        return done.stdout if done.returncode == 0 else None
 
     def judged(self, head: str) -> tier.Judged:
         return tier.judge(self.changed(f"{BASE}...{head}"))
@@ -127,18 +235,22 @@ class Review:
         last = records[-1]
         if last["head"] == head:
             return None
-        needs = tier.later(self.changed(f"{last['head']}..{head}"))
+        needs = tier.later(self.since(last["head"], head))
         if needs == tier.NOTHING:
             return None
         if any(o["label"] == "Important" and fixed(o) for o in last["outcomes"]):
             return last["pass"] + 1, needs
         # Only commits made after the author took the findings and before the record can answer them, and only when
         # an answer changed the code: those made while the reviewers read, or after the record, answer nothing.
-        reviewed, taken, recorded = last["head"], last.get("taken_head", last["head"]), last["recorded_head"]
+        reviewed, taken, recorded = (
+            last["head"],
+            last.get("taken_head", last["head"]),
+            last["recorded_head"],
+        )
         spans = [(reviewed, taken), (recorded, head)]
         if not any(fixed(o) for o in last["outcomes"]):
             spans.append((taken, recorded))
-        unaccounted = [file for old, new in spans if old != new for file in self.changed(f"{old}..{new}")]
+        unaccounted = [file for old, new in spans if old != new for file in self.since(old, new)]
         if unaccounted and tier.later(unaccounted) != tier.NOTHING:
             return last["pass"] + 1, needs
         return None
@@ -165,13 +277,17 @@ class Review:
         if due[0] != n:
             raise ReviewError(f"the pass due is {due[0]}, not {n}\nFIX: prepare --pass {due[0]}")
         if n == 1:
-            scope, diff, kinds = "the whole change", f"git diff {BASE}...{head}", ["code"]
+            scope, diff, kinds = (
+                "the whole change",
+                f"git diff {BASE}...{head}",
+                ["code"],
+            )
             paths = [file.path for file in self.changed(f"{BASE}...{head}")]
             if judged.tier == tier.SENSITIVE:
                 kinds.append("security")
         else:
             last = self.load(n - 1, "record.json")
-            delta = self.changed(f"{last['head']}..{head}")
+            delta = self.since(last["head"], head)
             paths = [file.path for file in delta]
             if due[1] == tier.TESTS:
                 scope = f"the tests changed since pass {n - 1}, alone"
@@ -315,7 +431,10 @@ class Review:
         body = json.loads(gh(self.root, "pr", "view", self.branch, "--json", "body"))["body"]
         path = self.folder / "pr-body.md"
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(review_pr.replace_section(body, "Review", review_pr.review_text(records)), encoding="utf-8")
+        path.write_text(
+            review_pr.replace_section(body, "Review", review_pr.review_text(records)),
+            encoding="utf-8",
+        )
         gh(self.root, "pr", "edit", self.branch, "--body-file", str(path))
 
     # -- status --------------------------------------------------------------------------------------------------
@@ -331,6 +450,26 @@ class Review:
         if prepared:
             return f"Tier {tier_name}. Pass {prepared[0]['pass']} is prepared: take it once its reviewers answered."
         return f"Tier {tier_name}. {len(records)} pass(es) recorded. {self.next_step(self.due(head))}"
+
+
+def above(version: tuple[int, ...]) -> tuple[int, ...]:
+    """The version one patch above version."""
+    return (*version[:2], version[2] + 1)
+
+
+def merge_file(ours: str, base: str, theirs: str) -> str | None:
+    """git merge-file of three texts: the merged text, or None when it conflicts."""
+    with tempfile.TemporaryDirectory() as folder:
+        paths = []
+        for name, text in (("ours", ours), ("base", base), ("theirs", theirs)):
+            (Path(folder) / name).write_text(text, encoding="utf-8")
+            paths.append(str(Path(folder) / name))
+        done = subprocess.run(
+            ["git", "merge-file", "-p", "--quiet", *paths],
+            capture_output=True,
+            text=True,
+        )
+    return done.stdout if done.returncode == 0 else None
 
 
 def fill(template: str, values: dict) -> str:

@@ -16,13 +16,15 @@ import {
   useValue
 } from '#sdk'
 import { ART_DATA } from '#shared/art/index.js'
-import { callStudio, doctorQueryOptions, DOCTOR_QUERY, STATUS_QUERY, studioError, useBackend } from './backend.js'
+import {
+  callStudio, doctorQueryOptions, DOCTOR_QUERY, PlayerRouteConfirmed, STATUS_QUERY,
+  studioError, studioPlayerRequest, useBackend
+} from './backend.js'
 import { lendGo } from './chat-insert.js'
 import { useGameImage } from './game-image.js'
 import { useGamesShelf } from './games-shelf.js'
 import { DEMO_GAME, DEMO_ID, ID } from './ids.js'
-import { forgetRoute, routing } from './routing.js'
-import { RPC_PLAYER } from './rpc.js'
+import { currentRouting, forgetRoute } from './routing.js'
 import {
   computeSteps,
   createBuildPlayerVisit,
@@ -103,7 +105,7 @@ export function StudioPage({ ctx }) {
   // Step the user chose to look at; null follows the first incomplete step.
   const [pinned, setPinned] = useState(null)
   const [polling, setPolling] = useState({ fast: true, pollDoctor: false })
-  const { backend, doctor, gateway, isCurrentGateway, status } = useBackend(polling)
+  const { backend, canOpenPlayer, doctor, gateway, isCurrentGateway, routeConfirmed, status } = useBackend(polling)
   const refreshing = status.isFetching || doctor.isFetching
 
   const running = backend === 'ok'
@@ -119,7 +121,7 @@ export function StudioPage({ ctx }) {
   // The app itself is on the hermretro profile: Build chats and prompts use its own connection.
   // Only an answer changes it: one failed poll must not swap a running Build chat for the repair panel.
   if (running) {
-    routing.ambientStudio = !viaProfile && Boolean(status.data.profile?.is_studio)
+    currentRouting().ambientStudio = !viaProfile && Boolean(status.data.profile?.is_studio)
   }
   // The pages and tabs the feature flags that are on show (app/flags.js). A page they hide is never on screen: the
   // remembered page opens the first one instead (and stays remembered for its flag), and go() to it does nothing.
@@ -296,13 +298,14 @@ export function StudioPage({ ctx }) {
   useEffect(() => lendGo((id, selection) => goRef.current(id, selection)), [])
 
   const refresh = async () => {
-    routing.scannedAt = 0 // look through the profiles again
-    forgetRoute() // and forget a profile that may have been removed or stopped
+    if (!isCurrentGateway()) return
+    const discovery = forgetRoute({ rescan: true })
+    const current = () => currentRouting() === discovery
     const backendQuery = query => [STATUS_QUERY[1], DOCTOR_QUERY[1]].includes(query.queryKey[1])
     await queryClient.invalidateQueries({ queryKey: [ID], predicate: backendQuery, refetchType: 'none' })
-    if (!isCurrentGateway()) return
+    if (!current()) return
     const refreshed = await status.refetch?.()
-    if (!isCurrentGateway()) return
+    if (!current()) return
     if (refreshed?.isSuccess && refreshed.data?.ok && refreshed.data.doctorTarget) {
       void queryClient.prefetchQuery(doctorQueryOptions(refreshed.data))
     }
@@ -401,8 +404,9 @@ export function StudioPage({ ctx }) {
     id: game?.id ?? null,
     reload: emu.reload,
     game: current,
-    queryFn: () => callStudio(RPC_PLAYER, { id: game.id }, 30_000),
-    enabled: running && emuOpened && Boolean(game) && pageLive
+    queryFn: studioPlayerRequest(game?.id, canOpenPlayer),
+    enabled: running && emuOpened && Boolean(game) && pageLive,
+    canRequest: routeConfirmed
   })
   const frameRef = useRef(null)
   const stageRef = useRef(null)
@@ -509,7 +513,7 @@ export function StudioPage({ ctx }) {
       )
     ]
   } else {
-    body = [jsx(PageView, { page: currentPage, shell }, currentPage.id)]
+    body = [jsx(PlayerRouteConfirmed.Provider, { value: canOpenPlayer, children: jsx(PageView, { page: currentPage, shell }) }, currentPage.id)]
   }
 
   // The page's own padding ('flush' or 'build', each without the footer), only once it is shown.
