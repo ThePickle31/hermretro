@@ -3,7 +3,8 @@ plugin registers in the hermretro profile): the list the plugin gave the profile
 the user's own. Also how the automatic config updates write (``_update_config``), and what Hermes leaves the profile.
 
 Run alone: python -m unittest tests.backend.setup.test_disabled_toolsets
-(HERMES_SOURCE=<a hermes-agent checkout> runs the Hermes toolset check too; CI runs it in its scan job.)
+(Hermes's own Python, or HERMES_SOURCE=<a hermes-agent checkout whose toolsets.py stands alone>, runs the Hermes
+toolset check too; CI runs it in its scan job at the oldest supported Hermes and each night on Hermes main.)
 """
 
 import importlib.util
@@ -146,8 +147,11 @@ class AutomaticUpdates(unittest.TestCase):
 
 
 def hermes_toolsets():
-    """Hermes's own toolsets.py from HERMES_SOURCE, or None. Loaded alone: at the oldest supported Hermes it imports
-    nothing of Hermes (on Hermes main it forwards to tools.toolsets, which this does not follow)."""
+    """Hermes's toolsets, or None. Hermes's own Python imports them (on Hermes main toolsets.py forwards to
+    tools.toolsets, which needs Hermes's dependencies); another Python loads toolsets.py from HERMES_SOURCE alone,
+    which holds while that file imports nothing of Hermes (the oldest supported Hermes)."""
+    if importlib.util.find_spec("hermes_cli"):
+        return importlib.import_module("toolsets")
     source = Path(os.environ.get("HERMES_SOURCE") or "/nonexistent") / "toolsets.py"
     if not source.is_file():
         return None
@@ -157,7 +161,7 @@ def hermes_toolsets():
     return module
 
 
-@unittest.skipUnless(hermes_toolsets(), "HERMES_SOURCE names no hermes-agent checkout")
+@unittest.skipUnless(hermes_toolsets(), "this Python is not Hermes's and HERMES_SOURCE names no hermes-agent checkout")
 class WhatHermesLeaves(unittest.TestCase):
     """The tools Hermes selects for the studio profile's settings (model_tools._select_tool_names: every toolset but
     the session-platform ones, then each disabled toolset's tools subtracted)."""
