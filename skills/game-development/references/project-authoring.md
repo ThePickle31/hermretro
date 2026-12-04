@@ -43,7 +43,7 @@ chromatic_project_inventory {"resourceTypes":["scene","actor","trigger","asset",
 ```
 
 For a new project, leave `destinationPath` out: hermretro creates it in its games folder. For a folder the user
-names, use an absolute new destination whose parent already exists; creation neither makes missing parents nor
+names, use an absolute new destination whose real canonical parent directory already exists; creation neither makes missing parents nor
 overwrites an existing destination, even an empty one:
 
 ```text
@@ -75,8 +75,8 @@ with `chromatic_project_inventory {"layout":"legacy","detail":"full"}`.
 
 Reuse the IDs that scene and actor mutations return; do not rebuild a complete inventory after each actor. Changes
 made through the tools are visible at once; an edit made in the game editor arrives a little later, so use the
-expensive `chromatic_project_refresh {"mode":"strong"}` only before a destructive check that must see the whole
-project as it is on disk ([revisions and the world index](revisions.md)).
+expensive `chromatic_project_refresh {"mode":"strong"}` only when a whole-project check must be authoritative, such
+as before a destructive decision that depends on every reference ([revisions and the world index](revisions.md)).
 
 `chromatic_world_dependencies` separates executable effective gameplay dependencies from
 conservative structural authored references; commented-out events do not become
@@ -259,13 +259,17 @@ ID returns `FONT_NOT_FOUND` before writing project settings.
 
 Ordinary dialogue is an `EVENT_TEXT` event whose `args.text` is a string or an array of pages. Existing interactions may contain a dialogue event followed by flags, conditionals, custom-event calls, or branching child events. Update the existing text event in place when possible. A new event gets its unique ID from the tool that adds it; preserve event order and unrelated branches. Never replace the entire `script` merely to rewrite a sentence.
 
-Update an existing interaction while preserving the actor (a trigger uses `triggerId` instead of `actorId`):
+Update an existing interaction while preserving the actor (a trigger uses `triggerId` instead of `actorId`). Guard
+each write with the owner's revision, so a line the user changed in the game editor since you read it is not
+replaced: `expectedRevision` is that owner's `chromatic_script_inspect.revision`, then the revision each update
+returns:
 
 ```text
-chromatic_dialogue_update {"sceneId":"<scene-id>","actorId":"<actor-id>","text":"The north gate opens at sunrise."}
+chromatic_script_inspect {"sceneId":"<scene-id>","actorId":"<actor-id>"}
+chromatic_dialogue_update {"sceneId":"<scene-id>","actorId":"<actor-id>","text":"The north gate opens at sunrise.","expectedRevision":"<inspected revision>"}
 chromatic_dialogue_analyze {"sceneId":"<scene-id>","actorId":"<actor-id>","includeSuggestion":true}
-chromatic_dialogue_update {"sceneId":"<scene-id>","actorId":"<actor-id>","text":"A deliberately longer instruction for the player.","validation":"reject"}
-chromatic_dialogue_update {"sceneId":"<scene-id>","actorId":"<actor-id>","text":"A deliberately longer instruction for the player.","wrap":"word","paginate":true}
+chromatic_dialogue_update {"sceneId":"<scene-id>","actorId":"<actor-id>","text":"A deliberately longer instruction for the player.","validation":"reject","expectedRevision":"<revision the last update returned>"}
+chromatic_dialogue_update {"sceneId":"<scene-id>","actorId":"<actor-id>","text":"A deliberately longer instruction for the player.","wrap":"word","paginate":true,"expectedRevision":"<revision the last update returned>"}
 ```
 
 `chromatic_actor_create` and `chromatic_dialogue_update` accept optional `validation: "warn" | "reject"`,

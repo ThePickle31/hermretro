@@ -97,7 +97,8 @@ approved by the user, that the build and test work follows.
    art and palettes. Present the game only when all of it is in: presenting and
    reporting wait until the bound checks and F1 pass on the latest build.
 6. **Report against the plan.** Every `chromatic_build_report` for a game with
-   a test plan gives each open check its result on that build's ROM (`checks`),
+   a test plan gives each open check its result on that build's ROM (`checks`; a
+   bound check's result agrees with the last `chromatic_playtest` run on it),
    a `difficulty` statement from your own finishable run and, when F1 is
    `passed` or `failed`, that run's recording as `finishRun`
    ([what the report checks](../rom-debugging/SKILL.md#finishable)). A check you

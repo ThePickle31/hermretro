@@ -152,9 +152,9 @@ boot and `chromatic_emulator_close {}` before selecting another project. For
 branching an attempt, see [recordings and checkpoints](references/recorded-playtesting.md).
 Checkpoints need a recording: boot with `recording:{}` before playing to where
 you will save, or every save is refused. Save after a step that ends with `[]`
-for at least one frame, and restore only onto the same build: after an edit
-that changes the ROM, replay instead
-([what counts as the same build](references/recorded-playtesting.md#checkpoints-are-for-the-same-build)).
+for at least one frame, and restore only onto the same build
+([what counts as one](references/recorded-playtesting.md#checkpoints-are-for-the-same-build): the identical ROM, or
+a rebuild that differs only in its save signature); when the new ROM no longer qualifies, replay instead.
 
 ## Finishable
 
@@ -176,7 +176,10 @@ finish, deaths or retries and where, and what you tuned, and give its
 `recordingPath` as `finishRun`. The report checks that recording: it must be in
 the project, made on the game's ROM as it is now, stopped, and free of
 checkpoint restores. For a game with a test plan, the report gives each open
-check its result on this ROM (`not run` for any you did not play on it) and the
+check its result on this ROM: a bound check's is what `chromatic_playtest` last
+answered for it there (one replayed cannot be reported `not run`, nor a failed
+one `passed`: [the outcomes](references/recorded-playtesting.md#the-test-plan-replayed)),
+and `not run` is for a check neither replayed nor played on it. The
 run is the plan's finishable check (F1): an F1 `passed` or `failed` with no
 `finishRun` is refused, and so is a `passed` one whose recording was not stopped
 with `outcome:"passed"` (closing the emulator records no outcome). With no such
@@ -208,8 +211,10 @@ only.
 
 ## In hermretro
 
-- Builds open nothing for the user. A successful project `chromatic_rom_build` also prepares the Desktop player
-  and reports it in `player` and `nextStep`: follow `nextStep`, say so when `player.ready` is false, and never
+- Builds open nothing for the user. With "Keep the playable copy current" on (the default), a successful project
+  `chromatic_rom_build` also prepares the Desktop player and reports it in `player` and `nextStep`; with it off the
+  result has no `player` and the copy is prepared by `chromatic_web_preview`. Follow `nextStep`, say so when
+  `player.ready` is false, and never
   claim a build is in a player that still holds an older one. `chromatic_present_game` returns `BUILD_FIRST`
   until a verified player holds the current build.
 - Playtest the ROM the user will play when you test right before presenting, and pass its path to
