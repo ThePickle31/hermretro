@@ -88,7 +88,6 @@ export function useInlinePlayer({ state, mountedGame }, game, chat, visible) {
     && canPlayInBuild(game, mounted === gameId))
 
   return {
-    playerReady,
     playerOpen,
     onFrame,
     onPlay: () => gameId && state.set({ ...state.get(), openFor: gameId }),

@@ -5,8 +5,8 @@
  * Embeds provider logos (page/shared/art/providers/): each belongs to its company, is used only to name its
  * provider and is not covered by the MIT licence; its source is beside it in page/shared/art/providers/index.js.
  * build: esbuild 0.28.2
- * sources: sha256 0009504397c7306143d2ef6980055c20f5be8b9890369441226450ba2ee6219e
- * body: sha256 2fdd63ee4445ddbb81aba2b928f302038861a3308ac953bef2f9c407eda84489
+ * sources: sha256 2f1ea21d0f83618789b2e49709c2f7aefbe782f7d5cb87e249e03fd38799740f
+ * body: sha256 43c55c5328ce70ecfed90319fdf5d9158a8bf77731f87aa8adc1d2a4eed45e5d
  */
 import{atom,Button,Codicon,CopyButton,Dialog,DialogContent,DialogFooter,DialogHeader,DialogTitle,host,Input,ListRow,MessageTextContent,PALETTE_AREA,randomUuid,ROUTES_AREA,SandboxedFrame,ScrollArea,SegmentedControl,
 SIDEBAR_NAV_AREA,Tip,useQuery,useQueryClient,useTheme,useValue}from"@hermes/plugin-sdk";import{createContext,memo,useCallback,useContext,useEffect,useId,useLayoutEffect,useMemo,useRef,useState,useSyncExternalStore}from"react";
@@ -1404,8 +1404,8 @@ const fromHistory=event?.fromHistory?event:null;useEffect(()=>{void capture()},[
 event.seq>(current2.seen[gameId]?.seq??0);const newConversation=current2.startedChat&&[event?.sessionId,event?.conversationId].some(id=>id===current2.startedChat||buildRuntime.get(id)===current2.startedChat);
 const afterSelection=Number.isFinite(event?.t)?typeof selectedAt==="number"&&event.t>selectedAt:!fromHistory&&selectedAt!==void 0;if(current2.since===since&&unseen&&(newConversation||afterSelection)){
 state.set({...current2,openFor:gameId,seen:presentations})}},[state,gameId,presentations,event,fromHistory,since,selectedAt,chat?.busy,chat?.opening]);const playerReady=selectedAt!==void 0;const idle=visible&&
-!chat?.busy&&!chat?.opening&&!chat?.missing&&!chat?.failure;const playerOpen=Boolean(playerReady&&idle&&gameId&&openFor===gameId&&canPlayInBuild(game,mounted===gameId));return{playerReady,playerOpen,onFrame,
-onPlay:()=>gameId&&state.set({...state.get(),openFor:gameId}),onClosePlayer:()=>state.set({...state.get(),openFor:null,seen:BUILD_PRESENTED.get()})}}function BuildStatus({chat,onStop}){const now=useNow(Boolean(chat?.busy));if(!chat?.busy){return null}const quietFor=now-(chat.lastEventAt??now);const running2=[...chat.items].reverse().find(item=>item.
+!chat?.busy&&!chat?.opening&&!chat?.missing&&!chat?.failure;const playerOpen=Boolean(playerReady&&idle&&gameId&&openFor===gameId&&canPlayInBuild(game,mounted===gameId));return{playerOpen,onFrame,onPlay:()=>gameId&&
+state.set({...state.get(),openFor:gameId}),onClosePlayer:()=>state.set({...state.get(),openFor:null,seen:BUILD_PRESENTED.get()})}}function BuildStatus({chat,onStop}){const now=useNow(Boolean(chat?.busy));if(!chat?.busy){return null}const quietFor=now-(chat.lastEventAt??now);const running2=[...chat.items].reverse().find(item=>item.
 kind==="tools"&&item.tools.some(tool2=>tool2.state==="running"));const tool=running2?[...running2.tools].reverse().find(entry=>entry.state==="running"):null;const waiting=chat.waiting||chat.items.some(
 item=>(item.kind==="clarify"||item.kind==="approval")&&!item.answered);const slow=tool&&/rom_build|web_build|toolchain_prepare|emulator_step|emulator_replay|flash/.test(tool.name);let tone="";let headline;
 let detail2=null;if(waiting){tone="wait";headline=`${AGENT} is waiting for your answer`}else if((chat.unreachable??0)>=3){tone="warn";headline="Reconnecting to Hermes…";detail2="The work carries on;\
@@ -2269,61 +2269,60 @@ game&&!elsewhere&&(!stored3||replaces));useEffect(()=>{setRestartIds(current2=>{
 return kept.length===Object.keys(current2).length?current2:Object.fromEntries(kept)})},[rail]);const[draftPick,setDraftPick,draftOptions]=useDraftPick(ctx,selected==="new"||fresh);const startingGame=startingGames.
 has(game?.id);useEffect(()=>{if(!stored3||chat?.runtime||chat?.opening||chat?.failure||chat?.deleted){return}if(game?.session?.storedId===stored3&&game.session.exists===false){patchChat(stored3,current2=>current2.
 missing?current2:{...current2,missing:true})}else{void openBuildChat(stored3,game?.id)}},[stored3,chat?.runtime]);useEffect(()=>{if(stored3&&chat&&!chat.busy&&(chat.lastCompleteAt??0)>(chat.seenAt??0)){
-patchChat(stored3,current2=>({...current2,seenAt:Date.now()}))}},[stored3,chat?.lastCompleteAt,chat?.busy]);const{onClosePlayer,onFrame,onPlay,playerOpen,playerReady}=useInlinePlayer(playerVisit,game,
-chat,!waitingForSelection&&!elsewhere);const select=key=>{if(backendReady)void playerVisit.choose(key===selected?null:()=>onSelect(key))};const refuseWhileUpdating=()=>{if(!isUpdating()){return false}
-host.notify({kind:"warning",message:UPDATING_MESSAGE});return true};const startGame=async({idea,name,plan})=>{if(refuseWhileUpdating()){return false}let id=null;try{id=await createBuildChat(name.trim()||
-"New game",draftPick);const recorded=await buildRpc({action:"start",stored:id,name:name.trim()||null,plan});const firstTurn=await playerSelection(id,recorded?.pending?.createdAt);const first=recorded?
-idea.trim():newGamePrompt({idea,name,plan});if(!await sendBuildChat(id,first,idea.trim(),[],{mustLand:true})){void buildRpc({action:"cancel",stored:id}).catch(()=>{});if(!isUpdating()){host.notify({kind:"\
-error",message:"Could not start the conversation: Hermes did not take the first message."})}return false}const created={storedId:id,name:name.trim()||null,createdAt:Date.now()/1e3};changePending(current2=>[
-...current2,created]);playerVisit.accept(firstTurn);onSelect(`pending:${id}`);onLibraryChanged();return true}catch(error){host.notify({kind:"error",message:`Could not start the conversation: ${describeRequestError(
-error).message}`});if(id){void buildRpc({action:"cancel",stored:id}).catch(()=>{})}return false}};const discard=async item=>{try{await buildRpc({action:"cancel",stored:item.storedId})}catch(error){host.
-notify({kind:"error",message:`Could not discard it: ${describeRequestError(error).message}`});return}changePending(current2=>current2.filter(entry=>entry.storedId!==item.storedId));select("new");onLibraryChanged()};
-const shownStored=fresh?null:stored3;const shownChat=shownStored?chat:null;const shownItems=shownChat?.items??null;const binding=local.bound[game?.id];const composerKey=binding&&binding.stored===stored3?
-binding.replaces??game.id:stored3??game?.id??"";const[focusTurn,setFocusTurn]=useState(null);const[switcherRequest,setSwitcherRequest]=useState(null);const settledItems=useRef(null);if(!shownChat?.busy){
-settledItems.current=shownItems}const builds=useMemo(()=>buildHistory(deriveTurns(settledItems.current??[])),[settledItems.current]);const send=async(text3,attachments=[],shown=text3,options)=>{if(refuseWhileUpdating()){
-return false}const cursor=playerVisit.state.get().capture();if(!fresh){if(cursor)await cursor;return stored3?sendBuildChat(stored3,text3,shown,attachments,options):false}const{id,title:title2,projectRoot}=game;
-if(BUILD_STARTING.get().has(id)){return false}BUILD_STARTING.set(new Set([...BUILD_STARTING.get(),id]));try{const target=await createBuildChat(title2,draftPick);if(refuseWhileUpdating()){return false}
-const[recorded]=await Promise.all([buildRpc({action:"bind",game:id,stored:target,...replaces?{replace:replaces}:{}}),cursor]);setLocal(current2=>({...current2,bound:{...current2.bound,[id]:{stored:target,
-replaces:stored3}}}));onLibraryChanged();return await sendBuildChat(target,recorded?text3:`Work on my existing hermretro game "${title2}" at ${projectRoot} (select that project first). ${text3}`,shown,
-attachments,options)}catch(error){host.notify({kind:"error",message:`Could not start the conversation: ${describeRequestError(error).message}`});return false}finally{BUILD_STARTING.set(new Set([...BUILD_STARTING.
-get()].filter(gameId=>gameId!==id)))}};const startOver=()=>{if(game&&stored3&&chat?.missing&&!BUILD_STARTING.get().has(game.id)){setRestartIds(current2=>({...current2,[game.id]:stored3}))}};const stopEditing=async target=>{
-const storedId=target?.buildSession;if(!storedId){return}try{await buildRpc({action:"unbind",game:target.id,stored:storedId})}catch(error){host.notify({kind:"error",message:`Could not stop editing ${target.
-title}: ${describeRequestError(error).message}`});return}void chatRequest("session.set_hidden",{session_id:storedId,hidden:false}).catch(error=>console.warn("[hermretro] could not show the old convers\
-ation in the sidebar:",describeRequestError(error).message));setLocal(current2=>{const bound={...current2.bound};delete bound[target.id];return{...current2,bound,released:{...current2.released,[target.
-id]:storedId}}});if(selected===target.id){select("new")}onLibraryChanged()};const statesRef=useRef({key:"",value:{}});const states=useMemo(()=>{const result={};for(const[key2,value]of Object.entries(chats)){
-result[key2]={busy:Boolean(value?.busy),waiting:Boolean(value?.items?.some(item=>(item.kind==="clarify"||item.kind==="approval")&&!item.answered)),unread:key2!==stored3&&(value?.lastCompleteAt??0)>(value?.
-seenAt??0)}}const key=JSON.stringify(result);if(key!==statesRef.current.key){statesRef.current={key,value:result}}return statesRef.current.value},[chats,stored3]);const title=game?.title??pendingItem?.
-name??(waitingForSelection?"Build":"New game");const entries2=useMemo(()=>switcherEntries(rail,pending,states,selected),[rail,pending,states,selected]);const library=useMemo(()=>rail.filter(item=>!item.
-buildSession&&item.id!==selected),[rail,selected]);useEffect(()=>{if(!backendReady)return void 0;const onKey=event=>{if(!(event.ctrlKey||event.metaKey)||event.altKey||event.shiftKey||!/^[1-9]$/.test(event.
-key)){return}const entry=entries2[Number(event.key)-1];if(entry){event.preventDefault();select(entry.key)}};window.addEventListener("keydown",onKey);return()=>window.removeEventListener("keydown",onKey)},
-[entries2,backendReady]);const switcher=jsx(BuildSwitcher,{entries:entries2,library,onRequestSeen:()=>setSwitcherRequest(null),request:switcherRequest,onDiscard:item=>discard(item),onOpenChat:openInFullChat,
-onSelect:select,onStop:stopEditing,selected,title});const header=selected==="new"?jsx("header",{className:"cs-b-head",children:switcher}):jsxs("header",{className:"cs-b-head",children:[switcher,jsx(BuildPill,
-{builds,chat:shownChat,game}),jsx("span",{className:"cs-grow"}),game&&!elsewhere?jsx(BuildsMenu,{builds,busy:Boolean(shownChat?.busy||shownChat?.opening||shownChat?.missing||shownChat?.failure||startingGame||
-updating),game,stored:shownStored,onRestore:(snapshot,target,title2)=>!refuseWhileUpdating()&&restoreProjectBuild(game.id,snapshot,target,title2,(text3,shown)=>send(text3,[],shown,{mustLand:true}),onLibraryChanged),
-onShow:key=>setFocusTurn({key,stored:shownStored})},game.id):null,pendingItem&&!shownChat?.busy?jsx(Button,{onClick:()=>void discard(pendingItem),size:"sm",variant:"ghost",children:"Discard"}):null]});
-const openPrompt=shownChat?.busy?shownChat.items?.find(item=>(item.kind==="clarify"||item.kind==="approval")&&!item.answered)??null:null;const emptyState=jsx("div",{className:"cs-b-hello",children:jsxs(
-"div",{className:"cs-col",children:[jsx("p",{className:"cs-small",children:chat?.opening?"Opening the conversation…":`Tell ${AGENT} what to make or change in ${title}.`}),chat?.opening?jsx("div",{className:"\
-cs-b-skel",children:[jsx("i",{},"a"),jsx("i",{},"b"),jsx("i",{},"c")]}):null]})});const selectionError=libraryError||missingGame.error;const libraryNotice=selectionError?jsx("p",{className:"cs-error c\
-s-b-library-error",role:"alert",children:selectionError},"library-error"):null;let body3;if(waitingForSelection){body3=selectionError?null:jsx("div",{className:"cs-b-empty",children:jsx(Working,{quiet:true,
-children:"Reading your games…"})})}else if(elsewhere){body3=jsx("div",{className:"cs-b-empty",children:jsx("p",{className:"cs-small",children:`This game’s conversation is in the ${game.session.profileName?
-`“${game.session.profileName}”`:"other"} Hermes profile. Switch to that profile to keep working on it here.`})})}else if(shownChat?.missing){body3=jsxs("div",{className:"cs-b-empty",children:[jsx(
-"p",{className:"cs-small",children:"This game’s conversation was removed from Hermes. The game itself is fine."}),game?jsx(Button,{disabled:startingGame,onClick:startOver,size:"sm",children:"Start a\
- new conversation"}):null]})}else if(shownChat?.failure){body3=jsxs("div",{className:"cs-b-empty",children:[jsx("p",{className:"cs-error",children:`Could not open this conversation: ${shownChat.failure}`}),
-jsx(Button,{onClick:()=>void reopenBuildChat(shownStored),size:"sm",variant:"outline",children:"Try again"})]})}else if(!shownChat?.items?.length&&!shownChat?.busy){body3=jsx("div",{className:"cs-b-tx",
-children:jsxs("div",{className:"cs-b-col",children:[emptyState,(playerOpen||canPlayInBuild(game))&&!chat?.opening?jsx("div",{className:"cs-b-her",children:playerOpen?jsx(InlinePlayer,{ctx,game,note:null,
-onClose:onClosePlayer,onFrame,stored:shownStored},`player:${game.id}`):jsx(PlayCard,{game,onPlay,state:"ready"})}):null]})})}else{body3=jsx(Transcript,{chat:shownChat,ctx,empty:emptyState,game,onClosePlayer,
-onFrame,onPlay,onSend:(text3,shown,attachments)=>void send(text3,attachments??[],shown??text3),focusTurn:focusTurn?.stored===shownStored?focusTurn:null,onFocusHandled:setFocusTurn,playerOpen,stored:shownStored},
-shownStored??"none")}const main=selected==="new"?jsxs("div",{className:"cs-b-chat cs-b-attract",children:[jsx(Background,{id:"platformer"},"level"),header,libraryNotice,jsx(BuildNewGame,{onStart:startGame,
-updating,picker:jsx(DraftModelPicker,{ctx,onPick:setDraftPick,options:draftOptions,pick:draftPick,up:false})},"new"),jsx(CartShelf,{entries:entries2,onAll:view=>setSwitcherRequest(current2=>({view,seq:(current2?.
-seq??0)+1})),onSelect:select,others:library},"shelf")]}):jsxs("div",{className:"cs-b-chat",children:[header,libraryNotice,body3,!waitingForSelection&&jsx(BuildComposer,{busy:Boolean(shownChat?.busy),game,
-fresh,disabled:Boolean(!backendReady||updating||startingGame||elsewhere||shownChat?.opening||shownChat?.missing||shownChat?.failure||!fresh&&!shownChat?.runtime),onSend:send,onStop:()=>void stopBuildChat(
-shownStored),picker:elsewhere||shownChat?.missing?null:fresh?jsx(DraftModelPicker,{ctx,disabled:startingGame||updating,onPick:setDraftPick,options:draftOptions,pick:draftPick}):shownStored?jsx(ChatModelPicker,
-{chat:shownChat,ctx,disabled:!shownChat?.runtime,stored:shownStored}):null,placeholder:updating?"hermretro is updating. You can send again in a moment.":startingGame?"Starting the conversation…":shownChat?.
-busy?`Reply to ${AGENT}…`:`Tell ${AGENT} what to change in ${title}…`,status:shownChat?jsx(BuildStatus,{chat:{...shownChat,stored:shownStored},onStop:()=>void stopBuildChat(shownStored)}):null,ask:openPrompt&&
-shownStored?jsx(BuildPromptCard,{item:openPrompt,stored:shownStored},openPrompt.requestId??"prompt"):null,stored:shownStored},`composer:${composerKey}`)]});if(!playerReady)return jsx(Working,{quiet:true});
-const panel=selected!=="new"&&shownChat&&helperPanel?.stored===shownStored?jsx(HelperPanel,{chat:shownChat,onWidth:setHelperWidth,picked:helperPanel,stored:shownStored,width:helperWidth},`helper:${shownStored}\
-:${helperPanel.key}`):null;return jsx(AssetGame.Provider,{value:rootOf(game,shownChat?.items??[]),children:jsxs("div",{className:"cs-b","data-helper":panel?"true":void 0,style:panel?widthStyle(helperWidth):
-void 0,children:[main,panel]})})}async function createStudioProfile(profile){if(isUpdating()){throw new Error(UPDATING_MESSAGE)}const{data}=await callBackend(RPC_STUDIO_PROFILE,{create:!profile.studio?.exists},24e4);if(!data?.ok){throw new Error(
+patchChat(stored3,current2=>({...current2,seenAt:Date.now()}))}},[stored3,chat?.lastCompleteAt,chat?.busy]);const{onClosePlayer,onFrame,onPlay,playerOpen}=useInlinePlayer(playerVisit,game,chat,!waitingForSelection&&
+!elsewhere);const select=key=>{if(backendReady)void playerVisit.choose(key===selected?null:()=>onSelect(key))};const refuseWhileUpdating=()=>{if(!isUpdating()){return false}host.notify({kind:"warning",
+message:UPDATING_MESSAGE});return true};const startGame=async({idea,name,plan})=>{if(refuseWhileUpdating()){return false}let id=null;try{id=await createBuildChat(name.trim()||"New game",draftPick);const recorded=await buildRpc(
+{action:"start",stored:id,name:name.trim()||null,plan});const firstTurn=await playerSelection(id,recorded?.pending?.createdAt);const first=recorded?idea.trim():newGamePrompt({idea,name,plan});if(!await sendBuildChat(
+id,first,idea.trim(),[],{mustLand:true})){void buildRpc({action:"cancel",stored:id}).catch(()=>{});if(!isUpdating()){host.notify({kind:"error",message:"Could not start the conversation: Hermes did not\
+ take the first message."})}return false}const created={storedId:id,name:name.trim()||null,createdAt:Date.now()/1e3};changePending(current2=>[...current2,created]);playerVisit.accept(firstTurn);onSelect(
+`pending:${id}`);onLibraryChanged();return true}catch(error){host.notify({kind:"error",message:`Could not start the conversation: ${describeRequestError(error).message}`});if(id){void buildRpc({action:"\
+cancel",stored:id}).catch(()=>{})}return false}};const discard=async item=>{try{await buildRpc({action:"cancel",stored:item.storedId})}catch(error){host.notify({kind:"error",message:`Could not discard\
+ it: ${describeRequestError(error).message}`});return}changePending(current2=>current2.filter(entry=>entry.storedId!==item.storedId));select("new");onLibraryChanged()};const shownStored=fresh?null:stored3;
+const shownChat=shownStored?chat:null;const shownItems=shownChat?.items??null;const binding=local.bound[game?.id];const composerKey=binding&&binding.stored===stored3?binding.replaces??game.id:stored3??
+game?.id??"";const[focusTurn,setFocusTurn]=useState(null);const[switcherRequest,setSwitcherRequest]=useState(null);const settledItems=useRef(null);if(!shownChat?.busy){settledItems.current=shownItems}
+const builds=useMemo(()=>buildHistory(deriveTurns(settledItems.current??[])),[settledItems.current]);const send=async(text3,attachments=[],shown=text3,options)=>{if(refuseWhileUpdating()){return false}
+const cursor=playerVisit.state.get().capture();if(!fresh){if(cursor)await cursor;return stored3?sendBuildChat(stored3,text3,shown,attachments,options):false}const{id,title:title2,projectRoot}=game;if(BUILD_STARTING.
+get().has(id)){return false}BUILD_STARTING.set(new Set([...BUILD_STARTING.get(),id]));try{const target=await createBuildChat(title2,draftPick);if(refuseWhileUpdating()){return false}const[recorded]=await Promise.
+all([buildRpc({action:"bind",game:id,stored:target,...replaces?{replace:replaces}:{}}),cursor]);setLocal(current2=>({...current2,bound:{...current2.bound,[id]:{stored:target,replaces:stored3}}}));onLibraryChanged();
+return await sendBuildChat(target,recorded?text3:`Work on my existing hermretro game "${title2}" at ${projectRoot} (select that project first). ${text3}`,shown,attachments,options)}catch(error){host.notify(
+{kind:"error",message:`Could not start the conversation: ${describeRequestError(error).message}`});return false}finally{BUILD_STARTING.set(new Set([...BUILD_STARTING.get()].filter(gameId=>gameId!==id)))}};
+const startOver=()=>{if(game&&stored3&&chat?.missing&&!BUILD_STARTING.get().has(game.id)){setRestartIds(current2=>({...current2,[game.id]:stored3}))}};const stopEditing=async target=>{const storedId=target?.
+buildSession;if(!storedId){return}try{await buildRpc({action:"unbind",game:target.id,stored:storedId})}catch(error){host.notify({kind:"error",message:`Could not stop editing ${target.title}: ${describeRequestError(
+error).message}`});return}void chatRequest("session.set_hidden",{session_id:storedId,hidden:false}).catch(error=>console.warn("[hermretro] could not show the old conversation in the sidebar:",describeRequestError(
+error).message));setLocal(current2=>{const bound={...current2.bound};delete bound[target.id];return{...current2,bound,released:{...current2.released,[target.id]:storedId}}});if(selected===target.id){select(
+"new")}onLibraryChanged()};const statesRef=useRef({key:"",value:{}});const states=useMemo(()=>{const result={};for(const[key2,value]of Object.entries(chats)){result[key2]={busy:Boolean(value?.busy),waiting:Boolean(
+value?.items?.some(item=>(item.kind==="clarify"||item.kind==="approval")&&!item.answered)),unread:key2!==stored3&&(value?.lastCompleteAt??0)>(value?.seenAt??0)}}const key=JSON.stringify(result);if(key!==
+statesRef.current.key){statesRef.current={key,value:result}}return statesRef.current.value},[chats,stored3]);const title=game?.title??pendingItem?.name??(waitingForSelection?"Build":"New game");const entries2=useMemo(
+()=>switcherEntries(rail,pending,states,selected),[rail,pending,states,selected]);const library=useMemo(()=>rail.filter(item=>!item.buildSession&&item.id!==selected),[rail,selected]);useEffect(()=>{if(!backendReady)
+return void 0;const onKey=event=>{if(!(event.ctrlKey||event.metaKey)||event.altKey||event.shiftKey||!/^[1-9]$/.test(event.key)){return}const entry=entries2[Number(event.key)-1];if(entry){event.preventDefault();
+select(entry.key)}};window.addEventListener("keydown",onKey);return()=>window.removeEventListener("keydown",onKey)},[entries2,backendReady]);const switcher=jsx(BuildSwitcher,{entries:entries2,library,
+onRequestSeen:()=>setSwitcherRequest(null),request:switcherRequest,onDiscard:item=>discard(item),onOpenChat:openInFullChat,onSelect:select,onStop:stopEditing,selected,title});const header=selected==="\
+new"?jsx("header",{className:"cs-b-head",children:switcher}):jsxs("header",{className:"cs-b-head",children:[switcher,jsx(BuildPill,{builds,chat:shownChat,game}),jsx("span",{className:"cs-grow"}),game&&
+!elsewhere?jsx(BuildsMenu,{builds,busy:Boolean(shownChat?.busy||shownChat?.opening||shownChat?.missing||shownChat?.failure||startingGame||updating),game,stored:shownStored,onRestore:(snapshot,target,title2)=>!refuseWhileUpdating()&&
+restoreProjectBuild(game.id,snapshot,target,title2,(text3,shown)=>send(text3,[],shown,{mustLand:true}),onLibraryChanged),onShow:key=>setFocusTurn({key,stored:shownStored})},game.id):null,pendingItem&&
+!shownChat?.busy?jsx(Button,{onClick:()=>void discard(pendingItem),size:"sm",variant:"ghost",children:"Discard"}):null]});const openPrompt=shownChat?.busy?shownChat.items?.find(item=>(item.kind==="cla\
+rify"||item.kind==="approval")&&!item.answered)??null:null;const emptyState=jsx("div",{className:"cs-b-hello",children:jsxs("div",{className:"cs-col",children:[jsx("p",{className:"cs-small",children:chat?.
+opening?"Opening the conversation…":`Tell ${AGENT} what to make or change in ${title}.`}),chat?.opening?jsx("div",{className:"cs-b-skel",children:[jsx("i",{},"a"),jsx("i",{},"b"),jsx("i",{},"c")]}):
+null]})});const selectionError=libraryError||missingGame.error;const libraryNotice=selectionError?jsx("p",{className:"cs-error cs-b-library-error",role:"alert",children:selectionError},"library-error"):
+null;let body3;if(waitingForSelection){body3=selectionError?null:jsx("div",{className:"cs-b-empty",children:jsx(Working,{quiet:true,children:"Reading your games…"})})}else if(elsewhere){body3=jsx("d\
+iv",{className:"cs-b-empty",children:jsx("p",{className:"cs-small",children:`This game’s conversation is in the ${game.session.profileName?`“${game.session.profileName}”`:"other"} Hermes profile\
+. Switch to that profile to keep working on it here.`})})}else if(shownChat?.missing){body3=jsxs("div",{className:"cs-b-empty",children:[jsx("p",{className:"cs-small",children:"This game’s conversatio\
+n was removed from Hermes. The game itself is fine."}),game?jsx(Button,{disabled:startingGame,onClick:startOver,size:"sm",children:"Start a new conversation"}):null]})}else if(shownChat?.failure){body3=
+jsxs("div",{className:"cs-b-empty",children:[jsx("p",{className:"cs-error",children:`Could not open this conversation: ${shownChat.failure}`}),jsx(Button,{onClick:()=>void reopenBuildChat(shownStored),
+size:"sm",variant:"outline",children:"Try again"})]})}else if(!shownChat?.items?.length&&!shownChat?.busy){body3=jsx("div",{className:"cs-b-tx",children:jsxs("div",{className:"cs-b-col",children:[emptyState,
+(playerOpen||canPlayInBuild(game))&&!chat?.opening?jsx("div",{className:"cs-b-her",children:playerOpen?jsx(InlinePlayer,{ctx,game,note:null,onClose:onClosePlayer,onFrame,stored:shownStored},`player:${game.
+id}`):jsx(PlayCard,{game,onPlay,state:"ready"})}):null]})})}else{body3=jsx(Transcript,{chat:shownChat,ctx,empty:emptyState,game,onClosePlayer,onFrame,onPlay,onSend:(text3,shown,attachments)=>void send(
+text3,attachments??[],shown??text3),focusTurn:focusTurn?.stored===shownStored?focusTurn:null,onFocusHandled:setFocusTurn,playerOpen,stored:shownStored},shownStored??"none")}const main=selected==="new"?
+jsxs("div",{className:"cs-b-chat cs-b-attract",children:[jsx(Background,{id:"platformer"},"level"),header,libraryNotice,jsx(BuildNewGame,{onStart:startGame,updating,picker:jsx(DraftModelPicker,{ctx,onPick:setDraftPick,
+options:draftOptions,pick:draftPick,up:false})},"new"),jsx(CartShelf,{entries:entries2,onAll:view=>setSwitcherRequest(current2=>({view,seq:(current2?.seq??0)+1})),onSelect:select,others:library},"shel\
+f")]}):jsxs("div",{className:"cs-b-chat",children:[header,libraryNotice,body3,!waitingForSelection&&jsx(BuildComposer,{busy:Boolean(shownChat?.busy),game,fresh,disabled:Boolean(!backendReady||updating||
+startingGame||elsewhere||shownChat?.opening||shownChat?.missing||shownChat?.failure||!fresh&&!shownChat?.runtime),onSend:send,onStop:()=>void stopBuildChat(shownStored),picker:elsewhere||shownChat?.missing?
+null:fresh?jsx(DraftModelPicker,{ctx,disabled:startingGame||updating,onPick:setDraftPick,options:draftOptions,pick:draftPick}):shownStored?jsx(ChatModelPicker,{chat:shownChat,ctx,disabled:!shownChat?.
+runtime,stored:shownStored}):null,placeholder:updating?"hermretro is updating. You can send again in a moment.":startingGame?"Starting the conversation…":shownChat?.busy?`Reply to ${AGENT}…`:`Tell\
+ ${AGENT} what to change in ${title}…`,status:shownChat?jsx(BuildStatus,{chat:{...shownChat,stored:shownStored},onStop:()=>void stopBuildChat(shownStored)}):null,ask:openPrompt&&shownStored?jsx(BuildPromptCard,
+{item:openPrompt,stored:shownStored},openPrompt.requestId??"prompt"):null,stored:shownStored},`composer:${composerKey}`)]});const panel=selected!=="new"&&shownChat&&helperPanel?.stored===shownStored?jsx(
+HelperPanel,{chat:shownChat,onWidth:setHelperWidth,picked:helperPanel,stored:shownStored,width:helperWidth},`helper:${shownStored}:${helperPanel.key}`):null;return jsx(AssetGame.Provider,{value:rootOf(
+game,shownChat?.items??[]),children:jsxs("div",{className:"cs-b","data-helper":panel?"true":void 0,style:panel?widthStyle(helperWidth):void 0,children:[main,panel]})})}async function createStudioProfile(profile){if(isUpdating()){throw new Error(UPDATING_MESSAGE)}const{data}=await callBackend(RPC_STUDIO_PROFILE,{create:!profile.studio?.exists},24e4);if(!data?.ok){throw new Error(
 data?.error||"The profile could not be set up.")}}var profileCreation=null;function createStudioProfileOnce(profile){profileCreation??=createStudioProfile(profile).finally(()=>{profileCreation=null});
 return profileCreation}var INSTALL_QUERY=[ID,"install"];var PENDING_START="installStartPending";var START_ACTION="start_admitted";var START_TIMEOUT_MS=6e4;var INSTALL_STATES=new Set(["idle","running","done","failed","cancel\
 led","interrupted"]);var INSTALL_STATUS_UNKNOWN="The install status could not be confirmed.";var INSTALL_BUSY="The game tools are being installed.";function confirmedInstall(data,starting=false){const install=data?.
@@ -2624,7 +2623,54 @@ dle")}catch(error){const{message:message2,notLoaded}=describeRequestError(error)
 ry again.":message2||String(error)});setState("idle")}finally{void status.refetch?.();void queryClient.resetQueries({queryKey:DOCTOR_QUERY})}};return jsxs("div",{className:"cs-col",style:{gap:8},children:[
 state==="confirm"?jsxs("div",{className:"cs-actions",children:[jsx("span",{children:"Delete the downloaded tools? Your games stay. Building again needs a new install (about a minute)."}),jsx(Button,{disabled:updating,
 onClick:()=>void remove(),size:"sm",variant:"destructive",children:"Remove"}),jsx(Button,{onClick:()=>setState("idle"),size:"sm",variant:"ghost",children:"Cancel"})]}):jsx("div",{children:jsx(Button,{
-disabled:state==="working"||updating,onClick:()=>setState("confirm"),size:"sm",variant:"ghost",children:state==="working"?"Removing…":"Remove downloaded tools"})})]})}var hardware={firmware:FirmwareBody,devmode:DevModeBody,devicecli:DeviceSoftwareBody,hardware:HardwareBody};function SetupSettings({ctx}){const[state,setState]=useState(null);const[error,setError]=useState(
+disabled:state==="working"||updating,onClick:()=>setState("confirm"),size:"sm",variant:"ghost",children:state==="working"?"Removing…":"Remove downloaded tools"})})]})}var BASE_CSS=`
+.cs-page { container-type: inline-size; box-sizing: border-box; color: var(--ui-text-primary); display: flex; flex-direction: column; font-size: 13px; line-height: 1.55; min-height: 100%; overflow-x: \
+clip; position: relative; width: 100%; }
+.cs-page *, .cs-page *::before, .cs-page *::after { box-sizing: border-box; }
+.cs-eyebrow { align-items: center; color: var(--ui-text-tertiary); display: flex; flex-wrap: wrap; font: 700 10.5px/1.3 ${MONO}; gap: 4px 10px; letter-spacing: .14em; margin: 0; text-transform: upperc\
+ase; }
+.cs-accent { color: var(--ui-accent); }
+.cs-word { color: var(--ui-text-primary); font-family: ${DISPLAY}; font-weight: 700; letter-spacing: .04em; line-height: .92; margin: 0; text-transform: uppercase; text-wrap: balance; }
+.cs-title { font-size: clamp(28px, 3.4cqi, 60px); }
+.cs-lede { color: var(--ui-text-secondary); font-size: 14px; line-height: 1.6; margin: 0; max-width: 62ch; text-wrap: pretty; }
+.cs-small { color: var(--ui-text-tertiary); font-size: 12px; line-height: 1.55; margin: 0; }
+.cs-faint { color: var(--ui-text-quaternary); font-size: 11.5px; line-height: 1.5; margin: 0; overflow-wrap: anywhere; }
+.cs-mono { font-family: ${MONO}; }
+.cs-row { align-items: center; display: flex; flex-wrap: wrap; gap: 8px; }
+.cs-col { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.cs-grow { flex: 1; }
+.cs-error { color: var(--ui-red); font: 12px/1.5 ${MONO}; margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+.cs-warn { color: var(--ui-yellow); }
+.cs-bad { color: var(--ui-red); }
+.cs-good { color: var(--ui-green); }
+.cs-facts { display: grid; gap: 9px 22px; grid-template-columns: max-content 1fr; margin: 0; }
+.cs-facts dt { color: var(--ui-text-tertiary); font: 700 10px/2 ${MONO}; letter-spacing: .12em; text-transform: uppercase; }
+.cs-facts dd { color: var(--ui-text-secondary); margin: 0; }
+.cs-foot { border-top: 1px solid var(--ui-stroke-tertiary); display: flex; flex-direction: column; gap: 10px; padding-top: 16px; }
+.cs-screen { aspect-ratio: 10 / 9; background: var(--ui-bg-tertiary); display: block; image-rendering: pixelated; object-fit: cover; width: 100%; }
+.cs-screen.ph { align-content: center; color: var(--ui-text-quaternary); display: grid; font: 700 10px/1.4 ${MONO}; letter-spacing: .1em; padding: 10px; text-align: center; text-transform: uppercase; \
+}
+.cs-link { all: unset; color: var(--ui-accent); cursor: pointer; font: 700 10px ${MONO}; letter-spacing: .12em; text-transform: uppercase; }
+.cs-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+.cs-link:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 2px; }
+`;var GLYPH_CSS=`
+.cs-glyph .cs-dash { animation: cs-dash 1s linear infinite; }
+@keyframes cs-dash { to { stroke-dashoffset: -10; } }
+`;var HARDWARE_STEPS_CSS=`
+.cs-stage { display: flex; flex-direction: column; gap: 22px; min-width: 0; }
+.cs-stage-head { display: flex; flex-direction: column; gap: 14px; }
+.cs-content { display: flex; flex-direction: column; gap: 18px; }
+.cs-actions { align-items: center; display: flex; flex-wrap: wrap; gap: 8px; }
+.cs-kbd { background: transparent; border: 1px solid var(--ui-stroke-tertiary); border-bottom-width: 3px; color: var(--ui-text-primary); display: inline-grid; font: 700 12px ${MONO}; height: 30px; min\
+-width: 30px; padding: 0 8px; place-items: center; }
+.cs-warnline { align-items: flex-start; color: var(--ui-text-primary); display: flex; font-weight: 500; gap: 10px; }
+.cs-warnline > span:first-child { color: var(--ui-yellow); display: inline-flex; padding-top: 2px; }
+.cs-choice { border-bottom: 1px solid var(--ui-stroke-tertiary); border-top: 1px solid var(--ui-stroke-tertiary); display: grid; grid-template-columns: 1fr 1fr; }
+.cs-choice > div { display: flex; flex-direction: column; gap: 8px; padding: 20px 24px 22px 0; }
+.cs-choice > div + div { border-left: 1px solid var(--ui-stroke-tertiary); padding-left: 24px; padding-right: 0; }
+.cs-choice h3 { color: var(--ui-text-primary); font-size: 16px; font-weight: 600; margin: 0; }
+.cs-choice .cs-actions { margin-top: auto; padding-top: 8px; }
+`;var hardware={firmware:FirmwareBody,devmode:DevModeBody,devicecli:DeviceSoftwareBody,hardware:HardwareBody};function SetupSettings({ctx}){const[state,setState]=useState(null);const[error,setError]=useState(
 "");const[busy,setBusy]=useState(false);const[managing,setManaging]=useState(false);const[memory,update]=useSetupMemory(ctx);const connection=useValue(host.state.connectionId);const profile=useValue(host.
 state.profile);const binding=useRef(null);const cycle=useRef(0);const refresh=useCallback(async()=>{const visit2=++cycle.current;try{const next=await readFirstRun(routingVisit());let data,report;if(next.
 data.completed&&next.data.studio_route){data=await requestAt(next,RPC_STATUS,{sync:false});report=await requestAt(next,RPC_DOCTOR)}if(visit2===cycle.current){binding.current=next;setState({first:next.
@@ -2633,14 +2679,14 @@ current++}},[refresh,connection,profile]);const request=useCallback((action,extr
 RPC_FIRST_RUN,{session,snapshot,operation,...extra,action},timeout)},[]);const act=async fn=>{setBusy(true);try{await fn();await refresh()}catch(err){setError(err.message)}finally{setBusy(false)}};const studio=binding.
 current;const chat=studio?.data.studio_route?{target:{profile:studio.route?"hermretro":null,chatRoute:studio.route},canUseBackend:()=>binding.current===studio&&bindingCurrent(studio)}:void 0;const status={
 data:state?.data,refetch:refresh};const doctor={data:state?.report};const components=(state?.report?.components??[]).filter(c=>c.detected);const steps2=computeSteps({backend:state?.data?"ok":"checking",
-status,doctor,memory});return jsxs("section",{className:"cs-maintenance",children:[jsx("style",{children:FIRST_RUN_CSS}),jsx("h3",{className:"cs-rst-head",children:"Studio maintenance"}),error&&jsx("p",
-{role:"alert",children:error}),state?.data&&jsx("p",{children:[state.data.plugin?.version&&`HermRetro ${state.data.plugin.version}`,...components.map(c=>`${c.label??c.id} ${c.detected}`)].filter(Boolean).
-join(" · ")}),jsx(Button,{disabled:busy,onClick:()=>void act(async()=>{if(state?.first.studio_route&&state.first.completed)await request("verify")}),children:"Check again"}),state?.first.state==="rep\
-air"&&jsx(Button,{disabled:busy,onClick:()=>void act(()=>request("retry_install")),children:"Repair game tools"}),repairable(state?.first)&&jsx(Button,{disabled:busy,onClick:()=>void act(()=>request("\
-repair_profile",{},24e4)),children:"Repair studio profile"}),state?.first.completed&&state.first.studio_route&&jsxs("div",{children:[managing?jsx(ProviderPicker,{request,onDone:()=>{setManaging(false);
-void refresh()}}):jsx(Button,{disabled:busy,onClick:()=>void act(async()=>{await request("manage_providers");setManaging(true)}),children:"Manage model providers"}),jsx(RemoveTools,{status,removeTools:()=>requestAt(
-binding.current,RPC_REMOVE_TOOLS,{},12e4)}),jsxs("details",{open:memory.hardwareWanted||void 0,children:[jsx("summary",{children:"Set up my Chromatic"}),...steps2.filter(step=>step.hardware).map(step=>jsxs(
-"section",{children:[jsx("h4",{children:step.title}),jsx(hardware[step.id],{ctx,step,status,update,chat})]},step.id))]})]})]})}function StudioNeeded({status}){const profile=status.data?.profile;const[working,setWorking]=useState(false);const[failure,setFailure]=useState(null);const exists=Boolean(profile?.studio?.exists);const starting=Boolean(
+status,doctor,memory});return jsxs("section",{className:"cs-maintenance",children:[jsx("style",{children:BASE_CSS+GLYPH_CSS+HARDWARE_STEPS_CSS+FIRST_RUN_CSS}),jsx("h3",{className:"cs-rst-head",children:"\
+Studio maintenance"}),error&&jsx("p",{role:"alert",children:error}),state?.data&&jsx("p",{children:[state.data.plugin?.version&&`HermRetro ${state.data.plugin.version}`,...components.map(c=>`${c.label??
+c.id} ${c.detected}`)].filter(Boolean).join(" · ")}),jsx(Button,{disabled:busy,onClick:()=>void act(async()=>{if(state?.first.studio_route&&state.first.completed)await request("verify")}),children:"C\
+heck again"}),state?.first.state==="repair"&&jsx(Button,{disabled:busy,onClick:()=>void act(()=>request("retry_install")),children:"Repair game tools"}),repairable(state?.first)&&jsx(Button,{disabled:busy,
+onClick:()=>void act(()=>request("repair_profile",{},24e4)),children:"Repair studio profile"}),state?.first.completed&&state.first.studio_route&&jsxs("div",{children:[managing?jsx(ProviderPicker,{request,
+onDone:()=>{setManaging(false);void refresh()}}):jsx(Button,{disabled:busy,onClick:()=>void act(async()=>{await request("manage_providers");setManaging(true)}),children:"Manage model providers"}),jsx(
+RemoveTools,{status,removeTools:()=>requestAt(binding.current,RPC_REMOVE_TOOLS,{},12e4)}),jsxs("details",{open:memory.hardwareWanted||void 0,children:[jsx("summary",{children:"Set up my Chromatic"}),...steps2.
+filter(step=>step.hardware).map(step=>jsxs("section",{children:[jsx("h4",{children:step.title}),jsx(hardware[step.id],{ctx,step,status,update,chat})]},step.id))]})]})]})}function StudioNeeded({status}){const profile=status.data?.profile;const[working,setWorking]=useState(false);const[failure,setFailure]=useState(null);const exists=Boolean(profile?.studio?.exists);const starting=Boolean(
 profile?.studio?.installed)&&!working;const repair=async()=>{if(working||!profile){return}setWorking(true);setFailure(null);try{await createStudioProfileOnce(profile);host.notify({kind:"success",message:"\
 hermretro profile ready"});status.refetch?.()}catch(error){setFailure(String(error?.message??error))}finally{setWorking(false)}};return jsxs("section",{className:"cs-studio-needed cs-content",role:"st\
 atus",children:[jsx("h2",{children:exists?"The hermretro profile needs repair":"The hermretro profile is not set up"}),jsx(Lede,{children:"Build chats run only in the hermretro profile, where the game\
@@ -2649,9 +2695,9 @@ profile…"}):jsxs("div",{className:"cs-col",children:[starting?jsx(Working,{chi
 {disabled:!profile,onClick:repair,size:"sm",variant:starting?"ghost":"default",children:exists?"Repair":"Set up the profile"})})]}),failure?jsx("p",{className:"cs-error",children:failure}):null]})}function blockRetainedControls(event){if(event.target.closest?.(".cs-ip [data-player-local]"))return;event.preventDefault();event.stopPropagation()}function blockRetainedKeys(event){if(event.key==="Ta\
 b"||event.key==="Escape"||event.target.closest?.(".cs-ip-stage"))return;if(event.target.closest?.(".cs-ip")&&forwardsGameKey(event))return;blockRetainedControls(event)}function Build({shell}){const games=useMemo(
 ()=>shell.gameList.filter(game=>!chatless(game)),[shell.gameList]);if(!shell.retainingBuild&&!studioTarget()){return jsx(StudioNeeded,{status:shell.status},"studio-needed")}const build=jsx(BuildPage,{
-ctx:shell.ctx,games,loaded:Boolean(shell.games.data)&&!shell.games.isError&&!shell.retainingBuild,libraryError:shell.libraryError,localPending:shell.buildPending,changePending:shell.changeBuildPending,
-onLibraryChanged:shell.gamesChanged,onSelect:shell.selectBuild,pendingGames:shell.games.data?.pending??[],playerVisit:shell.buildPlayer,backendReady:!shell.retainingBuild,selection:shell.buildSelection,
-unavailable:shell.games.data?.unavailable,updating:shell.pluginUpdate?.phase==="updating"},"build");const block=shell.retainingBuild?blockRetainedControls:void 0;return jsx("div",{onClickCapture:block,
+ctx:shell.ctx,games,loaded:Boolean(shell.games.data)&&!shell.games.isPlaceholderData&&!shell.games.isError&&!shell.retainingBuild,libraryError:shell.libraryError,localPending:shell.buildPending,changePending:shell.
+changeBuildPending,onLibraryChanged:shell.gamesChanged,onSelect:shell.selectBuild,pendingGames:shell.games.data?.pending??[],playerVisit:shell.buildPlayer,backendReady:!shell.retainingBuild,selection:shell.
+buildSelection,unavailable:shell.games.data?.unavailable,updating:shell.pluginUpdate?.phase==="updating"},"build");const block=shell.retainingBuild?blockRetainedControls:void 0;return jsx("div",{onClickCapture:block,
 onKeyDownCapture:shell.retainingBuild?blockRetainedKeys:void 0,onSubmitCapture:block,style:{display:"contents"},children:build})}var queuedEvents=new Map;var queuedFlush=null;var STREAM_EVENTS=new Set(["message.delta","reasoning.delta","thinking.delta","tool.progress","subagent.tool","subagent.thinking","subagent.progress"]);function flushChatEvents(){
 queuedFlush=null;const batches=[...queuedEvents];queuedEvents.clear();for(const[stored3,events]of batches){patchChat(stored3,chat2=>events.reduce(reduceChat,chat2));const chat=BUILD_CHATS.get()[stored3];
 if(chat&&!chat.busy&&chat.heldPick){void applyBuildPick(stored3)}if(events.some(event=>event.type==="message.start"||event.type==="tool.start"||event.type==="tool.generating")){schedulePromptCheck(stored3)}}}
@@ -3822,37 +3868,7 @@ L;for(const m of L.movers){const nx=m.x+m.vx;if(nx<m.x0||nx>m.x1)m.vx=-m.vx;m.dx
 this.updateItems();for(const b of L.blocks)if(b.bump>0)b.bump--;for(const c of this.coins){if(!c.on){if(c.pending&&--c.t<=0){c.on=true;c.pending=false;this.sparkle(c.x+2,c.y+4)}continue}if(c.loose){if(!c.
 rest){const r=physStep(L,c,false);if(r.ground){c.rest=true;c.vx=0}c.vx*=.96}if(--c.life<=0||c.y>this.H)c.on=false}}this.coins=this.coins.filter(c=>c.on||!c.loose);this.parts=this.parts.filter(pt=>{pt.
 t++;pt.x+=pt.vx||0;pt.y+=pt.vy||0;if(pt.g)pt.vy+=pt.g;return pt.t<pt.life})}};Object.assign(World.prototype,PILOT,ACTORS,DRAW);var PLATFORMER={id:"platformer",css:[PLATFORMER_CSS],start({host:host2,layer,env}){if(typeof CanvasRenderingContext2D!=="function"){return()=>{}}const canvas2=layer.ownerDocument.createElement("canvas");
-layer.append(canvas2);const stop=runAttract({host:host2,canvasEl:canvas2,makeWorld:seed=>new World(seed),env,seed:1+Math.floor(Math.random()*1e6)});return()=>{stop();canvas2.remove()}}};var BACKGROUNDS=[PLATFORMER];var BASE_CSS=`
-.cs-page { container-type: inline-size; box-sizing: border-box; color: var(--ui-text-primary); display: flex; flex-direction: column; font-size: 13px; line-height: 1.55; min-height: 100%; overflow-x: \
-clip; position: relative; width: 100%; }
-.cs-page *, .cs-page *::before, .cs-page *::after { box-sizing: border-box; }
-.cs-eyebrow { align-items: center; color: var(--ui-text-tertiary); display: flex; flex-wrap: wrap; font: 700 10.5px/1.3 ${MONO}; gap: 4px 10px; letter-spacing: .14em; margin: 0; text-transform: upperc\
-ase; }
-.cs-accent { color: var(--ui-accent); }
-.cs-word { color: var(--ui-text-primary); font-family: ${DISPLAY}; font-weight: 700; letter-spacing: .04em; line-height: .92; margin: 0; text-transform: uppercase; text-wrap: balance; }
-.cs-title { font-size: clamp(28px, 3.4cqi, 60px); }
-.cs-lede { color: var(--ui-text-secondary); font-size: 14px; line-height: 1.6; margin: 0; max-width: 62ch; text-wrap: pretty; }
-.cs-small { color: var(--ui-text-tertiary); font-size: 12px; line-height: 1.55; margin: 0; }
-.cs-faint { color: var(--ui-text-quaternary); font-size: 11.5px; line-height: 1.5; margin: 0; overflow-wrap: anywhere; }
-.cs-mono { font-family: ${MONO}; }
-.cs-row { align-items: center; display: flex; flex-wrap: wrap; gap: 8px; }
-.cs-col { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.cs-grow { flex: 1; }
-.cs-error { color: var(--ui-red); font: 12px/1.5 ${MONO}; margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
-.cs-warn { color: var(--ui-yellow); }
-.cs-bad { color: var(--ui-red); }
-.cs-good { color: var(--ui-green); }
-.cs-facts { display: grid; gap: 9px 22px; grid-template-columns: max-content 1fr; margin: 0; }
-.cs-facts dt { color: var(--ui-text-tertiary); font: 700 10px/2 ${MONO}; letter-spacing: .12em; text-transform: uppercase; }
-.cs-facts dd { color: var(--ui-text-secondary); margin: 0; }
-.cs-foot { border-top: 1px solid var(--ui-stroke-tertiary); display: flex; flex-direction: column; gap: 10px; padding-top: 16px; }
-.cs-screen { aspect-ratio: 10 / 9; background: var(--ui-bg-tertiary); display: block; image-rendering: pixelated; object-fit: cover; width: 100%; }
-.cs-screen.ph { align-content: center; color: var(--ui-text-quaternary); display: grid; font: 700 10px/1.4 ${MONO}; letter-spacing: .1em; padding: 10px; text-align: center; text-transform: uppercase; \
-}
-.cs-link { all: unset; color: var(--ui-accent); cursor: pointer; font: 700 10px ${MONO}; letter-spacing: .12em; text-transform: uppercase; }
-.cs-link:hover { text-decoration: underline; text-underline-offset: 3px; }
-.cs-link:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 2px; }
-`;var RESPONSIVE_CSS=`
+layer.append(canvas2);const stop=runAttract({host:host2,canvasEl:canvas2,makeWorld:seed=>new World(seed),env,seed:1+Math.floor(Math.random()*1e6)});return()=>{stop();canvas2.remove()}}};var BACKGROUNDS=[PLATFORMER];var RESPONSIVE_CSS=`
 @container (max-width: 1000px) {
   .cs-setup { grid-template-columns: clamp(180px, 13cqi, 240px) minmax(0, 1fr); }
   .cs-setup > .cs-flyer { display: none; }
@@ -3921,6 +3937,17 @@ t: 24cqi; position: absolute; top: 98cqi; width: 46cqi; }
 @keyframes cs-fly-lift { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2.4cqi); } }
 @keyframes cs-fly-drift { 0%, 100% { transform: translateY(0) rotate(-1.5deg); } 50% { transform: translateY(-7cqi) rotate(1.5deg); } }
 @keyframes cs-fly-shadow { 0%, 100% { opacity: .9; transform: scaleX(1); } 50% { opacity: .45; transform: scaleX(.7); } }
+`;var WORKING_CSS=`
+.cs-watch { align-items: center; animation: cs-watch-in .2s ease-out .3s backwards; background: var(--ui-bg-quaternary); color: var(--ui-text-secondary); display: flex; gap: 12px; padding: 11px 14px; \
+}
+.cs-watch.quiet { background: transparent; color: var(--ui-text-tertiary); font-size: 12px; gap: 8px; padding: 0; }
+.cs-lem { flex: none; height: 18px; width: 34px; }
+.cs-watch.quiet .cs-lem { height: 12px; width: 24px; }
+.cs-lem path { fill: none; }
+.cs-lem .track { stroke: var(--ui-stroke-tertiary); stroke-width: .07; }
+.cs-lem .run { animation: cs-lem 1.4s linear infinite; stroke: var(--ui-accent); stroke-dasharray: 18 82; stroke-linecap: round; stroke-width: .11; }
+@keyframes cs-watch-in { from { opacity: 0; } }
+@keyframes cs-lem { to { stroke-dashoffset: -100; } }
 `;var SHELL_CSS=`
 @media (prefers-reduced-motion:no-preference) {
   .cs-page[data-first-run-handoff] .cs-b-new { animation:cs-first-game-enter .65s ease-out both }
@@ -4041,8 +4068,8 @@ line-height: 1.45; margin: 0 24px 14px; padding: 9px 11px; }
 .cs-upd-steps li[data-state=done] > :first-child { color: var(--ui-green); }
 .cs-upd-steps li[data-state=now] { color: var(--ui-text-primary); font-weight: 600; }
 .cs-upd-pre { background: var(--ui-bg-quaternary); font: 11.5px/1.5 ${MONO}; margin: 0; max-height: 160px; overflow: auto; padding: 8px 10px; white-space: pre-wrap; }
-`;var stylesheet="";function composeStyles(pages){const chunks=page=>[...page.css??[],...(page.tabs??[]).flatMap(tab=>tab.css??[])];return[BASE_CSS,SHELL_CSS,UPDATE_CSS,FLYER_CSS,...BACKGROUNDS.flatMap(
-background=>background.css??[]),...pages.flatMap(chunks),RESPONSIVE_CSS].join("")}function installPageStyles(pages){stylesheet=composeStyles(pages)}function PageStyle(){return jsx("style",{children:stylesheet})}var ALWAYS_VISIBLE=atom(true);var BUILD_TICK=atom(0);var PRESENTED=atom({});var sideTabs=new Map;var presentationsSeen=new Set;var sideSurface=id=>`side:${id}`;var sideKey=id=>`${ID}.emulator.${id}`;function openSideEmulator(ctx,game){if(!game||typeof host.openWorkspace!=="function"){return false}const key=sideKey(game.id);const surface=sideSurface(game.id);claimLive(surface);try{const close=host.
+`;var stylesheet="";function composeStyles(pages){const chunks=page=>[...page.css??[],...(page.tabs??[]).flatMap(tab=>tab.css??[])];return[BASE_CSS,SHELL_CSS,UPDATE_CSS,FLYER_CSS,GLYPH_CSS,WORKING_CSS,...BACKGROUNDS.
+flatMap(background=>background.css??[]),...pages.flatMap(chunks),RESPONSIVE_CSS].join("")}function installPageStyles(pages){stylesheet=composeStyles(pages)}function PageStyle(){return jsx("style",{children:stylesheet})}var ALWAYS_VISIBLE=atom(true);var BUILD_TICK=atom(0);var PRESENTED=atom({});var sideTabs=new Map;var presentationsSeen=new Set;var sideSurface=id=>`side:${id}`;var sideKey=id=>`${ID}.emulator.${id}`;function openSideEmulator(ctx,game){if(!game||typeof host.openWorkspace!=="function"){return false}const key=sideKey(game.id);const surface=sideSurface(game.id);claimLive(surface);try{const close=host.
 openWorkspace(key,{dock:{pane:"workspace",pos:"right"},minWidth:"22rem",title:`Emulator · ${game.title}`,render:()=>jsx(SideEmulator,{ctx,initialGame:game,paneId:`plugin-workspace:${key}`}),onClose:()=>{
 sideTabs.delete(game.id);releaseLive(surface)}});sideTabs.set(game.id,typeof close==="function"?close:()=>{});return true}catch(error){releaseLive(surface);console.warn("[hermretro] the emulator could\
  not open beside the chat:",String(error?.message??error));return false}}function SideEmulator({ctx,initialGame,paneId}){const gameId=initialGame.id;const demo=gameId===DEMO_ID;const surface=sideSurface(
@@ -4806,9 +4833,10 @@ fV5sqpG7XlDHN02RN","7sZEd8ZmbFqdai+sH6kgg8KwlRKo2+pSTKtePvlG/GvuOA0y+ftl1A/tRwbl
 E3q7jHnJeyeVpn5","YWxWgn3QiDWZgeRirclEZJOA/wdlkpII1K/nGAAAAABJRU5ErkJggg=="].join("");var ART_DATA={hermes:hermes_default,cart:cart_hermretro_default,chromBody:chrom_body_default,chromWing:chrom_wing_default};function useGamesShelf({enabled,showingGames,usingShelf,gamesProfile,metadataScope,readMetadata,selectedId}){const key=[ID,"games",gamesProfile,metadataScope];const scope=JSON.stringify(key);const[seed,
 setSeed]=useState(null);if(seed&&enabled&&(seed.scope!==scope||seed.id!==selectedId)){setSeed(null)}const rules=active=>({enabled:enabled&&active,refetchInterval:active?3e4:false,refetchOnWindowFocus:active,
 staleTime:2e3,retry:false});const catalog=useQuery({...rules(showingGames),queryKey:[...key,"catalog"],queryFn:query=>readMetadata(query,request=>readGamesShelf(request,{catalog:true}))});const games=useQuery(
-{...rules(usingShelf&&!showingGames),queryKey:key,queryFn:query=>readMetadata(query,readGamesShelf)});const shown=!catalog.data&&games.data?{...catalog,data:games.data}:catalog;const gameList=Array.isArray(
-games.data?.games)?games.data.games:[];const sample=(games.data??catalog.data)?.demo;const demo={...DEMO_GAME,...sample&&typeof sample==="object"?sample:{},id:DEMO_ID};const catalogPick=seed?.scope===
-scope&&seed.id===selectedId?catalog.data?.games.find(item=>item.id===selectedId):null;const seedPlay=id=>setSeed({id,scope});return{games,demo,gameList,shelf:showingGames?shown:games,catalogPick,seedPlay}}var backendQuery=query=>[STATUS_QUERY[1],DOCTOR_QUERY[1]].includes(query.queryKey[1]);async function refreshStudio(queryClient,status,isCurrentGateway){if(!isCurrentGateway())return;const owner=routingVisit();
+{...rules(usingShelf&&!showingGames),queryKey:key,queryFn:query=>readMetadata(query,readGamesShelf),placeholderData:()=>catalog.data});const shown=!catalog.data&&games.data?{...catalog,data:games.data}:
+catalog;const gameList=Array.isArray(games.data?.games)?games.data.games:[];const sample=(games.data??catalog.data)?.demo;const demo={...DEMO_GAME,...sample&&typeof sample==="object"?sample:{},id:DEMO_ID};
+const catalogPick=seed?.scope===scope&&seed.id===selectedId?catalog.data?.games.find(item=>item.id===selectedId):null;const seedPlay=id=>setSeed({id,scope});return{games,demo,gameList,shelf:showingGames?
+shown:games,catalogPick,seedPlay}}var backendQuery=query=>[STATUS_QUERY[1],DOCTOR_QUERY[1]].includes(query.queryKey[1]);async function refreshStudio(queryClient,status,isCurrentGateway){if(!isCurrentGateway())return;const owner=routingVisit();
 const discovery=forgetRoute({rescan:true});const current2=()=>currentRouting()===discovery;await queryClient.invalidateQueries({queryKey:[ID],predicate:backendQuery,refetchType:"none"});if(!current2())
 return;const refreshed=await status.refetch?.();if(!current2())return;if(refreshed?.isSuccess&&refreshed.data?.ok&&refreshed.data.doctorTarget){const{doctorTarget,routeRevision}=refreshed.data;const routeCurrent=()=>current2()&&
 routeStillPresent(owner,doctorTarget.route,routeRevision)&&statusMatchesSelection(owner,doctorTarget);void queryClient.prefetchQuery(doctorQueryOptions(refreshed.data));recoverPlayerOpens(queryClient,

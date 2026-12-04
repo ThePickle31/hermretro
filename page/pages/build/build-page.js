@@ -143,7 +143,7 @@ export function BuildPage({ ctx, games, selection, onSelect, pendingGames, local
     }
   }, [stored, chat?.lastCompleteAt, chat?.busy])
 
-  const { onClosePlayer, onFrame, onPlay, playerOpen, playerReady } = useInlinePlayer(
+  const { onClosePlayer, onFrame, onPlay, playerOpen } = useInlinePlayer(
     playerVisit, game, chat, !waitingForSelection && !elsewhere
   )
   const select = key => {
@@ -551,7 +551,6 @@ export function BuildPage({ ctx, games, selection, onSelect, pendingGames, local
           ]
         })
 
-  if (!playerReady) return jsx(Working, { quiet: true })
   // A helper's own chat opens beside this conversation's (always two children, so opening it keeps the chat mounted),
   // one panel per helper: another helper's opens empty, never showing the last one's chat.
   const panel = selected !== 'new' && shownChat && helperPanel?.stored === shownStored

@@ -22,10 +22,12 @@ export function useGamesShelf({ enabled, showingGames, usingShelf, gamesProfile,
     queryKey: [...key, 'catalog'],
     queryFn: query => readMetadata(query, request => readGamesShelf(request, { catalog: true }))
   })
+  // The two reads list the same games in the same order, so either shows at once while the other is read.
   const games = useQuery({
     ...rules(usingShelf && !showingGames),
     queryKey: key,
-    queryFn: query => readMetadata(query, readGamesShelf)
+    queryFn: query => readMetadata(query, readGamesShelf),
+    placeholderData: () => catalog.data
   })
   const shown = !catalog.data && games.data ? { ...catalog, data: games.data } : catalog
 

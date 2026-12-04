@@ -34,7 +34,8 @@ export function Build({ shell }) {
   const build = jsx(BuildPage, {
     ctx: shell.ctx,
     games,
-    loaded: Boolean(shell.games.data) && !shell.games.isError && !shell.retainingBuild,
+    // The Games page's list shows at once, but only Build's own read can say a game is gone.
+    loaded: Boolean(shell.games.data) && !shell.games.isPlaceholderData && !shell.games.isError && !shell.retainingBuild,
     libraryError: shell.libraryError,
     localPending: shell.buildPending,
     changePending: shell.changeBuildPending,

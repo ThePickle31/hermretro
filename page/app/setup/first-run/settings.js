@@ -6,6 +6,9 @@ import { RemoveTools } from '#app/setup/remove-tools.js'
 import { computeSteps, useSetupMemory } from '#app/setup/steps.js'
 import { ProviderPicker } from './providers.js'
 import { bindingCurrent, readFirstRun, repairable, requestAt } from './route.js'
+import { BASE_CSS } from '#shared/styles/base.css.js'
+import { GLYPH_CSS } from '#shared/ui/glyph.css.js'
+import { HARDWARE_STEPS_CSS } from '#app/setup/hardware-steps.css.js'
 import { FIRST_RUN_CSS } from './style.js'
 
 const hardware = { firmware: FirmwareBody, devmode: DevModeBody, devicecli: DeviceSoftwareBody, hardware: HardwareBody }
@@ -61,7 +64,8 @@ export function SetupSettings({ ctx }) {
   const components = (state?.report?.components ?? []).filter(c => c.detected)
   const steps = computeSteps({ backend: state?.data ? 'ok' : 'checking', status, doctor, memory })
   return jsxs('section', { className: 'cs-maintenance', children: [
-    jsx('style', { children: FIRST_RUN_CSS }),
+    // Settings is outside the studio page, so the classes its steps share come with it.
+    jsx('style', { children: BASE_CSS + GLYPH_CSS + HARDWARE_STEPS_CSS + FIRST_RUN_CSS }),
     jsx('h3', { className: 'cs-rst-head', children: 'Studio maintenance' }),
     error && jsx('p', { role: 'alert', children: error }),
     state?.data && jsx('p', { children: [state.data.plugin?.version && `HermRetro ${state.data.plugin.version}`, ...components.map(c => `${c.label ?? c.id} ${c.detected}`)].filter(Boolean).join(' · ') }),
