@@ -89,6 +89,36 @@ def run_hermes(*args: str, home: Path = HOME, timeout: float = 600, check: bool 
     return done.stdout + done.stderr
 
 
+def in_hermes(flag: str) -> None:
+    """Run this file with ``flag`` in Hermes's Python environment, on the sandbox's home (the backend's imports)."""
+    run_hermes("--run-module", "cProfile", "-o", os.devnull, str(Path(__file__).resolve()), flag)
+
+
+def rebind_studio() -> None:
+    """Bind a restored studio to the folders and files a snapshot was unpacked into. The plugin owns its studio by
+    the profile folder's device and inode, and trusts its last tool check by the tools' stamps
+    (backend/setup/first_run_store.py); unpacking makes new ones, so without this the page refuses the studio as a
+    different profile, or repairs a sandbox-installed toolchain it already checked. Runs in Hermes's Python
+    (``in_hermes("--rebind-studio")``), where the backend reads them as the plugin does."""
+    from backend.setup import first_run_store as store, studio_settings
+    from backend.system import paths
+
+    if not PROFILE.is_dir():
+        return
+    incarnation = store.incarnation(PROFILE)
+    marker = PROFILE / studio_settings.MARKER
+    if marker.is_file():
+        data = json.loads(marker.read_text(encoding="utf-8"))
+        if "incarnation" in data:
+            paths.write_json_atomic(marker, {**data, "incarnation": incarnation}, indent=None)
+    record = store.read()
+    if record:
+        record.update(profile=incarnation, deletion=store.deletion_stamp(Path(record["deletion_path"])))
+        if record["verified"] is not None:
+            record["verified"] = store.tool_identity()
+        store.save(record)
+
+
 def free_port() -> int:
     with socket.socket() as probe:
         probe.bind(("127.0.0.1", 0))
@@ -112,7 +142,7 @@ def create(desktop: Path) -> None:
     HOME.mkdir(parents=True, exist_ok=True)
     ports = {"model": free_port(), "webapp": free_port()}
     # Create the profile through the studio setup in Hermes's Python environment.
-    run_hermes("--run-module", "cProfile", "-o", os.devnull, str(Path(__file__).resolve()), "--finish-profile")
+    in_hermes("--finish-profile")
     # Installed in the default profile too, as a user's is: the page asks the profile the app is on first.
     (HOME / "plugins").mkdir(exist_ok=True)
     (HOME / "plugins" / hermes.PLUGIN).symlink_to(TOP, target_is_directory=True)
@@ -380,9 +410,12 @@ def release() -> None:
 
 
 if __name__ == "__main__":
-    if sys.argv[1:] != ["--finish-profile"]:
-        raise SystemExit("Run python tools/dev studio up to create the sandbox.")
     sys.path.insert(0, str(TOP))
-    from backend.setup import studio_profile
+    if sys.argv[1:] == ["--finish-profile"]:
+        from backend.setup import studio_profile
 
-    studio_profile.finish(HOME, target=PROFILE, enabled=[], create=True)
+        studio_profile.finish(HOME, target=PROFILE, enabled=[], create=True)
+    elif sys.argv[1:] == ["--rebind-studio"]:
+        rebind_studio()
+    else:
+        raise SystemExit("Run python tools/dev studio up to create the sandbox.")
