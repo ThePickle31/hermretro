@@ -1,5 +1,6 @@
 // Stand-in for @hermes/plugin-sdk, enough to drive the hermretro page in jsdom.
-// Its react-query surface: useQuery(options) records the query (scenario.queries, scenario.fns[key]) and answers
+// Its react-query surface: useQuery(options) records the query (scenario.queries, scenario.fns[key],
+// scenario.queryFns keyed by the full query key) and answers
 // scenario[queryKey[1]] (pending until a test sets it; queryFn never runs; a function there is called with the whole
 // queryKey, so a per-game query answers per game: scenario.player = key => answered(...key[3])); useQueryClient() gives
 // invalidateQueries (recorded in scenario.invalidated, its queryKey each time; nothing is read again) and
@@ -20,7 +21,7 @@ export const scenario = {
   events: {}, workspaces: [],
   // The query client's cache (setQueryData / getQueryData), keyed by JSON.stringify(queryKey), and the keys it was
   // asked to read again (invalidateQueries), in order.
-  queryData: new Map(), invalidated: [], reset: []
+  queryData: new Map(), queryFns: new Map(), invalidated: [], reset: []
 }
 
 // Deliver a gateway event the way the app's tap does (contrib/events.ts): by type, then '*'.
@@ -128,6 +129,7 @@ export const useQuery = options => {
 
   scenario.queries.push({ key, queryKey: options.queryKey, enabled: options.enabled, staleTime: options.staleTime, refetchOnMount: options.refetchOnMount, refetchInterval: options.refetchInterval })
   scenario.fns[key] = (context = queryContext(options.queryKey)) => options.queryFn(context)
+  scenario.queryFns.set(JSON.stringify(options.queryKey), scenario.fns[key])
   const live = scenario.useQuery?.(options)
   if (live) return live
 

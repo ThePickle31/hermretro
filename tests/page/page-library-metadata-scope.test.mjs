@@ -23,7 +23,10 @@ await runScenario(async env => {
     const render = () => studio.rerender()
     const { frame, open, opens, player, fetchPlayer } = startPlayer({ ...env, render })
     const client = new QueryClient({ defaultOptions: { queries: { gcTime: Infinity, retry: false } } })
-    const options = key => ({ ...scenario.queries.findLast(query => query.key === key), queryFn: scenario.fns[key] })
+    const options = (key, catalog = false) => {
+      const query = scenario.queries.findLast(query => query.key === key && (query.queryKey.at(-1) === 'catalog') === catalog)
+      return { ...query, queryFn: scenario.queryFns.get(JSON.stringify(query.queryKey)) }
+    }
     const fetchStatus = () => client.fetchQuery({ ...options('status'), staleTime: 0 })
     const aBuild = Promise.withResolvers()
     const firstWorkspace = scenario.workspaces.length
@@ -56,8 +59,10 @@ await runScenario(async env => {
     await render()
     const cBuild = options('gameBuildStatus')
     const cShelf = options('games')
+    const cCatalog = options('games', true)
     assert.equal((await client.fetchQuery(cBuild)).game.title, warmGame.title)
     assert.equal((await client.fetchQuery(cShelf)).games[0].title, warmGame.title)
+    assert.equal((await client.fetchQuery(cCatalog)).games[0].title, warmGame.title)
 
     scenario.routes = [routeA]
     await act(async () => { scenario.connectionId = 'A' })
@@ -77,6 +82,7 @@ await runScenario(async env => {
     await render()
     const studioBuild = options('gameBuildStatus')
     const studioShelf = options('games')
+    const studioCatalog = options('games', true)
     const pending = client.fetchQuery(studioBuild)
     await render()
     await act(async () => button(handoff)?.click())
@@ -86,6 +92,7 @@ await runScenario(async env => {
       assert.deepEqual(opens, ['ambient'])
       assert.equal(client.getQueryData(studioBuild.queryKey), undefined)
       assert.equal(client.getQueryData(studioShelf.queryKey), undefined)
+      assert.equal(client.getQueryData(studioCatalog.queryKey), undefined)
       assert.equal(client.getQueryState(studioBuild.queryKey).fetchStatus, 'fetching')
       assert.equal(scenario.storage.emulatorGame, game.id)
     })
@@ -107,6 +114,8 @@ await runScenario(async env => {
       check('returning to C reuses its verified warm shelf on the same backend', () => {
         assert.deepEqual(options('games').queryKey, cShelf.queryKey)
         assert.equal(client.getQueryData(cShelf.queryKey).games[0].title, warmGame.title)
+        assert.deepEqual(options('games', true).queryKey, cCatalog.queryKey)
+        assert.equal(client.getQueryData(cCatalog.queryKey).games[0].title, warmGame.title)
         assert.equal(client.getQueryData(cBuild.queryKey).game.title, warmGame.title)
       })
     } else {

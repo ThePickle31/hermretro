@@ -363,8 +363,8 @@ export function studioPlayerRequest(id, canOpenPlayer) {
   }
 }
 
-export async function readGamesShelf(request = callStudio) {
-  const data = await request(RPC_GAMES, { summary: true })
+export async function readGamesShelf(request = callStudio, { catalog = false } = {}) {
+  const data = await request(RPC_GAMES, catalog ? { summary: true, catalog: true } : { summary: true })
 
   if (data?.ok !== true || !Array.isArray(data.games)) {
     throw new Error(data?.error || 'The games list could not be read.')

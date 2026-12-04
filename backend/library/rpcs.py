@@ -167,7 +167,8 @@ def rpc_games(ctx):
             registry = host._registry()
             snapshot = _seed_library(registry, registry.load())
             summary = isinstance(params, dict) and params.get("summary") is True
-            listed, unavailable = registry.library_listing(snapshot=snapshot, summary=summary)
+            catalog = summary and params.get("catalog") is True
+            listed, unavailable = registry.library_listing(snapshot=snapshot, summary=summary, catalog=catalog)
             _install_rpcs_mod.with_jobs(listed, unavailable, snapshot["games"])
             pending = registry.pending(host._profile_identity(), snapshot=snapshot)
             _route_games(listed, snapshot["games"], pending, lookup_titles=True)

@@ -11,10 +11,11 @@ difference is the `version:` line of plugin.yaml does not. The backend does read
 records the value: parsing it is tested by the unit job (tests/repo/test_version.py), and a changed fingerprint
 (the broker replaced after an update) by the update job's check, which both still run.
 
-macos: the real-engine run on macOS as well as on Linux. macOS runners are few, so a pull request gets it only when
-it touches what differs between the systems or the run itself (MACOS): the engine, the toolchain's install, the
-backend's system layer, the acceptance suite or CI. Any other pull request that needs the engine run gets it on
-Linux, and on macOS once it is on dev: a push that needs the engine run always has both.
+macos: the real-engine run on macOS as well as on Linux, and a pull request's unit and engine tests on macOS. macOS
+runners are few, so a pull request gets them only when it touches what differs between the systems or the runs
+themselves (MACOS): the engine, the toolchain's install, the backend's system layer, the acceptance suite or CI.
+Any other pull request has its unit tests on Linux, and its engine run there when it needs one, and both on macOS
+once it is on dev: a push that needs the engine run always has both, and every push runs the unit tests on macOS.
 
 upgrade: the update-dev job's update from dev as it is now to this commit (the update from the newest
 published release always runs). A pull request needs it when it deletes or moves a file (a running process may

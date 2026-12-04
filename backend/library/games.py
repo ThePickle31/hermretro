@@ -55,6 +55,7 @@ SELECTORS = frozenset({"project_select", "project_create", "project_create_blank
 MAX_PRESENTATIONS = 100
 MAX_PENDING = 50
 MAX_NOTE_CHARS = 300
+FIRST_CARDS_PER_SECTION = 4
 
 
 def _atomic_write(path: Path, data: bytes, *, replace: bool = True) -> None:
@@ -497,33 +498,52 @@ class Registry:
             return None
         return shelf.describe(entry, identifier if identifier is not None else game_id(root), root, self.thumb)
 
-    def _summary(self, entry: dict, identifier: str) -> dict | None:
-        root = shelf.registered_root(entry)
-        if root is None:
-            return None
-        return shelf.describe(entry, identifier, root, self.thumb, summary=True, thumb_path=self.thumb_path(identifier))
-
     def library(self, *, snapshot: dict | None = None) -> list[dict]:
         listed, _ = self.library_listing(snapshot=snapshot)
         return listed
 
-    def library_listing(self, *, snapshot: dict | None = None, summary: bool = False) -> tuple[list[dict], list[str]]:
+    def library_listing(
+        self, *, snapshot: dict | None = None, summary: bool = False, catalog: bool = False
+    ) -> tuple[list[dict], list[str]]:
         """Describe the shelf and identify registered games whose projects cannot be read."""
         data = self.load() if snapshot is None else snapshot
         games = []
         unavailable = []
-        describe = self._summary if summary else self.describe
+        entries = data["games"].items()
+        slots = {"mine": FIRST_CARDS_PER_SECTION, "downloaded": FIRST_CARDS_PER_SECTION}
+        if catalog:
+            entries = sorted(
+                entries,
+                key=lambda item: project.timestamp(item[1].get("updatedAt") if isinstance(item[1], dict) else None),
+                reverse=True,
+            )
         with shelf_reads.reading(summary):
-            for identifier, entry in data["games"].items():
+            for identifier, entry in entries:
                 if not valid_id(identifier):
                     continue
                 try:
-                    described = describe(entry, identifier=identifier)
+                    root = shelf.registered_root(entry)
+                    if root is None:
+                        continue
+                    section = shelf.game_section(root) if catalog else None
+                    thumb_path = self.thumb_path(identifier) if summary else None
+                    described = shelf.describe(
+                        entry,
+                        identifier,
+                        root,
+                        self.thumb,
+                        summary=summary,
+                        thumb_path=thumb_path,
+                        defer_direct=section is not None and slots[section] == 0,
+                    )
                 except OSError:
                     unavailable.append(identifier)
                     continue
-                if described:
-                    games.append(described)
-            games.sort(key=lambda g: project.timestamp(g.get("updatedAt")), reverse=True)
+                if catalog:
+                    actual = described["section"]
+                    slots[actual] = max(0, slots[actual] - 1)
+                games.append(described)
+            if not catalog:
+                games.sort(key=lambda g: project.timestamp(g.get("updatedAt")), reverse=True)
             shelf.mark_duplicates(games)
         return games, unavailable

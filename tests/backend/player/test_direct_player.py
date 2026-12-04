@@ -7,11 +7,11 @@ import re
 import unittest
 from collections import OrderedDict
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 from urllib.parse import urljoin, urlsplit
 
 from backend.hermes import host
-from backend.library import direct_play, rpcs, shelf
+from backend.library import direct_play, games, rpcs, shelf
 from backend.player import http_response, server as player_server
 from backend.player.server import PlayerServer
 from tests.backend.player.http_client import fetch, multipart
@@ -207,7 +207,7 @@ class DirectPlayer(unittest.TestCase):
             self.assertIsNone(direct_play.source_revision(self.root, self.receipt["descriptor"]))
             self.assertEqual(fetch(urljoin(url, "gbstudio.json"))[0], 409)
 
-    def test_old_web_export_is_available_as_fallback(self):
+    def add_web_fallback(self):
         web = self.root / "build" / "web"
         (web / "rom").mkdir(parents=True)
         (web / "js").mkdir()
@@ -215,10 +215,31 @@ class DirectPlayer(unittest.TestCase):
         (web / "index.html").write_text('<html><head></head><script src="js/script.js"></script></html>')
         (web / "gbstudio.json").write_text('{"rom":"rom/old.gb"}')
         (web / "js" / "binjgb.wasm").write_bytes(b"\0asm")
+
+    def test_old_web_export_is_available_as_fallback(self):
+        self.add_web_fallback()
         initial = self.open_player()
         (self.root / "project" / "scene.gbsres").write_text('{"changed": true}')
         result = self.open_player()
         self.assertNotEqual(result["url"], initial["url"])
+        self.assertNotIn("buildId", result)
+        self.assertEqual(fetch(urljoin(result["url"], "rom/old.gb"))[2], b"older ROM")
+
+    def test_play_from_the_catalog_falls_back_after_a_same_size_edit_with_restored_mtime(self):
+        self.add_web_fallback()
+        ctx = Mock()
+        ctx.get_config.return_value = False
+        with patch.object(games, "FIRST_CARDS_PER_SECTION", 0):
+            catalog = rpcs.rpc_games(ctx)({"summary": True, "catalog": True})
+        self.assertEqual(catalog["games"][0]["state"], "unchecked")
+        descriptor = self.root / self.receipt["descriptor"]
+        stamp = descriptor.stat()
+        original = descriptor.read_bytes()
+        changed = original.replace(b"Bolt", b"Volt")
+        self.assertNotEqual(original, changed)
+        descriptor.write_bytes(changed)
+        os.utime(descriptor, ns=(stamp.st_atime_ns, stamp.st_mtime_ns))
+        result = self.open_player()
         self.assertNotIn("buildId", result)
         self.assertEqual(fetch(urljoin(result["url"], "rom/old.gb"))[2], b"older ROM")
 

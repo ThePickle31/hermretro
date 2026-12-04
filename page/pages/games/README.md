@@ -4,7 +4,10 @@
 **My games** (`section` `mine`: the user's own, a remix too, then the Blank cartridge) and **Downloaded** (`section`
 `downloaded`, below), one card each with its split action and menu (`game-card.js`), the games folder, and the hardware chip.
 `model.js` supplies the library labels.
-The cards read these fields from `games {summary: true}` (every field: [.agents/skills/hermretro-dev-architecture/references/contract.md, "The game object"](../../../.agents/skills/hermretro-dev-architecture/references/contract.md#the-game-object)):
+`games {summary: true, catalog: true}` reads the whole shelf in order. Direct builds later in each section may
+have state `unchecked`. They show Play and omit the build status. Their Play and Install actions check the
+selected build through the same backend calls as any other card.
+The cards read these fields from the shelf summary (every field: [.agents/skills/hermretro-dev-architecture/references/contract.md, "The game object"](../../../.agents/skills/hermretro-dev-architecture/references/contract.md#the-game-object)):
 `id`, `title`, `displayTitle`, `state` (the status and the split action; `romChanged`: a game without its source whose checked ROM changed, Play disabled), `error`,
 `imageVersion`, `card` (`tagline`, `description`, `genres`, `complete`), `layout`
 (a problem or warning shows the Layout tag, titled with each finding's message), `rom`,

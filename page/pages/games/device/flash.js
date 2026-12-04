@@ -33,6 +33,11 @@ export function installBlocked(game, { hardwareOn, busy }) {
     return 'Busy'
   }
 
+  // The device request checks this card's build before looking for a Chromatic.
+  if (game.state === 'unchecked') {
+    return null
+  }
+
   if (game.flash?.ok === false) {
     return REASONS[game.flash.code] ?? 'Not ready'
   }
