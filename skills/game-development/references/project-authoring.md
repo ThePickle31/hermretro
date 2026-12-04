@@ -261,15 +261,15 @@ Ordinary dialogue is an `EVENT_TEXT` event whose `args.text` is a string or an a
 
 Update an existing interaction while preserving the actor (a trigger uses `triggerId` instead of `actorId`). Guard
 each write with the owner's revision, so a line the user changed in the game editor since you read it is not
-replaced: `expectedRevision` is that owner's `chromatic_script_inspect.revision`, then the revision each update
-returns:
+replaced: `expectedRevision` is that owner's `chromatic_script_inspect.revision`, then the revision the last
+successful update returned (an update refused with `DIALOGUE_OVERFLOW` wrote nothing and returns none):
 
 ```text
 chromatic_script_inspect {"sceneId":"<scene-id>","actorId":"<actor-id>"}
 chromatic_dialogue_update {"sceneId":"<scene-id>","actorId":"<actor-id>","text":"The north gate opens at sunrise.","expectedRevision":"<inspected revision>"}
 chromatic_dialogue_analyze {"sceneId":"<scene-id>","actorId":"<actor-id>","includeSuggestion":true}
-chromatic_dialogue_update {"sceneId":"<scene-id>","actorId":"<actor-id>","text":"A deliberately longer instruction for the player.","validation":"reject","expectedRevision":"<revision the last update returned>"}
-chromatic_dialogue_update {"sceneId":"<scene-id>","actorId":"<actor-id>","text":"A deliberately longer instruction for the player.","wrap":"word","paginate":true,"expectedRevision":"<revision the last update returned>"}
+chromatic_dialogue_update {"sceneId":"<scene-id>","actorId":"<actor-id>","text":"A deliberately longer instruction for the player.","validation":"reject","expectedRevision":"<revision from the last successful update>"}
+chromatic_dialogue_update {"sceneId":"<scene-id>","actorId":"<actor-id>","text":"A deliberately longer instruction for the player.","wrap":"word","paginate":true,"expectedRevision":"<revision from the last successful update>"}
 ```
 
 `chromatic_actor_create` and `chromatic_dialogue_update` accept optional `validation: "warn" | "reject"`,

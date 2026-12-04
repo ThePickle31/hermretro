@@ -152,9 +152,8 @@ boot and `chromatic_emulator_close {}` before selecting another project. For
 branching an attempt, see [recordings and checkpoints](references/recorded-playtesting.md).
 Checkpoints need a recording: boot with `recording:{}` before playing to where
 you will save, or every save is refused. Save after a step that ends with `[]`
-for at least one frame, and restore only onto the same build
-([what counts as one](references/recorded-playtesting.md#checkpoints-are-for-the-same-build): the identical ROM, or
-a rebuild that differs only in its save signature); when the new ROM no longer qualifies, replay instead.
+for at least one frame, and restore only onto the same build; when the new ROM no longer counts as it
+([what does](references/recorded-playtesting.md#checkpoints-are-for-the-same-build)), replay instead.
 
 ## Finishable
 
@@ -176,10 +175,12 @@ finish, deaths or retries and where, and what you tuned, and give its
 `recordingPath` as `finishRun`. The report checks that recording: it must be in
 the project, made on the game's ROM as it is now, stopped, and free of
 checkpoint restores. For a game with a test plan, the report gives each open
-check its result on this ROM: a bound check's is what `chromatic_playtest` last
-answered for it there (one replayed cannot be reported `not run`, nor a failed
-one `passed`: [the outcomes](references/recorded-playtesting.md#the-test-plan-replayed)),
-and `not run` is for a check neither replayed nor played on it. The
+check its result on this ROM (`passed`, `failed` or `not run`), held to what
+`chromatic_playtest` last answered for a bound one there: `passed` for a replay
+that passed or was `sampled`, `failed` for one that failed, and after an `error`
+`passed` only with that check's `evidence`, your own recording of this ROM
+showing it pass ([the outcomes](references/recorded-playtesting.md#the-test-plan-replayed)).
+`not run` is for a check neither replayed nor played on it. The
 run is the plan's finishable check (F1): an F1 `passed` or `failed` with no
 `finishRun` is refused, and so is a `passed` one whose recording was not stopped
 with `outcome:"passed"` (closing the emulator records no outcome). With no such
