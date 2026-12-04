@@ -152,7 +152,8 @@ The unit jobs have no Hermes, so they skip `tests/backend/setup/test_disabled_to
 Hermes leaves the studio profile, read from Hermes's own `toolsets.py`). The scan job runs it at `HERMES_REF`;
 locally, `HERMES_SOURCE=<a hermes-agent checkout>` runs it. It loads that one file alone, so it needs a Hermes whose
 `toolsets.py` imports nothing of Hermes: on Hermes `main` the file forwards to `tools.toolsets`, and the nightly
-does not run the test.
+does not run the test. The unit row says how many tests a run skipped (`Ran 1968 tests in 41.4s (4 processes),
+4 skipped`).
 
 CI and nightly also run `tools/ci/build_session_check.py` with that Python. The check starts
 Hermes in a throwaway home, creates untitled Build sessions on both supported gateway paths, and checks that the
