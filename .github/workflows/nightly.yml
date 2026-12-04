@@ -242,9 +242,11 @@ jobs:
           # Only the issue this job opened: that exact title, written by the workflow's own account.
           number=$(gh issue list --label ci --state open --search 'in:title "Nightly failed"' --json number,title,author \
             --jq '[.[] | select(.title == "Nightly failed" and .author.login == "app/github-actions")][0].number // empty')
-          # By the names the run's page shows. Should the API fail, the needed jobs' results still tell.
+          # By the names the run's page shows. Should the API fail, the needed jobs' results can still say failed or
+          # incomplete, but not passed.
+          asked=true
           cancelled=$(gh api --paginate "repos/$GH_REPO/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs" \
-            --jq '.jobs[] | select(.conclusion == "cancelled") | .name' || true)
+            --jq '.jobs[] | select(.conclusion == "cancelled") | .name') || asked=false
           if [ "$FAILED" = true ]; then
             since=""
             if [ "$NIGHT" = true ]; then
@@ -280,6 +282,9 @@ jobs:
               echo "::error::The night is incomplete and the issue does not say so. FIX: gh run rerun $GITHUB_RUN_ID --failed"
               exit 1
             }
+          elif [ "$PASSED" = true ] && [ "$asked" = false ]; then
+            echo "::error::The run's jobs could not be read, so the night is not called passed. FIX: gh run rerun $GITHUB_RUN_ID --failed"
+            exit 1
           elif [ "$PASSED" = true ] && [ -n "$number" ]; then
             if ! gh issue close "$number" --comment "Passes again: $RUN_URL"; then
               echo "::error::The night passed but issue #$number stayed open. FIX: gh issue close $number"
