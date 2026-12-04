@@ -90,16 +90,16 @@ def _existing_profile(target: Path, deletion, identity, evidence: dict) -> str:
         return "conflict"
     evidence["setup_session"] = marker.get("setup_session")
     evidence["has_incarnation"] = "incarnation" in marker
-    return "owned" if studio_profile.is_finished(target) else "repair"
+    return "owned" if studio_profile.is_finished(target) else "repair_profile"
 
 
 def _state(record, profile):
-    if profile["state"] in ("conflict", "repair", "recover"):
+    if profile["state"] in ("conflict", "repair_profile", "recover"):
         return profile["state"]
     if record and record["profile"] == profile["profile"] and record["deletion"] == profile["deletion"]:
         if store.needs_repair(record):
             return "repair"
-        if record["completed"]:
+        if record["verified"] is not None:
             return "ready"
         return "installing"
     if profile["state"] == "owned" and record:
@@ -240,6 +240,14 @@ def _handle(route, params, doctor, ensure_broker):
         tools = store.tool_identity()
         if paths.engine_identity() != paths.ENGINE_IDENTITY:
             raise store.FirstRunError("RESTART_REQUIRED", "Reconnect to the updated HermRetro plugin.")
+        if record and record["admitted"]:
+            with ensure_broker() as client:
+                reply = client.request({"op": "install_status"})
+            status = reply.get("install") or {}
+            if not reply.get("ok") or not status.get("state"):
+                raise store.FirstRunError("VERIFY_UNAVAILABLE", "The current install could not be checked.")
+            if status["state"] == "running" or status.get("elsewhere") or status.get("worker_left"):
+                raise store.FirstRunError("INSTALL_IN_PROGRESS", "Wait for the current install to finish.")
         verified = _verified(doctor({"probe": True}))
     with store.locked():
         profile = _profile(target)
@@ -262,6 +270,12 @@ def _handle(route, params, doctor, ensure_broker):
         else:
             if tools != store.tool_identity() or profile["state"] != "owned":
                 raise store.FirstRunError("SETUP_CHANGED", "The installation changed during verification.")
+            if (
+                record
+                and current
+                and (record["operation"], record["admitted"]) != (current["operation"], current["admitted"])
+            ):
+                raise store.FirstRunError("SETUP_CHANGED", "The install changed during verification.")
             if params.get("session") != (current or {}).get("session"):
                 raise store.FirstRunError("SETUP_CHANGED", "Setup changed during verification.")
             if current is None or _state(current, profile) == "verify":

@@ -7,6 +7,7 @@ from types import SimpleNamespace
 from unittest import mock
 
 from backend import setup
+from backend.broker.lane import Denied
 from backend.hermes import host
 from backend.setup import first_run, first_run_profile, first_run_store as store, rpcs, studio_profile
 from backend.system import paths
@@ -164,8 +165,6 @@ class FirstRun(StudioFixture):
         self.assertTrue(store.read()["completed"])
 
     def test_external_install_cannot_be_claimed_or_retried_by_onboarding(self):
-        from backend.broker.lane import Denied
-
         start = self.begin()
         broker = bare_broker(None)
         broker.install = {"state": "running", "run_id": "external"}
@@ -272,6 +271,53 @@ class FirstRun(StudioFixture):
             )
             self.assertEqual(retried["install"]["state"], "running")
             self.assertNotEqual(retried["operation"], start["operation"])
+            launch.assert_called_once()
+
+        self.assertEqual(self.rpc({})["state"], "installing")
+        new_run = {"session": start["session"], "operation": retried["operation"]}
+        self.ensure.side_effect = None
+        self.ensure.return_value = FakeBrokerClient(broker.control)
+        self.assertEqual(self.rpc({"action": "install", **new_run})["install"]["state"], "running")
+        self.assertEqual(self.rpc({"action": "verify", **args})["code"], "INSTALL_IN_PROGRESS")
+        broker.install["state"] = "done"
+        broker.prepare_lock.release()  # the stubbed worker has finished
+        self.assertEqual(self.rpc({"action": "install", **new_run})["install"]["state"], "done")
+        with self.assertRaises(Denied) as rejected:
+            broker.control({"op": "first_run_install", "retry": True, **new_run})
+        self.assertEqual(rejected.exception.code, "INSTALL_UNCONFIRMED")
+        self.doctor.return_value["ready"]["play"] = True
+        self.doctor.return_value["components"][-1]["status"] = "ready"
+        self.assertEqual(self.rpc({"action": "verify", **args})["state"], "ready")
+
+    def test_legacy_link_repair_is_distinct_from_tool_repair(self):
+        self.finish(create=True)
+        plugin = self.target / "plugins" / paths.PLUGIN_ID
+        self.assertTrue(plugin.is_symlink())
+        plugin.unlink()
+        plugin.symlink_to(self.base / "removed-installation")
+        self.assertEqual(self.rpc({})["state"], "repair_profile")
+        self.assertTrue(self.finish()["ok"])
+        self.assertEqual(self.rpc({})["state"], "verify")
+
+    def test_changed_tools_in_a_completed_studio_can_be_repaired_once_before_reverification(self):
+        self.finish(create=True)
+        self.enable_verification()
+        view = self.rpc({"action": "verify", "snapshot": self.rpc({})["snapshot"]})
+        paths.setup_root().rename(self.base / "removed-toolchain")
+        self.assertEqual(self.rpc({})["state"], "repair")
+        broker = bare_broker(None)
+        self.ensure.side_effect = None
+        self.ensure.return_value = FakeBrokerClient(broker.control)
+        action = {"session": view["session"], "operation": view["operation"]}
+        with mock.patch("backend.broker.install.threading.Thread.start") as launch:
+            self.assertEqual(self.rpc({"action": "retry_install", **action})["install"]["state"], "running")
+            self.assertTrue(store.read()["completed"])
+            self.assertEqual(self.rpc({})["state"], "installing")
+            broker.install["state"] = "done"
+            broker.prepare_lock.release()
+            self.assertEqual(self.rpc({"action": "install", **action})["install"]["state"], "done")
+            with self.assertRaises(Denied):
+                broker.control({"op": "first_run_install", "retry": True, **action})
             launch.assert_called_once()
 
     def test_engine_broken_reaches_the_first_run_rpc_as_repair(self):

@@ -5,8 +5,8 @@
  * Embeds provider logos (page/shared/art/providers/): each belongs to its company, is used only to name its
  * provider and is not covered by the MIT licence; its source is beside it in page/shared/art/providers/index.js.
  * build: esbuild 0.28.2
- * sources: sha256 de2a7ea9444e6194ffa1a6ecd4dd6fa7c487f2881a9d3dae9078921401d0d291
- * body: sha256 d68369dc7fdbc46a2db29db49d4560750cf31d5f6f3a25b3c496aeb813adda99
+ * sources: sha256 fc33aee37448f2c04f649aa4c9988ecc9450a7572baeccf07b3cf709c10de0ed
+ * body: sha256 7de7580d90cba06be717ba49c32bcbc5eec02e645f36fd300b37fdd4d08c5996
  */
 import{atom,Button,Codicon,CopyButton,Dialog,DialogContent,DialogFooter,DialogHeader,DialogTitle,host,Input,ListRow,MessageTextContent,PALETTE_AREA,randomUuid,ROUTES_AREA,SandboxedFrame,ScrollArea,SegmentedControl,
 SIDEBAR_NAV_AREA,Tip,useQuery,useQueryClient,useTheme,useValue}from"@hermes/plugin-sdk";import{createContext,memo,useCallback,useContext,useEffect,useId,useLayoutEffect,useMemo,useRef,useState,useSyncExternalStore}from"react";
@@ -2449,7 +2449,7 @@ select: text; white-space: pre-wrap; }
 .cs-comp .detail { color: var(--ui-text-quaternary); font-size: 11.5px; grid-column: 2 / -1; }
 .cs-comp .st.ready { color: var(--ui-green); }
 .cs-comp .st.missing { color: var(--ui-yellow); }
-.cs-comp .st.incompatible { color: var(--ui-red); }
+.cs-comp .st.incompatible, .cs-comp .st.broken { color: var(--ui-red); }
 .cs-comp .st.optional, .cs-comp .st.unknown { color: var(--ui-text-quaternary); }
 .cs-kbd { background: transparent; border: 1px solid var(--ui-stroke-tertiary); border-bottom-width: 3px; color: var(--ui-text-primary); display: inline-grid; font: 700 12px ${MONO}; height: 30px; min\
 -width: 30px; padding: 0 8px; place-items: center; }
@@ -2666,25 +2666,25 @@ error);host.notify({kind:"error",message:notLoaded?"This hermretro backend canno
 void queryClient.resetQueries({queryKey:DOCTOR_QUERY})}};return jsxs("div",{className:"cs-col",style:{gap:8},children:[state==="confirm"?jsxs("div",{className:"cs-actions",children:[jsx("span",{children:"\
 Delete the downloaded tools? Your games stay. Building again needs a new install (about a minute)."}),jsx(Button,{disabled:updating,onClick:()=>void remove(),size:"sm",variant:"destructive",children:"\
 Remove"}),jsx(Button,{onClick:()=>setState("idle"),size:"sm",variant:"ghost",children:"Cancel"})]}):jsx("div",{children:jsx(Button,{disabled:state==="working"||updating,onClick:()=>setState("confirm"),
-size:"sm",variant:"ghost",children:state==="working"?"Removing…":"Remove downloaded tools"})})]})}var COMPONENT_STATUS={ready:"Ready",missing:"Missing",incompatible:"Incompatible",unknown:"Unknown"};function ComponentRow({component}){const status=component.optional&&component.status!=="ready"?"opt\
-ional":component.status??"unknown";const versions=[component.required?`needs ${component.required}`:null,component.detected?`found ${component.detected}`:component.status==="missing"?"not found":null].
-filter(Boolean).join(" · ");return jsxs("div",{className:"cs-comp",children:[jsx(Glyph,{state:component.status==="ready"?"done":component.status==="incompatible"?"error":"todo"}),jsxs("span",{className:"\
-name",children:[component.label??component.id,component.optional?jsx("small",{children:"optional"}):null]}),jsx("span",{className:"ver",children:versions}),jsx("span",{className:`st ${status}`,children:status===
-"optional"?"Optional":COMPONENT_STATUS[status]??"Unknown"}),component.detail?jsx("span",{className:"detail",children:component.detail}):null]})}function ToolchainBody({ctx,step,status,doctor,install,steps}){
-if(!status.data?.ok){return jsx(Small,{children:"Checked once the plugin is on."})}const platform=status.data.platform;const engine=status.data.engine??{};const deps=status.data.deps??{};const report=doctor.
-data;const rows=(report?.ok?report.components??[]:[]).filter(component=>component.id!=="node"&&component.id!=="runtime").map(component=>jsx(ComponentRow,{component},component.id??component.label));return jsxs(
-"div",{className:"cs-content",children:[jsx(Lede,{children:"The compilers and emulator that turn a project into a real Game Boy Color ROM and let Hermes playtest it: GB Studio, GBDK and PyBoy."}),step.
-state==="error"?jsxs("div",{className:"cs-col",style:{gap:10},children:[jsx("p",{className:"cs-error",children:`Toolchain check failed: ${report?.error||describeRequestError(doctor.error).message||"un\
-known error"}`}),jsx("div",{className:"cs-actions",children:jsxs(Button,{disabled:doctor.isFetching,onClick:()=>void doctor.refetch?.(),size:"sm",variant:"default",children:[jsx(Codicon,{name:"refresh",
-size:14,spinning:doctor.isFetching}),"Check again"]})})]}):null,platform&&platform.qualified===false?jsx(Small,{tone:"warn",children:platform.rosetta?"Hermes is running under Rosetta (Intel emulation)\
-. It works, but builds are slower: install the Apple Silicon version of Hermes.":platform.node_arch&&platform.machine&&platform.node_arch!==platform.machine?`The Node.js hermretro found is built for ${platform.
-node_arch}, but this computer is ${platform.machine}. It works, but slower: install the ${platform.machine==="arm64"?"Apple Silicon":platform.machine} version of Node.js (for example with Homebrew in \
-/opt/homebrew).`:`${platform.system??"This system"} ${platform.machine??""} has not been tested yet; some steps may not work.`}):null,(step.state==="todo"||step.state==="blocked")&&install?jsx(InstallPanel,
-{ctx,doctor,install,profileStep:steps?.find(item=>item.id==="profile"),status,step}):null,step.state==="done"||step.state==="error"?jsx("div",{className:"cs-comps",children:[jsx(ComponentRow,{component:{
-id:"engine",label:"hermretro engine",status:engine.present?engine.verified===false?"incompatible":"ready":"missing",detected:engine.present?engine.version:"",detail:engine.detail||(engine.present&&engine.
-verified===false?"Engine could not be verified.":"")}},"engine"),...rows]}):null,!report&&step.state==="checking"?jsx(Working,{quiet:true,children:"Checking installed tools…"}):null,deps.toolchain_root&&
-step.state==="done"?jsxs("span",{className:"cs-faint",children:["Install folder: ",jsx("span",{className:"cs-mono",children:deps.toolchain_root}),deps.toolchain_cache_reused_from?". Downloads were reu\
-sed from an existing ModRetro install on this computer.":""]}):null,step.state==="done"?jsx(RemoveTools,{status}):null]})}function stepBody(step,props){switch(step.id){case"profile":return jsx(ProfileBody,props);case"toolchain":return jsx(ToolchainBody,{...props,step});case"firmware":return jsx(FirmwareBody,{...props,step});case"\
+size:"sm",variant:"ghost",children:state==="working"?"Removing…":"Remove downloaded tools"})})]})}var COMPONENT_STATUS={ready:"Ready",missing:"Missing",incompatible:"Incompatible",broken:"Broken",unknown:"Unknown"};function ComponentRow({component}){const status=component.optional&&component.status!==
+"ready"?"optional":component.status??"unknown";const versions=[component.required?`needs ${component.required}`:null,component.detected?`found ${component.detected}`:component.status==="missing"?"not \
+found":null].filter(Boolean).join(" · ");return jsxs("div",{className:"cs-comp",children:[jsx(Glyph,{state:component.status==="ready"?"done":["incompatible","broken"].includes(component.status)?"erro\
+r":"todo"}),jsxs("span",{className:"name",children:[component.label??component.id,component.optional?jsx("small",{children:"optional"}):null]}),jsx("span",{className:"ver",children:versions}),jsx("spa\
+n",{className:`st ${status}`,children:status==="optional"?"Optional":COMPONENT_STATUS[status]??"Unknown"}),component.detail?jsx("span",{className:"detail",children:component.detail}):null]})}function ToolchainBody({
+ctx,step,status,doctor,install,steps}){if(!status.data?.ok){return jsx(Small,{children:"Checked once the plugin is on."})}const platform=status.data.platform;const engine=status.data.engine??{};const deps=status.
+data.deps??{};const report=doctor.data;const rows=(report?.ok?report.components??[]:[]).filter(component=>component.id!=="node"&&component.id!=="runtime").map(component=>jsx(ComponentRow,{component},component.
+id??component.label));return jsxs("div",{className:"cs-content",children:[jsx(Lede,{children:"The compilers and emulator that turn a project into a real Game Boy Color ROM and let Hermes playtest it: \
+GB Studio, GBDK and PyBoy."}),step.state==="error"?jsxs("div",{className:"cs-col",style:{gap:10},children:[jsx("p",{className:"cs-error",children:`Toolchain check failed: ${report?.error||describeRequestError(
+doctor.error).message||"unknown error"}`}),jsx("div",{className:"cs-actions",children:jsxs(Button,{disabled:doctor.isFetching,onClick:()=>void doctor.refetch?.(),size:"sm",variant:"default",children:[
+jsx(Codicon,{name:"refresh",size:14,spinning:doctor.isFetching}),"Check again"]})})]}):null,platform&&platform.qualified===false?jsx(Small,{tone:"warn",children:platform.rosetta?"Hermes is running und\
+er Rosetta (Intel emulation). It works, but builds are slower: install the Apple Silicon version of Hermes.":platform.node_arch&&platform.machine&&platform.node_arch!==platform.machine?`The Node.js he\
+rmretro found is built for ${platform.node_arch}, but this computer is ${platform.machine}. It works, but slower: install the ${platform.machine==="arm64"?"Apple Silicon":platform.machine} version of \
+Node.js (for example with Homebrew in /opt/homebrew).`:`${platform.system??"This system"} ${platform.machine??""} has not been tested yet; some steps may not work.`}):null,(step.state==="todo"||step.state===
+"blocked")&&install?jsx(InstallPanel,{ctx,doctor,install,profileStep:steps?.find(item=>item.id==="profile"),status,step}):null,step.state==="done"||step.state==="error"?jsx("div",{className:"cs-comps",
+children:[jsx(ComponentRow,{component:{id:"engine",label:"hermretro engine",status:engine.present?engine.verified===false?"incompatible":"ready":"missing",detected:engine.present?engine.version:"",detail:engine.
+detail||(engine.present&&engine.verified===false?"Engine could not be verified.":"")}},"engine"),...rows]}):null,!report&&step.state==="checking"?jsx(Working,{quiet:true,children:"Checking installed t\
+ools…"}):null,deps.toolchain_root&&step.state==="done"?jsxs("span",{className:"cs-faint",children:["Install folder: ",jsx("span",{className:"cs-mono",children:deps.toolchain_root}),deps.toolchain_cache_reused_from?
+". Downloads were reused from an existing ModRetro install on this computer.":""]}):null,step.state==="done"?jsx(RemoveTools,{status}):null]})}function stepBody(step,props){switch(step.id){case"profile":return jsx(ProfileBody,props);case"toolchain":return jsx(ToolchainBody,{...props,step});case"firmware":return jsx(FirmwareBody,{...props,step});case"\
 devmode":return jsx(DevModeBody,{...props,step});case"devicecli":return jsx(DeviceSoftwareBody,{...props,step});default:return jsx(HardwareBody,{...props,step})}}function StepRail({steps,shownId,autoId,
 onPick,skipped}){const done=steps.filter(step=>step.state==="done").length;const item=(step,position)=>jsxs("button",{"aria-current":step.id===shownId?"step":void 0,className:"cs-rail-item","data-auto":step.
 id===autoId?"":void 0,"data-state":step.state,onClick:()=>onPick(step.id),type:"button",children:[jsx("span",{className:"n",children:String(position+1).padStart(2,"0")}),jsx("span",{className:"l",children:STEP_SHORT[step.

@@ -175,7 +175,8 @@ class InstallMixin:
                 )
             try:
                 if first_run is not None:
-                    first_run["admitted"] = True
+                    # A new worker consumes the previous check. Its result needs a fresh probe.
+                    first_run.update(admitted=True, verified=None, repair_needed=False)
                     setup.save_first_run(first_run)
                 cancel = self.install_cancel = _Cancel()
                 self.install = {

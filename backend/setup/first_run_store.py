@@ -135,7 +135,7 @@ def tool_identity() -> dict:
 
 
 def needs_repair(record: dict) -> bool:
-    return record.get("repair_needed", False) or (record["completed"] and record["verified"] != tool_identity())
+    return record.get("repair_needed", False) or (record["verified"] is not None and record["verified"] != tool_identity())
 
 
 @contextmanager
@@ -146,7 +146,7 @@ def admission(session: str, operation: str):
         target = Path(record["profile_path"])
         if (
             operation != record.get("operation")
-            or (record["completed"] and not needs_repair(record))
+            or (record["verified"] is not None and not needs_repair(record))
             or deletion_stamp(Path(record["deletion_path"])) != record["deletion"]
             or incarnation(target) != record["profile"]
         ):

@@ -101,6 +101,9 @@ and cancel a known run through `install`. `skip_providers` records the decision 
 `verify` on the bound studio route probes project build and play before returning `ready`. A completed
 studio on another route reports `connect`. A failed probe persists `repair` across reloads, including
 for an incomplete studio. The caller can run `retry_install` after a finished install fails verification.
+After admission the replacement reports `installing`. Reattach with `install` and verify after the
+worker finishes. An owned studio with a missing plugin reports `repair_profile`: call `studio_profile`
+from the installing profile to restore its link, then read status again.
 Changes to managed tool receipts or required files invalidate cached readiness. An unavailable check
 returns an error. Replay `profile` for a session whose publication reports `recover`. A stale snapshot
 or operation requires another read.
@@ -149,7 +152,7 @@ the call only reads. `chat` is not called `session_id` on purpose: the gateway a
 }
 ```
 
-`status` is `ready`, `missing`, `incompatible` or `unknown`. `optional: true` marks the GB Studio
+`status` is `ready`, `missing`, `incompatible`, `broken` or `unknown`. `optional: true` marks the GB Studio
 desktop editor. On failure both methods return `{ "ok": false, "error": "message" }` instead of throwing.
 
 ## Hardware
