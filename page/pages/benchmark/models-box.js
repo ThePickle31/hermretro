@@ -35,20 +35,30 @@ export function ModelsBox({ ctx, target, state, kept, draft, catalog, call, rere
   const { models, effort } = draft
   const change = useStoreChange({ call, store: state.store, reread })
   const [open, setOpen] = useState(false)
-  // The lineup the list was filled from or saved as: one its models equal when they come from the store (the page
-  // opening, or a read bringing another window's models); after that only what the owner chose here (Unsaved
-  // lineup stays unsaved, and Save changes stays with the chosen lineup while its models are edited).
-  const equal = () => lineups.find(lineup => sameModels(lineup.models, models))?.id ?? null
-  const [from, setFrom] = useState(equal)
-  const chosen = lineups.find(lineup => lineup.id === from) ?? null
+  // The chosen lineup. Until the owner chooses here it is the one the models equal, worked out from the lineups
+  // as they are now (so a read that brings the saved lineups corrects it). Once they choose, save, delete or edit
+  // the models it is `bound`: that lineup, or none for Unsaved lineup, whatever the models then equal, so Save
+  // changes stays with it. Models the store brings in from another window undo the binding, and the store is read
+  // again: a save's answer brings that window's models without the lineups it saved.
+  const [bound, setBound] = useState(null)
+  const [taken, setTaken] = useState(draft.taken)
+  const chosen = lineups.find(lineup => (bound ? lineup.id === bound.id : sameModels(lineup.models, models))) ?? null
 
-  useEffect(() => setFrom(equal()), [draft.taken])
+  useEffect(() => {
+    if (draft.taken !== taken) {
+      setTaken(draft.taken)
+      setBound(null)
+      reread()
+    }
+  }, [draft.taken])
+
   const marks = useMemo(() => providerMarks(catalog.providers), [catalog.providers])
 
   const toggle = pair => {
     const without = models.filter(other => other.provider !== pair.provider || other.model !== pair.model)
 
     if (without.length < models.length || models.length < LINEUP_MAX_MODELS) {
+      setBound({ id: chosen?.id ?? null })
       kept.change({ models: without.length < models.length ? without : [...models, pair] })
     }
   }
@@ -58,7 +68,7 @@ export function ModelsBox({ ctx, target, state, kept, draft, catalog, call, rere
 
     if (answer) {
       show({ lineups: answer.lineups })
-      setFrom(answer.lineup)
+      setBound({ id: answer.lineup })
     }
 
     return Boolean(answer)
@@ -69,7 +79,7 @@ export function ModelsBox({ ctx, target, state, kept, draft, catalog, call, rere
 
     if (answer) {
       show({ lineups: answer.lineups })
-      setFrom(null)
+      setBound({ id: null })
     }
   }
 
@@ -77,7 +87,7 @@ export function ModelsBox({ ctx, target, state, kept, draft, catalog, call, rere
     const picked = lineups.find(lineup => lineup.id === id)
 
     change.forget()
-    setFrom(picked?.id ?? null)
+    setBound({ id: picked?.id ?? null })
 
     if (picked) {
       kept.change({ models: picked.models })

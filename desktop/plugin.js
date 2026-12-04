@@ -5,8 +5,8 @@
  * Embeds provider logos (page/shared/art/providers/): each belongs to its company, is used only to name its
  * provider and is not covered by the MIT licence; its source is beside it in page/shared/art/providers/index.js.
  * build: esbuild 0.28.2
- * sources: sha256 2d6b346b140b1ab503d963b7af5b66f46e56bd6f488fd5944c01717f63637420
- * body: sha256 d5214788fb8ec3039c4ec1af9e74f36efcfd96e0a33044ca0819b59fa0511add
+ * sources: sha256 c9b765a110d5ab1334192d93de8e91e03b7e34c36c94c72b7e838e11d69d4a6a
+ * body: sha256 c0ea3feb2598c358e4987b86501ce05534861785e2379909af00f8cdbcfd5d3e
  */
 import{atom,Button,Codicon,CopyButton,Dialog,DialogContent,DialogFooter,DialogHeader,DialogTitle,host,Input,ListRow,MessageTextContent,PALETTE_AREA,randomUuid,ROUTES_AREA,SandboxedFrame,ScrollArea,SegmentedControl,
 SIDEBAR_NAV_AREA,Tip,useQuery,useQueryClient,useTheme,useValue}from"@hermes/plugin-sdk";import{createContext,memo,useCallback,useContext,useEffect,useId,useLayoutEffect,useMemo,useRef,useState,useSyncExternalStore}from"react";
@@ -4203,20 +4203,20 @@ pair:pair2,mark,provider,missing,onRemove}){const{name}=modelName(pair2.model);r
 children:[missing?jsx("span",{"aria-label":"Not available",className:"cs-bm-chip-mark",role:"img",title:"Not available",children:jsx(Codicon,{name:"warning",size:12})}):jsx(ProviderMark,{className:"cs\
 -bm-chip-mark",letters:mark,slug:pair2.provider}),jsx("span",{className:"cs-bm-chip-name",children:name}),jsx("button",{"aria-label":`Remove ${name}`,onClick:onRemove,title:"Remove",type:"button",children:jsx(
 Codicon,{name:"close",size:11})})]})}function ModelsBox({ctx,target,state,kept,draft,catalog,call,reread,show:show2}){const lineups=state.lineups??[];const{models,effort}=draft;const change=useStoreChange(
-{call,store:state.store,reread});const[open,setOpen]=useState(false);const equal=()=>lineups.find(lineup=>sameModels(lineup.models,models))?.id??null;const[from,setFrom]=useState(equal);const chosen=lineups.
-find(lineup=>lineup.id===from)??null;useEffect(()=>setFrom(equal()),[draft.taken]);const marks=useMemo(()=>providerMarks(catalog.providers),[catalog.providers]);const toggle=pair2=>{const without=models.
-filter(other=>other.provider!==pair2.provider||other.model!==pair2.model);if(without.length<models.length||models.length<LINEUP_MAX_MODELS){kept.change({models:without.length<models.length?without:[...models,
-pair2]})}};const save2=async(name,id)=>{const answer=await change.ask(RPC_BENCHMARK_LINEUP_SAVE,{id,name,models});if(answer){show2({lineups:answer.lineups});setFrom(answer.lineup)}return Boolean(answer)};
-const remove=async()=>{const answer=await change.ask(RPC_BENCHMARK_LINEUP_DELETE,{id:chosen.id});if(answer){show2({lineups:answer.lineups});setFrom(null)}};const choose=id=>{const picked=lineups.find(
-lineup=>lineup.id===id);change.forget();setFrom(picked?.id??null);if(picked){kept.change({models:picked.models})}};return jsxs("div",{className:"cs-bm-box cs-bm-models",children:[jsxs("div",{className:"\
-cs-bm-head",children:[jsx("h3",{children:"Models"}),jsx("span",{className:"cs-bm-count",children:models.length?String(models.length):null}),jsx("span",{className:"cs-bm-grow"}),jsx("span",{className:"\
-cs-bm-label",id:"cs-bm-effort",children:"Effort"}),jsx("div",{"aria-labelledby":"cs-bm-effort",className:"cs-bm-effort",role:"radiogroup",children:EFFORTS.map(([key,label3])=>jsx("button",{"aria-check\
-ed":key===effort,onClick:()=>kept.change({effort:key}),role:"radio",type:"button",children:label3},key))})]}),jsxs("div",{"aria-label":"Lineup",className:"cs-bm-chips",role:"group",children:[...models.
-map(pair2=>jsx(ModelChip,{mark:marks.get(pair2.provider)??pair2.provider.slice(0,1).toUpperCase(),missing:!catalog.available(pair2),onRemove:()=>toggle(pair2),pair:pair2,provider:catalog.providers.find(
-item=>item.slug===pair2.provider)},`${pair2.provider}:${pair2.model}`)),jsxs(Button,{"aria-expanded":open,onClick:()=>setOpen(!open),size:"sm",variant:"outline",children:[jsx(Codicon,{name:open?"chevr\
-on-up":"add",size:12}),open?"Done":"Add models"]})]}),open?jsx(ModelPanel,{catalog,ctx,full:models.length>=LINEUP_MAX_MODELS,models,onToggle:toggle,settingsHere:target.here}):null,jsx(SavedBar,{busy:change.
-busy,changed:chosen?!sameModels(chosen.models,models):true,chosen,items:lineups,off:state.lineups===null,onChoose:choose,onDelete:remove,onSave:save2,savable:models.length>0,what:"lineup"}),change.problem?
-jsx("p",{className:"cs-bm-note",role:"alert",children:change.problem}):null]})}var PROMPT_MAX_CHARACTERS=8e3;function PromptBox({state,kept,draft,call,reread,show:show2}){const{prompts}=state;const change=useStoreChange({call,store:state.store,reread});const chosen=prompts.find(
+{call,store:state.store,reread});const[open,setOpen]=useState(false);const[bound,setBound]=useState(null);const[taken,setTaken]=useState(draft.taken);const chosen=lineups.find(lineup=>bound?lineup.id===
+bound.id:sameModels(lineup.models,models))??null;useEffect(()=>{if(draft.taken!==taken){setTaken(draft.taken);setBound(null);reread()}},[draft.taken]);const marks=useMemo(()=>providerMarks(catalog.providers),
+[catalog.providers]);const toggle=pair2=>{const without=models.filter(other=>other.provider!==pair2.provider||other.model!==pair2.model);if(without.length<models.length||models.length<LINEUP_MAX_MODELS){
+setBound({id:chosen?.id??null});kept.change({models:without.length<models.length?without:[...models,pair2]})}};const save2=async(name,id)=>{const answer=await change.ask(RPC_BENCHMARK_LINEUP_SAVE,{id,
+name,models});if(answer){show2({lineups:answer.lineups});setBound({id:answer.lineup})}return Boolean(answer)};const remove=async()=>{const answer=await change.ask(RPC_BENCHMARK_LINEUP_DELETE,{id:chosen.
+id});if(answer){show2({lineups:answer.lineups});setBound({id:null})}};const choose=id=>{const picked=lineups.find(lineup=>lineup.id===id);change.forget();setBound({id:picked?.id??null});if(picked){kept.
+change({models:picked.models})}};return jsxs("div",{className:"cs-bm-box cs-bm-models",children:[jsxs("div",{className:"cs-bm-head",children:[jsx("h3",{children:"Models"}),jsx("span",{className:"cs-bm\
+-count",children:models.length?String(models.length):null}),jsx("span",{className:"cs-bm-grow"}),jsx("span",{className:"cs-bm-label",id:"cs-bm-effort",children:"Effort"}),jsx("div",{"aria-labelledby":"\
+cs-bm-effort",className:"cs-bm-effort",role:"radiogroup",children:EFFORTS.map(([key,label3])=>jsx("button",{"aria-checked":key===effort,onClick:()=>kept.change({effort:key}),role:"radio",type:"button",
+children:label3},key))})]}),jsxs("div",{"aria-label":"Lineup",className:"cs-bm-chips",role:"group",children:[...models.map(pair2=>jsx(ModelChip,{mark:marks.get(pair2.provider)??pair2.provider.slice(0,
+1).toUpperCase(),missing:!catalog.available(pair2),onRemove:()=>toggle(pair2),pair:pair2,provider:catalog.providers.find(item=>item.slug===pair2.provider)},`${pair2.provider}:${pair2.model}`)),jsxs(Button,
+{"aria-expanded":open,onClick:()=>setOpen(!open),size:"sm",variant:"outline",children:[jsx(Codicon,{name:open?"chevron-up":"add",size:12}),open?"Done":"Add models"]})]}),open?jsx(ModelPanel,{catalog,ctx,
+full:models.length>=LINEUP_MAX_MODELS,models,onToggle:toggle,settingsHere:target.here}):null,jsx(SavedBar,{busy:change.busy,changed:chosen?!sameModels(chosen.models,models):true,chosen,items:lineups,off:state.
+lineups===null,onChoose:choose,onDelete:remove,onSave:save2,savable:models.length>0,what:"lineup"}),change.problem?jsx("p",{className:"cs-bm-note",role:"alert",children:change.problem}):null]})}var PROMPT_MAX_CHARACTERS=8e3;function PromptBox({state,kept,draft,call,reread,show:show2}){const{prompts}=state;const change=useStoreChange({call,store:state.store,reread});const chosen=prompts.find(
 prompt=>prompt.id===draft.prompt)??null;const save2=async(name,id)=>{const before=kept.choices();const answer=await change.ask(RPC_BENCHMARK_PROMPT_SAVE,{id,name,text:draft.text});if(answer){show2({prompts:answer.
 prompts});if(kept.choices()===before){kept.change({prompt:answer.prompt})}}return Boolean(answer)};const remove=async()=>{const{id}=chosen;const answer=await change.ask(RPC_BENCHMARK_PROMPT_DELETE,{id});
 if(answer){show2({prompts:answer.prompts});if(kept.get().prompt===id){kept.change({prompt:null})}}};const choose=id=>{const picked=prompts.find(prompt=>prompt.id===id);change.forget();kept.change(picked?

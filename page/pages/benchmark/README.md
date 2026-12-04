@@ -24,8 +24,9 @@ loading or failed nothing is marked.
 
 A gateway from before the models (still running through an update) answers a setup without them: the page then
 shows the prompt alone. A typed name always saves a new prompt or lineup, and Save changes the chosen one; the
-chosen lineup is one the models equal when they come from the store (the page opening, a read bringing another
-window's), then only what was chosen here.
+chosen lineup is the one the models equal, worked out from the lineups as they now are, until the owner chooses,
+saves, deletes or edits the models here: then it is that lineup (or none) until another window's models come in, when the
+page reads the store again for the lineups that window saved.
 
 **The draft** (`draft.js`), one per store as one connection answers it: the chosen prompt, the text, the models and
 the effort. It is kept in the module, so the page is as it was left after a visit to another page, and saved with

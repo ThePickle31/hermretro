@@ -193,6 +193,25 @@ await runScenario(async helpers => {
     assert.ok(button('Save changes').disabled, 'nothing to save over another lineup')
   })
 
+  // Another window changed Solo, saved a new lineup and chose it; this page, its list of lineups now old, changes
+  // only the effort: the save's answer brings the other window's models, and the page reads the store for its lineups.
+  const fresh = { id: 'c'.repeat(16), name: 'Fresh', models: [sol, opus], updated: 4 }
+  backend.lineups = [...backend.lineups.map(lineup => (lineup.name === 'Solo' ? { ...lineup, models: [opus] } : lineup)), fresh]
+  backend.setup = { ...backend.setup, models: fresh.models }
+  await press([...box().querySelectorAll('[role="radio"]')].find(node => node.textContent === 'Medium'))
+  await clock.fire()
+  await until('the page reads the store after a save brings other models', () => picker().value === fresh.id)
+  check('the read that brings the saved lineups chooses the one the models equal', () => {
+    assert.equal(chips().length, 2)
+    assert.equal(picker().value, fresh.id)
+    assert.ok(button('Save changes').disabled, 'nothing to save over it')
+  })
+  await press(box().querySelector('.cs-bm-chip button'))
+  check('editing its models keeps Save changes with that lineup', () => {
+    assert.equal(picker().value, fresh.id)
+    assert.ok(!button('Save changes').disabled)
+  })
+
   backend.lineups = null
   await tab('Games')
   await tab('Benchmark')
