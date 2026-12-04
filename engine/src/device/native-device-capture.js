@@ -54,11 +54,16 @@ export class NativeDeviceCaptureService {
   }
   status(captureId, includeTrace = false) {
     const a = this.active;
-    const capabilities = {
-      backend: this.permissionRequired ? "native-macos" : "native-linux",
-      permissionRequired: this.permissionRequired,
-      audioSupported: this.permissionRequired,
-    };
+    const platform = this.options.platform ?? process.platform;
+    // A platform with no capture backend names none, and nothing a backend would offer.
+    const capabilities =
+      platform === "darwin" || platform === "linux"
+        ? {
+            backend: this.permissionRequired ? "native-macos" : "native-linux",
+            permissionRequired: this.permissionRequired,
+            audioSupported: this.permissionRequired,
+          }
+        : {};
     if (!a)
       return {
         active: false,

@@ -46,6 +46,7 @@ def check_art_limits(suite, client_b):
         ("crowd", (448, 64), crowd),
         ("walker", (96, 16), lambda x, y: coin(x % 16, y)),
         ("big", (1000, 1000), lambda x, y: BACKGROUND[0]),
+        ("kept", (16, 16), coin),
     ):
         (art / f"{name}.png").write_bytes(encode_png(*size, draw))
     check_rollback(suite, client_b, root)
@@ -124,7 +125,7 @@ def check_rollback(suite, client_b, root):
     suite.check(
         "A6",
         title,
-        bool(failed.get("error") or failed.get("code"))
+        failed.get("code") == "EACCES"  # the second file's write, after the first was written: not a refusal before any
         and not (root / "assets/sprites/kept.png").exists()
         and not (root / "assets/sprites/kept.png.gbsres").exists()
         and not any(locked.iterdir()),

@@ -5,7 +5,7 @@ journal, failure hints, free-space check and cancel settling (`recovery.py`), Mo
 
 ## What it adds
 
-- RPCs (`rpcs.py`): `status`, `doctor`, `activity`, `studio_profile`, `studio_claude_sign_in`, `install` (`status`, `start`, `cancel`), `remove_tools`, `releases` (hermretro's published releases and their notes, read from GitHub by `releases.py`), `reset_plan` and `reset` (the factory reset on hermretro's settings page, `reset.py`; its games part, which also deletes the update cache and what changes kept in `.hermretro-installs/`, is refused with `GAME_BUSY` while an install, update, go back, publish or update check runs, and none starts while it runs: `library.changes_paused`).
+- RPCs (`rpcs.py`): `first_run`, `status`, `doctor`, `activity`, `studio_profile`, `studio_claude_sign_in`, `install` (`status`, `start`, `cancel`), `remove_tools`, `releases` (hermretro's published releases and their notes, read from GitHub by `releases.py`), `reset_plan` and `reset` (the factory reset on hermretro's settings page, `reset.py`; its games part, which also deletes the update cache and what changes kept in `.hermretro-installs/`, is refused with `GAME_BUSY` while an install, update, go back, publish or update check runs, and none starts while it runs: `library.changes_paused`).
 - Tools (`tools.py`): `chromatic_studio_device_cli`.
 - Hooks (`hooks.py`): `pre_tool_call` — asks before downloading ModRetro's CLI (chained after the Hermes layer's hardware approvals).
 - Folder sizes: `download_bytes(root)` (`progress.py`) counts only the engine's `downloads/` and `cache/` under a
@@ -13,9 +13,12 @@ journal, failure hints, free-space check and cancel settling (`recovery.py`), Mo
   file or folder tree, links not followed (what removing the tools freed).
 - Events emitted: `setup.tools_removed`, `setup.studio_profile_ready`. Listens to: none.
 
+The `first_run` RPC reads the local studio and verification record, accepts explicit installation consent,
+admits a replayable installer run, publishes its profile and verifies the game tools on the studio route.
+
 ## Front door
 
-`backend.setup`: `install_progress`, `download_bytes`, `folder_bytes`, `seed_toolchain_cache`, `select_engine` (the engine a new worker starts from, after rebuilding a stale prepared copy), `hold_copy` (a prepared copy's lease, for the worker starting in it), `prune_prepared_copies` (run after a refresh, and as a broker starts), and from `recovery.py`
+`backend.setup`: `install_progress`, `download_bytes`, `folder_bytes`, `seed_toolchain_cache`, `select_engine` (the engine a new worker starts from, after rebuilding a stale prepared copy), `hold_copy` (a prepared copy's lease, for the worker starting in it), `prune_prepared_copies` (run after a refresh, and as a broker starts), and the first-run broker exports `first_run_admission`, `first_run_needs_repair`, `save_first_run` and `FirstRunError`, and from `recovery.py`
 `write_journal`, `read_journal`, `recovered_install`, `classify`, `explain`, `foreign_lock_hint`, `free_space`,
 `settled`, `lock_path`, `lock_started`, `worker_left`, `activity_mark` (used by the broker). Standard library only: the broker imports it, so it never imports `rpcs.py`, `tools.py`, `hooks.py` or `studio_profile.py`.
 

@@ -56,6 +56,9 @@ test("the lease is held from a worker's start until its transport closes, and ma
         ["closed", () => emulator.close()],
         ["after closing", diagnostic],
         ["maintenance of a folder that is no recording", () => emulator.recordingMaintain({ action: "archive", recordingPath: "artifacts/rec" })],
+        ["a manifest written, with no event log", () =>
+          writeFile(path.join(root, "artifacts/rec/recording.json"), JSON.stringify({ schemaVersion: 1, kind: "gb-studio-playtest", status: "stopped", limits: {} }))],
+        ["maintenance of a recording with no event log", () => emulator.recordingMaintain({ action: "archive", recordingPath: "artifacts/rec" })],
         ["after maintenance", diagnostic],
       ],
       root,

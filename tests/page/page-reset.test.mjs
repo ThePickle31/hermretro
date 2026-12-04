@@ -11,9 +11,7 @@ const modules = findModules(['@tanstack/query-core'])
 assert.ok(modules, 'Run npm ci --prefix tools/npm --ignore-scripts to install the page test dependencies')
 const { QueryClient } = createRequire(import.meta.url)(path.join(modules, '@tanstack/query-core'))
 
-await runScenario(async ({
-  act, answered, complete, doctor, dom, host, scenario, settingsPages, page: studioEntry, mount, settle, click, check, typeInto
-}) => {
+await runScenario(async ({ act, answered, complete, doctor, dom, host, scenario, settingsPages, page: studioEntry, mount, settle, click, check, typeInto }) => {
   const document = dom.window.document
   const STUDIO = { connectionId: 'local', profile: 'hermretro', targetProfile: 'hermretro' }
   const log = []

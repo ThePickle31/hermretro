@@ -73085,7 +73085,7 @@ async function launchNativeHelper(options, onEvent) {
     });
   }
   if ((options.platform ?? process.platform) !== "darwin")
-    throw new Error("Native device capture is currently available on macOS only. Emulator capture remains available.");
+    throw new Error("Native device capture is available on macOS and Linux only. Emulator capture remains available.");
   if (!options.helperManifest) throw new Error("The verified native capture helper is not included in this build.");
   const bytes2 = await readBoundedCaptureAsset(options.helperManifest, 4096);
   const manifest = external_exports.object({
@@ -73856,11 +73856,12 @@ var NativeDeviceCaptureService = class {
   }
   status(captureId, includeTrace = false) {
     const a = this.active;
-    const capabilities = {
+    const platform = this.options.platform ?? process.platform;
+    const capabilities = platform === "darwin" || platform === "linux" ? {
       backend: this.permissionRequired ? "native-macos" : "native-linux",
       permissionRequired: this.permissionRequired,
       audioSupported: this.permissionRequired
-    };
+    } : {};
     if (!a)
       return {
         active: false,
@@ -75795,7 +75796,13 @@ function readRecording(root, resolvePath, options = {}) {
   const limits = recordingLimits(manifest.limits);
   const maxBytes = limits.maxBytes;
   const eventPath = join3(root, "events.jsonl");
-  const eventIdentity = lstatSync6(eventPath);
+  let eventIdentity;
+  try {
+    eventIdentity = lstatSync6(eventPath);
+  } catch (error62) {
+    if (error62.code !== "ENOENT") throw error62;
+    throw new Error("The recording event log (events.jsonl) is missing");
+  }
   if (eventIdentity.isSymbolicLink() || !eventIdentity.isFile() || eventIdentity.size > maxBytes) {
     throw new Error("The recording event log is missing or exceeds its limit");
   }
