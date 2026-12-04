@@ -239,13 +239,11 @@ def _link(source: Path, destination: Path) -> str:
 
 def _target_is_gone(link: Path) -> bool:
     """Whether what a link points to does not exist. One that cannot be read just now (no permission, a drive that
-    answers with an error) is still there."""
+    answers with an error) is still there: that error is the caller's to report."""
     try:
         link.stat()
     except FileNotFoundError:
         return True
-    except OSError:
-        return False
     return False
 
 

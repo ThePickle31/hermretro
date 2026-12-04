@@ -191,9 +191,18 @@ class StudioProfile(StudioFixture):
         link = self.target / "plugins" / "my-provider"
         link.parent.mkdir()
         link.symlink_to(self.base / "unplugged" / "my-provider")
-        with unittest.mock.patch.object(type(link), "stat", side_effect=PermissionError(13, "Permission denied")):
-            self.assertFalse(sp._target_is_gone(link))
-        self.assertTrue(sp._target_is_gone(link))
+        stat = type(link).stat
+
+        def unreadable(path, *, follow_symlinks=True):
+            if path == link and follow_symlinks:
+                raise PermissionError(13, "Permission denied")
+            return stat(path, follow_symlinks=follow_symlinks)
+
+        with unittest.mock.patch.object(type(link), "stat", unreadable):
+            with self.assertRaises(sp.StudioProfileError) as raised:
+                self.finish()
+        self.assertEqual(raised.exception.code, "LINK_FAILED")
+        self.assertEqual(link.readlink(), self.base / "unplugged" / "my-provider")
 
     def test_a_link_that_cannot_be_removed_is_a_link_failure(self):
         self.created()
