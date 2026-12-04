@@ -10,6 +10,7 @@ import shutil
 import signal
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -189,8 +190,15 @@ class AWorkerHoldsItsCopy(unittest.TestCase):
                     self.assertFalse(unused, "the server the launcher started holds it too")
             finally:
                 engine.close()  # reaps the whole session, the server with it
-            with copy_lease.unused(copy) as unused:
-                self.assertTrue(unused, "released once the worker has exited")
+            # The lease goes when the last process's descriptors close. An Intel Mac has been seen to do that a
+            # moment after the process group is gone, which is all close() can wait for.
+            released = time.monotonic() + 10
+            while True:
+                with copy_lease.unused(copy) as unused:
+                    if unused or time.monotonic() >= released:
+                        break
+                time.sleep(0.05)
+            self.assertTrue(unused, "released once the worker has exited")
 
 
 if __name__ == "__main__":
