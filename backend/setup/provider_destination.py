@@ -13,6 +13,24 @@ def conflict():
     )
 
 
+def _same_pool_account(entry, row, definition):
+    if entry.get("auth_type") != "api_key" or (entry.get("base_url") or definition.inference_base_url or "").rstrip(
+        "/"
+    ) != row.endpoint.rstrip("/"):
+        return False
+    values = [row.env[slot] for slot in definition.api_key_env_vars if slot in row.env]
+    if entry.get("access_token"):
+        return entry["access_token"] in values
+    source = entry.get("source") or ""
+    slot = source.removeprefix("env:")
+    return bool(
+        source.startswith("env:")
+        and slot in definition.api_key_env_vars
+        and slot in row.env
+        and api.pool_fingerprint(row.env[slot]) == entry.get("secret_fingerprint")
+    )
+
+
 def validate(row, cfg, env, auth, registry, root_auth):
     provider = row.provider
     if provider.startswith("custom:"):
@@ -24,11 +42,7 @@ def validate(row, cfg, env, auth, registry, root_auth):
         definition = registry[provider][0]
         route = (cfg.get("providers") or {}).get(provider) or {}
         model = cfg.get("model") or {}
-        model = (
-            model
-            if isinstance(model, dict) and model.get("provider") == provider
-            else {}
-        )
+        model = model if isinstance(model, dict) and model.get("provider") == provider else {}
         urls = [
             inventory.endpoint(route) or route.get("api"),
             inventory.endpoint(model),
@@ -38,26 +52,20 @@ def validate(row, cfg, env, auth, registry, root_auth):
             urls.append(env.get("CUSTOM_BASE_URL"))
         if any(url and url.rstrip("/") != row.endpoint.rstrip("/") for url in urls):
             raise conflict()
-        if (auth.get("credential_pool") or {}).get(provider) or (
-            auth.get("providers") or {}
-        ).get(provider):
+        local = (auth.get("credential_pool") or {}).get(provider) or []
+        if (auth.get("providers") or {}).get(provider):
             raise conflict()
-        if row.kind != "shared_oauth":
-            # Native Hermes borrows root auth per provider before consulting profile env keys.
-            inherited = (root_auth.get("credential_pool") or {}).get(provider) or []
-            if any(
-                entry.get("auth_type") != "api_key"
-                or entry.get("access_token") not in row.env.values()
-                or (entry.get("base_url") or row.endpoint).rstrip("/")
-                != row.endpoint.rstrip("/")
-                for entry in inherited
-            ) or (root_auth.get("providers") or {}).get(provider):
+        if row.kind == "shared_oauth":
+            if local:
+                raise conflict()
+        else:
+            pool = local or (root_auth.get("credential_pool") or {}).get(provider) or []
+            if any(not _same_pool_account(entry, row, definition) for entry in pool):
+                raise conflict()
+            if not local and (root_auth.get("providers") or {}).get(provider):
                 raise conflict()
         for slot in definition.api_key_env_vars:
-            if (
-                api.usable_provider_key(env.get(slot))
-                and row.env.get(slot) != env[slot]
-            ):
+            if api.usable_provider_key(env.get(slot)) and row.env.get(slot) != env[slot]:
                 raise conflict()
         for block in (model, route):
             if any(block.get(field) for field in ("api_key", "api_key_env", "key_env")):
@@ -78,4 +86,7 @@ def selected_model(current, row, name):
     switching = current.get("provider") != row.provider
     if switching and any(current.get(key) for key in inventory.ROUTE_KEYS):
         raise conflict()
-    return {**current, "provider": row.provider, "default": name}
+    result = dict(current)
+    if switching:
+        result.pop("api_mode", None)
+    return {**result, "provider": row.provider, "default": name}

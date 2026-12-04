@@ -33,6 +33,8 @@ USED = (
     ("hermes_cli.auth", "ProviderConfig"),
     ("hermes_cli.auth", "has_usable_secret"),
     ("hermes_cli.config", "_CONFIG_LOCK"),
+    ("hermes_cli.config_backend", "CONFIG_MUTATION_LOCK"),
+    ("agent.credential_persistence", "fingerprint_secret_value"),
     ("hermes_cli.auth_plugin_providers", "canonical_registry_rows"),
     ("hermes_cli.config_secret_refs", "endpoint_api_key_env"),
     ("hermes_cli.config_secret_refs", "env_reference_owners"),
@@ -234,10 +236,24 @@ def provider_key_slots(name, endpoint):
     return provider_name_key_env(name), endpoint_api_key_env(endpoint) if endpoint else None
 
 
+def pool_fingerprint(value):
+    from agent.credential_persistence import fingerprint_secret_value
+
+    return fingerprint_secret_value(value)
+
+
+@contextlib.contextmanager
 def import_file_lock(home, name):
     from hermes_cli.config import _CONFIG_LOCK, _env_write_lock
 
-    return _env_write_lock(home / ".env") if name == "env" else _CONFIG_LOCK
+    from hermes_cli.config_backend import CONFIG_MUTATION_LOCK
+
+    if name == "env":
+        with _env_write_lock(home / ".env"):
+            yield
+    else:
+        with CONFIG_MUTATION_LOCK, _CONFIG_LOCK:
+            yield
 
 
 def provider_slot_owners(cfg, slot):

@@ -2,6 +2,7 @@
 
 import contextlib
 import json
+import hashlib
 from types import SimpleNamespace
 from unittest import mock
 
@@ -48,6 +49,7 @@ class ProviderImport(StudioFixture):
             ("usable_provider_key", lambda s: isinstance(s, str) and len(s) >= 4 and s != "placeholder"),
             ("provider_key_slots", lambda name, endpoint: ("HERMES_PROVIDER_" + name.upper() + "_HASH_API_KEY", None)),
             ("import_file_lock", lambda home, kind: contextlib.nullcontext()),
+            ("pool_fingerprint", lambda value: "sha256:" + hashlib.sha256(value.encode()).hexdigest()[:16]),
             ("provider_slot_owners", lambda cfg, slot: []),
             (
                 "parse_provider_files",
@@ -233,7 +235,7 @@ class ProviderImport(StudioFixture):
 
     def test_default_model_edit_requires_review_and_preserves_options(self):
         self.write_env(self.home, "FIRST_API_KEY", "selected")
-        old = {"provider": "second", "default": "previous", "context_length": 4096}
+        old = {"provider": "second", "default": "previous", "context_length": 4096, "api_mode": "codex_responses"}
         api.write_profile_config_key(self.target, "model", old)
         view = self.action("discover_providers")
         choice = view["providers"][0]["sources"][0]["id"]
@@ -270,3 +272,113 @@ class ProviderImport(StudioFixture):
             )
         self.assertEqual(read_profile_env(self.target), {})
         self.assertEqual(store.read()["provider_decision"], "skipped")
+
+    def test_public_openrouter_key_does_not_acquire_a_generic_custom_url(self):
+        self.registry["openrouter"] = SimpleNamespace(
+            name="OpenRouter",
+            id="openrouter",
+            auth_type="api_key",
+            api_key_env_vars=("OPENROUTER_API_KEY",),
+            base_url_env_var="OPENROUTER_BASE_URL",
+            inference_base_url="https://openrouter.ai/api/v1",
+        )
+        self.write_env(self.home, "CUSTOM_BASE_URL", "https://unrelated.example/v1")
+        self.write_env(self.home, "OPENROUTER_API_KEY", "public-account")
+        source = self.action("discover_providers")["providers"][0]["sources"][0]["id"]
+        self.assertTrue(self.action("import_providers", sources=[source])["ok"])
+        self.assertEqual(read_profile_env(self.target), {"OPENROUTER_API_KEY": "public-account"})
+
+    def test_runtime_env_reference_pool_with_matching_or_different_account(self):
+        self.write_env(self.root, "FIRST_API_KEY", "fixture-key")
+        for home in (self.root, self.target):
+            (home / "auth.json").write_text(
+                json.dumps(
+                    {
+                        "credential_pool": {
+                            "first": [
+                                {
+                                    "auth_type": "api_key",
+                                    "source": "env:FIRST_API_KEY",
+                                    "secret_fingerprint": api.pool_fingerprint("fixture-key"),
+                                }
+                            ]
+                        }
+                    }
+                )
+            )
+        self.write_env(self.home, "FIRST_API_KEY", "different")
+        root, work = self.action("discover_providers")["providers"][0]["sources"]
+        self.assertEqual(self.action("import_providers", sources=[work["id"]])["code"], "IMPORT_CONFLICT")
+        self.assertTrue(self.action("import_providers", sources=[root["id"]])["ok"])
+
+    def test_legacy_custom_key_slot_writes_new_destination(self):
+        slot = "HERMES_CUSTOM_GAME_HOST_API_KEY"
+        self.write_env(self.home, slot, "fixture-key")
+        cfg = {"providers": {"game-host": {"base_url": "https://game.example", "key_env": slot}}}
+        (self.home / "config.yaml").write_text(json.dumps(cfg))
+        (row,) = self.action("discover_providers")["providers"]
+        self.assertTrue(self.action("import_providers", sources=[row["sources"][0]["id"]])["ok"])
+        self.assertNotIn(slot, read_profile_env(self.target))
+
+    def test_browser_result_after_studio_replacement_is_discarded(self):
+        self.registry["openrouter"] = SimpleNamespace(
+            name="OpenRouter",
+            id="openrouter",
+            auth_type="api_key",
+            api_key_env_vars=("OPENROUTER_API_KEY",),
+            base_url_env_var="OPENROUTER_BASE_URL",
+            inference_base_url="https://openrouter.ai/api/v1",
+        )
+        (self.home / "auth.json").write_text(json.dumps({"providers": {"openrouter": {"access_token": "login"}}}))
+        choice = self.action("discover_providers")["providers"][0]["sources"][0]["id"]
+
+        def sign_in(_provider):
+            self.target.rename(self.target.with_name("previous-studio"))
+            self.target.mkdir()
+            return "new-browser-key"
+
+        with mock.patch("backend.setup.provider_signin.login", side_effect=sign_in):
+            self.assertEqual(
+                self.action("provider_sign_in", sources=[choice], source=choice)["code"], "PROVIDERS_CHANGED"
+            )
+        self.assertEqual(list(self.target.iterdir()), [])
+
+    def test_dormant_route_and_stale_environment_do_not_override_pool(self):
+        definition = self.registry["first"]
+        definition.base_url_env_var = "FIRST_BASE_URL"
+        definition.inference_base_url = "https://first.example"
+        self.write_env(self.home, "FIRST_API_KEY", "old-env")
+        (self.home / "config.yaml").write_text(
+            json.dumps({"providers": {"first": {"base_url": "https://unused.example", "key_env": "FIRST_API_KEY"}}})
+        )
+        (self.home / "auth.json").write_text(
+            json.dumps(
+                {
+                    "credential_pool": {
+                        "first": [
+                            {
+                                "auth_type": "api_key",
+                                "access_token": "current-pool",
+                                "base_url": "https://selected.example",
+                            }
+                        ]
+                    }
+                }
+            )
+        )
+        source = self.action("discover_providers")["providers"][0]["sources"][0]["id"]
+        self.assertTrue(self.action("import_providers", sources=[source])["ok"])
+        self.assertEqual(
+            read_profile_env(self.target),
+            {"FIRST_API_KEY": "current-pool", "FIRST_BASE_URL": "https://selected.example"},
+        )
+
+    def test_model_revision_is_private_to_this_studio_session(self):
+        from backend.setup.provider_inventory import digest
+
+        model = {"provider": "first", "default": "game", "api_key": "fixture-inline"}
+        api.write_profile_config_key(self.target, "model", model)
+        view = self.action("discover_providers")
+        self.assertNotEqual(view["model_revision"], digest(model))
+        self.assertNotIn(store.read()["provider_salt"], json.dumps(view))
+        self.assertNotIn("fixture-inline", store.record_path().read_text())

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import secrets
 from pathlib import Path
 
 from ..hermes import api
@@ -84,7 +85,7 @@ def _rollback(target, record):
             restored = (
                 prior
                 if isinstance(prior, str)
-                else {**{k: v for k, v in current.items() if k not in ("provider", "default")}, **prior}
+                else {**{k: v for k, v in current.items() if k not in ("provider", "default", "api_mode")}, **prior}
             )
         else:
             continue
@@ -124,7 +125,9 @@ def _apply(target, record, request_id, writes, model_revision):
         elif (
             current is not None
             and current != value
-            and not (unit == ("config", "model") and model_revision == inventory.digest(current))
+            and not (
+                unit == ("config", "model") and model_revision == inventory.opaque(record["provider_salt"], current)
+            )
         ):
             raise _conflict()
         if not journal and unit == ("config", "model") and current is not None and current != value:
@@ -132,7 +135,7 @@ def _apply(target, record, request_id, writes, model_revision):
             prior = (
                 current
                 if isinstance(current, str)
-                else {field: current[field] for field in ("provider", "default") if field in current}
+                else {field: current[field] for field in ("provider", "default", "api_mode") if field in current}
             )
             identifiers = [prior] if isinstance(prior, str) else prior.values()
             if not all(isinstance(v, str) and inventory.MODEL.fullmatch(v) for v in identifiers):
@@ -191,8 +194,11 @@ def _choose(target, params, grant=None):
                 if action in ("import_providers", "provider_sign_in") and record.get("provider_request") == request_id:
                     return {"ok": True, "provider_decision": record["provider_decision"]}
                 raise inventory.changed()
+            if not record.get("provider_salt"):
+                record["provider_salt"] = secrets.token_hex(32)
+                store.save(record)
         try:
-            found = inventory.scan(target, record["session"])
+            found = inventory.scan(target, record["provider_salt"])
         except store.FirstRunError:
             raise
         except Exception:
@@ -202,7 +208,7 @@ def _choose(target, params, grant=None):
             return {
                 "ok": True,
                 "providers": inventory.groups(found),
-                "model_revision": inventory.digest(cfg.get("model")),
+                "model_revision": inventory.opaque(record["provider_salt"], cfg.get("model")),
             }
         if any(handle not in found for handle in choices) or (found and not choices):
             raise inventory.changed()
