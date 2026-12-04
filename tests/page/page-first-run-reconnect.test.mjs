@@ -29,7 +29,7 @@ await runScenario(async ({ scenario, render, settle, click, button, nav, shows, 
     }
     if (method === 'plugin.hermretro.status') {
       assert.deepEqual(params, { sync: false })
-      return { ok: true, plugin: { id: 'hermretro', version: '0.0.13' }, restart_needed: true, profile: { is_studio: true } }
+      return { ok: true, plugin: { id: 'hermretro' }, restart_needed: true, profile: { is_studio: true } }
     }
     if (method === 'session.active_list') return { sessions: [] }
     if (method === 'plugins.manage') {
