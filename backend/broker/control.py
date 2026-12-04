@@ -9,6 +9,7 @@ from __future__ import annotations
 import hashlib
 import os
 import time
+from contextlib import nullcontext
 from pathlib import Path
 
 from .engine import EngineError, EngineProcess
@@ -73,15 +74,16 @@ class ControlMixin(InstallMixin):
         if op == "shutdown":
             # A client of newer code asks with `replace` (retire); Remove downloaded tools and other copies do not.
             return self.retire() if request.get("replace") else self.shutdown(bool(request.get("force")))
-        if op == "doctor":
+        if op in ("doctor", "first_run_doctor"):
             arguments = {"tasks": ["authoring", "projectBuild", "cBuild", "play", "desktop"]}
             if request.get("probe"):
                 arguments["probes"] = ["cli-version", "gbdk-version", "emulator-import"]
-            engine = self.new_engine("chromatic-studio-doctor")
-            try:
-                result = engine.call_tool("toolchain_doctor", arguments, timeout=180)
-            finally:
-                engine.close()
+            with self.verification_guard() if op == "first_run_doctor" else nullcontext():
+                engine = self.new_engine("chromatic-studio-doctor")
+                try:
+                    result = engine.call_tool("toolchain_doctor", arguments, timeout=180)
+                finally:
+                    engine.close()
             return {"ok": True, "result": result}
         if op == "activity":
             # What the desktop panel draws for one chat. Memory only: no engine call, no worker start.

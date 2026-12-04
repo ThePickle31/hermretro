@@ -137,6 +137,8 @@ def _new_record(target, profile, *, legacy):
 
 
 def _verified(report):
+    if report.get("code") == "INSTALL_IN_PROGRESS":
+        raise store.FirstRunError("INSTALL_IN_PROGRESS", "Wait for the current install to finish.")
     if not report.get("ok") or report.get("setup_root") != str(paths.setup_root().resolve()):
         raise store.FirstRunError("VERIFY_UNAVAILABLE", "The game tools could not be checked.")
     ready = report.get("ready", {})
@@ -240,14 +242,6 @@ def _handle(route, params, doctor, ensure_broker):
         tools = store.tool_identity()
         if paths.engine_identity() != paths.ENGINE_IDENTITY:
             raise store.FirstRunError("RESTART_REQUIRED", "Reconnect to the updated HermRetro plugin.")
-        if record and record["admitted"]:
-            with ensure_broker() as client:
-                reply = client.request({"op": "install_status"})
-            status = reply.get("install") or {}
-            if not reply.get("ok") or not status.get("state"):
-                raise store.FirstRunError("VERIFY_UNAVAILABLE", "The current install could not be checked.")
-            if status["state"] == "running" or status.get("elsewhere") or status.get("worker_left"):
-                raise store.FirstRunError("INSTALL_IN_PROGRESS", "Wait for the current install to finish.")
         verified = _verified(doctor({"probe": True}))
     with store.locked():
         profile = _profile(target)

@@ -11,6 +11,7 @@ import math
 import secrets
 import threading
 import time
+from contextlib import contextmanager
 from pathlib import Path
 
 from .. import setup
@@ -119,6 +120,21 @@ class InstallMixin:
                 raise Denied("START_EXPIRED", "The install start expired. Check the install status and try again.")
         if self.stopping.is_set():
             raise Denied("BROKER_STOPPING", "The background process is stopping. Try again.")
+
+    @contextmanager
+    def verification_guard(self):
+        """Reserve the same toolchain as installs from Desktop and chats for the whole probe."""
+        with self.install_lock:
+            if (
+                self.install.get("state") == "running"
+                or self.install_worker_left()
+                or not self.prepare_lock.acquire(blocking=False)
+            ):
+                raise Denied("INSTALL_IN_PROGRESS", "Wait for the current install to finish.")
+        try:
+            yield
+        finally:
+            self.prepare_lock.release()
 
     def first_run_install(self, request: dict) -> dict:
         try:

@@ -104,8 +104,9 @@ for an incomplete studio. The caller can run `retry_install` after a finished in
 After admission the replacement reports `installing`. Reattach with `install` and verify after the
 worker finishes. An owned studio with a missing plugin reports `repair_profile`: call `studio_profile`
 from the installing profile to restore its link, then read status again.
-Changes to managed tool receipts or required files invalidate cached readiness. An unavailable check
-returns an error. Replay `profile` for a session whose publication reports `recover`. A stale snapshot
+Changes to managed tool receipts or required files invalidate cached readiness. Verification reserves
+the toolchain throughout the probe. It returns `INSTALL_IN_PROGRESS` if a Desktop or chat install is
+active, or `VERIFY_UNAVAILABLE` if the broker cannot supply a result. Both preserve the last known health. Replay `profile` for a session whose publication reports `recover`. A stale snapshot
 or operation requires another read.
 
 ### `status` — params `{ chat?: string, sync?: boolean }`

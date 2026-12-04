@@ -7,6 +7,7 @@ from types import SimpleNamespace
 from unittest import mock
 
 from backend import setup
+from backend.broker.client import ConnectionLost
 from backend.broker.lane import Denied
 from backend.hermes import host
 from backend.setup import first_run, first_run_profile, first_run_store as store, rpcs, studio_profile
@@ -278,7 +279,7 @@ class FirstRun(StudioFixture):
         self.ensure.side_effect = None
         self.ensure.return_value = FakeBrokerClient(broker.control)
         self.assertEqual(self.rpc({"action": "install", **new_run})["install"]["state"], "running")
-        self.assertEqual(self.rpc({"action": "verify", **args})["code"], "INSTALL_IN_PROGRESS")
+        self.assertEqual(self.verify_through_broker(broker, args)["code"], "INSTALL_IN_PROGRESS")
         broker.install["state"] = "done"
         broker.prepare_lock.release()  # the stubbed worker has finished
         self.assertEqual(self.rpc({"action": "install", **new_run})["install"]["state"], "done")
@@ -319,6 +320,70 @@ class FirstRun(StudioFixture):
             with self.assertRaises(Denied):
                 broker.control({"op": "first_run_install", "retry": True, **action})
             launch.assert_called_once()
+
+    def verify_through_broker(self, broker, args):
+        def request(message):
+            try:
+                return broker.control(message)
+            except Denied as denial:
+                return {"ok": False, "denied": {"code": denial.code, "message": str(denial)}}
+
+        client = FakeBrokerClient(request)
+        with mock.patch.object(host, "ensure_broker", return_value=client):
+            return rpcs.rpc_first_run(self.ctx)({"action": "verify", **args})
+
+    def test_verification_waits_for_an_install_that_predates_first_run(self):
+        self.finish(create=True)
+        self.enable_verification()
+        args = {"snapshot": self.rpc({})["snapshot"]}
+        engine = mock.Mock()
+        broker = bare_broker(engine)
+        with mock.patch("backend.broker.install.threading.Thread.start"):
+            broker.start_install()  # the legacy Setup page
+        self.assertEqual(self.verify_through_broker(broker, args)["code"], "INSTALL_IN_PROGRESS")
+        self.assertEqual(self.rpc({})["state"], "verify")
+        self.assertIsNone(store.read())
+        engine.call_tool.assert_not_called()
+        broker.install["state"] = "done"
+        broker.prepare_lock.release()
+        with broker.prepare_lock:  # a chat preparing the toolchain
+            self.assertEqual(self.verify_through_broker(broker, args)["code"], "INSTALL_IN_PROGRESS")
+        self.assertIsNone(store.read())
+
+    def test_guard_excludes_new_installs_during_probe_and_releases_on_failure(self):
+        self.finish(create=True)
+        self.enable_verification()
+        engine = mock.Mock()
+        broker = bare_broker(engine)
+        outcomes = []
+
+        def probe(*args, **kwargs):
+            try:
+                broker.start_install()
+            except Denied as denial:
+                outcomes.append(denial.code)
+            raise RuntimeError("probe interrupted")
+
+        engine.call_tool.side_effect = probe
+        result = self.verify_through_broker(broker, {"snapshot": self.rpc({})["snapshot"]})
+        self.assertEqual(outcomes, ["OPERATION_IN_PROGRESS"])
+        self.assertEqual(result["code"], "VERIFY_UNAVAILABLE")
+        self.assertFalse(broker.prepare_lock.locked())
+        engine.close.assert_called_once()
+        self.assertIsNone(store.read())
+
+    def test_lost_verification_connection_is_unavailable_and_preserves_health(self):
+        self.finish(create=True)
+        self.enable_verification()
+        view = self.rpc({"action": "verify", "snapshot": self.rpc({})["snapshot"]})
+        before = store.read()
+        client = FakeBrokerClient(mock.Mock(side_effect=ConnectionLost("connection closed")))
+        with mock.patch.object(host, "ensure_broker", return_value=client):
+            reply = rpcs.rpc_first_run(self.ctx)(
+                {"action": "verify", "snapshot": view["snapshot"], "session": view["session"]}
+            )
+        self.assertEqual(reply["code"], "VERIFY_UNAVAILABLE")
+        self.assertEqual(store.read(), before)
 
     def test_engine_broken_reaches_the_first_run_rpc_as_repair(self):
         self.finish(create=True)

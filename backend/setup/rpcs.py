@@ -76,7 +76,7 @@ LOADED_FINGERPRINT = paths.code_fingerprint()
 
 @rpc("first_run")
 def rpc_first_run(ctx):
-    return first_run.handler(ctx, rpc_doctor(ctx), host.ensure_broker)
+    return first_run.handler(ctx, rpc_doctor(ctx, first_run=True), host.ensure_broker)
 
 
 @rpc("status")
@@ -151,13 +151,16 @@ def rpc_status(ctx):
 
 
 @rpc("doctor")
-def rpc_doctor(ctx):
+def rpc_doctor(ctx, *, first_run=False):
     def doctor(params, *, session_id=None, **_kwargs):
         try:
             with host.ensure_broker() as client:
-                answer = client.request({"op": "doctor", "probe": bool((params or {}).get("probe"))})
+                answer = client.request(
+                    {"op": "first_run_doctor" if first_run else "doctor", "probe": bool((params or {}).get("probe"))}
+                )
             if not answer.get("ok"):
-                return {"ok": False, "error": (answer.get("denied") or {}).get("message") or answer.get("error")}
+                denied = answer.get("denied") or {}
+                return {"ok": False, "code": denied.get("code"), "error": denied.get("message") or answer.get("error")}
             data = answer["result"].get("structuredContent") or {}
             components = []
             for item in data.get("components") or []:

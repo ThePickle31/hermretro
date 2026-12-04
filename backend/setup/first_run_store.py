@@ -135,7 +135,9 @@ def tool_identity() -> dict:
 
 
 def needs_repair(record: dict) -> bool:
-    return record.get("repair_needed", False) or (record["verified"] is not None and record["verified"] != tool_identity())
+    return record.get("repair_needed", False) or (
+        record["verified"] is not None and record["verified"] != tool_identity()
+    )
 
 
 @contextmanager
