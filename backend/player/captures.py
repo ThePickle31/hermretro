@@ -154,7 +154,6 @@ def save_capture(
     media: bytes,
     media_type: str,
     metadata,
-    extra: dict | None = None,
     asked: bytes | None = None,
 ) -> dict:
     """Save an in-memory image through the same publication path as a streamed recording."""
@@ -162,7 +161,7 @@ def save_capture(
     destination = CaptureRoot.inspect(root, identifier)
     with staged_media(asked) as stage:
         stage.write(media)
-        return publish_capture(destination, identifier, stage, kind, media_type, metadata, asked, extra=extra)
+        return publish_capture(destination, identifier, stage, kind, media_type, metadata, asked)
 
 
 def _occupied(directory: int, name: str) -> bool:

@@ -271,16 +271,6 @@ def claim_in(data: dict, identifier: str, profile: str | None, conversation_id, 
     return True
 
 
-def claim_new(registry, identifier: str, profile: str | None, conversation_id: str, sessions_seen=()) -> dict | None:
-    """``claim_in`` under the registry lock; the claimed game, or None when nothing changed."""
-    with registry._locked():
-        data = registry.load()
-        if not claim_in(data, identifier, profile, conversation_id, sessions_seen):
-            return None
-        registry._save(data)
-        return project.identified_game(identifier, data["games"][identifier])
-
-
 def note_alias(registry, profile: str | None, conversation_id: str, session_id: str) -> None:
     if not conversation_id or not session_id or conversation_id == session_id:
         return

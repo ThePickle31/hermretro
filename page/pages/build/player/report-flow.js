@@ -6,13 +6,14 @@ import { attachToBuild } from '#pages/build/composer/composer.js'
 import { saveCapture } from '#app/player/capture.js'
 
 /** Save the frame and add it to the composer with `text` to finish; without a frame, just the text. */
-async function attachFrame({ game, stored, image, text }) {
-  if (!stored) {
+async function attachFrame({ game, stored, image, text, canUseBackend }) {
+  if (!stored || !canUseBackend()) {
     return
   }
 
   const { path, failure } = await saveCapture(game, image)
 
+  if (!canUseBackend()) return
   if (path) {
     attachToBuild(stored, [{ key: path, path, name: 'this frame' }], text)
   } else {
@@ -22,11 +23,13 @@ async function attachFrame({ game, stored, image, text }) {
 }
 
 /** "Something's wrong" on a check: remember it as reported and start the message with the frame. */
-export async function reportCheck({ bridge, game, stored, playtest, item }) {
+export async function reportCheck({ bridge, game, stored, playtest, item, canUseBackend }) {
+  if (!canUseBackend()) return
   playtest.report(item.key, item.text)
-  await attachFrame({ game, stored, image: await bridge.snap(), text: `When I tried \u201c${item.text}\u201d, ` })
+  await attachFrame({ game, stored, canUseBackend, image: await bridge.snap(), text: `When I tried \u201c${item.text}\u201d, ` })
 }
 
-export async function askAboutMoment({ bridge, game, stored }) {
-  await attachFrame({ game, stored, image: await bridge.snap(), text: `About what ${game.title} shows here: ` })
+export async function askAboutMoment({ bridge, game, stored, canUseBackend }) {
+  if (!canUseBackend()) return
+  await attachFrame({ game, stored, canUseBackend, image: await bridge.snap(), text: `About what ${game.title} shows here: ` })
 }

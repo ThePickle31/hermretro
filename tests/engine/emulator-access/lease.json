@@ -6,6 +6,6 @@
 "maintenance with a worker": {"refused":"EmulatorError: Close the emulator and settle its transports before recording maintenance"},
 "closed": {},
 "after closing": {"returned":{"lease":{"status":"absent-observed","missing":"lease-file"},"leaseCapabilityRetained":false,"maintenanceIncomplete":false,"localTransports":{"workerAttached":false,"workerTransportsAwaitingClose":0,"pendingRequests":0,"emulatorActive":false}}},
-"maintenance of a folder that is no recording": {"refused":"Error: ENOENT: no such file or directory, lstat '<root>/artifacts/rec/recording.json'"},
+"maintenance of a folder that is no recording": {"refused":"Error: The recording directory has no valid recording.json"},
 "after maintenance": {"returned":{"lease":{"status":"absent-observed","missing":"lease-file"},"leaseCapabilityRetained":false,"maintenanceIncomplete":false,"localTransports":{"workerAttached":false,"workerTransportsAwaitingClose":0,"pendingRequests":0,"emulatorActive":false}}}
 }
