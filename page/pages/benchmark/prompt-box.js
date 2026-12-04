@@ -7,9 +7,9 @@ import { draftFor } from './draft.js'
 export const PROMPT_MAX_CHARACTERS = 8000
 export const PROMPT_NAME_MAX_CHARACTERS = 80
 
-export function PromptBox({ state, call, reread, showPrompts }) {
+export function PromptBox({ target, state, call, reread, showPrompts }) {
   const { prompts } = state
-  const kept = draftFor(state)
+  const kept = draftFor(target, state)
   const draft = useValue(kept)
   const [naming, setNaming] = useState(null) // the name being typed for a new saved prompt, else null
   const [busy, setBusy] = useState(false)
@@ -17,8 +17,9 @@ export function PromptBox({ state, call, reread, showPrompts }) {
   const chosen = prompts.find(prompt => prompt.id === draft.prompt) ?? null
   const text = draft.text.trim()
 
-  // Each read this store answers: saves go to the backend that answered, and what is unsaved is sent again.
-  useEffect(() => kept.answered(call, reread), [state])
+  // Every render: the app's profile can change under a page that stays, and the earlier call is then refused.
+  useEffect(() => kept.reach(call, reread))
+  useEffect(() => kept.answered(), [kept, state])
   useEffect(() => () => kept.flush(), [kept])
 
   const ask = async (method, params) => {
@@ -49,11 +50,16 @@ export function PromptBox({ state, call, reread, showPrompts }) {
   }
 
   const save = async name => {
+    const before = draft.prompt
     const answer = await ask(RPC_BENCHMARK_PROMPT_SAVE, { id: chosen?.id ?? null, name, text: draft.text })
 
     if (answer) {
       setNaming(null)
-      kept.change({ prompt: answer.prompt })
+
+      // Unless another prompt was chosen meanwhile (from this page opened again): that choice stands.
+      if (kept.get().prompt === before) {
+        kept.change({ prompt: answer.prompt })
+      }
     }
   }
 

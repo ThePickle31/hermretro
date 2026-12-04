@@ -1,5 +1,5 @@
-// The Benchmark page's drafts, one per store (backend/benchmark: a machine, user and folder): the prompt chosen and
-// the text in the box. A draft outlives a visit to another page (the box reopens as it was left, even before its
+// The Benchmark page's drafts, one per store as one connection answers it (backend/benchmark: a machine, user and
+// folder; two machines set up alike share that id, never a connection): the prompt chosen and the text in the box. A draft outlives a visit to another page (the box reopens as it was left, even before its
 // last save has answered) and is saved to the store it was read from, one request at a time, each carrying the
 // newest draft. What is still unsaved is sent again when that store is next read.
 import { RPC_BENCHMARK_SETUP_SAVE } from '#app/rpc.js'
@@ -8,12 +8,12 @@ export const DRAFT_SAVE_AFTER_MS = 600
 // A save answered with one of these is the last sent until the store is read again.
 const REFUSED = new Set(['STORE_CHANGED', 'FLAG_OFF'])
 
-const drafts = new Map() // a store's id → its draft
+const drafts = new Map() // a connection and its store's id → the draft
 
 function makeDraft(store, setup) {
   const listeners = new Set()
   let value = { prompt: setup.prompt, text: setup.text }
-  let saved = value // what the store last said it kept
+  let saved = value // what the store last said it kept; null once a save got no answer (it may hold either)
   let problem = null // why the store would not keep the draft
   let view = { ...value, problem }
   let call = null // asks the backend this store was last read from
@@ -26,7 +26,7 @@ function makeDraft(store, setup) {
     view = { ...value, problem }
     listeners.forEach(listener => listener())
   }
-  const unsaved = () => value.prompt !== saved.prompt || value.text !== saved.text
+  const unsaved = () => !saved || value.prompt !== saved.prompt || value.text !== saved.text
 
   async function send() {
     if (sending || refused || !call || !unsaved()) {
@@ -52,7 +52,9 @@ function makeDraft(store, setup) {
 
       show()
     } catch {
-      // No answer (the gateway is away, or the app moved to another): sent again when this store is next read.
+      // No answer (the gateway is away, or the app moved to another), so what the store holds is not known: the
+      // newest draft is sent again when this store is next read.
+      saved = null
     } finally {
       sending = false
     }
@@ -85,11 +87,14 @@ function makeDraft(store, setup) {
       clearTimeout(timer)
       void send()
     },
-    /** The store answered a read through `nextCall`: saves go there, and what is unsaved is sent again.
-     *  `onRefused` reads the store again when it refuses a save. */
-    answered: (nextCall, onRefused) => {
+    /** How the page reaches this store now: saves go through `nextCall`, and `onRefused` reads the store again
+     *  when it refuses one. */
+    reach: (nextCall, onRefused) => {
       call = nextCall
       reread = onRefused
+    },
+    /** The store answered a read: what is unsaved is sent again. */
+    answered: () => {
       refused = false
 
       if (unsaved()) {
@@ -99,11 +104,14 @@ function makeDraft(store, setup) {
   }
 }
 
-/** The draft of the store that answered `state` (a `benchmark` answer), started from its setup the first time. */
-export function draftFor(state) {
-  if (!drafts.has(state.store)) {
-    drafts.set(state.store, makeDraft(state.store, state.setup))
+/** The draft of the store that answered `state` (a `benchmark` answer) over the connection `target` names,
+ *  started from its setup the first time. */
+export function draftFor(target, state) {
+  const key = JSON.stringify([target, state.store])
+
+  if (!drafts.has(key)) {
+    drafts.set(key, makeDraft(state.store, state.setup))
   }
 
-  return drafts.get(state.store)
+  return drafts.get(key)
 }

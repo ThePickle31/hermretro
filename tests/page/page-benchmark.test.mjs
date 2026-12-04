@@ -156,6 +156,30 @@ await runScenario(async helpers => {
     assert.equal(backend.setup.text, 'Make a tower game.')
   })
 
+  setupAnswer = params => { working(params); throw new Error('the answer was lost') }
+  await typeInto(box(), 'Make a tower game with a dragon.')
+  await clock.fire()
+  setupAnswer = working
+  await typeInto(box(), 'Make a tower game.')
+  await clock.fire()
+  check('a save whose answer was lost leaves the store unknown: the text typed back is saved again', () => {
+    assert.equal(backend.setup.text, 'Make a tower game.')
+  })
+
+  await choose('b'.repeat(16))
+  await typeInto(box(), 'Make a fishing game. With two boats.')
+  held = 'next'
+  await click('Save changes')
+  await tab('Games')
+  await tab('Benchmark')
+  await choose('c'.repeat(16))
+  await act(async () => { held() })
+  await settle()
+  check('a save that answers after another prompt was chosen leaves that choice', () => {
+    assert.equal(picker().value, 'c'.repeat(16))
+    assert.equal(box().value, 'Saved from another page.')
+  })
+
   setupAnswer = () => ({ ok: false, code: 'STATE_UNAVAILABLE', error: "The benchmark's saved prompts could not be saved." })
   await typeInto(box(), 'Make a tower game with moats.')
   await clock.fire()

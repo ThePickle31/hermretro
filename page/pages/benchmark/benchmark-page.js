@@ -22,14 +22,15 @@ export function Benchmark() {
   if (state.data?.ok) {
     return [
       head,
-      // A new store (another Hermes answered) is another box, started from what that store holds.
+      // Another connection or another store (another Hermes answered) is another box, started from what it holds.
       jsx(PromptBox, {
+        target: target.key,
         state: state.data,
         call: target.call,
         reread: () => void state.refetch(),
         // The saved prompts have one home, this read's answer: a save or a delete puts its new list there.
         showPrompts: prompts => queryClient.setQueryData(queryKey, read => (read?.ok ? { ...read, prompts } : read))
-      }, state.data.store)
+      }, `${target.key} ${state.data.store}`)
     ]
   }
 

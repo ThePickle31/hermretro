@@ -27,6 +27,7 @@ class BenchmarkRpcs(unittest.TestCase):
     def setUp(self):
         self.home = isolated_home(self).home
         self.enterContext(mock.patch.dict(os.environ, {"HERMRETRO_FLAGS": "benchmark"}))
+        os.environ.pop("HERMRETRO_EVERY_PROFILE", None)  # a developer's override would make every profile the studio
 
     def test_with_the_flag_off_nothing_is_read_or_made(self):
         with mock.patch.dict(os.environ, {"HERMRETRO_FLAGS": ""}), mock.patch.object(store, "read") as read:

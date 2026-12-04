@@ -5,8 +5,8 @@
  * Embeds provider logos (page/shared/art/providers/): each belongs to its company, is used only to name its
  * provider and is not covered by the MIT licence; its source is beside it in page/shared/art/providers/index.js.
  * build: esbuild 0.28.2
- * sources: sha256 47af9df8c64a3cc9288345ce5eabe3d1f1e2b7a67ad5459b35e397d2fbbe20ac
- * body: sha256 2938d00b097cfc6370ed8db6b59f57eb6c4af008c6650f127a5fc30cfb2a4b7d
+ * sources: sha256 acd617629b38465799b89eac93f074d33ab7c09a1b18e5f3748bc463b59e3011
+ * body: sha256 e596a3b03498ac849c03077ec62d5af28eb5550ccfa453deeea0d0bb90a7ee8f
  */
 import{atom,Button,Codicon,CopyButton,Dialog,DialogContent,DialogFooter,DialogHeader,DialogTitle,host,Input,ListRow,MessageTextContent,PALETTE_AREA,randomUuid,ROUTES_AREA,SandboxedFrame,ScrollArea,SegmentedControl,
 SIDEBAR_NAV_AREA,Tip,useQuery,useQueryClient,useTheme,useValue}from"@hermes/plugin-sdk";import{createContext,memo,useCallback,useContext,useEffect,useId,useLayoutEffect,useMemo,useRef,useState,useSyncExternalStore}from"react";
@@ -4159,30 +4159,31 @@ events:{"emulator.presented":"The agent presented a game (chromatic_present_game
 onversation to decide when to play."},slots:{"emulator.barActions":"Buttons in the bar above the player, after the keyboard light, for the user's own game (not the demo). Rendered on the Emulator page\
  and in the emulator tab beside the chat. Props: { ctx, game, hardwareOn }."}};var DRAFT_SAVE_AFTER_MS=600;var REFUSED=new Set(["STORE_CHANGED","FLAG_OFF"]);var drafts=new Map;function makeDraft(store,setup){const listeners2=new Set;let value={prompt:setup.prompt,text:setup.text};
 let saved2=value;let problem=null;let view={...value,problem};let call=null;let reread=()=>{};let refused=false;let sending=false;let timer=null;const show2=()=>{view={...value,problem};listeners2.forEach(
-listener=>listener())};const unsaved=()=>value.prompt!==saved2.prompt||value.text!==saved2.text;async function send(){if(sending||refused||!call||!unsaved()){return}const sent2=value;sending=true;try{
-const answer=await call(RPC_BENCHMARK_SETUP_SAVE,{store,...sent2});if(answer?.ok){saved2=sent2;problem=null}else if(REFUSED.has(answer?.code)){refused=true;reread()}else{problem=answer?.error||"The pr\
-ompt could not be saved."}show2()}catch{}finally{sending=false}if(saved2===sent2){void send()}}const later2=()=>{clearTimeout(timer);timer=setTimeout(()=>void send(),DRAFT_SAVE_AFTER_MS)};return{get:()=>view,
-listen:listener=>{listeners2.add(listener);return()=>listeners2.delete(listener)},change:patch=>{value={...value,...patch};show2();later2()},flush:()=>{clearTimeout(timer);void send()},answered:(nextCall,onRefused)=>{
-call=nextCall;reread=onRefused;refused=false;if(unsaved()){later2()}}}}function draftFor(state){if(!drafts.has(state.store)){drafts.set(state.store,makeDraft(state.store,state.setup))}return drafts.get(
-state.store)}var PROMPT_MAX_CHARACTERS=8e3;var PROMPT_NAME_MAX_CHARACTERS=80;function PromptBox({state,call,reread,showPrompts}){const{prompts}=state;const kept=draftFor(state);const draft=useValue(kept);const[naming,
-setNaming]=useState(null);const[busy,setBusy]=useState(false);const[problem,setProblem]=useState(null);const chosen=prompts.find(prompt=>prompt.id===draft.prompt)??null;const text3=draft.text.trim();useEffect(
-()=>kept.answered(call,reread),[state]);useEffect(()=>()=>kept.flush(),[kept]);const ask=async(method,params)=>{setBusy(true);setProblem(null);try{const answer=await call(method,{store:state.store,...params});
-if(answer?.ok){showPrompts(answer.prompts);return answer}setProblem(answer?.error||"That did not work.");if(answer?.code==="STORE_CHANGED"||answer?.code==="FLAG_OFF"){reread()}}catch(error){setProblem(
-String(error?.message??error))}finally{setBusy(false)}return null};const save2=async name=>{const answer=await ask(RPC_BENCHMARK_PROMPT_SAVE,{id:chosen?.id??null,name,text:draft.text});if(answer){setNaming(
-null);kept.change({prompt:answer.prompt})}};const remove=async()=>{const{id}=chosen;if(await ask(RPC_BENCHMARK_PROMPT_DELETE,{id})&&kept.get().prompt===id){kept.change({prompt:null})}};const choose=id=>{
-const picked=prompts.find(prompt=>prompt.id===id);setNaming(null);setProblem(null);kept.change(picked?{prompt:picked.id,text:picked.text}:{prompt:null})};const actions2=naming===null?[chosen?jsx(Button,
-{disabled:busy,onClick:remove,size:"sm",variant:"ghost",children:"Delete"},"delete"):null,jsx(Button,{disabled:busy||!text3||chosen!==null&&chosen.text===draft.text,onClick:()=>chosen?void save2(chosen.
-name):setNaming(""),size:"sm",variant:"outline",children:chosen?"Save changes":"Save prompt"},"save")]:[jsx("input",{"aria-label":"Prompt name",autoFocus:true,maxLength:PROMPT_NAME_MAX_CHARACTERS,onChange:event=>setNaming(
-event.target.value),onKeyDown:event=>{if(event.key==="Enter"&&naming.trim()&&!busy){void save2(naming)}else if(event.key==="Escape"){setNaming(null)}},placeholder:"Prompt name",value:naming},"name"),jsx(
-Button,{onClick:()=>setNaming(null),size:"sm",variant:"ghost",children:"Cancel"},"cancel"),jsx(Button,{disabled:busy||!naming.trim(),onClick:()=>void save2(naming),size:"sm",children:"Save"},"save")];
-return jsxs("div",{className:"cs-bm-prompt",children:[jsx("textarea",{"aria-label":"Prompt",maxLength:PROMPT_MAX_CHARACTERS,onChange:event=>kept.change({text:event.target.value}),placeholder:"Describe\
- the game to make",rows:6,value:draft.text}),jsxs("div",{className:"cs-bm-bar",children:[jsxs("select",{"aria-label":"Saved prompt",disabled:busy,onChange:event=>choose(event.target.value),value:chosen?.
-id??"",children:[jsx("option",{value:"",children:"Unsaved prompt"},"none"),...prompts.map(prompt=>jsx("option",{value:prompt.id,children:prompt.name},prompt.id))]}),jsx("span",{className:"cs-bm-grow"}),
-...actions2]}),problem||draft.problem?jsx("p",{className:"cs-bm-note",role:"alert",children:problem||draft.problem}):null]})}function benchmarkTarget(){const owner=routingVisit();const studio=studioTarget();const route=studio?.route??null;return{key:JSON.stringify([route?.connectionId??owner.connectionId,Boolean(studio)]),call:async(method,params={})=>{
+listener=>listener())};const unsaved=()=>!saved2||value.prompt!==saved2.prompt||value.text!==saved2.text;async function send(){if(sending||refused||!call||!unsaved()){return}const sent2=value;sending=
+true;try{const answer=await call(RPC_BENCHMARK_SETUP_SAVE,{store,...sent2});if(answer?.ok){saved2=sent2;problem=null}else if(REFUSED.has(answer?.code)){refused=true;reread()}else{problem=answer?.error||
+"The prompt could not be saved."}show2()}catch{saved2=null}finally{sending=false}if(saved2===sent2){void send()}}const later2=()=>{clearTimeout(timer);timer=setTimeout(()=>void send(),DRAFT_SAVE_AFTER_MS)};
+return{get:()=>view,listen:listener=>{listeners2.add(listener);return()=>listeners2.delete(listener)},change:patch=>{value={...value,...patch};show2();later2()},flush:()=>{clearTimeout(timer);void send()},
+reach:(nextCall,onRefused)=>{call=nextCall;reread=onRefused},answered:()=>{refused=false;if(unsaved()){later2()}}}}function draftFor(target,state){const key=JSON.stringify([target,state.store]);if(!drafts.
+has(key)){drafts.set(key,makeDraft(state.store,state.setup))}return drafts.get(key)}var PROMPT_MAX_CHARACTERS=8e3;var PROMPT_NAME_MAX_CHARACTERS=80;function PromptBox({target,state,call,reread,showPrompts}){const{prompts}=state;const kept=draftFor(target,state);const draft=useValue(kept);
+const[naming,setNaming]=useState(null);const[busy,setBusy]=useState(false);const[problem,setProblem]=useState(null);const chosen=prompts.find(prompt=>prompt.id===draft.prompt)??null;const text3=draft.
+text.trim();useEffect(()=>kept.reach(call,reread));useEffect(()=>kept.answered(),[kept,state]);useEffect(()=>()=>kept.flush(),[kept]);const ask=async(method,params)=>{setBusy(true);setProblem(null);try{
+const answer=await call(method,{store:state.store,...params});if(answer?.ok){showPrompts(answer.prompts);return answer}setProblem(answer?.error||"That did not work.");if(answer?.code==="STORE_CHANGED"||
+answer?.code==="FLAG_OFF"){reread()}}catch(error){setProblem(String(error?.message??error))}finally{setBusy(false)}return null};const save2=async name=>{const before=draft.prompt;const answer=await ask(
+RPC_BENCHMARK_PROMPT_SAVE,{id:chosen?.id??null,name,text:draft.text});if(answer){setNaming(null);if(kept.get().prompt===before){kept.change({prompt:answer.prompt})}}};const remove=async()=>{const{id}=chosen;
+if(await ask(RPC_BENCHMARK_PROMPT_DELETE,{id})&&kept.get().prompt===id){kept.change({prompt:null})}};const choose=id=>{const picked=prompts.find(prompt=>prompt.id===id);setNaming(null);setProblem(null);
+kept.change(picked?{prompt:picked.id,text:picked.text}:{prompt:null})};const actions2=naming===null?[chosen?jsx(Button,{disabled:busy,onClick:remove,size:"sm",variant:"ghost",children:"Delete"},"delet\
+e"):null,jsx(Button,{disabled:busy||!text3||chosen!==null&&chosen.text===draft.text,onClick:()=>chosen?void save2(chosen.name):setNaming(""),size:"sm",variant:"outline",children:chosen?"Save changes":
+"Save prompt"},"save")]:[jsx("input",{"aria-label":"Prompt name",autoFocus:true,maxLength:PROMPT_NAME_MAX_CHARACTERS,onChange:event=>setNaming(event.target.value),onKeyDown:event=>{if(event.key==="Ent\
+er"&&naming.trim()&&!busy){void save2(naming)}else if(event.key==="Escape"){setNaming(null)}},placeholder:"Prompt name",value:naming},"name"),jsx(Button,{onClick:()=>setNaming(null),size:"sm",variant:"\
+ghost",children:"Cancel"},"cancel"),jsx(Button,{disabled:busy||!naming.trim(),onClick:()=>void save2(naming),size:"sm",children:"Save"},"save")];return jsxs("div",{className:"cs-bm-prompt",children:[jsx(
+"textarea",{"aria-label":"Prompt",maxLength:PROMPT_MAX_CHARACTERS,onChange:event=>kept.change({text:event.target.value}),placeholder:"Describe the game to make",rows:6,value:draft.text}),jsxs("div",{className:"\
+cs-bm-bar",children:[jsxs("select",{"aria-label":"Saved prompt",disabled:busy,onChange:event=>choose(event.target.value),value:chosen?.id??"",children:[jsx("option",{value:"",children:"Unsaved prompt"},
+"none"),...prompts.map(prompt=>jsx("option",{value:prompt.id,children:prompt.name},prompt.id))]}),jsx("span",{className:"cs-bm-grow"}),...actions2]}),problem||draft.problem?jsx("p",{className:"cs-bm-n\
+ote",role:"alert",children:problem||draft.problem}):null]})}function benchmarkTarget(){const owner=routingVisit();const studio=studioTarget();const route=studio?.route??null;return{key:JSON.stringify([route?.connectionId??owner.connectionId,Boolean(studio)]),call:async(method,params={})=>{
 if(!studio){throw new StudioProfileMissing}if(routingVisit()!==owner){throw new Error("The connection changed.")}return route?host.requestProfile(route,method,params):host.request(method,params)}}}function Benchmark(){const queryClient=useQueryClient();const target=benchmarkTarget();const queryKey=[ID,"benchmark",target.key];const state=useQuery({queryKey,queryFn:()=>target.call(RPC_BENCHMARK),
-refetchOnWindowFocus:false,retry:1});const head=jsx(PageHead,{title:"Benchmark"},"head");if(state.data?.ok){return[head,jsx(PromptBox,{state:state.data,call:target.call,reread:()=>void state.refetch(),
-showPrompts:prompts=>queryClient.setQueryData(queryKey,read=>read?.ok?{...read,prompts}:read)},state.data.store)]}if(state.data||state.isError){return[head,jsx("p",{className:"cs-bm-note",role:"alert",
-children:state.data?.error||state.error?.message||"The benchmark could not be read."},"note")]}return[head,jsx(Working,{quiet:true,children:"Reading your prompts…"},"wait")]}var BENCHMARK_CSS=`
+refetchOnWindowFocus:false,retry:1});const head=jsx(PageHead,{title:"Benchmark"},"head");if(state.data?.ok){return[head,jsx(PromptBox,{target:target.key,state:state.data,call:target.call,reread:()=>void state.
+refetch(),showPrompts:prompts=>queryClient.setQueryData(queryKey,read=>read?.ok?{...read,prompts}:read)},`${target.key} ${state.data.store}`)]}if(state.data||state.isError){return[head,jsx("p",{className:"\
+cs-bm-note",role:"alert",children:state.data?.error||state.error?.message||"The benchmark could not be read."},"note")]}return[head,jsx(Working,{quiet:true,children:"Reading your prompts…"},"wait")]}var BENCHMARK_CSS=`
 /* benchmark: the prompt box */
 .cs-bm-prompt { background: var(--ui-bg-secondary); border: 1px solid var(--ui-stroke-secondary); border-radius: 12px; display: flex; flex-direction: column; gap: 10px; max-width: 860px; padding: 14px\
  16px 12px; }
