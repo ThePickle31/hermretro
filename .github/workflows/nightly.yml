@@ -210,7 +210,7 @@ jobs:
   report:
     name: Report the night
     needs: [dispatch, latest-hermes, integration, checks, dependency-advisories, unit-macos]
-    if: always() && (github.event_name == 'schedule' || inputs.nightly)
+    if: ${{ !cancelled() && (github.event_name == 'schedule' || inputs.nightly) }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -221,9 +221,10 @@ jobs:
       # A failed night opens the issue or comments on it; the next night that passes closes it, so an open
       # "Nightly failed" always means the last night did not pass. The schedule's own run only dispatches the night:
       # it can report that failing, and closes nothing. A night cancelled as a whole (a newer one replaced it, or
-      # someone stopped it) says nothing. One whose jobs GitHub cancelled while the run went on (no macOS runner
-      # came) is incomplete: it names those jobs and the rerun that runs them and this report again, which closes
-      # the issue if they pass. A failed night lists the merges since the newest run of this workflow that passed on
+      # someone stopped it) says nothing: this job does not run. One whose jobs GitHub cancelled while the run went
+      # on (no macOS runner came) is incomplete: it names those jobs and the rerun that runs them and this report
+      # again, which closes the issue if they pass. The run's own jobs are asked, since a matrix can call itself a
+      # success with one of its systems cancelled. A failed night lists the merges since the newest run of this workflow that passed on
       # a dev commit before this one (a night, or a run started by hand; one on a later commit, a release's started
       # meanwhile, is passed over): a break of hermretro's own is among them, while one that came with Hermes main
       # or a download is not. This same commit having passed before leaves nothing to list. In a code block, so a
@@ -235,12 +236,15 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           FAILED: ${{ contains(needs.*.result, 'failure') }}
           PASSED: ${{ inputs.nightly && github.ref == 'refs/heads/dev' && needs.dependency-advisories.result == 'success' && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
-          INCOMPLETE: ${{ !cancelled() && contains(needs.*.result, 'cancelled') }}
+          CANCELLED: ${{ contains(needs.*.result, 'cancelled') }}
           NIGHT: ${{ inputs.nightly }}
         run: |
           # Only the issue this job opened: that exact title, written by the workflow's own account.
           number=$(gh issue list --label ci --state open --search 'in:title "Nightly failed"' --json number,title,author \
             --jq '[.[] | select(.title == "Nightly failed" and .author.login == "app/github-actions")][0].number // empty')
+          # By the names the run's page shows. Should the API fail, the needed jobs' results still tell.
+          cancelled=$(gh api --paginate "repos/$GH_REPO/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs" \
+            --jq '.jobs[] | select(.conclusion == "cancelled") | .name' || true)
           if [ "$FAILED" = true ]; then
             since=""
             if [ "$NIGHT" = true ]; then
@@ -265,17 +269,17 @@ jobs:
 
           Read it with gh run view --log-failed and fix it in a pull request into dev. The next night that passes closes this issue."
             fi
-          elif [ "$INCOMPLETE" = true ]; then
-            # By the names the run's page shows. Without them (the API failed) the report still goes out.
-            jobs=$(gh api --paginate "repos/$GH_REPO/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs" \
-              --jq '.jobs[] | select(.conclusion == "cancelled") | .name' || true)
+          elif [ -n "$cancelled" ] || [ "$CANCELLED" = true ]; then
             said=$(printf 'Incomplete: %s\n\nGitHub cancelled these jobs before they finished, most often because no macOS runner came:\n```\n%s\n```\nFinish the night with gh run rerun %s --failed: it runs them and this report again.' \
-              "$RUN_URL" "$jobs" "$GITHUB_RUN_ID")
+              "$RUN_URL" "$cancelled" "$GITHUB_RUN_ID")
             if [ -n "$number" ]; then
               gh issue comment "$number" --body "$said"
             else
               gh issue create --title "Nightly failed" --label ci --body "$said"
-            fi
+            fi || {
+              echo "::error::The night is incomplete and the issue does not say so. FIX: gh run rerun $GITHUB_RUN_ID --failed"
+              exit 1
+            }
           elif [ "$PASSED" = true ] && [ -n "$number" ]; then
             if ! gh issue close "$number" --comment "Passes again: $RUN_URL"; then
               echo "::error::The night passed but issue #$number stayed open. FIX: gh issue close $number"
