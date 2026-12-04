@@ -14,14 +14,10 @@ metadata:
 Each tool's card (what it does, the inputs that matter, its refusals and an example) is in the
 [game-development skill](../game-development/SKILL.md#the-tools-by-job); this skill covers finding what goes wrong in a build or in play.
 
-Work from the user's actual cartridge and project. Select the intended project
-explicitly; an unconfigured `chromatic_project_select` needs its absolute `.gbsproj` path,
-and `chromatic_project_create` leaves it unselected unless called with `select:true`.
-Never fall back to the bundled starter. See the [project selection rules](../game-development/references/project-selection.md)
-when no authorized project or workspace is selected. If compiler or optional
-PyBoy availability is uncertain, use `chromatic_toolchain_doctor`; report unavailable
-checks rather than substituting a sample ROM or silently installing a runtime.
-Use authorized ROMs and output roots; preserve existing user saves and evidence.
+Work from the user's actual cartridge and project: the game this conversation has selected, never the bundled
+starter or a sample ROM ([project selection rules](../game-development/references/project-selection.md) when
+nothing is selected). If compiler or PyBoy availability is uncertain, use `chromatic_toolchain_doctor` and report
+unavailable checks; never install a runtime silently. Preserve existing user saves and evidence.
 
 If the Chromatic tools cannot start or dependencies are missing, use the [setup skill](../setup/SKILL.md).
 Select build and/or emulator components for the requested checks; ROM inspection
@@ -34,27 +30,10 @@ skill's [browser previews](../game-development/SKILL.md#browser-previews) says.
 
 If the browser is unavailable, locked or unreachable, retain its state and
 continue gameplay with the public PyBoy loop below on the intended exact ROM;
-browser access is not a prerequisite. Use the setup skill's `emulator` component
-if needed. Keep browser UI/annotation and physical-device/capture checks
+browser access is not a prerequisite. Keep browser UI/annotation and physical-device/capture checks
 separate. See [headless fallback](references/stepped-playtesting.md#when-browser-play-is-unavailable)
-for retained evidence and scoped failures.
-
-### A preview URL refuses the connection
-
-Preview URLs belong to the engine worker (one per chat) that opened them. A plugin
-update, a restart, an idle worker shutdown, or a fresh chat can leave an old browser tab pointing at a closed server.
-On every platform, including Windows, inspect `chromatic_web_preview {"action":"status"}`
-in the owning session before reusing a URL. A connection-refused page alone is
-not evidence of browser policy, a missing emulator, or a device-driver problem.
-
-If there is no live preview in the current session, select the user's original
-project and call `chromatic_web_preview {"action":"recover"}` to reopen its verified export without compiling. If no unchanged export exists, use `chromatic_web_preview {}` to build and open it, then present
-the game again with `chromatic_present_game`. Do not invent the port, reuse a historical URL, or rebuild
-with `force:true` just to reopen a server. Preserve any unresolved recording or
-save from the old owner; opening a new preview does not recover unsaved state.
-If a live listener is reported but the browser still fails, retain the exact
-error and inspect the current owner; do not reset security settings or loop on
-reload. An explicit access refusal must not be bypassed through another caller.
+for retained evidence and scoped failures. When a preview URL refuses the connection, do not invent a port or
+reuse an old URL: follow [a preview URL refuses the connection](../game-development/references/browser-preview.md#a-preview-url-refuses-the-connection).
 
 ## Build and choose the right evidence
 
@@ -173,12 +152,9 @@ boot and `chromatic_emulator_close {}` before selecting another project. For
 branching an attempt, see [recordings and checkpoints](references/recorded-playtesting.md).
 Checkpoints need a recording: boot with `recording:{}` before playing to where
 you will save, or every save is refused. Save after a step that ends with `[]`
-for at least one frame, and restore only into the same build and runtime,
-including the worker hash: the identical ROM (a rebuild of the unchanged
-project gives the same bytes), or a rebuild that differs only in its save
-signature when both builds came from `chromatic_rom_build` in this session with
-their debug symbols. After an edit that changes the ROM otherwise, replay
-instead.
+for at least one frame, and restore only onto the same build: after an edit
+that changes the ROM, replay instead
+([what counts as the same build](references/recorded-playtesting.md#checkpoints-are-for-the-same-build)).
 
 ## Finishable
 
@@ -232,12 +208,10 @@ only.
 
 ## In hermretro
 
-- Builds open nothing for the user. With "Keep the playable copy current" on (the default), each
-  successful project `chromatic_rom_build` also prepares the Desktop player. The result's `player`
-  and `nextStep` report it. If `player.ready` is false, say the playable copy could not be updated and
-  why. If `nextStep` says the preview still belongs to an older build, follow it and do not claim the new
-  build is in a player. `chromatic_present_game` returns `BUILD_FIRST` until a verified player is available for
-  the current build. Its `nextStep` says what to do.
+- Builds open nothing for the user. A successful project `chromatic_rom_build` also prepares the Desktop player
+  and reports it in `player` and `nextStep`: follow `nextStep`, say so when `player.ready` is false, and never
+  claim a build is in a player that still holds an older one. `chromatic_present_game` returns `BUILD_FIRST`
+  until a verified player holds the current build.
 - Playtest the ROM the user will play when you test right before presenting, and pass its path to
   `chromatic_emulator_run`. Which file that is:
   - A game installed from a link with its source: its own `build/game.gbc` or `build/game.gb`, the newer one when
@@ -253,7 +227,6 @@ only.
   marked annotations put a message with `Screenshot: <path>` into this game's chat: open that file.
 - Each chat has its own engine worker for one project. After a long idle period it is shut down; the next
   call restores the selection, and its `notice` says the emulator, preview and held buttons were reset.
-  Call `chromatic_*` tools directly, never from `execute_code`; delegated subagents can only inspect.
 - An emulator lease left on a game by a worker that was killed (a Hermes restart, a crash) is cleared by
   hermretro itself once it proves the owning process is gone: `chromatic_emulator_run` then just works, and
   its `notice` names the lease it cleared. If `chromatic_emulator_run` is still refused with "Recording access

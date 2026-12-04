@@ -51,7 +51,8 @@ Open a page when you reach the step that needs it.
 ## Refusals any writing tool can give
 
 - `GAME_CHAT_ONLY`, `ONE_GAME_PER_CONVERSATION`: another game; tell the user to open it on the hermretro Build page.
-- `LEASE_REQUIRED`, `PARENT_ONLY`: called from a delegated subagent; do it in the main conversation.
+- `LEASE_REQUIRED`, `PARENT_ONLY`: called from a delegated subagent, which can only inspect a project; select,
+  create, edit, build and play in the main conversation.
 - `PROJECT_WRITER_BUSY`: another conversation is editing or building this project; wait for it to finish.
 - `IDENTITY_REQUIRED`: called from inside `execute_code`; call the tool directly.
 - A stale revision (`STALE_PROJECT_REVISION`, `STALE_RESOURCE`, `REVISION_MISMATCH`): inspect again and retry with
@@ -74,50 +75,39 @@ Open a page when you reach the step that needs it.
   `.gbsproj` files, and never open another game's project as an example: the event cookbook and
   `chromatic_event_describe` have working events. The game's other files (`docs/game/`, your PNGs, captures) are
   yours to open.
-- Art you draw is the game's source: write the script that draws a PNG, and the PNG, in the game's `art/` folder,
-  which mirrors `assets/`: `art/sprites/hero.py` draws `art/sprites/hero.png`, the source of
-  `assets/sprites/hero.png`, with its metadata beside it; a cover's source goes in `art/cover/`, and files the whole
-  game shares (a level map, a palette) directly in `art/`. `art/` is kept and published with the source. Name new
-  files in lowercase with dashes (`rolling-can.png`); write scripts and notes as UTF-8 with LF line endings and a
-  final newline, and JSON indented by 2 spaces with a final newline. `chromatic_present_game`'s `organization` lists
-  what is out of place: fix it as you go, moving the file and every path that names it. For any other helper code
-  (computing collision rectangles, writing a `chromatic_scene_apply` operations file), write a script file in the
-  game's own `scratch/` folder and run it; create the project first. `scratch/` stays on this machine and out of
-  builds, publishes and build history. Give each file a name of its own
-  for the job (`scratch/door-collision.py`, not `scratch/script.py`): another conversation of the same game uses the same
-  folder. One-shot chats refuse `python -c` and heredocs.
+- Art you draw is the game's source: the script that draws a PNG, and the PNG, go in the game's `art/` folder, which
+  mirrors `assets/` (`art/sprites/hero.py` draws `art/sprites/hero.png`, the source of `assets/sprites/hero.png`, with its metadata beside it; a
+  cover's source in `art/cover/`, files the whole game shares directly in `art/`). `art/` is published with the
+  source. Name new files in lowercase with dashes; write scripts and notes as UTF-8 with LF line endings and a final
+  newline, and JSON indented by 2 spaces with a final newline. `chromatic_present_game`'s `organization` lists what is out of place: fix
+  it as you go, moving the file and every path that names it.
+- Any other helper code (computing collision rectangles, writing a `chromatic_scene_apply` operations file) is a
+  script file in the game's own `scratch/` folder, made after the project and named for its job
+  (`scratch/door-collision.py`): another conversation of the same game uses the same folder. `scratch/` stays on
+  this machine and out of builds, publishes and build history. One-shot chats refuse `python -c` and heredocs.
+- Pass absolute paths to `write_file` and `patch`; inside a file kept in the game, refer to the game's other files
+  by paths relative to it.
 
-If the plugin needs setup or its tools cannot start, use the [setup skill](../setup/SKILL.md) first. Creating or iterating a playable game needs `runtime,build`, including its browser preview. Use runtime alone only for source inspection or edits that do not require a build; add `emulator` for local stepped play. Carry necessary authorized setup through installation and callable tools, then return to the requested game. Do not stop at a passive doctor report or ask the user to install Node/npm manually.
+If the tools cannot start or a dependency is missing, use the [setup skill](../setup/SKILL.md) first. Building or iterating a playable game needs `runtime,build`; runtime alone is enough only to read or edit source without building; add `emulator` for local stepped play. Carry authorized setup through to callable tools, then return to the requested game: do not stop at a doctor report or ask the user to install Node/npm.
 
 ## Browser previews
 
-Show the game to the user in the **hermretro emulator** beside the chat: once everything agreed with the user is in it and you have tested it, call `chromatic_present_game`, optionally with a short `note` on what to try. Do not open `chromatic_web_preview` URLs, including screenshot Open links, yourself, and do not reload the player with `drive_preview`. Only if the user says they cannot see the emulator, open `studio.playerUrl` from that result with `desktop_preview` (`action: "open"`); without desktop tools, give the user that URL. Give `chromatic_device_capture` URLs to the user without claiming they opened (not yet verified inside Hermes). Never launch an external browser yourself.
+Show the game to the user in the **hermretro emulator** beside the chat: once everything agreed with the user is in it and you have tested it, call `chromatic_present_game`, optionally with a short `note` on what to try, at a safe point: do not interrupt human play, saves or recordings, and resolve unknown outcomes first. Do not open `chromatic_web_preview` URLs, including screenshot Open links, yourself, and do not reload the player with `drive_preview` or autoplay it. Only if the user says they cannot see the emulator, open `studio.playerUrl` from that result with `desktop_preview` (`action: "open"`); without desktop tools, give the user that URL. Give `chromatic_device_capture` URLs to the user without claiming they opened (not yet verified inside Hermes). Never launch an external browser yourself.
 
-A missing, locked or unreachable browser does not block gameplay checks. Retain
-its state and continue with public PyBoy `chromatic_emulator_run`, `chromatic_emulator_step` and
-`chromatic_emulator_observe` on the intended exact ROM. Follow the [headless fallback](../rom-debugging/references/stepped-playtesting.md#when-browser-play-is-unavailable)
-for setup, retained evidence and the separate browser/physical acceptance limits.
+A missing, locked or unreachable browser does not block gameplay checks: keep its state and continue with `chromatic_emulator_run`, `chromatic_emulator_step` and `chromatic_emulator_observe` on the exact ROM ([headless fallback](../rom-debugging/references/stepped-playtesting.md#when-browser-play-is-unavailable)).
 
 Reuse the active preview URL or emulator/capture session for the same task. When temporary testing is complete, close only the session this task owns with `chromatic_web_preview_close`, `chromatic_emulator_close`, or `chromatic_device_capture {"action":"close"}`. Preserve user play (including paused games), ongoing recordings, and unresolved saves or commands; inspect status and retain recovery evidence before closing. Never scan processes, kill by name, claim an unfamiliar port, or clean up another task's session. An unknown action is not safe to replay.
 
-For new or iterated projects, build with `chromatic_rom_build` early and after each
-meaningful change, and follow its `nextStep`; nothing opens for the user after a
-build. A build is a checkpoint for you, not a hand-off: keep authoring until
-everything agreed with the user is in the game. For a new game that is the whole
-approved list (`docs/game/FIRST-BUILD.md`) or brief, built in one go. Only then
-playtest it and present it with `chromatic_present_game`, at a safe point: do not interrupt human play, saves or recordings, and resolve
-unknown outcomes first. Do not arbitrarily reload or autoplay.
-
 ## Select the intended project
 
-`chromatic_session_status {}` reports the current selection without granting access. A game's own conversation has its game selected for it. Each hermretro game is opened and edited only in its own conversation: when the user wants another existing game, tell them to open it on the hermretro Build page and continue there (selecting it here is refused with `GAME_CHAT_ONLY`). To start a game, use `chromatic_project_create` (the starter) or `chromatic_project_create_blank` (empty, with the `gameType` and `colorMode` you choose) without `destinationPath` (it goes in the Studio's games folder; pass an absolute unused destination under an existing canonical parent only for a folder the user names) and `select:true` when continuing in it. `starter` is the only template. Never edit the source template. Discovery grants no access and neither creation nor selection expands an existing authorization boundary. See [project selection](references/project-selection.md) for the authorization rules.
+A game's own conversation has its game selected for it. To start a game, use `chromatic_project_create` (the starter, the only template) or `chromatic_project_create_blank` (empty, with the `gameType` and `colorMode` you choose), with `select:true` when continuing in it and without `destinationPath`: it goes in the Studio's games folder, and the result's `projectRoot` is its root. Pass an absolute unused destination under an existing parent only for a folder the user names. Never edit the source template. `chromatic_session_status {}` reports the selection; neither it nor discovery grants access. See [project selection](references/project-selection.md) for the authorization rules.
 
 ## Author native resources
 
-- Start with `chromatic_project_inspect {}` and narrow `chromatic_project_inventory` or focused scene/script reads to the part being changed. `chromatic_scene_apply` uses the project `revision`; script edits use the exact target's `chromatic_script_inspect.revision`, and `chromatic_trigger_create` uses `chromatic_scene_inspect.sceneRevision`. Restart after `STALE_CURSOR`. For concurrent editor changes or a destructive global reverse-reference decision, see [revisions and the world index](references/revisions.md); the latter needs `chromatic_project_refresh {"mode":"strong"}`.
-- Prefer semantic tools such as `chromatic_scene_apply`, `chromatic_script_edit`, `chromatic_script_transition`, and `chromatic_collision_edit`. Preserve unknown fields, stable resource/event IDs, script branches, collision bytes, plugins, and format versions. Never write `.gbsres` or `.gbsproj` files yourself: if no tool can express the change, tell the user what is missing. A distributed `chromatic_scene_apply` has best-effort rollback, not cross-file atomicity.
+- Start with `chromatic_project_inspect {}` and narrow `chromatic_project_inventory` or focused scene/script reads to the part being changed. `chromatic_scene_apply` uses the project `revision`; script edits use the exact target's `chromatic_script_inspect.revision`, and `chromatic_trigger_create` uses `chromatic_scene_inspect.sceneRevision`. Restart after `STALE_CURSOR`. A destructive decision that depends on every reference in the project needs `chromatic_project_refresh {"mode":"strong"}` first ([revisions and the world index](references/revisions.md)).
+- Prefer semantic tools such as `chromatic_scene_apply`, `chromatic_script_edit`, `chromatic_script_transition`, and `chromatic_collision_edit`: they preserve unknown fields, resource and event IDs, script branches, collision bytes, plugins and format versions. Never write `.gbsres` or `.gbsproj` files yourself: if no tool can express the change, tell the user what is missing. A distributed `chromatic_scene_apply` has best-effort rollback, not cross-file atomicity.
 - Use the project's actual `mono`, `mixed`, or `color` mode. Actor coordinates are normally gameplay tiles; scene `x`/`y` are editor-canvas positions. Keep assets inside the selected project, preserve authored PNGs/sidecars and the reserved UI palette, and keep generated outputs separate from authored resources and existing tracked cartridges.
-- Preserve native `EVENT_TEXT` wording and page boundaries by default; request wrapping or pagination only when the user wants a rewrite. Guard `chromatic_dialogue_update` with the same owner's `chromatic_script_inspect.revision`; use `validation:"reject"` when overflow must block the write. Unknown custom events remain opaque. See [dialogue and resource examples](references/project-authoring.md#dialogue-representation).
+- Preserve native `EVENT_TEXT` wording and page boundaries by default; wrap or paginate only when the user wants a rewrite, and use `validation:"reject"` when overflow must block the write ([dialogue](references/project-authoring.md#dialogue-representation)).
 
 For example, to make a door go to another room: find both scene IDs, inspect the trigger and destination collision, insert a typed `chromatic_script_transition` using a valid landing tile, then build and directly check that entering and leaving the door works if gameplay verification is in scope.
 
@@ -127,31 +117,23 @@ What the tool cards link to, for the detail a step needs.
 
 - [Native resource layout and tool examples](references/project-authoring.md): scenes, actors, events, variables, collision, palettes, settings, and focused edits.
 - [Resource tools](references/resource-tools.md): the authoring tools by resource, relationship queries, `chromatic_scene_apply` batches and operations files.
-- [Event cookbook](references/event-cookbook.md): working event JSON for a HUD, pickups, hazards and collision groups, patrolling enemies, gated exits, menus, threads, held buttons, sound effects and scene switches. `chromatic_event_describe` gives any other event's args, defaults and an example; never read GB Studio's source for them.
-- [GB Studio behaviours](references/gb-studio-behaviours.md): what builds but misbehaves in play (sprite palette entry 2, sprite palette slots, text in `LOGO` scenes, the text tile ring, locked start scripts, sounds before the fade-in, sprites over menus, `$00$` text tokens, top-down respawns, collision boxes, projectile hits and script keys, actors off screen, button presses).
+- [Event cookbook](references/event-cookbook.md): working event JSON for a HUD, pickups, hazards, patrolling enemies, gated exits, menus, threads, held buttons, sound effects and scene switches. `chromatic_event_describe` gives any other event's args; never read GB Studio's source for them.
+- [GB Studio behaviours](references/gb-studio-behaviours.md): what builds but misbehaves in play (sprite palettes, text in `LOGO` scenes and text tokens, start scripts, sounds before the fade-in, sprites over menus, respawns, collision boxes, projectiles, actors off screen, button presses).
 - [Scene types](references/scene-types.md): GB Studio's default platformer jump in numbers, how the top-down grid lines up and blocks, and how a shoot-'em-up scrolls, stops and moves the player, with shooting and enemies that fire back.
-- [Native tilemaps](references/tilemaps.md): when a grid game should use recipe tilemaps or a drawn PNG with collision, and rooms built from named 8 × 8 tiles. Mutations need the current revision; replacement operations require inspected preimages; decoration never changes collisions.
+- [Native tilemaps](references/tilemaps.md): when a grid game should use recipe tilemaps or a drawn PNG with collision, and rooms built from named 8 × 8 tiles.
 - [Building](references/building.md), [emulator playtesting](references/emulator-playtesting.md), [browser preview](references/browser-preview.md) with its [states and recording](references/preview-states-and-recording.md) and [evidence and annotation](references/preview-evidence-and-annotation.md).
 - [Operating contract](references/operating-contract.md) (what each kind of evidence proves), [recovering a failed step](references/recovery.md), [platform and setup boundaries](references/platform-and-setup.md).
 - [Music and sound](references/music-and-sound.md): write songs from note lists or a bundled track (`chromatic_music_compose`), import `.uge`, `.mod`, `.wav` and `.vgm` files with `chromatic_asset_import`, play them from events, and check the sound hardware with `chromatic_emulator_audio`.
-- [Extensions and builds](references/extensions-and-build.md): custom events, scene modes, project-local plugins, official CLI and GBDK. Use existing visual events and scene modes when they express the mechanic; engine ejection needs authorization.
-- [Packaged setup](../setup/references/setup.md): dependency details. `chromatic_toolchain_doctor` metadata readiness is not executable health; the setup skill preserves the user's authorized scope.
+- [Extensions and builds](references/extensions-and-build.md): custom events, scene modes, project-local plugins, official CLI and GBDK. Engine ejection needs authorization.
+- [Packaged setup](../setup/references/setup.md): dependency details.
 - [Pixel art](../pixel-art/SKILL.md) for image/palette work; [ROM debugging](../rom-debugging/SKILL.md) and [stepped playtesting](../rom-debugging/references/stepped-playtesting.md) for compilation, input-driven bugs, and real framebuffer evidence.
 
 Verify the change at the level the request needs: reread the native resources, build the actual project when compilation matters, and inspect genuine emulator frames when behavior matters. A static preview or compiler probe does not show that the game was built or played; state any missing evidence.
 
 ## In hermretro
 
-- Call `chromatic_*` tools directly (or through `tool_call`), never from inside `execute_code` (refused with `IDENTITY_REQUIRED`).
-  A delegated subagent can only inspect a project; selecting, creating, editing, building and emulator
-  play run in the main conversation (`PARENT_ONLY`, `LEASE_REQUIRED`).
-- Each game is worked on only in its own conversation: opening another game, or writing its files, is refused
-  (`GAME_CHAT_ONLY`, `ONE_GAME_PER_CONVERSATION`); tell the user to open that game on the hermretro Build page.
-  Pass absolute paths to `write_file` and `patch`; inside a file kept in the game, refer to the game's other files by
-  paths relative to it.
-- `chromatic_project_create` and `chromatic_project_create_blank` without `destinationPath` create the
-  game in a new folder in the Studio's games folder; the result's `projectRoot` gives the project's root.
-  Created, selected and built projects appear on the Studio's Games page.
+- Each game is worked on only in its own conversation: writing another game's files is refused like opening it
+  (`GAME_CHAT_ONLY`). Created, selected and built projects appear on the Studio's Games page.
 - With the plugin setting "Keep the playable copy current" on (the default), each successful
   `chromatic_rom_build` of the project also prepares the Desktop player; its result's `player` and
   `nextStep` say so. A game installed from a link has no web copy (its player plays its `build/game.gb[c]`), and a `sourcePath` build
@@ -175,17 +157,13 @@ Verify the change at the level the request needs: reread the native resources, b
   game is, how to play it, its controls; hermretro never writes it, and publishing needs one. Link from it only
   to files that are published with the game, never to `docs/` or `scratch/`, which stay on this machine.
   End every turn that changed or built the game with one `chromatic_build_report` (the Build page's card).
-  For a game with `docs/game/TEST-PLAN.md`, bind each check to its recording as it passes and run
+- For a game with `docs/game/TEST-PLAN.md`, bind each check to its recording as it passes and run
   `chromatic_playtest {}` after every rebuild ([the test plan, replayed](../rom-debugging/references/recorded-playtesting.md#the-test-plan-replayed)).
   `chromatic_present_game` and the report are refused (`PLAYTEST_FIRST`) until the bound checks and F1 pass on
   the latest build; `unfinished` overrides it only when the user asked for the game as it is, or for a report
-  that ends the turn with a failure you could not fix or a turn that built nothing. The Build card then shows
-  the build as unfinished, with what is not verified.
-  With a test plan, the report needs each open check's result on this ROM (`checks`, agreeing with the last playtest run) and a
-  `difficulty` statement from your own [finishable](../rom-debugging/SKILL.md#finishable) run, or it is refused;
-  name that run's recording as `finishRun` (F1 `passed` or `failed` needs it).
-  When the ending was unreachable, the run was skipped or the game has no ending, report that (F1 `failed` or
-  `not run`, and why in `difficulty` and `unfinished`), as `hermretro:game-planning` step 6 says.
+  that ends the turn with a failure you could not fix or a turn that built nothing. What the report then needs
+  (`checks`, `difficulty`, `finishRun`), and what to report when there was no run to the ending, is under
+  [finishable](../rom-debugging/SKILL.md#finishable).
 - When nobody will answer (the user asked you to work on your own, or you have no `clarify` tool), decide
   with sensible defaults, record the choice in `docs/game/DECISIONS.md` and end with what you did, never a question.
 - The references say MCP for the engine behind the `chromatic_*` tools.

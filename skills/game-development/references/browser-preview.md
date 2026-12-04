@@ -83,6 +83,23 @@ browser preview; optional PyBoy remains a separate headless backend for exact
 agent-controlled frames, inputs, and screenshots. Do not claim one backend's
 observations as the other backend's evidence.
 
+## A preview URL refuses the connection
+
+Preview URLs belong to the engine worker (one per chat) that opened them. A plugin
+update, a restart, an idle worker shutdown, or a fresh chat can leave an old browser tab pointing at a closed server.
+On every platform, including Windows, inspect `chromatic_web_preview {"action":"status"}`
+in the owning session before reusing a URL. A connection-refused page alone is
+not evidence of browser policy, a missing emulator, or a device-driver problem.
+
+If there is no live preview in the current session, select the user's original
+project and call `chromatic_web_preview {"action":"recover"}` to reopen its verified export without compiling. If no unchanged export exists, use `chromatic_web_preview {}` to build and open it, then present
+the game again with `chromatic_present_game`. Do not invent the port, reuse a historical URL, or rebuild
+with `force:true` just to reopen a server. Preserve any unresolved recording or
+save from the old owner; opening a new preview does not recover unsaved state.
+If a live listener is reported but the browser still fails, retain the exact
+error and inspect the current owner; do not reset security settings or loop on
+reload. An explicit access refusal must not be bypassed through another caller.
+
 ## Open a ready view
 
 Hermes manages project selection and preparation before opening a view. For game preview, select or create the requested project, prepare missing build dependencies, and wait for a successful preview result before opening its URL. Never open an empty setup placeholder or ask the user to repeat the same request through an in-view button. For physical capture, select the project used to store its captures first; a compiled game is not required to watch the connected device. Keep the current working view if a replacement cannot open. Real access failures and unresolved operations remain explicit and must not be silently retried.

@@ -24,11 +24,6 @@ hardware behavior from editor import formats and engine-specific allocations.
 - CGB background attributes select one palette and can flip an individual tile.
   Hardware capability does not mean every editor mode exposes or enables it.
 
-Sources: [Pan Docs: tile data](https://gbdev.io/pandocs/Tile_Data.html),
-[Pan Docs: palettes](https://gbdev.io/pandocs/Palettes.html),
-[Pan Docs: OAM](https://github.com/gbdev/pandocs/blob/master/src/OAM.md), and
-[Pan Docs: background attributes](https://gbdev.io/pandocs/Tile_Maps.html).
-
 ## Native source images
 
 ### Backgrounds using manual palettes
@@ -170,11 +165,6 @@ edit the actual resources/assignments; preserve the configured UI/font slot
 unless an explicit supported override was requested. Distinguish configured
 slots from palette indices actually consumed by decoded background tiles.
 
-Sources: [GB Studio: backgrounds](https://www.gbstudio.dev/docs/assets/backgrounds/),
-[sprites](https://www.gbstudio.dev/docs/assets/sprites/),
-[UI elements](https://www.gbstudio.dev/docs/assets/ui-elements/), and
-[project settings](https://www.gbstudio.dev/docs/settings/).
-
 ## Native engine budgets
 
 ### Monochrome or Color + Monochrome
@@ -195,23 +185,17 @@ Sources: [GB Studio: backgrounds](https://www.gbstudio.dev/docs/assets/backgroun
 - Automatic horizontal/vertical background tile deduplication is available only
   when the applicable project and scene flip settings enable it.
 
-`chromatic_graphics_analyze_scene` sums raw sprite `numTiles` metadata and retains the
-nominal 8×16-pair range above. Its remaining-capacity and overage comparisons
-are not normalized for 8×8 or mixed sprite modes. Compiled usage can also differ
-after content removal or reuse; dynamic reservations are unverified. A metadata
-overage is a warning, not confirmed overflow. Check compiled payloads and
-reservations before reducing art or changing metadata. Below-range metadata
-is not proof of fit.
+`chromatic_graphics_analyze_scene` sums raw sprite `numTiles` metadata against the
+8×16-pair ranges above; it is not normalized for 8×8 or mixed sprite modes, and
+compiled usage can differ. A metadata overage is a warning, not confirmed
+overflow, and a count below the range is not proof of fit: check the build
+before reducing art.
 
 These figures describe GB Studio's allocations, not universal hardware maxima.
 Its Logo scene allows unusually detailed 160 × 144 images because normal player
 and actor behavior is unavailable. Its 20 actors per scene and recommendation of
 at most 10 actors visible are additional engine limits; they are distinct from
 the hardware's 40 OAM objects and 10 objects per scanline.
-
-Sources: [GB Studio: scene limits](https://www.gbstudio.dev/docs/project-editor/scenes/limits/),
-[background requirements](https://www.gbstudio.dev/docs/assets/backgrounds/), and
-[color and automatic-flip settings](https://www.gbstudio.dev/docs/settings/).
 
 ## Diagnosis order
 

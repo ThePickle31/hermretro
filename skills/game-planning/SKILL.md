@@ -97,14 +97,14 @@ approved by the user, that the build and test work follows.
    art and palettes. Present the game only when all of it is in: presenting and
    reporting wait until the bound checks and F1 pass on the latest build.
 6. **Report against the plan.** Every `chromatic_build_report` for a game with
-   a test plan gives each open check its result on that build's ROM (`checks`;
-   a bound check's result agrees with the last `chromatic_playtest` run on it)
-   and a `difficulty` statement from your own finishable run; the tool refuses
-   the report without them. When F1 is `passed` or `failed`, `finishRun` names
-   that run's recording, which must be of this ROM with no checkpoint restores. A check you did not play on this ROM is `not run`,
-   even if it passed on an earlier build, and the card lists it as untested.
-   Update the plan's Status column and Results log in the same turn. When
-   there is no finishable run on this ROM, the report says what is true:
+   a test plan gives each open check its result on that build's ROM (`checks`),
+   a `difficulty` statement from your own finishable run and, when F1 is
+   `passed` or `failed`, that run's recording as `finishRun`
+   ([what the report checks](../rom-debugging/SKILL.md#finishable)). A check you
+   did not play on this ROM is `not run`, even if it passed on an earlier build,
+   and the card lists it as untested. Update the plan's Status column and
+   Results log in the same turn. When there is no finishable run on this ROM,
+   the report says what is true:
    - **The ending was unreachable** (a bug, a hazard with no way through): F1
      is `failed`, and `difficulty` says where the run stopped and why.
    - **The run was skipped** on this build: F1 is `not run`, and `difficulty`

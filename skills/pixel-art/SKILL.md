@@ -21,10 +21,6 @@ If the plugin tools are unavailable, follow the [setup skill](../setup/SKILL.md)
 Native asset work needs the runtime; a compiler or emulator is needed only for
 requested build or gameplay checks.
 
-## Browser previews
-
-Show the game to the user as the game-development skill's [browser previews](../game-development/SKILL.md#browser-previews) says.
-
 ## Choose a workflow
 
 | Need | Route |
@@ -84,15 +80,11 @@ for actual scene behavior. Distinguish source previews from verified gameplay.
 
 ## In hermretro
 
-- Call `chromatic_*` tools directly, never from `execute_code`. Each game is worked on only in its own
-  conversation (`GAME_CHAT_ONLY` otherwise: the user opens that game on the hermretro Build page);
-  `PROJECT_WRITER_BUSY` means the game is still busy with an earlier call.
 - To show art in the running game, build with `chromatic_rom_build`, playtest it, make sure the game card
   is complete (`chromatic_game_info`), then call `chromatic_present_game` with a `note` on what to look at.
-- `chromatic_asset_import` imports several PNGs at once (`assets`), sets the sprite palette slot
-  (`sprite.paletteIndex`), imports larger sprites with the `metasprite` profile, and returns each
-  asset's graphics analysis. Sprites show palette entries 0, 1 and 3 only: give sprite palettes
-  three colors ([palette mapping](references/hardware-and-imports.md#sprite-palette-mapping)).
+- `chromatic_asset_import` imports several PNGs at once (`assets`) and larger sprites with the `metasprite`
+  profile. Sprites show palette entries 0, 1 and 3 only: give sprite palettes three colors
+  ([palette mapping and import profiles](references/hardware-and-imports.md#sprite-palette-mapping)).
 - Previews are enlarged by default; `colorCorrection: "chromatic"` on previews and on color-hardware
   emulator step, observe and replay frames shows colors as the Chromatic, the reference display, does ([display colors](references/hardware-and-imports.md#display-colors-the-chromatic-is-the-reference)).
 - To show the user existing art, deliver the real file on its own line (`MEDIA:<project>/assets/sprites/<name>.png`).
