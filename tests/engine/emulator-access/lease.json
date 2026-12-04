@@ -7,5 +7,7 @@
 "closed": {},
 "after closing": {"returned":{"lease":{"status":"absent-observed","missing":"lease-file"},"leaseCapabilityRetained":false,"maintenanceIncomplete":false,"localTransports":{"workerAttached":false,"workerTransportsAwaitingClose":0,"pendingRequests":0,"emulatorActive":false}}},
 "maintenance of a folder that is no recording": {"refused":"Error: The recording directory has no valid recording.json"},
+"a manifest written, with no event log": {},
+"maintenance of a recording with no event log": {"refused":"Error: The recording event log is missing or exceeds its limit"},
 "after maintenance": {"returned":{"lease":{"status":"absent-observed","missing":"lease-file"},"leaseCapabilityRetained":false,"maintenanceIncomplete":false,"localTransports":{"workerAttached":false,"workerTransportsAwaitingClose":0,"pendingRequests":0,"emulatorActive":false}}}
 }
