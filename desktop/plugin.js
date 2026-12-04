@@ -5,22 +5,24 @@
  * Embeds provider logos (page/shared/art/providers/): each belongs to its company, is used only to name its
  * provider and is not covered by the MIT licence; its source is beside it in page/shared/art/providers/index.js.
  * build: esbuild 0.28.2
- * sources: sha256 2f1ea21d0f83618789b2e49709c2f7aefbe782f7d5cb87e249e03fd38799740f
- * body: sha256 43c55c5328ce70ecfed90319fdf5d9158a8bf77731f87aa8adc1d2a4eed45e5d
+ * sources: sha256 b433ea7fd719e73ef00f0b726b446a625c105b4680f6ed00c52ec08ca935e276
+ * body: sha256 786acbbd1db49a5e00f4745f9cd697983ca2164fb2792e87c2f76f156f2d20dc
  */
 import{atom,Button,Codicon,CopyButton,Dialog,DialogContent,DialogFooter,DialogHeader,DialogTitle,host,Input,ListRow,MessageTextContent,PALETTE_AREA,randomUuid,ROUTES_AREA,SandboxedFrame,ScrollArea,SegmentedControl,
 SIDEBAR_NAV_AREA,Tip,useQuery,useQueryClient,useTheme,useValue}from"@hermes/plugin-sdk";import{createContext,memo,useCallback,useContext,useEffect,useId,useLayoutEffect,useMemo,useRef,useState,useSyncExternalStore}from"react";
 import{jsx,jsxs}from"react/jsx-runtime";var ID="hermretro";var ROUTE="/hermretro";var DEMO_ID="demo";var DEMO_GAME={id:DEMO_ID,title:"Hello Color",kind:"gbdk",note:"ModRetro example"};var STUDIO_PROFILE="hermretro";var ENABLE_COMMAND=`herme\
-s plugins enable ${ID}`;var AGENT_SETTINGS_HREF=`/settings?tab=plugins&agent=${ID}&profile=${STUDIO_PROFILE}`;var PLUGINS_HREF=`/capabilities?tab=plugins&plugin=${ID}`;var AGENT="HermRetro";var RPC_NAMES=Object.freeze({activity:`plugin.${ID}.activity`,asset:`plugin.${ID}.asset`,asset_info:`plugin.${ID}.asset_info`,asset_restore:`plugin.${ID}.asset_restore`,assets:`plugin.${ID}.assets`,build:`\
-plugin.${ID}.build`,build_restore:`plugin.${ID}.build_restore`,builds:`plugin.${ID}.builds`,capture_image:`plugin.${ID}.capture_image`,captures:`plugin.${ID}.captures`,device_install:`plugin.${ID}.dev\
-ice_install`,doctor:`plugin.${ID}.doctor`,first_run:`plugin.${ID}.first_run`,game_build_status:`plugin.${ID}.game_build_status`,game_delete:`plugin.${ID}.game_delete`,game_go_back:`plugin.${ID}.game_g\
-o_back`,game_image:`plugin.${ID}.game_image`,game_inspect:`plugin.${ID}.game_inspect`,game_install:`plugin.${ID}.game_install`,game_jobs:`plugin.${ID}.game_jobs`,game_thumb:`plugin.${ID}.game_thumb`,game_update:`\
-plugin.${ID}.game_update`,game_updates:`plugin.${ID}.game_updates`,games:`plugin.${ID}.games`,install:`plugin.${ID}.install`,player:`plugin.${ID}.player`,presentations:`plugin.${ID}.presentations`,releases:`\
-plugin.${ID}.releases`,remove_tools:`plugin.${ID}.remove_tools`,reset:`plugin.${ID}.reset`,reset_plan:`plugin.${ID}.reset_plan`,status:`plugin.${ID}.status`,studio_claude_sign_in:`plugin.${ID}.studio_\
-claude_sign_in`,studio_profile:`plugin.${ID}.studio_profile`});var RPC_ACTIVITY=RPC_NAMES.activity;var RPC_ASSET=RPC_NAMES.asset;var RPC_ASSET_INFO=RPC_NAMES.asset_info;var RPC_ASSET_RESTORE=RPC_NAMES.
-asset_restore;var RPC_ASSETS=RPC_NAMES.assets;var RPC_BUILD=RPC_NAMES.build;var RPC_BUILD_RESTORE=RPC_NAMES.build_restore;var RPC_BUILDS=RPC_NAMES.builds;var RPC_CAPTURE_IMAGE=RPC_NAMES.capture_image;
-var RPC_CAPTURES=RPC_NAMES.captures;var RPC_DEVICE_INSTALL=RPC_NAMES.device_install;var RPC_DOCTOR=RPC_NAMES.doctor;var RPC_FIRST_RUN=RPC_NAMES.first_run;var RPC_GAME_BUILD_STATUS=RPC_NAMES.game_build_status;
-var RPC_GAME_DELETE=RPC_NAMES.game_delete;var RPC_GAME_GO_BACK=RPC_NAMES.game_go_back;var RPC_GAME_IMAGE=RPC_NAMES.game_image;var RPC_GAME_INSPECT=RPC_NAMES.game_inspect;var RPC_GAME_INSTALL=RPC_NAMES.
+s plugins enable ${ID}`;var AGENT_SETTINGS_HREF=`/settings?tab=plugins&agent=${ID}&profile=${STUDIO_PROFILE}`;var PLUGINS_HREF=`/capabilities?tab=plugins&plugin=${ID}`;var AGENT="HermRetro";var RPC_NAMES=Object.freeze({activity:`plugin.${ID}.activity`,asset:`plugin.${ID}.asset`,asset_info:`plugin.${ID}.asset_info`,asset_restore:`plugin.${ID}.asset_restore`,assets:`plugin.${ID}.assets`,benchmark:`\
+plugin.${ID}.benchmark`,benchmark_prompt_delete:`plugin.${ID}.benchmark_prompt_delete`,benchmark_prompt_save:`plugin.${ID}.benchmark_prompt_save`,benchmark_setup_save:`plugin.${ID}.benchmark_setup_sav\
+e`,build:`plugin.${ID}.build`,build_restore:`plugin.${ID}.build_restore`,builds:`plugin.${ID}.builds`,capture_image:`plugin.${ID}.capture_image`,captures:`plugin.${ID}.captures`,device_install:`plugin\
+.${ID}.device_install`,doctor:`plugin.${ID}.doctor`,first_run:`plugin.${ID}.first_run`,game_build_status:`plugin.${ID}.game_build_status`,game_delete:`plugin.${ID}.game_delete`,game_go_back:`plugin.${ID}\
+.game_go_back`,game_image:`plugin.${ID}.game_image`,game_inspect:`plugin.${ID}.game_inspect`,game_install:`plugin.${ID}.game_install`,game_jobs:`plugin.${ID}.game_jobs`,game_thumb:`plugin.${ID}.game_t\
+humb`,game_update:`plugin.${ID}.game_update`,game_updates:`plugin.${ID}.game_updates`,games:`plugin.${ID}.games`,install:`plugin.${ID}.install`,player:`plugin.${ID}.player`,presentations:`plugin.${ID}\
+.presentations`,releases:`plugin.${ID}.releases`,remove_tools:`plugin.${ID}.remove_tools`,reset:`plugin.${ID}.reset`,reset_plan:`plugin.${ID}.reset_plan`,status:`plugin.${ID}.status`,studio_claude_sign_in:`\
+plugin.${ID}.studio_claude_sign_in`,studio_profile:`plugin.${ID}.studio_profile`});var RPC_ACTIVITY=RPC_NAMES.activity;var RPC_ASSET=RPC_NAMES.asset;var RPC_ASSET_INFO=RPC_NAMES.asset_info;var RPC_ASSET_RESTORE=RPC_NAMES.
+asset_restore;var RPC_ASSETS=RPC_NAMES.assets;var RPC_BENCHMARK=RPC_NAMES.benchmark;var RPC_BENCHMARK_PROMPT_DELETE=RPC_NAMES.benchmark_prompt_delete;var RPC_BENCHMARK_PROMPT_SAVE=RPC_NAMES.benchmark_prompt_save;
+var RPC_BENCHMARK_SETUP_SAVE=RPC_NAMES.benchmark_setup_save;var RPC_BUILD=RPC_NAMES.build;var RPC_BUILD_RESTORE=RPC_NAMES.build_restore;var RPC_BUILDS=RPC_NAMES.builds;var RPC_CAPTURE_IMAGE=RPC_NAMES.
+capture_image;var RPC_CAPTURES=RPC_NAMES.captures;var RPC_DEVICE_INSTALL=RPC_NAMES.device_install;var RPC_DOCTOR=RPC_NAMES.doctor;var RPC_FIRST_RUN=RPC_NAMES.first_run;var RPC_GAME_BUILD_STATUS=RPC_NAMES.
+game_build_status;var RPC_GAME_DELETE=RPC_NAMES.game_delete;var RPC_GAME_GO_BACK=RPC_NAMES.game_go_back;var RPC_GAME_IMAGE=RPC_NAMES.game_image;var RPC_GAME_INSPECT=RPC_NAMES.game_inspect;var RPC_GAME_INSTALL=RPC_NAMES.
 game_install;var RPC_GAME_JOBS=RPC_NAMES.game_jobs;var RPC_GAME_THUMB=RPC_NAMES.game_thumb;var RPC_GAME_UPDATE=RPC_NAMES.game_update;var RPC_GAME_UPDATES=RPC_NAMES.game_updates;var RPC_GAMES=RPC_NAMES.
 games;var RPC_INSTALL=RPC_NAMES.install;var RPC_PLAYER=RPC_NAMES.player;var RPC_PRESENTATIONS=RPC_NAMES.presentations;var RPC_RELEASES=RPC_NAMES.releases;var RPC_REMOVE_TOOLS=RPC_NAMES.remove_tools;var RPC_RESET=RPC_NAMES.
 reset;var RPC_RESET_PLAN=RPC_NAMES.reset_plan;var RPC_STATUS=RPC_NAMES.status;var RPC_STUDIO_CLAUDE_SIGN_IN=RPC_NAMES.studio_claude_sign_in;var RPC_STUDIO_PROFILE=RPC_NAMES.studio_profile;var visit;var cancelStatus;var routeRevisions=atom(0);var knownRoutes=new Map;var routeReads=new Map;function newDiscovery(selection=null,scannedAt=0,ambientStudio=false){return{selection,scannedAt,ambientStudio,
@@ -4155,7 +4157,48 @@ line-height: 1.4; padding: 5px clamp(10px, 2cqi, 20px); }
 "i",{"aria-label":"a game is loaded",className:"live",role:"img"}):null}var EMULATOR_PAGE={id:"emulator",label:"Emulator",Page:Emulator,Badge:EmulatorBadge,pad:"flush",BelowPlayer,css:[EMULATOR_CSS],register:watchBuilds,
 events:{"emulator.presented":"The agent presented a game (chromatic_present_game): { gameId, seq, note, t, fromHistory, sessionId?, conversationId? }. Build uses the recorded time and the presenting c\
 onversation to decide when to play."},slots:{"emulator.barActions":"Buttons in the bar above the player, after the keyboard light, for the user's own game (not the demo). Rendered on the Emulator page\
- and in the emulator tab beside the chat. Props: { ctx, game, hardwareOn }."}};var PAGES=[BUILD_PAGE,GAMES_PAGE,EMULATOR_PAGE];var FLAGS=Object.freeze({});var flagsOn=data=>new Set(Array.isArray(data?.flags)?data.flags:[]);var PAGE_FIELDS=new Set(["id","label","Page","tabs","Badge","pad","BelowPlayer","css","events","listens","slots","contributes","register","flag"]);var TAB_FIELDS=new Set(["id","label","Page","css","ev\
+ and in the emulator tab beside the chat. Props: { ctx, game, hardwareOn }."}};var DRAFT_SAVE_AFTER_MS=600;var REFUSED=new Set(["STORE_CHANGED","FLAG_OFF"]);var drafts=new Map;function makeDraft(store,setup){const listeners2=new Set;let value={prompt:setup.prompt,text:setup.text};
+let saved2=value;let problem=null;let view={...value,problem};let call=null;let reread=()=>{};let refused=false;let sending=false;let asked2=false;let choices=0;let timer=null;const show2=()=>{view={...value,
+problem};listeners2.forEach(listener=>listener())};const unsaved=()=>!saved2||value.prompt!==saved2.prompt||value.text!==saved2.text;async function send(){if(sending){asked2=true;return}if(refused||!call||
+!unsaved()){return}const sent2=value;sending=true;asked2=false;try{const answer=await call(RPC_BENCHMARK_SETUP_SAVE,{store,...sent2});if(answer?.ok){saved2=sent2;problem=null}else if(REFUSED.has(answer?.
+code)){refused=true;reread()}else{problem=answer?.error||"The prompt could not be saved."}show2()}catch{saved2=null}finally{sending=false}if(saved2===sent2||asked2){void send()}}const later2=()=>{clearTimeout(
+timer);timer=setTimeout(()=>void send(),DRAFT_SAVE_AFTER_MS)};return{get:()=>view,listen:listener=>{listeners2.add(listener);return()=>listeners2.delete(listener)},change:patch=>{choices+="prompt"in patch?
+1:0;value={...value,...patch};show2();later2()},choices:()=>choices,flush:()=>{clearTimeout(timer);void send()},reach:(nextCall,onRefused)=>{call=nextCall;reread=onRefused},answered:()=>{refused=false;
+if(unsaved()){later2()}}}}function draftFor(target,state){const key=JSON.stringify([target,state.store]);if(!drafts.has(key)){drafts.set(key,makeDraft(state.store,state.setup))}return drafts.get(key)}var PROMPT_MAX_CHARACTERS=8e3;var PROMPT_NAME_MAX_CHARACTERS=80;function PromptBox({target,state,call,reread,showPrompts}){const{prompts}=state;const kept=draftFor(target,state);const draft=useValue(kept);
+const[naming,setNaming]=useState(null);const[busy,setBusy]=useState(false);const[problem,setProblem]=useState(null);const chosen=prompts.find(prompt=>prompt.id===draft.prompt)??null;const text3=draft.
+text.trim();useEffect(()=>kept.reach(call,reread));useEffect(()=>kept.answered(),[kept,state]);useEffect(()=>()=>kept.flush(),[kept]);const ask=async(method,params)=>{setBusy(true);setProblem(null);try{
+const answer=await call(method,{store:state.store,...params});if(answer?.ok){showPrompts(answer.prompts);return answer}setProblem(answer?.error||"That did not work.");if(answer?.code==="STORE_CHANGED"||
+answer?.code==="FLAG_OFF"){reread()}}catch(error){setProblem(String(error?.message??error))}finally{setBusy(false)}return null};const save2=async name=>{const before=kept.choices();const answer=await ask(
+RPC_BENCHMARK_PROMPT_SAVE,{id:chosen?.id??null,name,text:draft.text});if(answer){setNaming(null);if(kept.choices()===before){kept.change({prompt:answer.prompt})}}};const remove=async()=>{const{id}=chosen;
+if(await ask(RPC_BENCHMARK_PROMPT_DELETE,{id})&&kept.get().prompt===id){kept.change({prompt:null})}};const choose=id=>{const picked=prompts.find(prompt=>prompt.id===id);setNaming(null);setProblem(null);
+kept.change(picked?{prompt:picked.id,text:picked.text}:{prompt:null})};const actions2=naming===null?[chosen?jsx(Button,{disabled:busy,onClick:remove,size:"sm",variant:"ghost",children:"Delete"},"delet\
+e"):null,jsx(Button,{disabled:busy||!text3||chosen!==null&&chosen.text===draft.text,onClick:()=>chosen?void save2(chosen.name):setNaming(""),size:"sm",variant:"outline",children:chosen?"Save changes":
+"Save prompt"},"save")]:[jsx("input",{"aria-label":"Prompt name",autoFocus:true,maxLength:PROMPT_NAME_MAX_CHARACTERS,onChange:event=>setNaming(event.target.value),onKeyDown:event=>{if(event.key==="Ent\
+er"&&naming.trim()&&!busy){void save2(naming)}else if(event.key==="Escape"){setNaming(null)}},placeholder:"Prompt name",value:naming},"name"),jsx(Button,{onClick:()=>setNaming(null),size:"sm",variant:"\
+ghost",children:"Cancel"},"cancel"),jsx(Button,{disabled:busy||!naming.trim(),onClick:()=>void save2(naming),size:"sm",children:"Save"},"save")];return jsxs("div",{className:"cs-bm-prompt",children:[jsx(
+"textarea",{"aria-label":"Prompt",maxLength:PROMPT_MAX_CHARACTERS,onChange:event=>kept.change({text:event.target.value}),placeholder:"Describe the game to make",rows:6,value:draft.text}),jsxs("div",{className:"\
+cs-bm-bar",children:[jsxs("select",{"aria-label":"Saved prompt",disabled:busy,onChange:event=>choose(event.target.value),value:chosen?.id??"",children:[jsx("option",{value:"",children:"Unsaved prompt"},
+"none"),...prompts.map(prompt=>jsx("option",{value:prompt.id,children:prompt.name},prompt.id))]}),jsx("span",{className:"cs-bm-grow"}),...actions2]}),problem||draft.problem?jsx("p",{className:"cs-bm-n\
+ote",role:"alert",children:problem||draft.problem}):null]})}function benchmarkTarget(){const owner=routingVisit();const studio=studioTarget();const route=studio?.route??null;return{key:JSON.stringify([route?.connectionId??owner.connectionId,Boolean(studio)]),call:async(method,params={})=>{
+if(!studio){throw new StudioProfileMissing}if(routingVisit()!==owner){throw new Error("The connection changed.")}return route?host.requestProfile(route,method,params):host.request(method,params)}}}function Benchmark(){const queryClient=useQueryClient();const target=benchmarkTarget();const queryKey=[ID,"benchmark",target.key];const state=useQuery({queryKey,queryFn:()=>target.call(RPC_BENCHMARK),
+refetchOnWindowFocus:false,retry:1});const head=jsx(PageHead,{title:"Benchmark"},"head");if(state.data?.ok){return[head,jsx(PromptBox,{target:target.key,state:state.data,call:target.call,reread:()=>void state.
+refetch(),showPrompts:prompts=>queryClient.setQueryData(queryKey,read=>read?.ok?{...read,prompts}:read)},`${target.key} ${state.data.store}`)]}if(state.data||state.isError){return[head,jsx("p",{className:"\
+cs-bm-note",role:"alert",children:state.data?.error||state.error?.message||"The benchmark could not be read."},"note")]}return[head,jsx(Working,{quiet:true,children:"Reading your prompts…"},"wait")]}var BENCHMARK_CSS=`
+/* benchmark: the prompt box */
+.cs-bm-prompt { background: var(--ui-bg-secondary); border: 1px solid var(--ui-stroke-secondary); border-radius: 12px; display: flex; flex-direction: column; gap: 10px; max-width: 860px; padding: 14px\
+ 16px 12px; }
+.cs-bm-prompt:focus-within { border-color: var(--ui-accent); }
+.cs-bm-prompt textarea { background: none; border: 0; color: var(--ui-text-primary); font: inherit; font-size: 14px; line-height: 1.55; min-height: 120px; outline: none; padding: 0; resize: vertical; \
+width: 100%; }
+.cs-bm-prompt textarea::placeholder, .cs-bm-bar input::placeholder { color: var(--ui-text-quaternary); }
+.cs-bm-bar { align-items: center; display: flex; flex-wrap: wrap; gap: 8px; }
+.cs-bm-bar select, .cs-bm-bar input { background: var(--ui-bg-quaternary); border: 1px solid transparent; border-radius: 6px; color: var(--ui-text-primary); font: inherit; font-size: 13px; height: 30p\
+x; max-width: 260px; min-width: 0; padding: 0 10px; }
+.cs-bm-bar input { flex: 1 1 160px; font: 12.5px ${MONO}; }
+.cs-bm-bar select:focus-visible, .cs-bm-bar input:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 1px; }
+.cs-bm-grow { flex: 1; }
+.cs-bm-note { color: var(--ui-text-secondary); font-size: 13px; margin: 0; }
+`;var BENCHMARK_PAGE={id:"benchmark",label:"Benchmark",Page:Benchmark,css:[BENCHMARK_CSS],flag:"benchmark"};var PAGES=[BUILD_PAGE,GAMES_PAGE,EMULATOR_PAGE,BENCHMARK_PAGE];var FLAGS=Object.freeze({benchmark:{hides:"the Benchmark page",setting:false}});var flagsOn=data=>new Set(Array.isArray(data?.flags)?data.flags:[]);var PAGE_FIELDS=new Set(["id","label","Page","tabs","Badge","pad","BelowPlayer","css","events","listens","slots","contributes","register","flag"]);var TAB_FIELDS=new Set(["id","label","Page","css","ev\
 ents","listens","slots","contributes","flag"]);var ID2=/^[a-z][a-z0-9-]*$/;var NAME=/^[a-z][a-z0-9-]*\.[a-zA-Z][a-zA-Z0-9]*$/;var isFunction=value=>typeof value==="function";function pageProblems(pages,flags=FLAGS){
 const problems=[];const seen=new Set;const declared={events:new Set,slots:new Set};const parts2=[];pages.forEach((page,index)=>{const where=`page/pages/${page?.id??`<#${index}>`}/index.js`;if(!page||typeof page!==
 "object"){problems.push(`page/pages/index.js lists something that is not a page descriptor at position ${index+1}`);return}if(!ID2.test(page.id??"")||seen.has(page.id)){problems.push(`${where}: id mus\

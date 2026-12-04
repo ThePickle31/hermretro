@@ -84,7 +84,7 @@ Which profile the page asks is chosen by what the handler reads, not by its feat
 conversations or the plugin data folder (`host._data_dir()`, one per profile: history snapshots, asset versions) is
 called with `callStudioOnly` (the hermretro profile only: `build`, `builds`, `build_restore`, `asset`, `asset_info`,
 `asset_restore`, `assets`, and the downloaded games' `game_inspect`, `game_install`, `game_update`, `game_go_back`,
-`game_updates`, `game_jobs`, which answer `NOT_STUDIO` in any other profile); the others with `callStudio` or
+`game_updates`, `game_jobs`, which answer `NOT_STUDIO` in any other profile; the Benchmark page's four go there too, through its own `page/pages/benchmark/target.js`); the others with `callStudio` or
 `callBackend` (`page/app/backend.js`).
 The page's copy of these names, `RPC_<NAME>` from `page/app/rpc.js`, is generated from the `@rpc` declarations into
 `page/app/rpc-names.js` by `tools/bundle/rpc_names.py` (`node tools/bundle/bundle.mjs` runs it; the bundle check
@@ -558,6 +558,24 @@ other chat, a library game (named, or found through a chat link left after Stop 
 with a Build conversation keeps it as its `chat` link whatever other chat touches it. An engine tool the broker cannot run answers
 `UNAVAILABLE` with a `nextStep`; when another copy of the plugin's broker still runs games, it says whether one is
 this chat's own (the plugin folder changed under it) or other chats'.
+
+## The Benchmark page (behind the `benchmark` flag)
+
+Its state is two files in `<hermretro home>/benchmark/` (`backend/benchmark/README.md`). Every RPC answers only in
+the hermretro profile (`NOT_STUDIO` elsewhere) and, while the flag is off, `{ ok: false, code: "FLAG_OFF" }`; either
+way it opens nothing.
+
+| RPC | Params | Result |
+|---|---|---|
+| `benchmark` | none | `{ ok, store, prompts: [{ id, name, text, updated }], setup: { prompt, text } }`: `store` names this machine, user and folder (16 hex); `prompts` in the order saved (`id` 16 hex, `updated` in seconds); `setup.prompt` a prompt's id or null, `setup.text` the text left in the box. Creates nothing. |
+| `benchmark_prompt_save` | `{ store, id, name, text }` | `{ ok, prompts, prompt }`: adds a prompt (`id` null) or replaces the one with that id; `prompt` is the saved one's id. |
+| `benchmark_prompt_delete` | `{ store, id }` | `{ ok, prompts }`; a prompt already gone is no error. |
+| `benchmark_setup_save` | `{ store, prompt, text }` | `{ ok, setup }`: remembers the chosen prompt (an id or null) and the text (may be empty). |
+
+Every change carries the `store` the page read. Codes: `STORE_CHANGED` (another store answers now: read again),
+`INVALID` (a name not 1 to 80 characters or already used, a text not 1 to 8,000, a hundred prompts already, an id
+that is not one), `NOT_FOUND` (a save of a prompt deleted meanwhile), `STATE_UNAVAILABLE` (a file that cannot be
+read or was written by a newer hermretro: nothing is written).
 
 ## The build card (`chromatic_build_report`)
 
