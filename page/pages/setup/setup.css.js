@@ -53,7 +53,7 @@ export const SETUP_CSS = `
 .cs-comp .detail { color: var(--ui-text-quaternary); font-size: 11.5px; grid-column: 2 / -1; }
 .cs-comp .st.ready { color: var(--ui-green); }
 .cs-comp .st.missing { color: var(--ui-yellow); }
-.cs-comp .st.incompatible { color: var(--ui-red); }
+.cs-comp .st.incompatible, .cs-comp .st.broken { color: var(--ui-red); }
 .cs-comp .st.optional, .cs-comp .st.unknown { color: var(--ui-text-quaternary); }
 .cs-kbd { background: transparent; border: 1px solid var(--ui-stroke-tertiary); border-bottom-width: 3px; color: var(--ui-text-primary); display: inline-grid; font: 700 12px ${MONO}; height: 30px; min-width: 30px; padding: 0 8px; place-items: center; }
 .cs-warnline { align-items: flex-start; color: var(--ui-text-primary); display: flex; font-weight: 500; gap: 10px; }

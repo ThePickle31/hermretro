@@ -22,7 +22,13 @@ from pathlib import Path
 from ..hermes import api as hermes_api
 from ..system import paths
 from ..system.profiles import STUDIO_PROFILE, is_studio, profile_name  # noqa: F401 - is_studio: callers read it here
-from . import claude_login, profile_publication, provider_sync, studio_settings
+from . import (
+    claude_login,
+    first_run_store,
+    profile_publication,
+    provider_sync,
+    studio_settings,
+)
 from .studio_settings import COMPACT_AT_TOKENS, DISABLED_TOOLSETS, MARKER
 
 DESCRIPTION = "hermretro: Game Boy Color development for the ModRetro Chromatic"
@@ -346,14 +352,20 @@ def _finish(
             if not create:
                 profile_publication.require_entry(pinned, profiles, expected)
 
-            def run_in_profile(directory, *args):
-                # Hermes uses the lexical profiles/ parent to find the shared Hermes root.
-                profile_publication.require_profiles_directory(target.parent, profiles, follow_symlinks=True)
-                run(target.parent / directory.name, *args)
-
-            return _finish_locked(home, pinned, enabled, run_in_profile, create, profiles)
+            return _finish_locked(
+                home, pinned, enabled, commands_in_profile(target.parent, profiles, run), create, profiles
+            )
     except FileExistsError:
         raise _name_taken() from None
+
+
+def commands_in_profile(parent, profiles, run):
+    def run_in_profile(directory, *args):
+        # Hermes uses the lexical profiles/ parent to find the shared Hermes root.
+        profile_publication.require_profiles_directory(parent, profiles, follow_symlinks=True)
+        run(parent / directory.name, *args)
+
+    return run_in_profile
 
 
 def _finish_locked(home: Path, target: Path, enabled: list[str] | None, run, create: bool, profiles: int) -> dict:
@@ -361,6 +373,25 @@ def _finish_locked(home: Path, target: Path, enabled: list[str] | None, run, cre
     deleted = profile_publication.Tombstone(target, profiles)
     if expected is not None and not stat.S_ISDIR(expected.st_mode):
         raise _name_taken()
+    # An older Desktop can still call studio_profile while another window runs the new installer.
+    record = first_run_store.read()
+    if (
+        record
+        and record["profile_path"] == str(target)
+        and record["profile"] == first_run_store.incarnation(target)
+        and record["deletion"] == first_run_store.deletion_stamp(deleted.marker)
+    ):
+        marker = studio_settings.read_marker(target) if expected else None
+        if record["provider_decision"] != "legacy" and (marker or {}).get("setup_session") != record["session"]:
+            raise StudioProfileError(
+                "SETUP_CHANGED",
+                "Continue first-time setup in the current HermRetro page.",
+            )
+        if expected and (marker or {}).get("incarnation", [expected.st_dev, expected.st_ino]) != [
+            expected.st_dev,
+            expected.st_ino,
+        ]:
+            raise _name_taken()
     exists = expected is not None and hermes_api.profile_has_identity(target)
     profile_publication.require_entry(target, profiles, expected)
     if not exists:
@@ -412,7 +443,15 @@ def _name_taken() -> StudioProfileError:
 
 
 def _create(
-    home: Path, target: Path, enabled: list[str] | None, run, profiles: int, deleted: profile_publication.Tombstone
+    home: Path,
+    target: Path,
+    enabled: list[str] | None,
+    run,
+    profiles: int,
+    deleted: profile_publication.Tombstone,
+    *,
+    session=None,
+    publish=None,
 ) -> dict:
     # A leftover can have its own workspace link. Start fresh chat in the new profile itself.
     workspace = target / WORKSPACE
@@ -421,16 +460,29 @@ def _create(
     # together so a retry can tell a cleared setting from an unseeded one.
     with tempfile.TemporaryDirectory(dir=target.parent, prefix=f".{target.name}-") as directory:
         staging = Path(directory)
-        hermes_api.prepare_profile(staging, description=DESCRIPTION, soul=SOUL_FILE.read_text(encoding="utf-8"))
-        answer = _configure(home, staging, enabled, run, workspace=workspace)
+        options = {"inherit_providers": False} if session else {}
+        hermes_api.prepare_profile(
+            staging,
+            description=DESCRIPTION,
+            soul=SOUL_FILE.read_text(encoding="utf-8"),
+            **options,
+        )
+        answer = _configure(home, staging, enabled, run, workspace=workspace, session=session)
         deleted.record(staging)
-        profile_publication.publish(staging, target, expected, profiles, deleted)
+        (publish or profile_publication.publish)(staging, target, expected, profiles, deleted)
     hermes_api.notify_profile_created(target)
     return {**answer, "soul_written": True}
 
 
 def _configure(
-    home: Path, target: Path, enabled: list[str] | None, run, *, workspace: Path, check=lambda: None
+    home: Path,
+    target: Path,
+    enabled: list[str] | None,
+    run,
+    *,
+    workspace: Path,
+    check=lambda: None,
+    session=None,
 ) -> dict:
     def configure(*args):
         check()
@@ -438,16 +490,34 @@ def _configure(
 
     check()
     plugin = _link(paths.PLUGIN_ROOT, target / "plugins" / paths.PLUGIN_ID)
-    providers = link_providers(home, target, _enabled_plugins() if enabled is None else enabled, configure, check=check)
+    finished = studio_settings.read_marker(target)
+    session = session or (finished or {}).get("setup_session")
+    providers = (
+        []
+        if session
+        else link_providers(
+            home,
+            target,
+            _enabled_plugins() if enabled is None else enabled,
+            configure,
+            check=check,
+        )
+    )
     for name in (paths.PLUGIN_ID, *providers):
         configure("plugins", "enable", name)
-    with provider_sync.lock:
-        synced = provider_sync.sync(home, target, configure, plugins=providers)
-    # A finished profile being repaired keeps the list and the starting folder the user chose since.
-    finished = studio_settings.read_marker(target)
+    synced = {}
+    if not session:
+        with provider_sync.lock:
+            synced = provider_sync.sync(home, target, configure, plugins=providers)
+    # A finished profile keeps its own toolset and workspace choices during repair.
     set_toolsets = studio_settings.toolsets_are_the_plugins(hermes_api.read_profile_config(target), finished)
     if set_toolsets:
-        configure("config", "set", "agent.disabled_toolsets", json.dumps(list(DISABLED_TOOLSETS)))
+        configure(
+            "config",
+            "set",
+            "agent.disabled_toolsets",
+            json.dumps(list(DISABLED_TOOLSETS)),
+        )
     check()
     studio_settings.refresh_turn_limit(target)  # the limit earlier releases seeded
     # No Hermes default skills, only the essential hermes-agent one (Hermes always keeps it) and the
@@ -481,17 +551,19 @@ def _configure(
     }
     marker = target / MARKER
     marker.parent.mkdir(parents=True, exist_ok=True)
-    marker.write_text(
-        json.dumps(
-            {
-                "made_by": paths.PLUGIN_ID,
-                "version": paths.PLUGIN_VERSION,
-                "from_profile": profile_name(home),
-                "at": int(time.time()),
-                **{name: value for name, value in given.items() if value is not None},
-            }
-        ),
-        encoding="utf-8",
+    directory_stat = target.stat()
+    paths.write_json_atomic(
+        marker,
+        {
+            "made_by": paths.PLUGIN_ID,
+            "incarnation": [directory_stat.st_dev, directory_stat.st_ino],
+            "version": paths.PLUGIN_VERSION,
+            "from_profile": STUDIO_PROFILE if session else (finished or {}).get("from_profile") or profile_name(home),
+            **({"setup_session": session} if session else {}),
+            "at": int(time.time()),
+            **{name: value for name, value in given.items() if value is not None},
+        },
+        indent=None,
     )
     return {
         "ok": True,
