@@ -39,7 +39,9 @@ async function recoverOpen(queryClient, query, target, isCurrentGateway) {
 }
 
 export function recoverPlayerOpens(queryClient, target, isCurrentGateway) {
-  for (const query of queryClient.getQueryCache().findAll({ queryKey: [ID, 'player'], type: 'active' })) {
+  // Status can settle before React enables the observer again. Keep its pending open eligible.
+  const predicate = query => query.isActive() || (query.getObserversCount() > 0 && query.state.fetchStatus !== 'idle')
+  for (const query of queryClient.getQueryCache().findAll({ queryKey: [ID, 'player'], predicate })) {
     void recoverOpen(queryClient, query, target, isCurrentGateway)
   }
 }

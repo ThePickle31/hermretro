@@ -5,8 +5,8 @@
  * Embeds provider logos (page/shared/art/providers/): each belongs to its company, is used only to name its
  * provider and is not covered by the MIT licence; its source is beside it in page/shared/art/providers/index.js.
  * build: esbuild 0.28.2
- * sources: sha256 28e0ec3540aac063f49085eecde04bd4f88768bf876d92c149a4a7598b5afc77
- * body: sha256 a751837517a10b07cc5f004ed17ca35681cd36ac3244be607561839d0fef36be
+ * sources: sha256 80a173673a064bdf0280882724d0ee7468f752c68b0e95a2e99ea1a7e8b1fab0
+ * body: sha256 b739b93c0058cf8e3dab28e8566cb594447106a5cf246fc5cf108642b48e929b
  */
 import{atom,Button,Codicon,CopyButton,Dialog,DialogContent,DialogFooter,DialogHeader,DialogTitle,host,Input,ListRow,MessageTextContent,PALETTE_AREA,randomUuid,ROUTES_AREA,SandboxedFrame,ScrollArea,SegmentedControl,
 SIDEBAR_NAV_AREA,Tip,useQuery,useQueryClient,useTheme,useValue}from"@hermes/plugin-sdk";import{createContext,memo,useCallback,useContext,useEffect,useId,useLayoutEffect,useMemo,useRef,useState,useSyncExternalStore}from"react";
@@ -1224,16 +1224,16 @@ sm",variant:"default",children:[jsx(Codicon,{name:"arrow-swap",size:14}),"Bring 
 if(query.state.data?.url)return;const settledCount=()=>query.state.dataUpdateCount+query.state.errorUpdateCount;const pending=query.state.fetchStatus!=="idle";const expectedCount=settledCount()+Number(
 pending);if(pending)await query.promise?.catch(()=>{});if(!isCurrentGateway()||host.state.gateway.get()!=="open"||!query.isActive()||settledCount()!==expectedCount||query.state.fetchStatus!=="idle"||query.
 state.status==="pending"||query.state.data?.url)return;const params={id:query.meta.playerId};const timeout=3e4;await queryClient.fetchQuery({...query.options,staleTime:0,networkMode:"always",queryFn:()=>target.
-route?host.requestProfile(target.route,RPC_PLAYER,params,timeout):host.request(RPC_PLAYER,params,timeout)}).catch(()=>{})}function recoverPlayerOpens(queryClient,target,isCurrentGateway){for(const query of queryClient.
-getQueryCache().findAll({queryKey:[ID,"player"],type:"active"})){void recoverOpen(queryClient,query,target,isCurrentGateway)}}function unavailable(game,playing){const retained=playing?.buildId&&game?.
-rom;return Boolean(game)&&!game.webExport&&!retained}function usePlayerQuery({scope,id,reload,enabled,game,queryFn,followBuild=false,target=null,canRequest=true}){const studioReady=useContext(PlayerRequestsAllowed);
-const requestAllowed=studioReady&&canRequest;useValue(host.state.connectionId??absent);useValue(host.state.profile??absent);const visit2=routingVisit();const[loaded,setLoaded]=useState(null);const[last,
-setLast]=useState(()=>({target,visit:visit2,id,reload,enabled,empty:unavailable(game,null),key:++nextRequest}));const playing=loaded?.key===last.key?loaded:null;const empty=unavailable(game,playing);const build=followBuild&&
-requestAllowed?playableUpdate(game,playing):null;const changedVisit=last.visit!==visit2&&(!playing||target===null&&last.visit.connectionId!==visit2.connectionId);const reopen=changedVisit||last.target!==
-target||last.id!==id||last.reload!==reload||last.enabled!==enabled||last.empty!==empty||build&&build!==last.build;const request=reopen?{target,visit:visit2,id,reload,enabled,empty,build,key:++nextRequest}:
-last;if(reopen){setLast(request)}const player=useQuery({queryKey:[ID,"player",...scope?[scope]:[],id,reload,request.key],queryFn,meta:{playerId:id},enabled:enabled&&requestAllowed,staleTime:Infinity,refetchOnWindowFocus:false,
-refetchOnReconnect:false,retry:false});const{url,buildId,romSha256,builtAt}=player.data??{};useEffect(()=>{if(enabled&&url){setLoaded({key:request.key,url,buildId,romSha256,builtAt})}},[request.key,enabled,
-url,buildId,romSha256,builtAt]);return player}var LIVE_PLAYER=atom(null);var claimLive=surface=>{if(LIVE_PLAYER.get()!==surface){LIVE_PLAYER.set(surface)}};var releaseLive=surface=>{if(LIVE_PLAYER.get()===surface){LIVE_PLAYER.set(null)}};var KIND_WORDS={sprite:"Sprite",background:"Background tile",window:"Window tile",frame:"Whole screen"};function targetKind(role){return String(role??"").replace(/^game-/,"")||"frame"}function targetLabel(name,role){
+route?host.requestProfile(target.route,RPC_PLAYER,params,timeout):host.request(RPC_PLAYER,params,timeout)}).catch(()=>{})}function recoverPlayerOpens(queryClient,target,isCurrentGateway){const predicate=query=>query.
+isActive()||query.getObserversCount()>0&&query.state.fetchStatus!=="idle";for(const query of queryClient.getQueryCache().findAll({queryKey:[ID,"player"],predicate})){void recoverOpen(queryClient,query,
+target,isCurrentGateway)}}function unavailable(game,playing){const retained=playing?.buildId&&game?.rom;return Boolean(game)&&!game.webExport&&!retained}function usePlayerQuery({scope,id,reload,enabled,
+game,queryFn,followBuild=false,target=null,canRequest=true}){const studioReady=useContext(PlayerRequestsAllowed);const requestAllowed=studioReady&&canRequest;useValue(host.state.connectionId??absent);
+useValue(host.state.profile??absent);const visit2=routingVisit();const[loaded,setLoaded]=useState(null);const[last,setLast]=useState(()=>({target,visit:visit2,id,reload,enabled,empty:unavailable(game,
+null),key:++nextRequest}));const playing=loaded?.key===last.key?loaded:null;const empty=unavailable(game,playing);const build=followBuild&&requestAllowed?playableUpdate(game,playing):null;const changedVisit=last.
+visit!==visit2&&(!playing||target===null&&last.visit.connectionId!==visit2.connectionId);const reopen=changedVisit||last.target!==target||last.id!==id||last.reload!==reload||last.enabled!==enabled||last.
+empty!==empty||build&&build!==last.build;const request=reopen?{target,visit:visit2,id,reload,enabled,empty,build,key:++nextRequest}:last;if(reopen){setLast(request)}const player=useQuery({queryKey:[ID,
+"player",...scope?[scope]:[],id,reload,request.key],queryFn,meta:{playerId:id},enabled:enabled&&requestAllowed,staleTime:Infinity,refetchOnWindowFocus:false,refetchOnReconnect:false,retry:false});const{
+url,buildId,romSha256,builtAt}=player.data??{};useEffect(()=>{if(enabled&&url){setLoaded({key:request.key,url,buildId,romSha256,builtAt})}},[request.key,enabled,url,buildId,romSha256,builtAt]);return player}var LIVE_PLAYER=atom(null);var claimLive=surface=>{if(LIVE_PLAYER.get()!==surface){LIVE_PLAYER.set(surface)}};var releaseLive=surface=>{if(LIVE_PLAYER.get()===surface){LIVE_PLAYER.set(null)}};var KIND_WORDS={sprite:"Sprite",background:"Background tile",window:"Window tile",frame:"Whole screen"};function targetKind(role){return String(role??"").replace(/^game-/,"")||"frame"}function targetLabel(name,role){
 const kind=targetKind(role);const group=/group;\s*(\d+)\s*parts/i.exec(String(name??""));if(kind==="sprite"){return group?`Sprite · ${group[1]} parts`:"Sprite part"}return KIND_WORDS[kind]??"Part of \
 the screen"}function targetRect(metadata){const found=/^(-?\d+),(-?\d+)\s+(\d+)x(\d+)px/.exec(String(metadata?.Hardware??""));return found?{x:Number(found[1]),y:Number(found[2]),w:Number(found[3]),h:Number(
 found[4])}:null}async function saveCapture(game,png){if(!png){return{path:null,failure:"the frame could not be captured"}}try{const result=await callStudio(RPC_CAPTURE_IMAGE,{id:game.id,png});return result?.path?{path:result.

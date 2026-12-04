@@ -173,6 +173,7 @@ await runScenario(async helpers => {
     await settle()
     const second = frame()
     if (pendingOnB) assert.ok(second === null)
+    else assert.equal(second?.src, playable('gateway-b').url)
     await act(async () => { scenario.connectionId = route.connectionId })
     await studio.rerender()
     await settle()
