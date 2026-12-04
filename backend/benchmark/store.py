@@ -1,4 +1,4 @@
-"""The benchmark's saved prompts and remembered setup: two JSON files in ``<hermretro home>/benchmark/``, which
+"""The benchmark's saved prompts, saved lineups and remembered setup: JSON files in ``<hermretro home>/benchmark/``, which
 plugin updates, Hermes updates and gateway restarts leave alone. Standard library only.
 
 The folder is opened once and every read, temporary and replace goes through that descriptor, never following a link.
@@ -25,13 +25,25 @@ from ..system import paths
 
 FOLDER = "benchmark"
 PROMPTS = "prompts.json"
+LINEUPS = "lineups.json"
 SETUP = "last-setup.json"
-# Raised whenever a file's shape gains or changes a key: a reader takes every version up to its own and refuses a
-# newer one without writing.
-VERSION = 1
+# Each file's version, raised whenever its shape gains or changes a key: a reader takes every version up to its own
+# (filling what an older one lacks) and refuses a newer one without writing.
+PROMPTS_VERSION = 1
+LINEUPS_VERSION = 1
+SETUP_VERSION = 2  # 2: the chosen models and the effort
 MAX_NAME = 80
 MAX_TEXT = 8_000
 MAX_PROMPTS = 100
+MAX_LINEUPS = 50
+MAX_MODELS = 24  # in the setup, and in one lineup
+MAX_PROVIDER = 100
+MAX_MODEL = 200
+# The effort a batch asks for: the levels the Build page offers (page/pages/build/composer/model-names.js).
+EFFORTS = ("none", "minimal", "low", "medium", "high", "xhigh", "max")
+DEFAULT_EFFORT = "high"
+# The catalog's unnamed endpoint: its slug does not say which endpoint a later run would reach, so it is never kept.
+UNNAMED_PROVIDER = "custom"
 MAX_FILE_BYTES = 8 * 1024 * 1024
 TEMPORARY = ".benchmark-"
 ID = re.compile(r"[0-9a-f]{16}")
@@ -139,8 +151,8 @@ def _write(fd: int, name: str, data: dict) -> None:
             os.unlink(temporary, dir_fd=fd)
 
 
-def _versioned(body) -> bool:
-    return isinstance(body, dict) and type(body.get("version")) is int and 1 <= body["version"] <= VERSION
+def _versioned(body, newest: int) -> bool:
+    return isinstance(body, dict) and type(body.get("version")) is int and 1 <= body["version"] <= newest
 
 
 def _is_text(value, *, least: int, most: int) -> bool:
@@ -157,11 +169,31 @@ def _is_name(value) -> bool:
     return _is_text(value, least=1, most=MAX_NAME) and value == value.strip()
 
 
+def _is_models(value, *, least: int) -> bool:
+    """A list of ``{provider, model}`` pairs as the catalog names them, each once."""
+    if not isinstance(value, list) or not least <= len(value) <= MAX_MODELS:
+        return False
+    for pair in value:
+        if not (
+            isinstance(pair, dict)
+            and _is_text(pair.get("provider"), least=1, most=MAX_PROVIDER)
+            and _is_text(pair.get("model"), least=1, most=MAX_MODEL)
+            and pair["provider"] != UNNAMED_PROVIDER
+            and (pair["provider"] + pair["model"]).isprintable()
+        ):
+            return False
+    return len({(pair["provider"], pair["model"]) for pair in value}) == len(value)
+
+
+def _models(value) -> list[dict]:
+    return [{"provider": pair["provider"], "model": pair["model"]} for pair in value]
+
+
 def _stored_prompts(body) -> list[dict]:
     """The prompts of a ``prompts.json`` body, checked whole; none for a file that is not there."""
     if body is _ABSENT:
         return []
-    prompts = body.get("prompts") if _versioned(body) else None
+    prompts = body.get("prompts") if _versioned(body, PROMPTS_VERSION) else None
     if not isinstance(prompts, list) or len(prompts) > MAX_PROMPTS:
         raise _unavailable()
     for prompt in prompts:
@@ -181,17 +213,50 @@ def _stored_prompts(body) -> list[dict]:
     return [{key: prompt[key] for key in ("id", "name", "text", "updated")} for prompt in prompts]
 
 
-def _stored_setup(body, prompts: list[dict]) -> dict:
-    """The setup of a ``last-setup.json`` body; a prompt that is gone is answered as none, its text kept."""
+def _stored_lineups(body) -> list[dict]:
+    """The lineups of a ``lineups.json`` body, checked whole; none for a file that is not there."""
     if body is _ABSENT:
-        return {"prompt": None, "text": ""}
-    if not _versioned(body) or not _is_text(body.get("text"), least=0, most=MAX_TEXT):
+        return []
+    lineups = body.get("lineups") if _versioned(body, LINEUPS_VERSION) else None
+    if not isinstance(lineups, list) or len(lineups) > MAX_LINEUPS:
+        raise _unavailable()
+    for lineup in lineups:
+        if not (
+            isinstance(lineup, dict)
+            and isinstance(lineup.get("id"), str)
+            and ID.fullmatch(lineup["id"])
+            and _is_name(lineup.get("name"))
+            and _is_models(lineup.get("models"), least=1)
+            and type(lineup.get("updated")) in (int, float)
+        ):
+            raise _unavailable()
+    if len({lineup["id"] for lineup in lineups}) != len(lineups):
+        raise _unavailable()
+    if len({lineup["name"].casefold() for lineup in lineups}) != len(lineups):
+        raise _unavailable()
+    return [
+        {"id": lineup["id"], "name": lineup["name"], "models": _models(lineup["models"]), "updated": lineup["updated"]}
+        for lineup in lineups
+    ]
+
+
+def _stored_setup(body, prompts: list[dict]) -> dict:
+    """The setup of a ``last-setup.json`` body; a prompt that is gone is answered as none, its text kept. A version
+    1 body (before the models) reads as no models and the default effort."""
+    if body is _ABSENT:
+        return {"prompt": None, "text": "", "models": [], "effort": DEFAULT_EFFORT}
+    if not _versioned(body, SETUP_VERSION) or not _is_text(body.get("text"), least=0, most=MAX_TEXT):
         raise _unavailable()
     chosen = body.get("prompt")
     if chosen is not None and not (isinstance(chosen, str) and ID.fullmatch(chosen)):
         raise _unavailable()
+    models, effort = [], DEFAULT_EFFORT
+    if body["version"] >= 2:
+        models, effort = body.get("models"), body.get("effort")
+        if not _is_models(models, least=0) or effort not in EFFORTS:
+            raise _unavailable()
     known = any(prompt["id"] == chosen for prompt in prompts)
-    return {"prompt": chosen if known else None, "text": body["text"]}
+    return {"prompt": chosen if known else None, "text": body["text"], "models": _models(models), "effort": effort}
 
 
 def _same_store(store) -> None:
@@ -200,11 +265,16 @@ def _same_store(store) -> None:
 
 
 def read() -> dict:
-    """``store``, the saved ``prompts`` and the remembered ``setup``. Creates nothing."""
+    """``store``, the saved ``prompts`` and ``lineups`` and the remembered ``setup``. Creates nothing. ``lineups``
+    is None when its file cannot be used: the prompts and the setup are still answered."""
     with _locked(change=False) as fd:
         prompts = [] if fd is None else _stored_prompts(_read(fd, PROMPTS))
         setup = _stored_setup(_ABSENT if fd is None else _read(fd, SETUP), prompts)
-    return {"store": store_id(), "prompts": prompts, "setup": setup}
+        try:
+            lineups = [] if fd is None else _stored_lineups(_read(fd, LINEUPS))
+        except StoreError:
+            lineups = None
+    return {"store": store_id(), "prompts": prompts, "lineups": lineups, "setup": setup}
 
 
 def save_prompt(store, identifier, name, text) -> dict:
@@ -232,7 +302,7 @@ def save_prompt(store, identifier, name, text) -> dict:
             if not places:
                 raise StoreError("NOT_FOUND", "That prompt was deleted.")
             prompts[places[0]] = saved
-        _write(fd, PROMPTS, {"version": VERSION, "prompts": prompts})
+        _write(fd, PROMPTS, {"version": PROMPTS_VERSION, "prompts": prompts})
     return {"prompts": prompts, "prompt": saved["id"]}
 
 
@@ -243,20 +313,78 @@ def delete_prompt(store, identifier) -> dict:
         prompts = _stored_prompts(_read(fd, PROMPTS))
         kept = [prompt for prompt in prompts if prompt["id"] != identifier]
         if len(kept) != len(prompts):
-            _write(fd, PROMPTS, {"version": VERSION, "prompts": kept})
+            _write(fd, PROMPTS, {"version": PROMPTS_VERSION, "prompts": kept})
     return {"prompts": kept}
 
 
-def save_setup(store, prompt, text) -> dict:
-    """Remember the chosen prompt (an id or None) and the text in the box. Answers the ``setup`` as kept."""
+def save_lineup(store, identifier, name, models) -> dict:
+    """Add a lineup (``identifier`` None) or replace the one with that id. Answers the ``lineups`` and the saved
+    one's ``lineup`` id."""
     _same_store(store)
-    if not _is_text(text, least=0, most=MAX_TEXT):
-        raise StoreError("INVALID", f"A prompt is at most {MAX_TEXT:,} characters.")
-    if prompt is not None and not (isinstance(prompt, str) and ID.fullmatch(prompt)):
-        raise StoreError("INVALID", "That is not a saved prompt.")
+    name = name.strip() if isinstance(name, str) else name
+    if not _is_name(name):
+        raise StoreError("INVALID", f"A lineup's name is 1 to {MAX_NAME} characters.")
+    if not _is_models(models, least=1):
+        raise StoreError("INVALID", f"A lineup is 1 to {MAX_MODELS} models, each once.")
+    if identifier is not None and not (isinstance(identifier, str) and ID.fullmatch(identifier)):
+        raise StoreError("INVALID", "That is not a saved lineup.")
+    with _locked(change=True) as fd:
+        lineups = _stored_lineups(_read(fd, LINEUPS))
+        if any(lineup["name"].casefold() == name.casefold() and lineup["id"] != identifier for lineup in lineups):
+            raise StoreError("INVALID", f"Another lineup is already called {name}.")
+        saved = {
+            "id": identifier or secrets.token_hex(8),
+            "name": name,
+            "models": _models(models),
+            "updated": time.time(),
+        }
+        if identifier is None:
+            if len(lineups) >= MAX_LINEUPS:
+                raise StoreError("INVALID", f"There are already {MAX_LINEUPS} saved lineups. Delete one first.")
+            lineups.append(saved)
+        else:
+            places = [index for index, lineup in enumerate(lineups) if lineup["id"] == identifier]
+            if not places:
+                raise StoreError("NOT_FOUND", "That lineup was deleted.")
+            lineups[places[0]] = saved
+        _write(fd, LINEUPS, {"version": LINEUPS_VERSION, "lineups": lineups})
+    return {"lineups": lineups, "lineup": saved["id"]}
+
+
+def delete_lineup(store, identifier) -> dict:
+    """Remove a saved lineup; one already gone is no error. Answers the ``lineups``."""
+    _same_store(store)
+    with _locked(change=True) as fd:
+        lineups = _stored_lineups(_read(fd, LINEUPS))
+        kept = [lineup for lineup in lineups if lineup["id"] != identifier]
+        if len(kept) != len(lineups):
+            _write(fd, LINEUPS, {"version": LINEUPS_VERSION, "lineups": kept})
+    return {"lineups": kept}
+
+
+def save_setup(store, changes) -> dict:
+    """Change the groups of the setup that ``changes`` names and keep the others as the file holds them: ``prompt``
+    with ``text`` (the chosen prompt, an id or None, and the text in the box), ``models``, ``effort``. A caller
+    that does not know a group (an older page) leaves it alone. Answers the whole ``setup`` as now kept."""
+    _same_store(store)
+    changes = changes if isinstance(changes, dict) else {}
+    named = {key: changes[key] for key in ("prompt", "text", "models", "effort") if key in changes}
+    if ("prompt" in named) != ("text" in named):
+        raise StoreError("INVALID", "The prompt and its text are saved together.")
+    if "text" in named:
+        if not _is_text(named["text"], least=0, most=MAX_TEXT):
+            raise StoreError("INVALID", f"A prompt is at most {MAX_TEXT:,} characters.")
+        if named["prompt"] is not None and not (isinstance(named["prompt"], str) and ID.fullmatch(named["prompt"])):
+            raise StoreError("INVALID", "That is not a saved prompt.")
+    if "models" in named:
+        if not _is_models(named["models"], least=0):
+            raise StoreError("INVALID", f"A benchmark runs at most {MAX_MODELS} models, each once.")
+        named["models"] = _models(named["models"])
+    if "effort" in named and named["effort"] not in EFFORTS:
+        raise StoreError("INVALID", "That is not an effort level.")
     with _locked(change=True) as fd:
         prompts = _stored_prompts(_read(fd, PROMPTS))
-        _stored_setup(_read(fd, SETUP), prompts)  # a file this version cannot use is never replaced
-        setup = _stored_setup({"version": VERSION, "prompt": prompt, "text": text}, prompts)
-        _write(fd, SETUP, {"version": VERSION, **setup})
+        held = _stored_setup(_read(fd, SETUP), prompts)  # a file this version cannot use is never replaced
+        setup = _stored_setup({"version": SETUP_VERSION, **held, **named}, prompts)
+        _write(fd, SETUP, {"version": SETUP_VERSION, **setup})
     return {"setup": setup}

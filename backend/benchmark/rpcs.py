@@ -1,4 +1,4 @@
-"""The Benchmark page's RPCs: its saved prompts and remembered setup (store.py). Each answers only in the studio
+"""The Benchmark page's RPCs: its saved prompts, saved lineups and remembered setup (store.py). Each answers only in the studio
 profile (``NOT_STUDIO`` elsewhere: the prompts are the studio's, and its runs will be), and ``FLAG_OFF`` while the
 ``benchmark`` flag is off, before it opens anything. Declared with @rpc."""
 
@@ -58,4 +58,19 @@ def rpc_benchmark_prompt_delete(ctx):
 
 @rpc("benchmark_setup_save")
 def rpc_benchmark_setup_save(ctx):
-    return _handler(ctx, lambda params: store.save_setup(params.get("store"), params.get("prompt"), params.get("text")))
+    return _handler(ctx, lambda params: store.save_setup(params.get("store"), params))
+
+
+@rpc("benchmark_lineup_save")
+def rpc_benchmark_lineup_save(ctx):
+    return _handler(
+        ctx,
+        lambda params: store.save_lineup(
+            params.get("store"), params.get("id"), params.get("name"), params.get("models")
+        ),
+    )
+
+
+@rpc("benchmark_lineup_delete")
+def rpc_benchmark_lineup_delete(ctx):
+    return _handler(ctx, lambda params: store.delete_lineup(params.get("store"), params.get("id")))

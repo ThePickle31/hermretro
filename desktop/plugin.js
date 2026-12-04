@@ -5,27 +5,29 @@
  * Embeds provider logos (page/shared/art/providers/): each belongs to its company, is used only to name its
  * provider and is not covered by the MIT licence; its source is beside it in page/shared/art/providers/index.js.
  * build: esbuild 0.28.2
- * sources: sha256 b433ea7fd719e73ef00f0b726b446a625c105b4680f6ed00c52ec08ca935e276
- * body: sha256 786acbbd1db49a5e00f4745f9cd697983ca2164fb2792e87c2f76f156f2d20dc
+ * sources: sha256 d1a92bd05263e9113782a07e945a3a1ef0a1f7da6ade04609399c136bb498fcc
+ * body: sha256 da89a0d388682a68849753df18eb7e8073a86ab9e75b58ff80c13fe1f5e2d449
  */
 import{atom,Button,Codicon,CopyButton,Dialog,DialogContent,DialogFooter,DialogHeader,DialogTitle,host,Input,ListRow,MessageTextContent,PALETTE_AREA,randomUuid,ROUTES_AREA,SandboxedFrame,ScrollArea,SegmentedControl,
 SIDEBAR_NAV_AREA,Tip,useQuery,useQueryClient,useTheme,useValue}from"@hermes/plugin-sdk";import{createContext,memo,useCallback,useContext,useEffect,useId,useLayoutEffect,useMemo,useRef,useState,useSyncExternalStore}from"react";
 import{jsx,jsxs}from"react/jsx-runtime";var ID="hermretro";var ROUTE="/hermretro";var DEMO_ID="demo";var DEMO_GAME={id:DEMO_ID,title:"Hello Color",kind:"gbdk",note:"ModRetro example"};var STUDIO_PROFILE="hermretro";var ENABLE_COMMAND=`herme\
 s plugins enable ${ID}`;var AGENT_SETTINGS_HREF=`/settings?tab=plugins&agent=${ID}&profile=${STUDIO_PROFILE}`;var PLUGINS_HREF=`/capabilities?tab=plugins&plugin=${ID}`;var AGENT="HermRetro";var RPC_NAMES=Object.freeze({activity:`plugin.${ID}.activity`,asset:`plugin.${ID}.asset`,asset_info:`plugin.${ID}.asset_info`,asset_restore:`plugin.${ID}.asset_restore`,assets:`plugin.${ID}.assets`,benchmark:`\
-plugin.${ID}.benchmark`,benchmark_prompt_delete:`plugin.${ID}.benchmark_prompt_delete`,benchmark_prompt_save:`plugin.${ID}.benchmark_prompt_save`,benchmark_setup_save:`plugin.${ID}.benchmark_setup_sav\
-e`,build:`plugin.${ID}.build`,build_restore:`plugin.${ID}.build_restore`,builds:`plugin.${ID}.builds`,capture_image:`plugin.${ID}.capture_image`,captures:`plugin.${ID}.captures`,device_install:`plugin\
-.${ID}.device_install`,doctor:`plugin.${ID}.doctor`,first_run:`plugin.${ID}.first_run`,game_build_status:`plugin.${ID}.game_build_status`,game_delete:`plugin.${ID}.game_delete`,game_go_back:`plugin.${ID}\
-.game_go_back`,game_image:`plugin.${ID}.game_image`,game_inspect:`plugin.${ID}.game_inspect`,game_install:`plugin.${ID}.game_install`,game_jobs:`plugin.${ID}.game_jobs`,game_thumb:`plugin.${ID}.game_t\
-humb`,game_update:`plugin.${ID}.game_update`,game_updates:`plugin.${ID}.game_updates`,games:`plugin.${ID}.games`,install:`plugin.${ID}.install`,player:`plugin.${ID}.player`,presentations:`plugin.${ID}\
-.presentations`,releases:`plugin.${ID}.releases`,remove_tools:`plugin.${ID}.remove_tools`,reset:`plugin.${ID}.reset`,reset_plan:`plugin.${ID}.reset_plan`,status:`plugin.${ID}.status`,studio_claude_sign_in:`\
-plugin.${ID}.studio_claude_sign_in`,studio_profile:`plugin.${ID}.studio_profile`});var RPC_ACTIVITY=RPC_NAMES.activity;var RPC_ASSET=RPC_NAMES.asset;var RPC_ASSET_INFO=RPC_NAMES.asset_info;var RPC_ASSET_RESTORE=RPC_NAMES.
-asset_restore;var RPC_ASSETS=RPC_NAMES.assets;var RPC_BENCHMARK=RPC_NAMES.benchmark;var RPC_BENCHMARK_PROMPT_DELETE=RPC_NAMES.benchmark_prompt_delete;var RPC_BENCHMARK_PROMPT_SAVE=RPC_NAMES.benchmark_prompt_save;
-var RPC_BENCHMARK_SETUP_SAVE=RPC_NAMES.benchmark_setup_save;var RPC_BUILD=RPC_NAMES.build;var RPC_BUILD_RESTORE=RPC_NAMES.build_restore;var RPC_BUILDS=RPC_NAMES.builds;var RPC_CAPTURE_IMAGE=RPC_NAMES.
-capture_image;var RPC_CAPTURES=RPC_NAMES.captures;var RPC_DEVICE_INSTALL=RPC_NAMES.device_install;var RPC_DOCTOR=RPC_NAMES.doctor;var RPC_FIRST_RUN=RPC_NAMES.first_run;var RPC_GAME_BUILD_STATUS=RPC_NAMES.
-game_build_status;var RPC_GAME_DELETE=RPC_NAMES.game_delete;var RPC_GAME_GO_BACK=RPC_NAMES.game_go_back;var RPC_GAME_IMAGE=RPC_NAMES.game_image;var RPC_GAME_INSPECT=RPC_NAMES.game_inspect;var RPC_GAME_INSTALL=RPC_NAMES.
-game_install;var RPC_GAME_JOBS=RPC_NAMES.game_jobs;var RPC_GAME_THUMB=RPC_NAMES.game_thumb;var RPC_GAME_UPDATE=RPC_NAMES.game_update;var RPC_GAME_UPDATES=RPC_NAMES.game_updates;var RPC_GAMES=RPC_NAMES.
-games;var RPC_INSTALL=RPC_NAMES.install;var RPC_PLAYER=RPC_NAMES.player;var RPC_PRESENTATIONS=RPC_NAMES.presentations;var RPC_RELEASES=RPC_NAMES.releases;var RPC_REMOVE_TOOLS=RPC_NAMES.remove_tools;var RPC_RESET=RPC_NAMES.
-reset;var RPC_RESET_PLAN=RPC_NAMES.reset_plan;var RPC_STATUS=RPC_NAMES.status;var RPC_STUDIO_CLAUDE_SIGN_IN=RPC_NAMES.studio_claude_sign_in;var RPC_STUDIO_PROFILE=RPC_NAMES.studio_profile;var visit;var cancelStatus;var routeRevisions=atom(0);var knownRoutes=new Map;var routeReads=new Map;function newDiscovery(selection=null,scannedAt=0,ambientStudio=false){return{selection,scannedAt,ambientStudio,
+plugin.${ID}.benchmark`,benchmark_lineup_delete:`plugin.${ID}.benchmark_lineup_delete`,benchmark_lineup_save:`plugin.${ID}.benchmark_lineup_save`,benchmark_prompt_delete:`plugin.${ID}.benchmark_prompt\
+_delete`,benchmark_prompt_save:`plugin.${ID}.benchmark_prompt_save`,benchmark_setup_save:`plugin.${ID}.benchmark_setup_save`,build:`plugin.${ID}.build`,build_restore:`plugin.${ID}.build_restore`,builds:`\
+plugin.${ID}.builds`,capture_image:`plugin.${ID}.capture_image`,captures:`plugin.${ID}.captures`,device_install:`plugin.${ID}.device_install`,doctor:`plugin.${ID}.doctor`,first_run:`plugin.${ID}.first\
+_run`,game_build_status:`plugin.${ID}.game_build_status`,game_delete:`plugin.${ID}.game_delete`,game_go_back:`plugin.${ID}.game_go_back`,game_image:`plugin.${ID}.game_image`,game_inspect:`plugin.${ID}\
+.game_inspect`,game_install:`plugin.${ID}.game_install`,game_jobs:`plugin.${ID}.game_jobs`,game_thumb:`plugin.${ID}.game_thumb`,game_update:`plugin.${ID}.game_update`,game_updates:`plugin.${ID}.game_u\
+pdates`,games:`plugin.${ID}.games`,install:`plugin.${ID}.install`,player:`plugin.${ID}.player`,presentations:`plugin.${ID}.presentations`,releases:`plugin.${ID}.releases`,remove_tools:`plugin.${ID}.re\
+move_tools`,reset:`plugin.${ID}.reset`,reset_plan:`plugin.${ID}.reset_plan`,status:`plugin.${ID}.status`,studio_claude_sign_in:`plugin.${ID}.studio_claude_sign_in`,studio_profile:`plugin.${ID}.studio_\
+profile`});var RPC_ACTIVITY=RPC_NAMES.activity;var RPC_ASSET=RPC_NAMES.asset;var RPC_ASSET_INFO=RPC_NAMES.asset_info;var RPC_ASSET_RESTORE=RPC_NAMES.asset_restore;var RPC_ASSETS=RPC_NAMES.assets;var RPC_BENCHMARK=RPC_NAMES.
+benchmark;var RPC_BENCHMARK_LINEUP_DELETE=RPC_NAMES.benchmark_lineup_delete;var RPC_BENCHMARK_LINEUP_SAVE=RPC_NAMES.benchmark_lineup_save;var RPC_BENCHMARK_PROMPT_DELETE=RPC_NAMES.benchmark_prompt_delete;
+var RPC_BENCHMARK_PROMPT_SAVE=RPC_NAMES.benchmark_prompt_save;var RPC_BENCHMARK_SETUP_SAVE=RPC_NAMES.benchmark_setup_save;var RPC_BUILD=RPC_NAMES.build;var RPC_BUILD_RESTORE=RPC_NAMES.build_restore;var RPC_BUILDS=RPC_NAMES.
+builds;var RPC_CAPTURE_IMAGE=RPC_NAMES.capture_image;var RPC_CAPTURES=RPC_NAMES.captures;var RPC_DEVICE_INSTALL=RPC_NAMES.device_install;var RPC_DOCTOR=RPC_NAMES.doctor;var RPC_FIRST_RUN=RPC_NAMES.first_run;
+var RPC_GAME_BUILD_STATUS=RPC_NAMES.game_build_status;var RPC_GAME_DELETE=RPC_NAMES.game_delete;var RPC_GAME_GO_BACK=RPC_NAMES.game_go_back;var RPC_GAME_IMAGE=RPC_NAMES.game_image;var RPC_GAME_INSPECT=RPC_NAMES.
+game_inspect;var RPC_GAME_INSTALL=RPC_NAMES.game_install;var RPC_GAME_JOBS=RPC_NAMES.game_jobs;var RPC_GAME_THUMB=RPC_NAMES.game_thumb;var RPC_GAME_UPDATE=RPC_NAMES.game_update;var RPC_GAME_UPDATES=RPC_NAMES.
+game_updates;var RPC_GAMES=RPC_NAMES.games;var RPC_INSTALL=RPC_NAMES.install;var RPC_PLAYER=RPC_NAMES.player;var RPC_PRESENTATIONS=RPC_NAMES.presentations;var RPC_RELEASES=RPC_NAMES.releases;var RPC_REMOVE_TOOLS=RPC_NAMES.
+remove_tools;var RPC_RESET=RPC_NAMES.reset;var RPC_RESET_PLAN=RPC_NAMES.reset_plan;var RPC_STATUS=RPC_NAMES.status;var RPC_STUDIO_CLAUDE_SIGN_IN=RPC_NAMES.studio_claude_sign_in;var RPC_STUDIO_PROFILE=RPC_NAMES.
+studio_profile;var visit;var cancelStatus;var routeRevisions=atom(0);var knownRoutes=new Map;var routeReads=new Map;function newDiscovery(selection=null,scannedAt=0,ambientStudio=false){return{selection,scannedAt,ambientStudio,
 scan:null,adoption:null}}function activeProfile(){try{return host.state.profile?.get?.()??null}catch{return null}}var ambientConnection=()=>host.activeConnectionId?.()??host.state.connectionId?.get()??
 null;function routingVisit(){const connectionId=ambientConnection();const profile=activeProfile();if(visit?.connectionId!==connectionId||visit?.profile!==profile){const previous=visit;const key=JSON.stringify(
 [connectionId,profile]);if(previous){const selection=previous.discovery.selection;if(previous.connectionId&&selection?.route?.connectionId===previous.connectionId){knownRoutes.set(previous.key,selection)}else{
@@ -1136,12 +1138,12 @@ ia-selected":on2,className:"cs-b-mp-row",onClick:()=>onChoose(row),role:"option"
 slug:row.provider}),withProvider?jsxs("span",{className:"cs-b-mp-label two",children:[jsx("span",{children:label3.name}),jsx("small",{className:"cs-b-mp-from",children:row.providerName})]}):jsx("span",
 {className:"cs-b-mp-label",children:label3.name}),...label3.tags.map(tag=>jsx("span",{className:"cs-b-mp-tag",children:tag},tag)),on2?jsx("span",{className:"cs-b-mp-check",children:jsx(Codicon,{name:"\
 check",size:12})}):null]}),jsx("button",{"aria-label":starred?`Unstar ${label3.name}`:`Star ${label3.name}`,"aria-pressed":starred,className:"cs-b-mp-star",onClick:()=>onStar(row),title:starred?"Unsta\
-r":"Star",type:"button",children:jsx(Codicon,{name:starred?"star-full":"star-empty",size:12})})]})}function ModelList({groups,marks,head,search,query,setQuery,placeholder,shown,stars,onChoose,onStar,empty,
-withProvider}){const first=groups[0]?.rows[0];return jsxs("div",{className:"cs-b-mp-models",children:[jsxs("label",{className:"cs-b-mp-search",children:[jsx(Codicon,{name:"search",size:12}),jsx("input",
-{"aria-label":"Search models",onChange:event=>setQuery(event.target.value),onKeyDown:event=>{if(event.key==="Enter"&&first){event.preventDefault();onChoose(first)}},placeholder,ref:search,value:query})]}),
-head?jsx("div",{className:"cs-b-mp-head",children:head}):null,jsx("div",{className:"cs-b-mp-list",role:"listbox",children:groups.some(group=>group.rows.length)?groups.flatMap(group=>[group.name?jsx("d\
-iv",{className:"cs-b-mp-group",children:group.name},`g:${group.name}`):null,...group.rows.map(row=>jsx(ModelRow,{mark:marks.get(row.provider),on:row.model===shown.model&&row.provider===shown.provider,
-onChoose,onStar,row,starred:stars.has(starKey(row.provider,row.model)),withProvider},starKey(row.provider,row.model)))]):jsx("p",{className:"cs-faint",children:empty})})]})}var connectProvider=close=>()=>{
+r":"Star",type:"button",children:jsx(Codicon,{name:starred?"star-full":"star-empty",size:12})})]})}function ModelList({groups,marks,head,search,query,setQuery,placeholder,picked,many=false,stars,onChoose,
+onStar,empty,withProvider}){const first=groups[0]?.rows[0];return jsxs("div",{className:"cs-b-mp-models",children:[jsxs("label",{className:"cs-b-mp-search",children:[jsx(Codicon,{name:"search",size:12}),
+jsx("input",{"aria-label":"Search models",onChange:event=>setQuery(event.target.value),onKeyDown:event=>{if(event.key==="Enter"&&first){event.preventDefault();onChoose(first)}},placeholder,ref:search,
+value:query})]}),head?jsx("div",{className:"cs-b-mp-head",children:head}):null,jsx("div",{"aria-multiselectable":many||void 0,className:"cs-b-mp-list",role:"listbox",children:groups.some(group=>group.
+rows.length)?groups.flatMap(group=>[group.name?jsx("div",{className:"cs-b-mp-group",children:group.name},`g:${group.name}`):null,...group.rows.map(row=>jsx(ModelRow,{mark:marks.get(row.provider),on:picked(
+row),onChoose,onStar,row,starred:stars.has(starKey(row.provider,row.model)),withProvider},starKey(row.provider,row.model)))]):jsx("p",{className:"cs-faint",children:empty})})]})}var connectProvider=close=>()=>{
 close();host.navigate?.("/settings?tab=providers")};var FAST_HINT="Quicker replies. Uses more of your plan";var ARROWS={ArrowLeft:-1,ArrowUp:-1,ArrowRight:1,ArrowDown:1};function radioProps(keys,current2,index,pick,disabled){return{"data-key":keys[index],
 tabIndex:(keys.includes(current2)?keys[index]===current2:index===0)?0:-1,onKeyDown:event=>{const step=ARROWS[event.key];if(!step||disabled){return}event.preventDefault();const next=keys[(index+step+keys.
 length)%keys.length];pick(next);event.currentTarget.parentElement?.querySelector(`[data-key="${next}"]`)?.focus?.()}}}function EffortColumn({caps,shown,disabled,narrow,onEffort}){const fixed=caps?caps.
@@ -1157,45 +1159,45 @@ l",index,next=>next==="fast"!==fast&&onFast(next==="fast"),disabled),"aria-check
 button",children:label3},key))}):null,jsx("span",{className:"cs-grow"}),held?jsx("span",{className:"cs-b-mp-held",children:narrow?"Switches after this turn":`Switches when ${AGENT} finishes this turn`}):
 jsxs("button",{className:"cs-b-mp-manage",onClick:onManage,type:"button",children:[narrow?"Providers":"Manage providers",jsx(Codicon,{name:"chevron-right",size:11},"go")]})]})}var PANEL=560;var NARROW=500;var TINY=440;function panelArea(node){let start=0;let end=window.innerWidth||1200;let clip=null;for(let parent=node.parentElement;parent&&parent!==document.body;parent=parent.
 parentElement){const rect=parent.getBoundingClientRect();if(rect.width>0&&getComputedStyle(parent).overflowX!=="visible"){start=Math.max(start,rect.left);end=Math.min(end,rect.right);clip=parent;break}}
-return{start,end,clip}}function useStars(ctx){const[stars,setStars]=useState(()=>{try{const saved2=ctx?.storage?.get?.("buildModelStars",[]);return new Set(Array.isArray(saved2)?saved2:[])}catch{return new Set}});
-const toggle=key=>{const next=new Set(stars);if(next.has(key)){next.delete(key)}else{next.add(key)}setStars(next);try{ctx?.storage?.set?.("buildModelStars",[...next])}catch{}};return[stars,toggle]}function ModelPicker({
-ctx,value,pending=null,waiting=false,confirm=null,options,onPick,onEffort,onFast,onConfirm,onCancelConfirm,disabled=false,up=true,draft=false}){const[open,setOpen]=useState(false);const[tab,setTab]=useState(
-null);const[query,setQuery]=useState("");const[stars,toggleStar]=useStars(ctx);const box=useRef(null);const search=useRef(null);const data=options?.data;const providers=useMemo(()=>Array.isArray(data?.
-providers)?data.providers.filter(item=>item?.authenticated&&Array.isArray(item.models)&&item.models.length):[],[data]);const fallback=draft?null:data;const shown={model:pending?.model??value?.model??fallback?.
-model??null,provider:pending?.provider??value?.provider??fallback?.provider??null,effort:pending?.effort??value?.effort??"",fast:pending?.fast??value?.fast??false};const marks=useMemo(()=>providerMarks(
-providers),[providers]);const current2=providers.find(item=>item.slug===shown.provider)??null;const signedOut=Boolean(data&&shown.provider&&!current2&&Array.isArray(data.providers));const caps=current2?.
-capabilities?.[shown.model]??null;const activeTab=tab===STARRED||providers.find(item=>item.slug===tab)?tab:current2?.slug??providers[0]?.slug??null;const activeProvider=providers.find(item=>item.slug===
-activeTab)??null;const needle=query.trim().toLowerCase();const speed=!needle&&activeTab===shown.provider&&hasFastMode(shown.provider,caps);const groups=useModelRows(providers,activeTab,needle,stars);const name=shown.
-model?modelName(shown.model).name:"Default model";const[place,setPlace]=useState(null);const narrow=Boolean(place&&place.width<NARROW);const tiny=Boolean(place&&place.width<TINY);useLayoutEffect(()=>{
-if(!open||!box.current?.getBoundingClientRect){setPlace(null);return void 0}const measure=()=>{if(!box.current){return null}const left=box.current.getBoundingClientRect().left;const{start,end,clip:clip2}=panelArea(
-box.current);const width=Math.min(PANEL,end-start-24);const shift=Math.max(start+12-left,Math.min(0,end-12-left-width));setPlace(last=>last&&last.left===shift&&last.width===width?last:{left:shift,width});
-return clip2};const clip=measure();const watch=typeof ResizeObserver==="function"&&clip?new ResizeObserver(()=>measure()):null;watch?.observe(clip);window.addEventListener("resize",measure);return()=>{
-watch?.disconnect();window.removeEventListener("resize",measure)}},[open]);useEffect(()=>{if(!open){return void 0}setQuery("");setTab(null);const focus=()=>search.current?.focus?.();if(typeof requestAnimationFrame===
-"function"){requestAnimationFrame(focus)}else{focus()}const away=event=>{if(box.current&&!box.current.contains(event.target)){setOpen(false)}};const key=event=>{if(event.key==="Escape"){event.preventDefault();
-setOpen(false)}};document.addEventListener("mousedown",away);window.addEventListener("keydown",key);return()=>{document.removeEventListener("mousedown",away);window.removeEventListener("keydown",key)}},
-[open]);useEffect(()=>{if(confirm){setOpen(true)}},[confirm?.message]);const choose=row=>{setOpen(false);if(!disabled&&(draft||row.model!==shown.model||row.provider!==shown.provider)){onPick({model:row.
-model,provider:row.provider,...shown.fast&&!hasFastMode(row.provider,row.caps)?{fast:false}:{}},row)}};const close=()=>setOpen(false);const count=activeProvider?activeProvider.total_models??activeProvider.
-models.length:0;const head=needle?null:activeTab===STARRED?[jsx("b",{children:"Starred"},"b"),narrow?null:jsx("span",{children:"· from every provider"},"n")]:activeProvider?[jsx("b",{title:activeProvider.
-name,children:activeProvider.name},"b"),jsx("span",{children:narrow?`· ${count}`:`· ${count} ${count===1?"model":"models"}`},"n")]:null;const empty=needle?"No model matches.":activeTab===STARRED?"St\
-ar a model with its ☆ to keep it here.":!data&&!options?.isError?"Loading…":options?.isError?"Could not list the models.":"No provider is connected.";return jsxs("div",{className:"cs-b-mp",ref:box,
-children:[jsxs("button",{"aria-expanded":open,"aria-haspopup":"dialog",className:`cs-b-mp-chip${open?" open":""}${signedOut?" warn":""}`,disabled,onClick:()=>setOpen(!open),title:shown.model?`${shown.
-model} · ${current2?.name??shown.provider??""}`:"Model and effort",type:"button",children:[signedOut?jsx(Codicon,{name:"warning",size:12}):jsx(ProviderMark,{className:"cs-b-mp-mark",letters:marks.get(
-current2?.slug)??providerMark(shown.provider),slug:shown.provider}),jsx("span",{className:"cs-b-mp-name",children:signedOut?`${shown.provider} is signed out`:name}),!signedOut?jsx("span",{className:"c\
-s-b-mp-dot",children:"·"}):null,!signedOut?jsx("span",{className:"cs-b-mp-effortname",children:effortLabel(shown.effort)}):null,!signedOut&&shown.fast?jsx("span",{"aria-label":"Fast mode",className:"\
-cs-b-mp-bolt",role:"img",title:"Fast mode",children:jsx(Codicon,{name:"zap",size:11})}):null,waiting?jsx("span",{className:"cs-b-mp-next",title:`Switches when ${AGENT} finishes this turn`,children:"ne\
-xt message"}):null,jsx(Codicon,{name:"chevron-down",size:11})]}),open?jsxs("div",{"aria-label":"Model and effort",className:`cs-b-mp-pop${up?" up":""}${narrow?" narrow":""}${tiny?" tiny":""}`,role:"di\
-alog",style:place?{left:place.left,width:place.width}:void 0,children:[confirm?jsxs("div",{className:"cs-b-mp-confirm",children:[jsx("span",{className:"cs-grow",children:confirm.message}),jsx(Button,{
-onClick:onConfirm,size:"sm",children:"Use it"}),jsx(Button,{onClick:onCancelConfirm,size:"sm",variant:"ghost",children:"Cancel"})]}):null,jsxs("div",{className:"cs-b-mp-body",children:[jsx(ProviderRail,
-{marks,onConnect:connectProvider(close),onTab:key=>{setTab(key);setQuery("")},providers,tab:needle?null:activeTab}),jsx(ModelList,{empty,groups,head,marks,onChoose:choose,onStar:row=>toggleStar(starKey(
-row.provider,row.model)),placeholder:"Search models",query,search,setQuery,shown,stars,withProvider:!needle&&activeTab===STARRED}),jsx(EffortColumn,{caps,disabled,narrow,onEffort,shown})]}),jsx(SpeedBar,
-{disabled:disabled||Boolean(confirm),fast:shown.fast,held:waiting,narrow,onFast:on2=>onFast(on2,{model:shown.model,provider:shown.provider}),onManage:connectProvider(close),speed})]}):null]})}function ChatModelPicker({
-ctx,stored:stored3,chat,disabled}){const options=useModelOptions(chat?.runtime??null);return jsx(ModelPicker,{ctx,confirm:chat?.pickConfirm??null,disabled,pending:chat?.pickConfirm?null:chat?.heldPick??
-null,waiting:Boolean(chat?.busy&&chat?.heldPick),onCancelConfirm:()=>cancelBuildPick(stored3),onConfirm:()=>void applyBuildPick(stored3,{confirmed:true}),onEffort:effort=>void pickBuildModel(stored3,{
-effort}),onFast:fast=>void pickBuildModel(stored3,{fast}),onPick:(pick,row)=>void pickBuildModel(stored3,{...pick,fastOk:hasFastMode(row.provider,row.caps)}),options,value:chat?.info??null})}function DraftModelPicker({
-ctx,pick,onPick,options,up=true,disabled=false}){return jsx(ModelPicker,{ctx,draft:true,disabled,up,onEffort:effort=>onPick({...pick,effort}),onFast:fast=>onPick({...pick,fast}),onPick:choice=>onPick(
-{...pick,...choice}),options,value:pick})}function useDraftPick(ctx,needed){const options=useModelOptions(null,needed);const[pick,setPick]=useState(()=>{try{const saved2=ctx.storage.get("buildModel",null);
-return saved2&&typeof saved2==="object"?saved2:{}}catch{return{}}});const update=next=>{setPick(next);try{ctx.storage.set("buildModel",next)}catch{}};const route=[pick,options.data].find(value=>value?.
-model&&value?.provider&&value.provider!=="auto");return[{...pick,model:route?.model,provider:route?.provider},update,options]}var gameLabel=game=>`"${game.title}"${game.projectRoot?` (${game.projectRoot})`:""}`;function buildPrompt(game){return`Build ${gameLabel(game)} and its playable web player, so I can play it on the Emu\
+return{start,end,clip}}function useModelStars(ctx){const[stars,setStars]=useState(()=>{try{const saved2=ctx?.storage?.get?.("buildModelStars",[]);return new Set(Array.isArray(saved2)?saved2:[])}catch{
+return new Set}});const toggle=key=>{const next=new Set(stars);if(next.has(key)){next.delete(key)}else{next.add(key)}setStars(next);try{ctx?.storage?.set?.("buildModelStars",[...next])}catch{}};return[
+stars,toggle]}function ModelPicker({ctx,value,pending=null,waiting=false,confirm=null,options,onPick,onEffort,onFast,onConfirm,onCancelConfirm,disabled=false,up=true,draft=false}){const[open,setOpen]=useState(
+false);const[tab,setTab]=useState(null);const[query,setQuery]=useState("");const[stars,toggleStar]=useModelStars(ctx);const box=useRef(null);const search=useRef(null);const data=options?.data;const providers=useMemo(
+()=>Array.isArray(data?.providers)?data.providers.filter(item=>item?.authenticated&&Array.isArray(item.models)&&item.models.length):[],[data]);const fallback=draft?null:data;const shown={model:pending?.
+model??value?.model??fallback?.model??null,provider:pending?.provider??value?.provider??fallback?.provider??null,effort:pending?.effort??value?.effort??"",fast:pending?.fast??value?.fast??false};const marks=useMemo(
+()=>providerMarks(providers),[providers]);const current2=providers.find(item=>item.slug===shown.provider)??null;const signedOut=Boolean(data&&shown.provider&&!current2&&Array.isArray(data.providers));
+const caps=current2?.capabilities?.[shown.model]??null;const activeTab=tab===STARRED||providers.find(item=>item.slug===tab)?tab:current2?.slug??providers[0]?.slug??null;const activeProvider=providers.
+find(item=>item.slug===activeTab)??null;const needle=query.trim().toLowerCase();const speed=!needle&&activeTab===shown.provider&&hasFastMode(shown.provider,caps);const groups=useModelRows(providers,activeTab,
+needle,stars);const name=shown.model?modelName(shown.model).name:"Default model";const[place,setPlace]=useState(null);const narrow=Boolean(place&&place.width<NARROW);const tiny=Boolean(place&&place.width<
+TINY);useLayoutEffect(()=>{if(!open||!box.current?.getBoundingClientRect){setPlace(null);return void 0}const measure=()=>{if(!box.current){return null}const left=box.current.getBoundingClientRect().left;
+const{start,end,clip:clip2}=panelArea(box.current);const width=Math.min(PANEL,end-start-24);const shift=Math.max(start+12-left,Math.min(0,end-12-left-width));setPlace(last=>last&&last.left===shift&&last.
+width===width?last:{left:shift,width});return clip2};const clip=measure();const watch=typeof ResizeObserver==="function"&&clip?new ResizeObserver(()=>measure()):null;watch?.observe(clip);window.addEventListener(
+"resize",measure);return()=>{watch?.disconnect();window.removeEventListener("resize",measure)}},[open]);useEffect(()=>{if(!open){return void 0}setQuery("");setTab(null);const focus=()=>search.current?.
+focus?.();if(typeof requestAnimationFrame==="function"){requestAnimationFrame(focus)}else{focus()}const away=event=>{if(box.current&&!box.current.contains(event.target)){setOpen(false)}};const key=event=>{
+if(event.key==="Escape"){event.preventDefault();setOpen(false)}};document.addEventListener("mousedown",away);window.addEventListener("keydown",key);return()=>{document.removeEventListener("mousedown",
+away);window.removeEventListener("keydown",key)}},[open]);useEffect(()=>{if(confirm){setOpen(true)}},[confirm?.message]);const choose=row=>{setOpen(false);if(!disabled&&(draft||row.model!==shown.model||
+row.provider!==shown.provider)){onPick({model:row.model,provider:row.provider,...shown.fast&&!hasFastMode(row.provider,row.caps)?{fast:false}:{}},row)}};const close=()=>setOpen(false);const count=activeProvider?
+activeProvider.total_models??activeProvider.models.length:0;const head=needle?null:activeTab===STARRED?[jsx("b",{children:"Starred"},"b"),narrow?null:jsx("span",{children:"· from every provider"},"n")]:
+activeProvider?[jsx("b",{title:activeProvider.name,children:activeProvider.name},"b"),jsx("span",{children:narrow?`· ${count}`:`· ${count} ${count===1?"model":"models"}`},"n")]:null;const empty=needle?
+"No model matches.":activeTab===STARRED?"Star a model with its ☆ to keep it here.":!data&&!options?.isError?"Loading…":options?.isError?"Could not list the models.":"No provider is connected.";return jsxs(
+"div",{className:"cs-b-mp",ref:box,children:[jsxs("button",{"aria-expanded":open,"aria-haspopup":"dialog",className:`cs-b-mp-chip${open?" open":""}${signedOut?" warn":""}`,disabled,onClick:()=>setOpen(
+!open),title:shown.model?`${shown.model} · ${current2?.name??shown.provider??""}`:"Model and effort",type:"button",children:[signedOut?jsx(Codicon,{name:"warning",size:12}):jsx(ProviderMark,{className:"\
+cs-b-mp-mark",letters:marks.get(current2?.slug)??providerMark(shown.provider),slug:shown.provider}),jsx("span",{className:"cs-b-mp-name",children:signedOut?`${shown.provider} is signed out`:name}),!signedOut?
+jsx("span",{className:"cs-b-mp-dot",children:"·"}):null,!signedOut?jsx("span",{className:"cs-b-mp-effortname",children:effortLabel(shown.effort)}):null,!signedOut&&shown.fast?jsx("span",{"aria-label":"\
+Fast mode",className:"cs-b-mp-bolt",role:"img",title:"Fast mode",children:jsx(Codicon,{name:"zap",size:11})}):null,waiting?jsx("span",{className:"cs-b-mp-next",title:`Switches when ${AGENT} finishes t\
+his turn`,children:"next message"}):null,jsx(Codicon,{name:"chevron-down",size:11})]}),open?jsxs("div",{"aria-label":"Model and effort",className:`cs-b-mp-pop${up?" up":""}${narrow?" narrow":""}${tiny?
+" tiny":""}`,role:"dialog",style:place?{left:place.left,width:place.width}:void 0,children:[confirm?jsxs("div",{className:"cs-b-mp-confirm",children:[jsx("span",{className:"cs-grow",children:confirm.message}),
+jsx(Button,{onClick:onConfirm,size:"sm",children:"Use it"}),jsx(Button,{onClick:onCancelConfirm,size:"sm",variant:"ghost",children:"Cancel"})]}):null,jsxs("div",{className:"cs-b-mp-body",children:[jsx(
+ProviderRail,{marks,onConnect:connectProvider(close),onTab:key=>{setTab(key);setQuery("")},providers,tab:needle?null:activeTab}),jsx(ModelList,{empty,groups,head,marks,onChoose:choose,onStar:row=>toggleStar(
+starKey(row.provider,row.model)),placeholder:"Search models",query,search,setQuery,picked:row=>row.model===shown.model&&row.provider===shown.provider,stars,withProvider:!needle&&activeTab===STARRED}),
+jsx(EffortColumn,{caps,disabled,narrow,onEffort,shown})]}),jsx(SpeedBar,{disabled:disabled||Boolean(confirm),fast:shown.fast,held:waiting,narrow,onFast:on2=>onFast(on2,{model:shown.model,provider:shown.
+provider}),onManage:connectProvider(close),speed})]}):null]})}function ChatModelPicker({ctx,stored:stored3,chat,disabled}){const options=useModelOptions(chat?.runtime??null);return jsx(ModelPicker,{ctx,
+confirm:chat?.pickConfirm??null,disabled,pending:chat?.pickConfirm?null:chat?.heldPick??null,waiting:Boolean(chat?.busy&&chat?.heldPick),onCancelConfirm:()=>cancelBuildPick(stored3),onConfirm:()=>void applyBuildPick(
+stored3,{confirmed:true}),onEffort:effort=>void pickBuildModel(stored3,{effort}),onFast:fast=>void pickBuildModel(stored3,{fast}),onPick:(pick,row)=>void pickBuildModel(stored3,{...pick,fastOk:hasFastMode(
+row.provider,row.caps)}),options,value:chat?.info??null})}function DraftModelPicker({ctx,pick,onPick,options,up=true,disabled=false}){return jsx(ModelPicker,{ctx,draft:true,disabled,up,onEffort:effort=>onPick(
+{...pick,effort}),onFast:fast=>onPick({...pick,fast}),onPick:choice=>onPick({...pick,...choice}),options,value:pick})}function useDraftPick(ctx,needed){const options=useModelOptions(null,needed);const[
+pick,setPick]=useState(()=>{try{const saved2=ctx.storage.get("buildModel",null);return saved2&&typeof saved2==="object"?saved2:{}}catch{return{}}});const update=next=>{setPick(next);try{ctx.storage.set(
+"buildModel",next)}catch{}};const route=[pick,options.data].find(value=>value?.model&&value?.provider&&value.provider!=="auto");return[{...pick,model:route?.model,provider:route?.provider},update,options]}var gameLabel=game=>`"${game.title}"${game.projectRoot?` (${game.projectRoot})`:""}`;function buildPrompt(game){return`Build ${gameLabel(game)} and its playable web player, so I can play it on the Emu\
 lator page of hermretro.`}var LINKS={node:"https://nodejs.org/",firmware:"https://support.modretro.com/en_us/articles/chromatic-firmware-updater-ryhoYnzCx",quickstart:"https://support.modretro.com/en_us/chromatic-codex-edition\
 -quickstart-guide-By1iOlcMg",releases:"https://github.com/ThePickle31/hermretro/releases"};function ExternalLink({ctx,href,children,variant="link"}){return jsxs(Button,{onClick:()=>void ctx.os.openExternal(
 href),size:variant==="link"?"inline":"sm",variant,children:[children,jsx(Codicon,{name:"link-external",size:12})]})}function CommandLine({command}){return jsxs("div",{style:{...S.row,gap:4},children:[
@@ -4157,36 +4159,75 @@ line-height: 1.4; padding: 5px clamp(10px, 2cqi, 20px); }
 "i",{"aria-label":"a game is loaded",className:"live",role:"img"}):null}var EMULATOR_PAGE={id:"emulator",label:"Emulator",Page:Emulator,Badge:EmulatorBadge,pad:"flush",BelowPlayer,css:[EMULATOR_CSS],register:watchBuilds,
 events:{"emulator.presented":"The agent presented a game (chromatic_present_game): { gameId, seq, note, t, fromHistory, sessionId?, conversationId? }. Build uses the recorded time and the presenting c\
 onversation to decide when to play."},slots:{"emulator.barActions":"Buttons in the bar above the player, after the keyboard light, for the user's own game (not the demo). Rendered on the Emulator page\
- and in the emulator tab beside the chat. Props: { ctx, game, hardwareOn }."}};var DRAFT_SAVE_AFTER_MS=600;var REFUSED=new Set(["STORE_CHANGED","FLAG_OFF"]);var drafts=new Map;function makeDraft(store,setup){const listeners2=new Set;let value={prompt:setup.prompt,text:setup.text};
-let saved2=value;let problem=null;let view={...value,problem};let call=null;let reread=()=>{};let refused=false;let sending=false;let asked2=false;let choices=0;let timer=null;const show2=()=>{view={...value,
-problem};listeners2.forEach(listener=>listener())};const unsaved=()=>!saved2||value.prompt!==saved2.prompt||value.text!==saved2.text;async function send(){if(sending){asked2=true;return}if(refused||!call||
-!unsaved()){return}const sent2=value;sending=true;asked2=false;try{const answer=await call(RPC_BENCHMARK_SETUP_SAVE,{store,...sent2});if(answer?.ok){saved2=sent2;problem=null}else if(REFUSED.has(answer?.
-code)){refused=true;reread()}else{problem=answer?.error||"The prompt could not be saved."}show2()}catch{saved2=null}finally{sending=false}if(saved2===sent2||asked2){void send()}}const later2=()=>{clearTimeout(
+ and in the emulator tab beside the chat. Props: { ctx, game, hardwareOn }."}};var UNNAMED_PROVIDER="custom";function useCatalog(target){const options=useQuery({queryKey:[ID,"benchmarkModels",target.key],queryFn:()=>target.call("model.options",{}),staleTime:6e4,refetchOnWindowFocus:false,
+retry:1});const listed=options.data?.providers;return useMemo(()=>{const providers=Array.isArray(listed)?listed.filter(item=>item?.authenticated&&item.slug!==UNNAMED_PROVIDER&&Array.isArray(item.models)&&
+item.models.length):[];const known=Array.isArray(listed);return{providers,known,failed:options.isError,available:pair2=>{const provider=providers.find(item=>item.slug===pair2.provider);return!known||Boolean(
+provider&&(provider.models.includes(pair2.model)||(provider.total_models??0)>provider.models.length))}}},[listed,options.isError])}var DRAFT_SAVE_AFTER_MS=600;var REFUSED=new Set(["STORE_CHANGED","FLAG_OFF"]);var GROUPS={prompt:{fields:["prompt","text"],kept:(setup,sent2)=>setup.text===sent2.text},models:{fields:["models"],kept:(setup,sent2)=>JSON.
+stringify(setup.models)===JSON.stringify(sent2.models)},effort:{fields:["effort"],kept:(setup,sent2)=>setup.effort===sent2.effort}};var groupOf=field=>Object.keys(GROUPS).find(group=>GROUPS[group].fields.
+includes(field));var DEFAULTS2={prompt:null,text:"",models:[],effort:"high"};var drafts=new Map;function makeDraft(store,setup){const listeners2=new Set;const unsaved=new Set;let value={...DEFAULTS2,...setup};
+let problem=null;let view={...value,problem};let call=null;let reread=()=>{};let refused=false;let sending=false;let asked2=false;let choices=0;let settled2=0;let timer=null;const show2=()=>{view={...value,
+problem};listeners2.forEach(listener=>listener())};const refresh=setup2=>{for(const[group,{fields}]of Object.entries(GROUPS)){if(!unsaved.has(group)){value={...value,...Object.fromEntries(fields.filter(
+field=>field in setup2).map(field=>[field,setup2[field]]))}}}};async function send(){if(sending){asked2=true;return}if(refused||!call||!unsaved.size){return}const groups=[...unsaved];const sent2=Object.
+fromEntries(groups.flatMap(group=>GROUPS[group].fields.map(field=>[field,value[field]])));let again=[];unsaved.clear();sending=true;asked2=false;try{const answer=await call(RPC_BENCHMARK_SETUP_SAVE,{store,
+...sent2});if(answer?.ok){problem=null;again=groups.filter(group=>!GROUPS[group].fields.every(field=>field in answer.setup)||!GROUPS[group].kept(answer.setup,sent2));refresh(Object.fromEntries(Object.
+entries(answer.setup).filter(([field])=>!groups.includes(groupOf(field)))))}else{again=groups;if(REFUSED.has(answer?.code)){refused=true;reread()}else{problem=answer?.error||"The benchmark could not b\
+e saved."}}show2()}catch{again=groups}finally{sending=false;settled2=Date.now()}const more=unsaved.size>0||asked2;again.forEach(group=>unsaved.add(group));if(more){void send()}}const later2=()=>{clearTimeout(
 timer);timer=setTimeout(()=>void send(),DRAFT_SAVE_AFTER_MS)};return{get:()=>view,listen:listener=>{listeners2.add(listener);return()=>listeners2.delete(listener)},change:patch=>{choices+="prompt"in patch?
-1:0;value={...value,...patch};show2();later2()},choices:()=>choices,flush:()=>{clearTimeout(timer);void send()},reach:(nextCall,onRefused)=>{call=nextCall;reread=onRefused},answered:()=>{refused=false;
-if(unsaved()){later2()}}}}function draftFor(target,state){const key=JSON.stringify([target,state.store]);if(!drafts.has(key)){drafts.set(key,makeDraft(state.store,state.setup))}return drafts.get(key)}var PROMPT_MAX_CHARACTERS=8e3;var PROMPT_NAME_MAX_CHARACTERS=80;function PromptBox({target,state,call,reread,showPrompts}){const{prompts}=state;const kept=draftFor(target,state);const draft=useValue(kept);
-const[naming,setNaming]=useState(null);const[busy,setBusy]=useState(false);const[problem,setProblem]=useState(null);const chosen=prompts.find(prompt=>prompt.id===draft.prompt)??null;const text3=draft.
-text.trim();useEffect(()=>kept.reach(call,reread));useEffect(()=>kept.answered(),[kept,state]);useEffect(()=>()=>kept.flush(),[kept]);const ask=async(method,params)=>{setBusy(true);setProblem(null);try{
-const answer=await call(method,{store:state.store,...params});if(answer?.ok){showPrompts(answer.prompts);return answer}setProblem(answer?.error||"That did not work.");if(answer?.code==="STORE_CHANGED"||
-answer?.code==="FLAG_OFF"){reread()}}catch(error){setProblem(String(error?.message??error))}finally{setBusy(false)}return null};const save2=async name=>{const before=kept.choices();const answer=await ask(
-RPC_BENCHMARK_PROMPT_SAVE,{id:chosen?.id??null,name,text:draft.text});if(answer){setNaming(null);if(kept.choices()===before){kept.change({prompt:answer.prompt})}}};const remove=async()=>{const{id}=chosen;
-if(await ask(RPC_BENCHMARK_PROMPT_DELETE,{id})&&kept.get().prompt===id){kept.change({prompt:null})}};const choose=id=>{const picked=prompts.find(prompt=>prompt.id===id);setNaming(null);setProblem(null);
-kept.change(picked?{prompt:picked.id,text:picked.text}:{prompt:null})};const actions2=naming===null?[chosen?jsx(Button,{disabled:busy,onClick:remove,size:"sm",variant:"ghost",children:"Delete"},"delet\
-e"):null,jsx(Button,{disabled:busy||!text3||chosen!==null&&chosen.text===draft.text,onClick:()=>chosen?void save2(chosen.name):setNaming(""),size:"sm",variant:"outline",children:chosen?"Save changes":
-"Save prompt"},"save")]:[jsx("input",{"aria-label":"Prompt name",autoFocus:true,maxLength:PROMPT_NAME_MAX_CHARACTERS,onChange:event=>setNaming(event.target.value),onKeyDown:event=>{if(event.key==="Ent\
-er"&&naming.trim()&&!busy){void save2(naming)}else if(event.key==="Escape"){setNaming(null)}},placeholder:"Prompt name",value:naming},"name"),jsx(Button,{onClick:()=>setNaming(null),size:"sm",variant:"\
-ghost",children:"Cancel"},"cancel"),jsx(Button,{disabled:busy||!naming.trim(),onClick:()=>void save2(naming),size:"sm",children:"Save"},"save")];return jsxs("div",{className:"cs-bm-prompt",children:[jsx(
-"textarea",{"aria-label":"Prompt",maxLength:PROMPT_MAX_CHARACTERS,onChange:event=>kept.change({text:event.target.value}),placeholder:"Describe the game to make",rows:6,value:draft.text}),jsxs("div",{className:"\
-cs-bm-bar",children:[jsxs("select",{"aria-label":"Saved prompt",disabled:busy,onChange:event=>choose(event.target.value),value:chosen?.id??"",children:[jsx("option",{value:"",children:"Unsaved prompt"},
-"none"),...prompts.map(prompt=>jsx("option",{value:prompt.id,children:prompt.name},prompt.id))]}),jsx("span",{className:"cs-bm-grow"}),...actions2]}),problem||draft.problem?jsx("p",{className:"cs-bm-n\
-ote",role:"alert",children:problem||draft.problem}):null]})}function benchmarkTarget(){const owner=routingVisit();const studio=studioTarget();const route=studio?.route??null;return{key:JSON.stringify([route?.connectionId??owner.connectionId,Boolean(studio)]),call:async(method,params={})=>{
-if(!studio){throw new StudioProfileMissing}if(routingVisit()!==owner){throw new Error("The connection changed.")}return route?host.requestProfile(route,method,params):host.request(method,params)}}}function Benchmark(){const queryClient=useQueryClient();const target=benchmarkTarget();const queryKey=[ID,"benchmark",target.key];const state=useQuery({queryKey,queryFn:()=>target.call(RPC_BENCHMARK),
-refetchOnWindowFocus:false,retry:1});const head=jsx(PageHead,{title:"Benchmark"},"head");if(state.data?.ok){return[head,jsx(PromptBox,{target:target.key,state:state.data,call:target.call,reread:()=>void state.
-refetch(),showPrompts:prompts=>queryClient.setQueryData(queryKey,read=>read?.ok?{...read,prompts}:read)},`${target.key} ${state.data.store}`)]}if(state.data||state.isError){return[head,jsx("p",{className:"\
-cs-bm-note",role:"alert",children:state.data?.error||state.error?.message||"The benchmark could not be read."},"note")]}return[head,jsx(Working,{quiet:true,children:"Reading your prompts…"},"wait")]}var BENCHMARK_CSS=`
-/* benchmark: the prompt box */
-.cs-bm-prompt { background: var(--ui-bg-secondary); border: 1px solid var(--ui-stroke-secondary); border-radius: 12px; display: flex; flex-direction: column; gap: 10px; max-width: 860px; padding: 14px\
- 16px 12px; }
+1:0;Object.keys(patch).forEach(field=>unsaved.add(groupOf(field)));value={...value,...patch};show2();later2()},choices:()=>choices,flush:()=>{clearTimeout(timer);void send()},reach:(nextCall,onRefused)=>{
+call=nextCall;reread=onRefused},answered:(setup2,asked3)=>{refused=false;if(!sending&&asked3>settled2){refresh(setup2);show2()}if(unsaved.size){later2()}}}}function draftFor(target,state){const key=JSON.
+stringify([target,state.store]);if(!drafts.has(key)){drafts.set(key,makeDraft(state.store,state.setup))}return drafts.get(key)}function ModelPanel({ctx,catalog,models,onToggle}){const[tab,setTab]=useState(null);const[query,setQuery]=useState("");const[stars,toggleStar]=useModelStars(ctx);const search=useRef(null);const{providers}=catalog;
+const marks=useMemo(()=>providerMarks(providers),[providers]);const chosen=useMemo(()=>new Set(models.map(pair2=>starKey(pair2.provider,pair2.model))),[models]);const activeTab=tab===STARRED||providers.
+find(item=>item.slug===tab)?tab:providers[0]?.slug??null;const activeProvider=providers.find(item=>item.slug===activeTab)??null;const needle=query.trim().toLowerCase();const groups=useModelRows(providers,
+activeTab,needle,stars);const count=activeProvider?activeProvider.total_models??activeProvider.models.length:0;const head=needle?null:activeTab===STARRED?[jsx("b",{children:"Starred"},"b")]:activeProvider?
+[jsx("b",{title:activeProvider.name,children:activeProvider.name},"b"),jsx("span",{children:`· ${count} ${count===1?"model":"models"}`},"n")]:null;const empty=needle?"No model matches.":activeTab===STARRED?
+"Star a model with its ☆ to keep it here.":catalog.failed?"Could not list the models.":catalog.known?"No provider is connected.":"Loading…";return jsxs("div",{"aria-label":"Add models",className:"\
+cs-bm-panel",role:"group",children:[jsx(ProviderRail,{marks,onConnect:connectProvider(()=>{}),onTab:key=>{setTab(key);setQuery("")},providers,tab:needle?null:activeTab}),jsx(ModelList,{empty,groups,head,
+many:true,marks,onChoose:row=>onToggle({provider:row.provider,model:row.model}),onStar:row=>toggleStar(starKey(row.provider,row.model)),picked:row=>chosen.has(starKey(row.provider,row.model)),placeholder:"\
+Search models",query,search,setQuery,stars,withProvider:!needle&&activeTab===STARRED})]})}var SAVED_NAME_MAX_CHARACTERS=80;function SavedBar({what,items,chosen,savable,changed:changed2,busy,off=false,onChoose,onSave,onDelete,children}){const[naming,setNaming]=useState(null);const title=`${what[0].
+toUpperCase()}${what.slice(1)}`;const save2=async name=>{if(await onSave(name)){setNaming(null)}};const actions2=naming===null?[chosen?jsx(Button,{disabled:busy||off,onClick:onDelete,size:"sm",variant:"\
+ghost",children:"Delete"},"delete"):null,jsx(Button,{disabled:busy||off||!savable||chosen!==null&&!changed2,onClick:()=>chosen?void save2(chosen.name):setNaming(""),size:"sm",variant:"outline",children:chosen?
+"Save changes":`Save ${what}`},"save")]:[jsx("input",{"aria-label":`${title} name`,autoFocus:true,maxLength:SAVED_NAME_MAX_CHARACTERS,onChange:event=>setNaming(event.target.value),onKeyDown:event=>{if(event.
+key==="Enter"&&naming.trim()&&!busy){void save2(naming)}else if(event.key==="Escape"){setNaming(null)}},placeholder:`${title} name`,value:naming},"name"),jsx(Button,{onClick:()=>setNaming(null),size:"\
+sm",variant:"ghost",children:"Cancel"},"cancel"),jsx(Button,{disabled:busy||!naming.trim(),onClick:()=>void save2(naming),size:"sm",children:"Save"},"save")];return jsxs("div",{className:"cs-bm-bar",children:[
+jsxs("select",{"aria-label":`Saved ${what}`,disabled:busy||off,onChange:event=>{setNaming(null);onChoose(event.target.value||null)},value:chosen?.id??"",children:[jsx("option",{value:"",children:`Unsa\
+ved ${what}`},"none"),...items.map(item=>jsx("option",{value:item.id,children:item.name},item.id))]}),children,jsx("span",{className:"cs-bm-grow"}),...actions2]})}function useStoreChange({call,store,reread}){const[busy,setBusy]=useState(false);const[problem,setProblem]=useState(null);const ask=async(method,params)=>{setBusy(true);setProblem(null);try{const answer=await call(
+method,{store,...params});if(answer?.ok){return answer}setProblem(answer?.error||"That did not work.");if(answer?.code==="STORE_CHANGED"||answer?.code==="FLAG_OFF"){reread()}}catch(error){setProblem(String(
+error?.message??error))}finally{setBusy(false)}return null};return{busy,problem,forget:()=>setProblem(null),ask}}var LINEUP_MAX_MODELS=24;var sameModels=(first,second)=>first.length===second.length&&first.every((pair2,index)=>pair2.provider===second[index].provider&&pair2.model===second[index].model);function ModelChip({
+pair:pair2,mark,provider,missing,onRemove}){const{name}=modelName(pair2.model);return jsxs("span",{className:`cs-bm-chip${missing?" missing":""}`,title:`${pair2.model} · ${provider?.name??pair2.provider}`,
+children:[missing?jsx("span",{"aria-label":"Not available",className:"cs-bm-chip-mark",role:"img",title:"Not available",children:jsx(Codicon,{name:"warning",size:12})}):jsx(ProviderMark,{className:"cs\
+-bm-chip-mark",letters:mark,slug:pair2.provider}),jsx("span",{className:"cs-bm-chip-name",children:name}),jsx("button",{"aria-label":`Remove ${name}`,onClick:onRemove,title:"Remove",type:"button",children:jsx(
+Codicon,{name:"close",size:11})})]})}function ModelsBox({ctx,state,kept,draft,catalog,call,reread,show:show2}){const lineups=state.lineups??[];const{models,effort}=draft;const change=useStoreChange({call,
+store:state.store,reread});const[open,setOpen]=useState(false);const[from,setFrom]=useState(null);const chosen=lineups.find(lineup=>lineup.id===from)??lineups.find(lineup=>sameModels(lineup.models,models))??
+null;const marks=useMemo(()=>providerMarks(catalog.providers),[catalog.providers]);const toggle=pair2=>{const without=models.filter(other=>other.provider!==pair2.provider||other.model!==pair2.model);if(without.
+length<models.length||models.length<LINEUP_MAX_MODELS){kept.change({models:without.length<models.length?without:[...models,pair2]})}};const save2=async name=>{const answer=await change.ask(RPC_BENCHMARK_LINEUP_SAVE,
+{id:chosen?.id??null,name,models});if(answer){show2({lineups:answer.lineups});setFrom(answer.lineup)}return Boolean(answer)};const remove=async()=>{const answer=await change.ask(RPC_BENCHMARK_LINEUP_DELETE,
+{id:chosen.id});if(answer){show2({lineups:answer.lineups});setFrom(null)}};const choose=id=>{const picked=lineups.find(lineup=>lineup.id===id);change.forget();setFrom(picked?.id??null);if(picked){kept.
+change({models:picked.models})}};return jsxs("div",{className:"cs-bm-box cs-bm-models",children:[jsxs("div",{className:"cs-bm-head",children:[jsx("h3",{children:"Models"}),jsx("span",{className:"cs-bm\
+-count",children:models.length?String(models.length):null}),jsx("span",{className:"cs-bm-grow"}),jsx("span",{className:"cs-bm-label",id:"cs-bm-effort",children:"Effort"}),jsx("div",{"aria-labelledby":"\
+cs-bm-effort",className:"cs-bm-effort",role:"radiogroup",children:EFFORTS.map(([key,label3])=>jsx("button",{"aria-checked":key===effort,onClick:()=>kept.change({effort:key}),role:"radio",type:"button",
+children:label3},key))})]}),jsxs("div",{"aria-label":"Lineup",className:"cs-bm-chips",role:"group",children:[...models.map(pair2=>jsx(ModelChip,{mark:marks.get(pair2.provider)??pair2.provider.slice(0,
+1).toUpperCase(),missing:!catalog.available(pair2),onRemove:()=>toggle(pair2),pair:pair2,provider:catalog.providers.find(item=>item.slug===pair2.provider)},`${pair2.provider}:${pair2.model}`)),jsxs(Button,
+{"aria-expanded":open,onClick:()=>setOpen(!open),size:"sm",variant:"outline",children:[jsx(Codicon,{name:open?"chevron-up":"add",size:12}),open?"Done":"Add models"]})]}),open?jsx(ModelPanel,{catalog,ctx,
+models,onToggle:toggle}):null,jsx(SavedBar,{busy:change.busy,changed:chosen?!sameModels(chosen.models,models):true,chosen,items:lineups,off:state.lineups===null,onChoose:choose,onDelete:remove,onSave:save2,
+savable:models.length>0,what:"lineup"}),change.problem?jsx("p",{className:"cs-bm-note",role:"alert",children:change.problem}):null]})}var PROMPT_MAX_CHARACTERS=8e3;function PromptBox({state,kept,draft,call,reread,show:show2}){const{prompts}=state;const change=useStoreChange({call,store:state.store,reread});const chosen=prompts.find(
+prompt=>prompt.id===draft.prompt)??null;const save2=async name=>{const before=kept.choices();const answer=await change.ask(RPC_BENCHMARK_PROMPT_SAVE,{id:chosen?.id??null,name,text:draft.text});if(answer){
+show2({prompts:answer.prompts});if(kept.choices()===before){kept.change({prompt:answer.prompt})}}return Boolean(answer)};const remove=async()=>{const{id}=chosen;const answer=await change.ask(RPC_BENCHMARK_PROMPT_DELETE,
+{id});if(answer){show2({prompts:answer.prompts});if(kept.get().prompt===id){kept.change({prompt:null})}}};const choose=id=>{const picked=prompts.find(prompt=>prompt.id===id);change.forget();kept.change(
+picked?{prompt:picked.id,text:picked.text}:{prompt:null})};const problem=change.problem||draft.problem;return jsxs("div",{className:"cs-bm-box cs-bm-prompt",children:[jsx("textarea",{"aria-label":"Pro\
+mpt",maxLength:PROMPT_MAX_CHARACTERS,onChange:event=>kept.change({text:event.target.value}),placeholder:"Describe the game to make",rows:6,value:draft.text}),jsx(SavedBar,{busy:change.busy,changed:chosen?.
+text!==draft.text,chosen,items:prompts,onChoose:choose,onDelete:remove,onSave:save2,savable:Boolean(draft.text.trim()),what:"prompt"}),problem?jsx("p",{className:"cs-bm-note",role:"alert",children:problem}):
+null]})}function Setup({ctx,target,state,reread,show:show2}){const kept=draftFor(target.key,state);const draft=useValue(kept);const catalog=useCatalog(target);const shared={call:target.call,draft,kept,reread,
+show:show2,state};useEffect(()=>kept.reach(target.call,reread));useEffect(()=>kept.answered(state.setup,state.asked),[kept,state.setup]);useEffect(()=>()=>kept.flush(),[kept]);return[jsx(PromptBox,shared,
+"prompt"),jsx(ModelsBox,{...shared,catalog,ctx},"models")]}function benchmarkTarget(){const owner=routingVisit();const studio=studioTarget();const route=studio?.route??null;return{key:JSON.stringify([route?.connectionId??owner.connectionId,Boolean(studio)]),call:async(method,params={})=>{
+if(!studio){throw new StudioProfileMissing}if(routingVisit()!==owner){throw new Error("The connection changed.")}return route?host.requestProfile(route,method,params):host.request(method,params)}}}function Benchmark({shell}){const queryClient=useQueryClient();const target=benchmarkTarget();const queryKey=[ID,"benchmark",target.key];const state=useQuery({queryKey,queryFn:async()=>{const asked2=Date.
+now();return{...await target.call(RPC_BENCHMARK),asked:asked2}},refetchOnWindowFocus:false,retry:1});const head=jsx(PageHead,{title:"Benchmark"},"head");if(state.data?.ok){return[head,jsx(Setup,{ctx:shell.
+ctx,target,state:state.data,reread:()=>void state.refetch(),show:patch=>queryClient.setQueryData(queryKey,read=>read?.ok?{...read,...patch}:read)},`${target.key} ${state.data.store}`)]}if(state.data||
+state.isError){return[head,jsx("p",{className:"cs-bm-note",role:"alert",children:state.data?.error||state.error?.message||"The benchmark could not be read."},"note")]}return[head,jsx(Working,{quiet:true,
+children:"Reading your prompts…"},"wait")]}var BENCHMARK_CSS=`
+/* benchmark: the prompt box and the models box */
+.cs-bm-box { background: var(--ui-bg-secondary); border: 1px solid var(--ui-stroke-secondary); border-radius: 12px; display: flex; flex-direction: column; gap: 10px; max-width: 860px; padding: 14px 16\
+px 12px; }
+.cs-bm-box + .cs-bm-box { margin-top: 14px; }
 .cs-bm-prompt:focus-within { border-color: var(--ui-accent); }
 .cs-bm-prompt textarea { background: none; border: 0; color: var(--ui-text-primary); font: inherit; font-size: 14px; line-height: 1.55; min-height: 120px; outline: none; padding: 0; resize: vertical; \
 width: 100%; }
@@ -4198,6 +4239,26 @@ x; max-width: 260px; min-width: 0; padding: 0 10px; }
 .cs-bm-bar select:focus-visible, .cs-bm-bar input:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 1px; }
 .cs-bm-grow { flex: 1; }
 .cs-bm-note { color: var(--ui-text-secondary); font-size: 13px; margin: 0; }
+/* the models box: its heading with the effort, the lineup's chips, the panel that adds models */
+.cs-bm-head { align-items: center; display: flex; flex-wrap: wrap; gap: 8px; }
+.cs-bm-head h3, .cs-bm-label { color: var(--ui-text-tertiary); font: 700 11px/1 ${MONO}; letter-spacing: .1em; margin: 0; text-transform: uppercase; }
+.cs-bm-count { color: var(--ui-text-quaternary); font: 700 11px/1 ${MONO}; }
+.cs-bm-effort { background: var(--ui-bg-quaternary); border-radius: 7px; display: flex; flex-wrap: wrap; padding: 2px; }
+.cs-bm-effort button { appearance: none; background: transparent; border: 0; border-radius: 5px; color: var(--ui-text-tertiary); cursor: pointer; font: inherit; font-size: 12px; padding: 3px 9px; }
+.cs-bm-effort button:hover { color: var(--ui-text-primary); }
+.cs-bm-effort button[aria-checked='true'] { background: var(--ui-bg-secondary); box-shadow: 0 0 0 1px var(--ui-stroke-secondary); color: var(--ui-text-primary); }
+.cs-bm-chips { align-items: center; display: flex; flex-wrap: wrap; gap: 6px; }
+.cs-bm-chip { align-items: center; background: var(--ui-bg-quaternary); border-radius: 7px; color: var(--ui-text-primary); display: inline-flex; font-size: 13px; gap: 7px; max-width: 100%; min-width: \
+0; padding: 4px 4px 4px 8px; }
+.cs-bm-chip-mark { align-items: center; color: var(--ui-text-tertiary); display: inline-flex; flex: none; font: 800 10px/1 var(--dt-font-sans, inherit); height: 14px; justify-content: center; min-widt\
+h: 14px; }
+.cs-bm-chip-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cs-bm-chip.missing { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ui-yellow) 55%, transparent); }
+.cs-bm-chip.missing .cs-bm-chip-mark { color: var(--ui-yellow); }
+.cs-bm-chip button { align-items: center; appearance: none; background: transparent; border: 0; border-radius: 5px; color: var(--ui-text-quaternary); cursor: pointer; display: inline-flex; height: 20p\
+x; justify-content: center; width: 20px; }
+.cs-bm-chip button:hover { background: var(--ui-bg-secondary); color: var(--ui-text-primary); }
+.cs-bm-panel { border: 1px solid var(--ui-stroke-tertiary); border-radius: 10px; display: flex; height: 320px; min-height: 0; overflow: hidden; }
 `;var BENCHMARK_PAGE={id:"benchmark",label:"Benchmark",Page:Benchmark,css:[BENCHMARK_CSS],flag:"benchmark"};var PAGES=[BUILD_PAGE,GAMES_PAGE,EMULATOR_PAGE,BENCHMARK_PAGE];var FLAGS=Object.freeze({benchmark:{hides:"the Benchmark page",setting:false}});var flagsOn=data=>new Set(Array.isArray(data?.flags)?data.flags:[]);var PAGE_FIELDS=new Set(["id","label","Page","tabs","Badge","pad","BelowPlayer","css","events","listens","slots","contributes","register","flag"]);var TAB_FIELDS=new Set(["id","label","Page","css","ev\
 ents","listens","slots","contributes","flag"]);var ID2=/^[a-z][a-z0-9-]*$/;var NAME=/^[a-z][a-z0-9-]*\.[a-zA-Z][a-zA-Z0-9]*$/;var isFunction=value=>typeof value==="function";function pageProblems(pages,flags=FLAGS){
 const problems=[];const seen=new Set;const declared={events:new Set,slots:new Set};const parts2=[];pages.forEach((page,index)=>{const where=`page/pages/${page?.id??`<#${index}>`}/index.js`;if(!page||typeof page!==
@@ -4957,7 +5018,7 @@ cs-tab-body",role:"tabpanel",children:[jsx(tab.Page,{shell},tab.id)]},"tab"):nul
 const data=result?.data;const legacy=buildStatusUnsupported(result?.error)||data?.code==="NO_GAME"&&!data.summary;if(legacy&&isCurrentGateway()){void refetchShelf?.()}};return on("games.removed",removed2=>{
 const shelf={queryKey:[ID,"games"]};const firstCatalog=query=>query.queryKey.at(-1)==="catalog"&&query.state.data===void 0;void queryClient.cancelQueries({...shelf,predicate:firstCatalog});void queryClient.
 invalidateQueries(shelf);void queryClient.invalidateQueries({queryKey:[ID,"gameBuildStatus"]});if(!removed2?.id||!isCurrentGateway()){return}if(removed2.id===inline){void refetchShelf?.()}else if(removed2.
-id===emulator){void refetchEmulator()}})},[queryClient,emulator,inline,refetchBuild,refetchShelf,isCurrentGateway])}var GROUPS=[["new","New"],["fixed","Fixed"]];function Release({release,dated}){const groups=GROUPS.map(([kind,label3])=>[kind,label3,release.notes.filter(note=>note.kind===kind)]).filter(([,,notes])=>notes.
+id===emulator){void refetchEmulator()}})},[queryClient,emulator,inline,refetchBuild,refetchShelf,isCurrentGateway])}var GROUPS2=[["new","New"],["fixed","Fixed"]];function Release({release,dated}){const groups=GROUPS2.map(([kind,label3])=>[kind,label3,release.notes.filter(note=>note.kind===kind)]).filter(([,,notes])=>notes.
 length);const date=release.date?new Date(release.date).toLocaleDateString(void 0,{day:"numeric",month:"short"}):"";return jsxs("section",{className:"cs-upd-rel",children:[dated?jsxs("div",{className:"\
 cs-upd-relh",children:[jsx("b",{children:`v${release.version}`}),date?jsx("span",{children:date}):null]}):null,...groups.map(([kind,label3,notes])=>jsxs("div",{className:"cs-upd-grp",children:[jsx("sp\
 an",{className:"cs-upd-tag","data-kind":kind,children:label3}),jsx("ul",{children:notes.map((note,i)=>jsx("li",{children:note.text},i))})]},kind))]})}function ReleaseNotes({releases}){const shown=(releases??

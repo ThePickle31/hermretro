@@ -106,9 +106,10 @@ function ModelRow({ row, mark, on, starred, withProvider, onChoose, onStar }) {
   })
 }
 
-/** The middle column. `groups` come from useModelRows; `head` names what is listed; `withProvider` names each
- *  row's provider (the starred list mixes them). */
-export function ModelList({ groups, marks, head, search, query, setQuery, placeholder, shown, stars, onChoose, onStar, empty, withProvider }) {
+/** The middle column. `groups` come from useModelRows; `head` names what is listed; `picked(row)` says whether a
+ *  row is chosen (`many` when more than one can be); `withProvider` names each row's provider (the starred list
+ *  mixes them). */
+export function ModelList({ groups, marks, head, search, query, setQuery, placeholder, picked, many = false, stars, onChoose, onStar, empty, withProvider }) {
   const first = groups[0]?.rows[0]
 
   return jsxs('div', {
@@ -135,6 +136,7 @@ export function ModelList({ groups, marks, head, search, query, setQuery, placeh
       }),
       head ? jsx('div', { className: 'cs-b-mp-head', children: head }) : null,
       jsx('div', {
+        'aria-multiselectable': many || undefined,
         className: 'cs-b-mp-list',
         role: 'listbox',
         children: groups.some(group => group.rows.length)
@@ -145,7 +147,7 @@ export function ModelList({ groups, marks, head, search, query, setQuery, placeh
                   ModelRow,
                   {
                     mark: marks.get(row.provider),
-                    on: row.model === shown.model && row.provider === shown.provider,
+                    on: picked(row),
                     onChoose,
                     onStar,
                     row,

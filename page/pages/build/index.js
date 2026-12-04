@@ -26,6 +26,11 @@ import { WORKED_CSS } from './transcript/worked.css.js'
 import { VIEWER_CSS } from './viewer/viewer.css.js'
 
 export { buildShowing, isBuildSession } from './chat/store.js'
+// The model panel's parts, for a page that picks models of its own (Benchmark).
+export { connectProvider, ModelList, ProviderRail, STARRED, starKey, useModelRows } from './composer/model-list.js'
+export { EFFORTS, modelName, providerMarks } from './composer/model-names.js'
+export { useModelStars } from './composer/model-picker.js'
+export { ProviderMark } from './composer/provider-logo.js'
 export { createBuildPlayerVisit } from './player/use-inline-player.js'
 export { toolResultObject, unwrapCalls } from './chat/tool-results.js'
 

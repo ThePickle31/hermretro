@@ -2,23 +2,37 @@
 
 Behind the `benchmark` flag (`page/app/flags.js`): out of the nav until the status answer lists it.
 
-**Shows:** the prompt to benchmark (`prompt-box.js`): the text, the saved prompts to start from, and saving the text
-as one of them or deleting the chosen one. `benchmark-page.js` reads the `benchmark` RPC
-(`backend/benchmark/README.md`) and shows the box, or the reason the saved prompts could not be read. The saved
-prompts have one home, that read's answer in the query cache: a save or a delete puts its new list there.
+**Shows:** what a benchmark is set up with (`setup.js`): the prompt (`prompt-box.js`: the text, the saved prompts
+to start from) and the models (`models-box.js`: the lineup's chips in the order picked, the effort every model is
+asked for, the saved lineups to start from, and `model-panel.js`, the panel that adds models). Both boxes end in the
+same bar (`saved-bar.js`: choose a saved one, save what the box holds by name, delete the chosen one; a change asked
+by a click goes through `use-store-change.js`). `benchmark-page.js` reads the `benchmark` RPC
+(`backend/benchmark/README.md`) and shows the setup, or the reason the saved prompts could not be read. The saved
+prompts and lineups have one home, that read's answer in the query cache: a save or a delete puts its new list there.
 
 **Which backend** (`target.js`): the hermretro profile only (the RPCs answer `NOT_STUDIO` elsewhere). The read is
 keyed by its connection, and every request that follows it goes to that same one or is not sent, so a draft never
 travels to another Hermes when the app changes connection or profile.
 
-**The draft** (`draft.js`), one per store as one connection answers it: the chosen prompt and the text in the box. It is kept in the module, so
-the box is as it was left after a visit to another page, and saved with `benchmark_setup_save` 600 ms after the last
-change and when the page is left, one request at a time, each with the newest draft. Nothing is saved before the
-first read. A save that got no answer leaves what the store holds unknown, so the newest draft is sent again when its
-store next answers a read; one the backend could not
-make says why under the box. A save answered `STORE_CHANGED` or `FLAG_OFF` is the last one sent until that store
-is read again: the page reads again, and another store has its own draft and box.
+**The models to pick from** (`catalog.js`): Hermes's `model.options`, read through the same bound backend and kept
+under its key (not the Build page's reading, which is per profile). The panel is the Build page's own rail, search,
+starred models and list (from its front door), each row a tick box; the unnamed endpoint (`custom`) is not offered.
+A chosen model the catalog no longer lists is marked on its chip and stays until removed; while the catalog is
+loading or failed nothing is marked.
+
+**The draft** (`draft.js`), one per store as one connection answers it: the chosen prompt, the text, the models and
+the effort. It is kept in the module, so the page is as it was left after a visit to another page, and saved with
+`benchmark_setup_save` 600 ms after the last change and when the page is left, one request at a time. A save names
+only the groups edited (the prompt with its text; the models; the effort), and a group counts as saved only when
+the answered setup holds it, so a gateway from before the models never seems to have kept them. A read, or a save's
+answer, refreshes the groups with no edit waiting (another window's save shows up), unless the read was asked for
+before the draft's own last save ended. Nothing is saved before the first read. A save that got no answer leaves
+what the store holds unknown, so its groups are sent again when the store next answers a read; one the backend could
+not make says why under the box. A save answered `STORE_CHANGED` or `FLAG_OFF` is the last one sent until that
+store is read again: the page reads again, and another store has its own draft and setup.
+
+**Uses from other pages:** `#pages/build/index.js` (the model panel's parts and model names).
 
 **Tabs:** none. **Events:** none. **Slots:** none.
 
-**Tests:** `tests/page/page-benchmark.test.mjs`.
+**Tests:** `tests/page/page-benchmark.test.mjs` (the prompt and the draft), `tests/page/page-benchmark-models.test.mjs` (the models, the effort and the lineups).

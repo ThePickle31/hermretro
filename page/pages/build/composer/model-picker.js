@@ -48,7 +48,7 @@ function panelArea(node) {
 }
 
 /** Starred models (`provider:model`), kept in the page's storage: Hermes's own starred list is not open to plugins. */
-function useStars(ctx) {
+export function useModelStars(ctx) {
   const [stars, setStars] = useState(() => {
     try {
       const saved = ctx?.storage?.get?.('buildModelStars', [])
@@ -87,7 +87,7 @@ function ModelPicker({ ctx, value, pending = null, waiting = false, confirm = nu
   const [open, setOpen] = useState(false)
   const [tab, setTab] = useState(null)
   const [query, setQuery] = useState('')
-  const [stars, toggleStar] = useStars(ctx)
+  const [stars, toggleStar] = useModelStars(ctx)
   const box = useRef(null)
   const search = useRef(null)
   const data = options?.data
@@ -282,7 +282,7 @@ function ModelPicker({ ctx, value, pending = null, waiting = false, confirm = nu
                     query,
                     search,
                     setQuery,
-                    shown,
+                    picked: row => row.model === shown.model && row.provider === shown.provider,
                     stars,
                     withProvider: !needle && activeTab === STARRED
                   }),
