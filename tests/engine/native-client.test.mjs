@@ -531,7 +531,7 @@ test("statuses the page reads: connecting, the frame unverified, no longer activ
   );
   await shown(1);
   read("active again");
-  c.helper().fail("The device stopped answering.");
+  c.helper().fail({ code: "DEVICE_LOST", message: "The device stopped answering." });
   await readError(c, "the helper failed");
   await until(() => element("video").hidden, "the frame to clear");
   read("after the failure");

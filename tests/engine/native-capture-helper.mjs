@@ -7,6 +7,8 @@ import { createHash, randomUUID } from "node:crypto";
 import { writeFile } from "node:fs/promises";
 import path from "node:path";
 
+import { nativeEventSchema } from "../../engine/src/device-capture/native-protocol.js";
+
 export const NATIVE_SESSION = "5e55a1e5-0000-4000-8000-000000000001";
 export const CONNECTION = "c0aaec7e-0000-4000-8000-000000000002";
 export const INVENTORY = "1aeae700-0000-4000-8000-000000000003";
@@ -48,7 +50,8 @@ export class StandInHelper {
   #files = 0;
   constructor(sessionDir, onEvent, permissions, timed) {
     this.ready = { sessionId: NATIVE_SESSION, sessionDir };
-    this.onEvent = onEvent;
+    // Each event as the helper's protocol has it: one the protocol does not have fails the test.
+    this.onEvent = (event) => onEvent(nativeEventSchema.parse(event));
     this.permissions = { ...permissions };
     this.timed = timed;
   }
@@ -172,7 +175,8 @@ export class StandInHelper {
     const file = await this.#file(`recording-${++this.#files}.mp4`, MP4);
     this.recording = null;
     this.onEvent({
-      event: "recording",
+      event: "recording_finished",
+      ...this.#identity(),
       recording: {
         captureId,
         state: "complete",
@@ -194,7 +198,7 @@ export class StandInHelper {
   /** The helper failing, as it reports it: a fatal event, and every status after it failed with that error. */
   fail(error) {
     Object.assign(this, { connection: "failed", latest: null, recording: null, lastError: error });
-    this.onEvent({ event: "fatal", error });
+    this.onEvent({ event: "fatal", sessionId: NATIVE_SESSION, error, devicesReleased: false });
   }
   async close() {
     this.log.push("close");
