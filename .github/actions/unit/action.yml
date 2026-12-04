@@ -19,12 +19,16 @@ runs:
       with:
         node-version: "24"
         cache: npm
-        cache-dependency-path: tools/engine/npm/package-lock.json
-    # The engine's build tools and packages: tests/repo/test_engine_bundle.py builds a small engine with them, and the
-    # engine check builds dist/server.js from its modules and runs tests/engine/ on them, on each system.
-    - name: Install the engine's build tools
+        cache-dependency-path: |
+          tools/npm/package-lock.json
+          tools/engine/npm/package-lock.json
+    # The repository unit tests use tools/npm's pinned packages. The engine's build tools let
+    # tests/repo/test_engine_bundle.py build a small engine, and the engine check builds and tests dist/server.js.
+    - name: Install the Node test tools
       shell: bash
-      run: npm ci --prefix tools/engine/npm --ignore-scripts --no-audit --no-fund
+      run: |
+        npm ci --prefix tools/npm --ignore-scripts --no-audit --no-fund || { echo "FIX: install the pinned repository test tools from tools/npm/package-lock.json"; exit 1; }
+        npm ci --prefix tools/engine/npm --ignore-scripts --no-audit --no-fund || { echo "FIX: install the pinned engine build tools from tools/engine/npm/package-lock.json"; exit 1; }
     - name: python tools/check.py unit engine
       shell: bash
       run: python tools/check.py unit engine --strict

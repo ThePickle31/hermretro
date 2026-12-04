@@ -1,0 +1,136 @@
+{
+  "lock": {
+    "name": "fixture",
+    "lockfileVersion": 3,
+    "packages": {
+      "": {
+        "name": "fixture",
+        "dependencies": {
+          "holder": "1.0.0",
+          "other": "1.0.0",
+          "parent": "1.0.0"
+        }
+      },
+      "node_modules/parent": {
+        "version": "1.0.0"
+      },
+      "node_modules/holder": {
+        "version": "1.0.0",
+        "dependencies": {
+          "parent": "2.0.0"
+        }
+      },
+      "node_modules/holder/node_modules/parent": {
+        "version": "2.0.0",
+        "dependencies": {
+          "child": "1.0.0"
+        }
+      },
+      "node_modules/holder/node_modules/child": {
+        "version": "1.0.0"
+      },
+      "node_modules/other": {
+        "version": "1.0.0",
+        "dependencies": {
+          "parent": "3.0.0"
+        }
+      },
+      "node_modules/other/node_modules/parent": {
+        "version": "3.0.0",
+        "dependencies": {
+          "child": "2.0.0"
+        }
+      },
+      "node_modules/other/node_modules/child": {
+        "version": "2.0.0"
+      }
+    }
+  },
+  "mixedReport": {
+    "auditReportVersion": 2,
+    "vulnerabilities": {
+      "child": {
+        "name": "child",
+        "severity": "moderate",
+        "isDirect": false,
+        "via": [
+          {
+            "source": 1,
+            "name": "child",
+            "dependency": "child",
+            "title": "Child advisory",
+            "url": "https://github.com/advisories/GHSA-1111-2222-3333",
+            "severity": "moderate",
+            "range": "<2.0.0"
+          }
+        ],
+        "effects": ["parent"],
+        "range": "<2.0.0",
+        "nodes": ["node_modules/holder/node_modules/child"],
+        "fixAvailable": true
+      },
+      "parent": {
+        "name": "parent",
+        "severity": "high",
+        "isDirect": true,
+        "via": [
+          {
+            "source": 2,
+            "name": "parent",
+            "dependency": "parent",
+            "title": "Parent one advisory",
+            "url": "https://github.com/advisories/GHSA-4444-5555-6666",
+            "severity": "high",
+            "range": "<2.0.0"
+          },
+          {
+            "source": 3,
+            "name": "parent",
+            "dependency": "parent",
+            "title": "Parent three advisory",
+            "url": "https://github.com/advisories/GHSA-7777-8888-9999",
+            "severity": "high",
+            "range": ">=3.0.0 <4.0.0"
+          },
+          "child"
+        ],
+        "effects": [],
+        "range": "*",
+        "nodes": [
+          "node_modules/parent",
+          "node_modules/holder/node_modules/parent",
+          "node_modules/other/node_modules/parent"
+        ],
+        "fixAvailable": {
+          "name": "parent",
+          "version": "4.0.0",
+          "isSemVerMajor": true
+        }
+      }
+    },
+    "metadata": {
+      "vulnerabilities": {
+        "info": 0,
+        "low": 0,
+        "moderate": 1,
+        "high": 1,
+        "critical": 0,
+        "total": 2
+      }
+    }
+  },
+  "cleanReport": {
+    "auditReportVersion": 2,
+    "vulnerabilities": {},
+    "metadata": {
+      "vulnerabilities": {
+        "info": 0,
+        "low": 0,
+        "moderate": 0,
+        "high": 0,
+        "critical": 0,
+        "total": 0
+      }
+    }
+  }
+}
