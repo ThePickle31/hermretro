@@ -154,7 +154,8 @@ Hermes leaves the studio profile, read from Hermes's own toolsets). It reads the
 holds while the file imports nothing of Hermes: the scan job runs it so at `HERMES_REF`. Without `HERMES_SOURCE`, run
 with Hermes's own Python (above), it imports them: the nightly runs it so on Hermes `main`, where `toolsets.py`
 forwards to `tools.toolsets` and needs Hermes's dependencies. With neither it is skipped. It gives Hermes an empty
-home of its own.
+home of its own. The unit row says how many tests a run skipped (`Ran 1969 tests in
+41.400s (4 processes), 3 skipped`).
 
 CI and nightly also run `tools/ci/build_session_check.py` with that Python. The check starts
 Hermes in a throwaway home, creates untitled Build sessions on both supported gateway paths, and checks that the

@@ -99,6 +99,33 @@ class Discovery(unittest.TestCase):
 
 
 class Reports(unittest.TestCase):
+    def test_the_row_says_how_many_tests_were_skipped_across_the_processes(self):
+        # A class skipped in every run (no HERMES_SOURCE) went unseen: the row gave only the number run.
+        last_lines = {
+            "tests.repo.test_a": "\x1b[32mOK\x1b[0m (\x1b[33mskipped=2\x1b[0m)",  # as Python 3.14 colours it
+            "tests.repo.test_b": "OK (skipped=3, expected failures=1)",
+        }
+
+        def fake_run(cmd, **_kwargs):
+            last = next((line for module, line in last_lines.items() if module in cmd), "OK")
+            return subprocess.CompletedProcess(cmd, 0, "", f"Ran 4 tests in 0.001s\n\n{last}\n")
+
+        def row_of(modules):
+            with (
+                mock.patch.object(unit_home, "test_modules", return_value=modules),
+                mock.patch.object(unit_shards.os, "cpu_count", return_value=4),
+                mock.patch.object(unit_shards, "weights", return_value=dict.fromkeys(modules, 1.0)),
+                mock.patch.object(unit_shards, "save"),
+            ):
+                row, failure = unit_shards.run_suite(ROOT, fake_run, tempfile.gettempdir())
+            self.assertEqual(failure, "")
+            return row
+
+        self.assertRegex(
+            row_of([*last_lines, "tests.repo.test_c"]), r"^Ran 12 tests in \S+ \(3 processes\), 5 skipped$"
+        )
+        self.assertRegex(row_of(["tests.repo.test_c"]), r"^Ran 4 tests in \S+ \(1 processes\)$")
+
     def test_a_failure_keeps_its_traceback_above_the_timing_rows(self):
         rows = "".join(f"0.{i:03d}s     test_{i} (tests.repo.test_x.Case.test_{i})\n" for i in range(60))
         stderr = (
