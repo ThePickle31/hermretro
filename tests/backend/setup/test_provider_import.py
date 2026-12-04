@@ -349,7 +349,12 @@ class ProviderImport(StudioFixture):
         definition.inference_base_url = "https://first.example"
         self.write_env(self.home, "FIRST_API_KEY", "old-env")
         (self.home / "config.yaml").write_text(
-            json.dumps({"providers": {"first": {"base_url": "https://unused.example", "key_env": "FIRST_API_KEY"}}})
+            json.dumps(
+                {
+                    "model": {"provider": "first", "key_env": "FIRST_API_KEY"},
+                    "providers": {"first": {"base_url": "https://unused.example", "key_env": "FIRST_API_KEY"}},
+                }
+            )
         )
         (self.home / "auth.json").write_text(
             json.dumps(
@@ -382,3 +387,117 @@ class ProviderImport(StudioFixture):
         self.assertNotEqual(view["model_revision"], digest(model))
         self.assertNotIn(store.read()["provider_salt"], json.dumps(view))
         self.assertNotIn("fixture-inline", store.record_path().read_text())
+
+    def test_unbound_manual_account_uses_registry_endpoint(self):
+        definition = self.registry["first"]
+        definition.base_url_env_var = "FIRST_BASE_URL"
+        definition.inference_base_url = "https://native.example"
+        self.write_env(self.home, "FIRST_BASE_URL", "https://relay.example")
+        self.write_env(self.home, "FIRST_API_KEY", "relay-key")
+        (self.home / "auth.json").write_text(
+            json.dumps(
+                {
+                    "credential_pool": {
+                        "first": [{"auth_type": "api_key", "access_token": "manual-key", "source": "manual"}]
+                    }
+                }
+            )
+        )
+        source = self.action("discover_providers")["providers"][0]["sources"][0]["id"]
+        self.assertTrue(self.action("import_providers", sources=[source])["ok"])
+        self.assertEqual(read_profile_env(self.target), {"FIRST_API_KEY": "manual-key"})
+
+    def test_openrouter_mirror_bypasses_saved_public_pool(self):
+        self.registry["openrouter"] = SimpleNamespace(
+            name="OpenRouter",
+            id="openrouter",
+            auth_type="api_key",
+            api_key_env_vars=("OPENROUTER_API_KEY",),
+            base_url_env_var="OPENROUTER_BASE_URL",
+            inference_base_url="https://openrouter.ai/api/v1",
+        )
+        self.write_env(self.home, "OPENROUTER_BASE_URL", "https://mirror.example")
+        self.write_env(self.home, "OPENROUTER_API_KEY", "mirror-key")
+        for home in (self.home, self.target):
+            (home / "auth.json").write_text(
+                json.dumps(
+                    {
+                        "credential_pool": {
+                            "openrouter": [{"auth_type": "api_key", "access_token": "old-public", "source": "manual"}]
+                        }
+                    }
+                )
+            )
+        source = self.action("discover_providers")["providers"][0]["sources"][0]["id"]
+        self.assertTrue(self.action("import_providers", sources=[source])["ok"])
+        self.assertEqual(read_profile_env(self.target), read_profile_env(self.home))
+
+    def test_seeded_claude_setup_token_preserves_token_slot(self):
+        slot = "CLAUDE_CODE_OAUTH_TOKEN"
+        self.registry["anthropic"] = SimpleNamespace(
+            name="Claude",
+            id="anthropic",
+            auth_type="api_key",
+            api_key_env_vars=("ANTHROPIC_API_KEY", slot),
+            base_url_env_var="ANTHROPIC_BASE_URL",
+            inference_base_url="https://api.anthropic.com",
+        )
+        self.write_env(self.home, slot, "profile-token")
+        (self.home / "auth.json").write_text(
+            json.dumps(
+                {
+                    "credential_pool": {
+                        "anthropic": [
+                            {
+                                "auth_type": "oauth",
+                                "source": "env:" + slot,
+                                "secret_fingerprint": api.pool_fingerprint("profile-token"),
+                            }
+                        ]
+                    }
+                }
+            )
+        )
+        source = self.action("discover_providers")["providers"][0]["sources"][0]
+        self.assertEqual(source["kind"], "token")
+        self.assertTrue(self.action("import_providers", sources=[source["id"]])["ok"])
+        self.assertEqual(read_profile_env(self.target), {slot: "profile-token"})
+
+    def test_numbered_pool_accounts_require_source_selection(self):
+        self.write_env(self.home, "FIRST_API_KEY", "account-first")
+        self.write_env(self.home, "FIRST_API_KEY_2", "account-second")
+        (self.home / "auth.json").write_text(
+            json.dumps(
+                {
+                    "credential_pool": {
+                        "first": [
+                            {"auth_type": "api_key", "source": "env:" + slot}
+                            for slot in ("FIRST_API_KEY", "FIRST_API_KEY_2")
+                        ]
+                    }
+                }
+            )
+        )
+        source = self.action("discover_providers")["providers"][0]["sources"][0]
+        self.assertEqual(source["kind"], "unavailable")
+        self.assertEqual(self.action("import_providers", sources=[source["id"]])["code"], "CONNECTION_UNAVAILABLE")
+
+    def test_api_url_alias_uses_the_owning_account(self):
+        definition = self.registry["first"]
+        definition.base_url_env_var = "FIRST_BASE_URL"
+        definition.inference_base_url = "https://native.example"
+        self.write_env(self.home, "FIRST_API_KEY", "native-account")
+        (self.home / "config.yaml").write_text(
+            json.dumps(
+                {
+                    "model": {"provider": "first", "base_url": "https://relay.example"},
+                    "providers": {"relay": {"api": "https://relay.example/", "api_key": "relay-account"}},
+                }
+            )
+        )
+        rows = self.action("discover_providers")["providers"]
+        row = next(r for r in rows if r["provider"] == "first")
+        self.assertTrue(self.action("import_providers", sources=[row["sources"][0]["id"]])["ok"])
+        self.assertEqual(
+            read_profile_env(self.target), {"FIRST_API_KEY": "relay-account", "FIRST_BASE_URL": "https://relay.example"}
+        )

@@ -11,7 +11,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from ..hermes import api
-from . import first_run_store as store, provider_files
+from . import first_run_store as store, provider_accounts, provider_files
 
 IDENTIFIER = re.compile(r"[a-z0-9][a-z0-9_-]{0,95}")
 MODEL = re.compile(r"[A-Za-z0-9][A-Za-z0-9._/@:+-]{0,159}")
@@ -129,8 +129,8 @@ def _builtin(name, provider, definition, catalog, cfg, env, auth, shared):
         for route in routes.values()
         if isinstance(route, dict)
         and route.get("enabled") is not False
-        and model_url
-        and endpoint(route) == model_url
+        and (model_url or (provider == "openrouter" and override != native))
+        and (endpoint(route) or str(route.get("api") or "").rstrip("/")) == override
         and any(route.get(k) for k in ("api_key", "key_env", "api_key_env", "key_cmd"))
     ]
     if owners:
@@ -140,39 +140,28 @@ def _builtin(name, provider, definition, catalog, cfg, env, auth, shared):
         if not api.usable_provider_key(value):
             return None
     pool = (auth.get("credential_pool") or {}).get(provider) or []
-    if pool and not owners and not api.usable_provider_key(value):
-        keys = set()
-        has_oauth = False
-        for entry in pool:
-            if entry.get("auth_type") == "oauth":
-                has_oauth = True
-                continue
-            source = entry.get("source") or ""
-            env_slot = source.removeprefix("env:")
-            key = entry.get("access_token")
-            if source.startswith("env:") and env_slot in slots:
-                key = env.get(env_slot)
-                if entry.get("secret_fingerprint") and api.pool_fingerprint(key) != entry["secret_fingerprint"]:
-                    key = None
-            if api.usable_provider_key(key):
-                keys.add((key, (entry.get("base_url") or default_url).rstrip("/")))
-        if len(keys) > 1 or (keys and has_oauth):
-            return Connection(
-                provider,
-                definition.name,
-                name,
-                "unavailable",
-                [],
-                reason="Choose a single account in the source profile.",
-            )
-        if keys and slots:
-            value, credential_url = keys.pop()
+    if not provider_accounts.uses_pool(provider, env, model_url, native):
+        pool = []
+    ambiguous = False
+    if pool and not owners:
+        value = None
+        keys, has_oauth, unknown = provider_accounts.candidates(pool, provider, slots, env, native, default_url)
+        ambiguous = unknown or len(keys) > 1 or bool(keys and has_oauth)
+        if len(keys) == 1:
+            value, credential_url, slot = keys.pop()
             if model_url and model_url != credential_url:
                 return None
             override = credential_url
     if not pool and not api.usable_provider_key(value):
-        slot = next((key for key in slots if api.usable_provider_key(env.get(key))), None)
-        value = env.get(slot)
+        keys = provider_accounts.env_accounts(slots, env)
+        ambiguous = len({key for _, key in keys}) > 1
+        if keys:
+            name_in_env, value = keys[0]
+            slot = provider_accounts.base_slot(name_in_env, slots)
+    if ambiguous:
+        return Connection(
+            provider, definition.name, name, "unavailable", [], reason="Choose a single account in the source profile."
+        )
     if override:
         address = urlsplit(override)
         if address.scheme not in ("http", "https") or not address.hostname or address.username or address.password:

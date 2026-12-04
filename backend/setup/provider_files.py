@@ -43,6 +43,29 @@ def _read(fd, name):
         return [info.st_dev, info.st_ino, info.st_ctime_ns, info.st_size], data
 
 
+def journal_key(home):
+    """Only the studio holds the key that authenticates an interrupted import record."""
+    name = ".hermretro-import-key"
+    with directory(home) as fd:
+        stamp, data = _read(fd, name)
+        if stamp is None:
+            # The profiles lock serializes importers. Publish only a complete key.
+            temporary = ".hermretro-" + secrets.token_hex(16)
+            handle = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600, dir_fd=fd)
+            try:
+                with os.fdopen(handle, "wb") as writer:
+                    data = secrets.token_bytes(32)
+                    writer.write(data)
+                    writer.flush()
+                    os.fsync(writer.fileno())
+                os.link(temporary, name, src_dir_fd=fd, dst_dir_fd=fd, follow_symlinks=False)
+            finally:
+                os.unlink(temporary, dir_fd=fd)
+        if len(data) != 32:
+            raise ValueError("Invalid studio import key")
+        return data.hex()
+
+
 def read(home, *, root=None):
     with directory(home) as fd:
         files, stamps = {}, []

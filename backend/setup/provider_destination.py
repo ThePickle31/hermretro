@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from ..hermes import api
-from . import first_run_store as store, provider_inventory as inventory
+from . import first_run_store as store, provider_accounts, provider_inventory as inventory
 
 
 def conflict():
@@ -14,20 +14,20 @@ def conflict():
 
 
 def _same_pool_account(entry, row, definition):
-    if entry.get("auth_type") != "api_key" or (entry.get("base_url") or definition.inference_base_url or "").rstrip(
-        "/"
-    ) != row.endpoint.rstrip("/"):
-        return False
-    values = [row.env[slot] for slot in definition.api_key_env_vars if slot in row.env]
-    if entry.get("access_token"):
-        return entry["access_token"] in values
     source = entry.get("source") or ""
     slot = source.removeprefix("env:")
+    reference = source.startswith("env:") and slot in definition.api_key_env_vars
+    if entry.get("auth_type") != "api_key" and not (
+        reference and provider_accounts.standalone_token(row.provider, slot)
+    ):
+        return False
+    fallback = row.endpoint if reference else definition.inference_base_url
+    if (entry.get("base_url") or fallback or "").rstrip("/") != row.endpoint.rstrip("/"):
+        return False
+    if entry.get("access_token"):
+        return any(row.env.get(name) == entry["access_token"] for name in definition.api_key_env_vars)
     return bool(
-        source.startswith("env:")
-        and slot in definition.api_key_env_vars
-        and slot in row.env
-        and api.pool_fingerprint(row.env[slot]) == entry.get("secret_fingerprint")
+        reference and slot in row.env and api.pool_fingerprint(row.env[slot]) == entry.get("secret_fingerprint")
     )
 
 
@@ -52,6 +52,10 @@ def validate(row, cfg, env, auth, registry, root_auth):
             urls.append(env.get("CUSTOM_BASE_URL"))
         if any(url and url.rstrip("/") != row.endpoint.rstrip("/") for url in urls):
             raise conflict()
+        resulting_env = {**env, **row.env}
+        use_pool = provider_accounts.uses_pool(
+            provider, resulting_env, inventory.endpoint(model), definition.inference_base_url or ""
+        )
         local = (auth.get("credential_pool") or {}).get(provider) or []
         if (auth.get("providers") or {}).get(provider):
             raise conflict()
@@ -60,12 +64,12 @@ def validate(row, cfg, env, auth, registry, root_auth):
                 raise conflict()
         else:
             pool = local or (root_auth.get("credential_pool") or {}).get(provider) or []
-            if any(not _same_pool_account(entry, row, definition) for entry in pool):
+            if use_pool and any(not _same_pool_account(entry, row, definition) for entry in pool):
                 raise conflict()
             if not local and (root_auth.get("providers") or {}).get(provider):
                 raise conflict()
-        for slot in definition.api_key_env_vars:
-            if api.usable_provider_key(env.get(slot)) and row.env.get(slot) != env[slot]:
+        for slot, value in provider_accounts.env_accounts(definition.api_key_env_vars, env):
+            if row.env.get(provider_accounts.base_slot(slot, definition.api_key_env_vars)) != value:
                 raise conflict()
         for block in (model, route):
             if any(block.get(field) for field in ("api_key", "api_key_env", "key_env")):

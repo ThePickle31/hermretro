@@ -73,12 +73,13 @@ def _rollback(target, record):
     journal = record.get("provider_import")
     if not journal:
         return
+    secret = provider_files.journal_key(target)
     for key, previous in reversed(journal["before"].items()):
         unit = key.split("/", 1)
         current = _current(target, unit)
-        if inventory.digest(current) != journal["after"][key] or previous == journal["after"][key]:
+        if inventory.opaque(secret, current) != journal["after"][key] or previous == journal["after"][key]:
             continue
-        if previous == inventory.digest(None):
+        if previous == inventory.opaque(secret, None):
             restored = None
         elif key == "config/model" and "prior_model" in journal:
             prior = journal["prior_model"]
@@ -89,7 +90,7 @@ def _rollback(target, record):
             )
         else:
             continue
-        if inventory.digest(restored) == previous:
+        if inventory.opaque(secret, restored) == previous:
             _target(target, record)
             provider_files.write(target, unit, current, restored)
     record.pop("provider_import")
@@ -114,13 +115,14 @@ def _apply(target, record, request_id, writes, model_revision):
     if journal and journal["request"] != request_id:
         _rollback(target, record)
         journal = None
+    secret = provider_files.journal_key(target)
     before = {}
     model_checkpoint = {}
     for unit, value in writes.items():
         key = "/".join(unit)
         current = _current(target, unit)
         if journal:
-            if inventory.digest(current) not in (journal["before"].get(key), inventory.digest(value)):
+            if inventory.opaque(secret, current) not in (journal["before"].get(key), inventory.opaque(secret, value)):
                 raise _conflict()
         elif (
             current is not None
@@ -141,13 +143,13 @@ def _apply(target, record, request_id, writes, model_revision):
             if not all(isinstance(v, str) and inventory.MODEL.fullmatch(v) for v in identifiers):
                 raise _conflict()
             model_checkpoint["prior_model"] = prior
-        before[key] = inventory.digest(current)
+        before[key] = inventory.opaque(secret, current)
     if not journal:
         record["provider_import"] = {
             **model_checkpoint,
             "request": request_id,
             "before": before,
-            "after": {"/".join(unit): inventory.digest(value) for unit, value in writes.items()},
+            "after": {"/".join(unit): inventory.opaque(secret, value) for unit, value in writes.items()},
         }
         store.save(record)
     for unit, value in writes.items():
@@ -155,7 +157,7 @@ def _apply(target, record, request_id, writes, model_revision):
         now = _current(target, unit)
         if now == value:
             continue
-        if inventory.digest(now) != record["provider_import"]["before"]["/".join(unit)]:
+        if inventory.opaque(secret, now) != record["provider_import"]["before"]["/".join(unit)]:
             raise _conflict()
         provider_files.write(target, unit, now, value)
         if _current(target, unit) != value:
