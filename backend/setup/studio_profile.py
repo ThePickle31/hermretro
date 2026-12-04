@@ -217,14 +217,17 @@ def _enabled_plugins() -> list[str]:
 
 def _link(source: Path, destination: Path) -> str:
     source = source.resolve()
-    if destination.is_symlink() or destination.exists():
-        if destination.resolve() == source:
-            return "linked"
-        if (destination / "plugin.yaml").is_file():
-            return "own copy"  # installed there for real; leave it
-        raise StudioProfileError("LINK_BLOCKED", f"{destination} exists and is not this plugin.")
-    destination.parent.mkdir(parents=True, exist_ok=True)
     try:
+        if destination.is_symlink() and _target_is_gone(destination):
+            # A link to a copy that is gone (the profile it was in was deleted): only the link is removed.
+            destination.unlink()
+        if destination.is_symlink() or destination.exists():
+            if destination.resolve() == source:
+                return "linked"
+            if (destination / "plugin.yaml").is_file():
+                return "own copy"  # installed there for real; leave it
+            raise StudioProfileError("LINK_BLOCKED", f"{destination} exists and is not this plugin.")
+        destination.parent.mkdir(parents=True, exist_ok=True)
         os.symlink(source, destination, target_is_directory=True)
     except OSError as error:
         raise StudioProfileError(
@@ -232,6 +235,16 @@ def _link(source: Path, destination: Path) -> str:
             f"Hermes could not link the plugin into the new profile on this system ({error.strerror or error}).",
         ) from error
     return "linked"
+
+
+def _target_is_gone(link: Path) -> bool:
+    """Whether what a link points to does not exist. One that cannot be read just now (no permission, a drive that
+    answers with an error) is still there: that error is the caller's to report."""
+    try:
+        link.stat()
+    except FileNotFoundError:
+        return True
+    return False
 
 
 def link_providers(home: Path, target: Path, enabled: list[str], run, *, check=lambda: None) -> list[str]:
