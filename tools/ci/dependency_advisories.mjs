@@ -153,7 +153,7 @@ export function run() {
   }
   let evaluation;
   try {
-    evaluation = evaluateAdvisoryPolicy(policy, contexts);
+    evaluation = evaluateAdvisoryPolicy(policy, contexts, { expectedTargets: targets });
   } catch (error) {
     failures.push(`policy: ${error.message}`);
     evaluation = {

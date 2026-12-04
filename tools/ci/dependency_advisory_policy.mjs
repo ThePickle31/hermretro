@@ -144,13 +144,19 @@ function validateException(value, index, today) {
   return normalized;
 }
 
-export function evaluateAdvisoryPolicy(policyValue, contexts, { today = new Date().toISOString().slice(0, 10) } = {}) {
+export function evaluateAdvisoryPolicy(
+  policyValue,
+  contexts,
+  { today = new Date().toISOString().slice(0, 10), expectedTargets = contexts } = {},
+) {
   const policy = object(policyValue, "allowlist");
   if (policy.version !== 1) refuse(`allowlist.version must be 1`);
   if (!Array.isArray(policy.exceptions)) refuse(`allowlist.exceptions must be an array`);
   const exceptions = policy.exceptions.map((entry, index) => validateException(entry, index, today));
-  const targets = new Map(contexts.map((context) => [`${context.ref}\0${context.lock}`, context]));
-  if (targets.size !== contexts.length) refuse(`audit contexts repeat a ref and lock`);
+  const auditedTargets = new Map(contexts.map((context) => [`${context.ref}\0${context.lock}`, context]));
+  if (auditedTargets.size !== contexts.length) refuse(`audit contexts repeat a ref and lock`);
+  const configuredTargets = new Set(expectedTargets.map((target) => `${target.ref}\0${target.lock}`));
+  if (configuredTargets.size !== expectedTargets.length) refuse(`configured audit targets repeat a ref and lock`);
   const violations = [];
   const unexcepted = [];
   const invalid = new Set();
@@ -163,7 +169,7 @@ export function evaluateAdvisoryPolicy(policyValue, contexts, { today = new Date
     const key = `${entry.ref}\0${entry.lock}\0${findingKey(entry)}`;
     if (duplicates.has(key)) refuse(`allowlist repeats ${entry.ref} ${entry.lock} ${entry.ghsa}`);
     duplicates.add(key);
-    if (!targets.has(`${entry.ref}\0${entry.lock}`)) {
+    if (!configuredTargets.has(`${entry.ref}\0${entry.lock}`)) {
       invalid.add(entry);
       violate(`allowlist has stale target ${entry.ref} ${entry.lock}`);
     }

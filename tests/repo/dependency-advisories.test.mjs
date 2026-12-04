@@ -195,6 +195,15 @@ test("policy evaluation reports every unexcepted finding with actionable detail"
   );
 });
 
+test("an unavailable configured target does not make its exception stale", () => {
+  const { context, policy } = contextAndPolicy();
+  const evaluation = evaluateAdvisoryPolicy(policy, [], {
+    today: "2026-12-04",
+    expectedTargets: [context],
+  });
+  assert.deepEqual(evaluation, { results: [], violations: [], unexcepted: [] });
+});
+
 test("expired, extra and stale-target exceptions fail closed", () => {
   const { context, policy } = contextAndPolicy();
   const expired = copy(policy);

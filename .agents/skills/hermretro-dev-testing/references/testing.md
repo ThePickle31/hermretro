@@ -128,9 +128,10 @@ time.
 - **Nightly** (`nightly.yml`), the full run: the newest Hermes (validate, scan, clean install, update) on Linux and
   macOS, integration on Linux, Apple Silicon and Intel macOS, the unit, bundle, engine, lint and page checks on
   Linux, the unit and engine tests on Apple Silicon and Intel macOS, and a live npm advisory audit of `dev`'s engine
-  runtime, engine build tools and repository tools plus `main`'s released engine runtime. The advisory job runs only
-  for the scheduled `nightly=true` dispatch on `dev`; pull requests and manual runs on another ref use its local
-  policy fixtures without querying the registry. About 40 minutes, most of it the Intel Mac's suite. GitHub runs the
+  runtime, engine build tools and repository tools plus `main`'s released engine runtime. The advisory job runs for a
+  `workflow_dispatch` on `dev` with `nightly=true`: the schedule normally sets that input, and a maintainer can set it
+  in a manual `dev` dispatch. Pull requests and manual runs on another ref use its local policy fixtures without
+  querying the registry. About 40 minutes, most of it the Intel Mac's suite. GitHub runs the
   schedule from `main`'s copy of the workflow, so the schedule only dispatches the night on `dev` (`nightly=true`),
   which then runs `dev`'s copy on `dev`'s code: a check added on `dev` runs that night. The
   Sunday night (`cold=true`) checks all three toolchains without the cache, while other nights can reuse it. An Intel
