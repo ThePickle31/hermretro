@@ -22,6 +22,7 @@ from ..system.events import emit
 from . import (
     claude_login,
     downloads,
+    first_run,
     prepared_copies,
     progress as onboarding,
     provision,
@@ -71,6 +72,11 @@ def _platform_report() -> dict:
 # The backend code this gateway process loaded. When the files on disk change (a plugin update), the running
 # Hermes keeps the old code until it restarts: the page says so.
 LOADED_FINGERPRINT = paths.code_fingerprint()
+
+
+@rpc("first_run")
+def rpc_first_run(ctx):
+    return first_run.handler(ctx, rpc_doctor(ctx), host.ensure_broker)
 
 
 @rpc("status")

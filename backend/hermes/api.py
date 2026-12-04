@@ -179,7 +179,7 @@ def provider_env_keys() -> set[str]:
     return names
 
 
-def prepare_profile(staging: Path, *, description: str, soul: str) -> None:
+def prepare_profile(staging: Path, *, description: str, soul: str, inherit_providers: bool = True) -> None:
     """Build a private profile with the same model and sign-in setup as Hermes's profiles.create."""
     from hermes_cli.config_backend import supports_file_tooling
     from hermes_cli.profiles import _bootstrap_profile_dir, seed_profile_skills
@@ -187,9 +187,14 @@ def prepare_profile(staging: Path, *, description: str, soul: str) -> None:
 
     if not supports_file_tooling():
         raise ValueError("Creating the studio profile requires Hermes's local file configuration backend.")
-    _bootstrap_profile_dir(staging, None)
+    if inherit_providers:
+        _bootstrap_profile_dir(staging, None)
+    else:
+        _bootstrap_profile_dir(staging, None, seed_model=False)
     finish_profile_layout(staging, no_skills=True, clone_all=False, description=description, soul=soul)
     seed_profile_skills(staging, quiet=True)
+    if not inherit_providers:
+        return
 
     try:
         from hermes_cli.profile_provision import inherit_launch_model, mirror_launch_credentials

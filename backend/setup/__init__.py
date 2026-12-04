@@ -9,6 +9,7 @@ hooks.py and studio_profile.py are never imported from here.
 from .copy_lease import DESCRIPTOR_VARIABLE as COPY_LEASE_VARIABLE, hold as hold_copy
 from .progress import download_bytes, progress as install_progress
 from .prepared_copies import prune_prepared_copies, select_engine
+from .first_run_store import FirstRunError, admission as first_run_admission, save as save_first_run
 from .trees import folder_bytes
 from .seed import seed_toolchain_cache
 from .recovery import (
@@ -30,6 +31,9 @@ __all__ = [
     "activity_mark",
     "COPY_LEASE_VARIABLE",
     "classify",
+    "FirstRunError",
+    "first_run_admission",
+    "save_first_run",
     "download_bytes",
     "explain",
     "foreign_lock_hint",

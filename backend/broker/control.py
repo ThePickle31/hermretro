@@ -29,6 +29,8 @@ class ControlMixin(InstallMixin):
     # -- control operations ---------------------------------------------------------
     def control(self, request: dict) -> dict:
         op = request.get("op")
+        if op == "first_run_install":
+            return self.first_run_install(request)
         if op == "install_start":
             if "admit_until" in request:
                 install = self.start_install(admit_until=request.get("admit_until") or 0)

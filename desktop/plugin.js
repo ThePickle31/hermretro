@@ -5,25 +5,25 @@
  * Embeds provider logos (page/shared/art/providers/): each belongs to its company, is used only to name its
  * provider and is not covered by the MIT licence; its source is beside it in page/shared/art/providers/index.js.
  * build: esbuild 0.28.2
- * sources: sha256 d5a60753b889c6fc5646b4ddf75b393ceb738e7b4543b12a7ae4ef1a4da3a65a
- * body: sha256 af0246fbaa451c37e15b2bf146796c011fc6b6b338c787b10f9fcec003a1ecc3
+ * sources: sha256 de2a7ea9444e6194ffa1a6ecd4dd6fa7c487f2881a9d3dae9078921401d0d291
+ * body: sha256 d68369dc7fdbc46a2db29db49d4560750cf31d5f6f3a25b3c496aeb813adda99
  */
 import{atom,Button,Codicon,CopyButton,Dialog,DialogContent,DialogFooter,DialogHeader,DialogTitle,host,Input,ListRow,MessageTextContent,PALETTE_AREA,randomUuid,ROUTES_AREA,SandboxedFrame,ScrollArea,SegmentedControl,
 SIDEBAR_NAV_AREA,Tip,useQuery,useQueryClient,useTheme,useValue}from"@hermes/plugin-sdk";import{createContext,memo,useCallback,useContext,useEffect,useId,useLayoutEffect,useMemo,useRef,useState,useSyncExternalStore}from"react";
 import{jsx,jsxs}from"react/jsx-runtime";var ID="hermretro";var ROUTE="/hermretro";var DEMO_ID="demo";var DEMO_GAME={id:DEMO_ID,title:"Hello Color",kind:"gbdk",note:"ModRetro example"};var STUDIO_PROFILE="hermretro";var ENABLE_COMMAND=`herme\
 s plugins enable ${ID}`;var AGENT_SETTINGS_HREF=`/settings?tab=plugins&agent=${ID}&profile=${STUDIO_PROFILE}`;var PLUGINS_HREF=`/capabilities?tab=plugins&plugin=${ID}`;var AGENT="HermRetro";var RPC_NAMES=Object.freeze({activity:`plugin.${ID}.activity`,asset:`plugin.${ID}.asset`,asset_info:`plugin.${ID}.asset_info`,asset_restore:`plugin.${ID}.asset_restore`,assets:`plugin.${ID}.assets`,build:`\
 plugin.${ID}.build`,build_restore:`plugin.${ID}.build_restore`,builds:`plugin.${ID}.builds`,capture_image:`plugin.${ID}.capture_image`,captures:`plugin.${ID}.captures`,device_install:`plugin.${ID}.dev\
-ice_install`,doctor:`plugin.${ID}.doctor`,game_build_status:`plugin.${ID}.game_build_status`,game_delete:`plugin.${ID}.game_delete`,game_go_back:`plugin.${ID}.game_go_back`,game_image:`plugin.${ID}.ga\
-me_image`,game_inspect:`plugin.${ID}.game_inspect`,game_install:`plugin.${ID}.game_install`,game_jobs:`plugin.${ID}.game_jobs`,game_thumb:`plugin.${ID}.game_thumb`,game_update:`plugin.${ID}.game_updat\
-e`,game_updates:`plugin.${ID}.game_updates`,games:`plugin.${ID}.games`,install:`plugin.${ID}.install`,player:`plugin.${ID}.player`,presentations:`plugin.${ID}.presentations`,releases:`plugin.${ID}.rel\
-eases`,remove_tools:`plugin.${ID}.remove_tools`,reset:`plugin.${ID}.reset`,reset_plan:`plugin.${ID}.reset_plan`,status:`plugin.${ID}.status`,studio_claude_sign_in:`plugin.${ID}.studio_claude_sign_in`,
-studio_profile:`plugin.${ID}.studio_profile`});var RPC_ACTIVITY=RPC_NAMES.activity;var RPC_ASSET=RPC_NAMES.asset;var RPC_ASSET_INFO=RPC_NAMES.asset_info;var RPC_ASSET_RESTORE=RPC_NAMES.asset_restore;var RPC_ASSETS=RPC_NAMES.
-assets;var RPC_BUILD=RPC_NAMES.build;var RPC_BUILD_RESTORE=RPC_NAMES.build_restore;var RPC_BUILDS=RPC_NAMES.builds;var RPC_CAPTURE_IMAGE=RPC_NAMES.capture_image;var RPC_CAPTURES=RPC_NAMES.captures;var RPC_DEVICE_INSTALL=RPC_NAMES.
-device_install;var RPC_DOCTOR=RPC_NAMES.doctor;var RPC_GAME_BUILD_STATUS=RPC_NAMES.game_build_status;var RPC_GAME_DELETE=RPC_NAMES.game_delete;var RPC_GAME_GO_BACK=RPC_NAMES.game_go_back;var RPC_GAME_IMAGE=RPC_NAMES.
-game_image;var RPC_GAME_INSPECT=RPC_NAMES.game_inspect;var RPC_GAME_INSTALL=RPC_NAMES.game_install;var RPC_GAME_JOBS=RPC_NAMES.game_jobs;var RPC_GAME_THUMB=RPC_NAMES.game_thumb;var RPC_GAME_UPDATE=RPC_NAMES.
-game_update;var RPC_GAME_UPDATES=RPC_NAMES.game_updates;var RPC_GAMES=RPC_NAMES.games;var RPC_INSTALL=RPC_NAMES.install;var RPC_PLAYER=RPC_NAMES.player;var RPC_PRESENTATIONS=RPC_NAMES.presentations;var RPC_RELEASES=RPC_NAMES.
-releases;var RPC_REMOVE_TOOLS=RPC_NAMES.remove_tools;var RPC_RESET=RPC_NAMES.reset;var RPC_RESET_PLAN=RPC_NAMES.reset_plan;var RPC_STATUS=RPC_NAMES.status;var RPC_STUDIO_CLAUDE_SIGN_IN=RPC_NAMES.studio_claude_sign_in;
-var RPC_STUDIO_PROFILE=RPC_NAMES.studio_profile;var visit;var cancelStatus;var routeRevisions=atom(0);var knownRoutes=new Map;var routeReads=new Map;function newDiscovery(selection=null,scannedAt=0,ambientStudio=false){return{selection,scannedAt,ambientStudio,
+ice_install`,doctor:`plugin.${ID}.doctor`,first_run:`plugin.${ID}.first_run`,game_build_status:`plugin.${ID}.game_build_status`,game_delete:`plugin.${ID}.game_delete`,game_go_back:`plugin.${ID}.game_g\
+o_back`,game_image:`plugin.${ID}.game_image`,game_inspect:`plugin.${ID}.game_inspect`,game_install:`plugin.${ID}.game_install`,game_jobs:`plugin.${ID}.game_jobs`,game_thumb:`plugin.${ID}.game_thumb`,game_update:`\
+plugin.${ID}.game_update`,game_updates:`plugin.${ID}.game_updates`,games:`plugin.${ID}.games`,install:`plugin.${ID}.install`,player:`plugin.${ID}.player`,presentations:`plugin.${ID}.presentations`,releases:`\
+plugin.${ID}.releases`,remove_tools:`plugin.${ID}.remove_tools`,reset:`plugin.${ID}.reset`,reset_plan:`plugin.${ID}.reset_plan`,status:`plugin.${ID}.status`,studio_claude_sign_in:`plugin.${ID}.studio_\
+claude_sign_in`,studio_profile:`plugin.${ID}.studio_profile`});var RPC_ACTIVITY=RPC_NAMES.activity;var RPC_ASSET=RPC_NAMES.asset;var RPC_ASSET_INFO=RPC_NAMES.asset_info;var RPC_ASSET_RESTORE=RPC_NAMES.
+asset_restore;var RPC_ASSETS=RPC_NAMES.assets;var RPC_BUILD=RPC_NAMES.build;var RPC_BUILD_RESTORE=RPC_NAMES.build_restore;var RPC_BUILDS=RPC_NAMES.builds;var RPC_CAPTURE_IMAGE=RPC_NAMES.capture_image;
+var RPC_CAPTURES=RPC_NAMES.captures;var RPC_DEVICE_INSTALL=RPC_NAMES.device_install;var RPC_DOCTOR=RPC_NAMES.doctor;var RPC_FIRST_RUN=RPC_NAMES.first_run;var RPC_GAME_BUILD_STATUS=RPC_NAMES.game_build_status;
+var RPC_GAME_DELETE=RPC_NAMES.game_delete;var RPC_GAME_GO_BACK=RPC_NAMES.game_go_back;var RPC_GAME_IMAGE=RPC_NAMES.game_image;var RPC_GAME_INSPECT=RPC_NAMES.game_inspect;var RPC_GAME_INSTALL=RPC_NAMES.
+game_install;var RPC_GAME_JOBS=RPC_NAMES.game_jobs;var RPC_GAME_THUMB=RPC_NAMES.game_thumb;var RPC_GAME_UPDATE=RPC_NAMES.game_update;var RPC_GAME_UPDATES=RPC_NAMES.game_updates;var RPC_GAMES=RPC_NAMES.
+games;var RPC_INSTALL=RPC_NAMES.install;var RPC_PLAYER=RPC_NAMES.player;var RPC_PRESENTATIONS=RPC_NAMES.presentations;var RPC_RELEASES=RPC_NAMES.releases;var RPC_REMOVE_TOOLS=RPC_NAMES.remove_tools;var RPC_RESET=RPC_NAMES.
+reset;var RPC_RESET_PLAN=RPC_NAMES.reset_plan;var RPC_STATUS=RPC_NAMES.status;var RPC_STUDIO_CLAUDE_SIGN_IN=RPC_NAMES.studio_claude_sign_in;var RPC_STUDIO_PROFILE=RPC_NAMES.studio_profile;var visit;var cancelStatus;var routeRevisions=atom(0);var knownRoutes=new Map;var routeReads=new Map;function newDiscovery(selection=null,scannedAt=0,ambientStudio=false){return{selection,scannedAt,ambientStudio,
 scan:null,adoption:null}}function activeProfile(){try{return host.state.profile?.get?.()??null}catch{return null}}var ambientConnection=()=>host.activeConnectionId?.()??host.state.connectionId?.get()??
 null;function routingVisit(){const connectionId=ambientConnection();const profile=activeProfile();if(visit?.connectionId!==connectionId||visit?.profile!==profile){const previous=visit;const key=JSON.stringify(
 [connectionId,profile]);if(previous){const selection=previous.discovery.selection;if(previous.connectionId&&selection?.route?.connectionId===previous.connectionId){knownRoutes.set(previous.key,selection)}else{

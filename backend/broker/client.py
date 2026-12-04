@@ -61,7 +61,9 @@ LEGACY_BUSY = (
 
 
 CONTROL_TIMEOUT = 3.0
-QUICK_OPS = frozenset({"hello", "stats", "activity", "install_start", "install_status", "install_cancel"})
+QUICK_OPS = frozenset(
+    {"hello", "stats", "activity", "first_run_install", "install_start", "install_status", "install_cancel"}
+)
 
 
 def _remaining(deadline: float | None, maximum: float) -> float:

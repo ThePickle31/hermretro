@@ -120,12 +120,35 @@ class InstallMixin:
         if self.stopping.is_set():
             raise Denied("BROKER_STOPPING", "The background process is stopping. Try again.")
 
-    def start_install(self, *, admit_until: float | None = None, admit_before: float | None = None) -> dict:
+    def first_run_install(self, request: dict) -> dict:
+        try:
+            with setup.first_run_admission(request.get("session"), request.get("operation")) as record:
+                if record["admitted"]:
+                    status = self.install_status()
+                    if status.get("run_id") != record["operation"]:
+                        stored = setup.recovered_install(paths.setup_root(), self.generation) or {}
+                        status = stored if stored.get("run_id") == record["operation"] else {"state": "interrupted"}
+                    if not request.get("retry"):
+                        return {"ok": True, "install": status}
+                    if status["state"] not in ("failed", "cancelled", "interrupted"):
+                        raise Denied("INSTALL_UNCONFIRMED", "Check the current install before retrying.")
+                    record.update(operation=secrets.token_hex(8), admitted=False)
+                    setup.save_first_run(record)
+                result = self.start_install(first_run=record)
+                return {"ok": True, "operation": record["operation"], "install": result}
+        except setup.FirstRunError as error:
+            raise Denied(error.code, str(error)) from error
+
+    def start_install(
+        self, *, admit_until: float | None = None, admit_before: float | None = None, first_run: dict | None = None
+    ) -> dict:
         """Prepare the game toolchain for the desktop page, without a chat. Runs the engine's own
         toolchain_prepare in a throwaway worker on a background thread; install_status reports it."""
         with self.install_lock:
             self._check_install_admission(admit_until, admit_before)
             if self.install.get("state") == "running":
+                if first_run is not None:
+                    raise Denied("OPERATION_IN_PROGRESS", "Another install is running. Wait for it to finish.")
                 return dict(self.install)
             if self.install_worker_left():
                 raise Denied(
@@ -150,11 +173,14 @@ class InstallMixin:
                     "Wait for it to finish; this page moves on when the tools are verified.",
                 )
             try:
+                if first_run is not None:
+                    first_run["admitted"] = True
+                    setup.save_first_run(first_run)
                 cancel = self.install_cancel = _Cancel()
                 self.install = {
                     "state": "running",
                     # Names this run: a cancel meant for an earlier run never stops a retry started since.
-                    "run_id": secrets.token_hex(8),
+                    "run_id": first_run["operation"] if first_run is not None else secrets.token_hex(8),
                     "started_at": time.time(),
                     "finished_at": None,
                     "error": None,

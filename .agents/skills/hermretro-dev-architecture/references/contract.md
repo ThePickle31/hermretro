@@ -91,6 +91,17 @@ The page's copy of these names, `RPC_<NAME>` from `page/app/rpc.js`, is generate
 fails when it is stale); the agent tool names it reacts to are in
 `page/app/tools.js`.
 
+### `first_run` — params `{ action?, snapshot?, session?, operation? }`
+
+`status` (default) reads local setup evidence and the download manifest. Its result includes
+`state`, `snapshot`, `installation`, `studio_route`, `session`, `operation` and `provider_decision`.
+`welcome` requires an explicit `begin` with the displayed snapshot and session. `profile` publishes
+the session's studio. `install` and `retry_install` name both the session and operation. Inspect progress
+and cancel a known run through `install`. `skip_providers` records the decision for the owned studio.
+`verify` on the bound studio route probes project build and play before returning `ready`. A completed
+studio on another route reports `connect`. A failed health check reports `repair`; a check that could
+not run returns an error. A stale snapshot or operation requires another read.
+
 ### `status` — params `{ chat?: string, sync?: boolean }`
 
 ```json
