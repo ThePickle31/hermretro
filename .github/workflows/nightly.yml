@@ -196,8 +196,8 @@ jobs:
       # report that failing, and closes nothing. A cancelled night says nothing. A failed night lists the merges
       # since the newest run of this workflow that passed on a dev commit before this one (a night, or a run started
       # by hand; one on a later commit, a release's started meanwhile, is passed over): a break of hermretro's own is
-      # among them, while one that came with Hermes main or a download is not. In a code block, so a title's @name
-      # or #number notifies and links nothing.
+      # among them, while one that came with Hermes main or a download is not. This same commit having passed
+      # before leaves nothing to list. In a code block, so a title's @name or #number notifies and links nothing.
       - name: Open, update or close the "Nightly failed" issue
         env:
           GH_TOKEN: ${{ github.token }}
@@ -215,12 +215,16 @@ jobs:
             if [ "$NIGHT" = true ]; then
               for passed in $(gh run list --workflow nightly.yml --event workflow_dispatch --branch dev \
                 --status success --limit 10 --json headSha --jq '.[].headSha' || true); do
-                merges=$(gh api "repos/$GH_REPO/compare/$passed...$GITHUB_SHA" \
-                  --jq 'select(.status == "ahead") | .commits[] | "\(.sha[0:8]) \(.commit.message | split("\n")[0])"' || true)
-                if [ -n "$merges" ]; then
-                  since=$(printf '\n\nMerged since the last run that passed:\n```\n%s\n```' "$merges")
-                  break
-                fi
+                # The comparison's status, then a line for each commit this one is ahead by.
+                compared=$(gh api "repos/$GH_REPO/compare/$passed...$GITHUB_SHA" \
+                  --jq '.status, (.commits[] | "\(.sha[0:8]) \(.commit.message | split("\n")[0])")' || true)
+                case "${compared%%$'\n'*}" in
+                  identical) break ;;
+                  ahead)
+                    since=$(printf '\n\nMerged since the last run that passed:\n```\n%s\n```' "${compared#*$'\n'}")
+                    break
+                    ;;
+                esac
               done
             fi
             if [ -n "$number" ]; then

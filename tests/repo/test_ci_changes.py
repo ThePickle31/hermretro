@@ -62,7 +62,7 @@ class Changes(unittest.TestCase):
     def test_the_version_line_and_anything_more_needs_it(self):
         cases = {
             "another plugin.yaml line": self.bumped("license: MIT\n"),
-            "another file": {**self.bumped(), "backend/library/core.py": "VALUE = 2\n"},
+            "another file": {**self.bumped(), "docs/guide.md": "# Guide, longer\n"},
             "plugin.yaml without the version": {"plugin.yaml": START["plugin.yaml"] + "license: MIT\n"},
         }
         for name, files in cases.items():
