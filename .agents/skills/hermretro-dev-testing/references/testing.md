@@ -154,7 +154,9 @@ A night that passes needs nothing: no open issue "Nightly failed" means the last
 that issue (or comments on the open one) with the run and the merges since the last full run that passed on `dev`;
 the next night that passes closes it. A night GitHub left incomplete (it cancelled a job, most often because no
 macOS runner came) reports there too, with the jobs and the command that finishes it; a night cancelled as a whole
-(a newer one replaced it) says nothing either way.
+(a newer one replaced it) says nothing either way. The one night no issue tells of is one whose report itself
+failed (it could not read the run's jobs, or write the issue): its run shows failed, and the report job's log ends
+with the `FIX:` line that reruns it.
 
 1. Read it: `gh run view <run> --log-failed`; each failure ends with a `FIX:` line.
 2. A flake (a timing test, a runner that went away) or an incomplete night: `gh run rerun <run> --failed`. It runs
