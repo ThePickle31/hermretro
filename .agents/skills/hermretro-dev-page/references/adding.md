@@ -143,8 +143,8 @@ doc string in the host page's `index.js` (`slots: { ... }`) for what they are an
 `games.cardMenu` passes `{ ctx, game, hardwareOn, item }`, where `item(icon, label, run, { disabled, why })` makes a
 menu button (`icon` is a Codicon name, e.g. `folder-opened`, `copy`), so a contribution returns `item(...)` (or `null`
 for no button); `emulator.barActions` passes
-`{ ctx, game, hardwareOn }` (plus `go` on the Emulator page only: the slot is also drawn in the emulator tab beside
-the chat, which has no shell) and its contribution renders a button. A contribution cannot reach the host's
+`{ ctx, game, hardwareOn }` (the same on the Emulator page and in the emulator tab beside the chat, which has no
+shell) and its contribution renders a button. A contribution cannot reach the host's
 `shell`: when it needs `go(id)` or another shell action, the host adds it to the slot's props and says so in the
 slot's doc string (and the host's README Slots line).
 

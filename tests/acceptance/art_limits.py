@@ -46,6 +46,7 @@ def check_art_limits(suite, client_b):
         ("crowd", (448, 64), crowd),
         ("walker", (96, 16), lambda x, y: coin(x % 16, y)),
         ("big", (1000, 1000), lambda x, y: BACKGROUND[0]),
+        ("kept", (16, 16), coin),
     ):
         (art / f"{name}.png").write_bytes(encode_png(*size, draw))
     check_rollback(suite, client_b, root)
