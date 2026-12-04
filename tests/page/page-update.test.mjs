@@ -5,8 +5,10 @@
 import assert from 'node:assert/strict'
 
 import { runScenario } from './harness.mjs'
+import { localStudioRoute } from './update-route-fixture.mjs'
 
 await runScenario(async ({ act, dom, scenario, root, render, settle, click, button, check, shows, tab, answered, status, doctor, installAnswer }) => {
+  localStudioRoute(scenario)
   const document = dom.window.document
   scenario.byMethod['plugin.hermretro.install'] = () => installAnswer({ state: 'idle' }).data
   const chip = () => document.querySelector('.cs-upd-chip')
@@ -83,7 +85,6 @@ await runScenario(async ({ act, dom, scenario, root, render, settle, click, butt
   scenario.ambient = elsewhere
   scenario.routes = [{ profile: 'default', connectionId: 'local' }, { profile: 'hermretro', connectionId: 'local' }]
   const viaRoute = []
-  const realRequestProfile = scenario.requestProfileHook
   scenario.requestProfileHook = (route, method, params) => {
     viaRoute.push([route.profile, method, params?.action, params?.enable])
     if (method === 'session.active_list') return { sessions: [] }
@@ -98,7 +99,7 @@ await runScenario(async ({ act, dom, scenario, root, render, settle, click, butt
     assert.deepEqual(viaRoute.filter(([, method]) => method === 'plugins.manage'), [['hermretro', 'plugins.manage', 'toggle', false], ['hermretro', 'plugins.manage', 'toggle', true]])
     assert.equal(calls[0].action, 'update')
   })
-  scenario.requestProfileHook = realRequestProfile; scenario.ambient = null; scenario.routes = []
+  localStudioRoute(scenario); scenario.ambient = null
 
   // The page the app loads next says how it went, once.
   const marker = scenario.storage.update

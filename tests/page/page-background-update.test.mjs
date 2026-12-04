@@ -1,14 +1,18 @@
 import assert from 'node:assert/strict'
 
 import { runScenario } from './harness.mjs'
+import { localStudioRoute } from './update-route-fixture.mjs'
 
-await runScenario(async ({ scenario, answered, complete, doctor, installAnswer, render, settle, check }) => {
+await runScenario(async ({ act, scenario, answered, complete, doctor, installAnswer, render, settle, check }) => {
+  const studio = localStudioRoute(scenario)
   const updates = []
   const reply = Promise.withResolvers()
+  const disable = Promise.withResolvers()
   const toggles = []
   scenario.appProfile = 'hermretro'
   scenario.byMethod['plugins.manage'] = params => {
     toggles.push(params.enable)
+    if (!params.enable) return disable.promise
     return { ok: true, gateway_reloaded: true }
   }
   let active = [{ title: 'Comet Drift', status: 'working' }]
@@ -57,8 +61,14 @@ await runScenario(async ({ scenario, answered, complete, doctor, installAnswer, 
   assert.deepEqual(toggles, [], 'the existing maintenance request still holds the lock')
   reply.reject(new Error('Update acknowledgement lost'))
   await settle()
+  assert.deepEqual(toggles, [false])
+  await act(async () => { scenario.connectionId = 'another-source'; scenario.appProfile = 'work' })
+  await act(async () => disable.resolve({ ok: true }))
+  await settle()
   check('activation of the downloaded update takes priority over another advertised version', () => {
     assert.equal(updates.length, 1)
     assert.deepEqual(toggles, [false, true])
+    assert.equal(scenario.calls.filter(call => call[0] === 'requestProfile' && call[1] === studio.profile && call[2] === 'plugins.manage').length, 2)
+    assert.ok(!scenario.calls.some(call => call[0] === 'request' && call[1] === 'plugins.manage'))
   })
 })

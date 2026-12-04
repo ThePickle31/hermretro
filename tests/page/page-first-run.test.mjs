@@ -20,7 +20,10 @@ await runScenario(async ({ scenario, answered, complete, doctor, render, click, 
     if (action === 'install') { admitted = true; install = 'running'; return { ok: true, install: { state: install, run_id: 'run' } } }
     if (action === 'discover_providers') return { ok: true, providers: sources }
     if (action === 'import_providers') { assert.deepEqual(params.sources, ['Two']); decision = 'imported'; return { ok: true } }
-    if (action === 'verify') state = 'ready'
+    if (action === 'verify') {
+      state = 'ready'
+      throw new Error('Verification acknowledgement lost')
+    }
     return project()
   }
   scenario.byMethod['plugin.hermretro.install'] = () => ({ ok: true, install: { state: install, run_id: 'run', fraction: install === 'done' ? 1 : .32, current: 'cli' } })
@@ -45,10 +48,14 @@ await runScenario(async ({ scenario, answered, complete, doctor, render, click, 
     assert.ok(rows()[1] === second)
     assert.equal(second.querySelector('button').getAttribute('aria-pressed'), 'true')
   })
-  const arrivalTimer = holdTimers(7000)
+  const arrivalTimer = holdTimers(4000)
   install = 'done'
   await click('Import 1 provider')
   await settle()
+  await arrivalTimer.fire()
+  check('a lost verification reply recovers from passive status without repeating the probe', () => {
+    assert.deepEqual(methods.slice(methods.indexOf('verify')), ['verify', 'status'])
+  })
   check('ready shows the centered ceremony before opening Build', () => {
     shows('HermRetro is ready'); hides('Studio profile'); assert.equal(nav(), null)
     assert.ok(dom.window.document.querySelector('[data-at-flat="arrival"]'))

@@ -5,8 +5,10 @@
 import assert from 'node:assert/strict'
 
 import { runScenario } from './harness.mjs'
+import { localStudioRoute } from './update-route-fixture.mjs'
 
 await runScenario(async ({ act, dom, scenario, root, render, settle, click, button, check, holdTimers, answered, status, doctor, installAnswer }) => {
+  localStudioRoute(scenario)
   const document = dom.window.document
   scenario.byMethod['plugin.hermretro.install'] = () => installAnswer({ state: 'idle' }).data
   const chip = () => document.querySelector('.cs-upd-chip')
@@ -157,7 +159,7 @@ await runScenario(async ({ act, dom, scenario, root, render, settle, click, butt
   check('a hermretro profile the status reports but the app does not list stops the update too', () => {
     assert.ok(!log.includes('update'), log.join(', ')); assert.match(popover(), /the hermretro profile is not reachable right now/)
   })
-  scenario.routes = []
+  localStudioRoute(scenario)
 
   // A build starts during the download, then the check fails: never read as idle, so no reload.
   updateAnswer = () => ({ ok: true, unchanged: false, gateway_reloaded: true })

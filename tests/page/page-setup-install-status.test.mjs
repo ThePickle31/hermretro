@@ -3,8 +3,10 @@
 import assert from 'node:assert/strict'
 
 import { runScenario } from './harness.mjs'
+import { localStudioRoute } from './update-route-fixture.mjs'
 
 await runScenario(async ({ act, dom, root, scenario, render, click, button, check, shows, hides, answered, status, doctor, installAnswer }) => {
+  localStudioRoute(scenario)
   const idle = installAnswer({ state: 'idle' }).data
   const running = installAnswer({ state: 'running', run_id: 'run-a', fraction: 0.42, current: 'cli' }).data
   const statusError = 'Broker did not answer install_status before its deadline'

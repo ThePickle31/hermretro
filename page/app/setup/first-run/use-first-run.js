@@ -39,14 +39,27 @@ export function useFirstRun() {
   const repaired = useRef(null)
   const handedOff = useRef(null)
   useEffect(() => {
-    let mounted = true, timer
+    let mounted = true, timer, uncertainVerification
     const publish = state => { if (mounted) setSnapshot({ owner, revision, ...state }) }
     const later = delay => { if (mounted) timer = setTimeout(tick, delay) }
     async function tick() {
       let verifying = false
       try {
-        const binding = await readFirstRun(owner)
+        // A probe may have committed before its reply was lost. Ask the same gateway what it saved.
+        const binding = uncertainVerification
+          ? { ...uncertainVerification, data: await requestAt(uncertainVerification, RPC_FIRST_RUN) }
+          : await readFirstRun(owner)
         if (!mounted) return
+        if (uncertainVerification) {
+          const before = uncertainVerification.data
+          if (binding.data.state === before.state && binding.data.snapshot === before.snapshot &&
+              binding.data.session === before.session && binding.data.operation === before.operation) {
+            publish({ state: 'error', data: binding.data, error: 'Studio verification could not be confirmed.' })
+            later(4000)
+            return
+          }
+          uncertainVerification = null
+        }
         live.current = binding
         const data = binding.data
         const state = data.state
@@ -113,7 +126,8 @@ export function useFirstRun() {
           setSnapshot(previous => previous?.owner === owner && previous.revision === revision &&
             !verifying && previous.state === 'installing' && previous.data.session === data?.session && previous.data.operation === data?.operation
             ? previous : { owner, revision, state: 'error', error: error.message, data })
-          if (!verifying) later(4000)
+          if (verifying && !error.answered) uncertainVerification = binding
+          if (!verifying || uncertainVerification) later(4000)
         }
       }
     }

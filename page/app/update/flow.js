@@ -4,7 +4,7 @@
 // No React here, so the steps can be tested on their own.
 import { host } from '#sdk'
 import { ID, STUDIO_PROFILE } from '#app/ids.js'
-import { routeProfile, studioTarget } from '#app/routing.js'
+import { routeProfile, routingVisit, studioTarget } from '#app/routing.js'
 import { RPC_STUDIO_PROFILE } from '#app/rpc.js'
 
 export const UPDATE_STEPS = ['Downloading and checking the new version', 'Loading it into the hermretro profile', 'Refreshing this page']
@@ -58,10 +58,11 @@ export async function installTarget(installedIn) {
  *  profile that cannot be found into an error, and a failed lookup always rejects: neither is read as "no profile",
  *  which would skip the build check and the reload. */
 export async function studioReloadTarget(exists = false) {
+  const owner = routingVisit()
   const known = studioTarget()
 
   if (known) {
-    return { route: known.route, profile: STUDIO_PROFILE }
+    return { route: known.route, profile: STUDIO_PROFILE, owner }
   }
 
   if (typeof host.profileRoutes !== 'function' || typeof host.requestProfile !== 'function') {
@@ -73,10 +74,11 @@ export async function studioReloadTarget(exists = false) {
   }
 
   const routes = (await host.profileRoutes()) ?? []
-  const route = routes.find(candidate => routeProfile(candidate) === STUDIO_PROFILE)
+  const route = routes.find(candidate => routeProfile(candidate) === STUDIO_PROFILE &&
+    (candidate.connectionId ?? 'local') === (owner.connectionId ?? 'local'))
 
   if (route) {
-    return { route, profile: STUDIO_PROFILE }
+    return { route, profile: STUDIO_PROFILE, owner }
   }
 
   if (exists) {
@@ -140,14 +142,19 @@ export async function refreshDesktopHalf() {
 /** Turn the plugin off and on again in the hermretro profile: Hermes then loads the new code there too (it
  *  reloaded only the profile that ran the update). True when that profile now runs it without a restart. */
 async function reloadStudio(studio) {
-  const toggle = enable => requestOn(studio, 'plugins.manage', { action: 'toggle', name: ID, enable }, 60_000)
-
-  try {
-    await toggle(false)
-  } catch (error) {
-    // A lost reply can follow a successful disable. Only restore through an exact profile route.
-    if (!studio.route?.connectionId || !studio.route.targetProfile) throw error
+  if (studio.owner && studio.owner !== routingVisit()) return false
+  let route = studio.route
+  if (!route?.connectionId) {
+    const owner = studio.owner
+    if (!owner || typeof host.profileRoutes !== 'function') return false
+    const profile = routeProfile(route) ?? studio.profile ?? owner.profile
+    const routes = await host.profileRoutes()
+    route = routes?.find(item => item.connectionId === (owner.connectionId ?? 'local') && routeProfile(item) === profile)
+    if (!route || owner !== routingVisit()) return false
   }
+  // Both halves use one concrete route even if Desktop switches profiles or the disable reply is lost.
+  const toggle = enable => host.requestProfile(route, 'plugins.manage', { action: 'toggle', name: ID, enable }, 60_000)
+  await toggle(false).catch(() => null)
 
   let answer = null
 

@@ -8,7 +8,7 @@ import { RPC_FIRST_RUN, RPC_STATUS } from '#app/rpc.js'
 export function requireAnswer(data) {
   if (data?.ok === true) return data
   throw Object.assign(new Error(data?.error || 'HermRetro could not confirm setup.'), {
-    code: data?.code, browser: data?.browser, source: data?.source
+    answered: data?.ok === false, code: data?.code, browser: data?.browser, source: data?.source
   })
 }
 
