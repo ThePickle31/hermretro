@@ -171,18 +171,18 @@ test("Windows paths are read by drive, case, slash and share", () => {
     visibility: "workspace-only",
     platform: "win32",
     workspaceRoot: "C:\\Games\\Room",
-    home: "C:\\Users\\Someone",
+    home: "C:\\Users\\you",
   });
   const X = REDACTED_MCP_PATH;
   const inside = ["C:\\Games\\Room\\assets\\my room.png", "c:/games/room/build/game.gb", "assets\\room.png"];
   assert.deepEqual(redact(inside), inside);
   assert.deepEqual(
     redact([
-      "C:\\Users\\Someone\\secret one.txt",
-      "c:/users/someone/x",
+      "C:\\Users\\you\\secret one.txt",
+      "c:/users/you/x",
       "D:\\other\\game.gb",
       "\\\\server\\share\\file",
-      "file:///C:/Users/Someone/x",
+      "file:///C:/Users/you/x",
       "C:\\Games\\Room\\..\\Other\\x",
       "C:\\Games\\Roommate\\x",
     ]),
@@ -190,7 +190,7 @@ test("Windows paths are read by drive, case, slash and share", () => {
   );
   assert.equal(
     redact(
-      "link C:\\Games\\Room\\a.o failed, cannot open C:/Users/Someone/x, C:\\\\Users\\\\Someone\\\\y or \\\\server\\share\\z",
+      "link C:\\Games\\Room\\a.o failed, cannot open C:/Users/you/x, C:\\\\Users\\\\you\\\\y or \\\\server\\share\\z",
     ),
     `link C:\\Games\\Room\\a.o failed, cannot open ${X}, ${X} or ${X}`,
   );
