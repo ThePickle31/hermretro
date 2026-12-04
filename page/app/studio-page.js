@@ -15,10 +15,11 @@ import {
   useState
 } from '#sdk'
 import { ART_DATA } from '#shared/art/index.js'
-import { PlayerRouteConfirmed, readGamesShelf, studioError, studioPlayerRequest, useBackend } from './backend.js'
+import { PlayerRouteConfirmed, studioError, studioPlayerRequest, useBackend } from './backend.js'
 import { lendGo } from './chat-insert.js'
 import { useGameImage } from './game-image.js'
-import { DEMO_GAME, DEMO_ID, ID } from './ids.js'
+import { useGamesShelf } from './games-shelf.js'
+import { DEMO_ID, ID } from './ids.js'
 import { currentRouting } from './routing.js'
 import { refreshStudio } from './studio-refresh.js'
 import {
@@ -324,22 +325,15 @@ function StudioContents({ ctx, backendState, setPolling }) {
   const legacyStatus = buildStatusUnsupported(buildStatus.error)
   const legacyAnswer = (current && !targetedImage) || (buildStatus.data?.code === 'NO_GAME' && !buildStatus.data.summary)
   const usingShelf = page === 'games' || page === 'build' || (onEmulator && (legacyStatus || legacyAnswer))
-  const games = useQuery({
-    queryKey: [ID, 'games', gamesProfile, metadataScope],
-    queryFn: query => readMetadata(query, readGamesShelf),
-    enabled: actionsReady && Boolean(usingShelf),
-    refetchInterval: usingShelf ? 30_000 : false,
-    refetchOnWindowFocus: usingShelf,
-    staleTime: 2_000,
-    retry: false
+  const { games, shelf, demo, gameList, catalogPick, seedPlay } = useGamesShelf({
+    enabled: actionsReady, showingGames: page === 'games', usingShelf: Boolean(usingShelf),
+    gamesProfile, metadataScope, readMetadata, selectedId: emu.id
   })
   useRemovedGames({
     emulator: retainingEmulator ? emu.id : null, inline: retainingBuild ? buildFrame : null,
     refetchBuild: buildStatus.refetch, refetchShelf: games.refetch, isCurrentGateway
   })
-  const gameList = Array.isArray(games.data?.games) ? games.data.games : []
-  const libraryError = games.isError ? studioError(games.error, 'list your games') : null
-  const demo = { ...DEMO_GAME, ...(games.data?.demo && typeof games.data.demo === 'object' ? games.data.demo : {}), id: DEMO_ID }
+  const libraryError = shelf.isError ? studioError(shelf.error, 'list your games') : null
   const picked = gameList.find(item => item.id === emu.id)
   const unavailable = Array.isArray(games.data?.unavailable) && games.data.unavailable.includes(emu.id)
   const shelfSettled = games.data?.ok === true && !games.isFetching && !games.isError
@@ -349,7 +343,7 @@ function StudioContents({ ctx, backendState, setPolling }) {
     && (buildStatus.data.summary === true || (shelfSettled && !picked && !unavailable))
   const selected = removed || emu.id === DEMO_ID || !emu.id
     ? demo
-    : current ? { ...picked, ...current } : picked ?? null
+    : current ? { ...(catalogPick ?? picked), ...current } : catalogPick ?? picked ?? null
   const game = useMountedGame({ frameRef: pageLive ? frameRef : null, target: playerTarget, profile: gamesProfile, selection: emu, game: selected,
     absent: legacyStatus && shelfSettled && !picked && !unavailable })
   const gameError = game ? null : buildStatus.isError ? studioError(buildStatus.error, 'read the game build') : libraryError
@@ -414,6 +408,7 @@ function StudioContents({ ctx, backendState, setPolling }) {
   const onFrameLoad = useTitleScreen({ ctx, frameKey, frameRef, gameId: thumbnailGame, playing, snap: bridge.snap, canUseBackend })
 
   const play = id => {
+    seedPlay(id)
     setEmu(current => ({ id, reload: current.reload + 1 }))
     try {
       ctx.storage.set(EMULATOR_GAME, id)
@@ -459,7 +454,7 @@ function StudioContents({ ctx, backendState, setPolling }) {
     retainingBuild,
     changeBuildPending,
     selectBuild,
-    games,
+    games: shelf,
     gameList,
     libraryError,
     gamesChanged: () => void queryClient.invalidateQueries({ queryKey: [ID, 'games'] }),

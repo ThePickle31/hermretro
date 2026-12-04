@@ -125,8 +125,10 @@ Params `{ "id": "…" }`. Result `{ ok, game: { id, title, projectRoot, rom, web
 device: { hardwareEnabled } }`. The result omits shelf images, card data and source state. Errors include
 `NO_GAME` for confirmed removal and `UNAVAILABLE` when the library, project, or an existing export's ROM cannot be read.
 
-Desktop sends `summary: true` to `games` and `game_build_status`. The library polls for summary rows on Games and
-Build. A visible cartridge or Build Play card that needs artwork resolves its `imageVersion` through `game_image`.
+Desktop sends `summary: true` to `games` and `game_build_status`. Games adds `catalog: true` to its shelf reads.
+Later native catalog rows can have `state: unchecked` with null `rom`, `web` and `flash`, and `webExport: false`.
+Play and Install check the selected build. Build requests the regular summary. A visible cartridge or Build Play
+card that needs artwork resolves its `imageVersion` through `game_image`.
 The Emulator uses the picked game's image version to decide whether to save a title screen. The full install
 details remain available on request.
 
