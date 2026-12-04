@@ -72,8 +72,3 @@ class BrokerWorkers:
             raise WorkersBusy(
                 denied.get("code") or "BROKER", denied.get("message") or answer.get("error") or "No answer."
             )
-
-
-def build_installed(root: Path) -> dict:
-    """``BrokerWorkers().test_build(root)``."""
-    return BrokerWorkers().test_build(root)
