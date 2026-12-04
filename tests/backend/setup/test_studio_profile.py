@@ -175,15 +175,36 @@ class StudioProfile(StudioFixture):
         self.assertEqual(
             (self.target / "plugins" / "my-provider").resolve(), (self.home / "plugins" / "my-provider").resolve()
         )
-        # Another copy that is still there is not this plugin's to replace.
+        # A folder that is still there and holds no plugin is not this plugin's to replace.
         elsewhere = self.base / "profiles" / "other" / "plugins" / "my-provider"
         elsewhere.mkdir(parents=True)
-        (self.target / "plugins" / "my-provider").unlink()
-        (self.target / "plugins" / "my-provider").symlink_to(elsewhere)
+        link = self.target / "plugins" / "my-provider"
+        link.unlink()
+        link.symlink_to(elsewhere)
         with self.assertRaises(sp.StudioProfileError) as raised:
             self.finish()
         self.assertEqual(raised.exception.code, "LINK_BLOCKED")
-        self.assertEqual((self.target / "plugins" / "my-provider").resolve(), elsewhere.resolve())
+        self.assertEqual(link.resolve(), elsewhere.resolve())
+
+    def test_a_link_whose_copy_cannot_be_read_just_now_is_kept(self):
+        self.created()
+        link = self.target / "plugins" / "my-provider"
+        link.parent.mkdir()
+        link.symlink_to(self.base / "unplugged" / "my-provider")
+        with unittest.mock.patch.object(type(link), "stat", side_effect=PermissionError(13, "Permission denied")):
+            self.assertFalse(sp._target_is_gone(link))
+        self.assertTrue(sp._target_is_gone(link))
+
+    def test_a_link_that_cannot_be_removed_is_a_link_failure(self):
+        self.created()
+        link = self.target / "plugins" / "my-provider"
+        link.parent.mkdir()
+        link.symlink_to(self.base / "gone" / "my-provider")
+        with unittest.mock.patch.object(type(link), "unlink", side_effect=PermissionError(13, "Permission denied")):
+            with self.assertRaises(sp.StudioProfileError) as raised:
+                self.finish()
+        self.assertEqual(raised.exception.code, "LINK_FAILED")
+        self.assertTrue(link.is_symlink())
 
     def test_a_provider_the_user_put_in_the_studio_profile_is_left_alone(self):
         self.created()
