@@ -152,11 +152,17 @@ said the change needs the real engine.
 
 A night that passes needs nothing: no open issue "Nightly failed" means the last night passed. A failed night opens
 that issue (or comments on the open one) with the run and the merges since the last full run that passed on `dev`;
-the next night that passes closes it. A night whose jobs were cancelled says nothing either way.
+the next night that passes closes it. A night GitHub left incomplete (it cancelled a job, most often because no
+macOS runner came) reports there too, with the jobs and the command that finishes it; a night cancelled as a whole
+(a newer one replaced it) says nothing either way. The one night no issue tells of is one whose report itself
+failed (it could not read the run's jobs, or write the issue): its run shows failed, and the report job's log ends
+with the `FIX:` line that reruns it.
 
 1. Read it: `gh run view <run> --log-failed`; each failure ends with a `FIX:` line.
-2. A flake (a timing test, a cancelled job, a runner that went away): `gh run rerun <run> --failed`. The same test
-   failing so twice in a week is a bug in the test: fix it.
+2. A flake (a timing test, a runner that went away) or an incomplete night: `gh run rerun <run> --failed`. It runs
+   the jobs that failed or were cancelled and those that need them, the report among them, which closes the issue
+   if they pass. The
+   same test failing so twice in a week is a bug in the test: fix it.
 3. A real break of hermretro's own is one of the listed merges. The night also tests Hermes `main` and downloads
    the toolchain, so the job that failed first can point there instead, with no merge to blame: the same commit
    then fails where it passed the night before. Either way, fix it in a pull request into `dev`; a pull request
