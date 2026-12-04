@@ -131,7 +131,9 @@ time.
   suite. GitHub runs the schedule from `main`'s copy of the workflow, so the schedule only dispatches the night on
   `dev` (`nightly=true`), which then runs `dev`'s copy on `dev`'s code: a check added on `dev` runs that night. The
   Sunday night (`cold=true`) checks all three toolchains without the cache, while other nights can reuse it. An Intel
-  Mac's suite gets 45 minutes, the others 30 (`ACCEPTANCE_MINUTES` in `tools/check.py`).
+  Mac's suite gets 45 minutes, the others 30 (`ACCEPTANCE_MINUTES` in `tools/check.py`). A pull request that changes
+  `nightly.yml`, `integration.yml` or `.github/actions/hermes/` runs this workflow too (the check named Nightly, not
+  a required one), without the macOS unit tests: the one test of those workflows before they land.
 - **A release** (`tools/release.py`) needs two green runs on its commit: CI's push run, and the full run, which it
   starts by hand on that commit when there is none (`gh workflow run nightly.yml --ref dev`) and waits for. So no
   release ships untested on macOS. To test a published release separately, dispatch `nightly.yml` on its version tag
@@ -153,8 +155,8 @@ the next night that passes closes it. A night whose jobs were cancelled says not
    failing so twice in a week is a bug in the test: fix it.
 3. A real break of hermretro's own is one of the listed merges. The night also tests Hermes `main` and downloads
    the toolchain, so the job that failed first can point there instead, with no merge to blame: the same commit
-   then fails where it passed the night before. Either way, fix it in a pull request into `dev`; pull requests do
-   not run macOS, so check the fix there first: `python tools/dev remote <ssh host>` for the unit tests, or the full run on the
+   then fails where it passed the night before. Either way, fix it in a pull request into `dev`; a pull request
+   does not run macOS unless it changes those workflows, so check the fix there first: `python tools/dev remote <ssh host>` for the unit tests, or the full run on the
    fix's branch (`gh workflow run nightly.yml --ref <branch>`).
 
 ## The Hermes names check
