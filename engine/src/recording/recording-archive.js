@@ -218,7 +218,7 @@ export function readRecording(root, resolvePath, options = {}) {
     eventIdentity = lstatSync(eventPath);
   } catch (error) {
     if (error.code !== "ENOENT") throw error;
-    throw new Error("The recording event log is missing or exceeds its limit");
+    throw new Error("The recording event log (events.jsonl) is missing");
   }
   if (eventIdentity.isSymbolicLink() || !eventIdentity.isFile() || eventIdentity.size > maxBytes) {
     throw new Error("The recording event log is missing or exceeds its limit");

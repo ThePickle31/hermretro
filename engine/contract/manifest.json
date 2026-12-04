@@ -5,7 +5,7 @@
  "distribution_directory_name": "engine",
  "file_count": 425,
  "symlink_count": 0,
- "total_bytes": 33017735,
+ "total_bytes": 33017723,
  "suffix_counts": {
   ".js": 239,
   ".md": 60,
@@ -26,7 +26,7 @@
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "1285130dc9f00c7cb5f764af2be81c45725ee02a900bdbc1e3d2b57e384e62ea",
+ "aggregate_sha256": "fa40990c87a7bfa8e02d38f04f36f9f6eb6246fb6ebfba2c4f2321e404a3b893",
  "entries": [
   {
    "path": "LICENSE",
@@ -115,9 +115,9 @@
   {
    "path": "dist/server.js",
    "type": "file",
-   "size": 3287034,
+   "size": 3287028,
    "mode": "0o644",
-   "sha256": "a7d6d3f3b4f56dd22235cacb46bc70c591f04127c8164e04c2d360e0f4bd3ea7"
+   "sha256": "0dbf31ce5b76da99fc7f09044bdf70b159565bc8042e6a7e1cae5e0ed279cc10"
   },
   {
    "path": "docs/agent-guide.md",
@@ -2432,9 +2432,9 @@
   {
    "path": "src/recording/recording-archive.js",
    "type": "file",
-   "size": 22157,
+   "size": 22151,
    "mode": "0o644",
-   "sha256": "2b5a5097050bc9e34349e07e38f4ccae8906281676833bd256bec54fb57031cf"
+   "sha256": "89ea0553bf21b7dfb5da392e7602d92f3ada017933de1b7a58eff99e4d21f68d"
   },
   {
    "path": "src/recording/recording-common.js",
