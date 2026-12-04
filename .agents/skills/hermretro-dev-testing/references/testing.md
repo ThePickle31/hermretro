@@ -149,11 +149,12 @@ Another Python fails first with each module's import error and a `FIX:` saying t
 rename `FIX:`.
 
 The unit jobs have no Hermes, so they skip `tests/backend/setup/test_disabled_toolsets.py` `WhatHermesLeaves` (the tools
-Hermes leaves the studio profile, read from Hermes's own toolsets). It reads them one of two ways. Run with Hermes's
-own Python (above), it imports them: the nightly runs it so on Hermes `main`, where `toolsets.py` forwards to
-`tools.toolsets` and needs Hermes's dependencies. Run with another Python and `HERMES_SOURCE=<a hermes-agent checkout>`,
-it loads that checkout's `toolsets.py` alone, which holds while the file imports nothing of Hermes: the scan job runs
-it so at `HERMES_REF`. With neither it is skipped.
+Hermes leaves the studio profile, read from Hermes's own toolsets). It reads them one of two ways. With
+`HERMES_SOURCE=<a hermes-agent checkout>` it loads that checkout's `toolsets.py` alone, whatever Python runs it, which
+holds while the file imports nothing of Hermes: the scan job runs it so at `HERMES_REF`. Without `HERMES_SOURCE`, run
+with Hermes's own Python (above), it imports them: the nightly runs it so on Hermes `main`, where `toolsets.py`
+forwards to `tools.toolsets` and needs Hermes's dependencies. With neither it is skipped. It gives Hermes an empty
+home of its own.
 
 CI and nightly also run `tools/ci/build_session_check.py` with that Python. The check starts
 Hermes in a throwaway home, creates untitled Build sessions on both supported gateway paths, and checks that the
