@@ -58,7 +58,7 @@ def sync_soon(home: Path) -> None:
 
 
 def _sync(source: Path, studio: Path) -> None:
-    with profile_publication.profiles_directory(studio) as (studio, profiles):
+    with profile_publication.profiles_directory(studio) as (_pinned, profiles):
         profile_publication.lock_profiles(profiles)
         if sync_pair(source) == (source, studio):
             _sync_locked(source, studio)

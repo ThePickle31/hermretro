@@ -31,11 +31,18 @@ USED = (
     ("hermes_cli.config_backend", "write_config_key"),
     ("hermes_cli.auth", "PROVIDER_REGISTRY"),
     ("hermes_cli.auth", "ProviderConfig"),
-    ("hermes_cli.auth", "_auth_store_lock"),
-    ("hermes_cli.auth", "_save_auth_store"),
-    ("hermes_cli.config", "require_readable_config_before_write"),
+    ("hermes_cli.auth", "has_usable_secret"),
+    ("hermes_cli.config", "_CONFIG_LOCK"),
+    ("hermes_cli.auth_plugin_providers", "canonical_registry_rows"),
+    ("hermes_cli.config_secret_refs", "endpoint_api_key_env"),
+    ("hermes_cli.config_secret_refs", "env_reference_owners"),
+    ("hermes_cli.config_secret_refs", "provider_name_key_env"),
+    ("hermes_constants", "set_hermes_home_override"),
+    ("hermes_constants", "reset_hermes_home_override"),
+    ("hermes_yaml", "safe_load"),
+    ("agent.secret_scope", "_parse_env_text"),
+    ("agent.secret_scope", "_decode_env_bytes"),
     ("hermes_cli.profiles", "list_profile_names"),
-    ("hermes_cli.providers", "normalize_provider"),
     ("hermes_cli.models", "static_catalog"),
     ("agent.secret_scope", "load_env_file"),
     # Private: Hermes's .env writer for an explicit path. Its public save_env_value also changes os.environ, which here
@@ -186,57 +193,67 @@ def local_profile_names():
     return [name for name in list_profile_names() if not home_runs_elsewhere(profile_dir(name))]
 
 
-def inference_providers():
-    """The local inference registry only. No credential resolution, endpoint probes or model refresh."""
-    from hermes_cli.auth import PROVIDER_REGISTRY, ProviderConfig
-    from hermes_cli.providers import normalize_provider
-
-    registry = dict(PROVIDER_REGISTRY)
-    registry.setdefault(
-        "openrouter",
-        ProviderConfig(
-            "openrouter",
-            "OpenRouter",
-            "api_key",
-            api_key_env_vars=("OPENROUTER_API_KEY",),
-            base_url_env_var="OPENROUTER_BASE_URL",
-        ),
-    )
-    return [(normalize_provider(name), row) for name, row in registry.items()]
-
-
-def checked_profile_config(home):
-    from hermes_cli.config import require_readable_config_before_write
-
-    return require_readable_config_before_write(home / "config.yaml")
-
-
-def save_new_login(home, provider, entry):
-    """Commit a fresh native login under Hermes's own cross-process auth lock."""
-    import json
-
-    from hermes_cli.auth import _auth_store_lock, _save_auth_store
-
-    path = home / "auth.json"
-    with _auth_store_lock(target_path=path):
-        if path.is_symlink():
-            raise ValueError("Studio auth store changed")
-        try:
-            data = json.loads(path.read_text(encoding="utf-8-sig"))
-        except FileNotFoundError:
-            data = {"version": 1, "providers": {}}
-        pool = data.setdefault("credential_pool", {})
-        if pool.get(provider) or data.get("providers", {}).get(provider):
-            return False
-        pool[provider] = [entry]
-        _save_auth_store(data, target_path=path)
-        return True
-
-
-def static_model_ids(provider):
+def inference_providers(home):
+    """Capture this home's own provider declarations and offline catalog in its Hermes context."""
+    from hermes_cli.auth import ProviderConfig
+    from hermes_cli.config_backend import supports_file_tooling
+    from hermes_cli.auth_plugin_providers import canonical_registry_rows
     from hermes_cli.models import static_catalog
+    from hermes_constants import reset_hermes_home_override, set_hermes_home_override
 
-    return static_catalog(provider)
+    token = set_hermes_home_override(str(home))
+    try:
+        if not supports_file_tooling():
+            raise ValueError("This profile uses remote configuration")
+        rows = dict(canonical_registry_rows())
+        rows.setdefault(
+            "openrouter",
+            ProviderConfig(
+                "openrouter",
+                "OpenRouter",
+                "api_key",
+                inference_base_url="https://openrouter.ai/api/v1",
+                api_key_env_vars=("OPENROUTER_API_KEY",),
+                base_url_env_var="OPENROUTER_BASE_URL",
+            ),
+        )
+        return {key: (row, static_catalog(key)) for key, row in rows.items()}
+    finally:
+        reset_hermes_home_override(token)
+
+
+def usable_provider_key(value):
+    from hermes_cli.auth import has_usable_secret
+
+    return has_usable_secret(value) and not value.strip().startswith(("${", "op://"))
+
+
+def provider_key_slots(name, endpoint):
+    from hermes_cli.config_secret_refs import endpoint_api_key_env, provider_name_key_env
+
+    return provider_name_key_env(name), endpoint_api_key_env(endpoint) if endpoint else None
+
+
+def import_file_lock(home, name):
+    from hermes_cli.config import _CONFIG_LOCK, _env_write_lock
+
+    return _env_write_lock(home / ".env") if name == "env" else _CONFIG_LOCK
+
+
+def provider_slot_owners(cfg, slot):
+    from hermes_cli.config_secret_refs import env_reference_owners
+
+    return env_reference_owners(cfg, slot)
+
+
+def parse_provider_files(config_bytes, env_bytes):
+    from agent.secret_scope import _decode_env_bytes, _parse_env_text
+    from hermes_yaml import safe_load
+
+    config = safe_load(config_bytes) or {}
+    if not isinstance(config, dict):
+        raise ValueError("Invalid provider configuration")
+    return config, _parse_env_text(_decode_env_bytes(env_bytes))
 
 
 def provider_env_keys() -> set[str]:

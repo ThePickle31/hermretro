@@ -109,15 +109,17 @@ the toolchain throughout the probe. It returns `INSTALL_IN_PROGRESS` if a Deskto
 active, or `VERIFY_UNAVAILABLE` if the broker cannot supply a result. Both preserve the last known health. Replay `profile` for a session whose publication reports `recover`. A stale snapshot
 or operation requires another read.
 
-With a published studio and pending provider decision, `discover_providers` takes the session
-and returns `providers`. Each row groups one provider's `sources` by profile. Sources expose an
-opaque `id`, authentication `kind` and locally known `models`. Confirmation uses
-`import_providers` with `session`, `sources` (one chosen ID per provider) and an optional
-`default_model: {source, model}`. An empty selection confirms a successful empty scan.
-A changed source requires fresh discovery. A partial import can be retried or skipped.
-`SIGN_IN_REQUIRED` names the chosen source. For a supported browser flow call `provider_sign_in`
-with that source ID and session, then confirm again. Other private OAuth connections require
-Hermes Accounts sign-in in the studio profile. Shared OAuth stays under Hermes's original owner.
+A completed studio can open provider settings with `manage_providers` on its bound studio route,
+passing its current session and snapshot. This explicitly switches a legacy studio to selective import.
+With a published studio and pending decision, `discover_providers` takes the session and returns
+`model_revision` and one row per provider. Each source exposes its opaque `id`, profile, authentication
+`kind` and locally known `models`. An unavailable private login or missing studio plugin has a reason.
+Confirm with `import_providers`, the session, selected `sources` and optional
+`default_model: {source, model, revision}` using the displayed model revision. A changed source needs
+fresh discovery. An empty selection confirms an empty scan. Retry or skip an interrupted import.
+For `SIGN_IN_REQUIRED`, offer `provider_sign_in` with the same confirmation and returned source ID.
+A successful browser reply completes the import. Root-shared OAuth remains under Hermes ownership.
+A private Codex grant cannot be imported independently of its owner.
 
 ### `status` — params `{ chat?: string, sync?: boolean }`
 

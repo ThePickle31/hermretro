@@ -10,6 +10,8 @@ from . import (
     first_run_store as store,
     profile_publication as publication,
     provider_inventory as inventory,
+    provider_destination as destination,
+    provider_files,
     provider_signin,
 )
 
@@ -30,51 +32,65 @@ def _conflict():
     return store.FirstRunError("IMPORT_CONFLICT", "The studio has a different connection. Review your selection.")
 
 
-def _writes(connections, default):
+def _writes(connections, default, current_model):
     units = {}
     for row in connections:
-        for kind, values in (("env", row.env), ("config", row.config)):
+        for kind, values in (("config", row.config), ("env", row.env)):
             for key, value in values.items():
                 unit = kind, key
                 if unit in units and units[unit] != value:
                     raise _conflict()
                 units[unit] = value
+    # Publish routing before credentials. On interruption the key cannot be dispatched to a default endpoint.
+    urls = {value.rstrip("/") for row in connections if (value := row.endpoint)}
+    units = dict(
+        sorted(
+            units.items(),
+            key=lambda item: item[0][0] == "env" and (not isinstance(item[1], str) or item[1].rstrip("/") not in urls),
+        )
+    )
     if default:
         selected = next((row for row in connections if row.handle == default.get("source")), None)
         if not selected or default.get("model") not in selected.models:
             raise inventory.changed()
-        units["config", "model"] = {"provider": selected.provider, "default": default["model"]}
+        units["config", "model"] = destination.selected_model(current_model, selected, default["model"])
     return units
 
 
 def _current(target, unit):
     kind, key = unit
+    cfg, env, *_ = provider_files.read(target, root=api.profile_dir("default"))
     if kind == "env":
-        return api.read_profile_env(target).get(key)
-    value = api.read_profile_config(target)
+        return env.get(key)
+    value = cfg
     for part in key.split("."):
         value = value.get(part) if isinstance(value, dict) else None
     return value
-
-
-def _write(target, unit, value):
-    kind, key = unit
-    if kind == "env":
-        api.set_profile_env(target, key, value)
-    else:
-        api.write_profile_config_key(target, key, value)
 
 
 def _rollback(target, record):
     journal = record.get("provider_import")
     if not journal:
         return
-    for key, previous in journal["before"].items():
+    for key, previous in reversed(journal["before"].items()):
         unit = key.split("/", 1)
-        if previous == inventory.digest(None) and inventory.digest(_current(target, unit)) == journal["after"][key]:
+        current = _current(target, unit)
+        if inventory.digest(current) != journal["after"][key] or previous == journal["after"][key]:
+            continue
+        if previous == inventory.digest(None):
+            restored = None
+        elif key == "config/model" and "prior_model" in journal:
+            prior = journal["prior_model"]
+            restored = (
+                prior
+                if isinstance(prior, str)
+                else {**{k: v for k, v in current.items() if k not in ("provider", "default")}, **prior}
+            )
+        else:
+            continue
+        if inventory.digest(restored) == previous:
             _target(target, record)
-            inventory.stamps(target)
-            _write(target, unit, None)
+            provider_files.write(target, unit, current, restored)
     record.pop("provider_import")
     store.save(record)
 
@@ -90,7 +106,7 @@ def abandon(target, params):
             _rollback(target, record)
 
 
-def _apply(target, record, request_id, writes):
+def _apply(target, record, request_id, writes, model_revision):
     # Preflight the entire selection. A journal contains only acceptable before/after hashes;
     # a retry can recognize its own partial writes without replacing an intervening user edit.
     journal = record.get("provider_import")
@@ -98,17 +114,34 @@ def _apply(target, record, request_id, writes):
         _rollback(target, record)
         journal = None
     before = {}
+    model_checkpoint = {}
     for unit, value in writes.items():
         key = "/".join(unit)
         current = _current(target, unit)
         if journal:
             if inventory.digest(current) not in (journal["before"].get(key), inventory.digest(value)):
                 raise _conflict()
-        elif current is not None and current != value:
+        elif (
+            current is not None
+            and current != value
+            and not (unit == ("config", "model") and model_revision == inventory.digest(current))
+        ):
             raise _conflict()
+        if not journal and unit == ("config", "model") and current is not None and current != value:
+            # Restore routing identifiers only. Credentials and other settings never enter the record.
+            prior = (
+                current
+                if isinstance(current, str)
+                else {field: current[field] for field in ("provider", "default") if field in current}
+            )
+            identifiers = [prior] if isinstance(prior, str) else prior.values()
+            if not all(isinstance(v, str) and inventory.MODEL.fullmatch(v) for v in identifiers):
+                raise _conflict()
+            model_checkpoint["prior_model"] = prior
         before[key] = inventory.digest(current)
     if not journal:
         record["provider_import"] = {
+            **model_checkpoint,
             "request": request_id,
             "before": before,
             "after": {"/".join(unit): inventory.digest(value) for unit, value in writes.items()},
@@ -116,47 +149,30 @@ def _apply(target, record, request_id, writes):
         store.save(record)
     for unit, value in writes.items():
         _target(target, record)
-        inventory.stamps(target)
         now = _current(target, unit)
         if now == value:
             continue
         if inventory.digest(now) != record["provider_import"]["before"]["/".join(unit)]:
             raise _conflict()
-        _write(target, unit, value)
+        provider_files.write(target, unit, now, value)
         if _current(target, unit) != value:
             raise store.FirstRunError("IMPORT_UNAVAILABLE", "Hermes could not save the selected connection.")
 
 
-def sign_in(target, params):
-    session, source = params.get("session"), params.get("source")
-
-    def selected():
-        record = store.required(session)
-        _target(target, record)
-        if record["provider_decision"] != "pending":
-            raise inventory.changed()
-        row = inventory.scan(target, session).get(source)
-        if not row or row.kind != "sign_in":
-            raise inventory.changed()
-        return row.provider
-
-    provider = selected()
-    entry = provider_signin.login(provider)
-    with publication.profiles_directory(target) as (target, profiles):
-        publication.lock_profiles(profiles)
-        with store.locked():
-            if selected() != provider:
-                raise inventory.changed()
-            inventory.stamps(target)
-            if not api.save_new_login(target, provider, entry):
-                raise _conflict()
-    return {"ok": True}
-
-
 def handle(target, params):
+    answer = _choose(target, params)
+    if params["action"] == "provider_sign_in" and answer.get("code") == "SIGN_IN_REQUIRED":
+        if answer["source"] != params.get("source"):
+            raise inventory.changed()
+        # User confirmed the selection and its sign-in. A skip/source change while the browser
+        # is open invalidates the decision. Nothing is committed by the login itself.
+        key = provider_signin.login(answer["provider"])
+        return _choose(target, params, grant=(answer["source"], key))
+    return answer
+
+
+def _choose(target, params, grant=None):
     action = params["action"]
-    if action == "provider_sign_in":
-        return sign_in(target, params)
     record = store.required(params.get("session"))
     _target(target, record)
     choices = params.get("sources", [])
@@ -172,7 +188,7 @@ def handle(target, params):
             record = store.required(params.get("session"))
             _target(target, record)
             if record["provider_decision"] != "pending":
-                if action == "import_providers" and record.get("provider_request") == request_id:
+                if action in ("import_providers", "provider_sign_in") and record.get("provider_request") == request_id:
                     return {"ok": True, "provider_decision": record["provider_decision"]}
                 raise inventory.changed()
         try:
@@ -181,31 +197,43 @@ def handle(target, params):
             raise
         except Exception:
             raise store.FirstRunError("INVENTORY_UNAVAILABLE", "Hermes could not read the provider list.") from None
+        cfg, env, auth, _, shared = provider_files.read(target, root=api.profile_dir("default"))
         if action == "discover_providers":
-            return {"ok": True, "providers": inventory.groups(found)}
+            return {
+                "ok": True,
+                "providers": inventory.groups(found),
+                "model_revision": inventory.digest(cfg.get("model")),
+            }
         if any(handle not in found for handle in choices) or (found and not choices):
             raise inventory.changed()
         rows = [found[handle] for handle in choices]
         if len({row.provider for row in rows}) != len(rows):
             raise inventory.changed()
-        inventory.stamps(target)
+        registry = api.inference_providers(target)
+        root_auth = provider_files.read(api.profile_dir("default"))[2] if rows else {}
         for row in rows:
-            if row.kind == "sign_in" and not inventory.oauth_present(inventory.auth(target), row.provider):
-                return {
-                    "ok": False,
-                    "code": "SIGN_IN_REQUIRED",
-                    "provider": row.provider,
-                    "source": row.handle,
-                    "browser": row.provider in provider_signin.BROWSER,
-                    "error": "Sign in to this provider in the HermRetro profile.",
-                }
-        writes = _writes(rows, default)
+            if row.kind == "unavailable":
+                raise store.FirstRunError("CONNECTION_UNAVAILABLE", row.reason)
+            if row.kind == "sign_in":
+                if grant and grant[0] == row.handle:
+                    row.env["OPENROUTER_API_KEY"] = grant[1]
+                else:
+                    return {
+                        "ok": False,
+                        "code": "SIGN_IN_REQUIRED",
+                        "provider": row.provider,
+                        "source": row.handle,
+                        "browser": True,
+                        "error": "Sign in to import this connection.",
+                    }
+            destination.validate(row, cfg, env, {} if shared else auth, registry, root_auth)
+        writes = _writes(rows, default, cfg.get("model"))
         with store.locked():
             record = store.required(params.get("session"))
             _target(target, record)
             if record["provider_decision"] != "pending":
                 raise inventory.changed()
-            _apply(target, record, request_id, writes)
+            _apply(target, record, request_id, writes, (default or {}).get("revision"))
             _target(target, record)
             record.pop("provider_import", None)
             record.update(provider_decision="imported" if rows else "empty", provider_request=request_id)

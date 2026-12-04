@@ -8,9 +8,9 @@ import tempfile
 from pathlib import Path
 
 from ..hermes import api
-from . import first_run_store as store, provider_inventory as inventory
+from . import first_run_store as store, provider_files
 
-BROWSER = {"openai-codex": ("--browser",), "openrouter": ()}
+BROWSER = {"openrouter": ()}
 
 
 def login(provider):
@@ -49,11 +49,11 @@ def login(provider):
                 timeout=300,
                 check=False,
             )
-            entries = (inventory.auth(scratch).get("credential_pool") or {}).get(provider, [])
+            entries = (provider_files.read(scratch)[2].get("credential_pool") or {}).get(provider, [])
             if proc.returncode == 0:
                 for row in entries:
-                    if row.get("access_token") and row.get("source", "").startswith("manual"):
-                        return row
+                    if row.get("access_token") and row.get("source") == "manual:openrouter_pkce":
+                        return row["access_token"]
         except (OSError, ValueError, subprocess.TimeoutExpired):
             pass
     raise store.FirstRunError("SIGN_IN_INCOMPLETE", "Sign-in did not finish. Try again or skip this provider.")

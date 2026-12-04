@@ -1,23 +1,21 @@
-"""Local connections available for explicit import. Only public choice metadata leaves this module's caller."""
+"""Local connections for explicit import. Only public choice metadata leaves the gateway."""
 
 from __future__ import annotations
 
 import hashlib
 import json
-import os
 import re
-import stat
 from dataclasses import dataclass, field
 from pathlib import Path
 from urllib.parse import urlsplit
 
 from ..hermes import api
-from . import first_run_store as store
+from . import first_run_store as store, provider_files
 
 IDENTIFIER = re.compile(r"[a-z0-9][a-z0-9_-]{0,95}")
 MODEL = re.compile(r"[A-Za-z0-9][A-Za-z0-9._/@:+-]{0,159}")
-CUSTOM_KEY = re.compile(r"HERMES_CUSTOM_[A-Z0-9_]*API_KEY")
-FILES = (".env", "config.yaml", "auth.json")
+REF = re.compile(r"\$\{([A-Z_][A-Z0-9_]*)\}")
+ROUTE_KEYS = ("api_key", "api_key_env", "key_env", "api", "base_url", "url")
 
 
 def digest(value):
@@ -25,43 +23,8 @@ def digest(value):
 
 
 def changed():
-    return store.FirstRunError("PROVIDERS_CHANGED", "Connections changed. Refresh the provider list.")
-
-
-def stamps(home):
-    marks = []
-    for name in FILES:
-        try:
-            info = (home / name).lstat()
-        except FileNotFoundError:
-            marks.append(None)
-            continue
-        if not stat.S_ISREG(info.st_mode) or info.st_size > 8 * 1024 * 1024:
-            raise ValueError("Unsupported provider file")
-        with (home / name).open("rb") as handle:
-            if not os.path.samestat(info, os.fstat(handle.fileno())):
-                raise changed()
-        marks.append((info.st_dev, info.st_ino, info.st_ctime_ns, info.st_size))
-    return marks
-
-
-def auth(home):
-    try:
-        with (home / "auth.json").open(encoding="utf-8-sig") as handle:
-            return json.load(handle)
-    except FileNotFoundError:
-        return {}
-
-
-def oauth_present(data, provider):
-    state = (data.get("providers") or {}).get(provider) or {}
-    tokens = state.get("tokens") or state
-    if tokens.get("access_token") or tokens.get("refresh_token"):
-        return True
-    return any(
-        (item.get("auth_type") == "oauth" or item.get("source") == "manual:openrouter_pkce")
-        and item.get("access_token")
-        for item in (data.get("credential_pool") or {}).get(provider, [])
+    return store.FirstRunError(
+        "PROVIDERS_CHANGED", "Connections changed. Refresh the provider list."
     )
 
 
@@ -74,112 +37,240 @@ class Connection:
     models: list
     env: dict = field(default_factory=dict, repr=False)
     config: dict = field(default_factory=dict, repr=False)
+    endpoint: str = field(default="", repr=False)
+    definition: tuple = ()
     handle: str = ""
+    reason: str = ""
 
     def public(self):
-        return {"id": self.handle, "profile": self.source, "kind": self.kind, "models": self.models}
+        return {
+            "id": self.handle,
+            "profile": self.source,
+            "kind": self.kind,
+            "models": self.models,
+            "reason": self.reason,
+        }
 
 
-def models(active, provider, extra=()):
-    values = []
-    if active.get("provider") == provider:
-        values.append(active.get("default"))
-    values.extend(extra)
-    return list(dict.fromkeys(value for value in values if isinstance(value, str) and MODEL.fullmatch(value)))
+def endpoint(route):
+    return str(route.get("base_url") or route.get("url") or "").rstrip("/")
 
 
-def _custom(name, config, env, active):
+def _models(active, provider, extra):
+    values = [active.get("default")] if active.get("provider") == provider else []
+    return list(
+        dict.fromkeys(
+            value
+            for value in [*values, *extra]
+            if isinstance(value, str) and MODEL.fullmatch(value)
+        )
+    )
+
+
+def _declared(route, env, permitted):
+    slot = route.get("key_env") or route.get("api_key_env")
+    value = route.get("api_key")
+    ref = REF.fullmatch(value) if isinstance(value, str) else None
+    if ref:
+        slot = ref[1]
+    if slot:
+        return env.get(slot) if slot in permitted else None
+    return value
+
+
+def _custom(name, config, env, active, registry):
     entries = dict(config.get("providers") or {})
     for entry in config.get("custom_providers") or []:
         entries.setdefault(str(entry.get("name", "")).lower().replace(" ", "-"), entry)
     for key, route in entries.items():
-        if not isinstance(route, dict) or not IDENTIFIER.fullmatch(key):
+        if (
+            not isinstance(route, dict)
+            or not IDENTIFIER.fullmatch(key)
+            or key in registry
+        ):
             continue
-        endpoint = route.get("base_url") or route.get("url") or route.get("api")
-        if not isinstance(endpoint, str) or urlsplit(endpoint).scheme not in ("http", "https"):
+        url = endpoint(route) or route.get("api")
+        if (
+            not isinstance(url, str)
+            or urlsplit(url).scheme not in ("http", "https")
+            or not urlsplit(url).hostname
+        ):
             continue
-        slot = route.get("key_env") or route.get("api_key_env")
-        value = route.get("api_key")
-        if isinstance(value, str) and value.startswith("${") and value.endswith("}"):
-            slot, value = value[2:-1], None
-        if slot:
-            if not CUSTOM_KEY.fullmatch(slot) and slot != key.upper().replace("-", "_") + "_API_KEY":
-                continue
-            value = env.get(slot)
-        if not value or not isinstance(value, str):
+        destination, by_host = api.provider_key_slots(key, url)
+        value = _declared(
+            route,
+            env,
+            {destination, by_host, key.upper().replace("-", "_") + "_API_KEY"},
+        )
+        if not api.usable_provider_key(value):
             continue
-        destination = "HERMES_CUSTOM_" + key.upper().replace("-", "_") + "_API_KEY"
-        selected = {k: route[k] for k in ("transport", "api_mode", "model", "models") if k in route}
-        selected.update(base_url=endpoint, key_env=destination)
+        selected = {
+            k: route[k]
+            for k in ("transport", "api_mode", "model", "models")
+            if k in route
+        }
+        selected.update(base_url=url, key_env=destination)
         provider = "custom:" + key
         yield Connection(
             provider,
             key,
             name,
             "api_key",
-            models(active, provider, [route.get("model"), *(route.get("models") or [])]),
+            _models(
+                active, provider, [route.get("model"), *(route.get("models") or [])]
+            ),
             {destination: value},
             {"providers." + key: selected},
+            endpoint=url,
         )
 
 
-def _connections(name, home, registry):
-    config, env, credentials = api.checked_profile_config(home), api.read_profile_env(home), auth(home)
-    active = config.get("model") or {}
+def _builtin(name, provider, definition, catalog, cfg, env, auth, shared):
+    active = cfg.get("model") or {}
     active = active if isinstance(active, dict) else {}
-    for provider, definition in registry:
-        slots = definition.api_key_env_vars
-        slot = next((key for key in slots if env.get(key)), None)
-        values = {}
-        if (
-            active.get("provider") == provider
-            and slots
-            and isinstance(active.get("api_key"), str)
-            and active["api_key"]
-            and not active["api_key"].startswith("$")
-        ):
-            slot = slots[0]
-            values[slot] = active["api_key"]
-        if slot:
-            values.setdefault(slot, env.get(slot))
-            kind = "token" if "TOKEN" in slot else "api_key"
-        else:
-            entries = (credentials.get("credential_pool") or {}).get(provider) or []
-            manual = next((e for e in entries if e.get("auth_type") == "api_key" and e.get("access_token")), None)
-            if manual and slots:
-                values[slots[0]] = manual["access_token"]
-                kind = "api_key"
-            elif oauth_present(credentials, provider):
-                kind = "shared_oauth" if name == "default" else "sign_in"
-            else:
-                continue
-        if values and definition.base_url_env_var and env.get(definition.base_url_env_var):
-            values[definition.base_url_env_var] = env[definition.base_url_env_var]
-        if values and active.get("provider") == provider and active.get("base_url"):
-            if not definition.base_url_env_var and active["base_url"] != definition.inference_base_url:
-                continue
-            if definition.base_url_env_var:
-                values[definition.base_url_env_var] = active["base_url"]
-        yield Connection(
-            provider, definition.name, name, kind, models(active, provider, api.static_model_ids(provider)), values
+    model = active if active.get("provider") == provider else {}
+    route = (cfg.get("providers") or {}).get(provider) or {}
+    native = (definition.inference_base_url or "").rstrip("/")
+    override = (
+        endpoint(model)
+        or endpoint(route)
+        or route.get("api")
+        or env.get(definition.base_url_env_var)
+        or native
+    )
+    if provider == "openrouter":
+        override = env.get("CUSTOM_BASE_URL") or override
+    slots = tuple(definition.api_key_env_vars)
+    allowed = {*slots, *api.provider_key_slots(provider, override)}
+    value = _declared(model, env, allowed | {"HERMES_MODEL_API_KEY"}) or _declared(
+        route, env, allowed
+    )
+    slot = slots[0] if slots else None
+    if not api.usable_provider_key(value):
+        slot = next(
+            (key for key in slots if api.usable_provider_key(env.get(key))), None
         )
-    yield from _custom(name, config, env, active)
+        value = env.get(slot)
+    pool = (auth.get("credential_pool") or {}).get(provider) or []
+    if not value:
+        manual = next(
+            (
+                e
+                for e in pool
+                if e.get("auth_type") == "api_key"
+                and api.usable_provider_key(e.get("access_token"))
+            ),
+            None,
+        )
+        if manual and slots:
+            value, slot = manual["access_token"], slots[0]
+            override = manual.get("base_url") or override
+    if override:
+        address = urlsplit(override)
+        if (
+            address.scheme not in ("http", "https")
+            or not address.hostname
+            or address.username
+            or address.password
+        ):
+            return None
+    models = _models(active, provider, catalog)
+    if slot and api.usable_provider_key(value):
+        values = {slot: value}
+        if override and override.rstrip("/") != native:
+            if not definition.base_url_env_var:
+                return None
+            values[definition.base_url_env_var] = override
+        return Connection(
+            provider,
+            definition.name,
+            name,
+            "token" if "TOKEN" in slot else "api_key",
+            models,
+            values,
+            endpoint=override,
+        )
+    state = (auth.get("providers") or {}).get(provider) or {}
+    tokens = state.get("tokens") or state
+    if not (
+        api.usable_provider_key(tokens.get("access_token"))
+        or api.usable_provider_key(tokens.get("refresh_token"))
+        or any(
+            e.get("auth_type") == "oauth"
+            and api.usable_provider_key(e.get("access_token"))
+            for e in pool
+        )
+    ):
+        return None
+    if shared or name == "default":
+        return Connection(
+            provider, definition.name, name, "shared_oauth", models, endpoint=native
+        )
+    if provider == "openrouter":
+        return Connection(
+            provider, definition.name, name, "sign_in", models, endpoint=native
+        )
+    return Connection(
+        provider,
+        definition.name,
+        name,
+        "unavailable",
+        [],
+        reason="This sign-in belongs to its source profile.",
+    )
 
 
 def scan(target: Path, session):
-    registry = api.inference_providers()
+    root = api.profile_dir("default")
+    available = api.inference_providers(target)
     found = {}
     for name in api.local_profile_names():
         home = api.profile_dir(name)
-        if home == target or home.is_symlink() or not home.is_dir() or api.profile_is_deleted(home):
+        if (
+            home.is_symlink()
+            or not home.is_dir()
+            or home.samefile(target)
+            or api.profile_is_deleted(home)
+        ):
             continue
         identity = store.incarnation(home)
-        before = stamps(home)
-        for row in _connections(name, home, registry):
-            row.handle = digest([session, name, identity, before, row.provider, row.kind])
-            found.setdefault(row.handle, row)
-        if stamps(home) != before or store.incarnation(home) != identity or api.profile_is_deleted(home):
-            raise changed()
+        cfg, env, auth, stamps, shared = provider_files.read(home, root=root)
+        registry = api.inference_providers(home)
+        active = cfg.get("model") if isinstance(cfg.get("model"), dict) else {}
+        rows = list(_custom(name, cfg, env, active, registry))
+        for provider, (definition, catalog) in registry.items():
+            row = _builtin(name, provider, definition, catalog, cfg, env, auth, shared)
+            if row:
+                row.definition = (
+                    definition.id,
+                    definition.auth_type,
+                    tuple(definition.api_key_env_vars),
+                    definition.base_url_env_var,
+                    definition.inference_base_url,
+                )
+                target_def = available.get(provider)
+                if not target_def or definition != target_def[0]:
+                    row.kind, row.reason = (
+                        "unavailable",
+                        "This provider plugin is unavailable in the studio.",
+                    )
+                rows.append(row)
+        for row in rows:
+            row.handle = digest(
+                [
+                    session,
+                    name,
+                    identity,
+                    stamps,
+                    row.provider,
+                    row.kind,
+                    row.endpoint,
+                    row.definition,
+                    sorted(row.env),
+                    sorted(row.config),
+                ]
+            )
+            found[row.handle] = row
     return found
 
 
@@ -187,7 +278,10 @@ def groups(found):
     rows = {}
     for connection in found.values():
         row = rows.setdefault(
-            connection.provider, {"provider": connection.provider, "label": connection.label, "sources": []}
+            connection.provider,
+            {"provider": connection.provider, "label": connection.label, "sources": []},
         )
         row["sources"].append(connection.public())
-    return sorted(rows.values(), key=lambda row: (row["label"].casefold(), row["provider"]))
+    return sorted(
+        rows.values(), key=lambda row: (row["label"].casefold(), row["provider"])
+    )

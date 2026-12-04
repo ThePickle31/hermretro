@@ -1,5 +1,6 @@
 """First-run provider choices use local test profiles and opaque handles."""
 
+import contextlib
 import json
 from types import SimpleNamespace
 from unittest import mock
@@ -30,6 +31,8 @@ class ProviderImport(StudioFixture):
                 name,
                 SimpleNamespace(
                     name=name.title(),
+                    id=name,
+                    auth_type="api_key",
                     api_key_env_vars=(slot,) if slot else (),
                     base_url_env_var="",
                     inference_base_url="",
@@ -37,12 +40,22 @@ class ProviderImport(StudioFixture):
             )
             for name, slot in (("first", "FIRST_API_KEY"), ("second", "SECOND_TOKEN"), ("openai-codex", None))
         ]
+        self.registry = dict(registry)
         for name, function in (
             ("profile_dir", homes.__getitem__),
             ("local_profile_names", homes.keys),
-            ("inference_providers", lambda: registry),
-            ("static_model_ids", lambda p: ["model-1"]),
-            ("checked_profile_config", api.read_profile_config),
+            ("inference_providers", lambda home: {key: (row, ["model-1"]) for key, row in self.registry.items()}),
+            ("usable_provider_key", lambda s: isinstance(s, str) and len(s) >= 4 and s != "placeholder"),
+            ("provider_key_slots", lambda name, endpoint: ("HERMES_PROVIDER_" + name.upper() + "_HASH_API_KEY", None)),
+            ("import_file_lock", lambda home, kind: contextlib.nullcontext()),
+            ("provider_slot_owners", lambda cfg, slot: []),
+            (
+                "parse_provider_files",
+                lambda cfg, env: (
+                    json.loads(cfg or b"{}"),
+                    dict(line.split("=", 1) for line in env.decode().splitlines() if "=" in line),
+                ),
+            ),
             ("set_profile_env", self.write_env),
         ):
             self.enterContext(mock.patch.object(api, name, side_effect=function))
@@ -101,8 +114,8 @@ class ProviderImport(StudioFixture):
             (home / "auth.json").write_text(json.dumps(grant))
         (row,) = self.action("discover_providers")["providers"]
         shared, named = row["sources"]
-        self.assertEqual([shared["kind"], named["kind"]], ["shared_oauth", "sign_in"])
-        self.assertEqual(self.action("import_providers", sources=[named["id"]])["code"], "SIGN_IN_REQUIRED")
+        self.assertEqual([shared["kind"], named["kind"]], ["shared_oauth", "unavailable"])
+        self.assertEqual(self.action("import_providers", sources=[named["id"]])["code"], "CONNECTION_UNAVAILABLE")
         self.assertTrue(self.action("import_providers", sources=[shared["id"]])["ok"])
         self.assertFalse((self.target / "auth.json").exists())
 
@@ -130,29 +143,23 @@ class ProviderImport(StudioFixture):
         self.assertNotIn("private-inline", json.dumps(row))
         (source,) = row["sources"]
         self.assertTrue(self.action("import_providers", sources=[source["id"]])["ok"])
-        self.assertEqual(read_profile_env(self.target), {"HERMES_CUSTOM_STUDIO_API_KEY": "private-inline"})
+        self.assertEqual(read_profile_env(self.target), {"HERMES_PROVIDER_STUDIO_HASH_API_KEY": "private-inline"})
         route = self.read_config(self.target)["providers"]["studio"]
         self.assertEqual(route["base_url"], routes["studio"]["base_url"])
-        self.assertEqual(route["key_env"], "HERMES_CUSTOM_STUDIO_API_KEY")
+        self.assertEqual(route["key_env"], "HERMES_PROVIDER_STUDIO_HASH_API_KEY")
 
-    def test_profile_reset_while_browser_is_open_cannot_commit_a_grant(self):
+    def test_named_codex_never_opens_a_second_grant(self):
         (self.home / "auth.json").write_text(
             json.dumps({"providers": {"openai-codex": {"tokens": {"access_token": "source"}}}})
         )
         (row,) = self.action("discover_providers")["providers"]
         (source,) = row["sources"]
-
-        def replace_profile(_provider):
-            self.target.rename(self.base / "original-studio")
-            self.target.mkdir()
-            return {"source": "manual:loopback_pkce", "auth_type": "oauth", "access_token": "new"}
-
-        with (
-            mock.patch("backend.setup.provider_signin.login", side_effect=replace_profile),
-            mock.patch.object(api, "save_new_login") as save,
-        ):
-            self.assertFalse(self.action("provider_sign_in", source=source["id"])["ok"])
-            save.assert_not_called()
+        with mock.patch("backend.setup.provider_signin.login") as login:
+            self.assertEqual(
+                self.action("provider_sign_in", sources=[source["id"]], source=source["id"])["code"],
+                "CONNECTION_UNAVAILABLE",
+            )
+            login.assert_not_called()
 
     def test_skip_retains_a_local_edit_after_an_interrupted_import(self):
         self.write_env(self.home, "FIRST_API_KEY", "source")
@@ -163,3 +170,103 @@ class ProviderImport(StudioFixture):
         self.write_env(self.target, "FIRST_API_KEY", "studio-edit")
         self.assertTrue(self.action("skip_providers", snapshot=self.rpc({})["snapshot"])["ok"])
         self.assertEqual(read_profile_env(self.target)["FIRST_API_KEY"], "studio-edit")
+
+    def test_pool_endpoint_travels_with_key_and_existing_override_is_respected(self):
+        row = self.registry["first"]
+        row.inference_base_url = "https://first.example/v1"
+        row.base_url_env_var = "FIRST_BASE_URL"
+        endpoint = "https://proxy.example/v1"
+        (self.home / "auth.json").write_text(
+            json.dumps(
+                {
+                    "credential_pool": {
+                        "first": [{"auth_type": "api_key", "access_token": "proxy-key", "base_url": endpoint}]
+                    }
+                }
+            )
+        )
+        view = self.action("discover_providers")
+        choice = view["providers"][0]["sources"][0]["id"]
+        self.write_env(self.target, "FIRST_BASE_URL", row.inference_base_url)
+        self.assertEqual(self.action("import_providers", sources=[choice])["code"], "IMPORT_CONFLICT")
+        self.assertNotIn("FIRST_API_KEY", read_profile_env(self.target))
+        self.write_env(self.target, "FIRST_BASE_URL", None)
+        self.assertTrue(self.action("import_providers", sources=[choice])["ok"])
+        self.assertEqual(read_profile_env(self.target), {"FIRST_API_KEY": "proxy-key", "FIRST_BASE_URL": endpoint})
+
+    def test_source_definition_change_invalidates_choice_without_file_changes(self):
+        self.write_env(self.home, "FIRST_API_KEY", "old-slot")
+        self.write_env(self.home, "OTHER_API_KEY", "new-slot")
+        choice = self.action("discover_providers")["providers"][0]["sources"][0]["id"]
+        self.registry["first"].api_key_env_vars = ("OTHER_API_KEY",)
+        self.assertEqual(self.action("import_providers", sources=[choice])["code"], "PROVIDERS_CHANGED")
+        self.assertEqual(read_profile_env(self.target), {})
+
+    def test_scoped_registry_and_shared_root_link(self):
+        self.write_env(self.home, "FIRST_API_KEY", "plugin-only")
+        root_auth = self.root / "auth.json"
+        root_auth.write_text(json.dumps({"providers": {"openai-codex": {"tokens": {"access_token": "shared"}}}}))
+        (self.home / "auth.json").symlink_to(root_auth)
+        regular = api.inference_providers.side_effect
+        with mock.patch.object(
+            api,
+            "inference_providers",
+            side_effect=lambda home: {k: v for k, v in regular(home).items() if k != "first" or home == self.home},
+        ):
+            by_id = {row["provider"]: row for row in self.action("discover_providers")["providers"]}
+            self.assertEqual(by_id["first"]["sources"][0]["kind"], "unavailable")
+            shared = by_id["openai-codex"]["sources"][1]
+            self.assertEqual(shared["kind"], "shared_oauth")
+            (self.target / "auth.json").write_text(root_auth.read_text())
+            self.assertEqual(self.action("import_providers", sources=[shared["id"]])["code"], "IMPORT_CONFLICT")
+
+    def test_saved_custom_key_pointer_and_placeholder(self):
+        slot = "HERMES_PROVIDER_STUDIO_HASH_API_KEY"
+        self.write_env(self.home, slot, "selected")
+        self.write_env(self.home, "FIRST_API_KEY", "placeholder")
+        cfg = {"providers": {"studio": {"base_url": "https://studio.example/v1", "api_key": "${" + slot + "}"}}}
+        (self.home / "config.yaml").write_text(json.dumps(cfg))
+        (row,) = self.action("discover_providers")["providers"]
+        self.assertEqual(row["provider"], "custom:studio")
+        self.assertTrue(self.action("import_providers", sources=[row["sources"][0]["id"]])["ok"])
+        self.assertEqual(read_profile_env(self.target), {slot: "selected"})
+
+    def test_default_model_edit_requires_review_and_preserves_options(self):
+        self.write_env(self.home, "FIRST_API_KEY", "selected")
+        old = {"provider": "second", "default": "previous", "context_length": 4096}
+        api.write_profile_config_key(self.target, "model", old)
+        view = self.action("discover_providers")
+        choice = view["providers"][0]["sources"][0]["id"]
+        default = {"source": choice, "model": "model-1", "revision": view["model_revision"]}
+        args = {"sources": [choice], "default_model": default}
+        api.write_profile_config_key(self.target, "model", {**old, "context_length": 8192})
+        self.assertEqual(self.action("import_providers", **args)["code"], "IMPORT_CONFLICT")
+        self.assertEqual(read_profile_env(self.target), {})
+        default["revision"] = self.action("discover_providers")["model_revision"]
+        self.assertTrue(self.action("import_providers", **args)["ok"])
+        self.assertEqual(
+            self.read_config(self.target)["model"], {"provider": "first", "default": "model-1", "context_length": 8192}
+        )
+
+    def test_browser_result_after_skip_is_discarded(self):
+        self.registry["openrouter"] = SimpleNamespace(
+            name="OpenRouter",
+            id="openrouter",
+            auth_type="api_key",
+            api_key_env_vars=("OPENROUTER_API_KEY",),
+            base_url_env_var="OPENROUTER_BASE_URL",
+            inference_base_url="https://openrouter.ai/api/v1",
+        )
+        (self.home / "auth.json").write_text(json.dumps({"providers": {"openrouter": {"access_token": "login"}}}))
+        choice = self.action("discover_providers")["providers"][0]["sources"][0]["id"]
+
+        def sign_in(_provider):
+            self.assertTrue(self.action("skip_providers", snapshot=self.rpc({})["snapshot"])["ok"])
+            return "new-browser-key"
+
+        with mock.patch("backend.setup.provider_signin.login", side_effect=sign_in):
+            self.assertEqual(
+                self.action("provider_sign_in", sources=[choice], source=choice)["code"], "PROVIDERS_CHANGED"
+            )
+        self.assertEqual(read_profile_env(self.target), {})
+        self.assertEqual(store.read()["provider_decision"], "skipped")
