@@ -98,8 +98,8 @@ def rebind_studio() -> None:
     """Bind a restored studio to the folders and files a snapshot was unpacked into. The plugin owns its studio by
     the profile folder's device and inode, and trusts its last tool check by the tools' stamps
     (backend/setup/first_run_store.py); unpacking makes new ones, so without this the page refuses the studio as a
-    different profile, or repairs a sandbox-installed toolchain it already checked. Runs in Hermes's Python
-    (``in_hermes("--rebind-studio")``), where the backend reads them as the plugin does."""
+    different profile, or repairs a sandbox-installed toolchain it already checked (``unpacked``). Runs in Hermes's
+    Python (``in_hermes("--rebind-studio")``), where the backend reads them as the plugin does."""
     from backend.setup import first_run_store as store, studio_settings
     from backend.system import paths
 
@@ -114,9 +114,29 @@ def rebind_studio() -> None:
     record = store.read()
     if record:
         record.update(profile=incarnation, deletion=store.deletion_stamp(Path(record["deletion_path"])))
-        if record["verified"] is not None:
-            record["verified"] = store.tool_identity()
+        tools = store.tool_identity()
+        if (
+            record["verified"] is not None
+            and not paths.setup_root().is_symlink()
+            and unpacked(record["verified"], tools)
+        ):
+            record["verified"] = tools
         store.save(record)
+
+
+def unpacked(checked: dict, now: dict) -> bool:
+    """Whether the tools are the ones last checked, unpacked into new files: the same root and engine, and the same
+    files at the same sizes (unpacking changes only their inodes and ctimes). A toolchain linked to the real home's is
+    never re-stamped: its files did not move, so a change there must still show as one."""
+    return (
+        checked.get("root") == now["root"]
+        and checked.get("engine") == now["engine"]
+        and len(checked.get("artifacts") or []) == len(now["artifacts"])
+        and all(
+            (old is None) == (new is None) and (old is None or old[3] == new[3])
+            for old, new in zip(checked["artifacts"], now["artifacts"])
+        )
+    )
 
 
 def free_port() -> int:

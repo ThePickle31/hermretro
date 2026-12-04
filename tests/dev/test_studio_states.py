@@ -10,7 +10,7 @@ from pathlib import Path
 from unittest import mock
 
 from backend.setup import first_run_store as store, studio_settings
-from tests.support import isolated_home
+from tests.support import isolated_home, throwaway_deps
 
 TOP = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(TOP / "tools" / "dev"))
@@ -34,6 +34,17 @@ class Restore(unittest.TestCase):
             self.enterContext(mock.patch.object(owner, name, value))
         self.marker = self.profile / studio_settings.MARKER
         self.tombstone = self.home / "profiles" / ".deleted" / "hermretro"
+        self.tools = self.enterContext(throwaway_deps(self.home / "hermretro")) / "toolchain"
+        self.receipt = self.tools / "receipts" / "cli.json"
+
+    def toolchain(self, linked_to=None):
+        """The game tools: installed in the sandbox (packed with it), or a link to a folder outside it."""
+        folder = linked_to or self.tools
+        (folder / "receipts").mkdir(parents=True)
+        (folder / "receipts" / "cli.json").write_text("{}")
+        if linked_to:
+            self.tools.parent.mkdir(parents=True, exist_ok=True)
+            self.tools.symlink_to(linked_to, target_is_directory=True)
 
     def seeded(self, marker, verified):
         """A studio as the seed leaves it: marker and first-run record bound to its folders, the tool check passed."""
@@ -62,8 +73,10 @@ class Restore(unittest.TestCase):
         self.assertNotEqual((store.incarnation(self.profile), store.deletion_stamp(self.tombstone)), before)
 
     def test_the_marker_and_the_record_name_the_restored_folders(self):
+        self.toolchain()
         seeded = self.seeded({"made_by": "hermretro", "version": "1.0.0"}, verified=True)
         self.unpacked()
+        self.assertNotEqual(store.tool_identity(), seeded["verified"], "unpacking gave the tools new stamps")
         studio.rebind_studio()
         marker = json.loads(self.marker.read_text())
         record = store.read()
@@ -74,6 +87,27 @@ class Restore(unittest.TestCase):
         self.assertEqual(record["verified"], store.tool_identity())
         self.assertFalse(store.needs_repair(record))
         self.assertEqual(record["session"], seeded["session"])
+
+    def test_tools_changed_since_their_check_still_need_repair(self):
+        self.toolchain()
+        self.seeded({"made_by": "hermretro"}, verified=True)
+        self.receipt.write_text('{"version": "other"}')
+        self.unpacked()
+        studio.rebind_studio()
+        self.assertTrue(store.needs_repair(store.read()))
+
+    def test_a_linked_toolchain_keeps_its_check(self):
+        shared = self.sandbox.parent / "real-toolchain"
+        self.toolchain(linked_to=shared)
+        seeded = self.seeded({"made_by": "hermretro"}, verified=True)
+        self.unpacked()
+        studio.rebind_studio()
+        self.assertEqual(store.read()["verified"], seeded["verified"])
+        self.assertFalse(store.needs_repair(store.read()))
+        (shared / "receipts" / "cli.json").unlink()
+        (shared / "receipts" / "cli.json").write_text("[]")
+        studio.rebind_studio()
+        self.assertTrue(store.needs_repair(store.read()), "tools replaced behind the link still show as changed")
 
     def test_tools_never_checked_stay_unchecked(self):
         self.seeded({"made_by": "hermretro"}, verified=False)
