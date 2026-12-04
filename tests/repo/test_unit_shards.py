@@ -101,7 +101,10 @@ class Discovery(unittest.TestCase):
 class Reports(unittest.TestCase):
     def test_the_row_says_how_many_tests_were_skipped_across_the_processes(self):
         # A class skipped in every run (no HERMES_SOURCE) went unseen: the row gave only the number run.
-        last_lines = {"tests.repo.test_a": "OK (skipped=2)", "tests.repo.test_b": "OK (skipped=3, expected failures=1)"}
+        last_lines = {
+            "tests.repo.test_a": "\x1b[32mOK\x1b[0m (\x1b[33mskipped=2\x1b[0m)",  # as Python 3.14 colours it
+            "tests.repo.test_b": "OK (skipped=3, expected failures=1)",
+        }
 
         def fake_run(cmd, **_kwargs):
             last = next((line for module, line in last_lines.items() if module in cmd), "OK")
