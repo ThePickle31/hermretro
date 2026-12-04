@@ -125,7 +125,7 @@ def check_rollback(suite, client_b, root):
     suite.check(
         "A6",
         title,
-        bool(failed.get("error") or failed.get("code"))
+        failed.get("code") == "EACCES"  # the second file's write, after the first was written: not a refusal before any
         and not (root / "assets/sprites/kept.png").exists()
         and not (root / "assets/sprites/kept.png.gbsres").exists()
         and not any(locked.iterdir()),
