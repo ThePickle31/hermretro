@@ -1,6 +1,6 @@
 // The Benchmark page's models: the lineup's chips, the panel that adds models from the bound backend's catalog, the
-// effort, the lineups saved by name, saves that name only the group edited, a gateway from before the models, a
-// read that brings another window's edit, and saved lineups that cannot be read.
+// effort, the lineups saved by name, saves that name only the group edited, a read that brings another window's edit or
+// lineup, and saved lineups that cannot be read. (An update under way: page-benchmark-update.test.mjs.)
 import assert from 'node:assert/strict'
 
 import { runScenario } from './harness.mjs'
@@ -18,7 +18,6 @@ await runScenario(async helpers => {
     setup: { prompt: null, text: 'Make a racing game.', models: [opus, retired], effort: 'high' }
   }
   const sent = { setup: [], lineup: [], remove: [] }
-  let before = false // the gateway of the release before the models, still running: its read, its saves
 
   buildScenario()
   scenario.status = answered({ ...complete, hardware_enabled: false, flags: ['benchmark'] })
@@ -28,18 +27,10 @@ await runScenario(async helpers => {
     { slug: 'openai-codex', name: 'ChatGPT or Codex Subscription', authenticated: true, total_models: 1, models: ['gpt-6.1-sol'] },
     { slug: 'custom', name: 'Custom endpoint', authenticated: true, models: ['whatever'] },
     { slug: 'off', name: 'Signed Out Co', authenticated: false, models: ['x-1'] }] })
-  scenario.byMethod[rpc('benchmark')] = () => before
-    ? { ok: true, store: backend.store, prompts: backend.prompts, setup: { prompt: backend.setup.prompt, text: backend.setup.text } }
-    : { ok: true, store: backend.store, prompts: backend.prompts, lineups: backend.lineups, setup: backend.setup }
+  scenario.byMethod[rpc('benchmark')] = () => ({ ok: true, store: backend.store, prompts: backend.prompts, lineups: backend.lineups, setup: backend.setup })
   scenario.byMethod[rpc('benchmark_setup_save')] = params => {
     const { store, ...groups } = params
     sent.setup.push(groups)
-    if (before) {
-      // It knows the prompt and its text alone, and refuses a save without a text.
-      if (typeof groups.text !== 'string') return { ok: false, code: 'INVALID', error: 'A prompt is at most 8,000 characters.' }
-      backend.setup = { ...backend.setup, prompt: groups.prompt, text: groups.text }
-      return { ok: true, setup: { prompt: groups.prompt, text: groups.text } }
-    }
     backend.setup = { models: [], effort: 'high', ...backend.setup, ...groups }
     return { ok: true, setup: backend.setup }
   }
@@ -190,24 +181,16 @@ await runScenario(async helpers => {
     assert.equal(backend.setup.effort, 'minimal')
   })
 
-  // The gateway of the release before this one is still running (an update under way): it answers no models and
-  // cannot keep them, so the page offers the prompt alone until the gateway that can answers.
-  before = true
-  await refetch()
-  check('a gateway from before the models gets the prompt box alone', () => {
-    assert.ok(!box())
-    assert.equal(document.querySelector('.cs-bm-prompt textarea').value, 'From another window.')
-  })
-  sent.setup.length = 0
-  await typeInto(document.querySelector('.cs-bm-prompt textarea'), 'Typed during the update.')
+  // Another window chose another lineup; this page had been filled from Claude pair.
+  await choose('e'.repeat(16))
   await clock.fire()
-  check('and is sent the prompt alone', () => { assert.deepEqual(sent.setup, [{ prompt: null, text: 'Typed during the update.' }]) })
-  before = false
+  backend.lineups = [...backend.lineups, { id: 'd'.repeat(16), name: 'Solo', models: [sol], updated: 3 }]
+  backend.setup = { ...backend.setup, models: [sol] }
   await refetch()
-  check('the models are back, as they were, once the new gateway answers', () => {
-    assert.equal(chips().length, 2)
-    assert.equal(effort(), 'Minimal')
-    assert.equal(document.querySelector('.cs-bm-prompt textarea').value, 'Typed during the update.')
+  check('a read that brings another lineup\'s models chooses that lineup, not the one this page was filled from', () => {
+    assert.equal(chips().length, 1)
+    assert.equal(picker().value, 'd'.repeat(16))
+    assert.ok(button('Save changes').disabled, 'nothing to save over another lineup')
   })
 
   backend.lineups = null
@@ -216,7 +199,7 @@ await runScenario(async helpers => {
   await settle()
   check('saved lineups that cannot be read turn their bar off and leave the lineup', () => {
     assert.ok(picker().disabled)
-    assert.equal(chips().length, 2)
+    assert.equal(chips().length, 1)
     assert.ok(!document.querySelector('.cs-bm-prompt select').disabled)
   })
 }, { liveQueries: ['benchmark', 'benchmarkModels'] })

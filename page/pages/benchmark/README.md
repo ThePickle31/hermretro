@@ -24,7 +24,8 @@ loading or failed nothing is marked.
 
 A gateway from before the models (still running through an update) answers a setup without them: the page then
 shows the prompt alone. A typed name always saves a new prompt or lineup, and Save changes the chosen one; the
-chosen lineup is one the models equalled when the page opened, then only what was chosen.
+chosen lineup is one the models equal when they come from the store (the page opening, a read bringing another
+window's), then only what was chosen here.
 
 **The draft** (`draft.js`), one per store as one connection answers it: the chosen prompt, the text, the models and
 the effort. It is kept in the module, so the page is as it was left after a visit to another page, and saved with
@@ -41,4 +42,4 @@ store is read again: the page reads again, and another store has its own draft a
 
 **Tabs:** none. **Events:** none. **Slots:** none.
 
-**Tests:** `tests/page/page-benchmark.test.mjs` (the prompt and the draft), `tests/page/page-benchmark-models.test.mjs` (the models, the effort and the lineups).
+**Tests:** `tests/page/page-benchmark.test.mjs` (the prompt and the draft), `tests/page/page-benchmark-models.test.mjs` (the models, the effort and the lineups), `tests/page/page-benchmark-update.test.mjs` (a gateway from before the models, then the new one).

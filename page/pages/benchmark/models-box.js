@@ -1,6 +1,6 @@
 // The benchmark's lineup: the models a batch runs on, in order, the panel that adds them, the lineups saved by
 // name to start from, and the effort every model is asked for.
-import { Button, Codicon, jsx, jsxs, useMemo, useState } from '#sdk'
+import { Button, Codicon, jsx, jsxs, useEffect, useMemo, useState } from '#sdk'
 import { RPC_BENCHMARK_LINEUP_DELETE, RPC_BENCHMARK_LINEUP_SAVE } from '#app/rpc.js'
 import { EFFORTS, modelName, ProviderMark, providerMarks } from '#pages/build/index.js'
 import { ModelPanel } from './model-panel.js'
@@ -35,10 +35,14 @@ export function ModelsBox({ ctx, target, state, kept, draft, catalog, call, rere
   const { models, effort } = draft
   const change = useStoreChange({ call, store: state.store, reread })
   const [open, setOpen] = useState(false)
-  // The lineup the list was filled from or saved as: when the page opens, one its models equal; after that only
-  // what the owner chose (Unsaved lineup stays unsaved, whatever the models then equal).
-  const [from, setFrom] = useState(() => lineups.find(lineup => sameModels(lineup.models, models))?.id ?? null)
+  // The lineup the list was filled from or saved as: one its models equal when they come from the store (the page
+  // opening, or a read bringing another window's models); after that only what the owner chose here (Unsaved
+  // lineup stays unsaved, and Save changes stays with the chosen lineup while its models are edited).
+  const equal = () => lineups.find(lineup => sameModels(lineup.models, models))?.id ?? null
+  const [from, setFrom] = useState(equal)
   const chosen = lineups.find(lineup => lineup.id === from) ?? null
+
+  useEffect(() => setFrom(equal()), [draft.taken])
   const marks = useMemo(() => providerMarks(catalog.providers), [catalog.providers])
 
   const toggle = pair => {

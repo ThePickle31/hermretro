@@ -28,27 +28,32 @@ function makeDraft(store, setup) {
   const unsaved = new Set() // the groups edited since the store last kept them
   let value = { ...DEFAULTS, ...setup }
   let problem = null // why the store would not keep the draft
-  let view = { ...value, problem }
+  let view = { ...value, problem, taken: 0 }
   let call = null // asks the backend this store was last read from
   let reread = () => {}
   let refused = false
   let sending = false
   let asked = false // a save was asked for while one was on its way
   let choices = 0 // how many times a prompt was chosen
+  let taken = 0 // how many times the store's models replaced the ones here
   let settled = 0 // when the last save ended: a read asked for before then may hold what that save replaced
   let timer = null
 
   const show = () => {
-    view = { ...value, problem }
+    view = { ...value, problem, taken }
     listeners.forEach(listener => listener())
   }
   /** Take from `setup` (what the store holds) every group that has no edit of its own waiting. */
   const refresh = setup => {
+    const before = JSON.stringify(value.models)
+
     for (const [group, { fields }] of Object.entries(GROUPS)) {
       if (!unsaved.has(group)) {
         value = { ...value, ...Object.fromEntries(fields.filter(field => field in setup).map(field => [field, setup[field]])) }
       }
     }
+
+    taken += JSON.stringify(value.models) === before ? 0 : 1
   }
 
   async function send() {
@@ -114,6 +119,7 @@ function makeDraft(store, setup) {
   }
 
   return {
+    /** The draft now, with `problem` and `taken` (a number that changes when the store's models replace these). */
     get: () => view,
     listen: listener => {
       listeners.add(listener)
