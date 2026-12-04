@@ -91,6 +91,24 @@ The page's copy of these names, `RPC_<NAME>` from `page/app/rpc.js`, is generate
 fails when it is stale); the agent tool names it reacts to are in
 `page/app/tools.js`.
 
+### `first_run` — params `{ action?, snapshot?, session?, operation? }`
+
+`status` (default) reads local setup evidence and the download manifest. Its result includes
+`state`, `snapshot`, `installation`, `studio_route`, `session`, `operation` and `provider_decision`.
+`welcome` requires an explicit `begin` with the displayed snapshot and session. `profile` publishes
+the session's studio. `install` and `retry_install` name both the session and operation. Inspect progress
+and cancel a known run through `install`. `skip_providers` records the decision for the owned studio.
+`verify` on the bound studio route probes project build and play before returning `ready`. A completed
+studio on another route reports `connect`. A failed probe persists `repair` across reloads, including
+for an incomplete studio. The caller can run `retry_install` after a finished install fails verification.
+After admission the replacement reports `installing`. Reattach with `install` and verify after the
+worker finishes. An owned studio with a missing plugin reports `repair_profile`: call `studio_profile`
+from the installing profile to restore its link, then read status again.
+Changes to managed tool receipts or required files invalidate cached readiness. Verification reserves
+the toolchain throughout the probe. It returns `INSTALL_IN_PROGRESS` if a Desktop or chat install is
+active, or `VERIFY_UNAVAILABLE` if the broker cannot supply a result. Both preserve the last known health. Replay `profile` for a session whose publication reports `recover`. A stale snapshot
+or operation requires another read.
+
 ### `status` — params `{ chat?: string, sync?: boolean }`
 
 ```json
@@ -135,7 +153,7 @@ the call only reads. `chat` is not called `session_id` on purpose: the gateway a
 }
 ```
 
-`status` is `ready`, `missing`, `incompatible` or `unknown`. `optional: true` marks the GB Studio
+`status` is `ready`, `missing`, `incompatible`, `broken` or `unknown`. `optional: true` marks the GB Studio
 desktop editor. On failure both methods return `{ "ok": false, "error": "message" }` instead of throwing.
 
 ## Hardware
@@ -169,9 +187,12 @@ initial preferences and finish marker have been written. If a deleted profile le
 and no gateway owner, creation keeps that directory under a hidden sibling in `profiles/` and publishes the new
 profile under the studio name. Returns
 `{ ok, profile, plugin, providers[], provider_sync, disabled_toolsets[], soul_written, workspace }` or
-`{ ok: false, code, error }` with `code` one of `NOT_CREATED`, `NAME_TAKEN`, `LINK_BLOCKED`, `LINK_FAILED`,
+`{ ok: false, code, error }` with `code` one of `SETUP_CHANGED`, `NOT_CREATED`, `NAME_TAKEN`, `LINK_BLOCKED`, `LINK_FAILED`,
 `HERMES_COMMAND_FAILED`. A model-provider plugin Hermes installed into the studio profile on its own is removed and
-linked to the installing profile's copy, keeping the studio's settings for it. `provider_sync` is
+linked to the installing profile's copy, keeping the studio's settings for it. A plugin link whose copy is gone (the
+profile it was in was deleted) is replaced. Anything else in a plugin's place stays: a folder or link holding a
+`plugin.yaml` is taken as the studio's own copy, one without is `LINK_BLOCKED`, and a link whose copy cannot be read
+just now is `LINK_FAILED`. `provider_sync` is
 `{ changed[], kept[], claude_login }` (`backend/setup/provider_sync.py`): the units copied from the installing profile
 and those kept because they were changed in the studio profile itself, by name only, never a value. Units: the
 sections `model`, `providers`, `custom_providers`, `fallback_providers` whole; the route fields of `delegation` and of

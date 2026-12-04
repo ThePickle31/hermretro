@@ -31,8 +31,8 @@ presentation and refreshes the live beside-chat tab after builds. Both players c
 tool results).
 
 **Tests:** `tests/page/page-emulator.test.mjs` (the Emulator page), `tests/page/page-emulator-side.test.mjs` (the tab beside the chat),
-`tests/page/slots.test.mjs` (the slot's props: `go` on the Emulator page, not beside the chat),
-`tests/page/registry.test.mjs` (slot declarations and contribution wiring).
+`tests/page/slots.test.mjs` (the slot's props, the same on the Emulator page and beside the chat, and a host recipe
+for each place it is drawn); the first two also show Games' Install in each bar.
 
 ## When the player stays black
 

@@ -198,7 +198,13 @@ export function readRecording(root, resolvePath, options = {}) {
   if (root !== canonicalRoot) throw new Error("The recording directory changed while it was being read");
   const manifestPath = join(root, "recording.json");
   guardDirectory(root, rootIdentity, canonicalRoot);
-  const manifestBytes = boundedReadFile(manifestPath, MANIFEST_BYTES, "Recording manifest");
+  let manifestBytes;
+  try {
+    manifestBytes = boundedReadFile(manifestPath, MANIFEST_BYTES, "Recording manifest");
+  } catch (error) {
+    if (error.code !== "ENOENT") throw error;
+    throw new Error("The recording directory has no valid recording.json");
+  }
   const manifest = jsonObject(manifestBytes, "Recording manifest must be an object");
   if (manifest.schemaVersion !== 1 || manifest.kind !== "gb-studio-playtest") {
     throw new Error("Unsupported playtest recording format");
@@ -207,7 +213,13 @@ export function readRecording(root, resolvePath, options = {}) {
   const limits = recordingLimits(manifest.limits);
   const maxBytes = limits.maxBytes;
   const eventPath = join(root, "events.jsonl");
-  const eventIdentity = lstatSync(eventPath);
+  let eventIdentity;
+  try {
+    eventIdentity = lstatSync(eventPath);
+  } catch (error) {
+    if (error.code !== "ENOENT") throw error;
+    throw new Error("The recording event log (events.jsonl) is missing");
+  }
   if (eventIdentity.isSymbolicLink() || !eventIdentity.isFile() || eventIdentity.size > maxBytes) {
     throw new Error("The recording event log is missing or exceeds its limit");
   }

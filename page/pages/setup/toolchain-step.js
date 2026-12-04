@@ -7,7 +7,7 @@ import { Glyph } from '#shared/ui/glyph.js'
 import { Lede, Small } from '#shared/ui/text.js'
 import { Working } from '#shared/ui/working.js'
 
-const COMPONENT_STATUS = { ready: 'Ready', missing: 'Missing', incompatible: 'Incompatible', unknown: 'Unknown' }
+const COMPONENT_STATUS = { ready: 'Ready', missing: 'Missing', incompatible: 'Incompatible', broken: 'Broken', unknown: 'Unknown' }
 
 function ComponentRow({ component }) {
   const status = component.optional && component.status !== 'ready' ? 'optional' : (component.status ?? 'unknown')
@@ -21,7 +21,7 @@ function ComponentRow({ component }) {
   return jsxs('div', {
     className: 'cs-comp',
     children: [
-      jsx(Glyph, { state: component.status === 'ready' ? 'done' : component.status === 'incompatible' ? 'error' : 'todo' }),
+      jsx(Glyph, { state: component.status === 'ready' ? 'done' : ['incompatible', 'broken'].includes(component.status) ? 'error' : 'todo' }),
       jsxs('span', {
         className: 'name',
         children: [component.label ?? component.id, component.optional ? jsx('small', { children: 'optional' }) : null]

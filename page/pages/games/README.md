@@ -88,7 +88,8 @@ jobs, the choice, the lost answer), `tests/page/page-games-install-reload.test.m
 `tests/page/page-games-install-studio.test.mjs` (the studio profile only). The Games card is covered in two files: `tests/page/page-games.test.mjs` (the cards' states, the split
 Play/Fix button, the arrow menu with its contributed items, and New Game navigation) and
 `tests/page/page-games-cover-art.test.mjs` (the card's cover art, display title, tagline and genres, and Make cover art for a game without a card);
-`tests/page/registry.test.mjs` (its events and slots); `tests/page/page-games-sections.test.mjs` (the two sections, no
+`tests/page/registry.test.mjs` (its events), `tests/page/slots.test.mjs` (the props `games.cardMenu` passes) and
+`tests/page/page-emulator.test.mjs` with `tests/page/page-emulator-side.test.mjs` (Install in each emulator bar); `tests/page/page-games-sections.test.mjs` (the two sections, no
 chat for a game without its source, Delete, and Install on Chromatic followed on the card, through a reload too) and
 `tests/page/page-emulator-chatless.test.mjs` (the players: no Ask Hermes, Install from `game_build_status`, the tab
 closed once the game is gone); `tests/page/page-games-legacy.test.mjs` (a gateway from before installs: its rows keep their chats).

@@ -28,7 +28,7 @@ export async function launchNativeHelper(options, onEvent) {
     });
   }
   if ((options.platform ?? process.platform) !== "darwin")
-    throw new Error("Native device capture is currently available on macOS only. Emulator capture remains available.");
+    throw new Error("Native device capture is available on macOS and Linux only. Emulator capture remains available.");
   if (!options.helperManifest) throw new Error("The verified native capture helper is not included in this build.");
   const bytes = await readBoundedCaptureAsset(options.helperManifest, 4096);
   const manifest = z

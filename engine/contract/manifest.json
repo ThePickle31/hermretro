@@ -1,11 +1,11 @@
 {
  "manifest_schema": 1,
  "package_name": "hermretro-engine",
- "package_version": "2.0.61",
+ "package_version": "2.0.63",
  "distribution_directory_name": "engine",
  "file_count": 425,
  "symlink_count": 0,
- "total_bytes": 33016662,
+ "total_bytes": 33017723,
  "suffix_counts": {
   ".js": 239,
   ".md": 60,
@@ -26,7 +26,7 @@
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "68267f69c3c50bd64d548d2d8a28ca012ac7ee5e958ec891807cba1a262a4d7e",
+ "aggregate_sha256": "fa40990c87a7bfa8e02d38f04f36f9f6eb6246fb6ebfba2c4f2321e404a3b893",
  "entries": [
   {
    "path": "LICENSE",
@@ -115,9 +115,9 @@
   {
    "path": "dist/server.js",
    "type": "file",
-   "size": 3286559,
+   "size": 3287028,
    "mode": "0o644",
-   "sha256": "6435b4d5e8f9e0c87dbadf97b291b73a163b3507f74fde2e563336cc9824474b"
+   "sha256": "0dbf31ce5b76da99fc7f09044bdf70b159565bc8042e6a7e1cae5e0ed279cc10"
   },
   {
    "path": "docs/agent-guide.md",
@@ -1020,7 +1020,7 @@
    "type": "file",
    "size": 2864,
    "mode": "0o644",
-   "sha256": "9bde37ac65c6a4c28899aa6e5709d2fd58646385fc15fb0216fc9bd30a9a83c7"
+   "sha256": "2f8aca9140e60105adb986f9c2c716d553adc74690d8a683a0c1f16f760a93c0"
   },
   {
    "path": "scripts/chromatic-runtime.mjs",
@@ -1741,7 +1741,7 @@
    "type": "file",
    "size": 2405,
    "mode": "0o644",
-   "sha256": "c0efcef15aaf4d7f1687b95c9bf6fea75ca9ad6f230981a3bcaa639ddb0c17a2"
+   "sha256": "93c9a884b9443d09553d15b1a3c29f84cd99c54cde5f3d11b512fa5d4bde0b95"
   },
   {
    "path": "src/device/native-capture-poll.js",
@@ -1788,9 +1788,9 @@
   {
    "path": "src/device/native-device-capture.js",
    "type": "file",
-   "size": 23193,
+   "size": 23445,
    "mode": "0o644",
-   "sha256": "e2e40bb823bb1065b0087ac3163ceb775ec1548001589e18cb954630b60ef992"
+   "sha256": "032388157a7586b61cedc1ab550e3a6dcbebdfcf4f48f952cb204049dbb98325"
   },
   {
    "path": "src/device-capture/device-picker.js",
@@ -2432,9 +2432,9 @@
   {
    "path": "src/recording/recording-archive.js",
    "type": "file",
-   "size": 21811,
+   "size": 22151,
    "mode": "0o644",
-   "sha256": "46abede494939971417322eeb7c2ffd03354e08e8a3438788aca132e8866e678"
+   "sha256": "89ea0553bf21b7dfb5da392e7602d92f3ada017933de1b7a58eff99e4d21f68d"
   },
   {
    "path": "src/recording/recording-common.js",

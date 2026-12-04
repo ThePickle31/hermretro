@@ -23,13 +23,14 @@ function stable(diagnostic) {
   };
 }
 
-/** What a call came to: its refusal or what it returned, the project's folder written <root>. */
+/** What a call came to: its refusal (with the error's own code, which a tool result would carry) or what it
+ * returned, the project's folder written <root>. */
 async function outcome(call, root) {
   let result;
   try {
     result = { returned: await call() };
   } catch (error) {
-    result = { refused: `${error.name}: ${error.message}` };
+    result = { refused: `${error.name}: ${error.message}`, ...(error.code ? { code: error.code } : {}) };
   }
   return JSON.parse(JSON.stringify(result).split(JSON.stringify(root).slice(1, -1)).join("<root>"));
 }
@@ -55,6 +56,9 @@ test("the lease is held from a worker's start until its transport closes, and ma
         ["closed", () => emulator.close()],
         ["after closing", diagnostic],
         ["maintenance of a folder that is no recording", () => emulator.recordingMaintain({ action: "archive", recordingPath: "artifacts/rec" })],
+        ["a manifest written, with no event log", () =>
+          writeFile(path.join(root, "artifacts/rec/recording.json"), JSON.stringify({ schemaVersion: 1, kind: "gb-studio-playtest", status: "stopped", limits: {} }))],
+        ["maintenance of a recording with no event log", () => emulator.recordingMaintain({ action: "archive", recordingPath: "artifacts/rec" })],
         ["after maintenance", diagnostic],
       ],
       root,
