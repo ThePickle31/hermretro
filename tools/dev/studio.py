@@ -134,7 +134,7 @@ def unpacked(checked: dict, now: dict) -> bool:
         and len(checked.get("artifacts") or []) == len(now["artifacts"])
         and all(
             (old is None) == (new is None) and (old is None or old[3] == new[3])
-            for old, new in zip(checked["artifacts"], now["artifacts"])
+            for old, new in zip(checked["artifacts"], now["artifacts"], strict=True)
         )
     )
 
