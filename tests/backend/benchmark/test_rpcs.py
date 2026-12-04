@@ -1,0 +1,62 @@
+"""The Benchmark page's RPCs (backend/benchmark/rpcs.py): the flag comes before the store, and the store's
+refusals are answers, not errors."""
+
+import os
+import sys
+import unittest
+from pathlib import Path
+from types import SimpleNamespace
+from unittest import mock
+
+ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT))
+
+from backend.benchmark import rpcs, store  # noqa: E402 - the repository root goes on sys.path first
+from tests.support import isolated_home  # noqa: E402
+
+CTX = SimpleNamespace(get_config=lambda _key, default=None: default)
+
+
+class BenchmarkRpcs(unittest.TestCase):
+    def setUp(self):
+        self.home = isolated_home(self).home
+        self.enterContext(mock.patch.dict(os.environ, {"HERMRETRO_FLAGS": "benchmark"}))
+
+    def test_with_the_flag_off_nothing_is_read_or_made(self):
+        with mock.patch.dict(os.environ, {"HERMRETRO_FLAGS": ""}), mock.patch.object(store, "read") as read:
+            for factory in (
+                rpcs.rpc_benchmark,
+                rpcs.rpc_benchmark_prompt_save,
+                rpcs.rpc_benchmark_prompt_delete,
+                rpcs.rpc_benchmark_setup_save,
+            ):
+                answer = factory(CTX)({"store": store.store_id(), "name": "One", "text": "a"})
+                self.assertEqual((answer["ok"], answer["code"]), (False, "FLAG_OFF"))
+            read.assert_not_called()
+        self.assertFalse((self.home / "benchmark").exists())
+
+    def test_a_prompt_is_saved_chosen_read_and_deleted(self):
+        state = rpcs.rpc_benchmark(CTX)({})
+        self.assertEqual((state["ok"], state["prompts"], state["setup"]), (True, [], {"prompt": None, "text": ""}))
+        saved = rpcs.rpc_benchmark_prompt_save(CTX)({"store": state["store"], "name": "One", "text": "a"})
+        self.assertEqual((saved["ok"], [p["name"] for p in saved["prompts"]]), (True, ["One"]))
+        kept = rpcs.rpc_benchmark_setup_save(CTX)({"store": state["store"], "prompt": saved["prompt"], "text": "a!"})
+        self.assertEqual(kept, {"ok": True, "setup": {"prompt": saved["prompt"], "text": "a!"}})
+        self.assertEqual(rpcs.rpc_benchmark(CTX)(None)["setup"], kept["setup"])
+        gone = rpcs.rpc_benchmark_prompt_delete(CTX)({"store": state["store"], "id": saved["prompt"]})
+        self.assertEqual(gone, {"ok": True, "prompts": []})
+
+    def test_refusals_are_answers_with_a_code(self):
+        answer = rpcs.rpc_benchmark_setup_save(CTX)({"store": "elsewhere", "text": "a"})
+        self.assertEqual((answer["ok"], answer["code"]), (False, "STORE_CHANGED"))
+        answer = rpcs.rpc_benchmark_prompt_save(CTX)("not params")
+        self.assertEqual((answer["ok"], answer["code"]), (False, "STORE_CHANGED"))
+
+    def test_a_disk_failure_is_an_answer_too(self):
+        with mock.patch.object(store, "save_setup", side_effect=OSError("disk full")):
+            answer = rpcs.rpc_benchmark_setup_save(CTX)({"store": store.store_id(), "text": "a"})
+        self.assertEqual((answer["ok"], answer["code"]), (False, "STATE_UNAVAILABLE"))
+
+
+if __name__ == "__main__":
+    unittest.main()

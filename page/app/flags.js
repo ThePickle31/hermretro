@@ -8,6 +8,7 @@
 //            switch in Hermes's plugin settings (tests/repo/test_lockstep.py keeps the two in step)
 //   ship     delete its line here, its `flag:` lines and its plugin.yaml entry
 export const FLAGS = Object.freeze({
+  benchmark: { hides: 'the Benchmark page', setting: false }
 })
 
 /** The flags the status answer says are on: none until it answers. */

@@ -9,6 +9,10 @@ export const RPC_NAMES = Object.freeze({
   asset_info: `plugin.${ID}.asset_info`,
   asset_restore: `plugin.${ID}.asset_restore`,
   assets: `plugin.${ID}.assets`,
+  benchmark: `plugin.${ID}.benchmark`,
+  benchmark_prompt_delete: `plugin.${ID}.benchmark_prompt_delete`,
+  benchmark_prompt_save: `plugin.${ID}.benchmark_prompt_save`,
+  benchmark_setup_save: `plugin.${ID}.benchmark_setup_save`,
   build: `plugin.${ID}.build`,
   build_restore: `plugin.${ID}.build_restore`,
   builds: `plugin.${ID}.builds`,
@@ -45,6 +49,10 @@ export const RPC_ASSET = RPC_NAMES.asset // backend/assets/rpcs.py
 export const RPC_ASSET_INFO = RPC_NAMES.asset_info // backend/assets/rpcs.py
 export const RPC_ASSET_RESTORE = RPC_NAMES.asset_restore // backend/assets/rpcs.py
 export const RPC_ASSETS = RPC_NAMES.assets // backend/assets/rpcs.py
+export const RPC_BENCHMARK = RPC_NAMES.benchmark // backend/benchmark/rpcs.py
+export const RPC_BENCHMARK_PROMPT_DELETE = RPC_NAMES.benchmark_prompt_delete // backend/benchmark/rpcs.py
+export const RPC_BENCHMARK_PROMPT_SAVE = RPC_NAMES.benchmark_prompt_save // backend/benchmark/rpcs.py
+export const RPC_BENCHMARK_SETUP_SAVE = RPC_NAMES.benchmark_setup_save // backend/benchmark/rpcs.py
 export const RPC_BUILD = RPC_NAMES.build // backend/library/rpcs.py
 export const RPC_BUILD_RESTORE = RPC_NAMES.build_restore // backend/history/rpcs.py
 export const RPC_BUILDS = RPC_NAMES.builds // backend/history/rpcs.py
