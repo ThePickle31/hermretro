@@ -102,7 +102,32 @@ def load(name: str, desktop: Path, sync: bool = True) -> None:
     if (restore / BROWSER_STATE.name).is_file():
         (restore / BROWSER_STATE.name).replace(BROWSER_STATE)
     shutil.rmtree(restore)
+    rebind_studio()
     studio.up(desktop, sync=sync)
+
+
+def rebind_studio() -> None:
+    """Bind the restored studio to the folders it now is. The plugin owns its studio by the profile folder's device
+    and inode (backend/setup/first_run_store.py: incarnation, deletion_stamp), and unpacking a snapshot makes new
+    folders: without this the page refuses the studio as a different profile."""
+    marker = studio.PROFILE / "plugin-data" / "hermretro" / "studio-profile.json"
+    record = studio.HOME / "hermretro" / "first-run" / "record.json"
+    if not studio.PROFILE.is_dir():
+        return
+    folder = studio.PROFILE.lstat()
+    incarnation = [folder.st_dev, folder.st_ino]
+    if marker.is_file():
+        data = json.loads(marker.read_text(encoding="utf-8"))
+        if "incarnation" in data:
+            marker.write_text(json.dumps({**data, "incarnation": incarnation}), encoding="utf-8")
+    if record.is_file():
+        data = json.loads(record.read_text(encoding="utf-8"))
+        try:
+            gone = Path(data["deletion_path"]).lstat()
+            deletion = [gone.st_dev, gone.st_ino, gone.st_ctime_ns, gone.st_size]
+        except FileNotFoundError:
+            deletion = None
+        record.write_text(json.dumps({**data, "profile": incarnation, "deletion": deletion}) + "\n", encoding="utf-8")
 
 
 def scenario(name: str, desktop: Path, before_turn=None, sync: bool = True) -> None:
