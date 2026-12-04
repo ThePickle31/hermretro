@@ -1,4 +1,5 @@
 import { host, useCallback, useEffect, useRef, useState, useValue } from '#sdk'
+import { busyChats } from '#app/update/flow.js'
 import { routeRevisions, routingVisit } from '#app/routing.js'
 import { RPC_FIRST_RUN, RPC_INSTALL, RPC_STUDIO_PROFILE } from '#app/rpc.js'
 import { readFirstRun, requestAt } from './route.js'
@@ -27,6 +28,11 @@ export function useFirstRun() {
     const binding = live.current
     if (!binding || binding.owner !== owner) throw new Error('Reconnect to the current studio.')
     const { session, operation, snapshot: identity } = binding.data
+    if (action === 'maintain') {
+      if (!binding.data.studio_route || !binding.data.completed || (await busyChats(binding)).length) {
+        throw Object.assign(new Error('The studio is in use.'), { code: 'STUDIO_BUSY' })
+      }
+    }
     return requestAt(binding, RPC_FIRST_RUN, { session, operation, snapshot: identity, ...args, action }, timeout)
   }, [owner])
   const visited = useRef(null)

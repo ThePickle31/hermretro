@@ -1,9 +1,8 @@
 import { useEffect, useRef } from '#sdk'
 import { ID } from '#app/ids.js'
-import { busyChats, studioReloadTarget } from './flow.js'
 import { setUpdating } from './lock.js'
 
-export function useMaintenance({ maintain, running, ready, revision, enabled, blocked, busy, phase, studioExists, sampledAt, confirmInstallIdle, queryClient }) {
+export function useMaintenance({ maintain, running, ready, revision, enabled, blocked, busy, phase, sampledAt, confirmInstallIdle, queryClient }) {
   const lastMaintenance = useRef(null)
   useEffect(() => {
     if (!maintain || !running || !ready || !revision || !enabled || blocked || busy.current || phase !== 'idle' ||
@@ -13,8 +12,7 @@ export function useMaintenance({ maintain, running, ready, revision, enabled, bl
     setUpdating(true)
     void (async () => {
       try {
-        const chats = await busyChats(await studioReloadTarget(studioExists))
-        if (chats.length || await confirmInstallIdle()) {
+        if (await confirmInstallIdle()) {
           lastMaintenance.current = null
           return
         }
@@ -29,5 +27,5 @@ export function useMaintenance({ maintain, running, ready, revision, enabled, bl
         setUpdating(false)
       }
     })()
-  }, [running, ready, revision, sampledAt, blocked, phase, maintain, enabled, studioExists])
+  }, [running, ready, revision, sampledAt, blocked, phase, maintain, enabled])
 }

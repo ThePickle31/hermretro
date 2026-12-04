@@ -162,7 +162,7 @@ export function usePluginUpdate({ ctx, status, running, installing = false, inst
 
   useMaintenance({ maintain, running, ready, revision: updateTarget ?? latest, blocked, busy, phase: state.phase,
     enabled: status.data?.auto_update && !installedIn?.linked && !row?.pinned_sha && Array.isArray(building.data),
-    studioExists, sampledAt: building.dataUpdatedAt, confirmInstallIdle, queryClient })
+    sampledAt: building.dataUpdatedAt, confirmInstallIdle, queryClient })
 
   const later = () => {
     const value = { version: latest, target: updateTarget }

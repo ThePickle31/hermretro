@@ -98,9 +98,9 @@ export async function busyChats(studio) {
   }
 
   const answer = await requestOn(studio, 'session.active_list', {}, 15_000)
-  const sessions = Array.isArray(answer?.sessions) ? answer.sessions : []
+  if (!Array.isArray(answer?.sessions)) throw new Error('The studio could not confirm active chats.')
 
-  return sessions.filter(session => BUSY_STATUSES.has(session?.status)).map(session => String(session.title || session.preview || 'a chat').trim())
+  return answer.sessions.filter(session => BUSY_STATUSES.has(session?.status)).map(session => String(session.title || session.preview || 'a chat').trim())
 }
 
 /** One sentence naming what is being built, for the popover, the Setup row and the reload banner. */
