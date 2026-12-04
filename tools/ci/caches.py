@@ -8,7 +8,8 @@ out the one a run needs and that run installs the toolchain afresh. Two kinds go
 
 - The older toolchain caches of `dev` and `main`: the newest two of each system on each branch stay. A run restores
   its exact key or, through `restore-keys`, the newest the same installer made (`integration.yml`), so an older one
-  is never read again.
+  of the same installer is never read again. The two are the newest whatever installer made them: a pull request
+  that goes back to an earlier installer finds no cache and installs afresh.
 - Every cache of a closed pull request. A pull request's runs save caches only that pull request can read
   (`refs/pull/<n>/merge`).
 
@@ -87,7 +88,8 @@ def prune(repository: str, dry_run: bool, run: Run = gh) -> None:
     def state(number: int) -> str | None:
         try:
             return run(["api", f"repos/{repository}/pulls/{number}", "--jq", ".state"]).strip()
-        except RuntimeError:
+        except RuntimeError as error:
+            print(f"Kept the caches of pull request {number}: its state could not be read ({error})")
             return None
 
     caches = listed(repository, run)
@@ -111,7 +113,15 @@ def main(argv: list[str] | None = None) -> int:
     if not args.repository:
         print("No repository. FIX: pass --repository owner/name or set GITHUB_REPOSITORY", file=sys.stderr)
         return 2
-    prune(args.repository, args.dry_run)
+    try:
+        prune(args.repository, args.dry_run)
+    except RuntimeError as error:
+        print(
+            f"{error}\nFIX: gh needs a token that can write Actions (in CI the job's actions: write; locally "
+            "gh auth status), then run it again: what it already deleted stays deleted",
+            file=sys.stderr,
+        )
+        return 1
     return 0
 
 

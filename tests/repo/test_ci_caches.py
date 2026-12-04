@@ -97,6 +97,15 @@ class Prune(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             caches.prune("owner/name", False, failing)
 
+    def test_a_pull_request_whose_state_cannot_be_read_keeps_its_caches(self):
+        def unreadable(args: list[str]) -> str:
+            if "/pulls/" in args[1]:
+                raise RuntimeError("gh failed: HTTP 502")
+            return self.run_gh(args)
+
+        caches.prune("owner/name", False, unreadable)
+        self.assertEqual(self.deleted(), ["1"])
+
 
 if __name__ == "__main__":
     unittest.main()

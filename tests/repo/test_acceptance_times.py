@@ -1,4 +1,4 @@
-"""tools/ci/acceptance_times.py: the acceptance suite's slowest checks for a CI run's summary page, from the
+"""tools/ci/acceptance_times.py: the acceptance suite's longest stretches for a CI run's summary page, from the
 evidence the suite wrote, and nothing (never a failure) when there is none."""
 
 import contextlib
@@ -24,10 +24,12 @@ def printed(path: Path) -> str:
 
 
 class Table(unittest.TestCase):
-    def test_the_slowest_checks_come_first_under_the_total(self):
+    def test_the_longest_stretches_come_first_under_the_total(self):
         checks = [{"id": f"C{n}", "title": f"check {n}", "seconds": float(n)} for n in range(1, 21)]
         lines = acceptance_times.table(checks, "Linux x86_64").splitlines()
-        self.assertEqual(lines[0], "**Acceptance on Linux x86_64: 210 s in 20 checks.** The 15 slowest:")
+        self.assertTrue(
+            lines[0].startswith("**Acceptance on Linux x86_64: 210 s up to the last of 20 checks.** The 15 ")
+        )
         self.assertEqual(lines[4], "| 20.0 | C20 check 20 |")
         self.assertEqual(len(lines), 4 + acceptance_times.SLOWEST)
 

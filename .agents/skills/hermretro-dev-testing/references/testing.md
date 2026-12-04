@@ -61,7 +61,7 @@ never install anything themselves.
 `tests/engine/` tests the engine's `src/` modules directly, one `<module>.test.mjs` per module (`entry.test.mjs` drives
 the whole server in-process over an in-memory MCP connection), with Node's own runner:
 `node --import ./tests/engine/register.mjs --test 'tests/engine/**/*.test.mjs'` (what `python tools/check.py engine` runs
-after its bundle check), or one file in place of the pattern. `register.mjs` makes every package an engine module (or
+after its bundle check, with the spec reporter and two minutes for each test), or one file in place of the pattern. `register.mjs` makes every package an engine module (or
 a test) imports by name come from `tools/engine/npm/`, the very ones the bundle holds, so `python tools/dev setup` is all
 they need. A test that edits a project works on its own copy of an example (`copyStarter` in `support.mjs`, removed
 after it) and compares files with `projectFiles`. A test that compares what a module returns with an expected copy does
@@ -110,7 +110,8 @@ exclude`), so the engine keeps its own layout.
   commit whose own push run is green). The toolchain cache is keyed by what installs it, then by the engine's
   contract: a new engine version alone starts from the newest toolchain the same installer made and the install
   brings it up to date, while a new pin or setup change installs afresh. Each run's summary page lists the suite's
-  slowest checks (`tools/ci/acceptance_times.py`, from the seconds the evidence records for each check).
+  longest stretches (`tools/ci/acceptance_times.py`: the evidence records for each check the seconds since the one
+  before it, so work two checks share lands on the first).
 - **Caches** (`caches.yml`): GitHub keeps 10 GB for the repository and evicts the least recently used past it,
   which can be the toolchain a run needs. Every push to `dev` deletes the toolchain caches newer ones replaced
   (the newest two of each system stay) and closed pull requests' caches (`tools/ci/caches.py prune`; `--dry-run`

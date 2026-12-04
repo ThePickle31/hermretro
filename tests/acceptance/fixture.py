@@ -45,8 +45,9 @@ class BrokerRun:
         self.checked = time.monotonic()
 
     def check(self, check_id: str, title: str, passed: bool, **detail) -> None:
-        # seconds: since the check before it (or the start), so the evidence says where a run spent its time
-        # (tools/ci/acceptance_times.py puts the slowest on a CI run's summary page).
+        # seconds: since the check before it (or the start), so everything the suite did up to this check, which
+        # may be work a later check reads too. The evidence then says where a run spent its time
+        # (tools/ci/acceptance_times.py puts the longest stretches on a CI run's summary page).
         now = time.monotonic()
         seconds, self.checked = round(now - self.checked, 1), now
         self.checks.append(

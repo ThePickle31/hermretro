@@ -185,7 +185,9 @@ jobs:
           FAILED: ${{ contains(needs.*.result, 'failure') }}
           PASSED: ${{ inputs.nightly && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
         run: |
-          number=$(gh issue list --label ci --state open --search 'in:title "Nightly failed"' --json number --jq '.[0].number // empty')
+          # Only the issue this job opened: that exact title, written by the workflow's own account.
+          number=$(gh issue list --label ci --state open --search 'in:title "Nightly failed"' --json number,title,author \
+            --jq '[.[] | select(.title == "Nightly failed" and .author.login == "app/github-actions")][0].number // empty')
           if [ "$FAILED" = true ]; then
             if [ -n "$number" ]; then
               gh issue comment "$number" --body "Failed again: $RUN_URL"
@@ -194,5 +196,8 @@ jobs:
           Read it with gh run view --log-failed and fix it in a pull request into dev. The next night that passes closes this issue."
             fi
           elif [ "$PASSED" = true ] && [ -n "$number" ]; then
-            gh issue close "$number" --comment "Passes again: $RUN_URL"
+            if ! gh issue close "$number" --comment "Passes again: $RUN_URL"; then
+              echo "::error::The night passed but issue #$number stayed open. FIX: gh issue close $number"
+              exit 1
+            fi
           fi

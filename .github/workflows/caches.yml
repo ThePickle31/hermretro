@@ -4,15 +4,15 @@
 # would go:
 #   python tools/ci/caches.py prune --dry-run --repository <owner>/<name>
 #
-# Safety: it runs only dev's own code, on a push to dev or started by hand, never a pull request's. Its token can
-# delete caches (actions: write) and nothing else.
+# Safety: it runs only on a push to dev, so only dev's own copy of the script, never a pull request's or another
+# branch's (there is no manual run: one could name any branch). The job's token has actions: write, which deletes
+# caches and could also cancel or re-run workflow runs; the script only lists and deletes caches.
 
 name: Caches
 
 on:
   push:
     branches: [dev]
-  workflow_dispatch:
 
 permissions:
   contents: read

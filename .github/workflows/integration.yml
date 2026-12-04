@@ -76,7 +76,7 @@ jobs:
           key: ${{ steps.key.outputs.key }}
       - name: python tools/check.py acceptance
         run: python tools/check.py acceptance --strict
-      # Where the suite spent its time, on the run's summary page: the checks that took longest, to compare systems.
+      # Where the suite spent its time, on the run's summary page: its longest stretches, to compare systems.
       - name: python tools/ci/acceptance_times.py
         if: ${{ !cancelled() }}
         run: python tools/ci/acceptance_times.py >> "$GITHUB_STEP_SUMMARY"
