@@ -39,7 +39,7 @@ def _profile(target: Path) -> dict:
     }
     state = "missing"
     if identity is not None:
-        state = _existing_profile(target, deletion, identity)
+        state = _existing_profile(target, deletion, identity, evidence)
     return {
         **evidence,
         "state": state,
@@ -47,7 +47,7 @@ def _profile(target: Path) -> dict:
     }
 
 
-def _existing_profile(target: Path, deletion, identity) -> str:
+def _existing_profile(target: Path, deletion, identity, evidence: dict) -> str:
     if not stat.S_ISDIR(target.lstat().st_mode):
         return "conflict"
     if deletion is not None:
@@ -78,44 +78,45 @@ def _existing_profile(target: Path, deletion, identity) -> str:
         return "conflict"
     owned = marker.get("incarnation") == identity
     if "incarnation" not in marker:
-        # Historical markers named the intended workspace before staging was published.
+        # Released markers predate the optional workspace field.
         description = target / "profile.yaml"
         owned = (
-            marker.get("workspace") == str(target / studio_profile.WORKSPACE)
+            marker.get("workspace", str(target / studio_profile.WORKSPACE)) == str(target / studio_profile.WORKSPACE)
             and not description.is_symlink()
             and description.is_file()
             and studio_profile.DESCRIPTION in description.read_text(encoding="utf-8")
         )
     if not owned:
         return "conflict"
-    plugin = target / "plugins" / paths.PLUGIN_ID
-    if not (plugin.is_symlink() and plugin.resolve() == paths.PLUGIN_ROOT.resolve()):
-        return "repair"
-    return "owned"
-
-
-def _tool_identity():
-    root = paths.setup_root().resolve()
-    return {
-        "engine": paths.ENGINE_IDENTITY,
-        "root": str(root),
-        "directory": store.incarnation(root),
-    }
+    evidence["setup_session"] = marker.get("setup_session")
+    evidence["has_incarnation"] = "incarnation" in marker
+    return "owned" if studio_profile.is_finished(target) else "repair"
 
 
 def _state(record, profile):
     if profile["state"] in ("conflict", "repair", "recover"):
         return profile["state"]
     if record and record["profile"] == profile["profile"] and record["deletion"] == profile["deletion"]:
+        if store.needs_repair(record):
+            return "repair"
         if record["completed"]:
-            return "ready" if record["verified"] == _tool_identity() else "repair"
+            return "ready"
         return "installing"
+    if profile["state"] == "owned" and record:
+        if profile.get("setup_session") == record["session"]:
+            return "recover"
+        if not profile.get("has_incarnation") or profile.get("setup_session"):
+            return "conflict"
     return "verify" if profile["state"] == "owned" else "welcome"
+
+
+def _served_copy(target):
+    return (target / "plugins" / paths.PLUGIN_ID).resolve() == paths.PLUGIN_ROOT.resolve()
 
 
 def _view(route, target, profile, record):
     state = _state(record, profile)
-    studio = route == (str(target), profile["profile"]) and profile["state"] == "owned"
+    studio = route == (str(target), profile["profile"]) and profile["state"] == "owned" and _served_copy(target)
     return {
         "ok": True,
         "state": "connect" if state == "ready" and not studio else state,
@@ -204,11 +205,12 @@ def _handle(route, params, doctor, ensure_broker):
     if action == "begin":
         return _begin(route, target, params)
     if action == "profile":
-        first_run_profile.create(host._data_dir().parents[1], target, params.get("session"))
+        first_run_profile.create(host._data_dir().parents[1], studio_profile.studio_dir(), params.get("session"))
         return _view(route, target, _profile(target), store.read())
     if action in ("install", "retry_install"):
         record = store.required(params.get("session"))
-        if params.get("operation") != record["operation"] or _state(record, profile) != "installing":
+        allowed = ("installing", "repair") if action == "retry_install" else ("installing",)
+        if params.get("operation") != record["operation"] or _state(record, profile) not in allowed:
             raise store.FirstRunError("SETUP_CHANGED", "Setup changed. Read its current status.")
         with ensure_broker() as client:
             reply = client.request(
@@ -233,9 +235,9 @@ def _handle(route, params, doctor, ensure_broker):
     tools = None
     verified = False
     if action == "verify":
-        if profile["state"] != "owned" or route != (str(target), profile["profile"]):
+        if profile["state"] != "owned" or route != (str(target), profile["profile"]) or not _served_copy(target):
             raise store.FirstRunError("STUDIO_REQUIRED", "Reconnect to the HermRetro studio to verify setup.")
-        tools = _tool_identity()
+        tools = store.tool_identity()
         if paths.engine_identity() != paths.ENGINE_IDENTITY:
             raise store.FirstRunError("RESTART_REQUIRED", "Reconnect to the updated HermRetro plugin.")
         verified = _verified(doctor({"probe": True}))
@@ -258,26 +260,22 @@ def _handle(route, params, doctor, ensure_broker):
                 raise store.FirstRunError("SETUP_CHANGED", "Provider setup already finished.")
             current["provider_decision"] = "skipped"
         else:
-            if tools != _tool_identity() or profile["state"] != "owned":
+            if tools != store.tool_identity() or profile["state"] != "owned":
                 raise store.FirstRunError("SETUP_CHANGED", "The installation changed during verification.")
             if params.get("session") != (current or {}).get("session"):
                 raise store.FirstRunError("SETUP_CHANGED", "Setup changed during verification.")
-            if not verified:
-                if current and current["completed"] and current["profile"] == profile["profile"]:
-                    current["verified"] = None
-                    store.save(current)
-                return {"ok": True, "state": "repair"}
-            if tools["directory"] is None:
-                raise store.FirstRunError(
-                    "VERIFY_UNAVAILABLE",
-                    "The verified tool directory could not be found.",
-                )
-            if current is None:
+            if current is None or _state(current, profile) == "verify":
                 current = _new_record(target, profile, legacy=True)
             if current["profile"] != profile["profile"] or current["deletion"] != profile["deletion"]:
                 raise store.FirstRunError("SETUP_CHANGED", "The studio profile changed.")
+            if not verified:
+                current.update(verified=None, repair_needed=True)
+                store.save(current)
+                return _view(route, target, profile, current)
+            if tools["directory"] is None:
+                raise store.FirstRunError("VERIFY_UNAVAILABLE", "The verified tool directory could not be found.")
             if current["provider_decision"] == "pending":
                 raise store.FirstRunError("PROVIDERS_PENDING", "Finish the provider step before continuing.")
-            current.update(verified=tools, completed=True)
+            current.update(verified=tools, completed=True, repair_needed=False)
         store.save(current)
         return _view(route, target, profile, current)

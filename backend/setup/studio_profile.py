@@ -352,14 +352,20 @@ def _finish(
             if not create:
                 profile_publication.require_entry(pinned, profiles, expected)
 
-            def run_in_profile(directory, *args):
-                # Hermes uses the lexical profiles/ parent to find the shared Hermes root.
-                profile_publication.require_profiles_directory(target.parent, profiles, follow_symlinks=True)
-                run(target.parent / directory.name, *args)
-
-            return _finish_locked(home, pinned, enabled, run_in_profile, create, profiles)
+            return _finish_locked(
+                home, pinned, enabled, commands_in_profile(target.parent, profiles, run), create, profiles
+            )
     except FileExistsError:
         raise _name_taken() from None
+
+
+def commands_in_profile(parent, profiles, run):
+    def run_in_profile(directory, *args):
+        # Hermes uses the lexical profiles/ parent to find the shared Hermes root.
+        profile_publication.require_profiles_directory(parent, profiles, follow_symlinks=True)
+        run(parent / directory.name, *args)
+
+    return run_in_profile
 
 
 def _finish_locked(home: Path, target: Path, enabled: list[str] | None, run, create: bool, profiles: int) -> dict:
@@ -369,7 +375,12 @@ def _finish_locked(home: Path, target: Path, enabled: list[str] | None, run, cre
         raise _name_taken()
     # An older Desktop can still call studio_profile while another window runs the new installer.
     record = first_run_store.read()
-    if record and record["profile_path"] == str(target):
+    if (
+        record
+        and record["profile_path"] == str(target)
+        and record["profile"] == first_run_store.incarnation(target)
+        and record["deletion"] == first_run_store.deletion_stamp(deleted.marker)
+    ):
         marker = studio_settings.read_marker(target) if expected else None
         if record["provider_decision"] != "legacy" and (marker or {}).get("setup_session") != record["session"]:
             raise StudioProfileError(

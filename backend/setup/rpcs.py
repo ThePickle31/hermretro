@@ -166,7 +166,7 @@ def rpc_doctor(ctx):
                         "id": item.get("id"),
                         "label": _COMPONENT_LABELS.get(item.get("id"), item.get("id")),
                         "status": item.get("status")
-                        if item.get("status") in ("ready", "missing", "incompatible")
+                        if item.get("status") in ("ready", "missing", "incompatible", "broken")
                         else "unknown",
                         "required": item.get("requiredVersion"),
                         "detected": item.get("detectedVersion"),

@@ -99,8 +99,11 @@ fails when it is stale); the agent tool names it reacts to are in
 the session's studio. `install` and `retry_install` name both the session and operation. Inspect progress
 and cancel a known run through `install`. `skip_providers` records the decision for the owned studio.
 `verify` on the bound studio route probes project build and play before returning `ready`. A completed
-studio on another route reports `connect`. A failed health check reports `repair`; a check that could
-not run returns an error. A stale snapshot or operation requires another read.
+studio on another route reports `connect`. A failed probe persists `repair` across reloads, including
+for an incomplete studio. The caller can run `retry_install` after a finished install fails verification.
+Changes to managed tool receipts or required files invalidate cached readiness. An unavailable check
+returns an error. Replay `profile` for a session whose publication reports `recover`. A stale snapshot
+or operation requires another read.
 
 ### `status` — params `{ chat?: string, sync?: boolean }`
 
@@ -180,7 +183,7 @@ initial preferences and finish marker have been written. If a deleted profile le
 and no gateway owner, creation keeps that directory under a hidden sibling in `profiles/` and publishes the new
 profile under the studio name. Returns
 `{ ok, profile, plugin, providers[], provider_sync, disabled_toolsets[], soul_written, workspace }` or
-`{ ok: false, code, error }` with `code` one of `NOT_CREATED`, `NAME_TAKEN`, `LINK_BLOCKED`, `LINK_FAILED`,
+`{ ok: false, code, error }` with `code` one of `SETUP_CHANGED`, `NOT_CREATED`, `NAME_TAKEN`, `LINK_BLOCKED`, `LINK_FAILED`,
 `HERMES_COMMAND_FAILED`. A model-provider plugin Hermes installed into the studio profile on its own is removed and
 linked to the installing profile's copy, keeping the studio's settings for it. A plugin link whose copy is gone (the
 profile it was in was deleted) is replaced. Anything else in a plugin's place stays: a folder or link holding a

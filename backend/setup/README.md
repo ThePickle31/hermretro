@@ -18,7 +18,7 @@ admits a replayable installer run, publishes its profile and verifies the game t
 
 ## Front door
 
-`backend.setup`: `install_progress`, `download_bytes`, `folder_bytes`, `seed_toolchain_cache`, `select_engine` (the engine a new worker starts from, after rebuilding a stale prepared copy), `hold_copy` (a prepared copy's lease, for the worker starting in it), `prune_prepared_copies` (run after a refresh, and as a broker starts), and from `recovery.py`
+`backend.setup`: `install_progress`, `download_bytes`, `folder_bytes`, `seed_toolchain_cache`, `select_engine` (the engine a new worker starts from, after rebuilding a stale prepared copy), `hold_copy` (a prepared copy's lease, for the worker starting in it), `prune_prepared_copies` (run after a refresh, and as a broker starts), and the first-run broker exports `first_run_admission`, `first_run_needs_repair`, `save_first_run` and `FirstRunError`, and from `recovery.py`
 `write_journal`, `read_journal`, `recovered_install`, `classify`, `explain`, `foreign_lock_hint`, `free_space`,
 `settled`, `lock_path`, `lock_started`, `worker_left`, `activity_mark` (used by the broker). Standard library only: the broker imports it, so it never imports `rpcs.py`, `tools.py`, `hooks.py` or `studio_profile.py`.
 

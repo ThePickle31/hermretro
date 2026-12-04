@@ -11,12 +11,15 @@ import json
 import os
 import re
 import secrets
+import tempfile
 from contextlib import contextmanager
 from pathlib import Path
 
 from ..system import paths
 
-_FILE = "first-run.json"
+
+def record_path() -> Path:
+    return paths.hermretro_home() / "first-run" / "record.json"
 
 
 class FirstRunError(ValueError):
@@ -27,7 +30,7 @@ class FirstRunError(ValueError):
 
 def read() -> dict | None:
     try:
-        record = json.loads((paths.hermretro_home() / _FILE).read_text(encoding="utf-8"))
+        record = json.loads(record_path().read_text(encoding="utf-8"))
     except FileNotFoundError:
         return None
     if not (
@@ -52,9 +55,9 @@ def read() -> dict | None:
 
 @contextmanager
 def locked():
-    home = paths.hermretro_home()
-    home.mkdir(parents=True, exist_ok=True)
-    fd = os.open(home, os.O_RDONLY | os.O_DIRECTORY)
+    directory = record_path().parent
+    directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+    fd = os.open(directory, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
     try:
         fcntl.flock(fd, fcntl.LOCK_EX)
         yield
@@ -63,7 +66,15 @@ def locked():
 
 
 def save(record: dict) -> None:
-    paths.write_json_atomic(paths.hermretro_home() / _FILE, record)
+    path = record_path()
+    fd, temporary = tempfile.mkstemp(dir=path.parent, prefix=".record-", suffix=".tmp")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as writer:
+            json.dump(record, writer)
+            writer.write("\n")
+        os.replace(temporary, path)
+    finally:
+        Path(temporary).unlink(missing_ok=True)
 
 
 def new(profile_path: Path, snapshot: str, *, legacy: bool) -> dict:
@@ -103,6 +114,30 @@ def deletion_stamp(path: Path) -> list[int] | None:
     return [info.st_dev, info.st_ino, info.st_ctime_ns, info.st_size]
 
 
+def tool_identity() -> dict:
+    """Cheap evidence for the last executable probe. A component install replaces its receipt and payload."""
+    root = paths.setup_root().resolve()
+    local = root / "toolchain" / ".local"
+    artifacts = [
+        *(root / "receipts" / f"{name}.json" for name in ("cli", "emulator", "gbdk", "uv")),
+        local / "vendor/gb-studio/out/cli/gb-studio-cli.js",
+        local / "gbdk/bin/lcc",
+        local / "gbdk/include/gbdk/version.h",
+        local / "pyboy-venv/bin/python",
+        local / "pyboy-venv/pyvenv.cfg",
+    ]
+    return {
+        "engine": paths.ENGINE_IDENTITY,
+        "root": str(root),
+        "directory": incarnation(root),
+        "artifacts": [deletion_stamp(path) for path in artifacts],
+    }
+
+
+def needs_repair(record: dict) -> bool:
+    return record.get("repair_needed", False) or (record["completed"] and record["verified"] != tool_identity())
+
+
 @contextmanager
 def admission(session: str, operation: str):
     """The broker holds this only through the durable claim and worker admission."""
@@ -111,7 +146,7 @@ def admission(session: str, operation: str):
         target = Path(record["profile_path"])
         if (
             operation != record.get("operation")
-            or record["completed"]
+            or (record["completed"] and not needs_repair(record))
             or deletion_stamp(Path(record["deletion_path"])) != record["deletion"]
             or incarnation(target) != record["profile"]
         ):

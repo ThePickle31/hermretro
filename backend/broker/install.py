@@ -130,7 +130,8 @@ class InstallMixin:
                         status = stored if stored.get("run_id") == record["operation"] else {"state": "interrupted"}
                     if not request.get("retry"):
                         return {"ok": True, "install": status}
-                    if status["state"] not in ("failed", "cancelled", "interrupted"):
+                    repair = status["state"] == "done" and setup.first_run_needs_repair(record)
+                    if not repair and status["state"] not in ("failed", "cancelled", "interrupted"):
                         raise Denied("INSTALL_UNCONFIRMED", "Check the current install before retrying.")
                     record.update(operation=secrets.token_hex(8), admitted=False)
                     setup.save_first_run(record)

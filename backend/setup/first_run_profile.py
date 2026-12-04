@@ -61,8 +61,9 @@ def _bind(record, target):
 
 
 def create(home: Path, target: Path, session: str, *, run=None):
+    parent = target.parent
     initial = store.required(session)
-    if initial["profile_path"] != str(target) or initial["completed"]:
+    if initial["profile_path"] != str(parent.resolve() / target.name) or initial["completed"]:
         raise store.FirstRunError("SETUP_CHANGED", "The studio changed. Read its current status.")
     target.parent.mkdir(parents=True, exist_ok=True)
     with publication.profiles_directory(target) as (target, profiles):
@@ -99,7 +100,7 @@ def create(home: Path, target: Path, session: str, *, run=None):
             home,
             target,
             [],
-            run or studio_profile.run_hermes,
+            studio_profile.commands_in_profile(parent, profiles, run or studio_profile.run_hermes),
             profiles,
             deleted,
             session=session,

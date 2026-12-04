@@ -9,7 +9,12 @@ hooks.py and studio_profile.py are never imported from here.
 from .copy_lease import DESCRIPTOR_VARIABLE as COPY_LEASE_VARIABLE, hold as hold_copy
 from .progress import download_bytes, progress as install_progress
 from .prepared_copies import prune_prepared_copies, select_engine
-from .first_run_store import FirstRunError, admission as first_run_admission, save as save_first_run
+from .first_run_store import (
+    FirstRunError,
+    admission as first_run_admission,
+    needs_repair as first_run_needs_repair,
+    save as save_first_run,
+)
 from .trees import folder_bytes
 from .seed import seed_toolchain_cache
 from .recovery import (
@@ -33,6 +38,7 @@ __all__ = [
     "classify",
     "FirstRunError",
     "first_run_admission",
+    "first_run_needs_repair",
     "save_first_run",
     "download_bytes",
     "explain",

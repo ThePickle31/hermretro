@@ -6,17 +6,20 @@ from concurrent.futures import ThreadPoolExecutor
 from types import SimpleNamespace
 from unittest import mock
 
-from backend.setup import first_run, first_run_profile, first_run_store as store, studio_profile
+from backend import setup
+from backend.hermes import host
+from backend.setup import first_run, first_run_profile, first_run_store as store, rpcs, studio_profile
 from backend.system import paths
 from tests.backend.broker.test_install_recovery import bare_broker
 from tests.backend.setup.studio_fixture import StudioFixture
-from tests.support import throwaway_deps
+from tests.support import FakeBrokerClient, throwaway_deps
 
 
 class FirstRun(StudioFixture):
     def setUp(self):
         super().setUp()
         self.enterContext(throwaway_deps(self.base))
+        self.enterContext(mock.patch.object(setup, "free_space", return_value={"enough": True}))
         self.enterContext(mock.patch.object(studio_profile, "studio_dir", return_value=self.target))
         self.doctor = mock.Mock(side_effect=AssertionError("unexpected engine probe"))
         self.ensure = mock.Mock(side_effect=AssertionError("unexpected broker start"))
@@ -41,17 +44,39 @@ class FirstRun(StudioFixture):
         self.doctor.assert_not_called()
         self.ensure.assert_not_called()
 
+    def test_session_and_replacements_are_private(self):
+        self.begin()
+        path = store.record_path()
+        self.assertEqual(path.parent.stat().st_mode & 0o777, 0o700)
+        self.assertEqual(path.stat().st_mode & 0o777, 0o600)
+        with store.locked():
+            store.save(store.read())
+        self.assertEqual(path.stat().st_mode & 0o777, 0o600)
+
     def test_unreadable_record_or_foreign_profile_cannot_begin_or_verify(self):
         self.created("An unrelated profile")
         self.ctx.profile_name = "hermretro"
         self.assertEqual(self.rpc({})["state"], "conflict")
         self.assertFalse(self.begin()["ok"])
         self.assertFalse(self.rpc({"action": "verify"})["ok"])
-        paths.hermretro_home().mkdir(exist_ok=True)
-        (paths.hermretro_home() / "first-run.json").write_text("{")
+        with store.locked():
+            store.record_path().write_text("{")
         self.assertEqual(self.rpc({})["code"], "STATE_UNAVAILABLE")
 
     def test_new_profile_skips_inheritance_and_can_complete_after_route_and_probe(self):
+        start = self.create_selected_studio()
+        self.assertEqual(self.rpc({})["state"], "installing")
+        args = {"session": start["session"], "snapshot": self.rpc({})["snapshot"]}
+        self.assertEqual(self.rpc({"action": "verify", **args})["code"], "STUDIO_REQUIRED")
+        self.assertTrue(self.rpc({"action": "skip_providers", **args})["ok"])
+        self.enable_verification()
+        self.assertEqual(self.rpc({"action": "verify", **args})["state"], "ready")
+        self.assertEqual(self.rpc({})["state"], "ready")
+        paths.setup_root().rename(self.base / "old-tools")
+        self.assertEqual(self.rpc({})["state"], "repair")
+        self.assertTrue(store.read()["completed"])
+
+    def create_selected_studio(self):
         start = self.begin()
         with (
             mock.patch.object(
@@ -67,16 +92,7 @@ class FirstRun(StudioFixture):
             first_run_profile.create(self.home, self.target, start["session"], run=self.run_command)
             self.assertEqual(prepare.call_count, 1)
             self.finish()  # Build and update repair honor the profile's provider policy too.
-        self.assertEqual(self.rpc({})["state"], "installing")
-        args = {"session": start["session"], "snapshot": self.rpc({})["snapshot"]}
-        self.assertEqual(self.rpc({"action": "verify", **args})["code"], "STUDIO_REQUIRED")
-        self.assertTrue(self.rpc({"action": "skip_providers", **args})["ok"])
-        self.enable_verification()
-        self.assertEqual(self.rpc({"action": "verify", **args})["state"], "ready")
-        self.assertEqual(self.rpc({})["state"], "ready")
-        paths.setup_root().rename(self.base / "old-tools")
-        self.assertEqual(self.rpc({})["state"], "repair")
-        self.assertTrue(store.read()["completed"])
+        return start
 
     def enable_verification(self):
         paths.setup_root().mkdir(parents=True, exist_ok=True)
@@ -97,14 +113,15 @@ class FirstRun(StudioFixture):
         self.finish(create=True)
         marker = self.target / studio_profile.MARKER
         data = json.loads(marker.read_text())
-        data.pop("incarnation")
+        data = {key: data[key] for key in ("made_by", "version", "from_profile", "at", "disabled_toolsets")}
         marker.write_text(json.dumps(data))
         self.assertEqual(self.rpc({})["state"], "verify")
         self.enable_verification()
         verify = {"action": "verify", "snapshot": self.rpc({})["snapshot"]}
         self.doctor.return_value["components"][-1]["probe"] = "fail"
         self.assertEqual(self.rpc(verify)["state"], "repair")
-        self.assertIsNone(store.read())
+        self.assertEqual(self.rpc({})["state"], "repair")
+        verify["session"] = store.read()["session"]
         self.doctor.return_value["components"][-1]["probe"] = "pass"
         self.assertEqual(self.rpc(verify)["state"], "ready")
         original = self.base / "archived"
@@ -172,3 +189,104 @@ class FirstRun(StudioFixture):
             self.assertNotEqual(retried["operation"], start["operation"])
             self.assertEqual(retried["operation"], self.rpc({})["operation"])
             launch.assert_called_once()
+
+    def test_first_run_uses_lexical_parent_and_can_recover_a_publication(self):
+        profiles = self.target.parent
+        relocated = self.base / "another-place"
+        profiles.rename(relocated)
+        profiles.symlink_to(relocated, target_is_directory=True)
+        start = self.create_selected_studio()
+        self.assertTrue(all(folder.parent == profiles for folder, _ in self.commands))
+        # Simulate publication winning but the final record write being lost.
+        with store.locked():
+            record = store.read()
+            record["profile"] = None
+            store.save(record)
+        self.assertEqual(self.rpc({})["state"], "recover")
+        self.assertEqual(self.rpc({"action": "profile", "session": start["session"]})["state"], "installing")
+
+    def test_old_page_can_create_a_new_studio_after_deletion(self):
+        self.create_selected_studio()
+        self.target.rename(self.base / "removed")
+        deleted = studio_profile.hermes_api.profile_tombstone(self.target)
+        deleted.parent.mkdir(exist_ok=True)
+        deleted.touch()
+        self.assertTrue(self.finish(create=True)["ok"])
+        self.assertEqual(self.rpc({})["state"], "verify")
+        self.enable_verification()
+        view = self.rpc({})
+        self.assertEqual(
+            self.rpc({"action": "verify", "session": view["session"], "snapshot": view["snapshot"]})["state"], "ready"
+        )
+
+    def test_studio_with_its_own_installed_copy_verifies_on_that_route(self):
+        self.finish(create=True)
+        installed = self.target / "plugins" / paths.PLUGIN_ID
+        self.assertTrue(installed.is_symlink())
+        installed.unlink()
+        installed.mkdir()
+        (installed / "plugin.yaml").write_text("name: hermretro")
+        self.enable_verification()
+        args = {"action": "verify", "snapshot": self.rpc({})["snapshot"]}
+        self.assertEqual(self.rpc(args)["code"], "STUDIO_REQUIRED")
+        with mock.patch.object(paths, "PLUGIN_ROOT", installed):
+            self.assertEqual(self.rpc(args)["state"], "ready")
+        self.assertEqual(self.rpc({})["state"], "connect")
+
+    def test_in_place_tool_change_invalidates_readiness_and_fences_old_probe(self):
+        self.finish(create=True)
+        self.enable_verification()
+        header = paths.setup_root() / "toolchain/.local/gbdk/include/gbdk/version.h"
+        header.parent.mkdir(parents=True)
+        header.write_text("version one")
+        verify = {"action": "verify", "snapshot": self.rpc({})["snapshot"]}
+        completed = self.rpc(verify)
+        self.assertEqual(completed["state"], "ready")
+        header.write_text("version two")
+        self.assertEqual(self.rpc({})["state"], "repair")
+
+        def remove_during_probe(_params):
+            header.unlink()
+            return self.doctor.return_value
+
+        self.doctor.side_effect = remove_during_probe
+        self.assertEqual(self.rpc({**verify, "session": completed["session"]})["code"], "SETUP_CHANGED")
+
+    def test_failed_probe_allows_explicit_repair_of_finished_installer(self):
+        start = self.create_selected_studio()
+        self.enable_verification()
+        args = {"session": start["session"], "snapshot": self.rpc({})["snapshot"]}
+        self.assertTrue(self.rpc({"action": "skip_providers", **args})["ok"])
+        self.doctor.return_value["ready"]["play"] = False
+        self.doctor.return_value["components"][-1]["status"] = "broken"
+        self.assertEqual(self.rpc({"action": "verify", **args})["state"], "repair")
+        self.assertEqual(self.rpc({})["state"], "repair")
+        with store.admission(start["session"], start["operation"]) as record:
+            record["admitted"] = True
+            store.save(record)
+        broker = bare_broker(None)
+        broker.install = {"state": "done", "run_id": start["operation"]}
+        with mock.patch("backend.broker.install.threading.Thread.start") as launch:
+            retried = broker.control(
+                {"op": "first_run_install", "session": start["session"], "operation": start["operation"], "retry": True}
+            )
+            self.assertEqual(retried["install"]["state"], "running")
+            self.assertNotEqual(retried["operation"], start["operation"])
+            launch.assert_called_once()
+
+    def test_engine_broken_reaches_the_first_run_rpc_as_repair(self):
+        self.finish(create=True)
+        self.enable_verification()
+        report = self.doctor.return_value
+        components = [{**item, "probeStatus": "pass"} for item in report["components"]]
+        components[-1].update(status="broken", probeStatus="skipped")
+        reply = {
+            "roots": {"setupRoot": report["setup_root"]},
+            "tasks": {"play": {"ready": False}, "projectBuild": {"ready": True}},
+            "components": components,
+        }
+        broker = FakeBrokerClient({"ok": True, "result": {"structuredContent": reply}})
+        with mock.patch.object(host, "ensure_broker", return_value=broker):
+            rpc = rpcs.rpc_first_run(self.ctx)
+            self.assertEqual(rpc({"action": "verify", "snapshot": rpc({})["snapshot"]})["state"], "repair")
+            self.assertEqual(rpc({})["state"], "repair")
