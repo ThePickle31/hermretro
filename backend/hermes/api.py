@@ -30,6 +30,13 @@ USED = (
     ("hermes_cli.config", "read_user_config_raw"),
     ("hermes_cli.config_backend", "write_config_key"),
     ("hermes_cli.auth", "PROVIDER_REGISTRY"),
+    ("hermes_cli.auth", "ProviderConfig"),
+    ("hermes_cli.auth", "_auth_store_lock"),
+    ("hermes_cli.auth", "_save_auth_store"),
+    ("hermes_cli.config", "require_readable_config_before_write"),
+    ("hermes_cli.profiles", "list_profile_names"),
+    ("hermes_cli.providers", "normalize_provider"),
+    ("hermes_cli.models", "static_catalog"),
     ("agent.secret_scope", "load_env_file"),
     # Private: Hermes's .env writer for an explicit path. Its public save_env_value also changes os.environ, which here
     # would be the installing profile's process.
@@ -164,6 +171,72 @@ def set_profile_env(profile_home: Path, name: str, value: str | None) -> None:
             single_line = value.replace("\n", "").replace("\r", "")
             lines.append(f"{name}={_quote_env_value(single_line)}\n")
         _write_env_lines(path, lines, preserve_mode=existed)
+
+
+def local_profile_names():
+    from hermes_cli.profiles import list_profile_names
+
+    try:
+        from hermes_cli.profiles_run_elsewhere import home_runs_elsewhere
+    except ModuleNotFoundError as error:
+        if error.name != "hermes_cli.profiles_run_elsewhere":
+            raise
+        return list_profile_names()  # Hermes before remotely served profiles
+
+    return [name for name in list_profile_names() if not home_runs_elsewhere(profile_dir(name))]
+
+
+def inference_providers():
+    """The local inference registry only. No credential resolution, endpoint probes or model refresh."""
+    from hermes_cli.auth import PROVIDER_REGISTRY, ProviderConfig
+    from hermes_cli.providers import normalize_provider
+
+    registry = dict(PROVIDER_REGISTRY)
+    registry.setdefault(
+        "openrouter",
+        ProviderConfig(
+            "openrouter",
+            "OpenRouter",
+            "api_key",
+            api_key_env_vars=("OPENROUTER_API_KEY",),
+            base_url_env_var="OPENROUTER_BASE_URL",
+        ),
+    )
+    return [(normalize_provider(name), row) for name, row in registry.items()]
+
+
+def checked_profile_config(home):
+    from hermes_cli.config import require_readable_config_before_write
+
+    return require_readable_config_before_write(home / "config.yaml")
+
+
+def save_new_login(home, provider, entry):
+    """Commit a fresh native login under Hermes's own cross-process auth lock."""
+    import json
+
+    from hermes_cli.auth import _auth_store_lock, _save_auth_store
+
+    path = home / "auth.json"
+    with _auth_store_lock(target_path=path):
+        if path.is_symlink():
+            raise ValueError("Studio auth store changed")
+        try:
+            data = json.loads(path.read_text(encoding="utf-8-sig"))
+        except FileNotFoundError:
+            data = {"version": 1, "providers": {}}
+        pool = data.setdefault("credential_pool", {})
+        if pool.get(provider) or data.get("providers", {}).get(provider):
+            return False
+        pool[provider] = [entry]
+        _save_auth_store(data, target_path=path)
+        return True
+
+
+def static_model_ids(provider):
+    from hermes_cli.models import static_catalog
+
+    return static_catalog(provider)
 
 
 def provider_env_keys() -> set[str]:

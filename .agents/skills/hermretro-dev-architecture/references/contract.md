@@ -109,6 +109,16 @@ the toolchain throughout the probe. It returns `INSTALL_IN_PROGRESS` if a Deskto
 active, or `VERIFY_UNAVAILABLE` if the broker cannot supply a result. Both preserve the last known health. Replay `profile` for a session whose publication reports `recover`. A stale snapshot
 or operation requires another read.
 
+With a published studio and pending provider decision, `discover_providers` takes the session
+and returns `providers`. Each row groups one provider's `sources` by profile. Sources expose an
+opaque `id`, authentication `kind` and locally known `models`. Confirmation uses
+`import_providers` with `session`, `sources` (one chosen ID per provider) and an optional
+`default_model: {source, model}`. An empty selection confirms a successful empty scan.
+A changed source requires fresh discovery. A partial import can be retried or skipped.
+`SIGN_IN_REQUIRED` names the chosen source. For a supported browser flow call `provider_sign_in`
+with that source ID and session, then confirm again. Other private OAuth connections require
+Hermes Accounts sign-in in the studio profile. Shared OAuth stays under Hermes's original owner.
+
 ### `status` — params `{ chat?: string, sync?: boolean }`
 
 ```json

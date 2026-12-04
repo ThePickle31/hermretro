@@ -15,6 +15,7 @@ from . import (
     first_run_store as store,
     profile_publication,
     progress,
+    provider_import,
     studio_profile,
 )
 
@@ -230,10 +231,42 @@ def _handle(route, params, doctor, ensure_broker):
             denied.get("code") or "INSTALL_UNAVAILABLE",
             denied.get("message") or "Check the current install before retrying.",
         )
+    if action == "manage_providers":
+        with profile_publication.profiles_directory(target) as (target, profiles):
+            profile_publication.lock_profiles(profiles)
+            with store.locked():
+                current = store.required(params.get("session"))
+                profile = _profile(target)
+                if (
+                    not current["completed"]
+                    or profile["state"] != "owned"
+                    or not _served_copy(target)
+                    or route != (str(target), profile["profile"])
+                    or params.get("snapshot") != profile["snapshot"]
+                    or current["profile"] != profile["profile"]
+                    or current["deletion"] != profile["deletion"]
+                ):
+                    raise store.FirstRunError("STUDIO_REQUIRED", "Reconnect to the current HermRetro studio.")
+                marker = first_run_profile.marker_at(target)
+                if marker.get("setup_session") != current["session"]:
+                    if current["provider_decision"] != "legacy":
+                        raise store.FirstRunError("SETUP_CHANGED", "The studio profile changed.")
+                    marker.update(
+                        setup_session=current["session"], incarnation=profile["profile"], from_profile=STUDIO_PROFILE
+                    )
+                    paths.write_json_atomic(target / studio_profile.MARKER, marker)
+                current["provider_decision"] = "pending"
+                current.pop("provider_request", None)
+                store.save(current)
+        return _view(route, target, _profile(target), current)
+    if action in ("discover_providers", "import_providers", "provider_sign_in"):
+        return provider_import.handle(target, params)
     if action not in ("verify", "skip_providers"):
         raise store.FirstRunError("UNKNOWN_ACTION", "Unknown first-run action.")
     if params.get("snapshot") != profile["snapshot"]:
         raise store.FirstRunError("SETUP_CHANGED", "The studio changed. Read its current status.")
+    if action == "skip_providers" and record and record.get("provider_import"):
+        provider_import.abandon(target, params)
     tools = None
     verified = False
     if action == "verify":
@@ -258,8 +291,10 @@ def _handle(route, params, doctor, ensure_broker):
                 or current["deletion"] != profile["deletion"]
             ):
                 raise store.FirstRunError("SETUP_CHANGED", "The studio changed. Read its current status.")
-            if current["provider_decision"] not in ("pending", "skipped") or current["completed"]:
+            if current["provider_decision"] not in ("pending", "skipped"):
                 raise store.FirstRunError("SETUP_CHANGED", "Provider setup already finished.")
+            if current.get("provider_import"):
+                raise store.FirstRunError("IMPORT_PENDING", "Finish the provider import already in progress.")
             current["provider_decision"] = "skipped"
         else:
             if tools != store.tool_identity() or profile["state"] != "owned":

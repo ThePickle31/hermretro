@@ -12,7 +12,7 @@ import threading
 from pathlib import Path
 
 from ..hermes import api as hermes_api
-from . import claude_login, provider_sync, studio_profile
+from . import claude_login, profile_publication, provider_sync, studio_profile
 
 logger = logging.getLogger(__name__)
 
@@ -58,6 +58,13 @@ def sync_soon(home: Path) -> None:
 
 
 def _sync(source: Path, studio: Path) -> None:
+    with profile_publication.profiles_directory(studio) as (studio, profiles):
+        profile_publication.lock_profiles(profiles)
+        if sync_pair(source) == (source, studio):
+            _sync_locked(source, studio)
+
+
+def _sync_locked(source: Path, studio: Path) -> None:
     if not provider_sync.lock.acquire(blocking=False):
         return  # a sync or a finish is already running
     try:
