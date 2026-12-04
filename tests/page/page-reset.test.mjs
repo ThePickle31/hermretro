@@ -1,6 +1,5 @@
-// The factory reset on hermretro's settings page (Settings → Plugins → hermretro): choose what to keep, confirm by
-// typing "reset", then the steps in order (the backend's parts, the studio profile through Hermes, the update) and how it ended; Reload & restart gateway afterwards. Nothing is deleted while a game is being built, and
-// the studio profile stays when hermretro is installed in it.
+// Factory Reset in Settings → Plugins → hermretro covers keep choices, confirmation, step order, summary and restart.
+// It protects games during builds and keeps the studio profile while hermretro is installed there.
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 import path from 'node:path'
