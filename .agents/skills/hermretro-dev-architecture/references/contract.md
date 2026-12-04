@@ -171,7 +171,8 @@ profile under the studio name. Returns
 `{ ok, profile, plugin, providers[], provider_sync, disabled_toolsets[], soul_written, workspace }` or
 `{ ok: false, code, error }` with `code` one of `NOT_CREATED`, `NAME_TAKEN`, `LINK_BLOCKED`, `LINK_FAILED`,
 `HERMES_COMMAND_FAILED`. A model-provider plugin Hermes installed into the studio profile on its own is removed and
-linked to the installing profile's copy, keeping the studio's settings for it. `provider_sync` is
+linked to the installing profile's copy, keeping the studio's settings for it. A plugin link whose copy is gone (the
+profile it was in was deleted) is replaced; a link to another copy that is still there is `LINK_BLOCKED`. `provider_sync` is
 `{ changed[], kept[], claude_login }` (`backend/setup/provider_sync.py`): the units copied from the installing profile
 and those kept because they were changed in the studio profile itself, by name only, never a value. Units: the
 sections `model`, `providers`, `custom_providers`, `fallback_providers` whole; the route fields of `delegation` and of

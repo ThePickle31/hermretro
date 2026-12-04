@@ -217,6 +217,9 @@ def _enabled_plugins() -> list[str]:
 
 def _link(source: Path, destination: Path) -> str:
     source = source.resolve()
+    if destination.is_symlink() and not destination.exists():
+        # A link to a copy that is gone (the profile it was in was deleted): only the link is removed.
+        destination.unlink()
     if destination.is_symlink() or destination.exists():
         if destination.resolve() == source:
             return "linked"

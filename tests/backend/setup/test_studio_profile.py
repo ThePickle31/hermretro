@@ -164,6 +164,27 @@ class StudioProfile(StudioFixture):
         self.assertLess(removed, restored)
         self.assertEqual(result["provider_sync"]["changed"], ["delegation"])
 
+    def test_links_to_copies_that_are_gone_are_replaced_and_a_link_to_another_copy_is_not(self):
+        self.created()
+        gone = self.base / "profiles" / "deleted"
+        for name in (paths.PLUGIN_ID, "my-provider"):
+            (self.target / "plugins").mkdir(exist_ok=True)
+            (self.target / "plugins" / name).symlink_to(gone / "plugins" / name)
+        self.assertTrue(self.finish()["ok"])
+        self.assertEqual((self.target / "plugins" / paths.PLUGIN_ID).resolve(), paths.PLUGIN_ROOT.resolve())
+        self.assertEqual(
+            (self.target / "plugins" / "my-provider").resolve(), (self.home / "plugins" / "my-provider").resolve()
+        )
+        # Another copy that is still there is not this plugin's to replace.
+        elsewhere = self.base / "profiles" / "other" / "plugins" / "my-provider"
+        elsewhere.mkdir(parents=True)
+        (self.target / "plugins" / "my-provider").unlink()
+        (self.target / "plugins" / "my-provider").symlink_to(elsewhere)
+        with self.assertRaises(sp.StudioProfileError) as raised:
+            self.finish()
+        self.assertEqual(raised.exception.code, "LINK_BLOCKED")
+        self.assertEqual((self.target / "plugins" / "my-provider").resolve(), elsewhere.resolve())
+
     def test_a_provider_the_user_put_in_the_studio_profile_is_left_alone(self):
         self.created()
         own = self.target / "plugins" / "my-provider"
