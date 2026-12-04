@@ -213,7 +213,13 @@ export function readRecording(root, resolvePath, options = {}) {
   const limits = recordingLimits(manifest.limits);
   const maxBytes = limits.maxBytes;
   const eventPath = join(root, "events.jsonl");
-  const eventIdentity = lstatSync(eventPath);
+  let eventIdentity;
+  try {
+    eventIdentity = lstatSync(eventPath);
+  } catch (error) {
+    if (error.code !== "ENOENT") throw error;
+    throw new Error("The recording event log (events.jsonl) is missing");
+  }
   if (eventIdentity.isSymbolicLink() || !eventIdentity.isFile() || eventIdentity.size > maxBytes) {
     throw new Error("The recording event log is missing or exceeds its limit");
   }

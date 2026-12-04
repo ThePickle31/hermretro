@@ -18,6 +18,14 @@ Every change to the engine raises its version, `version` in `package.json` (2.0.
 version first. A note in this file is not a change to the engine. 2.0.0, the first version named `hermretro-engine`,
 holds every change since ModRetro's 1.0.34.
 
+## 2.0.63
+
+- src/device/native-device-capture.js, src/device/native-capture-launch.js: a capture session's status on a platform
+  with no capture backend (Windows) no longer says `backend: "native-macos"`, `permissionRequired: true` and
+  `audioSupported: true`; it leaves the three out, and the refusal there names macOS and Linux, not macOS alone
+  (#368). src/recording/recording-archive.js: recording maintenance on a folder with a `recording.json` and no
+  `events.jsonl` answers that the event log is missing, not a raw `ENOENT`
+
 ## 2.0.62
 
 - src/recording/recording-archive.js: reading a folder with no recording.json says the directory has no valid
