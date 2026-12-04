@@ -102,6 +102,10 @@ def load(name: str, desktop: Path, sync: bool = True) -> None:
     if (restore / BROWSER_STATE.name).is_file():
         (restore / BROWSER_STATE.name).replace(BROWSER_STATE)
     shutil.rmtree(restore)
+    try:
+        studio.in_hermes("--rebind-studio")
+    except studio.StudioError as error:
+        raise studio.StudioError(f"{error}\nFIX: python tools/dev studio seed") from error
     studio.up(desktop, sync=sync)
 
 
