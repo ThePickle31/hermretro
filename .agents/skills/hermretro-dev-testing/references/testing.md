@@ -337,6 +337,8 @@ The SDK stand-in's react-query (`tests/page/sdk-stub.mjs`, listed in its header)
 `scenario[queryKey[1]]`, or, when that is a function, what it returns for the whole `queryKey`: a per-game query
 such as `[ID, 'captures', gameId]` then answers each game differently) and `useQueryClient()` with `invalidateQueries` (a no-op), `setQueryData` and `getQueryData`
 (one cache, `scenario.queryData`); add what else a page starts to use.
+For a query scheduling test, pass `{ liveQueries: ['player'] }` as the second argument to `runScenario`. The
+named queries use the pinned `@tanstack/query-core` cache and observers alongside the usual fixture answers.
 
 ## Adding a test
 

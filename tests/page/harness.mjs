@@ -9,6 +9,7 @@
 // scenario.player, ...) while the page renders, so set that value before render() (or rerender after changing it);
 // a value set afterwards is not seen. A function there gets the query's whole key and answers for it (a per-game
 // query: scenario.captures = key => answered({ captures: byGame[key[2]] })).
+// Pass { liveQueries: ['player'] } to run the named query through TanStack Query's real cache and observer.
 // scenario.byMethod[<rpc>] is what a direct host.request call answers.
 // A slot's contributions render in PAGES order (page/pages/index.js), not in the order pages were written.
 // Assert DOM presence and identity as booleans so failures do not inspect React's object graph, and the page's text
@@ -41,7 +42,7 @@ export const selectedPageTab = scope =>
 
 // The SDK stand-in, the bundle rewritten to use it, and the jsdom globals, in a temp folder that is removed
 // however the file ends.
-async function load() {
+async function load(liveQueries) {
   // The page under test is the built bundle: never test one that no longer matches page/.
   const stale = staleReasons()
 
@@ -50,10 +51,12 @@ async function load() {
     process.exit(1)
   }
 
-  const modules = modulesFrom(process.argv) || findModules(['react', 'react-dom', 'jsdom'])
+  const packages = ['react', 'react-dom', 'jsdom', ...(liveQueries.length ? ['@tanstack/query-core'] : [])]
+  const requestedModules = modulesFrom(process.argv)
+  const modules = findModules(packages, requestedModules ? [requestedModules] : undefined)
 
   if (!modules) {
-    console.error(`react, react-dom and jsdom were not found; ${MISSING_HINT}`)
+    console.error(`Page test packages (${packages.join(', ')}) were not found together in a node_modules folder; ${MISSING_HINT}`)
     process.exit(1)
   }
   const work = mkdtempSync(path.join(os.tmpdir(), 'chromatic-page-'))
@@ -84,8 +87,29 @@ async function load() {
       globalThis.window = dom.window; globalThis.document = dom.window.document
       globalThis.IS_REACT_ACT_ENVIRONMENT = true
       const { createRoot } = await import('react-dom/client')
-      const { act } = await import('react')
+      const { act, useCallback, useEffect, useState, useSyncExternalStore } = await import('react')
       const { emit, host, scenario } = await import('./sdk-stub.mjs')
+      const liveQueries = ${JSON.stringify(liveQueries)}
+      if (liveQueries.length) {
+        const { notifyManager, QueryClient, QueryObserver } = await import('@tanstack/query-core')
+        const client = new QueryClient()
+        scenario.queryClient = client
+        // Use TanStack's cache, scheduling and subscriptions for the selected queries.
+        scenario.useQuery = options => {
+          if (!liveQueries.includes(options.queryKey[1])) return undefined
+          const defaults = client.defaultQueryOptions({ ...options, _optimisticResults: 'optimistic' })
+          const [observer] = useState(() => new QueryObserver(client, defaults))
+          const result = observer.getOptimisticResult(defaults)
+          const subscribe = useCallback(onChange => {
+            const unsubscribe = observer.subscribe(notifyManager.batchCalls(onChange))
+            observer.updateResult()
+            return unsubscribe
+          }, [observer])
+          useSyncExternalStore(subscribe, () => observer.getCurrentResult())
+          useEffect(() => { observer.setOptions(defaults) }, [observer, defaults])
+          return observer.trackResult(result)
+        }
+      }
       const plugin = (await import('./plugin.mjs')).default
       export { act, createRoot, dom, emit, host, plugin, scenario }
     `)
@@ -260,8 +284,8 @@ const completeStatus = () => status({ hardware_enabled: true, deps: { toolchain_
 // Runs one scenario file: a fresh page, then `body(env)`. Prints the checks that ran as JSON and exits 0, or
 // prints the failure and exits 1; either way the last line is '<file>: N passed, M failed'. Exits either way:
 // turns never end in these scenarios, so the page's request polling would keep the process alive.
-export async function runScenario(body) {
-  const { work, loaded } = await load()
+export async function runScenario(body, { liveQueries = [] } = {}) {
+  const { work, loaded } = await load(liveQueries)
   const file = path.basename(process.argv[1] ?? 'page test')
   let code = 0
   let env = null

@@ -178,7 +178,7 @@ function statusTargetPresent(owner, data) {
   return !data?.doctorTarget || routeStillPresent(owner, data.doctorTarget.route, data.routeRevision)
 }
 
-function statusMatchesSelection(owner, target) {
+export function statusMatchesSelection(owner, target) {
   const selection = owner.discovery.selection
   if (!selection?.route) {
     return !target.route && target.profile === owner.profile && target.connectionId === owner.connectionId
