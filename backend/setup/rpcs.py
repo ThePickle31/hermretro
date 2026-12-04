@@ -23,7 +23,6 @@ from . import (
     claude_login,
     downloads,
     first_run,
-    first_run_store,
     prepared_copies,
     progress as onboarding,
     provision,
@@ -492,12 +491,7 @@ def rpc_remove_tools(ctx):
             with broker_stopped() as refused:
                 if refused:
                     return refused
-                with first_run_store.locked():
-                    record = first_run_store.read()
-                    removed = downloads.remove_downloads()
-                    if removed.get("ok") and record:
-                        record.update(repair_paused=True, repair_needed=True)
-                        first_run_store.save(record)
+                removed = downloads.remove_downloads()
             if removed.get("ok"):
                 emit("setup.tools_removed", root=removed.get("root"))
             return removed

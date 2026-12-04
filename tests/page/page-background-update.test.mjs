@@ -4,6 +4,12 @@ import { runScenario } from './harness.mjs'
 
 await runScenario(async ({ scenario, answered, complete, doctor, installAnswer, render, settle, check }) => {
   const updates = []
+  const toggles = []
+  scenario.appProfile = 'hermretro'
+  scenario.byMethod['plugins.manage'] = params => {
+    toggles.push(params.enable)
+    return { ok: true, gateway_reloaded: true }
+  }
   let active = [{ title: 'Comet Drift', status: 'working' }]
   scenario.firstRun = { ...scenario.firstRun, snapshot: 'studio-snapshot' }
   scenario.byMethod['plugin.hermretro.first_run'] = params => {
@@ -16,12 +22,12 @@ await runScenario(async ({ scenario, answered, complete, doctor, installAnswer, 
   scenario.byMethod['session.active_list'] = () => ({ sessions: active })
   scenario.byMethod['plugin.hermretro.install'] = () => installAnswer({ state: 'idle' }).data
   scenario.status = answered({ ...complete, auto_update: true, plugin: {
-    version: '1.0.0', installed_in: { profile: 'default', linked: false }
+    version: '1.0.0', installed_in: { profile: 'hermretro', linked: false }
   } })
   scenario.doctor = answered(doctor([]))
   scenario.install = installAnswer({ state: 'idle' })
   const row = { name: 'hermretro', update_available: true, update_target: 'new-version' }
-  const update = info => answered({ target: { profile: 'default', route: null }, row: info })
+  const update = info => answered({ target: { profile: 'hermretro', route: null }, row: info })
   scenario['plugin-update'] = update({ ...row, pinned_sha: 'pinned' })
   scenario['update-busy'] = { ...answered([]), dataUpdatedAt: 1 }
   await render()
@@ -43,4 +49,12 @@ await runScenario(async ({ scenario, answered, complete, doctor, installAnswer, 
   await render()
   await settle()
   check('the same revision is applied once', () => assert.equal(updates.length, 1))
+  scenario.status = answered({ ...scenario.status.data, restart_needed: true })
+  scenario['plugin-update'] = update({ ...row, update_target: 'newer-version' })
+  await render()
+  await settle()
+  check('activation of the downloaded update takes priority over another advertised version', () => {
+    assert.equal(updates.length, 1)
+    assert.deepEqual(toggles, [false, true])
+  })
 })

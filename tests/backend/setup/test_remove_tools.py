@@ -73,6 +73,18 @@ class RemoveDownloads(unittest.TestCase):
         self.assertTrue((self.home / "library").is_dir())
         self.assertEqual(sorted(p.name for p in self.home.iterdir()), [".cache", "games", "library"])
 
+    def test_toolchain_only_factory_reset_pauses_repair_of_the_completed_studio(self):
+        from backend.setup import first_run_store as store, reset
+
+        with store.locked():
+            record = store.new(self.home / "studio", "snapshot", legacy=True)
+            record.update(completed=True, profile=[1, 2], deletion=None, deletion_path=str(self.home / "deleted"))
+            store.save(record)
+        self.assertTrue(reset.clear("toolchain", self.home, [])["ok"])
+        saved = store.read()
+        self.assertEqual(saved["session"], record["session"])
+        self.assertTrue(saved["completed"] and saved["repair_paused"] and saved["repair_needed"])
+
     def test_a_folder_the_user_configured_is_never_deleted(self):
         for variable in ("HERMRETRO_DEPS_ROOT", "GB_STUDIO_SETUP_ROOT"):
             with mock.patch.dict(os.environ, {variable: str(self.cache)}):

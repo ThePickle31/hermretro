@@ -1,7 +1,7 @@
 import { host, useCallback, useEffect, useRef, useState, useValue } from '#sdk'
 import { busyChats } from '#app/update/flow.js'
 import { routeRevisions, routingVisit } from '#app/routing.js'
-import { RPC_FIRST_RUN, RPC_INSTALL, RPC_STUDIO_PROFILE } from '#app/rpc.js'
+import { RPC_FIRST_RUN, RPC_INSTALL } from '#app/rpc.js'
 import { readFirstRun, requestAt } from './route.js'
 
 // A→B→A can be batched into one React update. Subscribe to the visit identity itself.
@@ -59,17 +59,13 @@ export function useFirstRun() {
           }
           return
         }
-        if (state === 'welcome' || state === 'conflict') {
+        if (['welcome', 'conflict', 'legacy', 'repair_profile'].includes(state)) {
           publish({ data, state })
           // Observe consent or repair from another window without starting any work.
           later(4000)
           return
         }
         if (!data.completed && data.session && data.provider_decision !== 'legacy') visited.current = data.session
-        if (state === 'repair_profile') {
-          publish({ data, state })
-          return
-        }
         if (state === 'recover' || (state === 'installing' && data.profile_state === 'missing')) {
           publish({ data, state: 'profile' })
           await request('profile')
@@ -99,14 +95,21 @@ export function useFirstRun() {
         }
         const retry = !applying && (terminal.has(progress.state) || state === 'repair')
         publish({ data, state: 'installing', progress, retry })
-        if (retry) return
+        if (retry) { later(4000); return }
         if (progress.state === 'done' && data.studio_route && data.provider_decision !== 'pending' && !applying) {
           await request('verify')
           later(0)
         } else later(1500)
       } catch (error) {
         if (error.code === 'SETUP_CHANGED' || error.code === 'INSTALL_IN_PROGRESS') later(1500)
-        else publish({ state: 'error', error: error.message, data: live.current?.data })
+        else if (mounted) {
+          const binding = live.current
+          const data = binding?.owner === owner && binding.revision === revision ? binding.data : null
+          setSnapshot(previous => previous?.owner === owner && previous.revision === revision &&
+            previous.state === 'installing' && previous.data.session === data?.session && previous.data.operation === data?.operation
+            ? previous : { owner, revision, state: 'error', error: error.message, data })
+          later(4000)
+        }
       }
     }
     if (gateway === 'open') void tick()
@@ -117,13 +120,7 @@ export function useFirstRun() {
   const state = current ? snapshot : opening
   const reconciling = !current && snapshot?.state === 'ready'
   return { ...state, reconciling, state: gateway === 'open' || state.state === 'ready' ? state.state : 'offline', request, reload,
-    repairProfile: async () => {
-      const binding = live.current
-      const fresh = await requestAt(binding, RPC_FIRST_RUN)
-      if (fresh.state !== 'repair_profile' || fresh.snapshot !== binding.data.snapshot) throw new Error('The profile changed.')
-      await requestAt(binding, RPC_STUDIO_PROFILE, { create: false }, 240_000)
-      reload()
-    },
+    binding: current ? live.current : null,
     cancel: async () => {
       const binding = live.current
       if (!binding || state.progress?.run_id !== binding.data.operation) throw new Error('This install changed.')

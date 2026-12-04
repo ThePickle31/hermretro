@@ -132,7 +132,7 @@ export function forgetDeletedStudio(owner, route) {
 /** Thrown by anything that must run in the hermretro profile when that profile is not ready. */
 export class StudioProfileMissing extends Error {
   constructor() {
-    super('The hermretro profile is not set up. Repair it from the Build page or Setup.')
+    super('The hermretro profile is not set up. Open HermRetro to repair it.')
     this.code = 'STUDIO_PROFILE_MISSING'
   }
 }

@@ -3,6 +3,8 @@ import { Background } from '#app/background.js'
 import { formatBytes } from '#app/format.js'
 import cartridge from '#shared/art/setup-cartridge.png'
 import wordmark from '#shared/art/setup-wordmark.png'
+import { LegacyGateway } from './legacy-gateway.js'
+import { repairable } from './route.js'
 import { ProviderPicker } from './providers.js'
 import { FIRST_RUN_CSS } from './style.js'
 
@@ -41,7 +43,8 @@ export function FirstRunScreen({ flow }) {
   const percent = Number.isFinite(progress?.fraction) ? Math.round(progress.fraction * 100) : null
   const installing = state === 'installing'
   const arrival = state === 'arrival'
-  return jsxs('main', { className: 'cs-fr', 'data-scene': state, children: [
+  return jsxs('main', { className: 'cs-fr', 'data-scene': state,
+    style: installing && percent !== null ? { '--cs-fr-veil': String(1 - .28 * Math.min(100, Math.max(0, percent)) / 100) } : undefined, children: [
     jsx('style', { children: FIRST_RUN_CSS }),
     jsx(Background, { id: 'platformer' }),
     arrival ? jsx('h1', { className: 'cs-fr-ready', 'data-at-flat': 'arrival', children: 'HermRetro is ready' }) : jsxs('div', {
@@ -50,12 +53,13 @@ export function FirstRunScreen({ flow }) {
         jsxs('div', { className: 'cs-fr-columns', children: [
           jsx('img', { src: cartridge, alt: '', className: 'cs-fr-cart' }),
           state === 'welcome' ? jsx(Welcome, { manifest: data.manifest, busy, begin: () => act(() => flow.request('begin')) }) :
+          state === 'legacy' ? jsx(LegacyGateway, { binding: flow.binding, reload: flow.reload }) :
           installing && data.provider_decision === 'pending' ? jsx(ProviderPicker, { request: flow.request, onDone: flow.reload }, data.session) :
           jsxs('section', { className: 'cs-fr-state', children: [
             jsx('h2', { role: 'status', children: message[state] ?? (installing ? 'Game tools' : 'Setup unavailable') }),
             (state === 'error' || error) && jsx('p', { role: 'alert', children: error || flow.error }),
             installing && !flow.retry && jsx('p', { children: progress?.state === 'done' ? 'Verifying your studio…' : 'Preparing your game tools…' }),
-            state === 'repair_profile' && jsx('button', { disabled: busy, onClick: () => act(flow.repairProfile), children: 'Repair studio profile' }),
+            repairable(data) && jsx('button', { disabled: busy, onClick: () => act(() => flow.request('repair_profile', {}, 240_000)), children: 'Repair studio profile' }),
             ['error', 'offline', 'conflict'].includes(state) && jsx('button', { onClick: flow.reload, children: 'Check again' })
           ] })
         ] }),

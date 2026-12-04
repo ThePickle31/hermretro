@@ -1,11 +1,11 @@
 import { Button, host, jsx, jsxs, useCallback, useEffect, useRef, useState, useValue } from '#sdk'
 import { routingVisit } from '#app/routing.js'
-import { RPC_DOCTOR, RPC_FIRST_RUN, RPC_REMOVE_TOOLS, RPC_STATUS, RPC_STUDIO_PROFILE } from '#app/rpc.js'
+import { RPC_DOCTOR, RPC_FIRST_RUN, RPC_REMOVE_TOOLS, RPC_STATUS } from '#app/rpc.js'
 import { FirmwareBody, DevModeBody, DeviceSoftwareBody, HardwareBody } from '#app/setup/hardware-steps.js'
 import { RemoveTools } from '#app/setup/remove-tools.js'
 import { computeSteps, useSetupMemory } from '#app/setup/steps.js'
 import { ProviderPicker } from './providers.js'
-import { readFirstRun, requestAt } from './route.js'
+import { bindingCurrent, readFirstRun, repairable, requestAt } from './route.js'
 import { FIRST_RUN_CSS } from './style.js'
 
 const hardware = { firmware: FirmwareBody, devmode: DevModeBody, devicecli: DeviceSoftwareBody, hardware: HardwareBody }
@@ -51,6 +51,11 @@ export function SetupSettings({ ctx }) {
     setBusy(true)
     try { await fn(); await refresh() } catch (err) { setError(err.message) } finally { setBusy(false) }
   }
+  const studio = binding.current
+  const chat = studio?.data.studio_route ? {
+    target: { profile: studio.route ? 'hermretro' : null, chatRoute: studio.route },
+    canUseBackend: () => binding.current === studio && bindingCurrent(studio)
+  } : undefined
   const status = { data: state?.data, refetch: refresh }
   const doctor = { data: state?.report }
   const components = (state?.report?.components ?? []).filter(c => c.detected)
@@ -64,7 +69,7 @@ export function SetupSettings({ ctx }) {
       if (state?.first.studio_route && state.first.completed) await request('verify')
     }), children: 'Check again' }),
     state?.first.state === 'repair' && jsx(Button, { disabled: busy, onClick: () => void act(() => request('retry_install')), children: 'Repair game tools' }),
-    state?.first.state === 'repair_profile' && jsx(Button, { disabled: busy, onClick: () => void act(() => requestAt(binding.current, RPC_STUDIO_PROFILE, { create: false })), children: 'Repair studio profile' }),
+    repairable(state?.first) && jsx(Button, { disabled: busy, onClick: () => void act(() => request('repair_profile', {}, 240_000)), children: 'Repair studio profile' }),
     state?.first.completed && state.first.studio_route && jsxs('div', { children: [
       managing ? jsx(ProviderPicker, { request, onDone: () => { setManaging(false); void refresh() } }) :
         jsx(Button, { disabled: busy, onClick: () => void act(async () => { await request('manage_providers'); setManaging(true) }), children: 'Manage model providers' }),
@@ -72,7 +77,7 @@ export function SetupSettings({ ctx }) {
       jsxs('details', { open: memory.hardwareWanted || undefined, children: [
         jsx('summary', { children: 'Set up my Chromatic' }),
         ...steps.filter(step => step.hardware).map(step => jsxs('section', { children: [
-          jsx('h4', { children: step.title }), jsx(hardware[step.id], { ctx, step, status, update })
+          jsx('h4', { children: step.title }), jsx(hardware[step.id], { ctx, step, status, update, chat })
         ] }, step.id))
       ] })
     ] })

@@ -81,7 +81,7 @@ export function DevModeBody({ step, update }) {
   })
 }
 
-export function DeviceSoftwareBody({ ctx, step, status }) {
+export function DeviceSoftwareBody({ ctx, step, status, chat }) {
   const cli = status.data?.deps?.device_cli
 
   if (!cli) {
@@ -119,7 +119,7 @@ export function DeviceSoftwareBody({ ctx, step, status }) {
           ['Approval', 'Hermes asks for your approval before downloading, unless Approvals are turned off.']
         ]
       }),
-      jsx(PromptBlock, { ctx, label: 'Install in chat', prompt: DEVICE_CLI_PROMPT })
+      jsx(PromptBlock, { ctx, chat, label: 'Install in chat', prompt: DEVICE_CLI_PROMPT })
     ]
   })
 }

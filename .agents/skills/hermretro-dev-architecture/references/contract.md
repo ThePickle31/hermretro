@@ -104,8 +104,9 @@ and cancel a known run through `install`. `skip_providers` records the decision 
 studio on another route reports `connect`. A failed probe persists `repair` across reloads, including
 for an incomplete studio. The caller can run `retry_install` after a finished install fails verification.
 After admission the replacement reports `installing`. Reattach with `install` and verify after the
-worker finishes. An owned studio with a missing plugin reports `repair_profile`: call `studio_profile`
-from the installing profile to restore its link, then read status again.
+worker finishes. An owned studio with a missing plugin reports `repair_profile`: send the `repair_profile` action
+with the displayed snapshot and session from the installing profile, then read status again. An owned
+profile whose route is unavailable can use the same action to enable the plugin.
 Changes to managed tool receipts or required files invalidate cached readiness. Verification reserves
 the toolchain throughout the probe. It returns `INSTALL_IN_PROGRESS` if a Desktop or chat install is
 active, or `VERIFY_UNAVAILABLE` if the broker cannot supply a result. Both preserve the last known health. Replay `profile` for a session whose publication reports `recover`. A stale snapshot

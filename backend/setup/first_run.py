@@ -223,6 +223,26 @@ def _handle(route, params, doctor, ensure_broker):
         return maintenance.update(target, profile, params)
     if action == "begin":
         return _begin(route, target, params)
+    if action == "repair_profile":
+        with profile_publication.profiles_directory(target) as (pinned, profiles):
+            profile_publication.lock_profiles(profiles)
+            current = _profile(pinned)
+            record = store.read()
+            if (
+                current["state"] not in ("owned", "repair_profile")
+                or params.get("snapshot") != current["snapshot"]
+                or params.get("session") != (record or {}).get("session")
+                or _state(record, current) == "conflict"
+            ):
+                raise store.FirstRunError("SETUP_CHANGED", "The studio profile changed.")
+            return studio_profile._finish_locked(
+                host._data_dir().parents[1],
+                pinned,
+                None,
+                studio_profile.commands_in_profile(target.parent, profiles, studio_profile.run_hermes),
+                False,
+                profiles,
+            )
     if action == "profile":
         first_run_profile.create(host._data_dir().parents[1], studio_profile.studio_dir(), params.get("session"))
         return _view(route, target, _profile(target), store.read())

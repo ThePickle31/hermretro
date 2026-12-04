@@ -300,6 +300,21 @@ class FirstRun(StudioFixture):
         self.assertTrue(self.finish()["ok"])
         self.assertEqual(self.rpc({})["state"], "verify")
 
+    def test_repair_from_installing_profile_requires_the_current_owned_studio(self):
+        self.finish(create=True)
+        view = self.rpc({})
+        self.assertEqual(view["state"], "verify")
+        repair = {"action": "repair_profile", "snapshot": view["snapshot"]}
+        with (
+            mock.patch.object(studio_profile, "run_hermes", self.run_command),
+            mock.patch.object(host, "_data_dir", return_value=self.home / "data" / "hermretro"),
+        ):
+            self.commands.clear()
+            self.assertEqual(self.rpc({**repair, "snapshot": "stale"})["code"], "SETUP_CHANGED")
+            self.assertFalse(self.commands)
+            self.assertTrue(self.rpc(repair)["ok"])
+            self.assertIn(("plugins", "enable", "hermretro"), [args for _, args in self.commands])
+
     def test_changed_tools_in_a_completed_studio_can_be_repaired_once_before_reverification(self):
         self.finish(create=True)
         self.enable_verification()

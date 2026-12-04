@@ -160,8 +160,8 @@ export function usePluginUpdate({ ctx, status, running, installing = false, inst
   const blockedFor = verb => (installing ? installingSentence(verb) : installError || (chats.length ? busySentence(chats, verb) : null))
   const blocked = blockedFor('update')
 
-  useMaintenance({ maintain, running, ready, revision: updateTarget ?? latest, blocked, busy, phase: state.phase,
-    enabled: status.data?.auto_update && !installedIn?.linked && !row?.pinned_sha && Array.isArray(building.data),
+  const maintenanceFinished = useMaintenance({ maintain, running, ready, revision: updateTarget ?? latest, blocked, busy, phase: state.phase,
+    enabled: !stale && status.data?.auto_update && !installedIn?.linked && !row?.pinned_sha && Array.isArray(building.data),
     sampledAt: building.dataUpdatedAt, confirmInstallIdle, queryClient })
 
   const later = () => {
@@ -331,7 +331,7 @@ export function usePluginUpdate({ ctx, status, running, installing = false, inst
       auto.current = { ...auto.current, tried: true }
       void reload()
     }
-  }, [canLoad])
+  }, [canLoad, maintenanceFinished])
 
   // The user asked to update while a build ran: it starts once nothing is.
   useEffect(() => {

@@ -3,7 +3,7 @@ import { host } from '#sdk'
 import { describeRequestError } from '#app/backend.js'
 import { STUDIO_PROFILE } from '#app/ids.js'
 import { routeProfile, routeStillPresent, routingVisit, routeRevisions } from '#app/routing.js'
-import { RPC_FIRST_RUN } from '#app/rpc.js'
+import { RPC_FIRST_RUN, RPC_STATUS } from '#app/rpc.js'
 
 export function requireAnswer(data) {
   if (data?.ok === true) return data
@@ -12,13 +12,26 @@ export function requireAnswer(data) {
   })
 }
 
-export async function requestAt(binding, method, params = {}, timeout = 60_000) {
-  const { owner, route, revision } = binding
-  const current = () => owner === routingVisit() && routeStillPresent(owner, route, revision)
+export function bindingCurrent({ owner, route, revision }) {
+  return owner === routingVisit() && routeStillPresent(owner, route, revision)
+}
+
+export function repairable(data) {
+  return data?.state === 'repair_profile' || (data?.profile_state === 'owned' && !data.studio_route &&
+    ['installing', 'verify', 'connect', 'repair'].includes(data.state))
+}
+
+export async function readAt(binding, method, params = {}, timeout = 60_000) {
+  const { route } = binding
+  const current = () => bindingCurrent(binding)
   if (!current()) throw new Error('The studio connection changed.')
   const data = route ? await host.requestProfile(route, method, params, timeout) : await host.request(method, params, timeout)
   if (!current()) throw new Error('The studio connection changed.')
-  return requireAnswer(data)
+  return data
+}
+
+export async function requestAt(binding, method, params, timeout) {
+  return requireAnswer(await readAt(binding, method, params, timeout))
 }
 
 export async function readFirstRun(owner) {
@@ -48,5 +61,15 @@ export async function readFirstRun(owner) {
     if (data.studio_route || !ambient) return { ...binding, data }
   }
   if (ambient) return { ...local, data: ambient }
+  // Released gateways predate first_run. Read their version only after every current route declined.
+  for (const route of [...candidates.filter(item => routeProfile(item) === STUDIO_PROFILE), null, ...candidates.filter(item => routeProfile(item) !== STUDIO_PROFILE)]) {
+    const binding = { owner, revision, route }
+    try {
+      const status = await requestAt(binding, RPC_STATUS, { sync: false })
+      if (status.plugin?.id === 'hermretro') return { ...binding, data: { state: 'legacy', status } }
+    } catch (error) {
+      if (!describeRequestError(error).notLoaded) throw error
+    }
+  }
   throw new Error('Reconnect to a gateway with the current HermRetro plugin.')
 }

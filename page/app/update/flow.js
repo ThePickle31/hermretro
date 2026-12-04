@@ -17,6 +17,7 @@ const UPDATE_TIMEOUT_MS = 300_000
 
 /** Call `method` on `target` ({ route, profile }): the app's own connection when `route` is null. */
 export function requestOn(target, method, params, timeoutMs) {
+  if (target.request) return target.request(method, params, timeoutMs)
   return target.route ? host.requestProfile(target.route, method, params, timeoutMs) : host.request(method, params, timeoutMs)
 }
 

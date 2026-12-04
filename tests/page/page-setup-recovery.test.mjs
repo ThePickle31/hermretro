@@ -2,7 +2,8 @@
 import assert from 'node:assert/strict'
 import { runScenario } from './harness.mjs'
 
-await runScenario(async ({ scenario, act, root, render, settle, button, click, check, shows, nav }) => {
+await runScenario(async ({ scenario, act, root, render, settle, button, click, check, shows, nav, holdTimers }) => {
+  const clock = holdTimers()
   let run = 'external', state = 'running', cancelled = false
   const actions = []
   const mount = async () => {
@@ -37,6 +38,15 @@ await runScenario(async ({ scenario, act, root, render, settle, button, click, c
     assert.ok(actions.includes('retry_install'))
     assert.ok(!actions.some(a => ['profile','begin'].includes(a)))
     assert.ok(button('Pause'))
+  })
+  state = 'cancelled'
+  await clock.fire()
+  assert.ok(button('Resume install'))
+  state = 'running' // A second window resumed the install.
+  await clock.fire()
+  check('a paused window observes the resumed install without issuing another retry', () => {
+    assert.ok(button('Pause'))
+    assert.equal(actions.filter(action => action === 'retry_install').length, 1)
   })
   scenario.byMethod['plugin.hermretro.install'] = () => { throw new Error('Gateway disconnected') }
   await mount()
