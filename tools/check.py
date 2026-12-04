@@ -114,6 +114,9 @@ ENGINE_TESTS = [
     "./tests/engine/register.mjs",
     "--test",
     "--test-reporter=spec",
+    # Node's own default is no limit: a test that hangs would end only with the whole run, unnamed. The slowest
+    # file takes about ten seconds on a fast machine.
+    "--test-timeout=120000",
     "tests/engine/**/*.test.mjs",
 ]
 

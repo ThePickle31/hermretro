@@ -309,4 +309,13 @@ jobs:
           RESULTS: ${{ toJSON(needs) }}
         run: |
           echo "$RESULTS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+          # The run's summary page: each job's result, and what job `changes` said this change needs, which is
+          # why the real-engine and update-from-dev jobs ran or were skipped.
+          {
+            echo "$RESULTS" | jq -r '.changes.outputs // {} | "Real engine: \(.engine // "unknown") · on macOS: \(.macos // "unknown") · update from dev: \(.upgrade // "unknown")"'
+            echo
+            echo "| Job | Result |"
+            echo "| --- | --- |"
+            echo "$RESULTS" | jq -r 'to_entries[] | "| \(.key) | \(.value.result) |"'
+          } >> "$GITHUB_STEP_SUMMARY"
           echo "$RESULTS" | jq -e 'to_entries | all(.value.result == "success" or .value.result == "skipped")' > /dev/null

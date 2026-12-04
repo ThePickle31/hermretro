@@ -1,0 +1,40 @@
+# Keeps the repository's caches under GitHub's 10 GB: past it GitHub evicts the least recently used, which can be
+# the toolchain a run is about to restore. On every push to dev, tools/ci/caches.py deletes the toolchain caches
+# newer ones replaced and the caches of pull requests that have closed. Nothing waits on it. Locally, to see what
+# would go:
+#   python tools/ci/caches.py prune --dry-run --repository <owner>/<name>
+#
+# Safety: it runs only dev's own code, on a push to dev or started by hand, never a pull request's. Its token can
+# delete caches (actions: write) and nothing else.
+
+name: Caches
+
+on:
+  push:
+    branches: [dev]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: caches
+
+jobs:
+  prune:
+    name: Delete the caches nothing reads
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: tools/ci/caches.py
+          sparse-checkout-cone-mode: false
+      - name: python tools/ci/caches.py prune
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tools/ci/caches.py prune

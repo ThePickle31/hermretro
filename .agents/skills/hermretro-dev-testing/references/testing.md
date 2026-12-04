@@ -109,7 +109,12 @@ exclude`), so the engine keeps its own layout.
   push. Not for a change of only `plugin.yaml`'s `version:` line (a pull request, or a push of that one commit onto a
   commit whose own push run is green). The toolchain cache is keyed by what installs it, then by the engine's
   contract: a new engine version alone starts from the newest toolchain the same installer made and the install
-  brings it up to date, while a new pin or setup change installs afresh.
+  brings it up to date, while a new pin or setup change installs afresh. Each run's summary page lists the suite's
+  slowest checks (`tools/ci/acceptance_times.py`, from the seconds the evidence records for each check).
+- **Caches** (`caches.yml`): GitHub keeps 10 GB for the repository and evicts the least recently used past it,
+  which can be the toolchain a run needs. Every push to `dev` deletes the toolchain caches newer ones replaced
+  (the newest two of each system stay) and closed pull requests' caches (`tools/ci/caches.py prune`; `--dry-run`
+  lists them).
 - **macOS runners are few** (five jobs at once for the whole account; waiting for one was most of a run's time).
   The macOS jobs start once the Linux unit and page jobs passed. A new push to a pull request cancels its old run.
   Pushes to `dev` run one at a time with the newest waiting: a commit pushed while another waits takes its place,
@@ -126,11 +131,12 @@ exclude`), so the engine keeps its own layout.
   (`nightly=true`), which then runs `dev`'s copy on `dev`'s code: a check added on `dev` runs that night. The Sunday
   night (`cold=true`) checks all three toolchains without the cache, while other nights can reuse it. An Intel Mac's
   suite gets 45 minutes, the others 30 (`ACCEPTANCE_MINUTES` in `tools/check.py`). A failed night comments on the
-  open issue "Nightly failed" (or opens one). To test a published release separately, dispatch `nightly.yml` on its version tag
+  open issue "Nightly failed" (or opens one), and the next night that passes closes it. To test a published release separately, dispatch `nightly.yml` on its version tag
   once that tag contains this workflow. It tests the dispatched SHA and upgrades it from the preceding published
   stable release, not from itself or from a moving `dev`. Read back the run ID and verify `headSha` against the tag.
 
-The single required check is **All checks pass**.
+The single required check is **All checks pass**. Its summary page lists each job's result and what job
+`changes` said the change needs.
 
 ## The Hermes names check
 
