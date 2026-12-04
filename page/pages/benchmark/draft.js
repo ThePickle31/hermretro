@@ -1,71 +1,109 @@
-// The Benchmark page's draft: the prompt chosen and the text in the box. It outlives a visit to another page in this
-// module (the box reopens as it was left, even before its last save has answered), and is saved to the backend one
-// request at a time, each carrying the newest draft.
-import { callStudio } from '#app/backend.js'
+// The Benchmark page's drafts, one per store (backend/benchmark: a machine, user and folder): the prompt chosen and
+// the text in the box. A draft outlives a visit to another page (the box reopens as it was left, even before its
+// last save has answered) and is saved to the store it was read from, one request at a time, each carrying the
+// newest draft. What is still unsaved is sent again when that store is next read.
 import { RPC_BENCHMARK_SETUP_SAVE } from '#app/rpc.js'
 
 export const DRAFT_SAVE_AFTER_MS = 600
-// A save answered with one of these is the last sent until the page has read again.
+// A save answered with one of these is the last sent until the store is read again.
 const REFUSED = new Set(['STORE_CHANGED', 'FLAG_OFF'])
 
-let kept = null // { store, prompt, text }: what the box holds
-let saved = null // the draft the backend last said it kept
-let refused = false // the backend refused the store: nothing is sent until the next read
-let timer = null
-let sending = false
+const drafts = new Map() // a store's id → its draft
 
-const same = (a, b) => Boolean(a && b) && a.store === b.store && a.prompt === b.prompt && a.text === b.text
+function makeDraft(store, setup) {
+  const listeners = new Set()
+  let value = { prompt: setup.prompt, text: setup.text }
+  let saved = value // what the store last said it kept
+  let problem = null // why the store would not keep the draft
+  let view = { ...value, problem }
+  let call = null // asks the backend this store was last read from
+  let reread = () => {}
+  let refused = false
+  let sending = false
+  let timer = null
 
-/** The draft for `state` (a `benchmark` answer): the one this module holds for that store, else the store's own. */
-export function draftFor(state) {
-  if (kept?.store !== state.store) {
-    kept = { store: state.store, prompt: state.setup.prompt, text: state.setup.text }
-    saved = kept
+  const show = () => {
+    view = { ...value, problem }
+    listeners.forEach(listener => listener())
   }
+  const unsaved = () => value.prompt !== saved.prompt || value.text !== saved.text
 
-  refused = false
-
-  return kept
-}
-
-async function send(onRefused) {
-  if (sending || refused || !kept || same(kept, saved)) {
-    return
-  }
-
-  const draft = kept
-  sending = true
-
-  try {
-    const answer = await callStudio(RPC_BENCHMARK_SETUP_SAVE, draft)
-
-    if (answer?.ok) {
-      saved = draft
-    } else if (REFUSED.has(answer?.code)) {
-      // Another Hermes answers now, or the flag went off: this store takes no more of the draft.
-      refused = true
-      onRefused()
+  async function send() {
+    if (sending || refused || !call || !unsaved()) {
+      return
     }
-  } catch {
-    // The answer was lost: the next edit, or leaving the page, sends the newest draft again.
-  } finally {
-    sending = false
+
+    const sent = value
+    sending = true
+
+    try {
+      const answer = await call(RPC_BENCHMARK_SETUP_SAVE, { store, ...sent })
+
+      if (answer?.ok) {
+        saved = sent
+        problem = null
+      } else if (REFUSED.has(answer?.code)) {
+        // Another Hermes answers now, or the flag went off: this store takes no more until it is read again.
+        refused = true
+        reread()
+      } else {
+        problem = answer?.error || 'The prompt could not be saved.'
+      }
+
+      show()
+    } catch {
+      // No answer (the gateway is away, or the app moved to another): sent again when this store is next read.
+    } finally {
+      sending = false
+    }
+
+    if (saved === sent) {
+      void send()
+    }
   }
 
-  if (saved === draft && !same(kept, saved)) {
-    void send(onRefused)
+  const later = () => {
+    clearTimeout(timer)
+    timer = setTimeout(() => void send(), DRAFT_SAVE_AFTER_MS)
+  }
+
+  return {
+    get: () => view,
+    listen: listener => {
+      listeners.add(listener)
+
+      return () => listeners.delete(listener)
+    },
+    /** Merge `patch` into the newest draft and save it after a pause. */
+    change: patch => {
+      value = { ...value, ...patch }
+      show()
+      later()
+    },
+    /** Save what is waiting now: the page is being left. */
+    flush: () => {
+      clearTimeout(timer)
+      void send()
+    },
+    /** The store answered a read through `nextCall`: saves go there, and what is unsaved is sent again.
+     *  `onRefused` reads the store again when it refuses a save. */
+    answered: (nextCall, onRefused) => {
+      call = nextCall
+      reread = onRefused
+      refused = false
+
+      if (unsaved()) {
+        later()
+      }
+    }
   }
 }
 
-/** Keep `draft` and save it after a pause; `onRefused` runs when the backend refuses the store it was read from (the page reads again). */
-export function changeDraft(draft, onRefused) {
-  kept = draft
-  clearTimeout(timer)
-  timer = setTimeout(() => void send(onRefused), DRAFT_SAVE_AFTER_MS)
-}
+/** The draft of the store that answered `state` (a `benchmark` answer), started from its setup the first time. */
+export function draftFor(state) {
+  if (!drafts.has(state.store)) {
+    drafts.set(state.store, makeDraft(state.store, state.setup))
+  }
 
-/** Save what is waiting now: the page is being left. */
-export function flushDraft(onRefused = () => {}) {
-  clearTimeout(timer)
-  void send(onRefused)
+  return drafts.get(state.store)
 }

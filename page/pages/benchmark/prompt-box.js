@@ -1,40 +1,35 @@
 // The prompt box: the text to benchmark, the saved prompts to start from, and saving the text as one of them.
-import { Button, jsx, jsxs, useEffect, useState } from '#sdk'
-import { callStudio } from '#app/backend.js'
+import { Button, jsx, jsxs, useEffect, useState, useValue } from '#sdk'
 import { RPC_BENCHMARK_PROMPT_DELETE, RPC_BENCHMARK_PROMPT_SAVE } from '#app/rpc.js'
-import { changeDraft, draftFor, flushDraft } from './draft.js'
+import { draftFor } from './draft.js'
 
 // The backend's own limits (backend/benchmark/store.py): the fields stop at them, so a save is not refused for size.
 export const PROMPT_MAX_CHARACTERS = 8000
 export const PROMPT_NAME_MAX_CHARACTERS = 80
 
-export function PromptBox({ state, reread }) {
-  const [prompts, setPrompts] = useState(state.prompts)
-  const [draft, setDraft] = useState(() => draftFor(state))
+export function PromptBox({ state, call, reread, showPrompts }) {
+  const { prompts } = state
+  const kept = draftFor(state)
+  const draft = useValue(kept)
   const [naming, setNaming] = useState(null) // the name being typed for a new saved prompt, else null
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState(null)
   const chosen = prompts.find(prompt => prompt.id === draft.prompt) ?? null
   const text = draft.text.trim()
 
-  useEffect(() => () => flushDraft(), [])
-
-  const change = next => {
-    const changed = { ...draft, ...next }
-
-    setDraft(changed)
-    changeDraft(changed, reread)
-  }
+  // Each read this store answers: saves go to the backend that answered, and what is unsaved is sent again.
+  useEffect(() => kept.answered(call, reread), [state])
+  useEffect(() => () => kept.flush(), [kept])
 
   const ask = async (method, params) => {
     setBusy(true)
     setProblem(null)
 
     try {
-      const answer = await callStudio(method, { store: state.store, ...params })
+      const answer = await call(method, { store: state.store, ...params })
 
       if (answer?.ok) {
-        setPrompts(answer.prompts)
+        showPrompts(answer.prompts)
 
         return answer
       }
@@ -58,13 +53,15 @@ export function PromptBox({ state, reread }) {
 
     if (answer) {
       setNaming(null)
-      change({ prompt: answer.prompt })
+      kept.change({ prompt: answer.prompt })
     }
   }
 
   const remove = async () => {
-    if (await ask(RPC_BENCHMARK_PROMPT_DELETE, { id: chosen.id })) {
-      change({ prompt: null })
+    const { id } = chosen
+
+    if ((await ask(RPC_BENCHMARK_PROMPT_DELETE, { id })) && kept.get().prompt === id) {
+      kept.change({ prompt: null })
     }
   }
 
@@ -73,7 +70,7 @@ export function PromptBox({ state, reread }) {
 
     setNaming(null)
     setProblem(null)
-    change(picked ? { prompt: picked.id, text: picked.text } : { prompt: null })
+    kept.change(picked ? { prompt: picked.id, text: picked.text } : { prompt: null })
   }
 
   const actions = naming === null
@@ -113,7 +110,7 @@ export function PromptBox({ state, reread }) {
       jsx('textarea', {
         'aria-label': 'Prompt',
         maxLength: PROMPT_MAX_CHARACTERS,
-        onChange: event => change({ text: event.target.value }),
+        onChange: event => kept.change({ text: event.target.value }),
         placeholder: 'Describe the game to make',
         rows: 6,
         value: draft.text
@@ -135,7 +132,7 @@ export function PromptBox({ state, reread }) {
           ...actions
         ]
       }),
-      problem ? jsx('p', { className: 'cs-bm-note', role: 'alert', children: problem }) : null
+      problem || draft.problem ? jsx('p', { className: 'cs-bm-note', role: 'alert', children: problem || draft.problem }) : null
     ]
   })
 }

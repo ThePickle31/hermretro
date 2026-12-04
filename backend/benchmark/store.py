@@ -36,6 +36,7 @@ MAX_FILE_BYTES = 8 * 1024 * 1024
 TEMPORARY = ".benchmark-"
 ID = re.compile(r"[0-9a-f]{16}")
 _FOLDER_FLAGS = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+_ABSENT = object()  # a file that is not there (its JSON may itself be null, which is no usable shape)
 
 
 class StoreError(ValueError):
@@ -98,11 +99,11 @@ def _locked(*, change: bool) -> Iterator[int | None]:
 
 
 def _read(fd: int, name: str):
-    """A file's JSON, None when it is not there."""
+    """A file's JSON, ``_ABSENT`` when it is not there."""
     try:
         handle = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=fd)
     except FileNotFoundError:
-        return None
+        return _ABSENT
     except OSError as error:
         raise _unavailable() from error
     with os.fdopen(handle, "rb") as reader:
@@ -158,7 +159,7 @@ def _is_name(value) -> bool:
 
 def _stored_prompts(body) -> list[dict]:
     """The prompts of a ``prompts.json`` body, checked whole; none for a file that is not there."""
-    if body is None:
+    if body is _ABSENT:
         return []
     prompts = body.get("prompts") if _versioned(body) else None
     if not isinstance(prompts, list) or len(prompts) > MAX_PROMPTS:
@@ -182,7 +183,7 @@ def _stored_prompts(body) -> list[dict]:
 
 def _stored_setup(body, prompts: list[dict]) -> dict:
     """The setup of a ``last-setup.json`` body; a prompt that is gone is answered as none, its text kept."""
-    if body is None:
+    if body is _ABSENT:
         return {"prompt": None, "text": ""}
     if not _versioned(body) or not _is_text(body.get("text"), least=0, most=MAX_TEXT):
         raise _unavailable()
@@ -202,7 +203,7 @@ def read() -> dict:
     """``store``, the saved ``prompts`` and the remembered ``setup``. Creates nothing."""
     with _locked(change=False) as fd:
         prompts = [] if fd is None else _stored_prompts(_read(fd, PROMPTS))
-        setup = _stored_setup(None if fd is None else _read(fd, SETUP), prompts)
+        setup = _stored_setup(_ABSENT if fd is None else _read(fd, SETUP), prompts)
     return {"store": store_id(), "prompts": prompts, "setup": setup}
 
 

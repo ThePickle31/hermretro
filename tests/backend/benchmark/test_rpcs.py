@@ -14,7 +14,13 @@ sys.path.insert(0, str(ROOT))
 from backend.benchmark import rpcs, store  # noqa: E402 - the repository root goes on sys.path first
 from tests.support import isolated_home  # noqa: E402
 
-CTX = SimpleNamespace(get_config=lambda _key, default=None: default)
+CTX = SimpleNamespace(get_config=lambda _key, default=None: default, profile_name="hermretro")
+FACTORIES = (
+    rpcs.rpc_benchmark,
+    rpcs.rpc_benchmark_prompt_save,
+    rpcs.rpc_benchmark_prompt_delete,
+    rpcs.rpc_benchmark_setup_save,
+)
 
 
 class BenchmarkRpcs(unittest.TestCase):
@@ -24,16 +30,20 @@ class BenchmarkRpcs(unittest.TestCase):
 
     def test_with_the_flag_off_nothing_is_read_or_made(self):
         with mock.patch.dict(os.environ, {"HERMRETRO_FLAGS": ""}), mock.patch.object(store, "read") as read:
-            for factory in (
-                rpcs.rpc_benchmark,
-                rpcs.rpc_benchmark_prompt_save,
-                rpcs.rpc_benchmark_prompt_delete,
-                rpcs.rpc_benchmark_setup_save,
-            ):
+            for factory in FACTORIES:
                 answer = factory(CTX)({"store": store.store_id(), "name": "One", "text": "a"})
                 self.assertEqual((answer["ok"], answer["code"]), (False, "FLAG_OFF"))
             read.assert_not_called()
         self.assertFalse((self.home / "benchmark").exists())
+
+    def test_another_profile_reads_and_changes_nothing(self):
+        store.save_setup(store.store_id(), None, "the studio's words")
+        other = SimpleNamespace(get_config=CTX.get_config, profile_name="default")
+        with mock.patch.object(store, "_open_folder") as opened:
+            for factory in FACTORIES:
+                answer = factory(other)({"store": store.store_id(), "name": "One", "text": "a"})
+                self.assertEqual((answer["ok"], answer["code"]), (False, "NOT_STUDIO"))
+            opened.assert_not_called()
 
     def test_a_prompt_is_saved_chosen_read_and_deleted(self):
         state = rpcs.rpc_benchmark(CTX)({})

@@ -84,7 +84,7 @@ Which profile the page asks is chosen by what the handler reads, not by its feat
 conversations or the plugin data folder (`host._data_dir()`, one per profile: history snapshots, asset versions) is
 called with `callStudioOnly` (the hermretro profile only: `build`, `builds`, `build_restore`, `asset`, `asset_info`,
 `asset_restore`, `assets`, and the downloaded games' `game_inspect`, `game_install`, `game_update`, `game_go_back`,
-`game_updates`, `game_jobs`, which answer `NOT_STUDIO` in any other profile); the others with `callStudio` or
+`game_updates`, `game_jobs`, which answer `NOT_STUDIO` in any other profile; the Benchmark page's four go there too, through its own `page/pages/benchmark/target.js`); the others with `callStudio` or
 `callBackend` (`page/app/backend.js`).
 The page's copy of these names, `RPC_<NAME>` from `page/app/rpc.js`, is generated from the `@rpc` declarations into
 `page/app/rpc-names.js` by `tools/bundle/rpc_names.py` (`node tools/bundle/bundle.mjs` runs it; the bundle check
@@ -561,8 +561,9 @@ this chat's own (the plugin folder changed under it) or other chats'.
 
 ## The Benchmark page (behind the `benchmark` flag)
 
-Its state is two files in `<hermretro home>/benchmark/` (`backend/benchmark/README.md`). While the flag is off every
-RPC answers `{ ok: false, code: "FLAG_OFF" }` and opens nothing.
+Its state is two files in `<hermretro home>/benchmark/` (`backend/benchmark/README.md`). Every RPC answers only in
+the hermretro profile (`NOT_STUDIO` elsewhere) and, while the flag is off, `{ ok: false, code: "FLAG_OFF" }`; either
+way it opens nothing.
 
 | RPC | Params | Result |
 |---|---|---|

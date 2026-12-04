@@ -1,5 +1,6 @@
-"""The Benchmark page's RPCs: its saved prompts and remembered setup (store.py). Each answers ``FLAG_OFF`` before it
-opens anything while the ``benchmark`` flag is off. Declared with @rpc."""
+"""The Benchmark page's RPCs: its saved prompts and remembered setup (store.py). Each answers only in the studio
+profile (``NOT_STUDIO`` elsewhere: the prompts are the studio's, and its runs will be), and ``FLAG_OFF`` while the
+``benchmark`` flag is off, before it opens anything. Declared with @rpc."""
 
 from __future__ import annotations
 
@@ -14,9 +15,12 @@ logger = host.logger
 
 
 def _handler(ctx, run):
-    """``run(params)`` as an RPC handler: the flag first, then the store's refusals as ``{ok: false, code, error}``."""
+    """``run(params)`` as an RPC handler: the studio profile and the flag first, then the store's refusals as
+    ``{ok: false, code, error}``."""
 
     def handler(params, **_kwargs):
+        if not host.serves_studio(ctx):
+            return {"ok": False, "code": "NOT_STUDIO", "error": "The benchmark runs in the hermretro profile only."}
         if FLAG not in flags.enabled(ctx.get_config):
             return {"ok": False, "code": "FLAG_OFF", "error": "The benchmark is not turned on."}
         try:

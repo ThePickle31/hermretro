@@ -32,7 +32,7 @@ class Reading(StoreCase):
         self.assertEqual(store.read(), {"store": self.store, "prompts": [], "setup": {"prompt": None, "text": ""}})
         self.assertFalse(self.folder.exists())
 
-    def test_what_was_saved_is_read_back_by_a_later_process(self):
+    def test_what_was_saved_is_read_back(self):
         saved = store.save_prompt(self.store, None, "  Bolt Bounce ", "Make a platformer.")
         store.save_setup(self.store, saved["prompt"], "Make a platformer. With a boss.")
         state = store.read()
@@ -133,6 +133,12 @@ class Refusals(StoreCase):
 
     def test_a_broken_file_is_never_replaced(self):
         self.unusable("prompts.json", "{not json")
+
+    def test_prompts_holding_null_are_unusable_not_absent(self):
+        self.unusable("prompts.json", "null")
+
+    def test_a_setup_holding_null_is_unusable_not_absent(self):
+        self.unusable("last-setup.json", "null")
 
     def test_repeated_ids_or_names_are_refused(self):
         one = {"id": "0" * 16, "name": "One", "text": "a", "updated": 1}

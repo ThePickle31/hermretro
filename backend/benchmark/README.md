@@ -6,7 +6,8 @@ The Benchmark page's state, behind the `benchmark` flag (`backend/system/flags.p
 ## What it adds
 
 - RPCs (`rpcs.py`): `benchmark`, `benchmark_prompt_save`, `benchmark_prompt_delete`, `benchmark_setup_save`. Each
-  answers `FLAG_OFF` before it opens anything while the flag is off.
+  answers only in the studio profile (`NOT_STUDIO` elsewhere) and `FLAG_OFF` while the flag is off, before it opens
+  anything.
 - Tools, hooks, events: none.
 
 ## Where it keeps things
