@@ -31,6 +31,22 @@ USED = (
     ("hermes_cli.config", "read_user_config_raw"),
     ("hermes_cli.config_backend", "write_config_key"),
     ("hermes_cli.auth", "PROVIDER_REGISTRY"),
+    ("hermes_cli.auth", "ProviderConfig"),
+    ("hermes_cli.auth", "has_usable_secret"),
+    ("hermes_cli.config", "_CONFIG_LOCK"),
+    ("hermes_cli.config_backend", "CONFIG_MUTATION_LOCK"),
+    ("agent.credential_persistence", "fingerprint_secret_value"),
+    ("hermes_cli.auth_plugin_providers", "canonical_registry_rows"),
+    ("hermes_cli.config_secret_refs", "endpoint_api_key_env"),
+    ("hermes_cli.config_secret_refs", "env_reference_owners"),
+    ("hermes_cli.config_secret_refs", "provider_name_key_env"),
+    ("hermes_constants", "set_hermes_home_override"),
+    ("hermes_constants", "reset_hermes_home_override"),
+    ("hermes_yaml", "safe_load"),
+    ("agent.secret_scope", "_parse_env_text"),
+    ("agent.secret_scope", "_decode_env_bytes"),
+    ("hermes_cli.profiles", "list_profile_names"),
+    ("hermes_cli.models", "static_catalog"),
     ("agent.secret_scope", "load_env_file"),
     # Private: Hermes's .env writer for an explicit path. Its public save_env_value also changes os.environ, which here
     # would be the installing profile's process.
@@ -183,6 +199,96 @@ def update_studio_plugin(owner, name):
     if not result.get("ok"):
         raise ValueError("The plugin update did not finish")
     return "current" if result.get("unchanged") else "updated"
+
+
+def local_profile_names():
+    from hermes_cli.profiles import list_profile_names
+
+    try:
+        from hermes_cli.profiles_run_elsewhere import home_runs_elsewhere
+    except ModuleNotFoundError as error:
+        if error.name != "hermes_cli.profiles_run_elsewhere":
+            raise
+        return list_profile_names()  # Hermes before remotely served profiles
+
+    return [name for name in list_profile_names() if not home_runs_elsewhere(profile_dir(name))]
+
+
+def inference_providers(home):
+    """Capture this home's own provider declarations and offline catalog in its Hermes context."""
+    from hermes_cli.auth import ProviderConfig
+    from hermes_cli.config_backend import supports_file_tooling
+    from hermes_cli.auth_plugin_providers import canonical_registry_rows
+    from hermes_cli.models import static_catalog
+    from hermes_constants import reset_hermes_home_override, set_hermes_home_override
+
+    token = set_hermes_home_override(str(home))
+    try:
+        if not supports_file_tooling():
+            raise ValueError("This profile uses remote configuration")
+        rows = dict(canonical_registry_rows())
+        rows.setdefault(
+            "openrouter",
+            ProviderConfig(
+                "openrouter",
+                "OpenRouter",
+                "api_key",
+                inference_base_url="https://openrouter.ai/api/v1",
+                api_key_env_vars=("OPENROUTER_API_KEY",),
+                base_url_env_var="OPENROUTER_BASE_URL",
+            ),
+        )
+        return {key: (row, static_catalog(key)) for key, row in rows.items()}
+    finally:
+        reset_hermes_home_override(token)
+
+
+def usable_provider_key(value):
+    from hermes_cli.auth import has_usable_secret
+
+    return has_usable_secret(value) and not value.strip().startswith(("${", "op://"))
+
+
+def provider_key_slots(name, endpoint):
+    from hermes_cli.config_secret_refs import endpoint_api_key_env, provider_name_key_env
+
+    return provider_name_key_env(name), endpoint_api_key_env(endpoint) if endpoint else None
+
+
+def pool_fingerprint(value):
+    from agent.credential_persistence import fingerprint_secret_value
+
+    return fingerprint_secret_value(value)
+
+
+@contextlib.contextmanager
+def import_file_lock(home, name):
+    from hermes_cli.config import _CONFIG_LOCK, _env_write_lock
+
+    from hermes_cli.config_backend import CONFIG_MUTATION_LOCK
+
+    if name == "env":
+        with _env_write_lock(home / ".env"):
+            yield
+    else:
+        with CONFIG_MUTATION_LOCK, _CONFIG_LOCK:
+            yield
+
+
+def provider_slot_owners(cfg, slot):
+    from hermes_cli.config_secret_refs import env_reference_owners
+
+    return env_reference_owners(cfg, slot)
+
+
+def parse_provider_files(config_bytes, env_bytes):
+    from agent.secret_scope import _decode_env_bytes, _parse_env_text
+    from hermes_yaml import safe_load
+
+    config = safe_load(config_bytes) or {}
+    if not isinstance(config, dict):
+        raise ValueError("Invalid provider configuration")
+    return config, _parse_env_text(_decode_env_bytes(env_bytes))
 
 
 def provider_env_keys() -> set[str]:
