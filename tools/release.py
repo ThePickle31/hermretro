@@ -6,7 +6,7 @@ Run it again after each step; it picks up where things are:
      (chore/release-X.Y.Z, only plugin.yaml's `version:` line) and stops: merge it when CI is green, then run again.
   2. It waits for two runs on `dev`'s head to pass (exit 2 while they run): CI's own after the merge, on Linux, and
      the full run, nightly.yml on that commit: Linux, Apple Silicon and Intel macOS and the newest Hermes, about 40
-     minutes. Pull requests and merges are tested on Linux alone, so it starts the full run when the commit has none.
+     minutes. It starts the full run when the commit has none.
   3. A release fast-forwards `main` to that commit (never for --rc), tags it vX.Y.Z (or vX.Y.Z-rc.N) and pushes the tag.
   4. It makes the GitHub release as a draft, its notes generated from the pull request titles since the last
      stable release (grouped by .github/release.yml), and prints its address.

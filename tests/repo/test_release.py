@@ -106,6 +106,15 @@ class Resume(unittest.TestCase):
         self.assertEqual(self.pushes(commands), ["refs/tags/v1.2.4-rc.2"], "a published candidate: the next number")
 
 
+SHA = "d" * 40
+
+
+def runs(ci: str, full: str) -> dict:
+    """Each run's state by what must be asked for it: its workflow, the event that starts it, and the commit. The
+    night's schedule event only dispatches, so the full run is the workflow_dispatch one."""
+    return {("ci.yml", "push", SHA): ci, ("nightly.yml", "workflow_dispatch", SHA): full}
+
+
 class Tested(unittest.TestCase):
     """A release commit needs CI's run after the merge and the full run, which pull requests and merges leave out."""
 
@@ -118,34 +127,34 @@ class Tested(unittest.TestCase):
 
         with (
             mock.patch.object(release, "run", fake_run),
-            mock.patch.object(release, "run_state", lambda workflow, event, sha: states[workflow]),
+            mock.patch.object(release, "run_state", lambda *asked: states[asked]),
             redirect_stdout(io.StringIO()),
         ):
             try:
-                release.tested("d" * 40, "dev")
+                release.tested(SHA, "dev")
             except release.Stop as stop:
                 return stop, commands
         return None, commands
 
     def test_both_runs_green_goes_on_and_starts_nothing(self):
-        self.assertEqual(self.outcome({"ci.yml": "success", "nightly.yml": "success"}), (None, []))
+        self.assertEqual(self.outcome(runs("success", "success")), (None, []))
 
     def test_a_commit_with_no_full_run_gets_one_started_while_ci_still_runs(self):
-        stop, commands = self.outcome({"ci.yml": "pending", "nightly.yml": "missing"})
+        stop, commands = self.outcome(runs("pending", "missing"))
         self.assertEqual(commands, [("gh", "workflow", "run", "nightly.yml", "--ref", "dev")])
         self.assertEqual(stop.code, release.WAITING)
 
     def test_a_running_full_run_is_waited_for_not_started_again(self):
-        stop, commands = self.outcome({"ci.yml": "success", "nightly.yml": "pending"})
+        stop, commands = self.outcome(runs("success", "pending"))
         self.assertEqual((stop.code, commands), (release.WAITING, []))
 
     def test_a_failed_full_run_stops_the_release_though_ci_passed(self):
-        stop, commands = self.outcome({"ci.yml": "success", "nightly.yml": "failure"})
+        stop, commands = self.outcome(runs("success", "failure"))
         self.assertEqual((stop.code, commands), (1, []))
         self.assertIn("the full run (nightly.yml) is failure", str(stop))
 
     def test_ci_not_yet_listed_is_waited_for(self):
-        stop, _ = self.outcome({"ci.yml": "missing", "nightly.yml": "success"})
+        stop, _ = self.outcome(runs("missing", "success"))
         self.assertEqual(stop.code, release.WAITING)
 
 
