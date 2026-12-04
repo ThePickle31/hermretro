@@ -13,9 +13,9 @@ export function PromptBox({ state, kept, draft, call, reread, show }) {
   const change = useStoreChange({ call, store: state.store, reread })
   const chosen = prompts.find(prompt => prompt.id === draft.prompt) ?? null
 
-  const save = async name => {
+  const save = async (name, id) => {
     const before = kept.choices()
-    const answer = await change.ask(RPC_BENCHMARK_PROMPT_SAVE, { id: chosen?.id ?? null, name, text: draft.text })
+    const answer = await change.ask(RPC_BENCHMARK_PROMPT_SAVE, { id, name, text: draft.text })
 
     if (answer) {
       show({ prompts: answer.prompts })

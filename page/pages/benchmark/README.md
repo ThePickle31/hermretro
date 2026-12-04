@@ -16,9 +16,15 @@ travels to another Hermes when the app changes connection or profile.
 
 **The models to pick from** (`catalog.js`): Hermes's `model.options`, read through the same bound backend and kept
 under its key (not the Build page's reading, which is per profile). The panel is the Build page's own rail, search,
-starred models and list (from its front door), each row a tick box; the unnamed endpoint (`custom`) is not offered.
+starred models and list (from its front door), each row a tick box (rows not picked go off at 24 models); the
+unnamed endpoint (`custom`) is not offered, and Connect another provider only where the app is on the studio
+profile itself (elsewhere the app's settings are another profile's).
 A chosen model the catalog no longer lists is marked on its chip and stays until removed; while the catalog is
 loading or failed nothing is marked.
+
+A gateway from before the models (still running through an update) answers a setup without them: the page then
+shows the prompt alone. A typed name always saves a new prompt or lineup, and Save changes the chosen one; the
+chosen lineup is one the models equalled when the page opened, then only what was chosen.
 
 **The draft** (`draft.js`), one per store as one connection answers it: the chosen prompt, the text, the models and
 the effort. It is kept in the module, so the page is as it was left after a visit to another page, and saved with

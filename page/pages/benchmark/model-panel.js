@@ -3,8 +3,9 @@
 import { jsx, jsxs, useMemo, useRef, useState } from '#sdk'
 import { connectProvider, ModelList, ProviderRail, providerMarks, STARRED, starKey, useModelRows, useModelStars } from '#pages/build/index.js'
 
-/** `models` are the chosen pairs; `onToggle(pair)` adds or removes one. */
-export function ModelPanel({ ctx, catalog, models, onToggle }) {
+/** `models` are the chosen pairs; `onToggle(pair)` adds or removes one; `full` says no more can be added;
+ *  `settingsHere` whether the app's own settings are those of the profile whose providers are listed. */
+export function ModelPanel({ ctx, catalog, models, full, settingsHere, onToggle }) {
   const [tab, setTab] = useState(null)
   const [query, setQuery] = useState('')
   const [stars, toggleStar] = useModelStars(ctx)
@@ -27,7 +28,7 @@ export function ModelPanel({ ctx, catalog, models, onToggle }) {
   const empty = needle
     ? 'No model matches.'
     : activeTab === STARRED
-      ? 'Star a model with its ☆ to keep it here.'
+      ? 'No starred models.'
       : catalog.failed
         ? 'Could not list the models.'
         : catalog.known
@@ -41,7 +42,7 @@ export function ModelPanel({ ctx, catalog, models, onToggle }) {
     children: [
       jsx(ProviderRail, {
         marks,
-        onConnect: connectProvider(() => {}),
+        onConnect: settingsHere ? connectProvider(() => {}) : null,
         onTab: key => {
           setTab(key)
           setQuery('')
@@ -51,6 +52,7 @@ export function ModelPanel({ ctx, catalog, models, onToggle }) {
       }),
       jsx(ModelList, {
         empty,
+        full,
         groups,
         head,
         many: true,

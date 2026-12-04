@@ -6,13 +6,14 @@ import { Button, jsx, jsxs, useState } from '#sdk'
 export const SAVED_NAME_MAX_CHARACTERS = 80
 
 /** `what` is the thing in lower case ("prompt"); `items` are `{ id, name }`; `chosen` the item the box started from,
- *  or null; `savable` whether the box holds something to save; `changed` whether it differs from `chosen`. `onSave(name)`
- *  resolves to whether it was kept; `off` turns the whole bar off. */
+ *  or null; `savable` whether the box holds something to save; `changed` whether it differs from `chosen`. `onSave(name, id)`
+ *  (`id` null for a new one under a typed name, else the chosen one's) resolves to whether it was kept; `off` turns the whole bar off. */
 export function SavedBar({ what, items, chosen, savable, changed, busy, off = false, onChoose, onSave, onDelete, children }) {
   const [naming, setNaming] = useState(null) // the name being typed for a new one, else null
   const title = `${what[0].toUpperCase()}${what.slice(1)}`
-  const save = async name => {
-    if (await onSave(name)) {
+  // Bound to what the owner started: a typed name always makes a new one, Save changes replaces the chosen one.
+  const save = async (name, id) => {
+    if (await onSave(name, id)) {
       setNaming(null)
     }
   }
@@ -22,7 +23,7 @@ export function SavedBar({ what, items, chosen, savable, changed, busy, off = fa
         chosen ? jsx(Button, { disabled: busy || off, onClick: onDelete, size: 'sm', variant: 'ghost', children: 'Delete' }, 'delete') : null,
         jsx(Button, {
           disabled: busy || off || !savable || (chosen !== null && !changed),
-          onClick: () => (chosen ? void save(chosen.name) : setNaming('')),
+          onClick: () => (chosen ? void save(chosen.name, chosen.id) : setNaming('')),
           size: 'sm',
           variant: 'outline',
           children: chosen ? 'Save changes' : `Save ${what}`
@@ -36,7 +37,7 @@ export function SavedBar({ what, items, chosen, savable, changed, busy, off = fa
           onChange: event => setNaming(event.target.value),
           onKeyDown: event => {
             if (event.key === 'Enter' && naming.trim() && !busy) {
-              void save(naming)
+              void save(naming, null)
             } else if (event.key === 'Escape') {
               setNaming(null)
             }
@@ -45,7 +46,7 @@ export function SavedBar({ what, items, chosen, savable, changed, busy, off = fa
           value: naming
         }, 'name'),
         jsx(Button, { onClick: () => setNaming(null), size: 'sm', variant: 'ghost', children: 'Cancel' }, 'cancel'),
-        jsx(Button, { disabled: busy || !naming.trim(), onClick: () => void save(naming), size: 'sm', children: 'Save' }, 'save')
+        jsx(Button, { disabled: busy || !naming.trim(), onClick: () => void save(naming, null), size: 'sm', children: 'Save' }, 'save')
       ]
 
   return jsxs('div', {

@@ -105,9 +105,8 @@ class Prompts(StoreCase):
         self.assertEqual(store.read()["setup"], {"prompt": None, "text": "typed words", "models": [], "effort": "high"})
 
     def test_remembering_an_unknown_prompt_keeps_only_the_text(self):
-        self.assertEqual(
-            store.save_setup(self.store, {"prompt": "0123456789abcdef", "text": "words"})["setup"]["prompt"], None
-        )
+        kept = store.save_setup(self.store, {"prompt": "0123456789abcdef", "text": "words"})["setup"]
+        self.assertEqual((kept["prompt"], kept["text"]), (None, "words"))
 
 
 class Refusals(StoreCase):
@@ -140,7 +139,8 @@ class Refusals(StoreCase):
         self.unusable("prompts.json", json.dumps({"version": 2, "prompts": [], "lineups": ["kept"]}))
 
     def test_a_newer_setup_is_never_replaced(self):
-        self.unusable("last-setup.json", json.dumps({"version": 2, "prompt": None, "text": "", "models": ["kept"]}))
+        newer = {"version": 3, "prompt": None, "text": "", "models": [], "effort": "high", "repeats": 3}
+        self.unusable("last-setup.json", json.dumps(newer))
 
     def test_a_broken_file_is_never_replaced(self):
         self.unusable("prompts.json", "{not json")

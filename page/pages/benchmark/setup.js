@@ -17,8 +17,10 @@ export function Setup({ ctx, target, state, reread, show }) {
   // Every render: the app's profile can change under a page that stays, and the earlier call is then refused.
   useEffect(() => kept.reach(target.call, reread))
   // Each read this store answers: the groups with no edit waiting take it, and what is unsaved is sent again.
-  useEffect(() => kept.answered(state.setup, state.asked), [kept, state.setup])
+  useEffect(() => kept.answered(state.setup, state.asked), [kept, state.setup, state.asked])
   useEffect(() => () => kept.flush(), [kept])
 
-  return [jsx(PromptBox, shared, 'prompt'), jsx(ModelsBox, { ...shared, catalog, ctx }, 'models')]
+  // A gateway from before the models (still running through an update) answers a setup without them and cannot
+  // keep them: the models wait for the gateway that can.
+  return [jsx(PromptBox, shared, 'prompt'), 'models' in state.setup ? jsx(ModelsBox, { ...shared, catalog, ctx, target }, 'models') : null]
 }

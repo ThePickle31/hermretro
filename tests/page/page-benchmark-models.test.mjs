@@ -18,7 +18,7 @@ await runScenario(async helpers => {
     setup: { prompt: null, text: 'Make a racing game.', models: [opus, retired], effort: 'high' }
   }
   const sent = { setup: [], lineup: [], remove: [] }
-  let before = false // a gateway from before the models: it keeps the prompt alone
+  let before = false // the gateway of the release before the models, still running: its read, its saves
 
   buildScenario()
   scenario.status = answered({ ...complete, hardware_enabled: false, flags: ['benchmark'] })
@@ -28,13 +28,17 @@ await runScenario(async helpers => {
     { slug: 'openai-codex', name: 'ChatGPT or Codex Subscription', authenticated: true, total_models: 1, models: ['gpt-6.1-sol'] },
     { slug: 'custom', name: 'Custom endpoint', authenticated: true, models: ['whatever'] },
     { slug: 'off', name: 'Signed Out Co', authenticated: false, models: ['x-1'] }] })
-  scenario.byMethod[rpc('benchmark')] = () => ({ ok: true, store: backend.store, prompts: backend.prompts, lineups: backend.lineups, setup: backend.setup })
+  scenario.byMethod[rpc('benchmark')] = () => before
+    ? { ok: true, store: backend.store, prompts: backend.prompts, setup: { prompt: backend.setup.prompt, text: backend.setup.text } }
+    : { ok: true, store: backend.store, prompts: backend.prompts, lineups: backend.lineups, setup: backend.setup }
   scenario.byMethod[rpc('benchmark_setup_save')] = params => {
     const { store, ...groups } = params
     sent.setup.push(groups)
     if (before) {
-      backend.setup = { prompt: groups.prompt ?? backend.setup.prompt, text: groups.text ?? backend.setup.text }
-      return { ok: true, setup: backend.setup }
+      // It knows the prompt and its text alone, and refuses a save without a text.
+      if (typeof groups.text !== 'string') return { ok: false, code: 'INVALID', error: 'A prompt is at most 8,000 characters.' }
+      backend.setup = { ...backend.setup, prompt: groups.prompt, text: groups.text }
+      return { ok: true, setup: { prompt: groups.prompt, text: groups.text } }
     }
     backend.setup = { models: [], effort: 'high', ...backend.setup, ...groups }
     return { ok: true, setup: backend.setup }
@@ -87,6 +91,7 @@ await runScenario(async helpers => {
     assert.deepEqual([...box().querySelectorAll('.cs-b-mp-row .cs-b-mp-label')].map(node => node.textContent), ['Claude Opus 5.5', 'Claude Sonnet 5.5'])
     assert.equal(row('Claude Opus 5.5').getAttribute('aria-selected'), 'true')
     assert.equal(row('Claude Sonnet 5.5').getAttribute('aria-selected'), 'false')
+    assert.equal(box().querySelectorAll('.cs-b-mp-row .cs-b-mp-tick').length, 2, 'every row shows its tick box')
   })
   await press(row('Claude Sonnet 5.5'))
   await typeInto(box().querySelector('input[aria-label="Search models"]'), 'sol')
@@ -116,12 +121,25 @@ await runScenario(async helpers => {
     assert.deepEqual(sent.setup, [{ effort: 'max' }])
   })
 
+  // While the name is typed the models come to equal a saved lineup's (Flagships): the save is still a new one.
+  const kept = backend.setup.models
   await click('Save lineup', box())
   await typeInto(box().querySelector('input[aria-label="Lineup name"]'), 'Claude pair')
+  await click('Add models', box())
+  await press(row('Claude Sonnet 5.5'))
+  await typeInto(box().querySelector('input[aria-label="Search models"]'), 'sol')
+  await press(row('6.1'))
+  await click('Done', box())
+  check('the models now equal a saved lineup\'s, and the name is still being typed', () => {
+    assert.equal(chips().length, 2)
+    assert.equal(box().querySelector('input[aria-label="Lineup name"]').value, 'Claude pair')
+  })
   await click('Save', box())
   await settle()
+  check('a typed name makes a new lineup, whatever the models equal by then', () => { assert.equal(sent.lineup[0].id, null) })
   check('a lineup is saved by name with the models on the page, and becomes the chosen one', () => {
-    assert.deepEqual(sent.lineup, [{ store: 'store-1', id: null, name: 'Claude pair', models: backend.setup.models }])
+    assert.deepEqual(sent.lineup, [{ store: 'store-1', id: null, name: 'Claude pair', models: [opus, sol] }])
+    assert.notDeepEqual(kept, [opus, sol])
     assert.equal(picker().value, 'e'.repeat(16))
     assert.ok(button('Save changes').disabled, 'nothing left to save')
   })
@@ -154,22 +172,42 @@ await runScenario(async helpers => {
     assert.equal(backend.setup.text, 'From another window.')
   })
 
-  // A gateway from before the models answers a setup without them: nothing claims they were kept.
+  await choose('')
+  check('Unsaved lineup stays chosen though the models equal nothing saved or something saved', () => { assert.equal(picker().value, '') })
+
+  // The same store answers a read again while the page stays (Check studio connection): what a save could not
+  // put there is sent again.
+  const refetch = async () => { await act(async () => { await scenario.queryClient.refetchQueries() }); await settle() }
+  const working = scenario.byMethod[rpc('benchmark_setup_save')]
+  scenario.byMethod[rpc('benchmark_setup_save')] = () => ({ ok: false, code: 'STATE_UNAVAILABLE', error: "The benchmark's saved prompts could not be saved." })
+  await press([...box().querySelectorAll('[role="radio"]')].find(node => node.textContent === 'Minimal'))
+  await clock.fire()
+  scenario.byMethod[rpc('benchmark_setup_save')] = working
+  await refetch()
+  await clock.fire()
+  check('an edit the store refused is saved after a read of the same setup, the page still open', () => {
+    assert.equal(effort(), 'Minimal')
+    assert.equal(backend.setup.effort, 'minimal')
+  })
+
+  // The gateway of the release before this one is still running (an update under way): it answers no models and
+  // cannot keep them, so the page offers the prompt alone until the gateway that can answers.
   before = true
+  await refetch()
+  check('a gateway from before the models gets the prompt box alone', () => {
+    assert.ok(!box())
+    assert.equal(document.querySelector('.cs-bm-prompt textarea').value, 'From another window.')
+  })
   sent.setup.length = 0
-  await press(box().querySelector('.cs-bm-chip button'))
+  await typeInto(document.querySelector('.cs-bm-prompt textarea'), 'Typed during the update.')
   await clock.fire()
-  await clock.fire()
-  check('a gateway that does not keep the models is not sent them in a loop', () => { assert.equal(sent.setup.length, 1) })
+  check('and is sent the prompt alone', () => { assert.deepEqual(sent.setup, [{ prompt: null, text: 'Typed during the update.' }]) })
   before = false
-  backend.setup = { ...backend.setup, models: [opus, sol], effort: 'low' }
-  await tab('Games')
-  await tab('Benchmark')
-  await settle()
-  await clock.fire()
-  check('they stay as picked and are saved once the gateway keeps them', () => {
-    assert.equal(chips().length, 1)
-    assert.equal(backend.setup.models.length, 1)
+  await refetch()
+  check('the models are back, as they were, once the new gateway answers', () => {
+    assert.equal(chips().length, 2)
+    assert.equal(effort(), 'Minimal')
+    assert.equal(document.querySelector('.cs-bm-prompt textarea').value, 'Typed during the update.')
   })
 
   backend.lineups = null
@@ -178,7 +216,7 @@ await runScenario(async helpers => {
   await settle()
   check('saved lineups that cannot be read turn their bar off and leave the lineup', () => {
     assert.ok(picker().disabled)
-    assert.equal(chips().length, 1)
+    assert.equal(chips().length, 2)
     assert.ok(!document.querySelector('.cs-bm-prompt select').disabled)
   })
 }, { liveQueries: ['benchmark', 'benchmarkModels'] })

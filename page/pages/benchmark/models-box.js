@@ -30,14 +30,15 @@ function ModelChip({ pair, mark, provider, missing, onRemove }) {
 
 /** `kept` is the page's draft (draft.js) and `draft` what it holds now; `show({ lineups })` puts a new list on the
  *  page. `state.lineups` is null when the saved lineups cannot be read: the lineup stays, its saved bar goes off. */
-export function ModelsBox({ ctx, state, kept, draft, catalog, call, reread, show }) {
+export function ModelsBox({ ctx, target, state, kept, draft, catalog, call, reread, show }) {
   const lineups = state.lineups ?? []
   const { models, effort } = draft
   const change = useStoreChange({ call, store: state.store, reread })
   const [open, setOpen] = useState(false)
-  // The lineup the list was last filled from or saved as, while it is still listed; else one the list equals.
-  const [from, setFrom] = useState(null)
-  const chosen = lineups.find(lineup => lineup.id === from) ?? lineups.find(lineup => sameModels(lineup.models, models)) ?? null
+  // The lineup the list was filled from or saved as: when the page opens, one its models equal; after that only
+  // what the owner chose (Unsaved lineup stays unsaved, whatever the models then equal).
+  const [from, setFrom] = useState(() => lineups.find(lineup => sameModels(lineup.models, models))?.id ?? null)
+  const chosen = lineups.find(lineup => lineup.id === from) ?? null
   const marks = useMemo(() => providerMarks(catalog.providers), [catalog.providers])
 
   const toggle = pair => {
@@ -48,8 +49,8 @@ export function ModelsBox({ ctx, state, kept, draft, catalog, call, reread, show
     }
   }
 
-  const save = async name => {
-    const answer = await change.ask(RPC_BENCHMARK_LINEUP_SAVE, { id: chosen?.id ?? null, name, models })
+  const save = async (name, id) => {
+    const answer = await change.ask(RPC_BENCHMARK_LINEUP_SAVE, { id, name, models })
 
     if (answer) {
       show({ lineups: answer.lineups })
@@ -122,7 +123,7 @@ export function ModelsBox({ ctx, state, kept, draft, catalog, call, reread, show
           })
         ]
       }),
-      open ? jsx(ModelPanel, { catalog, ctx, models, onToggle: toggle }) : null,
+      open ? jsx(ModelPanel, { catalog, ctx, full: models.length >= LINEUP_MAX_MODELS, models, onToggle: toggle, settingsHere: target.here }) : null,
       jsx(SavedBar, {
         busy: change.busy,
         changed: chosen ? !sameModels(chosen.models, models) : true,
