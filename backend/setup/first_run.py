@@ -142,6 +142,27 @@ def _new_record(target, profile, *, legacy):
     return record
 
 
+def pause_tool_repair():
+    """Remember deliberate removal, including an owned studio that predates first-run records."""
+    legacy = None
+    if store.read() is None:
+        try:
+            target = _target()
+        except ImportError:  # no Hermes profile registry in a standalone tool cleanup
+            return
+        if not target.is_dir():
+            return
+        profile = _profile(target)
+        if profile["state"] not in ("owned", "repair_profile"):
+            return
+        legacy = _new_record(target, profile, legacy=True)
+    with store.locked():
+        current = store.read() or legacy
+        if current is not None:
+            current.update(repair_paused=True, repair_needed=True)
+            store.save(current)
+
+
 def _verified(report):
     if report.get("code") == "INSTALL_IN_PROGRESS":
         raise store.FirstRunError("INSTALL_IN_PROGRESS", "Wait for the current install to finish.")
@@ -239,9 +260,12 @@ def _handle(route, params, doctor, ensure_broker):
                 host._data_dir().parents[1],
                 pinned,
                 None,
-                studio_profile.commands_in_profile(target.parent, profiles, studio_profile.run_hermes),
+                studio_profile.commands_in_profile(
+                    studio_profile.studio_dir().parent, profiles, studio_profile.run_hermes
+                ),
                 False,
                 profiles,
+                sync_providers=False,
             )
     if action == "profile":
         first_run_profile.create(host._data_dir().parents[1], studio_profile.studio_dir(), params.get("session"))

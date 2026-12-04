@@ -17,7 +17,6 @@ const UPDATE_TIMEOUT_MS = 300_000
 
 /** Call `method` on `target` ({ route, profile }): the app's own connection when `route` is null. */
 export function requestOn(target, method, params, timeoutMs) {
-  if (target.request) return target.request(method, params, timeoutMs)
   return target.route ? host.requestProfile(target.route, method, params, timeoutMs) : host.request(method, params, timeoutMs)
 }
 
@@ -143,7 +142,12 @@ export async function refreshDesktopHalf() {
 async function reloadStudio(studio) {
   const toggle = enable => requestOn(studio, 'plugins.manage', { action: 'toggle', name: ID, enable }, 60_000)
 
-  await toggle(false)
+  try {
+    await toggle(false)
+  } catch (error) {
+    // A lost reply can follow a successful disable. Only restore through an exact profile route.
+    if (!studio.route?.connectionId || !studio.route.targetProfile) throw error
+  }
 
   let answer = null
 

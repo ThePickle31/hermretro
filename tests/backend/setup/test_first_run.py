@@ -301,19 +301,53 @@ class FirstRun(StudioFixture):
         self.assertEqual(self.rpc({})["state"], "verify")
 
     def test_repair_from_installing_profile_requires_the_current_owned_studio(self):
+        profiles = self.target.parent
+        relocated = profiles.with_name("relocated")
+        profiles.rename(relocated)
+        profiles.symlink_to(relocated, target_is_directory=True)
         self.finish(create=True)
         view = self.rpc({})
         self.assertEqual(view["state"], "verify")
         repair = {"action": "repair_profile", "snapshot": view["snapshot"]}
+        caller = profiles / "other"
+        caller.mkdir()
+        (caller / ".env").write_text("OPENAI_API_KEY=other-test-key\n")
+        studio_env = self.target / ".env"
+        studio_env.write_text("OPENAI_API_KEY=studio-test-key\n")
+        marker = self.target / studio_profile.MARKER
+        original_source = json.loads(marker.read_text())["from_profile"]
         with (
             mock.patch.object(studio_profile, "run_hermes", self.run_command),
-            mock.patch.object(host, "_data_dir", return_value=self.home / "data" / "hermretro"),
+            mock.patch.object(host, "_data_dir", return_value=caller / "data" / "hermretro"),
+            mock.patch.object(studio_profile, "link_providers", side_effect=AssertionError("unexpected link")),
+            mock.patch.object(studio_profile.provider_sync, "sync", side_effect=AssertionError("unexpected sync")),
         ):
             self.commands.clear()
             self.assertEqual(self.rpc({**repair, "snapshot": "stale"})["code"], "SETUP_CHANGED")
             self.assertFalse(self.commands)
             self.assertTrue(self.rpc(repair)["ok"])
             self.assertIn(("plugins", "enable", "hermretro"), [args for _, args in self.commands])
+            self.assertTrue(all(path.parent == profiles for path, _ in self.commands))
+            self.assertEqual(studio_env.read_text(), "OPENAI_API_KEY=studio-test-key\n")
+            self.assertEqual(json.loads(marker.read_text())["from_profile"], original_source)
+
+    def test_toolchain_reset_before_adoption_preserves_the_explicit_pause(self):
+        from backend.setup import reset
+
+        self.finish(create=True)
+        self.assertEqual(self.rpc({})["state"], "verify")
+        self.assertIsNone(store.read())
+        with throwaway_deps(paths.hermretro_home()):
+            self.assertTrue(reset.clear("toolchain", self.home, [])["ok"])
+            paused = self.rpc({})
+            self.assertEqual(paused["state"], "repair")
+            self.assertTrue(paused["repair_paused"])
+            self.enable_verification()
+            self.doctor.return_value["ready"]["play"] = False
+            after = self.rpc({"action": "verify", "snapshot": paused["snapshot"], "session": paused["session"]})
+            self.assertEqual(after["state"], "repair")
+            self.assertTrue(after["repair_paused"])
+            self.assertEqual(after["session"], paused["session"])
 
     def test_changed_tools_in_a_completed_studio_can_be_repaired_once_before_reverification(self):
         self.finish(create=True)

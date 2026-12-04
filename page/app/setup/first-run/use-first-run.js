@@ -43,6 +43,7 @@ export function useFirstRun() {
     const publish = state => { if (mounted) setSnapshot({ owner, revision, ...state }) }
     const later = delay => { if (mounted) timer = setTimeout(tick, delay) }
     async function tick() {
+      let verifying = false
       try {
         const binding = await readFirstRun(owner)
         if (!mounted) return
@@ -74,7 +75,10 @@ export function useFirstRun() {
         }
         if (state === 'verify' || state === 'connect') {
           publish({ data, state: 'connect' })
-          if (data.studio_route) await request('verify')
+          if (data.studio_route) {
+            verifying = true
+            await request('verify')
+          }
           later(data.studio_route ? 0 : 1800)
           return
         }
@@ -97,6 +101,7 @@ export function useFirstRun() {
         publish({ data, state: 'installing', progress, retry })
         if (retry) { later(4000); return }
         if (progress.state === 'done' && data.studio_route && data.provider_decision !== 'pending' && !applying) {
+          verifying = true
           await request('verify')
           later(0)
         } else later(1500)
@@ -106,9 +111,9 @@ export function useFirstRun() {
           const binding = live.current
           const data = binding?.owner === owner && binding.revision === revision ? binding.data : null
           setSnapshot(previous => previous?.owner === owner && previous.revision === revision &&
-            previous.state === 'installing' && previous.data.session === data?.session && previous.data.operation === data?.operation
+            !verifying && previous.state === 'installing' && previous.data.session === data?.session && previous.data.operation === data?.operation
             ? previous : { owner, revision, state: 'error', error: error.message, data })
-          later(4000)
+          if (!verifying) later(4000)
         }
       }
     }

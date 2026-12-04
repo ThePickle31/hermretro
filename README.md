@@ -82,7 +82,7 @@ itself. An update made elsewhere (a terminal, Capabilities > Plugins) is loaded 
 | One private engine worker per conversation | Proven across separate chats, resumed chats, delegation and compaction |
 | Skills (`hermretro:setup`, `game-planning`, `game-development`, `pixel-art`, `rom-debugging`, `deployment`) | Adapted from the originals |
 | Publishing a game to GitHub (`hermretro:hermretro-game-uploading`, `chromatic_game_publish`) | Built, behind Hermes's approval prompt; tested against a stand-in GitHub, not yet with a real account |
-| hermretro page: Build, Setup, Games, Emulator | Built; see below and `.agents/skills/hermretro-dev-page/SKILL.md` |
+| hermretro page: Build, Games, Emulator | Built; see below and `.agents/skills/hermretro-dev-page/SKILL.md` |
 | Playing inside Hermes | The Emulator page runs ModRetro's own player with the game you pick on the Games page (a demo cartridge until you pick one). When a game is ready to try, the agent calls `chromatic_present_game` and the emulator opens in a tab beside the chat |
 | Annotations from the player (Ask Hermes) | Built; not yet verified with a live agent |
 | Hardware (discover, stream, capture, flash) | Off by default, behind a setting and Hermes's approval prompt (the Games page's Install on Chromatic: its own confirm dialog). Not tested on a device |
@@ -99,12 +99,11 @@ Tested so far on Linux x64 (including the Desktop install above); macOS (Apple S
 - `page/` — the Hermes Desktop page: `app/` (shell, routing, backend calls), one folder per page under
   `pages/` with its tabs and areas inside, `shared/` and `frame/`. `tools/bundle/bundle.mjs` bundles it into
   `desktop/plugin.js`, the single file the app loads (generated and committed, because installing a plugin
-  runs no build). On first use the page shows only a guided setup: welcome, the full
-  list of what gets downloaded (version, source, size, purpose), the install itself with live progress and
-  checksums (run by the page, not a chat), whether you have a Chromatic, and your first game idea. After that,
-  one segmented control for its pages (it opens on Build):
-  - **Setup**: one step per page, advancing by itself as the backend verifies each step; a physical
-    Chromatic is optional. A step that breaks later shows a Repair banner on the other pages.
+  runs no build). On first use, **Setup HermRetro** explains which tools it will install and how much
+  space they need. Starting setup creates the studio profile and downloads the tools. You can import
+  providers from other Hermes profiles while the download runs. Once the studio is verified,
+  **HermRetro is ready** fades into New Game. Plugin settings hold studio maintenance and optional Chromatic setup.
+  The studio has three pages:
   - **Games**: your library as cartridges, in two sections: **My games** and **Downloaded** (games installed from a
     link). Play, install on a Chromatic (a button and its own confirm dialog, no chat), open the game's chat (a
     downloaded game without its source has none), delete it to the system trash (a downloaded game's ROM, source or

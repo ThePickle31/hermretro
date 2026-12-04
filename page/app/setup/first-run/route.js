@@ -21,7 +21,7 @@ export function repairable(data) {
     ['installing', 'verify', 'connect', 'repair'].includes(data.state))
 }
 
-export async function readAt(binding, method, params = {}, timeout = 60_000) {
+async function readAt(binding, method, params = {}, timeout = 60_000) {
   const { route } = binding
   const current = () => bindingCurrent(binding)
   if (!current()) throw new Error('The studio connection changed.')
@@ -61,12 +61,17 @@ export async function readFirstRun(owner) {
     if (data.studio_route || !ambient) return { ...binding, data }
   }
   if (ambient) return { ...local, data: ambient }
-  // Released gateways predate first_run. Read their version only after every current route declined.
+  // Old gateways predate first_run. Keep an explicit route for activation, including ambient status.
   for (const route of [...candidates.filter(item => routeProfile(item) === STUDIO_PROFILE), null, ...candidates.filter(item => routeProfile(item) !== STUDIO_PROFILE)]) {
     const binding = { owner, revision, route }
     try {
       const status = await requestAt(binding, RPC_STATUS, { sync: false })
-      if (status.plugin?.id === 'hermretro') return { ...binding, data: { state: 'legacy', status } }
+      if (status.plugin?.id === 'hermretro') {
+        const profile = routeProfile(route) ?? status.profile?.name ?? owner.profile
+        const activationRoute = candidates.find(item => item.connectionId === (owner.connectionId ?? 'local') &&
+          item.targetProfile === profile && item.profile === (route?.profile ?? owner.profile))
+        return { ...binding, activationRoute, data: { state: 'legacy', status } }
+      }
     } catch (error) {
       if (!describeRequestError(error).notLoaded) throw error
     }

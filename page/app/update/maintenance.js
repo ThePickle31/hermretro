@@ -12,22 +12,24 @@ export function useMaintenance({ maintain, running, ready, revision, enabled, bl
     busy.current = true
     setUpdating(true)
     void (async () => {
-      let changed = false
+      let invalidate = null
       try {
         if (await confirmInstallIdle()) {
           lastMaintenance.current = null
           return
         }
+        invalidate = [ID, 'status']
         const result = await maintain('maintain', { revision }, 315_000)
-        changed = result.result === 'updated' || result.result === 'current'
+        invalidate = ['updated', 'current'].includes(result.result) ? [ID] : null
       } catch {
+        // A lost reply may follow an applied update. Read status again after releasing the lock.
         lastMaintenance.current = null
       } finally {
         busy.current = false
         setUpdating(false)
-        if (changed) {
-          setFinished(n => n + 1)
-          void queryClient.invalidateQueries({ queryKey: [ID] })
+        setFinished(n => n + 1)
+        if (invalidate) {
+          void queryClient.invalidateQueries({ queryKey: invalidate })
         }
       }
     })()

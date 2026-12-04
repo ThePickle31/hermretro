@@ -368,7 +368,9 @@ def commands_in_profile(parent, profiles, run):
     return run_in_profile
 
 
-def _finish_locked(home: Path, target: Path, enabled: list[str] | None, run, create: bool, profiles: int) -> dict:
+def _finish_locked(
+    home: Path, target: Path, enabled: list[str] | None, run, create: bool, profiles: int, *, sync_providers=True
+) -> dict:
     expected = profile_publication.profile_entry(target, profiles)
     deleted = profile_publication.Tombstone(target, profiles)
     if expected is not None and not stat.S_ISDIR(expected.st_mode):
@@ -421,7 +423,15 @@ def _finish_locked(home: Path, target: Path, enabled: list[str] | None, run, cre
         soul = target / "SOUL.md"
         keep_missing = not os.path.lexists(soul)
         try:
-            return _configure(home, target, enabled, run, workspace=(target / WORKSPACE).resolve(), check=check)
+            return _configure(
+                home,
+                target,
+                enabled,
+                run,
+                workspace=(target / WORKSPACE).resolve(),
+                check=check,
+                sync_providers=sync_providers,
+            )
         finally:
             # Every CLI subprocess can seed Hermes's own SOUL while initializing its home.
             if keep_missing and (seed := hermes_api.default_soul()) is not None:
@@ -483,6 +493,7 @@ def _configure(
     workspace: Path,
     check=lambda: None,
     session=None,
+    sync_providers=True,
 ) -> dict:
     def configure(*args):
         check()
@@ -492,9 +503,10 @@ def _configure(
     plugin = _link(paths.PLUGIN_ROOT, target / "plugins" / paths.PLUGIN_ID)
     finished = studio_settings.read_marker(target)
     session = session or (finished or {}).get("setup_session")
+    sync_providers = sync_providers and not session
     providers = (
         []
-        if session
+        if not sync_providers
         else link_providers(
             home,
             target,
@@ -506,7 +518,7 @@ def _configure(
     for name in (paths.PLUGIN_ID, *providers):
         configure("plugins", "enable", name)
     synced = {}
-    if not session:
+    if sync_providers:
         with provider_sync.lock:
             synced = provider_sync.sync(home, target, configure, plugins=providers)
     # A finished profile keeps its own toolset and workspace choices during repair.

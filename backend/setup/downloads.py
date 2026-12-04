@@ -9,18 +9,8 @@ from contextlib import ExitStack
 from pathlib import Path
 
 from ..system import paths
-from . import copy_lease, first_run_store, provision
+from . import copy_lease, first_run, provision
 from .trees import folder_bytes, remove_tree
-
-
-def _pause_repair() -> None:
-    if not first_run_store.record_path().exists():
-        return
-    with first_run_store.locked():
-        record = first_run_store.read()
-        if record:
-            record.update(repair_paused=True, repair_needed=True)
-            first_run_store.save(record)
 
 
 def remove_downloads() -> dict:
@@ -41,7 +31,7 @@ def remove_downloads() -> dict:
             "UNEXPECTED_LOCATION", f"Refusing to delete {root}: it is not hermretro's download folder."
         )
     if not root.is_dir():
-        _pause_repair()
+        first_run.pause_tool_repair()
         return {"ok": True, "removed_bytes": 0, "left_bytes": 0, "root": str(root)}
     with provision.lock(), ExitStack() as leases:  # no device-CLI install meanwhile, and no worker in a copy
         copies = [copy for copy in root.glob("engine-*") if copy.is_dir() and not copy.is_symlink()]
@@ -52,7 +42,7 @@ def remove_downloads() -> dict:
         # Inside .cache, so every move is a rename on the same filesystem; the folder empties at once. The copies go
         # first, while their leases are held: a worker that starts meanwhile waits on its lease, then finds its copy
         # gone, where one starting after the lease files went could lock a new lease file in a copy still there.
-        _pause_repair()
+        first_run.pause_tool_repair()
         trash = Path(tempfile.mkdtemp(prefix=_TRASH_PREFIX, dir=root))
         others = [child for child in root.iterdir() if child not in copies]
         for child in [*copies, *others]:

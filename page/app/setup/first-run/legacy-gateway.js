@@ -5,7 +5,7 @@ import { RPC_INSTALL } from '#app/rpc.js'
 import { routeProfile } from '#app/routing.js'
 import { confirmedInstall, INSTALL_STATUS_UNKNOWN } from '#app/setup/install/install-status.js'
 import { busyChats, busySentence, runReload } from '#app/update/flow.js'
-import { readAt, requestAt } from './route.js'
+import { bindingCurrent, requestAt } from './route.js'
 
 async function activate(binding) {
   const { status } = binding.data
@@ -13,10 +13,15 @@ async function activate(binding) {
   if (status.profile?.studio?.exists && !status.profile?.is_studio && profile !== STUDIO_PROFILE) {
     throw new Error('Reconnect the hermretro profile before loading the update.')
   }
-  const studio = { profile, route: binding.route, request: (...args) => readAt(binding, ...args) }
+  const route = binding.activationRoute
+  if (!route) throw new Error('Restart Hermes to load the updated plugin.')
+  const studio = { profile, route }
   const result = await runReload({ install: null, studio, busy: () => busyChats(studio),
+    loadedNow: () => {
+      if (!bindingCurrent(binding)) throw new Error('The studio connection changed.')
+    },
     confirmInstallIdle: async () => {
-      const data = await requestAt(binding, RPC_INSTALL, { action: 'status' })
+      const data = await requestAt({ ...binding, route }, RPC_INSTALL, { action: 'status' })
       if (!confirmedInstall(data)) return INSTALL_STATUS_UNKNOWN
       return data.install.state === 'running' || data.install.elsewhere || data.install.worker_left ? 'The game tools are being installed.' : null
     }
@@ -31,7 +36,12 @@ export function LegacyGateway({ binding, reload }) {
   const [error, setError] = useState('')
   const load = async () => {
     setBusy(true)
-    try { await activate(binding); reload() } catch (err) { setError(err.message) } finally { setBusy(false) }
+    try {
+      await activate(binding)
+      if (bindingCurrent(binding)) reload()
+    } catch (err) {
+      if (bindingCurrent(binding)) setError(err.message)
+    } finally { setBusy(false) }
   }
   return jsxs('section', { className: 'cs-fr-state', children: [
     jsx('h2', { children: 'Load the current HermRetro plugin' }),

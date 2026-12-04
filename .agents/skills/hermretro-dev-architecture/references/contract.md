@@ -106,7 +106,8 @@ for an incomplete studio. The caller can run `retry_install` after a finished in
 After admission the replacement reports `installing`. Reattach with `install` and verify after the
 worker finishes. An owned studio with a missing plugin reports `repair_profile`: send the `repair_profile` action
 with the displayed snapshot and session from the installing profile, then read status again. An owned
-profile whose route is unavailable can use the same action to enable the plugin.
+profile whose route is unavailable can use the same action to enable the plugin. Repair preserves the
+studio’s provider configuration and its recorded source profile.
 Changes to managed tool receipts or required files invalidate cached readiness. Verification reserves
 the toolchain throughout the probe. It returns `INSTALL_IN_PROGRESS` if a Desktop or chat install is
 active, or `VERIFY_UNAVAILABLE` if the broker cannot supply a result. Both preserve the last known health. Replay `profile` for a session whose publication reports `recover`. A stale snapshot

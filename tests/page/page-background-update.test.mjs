@@ -4,6 +4,7 @@ import { runScenario } from './harness.mjs'
 
 await runScenario(async ({ scenario, answered, complete, doctor, installAnswer, render, settle, check }) => {
   const updates = []
+  const reply = Promise.withResolvers()
   const toggles = []
   scenario.appProfile = 'hermretro'
   scenario.byMethod['plugins.manage'] = params => {
@@ -15,7 +16,7 @@ await runScenario(async ({ scenario, answered, complete, doctor, installAnswer, 
   scenario.byMethod['plugin.hermretro.first_run'] = params => {
     if (params.action === 'maintain') {
       updates.push(params)
-      return { ok: true, result: 'updated' }
+      return reply.promise
     }
     return scenario.firstRun
   }
@@ -52,6 +53,9 @@ await runScenario(async ({ scenario, answered, complete, doctor, installAnswer, 
   scenario.status = answered({ ...scenario.status.data, restart_needed: true })
   scenario['plugin-update'] = update({ ...row, update_target: 'newer-version' })
   await render()
+  await settle()
+  assert.deepEqual(toggles, [], 'the existing maintenance request still holds the lock')
+  reply.reject(new Error('Update acknowledgement lost'))
   await settle()
   check('activation of the downloaded update takes priority over another advertised version', () => {
     assert.equal(updates.length, 1)
