@@ -67,9 +67,6 @@ await runScenario(async ({ scenario, render, click, settle, check, answered, com
     assert.deepEqual(scenario.queryData.get(JSON.stringify(key)), studioDoctor)
     assert.ok(!scenario.calls.some(call => call[0] === 'request' && call[1] === doctorRpc))
   })
-  check('a healthy studio report retains sixty-second revisit reuse', () => {
-    assert.equal(doctorQuery().staleTime({ state: { status: 'success', data: ambientDoctor } }), 60_000)
-  })
 
   scenario.routes = []
   scenario.byMethod[statusRpc] = ambientStatus

@@ -128,7 +128,7 @@ def read_profile_config(profile_home: Path) -> dict:
 
 
 def write_profile_config_key(profile_home: Path, key: str, value) -> None:
-    """Set one dotted key in a profile's config.yaml: Hermes reads the file afresh and changes only that key, keeping
+    """Set one dotted key in a profile's config.yaml (None removes it): Hermes reads the file afresh and changes only that key, keeping
     its comments. A config.yaml that is a link is written through to its target."""
     from hermes_cli.config_backend import write_config_key
 

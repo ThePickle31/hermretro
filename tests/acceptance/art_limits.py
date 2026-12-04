@@ -99,8 +99,10 @@ def check_art_limits(suite, client_b):
 
 def check_rollback(suite, client_b, root):
     """A batch that fails while writing (a folder it cannot write into) removes what it already wrote."""
+    title = "A batch that fails while writing leaves none of its files behind"
     if os.geteuid() == 0:
-        return  # root writes into a read-only folder
+        suite.skip("A6", title, "root writes into a read-only folder, so no write fails")
+        return
     locked = root / "assets/sprites/locked"
     locked.mkdir()
     locked.chmod(0o555)
@@ -121,7 +123,7 @@ def check_rollback(suite, client_b, root):
         locked.chmod(0o755)
     suite.check(
         "A6",
-        "A batch that fails while writing leaves none of its files behind",
+        title,
         bool(failed.get("error") or failed.get("code"))
         and not (root / "assets/sprites/kept.png").exists()
         and not (root / "assets/sprites/kept.png.gbsres").exists()

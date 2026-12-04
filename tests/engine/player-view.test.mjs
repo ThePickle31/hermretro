@@ -76,7 +76,7 @@ test("the view mounts around the game's canvas and leaves the page as it was", a
 });
 
 test("the view keeps a body class it did not add, and needs the game's canvas mounted", (t) => {
-  const browser = playerWindow(t);
+  playerWindow(t);
   document.body.classList.add("codex-game-view-mounted");
   const view = createPlayerView(document.querySelector("#mainCanvas"), "Game");
   view.destroy();
@@ -85,7 +85,6 @@ test("the view keeps a body class it did not add, and needs the game's canvas mo
   assert.throws(() => createPlayerView(loose, "Game"), {
     message: "The official game canvas must be mounted before creating the player view.",
   });
-  assert.ok(browser);
 });
 
 test("each of the view's setters shows its state", async (t) => {

@@ -5,7 +5,7 @@ import { gamesStudio } from './games-fixture.mjs'
 import { runScenario } from './harness.mjs'
 
 await runScenario(async helpers => {
-  const { act, ctx, dom, scenario, text, heading, click, tab, currentTab, settle, button, key, typeInto, check, answered, complete, notLoaded } = helpers
+  const { act, ctx, dom, scenario, text, click, tab, currentTab, settle, button, key, typeInto, check, answered, complete, notLoaded } = helpers
   const { games, studio } = await gamesStudio(helpers)
   await tab('Games')
   // A game's card by its title (games-fixture.mjs: the fixture's orders differ, so never by position).
@@ -31,7 +31,6 @@ await runScenario(async helpers => {
     assert.equal(sameId?.getAttribute('title'), '/home/u/ChromaticGames/OldOrbitCopy', 'a shared id names the other folder')
     assert.ok(![...comet.querySelectorAll('.cs-gst')].some(tag => tag.textContent === 'Same id'), 'a game with its own id has no tag')
     assert.match(cards().at(-1).textContent, /Blank cartridge/)
-    assert.doesNotMatch(text(), /in your studio|Games showcase/)
   })
   const opensNewGame = async (label, scope, name) => {
     scenario.storage.buildSelected = games[0].id
@@ -184,16 +183,6 @@ await runScenario(async helpers => {
       assert.ok(scenario.notices.some(notice => /Its folder path is copied/.test(notice.message)))
     })
   }
-  scenario.calls.length = 0; scenario.inserted.length = 0
-  await click('Fix in chat')
-  await settle()
-  const composer = () => dom.window.document.querySelector('textarea[aria-label="Message Hermes"]')?.value ?? ''
-  check("Fix in chat opens the game on Build with the build error in its message box, not sent", () => {
-    assert.equal(currentTab(), 'Build'); assert.equal(dom.window.document.querySelector('.cs-b-sw h2')?.textContent, 'Robo Run')
-    assert.match(composer(), /212 tiles/)
-    assert.ok(!scenario.calls.some(call => /send|submit|openSession|newChat|insert/i.test(call[0])))
-  })
-  await tab('Games')
   scenario.status = answered({ ...complete, hardware_enabled: true })
   await studio.rerender()
   scenario.calls.length = 0; scenario.inserted.length = 0
@@ -250,7 +239,6 @@ await runScenario(async helpers => {
   await opensNewGame('New game', dom.window.document, 'The library error action')
   scenario.games = answered({ games: [], device: { hardwareEnabled: true, skipped: false } })
   await studio.rerender()
-  check('the empty library drops the example prompt shortcut', () => { assert.equal(heading(), 'No games yet'); assert.doesNotMatch(text(), /Remix Wrecklight/) })
   await opensNewGame('Create a new game', dom.window.document, 'The empty library action')
   await studio.close()
 })

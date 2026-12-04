@@ -3,7 +3,7 @@ import { Button, Codicon, host, jsx, jsxs } from '#sdk'
 import { openSideEmulator } from './tab.js'
 
 /** Under the Emulator page's player: the user's own way to move the game beside the chat. */
-export function SideEmulatorRow({ ctx, game }) {
+export function SideEmulatorRow({ ctx, game, canMovePlayer }) {
   const canOpen = typeof host.openWorkspace === 'function'
 
   return jsxs('div', {
@@ -13,7 +13,7 @@ export function SideEmulatorRow({ ctx, game }) {
       jsx('span', { className: 'cs-grow' }),
       canOpen && game
         ? jsxs(Button, {
-            onClick: () => openSideEmulator(ctx, game),
+            onClick: () => { if (canMovePlayer()) openSideEmulator(ctx, game) },
             size: 'sm',
             variant: 'ghost',
             children: [jsx(Codicon, { name: 'split-horizontal', size: 14 }), 'Open beside the chat']

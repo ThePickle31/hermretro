@@ -179,8 +179,13 @@ def run_suite(root: Path, run: Callable, temp_base: str) -> tuple[str, str]:
     save(times, {**load(times), **module_times(stderr)})
     counts = [int(found) for found in re.findall(r"^Ran (\d+) tests? in ", stderr, re.M)]
     ran = f"Ran {sum(counts)} tests in {wall:.3f}s ({len(shards)} processes)" if counts else "ok"
+    # A test skipped in every run is otherwise never seen: unittest's last line, "OK (skipped=3)", of each process
+    # (in colour when the shell asks Python for it: PYTHON_COLORS=1).
+    plain = re.sub(r"\x1b\[[0-9;]*m", "", stderr)
+    skips = sum(int(found) for found in re.findall(r"^OK \(.*\bskipped=(\d+)", plain, re.M))
+    skipped = f", {skips} skipped" if skips else ""
     timed = slowest(stderr)
     slow = "; slowest: " + ", ".join(f"{name} {seconds:.3f}s" for seconds, name in timed) if timed else ""
     # tests/repo/test_layout.py prints what should be fixed soon (big files, allowances) without failing.
     changed = unit_home.branch_files(run) if "layout warning: " in stderr else []
-    return f"{ran}{unit_home.layout_note(stderr.splitlines(), changed)}{slow}", ""
+    return f"{ran}{skipped}{unit_home.layout_note(stderr.splitlines(), changed)}{slow}", ""

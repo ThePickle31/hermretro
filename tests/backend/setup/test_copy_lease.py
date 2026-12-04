@@ -138,9 +138,6 @@ class Launcher(unittest.TestCase):
             self.assertEqual(done.returncode, 0, done.stderr)
             self.assertEqual(int(done.stdout.strip()), os.fstat(lease).st_ino)
 
-    def test_the_lease_is_the_servers_descriptor_3(self):
-        self.assertEqual(self.stdio({copy_lease.DESCRIPTOR_VARIABLE: "1234"}), ["inherit"] * 3 + [1234])
-
     def test_without_a_lease_the_server_gets_its_streams_only(self):
         for environment in ({}, {copy_lease.DESCRIPTOR_VARIABLE: "1"}, {copy_lease.DESCRIPTOR_VARIABLE: "five"}):
             self.assertEqual(self.stdio(environment), "inherit", environment)

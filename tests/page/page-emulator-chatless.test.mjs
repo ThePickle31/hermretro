@@ -80,7 +80,6 @@ await runScenario(async helpers => {
   listed = [games[0], alone]
   status = known
   scenario.games = answered({ games: listed, unavailable: [], device: { hardwareEnabled: true, skipped: false } })
-  scenario.storage['emulator.game'] = alone.id
   await tab('Games')
   await studio.rerender()
   const play = [...studio.node.querySelectorAll('.cs-gcard')].find(card => card.textContent.includes('Alone'))?.querySelector('.cs-split .main')

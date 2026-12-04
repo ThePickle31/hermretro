@@ -131,18 +131,14 @@ await runScenario(async ({ act, dom, scenario, root, render, settle, click, butt
   })
   dom.window.hermesDesktop = reconcile
 
-  // The security check wants a yes first: shown with Hermes's findings, retried with force.
-  updateAnswer = params => params.force
-    ? { ok: true, unchanged: false, gateway_reloaded: true }
-    : { ok: false, scan_blocked: true, scan_verdict: 'caution', scan_findings: [{ severity: 'high', file: 'x.yml', line: 3, description: 'something' }] }
+  // The security check wants a yes first: shown with Hermes's findings (the retry: page-update-retry.test.mjs).
+  updateAnswer = () => ({ ok: false, scan_blocked: true, scan_verdict: 'caution', scan_findings: [{ severity: 'high', file: 'x.yml', line: 3, description: 'something' }] })
   await fresh()
   await openChip(); await click('Update', scrim()); await settle(40)
   check('a caution scan shows the findings and changes nothing yet', () => {
     assert.match(popover(), /Review the new version/); assert.match(popover(), /HIGH x\.yml:3 something/)
     assert.deepEqual(calls.map(call => call.action), ['update'])
   })
-  await click('Install anyway'); await settle(40)
-  check('Install anyway retries with force', () => { assert.equal(calls.find(call => call.force)?.action, 'update') })
 
   // A dangerous verdict is never offered.
   updateAnswer = () => ({ ok: false, scan_blocked: true, scan_verdict: 'dangerous', scan_findings: [] })

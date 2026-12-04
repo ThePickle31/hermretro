@@ -131,7 +131,7 @@ emitter. An undeclared name throws. List it in both READMEs.
 The host page declares it: `slots: { '<page>.<name>': 'where it is; the props it passes' }` in
 `page/pages/<page>/index.js`, and renders `jsx(Slot, { name: '<page>.<name>', props: { ... } })` (from
 `#app/slots.js`) where the contributions go. Empty, it renders nothing, so declaring one changes nothing on
-screen. List it in the registry test too. Write the props in the doc string as `Props: { a, b, ... }` (a prop
+screen. Write the props in the doc string as `Props: { a, b, ... }` (a prop
 passed only in one place: `plus x(...) on the <where> only`): `tests/page/slots.test.mjs` renders each host with a
 probe contribution and fails when the props passed differ from those, so give its `HOSTS` the new slot's host.
 
@@ -150,9 +150,8 @@ slot's doc string (and the host's README Slots line).
 
 Every place to edit for a new contribution: `contributes` in the contributing page's `index.js`; that page's README
 **Slots** line ("Contributes `X` to `<page>.<name>`"); the host page's README **Slots** line (who fills it: "Games
-fills it with Install"); the "Events and slots today" line below; the `filled`
-assertion in `tests/page/registry.test.mjs` (its `expected`); and, when the host renders the slot in a new place,
-its recipe in `HOSTS` in `tests/page/slots.test.mjs`.
+fills it with Install"); the "Events and slots today" line below; and, when the host renders the slot in a new
+place, its recipe in `HOSTS` in `tests/page/slots.test.mjs`.
 
 Test what the item does in the host page's scenario test, where the slot is drawn with the real page around it: for
 `games.cardMenu`, `tests/page/page-games.test.mjs` (`openGameMenu(card)` opens a card's arrow menu, then

@@ -43,8 +43,10 @@ python tools/dev remote <host>   # the unit tests of this commit on another mach
 ```
 
 CI runs the same checks plus a clean install, the update from the newest release and, when a change touches
-`backend/`, `engine/` or the toolchain, the real-engine run on Linux and macOS. Every failure ends with a `FIX:` line.
-Read CI with `gh pr checks <n>` and `gh run view <run> --log-failed`.
+`backend/`, `engine/` or the toolchain, the real-engine run on Linux, and on macOS too for some of them. A push to
+`dev` adds Intel macOS (which runs what, and when: `hermretro-dev-testing`, "CI tiers"). Every failure ends with a `FIX:` line.
+Read CI with `gh pr checks <n>` and `gh run view <run> --log-failed`; run a flaky failure again with
+`gh run rerun <run> --failed`, never the whole run.
 
 On a Linux desktop with a systemd 254+ user manager and cgroup v2, use `--bounded` from a shared agent session.
 It also takes named checks or `full`, and applies the same limits to test-owned Python, Node, broker and compiler processes.

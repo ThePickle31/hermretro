@@ -40,14 +40,15 @@ export function annotationText(game, data, path) {
 }
 
 /** An annotation from the player: save the marked frame, then put the note into the game's chat. */
-export async function annotateGame(ctx, game, data) {
-  if (!game || chatless(game)) {
+export async function annotateGame(ctx, game, data, canUseBackend = () => true) {
+  if (!game || chatless(game) || !canUseBackend()) {
     return
   }
 
   const { path, failure } = await saveCapture(game, typeof data.image === 'string' ? data.image : '')
 
-  await openGameChat(ctx, game, annotationText(game, data, path))
+  if (!canUseBackend()) return
+  await openGameChat(ctx, game, annotationText(game, data, path), canUseBackend)
 
   if (failure) {
     host.notify({ kind: 'warning', message: `The screenshot was not saved: ${failure}` })
@@ -55,14 +56,17 @@ export async function annotateGame(ctx, game, data) {
 }
 
 /** Ask Hermes: the current frame and a line about it go into the game's chat, not sent. */
-export async function askAboutGame(ctx, game, snap) {
-  if (!game || chatless(game)) {
+export async function askAboutGame(ctx, game, snap, canUseBackend = () => true) {
+  if (!game || chatless(game) || !canUseBackend()) {
     return
   }
 
-  const { path, failure } = await saveCapture(game, await snap())
-
-  await openGameChat(ctx, game, [`Here is what ${game.title} shows right now.`, path ? `Screenshot: ${path}` : null].filter(Boolean).join('\n') + '\n')
+  const image = await snap()
+  if (!canUseBackend()) return
+  const { path, failure } = await saveCapture(game, image)
+  if (!canUseBackend()) return
+  const prompt = [`Here is what ${game.title} shows right now.`, path ? `Screenshot: ${path}` : null].filter(Boolean).join('\n') + '\n'
+  await openGameChat(ctx, game, prompt, canUseBackend)
 
   if (failure) {
     host.notify({ kind: 'warning', message: `The screenshot was not saved: ${failure}` })

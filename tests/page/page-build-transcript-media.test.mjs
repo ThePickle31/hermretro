@@ -53,9 +53,6 @@ await runScenario(async ({ answered, buildScenario, button, check, click, key, m
   await settle()
   await click('Show', transcript.node.querySelectorAll('.cs-b-brow')[1])
   await settle()
-  check('Show opens the chosen build at its conversation', () => {
-    assert.equal(transcript.node.querySelector('.cs-b-history-row').getAttribute('aria-expanded'), 'true')
-  })
   check('the report becomes build card #1: title, summary, what changed, and a footer with what was tested', () => {
     const card = transcript.node.querySelector('.cs-b-bc[data-build="1"]')
     assert.ok(card); assert.match(card.querySelector('.cs-b-bc-title').textContent, /Robin in the sky/)

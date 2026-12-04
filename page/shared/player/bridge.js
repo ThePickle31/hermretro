@@ -32,18 +32,18 @@ function themeCss({ accent, background, ink }) {
   return `:root{--hr-accent:${accent}}body.codex-game-view-mounted{--cgv-background:${background}!important;--cgv-ink:${ink}!important}`
 }
 
-function keepsKey(event) {
+export function forwardsGameKey(event) {
   const target = event.target
 
-  if (typeof target?.closest !== 'function') {
+  if (!GAME_KEYS.has(event.key) || event.metaKey || event.ctrlKey || event.altKey || target?.closest?.(TYPING)) {
     return false
   }
 
-  if (target.closest(TYPING)) {
-    return true
+  if (event.key === 'Enter') {
+    return !target?.closest?.(CONTROL)
   }
 
-  return event.key === 'Enter' ? Boolean(target.closest(CONTROL)) : event.key.startsWith('Arrow') && Boolean(target.closest(ARROW_GROUP))
+  return !event.key.startsWith('Arrow') || !target?.closest?.(ARROW_GROUP)
 }
 
 /**
@@ -209,7 +209,7 @@ export function usePlayerBridge({ ctx, frameRef, visible, onAnnotate = null, sco
         return
       }
 
-      if (!GAME_KEYS.has(event.key) || event.metaKey || event.ctrlKey || event.altKey || !frameRef.current || !armed.current || keepsKey(event)) {
+      if (!frameRef.current || !armed.current || !forwardsGameKey(event)) {
         return
       }
 

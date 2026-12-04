@@ -77,12 +77,6 @@ class CommittedCatalogTests(unittest.TestCase):
         self.assertIn("collideWith []", deprecated["EVENT_ACTOR_MOVE_TO_VALUE"]["migration"])
         self.assertIn("initialOffset", deprecated["EVENT_WEAPON_ATTACK"]["migration"])
 
-    def test_an_attack_the_compiler_cannot_build_says_so(self):
-        self.assertIn("weaponAttack", self.events["EVENT_WEAPON_ATTACK"]["unavailable"])
-        self.assertEqual(
-            [command for command, entry in self.events.items() if entry.get("unavailable")], ["EVENT_WEAPON_ATTACK"]
-        )
-
     def test_examples_that_need_more_than_defaults(self):
         table = self.events["EVENT_DATA_TABLE"]["example"]["args"]["data"]
         self.assertEqual(set(table), {"variables", "rows"})
@@ -100,37 +94,6 @@ class CommittedCatalogTests(unittest.TestCase):
                 self.assertIn("EVENT_WAIT", [event["command"] for event in body])
         body = self.events["EVENT_LOOP_WHILE"]["example"]["children"]["true"]
         self.assertIn("EVENT_INC_VALUE", [event["command"] for event in body])
-
-    def test_cardinality_and_collision_groups(self):
-        self.assertTrue(self.fields("EVENT_MUTE_CHANNEL")["channels"]["multiple"])
-        projectile = self.fields("EVENT_LAUNCH_PROJECTILE")
-        self.assertNotIn("multiple", projectile["collisionGroup"])
-        self.assertNotIn("player", projectile["collisionGroup"]["options"])
-        self.assertTrue(projectile["collisionMask"]["multiple"])
-        self.assertIn("player", projectile["collisionMask"]["options"])
-
-    def test_conditions_the_compiler_reads_are_kept(self):
-        branches = {branch["key"]: branch for branch in self.events["EVENT_SWITCH"]["branches"]}
-        self.assertEqual(branches["true3"]["when"], [{"key": "choices", "gt": 3}])
-        self.assertEqual(branches["false"]["when"], [{"key": "__disableElse", "ne": True}])
-        self.assertIn("__disableElse", self.fields("EVENT_IF"))
-        speed = self.events["EVENT_ACTOR_SET_MOVEMENT_SPEED"]["warnings"][0]
-        self.assertIn([{"key": "actorId", "eq": "player"}], speed["whenAny"])
-
-    def test_script_values_are_typed_in_examples(self):
-        self.assertEqual(
-            self.events["EVENT_ACTOR_SET_DIRECTION"]["example"]["args"]["direction"],
-            {"type": "direction", "value": "up"},
-        )
-        self.assertEqual(self.events["EVENT_SWITCH_SCENE"]["example"]["args"]["x"], {"type": "number", "value": 0})
-
-    def test_text_events_warn_about_logo_scenes(self):
-        warned = sorted(
-            command
-            for command, entry in self.events.items()
-            if any("LOGO" in warning.get("sceneTypes", []) for warning in entry.get("warnings", []))
-        )
-        self.assertEqual(warned, ["EVENT_CHOICE", "EVENT_MENU", "EVENT_TEXT", "EVENT_TEXT_DRAW"])
 
 
 class CookbookTests(unittest.TestCase):

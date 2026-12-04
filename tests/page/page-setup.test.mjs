@@ -199,7 +199,6 @@ await runScenario(async ({ act, createRoot, dom, scenario, page, root, render, s
     shows(/Step 2 of 6/); assert.ok(button('Download and install')); hides(/Set up in chat/)
     assert.match(dom.window.document.querySelector('.cs-dl').textContent, /GB Studio packages/)
     assert.ok(!dom.window.document.querySelector('.cs-repair'), 'no repair banner on the Setup page itself')
-    hides('Start building', 'prompt library must not show during setup')
   })
   check('the toolchain step does not repeat the tools check while it is only read; status polls fast during setup', () => {
     const last = key => scenario.queries.filter(query => query.key === key).at(-1)
@@ -364,8 +363,8 @@ await runScenario(async ({ act, createRoot, dom, scenario, page, root, render, s
 
   scenario.status = answered(complete)
   await render()
-  check('once status answers again the page is back and the Setup card is gone', () => {
-    assert.equal(currentTab(), 'Games'); hides('Check what is already installed')
+  check('once status answers again the page is back and the problem is gone', () => {
+    assert.equal(currentTab(), 'Games'); hides('hermretro reported a problem')
   })
 
   // 8a. The Build page runs only in the hermretro profile: no fallback to the profile the app is on.

@@ -38,7 +38,7 @@ await runScenario(async ({ act, answered, buildScenario, check, click, mount, pa
   check('the unchecked card opens the right game through the ordinary player and status requests', () => {
     assert.equal(scenario.storage.emulatorGame, orbit.id)
     assert.equal(scenario.queries.findLast(query => query.key === 'player').enabled, true)
-    assert.equal(scenario.queries.findLast(query => query.key === 'gameBuildStatus').queryKey.at(-1), orbit.id)
+    assert.equal(scenario.queries.findLast(query => query.key === 'gameBuildStatus').queryKey[3], orbit.id)
   })
   catalog = answered({ ...catalog.data, games: [{ ...comet, title: 'Comet Drift 2' }, unchecked] })
   await studio.rerender()

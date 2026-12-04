@@ -27,12 +27,13 @@ async function insertText(target, text) {
 }
 
 /** A freshly opened chat needs a beat to mount its composer. */
-async function insertWhenMounted(ctx, target, text) {
+async function insertWhenMounted(ctx, target, text, canUseBackend) {
   const sleep = ms => new Promise(resolve => ctx.setTimeout(resolve, ms))
 
   for (const delay of [150, 250, 400, 600, 900]) {
     await sleep(delay)
 
+    if (!canUseBackend()) return false
     if (await insertText(target, text)) {
       return true
     }
@@ -46,7 +47,8 @@ const promptAdded = () => host.notify({ kind: 'success', message: 'Prompt added 
 /** Put a prompt into a chat composer without sending it. Order: the composer
  *  the user is in → the focused chat's composer → a fresh chat → clipboard.
  *  `fresh` skips straight to a new chat ("Start a new chat"). */
-export async function sendPromptToChat(ctx, prompt, { fresh = false } = {}) {
+export async function sendPromptToChat(ctx, prompt, { fresh = false, canUseBackend = () => true } = {}) {
+  if (!canUseBackend()) return
   // Only a chat in the hermretro profile has hermretro's tools; no other profile is ever used.
   const target = studioTarget()
 
@@ -70,6 +72,7 @@ export async function sendPromptToChat(ctx, prompt, { fresh = false } = {}) {
       return
     }
 
+    if (!canUseBackend()) return
     const focused = host.state.focusedSessionId.get()
 
     if (focused && (await insertText(focused, prompt))) {
@@ -79,11 +82,12 @@ export async function sendPromptToChat(ctx, prompt, { fresh = false } = {}) {
     }
   }
 
+  if (!canUseBackend()) return
   if (typeof host.newChat === 'function') {
     try {
       profile ? host.newChat(profile) : host.newChat()
 
-      if (await insertWhenMounted(ctx, 'new', prompt)) {
+      if (await insertWhenMounted(ctx, 'new', prompt, canUseBackend)) {
         promptAdded()
 
         return
@@ -93,6 +97,7 @@ export async function sendPromptToChat(ctx, prompt, { fresh = false } = {}) {
     }
   }
 
+  if (!canUseBackend()) return
   const copied = await ctx.os.writeClipboard(prompt).catch(() => false)
 
   host.notify(
@@ -125,10 +130,12 @@ export const chatless = game => Boolean(game) && game.id !== DEMO_ID && !hasSour
 /** Open the game on the Build page, in its own Build conversation: never a Hermes chat. A game without one gets a
  *  blank conversation, bound to it by the first message. `prompt` goes into that message box, not sent. A game
  *  without its source has no chat: nothing opens. */
-export function openGameChat(ctx, game, prompt = null) {
+export function openGameChat(ctx, game, prompt = null, canUseBackend = () => true) {
+  if (!canUseBackend()) return
+
   // The demo cartridge is not one of the user's games and has no Build page.
   if (game.id === DEMO_ID) {
-    return prompt ? sendPromptToChat(ctx, prompt, { fresh: true }) : undefined
+    return prompt ? sendPromptToChat(ctx, prompt, { fresh: true, canUseBackend }) : undefined
   }
 
   if (chatless(game)) {

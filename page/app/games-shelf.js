@@ -1,11 +1,15 @@
-import { useQuery } from '#sdk'
+import { useQuery, useState } from '#sdk'
 import { readGamesShelf } from './backend.js'
 import { DEMO_GAME, DEMO_ID, ID } from './ids.js'
-import { useRemovedGames } from './removed-games.js'
 
-export function useGamesShelf({ enabled, showingGames, usingShelf, viaProfile, target }) {
-  const key = [ID, 'games', viaProfile, target?.connectionId ?? null, target?.profile ?? null]
-  useRemovedGames()
+export function useGamesShelf({ enabled, showingGames, usingShelf, gamesProfile, metadataScope, readMetadata, selectedId }) {
+  const key = [ID, 'games', gamesProfile, metadataScope]
+  const scope = JSON.stringify(key)
+  // The seed can survive an unanswered status read, without changing the mounted player's selection.
+  const [seed, setSeed] = useState(null)
+  if (seed && enabled && (seed.scope !== scope || seed.id !== selectedId)) {
+    setSeed(null)
+  }
   const rules = active => ({
     enabled: enabled && active,
     refetchInterval: active ? 30_000 : false,
@@ -16,12 +20,12 @@ export function useGamesShelf({ enabled, showingGames, usingShelf, viaProfile, t
   const catalog = useQuery({
     ...rules(showingGames),
     queryKey: [...key, 'catalog'],
-    queryFn: query => readGamesShelf({ catalog: true, target, query })
+    queryFn: query => readMetadata(query, request => readGamesShelf(request, { catalog: true }))
   })
   const games = useQuery({
     ...rules(usingShelf && !showingGames),
     queryKey: key,
-    queryFn: query => readGamesShelf({ target, query })
+    queryFn: query => readMetadata(query, readGamesShelf)
   })
   const shown = !catalog.data && games.data ? { ...catalog, data: games.data } : catalog
 
@@ -29,5 +33,10 @@ export function useGamesShelf({ enabled, showingGames, usingShelf, viaProfile, t
   const sample = (games.data ?? catalog.data)?.demo
   const demo = { ...DEMO_GAME, ...(sample && typeof sample === 'object' ? sample : {}), id: DEMO_ID }
 
-  return { games, demo, gameList, shelf: showingGames ? shown : games, catalog: catalog.data, scope: JSON.stringify(key) }
+  const catalogPick = seed?.scope === scope && seed.id === selectedId
+    ? catalog.data?.games.find(item => item.id === selectedId)
+    : null
+  const seedPlay = id => setSeed({ id, scope })
+
+  return { games, demo, gameList, shelf: showingGames ? shown : games, catalogPick, seedPlay }
 }

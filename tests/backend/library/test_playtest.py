@@ -177,7 +177,7 @@ class Results(PlaytestCase):
         self.assertEqual(self.kept(), {"T1": "passed"})
         self.assertIn("bound again or unbound while it ran", result["checks"][1]["notes"][-1])
 
-    def test_the_state_is_read_once_as_a_snapshot(self):
+    def test_malformed_stored_state_reads_as_empty(self):
         self.recording()
         self.bind()
         state = playtest.read(self.root)

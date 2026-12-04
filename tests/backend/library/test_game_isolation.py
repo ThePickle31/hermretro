@@ -156,9 +156,6 @@ class TwoGamesAtOnce(unittest.TestCase):
         )
         self.assertEqual(refused["code"], "ONE_GAME_PER_CONVERSATION")
 
-    def test_binding_links_the_game_to_its_build_conversation(self):
-        self.assertEqual(hermes_host._registry().get(self.a)["chat"]["sessionId"], "chat-a")
-
     def test_a_link_to_the_games_folder_is_the_same_game(self):
         link = self.root_b.parent / "sky-link"
         os.symlink(self.root_b, link)

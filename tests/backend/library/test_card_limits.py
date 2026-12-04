@@ -31,6 +31,17 @@ def number(pattern: str, text: str) -> int:
     return int(found.group(1))
 
 
+def text_range(field: str, text: str) -> tuple[int, int]:
+    return number(rf"\b{field} \((\d+)–\d+\)", text), number(rf"\b{field} \(\d+–(\d+)\)", text)
+
+
+def genre_names(text: str) -> tuple[str, ...]:
+    found = re.search(r"genres from `([^`]+)`", text)
+    if not found:
+        raise AssertionError("the CONTRACT lists the genres in one code span")
+    return tuple(genre.strip() for genre in found.group(1).split(","))
+
+
 class ContractLimits(unittest.TestCase):
     """Each number the CONTRACT gives for the card is the one game_card enforces (a changed limit changes both)."""
 
@@ -39,9 +50,7 @@ class ContractLimits(unittest.TestCase):
 
     def test_text_field_ranges(self):
         for field in ("title", "tagline", "description"):
-            low = number(rf"\b{field} \((\d+)–\d+\)", self.doc)
-            high = number(rf"\b{field} \(\d+–(\d+)\)", self.doc)
-            self.assertEqual((low, high), game_card.LIMITS[field], field)
+            self.assertEqual(text_range(field, self.doc), game_card.LIMITS[field], field)
         self.assertEqual(number(r"about \(≤(\d+)\)", self.doc), game_card.LIMITS["about"][1])
 
     def test_list_limits(self):
@@ -53,9 +62,7 @@ class ContractLimits(unittest.TestCase):
         self.assertEqual(number(r"action ≤(\d+) chars", self.doc), game_card.MAX_CONTROL_CHARS)
 
     def test_genre_names(self):
-        found = re.search(r"genres from `([^`]+)`", self.doc)
-        self.assertIsNotNone(found, "the CONTRACT lists the genres in one code span")
-        self.assertEqual(tuple(g.strip() for g in found.group(1).split(",")), game_card.GENRES)
+        self.assertEqual(genre_names(self.doc), game_card.GENRES)
 
     def test_file_sizes_and_cover(self):
         self.assertEqual(number(r"`game\.json` is at most (\d+) KB", self.doc) * 1024, game_card.MAX_CARD_BYTES)
@@ -67,20 +74,25 @@ class ContractLimits(unittest.TestCase):
 
 
 class SchemaLimits(unittest.TestCase):
-    """chromatic_game_info's schema caps each field at game_card's limit, so the agent hears the same numbers."""
+    """chromatic_game_info's schema gives each field the limit the CONTRACT states, so the agent hears the same
+    numbers."""
 
     def test_schema(self):
+        doc = card_section()
         props = library_tools.GAME_INFO_TOOL["parameters"]["properties"]
         self.assertNotIn("required", library_tools.GAME_INFO_TOOL["parameters"])
-        for field, (_low, high) in game_card.LIMITS.items():
-            self.assertEqual(props[field]["maxLength"], high, field)
-        self.assertEqual(props["genres"]["maxItems"], game_card.MAX_GENRES)
-        self.assertEqual(props["genres"]["items"]["enum"], list(game_card.GENRES))
-        self.assertIn(str(game_card.MAX_GENRES), props["genres"]["description"])
-        self.assertEqual(props["tags"]["maxItems"], game_card.MAX_TAGS)
-        self.assertEqual(props["tags"]["items"]["maxLength"], game_card.MAX_TAG_CHARS)
-        self.assertEqual(props["controls"]["maxProperties"], game_card.MAX_CONTROLS)
-        self.assertEqual(props["controls"]["additionalProperties"]["maxLength"], game_card.MAX_CONTROL_CHARS)
+        for field in ("title", "tagline", "description"):
+            self.assertEqual((props[field]["minLength"], props[field]["maxLength"]), text_range(field, doc), field)
+        self.assertEqual(props["about"]["maxLength"], number(r"about \(≤(\d+)\)", doc))
+        self.assertNotIn("minLength", props["about"], "about is optional")
+        genres = number(r"1–(\d+) genres", doc)
+        self.assertEqual(props["genres"]["maxItems"], genres)
+        self.assertEqual(tuple(props["genres"]["items"]["enum"]), genre_names(doc))
+        self.assertIn(f"1 to {genres} genres", props["genres"]["description"])
+        self.assertEqual(props["tags"]["maxItems"], number(r"tags \(≤(\d+),", doc))
+        self.assertEqual(props["tags"]["items"]["maxLength"], number(r"tags \(≤\d+, ≤(\d+) chars\)", doc))
+        self.assertEqual(props["controls"]["maxProperties"], number(r"controls \(≤(\d+),", doc))
+        self.assertEqual(props["controls"]["additionalProperties"]["maxLength"], number(r"action ≤(\d+) chars", doc))
 
 
 if __name__ == "__main__":

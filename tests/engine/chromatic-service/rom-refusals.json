@@ -1,9 +1,11 @@
 {
+"a flash with a binding it takes": {"started":"flash"},
 "a flash with no ROM": {"refused":"CHROMATIC_INVALID_INPUT: romPath is required."},
 "a flash with no root": {"refused":"CHROMATIC_INVALID_INPUT: authorized project or workspace root is required."},
 "a flash with a digest in capitals": {"refused":"CHROMATIC_INVALID_ROM_BINDING: Use the exact SHA-256 and sizeBytes returned by rom_inspect for the selected ROM (at most 8 MiB)."},
 "a flash of a ROM too small": {"refused":"CHROMATIC_INVALID_ROM_BINDING: Use the exact SHA-256 and sizeBytes returned by rom_inspect for the selected ROM (at most 8 MiB)."},
 "a flash of a ROM over 8 MiB": {"refused":"CHROMATIC_INVALID_ROM_BINDING: Use the exact SHA-256 and sizeBytes returned by rom_inspect for the selected ROM (at most 8 MiB)."},
+"a play of 300 seconds with isolated saves": {"started":"play"},
 "a play of 0 seconds": {"refused":"CHROMATIC_INVALID_INPUT: Play requires 0.1–300 emulation seconds and saveMode none or isolated."},
 "a play of 301 seconds": {"refused":"CHROMATIC_INVALID_INPUT: Play requires 0.1–300 emulation seconds and saveMode none or isolated."},
 "a play with an unknown save mode": {"refused":"CHROMATIC_INVALID_INPUT: Play requires 0.1–300 emulation seconds and saveMode none or isolated."}

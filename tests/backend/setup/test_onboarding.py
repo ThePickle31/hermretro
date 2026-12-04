@@ -44,8 +44,18 @@ class Manifest(unittest.TestCase):
             for field in ("name", "version", "source", "bytes", "purpose", "component"):
                 self.assertTrue(item[field], (item["id"], field))
             self.assertIn(item["component"], onboarding.COMPONENTS)
-        self.assertEqual(listed["bytes"], sum(item["bytes"] for item in onboarding.MANIFEST))
         self.assertEqual({item["component"] for item in listed["items"]}, set(onboarding.COMPONENTS))
+
+    def test_sizes_are_exact_only_where_they_were_measured(self):
+        estimated = {"packages", "emulator"}  # never one size: what the package managers fetch
+        for target, exact in (("linux-x64", True), ("darwin-arm64", False), ("linux-arm64", False)):
+            with self.subTest(target), mock.patch.object(onboarding, "host_target", return_value=target):
+                listed = onboarding.manifest()
+                self.assertEqual((listed["exact"], listed["measured_on"]), (exact, "linux-x64"))
+                self.assertEqual(
+                    {item["id"] for item in listed["items"] if item["approx"]},
+                    estimated if exact else {item["id"] for item in listed["items"]},
+                )
 
 
 def write_run(root: Path, components: list[dict], status="running"):

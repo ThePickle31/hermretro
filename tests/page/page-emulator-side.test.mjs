@@ -47,7 +47,7 @@ await runScenario(async helpers => {
   check('the Emulator page keeps Open beside the chat under the player, with no auto-open setting', () => {
     const row = studio.node.querySelector('.cs-rp-foot')
     assert.ok(row, 'row shown'); assert.ok(!row.querySelector('input[type=checkbox]'), 'no setting')
-    assert.ok(!/after a build/.test(row.textContent)); assert.match(row.textContent, /when it is ready for you to try/)
+    assert.match(row.textContent, /when it is ready for you to try/)
     assert.ok([...row.querySelectorAll('button')].some(node => node.textContent.includes('Open beside the chat')))
     assert.ok(!/beside the chat/.test(studio.node.querySelector('.cs-rp-bar').textContent))
     assert.ok(pageFrame(), 'the page runs the game')
@@ -281,7 +281,9 @@ await runScenario(async helpers => {
     if (method === gamesRpc) return legacyShelf
     throw legacyStatusError
   }
-  assert.equal((await scenario.fns.status()).via_profile, 'hermretro')
+  scenario.status = answered(await scenario.fns.status())
+  assert.equal(scenario.status.data.via_profile, 'hermretro')
+  await studio.rerender()
   await click('Open beside the chat', studio.node)
   const olderSide = await mount({ render: scenario.workspaces.at(-1).options.render })
   scenario.calls.length = 0

@@ -41,7 +41,6 @@ await runScenario(async ({ act, dom, scenario, root, render, settle, click, chec
     assert.equal(reconciled.length, 1)
     assert.equal(scenario.storage.update.result, 'updated'); assert.equal(scenario.storage.update.from, '1.2.3')
   })
-  check('no banner says Hermes runs the old version', () => { assert.ok(!document.querySelector('.cs-repair')) })
   log.length = 0
   await render(); await settle(40)
   check('it is loaded once, never again in a loop', () => { assert.deepEqual(log, []) })

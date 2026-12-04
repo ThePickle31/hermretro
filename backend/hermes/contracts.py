@@ -55,10 +55,6 @@ def hermes_name(original: str) -> str:
     return PREFIX + original
 
 
-def original_name(name: str) -> str:
-    return name[len(PREFIX) :] if name.startswith(PREFIX) else name
-
-
 #: Tools that make a new project folder. In Hermes their destination is optional: without one the
 #: backend puts the game in the hermretro games folder (``paths.games_dir``).
 CREATORS = frozenset({"project_create", "project_create_blank"})

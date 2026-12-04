@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { utf16Max } from "../zod-validation.js";
 export const NATIVE_LIMITS = {
   maxDurationMs: 600_000,
   maxRecordingBytes: 128 * 1024 * 1024,
@@ -9,11 +10,7 @@ export const NATIVE_LIMITS = {
 };
 const integer = z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER);
 const finite = z.number().finite().nonnegative();
-const id = z
-  .string()
-  .min(1)
-  .max(1024)
-  .refine((value) => value !== "default" && value !== "communications");
+const id = utf16Max(z.string().min(1), 1024).refine((value) => value !== "default" && value !== "communications");
 const player = z.string().regex(/^(0[1-9]|[1-9][0-9])$/);
 const videoLabel = z.string().regex(/^Chromatic - Player (0[1-9]|[1-9][0-9])$/);
 const audioLabel = z
@@ -21,7 +18,7 @@ const audioLabel = z
   .regex(/^(?:Chromatic - Player (0[1-9]|[1-9][0-9])|Microphone \(Chromatic - Player (0[1-9]|[1-9][0-9])\))$/);
 const dimension = z.number().int().min(1).max(4096);
 export const nativeErrorSchema = z
-  .object({ code: z.string().min(1).max(100), message: z.string().min(1).max(2000) })
+  .object({ code: utf16Max(z.string().min(1), 100), message: utf16Max(z.string().min(1), 2000) })
   .strict();
 export const nativePermissionsSchema = z
   .object({
@@ -91,7 +88,7 @@ const processEvidence = z
   .array(
     z
       .object({
-        purpose: z.string().max(80),
+        purpose: utf16Max(z.string(), 80),
         pid: integer.positive().optional(),
         startedAt: z.string().datetime(),
         spawnObserved: z.boolean(),
@@ -100,8 +97,8 @@ const processEvidence = z
         exitedAt: z.string().datetime().optional(),
         closedAt: z.string().datetime().optional(),
         streamsSettled: z.boolean(),
-        stderr: z.string().max(65536),
-        error: z.string().max(2000).optional(),
+        stderr: utf16Max(z.string(), 65536),
+        error: utf16Max(z.string(), 2000).optional(),
       })
       .strict(),
   )
@@ -347,7 +344,7 @@ export const nativeReadySchema = z
     protocolVersion: z.literal(1),
     stateSequence: integer,
     sessionId: z.guid(),
-    sessionDir: z.string().min(1).max(4096),
+    sessionDir: utf16Max(z.string().min(1), 4096),
     platform: z.enum(["macOS", "Linux"]),
     limits: z
       .object({

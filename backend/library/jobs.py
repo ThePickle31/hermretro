@@ -153,10 +153,6 @@ def for_games() -> dict:
     return chosen
 
 
-def running(game: str) -> bool:
-    return for_games().get(game, {}).get("state") == "running"
-
-
 def _forget_ended() -> None:
     """Keep the newest ``MAX_ENDED`` ended jobs (under ``_lock``)."""
     ended = sorted((job for job in _jobs.values() if job.state in ENDED), key=lambda job: job.started)

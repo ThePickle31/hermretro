@@ -57,7 +57,7 @@ const HOSTS = {
       draw: async () => {
         const player = { game, query: playerQuery, focused: false, capturesOpen: false, rebuilt: false, ask() {}, fullScreen() {}, later() {}, reload() {}, refresh() {}, toggleCaptures() {} }
 
-        return render(jsx(ownPage(pageOf('emulator')), { shell: { ctx, go() {}, hardwareOn: true, player } }))
+        return render(jsx(ownPage(pageOf('emulator')), { shell: pageShell({ ctx, hardwareOn: true, player }) }))
       }
     },
     {
@@ -78,7 +78,7 @@ const HOSTS = {
       where: 'Games shelf',
       draw: async () => {
         const games = { data: { games: [game], device: { hardwareEnabled: true } }, isFetching: false }
-        const shown = await render(jsx(ownPage(pageOf('games')), { shell: { ctx, games, gameList: [game], hardwareOn: true, go() {}, openPrompt() {}, play() {}, setUpDevice() {} } }))
+        const shown = await render(jsx(ownPage(pageOf('games')), { shell: { ctx, games, gameList: [game], hardwareOn: true, go() {}, play() {}, setUpDevice() {} } }))
         const caret = shown.node.querySelector('.cs-split .caret')
 
         assert.ok(caret, 'the card has its arrow menu')
@@ -192,8 +192,8 @@ function hostCheck(declared, rendered, hosts) {
   return { problems, notYet }
 }
 
-test('a slot doc string is read as its props', () => {
-  assert.deepEqual(documentedProps('Props: { ctx, game, item(icon, label, { disabled, why }) }; return item(...)'), { always: ['ctx', 'game', 'item'], extra: [], where: null })
+// No real slot has a conditional prop now, so the real doc strings below never reach this form.
+test('a slot doc string’s conditional props are read with their place', () => {
   assert.deepEqual(documentedProps('Props: { ctx, game }, plus go(pageId) and later on the Emulator page only (more)'), { always: ['ctx', 'game'], extra: ['go', 'later'], where: 'Emulator page' })
 })
 
@@ -208,28 +208,22 @@ test('the slots a page renders are found in its source', () => {
   assert.deepEqual(unnamed, ['page/b.js'])
 })
 
-test('a declared slot no page renders yet needs no host recipe; once rendered, it does', () => {
-  const declared = new Map([['probe.notYet', { owner: 'probe', doc: 'Props: { ctx }' }]])
-
-  assert.deepEqual(hostCheck(declared, new Map(), {}), { problems: [], notYet: ['probe.notYet'] })
-  const { problems } = hostCheck(declared, new Map([['probe.notYet', ['page/pages/probe/probe-page.js']]]), {})
-
-  assert.equal(problems.length, 1)
-  assert.match(problems[0], /rendered in page\/pages\/probe\/probe-page\.js\. FIX: add how to draw its host to HOSTS in tests\/page\/slots\.test\.mjs/)
-})
-
 test('every rendered slot has a host recipe here, and a place for its conditional props', t => {
   assert.ok(PAGE_SLOTS.declared().size >= 2, 'the page\'s slots are wired')
   const { rendered, unnamed } = renderedSlots(pageSources())
 
   assert.deepEqual(unnamed, [], 'FIX: name the slot as a string literal (jsx(Slot, { name: \'page.slot\', ... })) so this test can find its host')
-  const { problems, notYet } = hostCheck(PAGE_SLOTS.declared(), rendered, HOSTS)
+  // With one more slot, declared and not rendered yet (a new slot, before its page draws it): it needs no recipe.
+  const declared = new Map([...PAGE_SLOTS.declared(), ['probe.notYet', { owner: 'probe', doc: 'Props: { ctx }' }]])
+  const { problems, notYet } = hostCheck(declared, rendered, HOSTS)
 
-  for (const name of notYet) {
+  for (const name of notYet.filter(name => name !== 'probe.notYet')) {
     t.diagnostic(`${name}: declared, not rendered yet: no props to check`)
   }
 
+  assert.ok(notYet.includes('probe.notYet'), 'a declared slot no page renders yet is not a problem')
   assert.deepEqual(problems, [])
+  assert.deepEqual([...rendered.keys()].sort(), Object.keys(HOSTS).sort(), 'FIX: HOSTS in tests/page/slots.test.mjs has one recipe per slot the page sources render')
 })
 
 test('each host passes a contribution exactly the props its slot documents', async () => {
@@ -263,25 +257,9 @@ test('each host passes a contribution exactly the props its slot documents', asy
   }
 })
 
-test("a page's own Page is its first tab's once it has tabs", () => {
-  const First = () => null
-  const Own = () => null
-
-  assert.equal(ownPage({ id: 'p', Page: Own }), Own)
-  assert.equal(ownPage({ id: 'p', tabs: [{ id: 'a', Page: First }, { id: 'b', Page: Own }] }), First)
-})
-
-test('Games draws from pageShell(), the fixture a host recipe uses', async () => {
-  const shown = await render(jsx(ownPage(pageOf('games')), { shell: pageShell() }))
-
-  assert.ok(shown.node.querySelector('.cs-empty'), 'the empty shelf rendered')
-  assert.ok(shown.node.textContent.includes('Create a new game'), 'with its action')
-  await shown.close()
-})
-
-// The real shell (page/app/studio-page.js) with a probe in Games' place: pageShell() has exactly its fields, each
-// with the same kind of value, so a page that starts reading any shell field (shell.viaProfile) finds it there.
-test("pageShell() matches the shell a page really gets", async () => {
+// The real shell (page/app/studio-page.js) with a probe in Games' place: every shell field a page reads
+// (shell.viaProfile) is one the real shell has, and pageShell() has exactly its fields, each with the same kind of value.
+test('pages read only shell fields the real shell provides, and pageShell() matches it', async () => {
   const { StudioPage } = await import('../../page/app/studio-page.js')
   const probe = pageOf('games')
   const original = probe.Page
@@ -312,7 +290,8 @@ test("pageShell() matches the shell a page really gets", async () => {
     assert.deepEqual(differ.map(key => `${key}: real ${shapeOf(shell[key])}, fixture ${shapeOf(fixture[key])}`), [], 'FIX: give the field its real shape in pageShell()')
     const reads = pageSources().filter(([file]) => file.startsWith('page/pages/')).flatMap(([file, text]) => [...text.matchAll(/\bshell\.(\w+)/g)].map(match => `${match[1]} (${file})`))
 
-    assert.deepEqual([...new Set(reads)].filter(read => !(read.split(' ')[0] in fixture)), [], 'FIX: add the shell field a page now reads to pageShell() in tests/page/shells.mjs')
+    assert.ok(reads.length, 'the pages\' shell reads were found in their sources')
+    assert.deepEqual([...new Set(reads)].filter(read => !(read.split(' ')[0] in shell)), [], 'FIX: a page reads a shell field the real shell (page/app/studio-page.js) does not provide')
     await shown.close()
   } finally {
     probe.Page = original

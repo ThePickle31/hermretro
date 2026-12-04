@@ -292,14 +292,15 @@ await runScenario(async ({ buildScenario, act, dom, emit, scenario, page, click,
   await settle()
   await act(async () => { refuse() })
   await settle(80)
-  check('when the switch fails the message is not sent, and it can be sent again', () => {
+  check('when the switch fails the message is not sent, and the notice says so', () => {
     assert.ok(!calls.includes('submit:add thunder'))
-    assert.match(view.node.querySelector('.cs-b-turns, .cs-b-tx')?.textContent ?? view.node.textContent, /The model change did not go through/)
+    assert.match(view.node.querySelector('.cs-b-card.bad').textContent, /The model change did not go through/)
   })
-  scenario.byMethod['config.set'] = plainSet
+  scenario.byMethod['config.set'] = plainSet; await click('Try again', view.node.querySelector('.cs-b-card.bad')); await settle(80)
+  check('Try again on that notice sends the kept message', () => { assert.equal(calls.at(-1), 'submit:add thunder') })
   scenario.byMethod['prompt.submit'] = () => ({ ok: true })
-  await act(async () => { emit({ type: 'session.info', session_id: 'rt-of-st-frog', payload: { model: 'gpt-6.2-sol', provider: 'openai-codex', reasoning_effort: 'medium', fast: false } }) })
-  await settle()
+  await act(async () => { emit({ type: 'message.complete', session_id: 'rt-of-st-frog', payload: { text: 'Thunder added.' } }) })
+  await act(async () => { emit({ type: 'session.info', session_id: 'rt-of-st-frog', payload: { model: 'gpt-6.2-sol', provider: 'openai-codex', reasoning_effort: 'medium', fast: false } }) }); await settle()
 
   // Review round 3: no speed change while a model's cost question is open, and none reaches it after Use it.
   let costAsked = false
@@ -344,7 +345,9 @@ await runScenario(async ({ buildScenario, act, dom, emit, scenario, page, click,
   await key('keydown', 'Escape')
   dom.window.innerWidth = 340
   await open()
-  check('too narrow for three columns, Effort moves under the models', () => { assert.ok(pop().classList.contains('tiny')) })
+  check('too narrow for three columns, Effort moves under the models', () => {
+    const prop = (selector, name) => dom.window.getComputedStyle(pop().querySelector(selector)).getPropertyValue(name).trim()
+    assert.equal(prop('.cs-b-mp-body', 'flex-wrap'), 'wrap', 'the columns wrap'); assert.equal(prop('.cs-b-mp-effort', 'flex-basis'), '100%', 'Effort takes a row of its own') })
   await key('keydown', 'Escape')
   dom.window.innerWidth = width
   await view.close()

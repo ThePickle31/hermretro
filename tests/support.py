@@ -75,7 +75,7 @@ def throwaway_profile(base: Path):
 def fake_profile_config(test, api=hermes_api) -> list[tuple[str, object]]:
     """Stand in for Hermes's profile config reads and one-key writes (``api``, backend/hermes/api.py or a loaded copy's)
     for the rest of ``test``. A profile's config.yaml is JSON here (YAML reads it the same) and, as in Hermes, a write
-    goes through a link to its target. Returns the (key, value) pairs written, in order."""
+    goes through a link to its target and None removes the key. Returns the (key, value) pairs written, in order."""
     written = []
 
     def read(home):
@@ -92,7 +92,10 @@ def fake_profile_config(test, api=hermes_api) -> list[tuple[str, object]]:
             if not isinstance(section.get(name), dict):
                 section[name] = {}
             section = section[name]
-        section[last] = value
+        if value is None:
+            section.pop(last, None)
+        else:
+            section[last] = value
         (home / "config.yaml").write_text(json.dumps(config))
 
     for name, effect in (("read_profile_config", read), ("write_profile_config_key", write_key)):

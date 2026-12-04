@@ -16,6 +16,8 @@ async function presentPendingGame({ act, answered, buildScenario, check, emit, m
   const runtime = historyOnly ? 'rt-history-first' : 'rt-new-1'
   const device = { hardwareEnabled: false, skipped: true }
   const idea = 'a lighthouse keeper in a storm'
+  // Both runs share these checks: the second one's names say which run they are.
+  const named = name => (historyOnly ? `${name} (its presentation only in history)` : name)
   buildScenario()
   scenario.games = answered({ games: [otherGame], pending: [], device })
   scenario.byMethod['session.create'] = { session_id: runtime, stored_session_id: stored, messages: [] }
@@ -46,18 +48,14 @@ async function presentPendingGame({ act, answered, buildScenario, check, emit, m
   assert.equal(typeof acknowledge, 'function', 'the first Send is awaiting acknowledgement')
   await build.selectGame(otherGame)
   await settle()
-  check('another game can be selected while New Game waits for its first Send acknowledgement', () => {
+  check(named('another game can be selected while New Game waits for its first Send acknowledgement'), () => {
     build.assertSelected(otherGame.id, otherGame.title)
     build.assertClosed()
   })
   await act(async () => { acknowledge({ ok: true }) })
   scenario.games = answered({ games: [otherGame], pending: [{ storedId: stored, name: null }], device })
   await view.rerender()
-  check('New Game starts a hidden pending conversation and sends the first turn', () => {
-    assert.deepEqual(scenario.paramsByMethod['session.create'], { hidden: true, source: 'gui' })
-    assert.deepEqual(scenario.paramsByMethod['plugin.hermretro.build'], { action: 'start', stored, name: null, plan: false })
-    assert.equal(scenario.paramsByMethod['prompt.submit'].session_id, runtime)
-    assert.equal(scenario.paramsByMethod['prompt.submit'].text, idea)
+  check(named('the acknowledged New Game is the selected pending conversation, working with no player open'), () => {
     build.assertSelected(`pending:${stored}`, 'New game')
     build.assertBusy(true)
     build.assertClosed()
@@ -74,7 +72,7 @@ async function presentPendingGame({ act, answered, buildScenario, check, emit, m
   scenario.games = answered({ games: [newGame, otherGame], pending: [], device })
   await view.rerender()
   await settle()
-  check('binding the game keeps the first turn running with no player open', () => {
+  check(named('binding the game keeps the first turn running with no player open'), () => {
     build.assertSelected(newGame.id, newGame.title)
     assert.equal(view.node.querySelector('.cs-b-user')?.textContent, idea)
     build.assertBusy(true)

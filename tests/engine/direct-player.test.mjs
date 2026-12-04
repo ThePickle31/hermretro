@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { directPlayerSettings, prepareDirectPlayer } from "../../engine/src/build/direct-player.js";
+import { observeReviewedCompiler } from "../../engine/src/build/reviewed-compiler.js";
 
 async function fixture(t) {
   const root = await mkdtemp(path.join(os.tmpdir(), "direct-player-"));
@@ -61,10 +63,28 @@ test("settings that require the official web exporter yield no direct player", a
 });
 
 test("a compiler with the expected path and a different digest cannot attest a ROM", async (t) => {
-  const { root, descriptor, write } = await fixture(t);
+  const { root, descriptor } = await fixture(t);
   const toolchain = path.join(root, "toolchain");
-  await write("toolchain/.local/vendor/gb-studio/out/cli/gb-studio-cli.js", { version: "4.3.2" });
+  const cli = path.join(toolchain, ".local/vendor/gb-studio/out/cli/gb-studio-cli.js");
+  const reviewed = Buffer.from("reviewed compiler");
+  const profile = {
+    id: "fixture",
+    files: [{ path: "out/cli/gb-studio-cli.js", bytes: reviewed.length, sha256: createHash("sha256").update(reviewed).digest("hex") }],
+  };
+  await mkdir(path.dirname(cli), { recursive: true });
+  await writeFile(cli, reviewed);
+  assert.equal((await observeReviewedCompiler(root, [profile], toolchain)).profileId, "fixture");
+  // The same path and size with other bytes: the digest alone tells them apart.
+  await writeFile(cli, "replaced compiler");
+  const replaced = await observeReviewedCompiler(root, [profile], toolchain);
+  assert.equal(replaced.reason, "The selected compiler inputs differ from the reviewed profile");
+  assert.equal(replaced.profileId, undefined);
+  // The direct player's own profile is GB Studio 4.3.2's, which this compiler is not.
   assert.equal(await prepareDirectPlayer({ root }, descriptor, "build/game.gbc", toolchain), null);
+});
+
+test("a project of another release yields no direct player", async (t) => {
+  const { root, descriptor, write } = await fixture(t);
   await write("project.gbsproj", { _resourceType: "project", _version: "4.2.0", _release: "9", name: "A Game", author: "" });
   assert.equal(await directPlayerSettings(root, descriptor), null);
 });

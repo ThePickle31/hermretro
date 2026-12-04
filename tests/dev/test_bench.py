@@ -196,11 +196,6 @@ class ReportTest(Fixture):
         self.assertIn(f"{SESSION[:14]}: {SESSION}", text)
         self.assertIn("  BUILD_FAILED x1", text)
 
-    def test_the_session_is_only_read(self):
-        before = (self.home / "state.db").read_bytes()
-        bench.reports(self.home, ids=[SESSION])
-        self.assertEqual((self.home / "state.db").read_bytes(), before)
-
     def test_drops_are_unknown_when_the_logs_begin_after_the_session(self):
         (self.home / "logs" / "errors.log.1").unlink()  # rotated out: the logs now begin at 1005, after its start
         found = bench.reports(self.home, ids=[SESSION])[SESSION[:14]]

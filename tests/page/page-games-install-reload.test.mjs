@@ -14,7 +14,7 @@ await runScenario(async ({ answered, buildScenario, check, mount, page, scenario
   await settle()
   check('the page asks game_jobs when it opens', () => {
     const jobs = scenario.queries.filter(query => query.key === 'gameJobs')
-    assert.ok(jobs.length > 0, 'it reads the jobs')
+    assert.equal(jobs.at(-1)?.refetchOnMount, 'always', 'it reads the jobs again on every visit')
   })
   scenario.gameJobs = answered({ ok: true, jobs: [{ id: 'install-1', kind: 'install', game: 'ab'.repeat(16), title: 'Space Game', state: 'running', step: 'fetching' }] })
   await shelf.rerender()
@@ -29,6 +29,7 @@ await runScenario(async ({ answered, buildScenario, check, mount, page, scenario
   await shelf.rerender()
   check('once the gateway knows it no more (it restarted), the job is dropped and its card goes', () => {
     assert.equal(scenario.storage.gameJobs['install-1'], undefined)
+    assert.equal(shelf.node.querySelector('section[aria-label="Downloaded"] h3')?.textContent, 'Downloaded', 'the empty library keeps its Downloaded heading')
     assert.ok(shelf.node.querySelector('section[aria-label="Downloaded"] .cs-gcard') === null, 'the Downloaded shelf has no game card')
   })
 })

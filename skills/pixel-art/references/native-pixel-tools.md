@@ -57,7 +57,8 @@ per-pixel painting.
 - If no target tile has the desired individual pixels, author a new atlas source
   PNG within the requested art change. Register a compatible
   extended atlas via `chromatic_tilemap_atlas_create` without changing the meaning of any
-  existing tile or primitive. Do not write the bound output PNG directly: that
+  existing tile or primitive; only an optional primitive display name may change.
+  Do not write the bound output PNG directly: that
   leaves its recipe stale. Dry-run, apply with the inspected revision, and
   reinspect if the project changed. See the [exact tilemap contract](../../game-development/references/tilemaps.md#replace-selected-cells).
 

@@ -55,6 +55,46 @@ test("arguments a tool does not take are a tool error, and the server goes on an
   assert.equal(tools.length, CONTRACT.tools.length);
 });
 
+test("tool strings keep the pre-Zod-4 UTF-16 length boundaries", async (t) => {
+  const client = await connected(t);
+  const scene = await client.callTool({
+    name: "scene_create",
+    arguments: { name: "😀".repeat(101) },
+  });
+  assert.equal(scene.isError, true);
+  assert.match(scene.content[0].text, /Invalid arguments for tool scene_create/);
+  assert.match(scene.content[0].text, /name/);
+
+  const dialogue = await client.callTool({
+    name: "dialogue_update",
+    arguments: { sceneId: "scene", text: "😀".repeat(5_001) },
+  });
+  assert.equal(dialogue.isError, true);
+  assert.match(dialogue.content[0].text, /Invalid arguments for tool dialogue_update/);
+  assert.match(dialogue.content[0].text, /text/);
+});
+
+test("settings reject an own __proto__ sprite-map key before Zod can discard it", async (t) => {
+  const client = await connected(t);
+  const sprites = JSON.parse('{"__proto__":"sprite"}');
+  const refused = await client.callTool({
+    name: "settings_update",
+    arguments: { settings: { defaultPlayerSprites: sprites } },
+  });
+  assert.equal(refused.isError, true);
+  assert.match(refused.content[0].text, /Invalid arguments for tool settings_update/);
+  assert.match(refused.content[0].text, /defaultPlayerSprites/);
+
+  const ordinary = await client.callTool({
+    name: "settings_update",
+    arguments: { settings: { defaultPlayerSprites: { TOPDOWN: "sprite" } } },
+  });
+  assert.equal(ordinary.isError, true);
+  assert.doesNotMatch(ordinary.content[0].text, /Invalid arguments/);
+  assert.match(ordinary.content[0].text, /PROJECT_SELECTION_REQUIRED/);
+  assert.equal(Object.prototype.polluted, undefined);
+});
+
 test("setup puts the specific preflight refusal in the tool text and keeps the plan", async (t) => {
   const setupRoot = await realpath(path.dirname(await copyStarter(t)));
   const previous = process.env.GB_STUDIO_SETUP_ROOT;

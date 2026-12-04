@@ -45,7 +45,9 @@ class FakeGateway:
         self.listener.close()
 
 
-class HermesHomeTest(unittest.TestCase):
+class Fixture(unittest.TestCase):
+    """A Hermes root in a temp folder: two checkouts, and profiles that link one, hold a copy or have neither."""
+
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
@@ -60,6 +62,8 @@ class HermesHomeTest(unittest.TestCase):
         (self.root / "profiles" / "hermretro" / "plugins" / "hermretro").symlink_to(self.main)
         (self.root / "profiles" / "maker" / "plugins" / "hermretro").mkdir()  # an installed copy
 
+
+class HermesHomeTest(Fixture):
     def test_links_are_only_the_symlinked_profiles(self):
         self.assertEqual(list(local_hermes.plugin_links(self.root)), ["hermretro"])
         self.assertEqual(local_hermes.loading_profiles(self.root), ["hermretro", "maker"])
@@ -114,7 +118,7 @@ class HermesHomeTest(unittest.TestCase):
         self.assertEqual((self.main / "desktop" / "plugin.js").read_text(), "// main\n")
 
 
-class ReloadTest(HermesHomeTest):
+class ReloadTest(Fixture):
     def setUp(self):
         super().setUp()
         # A socket path must fit in about 100 bytes: the gateway's own socket lives in a short folder of its own.

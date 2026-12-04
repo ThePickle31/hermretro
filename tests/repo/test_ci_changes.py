@@ -1,5 +1,5 @@
-"""CI's job `changes` (tools/ci/changes.py): which changes need the integration tier (the real-engine run) and
-the update from dev. A change of only plugin.yaml's `version:` line needs no engine run on a
+"""CI's job `changes` (tools/ci/changes.py): which changes need the integration tier (the real-engine run), on
+macOS too or on Linux alone, and the update from dev. A change of only plugin.yaml's `version:` line needs no engine run on a
 pull request or a single-commit push; anything more does as before. Run against a throwaway repository, as the
 workflow runs it (the script and its two revisions).
 """
@@ -56,7 +56,7 @@ class Changes(unittest.TestCase):
         done = subprocess.run(command, cwd=self.repo, capture_output=True, text=True)
         self.assertEqual(done.returncode, 0, done.stderr)
         lines = done.stdout.splitlines()
-        self.assertEqual([line.split("=")[0] for line in lines], ["engine", "upgrade"], done.stdout)
+        self.assertEqual([line.split("=")[0] for line in lines], ["engine", "macos", "upgrade"], done.stdout)
         return {key: value for key, value in (line.split("=", 1) for line in lines)}
 
     def engine(self, files: dict, *flags: str) -> str:
@@ -88,6 +88,33 @@ class Changes(unittest.TestCase):
         self.assertEqual(self.engine({"docs/guide.md": "# Guide, longer\n"}), "engine=false")
         self.setUp()
         self.assertEqual(self.engine({"docs/guide.md": "# Guide, longer\n"}, "--push"), "engine=true")
+
+    def test_a_pull_request_gets_the_macos_run_only_for_what_differs_between_systems_or_the_run_itself(self):
+        for name in (
+            "engine/src/entry.js",
+            "backend/system/paths.py",
+            "backend/setup/provision.py",
+            "tests/acceptance/studio.py",
+            "tools/check.py",
+            "tools/ci/prepare_toolchain.py",
+            ".github/workflows/integration.yml",
+            ".github/actions/hermes/action.yml",
+        ):
+            with self.subTest(name):
+                self.setUp()
+                said = self.decide({name: "changed\n"})
+                self.assertEqual((said["engine"], said["macos"]), ("true", "true"), said)
+        for name in ("backend/library/core.py", "player/web/index.html", "profile/SOUL.md"):
+            with self.subTest(name):
+                self.setUp()
+                said = self.decide({name: "changed\n"})
+                self.assertEqual((said["engine"], said["macos"]), ("true", "false"), said)
+
+    def test_a_push_that_needs_the_engine_run_has_it_on_macos_too(self):
+        said = self.decide({"backend/library/core.py": "VALUE = 2\n"}, "--push")
+        self.assertEqual((said["engine"], said["macos"]), ("true", "true"), said)
+        self.setUp()
+        self.assertEqual(self.decide(self.bumped(), "--push")["macos"], "false")
 
     def test_only_one_version_line_out_and_one_in_counts(self):
         bump = "--- a/plugin.yaml\n+++ b/plugin.yaml\n@@ -2 +2 @@\n-version: 0.0.1\n+version: 0.0.2\n"
@@ -127,7 +154,7 @@ class Changes(unittest.TestCase):
 
     def test_the_version_line_alone_needs_neither_the_engine_run_nor_the_update_from_dev(self):
         said = self.decide(self.bumped())
-        self.assertEqual(said, {"engine": "false", "upgrade": "false"})
+        self.assertEqual(said, {"engine": "false", "macos": "false", "upgrade": "false"})
 
     def test_a_missing_revision_fails_instead_of_deciding(self):
         command = [sys.executable, "-I", str(SCRIPT), self.base, "0" * 40]

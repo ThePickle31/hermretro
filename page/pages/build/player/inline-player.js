@@ -4,7 +4,7 @@
 // the play-test panel beside it (or under it in a narrow chat, or folded to a tab).
 import { jsx, jsxs, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useValue } from '#sdk'
 import { PlayerRouteConfirmed, studioPlayerRequest } from '#app/backend.js'
-import { usePlayerQuery } from '#app/player/query.js'
+import { PlayerRequestsAllowed, StudioPlayerTarget, usePlayerQuery } from '#app/player/query.js'
 import { usePlayerBridge } from '#shared/player/bridge.js'
 import { claimLive, LIVE_PLAYER, releaseLive } from '#shared/player/live.js'
 import { CMD } from '#shared/player/protocol.js'
@@ -86,6 +86,9 @@ export function InlinePlayer({ ctx, game, stored, note, report, build, onClose, 
 
   const [reload, setReload] = useState(0)
   const [prefs, setPrefs] = usePlayerPrefs(ctx)
+  const routeConfirmed = canOpenPlayer()
+  const requestsAllowed = useContext(PlayerRequestsAllowed) && routeConfirmed
+  const { key: target, canUseBackend } = useContext(StudioPlayerTarget)
   const player = usePlayerQuery({
     scope: 'build',
     id: game.id,
@@ -93,8 +96,9 @@ export function InlinePlayer({ ctx, game, stored, note, report, build, onClose, 
     game,
     queryFn: studioPlayerRequest(game.id, canOpenPlayer),
     enabled: live,
-    canRequest: canOpenPlayer(),
-    followBuild: true
+    canRequest: routeConfirmed,
+    followBuild: true,
+    target
   })
 
   const rootRef = useRef(null)
@@ -104,9 +108,18 @@ export function InlinePlayer({ ctx, game, stored, note, report, build, onClose, 
     onFrame(frame)
   }, [onFrame])
   const screenRef = useRef(null)
-  const frameKey = `${game.id}:${player.data?.buildId ?? player.data?.romSha256}:${reload}`
+  const frameKey = `${target}:${game.id}:${player.data?.buildId ?? player.data?.romSha256}:${reload}`
   // A new frame (rebuilt game, Refresh, or the game coming back from the tab beside the chat) starts over.
   const frameId = live && player.data?.url ? `${frameKey}:${player.data.url}` : null
+  const pendingMarks = useRef([])
+  useEffect(() => {
+    const sameFrame = pendingMarks.current.filter(item => item.frame === frameRef.current)
+    pendingMarks.current = requestsAllowed ? [] : sameFrame
+    if (requestsAllowed) {
+      for (const item of sameFrame) void item.submit()
+    }
+  }, [frameId, requestsAllowed])
+
   const bridge = usePlayerBridge({ ctx, frameKey: frameId, frameRef, scopeRef: rootRef, visible: live })
   const annotate = useAnnotate(bridge)
   const playtest = usePlaytest(ctx, game.id, build?.n ?? null, report)
@@ -170,15 +183,21 @@ export function InlinePlayer({ ctx, game, stored, note, report, build, onClose, 
     setPrefs({ panel: !panelOpen })
   }
   const actions = {
-    onAsk: () => void askAboutMoment({ bridge, game, stored }),
+    onAsk: () => void askAboutMoment({ bridge, game, stored, canUseBackend }),
     onAnnotate: annotate.start,
     onShot: () => bridge.press('screenshot')
   }
   const done = async () => {
+    const frame = frameRef.current
+    if (!frame) return
     setSending(true)
 
     try {
-      await sendMarks({ bridge, build: build?.n ?? null, game, notes: annotate.notes, stored })
+      await sendMarks({
+        bridge, build: build?.n ?? null, game, notes: annotate.notes, stored, canUseBackend,
+        sameFrame: () => frameRef.current === frame,
+        defer: submit => pendingMarks.current.push({ frame, submit })
+      })
     } finally {
       setSending(false)
     }
@@ -192,7 +211,7 @@ export function InlinePlayer({ ctx, game, stored, note, report, build, onClose, 
           build: build?.n ?? null,
           layout: narrow ? 'tabs' : 'side',
           note,
-          onWrong: item => void reportCheck({ bridge, game, item, playtest, stored }),
+          onWrong: item => void reportCheck({ bridge, game, item, playtest, stored, canUseBackend }),
           playtest,
           ready
         })

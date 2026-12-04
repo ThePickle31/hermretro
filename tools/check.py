@@ -392,7 +392,7 @@ def check_scan(args) -> str:
 
 
 # How long the real-engine suite may take. On a macOS CI runner it took about 17 of its first 20 minutes before the
-# repeatable-build checks (R1-R4: a copy of a project, built and compiled for the web; signature edits) added about 10
+# repeatable-build checks (H1-H4: a copy of a project, built and compiled for the web; signature edits) added about 10
 # builds; this leaves room for those and the next stages, inside the integration job's 50 minutes. An Intel Mac
 # runner takes 19 to 28 of those minutes with the toolchain warm, so it gets 45 (its job has 70, room for a cold
 # install before the suite).
