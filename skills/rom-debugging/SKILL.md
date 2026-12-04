@@ -175,12 +175,14 @@ finish, deaths or retries and where, and what you tuned, and give its
 `recordingPath` as `finishRun`. The report checks that recording: it must be in
 the project, made on the game's ROM as it is now, stopped, and free of
 checkpoint restores. For a game with a test plan, the report gives each open
-check its result on this ROM (`passed`, `failed` or `not run`), held to what
+check its result on this ROM ([the report's card](../game-development/references/tools/handing-over.md)
+has every result), held to what
 `chromatic_playtest` last answered for a bound one there: `passed` for a replay
 that passed or was `sampled`, `failed` for one that failed, and after an `error`
 `passed` only with that check's `evidence`, your own recording of this ROM
 showing it pass ([the outcomes](references/recorded-playtesting.md#the-test-plan-replayed)).
-`not run` is for a check neither replayed nor played on it. The
+A check the user must judge (sound, the real Chromatic) is `needs review`;
+`not run` is only for one with no result on this ROM and no such status. The
 run is the plan's finishable check (F1): an F1 `passed` or `failed` with no
 `finishRun` is refused, and so is a `passed` one whose recording was not stopped
 with `outcome:"passed"` (closing the emulator records no outcome). With no such
