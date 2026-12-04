@@ -4,9 +4,9 @@
 # dev, except a change of only plugin.yaml's version line (job `changes`). The same job picks whether job
 # update-dev runs; when it fails, so does this.
 # macOS runners are few (five jobs at once for the whole account), and waiting for one was most of a run's time.
-# So the macOS jobs start only once the Linux unit and page jobs passed, a pull request runs the Apple Silicon
-# unit tests and leaves Intel to dev's pushes, and its real-engine run is on Linux alone unless it touches what
-# differs between the systems (job `changes`, macos). A push to dev runs everything.
+# So the macOS jobs start only once the Linux unit and page jobs passed, and a pull request has its unit tests and
+# its real-engine run on Linux alone unless it touches what differs between the systems (job `changes`, macos):
+# then both also run on Apple Silicon. Intel is left to dev's pushes. A push to dev runs everything.
 # main is not built: it only ever fast-forwards to a dev commit whose push run is green already (tools/release.py
 # checks it), and the main rule reads that same commit's checks. Every check here is also
 # `python tools/check.py <name>` locally: fix a failure there, using the FIX: line it prints.
@@ -94,7 +94,11 @@ jobs:
   unit-macos:
     name: Unit and engine tests (${{ matrix.os }}, Python 3.14)
     needs: [changes, unit, page]
-    if: github.event_name != 'pull_request' || needs.changes.outputs.macos == 'true'
+    # Written out, since a job is skipped when any job it needs failed: a push runs these whatever job `changes`
+    # came to (as before it was needed here), a pull request only on its say.
+    if: >-
+      ${{ !cancelled() && needs.unit.result == 'success' && needs.page.result == 'success' &&
+      (github.event_name != 'pull_request' || needs.changes.outputs.macos == 'true') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     strategy:
