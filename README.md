@@ -14,15 +14,9 @@ not verified yet. See [what works](#what-works-today).
    press **Review repository**, then **Install**. Or open the link `hermes://plugin/install?repo=ThePickle31/hermretro&enable=1`:
    the dialog opens already reviewing the repository, so press **Install**. This installs the latest release (`main`).
 2. Open **HermRetro** from the sidebar (if it is not there, turn on **hermretro** under Capabilities → Plugins).
-3. Press **Get started** to review what the game tools will download (version, source, size, purpose). The tools aren't downloaded
-   until you press **Download and install**. The page then creates a dedicated **hermretro** profile and installs
-   the game tools (GB Studio CLI, GBDK, PyBoy) itself, with live progress and checksums. No chat, prompt or model is
-   needed for this.
-4. Choose **Start making games** to use the emulator, or **Set up my Chromatic** if you want to use a device now.
-   You can add a Chromatic later from Setup.
-5. After **Start making games**, type a first game idea and press **Continue in Build** or **Plan it first**. Build
-   opens with your idea in the New Game box, unsent. You can also choose **Skip, take me to the studio**. After
-   **Set up my Chromatic**, Setup walks through the device steps; then start your first game from Build's New Game.
+3. Review the tools and storage estimate, then press **Setup HermRetro**. This creates the studio profile and installs its game tools.
+4. While the tools install, choose the provider connections found in your Hermes profiles. When a provider has multiple sources, choose the profile you want. You can also choose **Skip for now**.
+5. Once the studio verifies the tools, **HermRetro is ready** fades into New Game. You can manage providers, tools and optional Chromatic setup later in the plugin settings.
 
 ### What to expect
 
@@ -43,7 +37,7 @@ not verified yet. See [what works](#what-works-today).
 - **Hardware is optional.** Device detection, streaming, flashing and capture stay off until you turn on
   **Chromatic hardware tools** in the plugin settings, and writing a cartridge, streaming and driver setup ask for your approval first (unless Approvals are
   turned off in Hermes); the Games page's **Install on Chromatic** asks in its own dialog every time. Firmware
-  and activation stay in ModRetro's own Firmware Updater (the Setup page links its guide). ModRetro publishes its
+  and activation stay in ModRetro's own Firmware Updater (the Chromatic section in plugin settings links its guide). ModRetro publishes its
   device software for macOS and for Linux on x64 and ARM64 (glibc 2.39 or newer). Capturing a real Chromatic's
   video works on macOS only: Linux device capture says it is unavailable. The hardware tools have not been tested on
   a device yet.
@@ -61,7 +55,7 @@ hermretro's own folder (below).
 ### Updating
 
 When a new release is out, a card in the corner of the HermRetro page shows what changed, and an **Update ready**
-chip appears at the end of the header (the Setup page's hermretro row says so too). Press **Update**: Hermes updates
+chip appears at the end of the header. Automatic updates run when the studio is idle. You can also press **Update**. Hermes updates
 the copy in the profile you installed it into, the page reloads the plugin in the hermretro profile (which only links
 that copy) and then refreshes itself. Normally no restart is needed; if the chip says **Restart to finish**, quit
 and reopen Hermes. An update waits while a game is being built or the game tools are installing, then starts by
@@ -69,16 +63,9 @@ itself. An update made elsewhere (a terminal, Capabilities > Plugins) is loaded 
 
 ### If something goes wrong
 
-- **The download list or tools check failed.** Use **Check again**. No new download starts without a list to review.
-- **The install stopped.** Reopen HermRetro to see its state. **Cancel** stops an install running from the page;
-  choose **Install again** after cancelling, or **Try again** after a failure. Finished parts are kept.
-- **The install finished but the tools check failed.** Use **Check again**; when required tools are still missing,
-  **Retry install**.
-- **Ask Hermes to fix it** puts the error into a chat in the **hermretro** profile, not sent. When that profile is
-  not set up yet, it copies the request to the clipboard instead and asks you to set the profile up first.
-- **A step broke later.** The other pages show a Repair banner; the Setup page has one step per part, with
-  **Check again** when the tools check fails, and once setup is done **Check everything again** checks it all again.
-- **Start the tools over.** Setup's **Remove downloaded tools**, then install again. Your games are not touched.
+- **An install stopped.** Reopen HermRetro to resume. **Pause** stops this install, and **Resume install** retries it with the downloaded parts.
+- **A tool needs repair.** HermRetro verifies the installed tools and attempts a repair. **Check again** and **Repair game tools** are also available in plugin settings.
+- **Start the tools over.** In plugin settings choose **Remove downloaded tools**. Your games stay in the library. Resume installation when you want the tools again.
 - **From a terminal or a chat instead.** `hermes plugins install ThePickle31/hermretro --enable` installs the
   plugin; `hermes plugins update hermretro` (in the profile you installed it into, never inside the hermretro
   profile, which Hermes refuses) updates it, after which quit and reopen Hermes. The game tools can also be
@@ -95,7 +82,7 @@ itself. An update made elsewhere (a terminal, Capabilities > Plugins) is loaded 
 | One private engine worker per conversation | Proven across separate chats, resumed chats, delegation and compaction |
 | Skills (`hermretro:setup`, `game-planning`, `game-development`, `pixel-art`, `rom-debugging`, `deployment`) | Adapted from the originals |
 | Publishing a game to GitHub (`hermretro:hermretro-game-uploading`, `chromatic_game_publish`) | Built, behind Hermes's approval prompt; tested against a stand-in GitHub, not yet with a real account |
-| hermretro page: Build, Setup, Games, Emulator | Built; see below and `.agents/skills/hermretro-dev-page/SKILL.md` |
+| hermretro page: Build, Games, Emulator | Built; see below and `.agents/skills/hermretro-dev-page/SKILL.md` |
 | Playing inside Hermes | The Emulator page runs ModRetro's own player with the game you pick on the Games page (a demo cartridge until you pick one). When a game is ready to try, the agent calls `chromatic_present_game` and the emulator opens in a tab beside the chat |
 | Annotations from the player (Ask Hermes) | Built; not yet verified with a live agent |
 | Hardware (discover, stream, capture, flash) | Off by default, behind a setting and Hermes's approval prompt (the Games page's Install on Chromatic: its own confirm dialog). Not tested on a device |
@@ -112,12 +99,11 @@ Tested so far on Linux x64 (including the Desktop install above); macOS (Apple S
 - `page/` — the Hermes Desktop page: `app/` (shell, routing, backend calls), one folder per page under
   `pages/` with its tabs and areas inside, `shared/` and `frame/`. `tools/bundle/bundle.mjs` bundles it into
   `desktop/plugin.js`, the single file the app loads (generated and committed, because installing a plugin
-  runs no build). On first use the page shows only a guided setup: welcome, the full
-  list of what gets downloaded (version, source, size, purpose), the install itself with live progress and
-  checksums (run by the page, not a chat), whether you have a Chromatic, and your first game idea. After that,
-  one segmented control for its pages (it opens on Build):
-  - **Setup**: one step per page, advancing by itself as the backend verifies each step; a physical
-    Chromatic is optional. A step that breaks later shows a Repair banner on the other pages.
+  runs no build). On first use, **Setup HermRetro** explains which tools it will install and how much
+  space they need. Starting setup creates the studio profile and downloads the tools. You can import
+  providers from other Hermes profiles while the download runs. Once the studio is verified,
+  **HermRetro is ready** fades into New Game. Plugin settings hold studio maintenance and optional Chromatic setup.
+  The studio has three pages:
   - **Games**: your library as cartridges, in two sections: **My games** and **Downloaded** (games installed from a
     link). Play, install on a Chromatic (a button and its own confirm dialog, no chat), open the game's chat (a
     downloaded game without its source has none), delete it to the system trash (a downloaded game's ROM, source or

@@ -5,8 +5,10 @@
 import assert from 'node:assert/strict'
 
 import { runScenario } from './harness.mjs'
+import { localStudioRoute } from './update-route-fixture.mjs'
 
 await runScenario(async ({ act, dom, scenario, root, render, settle, click, button, check, shows, tab, typeInto, answered, status, doctor, installAnswer, holdTimers }) => {
+  localStudioRoute(scenario)
   const document = dom.window.document
   scenario.byMethod['plugin.hermretro.install'] = () => installAnswer({ state: 'idle' }).data
   const chip = () => document.querySelector('.cs-upd-chip')
@@ -67,10 +69,10 @@ await runScenario(async ({ act, dom, scenario, root, render, settle, click, butt
     assert.equal(query.enabled, true); assert.equal(query.refetchInterval, 5_000)
   })
   await fresh({ busy: ['Comet Drift', 'Moon Maze', 'Third'], page: 'setup' })
-  check('the Setup row\'s Update is disabled too, naming the chats', () => {
-    shows(/Games are being built in 3 chats \("Comet Drift" and "Moon Maze"…\)/)
-    const update = [...document.querySelectorAll('.cs-facts button')].find(node => node.textContent === 'Update')
-    assert.ok(update, 'the row has an Update button'); assert.equal(update.disabled, true)
+  await openChip()
+  check('the update dialog names the ongoing builds when opened from a retired Setup bookmark', () => {
+    assert.match(popover(), /Games are being built in 3 chats/)
+    assert.ok(!document.querySelector('.cs-facts'))
   })
 
   // The toolchain install is running.
@@ -114,23 +116,6 @@ await runScenario(async ({ act, dom, scenario, root, render, settle, click, butt
     assert.deepEqual(log, ['busy', 'update', 'finish', 'busy', 'busy', 'busy', 'toggle:false', 'toggle:true'])
     assert.equal(chip().textContent, 'Updated')
   })
-
-  // First-time setup: an update started first keeps the toolchain install (and the profile setup) from starting.
-  sessions = () => []
-  let release
-  updateAnswer = () => new Promise(resolve => { release = resolve })
-  await act(async () => { root.render(null) })
-  scenario.storage = { setup: { onboardStarted: true } }
-  scenario.status = answered(base()); scenario.doctor = answered(doctor(['cli'])); scenario.install = installAnswer({ state: 'idle' })
-  scenario['update-busy'] = answered([])
-  await render()
-  const download = () => button('Download and install')
-  check('the install screen offers Download and install before an update', () => { assert.ok(download()); assert.equal(download().disabled, false) })
-  await openChip(); await click('Update', scrim()); await settle(40)
-  check('while the update runs, Download and install is disabled', () => { assert.equal(download().disabled, true) })
-  await act(async () => { release({ ok: true, unchanged: true }) }); await settle(40)
-  check('after the update the install can start again', () => { assert.equal(download().disabled, false) })
-  updateAnswer = () => ({ ok: true, unchanged: false, gateway_reloaded: true, restart_required: false })
 
   // Nothing new starts from the Build page while an update runs.
   sessions = () => []

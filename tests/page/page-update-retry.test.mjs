@@ -5,8 +5,10 @@
 import assert from 'node:assert/strict'
 
 import { runScenario } from './harness.mjs'
+import { localStudioRoute } from './update-route-fixture.mjs'
 
 await runScenario(async ({ act, dom, scenario, root, render, settle, click, button, check, holdTimers, answered, status, doctor, installAnswer }) => {
+  localStudioRoute(scenario)
   const document = dom.window.document
   scenario.byMethod['plugin.hermretro.install'] = () => installAnswer({ state: 'idle' }).data
   const chip = () => document.querySelector('.cs-upd-chip')
@@ -135,21 +137,6 @@ await runScenario(async ({ act, dom, scenario, root, render, settle, click, butt
   check('a refusal from Hermes is a plain failure and leaves nothing pending', () => {
     assert.equal(chip().textContent, 'Update failed'); assert.equal(scenario.storage.updatePending, null)
   })
-  // The Setup row says where the update stands, never "up to date" while one is outstanding.
-  scenario.storage.page = 'setup'
-  await act(async () => { root.render(null) }); scenario['plugin-update'] = row(true); await render()
-  await openChip(); await click('Update', scrim()); await settle(40)
-  check('after a failed update the Setup row does not say "up to date"', () => {
-    assert.match(document.querySelector('.cs-facts').textContent, /the update did not go through/)
-    assert.ok(!/up to date/.test(document.querySelector('.cs-facts').textContent))
-  })
-  updateAnswer = () => ({ ok: false, scan_blocked: true, scan_verdict: 'caution', scan_findings: [] })
-  await fresh({ page: 'setup' })
-  await openChip(); await click('Update', scrim()); await settle(40)
-  check('while Hermes waits for an answer the Setup row says so', () => {
-    assert.match(document.querySelector('.cs-facts').textContent, /the update waits for your answer in the header/)
-  })
-
   // The app cannot list its profiles while the status says the hermretro profile exists: not read as "no profile".
   updateAnswer = () => ({ ok: true, unchanged: false, gateway_reloaded: true })
   await fresh()
@@ -172,7 +159,7 @@ await runScenario(async ({ act, dom, scenario, root, render, settle, click, butt
   check('a hermretro profile the status reports but the app does not list stops the update too', () => {
     assert.ok(!log.includes('update'), log.join(', ')); assert.match(popover(), /the hermretro profile is not reachable right now/)
   })
-  scenario.routes = []
+  localStudioRoute(scenario)
 
   // A build starts during the download, then the check fails: never read as idle, so no reload.
   updateAnswer = () => ({ ok: true, unchanged: false, gateway_reloaded: true })

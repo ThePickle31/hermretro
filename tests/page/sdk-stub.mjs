@@ -11,6 +11,8 @@ import { useSyncExternalStore } from 'react'
 import { jsx, jsxs } from 'react/jsx-runtime'
 
 export const scenario = {
+  // Most page tests start in an already verified studio. First-run scenarios provide the actual RPC.
+  firstRun: { ok: true, state: 'ready', studio_route: true, completed: true, provider_decision: 'legacy', session: 'verified' },
   status: null, doctor: null, activity: null, queries: [], notices: [], navigations: [], storage: {},
   fns: {}, byMethod: {}, inserted: [], paramsByMethod: {}, timeoutByMethod: {}, ambient: null, routes: [], byProfile: {}, calls: [],
   // What the page copied (ctx.os.writeClipboard, in order) and showed (host.notify: { kind, message }).
@@ -49,6 +51,7 @@ export const host = {
   activeConnectionId: connectionId.get,
   // The profile the app is on.
   request: async (method, params, timeoutMs) => {
+    if (method === 'plugin.hermretro.first_run' && !(method in scenario.byMethod)) return scenario.firstRun
     scenario.calls.push(['request', method])
     scenario.lastParams = params
     scenario.paramsByMethod[method] = params

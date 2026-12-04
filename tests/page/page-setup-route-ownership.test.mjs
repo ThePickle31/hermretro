@@ -210,7 +210,7 @@ await runScenario(async ({ act, scenario, render, check, answered, click, comple
 
   // A same-visit status query can outlive removal of its last observer. Explicit refresh supersedes it.
   await render()
-  await tab('Setup')
+  await tab('Games')
   const observer = new QueryObserver(client, options())
   const held = Promise.withResolvers()
   const attempted = Promise.withResolvers()
@@ -240,7 +240,7 @@ await runScenario(async ({ act, scenario, render, check, answered, click, comple
   const priorShelf = scenario.fns.games
   const refreshedRoute = { ...a, label: 'Refreshed route' }
   scenario.routes = [refreshedRoute]
-  await click('Check everything again')
+  await click('Check studio connection')
   assert.ok(refreshed, 'explicit refresh starts despite the older status RPC still pending')
   assert.deepEqual((await refreshed).data.doctorTarget.route, refreshedRoute)
   replies = []

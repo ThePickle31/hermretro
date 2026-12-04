@@ -2,7 +2,7 @@
 import { Button, Codicon, CopyButton, jsx, jsxs, useState } from '#sdk'
 import { sendPromptToChat } from './chat-insert.js'
 
-function PromptActions({ ctx, prompt, primaryLabel = 'Use in chat', primaryVariant = 'secondary' }) {
+function PromptActions({ ctx, prompt, chat, primaryLabel = 'Use in chat', primaryVariant = 'secondary' }) {
   const [pending, setPending] = useState(false)
 
   const run = async () => {
@@ -13,7 +13,7 @@ function PromptActions({ ctx, prompt, primaryLabel = 'Use in chat', primaryVaria
     setPending(true)
 
     try {
-      await sendPromptToChat(ctx, prompt)
+      await sendPromptToChat(ctx, prompt, chat)
     } finally {
       setPending(false)
     }
@@ -35,10 +35,10 @@ function PromptActions({ ctx, prompt, primaryLabel = 'Use in chat', primaryVaria
 }
 
 /** A prompt shown in full, with the buttons that use it. */
-export function PromptBlock({ ctx, prompt, label }) {
+export function PromptBlock({ ctx, prompt, chat, label }) {
   return jsxs('div', {
     className: 'cs-col',
     style: { gap: 10 },
-    children: [jsx('p', { className: 'cs-prompt', children: prompt }), jsx(PromptActions, { ctx, primaryLabel: label, primaryVariant: 'default', prompt })]
+    children: [jsx('p', { className: 'cs-prompt', children: prompt }), jsx(PromptActions, { ctx, chat, primaryLabel: label, primaryVariant: 'default', prompt })]
   })
 }

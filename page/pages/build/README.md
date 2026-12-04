@@ -23,8 +23,7 @@ The transcript and empty conversation each place the player in their own layout.
 **Tabs:** none (its areas are subfolders, not tabs).
 
 **Events:** emits none. Listens to `games.coverRequested` (queues the cover draft in the game's message box,
-not sent), `emulator.presented` (plays the presented game in its conversation) and `setup.firstIdea` (opens New Game
-with onboarding's idea and mode, unsent; `new-game-draft.js`). The Games cover action separately opens the game
+not sent) and `emulator.presented` (plays the presented game in its conversation). The Games cover action separately opens the game
 with `shell.go('build', game.id)`.
 
 **Slots:** declares none, contributes none.
@@ -35,7 +34,7 @@ with `shell.go('build', game.id)`.
 **Starts with the plugin** (`register`): `watchBuildChats(ctx)`, the gateway listeners that keep a conversation
 streaming while the page is closed, and `restoreNewGameDraft(ctx)`, the New Game box's kept draft.
 
-**Uses from other pages:** `#pages/games/index.js` (game states, and the `Cartridge` of the New Game shelf), `#pages/setup/index.js` (creating the studio
+**Uses from other pages:** `#pages/games/index.js` (game states, and the `Cartridge` of the New Game shelf), `#app/setup/index.js` (creating the studio
 profile).
 
 **Page state** (`shell.ctx.storage`, [.agents/skills/hermretro-dev-page/references/adding.md, "Adding to the page"](../../../.agents/skills/hermretro-dev-page/references/adding.md#adding-to-the-page)): `buildSelected`, `buildModel`, `buildModelStars`, `buildNewGame` (the New Game draft), `inlinePlayer` and `playtest`.

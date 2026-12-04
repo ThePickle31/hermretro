@@ -275,7 +275,7 @@ export function doctorQueryOptions(data, profile = activeProfile()) {
   }
 }
 
-export function useBackend({ fast, pollDoctor }) {
+export function useBackend({ fast, pollDoctor, enabled = true }) {
   const client = useQueryClient()
   useEffect(() => { statusClient = client }, [client])
   const gateway = useValue(host.state.gateway)
@@ -291,7 +291,7 @@ export function useBackend({ fast, pollDoctor }) {
   const status = useQuery({
     queryKey: [...STATUS_QUERY, sessionId ?? null, profile, connectionId],
     queryFn: query => fetchStatusForQuery(query, sessionId, profile, connectionId),
-    enabled: connected,
+    enabled: enabled && connected,
     // Cheap and passive. Poll quickly during setup so a finished step is noticed at once.
     refetchInterval: fast ? 4_000 : 30_000,
     staleTime: 2_000,
@@ -303,14 +303,14 @@ export function useBackend({ fast, pollDoctor }) {
   const target = data?.doctorTarget
   // Refresh may select a candidate before its status has settled. Check the actual transport
   // at dispatch as an outgoing observer can still hold the status for the previous selection.
-  const canOpenPlayer = () => isCurrentGateway() && connected && statusOk && !status.isError && statusTargetPresent(owner, data) &&
+  const canOpenPlayer = () => isCurrentGateway() && enabled && connected && statusOk && !status.isError && statusTargetPresent(owner, data) &&
     (!target || (statusMatchesSelection(owner, target) && (data.routeVisit === owner.stamp || Boolean(target.route))))
   const targetReady = Boolean(target && statusTargetPresent(owner, data) &&
     (target.route || (target.connectionId === connectionId && target.profile === profile)))
 
   const doctor = useQuery({
     ...doctorQueryOptions(status.data, profile),
-    enabled: connected && statusOk && !status.isError && targetReady,
+    enabled: enabled && connected && statusOk && !status.isError && targetReady,
     refetchInterval: pollDoctor ? 8_000 : false,
     refetchOnReconnect: false,
     refetchOnWindowFocus: false

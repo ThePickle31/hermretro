@@ -47,17 +47,16 @@ const promptAdded = () => host.notify({ kind: 'success', message: 'Prompt added 
 /** Put a prompt into a chat composer without sending it. Order: the composer
  *  the user is in → the focused chat's composer → a fresh chat → clipboard.
  *  `fresh` skips straight to a new chat ("Start a new chat"). */
-export async function sendPromptToChat(ctx, prompt, { fresh = false, canUseBackend = () => true } = {}) {
+export async function sendPromptToChat(ctx, prompt, { fresh = false, target = studioTarget(), canUseBackend = () => true } = {}) {
   if (!canUseBackend()) return
   // Only a chat in the hermretro profile has hermretro's tools; no other profile is ever used.
-  const target = studioTarget()
 
   if (!target) {
     const copied = await ctx.os.writeClipboard(prompt).catch(() => false)
 
     host.notify({
       kind: 'warning',
-      message: `The hermretro profile is not set up yet, so no chat can use this prompt. Create it on Setup (Profile step), then ask Hermes there${copied ? '; the prompt is copied' : ''}.`
+      message: `The hermretro profile is not set up yet, so no chat can use this prompt. Open HermRetro to set up the studio${copied ? '; the prompt is copied' : ''}.`
     })
 
     return
@@ -85,7 +84,7 @@ export async function sendPromptToChat(ctx, prompt, { fresh = false, canUseBacke
   if (!canUseBackend()) return
   if (typeof host.newChat === 'function') {
     try {
-      profile ? host.newChat(profile) : host.newChat()
+      profile ? host.newChat(target.chatRoute ?? profile) : host.newChat()
 
       if (await insertWhenMounted(ctx, 'new', prompt, canUseBackend)) {
         promptAdded()

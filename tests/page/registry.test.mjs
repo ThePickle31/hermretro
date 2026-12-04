@@ -47,7 +47,7 @@ async function render(element) {
 test('the registry lists every page folder once, in nav order, each describing itself', () => {
   const folders = readdirSync(path.join(ROOT, 'page', 'pages')).filter(name => statSync(path.join(ROOT, 'page', 'pages', name)).isDirectory())
 
-  assert.deepEqual(PAGES.map(page => page.id), ['build', 'setup', 'games', 'emulator'])
+  assert.deepEqual(PAGES.map(page => page.id), ['build', 'games', 'emulator'])
   assert.deepEqual([...folders].sort(), PAGES.map(page => page.id).sort(), 'every folder under page/pages/ is a page in page/pages/index.js')
   assert.deepEqual(pageProblems(PAGES), [])
   assert.equal(NAV_PAGES, PAGES)

@@ -51,7 +51,7 @@ await runScenario(async helpers => {
       return playable(params.id === game.id ? 'picked' : `studio-${calls.length}`)
     }
     const studio = await mount(page)
-    await click('Check everything again')
+    await click('Check studio connection')
     await tab('Emulator')
     assert.deepEqual(calls, [['ambient', route.connectionId, demo]])
     const discover = async () => {
@@ -110,8 +110,8 @@ await runScenario(async helpers => {
     await discover()
     await answer(first.resolve, playable('original'))
     const original = frame()
-    await tab('Setup')
-    await click('Check everything again')
+    await tab('Games')
+    await click('Check studio connection')
     await settle()
     check('a late success keeps its original iframe while paused through another rediscovery', () => {
       assert.equal(original?.src, playable('original').url)

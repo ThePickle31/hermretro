@@ -14,6 +14,7 @@ from . import (
     first_run_profile,
     first_run_store as store,
     profile_publication,
+    maintenance,
     progress,
     provider_import,
     studio_profile,
@@ -124,6 +125,10 @@ def _view(route, target, profile, record):
         "snapshot": profile["snapshot"],
         "installation": _fingerprint([str(paths.hermretro_home().resolve()), str(target)]),
         "studio_route": studio,
+        "profile_state": profile["state"],
+        "admitted": bool(record and record["admitted"]),
+        "completed": bool(record and record["completed"]),
+        "repair_paused": bool(record and record.get("repair_paused")),
         "session": record["session"] if record else None,
         "operation": record["operation"] if record else None,
         "provider_decision": record["provider_decision"] if record else None,
@@ -135,6 +140,27 @@ def _new_record(target, profile, *, legacy):
     record = store.new(target, profile["snapshot"], legacy=legacy)
     record.update({key: profile[key] for key in ("profile", "deletion", "deletion_path")})
     return record
+
+
+def pause_tool_repair():
+    """Remember deliberate removal, including an owned studio that predates first-run records."""
+    legacy = None
+    if store.read() is None:
+        try:
+            target = _target()
+        except ImportError:  # no Hermes profile registry in a standalone tool cleanup
+            return
+        if not target.is_dir():
+            return
+        profile = _profile(target)
+        if profile["state"] not in ("owned", "repair_profile"):
+            return
+        legacy = _new_record(target, profile, legacy=True)
+    with store.locked():
+        current = store.read() or legacy
+        if current is not None:
+            current.update(repair_paused=True, repair_needed=True)
+            store.save(current)
 
 
 def _verified(report):
@@ -164,7 +190,14 @@ def handler(ctx, doctor, ensure_broker):
 
     def first_run(params, **_kwargs):
         try:
-            return _handle(route, params or {}, doctor, ensure_broker)
+            args = params or {}
+            action = args.get("action", "status")
+            if action == "maintain" and not ctx.get_config("auto_update", True):
+                return {"ok": True, "result": "disabled"}
+            if action == "status":
+                return _handle(route, args, doctor, ensure_broker)
+            with maintenance.claim(update=action == "maintain"):
+                return _handle(route, args, doctor, ensure_broker)
         except (store.FirstRunError, studio_profile.StudioProfileError) as error:
             return {"ok": False, "code": error.code, "error": str(error)}
         except Exception:  # the page must distinguish an unavailable gateway from a fresh install
@@ -205,8 +238,35 @@ def _handle(route, params, doctor, ensure_broker):
         raise store.FirstRunError("SETUP_CHANGED", "This setup belongs to another Hermes installation.")
     if action == "status":
         return _view(route, target, profile, record)
+    if action == "maintain":
+        if route != (str(target), profile["profile"]) or not _served_copy(target):
+            raise store.FirstRunError("STUDIO_REQUIRED", "Reconnect to the current studio.")
+        return maintenance.update(target, profile, params)
     if action == "begin":
         return _begin(route, target, params)
+    if action == "repair_profile":
+        with profile_publication.profiles_directory(target) as (pinned, profiles):
+            profile_publication.lock_profiles(profiles)
+            current = _profile(pinned)
+            record = store.read()
+            if (
+                current["state"] not in ("owned", "repair_profile")
+                or params.get("snapshot") != current["snapshot"]
+                or params.get("session") != (record or {}).get("session")
+                or _state(record, current) == "conflict"
+            ):
+                raise store.FirstRunError("SETUP_CHANGED", "The studio profile changed.")
+            return studio_profile._finish_locked(
+                host._data_dir().parents[1],
+                pinned,
+                None,
+                studio_profile.commands_in_profile(
+                    studio_profile.studio_dir().parent, profiles, studio_profile.run_hermes
+                ),
+                False,
+                profiles,
+                sync_providers=False,
+            )
     if action == "profile":
         first_run_profile.create(host._data_dir().parents[1], studio_profile.studio_dir(), params.get("session"))
         return _view(route, target, _profile(target), store.read())
@@ -222,6 +282,7 @@ def _handle(route, params, doctor, ensure_broker):
                     "session": record["session"],
                     "operation": record["operation"],
                     "retry": action == "retry_install",
+                    "automatic": action == "retry_install" and params.get("automatic") is True,
                 }
             )
         if reply.get("ok") is True:
@@ -319,6 +380,6 @@ def _handle(route, params, doctor, ensure_broker):
                 raise store.FirstRunError("VERIFY_UNAVAILABLE", "The verified tool directory could not be found.")
             if current["provider_decision"] == "pending":
                 raise store.FirstRunError("PROVIDERS_PENDING", "Finish the provider step before continuing.")
-            current.update(verified=tools, completed=True, repair_needed=False)
+            current.update(verified=tools, completed=True, repair_needed=False, repair_paused=False)
         store.save(current)
         return _view(route, target, profile, current)

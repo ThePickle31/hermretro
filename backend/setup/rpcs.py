@@ -105,6 +105,7 @@ def rpc_status(ctx):
                 },
                 "engine": paths.verify_engine(),
                 "deps": prepared_copies.summary(),
+                "auto_update": bool(ctx.get_config("auto_update", True)),
                 "hardware_enabled": bool(ctx.get_config("hardware_enabled", False)),
                 # The feature flags that are on (page/app/flags.js): the page shows what they hide.
                 "flags": flags.enabled(ctx.get_config),

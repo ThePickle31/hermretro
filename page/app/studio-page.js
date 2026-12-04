@@ -19,20 +19,18 @@ import { PlayerRouteConfirmed, studioError, studioPlayerRequest, useBackend } fr
 import { lendGo } from './chat-insert.js'
 import { useGameImage } from './game-image.js'
 import { useGamesShelf } from './games-shelf.js'
-import { DEMO_ID, ID } from './ids.js'
+import { AGENT_SETTINGS_HREF, DEMO_ID, ID } from './ids.js'
 import { currentRouting } from './routing.js'
 import { refreshStudio } from './studio-refresh.js'
 import {
   computeSteps,
-  createBuildPlayerVisit,
-  ONBOARD_STAGES,
-  OnboardHeader,
-  Onboarding,
+  FirstRunScreen,
+  useFirstRun,
   STEP_SHORT,
-  toolchainStateKnown,
   useInstall,
   useSetupMemory
-} from '#pages/index.js'
+} from './setup/index.js'
+import { createBuildPlayerVisit } from '#pages/index.js'
 import { usePlayerBridge } from '#shared/player/bridge.js'
 import { annotateGame, askAboutGame } from './player/capture.js'
 import { buildStatusUnsupported, readGameBuildStatus } from './player/build-status.js'
@@ -50,7 +48,6 @@ import { PageView } from './page-view.js'
 import { useRemovedGames } from './removed-games.js'
 import { flagsOn } from './flags.js'
 import { pageById, visiblePages } from './registry.js'
-import { UpdateChip } from './update/chip.js'
 import { UpdateCard } from './update/update-card.js'
 import { UpdateDialog } from './update/update-dialog.js'
 import { usePluginUpdate } from './update/use-update.js'
@@ -67,15 +64,16 @@ function pageVisit(page, visit, selection = null) {
 
 export function StudioPage({ ctx }) {
   const [polling, setPolling] = useState({ fast: true, pollDoctor: false })
-  const backendState = useBackend(polling)
+  const flow = useFirstRun()
+  const backendState = useBackend({ ...polling, enabled: flow.state === 'ready' || flow.state === 'arrival' })
 
   return jsx(PlayerRequestsAllowed.Provider, {
     value: backendState.backend === 'ok',
-    children: jsx(PlayerRouteConfirmed.Provider, { value: backendState.canOpenPlayer, children: jsx(StudioContents, { ctx, backendState, setPolling }) })
+    children: jsx(PlayerRouteConfirmed.Provider, { value: backendState.canOpenPlayer, children: jsx(StudioContents, { ctx, backendState, setPolling, flow }) })
   })
 }
 
-function StudioContents({ ctx, backendState, setPolling }) {
+function StudioContents({ ctx, backendState, setPolling, flow }) {
   const queryClient = useQueryClient()
   const [memory, update] = useSetupMemory(ctx)
   // Build's selection and player survive a backend outage that unmounts the page.
@@ -99,20 +97,11 @@ function StudioContents({ ctx, backendState, setPolling }) {
   const changeBuildPending = change => {
     changeBuildVisit(current => ({ ...current, buildPending: change(current.buildPending) }))
   }
-  // Step the user chose to look at; null follows the first incomplete step.
-  const [pinned, setPinned] = useState(null)
   const { backend, canOpenPlayer, doctor, gateway, isCurrentGateway, status } = backendState
   const refreshing = status.isFetching || doctor.isFetching
 
   const running = backend === 'ok'
   const steps = computeSteps({ backend, doctor, memory, status })
-  const auto = running ? (steps.find(step => !step.complete) ?? null) : null
-  // The game steps are done and the Chromatic ones are next: ask whether there is a Chromatic
-  // before showing them, so people without one go straight to making games.
-  const choosing = Boolean(auto?.hardware) && !memory.hardwareWanted && !memory.hardwareSkipped
-  const autoId = !running ? 'not-running' : !auto ? 'ready' : choosing ? 'choice' : auto.id
-  const pinnedStep = running ? (steps.find(step => step.id === pinned) ?? null) : null
-  const shown = pinnedStep ?? (choosing ? null : auto)
   const viaProfile = running ? (status.data.via_profile ?? null) : null
   // The app itself is on the hermretro profile: Build chats and prompts use its own connection.
   // Only an answer changes it: one failed poll must not swap a running Build chat for the repair panel.
@@ -134,67 +123,15 @@ function StudioContents({ ctx, backendState, setPolling }) {
     setNavigation(current => (current.page === requestedPage ? pageVisit(page, current.visit + 1) : current))
   }
   const hardwareOn = Boolean(status.data?.hardware_enabled)
-  const emulatorOnly = Boolean(memory.hardwareSkipped) && !hardwareOn
-  const gameReady = running && steps.filter(step => !step.hardware).every(step => step.complete)
 
   // Initial answers have arrived; only changes after this are worth announcing.
   const settled = running && (Boolean(doctor.data) || doctor.isError)
-  const lastAuto = useRef(autoId)
-  const wasSettled = useRef(false)
-  const stepsRef = useRef(steps)
-
-  stepsRef.current = steps
-
-  // A step was completed: leave any reviewed page and move on to the next one.
-  useEffect(() => {
-    const before = lastAuto.current
-
-    lastAuto.current = autoId
-
-    if (before === autoId) {
-      return
-    }
-
-    setPinned(null)
-
-    const finished = stepsRef.current.find(step => step.id === before)
-
-    if (wasSettled.current && finished?.state === 'done') {
-      host.notify({ kind: 'success', message: `${finished.title}: done` })
-    }
-  }, [autoId])
-
-  useEffect(() => {
-    wasSettled.current = settled
-  }, [settled])
-
-  // First-run onboarding: until the game tools are in and the user has chosen how to play, the page
-  // shows only the guided setup. A setup finished before onboarding existed skips it.
-  const priorSetup = Boolean(memory.hardwareSkipped || memory.hardwareWanted || memory.firmwareDone || memory.devmodeDone)
-  const legacyReady =
-    settled && !memory.onboardStarted && (gameReady || priorSetup || Boolean(status.data?.profile?.is_studio && toolchainStateKnown(status, doctor)))
-  const onboarding = running && !memory.onboarded && !legacyReady
-  const onboardScreen = !onboarding
-    ? null
-    : !settled
-      ? 'checking'
-      : !memory.onboardStarted
-        ? 'welcome'
-        : !gameReady
-          ? 'install'
-          : !memory.hardwareSkipped && !memory.hardwareWanted
-            ? 'chromatic'
-            : 'make'
-
-  useEffect(() => {
-    if (legacyReady && !memory.onboarded) {
-      update({ onboarded: true })
-    }
-  }, [legacyReady, memory.onboarded])
+  const gated = flow.state !== 'ready' && !flow.reconciling
 
   const toolchainStep = steps.find(step => step.id === 'toolchain')
-  const wantInstall = running && (onboarding || page === 'setup' || toolchainStep?.state === 'todo')
-  const install = useInstall({ ctx, enabled: running, polling: wantInstall })
+  const wantInstall = running && toolchainStep?.state === 'todo'
+  const studioActive = flow.state === 'ready' && running
+  const install = useInstall({ ctx, enabled: studioActive, polling: studioActive && wantInstall })
   const installState = install.data?.install?.state ?? null
   // A chat holds the setup lock (the broker says so): the only time the tools check repeats on its own.
   const installElsewhere = Boolean(install.data?.install?.elsewhere)
@@ -203,13 +140,14 @@ function StudioContents({ ctx, backendState, setPolling }) {
     installing: install.starting || install.busy,
     installError: install.updateBlock,
     confirmInstallIdle: install.confirmIdle,
-    running,
+    maintain: flow.request,
+    running: studioActive,
     status
   })
   const lastElsewhere = useRef(installElsewhere)
   const finishedAt = install.data?.install?.finished_at ?? null
   // One key per finished run, whether or not this page ever saw it running (a reload near its end).
-  const doneRun = installState === 'done' ? `${install.data?.install?.run_id ?? ''}@${finishedAt ?? ''}` : null
+  const doneRun = studioActive && installState === 'done' ? `${install.data?.install?.run_id ?? ''}@${finishedAt ?? ''}` : null
   const verifiedRun = useRef(null)
   // When the tools check in flight, and the one whose answer is on screen, were asked (this page's clock).
   const doctorAsked = useRef({ fetching: false, at: 0, answerAt: 0 })
@@ -232,10 +170,10 @@ function StudioContents({ ctx, backendState, setPolling }) {
 
     lastElsewhere.current = installElsewhere
 
-    if (wasElsewhere && !installElsewhere) {
+    if (studioActive && wasElsewhere && !installElsewhere) {
       void doctor.refetch?.()
     }
-  }, [installElsewhere])
+  }, [installElsewhere, studioActive])
 
   // The page's install finished: unless the tools check on screen (or in flight) was asked after it finished,
   // check once more for that run, so the step verifies instead of waiting on a check from before the finish.
@@ -256,22 +194,17 @@ function StudioContents({ ctx, backendState, setPolling }) {
     }
   }, [doneRun, doctor.isFetching])
 
-  const finishOnboarding = () => {
-    update({ onboarded: true })
-    go('build')
-  }
-
   useEffect(() => {
     const toolchainOpen = toolchainStep && toolchainStep.state !== 'done' && toolchainStep.state !== 'checking'
     const next = {
-      fast: autoId !== 'ready',
+      fast: Boolean(toolchainOpen),
       // Each check starts an engine worker: never while someone reads the review or waits on the page's own
       // install (its end triggers one check above), only while a chat installs where this page cannot see it.
       pollDoctor: Boolean(toolchainOpen) && installElsewhere
     }
 
     setPolling(current => (current.fast === next.fast && current.pollDoctor === next.pollDoctor ? current : next))
-  }, [autoId, toolchainStep?.state, installElsewhere])
+  }, [toolchainStep?.state, installElsewhere])
 
   const go = (id, selection = null) => {
     if (!pages.some(item => item.id === id)) {
@@ -293,13 +226,18 @@ function StudioContents({ ctx, backendState, setPolling }) {
   goRef.current = go
   useEffect(() => lendGo((id, selection) => goRef.current(id, selection)), [])
 
+  // A completed first installation always lands on the existing New Game composer.
+  useEffect(() => {
+    if (flow.state === 'arrival') {
+      goRef.current('build', 'new')
+    }
+  }, [flow.state])
+
   const refresh = () => refreshStudio(queryClient, status, isCurrentGateway)
 
-  const pick = id => setPinned(id === autoId ? null : id)
   const setUpDevice = () => {
-    update({ hardwareSkipped: false, hardwareWanted: true, onboarded: true })
-    setPinned(null)
-    go('setup')
+    update({ hardwareSkipped: false, hardwareWanted: true })
+    host.navigate(AGENT_SETTINGS_HREF)
   }
 
   // ── games and the player ──
@@ -391,7 +329,7 @@ function StudioContents({ ctx, backendState, setPolling }) {
   const currentBuild = playableUpdate(buildStatus.isError ? shelfBuild : current, player.data)
   const rebuilt = Boolean(pageLive && currentBuild && dismissed !== currentBuild)
 
-  const showPlayerStage = running && !onboardScreen && (emuOpened || onEmulator)
+  const showPlayerStage = running && !gated && (emuOpened || onEmulator)
   const frameKey = (showPlayerStage || retainingEmulator) && pageLive && game && player.data?.url && !player.isError && !player.data.error
     ? `${playerTarget}:${game.id}:${emu.reload}:${player.data.url}`
     : null
@@ -431,21 +369,10 @@ function StudioContents({ ctx, backendState, setPolling }) {
     status,
     // the profile the page's own queries go to when it is not the app's (null when it is the app's)
     viaProfile,
-    // setup: the steps, where the user is in them, and first-run memory
-    steps,
-    memory,
-    update,
-    auto,
-    autoId,
-    choosing,
-    shown,
-    pick,
-    unpin: () => setPinned(null),
     install,
     // Hermes's update of hermretro: the header chip, and the version row on the Setup page
     pluginUpdate,
     hardwareOn,
-    emulatorOnly,
     setUpDevice,
     // games and the Build visit: selection and locally started games not in the library yet
     buildSelection,
@@ -480,21 +407,18 @@ function StudioContents({ ctx, backendState, setPolling }) {
   }
 
   // ── body ──
-  const showPage = (running && !onboardScreen) || retainingPage
+  const showPage = !gated && (running || retainingPage)
   const statusPanel = running ? null : jsx(NotRunning, { backend, gateway, onRefresh: refresh, refreshing, status }, 'off')
   const body = showPage
     ? jsx(StudioPlayerTarget.Provider, {
         value: { key: playerTarget, actionsReady, canUseBackend },
         children: jsx(PageView, { page: currentPage, shell }, page)
       }, 'page')
-    : statusPanel ?? jsx(Onboarding, {
-        ctx, doctor, install, onDevice: setUpDevice, onFinish: finishOnboarding, screen: onboardScreen, status, steps, update
-      }, 'onboarding')
+    : gated ? jsx(FirstRunScreen, { flow }, 'first-run') : statusPanel
 
-  // The page's own padding ('flush' or 'build', each without the footer), only once it is shown.
-  const pad = showPage ? (currentPage.pad ?? null) : null
+  const pad = gated ? 'cs-fr-pad' : showPage ? (currentPage.pad ?? null) : null
   // After onboarding a broken game step is a banner, not the onboarding again.
-  const broken = running && settled && !onboardScreen && page !== 'setup' ? steps.find(step => !step.hardware && !step.complete) : null
+  const broken = running && settled && !gated ? steps.find(step => !step.hardware && !step.complete) : null
   // The player stays mounted (hidden and paused) while another page is shown, so the game is not reloaded.
   // Beside the chat instead: the Emulator page says so; other pages drop the hidden frame.
   const stage =
@@ -512,7 +436,10 @@ function StudioContents({ ctx, backendState, setPolling }) {
     children: jsxs('div', {
       className: 'cs-page',
       'data-page': page,
+      'data-first-run-handoff': flow.arrived || undefined,
+      inert: flow.reconciling || undefined,
       style: {
+        visibility: flow.reconciling ? 'hidden' : undefined,
         '--cs-hermes': `url("${ART_DATA.hermes}")`,
         '--cs-cart': `url("${ART_DATA.cart}")`,
         '--cs-fly-body': `url("${ART_DATA.chromBody}")`,
@@ -520,22 +447,14 @@ function StudioContents({ ctx, backendState, setPolling }) {
       },
       children: [
         jsx(PageStyle, {}, 'style'),
-        jsx(UpdateCard, { update: pluginUpdate }, 'update-card'),
-        jsx(UpdateDialog, { update: pluginUpdate }, 'update-dialog'),
-        onboardScreen
-          ? jsx(
-              OnboardHeader,
-              {
-                end: pluginUpdate.visible ? jsx(UpdateChip, { update: pluginUpdate }) : null,
-                stage: ONBOARD_STAGES.some(([id]) => id === onboardScreen) ? onboardScreen : null
-              },
-              'nav'
-            )
-          : jsx(
+        !gated && jsx(UpdateCard, { update: pluginUpdate }, 'update-card'),
+        !gated && jsx(UpdateDialog, { update: pluginUpdate }, 'update-dialog'),
+        gated ? null : jsx(
               StudioNav,
               {
-                nav: { page, playing: Boolean(stage && game && player.data?.url), setupPending: running && Boolean(auto) },
+                nav: { page, playing: Boolean(stage && game && player.data?.url) },
                 onGo: go,
+                onRefresh: refresh,
                 pages,
                 update: pluginUpdate,
                 viaProfile
@@ -557,16 +476,16 @@ function StudioContents({ ctx, backendState, setPolling }) {
                       children: [
                         jsx(Codicon, { name: 'warning', size: 14 }),
                         jsx('span', { children: `${STEP_SHORT[broken.id]} needs attention: ${broken.title.toLowerCase()} again to keep building games.` }),
-                        jsx(Button, { onClick: () => go('setup'), size: 'sm', variant: 'outline', children: 'Repair' })
+                        jsx(Button, { onClick: () => host.navigate(AGENT_SETTINGS_HREF), size: 'sm', variant: 'outline', children: 'Repair' })
                       ]
                     },
                     'repair'
                   )
                 : null,
               body,
-              stage,
-              pad && canHandoff && selected && currentPage.BelowPlayer ? jsx(currentPage.BelowPlayer, { shell, canMovePlayer }, 'side') : null,
-              retainingPage ? statusPanel : null,
+              gated ? null : stage,
+              !gated && pad && canHandoff && selected && currentPage.BelowPlayer ? jsx(currentPage.BelowPlayer, { shell, canMovePlayer }, 'side') : null,
+              !gated && retainingPage ? statusPanel : null,
               pad ? null : jsx(Footer, { ctx }, 'foot')
             ]
           },

@@ -69,8 +69,15 @@ export class World {
     this.girl = { seen: this.girl && this.girl.seen || new Map(), x: (s.l + s.r) / 2 - GW / 2, y: s.y - GH, w: GW, h: GH, vx: 0, vy: 0, face: 1, ground: null, inv: 90, stun: 0, power: 0, exec: null, goal: null, goalT: 0, wait: 0, anim: 0, alive: true, through: 0, idle: 0 }
   }
 
+  // Celebration pauses the pilot. Releasing this pose leaves the same girl in midair on New Game.
+  arrive() {
+    Object.assign(this.girl, { x: (this.W - GW) / 2, y: this.H * .48 - GH, vx: 0, vy: 0,
+      ground: null, inv: 0, stun: 0, spin: 0, exec: null, goal: null, face: 1 })
+  }
+
   step() {
     this.frame++
+    if (this.arriving) return
     const L = this.L
     for (const m of L.movers) { const nx = m.x + m.vx; if (nx < m.x0 || nx > m.x1) m.vx = -m.vx; m.dx = m.vx; m.x += m.vx }
     for (const c of this.clouds) { c.x += c.vx; if (c.x > this.W + 4) c.x = -c.w - 4 }

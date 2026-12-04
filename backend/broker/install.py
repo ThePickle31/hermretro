@@ -139,6 +139,11 @@ class InstallMixin:
     def first_run_install(self, request: dict) -> dict:
         try:
             with setup.first_run_admission(request.get("session"), request.get("operation")) as record:
+                if request.get("automatic") and record.get("repair_paused"):
+                    raise Denied("SETUP_CHANGED", "Review the previous repair before retrying.")
+                if request.get("retry"):
+                    # A failed repair requires a new explicit retry, including after gateway restart.
+                    record["repair_paused"] = True
                 if record["admitted"]:
                     status = self.install_status()
                     if status.get("run_id") != record["operation"]:

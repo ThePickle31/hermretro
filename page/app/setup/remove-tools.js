@@ -5,7 +5,7 @@ import { formatBytes } from '#app/format.js'
 import { RPC_REMOVE_TOOLS } from '#app/rpc.js'
 import { isUpdating, UPDATING_MESSAGE, useUpdating } from '#app/update/lock.js'
 
-export function RemoveTools({ status }) {
+export function RemoveTools({ status, removeTools }) {
   const queryClient = useQueryClient()
   const [state, setState] = useState('idle') // idle · confirm · working
   const updating = useUpdating()
@@ -21,7 +21,7 @@ export function RemoveTools({ status }) {
     setState('working')
 
     try {
-      const { data } = await callBackend(RPC_REMOVE_TOOLS, {}, 120_000)
+      const data = removeTools ? await removeTools() : (await callBackend(RPC_REMOVE_TOOLS, {}, 120_000)).data
 
       if (!data?.ok) {
         throw new Error(data?.error || 'The tools could not be removed.')

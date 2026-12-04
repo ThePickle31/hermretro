@@ -35,9 +35,9 @@ await runScenario(async ({ act, answered, check, click, complete, doctor, dom, m
     const { queryKey } = scenario.queries.findLast(({ key }) => key === 'player')
     const observed = scenario.queryClient.getQueryCache().find({ queryKey, exact: true })
 
-    await tab('Setup')
+    await tab('Games')
     statusReply = rediscovery.promise
-    await click('Check everything again')
+    await click('Check studio connection')
     await settle()
     assert.equal(observed.isActive(), false, 'the route check temporarily gates the mounted player query')
     assert.equal(observed.getObserversCount(), 1)

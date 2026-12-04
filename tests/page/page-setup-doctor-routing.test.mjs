@@ -49,7 +49,7 @@ await runScenario(async ({ scenario, render, click, settle, check, answered, com
   }
 
   try {
-    await click('Check everything again')
+    await click('Check studio connection')
     assert.ok(statusRead)
     const report = await scenario.fns.doctor()
     check('a doctor read stays on the studio while the ambient status refresh is pending', () => {
@@ -71,7 +71,7 @@ await runScenario(async ({ scenario, render, click, settle, check, answered, com
   scenario.routes = []
   scenario.byMethod[statusRpc] = ambientStatus
   scenario.calls.length = 0
-  await click('Check everything again')
+  await click('Check studio connection')
   await settle()
   check('rediscovery requests only the new doctor target before its observer has rendered', () => {
     assert.deepEqual(scenario.calls.filter(call => call.at(-1) === doctorRpc), [['request', doctorRpc]])
@@ -84,7 +84,7 @@ await runScenario(async ({ scenario, render, click, settle, check, answered, com
 
   scenario.byMethod[statusRpc] = () => { throw new Error('gateway timed out') }
   scenario.calls.length = 0
-  await click('Check everything again')
+  await click('Check studio connection')
   await settle()
   check('failed status rediscovery makes no doctor request', () => {
     assert.ok(!scenario.calls.some(call => call.at(-1) === doctorRpc))

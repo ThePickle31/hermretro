@@ -34,10 +34,10 @@ await runScenario(async ({ act, answered, check, click, complete, doctor, dom, n
   await tab('Emulator')
   assert.deepEqual(opens, [['gateway-a', 'demo']])
   const { queryKey } = scenario.queries.findLast(({ key }) => key === 'player')
-  await tab('Setup')
+  await tab('Games')
   scenario.routes = [route]
   scenario.byMethod[statusRpc] = () => rediscovery.promise
-  await click('Check everything again')
+  await click('Check studio connection')
   await act(async () => first.reject(notLoaded.error))
   await settle()
   assert.equal(scenario.queryClient.getQueryState(queryKey).status, 'error')
