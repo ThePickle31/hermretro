@@ -159,6 +159,29 @@ jobs:
       - name: python tools/check.py unit bundle engine lint page
         run: python tools/check.py unit bundle engine lint page --strict
 
+  dependency-advisories:
+    name: Dependency advisories
+    if: github.event_name == 'workflow_dispatch' && inputs.nightly && github.ref == 'refs/heads/dev'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: tools/npm/package-lock.json
+      - name: Resolve the released main commit
+        run: git fetch --no-tags origin main:refs/remotes/origin/main
+      - name: Install the reviewed advisory parser
+        run: npm ci --prefix tools/npm --ignore-scripts --no-audit --no-fund
+      - name: Audit the dev and released dependency locks
+        run: node tools/ci/dependency_advisories.mjs
+
   # ci.yml leaves macOS out; the night, and a run of this workflow started by hand, runs these there whatever was
   # pushed, once the same tests passed on Linux (job checks).
   unit-macos:
@@ -182,7 +205,7 @@ jobs:
 
   report:
     name: Report the night
-    needs: [dispatch, latest-hermes, integration, checks, unit-macos]
+    needs: [dispatch, latest-hermes, integration, checks, dependency-advisories, unit-macos]
     if: always() && (github.event_name == 'schedule' || inputs.nightly)
     runs-on: ubuntu-latest
     timeout-minutes: 5
