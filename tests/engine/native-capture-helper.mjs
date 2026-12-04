@@ -50,7 +50,8 @@ export class StandInHelper {
   #files = 0;
   constructor(sessionDir, onEvent, permissions, timed) {
     this.ready = { sessionId: NATIVE_SESSION, sessionDir };
-    this.onEvent = onEvent;
+    // Each event as the helper's protocol has it: one the protocol does not have fails the test.
+    this.onEvent = (event) => onEvent(nativeEventSchema.parse(event));
     this.permissions = { ...permissions };
     this.timed = timed;
   }
@@ -68,10 +69,6 @@ export class StandInHelper {
       latestFrame: this.latest,
       lastError: this.lastError,
     };
-  }
-  /** An event to the service, as the helper's protocol has it: one the protocol does not have fails the test. */
-  #send(event) {
-    this.onEvent(nativeEventSchema.parse(event));
   }
   async #file(name, bytes) {
     await writeFile(path.join(this.ready.sessionDir, name), bytes, { mode: 0o600 });
@@ -177,7 +174,7 @@ export class StandInHelper {
     const { captureId, requestedDurationMs } = this.recording;
     const file = await this.#file(`recording-${++this.#files}.mp4`, MP4);
     this.recording = null;
-    this.#send({
+    this.onEvent({
       event: "recording_finished",
       ...this.#identity(),
       recording: {
@@ -201,7 +198,7 @@ export class StandInHelper {
   /** The helper failing, as it reports it: a fatal event, and every status after it failed with that error. */
   fail(error) {
     Object.assign(this, { connection: "failed", latest: null, recording: null, lastError: error });
-    this.#send({ event: "fatal", sessionId: NATIVE_SESSION, error, devicesReleased: false });
+    this.onEvent({ event: "fatal", sessionId: NATIVE_SESSION, error, devicesReleased: false });
   }
   async close() {
     this.log.push("close");
