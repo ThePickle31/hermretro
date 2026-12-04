@@ -18,6 +18,21 @@ Every change to the engine raises its version, `version` in `package.json` (2.0.
 version first. A note in this file is not a change to the engine. 2.0.0, the first version named `hermretro-engine`,
 holds every change since ModRetro's 1.0.34.
 
+## 2.0.62
+
+- src/recording/recording-archive.js: reading a folder with no recording.json says the directory has no valid
+  recording.json, where recording maintenance (archive) answered the raw ENOENT with the file's full path (#369)
+
+## 2.0.61
+
+- src/device-capture/native-client-stage-trace.js: the capture page's stage trace counts coverage across a second
+  whose boundary rounds into the second before it, instead of recording a false `unsafe-index` clock anomaly and
+  dropping the rest of the interval (it also made the client's stage-trace test fail at random)
+
+## 2.0.60
+
+- src, docs: restore UTF-16 input limits while keeping 2.0.58-authored tilemaps and indexed native sprites usable
+
 ## 2.0.59
 
 - scripts/setup.mjs, src/build/toolchain-prepare.js: check the session toolchain binding before setup claims its root

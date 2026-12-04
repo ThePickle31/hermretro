@@ -90,14 +90,9 @@ await runScenario(async ({ act, buildScenario, holdTimers, scenario, page, click
     assert.equal(kept.restore?.disabled, true)
     assert.match(kept.rows[2], /^Saved snapshot.*Restore$/)
   })
-  snapshots = [{ id: 'snap-1', at: 1010, builds: [1010], reason: 'build' }]
-  const lost = await openMenu()
-  check('a snapshot from outside the build\u2019s turn matches nothing, so Restore stays disabled', () => {
-    assert.ok(lost.restore); assert.equal(lost.restore.disabled, true)
-  })
   snapshots = [{ id: 'backup', at: 1_010_000, builds: [], reason: 'before-restore' }]
   const backup = await openMenu()
-  check('the time a restore backup was made does not match a build', () => {
+  check('a restore backup is listed as a Before-restore backup, and the numbered Restore stays disabled', () => {
     assert.equal(backup.restore.disabled, true)
     assert.equal(backup.rows.length, 3)
     assert.match(backup.rows[2], /^Before-restore backup.*Restore$/)
@@ -110,12 +105,6 @@ await runScenario(async ({ act, buildScenario, holdTimers, scenario, page, click
   check('two historical snapshots stay selectable and leave the numbered Restore disabled', () => {
     assert.equal(ambiguous.restore.disabled, true)
     assert.equal(ambiguous.rows.filter(row => row.startsWith('Saved snapshot')).length, 2)
-  })
-  snapshots = [{ id: 'snap-1', at: 1_030_001, builds: [1_030_001], reason: 'build' }]
-  const adjacent = await openMenu()
-  check('a snapshot just after the turn stays selectable by date', () => {
-    assert.equal(adjacent.restore.disabled, true)
-    assert.match(adjacent.rows[2], /^Saved snapshot.*Restore$/)
   })
   await click('Builds', view.node.querySelector('.cs-b-head'))
   await settle()

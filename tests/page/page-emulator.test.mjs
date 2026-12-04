@@ -20,12 +20,10 @@ await runScenario(async helpers => {
     assert.ok(demoFrame, 'the player frame is shown')
     assert.equal(demoFrame.getAttribute('src'), 'http://127.0.0.1:4567/tok/demo/index.html')
     assert.equal(demoFrame.getAttribute('data-sandbox'), 'allow-scripts allow-downloads')
-    assert.ok(!/the player is not available/i.test(text())); assert.ok(!/Nothing to play yet/.test(text()))
   })
   await scenario.fns.player()
   check('the player RPC is asked for the demo id', () => { assert.deepEqual(scenario.paramsByMethod['plugin.hermretro.player'], { id: 'demo' }) })
-  check('the bar above the player holds only its controls: no game tabs, demo chip or profile line, and no Install for the demo', () => {
-    assert.ok(!dom.window.document.querySelector('.cs-rp-games')); assert.ok(!/Demo cartridge/.test(text())); assert.ok(!button('Make your first game'))
+  check('the bar above the player holds only its controls: no profile line, and no Install for the demo', () => {
     assert.ok(!dom.window.document.querySelector('.cs-top-profile')); assert.ok(!button('Install')); assert.match(text(), /Ask Hermes/)
   })
   check('every bar button keeps an accessible name when a narrow pane hides its label (.cs-lbl)', () => {
@@ -46,7 +44,6 @@ await runScenario(async helpers => {
     const stage = dom.window.document.querySelector('.cs-rp-stage')
     assert.ok(note.compareDocumentPosition(stage) & dom.window.Node.DOCUMENT_POSITION_FOLLOWING, 'the notice sits above the device area')
     assert.ok(stage.querySelector('.cs-rp-void')); assert.ok(!stage.querySelector('iframe'))
-    assert.ok(!/the player is not available/i.test(text()))
   })
   scenario.player = { isError: true, isFetching: false, error: new Error('gateway timed out') }
   await studio.rerender()

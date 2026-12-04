@@ -4,24 +4,23 @@
 // emulator-schemas.js; the tilemap tools' are in tilemaps/tilemap-schema.js; a tool without arguments takes emptyInput,
 // here; and the rest are beside their definitions.
 import { z } from "zod";
+import { utf16Max } from "../zod-validation.js";
 export const emptyInput = z.object({}).strict();
-export const identifier = z.string().trim().min(1).max(256);
+export const identifier = utf16Max(z.string().trim().min(1), 256);
 /** A path's schema, made anew: a tool that takes two paths from separate instances writes each in full, not one as a $ref. */
 export function pathSchema() {
-  return z
-    .string()
-    .trim()
-    .min(1)
-    .max(4_096)
-    .refine((value) => !value.includes("\0"), "Paths must not contain NUL characters.");
+  return utf16Max(z.string().trim().min(1), 4_096).refine(
+    (value) => !value.includes("\0"),
+    "Paths must not contain NUL characters.",
+  );
 }
 export const boundedPath = pathSchema();
-export const boundedName = z.string().trim().min(1).max(200);
+export const boundedName = utf16Max(z.string().trim().min(1), 200);
 export const direction = z.enum(["up", "down", "left", "right"]);
 export const tileCoordinate = z.number().int().min(0).max(255);
 export const dimension = z.number().int().min(1).max(4_096);
 export const customProperties = z.record(z.string(), z.unknown());
-export const revision = z.string().trim().min(1).max(256);
+export const revision = utf16Max(z.string().trim().min(1), 256);
 export const colorCorrectionOption = z
   .enum(["none", "chromatic"])
   .describe(
@@ -51,7 +50,7 @@ export const scriptTarget = z
     sceneId: identifier,
     actorId: identifier.optional(),
     triggerId: identifier.optional(),
-    scriptKey: z.string().trim().min(1).max(100).optional(),
+    scriptKey: utf16Max(z.string().trim().min(1), 100).optional(),
     branchPath: z
       .array(z.object({ eventId: identifier, branch: identifier }).strict())
       .max(64)

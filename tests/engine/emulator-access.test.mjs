@@ -23,13 +23,14 @@ function stable(diagnostic) {
   };
 }
 
-/** What a call came to: its refusal or what it returned, the project's folder written <root>. */
+/** What a call came to: its refusal (with the error's own code, which a tool result would carry) or what it
+ * returned, the project's folder written <root>. */
 async function outcome(call, root) {
   let result;
   try {
     result = { returned: await call() };
   } catch (error) {
-    result = { refused: `${error.name}: ${error.message}` };
+    result = { refused: `${error.name}: ${error.message}`, ...(error.code ? { code: error.code } : {}) };
   }
   return JSON.parse(JSON.stringify(result).split(JSON.stringify(root).slice(1, -1)).join("<root>"));
 }

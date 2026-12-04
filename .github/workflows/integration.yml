@@ -1,6 +1,6 @@
 # The real engine, compiler and emulator: installs the game toolchain the way the hermretro page does (cached
 # between runs) and runs the broker acceptance suite. Called by ci.yml (pull requests that touch the backend or
-# the engine, every push to dev) and by nightly.yml. No hardware is ever touched. Locally:
+# the engine, on macOS only those its job `changes` picks; a push to dev) and by nightly.yml. No hardware is ever touched. Locally:
 #   python tools/ci/prepare_toolchain.py && python tools/check.py acceptance
 
 name: Integration
@@ -45,19 +45,27 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: "24"
-      # The installed toolchain (about 2.4 GB per system), keyed by the engine's setup scripts and the baseline: a
-      # new pin, setup change or engine version installs afresh. Saved only from dev and main after an install,
-      # so pull requests never crowd the cache (they restore dev's; main's runs restore main's). Bump v1 to throw a
+      # The installed toolchain (about 2.4 GB per system), keyed by what installs it (the engine's setup scripts
+      # and the backend's side of the install), then by the engine's contract. A new pin or setup change installs
+      # afresh: an older toolchain can pass the installer's checks with the old pin in it. A new engine version
+      # alone (its manifest, in the contract) starts from the newest toolchain the same installer made
+      # (restore-keys) and the install brings it up to date: most engine changes leave the toolchain as it is, and
+      # installing it afresh for each took minutes of every run. Saved only from dev and main after an install, so
+      # pull requests never crowd the cache (they restore dev's; main's runs restore main's). Bump v1 to throw a
       # bad cache away.
       - name: Toolchain cache key
         id: key
-        run: echo "key=toolchain-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('engine/scripts/**', 'engine/contract/**', 'backend/setup/provision.py', 'backend/setup/progress.py') }}" >> "$GITHUB_OUTPUT"
+        run: |
+          installer="toolchain-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('engine/scripts/**', 'backend/setup/provision.py', 'backend/setup/progress.py') }}-"
+          echo "installer=$installer" >> "$GITHUB_OUTPUT"
+          echo "key=${installer}${{ hashFiles('engine/contract/**') }}" >> "$GITHUB_OUTPUT"
       - id: toolchain
         if: inputs.restore
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.hermes/hermretro/.cache/toolchain
           key: ${{ steps.key.outputs.key }}
+          restore-keys: ${{ steps.key.outputs.installer }}
       - name: python tools/ci/prepare_toolchain.py
         run: python tools/ci/prepare_toolchain.py
       - if: (github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/main') && steps.toolchain.outputs.cache-hit != 'true'

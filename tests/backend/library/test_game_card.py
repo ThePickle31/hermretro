@@ -15,7 +15,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 from backend.library import game_card  # noqa: E402 - the repository root goes on sys.path first
 from backend.library import game_cover  # noqa: E402 - the repository root goes on sys.path first
-from backend.library import games  # noqa: E402 - the repository root goes on sys.path first
 from backend.hermes import host as hermes_host  # noqa: E402 - the repository root goes on sys.path first
 from tests.support import isolated_home, record_build, throwaway_profile  # noqa: E402 - the repository root goes on sys.path first
 from tests.support import COVER, encode_png, make_project  # noqa: E402 - the repository root goes on sys.path first
@@ -258,16 +257,6 @@ class CardFile(unittest.TestCase):
                 self.assertFalse(result["ok"], result)
                 self.assertEqual(result["problems"], [problem])
 
-    def test_the_card_files_never_mark_a_built_game_changed(self):
-        built = time.time() - 100
-        for path in self.root.rglob("*"):
-            os.utime(path, (built - 50, built - 50))
-        game_card.scaffold(self.root, "Space Game")
-        (self.root / "cover.png").write_bytes(COVER)
-        self.assertFalse(games.sources_newer_than(self.root, built))
-        (self.root / "project" / "scene.gbsres").write_text("{\"changed\": true}")
-        self.assertTrue(games.sources_newer_than(self.root, built))
-
 
 class ToolsAndPresent(unittest.TestCase):
     def setUp(self):
@@ -365,13 +354,6 @@ class ToolsAndPresent(unittest.TestCase):
         chosen = self.info({"genres": ["Farming"], "genresFromUser": True})
         self.assertTrue(chosen["card"]["genresByUser"], chosen)
         self.assertEqual(self.info({"genres": ["Puzzle"]})["code"], "GENRES_FROM_USER")
-
-    def test_creating_a_project_writes_its_starter_card(self):
-        fresh = make_project(self.base, name="Fresh Game", card=False)
-        games.Registry(self.base / "lib").observe(
-            "project_create", {}, {"projectRoot": str(fresh)}, False, lane_root=None, conversation_id=None
-        )
-        self.assertEqual((game_card.load(fresh)["title"], game_card.load(fresh)["license"]), ("Fresh Game", "MIT"))
 
 
 if __name__ == "__main__":

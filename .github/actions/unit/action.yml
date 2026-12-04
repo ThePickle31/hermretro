@@ -1,0 +1,30 @@
+name: Unit and engine tests
+description: >-
+  Runs `python tools/check.py unit engine --strict` on this runner with the Python it is given. The Linux and the
+  macOS unit jobs of ci.yml share these steps. Needs the checkout.
+
+inputs:
+  python:
+    description: Python version
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      with:
+        python-version: ${{ inputs.python }}
+    # Node.js lets the unit tests start a real broker (tests/backend/broker/test_broker_socket.py) on each system.
+    - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      with:
+        node-version: "24"
+        cache: npm
+        cache-dependency-path: tools/engine/npm/package-lock.json
+    # The engine's build tools and packages: tests/repo/test_engine_bundle.py builds a small engine with them, and the
+    # engine check builds dist/server.js from its modules and runs tests/engine/ on them, on each system.
+    - name: Install the engine's build tools
+      shell: bash
+      run: npm ci --prefix tools/engine/npm --ignore-scripts --no-audit --no-fund
+    - name: python tools/check.py unit engine
+      shell: bash
+      run: python tools/check.py unit engine --strict

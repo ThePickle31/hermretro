@@ -48,7 +48,7 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
     assert.equal(field().getAttribute('placeholder'), 'Game link')
     assert.ok(button('Read', section()).disabled, 'nothing to read yet')
     const updates = scenario.queries.find(query => query.key === 'gameUpdates')
-    assert.equal(updates.refetchInterval, 3_600_000)
+    assert.equal(updates.refetchOnMount, 'always'); assert.equal(updates.refetchInterval, 3_600_000)
   })
 
   // Reading: only the reply to the latest press, for the link still in the field, is kept.

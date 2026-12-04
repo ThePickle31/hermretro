@@ -354,7 +354,10 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
   await click('2 helpers', twinGroup())
   await click(GOALS[1], twinGroup())
   await settle(40)
-  check('the child’s row is the one open', () => assert.deepEqual(pressed(), ['true', 'false']))
+  check('the child’s row is the one open', () => {
+    assert.equal(sent['session.transcript'].at(-1).subagent_id, 'sa-1', 'the first row is the roster’s helper: opening it reads that helper’s chat')
+    assert.deepEqual(pressed(), ['true', 'false'])
+  })
   await act(async () => {
     emit({ type: 'tool.complete', session_id: 'rt-of-st-twins', payload: { tool_id: 'd1', name: 'delegate_task', result: JSON.stringify({ delegation_id: 'dl-1', results: [
       { task_index: 0, status: 'error', error: 'No route for this model' },

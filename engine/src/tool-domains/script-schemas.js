@@ -1,6 +1,7 @@
 // The inputs of the scripting tools: a script inspected and edited, events described, variables and engine fields
 // read and set, and dialogue analysed and previewed.
 import { z } from "zod";
+import { utf16Max } from "../zod-validation.js";
 import {
   boundedName,
   boundedPath,
@@ -22,10 +23,7 @@ const variableId = z
   .describe(
     "Canonical nonnegative decimal string, e.g. 0 or 12: no leading zeros; maximum 9007199254740991. This is an authored ID, not an emulator memory address.",
   );
-const variableSymbol = z
-  .string()
-  .trim()
-  .max(256)
+const variableSymbol = utf16Max(z.string().trim(), 256)
   .regex(/^var_[A-Za-z][A-Za-z0-9_]*$/u)
   .describe(
     "Optional compiler symbol, e.g. var_audit_counter. Must begin with var_ followed by an ASCII letter, then letters, digits or underscores. Omit to retain the existing symbol or generate one from a new variable's name.",
@@ -35,8 +33,8 @@ const dialogueBase = {
   actorId: identifier.optional(),
   triggerId: identifier.optional(),
   eventId: identifier.optional(),
-  scriptKey: z.string().trim().min(1).max(100).optional(),
-  text: z.union([z.string().max(20_000), z.array(z.string().max(20_000)).min(1).max(100)]).optional(),
+  scriptKey: utf16Max(z.string().trim().min(1), 100).optional(),
+  text: z.union([utf16Max(z.string(), 20_000), z.array(utf16Max(z.string(), 20_000)).min(1).max(100)]).optional(),
   eventCommand: z.literal("EVENT_TEXT").optional(),
   fontId: identifier.optional(),
   avatarId: identifier.optional(),
@@ -91,7 +89,7 @@ export const scriptSchemas = {
       x: tileCoordinate,
       y: tileCoordinate,
       direction: direction.optional(),
-      fadeSpeed: z.union([z.string().max(32), z.number().int().min(0).max(255)]).optional(),
+      fadeSpeed: z.union([utf16Max(z.string(), 32), z.number().int().min(0).max(255)]).optional(),
       index: z.number().int().min(0).max(10_000).optional(),
       expectedRevision: revision
         .optional()
@@ -101,25 +99,17 @@ export const scriptSchemas = {
   eventDescribe: z
     .object({
       events: z
-        .array(z.string().trim().min(1).max(64))
+        .array(utf16Max(z.string().trim().min(1), 64))
         .min(1)
         .max(5)
         .optional()
         .describe('Up to 5 event commands to describe in full, e.g. ["EVENT_IF","EVENT_SET_VALUE"].'),
-      query: z
-        .string()
-        .trim()
-        .min(1)
-        .max(100)
+      query: utf16Max(z.string().trim().min(1), 100)
         .optional()
         .describe(
           "Words to find in an event's command, name, summary, category or arg names, e.g. sound or actor position.",
         ),
-      category: z
-        .string()
-        .trim()
-        .min(1)
-        .max(64)
+      category: utf16Max(z.string().trim().min(1), 64)
         .optional()
         .describe("A category from the listing, e.g. Actor, Dialogue & Menus or Uncategorized."),
       includeDeprecated: z
@@ -171,7 +161,7 @@ export const scriptSchemas = {
           z
             .object({
               id: identifier,
-              value: z.union([z.string().max(1_024), z.number().int().safe().finite()]),
+              value: z.union([utf16Max(z.string(), 1_024), z.number().int().safe().finite()]),
             })
             .strict(),
         )

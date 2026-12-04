@@ -160,7 +160,8 @@ await runScenario(async ({ act, dom, root, scenario, render, click, button, chec
   startReply = params => ({ ok: false, admission: params.admission, code: 'NO_SPACE', error: 'Out of room' })
   await click('Download and install')
   check('an explicit Start denial is shown without treating the install as unconfirmed', () => {
-    shows('Out of room')
+    shows('Out of room'); hides('The install status could not be confirmed.')
+    assert.equal(scenario.storage.installStartPending, null)
   })
 
   // Remount before the pending Start replies. Desktop wall time can move either way during reconciliation.

@@ -5,7 +5,7 @@ import { ID } from '#app/ids.js'
 import { RPC_GAME_THUMB } from '#app/rpc.js'
 
 /** Capture from the visible, playing frame once the shelf confirms it still needs a title screen. */
-export function useTitleScreen({ ctx, frameRef, frameKey, gameId, playing, snap }) {
+export function useTitleScreen({ ctx, frameRef, frameKey, gameId, playing, snap, canUseBackend }) {
   const [loaded, setLoaded] = useState(null)
   const progress = useRef(null)
   const tried = useRef(new Set())
@@ -23,7 +23,7 @@ export function useTitleScreen({ ctx, frameRef, frameKey, gameId, playing, snap 
     const job = progress.current
     let epoch = 0
     let cancelTimer
-    const current = version => version === epoch && !document.hidden && loaded.frame === frameRef.current
+    const current = version => version === epoch && !document.hidden && loaded.frame === frameRef.current && canUseBackend()
     const capture = async version => {
       if (!current(version)) {
         return

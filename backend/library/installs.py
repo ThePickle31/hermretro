@@ -6,7 +6,6 @@ network is reached only through ``install_git``.
                                               ``source`` (branch included) to install
     install(source, commit, mode=, workers=)  install exactly that commit, as the game alone or with its source
                                               (refused when the branch moved since)
-    check_update(root)                        whether the branch moved past the installed commit (read only)
     update(root, workers=, choice=, ...)      install the newest commit (or the one reviewed) over the game, in the
                                               mode it was installed in, keeping the user's own files
     go_back(root, workers=, choice=, ...)     the previous version kept for Go back in place of the game
@@ -51,7 +50,6 @@ from .install_locks import games_lock, id_lock
 from .install_source import Source
 from .install_steps import InstallError, guard
 from .install_swap import unique_folder
-from .install_updates import remote_tip
 
 MAX_README_CHARS = 64 * 1024
 
@@ -224,14 +222,6 @@ def install(
     finally:
         steps.clean(staging)
     return steps.built(done, workers)
-
-
-def check_update(root: Path, *, allow_local: bool = False) -> dict:
-    """``{available, commit, remoteCommit}``: whether the installed game's branch is at another commit now. Reads
-    the remote (``git ls-remote``, outside any checkout) and changes nothing."""
-    record = steps.record_of(Path(root))
-    _source, remote = guard(lambda: remote_tip(record, allow_local=allow_local))
-    return {"available": remote != record.get("commit"), "commit": record.get("commit"), "remoteCommit": remote}
 
 
 def update(root: Path, *, workers, **options) -> dict:

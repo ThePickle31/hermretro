@@ -299,7 +299,9 @@ missing fields and mismatches reject the complete batch without writes.
 
 A separately registered atlas may add tiles, but must retain the exact pixels
 of **every existing tile ID** and the complete definitions of every existing
-primitive. Existing aliases cannot silently acquire new meanings. Register
+primitive except its optional display `name`. IDs, roles, dimensions, anchors,
+ordered cells, palette slots and collision masks/values stay exact; a display
+name may be omitted or replaced by a valid name. Existing aliases cannot silently acquire new meanings. Register
 missing patterns explicitly; this operation never edits the atlas itself.
 Changing atlas bindings changes the recipe even if native pixels are identical.
 With the same atlas, a true no-op preserves exact files and primitive identity;

@@ -47,9 +47,10 @@ const keyed = (snapshot) =>
     Object.entries(snapshot).map(([key, item]) => [key, typeof item?.keys === "function" ? [...item.keys()] : item]),
   );
 
-/** What the index answers now: its stats first (each query below counts as a cache hit), then every query. */
+/** What the index answers now: its stats first, then every query. The stats leave out the cache hits, which count
+ * the queries this function makes. */
 async function answers(index, root) {
-  const stats = index.stats();
+  const { cacheHits: _, ...stats } = index.stats();
   const snapshot = await index.snapshot();
   const { scenes, actors, triggers, assets, palettes } = snapshot.inventory;
   const identities = [

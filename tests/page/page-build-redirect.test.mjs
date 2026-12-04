@@ -35,6 +35,7 @@ await runScenario(async ({ act, answered, buildScenario, check, click, emit, mou
       'Build the pond', 'Make the water darker'
     ])
   })
+  await frame('tool.progress', { ...call, percent: 50 })
   await frame('tool.complete', { ...call, result: { buildRef: ref } })
   await frame('message.complete', { text: 'The pond is built.' })
   await act(async () => finishSubmit({ status: 'redirected' }))

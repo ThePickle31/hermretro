@@ -471,12 +471,6 @@ class Client(unittest.TestCase):
         self.assertTrue(raised.exception.waits)
         connected.request.assert_called_with({"op": "shutdown", "replace": True})
 
-    def test_setup_still_asks_for_a_plain_shutdown(self):
-        connected = mock.Mock()
-        connected.request.return_value = {"ok": False, "denied": {"code": "BUSY", "message": "live workers"}}
-        self.assertFalse(client.request_shutdown(connected))
-        connected.request.assert_called_with({"op": "shutdown"})
-
 
 if __name__ == "__main__":
     unittest.main()

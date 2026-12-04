@@ -9,8 +9,8 @@ import { openSideEmulator } from './beside-chat/tab.js'
 import { Emulator } from './emulator-page.js'
 import { EMULATOR_CSS } from './emulator.css.js'
 
-function BelowPlayer({ shell }) {
-  return jsx(SideEmulatorRow, { ctx: shell.ctx, game: shell.player.game })
+function BelowPlayer({ shell, canMovePlayer }) {
+  return jsx(SideEmulatorRow, { ctx: shell.ctx, game: shell.player.game, canMovePlayer })
 }
 
 /** The live dot on the Emulator segment while a game is loaded and another page is shown. */

@@ -2,6 +2,7 @@
 // on it nor a new one (starting state: games-fixture.mjs).
 import assert from 'node:assert/strict'
 
+import { resumeConversation } from './frog-post-fixture.mjs'
 import { gamesStudio } from './games-fixture.mjs'
 import { runScenario } from './harness.mjs'
 
@@ -25,7 +26,7 @@ await runScenario(async helpers => {
   const onBuild = title => {
     assert.equal(currentTab(), 'Build')
     assert.equal(doc.querySelector('.cs-b-sw h2')?.textContent, title)
-    assert.ok(!scenario.calls.some(call => ['openSession', 'newChat', 'insert'].includes(call[0])), 'no Hermes chat is opened or written to')
+    assert.ok(!scenario.calls.some(call => call.some(part => typeof part === 'string' && /send|submit|openSession|newChat|insert/i.test(part))), 'no Hermes chat is opened or written to, and nothing is sent')
   }
   const composer = () => doc.querySelector('textarea[aria-label="Message Hermes"]')?.value ?? ''
 
@@ -39,10 +40,13 @@ await runScenario(async helpers => {
 
   await tab('Games')
   scenario.calls.length = 0
+  // Its conversation resumes, so the message box is live and a send would reach Hermes.
+  scenario.byMethod['session.resume'] = resumeConversation()
   await click('Fix in chat', card('Robo Run'))
   await settle()
   check("a game's prompt goes into its Build conversation's message box, not sent", () => {
     onBuild('Robo Run')
+    assert.equal(doc.querySelector('textarea[aria-label="Message Hermes"]').disabled, false, 'the message box is live')
     assert.match(composer(), /212 tiles/)
   })
 

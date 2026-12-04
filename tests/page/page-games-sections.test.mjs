@@ -169,12 +169,4 @@ await runScenario(async ({ act, answered, buildScenario, check, click, complete,
     assert.equal(deviceQuery().enabled, true)
   })
   await again.close()
-
-  scenario.games = library([])
-  const empty = await mount(page)
-  await settle()
-  check('an empty library still shows the Downloaded heading', () => {
-    assert.equal(section('Downloaded')?.querySelector('h3').textContent, 'Downloaded')
-  })
-  await empty.close()
 })

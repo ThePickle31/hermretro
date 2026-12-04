@@ -339,18 +339,6 @@ class Registry:
     def thumb_path(self, identifier: str) -> Path:
         return self.thumbs / f"{identifier}.png"
 
-    def game_around(self, path: str) -> dict | None:
-        """The library game whose folder holds ``path`` (not ``path`` itself); None when there is none. Only folders that
-        still exist count: a game deleted from disk leaves its folder free."""
-        real = Path(os.path.realpath(path))
-        for identifier, entry in self.load()["games"].items():
-            if not valid_id(identifier) or not isinstance(entry, dict) or not isinstance(entry.get("projectRoot"), str):
-                continue
-            root = Path(os.path.realpath(entry["projectRoot"]))
-            if root in real.parents and root.is_dir():
-                return project.identified_game(identifier, entry)
-        return None
-
     def owning_game(self, path: str, *, snapshot: dict | None = None) -> dict | None:
         """The library game whose folder is, or most deeply holds, ``path`` (read as the engine reads it); None when
         it is in no game. Folders match by file-system identity (``ownership``)."""
@@ -392,11 +380,6 @@ class Registry:
     def claim_pending(self, identifier: str, profile: str | None, ids) -> dict | None:
         """Bind a game to the pending conversation among ``ids``, if there is one and the game is free."""
         return bindings.claim_pending(self, identifier, profile, ids)
-
-    def claim_new(self, identifier: str, profile: str | None, conversation_id: str, sessions_seen=()) -> dict | None:
-        """Bind a game to the chat that just made it (or brought it into the library), when that chat belongs to no
-        game and the game has no conversation yet."""
-        return bindings.claim_new(self, identifier, profile, conversation_id, sessions_seen)
 
     def note_alias(self, profile: str | None, conversation_id: str, session_id: str) -> None:
         """Remember a bound conversation's live session id (compression rotates it), so a hook that only

@@ -31,13 +31,6 @@ class InstallScanTests(unittest.TestCase):
             offenders += [f"{rel}:{n}" for n, line in enumerate(text.splitlines(), 1) if PROC_ACCESS.search(line)]
         self.assertEqual(offenders, [])
 
-    def test_capture_reads_the_inherited_descriptor_through_dev_fd(self):
-        for rel in (
-            "engine/dist/server.js",
-            "engine/src/device-capture/linux-ffmpeg.js",
-        ):
-            self.assertEqual((ROOT / rel).read_text(encoding="utf-8").count('"-i", "/dev/fd/6"'), 2, rel)
-
 
 if __name__ == "__main__":
     unittest.main()

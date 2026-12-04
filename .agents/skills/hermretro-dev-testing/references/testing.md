@@ -21,7 +21,7 @@ One test module: `python -m unittest tests.backend.<feature>.test_<name>` (unitt
 | scan | `python tools/check.py scan` | Hermes's install scanner on exactly what a commit ships says `safe` |
 | acceptance | `[HERMRETRO_DEPS_ROOT=<folder>] python tools/check.py acceptance` | The real engine, compiler and emulator through the broker |
 | clean install | `python tools/ci/clean_install_check.py` | A throwaway Hermes home installs the commit; tools register only in `hermretro` |
-| update | `python tools/ci/clean_install_check.py --update-from [REF]` | A throwaway Hermes home installs a release (default: the newest `v*` tag on `origin/main`, what users have), uses it (studio profile, a library game, a New Game chat, a running broker), then `hermes plugins update`s it to the commit: no prompt, the agent side only in `hermretro`, the library read back, the old broker (held open until then, so it cannot idle out) replaced when its code changed and kept otherwise, each ignored leftover file judged on its own. Needs the tags (`git fetch --tags`) |
+| update | `python tools/ci/clean_install_check.py --update-from [REF]` | A throwaway Hermes home installs a release (default: the newest `v*` tag on `origin/main`, what users have), uses it (studio profile, a library game, a New Game chat, a running broker), then `hermes plugins update`s it to the commit: no prompt, the agent side only in `hermretro`, the library read back, the studio profile's `SOUL.md` as the release shipped it replaced by the commit's, the old broker (held open until then, so it cannot idle out) replaced when its code changed and kept otherwise, each ignored leftover file judged on its own. Needs the tags (`git fetch --tags`) |
 
 Run the fast checks before opening a pull request; CI runs the slow ones its changes select
 (`tools/ci/changes.py`) on the exact head. Commit before `python tools/ci/clean_install_check.py`: the install checks
@@ -99,19 +99,29 @@ exclude`), so the engine keeps its own layout.
 ## CI tiers
 
 - **Every pull request** (`.github/workflows/ci.yml`): plugin and repository unit tests on Linux (Python 3.11 and
-  3.14), Apple Silicon and Intel macOS. CI also runs bundle, engine (with the engine's build tools) and page, the install scan,
+  3.14) and Apple Silicon macOS; Intel macOS runs them on a push to `dev` and each night. CI also runs bundle, engine (with the engine's build tools) and page, the install scan,
   `plugins validate`, the clean install and the update from the newest release with the oldest supported Hermes. Job
   `engine-version` fails a pull request that changes the engine without raising its version
   (`tools/engine/version.py`).
-- **Integration** (`integration.yml`): toolchain install (cached) and acceptance on Linux and Apple Silicon
-  macOS, for pull requests that touch the backend, engine or toolchain, and on every push; not for a change of only
-  `plugin.yaml`'s `version:` line (a pull request, or a push of that one commit: `tools/ci/changes.py`).
+- **Integration** (`integration.yml`): toolchain install (cached) and acceptance on Linux, for pull requests that
+  touch the backend, engine or toolchain, and on Apple Silicon macOS too for those that touch the engine,
+  `backend/system/`, `backend/setup/`, the acceptance suite or CI (`MACOS` in `tools/ci/changes.py`); on both for a
+  push. Not for a change of only `plugin.yaml`'s `version:` line (a pull request, or a push of that one commit onto a
+  commit whose own push run is green). The toolchain cache is keyed by what installs it, then by the engine's
+  contract: a new engine version alone starts from the newest toolchain the same installer made and the install
+  brings it up to date, while a new pin or setup change installs afresh.
+- **macOS runners are few** (five jobs at once for the whole account; waiting for one was most of a run's time).
+  The macOS jobs start once the Linux unit and page jobs passed. A new push to a pull request cancels its old run.
+  Pushes to `dev` run one at a time with the newest waiting: a commit pushed while another waits takes its place,
+  and the one that waited shows a cancelled run (the next run covers it and runs everything). After a flaky
+  failure, `gh run rerun <run> --failed` runs the failed jobs again, never the whole run.
 - **Update scope** (`tools/ci/changes.py`, the same `changes` job): the `update-dev` job's update from the PR
   checkout's `dev` parent (`HEAD^1`) runs on pull requests that delete or move files or change the install,
   registration, broker or update paths or a `.gitignore` (`UPGRADE`). The update from the newest release (job `update`) runs
   on every run, beside the validate job. A missing decision fails the job.
 - **Nightly** (`nightly.yml`): the newest Hermes (validate, scan, clean install, update) on Linux and macOS,
-  integration on Linux, Apple Silicon and Intel macOS, and the unit, bundle, engine, lint and page checks on Linux.
+  integration on Linux, Apple Silicon and Intel macOS, the unit, bundle, engine, lint and page checks on Linux, and
+  the unit and engine tests on Intel macOS.
   GitHub runs the schedule from `main`'s copy of the workflow, so the schedule only dispatches the night on `dev`
   (`nightly=true`), which then runs `dev`'s copy on `dev`'s code: a check added on `dev` runs that night. The Sunday
   night (`cold=true`) checks all three toolchains without the cache, while other nights can reuse it. An Intel Mac's
@@ -137,6 +147,13 @@ hermes --run-module site | grep site-packages   # the .../venv/lib/python3.X/sit
 
 Another Python fails first with each module's import error and a `FIX:` saying to use this Python, never with a
 rename `FIX:`.
+
+The unit jobs have no Hermes, so they skip `tests/backend/setup/test_disabled_toolsets.py` `WhatHermesLeaves` (the tools
+Hermes leaves the studio profile, read from Hermes's own `toolsets.py`). The scan job runs it at `HERMES_REF`;
+locally, `HERMES_SOURCE=<a hermes-agent checkout>` runs it. It loads that one file alone, so it needs a Hermes whose
+`toolsets.py` imports nothing of Hermes: on Hermes `main` the file forwards to `tools.toolsets`, and the nightly
+does not run the test. The unit row says how many tests a run skipped (`Ran 1969 tests in 41.400s (4 processes),
+3 skipped`).
 
 CI and nightly also run `tools/ci/build_session_check.py` with that Python. The check starts
 Hermes in a throwaway home, creates untitled Build sessions on both supported gateway paths, and checks that the

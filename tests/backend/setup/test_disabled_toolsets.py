@@ -1,9 +1,9 @@
-"""The studio profile's disabled toolsets (backend/setup/studio_profile.py ``refresh_disabled_toolsets``, run when the
+"""The studio profile's disabled toolsets (backend/setup/studio_settings.py ``refresh_disabled_toolsets``, run when the
 plugin registers in the hermretro profile): the list the plugin gave the profile becomes this release's, once, never
 the user's own. Also how the automatic config updates write (``_update_config``), and what Hermes leaves the profile.
 
 Run alone: python -m unittest tests.backend.setup.test_disabled_toolsets
-(HERMES_SOURCE=<a hermes-agent checkout> runs the Hermes toolset check too.)
+(HERMES_SOURCE=<a hermes-agent checkout> runs the Hermes toolset check too; CI runs it in its scan job.)
 """
 
 import importlib.util
@@ -13,7 +13,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from backend.setup import studio_profile as sp
+from backend.setup import studio_profile as sp, studio_settings
 from tests.support import fake_profile_config, isolated_home
 
 OLDER = ["tts", "connections", "computer_use", "cronjob"]
@@ -38,7 +38,7 @@ class DisabledToolsets(unittest.TestCase):
 
     def refreshed(self, config) -> bool:
         (self.profile / "config.yaml").write_text(json.dumps(config))
-        return sp.refresh_disabled_toolsets(self.profile)
+        return studio_settings.refresh_disabled_toolsets(self.profile)
 
     def test_an_earlier_releases_list_gets_this_ones_and_the_marker_records_it(self):
         # Hermes keeps what `config set` was given as its JSON text, or as a list.
@@ -104,8 +104,8 @@ class AutomaticUpdates(unittest.TestCase):
     over a change made while they decided."""
 
     REFRESHES = (
-        (sp.refresh_compaction_cap, {"compression": {"threshold_tokens": 200000}}),
-        (sp.refresh_disabled_toolsets, {"agent": {"disabled_toolsets": OLDER}}),
+        (studio_settings.refresh_compaction_cap, {"compression": {"threshold_tokens": 200000}}),
+        (studio_settings.refresh_disabled_toolsets, {"agent": {"disabled_toolsets": OLDER}}),
     )
 
     def setUp(self):
@@ -146,7 +146,8 @@ class AutomaticUpdates(unittest.TestCase):
 
 
 def hermes_toolsets():
-    """Hermes's own toolsets.py (it imports nothing of Hermes) from HERMES_SOURCE, or None."""
+    """Hermes's own toolsets.py from HERMES_SOURCE, or None. Loaded alone: at the oldest supported Hermes it imports
+    nothing of Hermes (on Hermes main it forwards to tools.toolsets, which this does not follow)."""
     source = Path(os.environ.get("HERMES_SOURCE") or "/nonexistent") / "toolsets.py"
     if not source.is_file():
         return None

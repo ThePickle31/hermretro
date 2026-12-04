@@ -34,13 +34,29 @@ ORDER = (
 
 
 def in_order(test, text):
-    places = [text.index(step) for step in ORDER]
+    places = [text.index(step) for step in ORDER if step in text]
     test.assertEqual(places, sorted(places), f"the steps are out of order in: {text}")
 
 
 class OneWorkflow(unittest.TestCase):
     def test_the_steps_are_in_order_wherever_they_are_said(self):
-        in_order(self, workflow.GAME_STEPS)
+        for step in ORDER:
+            self.assertIn(step, workflow.GAME_STEPS)
+        for name in (
+            "GAME_STEPS",
+            "SYSTEM_PROMPT_SECTION",
+            "BUILD_START",
+            "BUILD_CONTINUE",
+            "BUILD_BOUND",
+            "PLAN_START",
+            "PLAN_CONTINUE",
+            "PLAN_BOUND",
+        ):
+            with self.subTest(name):
+                text = getattr(workflow, name)
+                for step in ORDER[2:]:  # each hands the game over: playtest, card, present, report
+                    self.assertIn(step, text)
+                in_order(self, text)
 
     def test_the_build_it_fallback_hands_the_complete_game_to_the_users_emulator(self):
         start = workflow.BUILD_START
@@ -53,6 +69,12 @@ class OneWorkflow(unittest.TestCase):
         self.assertLessEqual(len(section), 2000)
         self.assertIn(workflow.GAME_STEPS, section)
         self.assertIn(workflow.GAME_RULES, section)
+
+    def test_the_prompt_section_says_the_game_is_presented_not_opened_by_itself(self):
+        section = workflow.SYSTEM_PROMPT_SECTION
+        self.assertIn("chromatic_present_game", section)
+        self.assertIn("Nothing opens for the user after a build", section)
+        self.assertNotIn("by itself", section)
 
     def test_the_rules_keep_the_game_in_the_tools(self):
         for rule in (

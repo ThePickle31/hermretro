@@ -78,23 +78,3 @@ test('after Hermes trims older history, the open panel keeps its own helper or c
   assert.deepEqual(said(findHelper(reread(refused, working, again(GOALS[0])), panel)), said(picked))
   assert.equal(findHelper(reread(refused, working, again(GOALS[1])), panel), null)
 })
-
-test('the exact helper picked wins over a row of its old place: a refused sibling of the same goal', () => {
-  // Opened during a foreground batch of one goal twice: the roster has no task index, so its goal puts the child first.
-  let chat = { items: historyItems(spawnTurn(1, 'd1', twice, null), true), busy: true, turn: null, segments: {} }
-
-  chat = { ...chat, helpers: rosterHelpers({}, [{ subagent_id: 'sa-1', goal: GOALS[1], delegation_id: 'dl-1', status: 'running' }]) }
-  assert.deepEqual(rows(groupsOf(chat.items, chat.helpers)).map(helper => helper.id), ['sa-1', null])
-
-  const panel = pick(rows(groupsOf(chat.items, chat.helpers))[0])
-
-  // Its result: Hermes refused task 0, the child was task 1.
-  chat = reduceChat(chat, { type: 'tool.complete', payload: { tool_id: 'd1', name: 'delegate_task', result: JSON.stringify({ delegation_id: 'dl-1', results: [
-    { task_index: 0, status: 'error', error: 'No route for this model' },
-    { task_index: 1, status: 'completed', summary: 'Three letters', subagent_id: 'sa-1' }
-  ] }) } })
-  const byTurn = groupsOf(chat.items, chat.helpers)
-
-  assert.deepEqual(rows(byTurn).map(helper => [helper.id, helper.status]), [[null, 'failed'], ['sa-1', 'done']])
-  assert.ok(findHelper(byTurn, panel) === rows(byTurn)[1], 'the child’s own row, the one row its group marks')
-})

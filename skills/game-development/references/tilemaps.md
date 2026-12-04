@@ -154,7 +154,8 @@ unselected cells. Read the region and the target atlas with `chromatic_tilemap_i
 ```
 
 Keep the inspected palette byte for a pixel-only change; a palette-only change keeps the pixel hash. A new atlas
-version may add tiles but must keep every existing tile's pixels and every primitive's definition.
+version may add tiles but must keep every existing tile's pixels and every primitive's behavioral definition; only
+the optional primitive display name may be omitted or replaced by another valid name.
 
 ## Set selected collision bytes
 

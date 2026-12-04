@@ -7,6 +7,11 @@ from contextlib import contextmanager
 from ..system.paths import ENGINE_ROOT, find_node
 
 
+# How long Node has to start and answer. Once running, it tries the lock once (`timeoutMs: 0`) and answers at once;
+# starting it can take seconds on a busy machine.
+_ANSWER_SECONDS = 30
+
+
 class RestoreConflict(OSError):
     """Restore lost to another writer."""
 
@@ -40,7 +45,7 @@ def project_writer_lock(root):
         stderr=subprocess.PIPE,
     ) as process:
         try:
-            if not select.select([process.stdout], [], [], 5)[0]:
+            if not select.select([process.stdout], [], [], _ANSWER_SECONDS)[0]:
                 raise OSError("Could not lock the project before restoring the image.")
             held = process.stdout.readline() == b"locked\n"
             if held:
@@ -48,7 +53,7 @@ def project_writer_lock(root):
         finally:
             # Closing the pipe releases the lock even if the Python caller exits unexpectedly.
             try:
-                _, error = process.communicate(timeout=5)
+                _, error = process.communicate(timeout=_ANSWER_SECONDS)
             except subprocess.TimeoutExpired:
                 process.kill()
                 _, error = process.communicate()

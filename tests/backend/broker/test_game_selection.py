@@ -109,20 +109,13 @@ class AutoSelect(unittest.TestCase):
         lane = Lane((PROFILE, "st-frog"))
         engine = lane.engine = EngineStub(self.frog)
         self.broker.select_bound_game(lane, engine)
-        self.assertEqual(engine.calls[0], ("project_select", {"projectPath": str(self.frog / "frog-post.gbsproj")}))
+        # The select's own result confirms it: no status round trip.
+        self.assertEqual(engine.calls, [("project_select", {"projectPath": str(self.frog / "frog-post.gbsproj")})])
         self.assertEqual(lane.selected_root, os.path.realpath(self.frog))
         self.assertIn("Frog Post", lane.pending_notice)
         engine.calls.clear()
         self.broker.select_bound_game(lane, engine)  # already selected: nothing more
         self.assertEqual(engine.calls, [])
-
-    def test_a_confirmed_selection_records_the_game_from_the_select_result(self):
-        lane = Lane((PROFILE, "st-frog"))
-        engine = lane.engine = EngineStub(self.frog)
-
-        self.broker.select_bound_game(lane, engine)
-        self.assertEqual(lane.selected_root, os.path.realpath(self.frog))
-        self.assertEqual(engine.calls, [("project_select", {"projectPath": str(self.frog / "frog-post.gbsproj")})])
 
     def test_a_failed_select_is_not_retried_on_every_call(self):
         lane = Lane((PROFILE, "st-frog"))

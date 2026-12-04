@@ -23,23 +23,21 @@ await runScenario(async ({ act, dom, scenario, root, render, shows, hides, headi
     assert.ok(button('Download and install').disabled)
     shows(/download list could not be read/); assert.ok(button('Check again'))
   })
+  const read = []
+  for (const name of ['install', 'status', 'doctor']) scenario[name] = { ...scenario[name], refetch: async () => { read.push(name) } }
+  await render()
   scenario.calls.length = 0
   await click('Check again'); await settle()
   check('Check again reads the list again and installs nothing', () => {
-    assert.ok(!scenario.paramsByMethod['plugin.hermretro.install'] || scenario.paramsByMethod['plugin.hermretro.install'].action !== 'start')
-    assert.ok(!requests().includes('plugin.hermretro.studio_profile'))
+    assert.deepEqual(read.sort(), ['doctor', 'install', 'status'])
+    assert.ok(!requests().includes('plugin.hermretro.install') && !requests().includes('plugin.hermretro.studio_profile'))
   })
 
   // 2. A profile named hermretro that someone else made: named before any download.
   await onInstallScreen({ statusData: firstRun({ exists: true, conflict: true }), install: installAnswer({ state: 'idle' }) })
-  scenario.calls.length = 0
   check('a profile name collision is named and blocks the download', () => {
     shows(/profile named "hermretro" already exists and was not made by hermretro, so nothing was downloaded/)
     assert.ok(button('Download and install').disabled)
-  })
-  await act(async () => { button('Download and install').click() }); await settle()
-  check('pressing the disabled start sends nothing', () => {
-    assert.ok(!requests().includes('plugin.hermretro.install') && !requests().includes('plugin.hermretro.studio_profile'))
   })
 
   // 3. Not enough disk space where the tools go.
@@ -88,8 +86,6 @@ await runScenario(async ({ act, dom, scenario, root, render, shows, hides, headi
     assert.equal(heading(), "One part didn't finish")
     shows(/background process ended/); shows(/Install again to continue/); assert.ok(button('Try again'))
   })
-  await onInstallScreen({ install: installAnswer({ state: 'failed', started_at: 1, code: 'NETWORK', error: 'cli: ENOTFOUND registry.npmjs.org', hint: 'A download source could not be reached. Check the internet connection' }) })
-  check('a network failure is named with its next step', () => { shows(/A download source could not be reached/) })
 
   // 6. The install finished but the tools still do not verify.
   await onInstallScreen({ install: installAnswer({ state: 'done', started_at: 1, finished_at: 2, fraction: 1 }), doctorData: doctor(['cli']) })

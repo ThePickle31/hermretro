@@ -25,10 +25,9 @@ const { PAGES } = await import('../../page/pages/index.js')
 const { NAV_PAGES, pageProblems, startPages, visiblePages, wirePages } = await import('../../page/app/registry.js')
 const { FLAGS, flagsOn } = await import('../../page/app/flags.js')
 const { createEvents, emit, on, PAGE_EVENTS } = await import('../../page/app/events.js')
-const { createSlots, PAGE_SLOTS, Slot } = await import('../../page/app/slots.js')
+const { createSlots, Slot } = await import('../../page/app/slots.js')
 const { PageView } = await import('../../page/app/page-view.js')
 const { composeStyles } = await import('../../page/app/style.js')
-const { InstallButton } = await import('../../page/pages/games/games-page.js')
 const { BUILD_CHATS, BUILD_INJECT, BUILD_PRESENTED, buildRuntime } = await import('../../page/pages/build/chat/store.js')
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
@@ -55,25 +54,7 @@ test('the registry lists every page folder once, in nav order, each describing i
 
   for (const page of PAGES) {
     assert.equal(typeof page.label, 'string')
-    assert.deepEqual(missingComponents(page), [], `${page.id} has a Page`)
   }
-})
-
-// A page whose tabs are the whole page drops its own Page (.agents/skills/hermretro-dev-page/references/adding.md, "A tab"): then each tab
-// needs one instead.
-function missingComponents(page) {
-  if (page.tabs?.length) {
-    return page.tabs.filter(tab => typeof tab.Page !== 'function').map(tab => `${page.id}/${tab.id} has no Page`)
-  }
-
-  return typeof page.Page === 'function' ? [] : [`${page.id} has no Page`]
-}
-
-test('a page needs a Page, or tabs that each have one', () => {
-  assert.deepEqual(missingComponents(fakePage('plain')), [])
-  assert.deepEqual(missingComponents({ id: 'tabbed', label: 'Tabbed', tabs: [{ id: 'one', label: 'One', Page: Text('one') }] }), [])
-  assert.deepEqual(missingComponents({ id: 'tabbed', label: 'Tabbed', tabs: [{ id: 'one', label: 'One' }] }), ['tabbed/one has no Page'])
-  assert.deepEqual(missingComponents({ id: 'bare', label: 'Bare' }), ['bare has no Page'])
 })
 
 /** Pages whose descriptor's own Page is defined in index.js rather than imported from one of its files. */
@@ -102,8 +83,6 @@ test("each page's own Page is imported into index.js from its own file, not defi
 
 test('events are declared once, by the page their name starts with', () => {
   const declared = PAGE_EVENTS.declared()
-
-  assert.deepEqual([...declared.keys()].sort(), ['emulator.presented', 'games.chatPromptRequested', 'games.coverRequested', 'games.removed', 'setup.demoRequested', 'setup.firstIdea'])
 
   for (const [name, { owner }] of declared) {
     assert.ok(name.startsWith(`${owner}.`), name)
@@ -181,19 +160,6 @@ test('pages listen for their whole life: a cover request, an install request, a 
   assert.equal(buildRuntime.get('rt-1'), 'st-1')
 })
 
-// Filling a real slot changes only `expected` in the `filled` assertion below (a new, empty slot only the declared list); the
-// empty case renders on a table of its own. A slot's contributions are listed in PAGES order
-// (page/pages/index.js), whatever order the contributing pages were written in.
-test('slots: the real ones are declared, and what fills them', () => {
-  assert.deepEqual([...PAGE_SLOTS.declared().keys()].sort(), ['emulator.barActions', 'games.cardMenu'])
-  const filled = Object.fromEntries([...PAGE_SLOTS.declared().keys()].map(name => [name, PAGE_SLOTS.contributions(name)]).filter(([, list]) => list.length))
-
-  const expected = { 'emulator.barActions': [InstallButton] }
-  const named = slots => JSON.stringify(Object.fromEntries(Object.entries(slots).map(([slot, list]) => [slot, list.map(item => item.name || '(anonymous)')])))
-
-  assert.deepEqual(filled, expected, `slots filled: ${named(filled)}, expected ${named(expected)}\nFIX: when a page's contributes changed on purpose, change \`expected\` here (.agents/skills/hermretro-dev-page/references/adding.md, "A contribution to a slot")`)
-})
-
 test('an empty slot renders nothing', async () => {
   const slots = createSlots()
 
@@ -227,10 +193,13 @@ test('an unknown slot fails: rendering it, or contributing to it', () => {
 })
 
 test('descriptors are checked: ids, labels, Page or tabs, unknown fields, descriptions', () => {
-  const problems = pageProblems([{ id: 'Bad', label: '', colour: 'red', events: { 'Bad.x': '' } }, fakePage('dup'), fakePage('dup')])
+  // A page whose tabs are the whole page drops its own Page (.agents/skills/hermretro-dev-page/references/adding.md, "A tab"): then each tab
+  // needs one instead.
+  const tabbedWithoutPage = { id: 'tabbed', label: 'Tabbed', tabs: [{ id: 'one', label: 'One' }] }
+  const problems = pageProblems([{ id: 'Bad', label: '', colour: 'red', events: { 'Bad.x': '' } }, fakePage('dup'), fakePage('dup'), tabbedWithoutPage])
   const text = problems.join('\n')
 
-  for (const part of ['id must be a unique lowercase name', 'label must be', 'give the page a Page component, or tabs', 'unknown field "colour"', 'needs a one-line description']) {
+  for (const part of ['id must be a unique lowercase name', 'label must be', 'give the page a Page component, or tabs', 'unknown field "colour"', 'needs a one-line description', '(tab one): a tab needs a Page component']) {
     assert.ok(text.includes(part), part)
   }
 })

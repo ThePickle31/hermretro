@@ -1,8 +1,7 @@
 """tools/engine/bundle.mjs: a bundle built from an engine's modules runs, holds every module and the packages they
 import, keeps scripts/ beside it (the engine reaches the Chromatic CLI through it), and holds nothing but the engine's
 modules and packages its lock names, each with its licence in the engine's notices; --check sees a changed byte, and a
-build leaves nothing behind. The pinned packages in tools/engine/npm are the engine's own locked versions. The
-comparison of two bundles is tested in test_engine_compare.py."""
+build leaves nothing behind. The pinned packages in tools/engine/npm are the engine's own locked versions."""
 
 import json
 import os
@@ -314,10 +313,10 @@ class EnginePackagesTests(unittest.TestCase):
                 self.assertIn(name, pinned)
                 for field in ("version", "resolved", "integrity"):
                     self.assertEqual(pinned[name].get(field), package.get(field))
-        # Anything else is a build tool, the browser the engine's tests run its browser scripts in (jsdom), or what one
-        # needs.
+        # Anything else is the build tool, the parser the tests read the engine's modules with (acorn), the browser the
+        # engine's tests run its browser scripts in (jsdom), or what one needs.
         tools, needed = (
-            ["node_modules/esbuild", "node_modules/acorn", "node_modules/eslint-scope", "node_modules/jsdom"],
+            ["node_modules/esbuild", "node_modules/acorn", "node_modules/jsdom"],
             set(),
         )
         while tools:

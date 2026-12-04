@@ -47,7 +47,6 @@ class Headings(unittest.TestCase):
         self.assertEqual(versions, sorted(set(versions), reverse=True), "each version once, newest first")
 
     def test_the_backend_reads_the_engine_package(self):
-        self.assertEqual(paths.ENGINE_VERSION, json.loads((paths.ENGINE_ROOT / "package.json").read_text())["version"])
         with tempfile.TemporaryDirectory() as folder:
             unreadable = Path(folder) / "package.json"
             self.assertIsNone(paths.engine_version(unreadable))

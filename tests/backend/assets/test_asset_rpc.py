@@ -148,15 +148,6 @@ class AssetRpc(unittest.TestCase):
         with mock.patch.object(type(hermes_host._registry()), "library", return_value=[]):
             self.assertEqual(self.asset({"path": str(sprite)})["code"], "OTHER_GAME")
 
-    def test_a_nested_games_pictures_are_not_in_the_outer_games_list(self):
-        sprites = self.frog / "assets" / "sprites"
-        (sprites / "Pond").mkdir(parents=True)
-        (sprites / "frog.png").write_bytes(SPRITE_PNG)
-        (sprites / "Pond" / "lily.png").write_bytes(SPRITE_PNG)
-        hermes_host._registry().upsert(str(sprites / "Pond"))
-        listed = assets_rpcs.rpc_assets(mock.Mock())({"root": str(self.frog)})
-        self.assertEqual([item["file"] for item in listed["assets"]], ["cover.png", "frog.png"])
-
     def test_a_restore_never_writes_through_a_temporary_file_already_there(self):
         cover = self.frog / "cover.png"
         cover.write_bytes(SPRITE_PNG)

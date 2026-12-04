@@ -1,11 +1,16 @@
 // An active frame keeps its URL until an explicit open, handoff, or its ROM goes away.
-import { atom, host, useEffect, useQuery, useState, useValue } from '#sdk'
+import { atom, createContext, host, useContext, useEffect, useQuery, useState, useValue } from '#sdk'
 import { ID } from '#app/ids.js'
 import { RPC_PLAYER } from '#app/rpc.js'
 import { routingVisit } from '#app/routing.js'
 import { playableUpdate } from './stage.js'
 
 let nextRequest = 0
+
+// Surfaces inside Studio can keep their loaded query while the status request recovers.
+export const PlayerRequestsAllowed = createContext(true)
+export const StudioPlayerTarget = createContext({ key: null, actionsReady: true, canUseBackend: () => true })
+
 const absent = atom(null)
 
 async function recoverOpen(queryClient, query, target, isCurrentGateway) {
@@ -45,23 +50,22 @@ function unavailable(game, playing) {
   return Boolean(game) && !game.webExport && !retained
 }
 
-export function usePlayerQuery({ scope, id, reload, enabled, game, queryFn, followBuild = false, canRequest = true }) {
+export function usePlayerQuery({ scope, id, reload, enabled, game, queryFn, followBuild = false, target = null, canRequest = true }) {
+  const studioReady = useContext(PlayerRequestsAllowed)
+  const requestAllowed = studioReady && canRequest
   useValue(host.state.connectionId ?? absent)
   useValue(host.state.profile ?? absent)
   const visit = routingVisit()
-  const { connectionId } = visit
   const [loaded, setLoaded] = useState(null)
-  const [last, setLast] = useState(() => ({
-    id, reload, enabled, empty: unavailable(game, null), connectionId, visit, key: ++nextRequest
-  }))
+  const [last, setLast] = useState(() => ({ target, visit, id, reload, enabled, empty: unavailable(game, null), key: ++nextRequest }))
   const playing = loaded?.key === last.key ? loaded : null
   const empty = unavailable(game, playing)
-  const build = followBuild && canRequest ? playableUpdate(game, playing) : null
-  // A profile switch can supersede an open, while an iframe already playing on the gateway stays usable.
-  const changedGateway = last.connectionId !== connectionId || (!playing && last.visit !== visit)
-  const reopen = last.id !== id || last.reload !== reload || last.enabled !== enabled || last.empty !== empty
-    || changedGateway || (build && build !== last.build)
-  const request = reopen ? { id, reload, enabled, empty, build, connectionId, visit, key: ++nextRequest } : last
+  const build = followBuild && requestAllowed ? playableUpdate(game, playing) : null
+  // A new visit retires a pending open. Once mounted, Studio's verified target governs its frame.
+  const changedVisit = last.visit !== visit && (!playing || (target === null && last.visit.connectionId !== visit.connectionId))
+  const reopen = changedVisit || last.target !== target || last.id !== id || last.reload !== reload || last.enabled !== enabled || last.empty !== empty
+    || (build && build !== last.build)
+  const request = reopen ? { target, visit, id, reload, enabled, empty, build, key: ++nextRequest } : last
 
   if (reopen) {
     setLast(request)
@@ -71,7 +75,7 @@ export function usePlayerQuery({ scope, id, reload, enabled, game, queryFn, foll
     queryKey: [ID, 'player', ...(scope ? [scope] : []), id, reload, request.key],
     queryFn,
     meta: { playerId: id },
-    enabled: enabled && canRequest,
+    enabled: enabled && requestAllowed,
     staleTime: Infinity,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,

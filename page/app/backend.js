@@ -178,6 +178,15 @@ function statusTargetPresent(owner, data) {
   return !data?.doctorTarget || routeStillPresent(owner, data.doctorTarget.route, data.routeRevision)
 }
 
+export function statusMatchesSelection(owner, target) {
+  const selection = owner.discovery.selection
+  if (!selection?.route) {
+    return !target.route && target.profile === owner.profile && target.connectionId === owner.connectionId
+  }
+  return Boolean(target.route) && target.profile === selection.profile &&
+    (target.connectionId ?? owner.connectionId) === (selection.route.connectionId ?? owner.connectionId)
+}
+
 export function startBackend(ctx) {
   watchRouting(ctx, owner => {
     // Includes queries paused before their query function starts. Cancel now so a return to this
@@ -228,14 +237,15 @@ async function fetchStatusForQuery(query, sessionId, profile, connectionId) {
   return null
 }
 
-async function fetchWhileCurrent(query, current, fetch) {
+export async function fetchWhileCurrent(query, current, fetch) {
   // Read the signal only when cancelling, so a same-gateway revisit can reuse the pending request.
   if (!current()) {
     cancelQuery(query)
     return null
   }
   try {
-    return await fetch()
+    const data = await fetch()
+    return current() ? data : null
   } finally {
     if (!current()) cancelQuery(query)
   }
@@ -291,9 +301,10 @@ export function useBackend({ fast, pollDoctor }) {
   const data = status.data
   const statusOk = Boolean(data?.ok)
   const target = data?.doctorTarget
-  // Keep warm status on screen, but a previous visit's ambient answer does not confirm where to open a new player.
-  const canOpenPlayer = () => statusTargetPresent(owner, data) &&
-    (!target || data.routeVisit === owner.stamp || Boolean(owner.discovery.selection?.route))
+  // Refresh may select a candidate before its status has settled. Check the actual transport
+  // at dispatch as an outgoing observer can still hold the status for the previous selection.
+  const canOpenPlayer = () => isCurrentGateway() && connected && statusOk && !status.isError && statusTargetPresent(owner, data) &&
+    (!target || (statusMatchesSelection(owner, target) && (data.routeVisit === owner.stamp || Boolean(target.route))))
   const targetReady = Boolean(target && statusTargetPresent(owner, data) &&
     (target.route || (target.connectionId === connectionId && target.profile === profile)))
 
@@ -318,7 +329,7 @@ export function useBackend({ fast, pollDoctor }) {
     backend = 'ok'
   }
 
-  return { backend, canOpenPlayer, connected, doctor, gateway, isCurrentGateway, routeConfirmed: canOpenPlayer(), status }
+  return { backend, canOpenPlayer, connected, doctor, gateway, isCurrentGateway, status }
 }
 
 export function nodeState(node) {
@@ -329,7 +340,6 @@ export function nodeState(node) {
   const required = parseInt(String(node.required ?? '22'), 10) || 22
   const major = parseInt(String(node.version ?? '').replace(/^v/i, ''), 10)
   const ok = Boolean(node.found) && Number.isFinite(major) && major >= required
-
   return { ok, required, version: node.found ? node.version : null }
 }
 
@@ -353,8 +363,8 @@ export function studioPlayerRequest(id, canOpenPlayer) {
   }
 }
 
-export async function readGamesShelf() {
-  const data = await callStudio(RPC_GAMES, { summary: true })
+export async function readGamesShelf(request = callStudio) {
+  const data = await request(RPC_GAMES, { summary: true })
 
   if (data?.ok !== true || !Array.isArray(data.games)) {
     throw new Error(data?.error || 'The games list could not be read.')
