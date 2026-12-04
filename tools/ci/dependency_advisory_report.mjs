@@ -124,10 +124,13 @@ function parentDirectory(path) {
   return marker === -1 ? "" : path.slice(0, marker).replace(/\/$/, "");
 }
 
-function declares(entry, dependency) {
-  return ["dependencies", "optionalDependencies", "peerDependencies"].some(
-    (field) => entry[field] && Object.hasOwn(entry[field], dependency),
-  );
+function dependencyRequirement(entry, dependency) {
+  if (entry.optionalDependencies && Object.hasOwn(entry.optionalDependencies, dependency)) return "optional";
+  if (entry.dependencies && Object.hasOwn(entry.dependencies, dependency)) return "required";
+  if (entry.peerDependencies && Object.hasOwn(entry.peerDependencies, dependency)) {
+    return entry.peerDependenciesMeta?.[dependency]?.optional === true ? "optional" : "required";
+  }
+  return null;
 }
 
 function resolveDependency(packages, parent, dependency) {
@@ -253,9 +256,13 @@ export function evaluateAuditReport(reportValue, lockValue, { omitDev = false } 
         }
         return;
       }
-      if (!declares(entry, via)) return;
+      const requirement = dependencyRequirement(entry, via);
+      if (!requirement) return;
       const child = resolveDependency(packages, path, via);
-      if (!child) refuse(`vulnerability ${rowName} node ${path} declares ${via}, but no installed target resolves`);
+      if (!child) {
+        if (requirement === "optional") return;
+        refuse(`vulnerability ${rowName} node ${path} declares ${via}, but no installed target resolves`);
+      }
       const childRow = rows.get(via);
       if (!childRow.nodes.includes(child)) return;
       usedReferences.add(`${rowName}:${index}`);

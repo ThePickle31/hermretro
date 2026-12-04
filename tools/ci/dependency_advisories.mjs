@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { applyAdvisoryPolicy, digestBytes, gitTreeState } from "./dependency_advisory_policy.mjs";
+import { digestBytes, evaluateAdvisoryPolicy, gitTreeState } from "./dependency_advisory_policy.mjs";
 import { AdvisoryReportError, evaluateAuditReport } from "./dependency_advisory_report.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
@@ -112,9 +112,24 @@ export function runNpmAudit(item) {
   }
 }
 
+export function describeFinding(context, finding) {
+  const affected = finding.affected.map((item) => `${item.path}@${item.version}`).join(", ");
+  const chains = finding.chains
+    .map((chain) => chain.map((item) => `${item.package}:${item.path}@${item.version}`).join(" -> "))
+    .join("; ");
+  return `${context.ref} ${context.lock} ${finding.ghsa} ${finding.package} ${finding.range}; affected: ${affected}; chains: ${chains}`;
+}
+
 export function run() {
-  const policy = parseJson(localFile(ALLOWLIST), ALLOWLIST);
-  const targets = auditTargets();
+  let policy;
+  let targets;
+  try {
+    policy = parseJson(localFile(ALLOWLIST), ALLOWLIST);
+    targets = auditTargets();
+  } catch (error) {
+    console.error(`FIX: dependency advisory audit setup failed: ${error.message}`);
+    return 1;
+  }
   const contexts = [];
   const failures = [];
   const trees = new Map();
@@ -136,19 +151,25 @@ export function run() {
       failures.push(`${item.ref} ${item.lock}: ${error.message}`);
     }
   }
-  if (failures.length) {
-    for (const failure of failures) console.error(`FIX: dependency advisory audit failed for ${failure}`);
-    return 1;
-  }
-  let results;
+  let evaluation;
   try {
-    results = applyAdvisoryPolicy(policy, contexts);
+    evaluation = evaluateAdvisoryPolicy(policy, contexts);
   } catch (error) {
-    console.error(`FIX: dependency advisory policy failed: ${error.message}`);
-    return 1;
+    failures.push(`policy: ${error.message}`);
+    evaluation = {
+      results: contexts.map((context) => ({ ...context, exceptions: [] })),
+      violations: [],
+      unexcepted: contexts.flatMap((context) =>
+        context.findings.map((finding) => ({ context, finding, reason: "the exception policy is invalid" })),
+      ),
+    };
   }
-  for (const item of results) {
-    if (!item.exceptions.length) {
+  for (const violation of evaluation.violations) failures.push(`policy: ${violation.message}`);
+  for (const { context, finding } of evaluation.unexcepted) {
+    console.error(`unexcepted: ${describeFinding(context, finding)}`);
+  }
+  for (const item of evaluation.results) {
+    if (!item.findings.length) {
       console.log(`clean: ${item.ref} ${item.lock}`);
       continue;
     }
@@ -156,7 +177,8 @@ export function run() {
       console.log(`excepted: ${item.ref} ${item.lock} ${exception.ghsa} (review by ${exception.reviewBy})`);
     }
   }
-  return 0;
+  for (const failure of failures) console.error(`FIX: dependency advisory audit failed for ${failure}`);
+  return failures.length || evaluation.unexcepted.length ? 1 : 0;
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) process.exitCode = run();

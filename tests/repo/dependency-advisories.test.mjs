@@ -4,8 +4,10 @@ import test from "node:test";
 
 import {
   applyAdvisoryPolicy,
+  evaluateAdvisoryPolicy,
   gitTreeStateFromListing,
 } from "../../tools/ci/dependency_advisory_policy.mjs";
+import { describeFinding } from "../../tools/ci/dependency_advisories.mjs";
 import {
   AdvisoryReportError,
   evaluateAuditReport,
@@ -77,6 +79,12 @@ test("a declared vulnerable edge with no installed target fails closed", () => {
   const report = copy(FIXTURES.mixedReport);
   report.vulnerabilities.child.nodes = ["node_modules/unrelated/node_modules/child"];
   rejects("declares child, but no installed target resolves", () => evaluateAuditReport(report, lock));
+});
+
+test("an absent optional edge is inapplicable when another node accounts for the via", () => {
+  const lock = copy(FIXTURES.lock);
+  lock.packages["node_modules/parent"].optionalDependencies = { child: "1.0.0" };
+  assert.equal(evaluateAuditReport(FIXTURES.mixedReport, lock).findings.length, 3);
 });
 
 test("cyclic vulnerability attribution fails closed", () => {
@@ -170,6 +178,21 @@ test("exceptions bind the exact lock instances, chains and reviewed source tree"
   changedFinding.treePaths = context.treePaths;
   changedFinding.findings[0].chains[0][0].version = "9.9.9";
   rejects("stale dependency chains", () => applyAdvisoryPolicy(policy, [changedFinding], { today: "2026-12-04" }));
+});
+
+test("policy evaluation reports every unexcepted finding with actionable detail", () => {
+  const { context } = contextAndPolicy();
+  const evaluation = evaluateAdvisoryPolicy({ version: 1, exceptions: [] }, [context], {
+    today: "2026-12-04",
+  });
+  assert.equal(evaluation.violations.length, context.findings.length);
+  assert.equal(evaluation.unexcepted.length, context.findings.length);
+  const messages = evaluation.unexcepted.map(({ context: target, finding }) => describeFinding(target, finding));
+  assert.ok(messages.every((message) => message.includes("affected:") && message.includes("chains:")));
+  assert.deepEqual(
+    messages.map((message) => message.match(/GHSA-[0-9-]+/)[0]),
+    ["GHSA-1111-2222-3333", "GHSA-4444-5555-6666", "GHSA-7777-8888-9999"],
+  );
 });
 
 test("expired, extra and stale-target exceptions fail closed", () => {

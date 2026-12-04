@@ -144,54 +144,91 @@ function validateException(value, index, today) {
   return normalized;
 }
 
-export function applyAdvisoryPolicy(policyValue, contexts, { today = new Date().toISOString().slice(0, 10) } = {}) {
+export function evaluateAdvisoryPolicy(policyValue, contexts, { today = new Date().toISOString().slice(0, 10) } = {}) {
   const policy = object(policyValue, "allowlist");
   if (policy.version !== 1) refuse(`allowlist.version must be 1`);
   if (!Array.isArray(policy.exceptions)) refuse(`allowlist.exceptions must be an array`);
   const exceptions = policy.exceptions.map((entry, index) => validateException(entry, index, today));
   const targets = new Map(contexts.map((context) => [`${context.ref}\0${context.lock}`, context]));
   if (targets.size !== contexts.length) refuse(`audit contexts repeat a ref and lock`);
+  const violations = [];
+  const unexcepted = [];
+  const invalid = new Set();
+  const violate = (message, context, finding) => {
+    violations.push({ message, context, finding });
+    if (finding) unexcepted.push({ context, finding, reason: message });
+  };
   const duplicates = new Set();
   for (const entry of exceptions) {
     const key = `${entry.ref}\0${entry.lock}\0${findingKey(entry)}`;
     if (duplicates.has(key)) refuse(`allowlist repeats ${entry.ref} ${entry.lock} ${entry.ghsa}`);
     duplicates.add(key);
-    if (!targets.has(`${entry.ref}\0${entry.lock}`)) refuse(`allowlist has stale target ${entry.ref} ${entry.lock}`);
+    if (!targets.has(`${entry.ref}\0${entry.lock}`)) {
+      invalid.add(entry);
+      violate(`allowlist has stale target ${entry.ref} ${entry.lock}`);
+    }
   }
 
   const results = [];
   for (const context of contexts) {
     const candidates = exceptions.filter((entry) => entry.ref === context.ref && entry.lock === context.lock);
     for (const entry of candidates) {
-      if (entry.lockDigest !== context.lockDigest) refuse(`${entry.ref} ${entry.lock} exception has a stale lock digest`);
+      if (entry.lockDigest !== context.lockDigest) {
+        invalid.add(entry);
+        violate(`${entry.ref} ${entry.lock} exception has a stale lock digest`, context);
+      }
       if (entry.sourceDependent) {
         if (entry.sourceTreeDigest !== context.sourceTreeDigest) {
-          refuse(`${entry.ref} ${entry.lock} ${entry.ghsa} has a stale source-tree digest`);
+          invalid.add(entry);
+          violate(`${entry.ref} ${entry.lock} ${entry.ghsa} has a stale source-tree digest`, context);
         }
         for (const path of entry.evidencePaths) {
-          if (path === context.excludedPath) refuse(`${entry.ref} ${entry.lock} cannot use the excluded policy file as evidence`);
-          if (!context.treePaths.has(path)) refuse(`${entry.ref} ${entry.lock} evidence path is absent: ${path}`);
+          if (path === context.excludedPath) {
+            invalid.add(entry);
+            violate(`${entry.ref} ${entry.lock} cannot use the excluded policy file as evidence`, context);
+          }
+          if (!context.treePaths.has(path)) {
+            invalid.add(entry);
+            violate(`${entry.ref} ${entry.lock} evidence path is absent: ${path}`, context);
+          }
         }
       }
     }
     const used = new Set();
+    const accepted = [];
     for (const finding of context.findings) {
       const matches = candidates.filter((entry) => findingKey(entry) === findingKey(finding));
-      if (matches.length !== 1) refuse(`${context.ref} ${context.lock} ${finding.ghsa} has no exact exception`);
+      if (matches.length !== 1) {
+        violate(`${context.ref} ${context.lock} ${finding.ghsa} has no exact exception`, context, finding);
+        continue;
+      }
       const entry = matches[0];
+      used.add(entry);
+      let exact = !invalid.has(entry);
       if (!same(entry.affected, affected(finding.affected, `${finding.ghsa}.affected`))) {
-        refuse(`${context.ref} ${context.lock} ${finding.ghsa} exception has stale affected instances`);
+        exact = false;
+        violate(`${context.ref} ${context.lock} ${finding.ghsa} exception has stale affected instances`, context);
       }
       if (!same(entry.chains, chains(finding.chains, `${finding.ghsa}.chains`))) {
-        refuse(`${context.ref} ${context.lock} ${finding.ghsa} exception has stale dependency chains`);
+        exact = false;
+        violate(`${context.ref} ${context.lock} ${finding.ghsa} exception has stale dependency chains`, context);
       }
-      used.add(entry);
+      if (exact) accepted.push(entry);
+      else unexcepted.push({ context, finding, reason: `${context.ref} ${context.lock} ${finding.ghsa} has no valid exception` });
     }
     const stale = candidates.filter((entry) => !used.has(entry));
-    if (stale.length) refuse(`${context.ref} ${context.lock} has an exception for an unreported advisory ${stale[0].ghsa}`);
-    results.push({ ...context, exceptions: candidates });
+    for (const entry of stale) {
+      violate(`${context.ref} ${context.lock} has an exception for an unreported advisory ${entry.ghsa}`, context);
+    }
+    results.push({ ...context, exceptions: accepted });
   }
-  return results;
+  return { results, violations, unexcepted };
+}
+
+export function applyAdvisoryPolicy(policyValue, contexts, options) {
+  const evaluation = evaluateAdvisoryPolicy(policyValue, contexts, options);
+  if (evaluation.violations.length) refuse(evaluation.violations[0].message);
+  return evaluation.results;
 }
 
 export function digestBytes(value) {

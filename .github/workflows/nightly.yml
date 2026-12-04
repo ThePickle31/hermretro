@@ -176,11 +176,11 @@ jobs:
           cache: npm
           cache-dependency-path: tools/npm/package-lock.json
       - name: Resolve the released main commit
-        run: git fetch --no-tags origin main:refs/remotes/origin/main
+        run: git fetch --no-tags origin main:refs/remotes/origin/main || { echo "FIX: fetch origin/main so the released runtime lock can be audited"; exit 1; }
       - name: Install the reviewed advisory parser
-        run: npm ci --prefix tools/npm --ignore-scripts --no-audit --no-fund
+        run: npm ci --prefix tools/npm --ignore-scripts --no-audit --no-fund || { echo "FIX: install the pinned advisory parser from tools/npm/package-lock.json"; exit 1; }
       - name: Audit the dev and released dependency locks
-        run: node tools/ci/dependency_advisories.mjs
+        run: node tools/ci/dependency_advisories.mjs || { status=$?; echo "FIX: inspect every dependency advisory diagnostic above"; exit "$status"; }
 
   # ci.yml leaves macOS out; the night, and a run of this workflow started by hand, runs these there whatever was
   # pushed, once the same tests passed on Linux (job checks).
@@ -227,7 +227,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           FAILED: ${{ contains(needs.*.result, 'failure') }}
-          PASSED: ${{ inputs.nightly && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
+          PASSED: ${{ inputs.nightly && github.ref == 'refs/heads/dev' && needs.dependency-advisories.result == 'success' && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
           NIGHT: ${{ inputs.nightly }}
         run: |
           # Only the issue this job opened: that exact title, written by the workflow's own account.
