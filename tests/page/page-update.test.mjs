@@ -84,7 +84,11 @@ await runScenario(async ({ act, dom, scenario, root, render, settle, click, butt
   scenario.routes = [{ profile: 'default', connectionId: 'local' }, { profile: 'hermretro', connectionId: 'local' }]
   const viaRoute = []
   const realRequestProfile = scenario.requestProfileHook
-  scenario.requestProfileHook = (route, method, params) => { viaRoute.push([route.profile, method, params?.action, params?.enable]); return { ok: true, gateway_reloaded: true } }
+  scenario.requestProfileHook = (route, method, params) => {
+    viaRoute.push([route.profile, method, params?.action, params?.enable])
+    if (method === 'session.active_list') return { sessions: [] }
+    return { ok: true, gateway_reloaded: true }
+  }
   await act(async () => { root.render(null) })
   scenario.storage = { setup: { onboarded: true, hardwareSkipped: true }, page: 'games' }
   scenario.status = answered(elsewhere); calls.length = 0; reconciled.length = 0
