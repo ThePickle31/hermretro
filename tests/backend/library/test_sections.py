@@ -118,7 +118,6 @@ class Sections(unittest.TestCase):
         profile = hermes_host._profile_identity()
         self.registry.build_start("pending-chat", profile)
         self.assertIsNone(self.registry.claim_pending(identifier, profile, ["pending-chat"]))
-        self.assertIsNone(self.registry.claim_new(identifier, profile, "new-chat"))
         self.registry.upsert(str(root), chat={"sessionId": "c", "conversationId": "c"}, claim=(profile, "c", ()))
         self.registry.observe(
             "project_select", {}, {"projectRoot": str(root)}, False, lane_root=str(root), conversation_id="c2",

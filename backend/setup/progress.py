@@ -164,7 +164,7 @@ def _checks(component: dict) -> list[dict]:
     return found
 
 
-def read_run(root: Path, run_id: str | None = None, since: float | None = None) -> dict | None:
+def read_run(root: Path, since: float | None = None) -> dict | None:
     """The engine's record of the current (or last) setup run, reduced to what the page shows."""
     try:
         path = root / "last-run.json"
@@ -173,7 +173,7 @@ def read_run(root: Path, run_id: str | None = None, since: float | None = None) 
         run = json.loads(path.read_text())
     except (OSError, ValueError):
         return None
-    if not isinstance(run, dict) or (run_id and run.get("runId") != run_id):
+    if not isinstance(run, dict):
         return None
     components = {}
     for item in run.get("components") or []:
