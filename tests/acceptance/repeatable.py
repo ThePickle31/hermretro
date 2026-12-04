@@ -171,7 +171,9 @@ def check_repeatable(suite, client, rom_b: str):
         sha256=[entry["sha256"] or entry.get("error") for entry in unlisted],
     )
 
-    # Each build below adds one change to the one before it.
+    # Each build below adds one change to the one before it. The first two come before the project has a plugin or
+    # engine code of its own: with either, GB Studio compiles its whole engine afresh for every build, and without
+    # them it takes the engine from its cache of the copy's earlier builds.
     scene = next((copy / "project" / "scenes").glob("*/scene.gbsres"))
     data = json.loads(scene.read_text())
     wait = {
@@ -180,26 +182,27 @@ def check_repeatable(suite, client, rom_b: str):
         "id": "9c1a3d52-4b7e-4f0a-9e21-5d8c6b4a7f13",
     }
     scene.write_text(json.dumps({**data, "script": [*data.get("script", []), wait]}, indent=2))
-    plugin_event = copy / "plugins" / "repeatable" / "events" / "eventRepeatable.js"
-    plugin_event.parent.mkdir(parents=True)
-    plugin_event.write_text(PLUGIN_EVENT.format(name="Repeatable"))
     base = build(client, copy)
     wait["args"]["_v"] = 1
     scene.write_text(json.dumps({**data, "script": [*data.get("script", []), wait]}, indent=2))
     with_arg = build(client, copy)
+    plugin_event = copy / "plugins" / "repeatable" / "events" / "eventRepeatable.js"
+    plugin_event.parent.mkdir(parents=True)
+    plugin_event.write_text(PLUGIN_EVENT.format(name="Repeatable"))
+    with_plugin = build(client, copy)
+    plugin_event.write_text(PLUGIN_EVENT.format(name="Repeatable again"))
+    plugin_changed = build(client, copy)
     override = copy / "assets" / "engine" / "include" / "repeatable_check.h"
     override.parent.mkdir(parents=True)
     override.write_text("/* engine code the project brings */\n")
     with_engine = build(client, copy)
-    plugin_event.write_text(PLUGIN_EVENT.format(name="Repeatable again"))
-    plugin_changed = build(client, copy)
-    builds = (base, with_arg, with_engine, plugin_changed)
+    builds = (base, with_arg, with_plugin, plugin_changed, with_engine)
     signatures = [entry["signature"] for entry in builds]
     suite.check(
         "H4",
         "The save signature changes with an event's own _v arg, with engine code the project brings and with a plugin's "
         "event script",
-        all(entry.get("success") is True for entry in builds) and all(signatures) and len(set(signatures)) == 4,
+        all(entry.get("success") is True for entry in builds) and all(signatures) and len(set(signatures)) == 5,
         signatures=signatures,
         errors=[entry.get("error") for entry in builds if entry.get("error")],
     )
