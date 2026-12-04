@@ -173,11 +173,26 @@ await runScenario(async helpers => {
   await tab('Games')
   await tab('Benchmark')
   await choose('c'.repeat(16))
+  await choose('')
   await act(async () => { held() })
   await settle()
-  check('a save that answers after another prompt was chosen leaves that choice', () => {
-    assert.equal(picker().value, 'c'.repeat(16))
+  check('a save that answers after another choice was made, here of no prompt, leaves that choice', () => {
+    assert.equal(picker().value, '')
     assert.equal(box().value, 'Saved from another page.')
+  })
+
+  let lose = null
+  setupAnswer = params => new Promise((_resolve, reject) => { lose = () => reject(new Error('the answer was lost')) })
+  await typeInto(box(), 'Make a kite game.')
+  await clock.fire()
+  setupAnswer = working
+  await typeInto(box(), 'Make a kite game with wind.')
+  await tab('Games')
+  await act(async () => { lose() })
+  await settle()
+  await tab('Benchmark')
+  check('an edit made while a save was on its way is saved after it, though that save got no answer', () => {
+    assert.equal(backend.setup.text, 'Make a kite game with wind.')
   })
 
   setupAnswer = () => ({ ok: false, code: 'STATE_UNAVAILABLE', error: "The benchmark's saved prompts could not be saved." })

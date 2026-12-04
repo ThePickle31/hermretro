@@ -50,14 +50,14 @@ export function PromptBox({ target, state, call, reread, showPrompts }) {
   }
 
   const save = async name => {
-    const before = draft.prompt
+    const before = kept.choices()
     const answer = await ask(RPC_BENCHMARK_PROMPT_SAVE, { id: chosen?.id ?? null, name, text: draft.text })
 
     if (answer) {
       setNaming(null)
 
-      // Unless another prompt was chosen meanwhile (from this page opened again): that choice stands.
-      if (kept.get().prompt === before) {
+      // Unless a prompt, or none, was chosen meanwhile (from this page opened again): that choice stands.
+      if (kept.choices() === before) {
         kept.change({ prompt: answer.prompt })
       }
     }

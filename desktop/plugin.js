@@ -5,8 +5,8 @@
  * Embeds provider logos (page/shared/art/providers/): each belongs to its company, is used only to name its
  * provider and is not covered by the MIT licence; its source is beside it in page/shared/art/providers/index.js.
  * build: esbuild 0.28.2
- * sources: sha256 acd617629b38465799b89eac93f074d33ab7c09a1b18e5f3748bc463b59e3011
- * body: sha256 e596a3b03498ac849c03077ec62d5af28eb5550ccfa453deeea0d0bb90a7ee8f
+ * sources: sha256 b433ea7fd719e73ef00f0b726b446a625c105b4680f6ed00c52ec08ca935e276
+ * body: sha256 786acbbd1db49a5e00f4745f9cd697983ca2164fb2792e87c2f76f156f2d20dc
  */
 import{atom,Button,Codicon,CopyButton,Dialog,DialogContent,DialogFooter,DialogHeader,DialogTitle,host,Input,ListRow,MessageTextContent,PALETTE_AREA,randomUuid,ROUTES_AREA,SandboxedFrame,ScrollArea,SegmentedControl,
 SIDEBAR_NAV_AREA,Tip,useQuery,useQueryClient,useTheme,useValue}from"@hermes/plugin-sdk";import{createContext,memo,useCallback,useContext,useEffect,useId,useLayoutEffect,useMemo,useRef,useState,useSyncExternalStore}from"react";
@@ -4158,18 +4158,18 @@ line-height: 1.4; padding: 5px clamp(10px, 2cqi, 20px); }
 events:{"emulator.presented":"The agent presented a game (chromatic_present_game): { gameId, seq, note, t, fromHistory, sessionId?, conversationId? }. Build uses the recorded time and the presenting c\
 onversation to decide when to play."},slots:{"emulator.barActions":"Buttons in the bar above the player, after the keyboard light, for the user's own game (not the demo). Rendered on the Emulator page\
  and in the emulator tab beside the chat. Props: { ctx, game, hardwareOn }."}};var DRAFT_SAVE_AFTER_MS=600;var REFUSED=new Set(["STORE_CHANGED","FLAG_OFF"]);var drafts=new Map;function makeDraft(store,setup){const listeners2=new Set;let value={prompt:setup.prompt,text:setup.text};
-let saved2=value;let problem=null;let view={...value,problem};let call=null;let reread=()=>{};let refused=false;let sending=false;let timer=null;const show2=()=>{view={...value,problem};listeners2.forEach(
-listener=>listener())};const unsaved=()=>!saved2||value.prompt!==saved2.prompt||value.text!==saved2.text;async function send(){if(sending||refused||!call||!unsaved()){return}const sent2=value;sending=
-true;try{const answer=await call(RPC_BENCHMARK_SETUP_SAVE,{store,...sent2});if(answer?.ok){saved2=sent2;problem=null}else if(REFUSED.has(answer?.code)){refused=true;reread()}else{problem=answer?.error||
-"The prompt could not be saved."}show2()}catch{saved2=null}finally{sending=false}if(saved2===sent2){void send()}}const later2=()=>{clearTimeout(timer);timer=setTimeout(()=>void send(),DRAFT_SAVE_AFTER_MS)};
-return{get:()=>view,listen:listener=>{listeners2.add(listener);return()=>listeners2.delete(listener)},change:patch=>{value={...value,...patch};show2();later2()},flush:()=>{clearTimeout(timer);void send()},
-reach:(nextCall,onRefused)=>{call=nextCall;reread=onRefused},answered:()=>{refused=false;if(unsaved()){later2()}}}}function draftFor(target,state){const key=JSON.stringify([target,state.store]);if(!drafts.
-has(key)){drafts.set(key,makeDraft(state.store,state.setup))}return drafts.get(key)}var PROMPT_MAX_CHARACTERS=8e3;var PROMPT_NAME_MAX_CHARACTERS=80;function PromptBox({target,state,call,reread,showPrompts}){const{prompts}=state;const kept=draftFor(target,state);const draft=useValue(kept);
+let saved2=value;let problem=null;let view={...value,problem};let call=null;let reread=()=>{};let refused=false;let sending=false;let asked2=false;let choices=0;let timer=null;const show2=()=>{view={...value,
+problem};listeners2.forEach(listener=>listener())};const unsaved=()=>!saved2||value.prompt!==saved2.prompt||value.text!==saved2.text;async function send(){if(sending){asked2=true;return}if(refused||!call||
+!unsaved()){return}const sent2=value;sending=true;asked2=false;try{const answer=await call(RPC_BENCHMARK_SETUP_SAVE,{store,...sent2});if(answer?.ok){saved2=sent2;problem=null}else if(REFUSED.has(answer?.
+code)){refused=true;reread()}else{problem=answer?.error||"The prompt could not be saved."}show2()}catch{saved2=null}finally{sending=false}if(saved2===sent2||asked2){void send()}}const later2=()=>{clearTimeout(
+timer);timer=setTimeout(()=>void send(),DRAFT_SAVE_AFTER_MS)};return{get:()=>view,listen:listener=>{listeners2.add(listener);return()=>listeners2.delete(listener)},change:patch=>{choices+="prompt"in patch?
+1:0;value={...value,...patch};show2();later2()},choices:()=>choices,flush:()=>{clearTimeout(timer);void send()},reach:(nextCall,onRefused)=>{call=nextCall;reread=onRefused},answered:()=>{refused=false;
+if(unsaved()){later2()}}}}function draftFor(target,state){const key=JSON.stringify([target,state.store]);if(!drafts.has(key)){drafts.set(key,makeDraft(state.store,state.setup))}return drafts.get(key)}var PROMPT_MAX_CHARACTERS=8e3;var PROMPT_NAME_MAX_CHARACTERS=80;function PromptBox({target,state,call,reread,showPrompts}){const{prompts}=state;const kept=draftFor(target,state);const draft=useValue(kept);
 const[naming,setNaming]=useState(null);const[busy,setBusy]=useState(false);const[problem,setProblem]=useState(null);const chosen=prompts.find(prompt=>prompt.id===draft.prompt)??null;const text3=draft.
 text.trim();useEffect(()=>kept.reach(call,reread));useEffect(()=>kept.answered(),[kept,state]);useEffect(()=>()=>kept.flush(),[kept]);const ask=async(method,params)=>{setBusy(true);setProblem(null);try{
 const answer=await call(method,{store:state.store,...params});if(answer?.ok){showPrompts(answer.prompts);return answer}setProblem(answer?.error||"That did not work.");if(answer?.code==="STORE_CHANGED"||
-answer?.code==="FLAG_OFF"){reread()}}catch(error){setProblem(String(error?.message??error))}finally{setBusy(false)}return null};const save2=async name=>{const before=draft.prompt;const answer=await ask(
-RPC_BENCHMARK_PROMPT_SAVE,{id:chosen?.id??null,name,text:draft.text});if(answer){setNaming(null);if(kept.get().prompt===before){kept.change({prompt:answer.prompt})}}};const remove=async()=>{const{id}=chosen;
+answer?.code==="FLAG_OFF"){reread()}}catch(error){setProblem(String(error?.message??error))}finally{setBusy(false)}return null};const save2=async name=>{const before=kept.choices();const answer=await ask(
+RPC_BENCHMARK_PROMPT_SAVE,{id:chosen?.id??null,name,text:draft.text});if(answer){setNaming(null);if(kept.choices()===before){kept.change({prompt:answer.prompt})}}};const remove=async()=>{const{id}=chosen;
 if(await ask(RPC_BENCHMARK_PROMPT_DELETE,{id})&&kept.get().prompt===id){kept.change({prompt:null})}};const choose=id=>{const picked=prompts.find(prompt=>prompt.id===id);setNaming(null);setProblem(null);
 kept.change(picked?{prompt:picked.id,text:picked.text}:{prompt:null})};const actions2=naming===null?[chosen?jsx(Button,{disabled:busy,onClick:remove,size:"sm",variant:"ghost",children:"Delete"},"delet\
 e"):null,jsx(Button,{disabled:busy||!text3||chosen!==null&&chosen.text===draft.text,onClick:()=>chosen?void save2(chosen.name):setNaming(""),size:"sm",variant:"outline",children:chosen?"Save changes":

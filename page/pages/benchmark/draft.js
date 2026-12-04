@@ -20,6 +20,8 @@ function makeDraft(store, setup) {
   let reread = () => {}
   let refused = false
   let sending = false
+  let asked = false // a save was asked for while one was on its way
+  let choices = 0 // how many times a prompt was chosen
   let timer = null
 
   const show = () => {
@@ -29,12 +31,19 @@ function makeDraft(store, setup) {
   const unsaved = () => !saved || value.prompt !== saved.prompt || value.text !== saved.text
 
   async function send() {
-    if (sending || refused || !call || !unsaved()) {
+    if (sending) {
+      asked = true
+
+      return
+    }
+
+    if (refused || !call || !unsaved()) {
       return
     }
 
     const sent = value
     sending = true
+    asked = false
 
     try {
       const answer = await call(RPC_BENCHMARK_SETUP_SAVE, { store, ...sent })
@@ -59,7 +68,8 @@ function makeDraft(store, setup) {
       sending = false
     }
 
-    if (saved === sent) {
+    // The newest draft follows a save that was kept, and one asked for meanwhile whatever became of this one.
+    if (saved === sent || asked) {
       void send()
     }
   }
@@ -78,10 +88,13 @@ function makeDraft(store, setup) {
     },
     /** Merge `patch` into the newest draft and save it after a pause. */
     change: patch => {
+      choices += 'prompt' in patch ? 1 : 0
       value = { ...value, ...patch }
       show()
       later()
     },
+    /** A number that changes each time a prompt is chosen (or none is). */
+    choices: () => choices,
     /** Save what is waiting now: the page is being left. */
     flush: () => {
       clearTimeout(timer)
