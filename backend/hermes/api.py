@@ -21,6 +21,7 @@ from pathlib import Path
 
 # (module, attribute) for every Hermes name used below.
 USED = (
+    ("hermes_cli.plugins_cmd_update", "dashboard_update_user_plugin"),
     ("plugins.plugin_storage", "plugin_data_dir"),
     ("tools.vision_tools", "_should_use_native_vision_fast_path"),  # private: no public helper yet
     ("hermes_constants", "get_default_hermes_root"),
@@ -164,6 +165,24 @@ def set_profile_env(profile_home: Path, name: str, value: str | None) -> None:
             single_line = value.replace("\n", "").replace("\r", "")
             lines.append(f"{name}={_quote_env_value(single_line)}\n")
         _write_env_lines(path, lines, preserve_mode=existed)
+
+
+def update_studio_plugin(owner, name):
+    from hermes_cli.plugins_cmd_update import dashboard_update_user_plugin
+    from hermes_constants import reset_hermes_home_override, set_hermes_home_override
+
+    token = set_hermes_home_override(str(owner))
+    try:
+        result = dashboard_update_user_plugin(name, unattended=True)
+    finally:
+        reset_hermes_home_override(token)
+    if result.get("held"):
+        return "held"
+    if result.get("scan_blocked") or result.get("consent_required"):
+        return "review"
+    if not result.get("ok"):
+        raise ValueError("The plugin update did not finish")
+    return "current" if result.get("unchanged") else "updated"
 
 
 def provider_env_keys() -> set[str]:

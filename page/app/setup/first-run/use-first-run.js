@@ -1,0 +1,128 @@
+import { host, useCallback, useEffect, useRef, useState, useValue } from '#sdk'
+import { routeRevisions, routingVisit } from '#app/routing.js'
+import { RPC_FIRST_RUN, RPC_INSTALL, RPC_STUDIO_PROFILE } from '#app/rpc.js'
+import { readFirstRun, requestAt } from './route.js'
+
+// A→B→A can be batched into one React update. Subscribe to the visit identity itself.
+const activeVisit = {
+  get: routingVisit,
+  listen(listener) {
+    const connection = host.state.connectionId?.listen?.(listener)
+    const profile = host.state.profile?.listen?.(listener)
+    return () => { connection?.(); profile?.() }
+  }
+}
+const terminal = new Set(['failed', 'cancelled', 'interrupted'])
+const opening = { state: 'checking' }
+
+export function useFirstRun() {
+  const gateway = useValue(host.state.gateway)
+  const revision = useValue(routeRevisions)
+  const owner = useValue(activeVisit)
+  const live = useRef(null)
+  const [snapshot, setSnapshot] = useState(null)
+  const [refresh, setRefresh] = useState(0)
+  const reload = useCallback(() => setRefresh(n => n + 1), [])
+  const request = useCallback(async (action, args = {}, timeout) => {
+    const binding = live.current
+    if (!binding || binding.owner !== owner) throw new Error('Reconnect to the current studio.')
+    const { session, operation, snapshot: identity } = binding.data
+    return requestAt(binding, RPC_FIRST_RUN, { session, operation, snapshot: identity, ...args, action }, timeout)
+  }, [owner])
+  const visited = useRef(null)
+  const repaired = useRef(null)
+  const handedOff = useRef(null)
+  useEffect(() => {
+    let mounted = true, timer
+    const publish = state => { if (mounted) setSnapshot({ owner, revision, ...state }) }
+    const later = delay => { if (mounted) timer = setTimeout(tick, delay) }
+    async function tick() {
+      try {
+        const binding = await readFirstRun(owner)
+        if (!mounted) return
+        live.current = binding
+        const data = binding.data
+        const state = data.state
+        if (state === 'ready' && data.studio_route) {
+          if (visited.current === data.session && handedOff.current !== data.session) {
+            publish({ data, state: 'arrival' })
+            timer = setTimeout(() => { handedOff.current = data.session; later(0) }, 7500)
+          } else {
+            publish({ data, state, arrived: handedOff.current === data.session })
+            later(30_000)
+          }
+          return
+        }
+        if (state === 'welcome' || state === 'conflict') {
+          publish({ data, state })
+          // Observe consent or repair from another window without starting any work.
+          later(4000)
+          return
+        }
+        if (!data.completed && data.session && data.provider_decision !== 'legacy') visited.current = data.session
+        if (state === 'repair_profile') {
+          publish({ data, state })
+          return
+        }
+        if (state === 'recover' || (state === 'installing' && data.profile_state === 'missing')) {
+          publish({ data, state: 'profile' })
+          await request('profile')
+          later(0)
+          return
+        }
+        if (state === 'verify' || state === 'connect') {
+          publish({ data, state: 'connect' })
+          if (data.studio_route) await request('verify')
+          later(data.studio_route ? 0 : 1800)
+          return
+        }
+        if (!['installing', 'repair'].includes(state)) throw new Error('Reconnect to the updated HermRetro plugin.')
+        let progress = (await requestAt(binding, RPC_INSTALL, { action: 'status' })).install
+        if (!mounted) return
+        if (!progress || typeof progress.state !== 'string') throw new Error('The installer could not be reached.')
+        const applying = progress.state === 'running' || progress.elsewhere || progress.worker_left
+        if (!applying && state === 'repair' && !data.repair_paused && repaired.current !== data.operation) {
+          repaired.current = data.operation
+          const result = await request('retry_install', { automatic: true })
+          repaired.current = result.operation ?? data.operation
+          later(0)
+          return
+        }
+        if (!applying && state === 'installing' && (!data.admitted || progress.run_id !== data.operation)) {
+          progress = (await request('install')).install
+        }
+        const retry = !applying && (terminal.has(progress.state) || state === 'repair')
+        publish({ data, state: 'installing', progress, retry })
+        if (retry) return
+        if (progress.state === 'done' && data.studio_route && data.provider_decision !== 'pending' && !applying) {
+          await request('verify')
+          later(0)
+        } else later(1500)
+      } catch (error) {
+        if (error.code === 'SETUP_CHANGED' || error.code === 'INSTALL_IN_PROGRESS') later(1500)
+        else publish({ state: 'error', error: error.message, data: live.current?.data })
+      }
+    }
+    if (gateway === 'open') void tick()
+    return () => { mounted = false; clearTimeout(timer) }
+  }, [gateway, owner, revision, refresh, request])
+
+  const current = snapshot?.owner === owner && snapshot.revision === revision
+  const state = current ? snapshot : opening
+  const reconciling = !current && snapshot?.state === 'ready'
+  return { ...state, reconciling, state: gateway === 'open' || state.state === 'ready' ? state.state : 'offline', request, reload,
+    repairProfile: async () => {
+      const binding = live.current
+      const fresh = await requestAt(binding, RPC_FIRST_RUN)
+      if (fresh.state !== 'repair_profile' || fresh.snapshot !== binding.data.snapshot) throw new Error('The profile changed.')
+      await requestAt(binding, RPC_STUDIO_PROFILE, { create: false }, 240_000)
+      reload()
+    },
+    cancel: async () => {
+      const binding = live.current
+      if (!binding || state.progress?.run_id !== binding.data.operation) throw new Error('This install changed.')
+      await requestAt(binding, RPC_INSTALL, { action: 'cancel', run_id: binding.data.operation })
+      reload()
+    }
+  }
+}

@@ -40,7 +40,6 @@ const doctor = ready => ({
     detected: ready && !optional ? (found ?? required) : ''
   }))
 })
-const installer = { name: 'chromatic-dev', is_studio: false, create: {}, studio: { exists: false, installed: false } }
 // Example library for the Games / Emulator / Build pages. Title screens are the mockups' real
 // captures (copied next to index.html by build.mjs); the player is a static stand-in page.
 const t = Math.round(Date.now() / 1000)
@@ -267,25 +266,9 @@ function buildScenario(label, live, history = HISTORY) {
 }
 
 export const SCENARIOS = {
-  welcome: { label: '1 Welcome', status: answered(status(firstRun)), doctor: answered(doctor(false)), install: installed({ state: 'idle' }), storage: {} },
-  review: { label: '2 Downloads', status: answered(status(firstRun)), doctor: answered(doctor(false)), install: installed({ state: 'idle' }), storage: { onboardStarted: true } },
-  installing: { label: '3 Installing', status: answered(status(firstRun)), doctor: answered(doctor(false)), install: installed(RUNNING), storage: { onboardStarted: true } },
-  failed: { label: '3 Failed', status: answered(status()), doctor: answered(doctor(false)), install: installed(FAILED), storage: { onboardStarted: true } },
-  hardware: { label: '4 Chromatic?', status: answered(status()), doctor: answered(doctor(true)), install: installed({ state: 'done' }), storage: { onboardStarted: true } },
-  make: { label: '5 First game', status: answered(status()), doctor: answered(doctor(true)), install: installed({ state: 'done' }), storage: { onboardStarted: true, hardwareSkipped: true } },
-  profile: { label: 'Profile', status: answered(status({ profile: installer })), doctor: answered(doctor(false)), storage: { onboarded: true } },
-  toolchain: { label: 'Toolchain', status: answered(status()), doctor: answered(doctor(false)), storage: { onboarded: true } },
-  error: { label: 'Toolchain error', status: answered(status()), doctor: answered({ ok: false, error: 'toolchain_doctor did not answer within 30 s' }), storage: { onboarded: true } },
-  choice: { label: 'Emulator or Chromatic', status: answered(status()), doctor: answered(doctor(true)), storage: { onboarded: true } },
-  devmode: { label: 'Developer Mode', status: answered(status()), doctor: answered(doctor(true)), storage: { onboarded: true, hardwareWanted: true, firmwareDone: true } },
-  devicecli: { label: 'Device software', status: answered(status()), doctor: answered(doctor(true)), storage: { onboarded: true, hardwareWanted: true, firmwareDone: true, devmodeDone: true } },
-  emulator: { label: 'Ready (emulator only)', status: answered(status()), doctor: answered(doctor(true)), storage: { onboarded: true, hardwareSkipped: true } },
-  complete: {
-    label: 'Ready (complete)',
-    status: answered(status({ hardware_enabled: true, project: { name: 'MoonGarden', root: '~/games/MoonGarden' }, deps: { device_cli: cli('installed') } })),
-    doctor: answered(doctor(true)),
-    storage: { onboarded: true, hardwareWanted: true, firmwareDone: true, devmodeDone: true }
-  },
+  welcome: { label: 'Setup HermRetro', first: 'welcome', status: answered(status(firstRun)), doctor: answered(doctor(false)), storage: {} },
+  installing: { label: 'Installing and importing', first: 'installing', status: answered(status()), doctor: answered(doctor(false)), install: installed(RUNNING), storage: {} },
+  failed: { label: 'Interrupted installation', first: 'installing', status: answered(status()), doctor: answered(doctor(false)), install: installed(FAILED), storage: {} },
   off: { label: 'Plugin off', status: notLoaded, doctor: { isPending: true }, storage: { onboarded: true } },
   studio: {
     label: 'Studio (games)',
@@ -371,7 +354,26 @@ preview.scenario.install = chosen.install ?? installed({ state: 'idle' })
 preview.scenario.player = chosen.player ?? { isPending: true }
 preview.scenario.captures = answered({ captures: [] })
 preview.scenario.models = answered(MODEL_OPTIONS)
-if (chosen.rpc) preview.scenario.rpc = { 'plugin.hermretro.games': chosen.games?.data, ...chosen.rpc }
+let setupState = chosen.first ?? 'ready'
+let decision = chosen.first ? 'pending' : 'legacy'
+let install = { ...(chosen.install?.data.install ?? { state: 'idle' }), run_id: 'preview' }
+function setupAnswer({ action = 'status' } = {}) {
+  if (action === 'begin') { setupState = 'installing'; install = { ...RUNNING, run_id: 'preview' } }
+  if (action === 'discover_providers') return { ok: true, providers: [{ provider: 'example', label: 'Example', sources: [
+    { id: 'example-work', profile: 'work', kind: 'api_key', models: ['example-game'] }
+  ] }] }
+  if (['skip_providers', 'import_providers', 'retry_install'].includes(action)) {
+    decision = action === 'skip_providers' ? 'skipped' : 'imported'
+    install = { state: 'done', run_id: 'preview', fraction: 1 }
+  }
+  if (action === 'verify') setupState = 'ready'
+  return { ok: true, state: setupState, profile_state: setupState === 'welcome' ? 'missing' : 'owned',
+    studio_route: setupState !== 'welcome', session: setupState === 'welcome' ? null : 'preview',
+    snapshot: 'preview', operation: 'preview', admitted: setupState !== 'welcome', completed: setupState === 'ready',
+    provider_decision: decision, manifest: MANIFEST }
+}
+preview.scenario.rpc = { 'plugin.hermretro.games': chosen.games?.data, 'plugin.hermretro.first_run': setupAnswer,
+  'plugin.hermretro.install': () => ({ ok: true, install }), ...chosen.rpc }
 
 const registrations = []
 // Live, the page's saved state outlives the reload after each rebuild, as the app's plugin storage does.
@@ -416,7 +418,7 @@ if (params.get('view') === 'side' || params.get('view') === 'both') {
 
   holder.style.display = 'flex'
   holder.innerHTML = `${left}<div id="side" style="width:${width}px;flex:none;height:100%;border-left:1px solid var(--ui-stroke-tertiary);background:var(--ui-bg-editor)"></div>`
-  preview.scenario.rpc = { 'plugin.hermretro.games': chosen.games?.data ?? library().data }
+  preview.scenario.rpc['plugin.hermretro.games'] = chosen.games?.data ?? library().data
   preview.onWorkspace = tab => {
     document.title = tab.title
     render(document.getElementById('side'), jsx(tab.render, {}))

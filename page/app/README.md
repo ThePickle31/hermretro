@@ -38,3 +38,13 @@ pages, only `#pages/index.js`. Pages may use the plumbing and hubs, never the sh
 
 Tabs belong to a page, not to the shell: see "Adding a tab here" in that page's README.md, and
 `.agents/skills/hermretro-dev-page/references/adding.md`, "Adding to the page".
+
+## Studio setup
+
+Under `setup/`, the studio shell opens the full-screen installer on a new installation. The first-run RPC owns consent, installation progress and verification across Desktop restarts.
+
+- `first-run/route.js` finds the current installation through passive reads. `first-run/use-first-run.js` attaches to its installation, waits for its studio route and performs verification.
+- `first-run/screen.js` shows the install manifest, live progress, provider decisions and the ready scene. The platformer continues behind the New Game composer.
+- `first-run/providers.js` imports connections selected from the local Hermes inventory.
+- `first-run/settings.js` provides profile, tool and provider maintenance and the optional Chromatic setup in plugin settings.
+- `install/install-status.js` reconciles the legacy broker's install admission for callers checking whether update or repair can run. `hardware-steps.js` contains the four optional device steps.

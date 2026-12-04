@@ -95,6 +95,8 @@ fails when it is stale); the agent tool names it reacts to are in
 
 `status` (default) reads local setup evidence and the download manifest. Its result includes
 `state`, `snapshot`, `installation`, `studio_route`, `session`, `operation` and `provider_decision`.
+The projection also includes `completed`, `admitted`, `profile_state` and `repair_paused`. Explicit removal or a failed repair waits for a manual retry.
+`maintain` accepts the session, snapshot and available revision on the verified studio route. It runs the Hermes unattended updater only when maintenance is enabled and the studio is idle.
 `welcome` requires an explicit `begin` with the displayed snapshot and session. `profile` publishes
 the session's studio. `install` and `retry_install` name both the session and operation. Inspect progress
 and cancel a known run through `install`. `skip_providers` records the decision for the owned studio.
@@ -221,7 +223,7 @@ installing profile uses Claude Code's default login, whose Keychain entry a seco
 
 ### `install` — params `{ action, admission?, run_id?, retire_legacy? }`
 
-The page's own toolchain install (first-run onboarding and the Setup page's toolchain step), with no chat.
+The page's own toolchain install (first-run setup and tool repair), with no chat.
 `start_admitted` has the broker run the engine's `toolchain_prepare` for `["build", "emulator"]` in a throwaway worker on
 a background thread and returns the admitted run. Another start joins the running install. Start is refused with
 `NO_SPACE` when the disk cannot hold even the estimate, or `WORKER_STILL_RUNNING` while an earlier installer worker's

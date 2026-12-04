@@ -15,8 +15,8 @@ await runScenario(async ({ act, scenario, render, tab, click, settle, check, ans
     scenario.doctor = answered(doctor([]))
     scenario.player = answered({ url: 'http://127.0.0.1:4567/game/index.html', buildId: 'current' })
     await render()
-    await tab('Setup')
-    await click('Check everything again')
+    await tab('Games')
+    await click('Check studio connection')
     if (switchGateway) {
       await act(async () => { scenario.connectionId = 'new-gateway' })
       await render()

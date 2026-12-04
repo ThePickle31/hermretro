@@ -14,6 +14,7 @@ from . import (
     first_run_profile,
     first_run_store as store,
     profile_publication,
+    maintenance,
     progress,
     studio_profile,
 )
@@ -123,6 +124,10 @@ def _view(route, target, profile, record):
         "snapshot": profile["snapshot"],
         "installation": _fingerprint([str(paths.hermretro_home().resolve()), str(target)]),
         "studio_route": studio,
+        "profile_state": profile["state"],
+        "admitted": bool(record and record["admitted"]),
+        "completed": bool(record and record["completed"]),
+        "repair_paused": bool(record and record.get("repair_paused")),
         "session": record["session"] if record else None,
         "operation": record["operation"] if record else None,
         "provider_decision": record["provider_decision"] if record else None,
@@ -163,7 +168,14 @@ def handler(ctx, doctor, ensure_broker):
 
     def first_run(params, **_kwargs):
         try:
-            return _handle(route, params or {}, doctor, ensure_broker)
+            args = params or {}
+            action = args.get("action", "status")
+            if action == "maintain" and not ctx.get_config("auto_update", True):
+                return {"ok": True, "result": "disabled"}
+            if action == "status":
+                return _handle(route, args, doctor, ensure_broker)
+            with maintenance.claim(update=action == "maintain"):
+                return _handle(route, args, doctor, ensure_broker)
         except (store.FirstRunError, studio_profile.StudioProfileError) as error:
             return {"ok": False, "code": error.code, "error": str(error)}
         except Exception:  # the page must distinguish an unavailable gateway from a fresh install
@@ -204,6 +216,10 @@ def _handle(route, params, doctor, ensure_broker):
         raise store.FirstRunError("SETUP_CHANGED", "This setup belongs to another Hermes installation.")
     if action == "status":
         return _view(route, target, profile, record)
+    if action == "maintain":
+        if route != (str(target), profile["profile"]) or not _served_copy(target):
+            raise store.FirstRunError("STUDIO_REQUIRED", "Reconnect to the current studio.")
+        return maintenance.update(target, profile, params)
     if action == "begin":
         return _begin(route, target, params)
     if action == "profile":
@@ -221,6 +237,7 @@ def _handle(route, params, doctor, ensure_broker):
                     "session": record["session"],
                     "operation": record["operation"],
                     "retry": action == "retry_install",
+                    "automatic": action == "retry_install" and params.get("automatic") is True,
                 }
             )
         if reply.get("ok") is True:
@@ -284,6 +301,6 @@ def _handle(route, params, doctor, ensure_broker):
                 raise store.FirstRunError("VERIFY_UNAVAILABLE", "The verified tool directory could not be found.")
             if current["provider_decision"] == "pending":
                 raise store.FirstRunError("PROVIDERS_PENDING", "Finish the provider step before continuing.")
-            current.update(verified=tools, completed=True, repair_needed=False)
+            current.update(verified=tools, completed=True, repair_needed=False, repair_paused=False)
         store.save(current)
         return _view(route, target, profile, current)

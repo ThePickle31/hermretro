@@ -5,7 +5,7 @@ import { UpdateChip } from './update/chip.js'
 /** Wordmark, one segmented control (always in the same place) and the update chip (only while an update is ready or
  *  running). `pages` are the registry's, in nav order; `nav` ({ page, setupPending, playing }) is what
  *  their badges read; `update` is shell.pluginUpdate. */
-export function StudioNav({ pages, nav, onGo, viaProfile = null, update = null }) {
+export function StudioNav({ pages, nav, onGo, onRefresh, viaProfile = null, update = null }) {
   const page = nav.page
 
   return jsxs('header', {
@@ -51,9 +51,13 @@ export function StudioNav({ pages, nav, onGo, viaProfile = null, update = null }
           )
         )
       }),
-      jsx('div', {
+      jsxs('div', {
         className: 'cs-top-end',
-        children: update ? jsx(UpdateChip, { update }) : null
+        children: [
+          jsx('button', { type: 'button', className: 'cs-refresh', title: 'Check studio connection', onClick: onRefresh,
+            children: jsxs('span', { children: [jsx(Codicon, { name: 'refresh', size: 14 }), jsx('span', { className: 'cs-sr', children: 'Check studio connection' })] }) }),
+          update ? jsx(UpdateChip, { update }) : null
+        ]
       })
     ]
   })

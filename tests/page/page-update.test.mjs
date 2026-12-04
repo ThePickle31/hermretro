@@ -48,13 +48,9 @@ await runScenario(async ({ act, dom, scenario, root, render, settle, click, butt
     assert.deepEqual(query.queryKey, ['hermretro', 'plugin-update', 'default']); assert.equal(query.enabled, true)
     assert.equal(query.refetchInterval, 30 * 60_000)
   })
-  await tab('Setup')
-  check('Setup lists the hermretro version as up to date', () => { shows(/hermretro1\.2\.3 · up to date/) })
-
   // A newer version: the chip, then the popover.
   scenario['plugin-update'] = check_({ update_available: true, update_target: 'abc123' })
   await fresh({ page: 'setup' })
-  check('Setup offers the update in the hermretro row', () => { shows(/1\.2\.3 · a new version is ready/); assert.ok(button('Update')) })
   check('the header shows an "Update ready" chip', () => { assert.ok(chip()); assert.equal(chip().textContent, 'Update ready') })
   await openChip()
   check('the chip opens the dialog with Update and Later, and What\'s new while there are no notes', () => {
@@ -224,16 +220,16 @@ await runScenario(async ({ act, dom, scenario, root, render, settle, click, butt
   check('a pinned install gets no card and no chip for a newer release', () => { assert.ok(!card()); assert.ok(!chip()) })
   scenario.releases = undefined
 
-  // First-time setup has its own header: the chip is there too (a release may fix the install itself).
-  scenario['plugin-update'] = check_({ update_available: true, update_target: 'def456' })
+  // A fresh installation waits for explicit consent before checking for updates.
   await act(async () => { root.render(null) })
+  const verified = scenario.firstRun
+  scenario.firstRun = { ok: true, state: 'welcome' }
   scenario.storage = {}
-  scenario.status = answered(base({ profile: { name: 'default', is_studio: false, studio: { name: 'hermretro', exists: false, installed: false, ours: false } } }))
-  scenario.doctor = answered(doctor(['cli']))
   await render()
-  check('the first-time setup header shows the update chip too', () => {
-    assert.ok(document.querySelector('.cs-onb-steps')); assert.equal(chip()?.textContent, 'Update ready')
+  check('first-time setup takes over the page', () => {
+    assert.ok(document.querySelector('.cs-fr-primary')); assert.ok(!chip())
   })
+  scenario.firstRun = verified
 
   // A linked development checkout: Hermes does not update it, so there is no check and no chip.
   await act(async () => { root.render(null) })
@@ -244,6 +240,6 @@ await runScenario(async ({ act, dom, scenario, root, render, settle, click, butt
   await render()
   check('a linked checkout gets no update check and says how it is updated', () => {
     assert.equal(scenario.queries.filter(entry => entry.key === 'plugin-update').at(-1).enabled, false)
-    shows(/a linked checkout: update it with git/); assert.ok(!chip())
+    assert.ok(!chip())
   })
 })

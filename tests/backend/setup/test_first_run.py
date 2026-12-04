@@ -401,3 +401,37 @@ class FirstRun(StudioFixture):
             rpc = rpcs.rpc_first_run(self.ctx)
             self.assertEqual(rpc({"action": "verify", "snapshot": rpc({})["snapshot"]})["state"], "repair")
             self.assertEqual(rpc({})["state"], "repair")
+
+    def test_background_maintenance_shares_admission_with_setup_and_keeps_reads_passive(self):
+        from backend.setup import maintenance
+
+        self.ctx.get_config = lambda key, default: True
+        with maintenance.claim(update=True):
+            self.assertEqual(self.rpc({})["state"], "welcome")
+            self.assertEqual(self.begin()["code"], "STUDIO_BUSY")
+        with maintenance.claim():
+            self.assertEqual(self.rpc({"action": "maintain"})["code"], "STUDIO_BUSY")
+        self.ctx.get_config = lambda key, default: False
+        self.assertEqual(self.rpc({"action": "maintain"})["result"], "disabled")
+
+    def test_successful_update_acknowledgement_can_be_replayed(self):
+        import contextlib
+        from backend.setup import maintenance
+
+        self.finish(create=True)
+        self.enable_verification()
+        state = self.rpc({"action": "verify", "snapshot": self.rpc({})["snapshot"]})
+        args = {"session": state["session"], "snapshot": state["snapshot"], "revision": "fixture-version"}
+        origin = self.base / "owner"
+        (origin / "plugins").mkdir(parents=True)
+        (origin / "plugins" / paths.PLUGIN_ID).symlink_to(paths.PLUGIN_ROOT)
+        profile = first_run._profile(self.target)
+        with (
+            mock.patch.object(studio_profile, "installed_in", return_value={"profile": "work", "linked": False}),
+            mock.patch.object(maintenance.api, "profile_dir", return_value=origin),
+            mock.patch.object(maintenance, "broker_stopped", side_effect=lambda: contextlib.nullcontext(None)),
+            mock.patch.object(maintenance.api, "update_studio_plugin", return_value="updated") as native,
+        ):
+            self.assertEqual(maintenance.update(self.target, profile, args)["result"], "updated")
+            self.assertEqual(maintenance.update(self.target, profile, args)["result"], "updated")
+            native.assert_called_once_with(origin, paths.PLUGIN_ID)

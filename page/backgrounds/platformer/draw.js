@@ -146,11 +146,22 @@ export const DRAW = {
     for (const b of this.bullets) x.drawImage(sp.bullet[b.vx < 0 ? 0 : 1], Math.round(b.x), Math.round(b.y))
     // the girl
     const g = this.girl
+    if (this.arriving) {
+      const mid = g.x + GW / 2
+      for (let i = 0; i < 5; i++) {
+        const angle = Math.PI * (.12 + .76 * i / 4)
+        x.drawImage(sp.coin[((f >> 3) + i) % sp.coin.length], Math.round(mid + 42 * Math.cos(angle) - 6),
+          Math.round(g.y - 10 - 22 * Math.sin(angle)))
+      }
+      x.fillStyle = p.hud[0]
+      x.fillRect(Math.round(mid - 18), Math.round(g.y + GH + 2), 36, 2)
+    }
     if (!(g.inv > 0 && (f & 4) && g.power <= 0)) {
       const inv = g.stun > 0 || (g.power > 0 && (f >> 2) % 2)
       const S = inv ? sp.girl.inv : sp.girl
       let fr
-      if (g.stun > 0) fr = S.hurt
+      if (this.arriving) fr = S.cheer[(f >> 4) & 1]
+      else if (g.stun > 0) fr = S.hurt
       else if (!g.ground) fr = g.vy < -1.6 ? S.jumpUp : g.vy < 0.9 ? S.jumpTop : S.fall[(f >> 3) & 1]
       else if (g.cheerT > 0) fr = S.cheer[(g.cheerT >> 3) & 1]
       else if (g.landT > 0) fr = S.land
@@ -170,7 +181,7 @@ export const DRAW = {
       else if (pt.type === 'dust') { x.fillStyle = p.cloud[0]; const s = pt.t < 7 ? 2 : 1; x.fillRect(Math.round(pt.x), Math.round(pt.y) - s, s, s) } else if (pt.type === 'coinpop') x.drawImage(sp.coin[(pt.t >> 2) % 4], Math.round(pt.x), Math.round(pt.y))
       else if (pt.type === 'splash') { x.fillStyle = p.water[1]; for (const k of [-6, -2, 2, 6]) x.fillRect(Math.round(pt.x + k * pt.t * 0.15), Math.round(pt.y - 10 * Math.sin(pt.t / pt.life * Math.PI) * (1 - Math.abs(k) / 10)), 1, 2) }
     }
-    drawHud(this, x)
+    if (!this.arriving) drawHud(this, x)
   },
 
   px(x, c, X, Y, w = 1, h = 1) { x.fillStyle = c; x.fillRect(X, Y, w, h) },

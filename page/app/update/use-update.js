@@ -1,3 +1,4 @@
+import { useMaintenance } from './maintenance.js'
 // The update state every page shares (shell.pluginUpdate): whether a newer hermretro is out and what it changes, the
 // corner card that says so once per version, the dialog's progress, and how the last update went (told by the page
 // that loads after it). An update made outside this page (a terminal, Capabilities > Plugins) is loaded by itself.
@@ -75,7 +76,7 @@ const RESTART_ADVICE = { hermes: 'Restart Hermes', app: 'Quit and reopen Hermes'
  *  runs the rest), restart (installed, but something only a restart loads), done (just updated).
  *  `installing`: the page's toolchain install is running. While it is, or while a chat in the hermretro profile is
  *  building (`blocked` says which), an update waits (`queued`): it must never swap the plugin under a build. */
-export function usePluginUpdate({ ctx, status, running, installing = false, installError = null, confirmInstallIdle }) {
+export function usePluginUpdate({ ctx, status, running, installing = false, installError = null, confirmInstallIdle, maintain }) {
   const queryClient = useQueryClient()
   const installedIn = status.data?.plugin?.installed_in ?? null
   const profile = installedIn && !installedIn.linked ? (installedIn.profile ?? null) : null
@@ -158,6 +159,10 @@ export function usePluginUpdate({ ctx, status, running, installing = false, inst
   }, [fresher])
   const blockedFor = verb => (installing ? installingSentence(verb) : installError || (chats.length ? busySentence(chats, verb) : null))
   const blocked = blockedFor('update')
+
+  useMaintenance({ maintain, running, ready, revision: updateTarget ?? latest, blocked, busy, phase: state.phase,
+    enabled: status.data?.auto_update && !installedIn?.linked && !row?.pinned_sha && Array.isArray(building.data),
+    studioExists, sampledAt: building.dataUpdatedAt, confirmInstallIdle, queryClient })
 
   const later = () => {
     const value = { version: latest, target: updateTarget }

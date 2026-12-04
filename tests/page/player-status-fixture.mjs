@@ -99,9 +99,9 @@ export async function checkStatusConfirmation(surface) {
     let refreshed
     if (surface === 'Emulator') {
       scenario.status = { ...scenario.status, refetch: () => { refreshed = refetch(); return refreshed } }
-      await tab('Setup')
+      await tab('Games')
       await render()
-      await click('Check everything again')
+      await click('Check studio connection')
     } else {
       refreshed = refetch()
     }

@@ -7,12 +7,12 @@ page (`page/`, bundled into `desktop/plugin.js`) and the backend (`backend/`). B
 
 The **HermRetro** entry in the Hermes Desktop sidebar opens `/hermretro`.
 
-`Build · Setup · Games · Emulator` (Chromatic and Guide are not designed yet: do not add them). The page opens on
+`Build · Games · Emulator` (Chromatic and Guide are not designed yet: do not add them). The page opens on
 Build, or on the page the user last chose (a remembered page that no longer exists opens Build).
 
 | Page | Design (details below) |
 |---|---|
-| Setup | Atelier wizard with the flying Chromatic |
+| Build | Game conversations and New Game |
 | Games | **Shelf**, layout "A1 · split Play" |
 | Emulator | ModRetro's **real player**, always: the game picked on the Games page, else the demo cartridge |
 
@@ -46,27 +46,11 @@ widened plugin) is kept for the next try. An update Hermes installed whose later
 "unchanged"; it never says "nothing was changed". An update made outside the page (status `restart_needed`: a
 terminal, Capabilities > Plugins) is loaded by itself, once per update, as soon as nothing is being built (a build the live check finds is
 retried only on a newer check): the same steps from `studio_profile` on, shown by the chip; the marker is written only
-once Hermes runs the new code; a linked checkout is left to the dev loop. The Setup page's complete screen has
-a hermretro row with the version and, when one is ready, Update and What's new (the dialog).
+once Hermes runs the new code; a linked checkout is left to the dev loop.
 
-Each page has a short row here and its full design in its own subsection below, one bullet per area. A new page
-adds both: a row naming its design, and a `### <Page>` subsection saying what it shows.
+### First-time setup
 
-### Setup
-
-- Today's Atelier wizard (step rail + current step, same rules as now) with the **flying Chromatic** on the right on every step: body + one wing drawn twice, wings flap ~0.9 s, whole thing bobs and drifts, tilted (`perspective rotateY(-14deg) rotateX(6deg) rotateZ(16deg) scale(.82)`), soft shadow, still pose under reduced motion.
-- Setup tab shows a small dot while incomplete.
-- First-run onboarding ends on Build: the last screen's idea goes into New Game's box through the page event
-  `setup.firstIdea` (`{ idea, plan }`; Continue in Build, Plan it first, Skip and Set up my Chromatic first all take
-  what was typed), with Build it or Plan first chosen and nothing sent; the user sends it from there, through New
-  Game's normal start in the hermretro profile. The box is a kept draft (`buildNewGame`), cleared only once a game
-  starts. On the hardware screen **Start making games** is the primary choice and **Set up my Chromatic** the
-  optional one. While the tools install, **Try the demo while you wait** (only where the app can open a tab beside the
-  chat) emits `setup.demoRequested`, and the Emulator page opens the bundled demo there; nothing plays unasked.
-- Model access is not assumed: the hermretro profile starts with the sign-ins Hermes can share, and New Game says so
-  when Hermes's `model.options` there lists no signed-in provider (no model is called), with Open provider settings.
-  The hardware switch opens the hermretro profile's plugin settings (`&profile=hermretro`, Settings' own scope
-  hand-off) even while the app is on another profile.
+The shell reads the passive first-run record before opening any page. The welcome screen waits for **Setup HermRetro**. The install screen shows the broker’s progress and the profile-scoped provider importer. Verification on the studio route opens the ready scene and hands its running platformer to New Game. See `page/app/setup/first-run/` for the flow and settings controls.
 
 ### Games
 

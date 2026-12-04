@@ -51,7 +51,7 @@ export async function gamesStudio({ scenario, page, mount, click, tab, answered,
   scenario.games = answered({ games, gamesDir: '/home/u/.hermes/hermretro/games', device: { hardwareEnabled: true, skipped: false } })
   scenario.player = { isPending: true }
   const studio = await mount(page)
-  await tab('Setup')
-  await click('Check everything again') // forget the profile route left over from the cases above
+  await tab('Games')
+  await click('Check studio connection') // forget the profile route left over from the cases above
   return { games, now2, studio }
 }

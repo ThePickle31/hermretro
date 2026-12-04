@@ -23,6 +23,7 @@ from . import (
     claude_login,
     downloads,
     first_run,
+    first_run_store,
     prepared_copies,
     progress as onboarding,
     provision,
@@ -105,6 +106,7 @@ def rpc_status(ctx):
                 },
                 "engine": paths.verify_engine(),
                 "deps": prepared_copies.summary(),
+                "auto_update": bool(ctx.get_config("auto_update", True)),
                 "hardware_enabled": bool(ctx.get_config("hardware_enabled", False)),
                 # The feature flags that are on (page/app/flags.js): the page shows what they hide.
                 "flags": flags.enabled(ctx.get_config),
@@ -490,7 +492,12 @@ def rpc_remove_tools(ctx):
             with broker_stopped() as refused:
                 if refused:
                     return refused
-                removed = downloads.remove_downloads()
+                with first_run_store.locked():
+                    record = first_run_store.read()
+                    removed = downloads.remove_downloads()
+                    if removed.get("ok") and record:
+                        record.update(repair_paused=True, repair_needed=True)
+                        first_run_store.save(record)
             if removed.get("ok"):
                 emit("setup.tools_removed", root=removed.get("root"))
             return removed

@@ -74,7 +74,7 @@ async function openStudio() {
   const nav = page.getByText('HermRetro', { exact: true }).first()
   await nav.waitFor({ timeout: 60_000 })
   await nav.click()
-  await page.getByRole('button', { name: /^build$/i }).first().waitFor({ timeout: 30_000 })
+  await page.locator('.cs-page nav, .cs-page .cs-fr').first().waitFor({ timeout: 30_000 })
 }
 
 await openStudio()

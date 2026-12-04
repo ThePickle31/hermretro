@@ -18,6 +18,7 @@ export const skyFor = ([r, g, b]) => (0.2126 * r + 0.7152 * g + 0.0722 * b > 140
 export function flatSpans(root, canvasEl) {
   const origin = canvasEl.getBoundingClientRect(), out = []
   for (const el of root.querySelectorAll('[data-at-flat]')) {
+    if (el.getAttribute?.('data-at-flat') === 'arrival') continue
     const r = el.getBoundingClientRect()
     if (r.width >= 4) out.push([Math.floor((r.left - origin.left) / SCALE), Math.ceil((r.right - origin.left) / SCALE)])
   }
@@ -57,6 +58,7 @@ export function runAttract({ host, canvasEl, makeWorld, env, seed }) {
     const area = host.getBoundingClientRect()
     if (area.width < 40 || area.height < 40) { pause(); return }
     const W = Math.ceil(area.width / SCALE), H = Math.ceil(area.height / SCALE)
+    const arriving = !!host.querySelector?.('[data-at-flat="arrival"]')
     const spans = flatSpans(host, canvasEl), spanKey = JSON.stringify(spans)
     const bg = backgroundOf(host, getStyle), nextSky = skyFor(bg.rgb)
     if (bg.css !== bgCss) host.style.setProperty('--cs-at-bg', bg.css)
@@ -73,9 +75,18 @@ export function runAttract({ host, canvasEl, makeWorld, env, seed }) {
       // A newly built still level is shown a moment into the game. Keep the existing level on a motion switch.
       if (still()) for (let i = 0; i < 90; i++) world.step()
       if (previous) Object.assign(world, { score: previous.score, coinsGot: previous.coinsGot })
+      if (arriving || previous?.arriving) {
+        world.arrive()
+        world.arriving = arriving
+      }
       world.render()
     } else if (sky !== nextSky) {
       world.setPalette(nextSky)
+      world.render()
+    }
+    if (Boolean(world.arriving) !== arriving) {
+      if (arriving) world.arrive()
+      world.arriving = arriving
       world.render()
     }
     sky = nextSky

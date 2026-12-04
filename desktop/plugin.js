@@ -5,8 +5,8 @@
  * Embeds provider logos (page/shared/art/providers/): each belongs to its company, is used only to name its
  * provider and is not covered by the MIT licence; its source is beside it in page/shared/art/providers/index.js.
  * build: esbuild 0.28.2
- * sources: sha256 94d5250078809758d34f4957af1a059d86a1489cf7a8be85a5c15d08347e02a6
- * body: sha256 eb83dab7c7ccb5bed3897659652bb8951dcdc64c055a3507a37548b56fea8a39
+ * sources: sha256 9d2e9004c86f2700dbacfd7a7c6f0bebdce1c65aab5c5a0517f15a7d185d3513
+ * body: sha256 abdf9a48a3d4b0f1b96e2087bc1f13d909d5f24a7b7659c635e374df68148a0b
  */
 import{atom,Button,Codicon,CopyButton,Dialog,DialogContent,DialogFooter,DialogHeader,DialogTitle,host,Input,ListRow,MessageTextContent,PALETTE_AREA,randomUuid,ROUTES_AREA,SandboxedFrame,ScrollArea,SegmentedControl,
 SIDEBAR_NAV_AREA,Tip,useQuery,useQueryClient,useTheme,useValue}from"@hermes/plugin-sdk";import{createContext,memo,useCallback,useContext,useEffect,useId,useLayoutEffect,useMemo,useRef,useState,useSyncExternalStore}from"react";
@@ -51,8 +51,8 @@ connectionId&&route.connectionId!==owner.connectionId);for(const route of candid
 const{data,stillPresent}=await readRouteStatus(owner,route,{},void 0,startedAt);const usable=studioOnly?data?.ok&&data.profile?.is_studio:data&&typeof data==="object"&&"ok"in data;if(stillPresent()&&usable){
 yield{data,route,profile:routeProfile(route),stillPresent,revision:startedAt}}}catch{}if(studioOnly&&!deletedAfter(key,startedAt))return}if(!candidates.some(route=>deletedAfter(targetRouteKey(owner,route),
 revision)))return}}async function nextCandidate(probes){const{value}=await probes.next();if(!value)return null;let next;return{...value,resume:()=>next??=nextCandidate(probes)}}function findRoute(owner,current2){
-return nextCandidate(probeRoutes(owner,current2,false))}function readStudioRoute(owner,current2){return nextCandidate(probeRoutes(owner,current2,true))}var PlayerRouteConfirmed=createContext(()=>true);function describeRequestError(error){const message=String(error?.message??error??"");const notLoaded=error?.code===-32601||/-32601|unknown method|method not found/i.
-test(message);return{message,notLoaded}}var noIdentityState=atom(null);function backendTarget(route,profile){return route?{route,profile,connectionId:route.connectionId??null}:{route:null,profile:activeProfile(),
+return nextCandidate(probeRoutes(owner,current2,false))}function readStudioRoute(owner,current2){return nextCandidate(probeRoutes(owner,current2,true))}var PlayerRouteConfirmed=createContext(()=>true);function describeRequestError(error){const message2=String(error?.message??error??"");const notLoaded=error?.code===-32601||/-32601|unknown method|method not found/i.
+test(message2);return{message:message2,notLoaded}}var noIdentityState=atom(null);function backendTarget(route,profile){return route?{route,profile,connectionId:route.connectionId??null}:{route:null,profile:activeProfile(),
 connectionId:ambientConnection()}}async function requestBackend(owner,method,params,timeoutMs,route=null,profile=null){const target=backendTarget(route,profile);if(method===RPC_STATUS){return{...await readRouteStatus(
 owner,route,params,timeoutMs),profile,target}}const data=route?await host.requestProfile(route,method,params,timeoutMs):await host.request(method,params,timeoutMs);return{data,profile,target}}function callBackend(method,params={},timeoutMs){
 const owner=routingVisit();const discovery=owner.discovery;return callDiscoveredBackend(owner,discovery,()=>currentRouting()===discovery,method,params,timeoutMs)}function keepFallbackProbe(discovery,pending){
@@ -85,22 +85,22 @@ if(!current2()){cancelQuery(query);return null}try{const data=await fetch2();ret
 route){return host.requestProfile(target.route,RPC_DOCTOR,{},6e4)}if(!target){throw new Error("The toolchain profile is unavailable.")}return fetchWhileCurrent(query,()=>target.profile===activeProfile()&&
 target.connectionId===ambientConnection(),()=>host.request(RPC_DOCTOR,{},6e4))}function doctorQueryOptions(data,profile=activeProfile()){const target=data?.doctorTarget;return{queryKey:[...DOCTOR_QUERY,
 target?.profile??data?.via_profile??data?.profile?.name??profile,target?.connectionId??null,data?.deps?.toolchain_root,data?.deps?.engine_root,data?.engine?.version],queryFn:query=>fetchDoctor(target,
-query),staleTime:query=>query.state.status==="success"&&query.state.data?.ok&&query.state.data.missing_required?.length===0?6e4:0,retry:false}}function useBackend({fast,pollDoctor}){const client=useQueryClient();
+query),staleTime:query=>query.state.status==="success"&&query.state.data?.ok&&query.state.data.missing_required?.length===0?6e4:0,retry:false}}function useBackend({fast,pollDoctor,enabled=true}){const client=useQueryClient();
 useEffect(()=>{statusClient=client},[client]);const gateway=useValue(host.state.gateway);useValue(host.state.connectionId??noIdentityState);useValue(host.state.profile??noIdentityState);useValue(routeRevisions);
 const owner=routingVisit();const{connectionId,profile}=owner;const sessionId=useValue(host.state.focusedSessionId);const connected=gateway==="open";const isCurrentGateway=()=>owner===routingVisit();const status=useQuery(
-{queryKey:[...STATUS_QUERY,sessionId??null,profile,connectionId],queryFn:query=>fetchStatusForQuery(query,sessionId,profile,connectionId),enabled:connected,refetchInterval:fast?4e3:3e4,staleTime:2e3,retry:false});
-const data=status.data;const statusOk=Boolean(data?.ok);const target=data?.doctorTarget;const canOpenPlayer=()=>isCurrentGateway()&&connected&&statusOk&&!status.isError&&statusTargetPresent(owner,data)&&
-(!target||statusMatchesSelection(owner,target)&&(data.routeVisit===owner.stamp||Boolean(target.route)));const targetReady=Boolean(target&&statusTargetPresent(owner,data)&&(target.route||target.connectionId===
-connectionId&&target.profile===profile));const doctor=useQuery({...doctorQueryOptions(status.data,profile),enabled:connected&&statusOk&&!status.isError&&targetReady,refetchInterval:pollDoctor?8e3:false,
-refetchOnReconnect:false,refetchOnWindowFocus:false});let backend="checking";if(!connected){backend="offline"}else if(status.isError){backend=describeRequestError(status.error).notLoaded?"unavailable":
-"failed"}else if(status.data&&!status.data.ok){backend="error"}else if(statusOk){backend="ok"}return{backend,canOpenPlayer,connected,doctor,gateway,isCurrentGateway,status}}function nodeState(node){if(!node){
-return{ok:false,label:"Unknown"}}const required=parseInt(String(node.required??"22"),10)||22;const major=parseInt(String(node.version??"").replace(/^v/i,""),10);const ok=Boolean(node.found)&&Number.isFinite(
-major)&&major>=required;return{ok,required,version:node.found?node.version:null}}async function callStudio(method,params={},timeoutMs){const route=currentRouting().selection?.route;return route?host.requestProfile(
-route,method,params,timeoutMs):host.request(method,params,timeoutMs)}function studioPlayerRequest(id,canOpenPlayer){const owner=routingVisit();return query=>{if(owner!==routingVisit()||!canOpenPlayer()){
-cancelQuery(query);return null}return callStudio(RPC_PLAYER,{id},3e4)}}async function readGamesShelf(request=callStudio){const data=await request(RPC_GAMES,{summary:true});if(data?.ok!==true||!Array.isArray(
-data.games)){throw new Error(data?.error||"The games list could not be read.")}return data}async function callStudioOnly(method,params={},timeoutMs){const target=studioTarget();if(!target){throw new StudioProfileMissing}
-return target.route?host.requestProfile(target.route,method,params,timeoutMs):host.request(method,params,timeoutMs)}function studioError(error,what){const{message,notLoaded}=describeRequestError(error);
-return notLoaded?`This hermretro backend cannot ${what} yet. Update the plugin in the profile it runs in.`:message||"Unknown error"}function createEvents(){const declared=new Map;const listeners2=new Map;const known=name=>{if(!declared.has(name)){throw new Error(`unknown page event "${name}": declare it in the owning page's index.\
+{queryKey:[...STATUS_QUERY,sessionId??null,profile,connectionId],queryFn:query=>fetchStatusForQuery(query,sessionId,profile,connectionId),enabled:enabled&&connected,refetchInterval:fast?4e3:3e4,staleTime:2e3,
+retry:false});const data=status.data;const statusOk=Boolean(data?.ok);const target=data?.doctorTarget;const canOpenPlayer=()=>isCurrentGateway()&&enabled&&connected&&statusOk&&!status.isError&&statusTargetPresent(
+owner,data)&&(!target||statusMatchesSelection(owner,target)&&(data.routeVisit===owner.stamp||Boolean(target.route)));const targetReady=Boolean(target&&statusTargetPresent(owner,data)&&(target.route||target.
+connectionId===connectionId&&target.profile===profile));const doctor=useQuery({...doctorQueryOptions(status.data,profile),enabled:enabled&&connected&&statusOk&&!status.isError&&targetReady,refetchInterval:pollDoctor?
+8e3:false,refetchOnReconnect:false,refetchOnWindowFocus:false});let backend="checking";if(!connected){backend="offline"}else if(status.isError){backend=describeRequestError(status.error).notLoaded?"un\
+available":"failed"}else if(status.data&&!status.data.ok){backend="error"}else if(statusOk){backend="ok"}return{backend,canOpenPlayer,connected,doctor,gateway,isCurrentGateway,status}}function nodeState(node){
+if(!node){return{ok:false,label:"Unknown"}}const required=parseInt(String(node.required??"22"),10)||22;const major=parseInt(String(node.version??"").replace(/^v/i,""),10);const ok=Boolean(node.found)&&
+Number.isFinite(major)&&major>=required;return{ok,required,version:node.found?node.version:null}}async function callStudio(method,params={},timeoutMs){const route=currentRouting().selection?.route;return route?
+host.requestProfile(route,method,params,timeoutMs):host.request(method,params,timeoutMs)}function studioPlayerRequest(id,canOpenPlayer){const owner=routingVisit();return query=>{if(owner!==routingVisit()||
+!canOpenPlayer()){cancelQuery(query);return null}return callStudio(RPC_PLAYER,{id},3e4)}}async function readGamesShelf(request=callStudio){const data=await request(RPC_GAMES,{summary:true});if(data?.ok!==
+true||!Array.isArray(data.games)){throw new Error(data?.error||"The games list could not be read.")}return data}async function callStudioOnly(method,params={},timeoutMs){const target=studioTarget();if(!target){
+throw new StudioProfileMissing}return target.route?host.requestProfile(target.route,method,params,timeoutMs):host.request(method,params,timeoutMs)}function studioError(error,what){const{message:message2,
+notLoaded}=describeRequestError(error);return notLoaded?`This hermretro backend cannot ${what} yet. Update the plugin in the profile it runs in.`:message2||"Unknown error"}function createEvents(){const declared=new Map;const listeners2=new Map;const known=name=>{if(!declared.has(name)){throw new Error(`unknown page event "${name}": declare it in the owning page's index.\
 js (events: { '${name}': '...' })`)}};return{declare(name,owner,doc){if(declared.has(name)){throw new Error(`page event "${name}" is declared by both ${declared.get(name).owner} and ${owner}: one page\
  owns each event`)}declared.set(name,{owner,doc})},declared:()=>new Map(declared),on(name,fn){known(name);const set=listeners2.get(name)??new Set;listeners2.set(name,set);set.add(fn);return()=>set.delete(
 fn)},emit(name,payload){known(name);for(const fn of[...listeners2.get(name)??[]]){try{fn(payload)}catch(error){console.error(`[hermretro] a listener of "${name}" failed:`,error)}}}}}var PAGE_EVENTS=createEvents();
@@ -237,7 +237,7 @@ frame.parentElement,getComputedStyle).css,ink:style.color}}function themeCss({ac
 ortant;--cgv-ink:${ink}!important}`}function forwardsGameKey(event){const target=event.target;if(!GAME_KEYS.has(event.key)||event.metaKey||event.ctrlKey||event.altKey||target?.closest?.(TYPING)){return false}
 if(event.key==="Enter"){return!target?.closest?.(CONTROL)}return!event.key.startsWith("Arrow")||!target?.closest?.(ARROW_GROUP)}function usePlayerBridge({ctx,frameRef,visible,onAnnotate=null,scopeRef=null,
 frameKey=null}){const[focused,setFocused]=useState(false);const[state,setState]=useState(IDLE);const[marks,setMarks]=useState([]);const replies=useRef(new Map);const sequence=useRef(0);const latest=useRef(
-{});const armed=useRef(!scopeRef);const held=useRef(new Map);latest.current={onAnnotate,visible};const post=useCallback(message=>{try{frameRef.current?.contentWindow?.postMessage(message,"*")}catch{}},
+{});const armed=useRef(!scopeRef);const held=useRef(new Map);latest.current={onAnnotate,visible};const post=useCallback(message2=>{try{frameRef.current?.contentWindow?.postMessage(message2,"*")}catch{}},
 []);const send=useCallback((type,payload={})=>post({cs:TO_FRAME,...payload,type}),[]);const syncVisibility=useCallback(()=>send(latest.current.visible?CMD.RELEASE:CMD.HOLD),[]);const painted=useRef("");
 const paint=useCallback(changedOnly=>{const css=frameRef.current?themeCss(appColours(frameRef.current)):"";if(css&&!(changedOnly&&css===painted.current)){painted.current=css;send(CMD.THEME,{css})}},[]);
 const releaseKeys=useCallback(()=>{for(const[key,code]of held.current){send(CMD.KEY,{key,code,down:false})}held.current.clear()},[]);const resetFrame=useCallback(()=>{setState(IDLE);setMarks([]);held.
@@ -289,21 +289,21 @@ outcomeOf);const ids=Array.isArray(result.subagent_ids)?result.subagent_ids.map(
 index===index)):ids.map((_,index)=>index);const subagentIds=[];ids.forEach((id,position)=>{subagentIds[started3[position]??position]=id});return{delegationId,goals,started:started3,subagentIds:Array.from(
 subagentIds,id=>id??null),refused,units:entries(result.units).map(unit=>({delegationId:text2(unit.delegation_id)||null,indexes:Array.isArray(unit.task_indexes)?unit.task_indexes.filter(index=>number(index)!=
 null):[]})),results:results.map(outcomeOf)}}var NOTICE_OUTCOMES={Completed:"done",Incomplete:"done",Cancelled:"stopped",Interrupted:"stopped"};var NOTICE_TITLE=/^Subagent Tasks? ([A-Za-z ]+?): ([\s\S]*?)(?: \(\d+ tasks\))?$/;
-var TASK_HEADER=/^--- [✓✗⚠] TASK (\d+)\/\d+(?:: [\s\S]*?)? {2}\(status=([a-z_]+)[^\n]*\) ---\r?\n/gm;function metadataOf(message){const value=message?.display_metadata;if(typeof value==="string"){
-try{return JSON.parse(value)??{}}catch{return{}}}return value&&typeof value==="object"?value:{}}function noticeTasks(body3){if(body3.startsWith("[ASYNC DELEGATION BATCH COMPLETE")){const headers=[...body3.
-matchAll(TASK_HEADER)];return headers.map((match,position)=>{const end=headers[position+1]?.index??body3.length;const result2=body3.slice(match.index+match[0].length,end).replace(/\nFull live transcript[^\n]*/g,
+var TASK_HEADER=/^--- [✓✗⚠] TASK (\d+)\/\d+(?:: [\s\S]*?)? {2}\(status=([a-z_]+)[^\n]*\) ---\r?\n/gm;function metadataOf(message2){const value=message2?.display_metadata;if(typeof value==="strin\
+g"){try{return JSON.parse(value)??{}}catch{return{}}}return value&&typeof value==="object"?value:{}}function noticeTasks(body3){if(body3.startsWith("[ASYNC DELEGATION BATCH COMPLETE")){const headers=[
+...body3.matchAll(TASK_HEADER)];return headers.map((match,position)=>{const end=headers[position+1]?.index??body3.length;const result2=body3.slice(match.index+match[0].length,end).replace(/\nFull live transcript[^\n]*/g,
 "");const seconds2=/, ([\d.]+)s(?:,|\) ---)/.exec(match[0])?.[1];return{index:Number(match[1])-1,status:helperStatus(match[2],true),summary:oneLine(result2,400)||null,duration:seconds2?Number(seconds2):
 null}})}const status=/^Status: ([a-z_]+)/m.exec(body3)?.[1];const task=/^\[ASYNC DELEGATION TASK FAILED[^\]]*, task (\d+)\/\d+\]/.exec(body3)?.[1];const result=task?/^Error: (.*)$/m.exec(body3)?.[1]??
 "":/^--- (?:RESULT|ERROR) ---\r?\n([\s\S]*)$/m.exec(body3)?.[1]??"";const seconds=/Duration: ([\d.]+)s/.exec(body3)?.[1];return status?[{index:task?Number(task)-1:0,status:helperStatus(status,true),summary:oneLine(
-result,400)||null,duration:seconds?Number(seconds):null}]:[]}function isHelperNotice(message){return message?.display_kind?message.display_kind===HELPER_NOTICE_KIND:NOTICE_TEXT.test(text2(message?.text??
-message?.content))}function helperNotice(message,body3=text2(message?.text)||text2(message?.content)){const metadata=metadataOf(message);const display=text2(message?.display_text)||text2(metadata.display_text);
-const named=NOTICE_TITLE.exec(display.trim());const tasks=noticeTasks(body3);const count=number(metadata.task_count)??(tasks.length||1);const failed=number(metadata.failed_count)??tasks.filter(task=>task.
-status==="failed").length;const mixed=failed<count?"done":"failed";const outcome=named?NOTICE_OUTCOMES[named[1]]??(/Issues/.test(named[1])?mixed:"failed"):tasks.length?mixed:"done";return{delegationId:text2(
-metadata.delegation_id)||/^\[ASYNC DELEGATION[^\]—]*— ([^\],]+)/.exec(body3)?.[1]?.trim()||null,title:oneLine(named?.[2]??/^Original goal: (.*)$/m.exec(body3)?.[1]??"",200),outcome,line:count===1?
-tasks[0]?.summary??null:null,count,tasks,early:body3.startsWith("[ASYNC DELEGATION TASK FAILED")}}function noticesOf(items){const notices=new Map;for(const notice of items.map(item=>item.notice).filter(
-notice2=>notice2?.delegationId)){notices.set(notice.delegationId,[...notices.get(notice.delegationId)??[],notice])}return notices}function noticedTask(notices,delegation,index){const ids=[delegation.delegationId,
-...delegation.units.filter(unit=>unit.indexes.includes(index)).map(unit=>unit.delegationId)];let found=null;for(const notice of ids.flatMap(id=>id?notices.get(id)??[]:[])){found=notice.tasks.find(task=>task.
-index===index)??(notice.tasks.length||notice.early?null:{index,status:notice.outcome,summary:null,duration:null})??found}return found}var REPORT_KINDS=new Set(["added","changed","removed"]);var CHECK_RESULTS=new Set(["passed","failed","not run","blocked","needs review"]);var MAX_CHECKS=100;var MAX_CHECK_ID=9;var MAX_OVERRIDE=160;var line=(text3,max)=>typeof text3===
+result,400)||null,duration:seconds?Number(seconds):null}]:[]}function isHelperNotice(message2){return message2?.display_kind?message2.display_kind===HELPER_NOTICE_KIND:NOTICE_TEXT.test(text2(message2?.
+text??message2?.content))}function helperNotice(message2,body3=text2(message2?.text)||text2(message2?.content)){const metadata=metadataOf(message2);const display=text2(message2?.display_text)||text2(metadata.
+display_text);const named=NOTICE_TITLE.exec(display.trim());const tasks=noticeTasks(body3);const count=number(metadata.task_count)??(tasks.length||1);const failed=number(metadata.failed_count)??tasks.
+filter(task=>task.status==="failed").length;const mixed=failed<count?"done":"failed";const outcome=named?NOTICE_OUTCOMES[named[1]]??(/Issues/.test(named[1])?mixed:"failed"):tasks.length?mixed:"done";return{
+delegationId:text2(metadata.delegation_id)||/^\[ASYNC DELEGATION[^\]—]*— ([^\],]+)/.exec(body3)?.[1]?.trim()||null,title:oneLine(named?.[2]??/^Original goal: (.*)$/m.exec(body3)?.[1]??"",200),outcome,
+line:count===1?tasks[0]?.summary??null:null,count,tasks,early:body3.startsWith("[ASYNC DELEGATION TASK FAILED")}}function noticesOf(items){const notices=new Map;for(const notice of items.map(item=>item.
+notice).filter(notice2=>notice2?.delegationId)){notices.set(notice.delegationId,[...notices.get(notice.delegationId)??[],notice])}return notices}function noticedTask(notices,delegation,index){const ids=[
+delegation.delegationId,...delegation.units.filter(unit=>unit.indexes.includes(index)).map(unit=>unit.delegationId)];let found=null;for(const notice of ids.flatMap(id=>id?notices.get(id)??[]:[])){found=
+notice.tasks.find(task=>task.index===index)??(notice.tasks.length||notice.early?null:{index,status:notice.outcome,summary:null,duration:null})??found}return found}var REPORT_KINDS=new Set(["added","changed","removed"]);var CHECK_RESULTS=new Set(["passed","failed","not run","blocked","needs review"]);var MAX_CHECKS=100;var MAX_CHECK_ID=9;var MAX_OVERRIDE=160;var line=(text3,max)=>typeof text3===
 "string"&&text3.trim()?text3.trim().slice(0,max):null;var lines=(list,count,max)=>Array.isArray(list)?list.map(item=>line(item,max)).filter(Boolean).slice(0,count):[];function normalizeUnfinished(reason,notVerified,notCurrent=null){
 const why2=line(reason,MAX_OVERRIDE);return why2?{reason:why2,notVerified:lines(notVerified,8,300),notCurrent:line(notCurrent,300)}:null}function mergeUnfinished(...marks){const given=marks.filter(Boolean);
 return given.length?{reason:given[0].reason,notVerified:[...new Set(given.flatMap(mark=>mark.notVerified))],notCurrent:given.find(mark=>mark.notCurrent)?.notCurrent??null}:null}function normalizeReport(value){
@@ -358,10 +358,10 @@ answer.confirm_message||"This model costs more to run.")}}));return{ok:false,con
 "config.set",{session_id:chat.runtime,key:"reasoning",value:pick.effort});patchChat(stored3,current2=>withInfo(current2,{reasoning_effort:pick.effort}))}const fast=pick.fast===true&&pick.model&&pick.fastOk===
 false?false:pick.fast;if(typeof fast==="boolean"){await chatRequest("config.set",{session_id:chat.runtime,key:"fast",value:fast?"fast":"normal"});patchChat(stored3,current2=>withInfo(current2,{fast}))}
 patchChat(stored3,current2=>{const{heldPick,applyingPick:_applying,pickConfirm:_confirm,...rest}=current2;const newer=heldPick&&heldPick!==pick?heldPick:null;return newer?{...rest,heldPick:newer}:rest});
-const next=BUILD_CHATS.get()[stored3];if(next?.heldPick&&!next.busy){void applyBuildPick(stored3)}return{ok:true}}catch(error){const{message}=describeRequestError(error);failedAt.set(stored3,Date.now());
-patchChat(stored3,current2=>{const{heldPick:_held,applyingPick:_applying,pickConfirm:_confirm,...rest}=current2;return rest});host.notify({kind:"error",message:`Could not switch: ${message}`});return{
-ok:false}}}async function settleBuildPick(stored3,limitMs=3e4){const since=Date.now();while(Date.now()-since<limitMs){const chat=BUILD_CHATS.get()[stored3];if((failedAt.get(stored3)??0)>=since){return{
-ok:false}}if(!chat?.heldPick||chat.pickConfirm){return{ok:true}}if(!chat.applyingPick){await applyBuildPick(stored3)}else{await new Promise(done=>setTimeout(done,25))}}return{ok:true}}function cancelBuildPick(stored3){
+const next=BUILD_CHATS.get()[stored3];if(next?.heldPick&&!next.busy){void applyBuildPick(stored3)}return{ok:true}}catch(error){const{message:message2}=describeRequestError(error);failedAt.set(stored3,
+Date.now());patchChat(stored3,current2=>{const{heldPick:_held,applyingPick:_applying,pickConfirm:_confirm,...rest}=current2;return rest});host.notify({kind:"error",message:`Could not switch: ${message2}`});
+return{ok:false}}}async function settleBuildPick(stored3,limitMs=3e4){const since=Date.now();while(Date.now()-since<limitMs){const chat=BUILD_CHATS.get()[stored3];if((failedAt.get(stored3)??0)>=since){
+return{ok:false}}if(!chat?.heldPick||chat.pickConfirm){return{ok:true}}if(!chat.applyingPick){await applyBuildPick(stored3)}else{await new Promise(done=>setTimeout(done,25))}}return{ok:true}}function cancelBuildPick(stored3){
 patchChat(stored3,current2=>{const{heldPick:_held,pickConfirm:_confirm,applyingPick:_applying,...rest}=current2;return rest})}var TRANSCRIPT_PAGE=200;function helpersMayRun(items){const notices=noticesOf(items);return items.some(item=>item.kind==="tools"&&item.tools.some(tool=>{const delegation=tool.info?.helpers;return tool.
 name===DELEGATE_TOOL&&(tool.state==="running"||delegation&&!delegation.results.length&&delegation.started.some(index=>!noticedTask(notices,delegation,index)))}))}async function refreshHelpers(stored3){
 const chat=BUILD_CHATS.get()[stored3];if(!chat?.runtime||!helpersMayRun(chat.items??[])){return}try{const reply=await chatRequest("subagent.list",{session_id:chat.runtime});if(Array.isArray(reply?.subagents)){
@@ -369,26 +369,27 @@ patchChat(stored3,current2=>({...current2,helpers:rosterHelpers(current2.helpers
 if(!runtime||!ids.length){return}const failures=await Promise.all(ids.map(id=>chatRequest("subagent.interrupt",{session_id:runtime,subagent_id:id}).then(reply=>reply?.found===false?"It had already fin\
 ished.":null,error=>describeRequestError(error).message)));const failure=failures.find(Boolean);if(failure&&failures.every(Boolean)){host.notify({kind:"error",message:`Could not stop the helper: ${failure}`})}}
 async function readHelperTranscript(stored3,subagentId,cursor=null){const runtime=BUILD_CHATS.get()[stored3]?.runtime;if(!runtime){return null}return chatRequest("session.transcript",{session_id:runtime,
-subagent_id:subagentId,order:"oldest",limit:TRANSCRIPT_PAGE,...cursor?{cursor}:{}})}function messageText(message){if(typeof message.text==="string"&&message.text){return message.text}if(typeof message.content==="string"){return message.content}return Array.isArray(message.content)?message.
-content.map(part=>part?.type==="text"&&typeof part.text==="string"?part.text:"").join(""):""}function matchingStep(occurrence,call,index,count){if(!occurrence){return null}const{steps,finished}=occurrence;
-if(count===steps.length){const step=steps[index];return!finished.has(step)&&(step.name===call.name||call.name==="tool")?step:null}const unmatched=steps.filter(step=>step.name===call.name&&!finished.has(
-step));return unmatched.length===1?unmatched[0]:null}function historyItems(messages,running2=false){const items=[];const tools=new Map;let agentSinceUser=false;let lastAt=null;let stepCount=0;const closeTurn=()=>{
-if(agentSinceUser){const startedAt=items.findLast(item=>item.kind==="user"&&!item.followup)?.at??null;items.push({kind:"end",status:"complete",at:lastAt,startedAt,history:true})}agentSinceUser=false;tools.
-clear()};const addTool=(call,at)=>{const tool={id:`history-${stepCount++}`,gatewayId:call.id,name:call.name,args:stepArgs(call.args),report:reportOf(call.name,call.args),state:call.name===ROM_BUILD_TOOL?
-"unknown":"done",startedAt:at};const last=items[items.length-1];if(last?.kind==="tools"){last.tools.push(tool)}else{items.push({kind:"tools",tools:[tool]})}return tool};for(const message of Array.isArray(
-messages)?messages:[]){if(!message||message.display_kind==="hidden"){continue}const text3=messageText(message);const timestamp=Number.isFinite(message.timestamp)&&message.timestamp>0?message.timestamp:
-null;const at=timestamp===null?null:timestamp*1e3;if(message.role==="user"){if(!text3.trim()){continue}if(isHelperNotice({...message,text:text3})){const notice=helperNotice(message,text3);closeTurn();
-items.push({kind:"user",text:notice.title,at,notice});continue}const followup=message.display_kind==="steer";if(!followup){closeTurn()}items.push({kind:"user",text:text3,at,followup})}else if(message.
-role==="assistant"){agentSinceUser=true;if(text3.trim()){items.push({kind:"assistant",open:false,text:text3,at})}for(const call of Array.isArray(message.tool_calls)?message.tool_calls:[]){const id=call?.
-id??null;const name=call?.function?.name??call?.name;const steps=unwrapCalls(id,name,call?.function?.arguments??call?.args).map(inner=>addTool(inner,at));if(id){tools.set(id,{name,steps,finished:new Set})}}}else if(message.
-role==="tool"){agentSinceUser=true;const id=message.tool_call_id??null;const name=message.name??message.tool_name;const pending=tools.get(id);const calls=unwrapCalls(id,name,message.args);const payload=text3||
-message.content;const result=toolResultObject(payload);const failed=toolFailed({result});const exactCall=calls.length===1&&(!pending||pending.steps.length===1);const outerResult=pending?.name==="tool_\
-call"&&calls.length===1&&["tool_call","tool"].includes(calls[0].name);let steps;if(outerResult&&(exactCall||failed)){steps=pending.steps.filter(step=>!pending.finished.has(step))}else{steps=calls.map(
-(inner,index)=>{const step=matchingStep(pending,inner,index,calls.length)??addTool(inner,at);step.args=step.args??stepArgs(inner.args);return step})}for(const step of steps){step.finishedAt=at;if(at&&
-step.startedAt){step.duration=Math.max(0,(at-step.startedAt)/1e3)}if(exactCall&&typeof id==="string"&&timestamp!==null){step.resultCall={id,timestamp}}if(payload){step.info=stepInfo(step.name,payload,
-exactCall)??step.info;if(failed){step.state="failed"}else if(step.state==="unknown"&&(step.info?.buildRef||result?.ok===true||result?.structuredContent?.success===true)){step.state="done"}}if(pending?.
-steps.includes(step)){pending.finished.add(step)}}if(pending&&(outerResult||pending.finished.size===pending.steps.length)){tools.delete(id)}}if(at){lastAt=at}}if(running2){for(const[callId,{steps,finished}]of tools){
-for(const step of steps.filter(entry=>!finished.has(entry))){Object.assign(step,{state:"running",callId,turn:null})}}}else{closeTurn()}return items}var lastItem=chat=>chat.items[chat.items.length-1];function sealText(chat){const last=lastItem(chat);return last?.kind==="assistant"&&last.open?{...chat,items:[...chat.items.slice(0,-1),{...last,open:false}]}:
+subagent_id:subagentId,order:"oldest",limit:TRANSCRIPT_PAGE,...cursor?{cursor}:{}})}function messageText(message2){if(typeof message2.text==="string"&&message2.text){return message2.text}if(typeof message2.content==="string"){return message2.content}return Array.isArray(message2.content)?
+message2.content.map(part=>part?.type==="text"&&typeof part.text==="string"?part.text:"").join(""):""}function matchingStep(occurrence,call,index,count){if(!occurrence){return null}const{steps:steps2,
+finished}=occurrence;if(count===steps2.length){const step=steps2[index];return!finished.has(step)&&(step.name===call.name||call.name==="tool")?step:null}const unmatched=steps2.filter(step=>step.name===
+call.name&&!finished.has(step));return unmatched.length===1?unmatched[0]:null}function historyItems(messages,running2=false){const items=[];const tools=new Map;let agentSinceUser=false;let lastAt=null;
+let stepCount=0;const closeTurn=()=>{if(agentSinceUser){const startedAt=items.findLast(item=>item.kind==="user"&&!item.followup)?.at??null;items.push({kind:"end",status:"complete",at:lastAt,startedAt,
+history:true})}agentSinceUser=false;tools.clear()};const addTool=(call,at)=>{const tool={id:`history-${stepCount++}`,gatewayId:call.id,name:call.name,args:stepArgs(call.args),report:reportOf(call.name,
+call.args),state:call.name===ROM_BUILD_TOOL?"unknown":"done",startedAt:at};const last=items[items.length-1];if(last?.kind==="tools"){last.tools.push(tool)}else{items.push({kind:"tools",tools:[tool]})}
+return tool};for(const message2 of Array.isArray(messages)?messages:[]){if(!message2||message2.display_kind==="hidden"){continue}const text3=messageText(message2);const timestamp=Number.isFinite(message2.
+timestamp)&&message2.timestamp>0?message2.timestamp:null;const at=timestamp===null?null:timestamp*1e3;if(message2.role==="user"){if(!text3.trim()){continue}if(isHelperNotice({...message2,text:text3})){
+const notice=helperNotice(message2,text3);closeTurn();items.push({kind:"user",text:notice.title,at,notice});continue}const followup=message2.display_kind==="steer";if(!followup){closeTurn()}items.push(
+{kind:"user",text:text3,at,followup})}else if(message2.role==="assistant"){agentSinceUser=true;if(text3.trim()){items.push({kind:"assistant",open:false,text:text3,at})}for(const call of Array.isArray(
+message2.tool_calls)?message2.tool_calls:[]){const id=call?.id??null;const name=call?.function?.name??call?.name;const steps2=unwrapCalls(id,name,call?.function?.arguments??call?.args).map(inner=>addTool(
+inner,at));if(id){tools.set(id,{name,steps:steps2,finished:new Set})}}}else if(message2.role==="tool"){agentSinceUser=true;const id=message2.tool_call_id??null;const name=message2.name??message2.tool_name;
+const pending=tools.get(id);const calls=unwrapCalls(id,name,message2.args);const payload=text3||message2.content;const result=toolResultObject(payload);const failed=toolFailed({result});const exactCall=calls.
+length===1&&(!pending||pending.steps.length===1);const outerResult=pending?.name==="tool_call"&&calls.length===1&&["tool_call","tool"].includes(calls[0].name);let steps2;if(outerResult&&(exactCall||failed)){
+steps2=pending.steps.filter(step=>!pending.finished.has(step))}else{steps2=calls.map((inner,index)=>{const step=matchingStep(pending,inner,index,calls.length)??addTool(inner,at);step.args=step.args??stepArgs(
+inner.args);return step})}for(const step of steps2){step.finishedAt=at;if(at&&step.startedAt){step.duration=Math.max(0,(at-step.startedAt)/1e3)}if(exactCall&&typeof id==="string"&&timestamp!==null){step.
+resultCall={id,timestamp}}if(payload){step.info=stepInfo(step.name,payload,exactCall)??step.info;if(failed){step.state="failed"}else if(step.state==="unknown"&&(step.info?.buildRef||result?.ok===true||
+result?.structuredContent?.success===true)){step.state="done"}}if(pending?.steps.includes(step)){pending.finished.add(step)}}if(pending&&(outerResult||pending.finished.size===pending.steps.length)){tools.
+delete(id)}}if(at){lastAt=at}}if(running2){for(const[callId,{steps:steps2,finished}]of tools){for(const step of steps2.filter(entry=>!finished.has(entry))){Object.assign(step,{state:"running",callId,turn:null})}}}else{
+closeTurn()}return items}var lastItem=chat=>chat.items[chat.items.length-1];function sealText(chat){const last=lastItem(chat);return last?.kind==="assistant"&&last.open?{...chat,items:[...chat.items.slice(0,-1),{...last,open:false}]}:
 chat}function appendText(chat,text3){const last=lastItem(chat);if(last?.kind==="assistant"&&last.open){return{...chat,items:[...chat.items.slice(0,-1),{...last,text:last.text+text3}]}}return{...chat,items:[
 ...chat.items,{kind:"assistant",open:true,text:text3}]}}function updateTool(chat,id,change){if(!id){return chat}const matches=tool=>tool.callId===id&&tool.state==="running"&&tool.turn===(chat.turn??null);
 for(let index=chat.items.length-1;index>=0;index--){const item=chat.items[index];if(item.kind==="user"&&!item.followup||item.kind==="end"){break}if(item.kind==="tools"&&item.tools.some(matches)){const items=[
@@ -405,8 +406,8 @@ filter(item=>!item.helperNotice);function reduceChat(chat,event){const payload=e
 "tool.")&&payload.turn_id&&chat.turn&&(payload.turn_id!==chat.turn||!chat.busy&&lastItem(chat)?.kind==="end")){return chat}if(HELPER_EVENTS.includes(event.type)){const helpers=reduceHelpers(chat.helpers,
 event,now);if(helpers===chat.helpers){return chat}return waitsOnHelpers(chat)?touched({...chat,helpers},now):{...chat,helpers}}switch(event.type){case"message.start":{const idle=!chat.busy||lastItem(chat)?.
 kind==="end";const[next,...rest]=idle?chat.queued??[]:[];if(payload.display_kind===HELPER_NOTICE_KIND){const notice=helperNotice(payload);chat={...sealText(chat),items:[...sealText(chat).items,{kind:"\
-user",text:notice.title,at:now,notice}],queued:next?.helperNotice?rest:chat.queued}}else if(next){const message=next.helperNotice?{kind:"user",text:next.text,at:now}:{...next,at:now};chat={...sealText(
-chat),items:[...sealText(chat).items,message],queued:rest}}return{...sealText(chat),busy:true,turn:payload.turn_id??null,turnText:0,segments:{},activity:"thinking",turnStartedAt:chat.busy&&chat.turnStartedAt?
+user",text:notice.title,at:now,notice}],queued:next?.helperNotice?rest:chat.queued}}else if(next){const message2=next.helperNotice?{kind:"user",text:next.text,at:now}:{...next,at:now};chat={...sealText(
+chat),items:[...sealText(chat).items,message2],queued:rest}}return{...sealText(chat),busy:true,turn:payload.turn_id??null,turnText:0,segments:{},activity:"thinking",turnStartedAt:chat.busy&&chat.turnStartedAt?
 chat.turnStartedAt:now,lastEventAt:now}}case"message.delta":{if(payload.text==null){return sealText(chat)}let text3=String(payload.text);if(typeof payload.offset==="number"){const key=`${payload.turn_id??
 ""}:${payload.segment??0}`;const applied=chat.segments?.[key]??0;if(payload.offset+text3.length<=applied){return chat}text3=payload.offset<applied?text3.slice(applied-payload.offset):text3;chat={...chat,
 segments:{...chat.segments,[key]:payload.offset+payload.text.length}}}return text3?touched(withActivity({...appendText(chat,text3),turnText:(chat.turnText??0)+text3.length},"writing"),now):chat}case"r\
@@ -446,9 +447,9 @@ await retainChatRoute();try{const result=await chatRequest("session.resume",{ses
 running==="boolean"?result.running:Boolean(BUILD_CHATS.get()[stored3]?.busy);const pending=result?.pending??result?.info?.pending_submissions;const at=Date.now();const items=historyItems(result?.messages,
 running2);patchChat(stored3,chat=>({...withInfo(chat,result?.info),runtime,opening:false,items,queued:queuedTurns(pending,at),lost:lostTurns(pending),lostFailure:null,missing:false,busy:running2,turn:null,
 activity:running2?chat.activity??"thinking":null,turnStartedAt:running2?chat.turnStartedAt??Date.now():null,lastEventAt:Date.now(),unreachable:0}));if(game){void confirmStoredBuilds(stored3,game,items)}
-void refreshHelpers(stored3)}catch(error){const{message}=describeRequestError(error);const missing=error?.code===4007||/^session not found$/i.test(message.trim());patchChat(stored3,chat=>({...chat,opening:false,
-failure:message,missing}))}}async function confirmStoredBuilds(stored3,game,items){const unresolved=items.flatMap(item=>item.kind==="tools"?item.tools:[]).filter(tool=>tool.name===ROM_BUILD_TOOL&&tool.
-state==="unknown"&&tool.resultCall&&!tool.args?.sourcePath);if(!unresolved.length){return}const snapshots=await requestBuildSnapshots(game,stored3).catch(()=>false);const confirmed=new Set(unresolved.
+void refreshHelpers(stored3)}catch(error){const{message:message2}=describeRequestError(error);const missing=error?.code===4007||/^session not found$/i.test(message2.trim());patchChat(stored3,chat=>({...chat,
+opening:false,failure:message2,missing}))}}async function confirmStoredBuilds(stored3,game,items){const unresolved=items.flatMap(item=>item.kind==="tools"?item.tools:[]).filter(tool=>tool.name===ROM_BUILD_TOOL&&
+tool.state==="unknown"&&tool.resultCall&&!tool.args?.sourcePath);if(!unresolved.length){return}const snapshots=await requestBuildSnapshots(game,stored3).catch(()=>false);const confirmed=new Set(unresolved.
 filter(tool=>snapshotFor(tool,snapshots)));if(confirmed.size){patchChat(stored3,chat=>({...chat,items:chat.items.map(item=>item.kind==="tools"&&item.tools.some(tool=>confirmed.has(tool))?{...item,tools:item.
 tools.map(tool=>confirmed.has(tool)?{...tool,state:"done"}:tool)}:item)}))}}async function reopenBuildChat(stored3){const known=BUILD_CHATS.get()[stored3];if(known?.opening){return}for(const[runtime,owner]of buildRuntime){
 if(owner===stored3){buildRuntime.delete(runtime)}}patchChat(stored3,chat2=>({...chat2,runtime:null,seq:null,epoch:null,segments:{},failure:null}));await openBuildChat(stored3);const chat=BUILD_CHATS.get()[stored3];
@@ -470,8 +471,8 @@ try{const named=attachments.length?`${attachments.map(attachmentLine).join("\n")
 ${text3}`:text3;const reply=await chatRequest("prompt.submit",{session_id:chat.runtime,submission_id:submission,text:named});if(behindTurn&&(reply?.status==="queued"||reply?.status==="streaming")){patchChat(
 stored3,current2=>{const index=current2.items.findIndex(item2=>item2.submission===submission);if(index===-1){return current2}const item={...current2.items[index],followup:false};const items=current2.items.
 filter(entry=>entry.submission!==submission);if(reply.status==="queued"){return{...current2,items,queued:[...current2.queued??[],item]}}const end=items.findIndex((entry,position)=>position>=index&&entry.
-kind==="end");const start=end===-1?index:end+1;return{...current2,items:[...items.slice(0,start),item,...items.slice(start)]}})}}catch(error){const{message}=describeRequestError(error);patchChat(stored3,
-current2=>endTurn({...current2,items:[...current2.items,{kind:"error",text:message,resend:{text:text3,shown,attachments}}]},"error"));if(/not.?found|4007|unknown session/i.test(message)){void reopenBuildChat(
+kind==="end");const start=end===-1?index:end+1;return{...current2,items:[...items.slice(0,start),item,...items.slice(start)]}})}}catch(error){const{message:message2}=describeRequestError(error);patchChat(
+stored3,current2=>endTurn({...current2,items:[...current2.items,{kind:"error",text:message2,resend:{text:text3,shown,attachments}}]},"error"));if(/not.?found|4007|unknown session/i.test(message2)){void reopenBuildChat(
 stored3)}return!mustLand}return true}async function stopBuildChat(stored3){const chat=BUILD_CHATS.get()[stored3];if(chat?.runtime){await chatRequest("session.interrupt",{session_id:chat.runtime}).catch(
 ()=>{})}}async function resumeBuildChat(stored3){const chat=BUILD_CHATS.get()[stored3];if(!chat?.runtime||chat.resuming){return}if(isUpdating()){host.notify({kind:"warning",message:UPDATING_MESSAGE});
 return}patchChat(stored3,current2=>({...current2,resuming:true,lostFailure:null}));try{const snapshot=await chatRequest("session.resume",{session_id:stored3,omit_messages:true},6e4);const runtime=snapshot?.
@@ -666,13 +667,13 @@ const tokens=[];const prompts=[];const errors=[];let end=null;let report=null;le
 tokens.push({type:"step",tool})}}}else if(item.kind==="clarify"||item.kind==="approval"){if(item.answered){tokens.push({type:"asked",item})}else{prompts.push(item)}}else if(item.kind==="error"){errors.
 push(item)}else if(item.kind==="end"){end=item}}const first=tokens.findIndex(token=>token.type!=="text");const last=tokens.length-1-[...tokens].reverse().findIndex(token=>token.type!=="text");const intro=first===
 -1?tokens:tokens.slice(0,first);const outro=first===-1?[]:tokens.slice(last+1);const entries2=first===-1?[]:tokens.slice(first,last+1).map(token=>token.type==="text"?{type:"note",item:token.item}:token);
-const steps=entries2.filter(entry=>entry.type==="step").map(entry=>entry.tool);const assets=[];const frames=[];for(const tool of steps){const samples=capturedFrames(tool,root);const byPath=new Map;for(const path of stepImages(
+const steps2=entries2.filter(entry=>entry.type==="step").map(entry=>entry.tool);const assets=[];const frames=[];for(const tool of steps2){const samples=capturedFrames(tool,root);const byPath=new Map;for(const path of stepImages(
 tool,root)){const known=assets.findIndex(asset2=>asset2.path===path);const looked=LOOK_STEPS.test(shortTool(tool.name))&&(known===-1||assets[known].looked);if(known!==-1){assets.splice(known,1)}const asset={
 path,version:tool.id,kind:assetKind(path),step:stepWords(tool)[1],at:tool.startedAt??null,looked};assets.push(asset);byPath.set(path,asset);if(!samples.length&&!looked&&asset.kind==="Playtest frame"){
-frames.push(asset)}}for(const path of samples){frames.push(byPath.get(path))}}const builds=steps.filter(tool=>BUILD_STEPS.has(shortTool(tool.name)));const lastBuild=builds[builds.length-1]??null;const presented=[
-...steps].reverse().find(tool=>shortTool(tool.name)==="present_game"&&tool.state==="done")??null;return{intro:intro.map(token=>token.item),outro:outro.map(token=>token.item),entries:entries2,steps,prompts,
-errors,end,assets,frames,built:builds.some(tool=>tool.state==="done"),buildFailed:lastBuild?.state==="failed"?lastBuild.info?.error??"The build failed.":null,buildState:compileState(lastCompile(turn)),
-report,reportAt,note:presented?.info?.note??null,unfinished:mergeUnfinished(report?.unfinished,presented?.info?.unfinished),running:steps.find(tool=>tool.state==="running")??null}}var COMPILE_STEPS=new Set(
+frames.push(asset)}}for(const path of samples){frames.push(byPath.get(path))}}const builds=steps2.filter(tool=>BUILD_STEPS.has(shortTool(tool.name)));const lastBuild=builds[builds.length-1]??null;const presented=[
+...steps2].reverse().find(tool=>shortTool(tool.name)==="present_game"&&tool.state==="done")??null;return{intro:intro.map(token=>token.item),outro:outro.map(token=>token.item),entries:entries2,steps:steps2,
+prompts,errors,end,assets,frames,built:builds.some(tool=>tool.state==="done"),buildFailed:lastBuild?.state==="failed"?lastBuild.info?.error??"The build failed.":null,buildState:compileState(lastCompile(
+turn)),report,reportAt,note:presented?.info?.note??null,unfinished:mergeUnfinished(report?.unfinished,presented?.info?.unfinished),running:steps2.find(tool=>tool.state==="running")??null}}var COMPILE_STEPS=new Set(
 ["rom_build","web_build"]);function lastCompile(turn){let compile=null;for(const item of turn.items){if(item.kind==="tools"){for(const tool of item.tools){if(COMPILE_STEPS.has(shortTool(tool.name))&&[
 "done","failed","unknown"].includes(tool.state)){compile=tool}}}}return compile}function compileState(compile){return compile?compile.state==="done"?"built":compile.state:null}function isGameBuild(tool){
 return shortTool(tool.name)==="rom_build"&&tool.state!=="failed"&&!tool.args?.sourcePath}function buildHistory(turns){const builds=[];turns.forEach((turn,index)=>{const compile=lastCompile(turn);const state=compileState(
@@ -708,7 +709,7 @@ allSpawns,turn.user.notice)}:null;if(turnHelpers.length||notice){byTurn.set(turn
 index===b.index&&a.goal===b.goal&&(a.delegationId&&b.delegationId?a.delegationId===b.delegationId:a.callId===b.callId);function findHelper(byTurn,picked){const rows=[...byTurn.values()].flatMap(group=>group.
 helpers);if(picked?.id){return rows.find(helper=>helper.id===picked.id)??null}const matches=picked?.origin?rows.filter(helper=>helper.origin&&sameOrigin(helper.origin,picked.origin)):[];return matches.
 length===1?matches[0]:null}function withoutHelperSteps(parts2,stepIds){const grouped=new Set(stepIds);if(!grouped.size){return parts2}const entries2=parts2.entries.filter(entry=>entry.type!=="step"||!grouped.
-has(entry.tool.id));const steps=parts2.steps.filter(tool=>!grouped.has(tool.id));return{...parts2,entries:entries2,steps,running:steps.find(tool=>tool.state==="running")??null}}var nous_default=["data:image/png;base64,","iVBORw0KGgoAAAANSUhEUgAAACQAAAAkCAYAAADhAJiYAAAF1ElEQVR42qWYbWiVZRjHf+c552w7czm3qSsLp2wOsbZelJwv","y4gE5yCCohWtMCrqSxb1oYJKCBIK6kMUReQgSXohoqiQXlFKzGjarHxbr\
+has(entry.tool.id));const steps2=parts2.steps.filter(tool=>!grouped.has(tool.id));return{...parts2,entries:entries2,steps:steps2,running:steps2.find(tool=>tool.state==="running")??null}}var nous_default=["data:image/png;base64,","iVBORw0KGgoAAAANSUhEUgAAACQAAAAkCAYAAADhAJiYAAAF1ElEQVR42qWYbWiVZRjHf+c552w7czm3qSsLp2wOsbZelJwv","y4gE5yCCohWtMCrqSxb1oYJKCBIK6kMUReQgSXohoqiQXlFKzGjarHxbr\
 tZctpatbe7lbOecpy//e1zePWfTeuDhOee5X67/","9fa/rvuJMfMVB3JAaN6VAyuBdcAaoBr4C+gGDgGfAHuAUbNH9ixkEZthLCYwAJcB9cD5wAngMPAzsAy4DbjH7BcK2HbgJWD4","XEDls4q71ktjZyV3DwLbgHmat1wgQgl2834CNmhO8H/AXCANLYisgFlwfwI\
 btaYa6NL7Sd1u3Z3/BZSbvAHoMUIzERYKjcDQ","gFoLpAUiqzljuhvOBZSbdKsRMgGcNv9zEjIB/KLfLwC3AO8AddrjWQ94D/Am0AJUmPicEcxG4AjQJ6scBvql8bAn5BXgCa07","D/hCwR1T4HcDb8iFW4yyz0xnpbg2CIX8EoFYBJwCngMuBL4FngZelJX2AluV2\
 o8Dm+SOXqBdcRUCB4CDQAlQDFwP3AS8Bfwt","UGEUIIArgN3Al8qM48Ax4DXgd4EFOAm8C4wAcwW6ASgEGoEO4HuBeA8oBVo1JwHUCvjeKEAJvZgL3A+MyxrLBXAhkARScluh","4ZkTiq9Sk3kx4GrgawnrF3f1aK8RzWmRtdPGQ2dcTWLagYhMsoHZmyfbLPfsk/b\
@@ -1689,18 +1690,18 @@ assets,max=4}){const shown=assets.slice(-max);return jsx("span",{"aria-hidden":t
 return jsxs("div",{className:"cs-b-tool","data-state":tool.state,children:[jsxs("div",{className:"cs-b-tool-line",children:[jsx("span",{className:"cs-b-ico",children:live?jsx("i",{className:"cs-b-spin"}):
 jsx(Codicon,{name:STEP_ICON[tool.state]??"check",size:12})}),jsx("span",{className:live?"cs-b-tool-name cs-b-shimmer":"cs-b-tool-name",children:live?`${running2}…`:failed?`${running2} failed`:done}),
 failed&&tool.info?.error?jsx("span",{className:"cs-b-tool-detail",title:tool.info.error,children:tool.info.error}):null]}),assets.length?jsx("div",{className:"cs-b-tool-assets",children:jsx(AssetStrip,
-{assets,freshFrom,onOpen:onOpenAsset})}):null]})}function WorkGroup({group,live,open,onToggle,assetsByStep,freshFrom,onOpenAsset}){const steps=group.entries.filter(entry=>entry.type==="step").map(entry=>entry.
-tool);const running2=steps.some(tool=>tool.state==="running");const failed=!running2&&steps.length>0&&steps[steps.length-1].state==="failed";const unknown=!running2&&!failed&&steps.findLast(tool=>/^(rom_build|web_build)$/.
-test(shortTool(tool.name)))?.state==="unknown";const made=steps.flatMap(tool=>(assetsByStep.get(tool.id)??[]).filter(asset=>!asset.looked&&asset.kind!=="Playtest frame"));const seconds=steps.reduce((sum,tool)=>sum+
-(typeof tool.duration==="number"?tool.duration:0),0);const shown=group.entries.filter(entry=>!(entry.type==="step"&&entry.tool.state==="done"&&MINOR_STEPS.test(shortTool(entry.tool.name))&&!assetsByStep.
-get(entry.tool.id)?.length));const icon=running2?jsx("i",{className:"cs-b-spin"}):jsx(Codicon,{name:failed?"error":unknown?"question":"check",size:12});return jsxs("div",{className:"cs-b-ph","data-gro\
-up":group.kind,"data-open":open?"true":"false","data-state":running2?"running":failed?"failed":unknown?"unknown":"done",children:[jsxs("button",{"aria-expanded":open,className:"cs-b-ph-head",onClick:onToggle,
-type:"button",children:[jsx("span",{className:"cs-b-ico",children:icon}),jsx("span",{className:running2&&live?"cs-b-ph-name cs-b-shimmer":"cs-b-ph-name",children:unknown?"Build outcome unknown":groupTitle(
-group,running2&&live,made.length>0)}),jsx("span",{className:"cs-grow"}),made.length&&!open?jsx(AssetStack,{assets:made,max:3}):null,jsx("span",{className:"cs-b-ph-meta",children:`${steps.length} ${steps.
-length===1?"step":"steps"}${seconds>=1?` · ${spanWords(seconds*1e3)}`:""}`}),jsx(Codicon,{name:open?"chevron-down":"chevron-right",size:12})]}),open?jsx("div",{className:"cs-b-ph-body",children:shown.
-length?shown.map((entry,position)=>entry.type==="step"?jsx(SimpleStep,{assets:assetsByStep.get(entry.tool.id)??[],freshFrom,onOpenAsset,tool:entry.tool},entry.tool.id??`s${position}`):workedEntry(entry,
-`${group.kind}.${position}`,assetsByStep,freshFrom,onOpenAsset)):jsx("span",{className:"cs-faint cs-small",children:"Only small checks here. Technical shows them."})}):null]})}var WORKED_MODE=atom("si\
-mple");function Worked({parts:parts2,live,startedAt,endedAt,status,root,onOpenAsset}){const id=useId();const[shown,setOpen]=useState(false);const[openGroups,setOpenGroups]=useState({});const mode=useValue(
+{assets,freshFrom,onOpen:onOpenAsset})}):null]})}function WorkGroup({group,live,open,onToggle,assetsByStep,freshFrom,onOpenAsset}){const steps2=group.entries.filter(entry=>entry.type==="step").map(entry=>entry.
+tool);const running2=steps2.some(tool=>tool.state==="running");const failed=!running2&&steps2.length>0&&steps2[steps2.length-1].state==="failed";const unknown=!running2&&!failed&&steps2.findLast(tool=>/^(rom_build|web_build)$/.
+test(shortTool(tool.name)))?.state==="unknown";const made=steps2.flatMap(tool=>(assetsByStep.get(tool.id)??[]).filter(asset=>!asset.looked&&asset.kind!=="Playtest frame"));const seconds=steps2.reduce(
+(sum,tool)=>sum+(typeof tool.duration==="number"?tool.duration:0),0);const shown=group.entries.filter(entry=>!(entry.type==="step"&&entry.tool.state==="done"&&MINOR_STEPS.test(shortTool(entry.tool.name))&&
+!assetsByStep.get(entry.tool.id)?.length));const icon=running2?jsx("i",{className:"cs-b-spin"}):jsx(Codicon,{name:failed?"error":unknown?"question":"check",size:12});return jsxs("div",{className:"cs-b\
+-ph","data-group":group.kind,"data-open":open?"true":"false","data-state":running2?"running":failed?"failed":unknown?"unknown":"done",children:[jsxs("button",{"aria-expanded":open,className:"cs-b-ph-h\
+ead",onClick:onToggle,type:"button",children:[jsx("span",{className:"cs-b-ico",children:icon}),jsx("span",{className:running2&&live?"cs-b-ph-name cs-b-shimmer":"cs-b-ph-name",children:unknown?"Build o\
+utcome unknown":groupTitle(group,running2&&live,made.length>0)}),jsx("span",{className:"cs-grow"}),made.length&&!open?jsx(AssetStack,{assets:made,max:3}):null,jsx("span",{className:"cs-b-ph-meta",children:`${steps2.
+length} ${steps2.length===1?"step":"steps"}${seconds>=1?` · ${spanWords(seconds*1e3)}`:""}`}),jsx(Codicon,{name:open?"chevron-down":"chevron-right",size:12})]}),open?jsx("div",{className:"cs-b-ph-bod\
+y",children:shown.length?shown.map((entry,position)=>entry.type==="step"?jsx(SimpleStep,{assets:assetsByStep.get(entry.tool.id)??[],freshFrom,onOpenAsset,tool:entry.tool},entry.tool.id??`s${position}`):
+workedEntry(entry,`${group.kind}.${position}`,assetsByStep,freshFrom,onOpenAsset)):jsx("span",{className:"cs-faint cs-small",children:"Only small checks here. Technical shows them."})}):null]})}var WORKED_MODE=atom(
+"simple");function Worked({parts:parts2,live,startedAt,endedAt,status,root,onOpenAsset}){const id=useId();const[shown,setOpen]=useState(false);const[openGroups,setOpenGroups]=useState({});const mode=useValue(
 WORKED_MODE);const count=parts2.steps.length;const freshFrom=live?Date.now()-4e3:null;const icon=live?jsx("i",{className:"cs-b-spin"}):jsx(Codicon,{name:status==="interrupted"?"debug-stop":status==="e\
 rror"?"error":"check",size:12});const took=startedAt&&endedAt?spanWords(endedAt-startedAt):null;const{groups:allGroups,last}=workGroups(parts2.entries);const groups=count>=GROUP_MIN_STEPS?allGroups:[];
 const headline=live?parts2.running?stepWords(parts2.running)[0]:"Working…":status==="interrupted"?"Stopped":null;const stepCount=count?`${count} ${count===1?"step":"steps"}`:"Activity";const assetsByStep=new Map;
@@ -1848,11 +1849,7 @@ size:"sm",variant:"outline",children:[jsx(Codicon,{name:"settings-gear",size:14}
 plan:value?.plan===true,seq:Number.isFinite(value?.seq)?value.seq:0,rev:Number.isFinite(value?.rev)?value.rev:0});function save(draft){try{storage?.set(KEY4,draft.idea||draft.plan?{idea:draft.idea,plan:draft.
 plan}:null)}catch{}}function restoreNewGameDraft(ctx){storage=ctx?.storage??null;try{const saved2=storage?.get(KEY4,null);if(saved2&&typeof saved2==="object"){NEW_GAME_DRAFT.set({...clean2(saved2),seq:NEW_GAME_DRAFT.
 get().seq,rev:NEW_GAME_DRAFT.get().rev})}}catch{}}function editNewGameDraft(change){const current2=NEW_GAME_DRAFT.get();const next={...current2,...change,rev:current2.rev+1};NEW_GAME_DRAFT.set(next);save(
-next)}function clearNewGameDraft(rev){if(NEW_GAME_DRAFT.get().rev===rev){editNewGameDraft({idea:"",plan:false})}}function takeFirstIdea({idea="",plan=false}={},ctx){const words=String(idea??"").trim();
-const current2=NEW_GAME_DRAFT.get();const kept=current2.idea.trim();const merged=!words||kept.includes(words)?current2.idea:kept?`${kept}
-
-${words}`:words;storage??=ctx?.storage??null;try{ctx?.storage?.set("buildSelected","new")}catch{}const next={idea:merged,plan:plan===true,seq:current2.seq+1,rev:current2.rev+1};NEW_GAME_DRAFT.set(next);
-save(next)}var NEW_GAME_MODES=[{id:"build",title:"Build it",text:"Approve a short list before the project is created.",ends:"Ends with a game you can play"},{id:"plan",title:"Plan first",text:"Start a project fo\
+next)}function clearNewGameDraft(rev){if(NEW_GAME_DRAFT.get().rev===rev){editNewGameDraft({idea:"",plan:false})}}var NEW_GAME_MODES=[{id:"build",title:"Build it",text:"Approve a short list before the project is created.",ends:"Ends with a game you can play"},{id:"plan",title:"Plan first",text:"Start a project fo\
 r the brief, backlog and test plan. Approve the brief before authoring begins.",ends:"Ends with a plan to review"}];var focusedSeq=0;function BuildNewGame({onStart,picker=null,updating=false}){const draft=useValue(
 NEW_GAME_DRAFT);const idea=draft.idea;const mode=draft.plan?"plan":"build";const setIdea=value=>editNewGameDraft({idea:value});const setMode=value=>editNewGameDraft({plan:value==="plan"});const busy=useValue(
 NEW_GAME_STARTING);const box=useRef(null);useEffect(()=>{const element=box.current;if(draft.seq&&draft.seq!==focusedSeq&&element){focusedSeq=draft.seq;element.focus?.();element.setSelectionRange?.(element.
@@ -1963,9 +1960,7 @@ shelf.some(writing)?1e3:false},refetchOnWindowFocus:false,retry:false});const fr
 [...shelf,...fresh].map(record2=>[record2.game,record2]));useEffect(()=>{if(follow>0){void status.refetch?.()}},[follow]);useEffect(()=>{observe2(fresh);if(fresh.some(record2=>record2.phase==="settled"&&
 FOLLOWED.get(record2.requestId)==="told")){void queryClient.invalidateQueries({queryKey:[ID,"games"]})}},[status.data]);const check=async game=>{const answer=await askDevice("check",{game:game.id});if(answer.
 ok!==true){host.notify({kind:"error",message:answer.error||"The install could not be checked."})}else if(answer.record?.outcome==="unknown"){host.notify({kind:"info",message:"The install outcome is st\
-ill unknown."})}else if(answer.record){tell(answer.record)}void queryClient.invalidateQueries({queryKey:[ID,"games"]});void status.refetch?.()};return{ops,check}}function Art(){return jsx("div",{"aria-hidden":true,className:"cs-art"})}function Flyer(){const wing=side=>jsx("div",{className:`wing ${side}`,children:jsx("div",{className:"ink"})},side);return jsxs(
-"div",{"aria-hidden":true,className:"cs-flyer",children:[jsx("div",{className:"drift",children:jsx("div",{className:"lift",children:jsxs("div",{className:"tilt",children:[wing("l"),wing("r"),jsx("div",
-{className:"body",children:jsx("div",{className:"ink"})},"body")]})})}),jsx("div",{className:"shadow"})]})}async function openFolder(ctx,path){const shown=await ctx.os?.revealPath?.(path).catch(()=>false);if(!shown){const copied=await ctx.os?.writeClipboard?.(path).catch(()=>false);host.notify({kind:"info",
+ill unknown."})}else if(answer.record){tell(answer.record)}void queryClient.invalidateQueries({queryKey:[ID,"games"]});void status.refetch?.()};return{ops,check}}function Art(){return jsx("div",{"aria-hidden":true,className:"cs-art"})}async function openFolder(ctx,path){const shown=await ctx.os?.revealPath?.(path).catch(()=>false);if(!shown){const copied=await ctx.os?.writeClipboard?.(path).catch(()=>false);host.notify({kind:"info",
 message:copied?"The games folder is on the computer running Hermes. Its path is copied.":path})}}function GamesFolder({ctx,path}){if(typeof path!=="string"||!path){return null}return jsxs("div",{className:"\
 cs-gfolder",children:[jsx("span",{className:"cs-faint",children:"Games folder"}),jsx("span",{className:"cs-mono",title:path,children:path}),jsxs(Button,{onClick:()=>void openFolder(ctx,path),size:"sm",
 variant:"ghost",children:[jsx(Codicon,{name:"folder-opened",size:14}),"Open games folder"]})]})}function createSlots(){const declared=new Map;const filled=new Map;const known=name=>{if(!declared.has(name)){throw new Error(`unknown UI slot "${name}": declare it in the host page's index.js (slots:\
@@ -2010,8 +2005,7 @@ get()).filter(([id])=>!lost.some(job=>job.id===id))));STALE.set(STALE.get()+1)}}
 job))??shelf}var HOUR_MS=36e5;function useUpdateCheck(viaProfile){const queryClient=useQueryClient();const check=useQuery({queryKey:[ID,"gameUpdates",viaProfile],queryFn:()=>callStudioOnly(RPC_GAME_UPDATES,{}),refetchOnMount:"\
 always",refetchInterval:HOUR_MS,refetchOnWindowFocus:false,retry:false});useEffect(()=>{if(check.data){void queryClient.invalidateQueries({queryKey:[ID,"games"]})}},[check.data])}function updateLabel(update){
 const{version,remoteVersion}=update??{};return version&&remoteVersion&&version!==remoteVersion?`Update available: ${version} → ${remoteVersion}`:"Update available"}function formatBytes(bytes2,{approx=false,unit=null}={}){if(unit==="MB"){bytes2=bytes2||0}if(!Number.isFinite(bytes2)||bytes2<0){return""}const mb=bytes2/1e6;const text3=unit==="MB"?`${Math.round(mb).
-toLocaleString()} MB`:unit==="KB"?`${Math.max(1,Math.round(bytes2/1024))} KB`:mb>=1e3?`${(mb/1e3).toFixed(1)} GB`:mb>=100?`${Math.round(mb)} MB`:`${mb.toFixed(1)} MB`;return approx?`≈ ${text3}`:text3}
-function shortPath(path,keep2=4){if(!path){return null}const parts2=String(path).split(/[\\/]/).filter(Boolean);return parts2.length>keep2?`…/${parts2.slice(-keep2).join("/")}`:path}var KIND_LABELS={gbstudio:"GB Studio",gbdk:"GBDK"};var GAME_STATES={ready:["good","Ready"],changed:["warn","Changed since last build"],failed:["bad","Build failed"],unbuilt:["quiet","Not built yet"],romChanged:[
+toLocaleString()} MB`:unit==="KB"?`${Math.max(1,Math.round(bytes2/1024))} KB`:mb>=1e3?`${(mb/1e3).toFixed(1)} GB`:mb>=100?`${Math.round(mb)} MB`:`${mb.toFixed(1)} MB`;return approx?`≈ ${text3}`:text3}var KIND_LABELS={gbstudio:"GB Studio",gbdk:"GBDK"};var GAME_STATES={ready:["good","Ready"],changed:["warn","Changed since last build"],failed:["bad","Build failed"],unbuilt:["quiet","Not built yet"],romChanged:[
 "bad","ROM changed"]};function gameMeta(game,{kind=true,now=Date.now()}={}){return[kind?KIND_LABELS[game.kind]??game.kind??null:null,game.rom?.size?formatBytes(game.rom.size,{unit:"KB"}):null,game.rom?.
 builtAt?`built ${ago(game.rom.builtAt,now)}`:"never built"].filter(Boolean)}function fixPrompt(game){return`The last build of ${gameLabel(game)} failed${game.error?`:
 ${game.error}
@@ -2329,169 +2323,227 @@ busy?`Reply to ${AGENT}…`:`Tell ${AGENT} what to change in ${title}…`,status
 shownStored?jsx(BuildPromptCard,{item:openPrompt,stored:shownStored},openPrompt.requestId??"prompt"):null,stored:shownStored},`composer:${composerKey}`)]});if(!playerReady)return jsx(Working,{quiet:true});
 const panel=selected!=="new"&&shownChat&&helperPanel?.stored===shownStored?jsx(HelperPanel,{chat:shownChat,onWidth:setHelperWidth,picked:helperPanel,stored:shownStored,width:helperWidth},`helper:${shownStored}\
 :${helperPanel.key}`):null;return jsx(AssetGame.Provider,{value:rootOf(game,shownChat?.items??[]),children:jsxs("div",{className:"cs-b","data-helper":panel?"true":void 0,style:panel?widthStyle(helperWidth):
-void 0,children:[main,panel]})})}var ONBOARDING_CSS=`
-/* first-run onboarding: welcome, what gets downloaded / installing, Chromatic?, first game */
-.cs-onb { display: flex; flex: 1; flex-direction: column; justify-content: center; min-height: min(78vh, 900px); }
-.cs-onb[data-screen='install'] { justify-content: flex-start; padding-top: clamp(8px, 2cqi, 32px); }
-.cs-onb-hero { align-items: center; display: grid; gap: clamp(24px, 4cqi, 72px); grid-template-columns: minmax(0, 1fr) minmax(200px, 30cqi); }
-.cs-onb-hero h1 { font-size: clamp(44px, 6.6cqi, 108px); }
-.cs-onb-hero .cs-art { max-width: 460px; }
-.cs-onb-title { font-size: clamp(38px, 5cqi, 84px); }
-.cs-onb-split { align-items: start; display: grid; gap: clamp(28px, 4.5cqi, 80px); grid-template-columns: minmax(260px, 420px) minmax(0, 1fr); }
-.cs-onb-steps { align-items: center; color: var(--ui-text-tertiary); display: flex; font: 700 10.5px/1 ${MONO}; gap: 6px; letter-spacing: .14em; margin-left: auto; text-transform: uppercase; }
-.cs-onb-steps i { background: var(--ui-stroke-tertiary); display: block; height: 3px; width: 34px; }
-.cs-onb-steps i.done { background: var(--ui-green); }
-.cs-onb-steps i.cur { background: var(--ui-accent); }
-.cs-onb-steps span { margin-left: 10px; white-space: nowrap; }
-.cs-onb-facts { background: var(--ui-bg-quaternary); display: grid; gap: 7px 18px; grid-template-columns: max-content minmax(0, 1fr); margin: 0; padding: 14px 16px; }
-.cs-onb-facts dt { color: var(--ui-text-tertiary); font-size: 12px; }
-.cs-onb-facts dd { color: var(--ui-text-primary); font: 12px ${MONO}; margin: 0; overflow: hidden; text-align: right; text-overflow: ellipsis; white-space: nowrap; }
-.cs-onb-facts dd.path { color: var(--ui-text-tertiary); }
-.cs-onb-facts dd.good { color: var(--ui-green); }
-.cs-onb-facts dd.bad { color: var(--ui-red); }
-.cs-dl { border-collapse: collapse; width: 100%; }
-.cs-dl th { border-bottom: 1px solid var(--ui-stroke-tertiary); color: var(--ui-text-quaternary); font: 700 9.5px/1 ${MONO}; letter-spacing: .12em; padding: 0 12px 9px 0; text-align: left; text-transf\
-orm: uppercase; }
-.cs-dl td { border-bottom: 1px solid var(--ui-stroke-tertiary); padding: 10px 12px 10px 0; vertical-align: top; }
-.cs-dl .g { padding-right: 10px; padding-top: 12px; width: 24px; }
-.cs-dl td.n { color: var(--ui-text-primary); font-weight: 600; }
-.cs-dl td.n .p { color: var(--ui-text-quaternary); display: block; font-size: 11.5px; font-weight: 400; margin-top: 2px; }
-.cs-dl td.v, .cs-dl td.s { color: var(--ui-text-tertiary); font: 11.5px/1.6 ${MONO}; }
-.cs-dl .z { padding-right: 0; text-align: right; white-space: nowrap; }
-.cs-dl td.z { color: var(--ui-text-secondary); font: 11.5px/1.6 ${MONO}; }
-.cs-dl td.z.done { color: var(--ui-green); }
-.cs-dl td.z.running { color: var(--ui-accent); }
-.cs-dl td.z.failed { color: var(--ui-red); }
-.cs-dl tr[data-state='pending'] td.n { color: var(--ui-text-tertiary); }
-.cs-log { background: var(--ui-bg-quaternary); color: var(--ui-text-tertiary); font: 11.5px/1.75 ${MONO}; overflow-wrap: anywhere; padding: 12px 16px; }
-.cs-log .ok { color: var(--ui-green); }
-.cs-log .run { color: var(--ui-accent); }
-.cs-log .w { color: var(--ui-text-primary); }
-.cs-log .bad { color: var(--ui-red); }
-.cs-progress { background: var(--ui-stroke-tertiary); height: 4px; overflow: hidden; position: relative; }
-.cs-progress > b { background: var(--ui-accent); inset: 0 auto 0 0; position: absolute; transition: width .6s ease; }
-.cs-hwcards { display: grid; gap: 16px; grid-template-columns: repeat(2, minmax(0, 440px)); }
-.cs-hwcard { align-items: center; appearance: none; background: var(--ui-bg-quaternary); border: 0; box-shadow: inset 0 0 0 1px var(--ui-stroke-tertiary); color: inherit; cursor: pointer; display: fle\
-x; font: inherit; gap: 22px; min-height: 190px; padding: 22px; text-align: left; transition: box-shadow .12s; }
-.cs-hwcard:hover, .cs-hwcard.primary { box-shadow: inset 0 0 0 1.5px var(--ui-accent); }
-.cs-hwcard:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 2px; }
-.cs-hwcard .t { color: var(--ui-text-primary); font-size: 28px; }
-.cs-hwart { flex: none; height: 140px; width: 78px; }
-.cs-hwart.screen { box-shadow: inset 0 0 0 1px var(--ui-stroke-secondary); color: var(--ui-accent); display: grid; place-items: center; }
-.cs-hwart.device { background: var(--ui-text-secondary); -webkit-mask: var(--cs-fly-body) center / contain no-repeat; mask: var(--cs-fly-body) center / contain no-repeat; }
-.cs-idea { background: var(--ui-bg-quaternary); box-shadow: inset 0 0 0 1px var(--ui-stroke-secondary); display: flex; flex-direction: column; gap: 12px; max-width: 760px; padding: 14px 16px; }
-.cs-idea:focus-within { box-shadow: inset 0 0 0 1.5px var(--ui-accent); }
-.cs-idea textarea { background: transparent; border: 0; color: var(--ui-text-primary); font-family: inherit; font-size: 15px; line-height: 1.5; min-height: 66px; outline: none; padding: 0; resize: ver\
-tical; width: 100%; }
-.cs-idea textarea::placeholder { color: var(--ui-text-quaternary); }
-.cs-ideas { display: flex; flex-wrap: wrap; gap: 8px; }
-.cs-ideas button { appearance: none; background: transparent; border: 0; box-shadow: inset 0 0 0 1px var(--ui-stroke-secondary); color: var(--ui-text-secondary); cursor: pointer; font: 700 10px/1 ${MONO}\
-; letter-spacing: .1em; padding: 9px 11px; text-transform: uppercase; }
-.cs-ideas button:hover { box-shadow: inset 0 0 0 1px var(--ui-accent); color: var(--ui-text-primary); }
-.cs-ideas button:disabled { cursor: default; opacity: .5; }
-.cs-repair { align-items: center; background: color-mix(in srgb, var(--ui-yellow) 10%, transparent); box-shadow: inset 2px 0 0 var(--ui-yellow); color: var(--ui-text-primary); display: flex; gap: 10px\
-; padding: 9px 14px; }
-.cs-repair > i { color: var(--ui-yellow); }
-.cs-repair > span { flex: 1; }
-@container (max-width: 1000px) {
-  .cs-dl .s { display: none; }
-}
-@container (max-width: 860px) {
-  .cs-onb-split, .cs-onb-hero { grid-template-columns: minmax(0, 1fr); }
-  .cs-onb-hero .cs-art { display: none; }
-  .cs-hwcards { grid-template-columns: minmax(0, 1fr); }
-  .cs-onb-steps span { display: none; }
-}
-`;var SETUP_CSS=`
-/* setup: the install's stage, for screen readers only */
-.cs-onb .cs-sr, .cs-setup .cs-sr { clip: rect(0 0 0 0); height: 1px; overflow: hidden; position: absolute; white-space: nowrap; width: 1px; }
-/* setup: rail, current step, flying Chromatic */
-.cs-setup { align-items: start; display: grid; gap: clamp(24px, 3.6cqi, 64px); grid-template-columns: clamp(180px, 13cqi, 240px) minmax(0, 820px) minmax(130px, 1fr); }
-.cs-rail { display: flex; flex-direction: column; position: sticky; top: 76px; }
-.cs-rail-group { color: var(--ui-text-quaternary); display: flex; font: 700 10px/1 ${MONO}; justify-content: space-between; letter-spacing: .14em; padding: 0 0 8px; text-transform: uppercase; }
-.cs-rail-group.second { padding-top: 22px; }
-.cs-rail-item { align-items: center; appearance: none; background: transparent; border: 0; color: var(--ui-text-tertiary); cursor: pointer; display: grid; font: inherit; gap: 8px; grid-template-column\
-s: 22px 1fr 14px; margin: 0 -8px; padding: 7px 8px; text-align: left; transition: color .1s, background-color .1s; }
-.cs-rail-item:hover { color: var(--ui-text-primary); transition: none; }
-.cs-rail-item .n { color: var(--ui-text-quaternary); font: 700 11px ${MONO}; }
-.cs-rail-item[data-state='done'] { color: var(--ui-text-secondary); }
-.cs-rail-item[data-state='skipped'] .l { color: var(--ui-text-quaternary); text-decoration: line-through; }
-.cs-rail-item[data-auto] { color: var(--ui-text-primary); font-weight: 600; }
-.cs-rail-item[data-auto] .n { color: var(--ui-accent); }
-.cs-rail-item[aria-current] { background: var(--ui-bg-quaternary); color: var(--ui-text-primary); }
-.cs-meter { display: flex; gap: 3px; margin: 18px 0 8px; }
-.cs-meter button { appearance: none; background: transparent; border: 0; cursor: pointer; flex: 1; min-width: 0; padding: 4px 0; }
-.cs-meter button > i { background: var(--ui-stroke-tertiary); display: block; height: 3px; }
-.cs-meter button[data-state='done'] > i { background: var(--ui-green); }
-.cs-meter button[data-state='skipped'] > i { background: var(--ui-stroke-secondary); opacity: .5; }
-.cs-meter button[data-auto] > i { background: var(--ui-accent); }
-.cs-meter button.gap { margin-left: 6px; }
-.cs-stage { display: flex; flex-direction: column; gap: 22px; min-width: 0; }
-.cs-stage-head { display: flex; flex-direction: column; gap: 14px; }
-.cs-stage-foot { align-items: center; border-top: 1px solid var(--ui-stroke-tertiary); display: flex; flex-wrap: wrap; gap: 10px 16px; justify-content: space-between; margin-top: 4px; padding-top: 14p\
-x; }
-.cs-content { display: flex; flex-direction: column; gap: 18px; }
-.cs-actions { align-items: center; display: flex; flex-wrap: wrap; gap: 8px; }
-.cs-prompt { background: var(--ui-bg-quaternary); color: var(--ui-text-secondary); font: 12.5px/1.6 ${MONO}; margin: 0; overflow-wrap: anywhere; padding: 13px 16px 13px 34px; position: relative; user-\
-select: text; white-space: pre-wrap; }
-.cs-prompt::before { color: var(--ui-accent); content: '❯'; left: 14px; position: absolute; top: 13px; }
-.cs-facts { display: grid; gap: 9px 22px; grid-template-columns: max-content 1fr; margin: 0; }
-.cs-facts dt { color: var(--ui-text-tertiary); font: 700 10px/2 ${MONO}; letter-spacing: .12em; text-transform: uppercase; }
-.cs-facts dd { color: var(--ui-text-secondary); margin: 0; }
-.cs-watch { align-items: center; background: var(--ui-bg-quaternary); color: var(--ui-text-secondary); display: flex; gap: 12px; padding: 11px 14px; }
-.cs-watch.quiet { background: transparent; color: var(--ui-text-tertiary); font-size: 12px; gap: 8px; padding: 0; }
-.cs-lem { flex: none; height: 18px; width: 34px; }
-.cs-watch.quiet .cs-lem { height: 12px; width: 24px; }
-.cs-lem path { fill: none; }
-.cs-lem .track { stroke: var(--ui-stroke-tertiary); stroke-width: .07; }
-.cs-lem .run { animation: cs-lem 1.4s linear infinite; stroke: var(--ui-accent); stroke-dasharray: 18 82; stroke-linecap: round; stroke-width: .11; }
-@keyframes cs-lem { to { stroke-dashoffset: -100; } }
-.cs-glyph .cs-dash { animation: cs-dash 1s linear infinite; }
-@keyframes cs-dash { to { stroke-dashoffset: -10; } }
-.cs-comps { display: flex; flex-direction: column; }
-.cs-comp { align-items: center; border-top: 1px solid var(--ui-stroke-tertiary); display: grid; gap: 4px 12px; grid-template-columns: 14px minmax(0, 1fr) auto auto; padding: 8px 0; }
-.cs-comp:last-child { border-bottom: 1px solid var(--ui-stroke-tertiary); }
-.cs-comp .name { color: var(--ui-text-primary); }
-.cs-comp .name small { color: var(--ui-text-quaternary); font-size: 11px; margin-left: 6px; }
-.cs-comp .ver { color: var(--ui-text-tertiary); font: 11px ${MONO}; text-align: right; }
-.cs-comp .st { font: 700 9.5px ${MONO}; letter-spacing: .1em; min-width: 82px; text-align: right; text-transform: uppercase; }
-.cs-comp .detail { color: var(--ui-text-quaternary); font-size: 11.5px; grid-column: 2 / -1; }
-.cs-comp .st.ready { color: var(--ui-green); }
-.cs-comp .st.missing { color: var(--ui-yellow); }
-.cs-comp .st.incompatible, .cs-comp .st.broken { color: var(--ui-red); }
-.cs-comp .st.optional, .cs-comp .st.unknown { color: var(--ui-text-quaternary); }
-.cs-kbd { background: transparent; border: 1px solid var(--ui-stroke-tertiary); border-bottom-width: 3px; color: var(--ui-text-primary); display: inline-grid; font: 700 12px ${MONO}; height: 30px; min\
--width: 30px; padding: 0 8px; place-items: center; }
-.cs-warnline { align-items: flex-start; color: var(--ui-text-primary); display: flex; font-weight: 500; gap: 10px; }
-.cs-warnline > span:first-child { color: var(--ui-yellow); display: inline-flex; padding-top: 2px; }
-.cs-choice { border-bottom: 1px solid var(--ui-stroke-tertiary); border-top: 1px solid var(--ui-stroke-tertiary); display: grid; grid-template-columns: 1fr 1fr; }
-.cs-choice > div { display: flex; flex-direction: column; gap: 8px; padding: 20px 24px 22px 0; }
-.cs-choice > div + div { border-left: 1px solid var(--ui-stroke-tertiary); padding-left: 24px; padding-right: 0; }
-.cs-choice h3 { color: var(--ui-text-primary); font-size: 16px; font-weight: 600; margin: 0; }
-.cs-choice .cs-actions { margin-top: auto; padding-top: 8px; }
-`;var INDICATOR={done:{icon:"pass-filled",color:C.good,label:"Done"},todo:{icon:"circle-large-outline",color:C.warn,label:"To do"},optional:{icon:"circle-large-outline",color:C.quaternary,label:"Optiona\
+void 0,children:[main,panel]})})}async function createStudioProfile(profile){if(isUpdating()){throw new Error(UPDATING_MESSAGE)}const{data}=await callBackend(RPC_STUDIO_PROFILE,{create:!profile.studio?.exists},24e4);if(!data?.ok){throw new Error(
+data?.error||"The profile could not be set up.")}}var profileCreation=null;function createStudioProfileOnce(profile){profileCreation??=createStudioProfile(profile).finally(()=>{profileCreation=null});
+return profileCreation}var INSTALL_QUERY=[ID,"install"];var PENDING_START="installStartPending";var START_ACTION="start_admitted";var START_TIMEOUT_MS=6e4;var INSTALL_STATES=new Set(["idle","running","done","failed","cancel\
+led","interrupted"]);var INSTALL_STATUS_UNKNOWN="The install status could not be confirmed.";var INSTALL_BUSY="The game tools are being installed.";function confirmedInstall(data,starting=false){const install=data?.
+install;const named=typeof install?.run_id==="string"&&Boolean(install.run_id.trim());return data?.ok===true&&INSTALL_STATES.has(install?.state)&&(!starting||install.state!=="idle")&&(install.worker_left===
+void 0||typeof install.worker_left==="boolean")&&(starting?named:install.state!=="running"||named||data.legacy_progress===true&&!Object.hasOwn(install,"run_id"))}function pendingStart(ctx){return ctx.
+storage.get(PENDING_START,null)}function validAdmission(admission){return typeof admission?.boot_id==="string"&&Boolean(admission.boot_id)&&Number.isFinite(admission.deadline)&&admission.deadline>0}function sameAdmission(left,right){
+if(typeof left==="number"){return left===right}return validAdmission(left)&&left.boot_id===right?.boot_id&&left.deadline===right?.deadline}function installBusy(data){return data?.install?.state==="run\
+ning"||data?.install?.elsewhere===true||data?.install?.worker_left===true}async function fetchInstall(queryClient,attempt,retireLegacy=false){let answer;try{const params={action:"status"};if(attempt){
+params.admission=attempt.admission}if(retireLegacy){params.retire_legacy=true}const{data}=await callBackend(RPC_INSTALL,params,3e4);if(confirmedInstall(data)){return data}answer=data}catch(error){const{
+message:message2,notLoaded}=describeRequestError(error);answer={error:message2,unsupported:notLoaded}}const previous=queryClient.getQueryData(INSTALL_QUERY);return{...previous,...answer,ok:false,install:previous?.
+install,legacy_progress:previous?.legacy_progress,code:answer?.code,expired_admission:void 0,unsupported:Boolean(answer?.unsupported),error:answer?.error||INSTALL_STATUS_UNKNOWN}}function expired2(attempt,data){
+return attempt&&data?.ok===true&&sameAdmission(attempt.admission,data.expired_admission)}function useInstall({ctx,enabled,polling}){const queryClient=useQueryClient();const preparing=useRef(false);const[
+submission,setSubmission]=useState(null);const attempt=pendingStart(ctx);const query=useQuery({queryKey:INSTALL_QUERY,queryFn:()=>fetchInstall(queryClient,pendingStart(ctx)),enabled,refetchInterval:enabled?
+arg=>{const data=arg?.state?arg.state.data:arg;if(pendingStart(ctx)||data?.ok===false||installBusy(data)){return 1500}return polling?5e3:false}:false,staleTime:1e3,retry:false});const confirmed=!query.
+isError&&confirmedInstall(query.data);const busy=installBusy(query.data);const legacy=!query.isError&&query.data?.code==="BROKER_LEGACY"&&!busy;const pending=attempt&&!expired2(attempt,query.data);const starting=submission===
+true||Boolean(pending)&&sameAdmission(submission,attempt.admission);const statusError=query.isError?describeRequestError(query.error).message:query.data?.error;const unavailable2=pending&&(attempt.error||
+INSTALL_STATUS_UNKNOWN)||!confirmed&&(statusError||query.data&&INSTALL_STATUS_UNKNOWN)||null;const canStart=!pending&&!busy&&(confirmed||legacy);useEffect(()=>{if(expired2(attempt,query.data)&&sameAdmission(
+attempt.admission,pendingStart(ctx)?.admission)){ctx.storage.set(PENDING_START,null)}},[ctx,attempt,query.data]);const start=async()=>{if(!enabled||!canStart||preparing.current||pendingStart(ctx)||isUpdating()){
+return null}preparing.current=true;setSubmission(true);let admission=null;try{const{data}=await callBackend(RPC_INSTALL,{action:"prepare_start"},3e4);if(data?.ok!==true||!validAdmission(data.admission)){
+return{ok:false,error:data?.error||INSTALL_STATUS_UNKNOWN}}if(pendingStart(ctx)||isUpdating()){return null}ctx.storage.set(PENDING_START,{admission:data.admission});if(!sameAdmission(data.admission,pendingStart(
+ctx)?.admission)){return{ok:false,error:INSTALL_STATUS_UNKNOWN}}admission=data.admission}catch(error){return{ok:false,error:describeRequestError(error).message||INSTALL_STATUS_UNKNOWN}}finally{preparing.
+current=false;setSubmission(admission)}try{let answer;try{const result=await callBackend(RPC_INSTALL,{action:START_ACTION,admission},START_TIMEOUT_MS);answer=result.data}catch(error){answer={error:describeRequestError(
+error).message}}const accepted=sameAdmission(admission,answer?.admission)&&confirmedInstall(answer,true);const denied=answer?.ok===false&&(sameAdmission(admission,answer.admission)&&typeof answer.code===
+"string"&&Boolean(answer.code)&&answer.code!=="UNAVAILABLE"||answer.error===`Unknown action '${START_ACTION}'.`);if(!sameAdmission(admission,pendingStart(ctx)?.admission)){return null}if(accepted){await queryClient.
+cancelQueries({queryKey:INSTALL_QUERY});if(!sameAdmission(admission,pendingStart(ctx)?.admission)){return null}queryClient.setQueryData(INSTALL_QUERY,answer)}if(accepted||denied){ctx.storage.set(PENDING_START,
+null)}else{const error=answer?.error||INSTALL_STATUS_UNKNOWN;ctx.storage.set(PENDING_START,{admission,error});answer={...answer,ok:false,code:"UNAVAILABLE",error}}void query.refetch?.();return answer}finally{
+setSubmission(current2=>current2===admission?null:current2)}};const confirmIdle=async()=>{const before=pendingStart(ctx);const data=await fetchInstall(queryClient,before,true);const current2=pendingStart(
+ctx);if(preparing.current||installBusy(data)){return INSTALL_BUSY}if(before&&!expired2(before,data)||current2&&!expired2(current2,data)){return current2?.error||before?.error||INSTALL_STATUS_UNKNOWN}return confirmedInstall(
+data)?null:data.error};return{...query,busy,canStart,start,starting,unavailable:unavailable2,confirmIdle,updateBlock:legacy&&!pending?null:unavailable2||(!confirmed?INSTALL_STATUS_UNKNOWN:null)}}var HARDWARE_STEPS=["firmware","devmode","devicecli","hardware"];var STEP_ORDER=["profile","toolchain",...HARDWARE_STEPS];var STEP_TITLES={profile:"Create the hermretro profile",toolchain:"Install the\
+ game toolchain",firmware:"Update your Chromatic",devmode:"Activate Developer Mode",devicecli:"Install ModRetro's device software",hardware:"Turn on hardware tools"};var MANUAL_STEPS={firmware:"firmwa\
+reDone",devmode:"devmodeDone"};function useSetupMemory(ctx){const[memory,setMemory]=useState(()=>{try{return{...ctx.storage.get("setup",{})??{}}}catch{return{}}});const update=patch=>setMemory(previous=>{
+const next={...previous,...patch};try{ctx.storage.set("setup",next)}catch{}return next});return[memory,update]}function toolchainState(data,doctor){const report=doctor.data;const engine=data.engine??{};if(doctor.isError||report&&!report.ok){return"error"}if(!report){return"checking"}return(report.missing_required??
+[]).length||!engine.present||engine.verified===false?"todo":"done"}function computeSteps({backend,status,doctor,memory}){const data=backend==="ok"?status.data:null;const cli=data?.deps?.device_cli;const states={
+profile:!data?"waiting":!data.profile||data.profile.is_studio&&data.profile.studio?.claude_login?.signed_in!==false?"done":"todo",toolchain:!data?"waiting":nodeState(data.node).ok?toolchainState(data,
+doctor):"blocked",firmware:memory.firmwareDone?"done":"todo",devmode:memory.devmodeDone?"done":"todo",devicecli:!cli?"waiting":cli.state==="installed"||cli.state==="bundled"?"done":cli.state==="unsupp\
+orted"?"blocked":"todo",hardware:!data?"waiting":data.hardware_enabled?"done":"todo"};return STEP_ORDER.map(id=>{const hardware2=HARDWARE_STEPS.includes(id);const state=hardware2&&memory.hardwareSkipped&&
+states[id]!=="done"?"skipped":states[id];return{id,title:STEP_TITLES[id],hardware:hardware2,manual:id in MANUAL_STEPS,state,complete:state==="done"||state==="skipped"}})}var STEP_SHORT={profile:"Studi\
+o profile",toolchain:"Game toolchain",firmware:"Firmware",devmode:"Developer Mode",devicecli:"Device software",hardware:"Hardware tools"};var setup_cartridge_default=["data:image/png;base64,","iVBORw0KGgoAAAANSUhEUgAAAPAAAAEGCAMAAABsN+gQAAABIFBMVEUJFSuaoJ8NFjA1WJyk2LY2WJvRoY1qlJU1VphobXOX","bG/y7NFTbZHko2bazqc3Wpj+xnE0TF5KZa4fLFVCZrNDZ7\
+iJbYUjL2hOcc2WhXgVVmyy6sFLPF9IbsRJb8RIb8UeLlIwO6ei","pcAUIDwZcuVugX4HDiEaJ0Q2T3kA//9/f3//AP8AAAA0VJUvTIkrMlItRXdGOFlCZrU6XKNFVnM+UHcqKlH+2ZQdKFA+YatJ","aJZoSWJWQV2hg5dmW4cpOmUeMFdHbcIOGDF0U2r956NKcckS\
+HkqUhY7ZmYtTY3lsd4hSR2krZHWReZDjp45PWoeomo3yx5Jr","pKP+4ZdvZ4vqtpBqaXcLFi0MFy+NZ3ILFSxmRV2zpJEMFy4XITv+86hNEj1kAAAAYHRSTlMe/+ce/17//5z////y///T//0d","5KRc/xck/wz//1jOnZMF/7MD/0VhhAECAQD+/v7///7+///+//\
+7+/v/////+//77///+//////////////////////9wsf9P","//+Q+/+RVpqaAAAkVUlEQVR42u2dC0MaydL3HVxR1OBqErPJZvfsOe/zvFenZ2AG5KYoJCFACLhhiUSj3/9bvNX37pmeK+S2","a+8G0SDhN/+q6qrunu6Nk39Y23gAfgB+AH4AfgB+AH4AfgB+AP5e\
+gP/fb0//WcC/vH79++/7vx1tHv3yjwD+5V+vSbusXj75","7enTfwDwa639/uTJ06PNzc1/CvAlFbu6//Tp1ubfHvgSt9dV8gUsfP8JqP33A/5Nist5+f9E62r16eZ3beIZgTd/V8yZMler","mJOwkq/42ZOtra2/B/B/qQb9mkh7yVm1dlnd39nZ+g7Fzgh8FBT4NZ\
+c4onkeiL354wL/i6nLQtYldtvLGF7aDnZA7R8V+JIC","C4OOAG7iP6R5XpNKfXCATfzZjwZc5cgsQEfpS4gZs2yevQMm/uKHAcadUpWqy7vfy0uDC3N9PY7sgdDQsNwAfXBwsPOt4ll2","4Mvqa8kb58DNJgaX4jYJMEP3bNs++BbxLDOwyK2YNV9G0zKBVUzxlTDD\
+/ySevXjx4vsEPvrXa27HTN4ofZvMonnY8oLNtgmx","TaSG9tW67I2siTROJ6uvuQPH9kbSmo3EsrFvQO2tZ98ZMO2QqkzkuIyDalwltCZkCauxH2DqzS9o4nkUFt3RJY/ITE/CRn/E","ablhG0zajmnoi8WzTMBPeHym7kueeE3Nhllo4oGZPQZphcZx1Die7fz72Y\
+tvCHzALfk1rQ+qAWAKLcGiHNj2ZLSKafQVa87P","MgH/7lWV/og8NBmWatlBC6bfN3X/TQEsuRFWe/OrA//ye9UmBa/SHYFUIl2WYbkqoOlHDqub5MQmEz+gBefXA376+tLzqP+K","Lon6o+7HTenEekBOG7Li22rxLBMw+K5NvFcFxiChIqEZ0+2uwKrFs80Xm18Y\
++LfXgliMaxCCZjXgsibkNXCG2k52tTMAH/2O","02hi1HJAgwI3DamUsdlfhnrziwD/QuYbSNwKAtOuVo9OXwFVukj6rDQLMMuuVKO2GTA1ZY/9815EgDYnVWtTenPNwE9ZUgkx","SiAbgHOIidBaqPeP1gr8X7/zBNoWvVCT/EMsQDWreYHXJHYrDfFGlpjFcqym7Q\
+VcmAEzE+aWzBiQ/ZVaq3X4bJ0mffma14O2","bQT2EP2O97XSb9dks4nA3cfP1gf82+vwEKXuwhSTADfDiQZhRl8W2LlIJN7IMiR9ySqk15casLBomlUSaonmydD0haVutdyG","8/jFuoB3qqEhjqYGzHy3KSIXYsBIjUkuQ/4C6GDSjYvu4401AT/xQiM6WlfLvms2\
+hZUHU2fEQKnSvK3VpBsN17leD/DTS8+u","pgb2TLWCAEbYvJFLnrprhIZ36wLwv9cEXBW9UdXswrYI0k1J6XmiZ6KPLtMVUMXHpKKvizp2rCA18NYlSyojgHkqWQ3FLMTM","mPbJHpeUAFNKKrO7RrF3IuuJjdTLlSA+e/oAVjOYLHs8ZmGFkSlmEWsmpDa1bAXelq\
+69BuSDo9WAj2hS6YVcODQ+R3/Y5HGa","+znrhxG2afgjeikkfi4T60zUXjNTZr2RvlTCQ3a2AVgzbOWDsCRTKRAoNeKwAWDGiERsw66NUgA3IzLrF6sAb9I+SYvUXtpq","FX/hwIj3wW4Q2OXEIbFj3z4CGLVaxqwrLfC/eAHsydkGL2P0JNRIdsVSRwrsuiobEm7P\
+XmMU14scJIvIrNMC79OkUjdqL2vt","p/gnC9JI5tk2i2dSXRnv2F8EuGHwMDpjw4mmgTgLMOuKZDXsGetZFFvps7SDxzBp4rZOhDSX5mmKbuKJwE6YOCXw0b7S+QaT","acVokd5ianwRs9Rs05a/JIHF14Dc0KKBkd2yGxcXbiiz3kidZ/FxLD3DbLI6H4nPa2gRLs\
+1hXAU7NOyjfeUXgxPHKNxq1QC4","63xeAVidHFWWr5Ci0LajaCO4keq6BDsQs5Bq9IHiEqUBdrHCeYG3LqsmYjYdTGaT0kFHqi3qijAwD+ooDOzFuDAo7LhOYSMP","8NGBZwam/3l8MpjkGmZQ13VdNwobBeE97SIgmqCGgL1Y4O4qwEpS6WmrsTy5+sxT1ySx0o9A\
+uloT8TZuyNYLxipkAoYKLRp4","ChbtuI1PuUz6l2rTNiziUKZIPQ1YhjI3onHsuA7MDrg50vqDeOBWa3px0eh2e/mAcTFsR6/SoUtXgvNLNqeOZHajqXWBRccl","XQDRwYaoqECAL/ICH+G0I1T+N3m1JBZz6MuweA0RSy0dO25OwgDMBkijgUmvlBP43/skydCjlq\
+eO5LCpltBCHS8wAhPPHG3h","ro2UwRJcTcN/zdg8q0uAr/MlHqEUS9aGsgjWpviVRTqevTq1kmaxAjMeeEqDdLfxOVdq+VStlMJJpYIsrJhNuESPtsWGsoSa","kEJ7TRtFxywAbnTdu3zAT6qhpJIVufCerB/xTKWqlzBnaIpjyQbOOyUv2vWn2IUx8MdVgIlR076I\
+Anff4AZXsuu6eYcYI8WO","z81obqKUk4bEEj5XIVd5+H+eKLVhUyjsoV7jDWsNQo1WGFDO5Nfh8tmcSTfyAT9VIpUnXdjrvgm0RuMxaI3Sz/rmCuJipNN1","44Gd1YFFpCaj7Y/fGFoDU3PPzmPibmKPLZPzqPSUZ9KrA7NemI5IN95ENmzibqDgW4OFi/SMPouMar\
+T6N2TSqYA3n4RXQ5P3","1RDro4aJehWx3YQWN61m0zxrIxewYfU3iVk6ncOfUNQGfsRP6g4O4uvVGsW4rwR21wTcpFl0s6tIiTkpn7lh6rVpjZKuH+LD","HfmAj8ICkzTqMeaLZpSwdYXaXQd10lsgPFOMFb7OBfwkeH8Oc+F6I1V748+1q1KnFp47UUnxohYBdrrh\
+PCs7MF0LTd43Wt16","Vzfn9Vp4mqUAeC1A1+2tCtzkyCRmOX6Uxr6VRv16fQULT1Y4NzAfg28KYFr5d7tWNEsjdVvJwmNjFgB/ygO8FfDfKgd+08jR","6kTaOnmQzVmv1gzYuLwlK7BwYc9djTHcIvprlBMY8qxcwJvBIN1kxb8VLTHHS2Q0Uq8azWQmnQ9YHaOkvA\
+QY1UOMGdEya50e","uEYz6Y1cwE1tsqHJXNhz33TnlNH8ycd+PO/4P04OC091Efg8Wi8ncJOv3SHqcuBufWyRD+aOjJ/XtxIU7ua38ARsCuzmA/6/","T7T7Kasi7XCyu6fhZ6NWmt/sdsPFL0qMWfmAX+yzSRXl7naaWGbmtcYGw3aTrhC7TA7XOtGoccwiLuxc5zLp\
+A977asAeqq9F","4ajXOY6D//BHh7I7TlcdVogcwGtdYOC7T3mWLR1xcatsEpjHrIxY3ai/5XiCsa5y6k3R2o0ERmwezZhnJQPvsPyKzfQ3RWJp","gHpDDNeJsWfH8rmlMtAcjVw/FJdYRsyjZQJWtiGxdWBHEA66Jg25LuR/vxJST7xFJmg3DrhLM+mNPMBPquLu4K\
+YapKWsc4tn","HCMnGG2UT8jpAh/8Mb4Ij31r4VfgeWrqupOwMN6wnCUV8CaXlYcsNkmqxCyqESdN8MKAtm9ms8XitFws37/6UC4+L3Xo26X4","1W4kL5lHaziGaaU0wFt8wpvty8Filu0yZ9XCTWof5KY8vn316v4e/ryi7f6++DgKty5+lQauBODuKsBioEPctAJB\
+2v+PNNNs","7ueMHWwRfr1UxpQfTk/hf2gf4JvT2WI8n8oeqR52DtwqFTemG7adi7zAz7aq6rIGviKLJJZTwQsROAvwSxyxHR8r+oqiyobF","9nmMk3jsoQKNPaD46h+ACxs5gDeFA4u7+mViKRSbJlh0UJ8uaPacmPFpqMEPreelMeVkjBWnXgm2uDyLVP+GWZZUwF\
+W+hUFT","TSxRqF+J4/X1GI2ttHN7/yokL2v39/e7j1U4p79wArzd5Oo/J3AzCMxjVoYQNX9ZdxQrrdSdRdko7yn35dNiXUF0RoN6WmAk","Fmh9zgO8FdrMgKcdSQasJhP0scKstFLvz6Ll5Xa9qKjEQYErblSNiOgsi9PtbeQB3lE7JSlwCJj2THUVV3BWKvrHdSrF\
++xh9","GXG5oxEbgCNjlk3m/nMCB/ar8EQx7IicONQJVypaxAm2egd4PnyIBcZWfdsx/z65ACge2DyPlgy8eVCV264olYMdDLzxiNrP","nUo/3p5Fn7yrCOvwt2FXFCVk0jmBt7SNSETaYSPWMUZaXIB37stX1LEDnyY2bPQdfhnlxWTv8zJ6pT2dVnKdjyd5geX2lA\
+SY","rIirpG9Y/vFYAS6+SgMMKQiN1EarGSfMsjjGWZYUwFVts5kmvxGrm4E3YNJ1p5zCoqlRz+pR7+rmmlZKBD7CQdqThT9PLO0M","AteteV1xZKfzPJW+xKhPF1HvGhuz6HBHLmCxb2FTLA5OBHbqmg06L7nIY+yMJKVMCwxGnREYJWXS8cCbYj87uT0WWSEVa8Jj",
+"ZslqOozTKwunS2k9mNr0/W3Ev5KQScOi0uuTfMByBz+2hDQyZjk8QFlKCFfFHuMrUT9N58FM4pmZd5wE7OYDPhBbgeEbgqVF","dwVfqL9IauNX6YEhUC/qkTELmW/+iptHSwHMVruzxd8i7YjNMqJbf1xZpLZoIvFz+CVrbACOvx/NuCItJbAnt2rEGqOMQVpr","V\
+r/+PBvwfb8ynozjYhbKMI+WBLwpwhWhbaaJWQmdcv32Pj0wTi+VX+6Qhw58GSPlbtsM82hJwDtNsd8bv6WBrFMOXvGxwehC","L4GH5dvdZTGLwh9elTms1saR93Ci2Hm0VMD6rRvkjUPAk2TgOX5Y7hbfvn3//q+rtMD3xY7Kyp+PkR3pwrAdD3bhjye5FfZC","wC9\
+zm3S9Mj69+uv927fFv66u+GBlbAFxqwBjSxIKG1eCIDKPFjmtlAC8KbYwFDth2/YqMavS7lT693ikEqCBOlFq0hFLfbEl","kWeubdgMgdz4sRLwlicsuqkKPI3iGczNP++wh07xbfHt1Wn5FKp/EBeoi4Q6UmsA3lUUFq6MbMOaALIIkwXpnMBN1YObAng+","Mef0L\
+y0dWPmEzP/GbfDiIjBSaTGloI7sloIRi7iw7sPihgA38vasFMCbW8GQxRLLyVkgSLH+ojLphz6b/JDn4w553eyeejFl","pCM91K3ZT/RxnkplHnpXkwtTYJFnfc6xF8+mpwOLWzImZ2fHBJJJKCSoGNQQH3I0Bgde9itlOmCp2PMHwn1FqOl1+CBiFnRL","fd8EbEc\
+DR8+jJQGHNyMlLnx2dqZddClB2xp3Ylplwqz3FRAG7Tms9SmpljoGkzYN0boSuLsCsLobNrPoFgBP2sqn6AvK8QI/","HUdRV0bzTn8JSO/fDm6pkB8YI1OW/IRq/f49hLf75wouedv2uHOjujAKANNi+O5TDuCd0KkM9CbHOQCfHY8r4eDZ6ZBquFA3","G3aFVsoww\
+nP1aNkXCQjXWir7gVyGv0D8v86WfQh343a7jf/QdmNKKulNPXxRaeEkL7A8k4JumERd+Gxw1g/zdMb1Qq9QKI0O","jcBQD3d2d5ftfhmYHj3qX10JZTk0VZZpDR58tdyFl5wpsO0KoAdWpiHVhWOnlRKAm+oRFJ7YGQsDB4yaaNvr1UvOYs+yrLJR","4srcunlL8o2\
+f905/frT7nNvze9pNMQO/YinJFR7hgVylD9dIaYv2zdiYdqwMvHnQDO2Sha/rdECABwGcQs9/XijvlfxZp3DX","q4doX46xYeJcugjAVz8/ejTmyp71j5VeSQlmV29BTnAYidvpWxg4HLMQA57STPo6B/CW4VAGGqQJ8UC36Uqv55cO9/Y6hUK9","V+j1QJo2DjEQY\
++ChAjIt+uObMTzv7z463fsZFF4y6/350XL3lEcqnnZ9+FA+/esMX55d1aDb8AZYYWUbKiQFdkX1v7EisK3s","9TanwJB80KBZ4cCF3qLs3/WcvfJh7+6ud8eEgSg+mcxA0t1+u7MEgD4FfvToLW6PTstAPPjAIhXvnMnqAHiH3V3Ng0lTlx/q","QTrmfrQUwE3hvJ4\
+aHkZn1KTPJtBRVCZWhXyeSt3vWYMCaNvz96y70p5VcNjnO4bXPsJeu2xXdt+/f1989OoVAPdvTzEek3t2","daV0xYT6tEj74CDvWG7mEXBhN2keLQ54c4eft6Egy5iFkZcdbmSVdmGxV9jrlDoAXBhYTu92r9TrkL+dDACYhKlH/XEfV8Tv","IUaDC7/FjKc/lwn9c\
+ZEYOE+7wJ5xCD9bLtvBdjM23U2s9kpuXCYdDewpO4ErvPaZaBP8z9/gD2H1eyWr1+mVS8BLZC5ZVo/Y","cxtfmhmVsY+/H4MXP4fnUERgHX9+VYa/Wp69ZY0kYtieTxek0uh3QsBaqYT0bpjMo919PMkJLPYwlG/e4rhTKJo6BPemPen3","CtbgrlR0Slap5AA0/F/\
+HF2NJem3mtbsQyUb9zvjluN/epQnWW6r9I557COgizdXb4Ta2Dfs2IWrRCdNKscC2F9gMnMcs0kY+","/APj8Rigbvr98bjXOxwMyoVeea+8t1e+Beie029je8amQL12uZRydXbL5VdlSDV+JpeizxIQiNVFRl3cXe62TW1f2woRaS68","AvCBtg24AEY4Zg0GU9+t4\
+TYet8+hzQG4tz0EW97j0IXeeH7Ors7gbRm7bX9y3GlTZLhMlcouXoP3Aeu7u6CMEKnwGN8VGfl6","X3z/dmkAVrbKQ3zskgPTTDqm+k8G5jLznUjBRAcTkLdG2/ScAHd7tDkQne+gN15YEK3xX9A+e4Cj1HIJCemN8sn7t3gpT3H3","eX9W1uz5VbEN0e0MoCOAlU2\
+3smbSscCefkgQSTsAeC5wazWXEM/rBQpcAnu29vZKt4OeQy4Fi+mDfn95jI1bJV70b/qn9+UF","WcJElMX2TIIZ2DM4RB8/tA29Uqhf0hPLPNstb/GNR3SLJjHLl7w11yfEd9hpcbsDa94rl/cW9TnVngFPjin6sRJuB5Ob9nOr","zJaWwmq0MhTKbCS3CBl1cXmTK\
+matBXgneCSSZ7OYNVF5gRhr7PfKC6pxHXit0l4JhnTOVWLR+jrES5xrzoqn97PlrNxvLwkj","6a2LxfdFg8C4G9ZLB4RkYpmcSccDB7bZwHmWas/cqknMoq0ABr03K/XOeZtPNN5BiGEEEewlRHqI9/+RV+OmDZMURWsyoVZ9","Ix+QYb9aCjxlmfTdSV5gQ6809YO\
+8tZo/xcCOc0dsGoBLBedcEg804EkQuG98ir8bSJOY4+8n4ZilZtIoeR4tGnhL2UdF3T3Y","dsO8JHKNiQkTRz4sOc78fCqYjwM2HbRR49P2zfKMVCkDHOj6Fg5hFrkk+gZLSAvSdsI8WgywYZskuoV/zdR8fwqePO3We3Wa","Wlp7Vn3KgCdnmsZnjEsFnffbwevQl\
+65wjP+238cZDjRa/dNN5g29krMGYC8RGEIXQPsgb5llWf9tTaO8eEJNk3rzDXmc9xcj","rGEff4cf+0v1l3bbfdF87sJIORSFj1jS+9E+Zgfe3Ik6OKYW3Vy30et1Srd7s97YKbyUXjxRYbHaRC1rOYGQtHsGcblPgdqj","BX5yfq7jYmIJzBNLzapFYklW0X7KHrQ\
+2Dbsi8d1UXTdCZUi/cJgu3N3V5/NzpQmLnszBDObzCXAfH3NDx4FYNPoL/UmwL5PN","tEcaUoCTEsu0wKxU+snabvm4bnB9P6Sww/PL8bnWWJweTKZujXw0H2MOJiJ+HzOJ+/w3pgEvWJqBEQpU/0707VnxwEdmYLT/","E27W9qjlh7T273hf7Li+TnxMoy3v0Vx/P\
+oLLMD+f0BFfLrJ6jSZREiub84rdrLV5tIRzPMzAkS68bQHwr78S6n0KXfOZQcvk","w61NdWI86AH2LL2dX5E5I5v0zwPXSI/sEyVmaeNZSBmxTJ5WSg/MEkv8jrUSpv6VSr1NpaYU3d4drv3rTo9l2LJRe1ZTcJXs","eDI/D7YIo/ZNpRJSp5Uan9eoMF5MCPsbOIf\
++9vZPrGEDJ8y+XyiV756XZlYPZNe9GFccvp6dyW4rTBsmPpNBOiJm4Uw6aR4t","CnjzIJBI82KYr38n2zoclqiBY+ptbNpu4Xm5sLc3wvSuJvF8Mgll4P55fNMVPpvs9nehqS4cDNKs+t/IDrxlsmgUuFmJYB/6","mBqYQeSpAwO1nb29OdZS55mODRk4Tc/OyYOBf\
+jII5CuYt2/aiFypDeHsocLJisBKnuWGb9kB+3YOh6C06zv+oeXDCAANxhqx","75qzM0xNkjR3GgLWiw4gFsCqvkgHdtz6ysCMOQKYQm9jo4YEGo9Hl7mzKgK7MfkZhw8BnwUbaOyHRjsQCix2yAHMXFg9dkR3","4XCzfv1pWLirk6qhy/opLtrUj+FVw1h81AKNj5f\
+TqNrQFfejfcwBHLUbbDTw4U+/bt/1DofQC3d5GubH2bO5yNRCtkw+BuwP","DIbHJJYpppWyANuhmKVZNQ7Y1k8wx1LY5hkJYJ9PQd9a2jYG4u0/t7dH83nAqCeMfcI31lY3Ts8wrZQR2I2/qdInvdQ2TcO2","CTTQptUXS3yOgUnD1MymceoJnXgLag4OjCIVzgd8k\
+A9Y9s2/soxkf1iLrK0ivPhP2ba3rcEA4875XoeTCdJONtGB6TaHhfUA","J7iw1k0dAjVPw36C5DOmogwlI/M/g217xG3Ed1tTvVeiYvMgTbY5TI5ZScCevJwp7xemadhQpmG4zkjpxa3t7e0AcU0Z9Uf6","WQhInQpPM61kBt4y7IecELPM2Ic1loZBS6kxRPb5/r7\
+KvK3+ogSW4ztoZeCdfC5stm+IZf+9TZLtWhp/xl3Tu9r29rsDrrQR","mJ37Y8qkvymw0BrnJT5pSdTudPqu9ud27d272rvDfaDeV19uB4/QQ4G5/8b1SWbgX3YixrOc/K0GXbQvWi2Oedp69+7Pg3e0","kVzbYNGhicOU00pG4C17hSAdZdnb266vtyipz4dgzu84s\
+PYiH8m0Q45K65n0dwDcWDwXlGT0uubGQfvv3m3/KYDH2l+hwGk8","CIUWaH1aB7C3kgu7i8EAOOH/4WwwAle2BiNCSy+BWwtYOI5ZNSNwTemFhdZZM+kQ8AtzzEJZgUFG9xAecbFbW8wGC0AtDazZ","bFAa3JYAFX4Agg/9Wk3V2gXWP+OAlVOXUGBaqZE4y2IC3rR\
+jxrPSN91hh6PBbIbzTHi6YBZ9i9lLs9vZQjXwMQEWJq1ZdE3G","aCTXd8iJQ2eNwChd3gFuJIGHQxmhwG9vrSH3YvKj4S20gb8YLdRLA8CH24cm3pqvHOork2mxQCt6m8PswPQf6ibvRuO7wp6x","rKN9hrEY1mqLgT+YWSOCTx4WAyKuKy4K+fLu3UFEzFJ6JWV6S\
+WTSaWNWEHjHeNgRsR83yY3dFrHMQ7c1ag1V3cBwIV651m1x","Bk47mix8dzAoaVZvzQYMePvPWhKwmg6JaaVG8rRSBmAlkYvsfw4Vpx3uj0b+SFKDnBZxZQuAZ9BuIX7NLM3NObB04bHWb/HI","jIIL4dcPbLtIn3CPiMtanNr3B9w9h4PSUNgy6aFGgyG+CkoiQk0\
+axD3kLvyO+78Ss5DSBctzTuI2DE8A3jywI24KCi5gdWN4","W1jg0bAmGAdg1MMh8NdKWHa35tf8YCtZHF0D5tSuG8o7lFW06ebRDMBbkWeWaRsfk6QdU3d5tqwCEFxovj8YLWDqBdx1WLyF","4QvQCtuzNQjRDoe4T5aAPJNWmh0GDtyelTitlAWYn16PQmeLgldfU\
+PfdbykErf3BwB9Zs1sIWLNSbQFGDEkX1nc4sgRbjZnz","4JamYfR94A+EeBb4htRmfNuwAu/LAvOZOnVGWqR4FFIBJh0x9L/DgcX6IezLoO+iJrPpRWkxo6TDEpg9U35E3mefdmvQu41a","2GTsqCWHYh4tB3CEC5sOTVaPCWbf1ES6MWyJPhi8VjFVfCUUUx3Nbkn\
++ASmoW6Niwm+CMwxHLewUXOR9+BrolZC6Io3GrLuN","7MCZzoEyUbewXZNeqSVtVs0sfDWzqtWGYOuzUc1nsYw6wz55hLAHNsP79FrCotKLFPNoKwDLmWiT1C0iFEkgS0ORWJRwuYBT","ymFNK4wJJY5lo0DHRq8ZQfdFJq0d2hKYR3uWGXjLtvOcaqdJTS8B7JdK+\
+hroj0T9cAvxeYE9eaTlYUOL5SbWMBC5W8oLbT3v","QNoCLZJY1q+zAx/Ydu6j/LQz3Ng3YMbDhVASzNe6LeFeeTab1KSVl9hIjquGvGAzLTkMzKNtnHwlYM2+kSY8fu6H3BjkxJeh","Bl6KMy8IWTAqsJD+jgNWi2RrMicPBWm9+m+kq/7XCCxTPYVaZEfhxIoAMys\
+fzmBsAArkkdqPs2jPgp8fGbMyTCuFgLcyHJaR","RWpXdls6MfHt24W/wOY8HIG5g6ZDHZq9VHb5SNx1qGbSuYB31nb+j0atungAekTDUk084JjcEsAk3xruBxLL0HCHQ4+D/4bA","AWg+EqVmKLxSxkM9fnSDCzDUM2lkuj3rwkkz6RAEFgN43heg5sy6feMBPVoJG\
+7yc1B9azNJK4ezzaEHgrfXqq6TcAhqJrpoa","uMtZoT4etlrB7kh+L37dVjxZLCr9JsDIlG9rbiyPSA9JPYR4PYN51dEwwrSDtWF4Hq2w8S0V5r4bPFXWAE2lHs6gXhpo9oyd","lwW1UCaNUGBaqdu4PvmWwMgNHJ+rJZ/KwfAiQ2lR+x4G7HkYrv717XeyzKMFgTc\
+P1k4sh7UjoNXMlBxZoNqxHP0M9Ep6Jp0f","eOsLAAd6JXXwwA10W+G+GvfE0oUDt9EG5tE+Zgc+OXrSWi+xEFb9GlrqrL1Gz8CHbBAAofDKcDWxdNLmWYFceo3ESD8OGqGo","M9C1AI5QMC0b4uGOmvEc8Sy3Z0WOS/9vfDyT3Vonsd5JhddKekGpNfuHCqulDJ4hZ\
+aoly+1Z0fPDf3QxMqZeS9fEXBTFH3If","NHBbScuQHCJF4Xk0m52elXR7VjTwsz8cGPF07dWhVYmDnVNUxaWGMnahVGs37VVChztSTTqYV/EAMaRqMJ3uriq1iEZ2Gn2N","CTjSBxOQkkjnmFaKWIn37A+YT7iA1UYw2+vaK0htiFvp62otQUH61LBe/V+sCnyy8b8\
+acA4bX0Uo7Lu1ArFt2qogw7gRPhMO","2dqOtMrtWRky6Yi7Szc+FcjRc4CNpcaH701zQHvdWHlTlSOBYX9b3F2qrFeCo3c+n6wEDD/+/PlzAZYOYmYCDRbu1mzGjHIY","9QqjRlpsVkaOsk4rJe1Nu/Hp0/VjegK0w6jheSuL1O5K+uqbSCFbBHxlWinl/Whpz2qBv\
+/38+RqkpuZN7FuEshS6KF1TtJRa","sqnOhcp10fqL1Hk0Oq2UOpNOdWj6ycbHj9eACszMqeG5S6WeJkitzkDFGLDxHFalVPDUCQcUqP7xirSTtQLjl0H7H4Veo6tI","3XWSQxnSTpVNPF82+lBSFLgOWjHspA/SJ+lfiRuWmkSybpcqLaSOyZ3WMWgkBqORaXOWLwd\
+MpP6ff9DwheP3BXmaMZTFhWX9","bujoX9JW0X5JYNYglN2RY2KZ1M5F186Qn6DkCYzAGLT2BQXn0T6dfGlgaJ8+iVDGOy1u36uUHciO2hBdjNEiOcsyzTKPtiIw","te+PsK8DEZrFb3zIpgxlKGsyGRHEUfC+4VzzaKsDM6k/EvumUtNQ1pWhDKV1YITC3yFtCbNhU\
+7huytuz1gpMtf5YeEzClxLK","7FbLgK0MZcakkJHdNQrGrIssacfagKnUn695KGP1pQhl6c0aGSVXR/BEZtliiWXvWwGzUNZrMKkveCgzS52pt5Kr/7VFpd8e","mL4lC2WivpShLLEkSpy2CizQ+g6ARSjrwemIrsy/+VBCoKcx51W63xp3duDHhXULJ98DMOu1HpO\
+kjNeXjgxl+YrizPtnf1Vg","Hso+FxwWyhpsqKxmDmUoQuzV70f7msB0KAGHMjp+4vCig0utd1ChkVwPsdsrlVfxxNL5ToHpP7RxfV1wlKyMDCWIUBZYWGgO","Z0gHtrOsSPvawHwoIThUpoQy/f5+pA1D29qtw+r9aE7vOwZmoez68V2dZ2UNOuqvFB1I3x4sGMtR7\
+nm0bwQs6kvYicrhPTV8","8gttqAxF5+B8PibzPNo3BWajorS+dFn+3dDqS8PMKq8ptPvRPv8owGxU9LpQ0IbKQPYpCWUHwbPvxDeZtjn8roDVUVE6VOaE","hsoMKVjOebTvBliMit6lGyoTwx0/MLAMZdqoKADVakqlpe9Fm+H2rO8VmNSXn/4goUxKjeWcsgiOkFo\
+MZ86zvkNgJrU+lEAK","TEVqmqwkno/2AwGT+hJCWZ1CO43AqChuNXrT8N8GGNoLfVTUoQUm5N9krZFDNwzf+BsBi/qS2rfLpMbrdiBZgS+ZM+kfAlgO","lZHOmmdlDbpeqfD3BCaf9NP1x4+swAT7hmgGOjf+vsAiK6NDCa5Lho4yDeD9iMByggcHsEbveuPvD8xDG\
+R5M+Lxx8k8BZmKf","/LOA81WkD8APwA/AD8APwA/AD8APwF+n/X+apc0WXu32awAAAABJRU5ErkJggg=="].join("");var setup_wordmark_default=["data:image/png;base64,","iVBORw0KGgoAAAANSUhEUgAAADkAAAAHCAYAAACyaOVYAAAAnUlEQVR42sVUwRGAIAxLOaZgATZxaDZhAdbAF3e9XilU8ewH","FUlKEqCUrw4ArRYCAPl+ugY+rx2uN30F/FStFpLCflXRo7z\
+mdspXHyP/pj17ndZEsHi0/1stFPhiqegsylb0tIZma1dHRROI","J8Di4RjRUs3azMwdzT0rjhqGN76rlMQTIE/P5HBT4p/mCzubG82cviCsmEo+OefBvAFV963KDkTfqQAAAABJRU5ErkJggg=="].join("");var labels={api_key:"API key",token:"API token",shared_oauth:"Shared sign-in",sign_in:"Browser sign-in",unavailable:"Unavailable"};function ProviderPicker({request,onDone}){const[rows,setRows]=useState(
+null);const[picked,setPicked]=useState({});const[sources,setSources]=useState({});const[revision,setRevision]=useState(null);const[filter,setFilter]=useState("");const[model,setModel]=useState("");const[
+error,setError]=useState("");const[busy,setBusy]=useState(false);const[refresh,setRefresh]=useState(0);const[login,setLogin]=useState(null);useEffect(()=>{let current2=true;setRows(null);setPicked({});
+setSources({});setModel("");setLogin(null);setError("");request("discover_providers").then(answer=>{if(current2){setRevision(answer.model_revision);setRows(answer.providers)}},reason=>{if(current2)setError(
+reason.message)});return()=>{current2=false}},[request,refresh]);const sourceFor=row=>row.sources.find(item=>item.id===sources[row.provider])??row.sources.find(item=>item.kind!=="unavailable")??row.sources[0];
+const selected=(rows??[]).filter(row=>picked[row.provider]).map(sourceFor).filter(source=>source.kind!=="unavailable");const opts=selected.flatMap(source=>source.models.map(name=>({source:source.id,model:name})));
+const choice=opts.find(opt=>JSON.stringify(opt)===model);const perform=async action=>{setBusy(true);setError("");try{if(action==="skip_providers"){await request(action)}else{await request(action,{source:login?.
+source,sources:selected.map(s=>s.id),default_model:choice?{...choice,revision}:null},action==="provider_sign_in"?315e3:void 0)}onDone()}catch(reason){setError(reason.message);setLogin(reason.code==="S\
+IGN_IN_REQUIRED"?reason:null)}finally{setBusy(false)}};const revise=()=>{setLogin(null);setError("")};const visible=(rows??[]).filter(row=>row.label.toLowerCase().includes(filter.trim().toLowerCase()));
+return jsxs("section",{className:"cs-fr-providers","aria-label":"Model providers",children:[jsxs("div",{className:"cs-fr-list-head",children:[jsx("h2",{children:"Model providers"}),rows&&jsx("span",{children:`${rows.
+length} found`})]}),rows?.length>6&&jsx("input",{type:"search",placeholder:"Find a provider…","aria-label":"Find a provider",value:filter,onChange:e=>setFilter(e.target.value)}),jsx("div",{className:"\
+cs-fr-list",children:visible.map(row=>{const source=sourceFor(row),active=!!picked[row.provider];const logo=providerLogo(row.provider);return jsxs("div",{className:"cs-fr-row","data-picked":active||void 0,
+children:[logo?jsxs("span",{className:"cs-fr-logo","aria-hidden":true,children:[jsx("img",{alt:"",src:logo.light}),jsx("img",{alt:"",src:logo.dark??logo.light})]}):jsx("b",{"aria-hidden":true,children:row.
+label.slice(0,1)}),jsxs("div",{children:[jsx("strong",{children:row.label}),row.sources.length>1?jsx("select",{"aria-label":`Source for ${row.label}`,disabled:busy,value:source.id,onChange:e=>{revise();
+setSources({...sources,[row.provider]:e.target.value})},children:row.sources.map(s=>jsx("option",{value:s.id,children:s.profile},s.id))}):jsx("small",{children:source.profile})]}),jsx("small",{title:source.
+reason||void 0,children:labels[source.kind]}),jsx("button",{type:"button",disabled:busy||source.kind==="unavailable","aria-label":`${active?"Remove":"Add"} ${row.label}`,"aria-pressed":active,onClick:()=>{
+revise();setPicked({...picked,[row.provider]:!active})},children:source.kind==="unavailable"?"–":active?"✓":"+"})]},row.provider)})}),rows&&!visible.length&&jsx("p",{children:rows.length?"No match\
+ing providers":"No provider connections found"}),!rows&&!error&&jsx("p",{role:"status",children:"Finding providers…"}),!!opts.length&&jsxs("label",{className:"cs-fr-model",children:["Default model",
+jsxs("select",{value:choice?model:"",disabled:busy,onChange:e=>setModel(e.target.value),children:[jsx("option",{value:"",children:"Choose a model"}),...opts.map(opt=>jsx("option",{value:JSON.stringify(
+opt),children:opt.model},JSON.stringify(opt)))]})]}),error&&jsx("p",{role:"alert",children:error}),jsxs("div",{className:"cs-fr-actions",children:[login?.browser&&jsx("button",{type:"button",disabled:busy,
+onClick:()=>void perform("provider_sign_in"),children:"Sign in"}),rows&&jsx("button",{type:"button",className:"cs-fr-primary",disabled:busy||rows.length>0&&!selected.length,onClick:()=>void perform("i\
+mport_providers"),children:rows.length?`Import ${selected.length||""} provider${selected.length===1?"":"s"}`:"Continue"}),error&&jsx("button",{type:"button",disabled:busy,onClick:()=>{revise();setRefresh(
+n=>n+1)},children:"Refresh"}),jsx("button",{type:"button",disabled:busy,onClick:()=>void perform("skip_providers"),children:"Skip for now"})]})]})}var FIRST_RUN_CSS=`
+.cs-pad.cs-fr-pad { padding:0; gap:0; min-height:100%; }
+.cs-fr { color:var(--ui-text-primary); container-type:inline-size; display:flex; flex:1; min-height:min(530px,100dvh); isolation:isolate; }
+.cs-fr-manual { width:100%; min-width:0; display:flex; flex-direction:column; margin:0 auto; padding:clamp(20px,4cqi,52px); background:linear-gradient(to bottom,color-mix(in srgb,var(--ui-bg-editor) 9\
+7%,transparent) 5%,color-mix(in srgb,var(--ui-bg-editor) 83%,transparent) 64%,transparent); }
+.cs-fr-title { font:700 clamp(25px,4.5cqi,52px)/1 system-ui,sans-serif; letter-spacing:-.055em; display:flex; align-items:baseline; gap:.21em; margin:0; border-bottom:3px solid var(--ui-text-secondary\
+); padding-bottom:.5em; }
+.cs-fr-title span { background:currentColor; image-rendering:pixelated; mask-repeat:no-repeat; mask-size:contain; mask-position:left bottom; width:5.35em; height:1.06em; }
+.cs-fr-title:after { content:''; margin-left:auto; align-self:center; width:1.6em; height:.46em; background:repeating-linear-gradient(120deg,var(--ui-accent) 0 4px,transparent 4px 8px); }
+.cs-fr-columns { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.15fr); gap:clamp(16px,4cqi,50px); align-items:center; flex:1; padding-block:24px; }
+.cs-fr-cart { display:block; margin:auto; width:clamp(112px,27cqi,340px); max-height:37vh; object-fit:contain; image-rendering:pixelated; }
+.cs-fr h2 { font:700 17px/1.3 system-ui,sans-serif; margin:0; }
+.cs-fr p { margin:.25em 0 .75em; color:var(--ui-text-secondary); line-height:1.45; }
+.cs-fr-intro section { border-bottom:1px solid var(--ui-stroke-secondary); margin-bottom:10px; }
+.cs-fr-spec,.cs-fr-actions,.cs-fr-model,.cs-fr-list-head,.cs-fr-progress { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+.cs-fr-spec { justify-content:space-between; }.cs-fr-spec span,.cs-fr small,.cs-fr-list-head span { font-size:11px; color:var(--ui-text-secondary); }
+.cs-fr button,.cs-fr select,.cs-fr input { font:inherit; color:var(--ui-text-primary); background:var(--ui-bg-secondary); border:1px solid var(--ui-stroke-secondary); border-radius:3px; }
+.cs-fr button { cursor:pointer; padding:7px 12px; font-weight:650; }.cs-fr button:disabled { opacity:.52; cursor:default; }
+.cs-fr button.cs-fr-primary { background:var(--ui-accent); color:var(--ui-bg-editor); }
+.cs-fr :is(button,select,input):focus-visible { outline:2px solid var(--ui-accent); outline-offset:2px; }
+.cs-fr-providers { min-width:0; }.cs-fr-list-head { justify-content:space-between; border-bottom:2px solid currentColor; padding-bottom:6px; }
+.cs-fr-list { max-height:clamp(135px,37vh,360px); overflow-y:auto; overscroll-behavior:contain; scrollbar-gutter:stable; }
+.cs-fr-row { display:grid; grid-template-columns:20px minmax(0,1fr) auto 29px; align-items:center; gap:9px; padding:6px 1px; border-bottom:1px solid var(--ui-stroke-secondary); }
+.cs-fr-row strong,.cs-fr-row small { display:block; }.cs-fr-logo img { width:18px; height:18px; object-fit:contain; }.cs-fr-logo img+img { display:none; }
+[data-hermes-mode=dark] .cs-fr-logo img:first-child {display:none} [data-hermes-mode=dark] .cs-fr-logo img+img {display:block}
+.cs-fr-row button { padding:3px; color:var(--ui-accent); }.cs-fr-row[data-picked] button { background:var(--ui-accent); color:var(--ui-bg-editor); }
+.cs-fr select { max-width:100%; font-size:12px; }.cs-fr input { margin-top:8px; width:100%; padding:5px; }
+.cs-fr-model { margin-block:8px; justify-content:space-between; font-size:12px; }.cs-fr-actions { margin-top:8px; }
+.cs-fr-progress { border-top:1px solid var(--ui-stroke-secondary); padding-top:12px; }.cs-fr-progress div { flex:1; display:grid; grid-template-columns:1fr auto; font:12px monospace; }
+.cs-fr progress { grid-column:1/-1; width:100%; height:6px; accent-color:var(--ui-accent); }
+.cs-fr-pad:has(.cs-fr-ready) canvas { opacity:.93; transition:opacity .8s ease; }
+.cs-fr-pad:has(.cs-fr-ready) { background:transparent; }
+.cs-fr[data-scene=arrival] { pointer-events:none; }
+.cs-fr-ready { position:absolute; top:55%; width:100%; text-align:center; margin:0; color:var(--ui-text-primary); font:800 clamp(25px,5cqi,62px)/1.1 system-ui,sans-serif; letter-spacing:-.05em; text-s\
+hadow:0 2px 0 var(--ui-bg-editor); animation:cs-fr-finish 7.5s both; }
+@keyframes cs-fr-finish { 0%,100% {opacity:0} 12%,87% {opacity:1} }
+@container(max-width:520px) { .cs-fr-columns {grid-template-columns:1fr;gap:12px;padding-block:14px}.cs-fr-cart{width:100px;max-height:100px}.cs-fr-manual{padding:16px}.cs-fr-list{max-height:30vh} }
+@media(prefers-reduced-motion:reduce) { .cs-fr-ready {animation:none} }
+`;var steps=[["Studio profile","Create the hermretro profile in Hermes with its game-making skills. New Game opens after setup."],["Game tools","GB Studio, GBVM and GBDK build your games. uv installs Py\
+thon, PyBoy and Pillow for playtesting."],["Model providers","Choose connections from your other Hermes profiles, or skip this step."]];var component={cli:"GB Studio",gbdk:"GBDK",uv:"uv",emulator:"Pyt\
+hon and the emulator"};var message={profile:"Preparing the studio profile…",checking:"Checking HermRetro…",connect:"Connecting to the studio…",offline:"Reconnect to Hermes to continue.",conflict:"\
+A different profile already uses the name hermretro.",repair_profile:"The HermRetro studio profile needs repair."};function Welcome({manifest,begin,busy}){return jsxs("div",{className:"cs-fr-intro",children:[
+...steps.map(([title,detail2])=>jsxs("section",{children:[jsx("h2",{children:title}),jsx("p",{children:detail2})]},title)),jsxs("div",{className:"cs-fr-spec",children:[manifest&&jsx("span",{children:`${formatBytes(
+manifest.bytes,{approx:true})} download · ${formatBytes(manifest.disk_bytes,{approx:true})} on disk`}),jsx("button",{className:"cs-fr-primary",disabled:busy,onClick:begin,children:"Setup HermRetro"})]})]})}
+function FirstRunScreen({flow}){const[busy,setBusy]=useState(false);const[error,setError]=useState("");const act=async fn=>{if(busy)return;setBusy(true);setError("");try{await fn();flow.reload()}catch(err){
+setError(err.message)}finally{setBusy(false)}};const{state,data,progress:progress2}=flow;const percent=Number.isFinite(progress2?.fraction)?Math.round(progress2.fraction*100):null;const installing=state===
+"installing";const arrival=state==="arrival";return jsxs("main",{className:"cs-fr","data-scene":state,children:[jsx("style",{children:FIRST_RUN_CSS}),jsx(Background,{id:"platformer"}),arrival?jsx("h1",
+{className:"cs-fr-ready","data-at-flat":"arrival",children:"HermRetro is ready"}):jsxs("div",{className:"cs-fr-manual",children:[jsxs("h1",{className:"cs-fr-title",children:["Setup ",jsx("span",{role:"\
+img","aria-label":"HermRetro",style:{maskImage:`url("${setup_wordmark_default}")`}})]}),jsxs("div",{className:"cs-fr-columns",children:[jsx("img",{src:setup_cartridge_default,alt:"",className:"cs-fr-c\
+art"}),state==="welcome"?jsx(Welcome,{manifest:data.manifest,busy,begin:()=>act(()=>flow.request("begin"))}):installing&&data.provider_decision==="pending"?jsx(ProviderPicker,{request:flow.request,onDone:flow.
+reload},data.session):jsxs("section",{className:"cs-fr-state",children:[jsx("h2",{role:"status",children:message[state]??(installing?"Game tools":"Setup unavailable")}),(state==="error"||error)&&jsx("\
+p",{role:"alert",children:error||flow.error}),installing&&!flow.retry&&jsx("p",{children:progress2?.state==="done"?"Verifying your studio…":"Preparing your game tools…"}),state==="repair_profile"&&
+jsx("button",{disabled:busy,onClick:()=>act(flow.repairProfile),children:"Repair studio profile"}),["error","offline","conflict"].includes(state)&&jsx("button",{onClick:flow.reload,children:"Check aga\
+in"})]})]}),error&&state!=="error"&&jsx("p",{role:"alert",children:error}),installing&&jsxs("footer",{className:"cs-fr-progress",children:[jsxs("div",{children:[jsx("span",{role:"status",children:flow.
+retry?progress2.error||"Installation paused":progress2.current?`Installing ${component[progress2.current]??progress2.current}`:progress2.state==="done"?"Game tools installed":"Installing game tools"}),
+jsx("b",{children:percent===null?"":`${percent}%`}),jsx("progress",{max:100,value:percent??void 0,"aria-label":"Game tools installed"})]}),flow.retry?jsx("button",{disabled:busy,onClick:()=>act(()=>flow.
+request("retry_install")),children:"Resume install"}):progress2.state==="running"&&progress2.run_id===data.operation&&jsx("button",{disabled:busy||!!progress2.cancel_requested_at,onClick:()=>act(flow.
+cancel),children:"Pause"})]})]})]})}function requireAnswer(data){if(data?.ok===true)return data;throw Object.assign(new Error(data?.error||"HermRetro could not confirm setup."),{code:data?.code,browser:data?.browser,source:data?.source})}
+async function requestAt(binding,method,params={},timeout=6e4){const{owner,route,revision}=binding;const current2=()=>owner===routingVisit()&&routeStillPresent(owner,route,revision);if(!current2())throw new Error(
+"The studio connection changed.");const data=route?await host.requestProfile(route,method,params,timeout):await host.request(method,params,timeout);if(!current2())throw new Error("The studio connectio\
+n changed.");return requireAnswer(data)}async function readFirstRun(owner){const revision=routeRevisions.get();const local={owner,revision,route:null};let ambient;try{ambient=await requestAt(local,RPC_FIRST_RUN);
+if(ambient.studio_route||["welcome","conflict"].includes(ambient.state))return{...local,data:ambient}}catch(error){if(!describeRequestError(error).notLoaded)throw error}const routes=typeof host.profileRoutes===
+"function"?await host.profileRoutes():[];const candidates=(routes??[]).filter(route=>!route?.connectionId||route.connectionId===(owner.connectionId??"local")).sort((a,b)=>Number(routeProfile(b)===STUDIO_PROFILE)-
+Number(routeProfile(a)===STUDIO_PROFILE));for(const route of candidates){if(ambient&&routeProfile(route)!==STUDIO_PROFILE)continue;const binding={owner,revision,route};let data;try{data=await requestAt(
+binding,RPC_FIRST_RUN)}catch(error){if(describeRequestError(error).notLoaded)continue;throw error}if(ambient&&data.installation!==ambient.installation)continue;if(data.studio_route||!ambient)return{...binding,
+data}}if(ambient)return{...local,data:ambient};throw new Error("Reconnect to a gateway with the current HermRetro plugin.")}var activeVisit={get:routingVisit,listen(listener){const connection=host.state.connectionId?.listen?.(listener);const profile=host.state.profile?.listen?.(listener);return()=>{connection?.();profile?.()}}};
+var terminal=new Set(["failed","cancelled","interrupted"]);var opening={state:"checking"};function useFirstRun(){const gateway=useValue(host.state.gateway);const revision=useValue(routeRevisions);const owner=useValue(
+activeVisit);const live=useRef(null);const[snapshot,setSnapshot]=useState(null);const[refresh,setRefresh]=useState(0);const reload=useCallback(()=>setRefresh(n=>n+1),[]);const request=useCallback(async(action,args={},timeout)=>{
+const binding=live.current;if(!binding||binding.owner!==owner)throw new Error("Reconnect to the current studio.");const{session,operation,snapshot:identity}=binding.data;return requestAt(binding,RPC_FIRST_RUN,
+{session,operation,snapshot:identity,...args,action},timeout)},[owner]);const visited=useRef(null);const repaired=useRef(null);const handedOff=useRef(null);useEffect(()=>{let mounted=true,timer;const publish=state2=>{
+if(mounted)setSnapshot({owner,revision,...state2})};const later2=delay=>{if(mounted)timer=setTimeout(tick,delay)};async function tick(){try{const binding=await readFirstRun(owner);if(!mounted)return;live.
+current=binding;const data=binding.data;const state2=data.state;if(state2==="ready"&&data.studio_route){if(visited.current===data.session&&handedOff.current!==data.session){publish({data,state:"arriva\
+l"});timer=setTimeout(()=>{handedOff.current=data.session;later2(0)},7500)}else{publish({data,state:state2,arrived:handedOff.current===data.session});later2(3e4)}return}if(state2==="welcome"||state2===
+"conflict"){publish({data,state:state2});later2(4e3);return}if(!data.completed&&data.session&&data.provider_decision!=="legacy")visited.current=data.session;if(state2==="repair_profile"){publish({data,
+state:state2});return}if(state2==="recover"||state2==="installing"&&data.profile_state==="missing"){publish({data,state:"profile"});await request("profile");later2(0);return}if(state2==="verify"||state2===
+"connect"){publish({data,state:"connect"});if(data.studio_route)await request("verify");later2(data.studio_route?0:1800);return}if(!["installing","repair"].includes(state2))throw new Error("Reconnect \
+to the updated HermRetro plugin.");let progress2=(await requestAt(binding,RPC_INSTALL,{action:"status"})).install;if(!mounted)return;if(!progress2||typeof progress2.state!=="string")throw new Error("T\
+he installer could not be reached.");const applying=progress2.state==="running"||progress2.elsewhere||progress2.worker_left;if(!applying&&state2==="repair"&&!data.repair_paused&&repaired.current!==data.
+operation){repaired.current=data.operation;const result=await request("retry_install",{automatic:true});repaired.current=result.operation??data.operation;later2(0);return}if(!applying&&state2==="insta\
+lling"&&(!data.admitted||progress2.run_id!==data.operation)){progress2=(await request("install")).install}const retry=!applying&&(terminal.has(progress2.state)||state2==="repair");publish({data,state:"\
+installing",progress:progress2,retry});if(retry)return;if(progress2.state==="done"&&data.studio_route&&data.provider_decision!=="pending"&&!applying){await request("verify");later2(0)}else later2(1500)}catch(error){
+if(error.code==="SETUP_CHANGED"||error.code==="INSTALL_IN_PROGRESS")later2(1500);else publish({state:"error",error:error.message,data:live.current?.data})}}if(gateway==="open")void tick();return()=>{mounted=
+false;clearTimeout(timer)}},[gateway,owner,revision,refresh,request]);const current2=snapshot?.owner===owner&&snapshot.revision===revision;const state=current2?snapshot:opening;const reconciling=!current2&&
+snapshot?.state==="ready";return{...state,reconciling,state:gateway==="open"||state.state==="ready"?state.state:"offline",request,reload,repairProfile:async()=>{const binding=live.current;const fresh=await requestAt(
+binding,RPC_FIRST_RUN);if(fresh.state!=="repair_profile"||fresh.snapshot!==binding.data.snapshot)throw new Error("The profile changed.");await requestAt(binding,RPC_STUDIO_PROFILE,{create:false},24e4);
+reload()},cancel:async()=>{const binding=live.current;if(!binding||state.progress?.run_id!==binding.data.operation)throw new Error("This install changed.");await requestAt(binding,RPC_INSTALL,{action:"\
+cancel",run_id:binding.data.operation});reload()}}}var INDICATOR={done:{icon:"pass-filled",color:C.good,label:"Done"},todo:{icon:"circle-large-outline",color:C.warn,label:"To do"},optional:{icon:"circle-large-outline",color:C.quaternary,label:"Optiona\
 l"},waiting:{icon:"circle-large-outline",color:C.quaternary,label:"Waiting"},checking:{icon:"loading",color:C.tertiary,label:"Checking",spinning:true},error:{icon:"error",color:C.bad,label:"Problem"},
-skipped:{icon:"dash",color:C.quaternary,label:"Skipped"},blocked:{icon:"circle-slash",color:C.warn,label:"Not available"}};function Glyph({state}){const label3=(INDICATOR[state]??INDICATOR.waiting).label;
-const ink="var(--background, var(--ui-bg-editor))";let shape;if(state==="done"){shape=[jsx("rect",{fill:C.good,height:12,width:12,x:1,y:1},"box"),jsx("path",{d:"M4 7.2l2 2 4-4.4",fill:"none",stroke:ink,
-strokeWidth:1.6},"tick")]}else if(state==="error"){shape=[jsx("rect",{fill:C.bad,height:12,width:12,x:1,y:1},"box"),jsx("path",{d:"M7 4v4M7 9.6v.8",stroke:ink,strokeWidth:1.6},"mark")]}else if(state===
-"checking"){shape=jsx("rect",{className:"cs-dash",fill:"none",height:11,stroke:"var(--ui-accent)",strokeDasharray:"3 2",strokeWidth:1.4,width:11,x:1.5,y:1.5})}else if(state==="skipped"){shape=jsx("pat\
-h",{d:"M3 7h8",stroke:C.quaternary,strokeWidth:1.4})}else{shape=[jsx("rect",{fill:"none",height:11,stroke:state==="blocked"?C.warn:state==="todo"?C.tertiary:C.quaternary,strokeWidth:1.2,width:11,x:1.5,
-y:1.5},"box"),state==="blocked"?jsx("path",{d:"M4 10l6-6",stroke:C.warn,strokeWidth:1.2},"slash"):null]}return jsx("svg",{"aria-label":label3,className:"cs-glyph",height:14,role:"img",viewBox:"0 0 14 \
-14",width:14,children:shape})}function Chip({tone="",children}){return jsxs("span",{className:`cs-chip ${tone}`,children:[jsx("i",{}),children]})}function PromptActions({ctx,prompt,primaryLabel="Use in chat",primaryVariant="secondary"}){const[pending,setPending]=useState(false);const run=async()=>{if(pending){return}setPending(true);try{await sendPromptToChat(
+skipped:{icon:"dash",color:C.quaternary,label:"Skipped"},blocked:{icon:"circle-slash",color:C.warn,label:"Not available"}};function Chip({tone="",children}){return jsxs("span",{className:`cs-chip ${tone}`,children:[jsx("i",{}),children]})}function PromptActions({ctx,prompt,primaryLabel="Use in chat",primaryVariant="secondary"}){const[pending,setPending]=useState(false);const run=async()=>{if(pending){return}setPending(true);try{await sendPromptToChat(
 ctx,prompt)}finally{setPending(false)}};return jsxs("div",{className:"cs-actions",children:[jsxs(Button,{disabled:pending,onClick:()=>void run(),size:"sm",variant:primaryVariant,children:[jsx(Codicon,
 {name:pending?"loading":"comment-discussion",size:14,spinning:pending}),primaryLabel]}),jsx(CopyButton,{buttonSize:"sm",buttonVariant:"outline",label:"Copy",text:prompt})]})}function PromptBlock({ctx,
 prompt,label:label3}){return jsxs("div",{className:"cs-col",style:{gap:10},children:[jsx("p",{className:"cs-prompt",children:prompt}),jsx(PromptActions,{ctx,primaryLabel:label3,primaryVariant:"default",
-prompt})]})}var HARDWARE_STEPS=["firmware","devmode","devicecli","hardware"];var STEP_ORDER=["profile","toolchain",...HARDWARE_STEPS];var STEP_TITLES={profile:"Create the hermretro profile",toolchain:"Install the\
- game toolchain",firmware:"Update your Chromatic",devmode:"Activate Developer Mode",devicecli:"Install ModRetro's device software",hardware:"Turn on hardware tools"};var MANUAL_STEPS={firmware:"firmwa\
-reDone",devmode:"devmodeDone"};function useSetupMemory(ctx){const[memory,setMemory]=useState(()=>{try{return{...ctx.storage.get("setup",{})??{}}}catch{return{}}});const update=patch=>setMemory(previous=>{
-const next={...previous,...patch};try{ctx.storage.set("setup",next)}catch{}return next});return[memory,update]}function toolchainStateKnown(status,doctor){return Boolean(status.data?.ok)&&(Boolean(doctor.
-data)||doctor.isError)}function toolchainState(data,doctor){const report=doctor.data;const engine=data.engine??{};if(doctor.isError||report&&!report.ok){return"error"}if(!report){return"checking"}return(report.
-missing_required??[]).length||!engine.present||engine.verified===false?"todo":"done"}function computeSteps({backend,status,doctor,memory}){const data=backend==="ok"?status.data:null;const cli=data?.deps?.
-device_cli;const states={profile:!data?"waiting":!data.profile||data.profile.is_studio&&data.profile.studio?.claude_login?.signed_in!==false?"done":"todo",toolchain:!data?"waiting":nodeState(data.node).
-ok?toolchainState(data,doctor):"blocked",firmware:memory.firmwareDone?"done":"todo",devmode:memory.devmodeDone?"done":"todo",devicecli:!cli?"waiting":cli.state==="installed"||cli.state==="bundled"?"do\
-ne":cli.state==="unsupported"?"blocked":"todo",hardware:!data?"waiting":data.hardware_enabled?"done":"todo"};return STEP_ORDER.map(id=>{const hardware=HARDWARE_STEPS.includes(id);const state=hardware&&
-memory.hardwareSkipped&&states[id]!=="done"?"skipped":states[id];return{id,title:STEP_TITLES[id],hardware,manual:id in MANUAL_STEPS,state,complete:state==="done"||state==="skipped"}})}var STEP_SHORT={
-profile:"Studio profile",toolchain:"Game toolchain",firmware:"Firmware",devmode:"Developer Mode",devicecli:"Device software",hardware:"Hardware tools"};var DEVICE_CLI_PROMPT="Install ModRetro's Chromatic device software for hermretro so I can use my physical Chromatic.";function Confirm({step,update}){return step.state==="done"?jsx(Button,{onClick:()=>update(
+prompt})]})}var DEVICE_CLI_PROMPT="Install ModRetro's Chromatic device software for hermretro so I can use my physical Chromatic.";function Confirm({step,update}){return step.state==="done"?jsx(Button,{onClick:()=>update(
 {[MANUAL_STEPS[step.id]]:false}),size:"sm",variant:"ghost",children:"Mark as not done"}):jsxs(Button,{onClick:()=>update({[MANUAL_STEPS[step.id]]:true}),size:"sm",variant:"default",children:[jsx(Codicon,
 {name:"check",size:14}),"I've done this"]})}function FirmwareBody({ctx,step,update}){return jsxs("div",{className:"cs-content",children:[jsx(Lede,{children:"Install the latest firmware with ModRetro's\
  Chromatic Firmware Updater. This happens in ModRetro's app, not in Hermes, so confirm here when it is done."}),jsxs("div",{className:"cs-actions",children:[jsx(ExternalLink,{ctx,href:LINKS.firmware,variant:"\
@@ -2511,262 +2563,29 @@ state==="done";return jsxs("div",{className:"cs-content",children:[jsx(Lede,{chi
 vice detection, streaming, flashing and capture are off until you allow them. Turn on "Chromatic hardware tools" in the plugin settings; this page continues once it is on.'}),jsx("div",{className:"cs-\
 row",style:{gap:6},children:HARDWARE_ABILITIES.map(label3=>jsx(Chip,{tone:on2?"good":"",children:label3},label3))}),jsx(Small,{children:"Writing a cartridge, streaming and driver setup ask for your ap\
 proval first, unless Approvals are turned off in Hermes."}),jsx("div",{className:"cs-actions",children:jsxs(Button,{onClick:()=>host.navigate(AGENT_SETTINGS_HREF),size:"sm",variant:on2?"outline":"defa\
-ult",children:[jsx(Codicon,{name:"settings-gear",size:14}),"Open plugin settings"]})})]})}function HardwareChoice({steps,update}){const remaining=steps.filter(step=>step.hardware&&step.state!=="done").
-length;return jsxs("section",{"aria-live":"polite",className:"cs-stage",children:[jsxs("div",{className:"cs-stage",style:{display:"contents"},children:[jsxs("div",{className:"cs-stage-head",children:[
-jsxs("p",{className:"cs-eyebrow",children:[jsx("span",{className:"cs-accent",children:"Steps 1–2 done"}),jsx("span",{children:"The emulator is ready"})]}),jsx("h2",{className:"cs-word cs-title",children:"\
-Ready to make games"})]}),jsx(Lede,{children:"Hermes can now create, build and playtest your games, and you play them on the Emulator page, with sound. A physical Chromatic is optional: set it up now,\
- or any time later."}),jsxs("div",{className:"cs-choice",children:[jsxs("div",{children:[jsx("p",{className:"cs-eyebrow",children:"Emulator"}),jsx("h3",{children:"Start making games"}),jsx(Small,{children:"\
-Build and play everything inside Hermes. Nothing else to install."}),jsx("div",{className:"cs-actions",children:jsxs(Button,{onClick:()=>update({hardwareSkipped:true,hardwareWanted:false}),size:"sm",variant:"\
-default",children:["Start making games",jsx(Codicon,{name:"arrow-right",size:14})]})})]}),jsxs("div",{children:[jsx("p",{className:"cs-eyebrow",children:"ModRetro Chromatic"}),jsx("h3",{children:"I ha\
-ve a Chromatic"}),jsx(Small,{children:`${remaining} more ${remaining===1?"step":"steps"} to stream your games to the handheld and write them to a cartridge: firmware, Developer Mode, ModRetro's device\
- software and hardware tools.`}),jsx("div",{className:"cs-actions",children:jsx(Button,{onClick:()=>update({hardwareSkipped:false,hardwareWanted:true}),size:"sm",variant:"outline",children:"Set up my \
-Chromatic"})})]})]}),jsx("span",{className:"cs-faint",children:"You can change this any time: the Chromatic steps stay in the setup list."})]})]})}function versionFact(data,update){const version=data.plugin?.version??"?";if(!update){return version}if(update.ready&&update.phase==="idle"){return jsxs("span",{className:"cs-note",children:[`${version}\
- · a new version is ready`,jsx(Button,{disabled:Boolean(update.blocked),onClick:update.start,size:"sm",variant:"default",children:"Update"}),jsx(Button,{onClick:()=>update.setOpen(true),size:"sm",variant:"\
-link",children:"What's new"}),update.blocked?jsx("span",{role:"status",children:update.blocked}):null]})}if(update.phase==="partial"){return jsxs("span",{className:"cs-note",children:[`${version} · th\
-e update is not finished`,jsx(Button,{disabled:Boolean(update.blocked),onClick:update.finish,size:"sm",variant:"default",children:"Finish update"}),update.blocked?jsx("span",{role:"status",children:update.
-blocked}):null]})}if(update.phase==="updating"){return`${version} · updating…`}const standing={failed:"the update did not go through: see the update in the header",review:"the update waits for your\
- answer in the header",restart:`updated: ${update.restartAdvice.toLowerCase()} to finish`}[update.phase];if(standing){return`${version} · ${standing}`}return update.linked?`${version} · a linked chec\
-kout: update it with git`:update.checked&&!update.ready?`${version} · up to date`:version}function SetupComplete({steps,status,doctor,emulatorOnly,onRecheck,rechecking,onSetUpDevice,onGo,pluginUpdate=null}){
-const data=status.data??{};const report=doctor.data?.ok?doctor.data:null;const tools=(report?.components??[]).filter(component=>component.status==="ready"&&!component.optional&&component.id!=="node"&&
-component.id!=="runtime").map(component=>`${component.label??component.id} ${component.detected??""}`.trim());const cli=data.deps?.device_cli;return jsxs("section",{"aria-live":"polite",className:"cs-\
-stage",children:[jsxs("div",{className:"cs-stage-head",children:[jsxs("p",{className:"cs-eyebrow",children:[jsx("span",{className:"cs-accent",children:"●"}),emulatorOnly?`Steps 1–2 done · emulator o\
-nly`:`All ${steps.length} steps done`]}),jsx("h2",{className:"cs-word cs-title",children:"Setup is complete"})]}),jsx(Lede,{children:emulatorOnly?"Everything the emulator needs is installed and verifi\
-ed. A Chromatic is optional: set it up any time to stream games to it and write cartridges. Open any step to review it.":"Everything is installed and verified, including your Chromatic. Open any step \
-to review it."}),jsx(Facts,{rows:[["hermretro",versionFact(data,pluginUpdate)],["Profile",data.profile?.name??data.via_profile??"this profile"],["Toolchain",[tools.join(" · "),data.engine?.version?`e\
-ngine ${data.engine.version}`:""].filter(Boolean).join(" · ")||"Ready"],["Chromatic",data.hardware_enabled?`Device software${cli?.version?` ${cli.version}`:""} · hardware tools on`:"Not set up: stre\
-aming and flashing are off"]]}),jsxs("div",{className:"cs-actions",children:[jsx(Button,{onClick:()=>onGo("build"),size:"sm",variant:"default",children:"Go to the studio"}),jsxs(Button,{disabled:rechecking,
-onClick:onRecheck,size:"sm",variant:"ghost",children:[jsx(Codicon,{name:"refresh",size:14,spinning:rechecking}),"Check everything again"]}),emulatorOnly?jsx(Button,{onClick:onSetUpDevice,size:"sm",variant:"\
-outline",children:"Set up my Chromatic"}):null]})]})}var INSTALL_QUERY=[ID,"install"];var PENDING_START="installStartPending";var START_ACTION="start_admitted";var START_TIMEOUT_MS=6e4;var INSTALL_STATES=new Set(["idle","running","done","failed","cancel\
-led","interrupted"]);var INSTALL_STATUS_UNKNOWN="The install status could not be confirmed.";var INSTALL_BUSY="The game tools are being installed.";function confirmedInstall(data,starting=false){const install=data?.
-install;const named=typeof install?.run_id==="string"&&Boolean(install.run_id.trim());return data?.ok===true&&INSTALL_STATES.has(install?.state)&&(!starting||install.state!=="idle")&&(install.worker_left===
-void 0||typeof install.worker_left==="boolean")&&(starting?named:install.state!=="running"||named||data.legacy_progress===true&&!Object.hasOwn(install,"run_id"))}function pendingStart(ctx){return ctx.
-storage.get(PENDING_START,null)}function validAdmission(admission){return typeof admission?.boot_id==="string"&&Boolean(admission.boot_id)&&Number.isFinite(admission.deadline)&&admission.deadline>0}function sameAdmission(left,right){
-if(typeof left==="number"){return left===right}return validAdmission(left)&&left.boot_id===right?.boot_id&&left.deadline===right?.deadline}function installBusy(data){return data?.install?.state==="run\
-ning"||data?.install?.elsewhere===true||data?.install?.worker_left===true}async function fetchInstall(queryClient,attempt,retireLegacy=false){let answer;try{const params={action:"status"};if(attempt){
-params.admission=attempt.admission}if(retireLegacy){params.retire_legacy=true}const{data}=await callBackend(RPC_INSTALL,params,3e4);if(confirmedInstall(data)){return data}answer=data}catch(error){const{
-message,notLoaded}=describeRequestError(error);answer={error:message,unsupported:notLoaded}}const previous=queryClient.getQueryData(INSTALL_QUERY);return{...previous,...answer,ok:false,install:previous?.
-install,legacy_progress:previous?.legacy_progress,code:answer?.code,expired_admission:void 0,unsupported:Boolean(answer?.unsupported),error:answer?.error||INSTALL_STATUS_UNKNOWN}}function expired2(attempt,data){
-return attempt&&data?.ok===true&&sameAdmission(attempt.admission,data.expired_admission)}function useInstall({ctx,enabled,polling}){const queryClient=useQueryClient();const preparing=useRef(false);const[
-submission,setSubmission]=useState(null);const attempt=pendingStart(ctx);const query=useQuery({queryKey:INSTALL_QUERY,queryFn:()=>fetchInstall(queryClient,pendingStart(ctx)),enabled,refetchInterval:enabled?
-arg=>{const data=arg?.state?arg.state.data:arg;if(pendingStart(ctx)||data?.ok===false||installBusy(data)){return 1500}return polling?5e3:false}:false,staleTime:1e3,retry:false});const confirmed=!query.
-isError&&confirmedInstall(query.data);const busy=installBusy(query.data);const legacy=!query.isError&&query.data?.code==="BROKER_LEGACY"&&!busy;const pending=attempt&&!expired2(attempt,query.data);const starting=submission===
-true||Boolean(pending)&&sameAdmission(submission,attempt.admission);const statusError=query.isError?describeRequestError(query.error).message:query.data?.error;const unavailable2=pending&&(attempt.error||
-INSTALL_STATUS_UNKNOWN)||!confirmed&&(statusError||query.data&&INSTALL_STATUS_UNKNOWN)||null;const canStart=!pending&&!busy&&(confirmed||legacy);useEffect(()=>{if(expired2(attempt,query.data)&&sameAdmission(
-attempt.admission,pendingStart(ctx)?.admission)){ctx.storage.set(PENDING_START,null)}},[ctx,attempt,query.data]);const start=async()=>{if(!enabled||!canStart||preparing.current||pendingStart(ctx)||isUpdating()){
-return null}preparing.current=true;setSubmission(true);let admission=null;try{const{data}=await callBackend(RPC_INSTALL,{action:"prepare_start"},3e4);if(data?.ok!==true||!validAdmission(data.admission)){
-return{ok:false,error:data?.error||INSTALL_STATUS_UNKNOWN}}if(pendingStart(ctx)||isUpdating()){return null}ctx.storage.set(PENDING_START,{admission:data.admission});if(!sameAdmission(data.admission,pendingStart(
-ctx)?.admission)){return{ok:false,error:INSTALL_STATUS_UNKNOWN}}admission=data.admission}catch(error){return{ok:false,error:describeRequestError(error).message||INSTALL_STATUS_UNKNOWN}}finally{preparing.
-current=false;setSubmission(admission)}try{let answer;try{const result=await callBackend(RPC_INSTALL,{action:START_ACTION,admission},START_TIMEOUT_MS);answer=result.data}catch(error){answer={error:describeRequestError(
-error).message}}const accepted=sameAdmission(admission,answer?.admission)&&confirmedInstall(answer,true);const denied=answer?.ok===false&&(sameAdmission(admission,answer.admission)&&typeof answer.code===
-"string"&&Boolean(answer.code)&&answer.code!=="UNAVAILABLE"||answer.error===`Unknown action '${START_ACTION}'.`);if(!sameAdmission(admission,pendingStart(ctx)?.admission)){return null}if(accepted){await queryClient.
-cancelQueries({queryKey:INSTALL_QUERY});if(!sameAdmission(admission,pendingStart(ctx)?.admission)){return null}queryClient.setQueryData(INSTALL_QUERY,answer)}if(accepted||denied){ctx.storage.set(PENDING_START,
-null)}else{const error=answer?.error||INSTALL_STATUS_UNKNOWN;ctx.storage.set(PENDING_START,{admission,error});answer={...answer,ok:false,code:"UNAVAILABLE",error}}void query.refetch?.();return answer}finally{
-setSubmission(current2=>current2===admission?null:current2)}};const confirmIdle=async()=>{const before=pendingStart(ctx);const data=await fetchInstall(queryClient,before,true);const current2=pendingStart(
-ctx);if(preparing.current||installBusy(data)){return INSTALL_BUSY}if(before&&!expired2(before,data)||current2&&!expired2(current2,data)){return current2?.error||before?.error||INSTALL_STATUS_UNKNOWN}return confirmedInstall(
-data)?null:data.error};return{...query,busy,canStart,start,starting,unavailable:unavailable2,confirmIdle,updateBlock:legacy&&!pending?null:unavailable2||(!confirmed?INSTALL_STATUS_UNKNOWN:null)}}var SETUP_PROMPT="Set up hermretro so I can create games, build ROMs, and run automated playtests. Check what is already installed and prepare the missing dependencies.";async function createStudioProfile(profile){
-if(isUpdating()){throw new Error(UPDATING_MESSAGE)}const{data}=await callBackend(RPC_STUDIO_PROFILE,{create:!profile.studio?.exists},24e4);if(!data?.ok){throw new Error(data?.error||"The profile could\
- not be set up.")}}async function signInToClaude(){const{data}=await callBackend(RPC_STUDIO_CLAUDE_SIGN_IN,{},66e4);if(!data?.ok){throw new Error(data?.error||"The Claude sign-in did not finish.")}}var profileCreation=null;
-function createStudioProfileOnce(profile){profileCreation??=createStudioProfile(profile).finally(()=>{profileCreation=null});return profileCreation}var STOPPED=["failed","cancelled","interrupted"];function checkedSince(doctor,finishedAt){
-if(!doctor||doctor.isFetching||!(doctor.data||doctor.isError)){return false}const at=Math.max(doctor.dataUpdatedAt??0,doctor.errorUpdatedAt??0);return!at||!finishedAt||at>=finishedAt*1e3}function useInstaller({
-ctx,status,install,toolchainDone,doctor}){const[failure,setFailure]=useState(null);const[cancelError,setCancelError]=useState(null);const[profileWork,setProfileWork]=useState({state:"idle",error:null});
-const[elsewhere,setElsewhere]=useState(false);const{data,canStart,starting,unavailable:unavailable2}=install;const unsupported=data?.unsupported||install.isError&&describeRequestError(install.error).notLoaded;
-const state=data?.install?.state??"idle";const runId=data?.install?.run_id;const canCancel=state==="running"&&data?.legacy_progress!==true&&typeof runId==="string"&&Boolean(runId.trim());const profile=status.
-data?.profile;const needsProfile=Boolean(profile&&!profile.is_studio&&!profile.studio?.installed);const conflict=Boolean(needsProfile&&profile.studio?.conflict);const node=nodeState(status.data?.node);
-const manifestReady=Boolean(data?.manifest?.items?.length)&&Number(data?.manifest?.bytes)>0;const noSpace=data?.space?.enough===false;const backendElsewhere=data?.install?.elsewhere;const waitingElsewhere=backendElsewhere===
-true||elsewhere&&backendElsewhere===void 0;const elsewhereEnded=elsewhere&&backendElsewhere===false&&!toolchainDone;const updating=useUpdating();const makeProfile=()=>{if(!needsProfile||conflict){return}
-setProfileWork({state:"running",error:null});createStudioProfileOnce(profile).then(()=>{setProfileWork({state:"done",error:null});status.refetch?.()},error=>setProfileWork({state:"failed",error:String(
-error?.message??error)}))};const repairProfile=async()=>{if(!profile){return}const owner=routingVisit();setProfileWork({state:"running",error:null});try{await createStudioProfileOnce(profile);const discovery=forgetRoute(
-{owner,rescan:true});setProfileWork({state:"done",error:null});if(discovery)await status.refetch?.()}catch(error){setProfileWork({state:"failed",error:String(error?.message??error)})}};const start=async()=>{
-if(!canStart||starting||waitingElsewhere||!manifestReady||conflict||noSpace){return}if(isUpdating()){setFailure(UPDATING_MESSAGE);return}setFailure(null);try{const answer=await install.start();if(answer?.
-code==="OPERATION_IN_PROGRESS"){setElsewhere(true);await install.refetch?.();return}if(!answer||answer.code==="UNAVAILABLE"){return}if(!answer?.ok){throw new Error(answer?.error||"The install could no\
-t start.")}makeProfile();setElsewhere(false)}catch(error){setFailure(describeRequestError(error).message||String(error?.message??error))}};const cancel=async()=>{if(!canCancel){return}setCancelError(null);
-try{const{data:answer}=await callBackend(RPC_INSTALL,{action:"cancel",run_id:runId},3e4);if(!confirmedInstall(answer)){setCancelError(answer?.error||INSTALL_STATUS_UNKNOWN)}}catch(error){setCancelError(
-describeRequestError(error).message||String(error?.message??error))}await install.refetch?.()};const recheck=async()=>{setFailure(null);await Promise.all([install.refetch?.(),status.refetch?.(),doctor?.
-refetch?.()])};const ask=()=>sendPromptToChat(ctx,`${SETUP_PROMPT}
-
-The install on the hermretro page stopped with this error:
-${failure??data?.install?.error??"unknown error"}`,{fresh:true});const unverified=state==="done"&&!toolchainDone&&checkedSince(doctor,data?.install?.finished_at);const verifying=(state==="done"&&!unverified||
-waitingElsewhere)&&!toolchainDone;const phase=toolchainDone?"done":starting||state==="running"||verifying?"running":failure||unverified||STOPPED.includes(state)?"failed":"review";const missing=doctor?.
-data?.ok?doctor.data.missing_required??[]:[];return{ask,cancel,canCancel,cancelError:state==="running"?cancelError:null,cancelling:Boolean(data?.install?.cancelling),conflict,canStart,data,doctor,elsewhere:waitingElsewhere,
-elsewhereEnded,failure:failure??data?.install?.error??null,hint:failure?null:data?.install?.hint??null,makeProfile,manifestReady,missing,needsProfile,node,noSpace,phase,spaceWarning:data?.space?.warning??
-null,profile,profileWork,recheck,repairProfile,start,starting,state,unavailable:unavailable2,unsupported,unverified,updating,verifying}}var PROFILE_FACTS=[["Sign-in","It uses the sign-ins, keys and model choices of the profile the plugin is installed in, and follows later changes there. Some accounts may not carry over: Build says so \
-if no model provider is ready there, and where to connect one."],["Skills","hermretro and its six skills are turned on there, with a game-developer persona."],["Tools","Text-to-speech, app connections\
-, computer use and scheduled jobs are turned off there. Everything else keeps the Hermes defaults."],["Approvals","Kept on (smart mode), so installing device software and anything that touches your Ch\
-romatic goes through an approval check."]];function ProfileBody({status}){const profile=status.data?.profile;const[working,setWorking]=useState(false);const[failure,setFailure]=useState(null);const updating=useUpdating();
-if(!status.data?.ok||!profile){return jsx(Small,{children:"Checked once the plugin is on."})}if(profile.is_studio){return jsxs("div",{className:"cs-content",children:[jsx(Lede,{children:`hermretro has\
- its own profile, "${profile.name}". Its chats open there.`}),jsx(ClaudeSignIn,{login:profile.studio?.claude_login,status})]})}const create=async()=>{if(working){return}setWorking(true);setFailure(null);
-try{await createStudioProfileOnce(profile);host.notify({kind:"success",message:"hermretro profile created"});status.refetch?.()}catch(error){setFailure(String(error?.message??error))}finally{setWorking(
-false)}};const starting=profile.studio?.installed&&!working;return jsxs("div",{className:"cs-content",children:[jsx(Lede,{children:"hermretro works in its own Hermes profile, so it has exactly the too\
-ls and skills game development needs, and your other chats stay as they are."}),jsx(Facts,{rows:PROFILE_FACTS}),starting?jsxs("div",{className:"cs-col",children:[jsx(Working,{children:"The profile is \
-created. Waiting for Hermes to start it…"}),jsx("div",{children:jsx(Button,{disabled:working||updating,onClick:create,size:"sm",variant:"ghost",children:"Set it up again"})})]}):working?jsx(Working,
-{children:"Creating the profile…"}):jsxs("div",{className:"cs-actions",children:[jsx(Button,{disabled:updating,onClick:create,size:"sm",variant:"default",children:"Create the hermretro profile"}),jsx(
-"span",{className:"cs-faint",children:`The "${profile.name}" profile, where the plugin is installed, is not changed.`})]}),profile.studio?.installed?jsx(ClaudeSignIn,{login:profile.studio.claude_login,
-status}):null,failure?jsx("p",{className:"cs-error",children:failure}):null]})}function ClaudeSignIn({login,status}){const[working,setWorking]=useState(false);const[failure,setFailure]=useState(null);
-if(!login||login.signed_in){return null}const signIn=async()=>{setWorking(true);setFailure(null);try{await signInToClaude();host.notify({kind:"success",message:"Signed in to Claude"});status.refetch?.()}catch(error){
-setFailure(String(error?.message??error))}finally{setWorking(false)}};return jsxs("div",{className:"cs-col",children:[working?jsx(Working,{children:"Waiting for the Claude sign-in in your browser…"}):
-jsx("div",{children:jsx(Button,{onClick:signIn,size:"sm",variant:"default",children:"Sign in to Claude"})}),failure?jsx("p",{className:"cs-error",children:failure}):null]})}var STAGE={gbdk:"GBDK",cli:"GB Studio and its packages",uv:"uv",emulator:"Python, PyBoy and Pillow"};var QUIET_NOTE_SECONDS=90;function clock2(seconds){const total=Math.max(0,Math.round(seconds??0));const minutes=Math.
-floor(total/60);return`${minutes}:${String(total%60).padStart(2,"0")}`}function stageText(install,verifying){if(verifying){return"Checking the installed tools"}if(install?.cancelling){return"Stopping \
-safely"}return install?.current?`Installing ${STAGE[install.current]??install.current}`:"Preparing the install"}function StageAnnouncer({text:text3}){const[spoken,setSpoken]=useState(text3);const last=useRef(
-text3);useEffect(()=>{if(last.current!==text3){last.current=text3;setSpoken(text3)}},[text3]);return jsx("span",{"aria-live":"polite",className:"cs-sr",role:"status",children:spoken})}function InstallProgress({
-install,phase,verifying,elsewhere}){if(phase!=="running"){return null}if(elsewhere&&install?.state!=="running"){return jsx(Working,{children:"The tools are being installed from a chat. This page moves\
- on when they are verified."})}const fraction=Math.max(.02,Math.min(1,install?.fraction??0));const downloaded=install?.downloaded_bytes??0;const percent=Math.round(fraction*100);const stage=stageText(
-install,verifying);const quiet=!verifying&&install?.state==="running"&&(install?.quiet_seconds??0)>=QUIET_NOTE_SECONDS;return jsxs("div",{className:"cs-col",style:{gap:8},children:[jsxs("div",{className:"\
-cs-row cs-mono",style:{justifyContent:"space-between",fontSize:11.5},children:[jsx("span",{"aria-hidden":true,children:verifying?"Checking the installed tools…":`${percent}% · ${stage}${install?.elapsed_seconds!=
-null?` · ${clock2(install.elapsed_seconds)}`:""}`}),jsx("span",{className:"cs-faint",children:downloaded>0?`${formatBytes(downloaded)} downloaded`:install?.seeded?"Using files already on this compute\
-r":""})]}),jsx("div",{"aria-label":"Game tools install","aria-valuemax":100,"aria-valuemin":0,"aria-valuenow":percent,"aria-valuetext":verifying?stage:`${percent}%, ${stage}`,className:"cs-progress",role:"\
-progressbar",children:jsx("b",{style:{width:`${fraction*100}%`}})}),jsx(StageAnnouncer,{text:stage}),quiet?jsx(Small,{children:`Still working: nothing new on disk for ${clock2(install.quiet_seconds)}.\
- Building GB Studio can stay at one percentage for several minutes.`}):null]})}var recheckButton=(installer,label3="Check again")=>jsx(AsyncButton,{icon:"refresh",run:installer.recheck,variant:"defaul\
-t",children:label3},"recheck");function InstallActions({installer,compact=false}){const{phase,start,starting,ask,node,unsupported}=installer;const size=compact?"sm":"lg";const blocked=!installer.canStart||
-!installer.manifestReady||installer.conflict||installer.noSpace;if(unsupported){return jsxs("div",{className:"cs-col",style:{gap:10},children:[jsx(Small,{tone:"warn",children:"This hermretro backend c\
-annot install from the page yet. Update the plugin, or let Hermes do it in a chat."}),jsx("div",{className:"cs-actions",children:jsx(AsyncButton,{icon:"comment-discussion",run:ask,variant:"default",children:"\
-Set up in chat"})})]})}if(!node.ok){return jsxs("div",{className:"cs-col",style:{gap:10},children:[jsx(Small,{tone:"warn",children:node.version?`Found Node.js ${node.version}, which is too old (hermre\
-tro needs ${node.required} or newer). Update Hermes, then check again.`:`Node.js was not found. Hermes normally installs it; run "hermes update", restart Hermes, then check again.`}),jsx("div",{className:"\
-cs-actions",children:recheckButton(installer)})]})}if(phase==="done"&&installer.needsProfile){return installer.profileWork.state==="running"?jsx(Working,{children:"Creating the hermretro profile…"}):
-jsx("div",{className:"cs-actions",children:jsx(Button,{disabled:installer.updating||installer.conflict,onClick:installer.makeProfile,size,variant:"default",children:"Create the hermretro profile"})})}
-if(phase==="done"&&installer.profileWork.state!=="failed"){return jsxs("div",{className:"cs-col",style:{gap:10},children:[jsx(Working,{quiet:true,children:installer.profileWork.state==="running"?"Repa\
-iring the hermretro profile…":"Tools verified. Waiting for Hermes to start the hermretro profile…"}),jsx("div",{className:"cs-actions",children:jsx(AsyncButton,{disabled:installer.updating||installer.
-profileWork.state==="running",icon:"tools",run:installer.repairProfile,children:"Repair the profile"})})]})}if(phase==="done"){return jsx("div",{className:"cs-actions",children:jsx(AsyncButton,{disabled:installer.
-updating,icon:"tools",run:installer.repairProfile,variant:"default",children:"Repair the profile"})})}if(phase==="running"){if(installer.elsewhere&&installer.state!=="running"){return jsx("div",{className:"\
-cs-actions",children:recheckButton(installer)})}if(!installer.canCancel||installer.verifying){return null}return installer.cancelling?jsx(Working,{quiet:true,children:"Stopping safely: waiting for the\
- installer to finish its current step…"}):jsx("div",{className:"cs-actions",children:jsx(AsyncButton,{icon:"debug-stop",run:installer.cancel,title:"Stops after the current step; finished parts are k\
-ept",children:"Cancel"})})}if(phase==="review"){return jsxs("div",{className:"cs-actions",children:[jsxs(Button,{disabled:starting||installer.updating||blocked,onClick:()=>void start(),size,variant:"d\
-efault",children:[jsx(Codicon,{name:"cloud-download",size:14}),"Download and install"]}),blocked?recheckButton(installer):null]})}if(phase==="failed"&&!installer.canStart&&installer.unavailable){return jsx(
-"div",{className:"cs-actions",children:recheckButton(installer)})}if(phase==="failed"&&installer.unverified){return jsxs("div",{className:"cs-actions",children:[recheckButton(installer),installer.missing.
-length?jsxs(Button,{disabled:starting||installer.updating||blocked,onClick:()=>void start(),size,variant:"outline",children:[jsx(Codicon,{name:"refresh",size:14}),"Retry install"]}):null,jsx(AsyncButton,
-{icon:"comment-discussion",run:ask,title:"Opens a chat with the error in it, not sent",children:"Ask Hermes to fix it"})]})}if(phase==="failed"){return jsxs("div",{className:"cs-actions",children:[jsxs(
-Button,{disabled:starting||installer.updating||blocked,onClick:()=>void start(),size,variant:"default",children:[jsx(Codicon,{name:"refresh",size:14}),installer.state==="cancelled"?"Install again":"Tr\
-y again"]}),jsx(AsyncButton,{icon:"comment-discussion",run:ask,title:"Opens a chat with the error in it, not sent",children:"Ask Hermes to fix it"})]})}return null}function InstallError({installer}){const{
-failure,phase,profileWork,hint}=installer;const profileName=installer.profile?.studio?.name??"hermretro";const doctor=installer.doctor;const before=phase==="review"||phase==="failed";const note=(key,text3,tone="\
-cs-error")=>jsx("p",{className:tone,children:text3},key);return[installer.conflict&&phase!=="running"?note("conflict",`A Hermes profile named "${profileName}" already exists and was not made by hermre\
-tro, so nothing was downloaded. Rename or remove that profile in Hermes, then check again.`):null,before&&!installer.manifestReady&&!installer.unsupported?note("manifest","The download list could not \
-be read, so nothing can be reviewed or installed yet. Check again; if it stays empty, update or reinstall hermretro."):null,before&&installer.noSpace?note("space",`Not enough free disk space: the game\
- tools need about ${formatBytes(installer.data?.space?.needed_bytes)} and ${formatBytes(installer.data?.space?.free_bytes)} is free. Free some space, then check again.`):null,before&&!installer.noSpace&&
-installer.spaceWarning?note("space-warning",installer.spaceWarning,"cs-small"):null,installer.unavailable?note("status",installer.unavailable):null,phase==="running"&&installer.cancelError?note("cance\
-l",installer.cancelError):null,phase==="review"&&installer.elsewhereEnded?note("elsewhere","The install that was running in a chat stopped before the tools were ready. Install them here instead.","cs-\
-small"):null,phase==="failed"&&installer.unverified?note("unverified",doctor?.isError||doctor?.data?.ok===false?`The install finished, but the tools check failed: ${doctor?.data?.error||String(doctor?.
-error?.message??doctor?.error??"unknown error")}`:`The install finished, but the tools check still reports missing: ${installer.missing.join(", ")||"unknown"}.`):null,phase==="failed"&&!installer.unverified&&
-failure?note("error",failure):null,phase==="failed"&&!installer.unverified&&hint?note("hint",hint,"cs-small"):null,profileWork.state==="failed"?note("profile",`The hermretro profile could not be creat\
-ed: ${profileWork.error}`):null]}var ROW_LABEL={done:"verified",running:"installing",failed:"failed",pending:""};function DownloadTable({manifest,install,phase,profileRow}){const components=install?.run?.components??{};const current2=install?.
-current;const rows=(manifest?.items??[]).map(item=>{const component=components[item.component];const state=phase==="done"||install?.state==="done"?"done":component?.state??(phase==="review"?null:"pend\
-ing");return{...item,state,running:state==="running"&&current2===item.component}});const row=item=>jsxs("tr",{"data-state":item.state??void 0,children:[item.state?jsx("td",{className:"g",children:jsx(
-Glyph,{state:{done:"done",running:"checking",failed:"error",pending:"waiting"}[item.state]})}):null,jsxs("td",{className:"n",children:[item.name,jsx("span",{className:"p",children:item.purpose})]}),jsx(
-"td",{className:"v",children:item.version}),jsx("td",{className:"s",children:item.source}),jsx("td",{className:`z ${item.state??""}`,children:item.state&&item.state!=="pending"?ROW_LABEL[item.state]:item.
-bytes?formatBytes(item.bytes,{approx:item.approx}):"no download"})]},item.id);const live=phase!=="review";return jsxs("table",{className:"cs-dl",children:[jsx("thead",{children:jsxs("tr",{children:[live?
-jsx("th",{className:"g"}):null,jsx("th",{children:"Component"}),jsx("th",{children:"Version"}),jsx("th",{className:"s",children:"From"}),jsx("th",{className:"z",children:live?"Status":"Download"})]})}),
-jsx("tbody",{children:[profileRow?row({id:"profile",name:"Your hermretro profile",purpose:"A Hermes profile with just the game tools and skills",version:"",source:"this computer",bytes:0,state:live?profileRow:
-null}):null,...rows.map(item=>row({...item,state:live?item.state:null}))]})]})}function InstallLog({install,phase}){const components=install?.run?.components??{};const lines2=[];for(const id of["gbdk",
-"cli","uv","emulator"]){const component=components[id];for(const check of component?.checks??[]){lines2.push(jsxs("div",{children:[jsx("span",{className:"ok",children:"✓ "}),`${check.file}  sha256 ${String(
-check.sha256).slice(0,8)}…  ${check.reused?"verified (cached)":"verified"}`]},`${id}:${check.file}`))}if(component?.state==="done"&&!component.checks?.length){lines2.push(jsxs("div",{children:[jsx("\
-span",{className:"ok",children:"✓ "}),`${id} ${component.version??""} already installed, checked`]},`${id}:reused`))}if(component?.state==="failed"){lines2.push(jsxs("div",{className:"bad",children:[
-"✗ ",`${id}: ${component.error??"failed"}`]},`${id}:failed`))}}if(phase==="running"&&install?.current){const label3=(install.current==="cli"?"GB Studio and its packages":{gbdk:"GBDK",uv:"uv",emulator:"\
-Python, PyBoy and Pillow"}[install.current])??install.current;lines2.push(jsxs("div",{className:"w",children:[jsx("span",{className:"run",children:"↓ "}),`Installing ${label3}…`]},"now"))}return lines2.
-length?jsx("div",{"aria-live":"polite",className:"cs-log",role:"log",children:lines2}):null}function InstallFacts({manifest,status,root}){const node=nodeState(status.data?.node);return jsxs("dl",{className:"\
-cs-onb-facts",children:[jsx("dt",{children:"Download"}),jsx("dd",{children:formatBytes(manifest?.bytes??0,{approx:true})}),jsx("dt",{children:"On disk"}),jsx("dd",{children:formatBytes(manifest?.disk_bytes??
-0,{approx:true})}),jsx("dt",{children:"Installs to"}),jsx("dd",{className:"path",title:root??"",children:shortPath(root)??"the plugin's deps folder"}),jsx("dt",{children:"Already here"}),jsx("dd",{className:node.
-ok?"good":"bad",children:node.ok?`Node.js ${node.version} (from Hermes)`:"Node.js not found"})]})}function profileRowState(installer,profileStep,status){const profile=status.data?.profile;if(!profile){
-return null}if(profileStep?.state==="done"){return"done"}if(installer.profileWork.state==="failed"){return"failed"}return installer.profileWork.state!=="idle"||profile.studio?.installed?"running":"pen\
-ding"}function InstallPanel({ctx,status,install,step,profileStep,doctor}){const installer=useInstaller({ctx,doctor,install,status,toolchainDone:step.state==="done"});const data=install.data;return jsxs(
-"div",{className:"cs-content",children:[jsx(InstallFacts,{manifest:data?.manifest,root:data?.root,status}),jsx(InstallProgress,{elsewhere:installer.elsewhere,install:data?.install,phase:installer.phase,
-verifying:installer.verifying}),data?.manifest?jsx(DownloadTable,{install:data.install,manifest:data.manifest,phase:installer.phase,profileRow:profileRowState(installer,profileStep,status)}):install.isError?
-null:jsx(Working,{quiet:true,children:"Reading the download list…"}),jsx(InstallLog,{install:data?.install,phase:installer.phase}),...InstallError({installer}),jsx(InstallActions,{compact:true,installer})]})}function RemoveTools({status}){const queryClient=useQueryClient();const[state,setState]=useState("idle");const updating=useUpdating();const remove=async()=>{if(isUpdating()){host.notify({kind:"error",
-message:UPDATING_MESSAGE});setState("idle");return}setState("working");try{const{data}=await callBackend(RPC_REMOVE_TOOLS,{},12e4);if(!data?.ok){throw new Error(data?.error||"The tools could not be re\
-moved.")}host.notify({kind:"success",message:`Downloaded tools removed (${formatBytes(data.removed_bytes,{unit:"MB"})}). Your games are untouched.`});setState("idle")}catch(error){const{message,notLoaded}=describeRequestError(
-error);host.notify({kind:"error",message:notLoaded?"This hermretro backend cannot remove the tools yet. Restart Hermes, then try again.":message||String(error)});setState("idle")}finally{void status.refetch?.();
-void queryClient.resetQueries({queryKey:DOCTOR_QUERY})}};return jsxs("div",{className:"cs-col",style:{gap:8},children:[state==="confirm"?jsxs("div",{className:"cs-actions",children:[jsx("span",{children:"\
-Delete the downloaded tools? Your games stay. Building again needs a new install (about a minute)."}),jsx(Button,{disabled:updating,onClick:()=>void remove(),size:"sm",variant:"destructive",children:"\
-Remove"}),jsx(Button,{onClick:()=>setState("idle"),size:"sm",variant:"ghost",children:"Cancel"})]}):jsx("div",{children:jsx(Button,{disabled:state==="working"||updating,onClick:()=>setState("confirm"),
-size:"sm",variant:"ghost",children:state==="working"?"Removing…":"Remove downloaded tools"})})]})}var COMPONENT_STATUS={ready:"Ready",missing:"Missing",incompatible:"Incompatible",broken:"Broken",unknown:"Unknown"};function ComponentRow({component}){const status=component.optional&&component.status!==
-"ready"?"optional":component.status??"unknown";const versions=[component.required?`needs ${component.required}`:null,component.detected?`found ${component.detected}`:component.status==="missing"?"not \
-found":null].filter(Boolean).join(" · ");return jsxs("div",{className:"cs-comp",children:[jsx(Glyph,{state:component.status==="ready"?"done":["incompatible","broken"].includes(component.status)?"erro\
-r":"todo"}),jsxs("span",{className:"name",children:[component.label??component.id,component.optional?jsx("small",{children:"optional"}):null]}),jsx("span",{className:"ver",children:versions}),jsx("spa\
-n",{className:`st ${status}`,children:status==="optional"?"Optional":COMPONENT_STATUS[status]??"Unknown"}),component.detail?jsx("span",{className:"detail",children:component.detail}):null]})}function ToolchainBody({
-ctx,step,status,doctor,install,steps}){if(!status.data?.ok){return jsx(Small,{children:"Checked once the plugin is on."})}const platform=status.data.platform;const engine=status.data.engine??{};const deps=status.
-data.deps??{};const report=doctor.data;const rows=(report?.ok?report.components??[]:[]).filter(component=>component.id!=="node"&&component.id!=="runtime").map(component=>jsx(ComponentRow,{component},component.
-id??component.label));return jsxs("div",{className:"cs-content",children:[jsx(Lede,{children:"The compilers and emulator that turn a project into a real Game Boy Color ROM and let Hermes playtest it: \
-GB Studio, GBDK and PyBoy."}),step.state==="error"?jsxs("div",{className:"cs-col",style:{gap:10},children:[jsx("p",{className:"cs-error",children:`Toolchain check failed: ${report?.error||describeRequestError(
-doctor.error).message||"unknown error"}`}),jsx("div",{className:"cs-actions",children:jsxs(Button,{disabled:doctor.isFetching,onClick:()=>void doctor.refetch?.(),size:"sm",variant:"default",children:[
-jsx(Codicon,{name:"refresh",size:14,spinning:doctor.isFetching}),"Check again"]})})]}):null,platform&&platform.qualified===false?jsx(Small,{tone:"warn",children:platform.rosetta?"Hermes is running und\
-er Rosetta (Intel emulation). It works, but builds are slower: install the Apple Silicon version of Hermes.":platform.node_arch&&platform.machine&&platform.node_arch!==platform.machine?`The Node.js he\
-rmretro found is built for ${platform.node_arch}, but this computer is ${platform.machine}. It works, but slower: install the ${platform.machine==="arm64"?"Apple Silicon":platform.machine} version of \
-Node.js (for example with Homebrew in /opt/homebrew).`:`${platform.system??"This system"} ${platform.machine??""} has not been tested yet; some steps may not work.`}):null,(step.state==="todo"||step.state===
-"blocked")&&install?jsx(InstallPanel,{ctx,doctor,install,profileStep:steps?.find(item=>item.id==="profile"),status,step}):null,step.state==="done"||step.state==="error"?jsx("div",{className:"cs-comps",
-children:[jsx(ComponentRow,{component:{id:"engine",label:"hermretro engine",status:engine.present?engine.verified===false?"incompatible":"ready":"missing",detected:engine.present?engine.version:"",detail:engine.
-detail||(engine.present&&engine.verified===false?"Engine could not be verified.":"")}},"engine"),...rows]}):null,!report&&step.state==="checking"?jsx(Working,{quiet:true,children:"Checking installed t\
-ools…"}):null,deps.toolchain_root&&step.state==="done"?jsxs("span",{className:"cs-faint",children:["Install folder: ",jsx("span",{className:"cs-mono",children:deps.toolchain_root}),deps.toolchain_cache_reused_from?
-". Downloads were reused from an existing ModRetro install on this computer.":""]}):null,step.state==="done"?jsx(RemoveTools,{status}):null]})}function stepBody(step,props){switch(step.id){case"profile":return jsx(ProfileBody,props);case"toolchain":return jsx(ToolchainBody,{...props,step});case"firmware":return jsx(FirmwareBody,{...props,step});case"\
-devmode":return jsx(DevModeBody,{...props,step});case"devicecli":return jsx(DeviceSoftwareBody,{...props,step});default:return jsx(HardwareBody,{...props,step})}}function StepRail({steps,shownId,autoId,
-onPick,skipped}){const done=steps.filter(step=>step.state==="done").length;const item=(step,position)=>jsxs("button",{"aria-current":step.id===shownId?"step":void 0,className:"cs-rail-item","data-auto":step.
-id===autoId?"":void 0,"data-state":step.state,onClick:()=>onPick(step.id),type:"button",children:[jsx("span",{className:"n",children:String(position+1).padStart(2,"0")}),jsx("span",{className:"l",children:STEP_SHORT[step.
-id]}),jsx(Glyph,{state:step.state})]},step.id);return jsxs("nav",{"aria-label":"Setup steps",className:"cs-rail",children:[jsx("span",{className:"cs-rail-group",children:"Make games"}),...steps.filter(
-step=>!step.hardware).map(step=>item(step,steps.indexOf(step))),jsxs("span",{className:"cs-rail-group second",children:[jsx("span",{children:"Your Chromatic"}),jsx("span",{children:"optional"})]}),...steps.
-filter(step=>step.hardware).map(step=>item(step,steps.indexOf(step))),jsx("div",{className:"cs-meter",children:steps.map((step,position)=>jsx("button",{"aria-label":`Step ${position+1}: ${step.title} \
-(${(INDICATOR[step.state]??INDICATOR.waiting).label})`,className:step.id===HARDWARE_STEPS[0]?"gap":void 0,"data-auto":step.id===autoId?"":void 0,"data-state":step.state,onClick:()=>onPick(step.id),type:"\
-button",children:jsx("i",{})},step.id))}),jsx("span",{className:"cs-faint cs-mono",children:`${done} / ${steps.length} done${skipped?" · emulator only":""}`})]})}function StepStage({step,number:number2,
-total,children,footer:footer2}){const tag=step.state==="done"?jsx("span",{className:"cs-tag good",children:"Done"}):step.state==="error"?jsx("span",{className:"cs-tag bad",children:"Problem"}):step.state===
-"skipped"?jsx("span",{className:"cs-tag quiet",children:"Skipped"}):step.hardware?jsx("span",{className:"cs-tag quiet",children:"Only for a physical Chromatic"}):null;return jsxs("section",{"aria-live":"\
-polite",className:"cs-stage",children:[jsxs("div",{className:"cs-stage-head",children:[jsxs("p",{className:"cs-eyebrow",children:[jsx("span",{className:"cs-accent",children:`Step ${number2} of ${total}`}),
-jsx("span",{children:step.hardware?"Your Chromatic":"Make games"}),tag]}),jsx("h2",{className:"cs-word cs-title",children:step.title})]}),children,footer2]})}function SetupWizard({ctx,steps,shown,autoId,
-backend,status,doctor,gateway,install,update,onPick,onContinue}){const position=steps.indexOf(shown);const reviewing=shown.id!==autoId;const waiting=!reviewing&&!shown.manual&&!shown.complete&&shown.state!==
-"blocked";const left=[];const right=[];if(position>0){left.push(jsxs(Button,{onClick:()=>onPick(steps[position-1].id),size:"sm",variant:"ghost",children:[jsx(Codicon,{name:"arrow-left",size:14}),"Back"]},
-"back"))}if(waiting){left.push(jsx(Working,{quiet:true,children:"Checking automatically; this page moves on when the step is done."},"waiting"))}if(shown.hardware&&!shown.complete){right.push(jsx(Button,
-{onClick:()=>update({hardwareSkipped:true}),size:"sm",variant:"ghost",children:"Skip, I'll use the emulator"},"skip"))}if(shown.state==="skipped"){right.push(jsx(Button,{onClick:()=>update({hardwareSkipped:false,
-hardwareWanted:true}),size:"sm",variant:"outline",children:"Set up my Chromatic"},"unskip"))}if(reviewing){right.push(jsxs(Button,{onClick:onContinue,size:"sm",variant:"default",children:["Continue",jsx(
-Codicon,{name:"arrow-right",size:14})]},"continue"))}const footer2=left.length||right.length?jsxs("div",{className:"cs-stage-foot",children:[jsx("div",{className:"cs-row",style:{flex:"1 1 auto"},children:left}),
-jsx("div",{className:"cs-row",children:right})]}):null;return jsx(StepStage,{step:shown,number:position+1,total:steps.length,footer:footer2,children:jsxs("div",{className:"cs-content",children:[shown.
-state==="skipped"?jsx(Small,{children:"Skipped: you are using the emulator. Streaming and flashing stay off until your Chromatic is set up."}):null,stepBody(shown,{backend,ctx,doctor,gateway,install,status,
-steps,update})]})})}function SetupPage({shell}){const{autoId,backend,choosing,ctx,doctor,gateway,install,memory,pick,shown,status,steps,update}=shell;return jsxs("div",{className:"cs-setup",children:[jsx(StepRail,{autoId,
-onPick:pick,shownId:shown?.id??null,skipped:Boolean(memory.hardwareSkipped),steps},"rail"),shown?jsx(SetupWizard,{autoId,backend,ctx,doctor,gateway,install,onContinue:shell.unpin,onPick:pick,shown,status,
-steps,update},"wizard"):choosing?jsx(HardwareChoice,{steps,update},"choice"):jsx(SetupComplete,{doctor,emulatorOnly:shell.emulatorOnly,onGo:shell.go,onRecheck:shell.refresh,onSetUpDevice:shell.setUpDevice,
-pluginUpdate:shell.pluginUpdate,rechecking:shell.refreshing,status,steps},"complete"),jsx(Flyer,{},"flyer")]})}var ONBOARD_STAGES=[["install","Install"],["chromatic","Your hardware"],["make","First game"]];function OnboardHeader({stage,end=null}){const index=ONBOARD_STAGES.findIndex(([id])=>id===stage);return jsxs(
-"header",{className:"cs-top",children:[jsxs("span",{className:"cs-brand",style:{cursor:"default"},children:["herm",jsx("span",{children:"retro"})]}),index>=0?jsxs("div",{"aria-label":`Setup, step ${index+
-1} of ${ONBOARD_STAGES.length}: ${ONBOARD_STAGES[index][1]}`,className:"cs-onb-steps",role:"img",children:[...ONBOARD_STAGES.map(([id],position)=>jsx("i",{className:position<index?"done":position===index?
-"cur":""},id)),jsx("span",{children:`${index+1} / ${ONBOARD_STAGES.length} · ${ONBOARD_STAGES[index][1]}`})]}):jsx("span",{className:"cs-onb-steps",children:jsx("span",{children:"First-time setup"})}),
-end?jsx("div",{className:"cs-top-end",children:end}):null]})}function OnboardWelcome({manifest,onStart}){return jsxs("div",{className:"cs-onb-hero",children:[jsxs("div",{className:"cs-col",style:{gap:24},
-children:[jsxs("p",{className:"cs-eyebrow",children:[jsx("span",{className:"cs-accent",children:"● Welcome"}),jsx("span",{children:"First-time setup · a few minutes"})]}),jsxs("h1",{className:"cs-w\
-ord",children:["Make a game.",jsx("br",{}),jsx("span",{className:"cs-accent",children:"Play it tonight."})]}),jsx(Lede,{children:"hermretro turns a chat with Hermes into a real Game Boy Color game. Be\
-fore your first game it needs the tools that build and playtest ROMs. Everything goes into the plugin's own folder."}),jsxs("div",{className:"cs-actions",style:{gap:16},children:[jsxs(Button,{onClick:onStart,
-size:"lg",variant:"default",children:["Get started",jsx(Codicon,{name:"arrow-right",size:14})]}),manifest?jsx("span",{className:"cs-faint cs-mono",children:`${formatBytes(manifest.bytes,{approx:true})}\
- download · ${formatBytes(manifest.disk_bytes,{approx:true})} on disk`}):null]})]}),jsx(Art,{})]})}function TryDemo(){if(typeof host.openWorkspace!=="function"){return null}return jsxs(Button,{onClick:()=>emit(
-"setup.demoRequested",{}),size:"sm",variant:"ghost",children:[jsx(Codicon,{name:"play",size:14}),"Try the demo while you wait"]})}function OnboardInstall({ctx,status,install,toolchainDone,profileStep,
-doctor}){const installer=useInstaller({ctx,doctor,install,status,toolchainDone});const data=install.data;const{phase}=installer;const title=phase==="failed"?["One part ",jsx("span",{className:"cs-bad",
-children:"didn't finish"},"a")]:phase==="review"?["Here's what gets ",jsx("span",{className:"cs-accent",children:"downloaded"},"a")]:["Setting up the ",jsx("span",{className:"cs-accent",children:"stud\
-io"},"a")];const lede=phase==="failed"?"Nothing is broken, and the parts that finished are kept. Try again, or ask Hermes to look at the error.":phase==="review"?"Every file is pinned to an exact vers\
-ion and checked against its SHA-256 before it is used. Nothing is installed system-wide: it all goes into hermretro's folder in your Hermes home, where your games live too.":"You can leave this page: \
-the install keeps running, and this page moves on when the tools are verified.";return jsxs("div",{className:"cs-onb-split",children:[jsxs("div",{className:"cs-col",style:{gap:22},children:[jsxs("p",{
-className:"cs-eyebrow",children:[jsx("span",{className:phase==="failed"?"cs-bad":"cs-accent",children:"Step 1 of 3"}),jsx("span",{children:{review:"Install",running:"Installing",failed:"Stopped",done:"\
-Installed"}[phase]})]}),jsx("h2",{className:"cs-word cs-title",children:title}),jsx(Lede,{children:lede}),jsx(InstallFacts,{manifest:data?.manifest,root:data?.root,status}),jsx(InstallProgress,{elsewhere:installer.
-elsewhere,install:data?.install,phase,verifying:installer.verifying}),...InstallError({installer}),jsx(InstallActions,{installer}),phase==="running"?jsx(TryDemo,{}):null]}),jsxs("div",{className:"cs-c\
-ol",style:{gap:18},children:[data?.manifest?jsx(DownloadTable,{install:data.install,manifest:data.manifest,phase,profileRow:profileRowState(installer,profileStep,status)}):install.isError&&!installer.
-unsupported?jsx("p",{className:"cs-error",children:describeRequestError(install.error).message}):installer.unsupported?null:jsx(Working,{quiet:true,children:"Reading the download list…"}),jsx(InstallLog,
-{install:data?.install,phase}),data?.manifest&&!data.manifest.exact?jsx("span",{className:"cs-faint",children:`Sizes were measured on ${data.manifest.measured_on} and are approximate here.`}):null]})]})}
-function OnboardChromatic({onEmulator,onDevice}){const card=({tag,tone,title,text:text3,onClick,art,primary})=>jsxs("button",{className:primary?"cs-hwcard primary":"cs-hwcard",onClick,type:"button",children:[
-art,jsxs("span",{className:"cs-col",style:{gap:8},children:[jsx("span",{className:`cs-tag ${tone}`,style:{alignSelf:"flex-start"},children:tag}),jsx("span",{className:"cs-word t",children:title}),jsx(
-"span",{className:"cs-small",children:text3})]})]});return jsxs("div",{className:"cs-col",style:{gap:28},children:[jsxs("p",{className:"cs-eyebrow",children:[jsx("span",{className:"cs-accent",children:"\
-Step 2 of 3"}),jsx("span",{children:"Your hardware"})]}),jsxs("h2",{className:"cs-word cs-onb-title",children:["Do you have a ",jsx("span",{className:"cs-accent",children:"Chromatic?"})]}),jsx(Lede,{children:"\
-Every game plays in the emulator here, with sound. With a ModRetro Chromatic you can also stream games to it and write them to a cartridge."}),jsxs("div",{className:"cs-hwcards",children:[card({art:jsx(
-"span",{"aria-hidden":true,className:"cs-hwart screen",children:jsx(Codicon,{name:"play",size:22})}),onClick:onEmulator,primary:true,tag:"Ready now",text:"Make and play games in the emulator. You can \
-add a Chromatic later from Setup.",title:"Start making games",tone:"good"}),card({art:jsx("span",{"aria-hidden":true,className:"cs-hwart device"}),onClick:onDevice,tag:"Optional · 4 more steps",text:"\
-Update its firmware, turn on Developer Mode and install ModRetro's device software.",title:"Set up my Chromatic",tone:"quiet"})]})]})}var IDEAS=[["Tiny platformer","a tiny platformer where a frog hops\
- across lily pads to reach home"],["Top-down adventure","a top-down adventure where a gardener collects three seeds to open a gate"],["Puzzle game","a short puzzle game about pushing crates onto switc\
-hes"],["Spooky story","a spooky little story game set in an abandoned lighthouse"]];function OnboardMake({onDone,onDevice}){const[idea,setIdea]=useState("");const handOff=plan=>{if(idea.trim()||plan){
-emit("setup.firstIdea",{idea:idea.trim(),plan})}};const go=plan=>{handOff(plan);onDone()};return jsxs("div",{className:"cs-onb-hero",children:[jsxs("div",{className:"cs-col",style:{gap:22},children:[jsxs(
-"p",{className:"cs-eyebrow",children:[jsx("span",{className:"cs-good",children:"● Studio ready"}),jsx("span",{children:"Step 3 of 3"})]}),jsxs("h2",{className:"cs-word cs-onb-title",children:["What \
-do you",jsx("br",{}),"want to ",jsx("span",{className:"cs-accent",children:"make?"})]}),jsxs("div",{className:"cs-idea",children:[jsx("textarea",{"aria-label":"Your game idea",onChange:event=>setIdea(
-event.target.value),onKeyDown:event=>{if(event.key==="Enter"&&(event.metaKey||event.ctrlKey)){event.preventDefault();go(false)}},placeholder:"A frog who delivers mail across a flooded town…",rows:3,
-value:idea}),jsxs("div",{className:"cs-row",style:{justifyContent:"space-between"},children:[jsx("span",{className:"cs-faint",children:"It goes into the New Game box on Build. Nothing is sent until yo\
-u press send there."}),jsxs("div",{className:"cs-row",style:{gap:8},children:[jsx(Button,{onClick:()=>go(true),size:"sm",variant:"outline",children:"Plan it first"}),jsxs(Button,{onClick:()=>go(false),
-size:"sm",variant:"default",children:["Continue in Build",jsx(Codicon,{name:"arrow-right",size:14})]})]})]})]}),jsx("div",{"aria-label":"Ideas",className:"cs-ideas",role:"group",children:IDEAS.map(([label3,
-text3])=>jsx("button",{onClick:()=>setIdea(text3),type:"button",children:label3},label3))}),jsxs("div",{className:"cs-row",style:{gap:8},children:[jsx(Button,{onClick:()=>go(false),size:"sm",variant:"\
-ghost",children:"Skip, take me to the studio"}),onDevice?jsx(Button,{onClick:()=>{handOff(false);onDevice()},size:"sm",variant:"ghost",children:"Set up my Chromatic first"}):null]})]}),jsx(Art,{})]})}
-function Onboarding({ctx,screen:screen2,status,install,steps,update,onFinish,onDevice,doctor}){const toolchain=steps.find(step=>step.id==="toolchain");const profileStep=steps.find(step=>step.id==="pro\
-file");let body3;if(screen2==="checking"){body3=jsx(Working,{children:"Checking what is already installed…"})}else if(screen2==="welcome"){body3=jsx(OnboardWelcome,{manifest:install.data?.manifest,onStart:()=>update(
-{onboardStarted:true})})}else if(screen2==="install"){body3=jsx(OnboardInstall,{ctx,doctor,install,profileStep,status,toolchainDone:toolchain?.state==="done"})}else if(screen2==="chromatic"){body3=jsx(
-OnboardChromatic,{onDevice,onEmulator:()=>update({hardwareSkipped:true,hardwareWanted:false})})}else{body3=jsx(OnboardMake,{onDevice,onDone:onFinish})}const section=useRef(null);const shown=useRef(screen2);
-useEffect(()=>{if(shown.current===screen2){return}shown.current=screen2;const title=section.current?.querySelector("h1, h2");if(title){title.tabIndex=-1;title.focus?.({preventScroll:true})}},[screen2]);
-return jsx("section",{className:"cs-onb","data-screen":screen2,ref:section,children:body3})}function SetupBadge({nav}){return nav.setupPending?jsx("i",{"aria-label":"setup is not finished",className:"pip",role:"img"}):null}var SETUP_PAGE={id:"setup",label:"Setup",Page:SetupPage,Badge:SetupBadge,
-css:[SETUP_CSS,ONBOARDING_CSS],events:{"setup.firstIdea":"Onboarding's last screen handed its idea on: { idea, plan }. Build opens New Game with the idea in its box and Build it (plan false) or Plan f\
-irst (plan true) chosen, not sent.","setup.demoRequested":"Try the demo was picked during setup: {}. The Emulator page opens the bundled demo beside the chat; it needs neither the toolchain nor a mode\
-l."}};function StudioNeeded({status}){const profile=status.data?.profile;const[working,setWorking]=useState(false);const[failure,setFailure]=useState(null);const exists=Boolean(profile?.studio?.exists);const starting=Boolean(
+ult",children:[jsx(Codicon,{name:"settings-gear",size:14}),"Open plugin settings"]})})]})}function RemoveTools({status,removeTools}){const queryClient=useQueryClient();const[state,setState]=useState("idle");const updating=useUpdating();const remove=async()=>{if(isUpdating()){host.notify({kind:"\
+error",message:UPDATING_MESSAGE});setState("idle");return}setState("working");try{const data=removeTools?await removeTools():(await callBackend(RPC_REMOVE_TOOLS,{},12e4)).data;if(!data?.ok){throw new Error(
+data?.error||"The tools could not be removed.")}host.notify({kind:"success",message:`Downloaded tools removed (${formatBytes(data.removed_bytes,{unit:"MB"})}). Your games are untouched.`});setState("i\
+dle")}catch(error){const{message:message2,notLoaded}=describeRequestError(error);host.notify({kind:"error",message:notLoaded?"This hermretro backend cannot remove the tools yet. Restart Hermes, then t\
+ry again.":message2||String(error)});setState("idle")}finally{void status.refetch?.();void queryClient.resetQueries({queryKey:DOCTOR_QUERY})}};return jsxs("div",{className:"cs-col",style:{gap:8},children:[
+state==="confirm"?jsxs("div",{className:"cs-actions",children:[jsx("span",{children:"Delete the downloaded tools? Your games stay. Building again needs a new install (about a minute)."}),jsx(Button,{disabled:updating,
+onClick:()=>void remove(),size:"sm",variant:"destructive",children:"Remove"}),jsx(Button,{onClick:()=>setState("idle"),size:"sm",variant:"ghost",children:"Cancel"})]}):jsx("div",{children:jsx(Button,{
+disabled:state==="working"||updating,onClick:()=>setState("confirm"),size:"sm",variant:"ghost",children:state==="working"?"Removing…":"Remove downloaded tools"})})]})}var hardware={firmware:FirmwareBody,devmode:DevModeBody,devicecli:DeviceSoftwareBody,hardware:HardwareBody};function SetupSettings({ctx}){const[state,setState]=useState(null);const[error,setError]=useState(
+"");const[busy,setBusy]=useState(false);const[managing,setManaging]=useState(false);const[memory,update]=useSetupMemory(ctx);const connection=useValue(host.state.connectionId);const profile=useValue(host.
+state.profile);const binding=useRef(null);const cycle=useRef(0);const refresh=useCallback(async()=>{const visit2=++cycle.current;try{const next=await readFirstRun(routingVisit());let data,report;if(next.
+data.completed&&next.data.studio_route){data=await requestAt(next,RPC_STATUS,{sync:false});report=await requestAt(next,RPC_DOCTOR)}if(visit2===cycle.current){binding.current=next;setState({first:next.
+data,data,report});setError("")}}catch(err){if(visit2===cycle.current)setError(err.message)}},[]);useEffect(()=>{binding.current=null;setState(null);setManaging(false);void refresh();return()=>{cycle.
+current++}},[refresh,connection,profile]);const request=useCallback((action,extra={},timeout)=>{const current2=binding.current;const{session,snapshot,operation}=current2.data;return requestAt(current2,
+RPC_FIRST_RUN,{session,snapshot,operation,...extra,action},timeout)},[]);const act=async fn=>{setBusy(true);try{await fn();await refresh()}catch(err){setError(err.message)}finally{setBusy(false)}};const status={
+data:state?.data,refetch:refresh};const doctor={data:state?.report};const components=(state?.report?.components??[]).filter(c=>c.detected);const steps2=computeSteps({backend:state?.data?"ok":"checking",
+status,doctor,memory});return jsxs("section",{className:"cs-maintenance",children:[jsx("style",{children:FIRST_RUN_CSS}),jsx("h3",{className:"cs-rst-head",children:"Studio maintenance"}),error&&jsx("p",
+{role:"alert",children:error}),state?.data&&jsx("p",{children:[state.data.plugin?.version&&`HermRetro ${state.data.plugin.version}`,...components.map(c=>`${c.label??c.id} ${c.detected}`)].filter(Boolean).
+join(" · ")}),jsx(Button,{disabled:busy,onClick:()=>void act(async()=>{if(state?.first.studio_route&&state.first.completed)await request("verify")}),children:"Check again"}),state?.first.state==="rep\
+air"&&jsx(Button,{disabled:busy,onClick:()=>void act(()=>request("retry_install")),children:"Repair game tools"}),state?.first.state==="repair_profile"&&jsx(Button,{disabled:busy,onClick:()=>void act(
+()=>requestAt(binding.current,RPC_STUDIO_PROFILE,{create:false})),children:"Repair studio profile"}),state?.first.completed&&state.first.studio_route&&jsxs("div",{children:[managing?jsx(ProviderPicker,
+{request,onDone:()=>{setManaging(false);void refresh()}}):jsx(Button,{disabled:busy,onClick:()=>void act(async()=>{await request("manage_providers");setManaging(true)}),children:"Manage model provider\
+s"}),jsx(RemoveTools,{status,removeTools:()=>requestAt(binding.current,RPC_REMOVE_TOOLS,{},12e4)}),jsxs("details",{open:memory.hardwareWanted||void 0,children:[jsx("summary",{children:"Set up my Chrom\
+atic"}),...steps2.filter(step=>step.hardware).map(step=>jsxs("section",{children:[jsx("h4",{children:step.title}),jsx(hardware[step.id],{ctx,step,status,update})]},step.id))]})]})]})}function StudioNeeded({status}){const profile=status.data?.profile;const[working,setWorking]=useState(false);const[failure,setFailure]=useState(null);const exists=Boolean(profile?.studio?.exists);const starting=Boolean(
 profile?.studio?.installed)&&!working;const repair=async()=>{if(working||!profile){return}setWorking(true);setFailure(null);try{await createStudioProfileOnce(profile);host.notify({kind:"success",message:"\
 hermretro profile ready"});status.refetch?.()}catch(error){setFailure(String(error?.message??error))}finally{setWorking(false)}};return jsxs("section",{className:"cs-studio-needed cs-content",role:"st\
 atus",children:[jsx("h2",{children:exists?"The hermretro profile needs repair":"The hermretro profile is not set up"}),jsx(Lede,{children:"Build chats run only in the hermretro profile, where the game\
@@ -3564,8 +3383,7 @@ ow: inset 0 0 0 1px var(--ui-stroke-secondary); cursor: pointer; display: inline
 `;function coverRequested({game,prompt}){if(chatless(game)){return}const own=game.session&&game.session.thisProfile!==false&&game.session.exists!==false;injectBuildDraft(own?game.session.storedId:"",prompt)}
 var BUILD_PAGE={id:"build",label:"Build",Page:Build,pad:"build",css:[BUILD_CSS,NEW_GAME_CSS,TRANSCRIPT_CSS,WORKED_CSS,ASSETS_CSS,VIEWER_CSS,INLINE_PLAYER_CSS,CARDS_CSS,COMPOSER_CSS,MODEL_PICKER_CSS,BUILD_CARD_CSS,
 HEADER_CSS,WORKED_MODE_CSS,MENTIONS_CSS,NEW_GAME_GLASS_CSS,CART_SHELF_CSS,HELPERS_CSS,HELPER_PANEL_CSS,BUILD_RESPONSIVE_CSS],register:ctx=>{watchBuildChats(ctx);restoreNewGameDraft(ctx)},listens:{"gam\
-es.coverRequested":coverRequested,"games.chatPromptRequested":coverRequested,"setup.firstIdea":takeFirstIdea,"emulator.presented":presentation=>notePresented(presentation),"games.removed":removed2=>forgetDeletedChats(
-removed2?.deleted)}};function Captures({game,open}){const captures=useQuery({queryKey:[ID,"captures",game?.id??null],queryFn:()=>callStudio(RPC_CAPTURES,{id:game.id}),enabled:Boolean(open&&game),refetchInterval:open?5e3:false,
+es.coverRequested":coverRequested,"games.chatPromptRequested":coverRequested,"emulator.presented":presentation=>notePresented(presentation),"games.removed":removed2=>forgetDeletedChats(removed2?.deleted)}};function Captures({game,open}){const captures=useQuery({queryKey:[ID,"captures",game?.id??null],queryFn:()=>callStudio(RPC_CAPTURES,{id:game.id}),enabled:Boolean(open&&game),refetchInterval:open?5e3:false,
 retry:false});if(!open){return null}const list=captures.data?.captures??[];return jsx("div",{className:"cs-rp-caps",children:captures.isError?jsx(Small,{children:studioError(captures.error,"list captu\
 res")}):list.length?list.map(capture=>jsxs("figure",{children:[capture.kind==="screenshot"||/\.png$/i.test(capture.path??"")?jsx("img",{alt:"",src:capture.url}):jsx("video",{controls:true,src:capture.
 url}),jsx("figcaption",{title:capture.path,children:String(capture.path??"").split("/").pop()})]},capture.path??capture.url)):jsx(Small,{children:"Screenshots and videos you take with the camera and v\
@@ -3595,20 +3413,22 @@ y;b.y+=b.vy;for(const r of solids){if(!overlap(b,r))continue;if(b.vy>0&&prevBott
 b.vy>=0){for(const o of oneways){const top=o.y;if(b.x+b.w>o.x&&b.x<o.x+o.w&&prevBottom<=top+.01+Math.max(0,o.dy||0)+(o.dy<0?-o.dy:0)&&b.y+b.h>=top){b.y=top-b.h;b.vy=0;ground=o}}}return{ground,bumped,wall}}
 function solidAt(L,x,y){const p2={x,y,w:1,h:1};for(const r of near(L,L.sGrid,p2))if(x>=r.x&&x<r.x+r.w&&y>=r.y&&y<r.y+r.h)return true;for(const o of near(L,L.oGrid,p2))if(x>=o.x&&x<o.x+o.w&&y>=o.y&&y<o.
 y+4)return true;return false}var SCALE=2;var STEP2=1e3/60;var LAYOUT_MS=150;var skyFor=([r,g,b])=>.2126*r+.7152*g+.0722*b>140?"day":"night";function flatSpans(root,canvasEl){const origin=canvasEl.getBoundingClientRect(),out=[];for(const el of root.
-querySelectorAll("[data-at-flat]")){const r=el.getBoundingClientRect();if(r.width>=4)out.push([Math.floor((r.left-origin.left)/SCALE),Math.ceil((r.right-origin.left)/SCALE)])}return out}function runAttract({
-host:host2,canvasEl,makeWorld,env,seed}){const{raf,caf,setTimer,clearTimer,afterPaint,getStyle,observeLayout,motion,isHidden,onVisibilityChange,onThemeChange}=env;let world=null,flat="",sky="",bgCss="",
-frameId=null,timer=null,last=null,acc=0;let cancelPaint=null,unwatchPage=null;const still=()=>!!motion?.matches;host2.style.setProperty("--cs-at-ground",`${GROUND_TILES*T*SCALE}px`);const pause=()=>{if(frameId!==
-null)caf(frameId);frameId=null;last=null};const frame=now=>{frameId=null;if(isHidden()||still()){pause();return}acc+=Math.min(100,now-(last??now));last=now;let n=0;while(acc>=STEP2&&n<4){world.step();
-acc-=STEP2;n++}if(n)world.render();frameId=raf(frame)};const sync=()=>{timer=null;if(isHidden())return;const area=host2.getBoundingClientRect();if(area.width<40||area.height<40){pause();return}const W=Math.
-ceil(area.width/SCALE),H=Math.ceil(area.height/SCALE);const spans=flatSpans(host2,canvasEl),spanKey=JSON.stringify(spans);const bg=backgroundOf(host2,getStyle),nextSky=skyFor(bg.rgb);if(bg.css!==bgCss)
-host2.style.setProperty("--cs-at-bg",bg.css);bgCss=bg.css;if(!world||world.W!==W||world.H!==H||flat!==spanKey){const previous=world;world=makeWorld(seed);world.build(W,H,{flat:spans});flat=spanKey;canvasEl.
-style.width=`${W*SCALE}px`;canvasEl.style.height=`${H*SCALE}px`;world.attach(canvasEl,nextSky);if(still())for(let i=0;i<90;i++)world.step();if(previous)Object.assign(world,{score:previous.score,coinsGot:previous.
-coinsGot});world.render()}else if(sky!==nextSky){world.setPalette(nextSky);world.render()}sky=nextSky;if(!still()&&frameId===null)frameId=raf(frame)};const schedule=(delay,waitForPaint=!world)=>{if(isHidden()||
-timer!==null||cancelPaint)return;if(waitForPaint){cancelPaint=afterPaint(()=>{cancelPaint=null;sync()})}else{timer=setTimer(sync,delay)}};const cancelSync=()=>{cancelPaint?.();cancelPaint=null;if(timer!==
-null)clearTimer(timer);timer=null};const motionChanged=()=>{if(isHidden()||still())pause();if(cancelPaint)return;cancelSync();schedule(0)};const visibilityChanged=()=>{if(isHidden()){pause();unwatchPage?.();
-unwatchPage=null}else if(!unwatchPage){const unobserve=observeLayout("data-at-flat",()=>schedule(LAYOUT_MS));const unwatchTheme=onThemeChange(()=>schedule(0));unwatchPage=()=>{unobserve();unwatchTheme()}}
-cancelSync();schedule(0,true)};const unwatchVisibility=onVisibilityChange(visibilityChanged);motion?.addEventListener("change",motionChanged);visibilityChanged();return()=>{pause();cancelSync();unwatchPage?.();
-unwatchVisibility();host2.style.removeProperty("--cs-at-bg");host2.style.removeProperty("--cs-at-ground");motion?.removeEventListener("change",motionChanged)}}function buildSurfaces(L){const S2=[];const isTop=v=>v>=1&&v<=8;for(let r=0;r<L.rows;r++){let c=0;while(c<L.cols){const v=L.at(c,r);if(isTop(v)&&!isTop(L.at(c,r-1))){let e=c;while(e+1<L.cols&&isTop(L.
+querySelectorAll("[data-at-flat]")){if(el.getAttribute?.("data-at-flat")==="arrival")continue;const r=el.getBoundingClientRect();if(r.width>=4)out.push([Math.floor((r.left-origin.left)/SCALE),Math.ceil(
+(r.right-origin.left)/SCALE)])}return out}function runAttract({host:host2,canvasEl,makeWorld,env,seed}){const{raf,caf,setTimer,clearTimer,afterPaint,getStyle,observeLayout,motion,isHidden,onVisibilityChange,
+onThemeChange}=env;let world=null,flat="",sky="",bgCss="",frameId=null,timer=null,last=null,acc=0;let cancelPaint=null,unwatchPage=null;const still=()=>!!motion?.matches;host2.style.setProperty("--cs-\
+at-ground",`${GROUND_TILES*T*SCALE}px`);const pause=()=>{if(frameId!==null)caf(frameId);frameId=null;last=null};const frame=now=>{frameId=null;if(isHidden()||still()){pause();return}acc+=Math.min(100,
+now-(last??now));last=now;let n=0;while(acc>=STEP2&&n<4){world.step();acc-=STEP2;n++}if(n)world.render();frameId=raf(frame)};const sync=()=>{timer=null;if(isHidden())return;const area=host2.getBoundingClientRect();
+if(area.width<40||area.height<40){pause();return}const W=Math.ceil(area.width/SCALE),H=Math.ceil(area.height/SCALE);const arriving=!!host2.querySelector?.('[data-at-flat="arrival"]');const spans=flatSpans(
+host2,canvasEl),spanKey=JSON.stringify(spans);const bg=backgroundOf(host2,getStyle),nextSky=skyFor(bg.rgb);if(bg.css!==bgCss)host2.style.setProperty("--cs-at-bg",bg.css);bgCss=bg.css;if(!world||world.
+W!==W||world.H!==H||flat!==spanKey){const previous=world;world=makeWorld(seed);world.build(W,H,{flat:spans});flat=spanKey;canvasEl.style.width=`${W*SCALE}px`;canvasEl.style.height=`${H*SCALE}px`;world.
+attach(canvasEl,nextSky);if(still())for(let i=0;i<90;i++)world.step();if(previous)Object.assign(world,{score:previous.score,coinsGot:previous.coinsGot});if(arriving||previous?.arriving){world.arrive();
+world.arriving=arriving}world.render()}else if(sky!==nextSky){world.setPalette(nextSky);world.render()}if(Boolean(world.arriving)!==arriving){if(arriving)world.arrive();world.arriving=arriving;world.render()}
+sky=nextSky;if(!still()&&frameId===null)frameId=raf(frame)};const schedule=(delay,waitForPaint=!world)=>{if(isHidden()||timer!==null||cancelPaint)return;if(waitForPaint){cancelPaint=afterPaint(()=>{cancelPaint=
+null;sync()})}else{timer=setTimer(sync,delay)}};const cancelSync=()=>{cancelPaint?.();cancelPaint=null;if(timer!==null)clearTimer(timer);timer=null};const motionChanged=()=>{if(isHidden()||still())pause();
+if(cancelPaint)return;cancelSync();schedule(0)};const visibilityChanged=()=>{if(isHidden()){pause();unwatchPage?.();unwatchPage=null}else if(!unwatchPage){const unobserve=observeLayout("data-at-flat",
+()=>schedule(LAYOUT_MS));const unwatchTheme=onThemeChange(()=>schedule(0));unwatchPage=()=>{unobserve();unwatchTheme()}}cancelSync();schedule(0,true)};const unwatchVisibility=onVisibilityChange(visibilityChanged);
+motion?.addEventListener("change",motionChanged);visibilityChanged();return()=>{pause();cancelSync();unwatchPage?.();unwatchVisibility();host2.style.removeProperty("--cs-at-bg");host2.style.removeProperty(
+"--cs-at-ground");motion?.removeEventListener("change",motionChanged)}}function buildSurfaces(L){const S2=[];const isTop=v=>v>=1&&v<=8;for(let r=0;r<L.rows;r++){let c=0;while(c<L.cols){const v=L.at(c,r);if(isTop(v)&&!isTop(L.at(c,r-1))){let e=c;while(e+1<L.cols&&isTop(L.
 at(e+1,r))&&!isTop(L.at(e+1,r-1)))e++;S2.push({x0:c*T,x1:(e+1)*T,y:L.oy+r*T});c=e+1}else c++}}const out=[];for(const s of S2){const a=Math.max(0,s.x0),b=Math.min(L.W,s.x1);if(b-a>=12)out.push({...s,x0:a,
 x1:b})}const kept=[];for(const s of out)for(const part of standRuns(L,s)){part.id=kept.length;kept.push(part)}L.surfaces=kept}function standRuns(L,s){const standFree=cx=>{const b={x:cx-GW/2,y:s.y-GH,w:GW,
 h:GH-.5};for(const r of near(L,L.sGrid,b))if(overlap(b,r))return false;return true};const lo=Math.max(s.x0+4,GW/2+1),hi=Math.min(s.x1-4,L.W-GW/2-1);const runs=[];let start=null;for(let x=Math.ceil(lo);x<=
@@ -3900,36 +3720,38 @@ pits){const x0=pit.c0*T,w=(pit.c1-pit.c0+1)*T,y0=L.groundY+14;this.px(x,p2.water
 px(x,p2.deco[2],d.x+2+sway,d.y-10,5,4);this.px(x,p2.deco[2],d.x+3+sway,d.y-11,3,6);this.px(x,p2.deco[3],d.x+4+sway,d.y-9,1,2)}for(const it of this.items){const flap=f>>3&1;x.drawImage(sp.wing[0],Math.
 round(it.x),Math.round(it.y)-flap)}for(const c of this.coins){if(!c.on)continue;if(c.loose&&c.life<120&&f&4)continue;const fr=[0,0,1,2,3][(f+(c.x*7+c.y*3)>>3)%5];x.drawImage(sp.coin[fr],Math.round(c.x),
 Math.round(c.y))}for(const e of this.enemies){if(e.state==="emerge"||e.state==="leave")continue;this.drawEnemy(x,e)}for(const b of this.bats){if(b.dead)continue;const y=b.baseY+Math.sin(b.t*.045)*20;x.
-drawImage(sp.bat[(b.t>>3)%4][b.vx>0?0:1],Math.round(b.x),Math.round(y))}for(const b of this.bullets)x.drawImage(sp.bullet[b.vx<0?0:1],Math.round(b.x),Math.round(b.y));const g=this.girl;if(!(g.inv>0&&f&
-4&&g.power<=0)){const inv=g.stun>0||g.power>0&&(f>>2)%2;const S2=inv?sp.girl.inv:sp.girl;let fr;if(g.stun>0)fr=S2.hurt;else if(!g.ground)fr=g.vy<-1.6?S2.jumpUp:g.vy<.9?S2.jumpTop:S2.fall[f>>3&1];else if(g.
-cheerT>0)fr=S2.cheer[g.cheerT>>3&1];else if(g.landT>0)fr=S2.land;else if(g.skidT>0&&g.vx!==0)fr=S2.skid;else if(g.vx!==0)fr=S2.run[Math.floor((g.dist||0)/3)%8];else fr=g.blinkT<8?S2.blink:S2.idle[(f>>
-4)%4];const face=g.spin>0&&!g.ground?(g.spin>>2)%2?-g.face:g.face:g.face;if(g.spin>0&&!g.stun&&!g.ground)fr=S2.jumpTop;const img=fr[face>0?0:1];x.drawImage(img,Math.round(g.x+GW/2-img.width/2),Math.round(
-g.y+GH-img.height+1))}for(const pt of this.parts){if(pt.t<0)continue;if(pt.type==="spark")x.drawImage(sp.spark[Math.min(2,Math.floor(pt.t/6))],Math.round(pt.x),Math.round(pt.y));else if(pt.type==="tex\
-t")x.drawImage(smallText(pt.s,p2.hud[1]),Math.round(pt.x),Math.round(pt.y));else if(pt.type==="dust"){x.fillStyle=p2.cloud[0];const s=pt.t<7?2:1;x.fillRect(Math.round(pt.x),Math.round(pt.y)-s,s,s)}else if(pt.
-type==="coinpop")x.drawImage(sp.coin[(pt.t>>2)%4],Math.round(pt.x),Math.round(pt.y));else if(pt.type==="splash"){x.fillStyle=p2.water[1];for(const k of[-6,-2,2,6])x.fillRect(Math.round(pt.x+k*pt.t*.15),
-Math.round(pt.y-10*Math.sin(pt.t/pt.life*Math.PI)*(1-Math.abs(k)/10)),1,2)}}drawHud(this,x)},px(x,c,X,Y,w=1,h=1){x.fillStyle=c;x.fillRect(X,Y,w,h)},drawGround(t,x,y,top,openL,openR){const p2=this.p;this.
-drawDirt(t,x,y,openL,openR);if(!top)return;this.px(t,p2.grass[0],x,y,T,1);this.px(t,p2.grass[1],x,y+1,T,3);for(let i=0;i<T;i++){const dip=(i*7+x)%5<2?1:0;this.px(t,p2.grass[1],x+i,y+4,1,dip+1);this.px(
-t,p2.grass[2],x+i,y+5+dip,1,1)}for(let i=1;i<T;i+=4)this.px(t,p2.grass[0],x+i,y+2,1,1);if(openL)this.px(t,p2.grass[2],x,y,1,6);if(openR)this.px(t,p2.grass[2],x+T-1,y,1,6)},drawDirt(t,x,y,openL,openR,openB){
-const p2=this.p;this.px(t,p2.dirt[0],x,y,T,T);if(openB){this.px(t,p2.dirt[2],x,y+T-2,T,2);for(let i=1;i<T;i+=3)this.px(t,p2.dirt[2],x+i,y+T,1,1+i%2)}const specks=[[3,4],[13,3],[20,10],[7,13],[16,18],[
-4,20],[10,8],[20,21],[12,22]];for(const[a,b]of specks){this.px(t,p2.dirt[1],x+a,y+b,2,1);this.px(t,p2.dirt[2],x+a,y+b+1,1,1)}if(openL)this.px(t,p2.dirt[2],x,y,1,T);if(openR)this.px(t,p2.dirt[2],x+T-1,
-y,1,T)},drawBrick(t,x,y){const p2=this.p;this.px(t,p2.brick[0],x,y,T,T);this.px(t,p2.brick[1],x,y+11,T,1);this.px(t,p2.brick[1],x,y+23,T,1);this.px(t,p2.brick[1],x+11,y,1,11);this.px(t,p2.brick[1],x+23,
-y,1,11);this.px(t,p2.brick[1],x+5,y+12,1,11);this.px(t,p2.brick[1],x+17,y+12,1,11);this.px(t,p2.brick[2],x,y,11,1);this.px(t,p2.brick[2],x+12,y,11,1);this.px(t,p2.brick[2],x,y+12,5,1);this.px(t,p2.brick[2],
-x+6,y+12,11,1);this.px(t,p2.brick[2],x+18,y+12,5,1)},drawLedge(t,x,y,capL,capR){const p2=this.p;this.px(t,p2.ledge[0],x,y,T,1);this.px(t,p2.ledge[1],x,y+1,T,6);this.px(t,p2.ledge[2],x,y+7,T,1);this.px(
-t,p2.ledge[0],x,y+2,T,1);for(let i=3;i<T;i+=8){this.px(t,p2.ledge[2],x+i,y+4,2,2);this.px(t,p2.ledge[0],x+i,y+4,1,1)}if(capL){this.px(t,p2.ledge[2],x,y,1,8);this.px(t,p2.ledge[2],x+3,y+8,3,4);this.px(
-t,p2.ledge[2],x+4,y+12,1,2)}if(capR){this.px(t,p2.ledge[2],x+T-1,y,1,8);this.px(t,p2.ledge[2],x+T-6,y+8,3,4);this.px(t,p2.ledge[2],x+T-5,y+12,1,2)}},drawPipe(t,x,y,h=2){const p2=this.p,w=2*T,cap=12,body3=h*
-T-cap;this.px(t,p2.pipe[3],x,y,w,cap);this.px(t,p2.pipe[0],x+1,y+1,w-2,cap-2);this.px(t,p2.pipe[2],x+5,y+1,4,cap-2);this.px(t,p2.pipe[1],x+w-9,y+1,7,cap-2);this.px(t,p2.pipe[3],x+3,y+cap,w-6,body3);this.
-px(t,p2.pipe[0],x+4,y+cap,w-8,body3);this.px(t,p2.pipe[2],x+8,y+cap,4,body3);this.px(t,p2.pipe[1],x+w-13,y+cap,7,body3)},drawCannon(t,x,y,dir=-1){t.drawImage(this.spr.cannon[dir<0?0:1],dir<0?x-2:x,y)},
-drawStone(t,x,y){const p2=this.p;this.px(t,p2.dirt[2],x,y,T,T);this.px(t,p2.ledge[1],x+1,y+1,T-2,T-2);this.px(t,p2.ledge[0],x+1,y+1,T-2,1);this.px(t,p2.ledge[0],x+1,y+1,1,T-2);this.px(t,p2.ledge[2],x+
-2,y+T-2,T-3,1);this.px(t,p2.ledge[2],x+T-2,y+2,1,T-3);this.px(t,p2.ledge[0],x+5,y+5,3,3);this.px(t,p2.ledge[2],x+15,y+14,3,3)},drawPole(t,f){const p2=this.p;this.px(t,p2.dirt[2],f.x-4,f.y-8,10,8);this.
-px(t,p2.ledge[1],f.x-3,f.y-7,8,6);this.px(t,p2.hud[0],f.x,f.y-f.h,2,f.h-8);this.px(t,p2.ledge[0],f.x,f.y-f.h,1,f.h-8);this.px(t,p2.hud[0],f.x-2,f.y-f.h-5,6,6);this.px(t,p2.block[0],f.x-1,f.y-f.h-4,4,4);
-this.px(t,p2.block[2],f.x-1,f.y-f.h-4,1,1)},drawBush(t,x,y){const p2=this.p;const shape=["......DDDDD.............","...DDDLLLDDD....DDD.....","..DLLLLDDDDDD..DLLLDD...",".DLLLDDDDDDDDDDLLDDDDDD.","DL\
-LDDDDDDDDDDDDDDDDDDDDD","DDDDDDDDDDDDDDDDDDDDDDDD","DDDDDDDDDDDDDDDDDDDDDDDD"];shape.forEach((row,i)=>{for(let j=0;j<24;j++){const ch=row[j];if(ch===".")continue;this.px(t,ch==="L"?p2.deco[0]:p2.deco[1],
-x+j,y-7+i,1,1)}})},drawTree(t,x,y){const p2=this.p;this.px(t,p2.dirt[2],x+6,y-22,4,22);for(let yy=-40;yy<-16;yy++)for(let xx=-6;xx<22;xx++){const dx=xx-8,dy=yy+28;if(dx*dx/160+dy*dy/120<=1)this.px(t,dy>
-4||dx>6?p2.deco[1]:p2.deco[0],x+xx,y+yy)}},drawEnemy(x,e){const sp=this.spr,kind=e.kind||"bug";const dir=(kind==="blob"?e.dir||1:e.vx)>0?0:1;const X=Math.round(e.x-1),bottom=Math.round(e.y+e.h);let img;
-if(kind==="bug")img=e.state==="squish"?sp.bugFlat[dir]:sp.bug[e.state==="flip"?0:(e.t>>3)%4][dir];else if(kind==="spiny")img=sp.spiny[e.state==="flip"?0:e.t>>3&1][dir];else img=e.state==="squish"?sp.blobFlat[dir]:
-sp.blob[e.state==="flip"?0:!e.ground?2:e.landT>0||e.hopT<10?1:0][dir];if(e.state==="flip"){x.save();x.translate(X,bottom);x.scale(1,-1);x.drawImage(img,0,0);x.restore();return}x.drawImage(img,X,bottom-
-img.height+(e.state==="squish"?0:kind==="bug"?1:0))},drawLedgeLive(x,X,Y,w){const p2=this.p;this.px(x,p2.ledge[0],X,Y,w,1);this.px(x,p2.ledge[1],X,Y+1,w,6);this.px(x,p2.ledge[0],X,Y+2,w,1);this.px(x,p2.
-ledge[2],X,Y+7,w,1);this.px(x,p2.ledge[2],X,Y,1,8);this.px(x,p2.ledge[2],X+w-1,Y,1,8);for(let i=4;i<w-2;i+=8)this.px(x,p2.ledge[2],X+i,Y+4,2,2)}};var World=class{constructor(seed=1){this.seed=seed;this.frame=0;this.score=0;this.coinsGot=0;this.hearts=3;this.rng=rngOf(seed*7+1);this.stats={hits:{},falls:0,unsticks:0,waves:0,waves90:0}}build(W,H,opts={}){
+drawImage(sp.bat[(b.t>>3)%4][b.vx>0?0:1],Math.round(b.x),Math.round(y))}for(const b of this.bullets)x.drawImage(sp.bullet[b.vx<0?0:1],Math.round(b.x),Math.round(b.y));const g=this.girl;if(this.arriving){
+const mid=g.x+GW/2;for(let i=0;i<5;i++){const angle=Math.PI*(.12+.76*i/4);x.drawImage(sp.coin[((f>>3)+i)%sp.coin.length],Math.round(mid+42*Math.cos(angle)-6),Math.round(g.y-10-22*Math.sin(angle)))}x.fillStyle=
+p2.hud[0];x.fillRect(Math.round(mid-18),Math.round(g.y+GH+2),36,2)}if(!(g.inv>0&&f&4&&g.power<=0)){const inv=g.stun>0||g.power>0&&(f>>2)%2;const S2=inv?sp.girl.inv:sp.girl;let fr;if(this.arriving)fr=S2.
+cheer[f>>4&1];else if(g.stun>0)fr=S2.hurt;else if(!g.ground)fr=g.vy<-1.6?S2.jumpUp:g.vy<.9?S2.jumpTop:S2.fall[f>>3&1];else if(g.cheerT>0)fr=S2.cheer[g.cheerT>>3&1];else if(g.landT>0)fr=S2.land;else if(g.
+skidT>0&&g.vx!==0)fr=S2.skid;else if(g.vx!==0)fr=S2.run[Math.floor((g.dist||0)/3)%8];else fr=g.blinkT<8?S2.blink:S2.idle[(f>>4)%4];const face=g.spin>0&&!g.ground?(g.spin>>2)%2?-g.face:g.face:g.face;if(g.
+spin>0&&!g.stun&&!g.ground)fr=S2.jumpTop;const img=fr[face>0?0:1];x.drawImage(img,Math.round(g.x+GW/2-img.width/2),Math.round(g.y+GH-img.height+1))}for(const pt of this.parts){if(pt.t<0)continue;if(pt.
+type==="spark")x.drawImage(sp.spark[Math.min(2,Math.floor(pt.t/6))],Math.round(pt.x),Math.round(pt.y));else if(pt.type==="text")x.drawImage(smallText(pt.s,p2.hud[1]),Math.round(pt.x),Math.round(pt.y));else if(pt.
+type==="dust"){x.fillStyle=p2.cloud[0];const s=pt.t<7?2:1;x.fillRect(Math.round(pt.x),Math.round(pt.y)-s,s,s)}else if(pt.type==="coinpop")x.drawImage(sp.coin[(pt.t>>2)%4],Math.round(pt.x),Math.round(pt.
+y));else if(pt.type==="splash"){x.fillStyle=p2.water[1];for(const k of[-6,-2,2,6])x.fillRect(Math.round(pt.x+k*pt.t*.15),Math.round(pt.y-10*Math.sin(pt.t/pt.life*Math.PI)*(1-Math.abs(k)/10)),1,2)}}if(!this.
+arriving)drawHud(this,x)},px(x,c,X,Y,w=1,h=1){x.fillStyle=c;x.fillRect(X,Y,w,h)},drawGround(t,x,y,top,openL,openR){const p2=this.p;this.drawDirt(t,x,y,openL,openR);if(!top)return;this.px(t,p2.grass[0],
+x,y,T,1);this.px(t,p2.grass[1],x,y+1,T,3);for(let i=0;i<T;i++){const dip=(i*7+x)%5<2?1:0;this.px(t,p2.grass[1],x+i,y+4,1,dip+1);this.px(t,p2.grass[2],x+i,y+5+dip,1,1)}for(let i=1;i<T;i+=4)this.px(t,p2.
+grass[0],x+i,y+2,1,1);if(openL)this.px(t,p2.grass[2],x,y,1,6);if(openR)this.px(t,p2.grass[2],x+T-1,y,1,6)},drawDirt(t,x,y,openL,openR,openB){const p2=this.p;this.px(t,p2.dirt[0],x,y,T,T);if(openB){this.
+px(t,p2.dirt[2],x,y+T-2,T,2);for(let i=1;i<T;i+=3)this.px(t,p2.dirt[2],x+i,y+T,1,1+i%2)}const specks=[[3,4],[13,3],[20,10],[7,13],[16,18],[4,20],[10,8],[20,21],[12,22]];for(const[a,b]of specks){this.px(
+t,p2.dirt[1],x+a,y+b,2,1);this.px(t,p2.dirt[2],x+a,y+b+1,1,1)}if(openL)this.px(t,p2.dirt[2],x,y,1,T);if(openR)this.px(t,p2.dirt[2],x+T-1,y,1,T)},drawBrick(t,x,y){const p2=this.p;this.px(t,p2.brick[0],
+x,y,T,T);this.px(t,p2.brick[1],x,y+11,T,1);this.px(t,p2.brick[1],x,y+23,T,1);this.px(t,p2.brick[1],x+11,y,1,11);this.px(t,p2.brick[1],x+23,y,1,11);this.px(t,p2.brick[1],x+5,y+12,1,11);this.px(t,p2.brick[1],
+x+17,y+12,1,11);this.px(t,p2.brick[2],x,y,11,1);this.px(t,p2.brick[2],x+12,y,11,1);this.px(t,p2.brick[2],x,y+12,5,1);this.px(t,p2.brick[2],x+6,y+12,11,1);this.px(t,p2.brick[2],x+18,y+12,5,1)},drawLedge(t,x,y,capL,capR){
+const p2=this.p;this.px(t,p2.ledge[0],x,y,T,1);this.px(t,p2.ledge[1],x,y+1,T,6);this.px(t,p2.ledge[2],x,y+7,T,1);this.px(t,p2.ledge[0],x,y+2,T,1);for(let i=3;i<T;i+=8){this.px(t,p2.ledge[2],x+i,y+4,2,
+2);this.px(t,p2.ledge[0],x+i,y+4,1,1)}if(capL){this.px(t,p2.ledge[2],x,y,1,8);this.px(t,p2.ledge[2],x+3,y+8,3,4);this.px(t,p2.ledge[2],x+4,y+12,1,2)}if(capR){this.px(t,p2.ledge[2],x+T-1,y,1,8);this.px(
+t,p2.ledge[2],x+T-6,y+8,3,4);this.px(t,p2.ledge[2],x+T-5,y+12,1,2)}},drawPipe(t,x,y,h=2){const p2=this.p,w=2*T,cap=12,body3=h*T-cap;this.px(t,p2.pipe[3],x,y,w,cap);this.px(t,p2.pipe[0],x+1,y+1,w-2,cap-
+2);this.px(t,p2.pipe[2],x+5,y+1,4,cap-2);this.px(t,p2.pipe[1],x+w-9,y+1,7,cap-2);this.px(t,p2.pipe[3],x+3,y+cap,w-6,body3);this.px(t,p2.pipe[0],x+4,y+cap,w-8,body3);this.px(t,p2.pipe[2],x+8,y+cap,4,body3);
+this.px(t,p2.pipe[1],x+w-13,y+cap,7,body3)},drawCannon(t,x,y,dir=-1){t.drawImage(this.spr.cannon[dir<0?0:1],dir<0?x-2:x,y)},drawStone(t,x,y){const p2=this.p;this.px(t,p2.dirt[2],x,y,T,T);this.px(t,p2.
+ledge[1],x+1,y+1,T-2,T-2);this.px(t,p2.ledge[0],x+1,y+1,T-2,1);this.px(t,p2.ledge[0],x+1,y+1,1,T-2);this.px(t,p2.ledge[2],x+2,y+T-2,T-3,1);this.px(t,p2.ledge[2],x+T-2,y+2,1,T-3);this.px(t,p2.ledge[0],
+x+5,y+5,3,3);this.px(t,p2.ledge[2],x+15,y+14,3,3)},drawPole(t,f){const p2=this.p;this.px(t,p2.dirt[2],f.x-4,f.y-8,10,8);this.px(t,p2.ledge[1],f.x-3,f.y-7,8,6);this.px(t,p2.hud[0],f.x,f.y-f.h,2,f.h-8);
+this.px(t,p2.ledge[0],f.x,f.y-f.h,1,f.h-8);this.px(t,p2.hud[0],f.x-2,f.y-f.h-5,6,6);this.px(t,p2.block[0],f.x-1,f.y-f.h-4,4,4);this.px(t,p2.block[2],f.x-1,f.y-f.h-4,1,1)},drawBush(t,x,y){const p2=this.
+p;const shape=["......DDDDD.............","...DDDLLLDDD....DDD.....","..DLLLLDDDDDD..DLLLDD...",".DLLLDDDDDDDDDDLLDDDDDD.","DLLDDDDDDDDDDDDDDDDDDDDD","DDDDDDDDDDDDDDDDDDDDDDDD","DDDDDDDDDDDDDDDDDDDDDD\
+DD"];shape.forEach((row,i)=>{for(let j=0;j<24;j++){const ch=row[j];if(ch===".")continue;this.px(t,ch==="L"?p2.deco[0]:p2.deco[1],x+j,y-7+i,1,1)}})},drawTree(t,x,y){const p2=this.p;this.px(t,p2.dirt[2],
+x+6,y-22,4,22);for(let yy=-40;yy<-16;yy++)for(let xx=-6;xx<22;xx++){const dx=xx-8,dy=yy+28;if(dx*dx/160+dy*dy/120<=1)this.px(t,dy>4||dx>6?p2.deco[1]:p2.deco[0],x+xx,y+yy)}},drawEnemy(x,e){const sp=this.
+spr,kind=e.kind||"bug";const dir=(kind==="blob"?e.dir||1:e.vx)>0?0:1;const X=Math.round(e.x-1),bottom=Math.round(e.y+e.h);let img;if(kind==="bug")img=e.state==="squish"?sp.bugFlat[dir]:sp.bug[e.state===
+"flip"?0:(e.t>>3)%4][dir];else if(kind==="spiny")img=sp.spiny[e.state==="flip"?0:e.t>>3&1][dir];else img=e.state==="squish"?sp.blobFlat[dir]:sp.blob[e.state==="flip"?0:!e.ground?2:e.landT>0||e.hopT<10?
+1:0][dir];if(e.state==="flip"){x.save();x.translate(X,bottom);x.scale(1,-1);x.drawImage(img,0,0);x.restore();return}x.drawImage(img,X,bottom-img.height+(e.state==="squish"?0:kind==="bug"?1:0))},drawLedgeLive(x,X,Y,w){
+const p2=this.p;this.px(x,p2.ledge[0],X,Y,w,1);this.px(x,p2.ledge[1],X,Y+1,w,6);this.px(x,p2.ledge[0],X,Y+2,w,1);this.px(x,p2.ledge[2],X,Y+7,w,1);this.px(x,p2.ledge[2],X,Y,1,8);this.px(x,p2.ledge[2],X+
+w-1,Y,1,8);for(let i=4;i<w-2;i+=8)this.px(x,p2.ledge[2],X+i,Y+4,2,2)}};var World=class{constructor(seed=1){this.seed=seed;this.frame=0;this.score=0;this.coinsGot=0;this.hearts=3;this.rng=rngOf(seed*7+1);this.stats={hits:{},falls:0,unsticks:0,waves:0,waves90:0}}build(W,H,opts={}){
 this.W=W;this.H=H;this.L=buildLevel(W,H,this.seed,opts);const L=this.L;this.coins=L.coinSpots.map(s=>({x:s.x,y:s.y,w:12,h:16,on:true,t:0,loose:false,arc:s.arc||null}));for(const a of L.arcs)a.live=this.
 coins.filter(c=>c.arc===a);this.lastCoin=this.frame;this.enemies=[];this.bats=[];this.bullets=[];this.items=[];this.parts=[];const batN=Math.max(1,Math.min(3,Math.round(W/320)));for(let i=0;i<batN;i++)
 this.bats.push({x:this.rng()*W,baseY:30+this.rng()*Math.max(20,H*.5),vx:(this.rng()<.5?-1:1)*(.5+this.rng()*.3),t:this.rng()*400,w:20,h:12,dead:0,out:0});this.clouds=[];const n=Math.max(3,Math.round(W/
@@ -3940,10 +3762,11 @@ rng()*(h-8),r:4+rng()*(h*.55)});circles.push({cx:w/2,cy:h-5,r:h*.5});return{x,y,
 c.y+16&&t.y-c.y-16<=70&&(!best||t.y<best.y))best=t;return best}coinsLeft(){let n=0,all=0;for(const c of this.coins)if(!c.loose&&c.counts){all++;if(c.on)n++}return{n,all}}coinWave(){let k=0;for(const c of this.
 coins)if(!c.loose&&!c.on){c.on=false;c.t=8+k++%40*3;c.pending=true;c.skipUntil=0}for(const b of this.L.blocks){b.active=true;b.skipUntil=0}this.stats.waves++;this.lastCoin=this.frame}respawn(){const s=this.
 spawnSurface;this.girl={seen:this.girl&&this.girl.seen||new Map,x:(s.l+s.r)/2-GW/2,y:s.y-GH,w:GW,h:GH,vx:0,vy:0,face:1,ground:null,inv:90,stun:0,power:0,exec:null,goal:null,goalT:0,wait:0,anim:0,alive:true,
-through:0,idle:0}}step(){this.frame++;const L=this.L;for(const m of L.movers){const nx=m.x+m.vx;if(nx<m.x0||nx>m.x1)m.vx=-m.vx;m.dx=m.vx;m.x+=m.vx}for(const c of this.clouds){c.x+=c.vx;if(c.x>this.W+4)
-c.x=-c.w-4}this.updateGirl();this.updateEnemies();this.updateItems();for(const b of L.blocks)if(b.bump>0)b.bump--;for(const c of this.coins){if(!c.on){if(c.pending&&--c.t<=0){c.on=true;c.pending=false;
-this.sparkle(c.x+2,c.y+4)}continue}if(c.loose){if(!c.rest){const r=physStep(L,c,false);if(r.ground){c.rest=true;c.vx=0}c.vx*=.96}if(--c.life<=0||c.y>this.H)c.on=false}}this.coins=this.coins.filter(c=>c.
-on||!c.loose);this.parts=this.parts.filter(pt=>{pt.t++;pt.x+=pt.vx||0;pt.y+=pt.vy||0;if(pt.g)pt.vy+=pt.g;return pt.t<pt.life})}};Object.assign(World.prototype,PILOT,ACTORS,DRAW);var PLATFORMER={id:"platformer",css:[PLATFORMER_CSS],start({host:host2,layer,env}){if(typeof CanvasRenderingContext2D!=="function"){return()=>{}}const canvas2=layer.ownerDocument.createElement("canvas");
+through:0,idle:0}}arrive(){Object.assign(this.girl,{x:(this.W-GW)/2,y:this.H*.48-GH,vx:0,vy:0,ground:null,inv:0,stun:0,spin:0,exec:null,goal:null,face:1})}step(){this.frame++;if(this.arriving)return;const L=this.
+L;for(const m of L.movers){const nx=m.x+m.vx;if(nx<m.x0||nx>m.x1)m.vx=-m.vx;m.dx=m.vx;m.x+=m.vx}for(const c of this.clouds){c.x+=c.vx;if(c.x>this.W+4)c.x=-c.w-4}this.updateGirl();this.updateEnemies();
+this.updateItems();for(const b of L.blocks)if(b.bump>0)b.bump--;for(const c of this.coins){if(!c.on){if(c.pending&&--c.t<=0){c.on=true;c.pending=false;this.sparkle(c.x+2,c.y+4)}continue}if(c.loose){if(!c.
+rest){const r=physStep(L,c,false);if(r.ground){c.rest=true;c.vx=0}c.vx*=.96}if(--c.life<=0||c.y>this.H)c.on=false}}this.coins=this.coins.filter(c=>c.on||!c.loose);this.parts=this.parts.filter(pt=>{pt.
+t++;pt.x+=pt.vx||0;pt.y+=pt.vy||0;if(pt.g)pt.vy+=pt.g;return pt.t<pt.life})}};Object.assign(World.prototype,PILOT,ACTORS,DRAW);var PLATFORMER={id:"platformer",css:[PLATFORMER_CSS],start({host:host2,layer,env}){if(typeof CanvasRenderingContext2D!=="function"){return()=>{}}const canvas2=layer.ownerDocument.createElement("canvas");
 layer.append(canvas2);const stop=runAttract({host:host2,canvasEl:canvas2,makeWorld:seed=>new World(seed),env,seed:1+Math.floor(Math.random()*1e6)});return()=>{stop();canvas2.remove()}}};var BACKGROUNDS=[PLATFORMER];var BASE_CSS=`
 .cs-page { container-type: inline-size; box-sizing: border-box; color: var(--ui-text-primary); display: flex; flex-direction: column; font-size: 13px; line-height: 1.55; min-height: 100%; overflow-x: \
 clip; position: relative; width: 100%; }
@@ -3964,6 +3787,9 @@ ase; }
 .cs-warn { color: var(--ui-yellow); }
 .cs-bad { color: var(--ui-red); }
 .cs-good { color: var(--ui-green); }
+.cs-facts { display: grid; gap: 9px 22px; grid-template-columns: max-content 1fr; margin: 0; }
+.cs-facts dt { color: var(--ui-text-tertiary); font: 700 10px/2 ${MONO}; letter-spacing: .12em; text-transform: uppercase; }
+.cs-facts dd { color: var(--ui-text-secondary); margin: 0; }
 .cs-foot { border-top: 1px solid var(--ui-stroke-tertiary); display: flex; flex-direction: column; gap: 10px; padding-top: 16px; }
 .cs-screen { aspect-ratio: 10 / 9; background: var(--ui-bg-tertiary); display: block; image-rendering: pixelated; object-fit: cover; width: 100%; }
 .cs-screen.ph { align-content: center; color: var(--ui-text-quaternary); display: grid; font: 700 10px/1.4 ${MONO}; letter-spacing: .1em; padding: 10px; text-align: center; text-transform: uppercase; \
@@ -4041,7 +3867,13 @@ t: 24cqi; position: absolute; top: 98cqi; width: 46cqi; }
 @keyframes cs-fly-drift { 0%, 100% { transform: translateY(0) rotate(-1.5deg); } 50% { transform: translateY(-7cqi) rotate(1.5deg); } }
 @keyframes cs-fly-shadow { 0%, 100% { opacity: .9; transform: scaleX(1); } 50% { opacity: .45; transform: scaleX(.7); } }
 `;var SHELL_CSS=`
+@media (prefers-reduced-motion:no-preference) {
+  .cs-page[data-first-run-handoff] .cs-b-new { animation:cs-first-game-enter .65s ease-out both }
+  @keyframes cs-first-game-enter { from {opacity:0} to {opacity:1} }
+}
+
 /* header: wordmark, one segmented control, the update chip */
+.cs-refresh { border:0; background:transparent; color:var(--ui-text-secondary); cursor:pointer; padding:4px; }
 .cs-top { align-items: center; background: var(--ui-bg-editor); border-bottom: 1px solid var(--ui-stroke-tertiary); display: grid; gap: 24px; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);\
  padding: 14px clamp(16px, 3.5cqi, 64px); position: sticky; top: 0; z-index: 10; }
 .cs-brand { all: unset; color: var(--ui-text-primary); cursor: pointer; font: 700 18px/.9 ${DISPLAY}; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; }
@@ -4239,9 +4071,9 @@ line-height: 1.4; padding: 5px clamp(10px, 2cqi, 20px); }
 .cs-rp-msg { align-content: center; display: grid; gap: 14px; height: 100%; justify-items: start; margin: 0 auto; max-width: 560px; padding: 24px; }
 `;function BelowPlayer({shell,canMovePlayer}){return jsx(SideEmulatorRow,{ctx:shell.ctx,game:shell.player.game,canMovePlayer})}function EmulatorBadge({nav}){return nav.playing&&nav.page!=="emulator"?jsx(
 "i",{"aria-label":"a game is loaded",className:"live",role:"img"}):null}var EMULATOR_PAGE={id:"emulator",label:"Emulator",Page:Emulator,Badge:EmulatorBadge,pad:"flush",BelowPlayer,css:[EMULATOR_CSS],register:watchBuilds,
-listens:{"setup.demoRequested":(_payload,ctx)=>void openSideEmulator(ctx,{...DEMO_GAME,id:DEMO_ID})},events:{"emulator.presented":"The agent presented a game (chromatic_present_game): { gameId, seq, n\
-ote, t, fromHistory, sessionId?, conversationId? }. Build uses the recorded time and the presenting conversation to decide when to play."},slots:{"emulator.barActions":"Buttons in the bar above the pl\
-ayer, after the keyboard light, for the user's own game (not the demo). Rendered on the Emulator page and in the emulator tab beside the chat. Props: { ctx, game, hardwareOn }."}};var PAGES=[BUILD_PAGE,SETUP_PAGE,GAMES_PAGE,EMULATOR_PAGE];var FLAGS=Object.freeze({});var flagsOn=data=>new Set(Array.isArray(data?.flags)?data.flags:[]);var PAGE_FIELDS=new Set(["id","label","Page","tabs","Badge","pad","BelowPlayer","css","events","listens","slots","contributes","register","flag"]);var TAB_FIELDS=new Set(["id","label","Page","css","ev\
+events:{"emulator.presented":"The agent presented a game (chromatic_present_game): { gameId, seq, note, t, fromHistory, sessionId?, conversationId? }. Build uses the recorded time and the presenting c\
+onversation to decide when to play."},slots:{"emulator.barActions":"Buttons in the bar above the player, after the keyboard light, for the user's own game (not the demo). Rendered on the Emulator page\
+ and in the emulator tab beside the chat. Props: { ctx, game, hardwareOn }."}};var PAGES=[BUILD_PAGE,GAMES_PAGE,EMULATOR_PAGE];var FLAGS=Object.freeze({});var flagsOn=data=>new Set(Array.isArray(data?.flags)?data.flags:[]);var PAGE_FIELDS=new Set(["id","label","Page","tabs","Badge","pad","BelowPlayer","css","events","listens","slots","contributes","register","flag"]);var TAB_FIELDS=new Set(["id","label","Page","css","ev\
 ents","listens","slots","contributes","flag"]);var ID2=/^[a-z][a-z0-9-]*$/;var NAME=/^[a-z][a-z0-9-]*\.[a-zA-Z][a-zA-Z0-9]*$/;var isFunction=value=>typeof value==="function";function pageProblems(pages,flags=FLAGS){
 const problems=[];const seen=new Set;const declared={events:new Set,slots:new Set};const parts2=[];pages.forEach((page,index)=>{const where=`page/pages/${page?.id??`<#${index}>`}/index.js`;if(!page||typeof page!==
 "object"){problems.push(`page/pages/index.js lists something that is not a page descriptor at position ${index+1}`);return}if(!ID2.test(page.id??"")||seen.has(page.id)){problems.push(`${where}: id mus\
@@ -4331,10 +4163,10 @@ resolve,waitMs))}onWaiting(null);const installError=await confirmInstallIdle();i
 return{ok:false,error:String(error?.message??error)}}}async function runUpdate({install,studio,options={},resume=false,busy=async()=>[],confirmInstallIdle,onStep=()=>{},onWaiting=()=>{},installed=()=>{},
 refused=()=>{},remember:remember4=()=>{},waitMs=2e3,checkTries=5}){let building;try{building=await busy()}catch(error){return{kind:"failed",error:`Could not check whether a game is being built (${String(
 error?.message??error)})`}}if(building.length){return{kind:"busy",chats:building}}const installError=await confirmInstallIdle();if(installError){return{kind:"failed",error:installError}}onStep(0);installed();
-const refuse=outcome=>{if(!resume){refused()}return outcome};let result;try{result=await requestOn(install,"plugins.manage",{action:"update",name:ID,...options},UPDATE_TIMEOUT_MS)}catch(error){const message=String(
-error?.message??error??"The update did not finish.");return typeof error?.code==="number"?refuse({kind:"failed",error:message}):{kind:"partial",error:`Hermes's answer was lost (${message}), so the upd\
-ate may not have finished`}}if(result?.scan_blocked){const findings2=Array.isArray(result.scan_findings)?result.scan_findings:[];return refuse(result.scan_verdict==="caution"&&!options.force?{kind:"re\
-view",findings:findings2,lines:[],retry:{...options,force:true}}:{kind:"blocked",error:`Hermes's security check stopped this version (${result.scan_verdict??"blocked"}).`})}if(result?.consent_required){
+const refuse=outcome=>{if(!resume){refused()}return outcome};let result;try{result=await requestOn(install,"plugins.manage",{action:"update",name:ID,...options},UPDATE_TIMEOUT_MS)}catch(error){const message2=String(
+error?.message??error??"The update did not finish.");return typeof error?.code==="number"?refuse({kind:"failed",error:message2}):{kind:"partial",error:`Hermes's answer was lost (${message2}), so the u\
+pdate may not have finished`}}if(result?.scan_blocked){const findings2=Array.isArray(result.scan_findings)?result.scan_findings:[];return refuse(result.scan_verdict==="caution"&&!options.force?{kind:"\
+review",findings:findings2,lines:[],retry:{...options,force:true}}:{kind:"blocked",error:`Hermes's security check stopped this version (${result.scan_verdict??"blocked"}).`})}if(result?.consent_required){
 return refuse(options.accept_capabilities?{kind:"failed",error:result.error??"Hermes did not apply the update."}:{kind:"review",findings:[],lines:Array.isArray(result.delta_lines)?result.delta_lines:[],
 retry:{...options,accept_capabilities:true}})}if(!result?.ok){return refuse({kind:"failed",error:result?.error??"The update did not finish."})}if(result.unchanged&&!resume){return refuse({kind:"curren\
 t"})}let restart=Boolean(result.restart_required);onStep(1);if(studio&&studio.profile!==install.profile){const loaded=await loadIntoStudio({install,studio,busy,confirmInstallIdle,onWaiting,waitMs,checkTries});
@@ -4356,11 +4188,11 @@ const answer=await requestOn(target,RPC_RESET,{part},PART_TIMEOUT_MS);if(!answer
 0,partly:Boolean(answer?.partly)})}return Number(answer.removed_bytes)||0}function pendingReset(ctx){try{const summary=ctx.storage.get(RESET_MARKER,null);return summary&&typeof summary==="object"?summary:
 null}catch{return null}}function forgetReset(ctx){remember2(ctx,RESET_MARKER,null)}function sameInstall(pending,install){return!pending.profile||pending.profile===install.profile&&pending.connectionId===
 connectionOf(install)}function stored(ctx,key){try{return ctx.storage.get(key,null)}catch{return null}}function remember2(ctx,key,value){try{ctx.storage.set(key,value)}catch{}}async function runReset({
-ctx,choices,here,ambient,target,studio,install,version,onStep=()=>{}}){const owner=routingVisit();const steps=resetSteps(choices);const gone=new Set;const kept=()=>RESET_PARTS.filter(part=>!gone.has(part.
-id)).map(part=>part.label);const summary={deleted:0,kept:kept(),failed:null,update:null,from:version,here,ambient,install};const profileGone=choices.profile==="delete";for(const[index,step]of steps.entries()){
-onStep(index);try{if(step.id!=="update"&&!gone.has("profile")){const building=await busyChats(studio);if(building.length){throw new Error(busySentence(building,"reset hermretro"))}}if(step.id==="stop"){
-await backendPart(target,"stop")}else if(BACKEND_PARTS.includes(step.id)){summary.deleted+=await backendPart(target,step.id)}else if(step.id==="profile"){await deleteStudioProfile(studio,owner);gone.add(
-"profile").add("chats").add("history").add("settings");summary.kept=kept();if(summary.ambient===STUDIO_PROFILE){summary.ambient="default"}if(install){await backendPart(install,"links")}}else if(install){
+ctx,choices,here,ambient,target,studio,install,version,onStep=()=>{}}){const owner=routingVisit();const steps2=resetSteps(choices);const gone=new Set;const kept=()=>RESET_PARTS.filter(part=>!gone.has(
+part.id)).map(part=>part.label);const summary={deleted:0,kept:kept(),failed:null,update:null,from:version,here,ambient,install};const profileGone=choices.profile==="delete";for(const[index,step]of steps2.
+entries()){onStep(index);try{if(step.id!=="update"&&!gone.has("profile")){const building=await busyChats(studio);if(building.length){throw new Error(busySentence(building,"reset hermretro"))}}if(step.
+id==="stop"){await backendPart(target,"stop")}else if(BACKEND_PARTS.includes(step.id)){summary.deleted+=await backendPart(target,step.id)}else if(step.id==="profile"){await deleteStudioProfile(studio,
+owner);gone.add("profile").add("chats").add("history").add("settings");summary.kept=kept();if(summary.ambient===STUDIO_PROFILE){summary.ambient="default"}if(install){await backendPart(install,"links")}}else if(install){
 const pending=stored(ctx,UPDATE_PENDING);if(pending&&!sameInstall(pending,install)){throw new Error("Another hermretro update is unfinished. Finish it on the hermretro page first.")}const mark=error=>remember2(
 ctx,UPDATE_PENDING,{at:Date.now(),error,connectionId:connectionOf(install),profile:install.profile});remember2(ctx,RESET_MARKER,summary);summary.update=await runUpdate({install,resume:Boolean(pending),
 studio:profileGone?null:studio,busy:()=>busyChats(profileGone?null:studio),confirmInstallIdle:async()=>null,installed:()=>mark(null),refused:()=>remember2(ctx,UPDATE_PENDING,null),remember:marker=>{remember2(
@@ -4413,16 +4245,17 @@ const[state,setState]=useState(()=>{const summary=pendingReset(ctx);return summa
 false);const[typed,setTyped]=useState("");const context=state.context??null;const settled2=settleChoices(choices,context?.locked);useEffect(()=>{if(state.phase!=="loading"){return}let live=true;readContext().
 then(found=>live&&setState({phase:"choose",context:found}),error=>live&&setState({phase:"failed",error:String(error?.message??error)}));return()=>{live=false}},[state.phase]);const updated=state.phase===
 "done"&&state.summary?.update?.kind==="updated";useEffect(()=>{if(!updated||state.version){return}const install=state.summary?.install;if(!install){return}requestOn(install,RPC_STATUS,{sync:false},6e4).
-then(data=>data?.plugin?.version&&setState(current2=>({...current2,version:data.plugin.version})),()=>{})},[updated]);const run=async()=>{const steps=resetSteps(settled2.choices);setState(current2=>({
-...current2,phase:"running",steps,step:0}));setUpdating(true);let summary;try{summary=await runReset({ctx,choices:settled2.choices,...context,onStep:step=>setState(current2=>({...current2,step}))})}finally{
+then(data=>data?.plugin?.version&&setState(current2=>({...current2,version:data.plugin.version})),()=>{})},[updated]);const run=async()=>{const steps2=resetSteps(settled2.choices);setState(current2=>({
+...current2,phase:"running",steps:steps2,step:0}));setUpdating(true);let summary;try{summary=await runReset({ctx,choices:settled2.choices,...context,onStep:step=>setState(current2=>({...current2,step}))})}finally{
 setUpdating(false);if(settled2.choices.toolchain==="delete"){void queryClient.resetQueries({queryKey:DOCTOR_QUERY})}}setState(current2=>({...current2,phase:"done",summary}))};const close=()=>{if(state.
 phase==="running"){return}forgetReset(ctx);setChoices(DEFAULT_CHOICES);setTyped("");setState({phase:"closed"})};const restart=async()=>{setRestarting(true);try{const here=state.summary?.here??state.context?.
 here;const ambient=state.summary?.ambient??state.context?.ambient;if(here&&connectionOf({route:null})!==here||ambient&&appProfile()!==ambient){throw new Error("Hermes is on another connection now.")}if(await host.
 restartGateway()!==false){forgetReset(ctx);await refreshDesktopHalf()}}catch(error){host.notify({kind:"error",message:`The gateway did not restart: ${String(error?.message??error)}`})}finally{setRestarting(
 false)}};return{...state,choices:settled2.choices,forced:settled2.forced,notes:settled2.notes,typed,type:setTyped,choose:(id,value)=>setChoices(current2=>({...current2,[id]:value})),deleteAll:()=>setChoices(
 Object.fromEntries(Object.keys(DEFAULT_CHOICES).map(id=>[id,"delete"]))),open:()=>setState({phase:"loading"}),confirm:()=>setState(current2=>({...current2,phase:"confirm"})),back:()=>{setTyped("");setState(
-current2=>({...current2,phase:"choose"}))},close,run:()=>void run(),canRestart:typeof host.restartGateway==="function",restarting,restart:()=>void restart()}}function SettingsPage({ctx}){const reset=useReset(ctx);return jsxs("div",{className:"cs-rst-page",children:[jsx("style",{children:RESET_CSS}),jsx("h3",{className:"cs-rst-head",children:"Reset"}),jsx("\
-div",{className:"cs-rst-card",children:jsx(ListRow,{title:"Factory reset",action:jsx(Button,{onClick:reset.open,size:"sm",variant:"destructive",children:"Factory reset…"})})}),jsx(ResetDialog,{reset})]})}var cart_hermretro_default=["data:image/png;base64,","iVBORw0KGgoAAAANSUhEUgAAASsAAAFUCAYAAAB80BqgAACvQUlEQVR4nO39245lS3bm+YVHxN55TmaSTCaTWaoSUI8gQPfq","ggqtrlapBaEBPYAE6CWoC/Vj9AsIaEGFLqABAf0M6vu6KEC\
+current2=>({...current2,phase:"choose"}))},close,run:()=>void run(),canRestart:typeof host.restartGateway==="function",restarting,restart:()=>void restart()}}function SettingsPage({ctx}){const reset=useReset(ctx);return jsxs("div",{className:"cs-rst-page",children:[jsx("style",{children:RESET_CSS}),jsx(SetupSettings,{ctx}),jsx("h3",{className:"cs-rst-head",
+children:"Reset"}),jsx("div",{className:"cs-rst-card",children:jsx(ListRow,{title:"Factory reset",action:jsx(Button,{onClick:reset.open,size:"sm",variant:"destructive",children:"Factory reset…"})})}),
+jsx(ResetDialog,{reset})]})}var cart_hermretro_default=["data:image/png;base64,","iVBORw0KGgoAAAANSUhEUgAAASsAAAFUCAYAAAB80BqgAACvQUlEQVR4nO39245lS3bm+YVHxN55TmaSTCaTWaoSUI8gQPfq","ggqtrlapBaEBPYAE6CWoC/Vj9AsIaEGFLqABAf0M6vu6KEC\
 iwEoeM5knMjN37HBhOP3n/MfYc/khzoc1gAVfvuacNu0w7LNv","DBtmdvFf/9f/x6///d///f/i5z//+X/z6NGjH11cXDy+uLh49Pjx40eXl5dXn/nf3/l88cUXj377298++ta3vvVo5GJ+fPTo","6cXFxY8eP3782Zdffnn1/Hz+4R/+4dHnn38urS8uLi5+cnFx8\
 Wweef78+dPnz5//6MmTJ589f/78i8ePH//kyy+/fPbkyZPL","58+fz/VHT548mb8Xjx8/fvrs2bMfffbZZ5/N+ydNMmnPvdd5uXovmbyMTDpz39OnTx/95je/uSmf+/199uzZC2ldv3/+/eLZ","s2c/efz48bPPP//8ctIYUc6578mTJxd///d//3Tq8Wtf+9qU6So\
 9aahHz8z3ua5enjx58uwfi/OP5Zlr85myyst8pKl91NXI","3Dv1I//q5xvf+MbFb3/726u8PXr06LPWz5MnT754/vz5Ty4vL5/Ny6eO5pl5R+v4us2uPtWPSeMb3/jGvHdU4enl5eXVO9Tr","yOjL17/+9Zv8Vp98plzabvTh8vLySlceP358Odd/97vfPfrss89ea\
@@ -4985,22 +4818,24 @@ playerBackend(owner,currentRouting().selection));return{liveOwner,pageLive,frame
 current2&&serving.key===current2.key),playerTarget:current2?.frameKey??"null",gamesProfile:current2?.viaProfile??null,metadataScope:current2?.key??null}}var CHIP={idle:["accent","Update ready"],updating:["accent","Updating"],review:["warn","Needs a look"],failed:["bad","Update failed"],restart:["warn","Restart to finish"],partial:["bad","Finish update"],
 done:["good","Updated"]};function UpdateChip({update}){if(!update.visible){return null}const{open,phase,setOpen}=update;const[tone,label3]=CHIP[phase]??CHIP.idle;return jsx("span",{className:"cs-upd",
 children:jsxs("button",{"aria-expanded":open,"aria-haspopup":"dialog","aria-label":`hermretro: ${label3}`,className:`cs-chip cs-upd-chip ${tone}`,"data-phase":phase,onClick:()=>setOpen(true),title:label3,
-type:"button",children:[phase==="updating"?jsx(Codicon,{name:"loading",size:11,spinning:true}):jsx("i",{}),jsx("span",{className:"cs-lbl",children:label3})]})})}function StudioNav({pages,nav,onGo,viaProfile=null,update=null}){const page=nav.page;return jsxs("header",{className:"cs-top",children:[jsxs("div",{className:"cs-top-start",children:[jsxs("button",{"a\
-ria-label":"hermretro: Build",className:"cs-brand",onClick:()=>onGo("build"),type:"button",children:["herm",jsx("span",{children:"retro"})]}),viaProfile?jsx(Tip,{label:`Showing the "${viaProfile}" pro\
-file, where hermretro is switched on.`,children:jsxs("span",{"aria-label":`Showing the "${viaProfile}" profile, where hermretro is switched on.`,className:"cs-top-profile",children:[jsx(Codicon,{name:"\
-account",size:12}),viaProfile]})}):null]}),jsx("nav",{"aria-label":"Studio pages",className:"cs-seg",children:pages.map(({id,label:label3,Badge})=>jsxs("button",{"aria-current":page===id?"page":void 0,
-onClick:()=>onGo(id),type:"button",children:[label3,Badge?jsx(Badge,{nav}):null]},id))}),jsx("div",{className:"cs-top-end",children:update?jsx(UpdateChip,{update}):null})]})}function NotRunning({backend,status,gateway,onRefresh,refreshing}){const refresh=jsx("div",{className:"cs-actions",children:jsxs(Button,{disabled:refreshing,onClick:onRefresh,size:"sm",variant:"defaul\
+type:"button",children:[phase==="updating"?jsx(Codicon,{name:"loading",size:11,spinning:true}):jsx("i",{}),jsx("span",{className:"cs-lbl",children:label3})]})})}function StudioNav({pages,nav,onGo,onRefresh,viaProfile=null,update=null}){const page=nav.page;return jsxs("header",{className:"cs-top",children:[jsxs("div",{className:"cs-top-start",children:[jsxs("b\
+utton",{"aria-label":"hermretro: Build",className:"cs-brand",onClick:()=>onGo("build"),type:"button",children:["herm",jsx("span",{children:"retro"})]}),viaProfile?jsx(Tip,{label:`Showing the "${viaProfile}\
+" profile, where hermretro is switched on.`,children:jsxs("span",{"aria-label":`Showing the "${viaProfile}" profile, where hermretro is switched on.`,className:"cs-top-profile",children:[jsx(Codicon,{
+name:"account",size:12}),viaProfile]})}):null]}),jsx("nav",{"aria-label":"Studio pages",className:"cs-seg",children:pages.map(({id,label:label3,Badge})=>jsxs("button",{"aria-current":page===id?"page":
+void 0,onClick:()=>onGo(id),type:"button",children:[label3,Badge?jsx(Badge,{nav}):null]},id))}),jsxs("div",{className:"cs-top-end",children:[jsx("button",{type:"button",className:"cs-refresh",title:"C\
+heck studio connection",onClick:onRefresh,children:jsxs("span",{children:[jsx(Codicon,{name:"refresh",size:14}),jsx("span",{className:"cs-sr",children:"Check studio connection"})]})}),update?jsx(UpdateChip,
+{update}):null]})]})}function NotRunning({backend,status,gateway,onRefresh,refreshing}){const refresh=jsx("div",{className:"cs-actions",children:jsxs(Button,{disabled:refreshing,onClick:onRefresh,size:"sm",variant:"defaul\
 t",children:[jsx(Codicon,{name:"refresh",size:14,spinning:refreshing}),"Refresh"]})});let title="Checking hermretro…";let body3=jsx(Working,{children:"Asking the plugin for its status."});if(backend===
 "offline"){title="Waiting for Hermes";body3=jsx(Working,{children:`The connection to Hermes is ${gateway||"idle"}. This page continues by itself.`})}else if(backend==="error"){title="hermretro reporte\
 d a problem";body3=jsxs("div",{className:"cs-content",children:[jsx("pre",{className:"cs-error",children:status.data?.error||"Unknown error"}),refresh]})}else if(backend==="failed"){title="Could not r\
 ead hermretro's status";body3=jsxs("div",{className:"cs-content",children:[jsx(Lede,{children:"The plugin is on, but its status request failed. Press Refresh; if this stays, report the message below."}),
-jsx("pre",{className:"cs-error",children:describeRequestError(status.error).message||"Unknown error"}),refresh]})}else if(backend==="unavailable"){const{message,notLoaded}=describeRequestError(status.
-error);title="hermretro is not switched on in any profile";body3=jsxs("div",{className:"cs-content",children:[jsx(Lede,{children:"This page is visible, but the part of the plugin that does the work is\
- off. Switch hermretro on in Capabilities → Plugins for the profile you want to use it in. This page continues by itself once it is on."}),jsx("div",{className:"cs-actions",children:jsxs(Button,{onClick:()=>host.
-navigate(PLUGINS_HREF),size:"sm",variant:"default",children:[jsx(Codicon,{name:"extensions",size:14}),"Open Capabilities → Plugins"]})}),jsxs("div",{className:"cs-col",style:{gap:6},children:[jsx("s\
-pan",{className:"cs-faint",children:"Or, from a terminal:"}),jsx(CommandLine,{command:ENABLE_COMMAND})]}),!notLoaded&&message?jsx("span",{className:"cs-faint",children:`Details: ${message}`}):null]})}
-return jsx("section",{"aria-live":"polite",className:"cs-stage",style:{maxWidth:860},children:jsxs("div",{className:"cs-stage",style:{display:"contents"},children:[jsxs("div",{className:"cs-stage-head",
-children:[jsx("p",{className:"cs-eyebrow",children:"Status"}),jsx("h2",{className:"cs-word cs-title",children:title})]}),body3]})})}var byId=new Map(BACKGROUNDS.map(background=>[background.id,background]));function browserEnv(layer){const doc=layer.ownerDocument;const win=doc.defaultView;const host2=layer.parentElement;return{raf:callback=>win.
+jsx("pre",{className:"cs-error",children:describeRequestError(status.error).message||"Unknown error"}),refresh]})}else if(backend==="unavailable"){const{message:message2,notLoaded}=describeRequestError(
+status.error);title="hermretro is not switched on in any profile";body3=jsxs("div",{className:"cs-content",children:[jsx(Lede,{children:"This page is visible, but the part of the plugin that does the \
+work is off. Switch hermretro on in Capabilities → Plugins for the profile you want to use it in. This page continues by itself once it is on."}),jsx("div",{className:"cs-actions",children:jsxs(Button,
+{onClick:()=>host.navigate(PLUGINS_HREF),size:"sm",variant:"default",children:[jsx(Codicon,{name:"extensions",size:14}),"Open Capabilities → Plugins"]})}),jsxs("div",{className:"cs-col",style:{gap:6},
+children:[jsx("span",{className:"cs-faint",children:"Or, from a terminal:"}),jsx(CommandLine,{command:ENABLE_COMMAND})]}),!notLoaded&&message2?jsx("span",{className:"cs-faint",children:`Details: ${message2}`}):
+null]})}return jsx("section",{"aria-live":"polite",className:"cs-stage",style:{maxWidth:860},children:jsxs("div",{className:"cs-stage",style:{display:"contents"},children:[jsxs("div",{className:"cs-st\
+age-head",children:[jsx("p",{className:"cs-eyebrow",children:"Status"}),jsx("h2",{className:"cs-word cs-title",children:title})]}),body3]})})}var byId=new Map(BACKGROUNDS.map(background=>[background.id,background]));function browserEnv(layer){const doc=layer.ownerDocument;const win=doc.defaultView;const host2=layer.parentElement;return{raf:callback=>win.
 requestAnimationFrame(callback),caf:id=>win.cancelAnimationFrame(id),setTimer:(callback,ms)=>win.setTimeout(callback,ms),clearTimer:id=>win.clearTimeout(id),afterPaint:callback=>{let task=null;const watch=new win.
 ResizeObserver(()=>{watch.disconnect();task=win.setTimeout(callback,0)});watch.observe(host2);return()=>{watch.disconnect();if(task!==null)win.clearTimeout(task)}},getStyle:el=>win.getComputedStyle(el),
 isHidden:()=>doc.hidden||layer.hidden,motion:win.matchMedia?.("(prefers-reduced-motion: reduce)"),onVisibilityChange:onChange=>{const watch=new win.MutationObserver(onChange);watch.observe(layer,{attributes:true,
@@ -5037,8 +4872,8 @@ if(!root.current?.contains(event.target)){latestLater.current()}};const escape=e
 "keydown",escape,true);return()=>{window.removeEventListener("pointerdown",away,true);window.removeEventListener("keydown",escape,true)}},[card]);if(!card){return null}return jsx("div",{className:"cs-\
 upd-card",ref:root,children:jsx("div",{"aria-label":"hermretro update",className:"cs-upd-dlg",role:"dialog",children:[jsx(UpdateHead,{accent:"ready",from:update.version,onClose:later2,title:"Update",to:update.
 latest},"h"),jsx(ReleaseNotes,{releases:update.notes},"n"),jsx(WaitLine,{text:update.blocked},"w"),jsx(UpdateFoot,{children:[jsx(Button,{onClick:later2,size:"sm",variant:"ghost",children:"Later"},"lat\
-er"),jsx(Fill,{},"fill"),jsx(UpdateButton,{update},"go")]},"f")]})})}function Steps2({step,waiting}){const labels=waiting?.length?UPDATE_STEPS.map((label3,index)=>index===1?`Waiting for "${waiting[0]}" to finish building`:label3):UPDATE_STEPS;return jsx("ol",{className:"\
-cs-upd-steps",children:labels.map((label3,index)=>jsxs("li",{"data-state":index<step?"done":index===step?"now":"todo",children:[index<step?jsx(Codicon,{name:"check",size:13}):index===step?jsx(Codicon,
+er"),jsx(Fill,{},"fill"),jsx(UpdateButton,{update},"go")]},"f")]})})}function Steps2({step,waiting}){const labels2=waiting?.length?UPDATE_STEPS.map((label3,index)=>index===1?`Waiting for "${waiting[0]}" to finish building`:label3):UPDATE_STEPS;return jsx("ol",{className:"\
+cs-upd-steps",children:labels2.map((label3,index)=>jsxs("li",{"data-state":index<step?"done":index===step?"now":"todo",children:[index<step?jsx(Codicon,{name:"check",size:13}):index===step?jsx(Codicon,
 {name:"loading",size:13,spinning:true}):jsx("i",{}),label3]},label3))})}function Findings({review}){const lines2=review.findings.length?review.findings.slice(0,6).map(f=>`${String(f.severity??"").toUpperCase()}\
   ${f.file??""}:${f.line??""}  ${f.description||f.category||""}`):review.lines.slice(0,8);return lines2.length?jsx("pre",{className:"cs-upd-pre",children:lines2.join("\n")}):null}var p=(text3,key="p")=>jsx(
 "p",{className:"cs-upd-text",children:text3},key);function content(update,close){const versions={from:update.version,to:update.latest};const plugins=jsx(Button,{onClick:update.openPlugins,size:"sm",variant:"\
@@ -5066,14 +4901,18 @@ activeElement);const next=event.shiftKey?at<=0?items.length-1:at-1:at===-1||at==
 window.removeEventListener("keydown",tab,true);before?.focus?.()}},[shown]);useEffect(()=>{if(!shown||!closable){return void 0}const escape=event=>{if(event.key==="Escape"){setOpen(false)}};window.addEventListener(
 "keydown",escape,true);return()=>window.removeEventListener("keydown",escape,true)},[shown,closable]);if(!shown){return null}return jsx("div",{className:"cs-upd-scrim",onPointerDown:event=>{if(closable&&
 event.target===event.currentTarget){close()}},children:jsx("div",{"aria-label":"hermretro update","aria-modal":"true",className:"cs-upd-dlg",ref:box,role:"dialog",tabIndex:-1,children:content(update,closable?
-close:null)})})}function parts(version){const match=/^v?(\d+)\.(\d+)\.(\d+)$/.exec(String(version??"").trim());return match?match.slice(1).map(Number):null}function isNewer(a,b){const[x,y]=[parts(a),parts(b)];if(!x||
+close:null)})})}function useMaintenance({maintain,running:running2,ready,revision,enabled,blocked,busy,phase,studioExists,sampledAt,confirmInstallIdle,queryClient}){const lastMaintenance=useRef(null);useEffect(()=>{if(!maintain||
+!running2||!ready||!revision||!enabled||blocked||busy.current||phase!=="idle"||lastMaintenance.current===revision)return;lastMaintenance.current=revision;busy.current=true;setUpdating(true);void(async()=>{
+try{const chats=await busyChats(await studioReloadTarget(studioExists));if(chats.length||await confirmInstallIdle()){lastMaintenance.current=null;return}const result=await maintain("maintain",{revision},
+315e3);if(result.result==="updated"||result.result==="current"){await queryClient.invalidateQueries({queryKey:[ID]})}}catch{lastMaintenance.current=null}finally{busy.current=false;setUpdating(false)}})()},
+[running2,ready,revision,sampledAt,blocked,phase,maintain,enabled,studioExists])}function parts(version){const match=/^v?(\d+)\.(\d+)\.(\d+)$/.exec(String(version??"").trim());return match?match.slice(1).map(Number):null}function isNewer(a,b){const[x,y]=[parts(a),parts(b)];if(!x||
 !y){return false}const index=x.findIndex((n,i)=>n!==y[i]);return index!==-1&&x[index]>y[index]}function releasesBetween(releases,from,to=null){return(Array.isArray(releases)?releases:[]).filter(release=>isNewer(
 release.version,from)&&(!to||!isNewer(release.version,to)))}var CHECK_EVERY_MS=30*6e4;var MARKER_FRESH_MS=15*6e4;var BUSY_EVERY_MS=5e3;var installingSentence=verb=>`The game tools are being installed. You can ${verb} when that finishes.`;var SEEN="updateLater";
 function stored2(ctx,key){try{return ctx.storage.get(key,null)}catch{return null}}function pendingUpdate(ctx){const pending=stored2(ctx,UPDATE_PENDING);return pending&&typeof pending==="object"?pending:
 null}function takeMarker(ctx){const marker=stored2(ctx,UPDATE_MARKER);if(marker){remember3(ctx,UPDATE_MARKER,null)}return marker&&Date.now()-Number(marker.at??0)<MARKER_FRESH_MS?marker:null}function remember3(ctx,key,value){
 try{ctx.storage.set(key,value)}catch{}}function queuedSentence(chats,installing){if(installing){return"The game tools are being installed. The update starts as soon as that finishes."}return chats.length===
 1?`"${chats[0]}" is building. The update starts as soon as it finishes.`:`Games are being built in ${chats.length} chats. The update starts as soon as they finish.`}var RESTART_ADVICE={hermes:"Restart\
- Hermes",app:"Quit and reopen Hermes"};function usePluginUpdate({ctx,status,running:running2,installing=false,installError=null,confirmInstallIdle}){const queryClient=useQueryClient();const installedIn=status.
+ Hermes",app:"Quit and reopen Hermes"};function usePluginUpdate({ctx,status,running:running2,installing=false,installError=null,confirmInstallIdle,maintain}){const queryClient=useQueryClient();const installedIn=status.
 data?.plugin?.installed_in??null;const profile=installedIn&&!installedIn.linked?installedIn.profile??null:null;const version=status.data?.plugin?.version??null;const check=useQuery({queryKey:[ID,"plug\
 in-update",profile],queryFn:async()=>{const target2=await installTarget(installedIn);return target2?{target:target2,row:pluginRow(await requestOn(target2,"plugins.manage",{action:"list"},6e4))}:{target:null,
 row:null}},enabled:running2&&Boolean(profile),refetchInterval:CHECK_EVERY_MS,staleTime:CHECK_EVERY_MS/2,refetchOnWindowFocus:false,retry:false});const releases=useQuery({queryKey:[ID,"releases"],queryFn:async()=>(await callBackend(
@@ -5087,101 +4926,95 @@ true||notes.length>0&&Boolean(row)&&!row.pinned_sha);const updateTarget=row?.upd
 !updateTarget&&seen.version===null));const outside=running2&&stale&&Boolean(installedIn)&&!installedIn.linked;const building=useQuery({queryKey:[ID,"update-busy"],queryFn:async()=>busyChats(await studioReloadTarget(
 studioExists)),enabled:running2&&(ready&&state.phase==="idle"||state.phase==="partial"||outside),refetchInterval:BUSY_EVERY_MS,retry:false});const fresher=state.raced&&(building.dataUpdatedAt??0)>state.
 racedAt;const chats=!fresher&&state.raced||(Array.isArray(building.data)?building.data:[]);useEffect(()=>{if(fresher){setState(current2=>({...current2,raced:void 0,racedAt:void 0}))}},[fresher]);const blockedFor=verb=>installing?
-installingSentence(verb):installError||(chats.length?busySentence(chats,verb):null);const blocked=blockedFor("update");const later2=()=>{const value={version:latest,target:updateTarget};setSeen(value);
-remember3(ctx,SEEN,value)};const start=async(options={})=>{if(busy.current||!target){return}setOpen(true);if(blocked){if(!installError){setState(current2=>({...current2,queued:options}))}return}busy.current=
-true;setUpdating(true);setState({phase:"updating",step:0});const resume=Boolean(pendingUpdate(ctx));let outcome;try{let studio=null;try{studio=await studioReloadTarget(studioExists)}catch(error){outcome=
-{kind:"failed",error:`Could not reach the hermretro profile (${String(error?.message??error)})`}}outcome??=await runUpdate({install:target,studio,options,resume,busy:()=>busyChats(studio),confirmInstallIdle,
-onStep:step=>setState(current2=>({...current2,step})),onWaiting:waiting=>setState(current2=>({...current2,waiting})),installed:()=>remember3(ctx,UPDATE_PENDING,{at:Date.now(),error:null}),refused:()=>remember3(
-ctx,UPDATE_PENDING,null),remember:marker=>{remember3(ctx,UPDATE_PENDING,null);remember3(ctx,UPDATE_MARKER,{...marker,from:version})}})}finally{busy.current=false;setUpdating(false)}void queryClient.invalidateQueries(
-{queryKey:[ID]});const half=outcome.kind==="partial"||pendingUpdate(ctx)&&["failed","blocked"].includes(outcome.kind);if(half){remember3(ctx,UPDATE_PENDING,{at:Date.now(),error:outcome.error??null});setState(
-{phase:"partial",step:0,error:outcome.error??null})}else if(outcome.kind==="updated"){setState({phase:outcome.restart||!outcome.pageRefreshed?"restart":"done",step:2,restartFor:outcome.restart?"hermes":
-"app",from:version})}else if(outcome.kind==="current"){setState({phase:"idle",step:0});setOpen(false);later2();host.notify({kind:"success",message:"hermretro is already up to date."})}else if(outcome.
-kind==="busy"){setState(current2=>({phase:resume?"partial":"idle",step:0,error:resume?current2.error??null:null,queued:resume?false:options,raced:outcome.chats,racedAt:building.dataUpdatedAt??0}))}else if(outcome.
-kind==="review"){setState({phase:"review",step:0,review:outcome})}else{setState({phase:"failed",step:0,error:outcome.error})}};const reload=async()=>{if(busy.current){return}busy.current=true;setUpdating(
-true);setState({phase:"updating",step:1});let outcome;try{let studio=null;try{studio=await studioReloadTarget(studioExists)??currentRouting().selection??{route:null,profile:null}}catch(error){outcome=
-{kind:"failed",error:`Could not reach the hermretro profile (${String(error?.message??error)})`}}const install=await installTarget(installedIn);if(!outcome&&!install&&profile&&profile!==STUDIO_PROFILE){
-outcome={kind:"failed",error:`Could not reach the ${profile} profile, where hermretro is installed`}}outcome??=await runReload({install,studio,busy:()=>busyChats(studio),confirmInstallIdle,loadedNow:()=>remember3(
-ctx,UPDATE_MARKER,{result:"updated",restart:false,at:Date.now(),from:version})})}finally{busy.current=false;setUpdating(false)}if(outcome.kind!=="reloaded"||!outcome.pageRefreshed){remember3(ctx,UPDATE_MARKER,
-null)}if(outcome.kind==="busy"){auto.current={tried:false,after:Date.now()};setState({phase:"idle",step:0})}else if(outcome.kind==="failed"){setState({phase:"partial",step:0,error:outcome.error,reloadOnly:true})}else{
-setState({phase:outcome.kind==="reloaded"&&outcome.pageRefreshed?"done":"restart",step:2,restartFor:outcome.kind==="restart"?"hermes":"app",from:version})}void queryClient.invalidateQueries({queryKey:[
-ID]})};const canLoad=outside&&["idle","failed"].includes(state.phase)&&Array.isArray(building.data)&&(building.dataUpdatedAt??0)>auto.current.after&&!blockedFor("reload");useEffect(()=>{if(!stale){auto.
-current={tried:false,after:-1}}},[stale]);useEffect(()=>{if(canLoad&&!auto.current.tried&&!busy.current){auto.current={...auto.current,tried:true};void reload()}},[canLoad]);useEffect(()=>{if(state.queued&&
-state.phase==="idle"&&!blocked&&!busy.current){void start(state.queued)}},[state.queued,state.phase,blocked]);const phase=state.phase;const finished=()=>setState(current2=>current2.phase==="done"?{phase:"\
-idle",step:0}:current2);return{visible:phase!=="idle"||ready,ready,card:ready&&phase==="idle"&&!state.queued&&!open&&!putAway,checked:Boolean(row),linked:Boolean(installedIn?.linked),phase,step:state.
-step,blocked:state.queued&&blocked&&!installError?queuedSentence(chats,installing):blocked,queued:Boolean(state.queued),queueable:!installError,waiting:state.waiting??null,error:state.error??null,review:state.
-review??null,version,latest,notes,installedNotes:state.from?releasesBetween(published,state.from,version):published.filter(release=>release.version===version),restartAdvice:RESTART_ADVICE[state.restartFor]??
-RESTART_ADVICE.hermes,open,setOpen:value=>{setOpen(value);if(!value){finished()}},start:()=>void start(),finish:()=>void(state.reloadOnly?reload():start()),agree:()=>void start(state.review?.retry??{}),
-cancel:()=>{setState({phase:"idle",step:0});setOpen(false)},later:later2,whatsNew:()=>void ctx.os?.openExternal?.(LINKS.releases),openPlugins:()=>host.navigate(PLUGINS_HREF)}}function pageVisit(page,visit2,selection=null){const build=page==="build";return{page,visit:visit2,buildSelection:build?selection:null,buildPending:[],buildPlayer:build?createBuildPlayerVisit():null}}
-function StudioPage({ctx}){const[polling,setPolling]=useState({fast:true,pollDoctor:false});const backendState=useBackend(polling);return jsx(PlayerRequestsAllowed.Provider,{value:backendState.backend===
-"ok",children:jsx(PlayerRouteConfirmed.Provider,{value:backendState.canOpenPlayer,children:jsx(StudioContents,{ctx,backendState,setPolling})})})}function StudioContents({ctx,backendState,setPolling}){
-const queryClient=useQueryClient();const[memory,update]=useSetupMemory(ctx);const[{page:requestedPage,buildSelection,buildPending,buildPlayer,visit:visit2},setNavigation]=useState(()=>{let stored3="bu\
-ild";try{stored3=ctx.storage.get("page","build")}catch{}return pageVisit(pageById(stored3)?stored3:"build",0)});const changeBuildVisit=useCallback(change=>{setNavigation(current3=>current3.page==="bui\
-ld"&&current3.visit===visit2?change(current3):current3)},[visit2]);const selectBuild=useCallback(selection=>{changeBuildVisit(current3=>current3.buildSelection===selection?current3:{...current3,buildSelection:selection})},
-[changeBuildVisit]);const changeBuildPending=change=>{changeBuildVisit(current3=>({...current3,buildPending:change(current3.buildPending)}))};const[pinned,setPinned]=useState(null);const{backend,canOpenPlayer,
-doctor,gateway,isCurrentGateway,status}=backendState;const refreshing=status.isFetching||doctor.isFetching;const running2=backend==="ok";const steps=computeSteps({backend,doctor,memory,status});const auto=running2?
-steps.find(step=>!step.complete)??null:null;const choosing=Boolean(auto?.hardware)&&!memory.hardwareWanted&&!memory.hardwareSkipped;const autoId=!running2?"not-running":!auto?"ready":choosing?"choice":
-auto.id;const pinnedStep=running2?steps.find(step=>step.id===pinned)??null:null;const shown=pinnedStep??(choosing?null:auto);const viaProfile=running2?status.data.via_profile??null:null;if(running2){currentRouting().
-ambientStudio=!viaProfile&&Boolean(status.data.profile?.is_studio)}const fetchedFlags=useRef(null);if(fetchedFlags.current===null||status.data&&!status.isFetching){fetchedFlags.current=flagsOn(status.
-data)}const pages=visiblePages(fetchedFlags.current);const currentPage=pages.find(item=>item.id===requestedPage)??pages[0];const page=currentPage.id;if(running2&&page!==requestedPage){setNavigation(current3=>current3.
-page===requestedPage?pageVisit(page,current3.visit+1):current3)}const hardwareOn=Boolean(status.data?.hardware_enabled);const emulatorOnly=Boolean(memory.hardwareSkipped)&&!hardwareOn;const gameReady=running2&&
-steps.filter(step=>!step.hardware).every(step=>step.complete);const settled2=running2&&(Boolean(doctor.data)||doctor.isError);const lastAuto=useRef(autoId);const wasSettled=useRef(false);const stepsRef=useRef(
-steps);stepsRef.current=steps;useEffect(()=>{const before=lastAuto.current;lastAuto.current=autoId;if(before===autoId){return}setPinned(null);const finished=stepsRef.current.find(step=>step.id===before);
-if(wasSettled.current&&finished?.state==="done"){host.notify({kind:"success",message:`${finished.title}: done`})}},[autoId]);useEffect(()=>{wasSettled.current=settled2},[settled2]);const priorSetup=Boolean(
-memory.hardwareSkipped||memory.hardwareWanted||memory.firmwareDone||memory.devmodeDone);const legacyReady=settled2&&!memory.onboardStarted&&(gameReady||priorSetup||Boolean(status.data?.profile?.is_studio&&
-toolchainStateKnown(status,doctor)));const onboarding=running2&&!memory.onboarded&&!legacyReady;const onboardScreen=!onboarding?null:!settled2?"checking":!memory.onboardStarted?"welcome":!gameReady?"i\
-nstall":!memory.hardwareSkipped&&!memory.hardwareWanted?"chromatic":"make";useEffect(()=>{if(legacyReady&&!memory.onboarded){update({onboarded:true})}},[legacyReady,memory.onboarded]);const toolchainStep=steps.
-find(step=>step.id==="toolchain");const wantInstall=running2&&(onboarding||page==="setup"||toolchainStep?.state==="todo");const install=useInstall({ctx,enabled:running2,polling:wantInstall});const installState=install.
-data?.install?.state??null;const installElsewhere=Boolean(install.data?.install?.elsewhere);const pluginUpdate=usePluginUpdate({ctx,installing:install.starting||install.busy,installError:install.updateBlock,
-confirmInstallIdle:install.confirmIdle,running:running2,status});const lastElsewhere=useRef(installElsewhere);const finishedAt=install.data?.install?.finished_at??null;const doneRun=installState==="do\
-ne"?`${install.data?.install?.run_id??""}@${finishedAt??""}`:null;const verifiedRun=useRef(null);const doctorAsked=useRef({fetching:false,at:0,answerAt:0});useEffect(()=>{const asked2=doctorAsked.current;
-if(doctor.isFetching&&!asked2.fetching){asked2.at=Date.now()}else if(!doctor.isFetching&&asked2.fetching){asked2.answerAt=asked2.at}asked2.fetching=Boolean(doctor.isFetching)},[doctor.isFetching]);useEffect(
-()=>{const wasElsewhere=lastElsewhere.current;lastElsewhere.current=installElsewhere;if(wasElsewhere&&!installElsewhere){void doctor.refetch?.()}},[installElsewhere]);useEffect(()=>{if(!doneRun||verifiedRun.
-current===doneRun){return}const finishedMs=Number(finishedAt)*1e3||0;const asked2=doctorAsked.current;const answeredAt=asked2.answerAt||Math.max(doctor.dataUpdatedAt??0,doctor.errorUpdatedAt??0);const current3=doctor.
-isFetching?asked2.at>=finishedMs:Boolean(doctor.data||doctor.isError)&&answeredAt>=finishedMs;verifiedRun.current=doneRun;if(!finishedMs||!current3){void doctor.refetch?.()}},[doneRun,doctor.isFetching]);
-const finishOnboarding=()=>{update({onboarded:true});go("build")};useEffect(()=>{const toolchainOpen=toolchainStep&&toolchainStep.state!=="done"&&toolchainStep.state!=="checking";const next={fast:autoId!==
-"ready",pollDoctor:Boolean(toolchainOpen)&&installElsewhere};setPolling(current3=>current3.fast===next.fast&&current3.pollDoctor===next.pollDoctor?current3:next)},[autoId,toolchainStep?.state,installElsewhere]);
-const go=(id,selection=null)=>{if(!pages.some(item=>item.id===id)){return}setNavigation(current3=>id===current3.page&&selection===null?current3:pageVisit(id,current3.visit+1,selection));try{ctx.storage.
-set("page",id)}catch{}};const goRef=useRef(go);goRef.current=go;useEffect(()=>lendGo((id,selection)=>goRef.current(id,selection)),[]);const refresh=()=>refreshStudio(queryClient,status,isCurrentGateway);
-const pick=id=>setPinned(id===autoId?null:id);const setUpDevice=()=>{update({hardwareSkipped:false,hardwareWanted:true,onboarded:true});setPinned(null);go("setup")};const{liveOwner,pageLive,frameRef,buildFrame,
-playerTarget,gamesProfile,metadataScope,readMetadata,retainingEmulator,retainingBuild,actionsReady,canUseBackend,canHandoff,canMovePlayer}=usePlayerContinuity({backend,canOpenPlayer,status,page,buildPlayer});
-const onEmulator=page==="emulator";const[emu,setEmu]=useState(()=>({id:pickedGame(ctx),reload:0}));const[emuOpened,setEmuOpened]=useState(false);const[dismissed,setDismissed]=useState(null);const[capturesOpen,
-setCapturesOpen]=useState(false);const pickedLibraryGame=Boolean(emu.id&&emu.id!==DEMO_ID);const checkPicked=actionsReady&&pickedLibraryGame;const buildStatus=useQuery({queryKey:[ID,"gameBuildStatus",
-gamesProfile,emu.id,metadataScope],queryFn:query=>readMetadata(query,request=>readGameBuildStatus(request,emu.id)),enabled:checkPicked,refetchInterval:checkPicked&&onEmulator&&pageLive?5e3:false,refetchOnWindowFocus:onEmulator&&
-pageLive,retry:false});const current2=buildStatus.data?.game;const targetedImage=Boolean(current2&&"imageVersion"in current2);const legacyStatus=buildStatusUnsupported(buildStatus.error);const legacyAnswer=current2&&
-!targetedImage||buildStatus.data?.code==="NO_GAME"&&!buildStatus.data.summary;const usingShelf=page==="games"||page==="build"||onEmulator&&(legacyStatus||legacyAnswer);const games=useQuery({queryKey:[
-ID,"games",gamesProfile,metadataScope],queryFn:query=>readMetadata(query,readGamesShelf),enabled:actionsReady&&Boolean(usingShelf),refetchInterval:usingShelf?3e4:false,refetchOnWindowFocus:usingShelf,
-staleTime:2e3,retry:false});useRemovedGames({emulator:retainingEmulator?emu.id:null,inline:retainingBuild?buildFrame:null,refetchBuild:buildStatus.refetch,refetchShelf:games.refetch,isCurrentGateway});
-const gameList=Array.isArray(games.data?.games)?games.data.games:[];const libraryError=games.isError?studioError(games.error,"list your games"):null;const demo={...DEMO_GAME,...games.data?.demo&&typeof games.
-data.demo==="object"?games.data.demo:{},id:DEMO_ID};const picked=gameList.find(item=>item.id===emu.id);const unavailable2=Array.isArray(games.data?.unavailable)&&games.data.unavailable.includes(emu.id);
-const shelfSettled=games.data?.ok===true&&!games.isFetching&&!games.isError;const missing=buildStatus.data?.code==="NO_GAME"&&!buildStatus.isFetching&&!buildStatus.isError;const removed2=pickedLibraryGame&&
-(running2||retainingEmulator)&&missing&&(buildStatus.data.summary===true||shelfSettled&&!picked&&!unavailable2);const selected=removed2||emu.id===DEMO_ID||!emu.id?demo:current2?{...picked,...current2}:
-picked??null;const game=useMountedGame({frameRef:pageLive?frameRef:null,target:playerTarget,profile:gamesProfile,selection:emu,game:selected,absent:legacyStatus&&shelfSettled&&!picked&&!unavailable2});
-const gameError=game?null:buildStatus.isError?studioError(buildStatus.error,"read the game build"):libraryError;useEffect(()=>{if(removed2){setEmu(current3=>({id:null,reload:current3.reload}));try{ctx.
-storage.set(EMULATOR_GAME,null)}catch{}}},[removed2,emu.id]);useEffect(()=>{if(onEmulator&&game){setEmuOpened(true)}},[onEmulator,game?.id]);useEffect(()=>{if(onEmulator&&running2&&liveOwner===null){claimLive(
-"page")}},[onEmulator,running2,liveOwner]);useEffect(()=>()=>releaseLive("page"),[]);const player=usePlayerQuery({id:game?.id??null,reload:emu.reload,game:current2,queryFn:studioPlayerRequest(game?.id,
-()=>Boolean(selected)&&canOpenPlayer()),enabled:(running2||retainingEmulator)&&emuOpened&&Boolean(game)&&pageLive,canRequest:actionsReady&&Boolean(selected),target:playerTarget});const stageRef=useRef(
+installingSentence(verb):installError||(chats.length?busySentence(chats,verb):null);const blocked=blockedFor("update");useMaintenance({maintain,running:running2,ready,revision:updateTarget??latest,blocked,
+busy,phase:state.phase,enabled:status.data?.auto_update&&!installedIn?.linked&&!row?.pinned_sha&&Array.isArray(building.data),studioExists,sampledAt:building.dataUpdatedAt,confirmInstallIdle,queryClient});
+const later2=()=>{const value={version:latest,target:updateTarget};setSeen(value);remember3(ctx,SEEN,value)};const start=async(options={})=>{if(busy.current||!target){return}setOpen(true);if(blocked){
+if(!installError){setState(current2=>({...current2,queued:options}))}return}busy.current=true;setUpdating(true);setState({phase:"updating",step:0});const resume=Boolean(pendingUpdate(ctx));let outcome;
+try{let studio=null;try{studio=await studioReloadTarget(studioExists)}catch(error){outcome={kind:"failed",error:`Could not reach the hermretro profile (${String(error?.message??error)})`}}outcome??=await runUpdate(
+{install:target,studio,options,resume,busy:()=>busyChats(studio),confirmInstallIdle,onStep:step=>setState(current2=>({...current2,step})),onWaiting:waiting=>setState(current2=>({...current2,waiting})),
+installed:()=>remember3(ctx,UPDATE_PENDING,{at:Date.now(),error:null}),refused:()=>remember3(ctx,UPDATE_PENDING,null),remember:marker=>{remember3(ctx,UPDATE_PENDING,null);remember3(ctx,UPDATE_MARKER,{
+...marker,from:version})}})}finally{busy.current=false;setUpdating(false)}void queryClient.invalidateQueries({queryKey:[ID]});const half=outcome.kind==="partial"||pendingUpdate(ctx)&&["failed","blocke\
+d"].includes(outcome.kind);if(half){remember3(ctx,UPDATE_PENDING,{at:Date.now(),error:outcome.error??null});setState({phase:"partial",step:0,error:outcome.error??null})}else if(outcome.kind==="updated"){
+setState({phase:outcome.restart||!outcome.pageRefreshed?"restart":"done",step:2,restartFor:outcome.restart?"hermes":"app",from:version})}else if(outcome.kind==="current"){setState({phase:"idle",step:0});
+setOpen(false);later2();host.notify({kind:"success",message:"hermretro is already up to date."})}else if(outcome.kind==="busy"){setState(current2=>({phase:resume?"partial":"idle",step:0,error:resume?current2.
+error??null:null,queued:resume?false:options,raced:outcome.chats,racedAt:building.dataUpdatedAt??0}))}else if(outcome.kind==="review"){setState({phase:"review",step:0,review:outcome})}else{setState({phase:"\
+failed",step:0,error:outcome.error})}};const reload=async()=>{if(busy.current){return}busy.current=true;setUpdating(true);setState({phase:"updating",step:1});let outcome;try{let studio=null;try{studio=
+await studioReloadTarget(studioExists)??currentRouting().selection??{route:null,profile:null}}catch(error){outcome={kind:"failed",error:`Could not reach the hermretro profile (${String(error?.message??
+error)})`}}const install=await installTarget(installedIn);if(!outcome&&!install&&profile&&profile!==STUDIO_PROFILE){outcome={kind:"failed",error:`Could not reach the ${profile} profile, where hermretr\
+o is installed`}}outcome??=await runReload({install,studio,busy:()=>busyChats(studio),confirmInstallIdle,loadedNow:()=>remember3(ctx,UPDATE_MARKER,{result:"updated",restart:false,at:Date.now(),from:version})})}finally{
+busy.current=false;setUpdating(false)}if(outcome.kind!=="reloaded"||!outcome.pageRefreshed){remember3(ctx,UPDATE_MARKER,null)}if(outcome.kind==="busy"){auto.current={tried:false,after:Date.now()};setState(
+{phase:"idle",step:0})}else if(outcome.kind==="failed"){setState({phase:"partial",step:0,error:outcome.error,reloadOnly:true})}else{setState({phase:outcome.kind==="reloaded"&&outcome.pageRefreshed?"do\
+ne":"restart",step:2,restartFor:outcome.kind==="restart"?"hermes":"app",from:version})}void queryClient.invalidateQueries({queryKey:[ID]})};const canLoad=outside&&["idle","failed"].includes(state.phase)&&
+Array.isArray(building.data)&&(building.dataUpdatedAt??0)>auto.current.after&&!blockedFor("reload");useEffect(()=>{if(!stale){auto.current={tried:false,after:-1}}},[stale]);useEffect(()=>{if(canLoad&&
+!auto.current.tried&&!busy.current){auto.current={...auto.current,tried:true};void reload()}},[canLoad]);useEffect(()=>{if(state.queued&&state.phase==="idle"&&!blocked&&!busy.current){void start(state.
+queued)}},[state.queued,state.phase,blocked]);const phase=state.phase;const finished=()=>setState(current2=>current2.phase==="done"?{phase:"idle",step:0}:current2);return{visible:phase!=="idle"||ready,
+ready,card:ready&&phase==="idle"&&!state.queued&&!open&&!putAway,checked:Boolean(row),linked:Boolean(installedIn?.linked),phase,step:state.step,blocked:state.queued&&blocked&&!installError?queuedSentence(
+chats,installing):blocked,queued:Boolean(state.queued),queueable:!installError,waiting:state.waiting??null,error:state.error??null,review:state.review??null,version,latest,notes,installedNotes:state.from?
+releasesBetween(published,state.from,version):published.filter(release=>release.version===version),restartAdvice:RESTART_ADVICE[state.restartFor]??RESTART_ADVICE.hermes,open,setOpen:value=>{setOpen(value);
+if(!value){finished()}},start:()=>void start(),finish:()=>void(state.reloadOnly?reload():start()),agree:()=>void start(state.review?.retry??{}),cancel:()=>{setState({phase:"idle",step:0});setOpen(false)},
+later:later2,whatsNew:()=>void ctx.os?.openExternal?.(LINKS.releases),openPlugins:()=>host.navigate(PLUGINS_HREF)}}function pageVisit(page,visit2,selection=null){const build=page==="build";return{page,visit:visit2,buildSelection:build?selection:null,buildPending:[],buildPlayer:build?createBuildPlayerVisit():null}}
+function StudioPage({ctx}){const[polling,setPolling]=useState({fast:true,pollDoctor:false});const flow=useFirstRun();const backendState=useBackend({...polling,enabled:flow.state==="ready"||flow.state===
+"arrival"});return jsx(PlayerRequestsAllowed.Provider,{value:backendState.backend==="ok",children:jsx(PlayerRouteConfirmed.Provider,{value:backendState.canOpenPlayer,children:jsx(StudioContents,{ctx,backendState,
+setPolling,flow})})})}function StudioContents({ctx,backendState,setPolling,flow}){const queryClient=useQueryClient();const[memory,update]=useSetupMemory(ctx);const[{page:requestedPage,buildSelection,buildPending,
+buildPlayer,visit:visit2},setNavigation]=useState(()=>{let stored3="build";try{stored3=ctx.storage.get("page","build")}catch{}return pageVisit(pageById(stored3)?stored3:"build",0)});const changeBuildVisit=useCallback(
+change=>{setNavigation(current3=>current3.page==="build"&&current3.visit===visit2?change(current3):current3)},[visit2]);const selectBuild=useCallback(selection=>{changeBuildVisit(current3=>current3.buildSelection===
+selection?current3:{...current3,buildSelection:selection})},[changeBuildVisit]);const changeBuildPending=change=>{changeBuildVisit(current3=>({...current3,buildPending:change(current3.buildPending)}))};
+const{backend,canOpenPlayer,doctor,gateway,isCurrentGateway,status}=backendState;const refreshing=status.isFetching||doctor.isFetching;const running2=backend==="ok";const steps2=computeSteps({backend,
+doctor,memory,status});const viaProfile=running2?status.data.via_profile??null:null;if(running2){currentRouting().ambientStudio=!viaProfile&&Boolean(status.data.profile?.is_studio)}const fetchedFlags=useRef(
+null);if(fetchedFlags.current===null||status.data&&!status.isFetching){fetchedFlags.current=flagsOn(status.data)}const pages=visiblePages(fetchedFlags.current);const currentPage=pages.find(item=>item.
+id===requestedPage)??pages[0];const page=currentPage.id;if(running2&&page!==requestedPage){setNavigation(current3=>current3.page===requestedPage?pageVisit(page,current3.visit+1):current3)}const hardwareOn=Boolean(
+status.data?.hardware_enabled);const settled2=running2&&(Boolean(doctor.data)||doctor.isError);const gated=flow.state!=="ready"&&!flow.reconciling;const toolchainStep=steps2.find(step=>step.id==="tool\
+chain");const wantInstall=running2&&toolchainStep?.state==="todo";const studioActive=flow.state==="ready"&&running2;const install=useInstall({ctx,enabled:studioActive,polling:studioActive&&wantInstall});
+const installState=install.data?.install?.state??null;const installElsewhere=Boolean(install.data?.install?.elsewhere);const pluginUpdate=usePluginUpdate({ctx,installing:install.starting||install.busy,
+installError:install.updateBlock,confirmInstallIdle:install.confirmIdle,maintain:flow.request,running:studioActive,status});const lastElsewhere=useRef(installElsewhere);const finishedAt=install.data?.
+install?.finished_at??null;const doneRun=studioActive&&installState==="done"?`${install.data?.install?.run_id??""}@${finishedAt??""}`:null;const verifiedRun=useRef(null);const doctorAsked=useRef({fetching:false,
+at:0,answerAt:0});useEffect(()=>{const asked2=doctorAsked.current;if(doctor.isFetching&&!asked2.fetching){asked2.at=Date.now()}else if(!doctor.isFetching&&asked2.fetching){asked2.answerAt=asked2.at}asked2.
+fetching=Boolean(doctor.isFetching)},[doctor.isFetching]);useEffect(()=>{const wasElsewhere=lastElsewhere.current;lastElsewhere.current=installElsewhere;if(studioActive&&wasElsewhere&&!installElsewhere){
+void doctor.refetch?.()}},[installElsewhere,studioActive]);useEffect(()=>{if(!doneRun||verifiedRun.current===doneRun){return}const finishedMs=Number(finishedAt)*1e3||0;const asked2=doctorAsked.current;
+const answeredAt=asked2.answerAt||Math.max(doctor.dataUpdatedAt??0,doctor.errorUpdatedAt??0);const current3=doctor.isFetching?asked2.at>=finishedMs:Boolean(doctor.data||doctor.isError)&&answeredAt>=finishedMs;
+verifiedRun.current=doneRun;if(!finishedMs||!current3){void doctor.refetch?.()}},[doneRun,doctor.isFetching]);useEffect(()=>{const toolchainOpen=toolchainStep&&toolchainStep.state!=="done"&&toolchainStep.
+state!=="checking";const next={fast:Boolean(toolchainOpen),pollDoctor:Boolean(toolchainOpen)&&installElsewhere};setPolling(current3=>current3.fast===next.fast&&current3.pollDoctor===next.pollDoctor?current3:
+next)},[toolchainStep?.state,installElsewhere]);const go=(id,selection=null)=>{if(!pages.some(item=>item.id===id)){return}setNavigation(current3=>id===current3.page&&selection===null?current3:pageVisit(
+id,current3.visit+1,selection));try{ctx.storage.set("page",id)}catch{}};const goRef=useRef(go);goRef.current=go;useEffect(()=>lendGo((id,selection)=>goRef.current(id,selection)),[]);useEffect(()=>{if(flow.
+state==="arrival"){goRef.current("build","new")}},[flow.state]);const refresh=()=>refreshStudio(queryClient,status,isCurrentGateway);const setUpDevice=()=>{update({hardwareSkipped:false,hardwareWanted:true});
+host.navigate(AGENT_SETTINGS_HREF)};const{liveOwner,pageLive,frameRef,buildFrame,playerTarget,gamesProfile,metadataScope,readMetadata,retainingEmulator,retainingBuild,actionsReady,canUseBackend,canHandoff,
+canMovePlayer}=usePlayerContinuity({backend,canOpenPlayer,status,page,buildPlayer});const onEmulator=page==="emulator";const[emu,setEmu]=useState(()=>({id:pickedGame(ctx),reload:0}));const[emuOpened,setEmuOpened]=useState(
+false);const[dismissed,setDismissed]=useState(null);const[capturesOpen,setCapturesOpen]=useState(false);const pickedLibraryGame=Boolean(emu.id&&emu.id!==DEMO_ID);const checkPicked=actionsReady&&pickedLibraryGame;
+const buildStatus=useQuery({queryKey:[ID,"gameBuildStatus",gamesProfile,emu.id,metadataScope],queryFn:query=>readMetadata(query,request=>readGameBuildStatus(request,emu.id)),enabled:checkPicked,refetchInterval:checkPicked&&
+onEmulator&&pageLive?5e3:false,refetchOnWindowFocus:onEmulator&&pageLive,retry:false});const current2=buildStatus.data?.game;const targetedImage=Boolean(current2&&"imageVersion"in current2);const legacyStatus=buildStatusUnsupported(
+buildStatus.error);const legacyAnswer=current2&&!targetedImage||buildStatus.data?.code==="NO_GAME"&&!buildStatus.data.summary;const usingShelf=page==="games"||page==="build"||onEmulator&&(legacyStatus||
+legacyAnswer);const games=useQuery({queryKey:[ID,"games",gamesProfile,metadataScope],queryFn:query=>readMetadata(query,readGamesShelf),enabled:actionsReady&&Boolean(usingShelf),refetchInterval:usingShelf?
+3e4:false,refetchOnWindowFocus:usingShelf,staleTime:2e3,retry:false});useRemovedGames({emulator:retainingEmulator?emu.id:null,inline:retainingBuild?buildFrame:null,refetchBuild:buildStatus.refetch,refetchShelf:games.
+refetch,isCurrentGateway});const gameList=Array.isArray(games.data?.games)?games.data.games:[];const libraryError=games.isError?studioError(games.error,"list your games"):null;const demo={...DEMO_GAME,
+...games.data?.demo&&typeof games.data.demo==="object"?games.data.demo:{},id:DEMO_ID};const picked=gameList.find(item=>item.id===emu.id);const unavailable2=Array.isArray(games.data?.unavailable)&&games.
+data.unavailable.includes(emu.id);const shelfSettled=games.data?.ok===true&&!games.isFetching&&!games.isError;const missing=buildStatus.data?.code==="NO_GAME"&&!buildStatus.isFetching&&!buildStatus.isError;
+const removed2=pickedLibraryGame&&(running2||retainingEmulator)&&missing&&(buildStatus.data.summary===true||shelfSettled&&!picked&&!unavailable2);const selected=removed2||emu.id===DEMO_ID||!emu.id?demo:
+current2?{...picked,...current2}:picked??null;const game=useMountedGame({frameRef:pageLive?frameRef:null,target:playerTarget,profile:gamesProfile,selection:emu,game:selected,absent:legacyStatus&&shelfSettled&&
+!picked&&!unavailable2});const gameError=game?null:buildStatus.isError?studioError(buildStatus.error,"read the game build"):libraryError;useEffect(()=>{if(removed2){setEmu(current3=>({id:null,reload:current3.
+reload}));try{ctx.storage.set(EMULATOR_GAME,null)}catch{}}},[removed2,emu.id]);useEffect(()=>{if(onEmulator&&game){setEmuOpened(true)}},[onEmulator,game?.id]);useEffect(()=>{if(onEmulator&&running2&&liveOwner===
+null){claimLive("page")}},[onEmulator,running2,liveOwner]);useEffect(()=>()=>releaseLive("page"),[]);const player=usePlayerQuery({id:game?.id??null,reload:emu.reload,game:current2,queryFn:studioPlayerRequest(
+game?.id,()=>Boolean(selected)&&canOpenPlayer()),enabled:(running2||retainingEmulator)&&emuOpened&&Boolean(game)&&pageLive,canRequest:actionsReady&&Boolean(selected),target:playerTarget});const stageRef=useRef(
 null);const shelfBuild=legacyStatus&&!games.isError&&games.data?.ok===true?picked:null;const currentBuild=playableUpdate(buildStatus.isError?shelfBuild:current2,player.data);const rebuilt=Boolean(pageLive&&
-currentBuild&&dismissed!==currentBuild);const showPlayerStage=running2&&!onboardScreen&&(emuOpened||onEmulator);const frameKey=(showPlayerStage||retainingEmulator)&&pageLive&&game&&player.data?.url&&!player.
-isError&&!player.data.error?`${playerTarget}:${game.id}:${emu.reload}:${player.data.url}`:null;const playerVisible=Boolean(showPlayerStage||frameKey)&&pageLive&&onEmulator;const retainingPage=retainingBuild||
-!running2&&playerVisible;const bridge=usePlayerBridge({ctx,frameKey,frameRef,onAnnotate:data=>annotateGame(ctx,game,data,canUseBackend),visible:playerVisible});const ask=()=>askAboutGame(ctx,game,bridge.
-snap,canUseBackend);const legacyArtwork=(legacyStatus||legacyAnswer)&&shelfSettled&&!unavailable2?picked:null;const artwork=targetedImage&&!legacyStatus?buildStatus.isError?null:current2:legacyArtwork;
-const image=useGameImage(artwork,actionsReady&&onEmulator&&pageLive);const thumbnailGame=actionsReady&&onEmulator&&pageLive&&artwork?.id===game?.id&&image&&!image.thumb?artwork?.id:null;const playing=playerVisible&&
-bridge.frame.ready&&!bridge.frame.paused;const onFrameLoad=useTitleScreen({ctx,frameKey,frameRef,gameId:thumbnailGame,playing,snap:bridge.snap,canUseBackend});const play=id=>{setEmu(current3=>({id,reload:current3.
-reload+1}));try{ctx.storage.set(EMULATOR_GAME,id)}catch{}go("emulator")};const shell={ctx,page,go,refresh,refreshing,backend,doctor,gateway,status,viaProfile,steps,memory,update,auto,autoId,choosing,shown,
-pick,unpin:()=>setPinned(null),install,pluginUpdate,hardwareOn,emulatorOnly,setUpDevice,buildSelection,buildPending,buildPlayer,retainingBuild,changeBuildPending,selectBuild,games,gameList,libraryError,
-gamesChanged:()=>void queryClient.invalidateQueries({queryKey:[ID,"games"]}),play,player:{game,gameError,query:player,focused:bridge.focused,rebuilt,capturesOpen,ask,fullScreen:()=>void stageRef.current?.
-requestFullscreen?.()?.catch?.(()=>{}),later:()=>setDismissed(currentBuild),reload:()=>setEmu(current3=>({id:game.id,reload:current3.reload+1})),refresh:()=>{refresh();setEmu(current3=>({id:current3.id,
-reload:current3.reload+1}))},toggleCaptures:()=>setCapturesOpen(open=>!open)}};const showPage=running2&&!onboardScreen||retainingPage;const statusPanel=running2?null:jsx(NotRunning,{backend,gateway,onRefresh:refresh,
-refreshing,status},"off");const body3=showPage?jsx(StudioPlayerTarget.Provider,{value:{key:playerTarget,actionsReady,canUseBackend},children:jsx(PageView,{page:currentPage,shell},page)},"page"):statusPanel??
-jsx(Onboarding,{ctx,doctor,install,onDevice:setUpDevice,onFinish:finishOnboarding,screen:onboardScreen,status,steps,update},"onboarding");const pad=showPage?currentPage.pad??null:null;const broken=running2&&
-settled2&&!onboardScreen&&page!=="setup"?steps.find(step=>!step.hardware&&!step.complete):null;const stage=showPlayerStage||frameKey?pageLive?jsx(PlayerStage,{ctx,frameKey,frameRef,game,gameError,onLoad:onFrameLoad,
-player,stageRef,visible:playerVisible},"player"):onEmulator?jsx(PlayerAway,{onBring:()=>claimLive("page"),where:"Playing beside the chat"},"player"):null:null;return jsx(ScrollArea,{className:"h-full",
-style:{height:"100%"},children:jsxs("div",{className:"cs-page","data-page":page,style:{"--cs-hermes":`url("${ART_DATA.hermes}")`,"--cs-cart":`url("${ART_DATA.cart}")`,"--cs-fly-body":`url("${ART_DATA.
-chromBody}")`,"--cs-fly-wing":`url("${ART_DATA.chromWing}")`},children:[jsx(PageStyle,{},"style"),jsx(UpdateCard,{update:pluginUpdate},"update-card"),jsx(UpdateDialog,{update:pluginUpdate},"update-dia\
-log"),onboardScreen?jsx(OnboardHeader,{end:pluginUpdate.visible?jsx(UpdateChip,{update:pluginUpdate}):null,stage:ONBOARD_STAGES.some(([id])=>id===onboardScreen)?onboardScreen:null},"nav"):jsx(StudioNav,
-{nav:{page,playing:Boolean(stage&&game&&player.data?.url),setupPending:running2&&Boolean(auto)},onGo:go,pages,update:pluginUpdate,viaProfile},"nav"),jsxs("div",{className:pad?`cs-pad ${pad}`:"cs-pad",
-children:[jsx(BackgroundLayer,{},"background"),broken?jsxs("div",{className:"cs-repair",role:"status",children:[jsx(Codicon,{name:"warning",size:14}),jsx("span",{children:`${STEP_SHORT[broken.id]} nee\
-ds attention: ${broken.title.toLowerCase()} again to keep building games.`}),jsx(Button,{onClick:()=>go("setup"),size:"sm",variant:"outline",children:"Repair"})]},"repair"):null,body3,stage,pad&&canHandoff&&
-selected&&currentPage.BelowPlayer?jsx(currentPage.BelowPlayer,{shell,canMovePlayer},"side"):null,retainingPage?statusPanel:null,pad?null:jsx(Footer,{ctx},"foot")]},"pad")]})})}var index_default={id:ID,name:"hermretro",register(ctx){startBackend(ctx);startPages(ctx);ctx.registerSettingsPage?.({id:"settings",title:"hermretro",icon:"game",render:()=>jsx(SettingsPage,{ctx})});ctx.
+currentBuild&&dismissed!==currentBuild);const showPlayerStage=running2&&!gated&&(emuOpened||onEmulator);const frameKey=(showPlayerStage||retainingEmulator)&&pageLive&&game&&player.data?.url&&!player.isError&&
+!player.data.error?`${playerTarget}:${game.id}:${emu.reload}:${player.data.url}`:null;const playerVisible=Boolean(showPlayerStage||frameKey)&&pageLive&&onEmulator;const retainingPage=retainingBuild||!running2&&
+playerVisible;const bridge=usePlayerBridge({ctx,frameKey,frameRef,onAnnotate:data=>annotateGame(ctx,game,data,canUseBackend),visible:playerVisible});const ask=()=>askAboutGame(ctx,game,bridge.snap,canUseBackend);
+const legacyArtwork=(legacyStatus||legacyAnswer)&&shelfSettled&&!unavailable2?picked:null;const artwork=targetedImage&&!legacyStatus?buildStatus.isError?null:current2:legacyArtwork;const image=useGameImage(
+artwork,actionsReady&&onEmulator&&pageLive);const thumbnailGame=actionsReady&&onEmulator&&pageLive&&artwork?.id===game?.id&&image&&!image.thumb?artwork?.id:null;const playing=playerVisible&&bridge.frame.
+ready&&!bridge.frame.paused;const onFrameLoad=useTitleScreen({ctx,frameKey,frameRef,gameId:thumbnailGame,playing,snap:bridge.snap,canUseBackend});const play=id=>{setEmu(current3=>({id,reload:current3.
+reload+1}));try{ctx.storage.set(EMULATOR_GAME,id)}catch{}go("emulator")};const shell={ctx,page,go,refresh,refreshing,backend,doctor,gateway,status,viaProfile,install,pluginUpdate,hardwareOn,setUpDevice,
+buildSelection,buildPending,buildPlayer,retainingBuild,changeBuildPending,selectBuild,games,gameList,libraryError,gamesChanged:()=>void queryClient.invalidateQueries({queryKey:[ID,"games"]}),play,player:{
+game,gameError,query:player,focused:bridge.focused,rebuilt,capturesOpen,ask,fullScreen:()=>void stageRef.current?.requestFullscreen?.()?.catch?.(()=>{}),later:()=>setDismissed(currentBuild),reload:()=>setEmu(
+current3=>({id:game.id,reload:current3.reload+1})),refresh:()=>{refresh();setEmu(current3=>({id:current3.id,reload:current3.reload+1}))},toggleCaptures:()=>setCapturesOpen(open=>!open)}};const showPage=!gated&&
+(running2||retainingPage);const statusPanel=running2?null:jsx(NotRunning,{backend,gateway,onRefresh:refresh,refreshing,status},"off");const body3=showPage?jsx(StudioPlayerTarget.Provider,{value:{key:playerTarget,
+actionsReady,canUseBackend},children:jsx(PageView,{page:currentPage,shell},page)},"page"):gated?jsx(FirstRunScreen,{flow},"first-run"):statusPanel;const pad=gated?"cs-fr-pad":showPage?currentPage.pad??
+null:null;const broken=running2&&settled2&&!gated?steps2.find(step=>!step.hardware&&!step.complete):null;const stage=showPlayerStage||frameKey?pageLive?jsx(PlayerStage,{ctx,frameKey,frameRef,game,gameError,
+onLoad:onFrameLoad,player,stageRef,visible:playerVisible},"player"):onEmulator?jsx(PlayerAway,{onBring:()=>claimLive("page"),where:"Playing beside the chat"},"player"):null:null;return jsx(ScrollArea,
+{className:"h-full",style:{height:"100%"},children:jsxs("div",{className:"cs-page","data-page":page,"data-first-run-handoff":flow.arrived||void 0,inert:flow.reconciling||void 0,style:{visibility:flow.
+reconciling?"hidden":void 0,"--cs-hermes":`url("${ART_DATA.hermes}")`,"--cs-cart":`url("${ART_DATA.cart}")`,"--cs-fly-body":`url("${ART_DATA.chromBody}")`,"--cs-fly-wing":`url("${ART_DATA.chromWing}")`},
+children:[jsx(PageStyle,{},"style"),!gated&&jsx(UpdateCard,{update:pluginUpdate},"update-card"),!gated&&jsx(UpdateDialog,{update:pluginUpdate},"update-dialog"),gated?null:jsx(StudioNav,{nav:{page,playing:Boolean(
+stage&&game&&player.data?.url)},onGo:go,onRefresh:refresh,pages,update:pluginUpdate,viaProfile},"nav"),jsxs("div",{className:pad?`cs-pad ${pad}`:"cs-pad",children:[jsx(BackgroundLayer,{},"background"),
+broken?jsxs("div",{className:"cs-repair",role:"status",children:[jsx(Codicon,{name:"warning",size:14}),jsx("span",{children:`${STEP_SHORT[broken.id]} needs attention: ${broken.title.toLowerCase()} aga\
+in to keep building games.`}),jsx(Button,{onClick:()=>host.navigate(AGENT_SETTINGS_HREF),size:"sm",variant:"outline",children:"Repair"})]},"repair"):null,body3,gated?null:stage,!gated&&pad&&canHandoff&&
+selected&&currentPage.BelowPlayer?jsx(currentPage.BelowPlayer,{shell,canMovePlayer},"side"):null,!gated&&retainingPage?statusPanel:null,pad?null:jsx(Footer,{ctx},"foot")]},"pad")]})})}var index_default={id:ID,name:"hermretro",register(ctx){startBackend(ctx);startPages(ctx);ctx.registerSettingsPage?.({id:"settings",title:"hermretro",icon:"game",render:()=>jsx(SettingsPage,{ctx})});ctx.
 registerMany([{id:"page",area:ROUTES_AREA,data:{path:ROUTE},render:()=>jsx(StudioPage,{ctx})},{id:"nav",area:SIDEBAR_NAV_AREA,order:60,data:{codicon:"game",label:"HermRetro",path:ROUTE}},{id:"open",area:PALETTE_AREA,
 data:{id:`${ID}.open`,label:"hermretro: Open",keywords:["chromatic","modretro","game boy","gbc","gb studio","rom","cartridge"],run:()=>host.navigate(ROUTE)}}])}};export{index_default as default};
