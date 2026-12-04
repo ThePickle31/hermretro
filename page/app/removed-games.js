@@ -23,7 +23,11 @@ export function useRemovedGames({ emulator, inline, refetchBuild, refetchShelf, 
     }
 
     return on('games.removed', removed => {
-      void queryClient.invalidateQueries({ queryKey: [ID, 'games'] })
+      const shelf = { queryKey: [ID, 'games'] }
+      // Invalidation joins a first fetch. Cancel an unfinished catalog so it cannot restore the deleted row.
+      const firstCatalog = query => query.queryKey.at(-1) === 'catalog' && query.state.data === undefined
+      void queryClient.cancelQueries({ ...shelf, predicate: firstCatalog })
+        .then(() => queryClient.invalidateQueries(shelf))
       void queryClient.invalidateQueries({ queryKey: [ID, 'gameBuildStatus'] })
 
       // A status timeout disables the usual automatic reads. Verify an event against the

@@ -74,5 +74,15 @@ await runScenario(async ({ act, answered, buildScenario, check, click, mount, pa
   check('a gateway change clears the catalog selection seed', () => {
     assert.equal(playerKey()[2], null)
   })
+  await act(async () => { scenario.connectionId = 'original-gateway' })
+  await studio.rerender()
+  scenario.status = answered(await scenario.fns.status())
+  await studio.rerender()
+  check('returning to the original catalog does not revive the old Play request', () => {
+    const restored = scenario.queries.findLast(query => query.key === 'games' && query.queryKey.at(-1) === 'catalog')
+    assert.deepEqual(restored.queryKey, active.queryKey)
+    assert.equal(scenario.storage.emulatorGame, orbit.id)
+    assert.equal(playerKey()[2], null)
+  })
   await studio.close()
 })

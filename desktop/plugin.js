@@ -5,8 +5,8 @@
  * Embeds provider logos (page/shared/art/providers/): each belongs to its company, is used only to name its
  * provider and is not covered by the MIT licence; its source is beside it in page/shared/art/providers/index.js.
  * build: esbuild 0.28.2
- * sources: sha256 02b47a1f83fe11f4bcc21a5f64f6e3e2c5d0a6139e8828c3b59adcc2970212d9
- * body: sha256 69352e685903731eb9849ab92ad3204a064a728c67a318d197ccf89fecbe594e
+ * sources: sha256 afa94bbee704f58a8293aacaa2410a3bbe39c5eda77e58ab51aac0fba8bb8c2d
+ * body: sha256 176552da2c8dfec1823da28db7a10685abe113a5dcdeb4f32f94e4fbfe171007
  */
 import{atom,Button,Codicon,CopyButton,Dialog,DialogContent,DialogFooter,DialogHeader,DialogTitle,host,Input,ListRow,MessageTextContent,PALETTE_AREA,randomUuid,ROUTES_AREA,SandboxedFrame,ScrollArea,SegmentedControl,
 SIDEBAR_NAV_AREA,Tip,useQuery,useQueryClient,useTheme,useValue}from"@hermes/plugin-sdk";import{createContext,memo,useCallback,useContext,useEffect,useId,useLayoutEffect,useMemo,useRef,useState,useSyncExternalStore}from"react";
@@ -5027,8 +5027,9 @@ page,shell}){const[chosen,setChosen]=useState(()=>storedTab(shell.ctx,page));con
 id===tab.id?"on":"",onClick:()=>pick(item.id),role:"tab",type:"button",children:item.label},item.id))},"tabs"):null,page.Page?jsx(page.Page,{shell,tab:tab?.id??null},"page"):null,tab?jsxs("div",{className:"\
 cs-tab-body",role:"tabpanel",children:[jsx(tab.Page,{shell},tab.id)]},"tab"):null]}function PageView({page,shell}){return Array.isArray(page.tabs)?jsx(TabbedPage,{page,shell}):jsx(page.Page,{shell})}function useRemovedGames({emulator,inline,refetchBuild,refetchShelf,isCurrentGateway}){const queryClient=useQueryClient();useEffect(()=>{const refetchEmulator=async()=>{const result=await refetchBuild?.();
 const data=result?.data;const legacy=buildStatusUnsupported(result?.error)||data?.code==="NO_GAME"&&!data.summary;if(legacy&&isCurrentGateway()){void refetchShelf?.()}};return on("games.removed",removed2=>{
-void queryClient.invalidateQueries({queryKey:[ID,"games"]});void queryClient.invalidateQueries({queryKey:[ID,"gameBuildStatus"]});if(!removed2?.id||!isCurrentGateway()){return}if(removed2.id===inline){
-void refetchShelf?.()}else if(removed2.id===emulator){void refetchEmulator()}})},[queryClient,emulator,inline,refetchBuild,refetchShelf,isCurrentGateway])}var GROUPS=[["new","New"],["fixed","Fixed"]];function Release({release,dated}){const groups=GROUPS.map(([kind,label3])=>[kind,label3,release.notes.filter(note=>note.kind===kind)]).filter(([,,notes])=>notes.
+const shelf={queryKey:[ID,"games"]};const firstCatalog=query=>query.queryKey.at(-1)==="catalog"&&query.state.data===void 0;void queryClient.cancelQueries({...shelf,predicate:firstCatalog}).then(()=>queryClient.
+invalidateQueries(shelf));void queryClient.invalidateQueries({queryKey:[ID,"gameBuildStatus"]});if(!removed2?.id||!isCurrentGateway()){return}if(removed2.id===inline){void refetchShelf?.()}else if(removed2.
+id===emulator){void refetchEmulator()}})},[queryClient,emulator,inline,refetchBuild,refetchShelf,isCurrentGateway])}var GROUPS=[["new","New"],["fixed","Fixed"]];function Release({release,dated}){const groups=GROUPS.map(([kind,label3])=>[kind,label3,release.notes.filter(note=>note.kind===kind)]).filter(([,,notes])=>notes.
 length);const date=release.date?new Date(release.date).toLocaleDateString(void 0,{day:"numeric",month:"short"}):"";return jsxs("section",{className:"cs-upd-rel",children:[dated?jsxs("div",{className:"\
 cs-upd-relh",children:[jsx("b",{children:`v${release.version}`}),date?jsx("span",{children:date}):null]}):null,...groups.map(([kind,label3,notes])=>jsxs("div",{className:"cs-upd-grp",children:[jsx("sp\
 an",{className:"cs-upd-tag","data-kind":kind,children:label3}),jsx("ul",{children:notes.map((note,i)=>jsx("li",{children:note.text},i))})]},kind))]})}function ReleaseNotes({releases}){const shown=(releases??
