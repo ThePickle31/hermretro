@@ -4,7 +4,6 @@ import os
 import subprocess
 import sys
 import tempfile
-import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -49,7 +48,10 @@ class BrokerScope(unittest.TestCase):
         self.assertEqual(probe.call_count, 1)  # probed once per process
 
     def test_the_startup_budget_bounds_the_probe_without_caching_a_short_timeout(self):
+        clock = mock.Mock()
+        clock.monotonic.return_value = 0.0  # a real clock can pass the whole budget before the probe on a slow runner
         with (
+            mock.patch.object(client, "time", clock),
             mock.patch.dict(os.environ, {"INVOCATION_ID": "x"}),
             mock.patch.object(client.shutil, "which", return_value="/usr/bin/systemd-run"),
             mock.patch.object(
@@ -59,7 +61,7 @@ class BrokerScope(unittest.TestCase):
             tempfile.TemporaryDirectory() as run,
         ):
             with self.assertRaisesRegex(TimeoutError, "scope probe timed out"):
-                client.spawn_broker(Path(run), "node", deadline=time.monotonic() + 0.05)
+                client.spawn_broker(Path(run), "node", deadline=0.05)
         self.assertGreater(probe.call_args.kwargs["timeout"], 0.0)
         self.assertLessEqual(probe.call_args.kwargs["timeout"], 0.05)
         self.assertIsNone(client._SCOPE_RUNNER)

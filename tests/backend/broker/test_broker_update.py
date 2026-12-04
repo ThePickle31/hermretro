@@ -116,9 +116,10 @@ class BrokerAfterUpdate(unittest.TestCase):
             mock.patch.object(client, "spawn_broker") as spawn,
         ):
             began = time.monotonic()
+            # A second: the old broker's thread has to answer hello inside it, which took a slow runner over 50 ms.
             with self.assertRaisesRegex(client.BrokerUnavailable, "did not answer shutdown") as failure:
-                client.ensure_broker(self.state, wait=0.05)
-            self.assertLess(time.monotonic() - began, 1.0)
+                client.ensure_broker(self.state, wait=1.0)
+            self.assertLess(time.monotonic() - began, 5.0)
         self.assertNotIsInstance(failure.exception, client.OtherCopyBusy)
         self.assertEqual(broker.requests, ["hello", "shutdown"])
         spawn.assert_not_called()
