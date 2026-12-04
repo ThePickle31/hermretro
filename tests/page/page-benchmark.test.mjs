@@ -28,7 +28,7 @@ await runScenario(async helpers => {
     sent.save.push(params)
     if (held === 'next') await new Promise(resolve => { held = resolve })
     if (params.name === 'Racer' && params.id === null) return { ok: false, code: 'INVALID', error: 'Another prompt is already called Racer.' }
-    const saved = { id: params.id ?? 'b'.repeat(16), name: params.name, text: params.text, updated: 2 }
+    const saved = { id: params.id ?? (params.name === 'Boats' ? 'd' : 'b').repeat(16), name: params.name, text: params.text, updated: 2 }
     backend.prompts = [...backend.prompts.filter(prompt => prompt.id !== saved.id), saved]
     return { ok: true, prompts: backend.prompts, prompt: saved.id }
   }
@@ -166,10 +166,12 @@ await runScenario(async helpers => {
     assert.equal(backend.setup.text, 'Make a tower game.')
   })
 
-  await choose('b'.repeat(16))
-  await typeInto(box(), 'Make a fishing game. With two boats.')
+  await choose('')
+  await typeInto(box(), 'Make a game with two boats.')
+  await click('Save prompt')
+  await typeInto(name(), 'Boats')
   held = 'next'
-  await click('Save changes')
+  await click('Save')
   await tab('Games')
   await tab('Benchmark')
   await choose('c'.repeat(16))
@@ -179,6 +181,7 @@ await runScenario(async helpers => {
   check('a save that answers after another choice was made, here of no prompt, leaves that choice', () => {
     assert.equal(picker().value, '')
     assert.equal(box().value, 'Saved from another page.')
+    assert.ok(listed().includes('Boats'), 'the saved prompt is still listed')
   })
 
   let lose = null
