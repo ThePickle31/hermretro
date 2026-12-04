@@ -3,8 +3,8 @@
 # Every run is on Linux: a pull request's, and the same run again on dev's new commit after its merge. macOS (Apple
 # Silicon and Intel) and the newest Hermes are the night's (nightly.yml), and a release has that full run on its own
 # commit before it ships (tools/release.py). macOS runners are few, and waiting for one was most of a run's time.
-# The integration tier (real engine) runs for pull requests that touch the backend, engine, player or toolchain,
-# and on a push to dev, except a change of only plugin.yaml's version line (job `gate`).
+# The integration tier (real engine) runs on every push to dev, and for pull requests that touch the backend,
+# engine, player or toolchain, except one that changes only plugin.yaml's version line (job `gate`).
 # main is not built: it only ever fast-forwards to a dev commit whose push run is green already (tools/release.py
 # checks it), and the main rule reads that same commit's checks. Every check here is also
 # `python tools/check.py <name>` locally: fix a failure there, using the FIX: line it prints.
@@ -59,18 +59,19 @@ jobs:
       - name: python tools/engine/version.py HEAD^1 HEAD
         if: github.event_name == 'pull_request'
         run: python3 tools/engine/version.py HEAD^1 HEAD
-      # tools/ci/changes.py decides (its paths, and why a change of only plugin.yaml's version line skips the
-      # real-engine run). A push to dev is one squashed commit, judged against its parent. A run started by hand
-      # has the real-engine run.
+      # tools/ci/changes.py decides for a pull request (its paths, and why a change of only plugin.yaml's version
+      # line skips the real-engine run). A push to dev always has the run, whatever it changed: a newer merge
+      # cancels the run before it, so each run covers the commits whose runs never finished. So does a run started
+      # by hand.
       - name: Does this need the real engine?
         id: needs
         shell: bash
         run: |
-          case "$GITHUB_EVENT_NAME" in
-            pull_request) said=$(python3 tools/ci/changes.py HEAD^1 HEAD) ;;
-            push) said=$(python3 tools/ci/changes.py --push HEAD^1 HEAD) ;;
-            *) said=engine=true ;;
-          esac
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            said=$(python3 tools/ci/changes.py HEAD^1 HEAD)
+          else
+            said=engine=true
+          fi
           echo "$said"
           # The decision must be there, true or false, or this job fails (and with it All checks pass).
           if ! [[ "$said" =~ ^engine=(true|false)$ ]]; then
@@ -79,10 +80,9 @@ jobs:
           fi
           echo "$said" >> "$GITHUB_OUTPUT"
 
-  # The fast checks, as `python tools/check.py` runs them locally, and the install scan with the scanner of the
-  # oldest supported Hermes.
+  # The fast checks, as `python tools/check.py` runs them locally, but for the install scan (job scan).
   checks:
-    name: Unit, engine, bundle, lint, page and install scan
+    name: Unit, engine, bundle, lint and page
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -106,21 +106,8 @@ jobs:
           npm ci --prefix tools/npm --ignore-scripts --no-audit --no-fund
           npm ci --prefix tools/engine/npm --ignore-scripts --no-audit --no-fund
           python tools/py/setup.py
-      - name: Fetch Hermes's install scanner
-        run: |
-          set -euo pipefail
-          git init -q "$RUNNER_TEMP/hermes"
-          git -C "$RUNNER_TEMP/hermes" fetch -q --depth=1 https://github.com/NousResearch/hermes-agent.git "$HERMES_REF"
-          git -C "$RUNNER_TEMP/hermes" checkout -q --detach FETCH_HEAD
-      - name: python tools/check.py unit engine bundle lint page scan
-        run: python tools/check.py unit engine bundle lint page scan --strict --hermes-source "$RUNNER_TEMP/hermes"
-      # The unit tests have no Hermes, so they skip this test of the toolsets Hermes leaves the studio profile.
-      - name: python -m unittest tests.backend.setup.test_disabled_toolsets.WhatHermesLeaves
-        env:
-          HERMES_SOURCE: ${{ runner.temp }}/hermes
-        run: |
-          test -f "$HERMES_SOURCE/toolsets.py" || { echo "FIX: Hermes has no toolsets.py: point hermes_toolsets() in tests/backend/setup/test_disabled_toolsets.py at where its toolsets are now"; exit 1; }
-          python -m unittest tests.backend.setup.test_disabled_toolsets.WhatHermesLeaves || { echo "FIX: a failed assertion: bring DISABLED_TOOLSETS in backend/setup/studio_settings.py in line with the toolsets of Hermes at HERMES_REF; an error before any assertion: hermes_toolsets() in the test can not load this Hermes's toolsets.py (testing.md says what it needs)"; exit 1; }
+      - name: python tools/check.py unit engine bundle lint page
+        run: python tools/check.py unit engine bundle lint page --strict
 
   # The same unit and engine tests on the oldest Python the plugin supports.
   unit:
@@ -134,6 +121,32 @@ jobs:
       - uses: ./.github/actions/unit
         with:
           python: "3.11"
+
+  # The install scan, with the scanner of the oldest supported Hermes. A job of its own: the checks above run the
+  # change's own tests, which must not be able to reach the scanner's checkout or the tree it reads.
+  scan:
+    name: Install scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Fetch Hermes's install scanner
+        run: |
+          set -euo pipefail
+          git init -q "$RUNNER_TEMP/hermes"
+          git -C "$RUNNER_TEMP/hermes" fetch -q --depth=1 https://github.com/NousResearch/hermes-agent.git "$HERMES_REF"
+          git -C "$RUNNER_TEMP/hermes" checkout -q --detach FETCH_HEAD
+      - name: python tools/check.py scan
+        run: python3 tools/check.py scan --strict --hermes-source "$RUNNER_TEMP/hermes"
+      # The unit tests have no Hermes, so they skip this test of the toolsets Hermes leaves the studio profile.
+      - name: python -m unittest tests.backend.setup.test_disabled_toolsets.WhatHermesLeaves
+        env:
+          HERMES_SOURCE: ${{ runner.temp }}/hermes
+        run: |
+          test -f "$HERMES_SOURCE/toolsets.py" || { echo "FIX: Hermes has no toolsets.py: point hermes_toolsets() in tests/backend/setup/test_disabled_toolsets.py at where its toolsets are now"; exit 1; }
+          python3 -m unittest tests.backend.setup.test_disabled_toolsets.WhatHermesLeaves || { echo "FIX: a failed assertion: bring DISABLED_TOOLSETS in backend/setup/studio_settings.py in line with the toolsets of Hermes at HERMES_REF; an error before any assertion: hermes_toolsets() in the test can not load this Hermes's toolsets.py (testing.md says what it needs)"; exit 1; }
 
   # The install checks run as parallel jobs, each with its own Hermes: validate and the clean install, the update
   # from the newest release, and on a pull request the update from its dev base.
@@ -209,7 +222,7 @@ jobs:
   all-checks-pass:
     name: All checks pass
     if: always()
-    needs: [gate, checks, unit, validate, update, integration]
+    needs: [gate, checks, unit, scan, validate, update, integration]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:

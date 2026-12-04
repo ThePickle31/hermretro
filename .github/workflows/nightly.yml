@@ -95,7 +95,7 @@ jobs:
         run: '"$HERMES_RUNTIME_PY" -I tools/ci/build_session_check.py'
       - name: python tools/check.py scan (newest scanner)
         run: python3 tools/check.py scan --strict --hermes-source "$HERMES_SOURCE"
-      # The toolsets Hermes main leaves the studio profile, imported by its own Python (ci.yml's checks job runs the
+      # The toolsets Hermes main leaves the studio profile, imported by its own Python (ci.yml's scan job runs the
       # same test at the oldest supported Hermes). The first line keeps the test from passing by skipping.
       - name: python -m unittest tests.backend.setup.test_disabled_toolsets.WhatHermesLeaves
         env:
@@ -194,8 +194,10 @@ jobs:
       # A failed night opens the issue or comments on it; the next night that passes closes it, so an open
       # "Nightly failed" always means the night fails now. The schedule's own run only dispatches the night: it can
       # report that failing, and closes nothing. A cancelled night says nothing. A failed night lists the merges
-      # since the last run of this workflow that passed on dev (a night, or one started by hand): unless the failure
-      # is a flake, one of them caused it. In a code block, so a title's @name or #number notifies and links nothing.
+      # since the newest run of this workflow that passed on a dev commit before this one (a night, or a run started
+      # by hand; one on a later commit, a release's started meanwhile, is passed over): a break of hermretro's own is
+      # among them, while one that came with Hermes main or a download is not. In a code block, so a title's @name
+      # or #number notifies and links nothing.
       - name: Open, update or close the "Nightly failed" issue
         env:
           GH_TOKEN: ${{ github.token }}
@@ -211,13 +213,15 @@ jobs:
           if [ "$FAILED" = true ]; then
             since=""
             if [ "$NIGHT" = true ]; then
-              passed=$(gh run list --workflow nightly.yml --event workflow_dispatch --branch dev --status success \
-                --limit 1 --json headSha --jq '.[0].headSha // empty' || true)
-              if [ -n "$passed" ] && [ "$passed" != "$GITHUB_SHA" ]; then
+              for passed in $(gh run list --workflow nightly.yml --event workflow_dispatch --branch dev \
+                --status success --limit 10 --json headSha --jq '.[].headSha' || true); do
                 merges=$(gh api "repos/$GH_REPO/compare/$passed...$GITHUB_SHA" \
-                  --jq '.commits[] | "\(.sha[0:8]) \(.commit.message | split("\n")[0])"' || true)
-                [ -z "$merges" ] || since=$(printf '\n\nMerged since the last run that passed:\n```\n%s\n```' "$merges")
-              fi
+                  --jq 'select(.status == "ahead") | .commits[] | "\(.sha[0:8]) \(.commit.message | split("\n")[0])"' || true)
+                if [ -n "$merges" ]; then
+                  since=$(printf '\n\nMerged since the last run that passed:\n```\n%s\n```' "$merges")
+                  break
+                fi
+              done
             fi
             if [ -n "$number" ]; then
               gh issue comment "$number" --body "Failed again: $RUN_URL$since"

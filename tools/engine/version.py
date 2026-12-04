@@ -8,7 +8,7 @@ it there. A change to the engine is a change to a file its manifest records, whi
 its record (`ENGINE_RECORD`: `contract/` and `CHANGES.md`), so a note in the changelog needs no new version. The
 version's heading in `engine/CHANGES.md` is checked by tests/repo/test_engine_version.py, which tests this too.
 
-CI's job `engine-version` runs it on a pull request with the base (the merge commit's first parent) and the merge
+CI's job `gate` runs it on a pull request with the base (the merge commit's first parent) and the merge
 commit, in the repository's root. Paths come from `git diff --no-renames -z`, so a move counts on both sides.
 Standard library only.
 """

@@ -1,15 +1,14 @@
-"""Does a change need the real-engine run (the integration tier)? CI's job `gate` asks, with two revisions.
+"""Does a pull request need the real-engine run (the integration tier)? CI's job `gate` asks, with two revisions.
 
-    python tools/ci/changes.py [--push] OLD NEW     prints engine=true or engine=false for $GITHUB_OUTPUT
+    python tools/ci/changes.py OLD NEW     prints engine=true or engine=false for $GITHUB_OUTPUT
 
-A pull request (OLD is the merge commit's first parent, the base) needs it when it touches the backend, the engine,
-the player, the toolchain or CI itself (ENGINE). A push to dev (--push: the one commit a merge pushed, OLD its
-parent) always needs it: a newer merge cancels an older commit's run, so each run must cover the commits before it.
-Either way, a change whose only difference is the `version:` line of plugin.yaml does not. The backend does read
-that line (backend/system/paths.py: PLUGIN_VERSION, and plugin.yaml's bytes in code_fingerprint), but the engine run
-only records the value: parsing it is tested by the unit tests (tests/repo/test_version.py), a changed fingerprint
-(the broker replaced after an update) by the update job's check, which both still run, and a release has the full
-run on its commit (tools/release.py).
+OLD is the merge commit's first parent, the base. A pull request needs the run when it touches the backend, the
+engine, the player, the toolchain or CI itself (ENGINE), but not when its only difference is the `version:` line of
+plugin.yaml. The backend does read that line (backend/system/paths.py: PLUGIN_VERSION, and plugin.yaml's bytes in
+code_fingerprint), but the engine run only records the value: parsing it is tested by the unit tests
+(tests/repo/test_version.py), and a changed fingerprint (the broker replaced after an update) by the update job's
+check, which both still run. A push to dev is not asked: it always has the run, since a newer merge cancels an older
+commit's run and each run must cover the commits before it.
 
 Paths come from `git diff --no-renames -z`: a move is its deletion and its addition, so both sides count, and no
 file name can split a line. Standard library only. Its test: tests/repo/test_ci_changes.py.
@@ -53,21 +52,19 @@ def changed(old: str, new: str) -> list[str]:
     return [path for path in fields if path]
 
 
-def needs_engine(old: str, new: str, push: bool) -> bool:
+def needs_engine(old: str, new: str) -> bool:
     names = changed(old, new)
     plain = git("diff", "--no-color", "--no-ext-diff", "--no-renames", "-U0", old, new, "--", "plugin.yaml")
     if names == ["plugin.yaml"] and only_version_line(plain):
         return False
-    return push or any(ENGINE.match(name) for name in names)
+    return any(ENGINE.match(name) for name in names)
 
 
 def main(argv: list[str]) -> int:
-    push = "--push" in argv
-    revisions = [arg for arg in argv if arg != "--push"]
-    if len(revisions) != 2:
-        print("usage: python tools/ci/changes.py [--push] OLD NEW\nFIX: pass the two revisions", file=sys.stderr)
+    if len(argv) != 2:
+        print("usage: python tools/ci/changes.py OLD NEW\nFIX: pass the two revisions", file=sys.stderr)
         return 2
-    print(f"engine={'true' if needs_engine(*revisions, push=push) else 'false'}")
+    print(f"engine={'true' if needs_engine(*argv) else 'false'}")
     return 0
 
 

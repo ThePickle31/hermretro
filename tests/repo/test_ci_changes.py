@@ -1,7 +1,6 @@
-"""CI's job `gate` (tools/ci/changes.py): which changes need the integration tier (the real-engine run). A change of
-only plugin.yaml's `version:` line needs none on a pull request or a push; a push of anything more always does, a
-pull request when it touches what the engine run covers. Run against a throwaway repository, as the workflow runs it
-(the script and its two revisions).
+"""CI's job `gate` (tools/ci/changes.py): which pull requests need the integration tier (the real-engine run). One
+that changes only plugin.yaml's `version:` line needs none; any other does when it touches what the engine run
+covers. Run against a throwaway repository, as the workflow runs it (the script and its two revisions).
 """
 
 import subprocess
@@ -47,9 +46,9 @@ class Changes(unittest.TestCase):
         self.git("add", "-A")
         self.git("commit", "--quiet", "-m", "change")
 
-    def engine(self, files: dict, *flags: str) -> str:
+    def engine(self, files: dict) -> str:
         self.commit(files)
-        command = [sys.executable, "-I", str(SCRIPT), *flags, self.base, "HEAD"]
+        command = [sys.executable, "-I", str(SCRIPT), self.base, "HEAD"]
         done = subprocess.run(command, cwd=self.repo, capture_output=True, text=True)
         self.assertEqual(done.returncode, 0, done.stderr)
         return done.stdout.strip()
@@ -57,29 +56,24 @@ class Changes(unittest.TestCase):
     def bumped(self, text: str = "") -> dict:
         return {"plugin.yaml": START["plugin.yaml"].replace("0.0.1", "0.0.2") + text}
 
-    def test_the_version_line_alone_skips_the_engine_run_on_a_pull_request_and_a_push(self):
-        for flags in ((), ("--push",)):
-            with self.subTest(flags=flags):
-                self.setUp()
-                self.assertEqual(self.engine(self.bumped(), *flags), "engine=false")
+    def test_the_version_line_alone_skips_the_engine_run(self):
+        self.assertEqual(self.engine(self.bumped()), "engine=false")
 
     def test_the_version_line_and_anything_more_needs_it(self):
         cases = {
             "another plugin.yaml line": self.bumped("license: MIT\n"),
-            "another file": {**self.bumped(), "docs/guide.md": "# Guide, longer\n"},
+            "another file": {**self.bumped(), "backend/library/core.py": "VALUE = 2\n"},
             "plugin.yaml without the version": {"plugin.yaml": START["plugin.yaml"] + "license: MIT\n"},
-            "the backend": {"backend/library/core.py": "VALUE = 2\n"},
         }
         for name, files in cases.items():
-            for flags in ((), ("--push",)):
-                with self.subTest(name, flags=flags):
-                    self.setUp()
-                    self.assertEqual(self.engine(files, *flags), "engine=true")
+            with self.subTest(name):
+                self.setUp()
+                self.assertEqual(self.engine(files), "engine=true")
 
-    def test_paths_outside_the_engine_s_reach_skip_it_on_a_pull_request_but_never_on_a_push(self):
+    def test_paths_outside_the_engine_s_reach_skip_it(self):
         self.assertEqual(self.engine({"docs/guide.md": "# Guide, longer\n"}), "engine=false")
         self.setUp()
-        self.assertEqual(self.engine({"docs/guide.md": "# Guide, longer\n"}, "--push"), "engine=true")
+        self.assertEqual(self.engine({"page/pages/games/view.js": "export const A = 2\n"}), "engine=false")
 
     def test_a_pull_request_needs_it_for_what_the_engine_run_covers(self):
         for name in (

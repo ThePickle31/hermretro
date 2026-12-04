@@ -8,7 +8,7 @@ A branch's first change to the engine raises the patch version in `engine/packag
 2.0.3) and starts `engine/CHANGES.md`'s list with that version's heading; a later change on the same branch adds its
 line under the same heading. Then it rebuilds `dist/server.js` from the modules (`tools/engine/bundle.mjs`) and writes
 the manifest (`tools/engine/manifest.py write`), which the plugin starts the engine against. What it records is what
-CI's `engine-version` job (`tools/engine/version.py`) and tests/repo/test_engine_version.py check.
+CI's `gate` job (`tools/engine/version.py`) and tests/repo/test_engine_version.py check.
 """
 
 from __future__ import annotations
