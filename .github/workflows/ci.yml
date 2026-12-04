@@ -87,11 +87,14 @@ jobs:
           python: ${{ matrix.python }}
 
   # Linux and macOS (Apple Silicon and Intel) are equally required: hermretro must behave the same on both. The
-  # same tests as job unit, once it and the page job passed (a change they fail takes no macOS runner). Intel runs
-  # on a push to dev and each night (nightly.yml), not on a pull request.
+  # same tests as job unit, once it and the page job passed (a change they fail takes no macOS runner). macOS
+  # runners are few, so a pull request runs them on Apple Silicon only when job `changes` says it touches what
+  # differs between the systems (the same paths as the real-engine run on macOS): any other pull request has them
+  # on macOS once it is on dev. Every push to dev runs them on both; Intel also runs each night (nightly.yml).
   unit-macos:
     name: Unit and engine tests (${{ matrix.os }}, Python 3.14)
-    needs: [unit, page]
+    needs: [changes, unit, page]
+    if: github.event_name != 'pull_request' || needs.changes.outputs.macos == 'true'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     strategy:

@@ -99,7 +99,11 @@ exclude`), so the engine keeps its own layout.
 ## CI tiers
 
 - **Every pull request** (`.github/workflows/ci.yml`): plugin and repository unit tests on Linux (Python 3.11 and
-  3.14) and Apple Silicon macOS; Intel macOS runs them on a push to `dev` and each night. CI also runs bundle, engine (with the engine's build tools) and page, the install scan,
+  3.14), and on Apple Silicon macOS when it touches the engine, `backend/system/`, `backend/setup/`, the acceptance
+  suite or CI (`MACOS` in `tools/ci/changes.py`); every push to `dev` runs them on Apple Silicon and Intel macOS, and
+  Intel again each night. A pull request outside those paths that breaks only on macOS shows it on `dev`'s run,
+  after the merge: for a change to processes, locks, sockets or paths elsewhere in the backend, run
+  `python tools/dev remote <ssh host>` on a Mac first. CI also runs bundle, engine (with the engine's build tools) and page, the install scan,
   `plugins validate`, the clean install and the update from the newest release with the oldest supported Hermes. Job
   `engine-version` fails a pull request that changes the engine without raising its version
   (`tools/engine/version.py`).
