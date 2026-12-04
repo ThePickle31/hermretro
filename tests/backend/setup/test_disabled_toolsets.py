@@ -147,9 +147,10 @@ class AutomaticUpdates(unittest.TestCase):
 
 
 def hermes_source() -> Path | None:
-    """The toolsets.py of the checkout HERMES_SOURCE names, or None."""
-    source = Path(os.environ.get("HERMES_SOURCE") or "/nonexistent") / "toolsets.py"
-    return source if source.is_file() else None
+    """The toolsets.py of the checkout HERMES_SOURCE names (there or not: a wrong path fails, it never falls back to
+    another Hermes), or None when it names none."""
+    source = os.environ.get("HERMES_SOURCE")
+    return Path(source) / "toolsets.py" if source else None
 
 
 def hermes_toolsets():
