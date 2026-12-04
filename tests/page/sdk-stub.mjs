@@ -127,6 +127,8 @@ export const useQuery = options => {
   scenario.queries.push({ key, queryKey: options.queryKey, enabled: options.enabled, staleTime: options.staleTime, refetchOnMount: options.refetchOnMount, refetchInterval: options.refetchInterval })
   scenario.fns[key] = (context = queryContext(options.queryKey)) => options.queryFn(context)
   scenario.queryFns.set(JSON.stringify(options.queryKey), scenario.fns[key])
+  const live = scenario.useQuery?.(options)
+  if (live) return live
 
   const answer = typeof scenario[key] === 'function' ? scenario[key](options.queryKey) : scenario[key]
 
@@ -146,6 +148,7 @@ export const useQueryClient = () => scenario.queryClient ?? ({
     delete scenario[options.queryKey[1]]
   },
   cancelQueries: async () => {},
+  getQueryCache: () => ({ findAll: () => [] }),
   getQueryData: queryKey => scenario.queryData.get(JSON.stringify(queryKey)),
   setQueryData: (queryKey, value) => {
     const key = JSON.stringify(queryKey)

@@ -15,15 +15,13 @@ import {
   useState
 } from '#sdk'
 import { ART_DATA } from '#shared/art/index.js'
-import {
-  doctorQueryOptions, DOCTOR_QUERY, PlayerRouteConfirmed, STATUS_QUERY,
-  studioError, studioPlayerRequest, useBackend
-} from './backend.js'
+import { PlayerRouteConfirmed, studioError, studioPlayerRequest, useBackend } from './backend.js'
 import { lendGo } from './chat-insert.js'
 import { useGameImage } from './game-image.js'
 import { useGamesShelf } from './games-shelf.js'
 import { DEMO_ID, ID } from './ids.js'
-import { currentRouting, forgetRoute } from './routing.js'
+import { currentRouting } from './routing.js'
+import { refreshStudio } from './studio-refresh.js'
 import {
   computeSteps,
   createBuildPlayerVisit,
@@ -295,22 +293,7 @@ function StudioContents({ ctx, backendState, setPolling }) {
   goRef.current = go
   useEffect(() => lendGo((id, selection) => goRef.current(id, selection)), [])
 
-  const refresh = async () => {
-    if (!isCurrentGateway()) return
-    const discovery = forgetRoute({ rescan: true })
-    const current = () => currentRouting() === discovery
-    const backendQuery = query => [STATUS_QUERY[1], DOCTOR_QUERY[1]].includes(query.queryKey[1])
-    await queryClient.invalidateQueries({ queryKey: [ID], predicate: backendQuery, refetchType: 'none' })
-    if (!current()) return
-    const refreshed = await status.refetch?.()
-    if (!current()) return
-    if (refreshed?.isSuccess && refreshed.data?.ok && refreshed.data.doctorTarget) {
-      void queryClient.prefetchQuery(doctorQueryOptions(refreshed.data))
-    }
-    // Preserve loaded frames. A player that failed while the route was unavailable can now retry.
-    const loadedPlayer = query => query.queryKey[1] === 'player' && query.state.status === 'success' && query.state.data?.url
-    void queryClient.invalidateQueries({ queryKey: [ID], predicate: query => !backendQuery(query) && !loadedPlayer(query) })
-  }
+  const refresh = () => refreshStudio(queryClient, status, isCurrentGateway)
 
   const pick = id => setPinned(id === autoId ? null : id)
   const setUpDevice = () => {

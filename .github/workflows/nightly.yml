@@ -1,6 +1,6 @@
 # Every night: hermretro against the newest Hermes (main), so a Hermes change that breaks installs, the scanner
 # verdict or registration is noticed before users update; the real-engine tier on Linux, Apple Silicon
-# and Intel macOS; and the unit tests on Intel macOS, which pull requests leave out. A failed night opens (or comments on) the issue "Nightly failed", labelled ci.
+# and Intel macOS; and the unit tests on Intel macOS, which pull requests leave out. A failed night opens (or comments on) the issue "Nightly failed", labelled ci, and the next night that passes closes it.
 # GitHub runs a schedule from the default branch's (main's) copy of this file, so the schedule only dispatches the
 # night on dev (nightly=true): the night then runs dev's copy of this workflow on dev's code, and a check added on
 # dev is tested the way dev's workflow says. A manual run tests the dispatched commit. Pull requests that change the
@@ -174,24 +174,38 @@ jobs:
           python: "3.14"
 
   report:
-    name: Report a failed night
+    name: Report the night
     needs: [dispatch, latest-hermes, integration, checks, unit-intel]
-    if: failure() && (github.event_name == 'schedule' || inputs.nightly)
+    if: always() && (github.event_name == 'schedule' || inputs.nightly)
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       issues: write
     steps:
-      - name: Open or update the "Nightly failed" issue
+      # A failed night opens the issue or comments on it; the next night that passes closes it, so an open
+      # "Nightly failed" always means the night fails now. The schedule's own run only dispatches the night: it can
+      # report that failing, and closes nothing. A cancelled night says nothing.
+      - name: Open, update or close the "Nightly failed" issue
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          FAILED: ${{ contains(needs.*.result, 'failure') }}
+          PASSED: ${{ inputs.nightly && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
         run: |
-          number=$(gh issue list --label ci --state open --search 'in:title "Nightly failed"' --json number --jq '.[0].number // empty')
-          if [ -n "$number" ]; then
-            gh issue comment "$number" --body "Failed again: $RUN_URL"
-          else
-            gh issue create --title "Nightly failed" --label ci --body "The nightly run failed: $RUN_URL
-          Read it with gh run view --log-failed, fix it in a pull request into dev, then close this issue."
+          # Only the issue this job opened: that exact title, written by the workflow's own account.
+          number=$(gh issue list --label ci --state open --search 'in:title "Nightly failed"' --json number,title,author \
+            --jq '[.[] | select(.title == "Nightly failed" and .author.login == "app/github-actions")][0].number // empty')
+          if [ "$FAILED" = true ]; then
+            if [ -n "$number" ]; then
+              gh issue comment "$number" --body "Failed again: $RUN_URL"
+            else
+              gh issue create --title "Nightly failed" --label ci --body "The nightly run failed: $RUN_URL
+          Read it with gh run view --log-failed and fix it in a pull request into dev. The next night that passes closes this issue."
+            fi
+          elif [ "$PASSED" = true ] && [ -n "$number" ]; then
+            if ! gh issue close "$number" --comment "Passes again: $RUN_URL"; then
+              echo "::error::The night passed but issue #$number stayed open. FIX: gh issue close $number"
+              exit 1
+            fi
           fi

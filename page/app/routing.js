@@ -70,14 +70,6 @@ export function watchRouting(ctx, cancel) {
 
 export const currentRouting = () => routingVisit().discovery
 
-export function currentDescriptor(target) {
-  // Rediscovery can replace the descriptor for the same query key before the shelf renders again.
-  const selected = currentRouting().selection
-  const sameTarget = target?.route && selected?.profile === target.profile &&
-    (selected.route?.connectionId ?? null) === target.connectionId
-  return sameTarget ? selected.route : target?.route
-}
-
 /** Supersede a pending discovery and forget the found route for this visit. */
 export function forgetRoute({ owner = routingVisit(), rescan = false } = {}) {
   if (owner !== routingVisit()) return null
