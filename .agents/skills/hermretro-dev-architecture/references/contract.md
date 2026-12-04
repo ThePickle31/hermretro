@@ -109,6 +109,18 @@ the toolchain throughout the probe. It returns `INSTALL_IN_PROGRESS` if a Deskto
 active, or `VERIFY_UNAVAILABLE` if the broker cannot supply a result. Both preserve the last known health. Replay `profile` for a session whose publication reports `recover`. A stale snapshot
 or operation requires another read.
 
+A completed studio can open provider settings with `manage_providers` on its bound studio route,
+passing its current session and snapshot. This explicitly switches a legacy studio to selective import.
+With a published studio and pending decision, `discover_providers` takes the session and returns
+`model_revision` and one row per provider. Each source exposes its opaque `id`, profile, authentication
+`kind` and locally known `models`. An unavailable private login or missing studio plugin has a reason.
+Confirm with `import_providers`, the session, selected `sources` and optional
+`default_model: {source, model, revision}` using the displayed model revision. A changed source needs
+fresh discovery. An empty selection confirms an empty scan. Retry or skip an interrupted import.
+For `SIGN_IN_REQUIRED`, offer `provider_sign_in` with the same confirmation and returned source ID.
+A successful browser reply completes the import. Root-shared OAuth remains under Hermes ownership.
+A private Codex grant cannot be imported independently of its owner.
+
 ### `status` — params `{ chat?: string, sync?: boolean }`
 
 ```json
