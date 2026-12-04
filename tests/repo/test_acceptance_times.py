@@ -27,8 +27,10 @@ class Table(unittest.TestCase):
     def test_the_longest_stretches_come_first_under_the_total(self):
         checks = [{"id": f"C{n}", "title": f"check {n}", "seconds": float(n)} for n in range(1, 21)]
         lines = acceptance_times.table(checks, "Linux x86_64").splitlines()
-        self.assertTrue(
-            lines[0].startswith("**Acceptance on Linux x86_64: 210 s up to the last of 20 checks.** The 15 ")
+        self.assertEqual(
+            lines[0],
+            "**Acceptance on Linux x86_64: 210 s up to the last of 20 checks.** The 15 longest stretches, each the "
+            "time from the check before it:",
         )
         self.assertEqual(lines[4], "| 20.0 | C20 check 20 |")
         self.assertEqual(len(lines), 4 + acceptance_times.SLOWEST)

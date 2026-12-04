@@ -7,6 +7,7 @@ import json
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools" / "ci"))
@@ -63,7 +64,8 @@ class Prune(unittest.TestCase):
         ]
         listing.append({"id": 9, "key": "k", "ref": "refs/pull/7/merge", "created_at": "2026-12-01T00:00:00Z"})
         self.listing = json.dumps([{"actions_caches": listing}])
-        quiet = contextlib.redirect_stdout(io.StringIO())  # a line for each cache
+        self.printed = io.StringIO()  # a line for each cache
+        quiet = contextlib.redirect_stdout(self.printed)
         quiet.__enter__()
         self.addCleanup(quiet.__exit__, None, None, None)
 
@@ -105,6 +107,17 @@ class Prune(unittest.TestCase):
 
         caches.prune("owner/name", False, unreadable)
         self.assertEqual(self.deleted(), ["1"])
+        self.assertIn("Kept the caches of pull request 7: its state could not be read", self.printed.getvalue())
+
+
+class Main(unittest.TestCase):
+    def test_a_failed_run_ends_with_a_fix_line(self):
+        errors = io.StringIO()
+        failing = mock.patch.object(caches, "prune", side_effect=RuntimeError("gh failed: HTTP 502"))
+        with failing, contextlib.redirect_stderr(errors):
+            code = caches.main(["prune", "--dry-run", "--repository", "owner/name"])
+        self.assertEqual(code, 1)
+        self.assertIn("gh failed: HTTP 502\nFIX: run it again when GitHub answers", errors.getvalue())
 
 
 if __name__ == "__main__":

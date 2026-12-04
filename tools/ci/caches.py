@@ -13,8 +13,8 @@ out the one a run needs and that run installs the toolchain afresh. Two kinds go
 - Every cache of a closed pull request. A pull request's runs save caches only that pull request can read
   (`refs/pull/<n>/merge`).
 
-A key of any other kind on a branch is never touched. Needs `gh` signed in with the Actions permission to write (in
-CI the job's `actions: write`).
+A key of any other kind on a branch is never touched. Needs `gh` signed in: listing (all a `--dry-run` does) reads
+Actions, deleting writes it (in CI the job's `actions: write`).
 """
 
 from __future__ import annotations
@@ -117,8 +117,9 @@ def main(argv: list[str] | None = None) -> int:
         prune(args.repository, args.dry_run)
     except RuntimeError as error:
         print(
-            f"{error}\nFIX: gh needs a token that can write Actions (in CI the job's actions: write; locally "
-            "gh auth status), then run it again: what it already deleted stays deleted",
+            f"{error}\nFIX: run it again when GitHub answers (what it already deleted stays deleted); a "
+            "permission error means gh's token cannot read Actions or, to delete, write it (in CI the job's "
+            "actions: write; locally gh auth status)",
             file=sys.stderr,
         )
         return 1
