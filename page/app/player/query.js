@@ -1,5 +1,5 @@
 // An active frame keeps its URL until an explicit open, handoff, or its ROM goes away.
-import { atom, createContext, host, useContext, useEffect, useQuery, useState, useValue } from '#sdk'
+import { atom, createContext, host, useContext, useEffect, useMemo, useQuery, useQueryClient, useState, useValue } from '#sdk'
 import { ID } from '#app/ids.js'
 import { RPC_PLAYER } from '#app/rpc.js'
 import { routingVisit } from '#app/routing.js'
@@ -12,20 +12,17 @@ export const PlayerRequestsAllowed = createContext(true)
 export const StudioPlayerTarget = createContext({ key: null, actionsReady: true, canUseBackend: () => true })
 
 const absent = atom(null)
+const playerRecovery = atom(null)
+const settledCount = query => query.state.dataUpdateCount + query.state.errorUpdateCount
 
-async function recoverOpen(queryClient, query, target, isCurrentGateway) {
-  if (query.state.data?.url) return
-  const settledCount = () => query.state.dataUpdateCount + query.state.errorUpdateCount
-  const pending = query.state.fetchStatus !== 'idle'
-  const expectedCount = settledCount() + Number(pending)
-
+async function recoverOpen(queryClient, query, id, { promise, expectedCount }, { target, isCurrent }) {
   // TanStack joins a pending first fetch even when it is asked to refetch. Wait for that fetch to
   // settle, then check whether this is still the failed open that the surface is observing.
-  if (pending) await query.promise?.catch(() => {})
-  if (!isCurrentGateway() || host.state.gateway.get() !== 'open' || !query.isActive() || settledCount() !== expectedCount
+  if (promise) await promise.catch(() => {})
+  if (!isCurrent() || host.state.gateway.get() !== 'open' || !query.isActive() || settledCount(query) !== expectedCount
     || query.state.fetchStatus !== 'idle' || query.state.status === 'pending' || query.state.data?.url) return
 
-  const params = { id: query.meta.playerId }
+  const params = { id }
   const timeout = 30_000
   await queryClient.fetchQuery({
     ...query.options,
@@ -38,12 +35,19 @@ async function recoverOpen(queryClient, query, target, isCurrentGateway) {
   }).catch(() => {}) // The player query shows the error if the second open also fails.
 }
 
-export function recoverPlayerOpens(queryClient, target, isCurrentGateway) {
-  // Status can settle before React enables the observer again. Keep its pending open eligible.
-  const predicate = query => query.isActive() || (query.getObserversCount() > 0 && query.state.fetchStatus !== 'idle')
-  for (const query of queryClient.getQueryCache().findAll({ queryKey: [ID, 'player'], predicate })) {
-    void recoverOpen(queryClient, query, target, isCurrentGateway)
-  }
+export function recoverPlayerOpens(queryClient, target, isCurrent) {
+  const predicate = query => query.getObserversCount() > 0 && !query.state.data?.url
+    && (query.state.fetchStatus !== 'idle' || query.state.status !== 'pending')
+  const queries = queryClient.getQueryCache().findAll({ queryKey: [ID, 'player'], predicate })
+  if (!queries.length) return
+
+  // The observer may still be gated or about to change targets. Its effect accepts this retry
+  // only if it still observes the same query after rendering the confirmed route.
+  const attempts = new WeakMap(queries.map(query => [query, {
+    promise: query.promise,
+    expectedCount: settledCount(query) + Number(query.state.fetchStatus !== 'idle')
+  }]))
+  playerRecovery.set({ target, isCurrent, attempts })
 }
 
 function unavailable(game, playing) {
@@ -55,6 +59,8 @@ function unavailable(game, playing) {
 export function usePlayerQuery({ scope, id, reload, enabled, game, queryFn, followBuild = false, target = null, canRequest = true }) {
   const studioReady = useContext(PlayerRequestsAllowed)
   const requestAllowed = studioReady && canRequest
+  const queryClient = useQueryClient()
+  const recovery = useValue(playerRecovery)
   useValue(host.state.connectionId ?? absent)
   useValue(host.state.profile ?? absent)
   const visit = routingVisit()
@@ -73,10 +79,10 @@ export function usePlayerQuery({ scope, id, reload, enabled, game, queryFn, foll
     setLast(request)
   }
 
+  const queryKey = useMemo(() => [ID, 'player', ...(scope ? [scope] : []), id, reload, request.key], [scope, id, reload, request.key])
   const player = useQuery({
-    queryKey: [ID, 'player', ...(scope ? [scope] : []), id, reload, request.key],
+    queryKey,
     queryFn,
-    meta: { playerId: id },
     enabled: enabled && requestAllowed,
     staleTime: Infinity,
     refetchOnWindowFocus: false,
@@ -84,6 +90,15 @@ export function usePlayerQuery({ scope, id, reload, enabled, game, queryFn, foll
     retry: false
   })
   const { url, buildId, romSha256, builtAt } = player.data ?? {}
+
+  useEffect(() => {
+    if (!enabled || !requestAllowed || !recovery) return
+    const query = queryClient.getQueryCache().find({ queryKey, exact: true })
+    const attempt = recovery.attempts.get(query)
+    if (!attempt) return
+    recovery.attempts.delete(query)
+    void recoverOpen(queryClient, query, id, attempt, recovery)
+  }, [enabled, requestAllowed, recovery, queryClient, queryKey, id])
 
   useEffect(() => {
     if (enabled && url) {
