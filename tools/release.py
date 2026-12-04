@@ -4,7 +4,9 @@ Run it again after each step; it picks up where things are:
 
   1. When `dev` still says the last released version, it opens the version pull request
      (chore/release-X.Y.Z, only plugin.yaml's `version:` line) and stops: merge it when CI is green, then run again.
-  2. It waits for CI on `dev`'s head to pass (exit 2 while it runs).
+  2. It waits for two runs on `dev`'s head to pass (exit 2 while they run): CI's own after the merge, on Linux, and
+     the full run, nightly.yml on that commit: Linux, Apple Silicon and Intel macOS and the newest Hermes, about 40
+     minutes. Pull requests and merges are tested on Linux alone, so it starts the full run when the commit has none.
   3. A release fast-forwards `main` to that commit (never for --rc), tags it vX.Y.Z (or vX.Y.Z-rc.N) and pushes the tag.
   4. It makes the GitHub release as a draft, its notes generated from the pull request titles since the last
      stable release (grouped by .github/release.yml), and prints its address.
@@ -30,6 +32,8 @@ VERSION_LINE = re.compile(r"^version:[ \t]*[\"']?([^\"'\s#]+)[\"']?.*$", re.MULT
 STABLE_TAG = re.compile(r"^v(\d+)\.(\d+)\.(\d+)$")
 RC_TAG = re.compile(r"^v(\d+\.\d+\.\d+)-rc\.(\d+)$")
 WAITING = 2
+# Every system and the newest Hermes, on the commit it is started on (.github/workflows/nightly.yml).
+FULL_RUN = "nightly.yml"
 
 
 class Stop(Exception):
@@ -151,13 +155,46 @@ def version_pull_request(version: str) -> None:
     raise Stop(f"opened {url}: merge it when CI is green, then run again", WAITING)
 
 
-def ci_state(sha: str) -> str:
-    """CI's push run on ``sha``: success, failure, or pending."""
-    fields = ["--workflow", "ci.yml", "--event", "push", "--json", "status,conclusion"]
+def run_state(workflow: str, event: str, sha: str) -> str:
+    """The newest run of ``workflow`` on ``sha``: success, failure, pending, or missing."""
+    fields = ["--workflow", workflow, "--event", event, "--json", "status,conclusion"]
     runs = json.loads(run("gh", "run", "list", "--commit", sha, *fields))
-    if not runs or runs[0]["status"] != "completed":
+    if not runs:
+        return "missing"
+    if runs[0]["status"] != "completed":
         return "pending"
     return "success" if runs[0]["conclusion"] == "success" else "failure"
+
+
+def ci_state(sha: str) -> str:
+    """CI's push run on ``sha``: success, failure, or pending (GitHub may not have started it yet)."""
+    state = run_state("ci.yml", "push", sha)
+    return "pending" if state == "missing" else state
+
+
+def full_state(sha: str, branch: str) -> str:
+    """The full run on ``sha``, the head of ``branch``: success, failure, or pending. Started here when the commit
+    has none (the night's own run on the same commit counts: it is the same workflow)."""
+    state = run_state(FULL_RUN, "workflow_dispatch", sha)
+    if state != "missing":
+        return state
+    run("gh", "workflow", "run", FULL_RUN, "--ref", branch)
+    print(f"started the full run ({FULL_RUN}) on {branch}")
+    return "pending"
+
+
+def tested(sha: str, branch: str) -> None:
+    """Stops unless both of ``sha``'s runs passed. Both are asked first, so the full run starts while CI still runs."""
+    states = {"CI": ci_state(sha), f"the full run ({FULL_RUN})": full_state(sha, branch)}
+    if all(state == "success" for state in states.values()):
+        return
+    said = ", ".join(f"{name} is {state}" for name, state in states.items())
+    if "failure" in states.values():
+        raise Stop(
+            f"on {sha[:12]} {said}: read it with gh run view <run> --log-failed, run a flaky failure again with "
+            "gh run rerun <run> --failed, then run again"
+        )
+    raise Stop(f"on {sha[:12]} {said}", WAITING)
 
 
 def release(rc: bool) -> int:
@@ -179,9 +216,7 @@ def release(rc: bool) -> int:
     if sha is None:
         # main moves only at a release: when it already says this version, an earlier run moved it and stopped.
         sha = main if not rc and manifest_version(run("git", "show", f"{main}:plugin.yaml")) == version else dev
-        state = ci_state(sha)
-        if state != "success":
-            raise Stop(f"CI on {sha[:12]} is {state}", WAITING if state == "pending" else 1)
+        tested(sha, MAIN if sha == main else BASE)
         if not rc and main != sha:
             if run("git", "merge-base", main, sha) != main:
                 raise Stop(f"{MAIN} is not an ancestor of {sha[:12]}: it can only fast-forward")
