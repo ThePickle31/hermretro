@@ -42,9 +42,17 @@ class BrokerRun:
         self.checks: list[dict] = []
         self.skipped: list[dict] = []
         self.observations: dict = {}
+        self.checked = time.monotonic()
 
     def check(self, check_id: str, title: str, passed: bool, **detail) -> None:
-        self.checks.append({"id": check_id, "title": title, "passed": bool(passed), "detail": detail})
+        # seconds: since the check before it (or the start), so everything the suite did up to this check, which
+        # may be work a later check reads too. The evidence then says where a run spent its time
+        # (tools/ci/acceptance_times.py puts the longest stretches on a CI run's summary page).
+        now = time.monotonic()
+        seconds, self.checked = round(now - self.checked, 1), now
+        self.checks.append(
+            {"id": check_id, "title": title, "passed": bool(passed), "seconds": seconds, "detail": detail}
+        )
         print(("PASS " if passed else "FAIL ") + check_id + " " + title, flush=True)
 
     def skip(self, check_id: str, title: str, why: str) -> None:
