@@ -109,7 +109,7 @@ exclude`), so the engine keeps its own layout.
   push. Not for a change of only `plugin.yaml`'s `version:` line (a pull request, or a push of that one commit onto a
   commit whose own push run is green). The toolchain cache is keyed by what installs it, then by the engine's
   contract: a new engine version alone starts from the newest toolchain the same installer made and the install
-  brings it up to date, while a new pin or setup change installs afresh. Each run's summary page lists the suite's
+  brings it up to date, while a new pin or setup change installs afresh. Each run's summary page, and the step's log, lists the suite's
   longest stretches (`tools/ci/acceptance_times.py`: the evidence records for each check the seconds since the one
   before it, so work two checks share lands on the first).
 - **Caches** (`caches.yml`): GitHub keeps 10 GB for the repository and evicts the least recently used past it,

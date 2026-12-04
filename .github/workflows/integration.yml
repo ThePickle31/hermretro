@@ -76,10 +76,11 @@ jobs:
           key: ${{ steps.key.outputs.key }}
       - name: python tools/check.py acceptance
         run: python tools/check.py acceptance --strict
-      # Where the suite spent its time, on the run's summary page: its longest stretches, to compare systems.
+      # Where the suite spent its time: its longest stretches, to compare systems. On the run's summary page, and
+      # in this step's log, which `gh run view --log` can read (the summary page only a browser can).
       - name: python tools/ci/acceptance_times.py
         if: ${{ !cancelled() }}
-        run: python tools/ci/acceptance_times.py >> "$GITHUB_STEP_SUMMARY"
+        run: python tools/ci/acceptance_times.py | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Keep the evidence of a failed or cancelled run
         if: ${{ !success() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
