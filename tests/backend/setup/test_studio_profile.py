@@ -164,6 +164,57 @@ class StudioProfile(StudioFixture):
         self.assertLess(removed, restored)
         self.assertEqual(result["provider_sync"]["changed"], ["delegation"])
 
+    def test_links_to_copies_that_are_gone_are_replaced_and_a_link_to_another_copy_is_not(self):
+        self.created()
+        gone = self.base / "profiles" / "deleted"
+        for name in (paths.PLUGIN_ID, "my-provider"):
+            (self.target / "plugins").mkdir(exist_ok=True)
+            (self.target / "plugins" / name).symlink_to(gone / "plugins" / name)
+        self.assertTrue(self.finish()["ok"])
+        self.assertEqual((self.target / "plugins" / paths.PLUGIN_ID).resolve(), paths.PLUGIN_ROOT.resolve())
+        self.assertEqual(
+            (self.target / "plugins" / "my-provider").resolve(), (self.home / "plugins" / "my-provider").resolve()
+        )
+        # A folder that is still there and holds no plugin is not this plugin's to replace.
+        elsewhere = self.base / "profiles" / "other" / "plugins" / "my-provider"
+        elsewhere.mkdir(parents=True)
+        link = self.target / "plugins" / "my-provider"
+        link.unlink()
+        link.symlink_to(elsewhere)
+        with self.assertRaises(sp.StudioProfileError) as raised:
+            self.finish()
+        self.assertEqual(raised.exception.code, "LINK_BLOCKED")
+        self.assertEqual(link.resolve(), elsewhere.resolve())
+
+    def test_a_link_whose_copy_cannot_be_read_just_now_is_kept(self):
+        self.created()
+        link = self.target / "plugins" / "my-provider"
+        link.parent.mkdir()
+        link.symlink_to(self.base / "unplugged" / "my-provider")
+        stat = type(link).stat
+
+        def unreadable(path, *, follow_symlinks=True):
+            if path == link and follow_symlinks:
+                raise PermissionError(13, "Permission denied")
+            return stat(path, follow_symlinks=follow_symlinks)
+
+        with unittest.mock.patch.object(type(link), "stat", unreadable):
+            with self.assertRaises(sp.StudioProfileError) as raised:
+                self.finish()
+        self.assertEqual(raised.exception.code, "LINK_FAILED")
+        self.assertEqual(link.readlink(), self.base / "unplugged" / "my-provider")
+
+    def test_a_link_that_cannot_be_removed_is_a_link_failure(self):
+        self.created()
+        link = self.target / "plugins" / "my-provider"
+        link.parent.mkdir()
+        link.symlink_to(self.base / "gone" / "my-provider")
+        with unittest.mock.patch.object(type(link), "unlink", side_effect=PermissionError(13, "Permission denied")):
+            with self.assertRaises(sp.StudioProfileError) as raised:
+                self.finish()
+        self.assertEqual(raised.exception.code, "LINK_FAILED")
+        self.assertTrue(link.is_symlink())
+
     def test_a_provider_the_user_put_in_the_studio_profile_is_left_alone(self):
         self.created()
         own = self.target / "plugins" / "my-provider"
