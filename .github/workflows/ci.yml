@@ -1,12 +1,10 @@
 # hermretro's checks. The only required check is "All checks pass" (all-checks-pass), which sums up the
-# others, so jobs can be added, split or skipped without touching the repository rules. The integration tier
-# (real engine) runs for pull requests that touch the backend, engine, player or toolchain, and on a push to
-# dev, except a change of only plugin.yaml's version line (job `changes`). The same job picks whether job
-# update-dev runs; when it fails, so does this.
-# macOS runners are few (five jobs at once for the whole account), and waiting for one was most of a run's time.
-# So the macOS jobs start only once the Linux unit and page jobs passed, and a pull request has its unit tests and
-# its real-engine run on Linux alone unless it touches what differs between the systems (job `changes`, macos):
-# then both also run on Apple Silicon. Intel is left to dev's pushes. A push to dev runs everything.
+# others, so jobs can be added, split or skipped without touching the repository rules.
+# Every run is on Linux: a pull request's, and the same run again on dev's new commit after its merge. macOS (Apple
+# Silicon and Intel) and the newest Hermes are the night's (nightly.yml), and a release has that full run on its own
+# commit before it ships (tools/release.py). macOS runners are few, and waiting for one was most of a run's time.
+# The integration tier (real engine) runs for pull requests that touch the backend, engine, player or toolchain,
+# and on a push to dev, except a change of only plugin.yaml's version line (job `gate`).
 # main is not built: it only ever fast-forwards to a dev commit whose push run is green already (tools/release.py
 # checks it), and the main rule reads that same commit's checks. Every check here is also
 # `python tools/check.py <name>` locally: fix a failure there, using the FIX: line it prints.
@@ -26,13 +24,11 @@ permissions:
   contents: read
 
 concurrency:
-  # Pull requests: a new push cancels the old run. Pushes to dev: one run at a time and one waiting, the newest
-  # (a commit pushed while another waits takes its place, and the one that waited is cancelled untested). A run
-  # that started always finishes, so dev's newest commit gets a finished run (a release needs it green). A run
-  # started by hand and a push's run started again are each in a group of their own: neither takes the place of
-  # the newest push's waiting run.
+  # A new push cancels the old run: a pull request's, and dev's too, so dev's newest commit is the one tested (a
+  # release needs it green) and no merge waits behind another's run. A run started by hand and a push's run
+  # started again are each in a group of their own: neither cancels the newest push's run.
   group: ci-${{ github.event.pull_request.number || (github.event_name == 'push' && github.run_attempt == 1 && github.ref) || github.run_id }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: true
 
 env:
   # The oldest Hermes this plugin supports (plugin.yaml requires_hermes), v0.23.3. Its install scanner and
@@ -40,10 +36,12 @@ env:
   HERMES_REF: caafe5389ae585ef77387a962aee05b1bcf17029
 
 jobs:
-  base:
-    name: Pull request targets dev
+  gate:
+    name: Base branch, engine version and what the change needs
     runs-on: ubuntu-latest
     timeout-minutes: 2
+    outputs:
+      engine: ${{ steps.needs.outputs.engine }}
     steps:
       - name: Pull requests go to dev; main moves only at a release
         if: github.event_name == 'pull_request' && github.base_ref != 'dev'
@@ -52,13 +50,6 @@ jobs:
         run: |
           echo "::error::This pull request targets ${BASE}. FIX: edit the pull request and change its base branch to dev."
           exit 1
-
-  engine-version:
-    name: Engine version raised
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    timeout-minutes: 2
-    steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -66,55 +57,32 @@ jobs:
       # A pull request's checkout is its merge commit: the first parent is the base. Every change to the engine
       # raises its version (tools/engine/version.py says what counts).
       - name: python tools/engine/version.py HEAD^1 HEAD
+        if: github.event_name == 'pull_request'
         run: python3 tools/engine/version.py HEAD^1 HEAD
+      # tools/ci/changes.py decides (its paths, and why a change of only plugin.yaml's version line skips the
+      # real-engine run). A push to dev is one squashed commit, judged against its parent. A run started by hand
+      # has the real-engine run.
+      - name: Does this need the real engine?
+        id: needs
+        shell: bash
+        run: |
+          case "$GITHUB_EVENT_NAME" in
+            pull_request) said=$(python3 tools/ci/changes.py HEAD^1 HEAD) ;;
+            push) said=$(python3 tools/ci/changes.py --push HEAD^1 HEAD) ;;
+            *) said=engine=true ;;
+          esac
+          echo "$said"
+          # The decision must be there, true or false, or this job fails (and with it All checks pass).
+          if ! [[ "$said" =~ ^engine=(true|false)$ ]]; then
+            echo "::error::Invalid CI check selection. FIX: tools/ci/changes.py must print engine=true or engine=false, and nothing else"
+            exit 1
+          fi
+          echo "$said" >> "$GITHUB_OUTPUT"
 
-  unit:
-    name: Unit and engine tests (${{ matrix.os }}, Python ${{ matrix.python }})
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 10
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { os: ubuntu-latest, python: "3.11" }
-          - { os: ubuntu-latest, python: "3.14" }
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/unit
-        with:
-          python: ${{ matrix.python }}
-
-  # Linux and macOS (Apple Silicon and Intel) are equally required: hermretro must behave the same on both. The
-  # same tests as job unit, once it and the page job passed (a change they fail takes no macOS runner). macOS
-  # runners are few, so a pull request runs them on Apple Silicon only when job `changes` says it touches what
-  # differs between the systems (the same paths as the real-engine run on macOS): any other pull request has them
-  # on macOS once it is on dev. Every push to dev runs them on both; Intel also runs each night (nightly.yml).
-  unit-macos:
-    name: Unit and engine tests (${{ matrix.os }}, Python 3.14)
-    needs: [changes, unit, page]
-    # Written out, since a job is skipped when any job it needs failed: a push runs these whatever job `changes`
-    # came to (as before it was needed here), a pull request only on its say.
-    if: >-
-      ${{ !cancelled() && needs.unit.result == 'success' && needs.page.result == 'success' &&
-      (github.event_name != 'pull_request' || needs.changes.outputs.macos == 'true') }}
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 10
-    strategy:
-      fail-fast: false
-      matrix:
-        os: ${{ fromJSON(github.event_name == 'pull_request' && '["macos-latest"]' || '["macos-latest", "macos-15-intel"]') }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/unit
-        with:
-          python: "3.14"
-
-  page:
-    name: Lint, page bundle and page tests
+  # The fast checks, as `python tools/check.py` runs them locally, and the install scan with the scanner of the
+  # oldest supported Hermes.
+  checks:
+    name: Unit, engine, bundle, lint, page and install scan
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -125,7 +93,9 @@ jobs:
         with:
           node-version: "24"
           cache: npm
-          cache-dependency-path: tools/npm/package-lock.json
+          cache-dependency-path: |
+            tools/npm/package-lock.json
+            tools/engine/npm/package-lock.json
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.14"
@@ -134,36 +104,39 @@ jobs:
       - name: Install the pinned dev tools
         run: |
           npm ci --prefix tools/npm --ignore-scripts --no-audit --no-fund
+          npm ci --prefix tools/engine/npm --ignore-scripts --no-audit --no-fund
           python tools/py/setup.py
-      - name: python tools/check.py bundle lint page
-        run: python tools/check.py bundle lint page --strict
-
-  scan:
-    name: Install scan
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
       - name: Fetch Hermes's install scanner
         run: |
           set -euo pipefail
           git init -q "$RUNNER_TEMP/hermes"
           git -C "$RUNNER_TEMP/hermes" fetch -q --depth=1 https://github.com/NousResearch/hermes-agent.git "$HERMES_REF"
           git -C "$RUNNER_TEMP/hermes" checkout -q --detach FETCH_HEAD
-      - name: python tools/check.py scan
-        run: python3 tools/check.py scan --strict --hermes-source "$RUNNER_TEMP/hermes"
-      # The unit jobs have no Hermes, so they skip this test of the toolsets Hermes leaves the studio profile.
+      - name: python tools/check.py unit engine bundle lint page scan
+        run: python tools/check.py unit engine bundle lint page scan --strict --hermes-source "$RUNNER_TEMP/hermes"
+      # The unit tests have no Hermes, so they skip this test of the toolsets Hermes leaves the studio profile.
       - name: python -m unittest tests.backend.setup.test_disabled_toolsets.WhatHermesLeaves
         env:
           HERMES_SOURCE: ${{ runner.temp }}/hermes
         run: |
           test -f "$HERMES_SOURCE/toolsets.py" || { echo "FIX: Hermes has no toolsets.py: point hermes_toolsets() in tests/backend/setup/test_disabled_toolsets.py at where its toolsets are now"; exit 1; }
-          python3 -m unittest tests.backend.setup.test_disabled_toolsets.WhatHermesLeaves || { echo "FIX: a failed assertion: bring DISABLED_TOOLSETS in backend/setup/studio_settings.py in line with the toolsets of Hermes at HERMES_REF; an error before any assertion: hermes_toolsets() in the test can not load this Hermes's toolsets.py (testing.md says what it needs)"; exit 1; }
+          python -m unittest tests.backend.setup.test_disabled_toolsets.WhatHermesLeaves || { echo "FIX: a failed assertion: bring DISABLED_TOOLSETS in backend/setup/studio_settings.py in line with the toolsets of Hermes at HERMES_REF; an error before any assertion: hermes_toolsets() in the test can not load this Hermes's toolsets.py (testing.md says what it needs)"; exit 1; }
+
+  # The same unit and engine tests on the oldest Python the plugin supports.
+  unit:
+    name: Unit and engine tests (Python 3.11)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/unit
+        with:
+          python: "3.11"
 
   # The install checks run as parallel jobs, each with its own Hermes: validate and the clean install, the update
-  # from the newest release, and (when job `changes` asks) the update from the dev base.
+  # from the newest release, and on a pull request the update from its dev base.
   validate:
     name: Hermes validation and a clean install
     runs-on: ubuntu-latest
@@ -199,9 +172,15 @@ jobs:
         run: python3 tools/ci/clean_install_check.py --hermes-python "$HERMES_RUNTIME_PY"
 
   update:
-    name: Update from the newest release
+    name: Update from ${{ matrix.from.name }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        # No rev: the newest v* release on origin/main. HEAD^1: a pull request's merge commit's first parent, since
+        # a moving origin/dev may not be an ancestor of this checkout (a push's parent was that commit's own base).
+        from: ${{ fromJSON(github.event_name == 'pull_request' && '[{"name":"the newest release","rev":""},{"name":"the tested dev base","rev":"HEAD^1"}]' || '[{"name":"the newest release","rev":""}]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -213,101 +192,24 @@ jobs:
       - uses: ./.github/actions/hermes
         with:
           ref: ${{ env.HERMES_REF }}
-      # Installs the newest v* release on origin/main, uses it, then `hermes plugins update`s it to this commit.
-      - name: python tools/ci/clean_install_check.py --update-from
-        run: python3 tools/ci/clean_install_check.py --hermes-python "$HERMES_RUNTIME_PY" --update-from
-
-  update-dev:
-    name: Update from the tested dev base
-    needs: changes
-    if: github.event_name == 'pull_request' && needs.changes.outputs.upgrade != 'false'
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          fetch-depth: 0  # every tag and origin/main: the update check installs the newest release first
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: "24"
-      - uses: ./.github/actions/hermes
-        with:
-          ref: ${{ env.HERMES_REF }}
-      # Use the PR merge commit's first parent: a moving origin/dev may not be an ancestor of this checkout.
-      - name: python tools/ci/clean_install_check.py --update-from HEAD^1
-        run: python3 tools/ci/clean_install_check.py --hermes-python "$HERMES_RUNTIME_PY" --update-from HEAD^1
-
-  changes:
-    name: What changed
-    runs-on: ubuntu-latest
-    timeout-minutes: 2
-    permissions:
-      contents: read
-      actions: read  # a push asks whether the commit before it has a green run
-    outputs:
-      engine: ${{ steps.diff.outputs.engine }}
-      macos: ${{ steps.diff.outputs.macos }}
-      upgrade: ${{ steps.diff.outputs.upgrade }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          fetch-depth: 2
-      - name: Does this need the real engine, on macOS too, or the update from dev?
-        id: diff
-        shell: bash
-        # tools/ci/changes.py decides (its paths, and why a change of only plugin.yaml's version line skips the
-        # real-engine run). A pull request's checkout is its merge commit: the first parent is the base. A push is
-        # judged only when it pushed one commit (before is HEAD's parent) whose parent has a green push run: a
-        # commit that waited behind another run and was cancelled untested is covered by the next one, which then
-        # runs everything. Any other push runs everything too.
+      # Installs what it updates from, uses it, then `hermes plugins update`s it to this commit.
+      - name: python tools/ci/clean_install_check.py --update-from ${{ matrix.from.rev }}
         env:
-          BEFORE: ${{ github.event.before }}
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        # Every decision must be there, true or false, or this job fails (and with it All checks pass).
-        run: |
-          before_is_green() {
-            [ "$(gh run list --workflow ci.yml --event push --commit "$BEFORE" --limit 1 --json conclusion --jq '.[0].conclusion' || true)" = success ]
-          }
-          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
-            said=$(python3 tools/ci/changes.py HEAD^1 HEAD)
-          elif [ "$GITHUB_EVENT_NAME" = push ] && [ "$BEFORE" = "$(git rev-parse -q --verify HEAD^1 || true)" ] && before_is_green; then
-            said=$(python3 tools/ci/changes.py --push "$BEFORE" HEAD)
-          else
-            said=$(printf 'engine=true\nmacos=true\nupgrade=true')
-          fi
-          echo "$said"
-          values='(true|false)'
-          format="^engine=$values"$'\n'"macos=$values"$'\n'"upgrade=$values"'$'
-          if ! [[ "$said" =~ $format ]]; then
-            echo "::error::Invalid CI check selection. FIX: tools/ci/changes.py must print engine, macos and upgrade once, in order, each true or false"
-            exit 1
-          fi
-          printf '%s\n' "$said" >> "$GITHUB_OUTPUT"
+          FROM: ${{ matrix.from.rev }}
+        run: python3 tools/ci/clean_install_check.py --hermes-python "$HERMES_RUNTIME_PY" --update-from ${FROM:+"$FROM"}
 
   integration:
     name: Integration
-    needs: changes
-    if: needs.changes.outputs.engine == 'true'
+    needs: gate
+    if: needs.gate.outputs.engine == 'true'
     uses: ./.github/workflows/integration.yml
     with:
       systems: '["ubuntu-latest"]'
 
-  # The same run on macOS, when job `changes` asks for it, once the Linux unit and page jobs passed.
-  integration-macos:
-    name: Integration
-    needs: [changes, unit, page]
-    if: needs.changes.outputs.macos == 'true'
-    uses: ./.github/workflows/integration.yml
-    with:
-      systems: '["macos-latest"]'
-
   all-checks-pass:
     name: All checks pass
     if: always()
-    needs: [base, engine-version, unit, unit-macos, page, scan, validate, update, update-dev, changes, integration, integration-macos]
+    needs: [gate, checks, unit, validate, update, integration]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
@@ -316,10 +218,10 @@ jobs:
           RESULTS: ${{ toJSON(needs) }}
         run: |
           echo "$RESULTS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
-          # The run's summary page: each job's result, and what job `changes` said this change needs, which is
-          # why the real-engine and update-from-dev jobs ran or were skipped.
+          # The run's summary page: each job's result, and what job `gate` said this change needs, which is why
+          # the real-engine job ran or was skipped.
           {
-            echo "$RESULTS" | jq -r '.changes.outputs // {} | "Real engine: \(.engine // "unknown") · on macOS: \(.macos // "unknown") · update from dev: \(.upgrade // "unknown")"'
+            echo "$RESULTS" | jq -r '.gate.outputs // {} | "Real engine: \(.engine // "unknown")"'
             echo
             echo "| Job | Result |"
             echo "| --- | --- |"

@@ -42,9 +42,10 @@ python tools/engine/bump.py "<line>"   # record an engine change: version, CHANG
 python tools/dev remote <host>   # the unit tests of this commit on another machine over ssh (macOS from Linux)
 ```
 
-CI runs the same checks plus a clean install, the update from the newest release and, when a change touches
-`backend/`, `engine/` or the toolchain, the real-engine run on Linux, and on macOS too for some of them. A push to
-`dev` adds Intel macOS (which runs what, and when: `hermretro-dev-testing`, "CI tiers"). Every failure ends with a `FIX:` line.
+CI runs the same checks on Linux plus a clean install, the update from the newest release and, when a change touches
+`backend/`, `engine/` or the toolchain, the real-engine run. macOS (Apple Silicon and Intel) and the newest Hermes
+run each night and on a release's commit, never on a pull request (which runs what, and when:
+`hermretro-dev-testing`, "CI tiers"). Every failure ends with a `FIX:` line.
 Read CI with `gh pr checks <n>` and `gh run view <run> --log-failed`; run a flaky failure again with
 `gh run rerun <run> --failed`, never the whole run.
 

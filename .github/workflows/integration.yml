@@ -1,6 +1,6 @@
 # The real engine, compiler and emulator: installs the game toolchain the way the hermretro page does (cached
-# between runs) and runs the broker acceptance suite. Called by ci.yml (pull requests that touch the backend or
-# the engine, on macOS only those its job `changes` picks; a push to dev) and by nightly.yml. No hardware is ever touched. Locally:
+# between runs) and runs the broker acceptance suite. Called by ci.yml on Linux (pull requests that touch the backend
+# or the engine; a push to dev) and by nightly.yml on Linux and macOS. No hardware is ever touched. Locally:
 #   python tools/ci/prepare_toolchain.py && python tools/check.py acceptance
 
 name: Integration

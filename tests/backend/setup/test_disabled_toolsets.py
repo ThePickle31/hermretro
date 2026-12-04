@@ -4,7 +4,7 @@ the user's own. Also how the automatic config updates write (``_update_config``)
 
 Run alone: python -m unittest tests.backend.setup.test_disabled_toolsets
 (HERMES_SOURCE=<a hermes-agent checkout whose toolsets.py stands alone>, or without it Hermes's own Python, runs the
-Hermes toolset check too; CI runs it in its scan job at the oldest supported Hermes and each night on Hermes main.)
+Hermes toolset check too; CI runs it in its checks job at the oldest supported Hermes and each night on Hermes main.)
 """
 
 import importlib.util

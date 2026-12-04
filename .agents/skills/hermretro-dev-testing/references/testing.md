@@ -28,7 +28,7 @@ Run the fast checks before opening a pull request; CI runs the slow ones its cha
 install the committed tree. `python tools/check.py acceptance` (part of `full`) needs the toolchain: with no folder named, the development one
 (`~/.cache/hermretro-dev/deps/toolchain`, or under `$XDG_CACHE_HOME`; `tools/py/dev_toolchain.py`) when there is one,
 otherwise the one the hermretro page installed (`<hermretro home>/.cache/toolchain`); without either the check is skipped and said as not
-proven here (PR CI runs it on Linux and macOS when the change touches what it covers). It installs nothing, but it is not
+proven here (PR CI runs it on Linux when the change touches what it covers, the night on macOS too). It installs nothing, but it is not
 read-only there: its brokers and games live in a temporary folder, yet an engine worker that finds no prepared engine for
 the bundled version makes one in that `.cache` from an earlier copy's device CLI
 (`refresh_prepared_engine` in `backend/setup/prepared_copies.py`), then removes the other engines' copies of the same CLI build that no worker runs in, and the run writes `notes/evidence/broker-acceptance.json`.
@@ -98,50 +98,61 @@ exclude`), so the engine keeps its own layout.
 
 ## CI tiers
 
-- **Every pull request** (`.github/workflows/ci.yml`): plugin and repository unit tests on Linux (Python 3.11 and
-  3.14), and on Apple Silicon macOS when it touches the engine, `backend/system/`, `backend/setup/`, the acceptance
-  suite or CI (`MACOS` in `tools/ci/changes.py`); every push to `dev` runs them on Apple Silicon and Intel macOS, and
-  Intel again each night. A pull request outside those paths that breaks only on macOS shows it on `dev`'s run,
-  after the merge: for a change to processes, locks, sockets or paths elsewhere in the backend, run
-  `python tools/dev remote <ssh host>` on a Mac first. CI also runs bundle, engine (with the engine's build tools) and page, the install scan,
-  `plugins validate`, the clean install and the update from the newest release with the oldest supported Hermes. Job
-  `engine-version` fails a pull request that changes the engine without raising its version
-  (`tools/engine/version.py`).
+Pull requests and merges are tested on Linux; macOS and the newest Hermes are tested each night and on a release's
+commit. macOS runners are few (five jobs at once for the whole account), and waiting for one was most of a run's
+time.
+
+- **Every pull request, and every push to `dev`** (`.github/workflows/ci.yml`), on Linux: the unit, engine, bundle,
+  lint and page checks and the install scan in one job (Python 3.14), the unit and engine tests again on Python 3.11,
+  and `plugins validate`, the clean install and the update from the newest release with the oldest supported Hermes.
+  A pull request also updates from its `dev` base (`HEAD^1`). Job `gate` fails a pull request that does not target
+  `dev`, or that changes the engine without raising its version (`tools/engine/version.py`), and decides whether the
+  run needs the real engine. A change that breaks only on macOS shows it the next night, after the merge: for a
+  change to `backend/system/`, `backend/setup/`, or to processes, locks, sockets or paths anywhere in the backend,
+  run `python tools/dev remote <ssh host>` on a Mac first.
 - **Integration** (`integration.yml`): toolchain install (cached) and acceptance on Linux, for pull requests that
-  touch the backend, engine or toolchain, and on Apple Silicon macOS too for those that touch the engine,
-  `backend/system/`, `backend/setup/`, the acceptance suite or CI (`MACOS` in `tools/ci/changes.py`); on both for a
-  push. Not for a change of only `plugin.yaml`'s `version:` line (a pull request, or a push of that one commit onto a
-  commit whose own push run is green). The toolchain cache is keyed by what installs it, then by the engine's
-  contract: a new engine version alone starts from the newest toolchain the same installer made and the install
-  brings it up to date, while a new pin or setup change installs afresh. Each run's summary page, and the step's log, lists the suite's
-  longest stretches (`tools/ci/acceptance_times.py`: the evidence records for each check the seconds since the one
-  before it, so work two checks share lands on the first).
+  touch the backend, engine, player or toolchain (`ENGINE` in `tools/ci/changes.py`) and for every push to `dev`.
+  Not for a change of only `plugin.yaml`'s `version:` line. The toolchain cache is keyed by what installs it, then by
+  the engine's contract: a new engine version alone starts from the newest toolchain the same installer made and the
+  install brings it up to date, while a new pin or setup change installs afresh. Each run's summary page, and the
+  step's log, lists the suite's longest stretches (`tools/ci/acceptance_times.py`: the evidence records for each
+  check the seconds since the one before it, so work two checks share lands on the first).
+- **A new push cancels the old run**, on a pull request and on `dev`: after two merges close together the older
+  commit shows a cancelled run and the newer one's run covers both (a push always has the real-engine run). After a
+  flaky failure, `gh run rerun <run> --failed` runs the failed jobs again, never the whole run.
 - **Caches** (`caches.yml`): GitHub keeps 10 GB for the repository and evicts the least recently used past it,
   which can be the toolchain a run needs. Every push to `dev` deletes the toolchain caches newer ones replaced
   (the newest two of each system stay) and closed pull requests' caches (`tools/ci/caches.py prune`; `--dry-run`
   lists them).
-- **macOS runners are few** (five jobs at once for the whole account; waiting for one was most of a run's time).
-  The macOS jobs start once the Linux unit and page jobs passed. A new push to a pull request cancels its old run.
-  Pushes to `dev` run one at a time with the newest waiting: a commit pushed while another waits takes its place,
-  and the one that waited shows a cancelled run (the next run covers it and runs everything). After a flaky
-  failure, `gh run rerun <run> --failed` runs the failed jobs again, never the whole run.
-- **Update scope** (`tools/ci/changes.py`, the same `changes` job): the `update-dev` job's update from the PR
-  checkout's `dev` parent (`HEAD^1`) runs on pull requests that delete or move files or change the install,
-  registration, broker or update paths or a `.gitignore` (`UPGRADE`). The update from the newest release (job `update`) runs
-  on every run, beside the validate job. A missing decision fails the job.
-- **Nightly** (`nightly.yml`): the newest Hermes (validate, scan, clean install, update) on Linux and macOS,
-  integration on Linux, Apple Silicon and Intel macOS, the unit, bundle, engine, lint and page checks on Linux, and
-  the unit and engine tests on Intel macOS.
-  GitHub runs the schedule from `main`'s copy of the workflow, so the schedule only dispatches the night on `dev`
-  (`nightly=true`), which then runs `dev`'s copy on `dev`'s code: a check added on `dev` runs that night. The Sunday
-  night (`cold=true`) checks all three toolchains without the cache, while other nights can reuse it. An Intel Mac's
-  suite gets 45 minutes, the others 30 (`ACCEPTANCE_MINUTES` in `tools/check.py`). A failed night comments on the
-  open issue "Nightly failed" (or opens one), and the next night that passes closes it. To test a published release separately, dispatch `nightly.yml` on its version tag
-  once that tag contains this workflow. It tests the dispatched SHA and upgrades it from the preceding published
-  stable release, not from itself or from a moving `dev`. Read back the run ID and verify `headSha` against the tag.
+- **Nightly** (`nightly.yml`), the full run: the newest Hermes (validate, scan, clean install, update) on Linux and
+  macOS, integration on Linux, Apple Silicon and Intel macOS, the unit, bundle, engine, lint and page checks on
+  Linux, and the unit and engine tests on Apple Silicon and Intel macOS. About 40 minutes, most of it the Intel Mac's
+  suite. GitHub runs the schedule from `main`'s copy of the workflow, so the schedule only dispatches the night on
+  `dev` (`nightly=true`), which then runs `dev`'s copy on `dev`'s code: a check added on `dev` runs that night. The
+  Sunday night (`cold=true`) checks all three toolchains without the cache, while other nights can reuse it. An Intel
+  Mac's suite gets 45 minutes, the others 30 (`ACCEPTANCE_MINUTES` in `tools/check.py`).
+- **A release** (`tools/release.py`) needs two green runs on its commit: CI's push run, and the full run, which it
+  starts by hand on that commit when there is none (`gh workflow run nightly.yml --ref dev`) and waits for. So no
+  release ships untested on macOS. To test a published release separately, dispatch `nightly.yml` on its version tag
+  once that tag contains this workflow. A run started by hand tests the dispatched SHA and upgrades it from the
+  preceding published stable release, not from itself or from a moving `dev`. Read back the run ID and verify
+  `headSha` against the tag.
 
-The single required check is **All checks pass**. Its summary page lists each job's result and what job
-`changes` said the change needs.
+The single required check is **All checks pass**. Its summary page lists each job's result and whether job `gate`
+said the change needs the real engine.
+
+### When the night fails
+
+A night that passes needs nothing: no open issue "Nightly failed" means the last night passed. A failed night opens
+that issue (or comments on the open one) with the run and the merges since the last full run that passed on `dev`;
+the next night that passes closes it. A night whose jobs were cancelled says nothing either way.
+
+1. Read it: `gh run view <run> --log-failed`; each failure ends with a `FIX:` line.
+2. A flake (a timing test, a cancelled job, a runner that went away): `gh run rerun <run> --failed`. The same test
+   failing so twice in a week is a bug in the test: fix it.
+3. A real break is one of the listed merges. Fix it in a pull request into `dev`; pull requests do not run macOS,
+   so check the fix there first: `python tools/dev remote <ssh host>` for the unit tests, or the full run on the
+   fix's branch (`gh workflow run nightly.yml --ref <branch>`).
 
 ## The Hermes names check
 
@@ -159,10 +170,10 @@ hermes --run-module site | grep site-packages   # the .../venv/lib/python3.X/sit
 Another Python fails first with each module's import error and a `FIX:` saying to use this Python, never with a
 rename `FIX:`.
 
-The unit jobs have no Hermes, so they skip `tests/backend/setup/test_disabled_toolsets.py` `WhatHermesLeaves` (the tools
+The unit tests have no Hermes, so they skip `tests/backend/setup/test_disabled_toolsets.py` `WhatHermesLeaves` (the tools
 Hermes leaves the studio profile, read from Hermes's own toolsets). It reads them one of two ways. With
 `HERMES_SOURCE=<a hermes-agent checkout>` it loads that checkout's `toolsets.py` alone, whatever Python runs it, which
-holds while the file imports nothing of Hermes: the scan job runs it so at `HERMES_REF`. Without `HERMES_SOURCE`, run
+holds while the file imports nothing of Hermes: job `checks` runs it so at `HERMES_REF`. Without `HERMES_SOURCE`, run
 with Hermes's own Python (above), it imports them: the nightly runs it so on Hermes `main`, where `toolsets.py`
 forwards to `tools.toolsets` and needs Hermes's dependencies. With neither it is skipped. It gives Hermes an empty
 home of its own. The unit row says how many tests a run skipped (`Ran 1969 tests in
