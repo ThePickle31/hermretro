@@ -9,10 +9,11 @@ import { SCALES } from './scale.js'
 
 const scaleLabel = scale => (scale === 'fit' ? 'Fit' : `${scale}\u00d7`)
 
-export function BarButton({ icon, label, text = null, onClick, pressed, disabled = false, primary = false }) {
+export function BarButton({ icon, label, text = null, onClick, pressed, disabled = false, primary = false, local = false }) {
   return jsxs('button', {
     'aria-label': label,
     'aria-pressed': pressed,
+    'data-player-local': local || undefined,
     className: `cs-ip-btn${primary ? ' primary' : ''}`,
     disabled,
     onClick,
@@ -82,8 +83,8 @@ export function ControlBar({ title, hint, prefs, setPrefs, skins, finish, fits, 
       panelToggle,
       jsx('span', { className: 'cs-ip-sep' }),
       jsx(BarButton, { disabled: !ready, icon: 'inspect', label: `Annotate: point at things in the game for ${AGENT}`, onClick: onAnnotate, text: 'Annotate' }),
-      jsx(BarButton, { disabled: !ready, icon: frame.muted ? 'mute' : 'unmute', label: frame.muted ? 'Turn the sound on' : 'Mute', onClick: () => frame.press('sound') }),
-      jsx(BarButton, { disabled: !ready, icon: frame.paused ? 'play' : 'debug-pause', label: frame.paused ? 'Resume' : 'Pause', onClick: () => frame.press('play') }),
+      jsx(BarButton, { disabled: !ready, icon: frame.muted ? 'mute' : 'unmute', label: frame.muted ? 'Turn the sound on' : 'Mute', local: true, onClick: () => frame.press('sound') }),
+      jsx(BarButton, { disabled: !ready, icon: frame.paused ? 'play' : 'debug-pause', label: frame.paused ? 'Resume' : 'Pause', local: true, onClick: () => frame.press('play') }),
       jsx(BarButton, { disabled: !ready, icon: 'device-camera', label: "Screenshot into the game's captures", onClick: onShot }),
       jsx(BarMenu, {
         disabled: !ready,
@@ -95,8 +96,8 @@ export function ControlBar({ title, hint, prefs, setPrefs, skins, finish, fits, 
         label: 'More',
         onPick: onMore
       }),
-      jsx(BarButton, { disabled: !ready, icon: 'screen-full', label: 'Full screen', onClick: onFull }),
-      jsx(BarButton, { icon: 'close', label: 'Close the game', onClick: onClose })
+      jsx(BarButton, { disabled: !ready, icon: 'screen-full', label: 'Full screen', local: true, onClick: onFull }),
+      jsx(BarButton, { icon: 'close', label: 'Close the game', local: true, onClick: onClose })
     ]
   })
 }

@@ -1,4 +1,4 @@
-import { atom, useCallback, useEffect, useState, useValue } from '#sdk'
+import { atom, useCallback, useEffect, useValue } from '#sdk'
 import { callStudioOnly, describeRequestError } from '#app/backend.js'
 import { RPC_PRESENTATIONS } from '#app/rpc.js'
 import { BUILD_PRESENTED, buildRuntime } from '#pages/build/chat/store.js'
@@ -31,13 +31,14 @@ export async function playerSelection(startedChat, createdAt) {
 // Owned by the shell for one visit to Build, including backend reconnects.
 export function createBuildPlayerVisit() {
   const state = atom(selectionState())
+  const mountedGame = atom(null)
   let pending = null
   const accept = selection => {
     pending = null
     state.set(selection)
   }
   return {
-    state, accept,
+    state, mountedGame, accept,
     async choose(onSelect) {
       // A second choice or an accepted New Game supersedes an outstanding switch.
       const request = onSelect ? playerSelection() : null
@@ -53,11 +54,11 @@ export function createBuildPlayerVisit() {
   }
 }
 
-export function useInlinePlayer(visit, game, chat, visible) {
+export function useInlinePlayer({ state, mountedGame }, game, chat, visible) {
   const gameId = game?.id
-  const [mountedGame, setMountedGame] = useState(null)
-  const onFrame = useCallback(frame => setMountedGame(frame ? gameId : null), [gameId])
-  const { openFor, since, capture } = useValue(visit)
+  const mounted = useValue(mountedGame)
+  const onFrame = useCallback(frame => mountedGame.set(frame ? gameId : null), [mountedGame, gameId])
+  const { openFor, since, capture } = useValue(state)
   const selectedAt = useValue(since)
   const presentations = useValue(BUILD_PRESENTED)
   const event = presentations[gameId]
@@ -69,7 +70,7 @@ export function useInlinePlayer(visit, game, chat, visible) {
     if (!gameId || chat?.busy || chat?.opening) {
       return
     }
-    const current = visit.get()
+    const current = state.get()
     const unseen = event && event.seq > (current.seen[gameId]?.seq ?? 0)
     const newConversation = current.startedChat && [event?.sessionId, event?.conversationId]
       .some(id => id === current.startedChat || buildRuntime.get(id) === current.startedChat)
@@ -77,20 +78,20 @@ export function useInlinePlayer(visit, game, chat, visible) {
       ? typeof selectedAt === 'number' && event.t > selectedAt
       : !fromHistory && selectedAt !== undefined
     if (current.since === since && unseen && (newConversation || afterSelection)) {
-      visit.set({ ...current, openFor: gameId, seen: presentations })
+      state.set({ ...current, openFor: gameId, seen: presentations })
     }
-  }, [visit, gameId, presentations, event, fromHistory, since, selectedAt, chat?.busy, chat?.opening])
+  }, [state, gameId, presentations, event, fromHistory, since, selectedAt, chat?.busy, chat?.opening])
 
   const playerReady = selectedAt !== undefined
   const idle = visible && !chat?.busy && !chat?.opening && !chat?.missing && !chat?.failure
   const playerOpen = Boolean(playerReady && idle && gameId && openFor === gameId
-    && canPlayInBuild(game, mountedGame === gameId))
+    && canPlayInBuild(game, mounted === gameId))
 
   return {
     playerReady,
     playerOpen,
     onFrame,
-    onPlay: () => gameId && visit.set({ ...visit.get(), openFor: gameId }),
-    onClosePlayer: () => visit.set({ ...visit.get(), openFor: null, seen: BUILD_PRESENTED.get() })
+    onPlay: () => gameId && state.set({ ...state.get(), openFor: gameId }),
+    onClosePlayer: () => state.set({ ...state.get(), openFor: null, seen: BUILD_PRESENTED.get() })
   }
 }

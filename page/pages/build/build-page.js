@@ -36,7 +36,7 @@ import { CartShelf } from './cart-shelf.js'
 import { useBuildSelection, useMissingBuildGame } from './selection.js'
 
 /** `updating`: hermretro is being updated: nothing new is sent until it is done (the update reloads the plugin). */
-export function BuildPage({ ctx, games, selection, onSelect, pendingGames, localPending, changePending, loaded, libraryError, unavailable, onLibraryChanged, playerVisit, updating = false }) {
+export function BuildPage({ ctx, games, selection, onSelect, pendingGames, localPending, changePending, loaded, libraryError, unavailable, onLibraryChanged, playerVisit, backendReady = true, updating = false }) {
   const chats = useValue(BUILD_CHATS)
   const helperPanel = useValue(BUILD_HELPER_PANEL)
   const [helperWidth, setHelperWidth] = useHelperWidth(ctx)
@@ -144,10 +144,10 @@ export function BuildPage({ ctx, games, selection, onSelect, pendingGames, local
   }, [stored, chat?.lastCompleteAt, chat?.busy])
 
   const { onClosePlayer, onFrame, onPlay, playerOpen, playerReady } = useInlinePlayer(
-    playerVisit.state, game, chat, !waitingForSelection && !elsewhere
+    playerVisit, game, chat, !waitingForSelection && !elsewhere
   )
   const select = key => {
-    void playerVisit.choose(key === selected ? null : () => onSelect(key))
+    if (backendReady) void playerVisit.choose(key === selected ? null : () => onSelect(key))
   }
 
   // Nothing that starts work in the hermretro profile runs while hermretro is updating (the update reloads it).
@@ -363,6 +363,8 @@ export function BuildPage({ ctx, games, selection, onSelect, pendingGames, local
 
   // Ctrl+1…9 switches to the game in that place of the menu (Hermes binds no Ctrl+digit).
   useEffect(() => {
+    if (!backendReady) return undefined
+
     const onKey = event => {
       if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey || !/^[1-9]$/.test(event.key)) {
         return
@@ -379,7 +381,7 @@ export function BuildPage({ ctx, games, selection, onSelect, pendingGames, local
     window.addEventListener('keydown', onKey)
 
     return () => window.removeEventListener('keydown', onKey)
-  }, [entries])
+  }, [entries, backendReady])
 
   const switcher = jsx(BuildSwitcher, {
     entries,
@@ -525,7 +527,7 @@ export function BuildPage({ ctx, games, selection, onSelect, pendingGames, local
               busy: Boolean(shownChat?.busy),
               game,
               fresh,
-              disabled: Boolean(updating || startingGame || elsewhere || shownChat?.opening || shownChat?.missing || shownChat?.failure || (!fresh && !shownChat?.runtime)),
+              disabled: Boolean(!backendReady || updating || startingGame || elsewhere || shownChat?.opening || shownChat?.missing || shownChat?.failure || (!fresh && !shownChat?.runtime)),
               onSend: send,
               onStop: () => void stopBuildChat(shownStored),
               picker: elsewhere || shownChat?.missing

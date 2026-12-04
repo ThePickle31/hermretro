@@ -281,7 +281,9 @@ await runScenario(async helpers => {
     if (method === gamesRpc) return legacyShelf
     throw legacyStatusError
   }
-  assert.equal((await scenario.fns.status()).via_profile, 'hermretro')
+  scenario.status = answered(await scenario.fns.status())
+  assert.equal(scenario.status.data.via_profile, 'hermretro')
+  await studio.rerender()
   await click('Open beside the chat', studio.node)
   const olderSide = await mount({ render: scenario.workspaces.at(-1).options.render })
   scenario.calls.length = 0

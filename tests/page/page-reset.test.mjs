@@ -313,12 +313,22 @@ await runScenario(async ({
     ? { ok: true, games: [], target: route }
     : beforeDelete(route, method, params)
   scenario.byMethod[gamesRpc] = scenario.byMethod[playerRpc] = { ok: true, games: [], target: 'ambient' }
+  const observeStudio = async verified => {
+    const previousStatus = scenario.status
+    const page = await mount(studioEntry)
+    const { status, player } = scenario.fns
+    const data = verified ?? await status()
+    scenario.status = answered(data)
+    await page.rerender()
+    const observed = { data, status, player, games: scenario.fns.games, confirmedPlayer: scenario.fns.player }
+    await page.close()
+    scenario.status = previousStatus
+    return observed
+  }
   await act(async () => { scenario.connectionId = 'local' })
-  const studioPage = await mount(studioEntry)
-  assert.equal((await scenario.fns.status()).via_profile, 'hermretro')
-  const games = scenario.fns.games
+  const { data: studioStatus, games } = await observeStudio()
+  assert.equal(studioStatus.via_profile, 'hermretro')
   assert.equal((await games()).target, STUDIO)
-  await studioPage.close()
   await act(async () => { scenario.appProfile = 'hermretro' })
   const before = scenario.calls.filter(call => call[0] === 'restartGateway').length
   const mark = scenario.calls.length
@@ -327,9 +337,12 @@ await runScenario(async ({
     assert.deepEqual(scenario.calls.slice(mark).filter(call => call[0] === 'deleteProfile').map(call => call[1]), ['hermretro'])
     assert.match(said(), /hermretro is reset/); assert.doesNotMatch(said(), /Stopped at/)
   })
-  const returnedGames = await games()
+  scenario.routes = [HOME]
+  const { games: ambientGames } = await observeStudio()
+  const [returnedGames, formerGames] = await Promise.all([ambientGames(), games()])
   check('returning to the default profile clears its remembered route to the deleted studio', () => {
     assert.equal(returnedGames.target, 'ambient')
+    assert.equal(formerGames, null)
   })
   scenario.restartAnswer = false
   await click('Reload & restart gateway', dialog()); await settle()
@@ -337,13 +350,10 @@ await runScenario(async ({
     assert.equal(scenario.calls.filter(call => call[0] === 'restartGateway').length, before + 1)
   })
   await click('Close', dialog())
-
   const remoteStudio = { ...STUDIO, connectionId: 'vps' }
   scenario.routes = [HOME, remoteStudio]
-  const fallbackPage = await mount(studioEntry)
-  assert.equal((await scenario.fns.status()).doctorTarget.route, remoteStudio)
-  const fallbackGames = scenario.fns.games
-  await fallbackPage.close()
+  const { data: fallbackStatus, games: fallbackGames } = await observeStudio()
+  assert.equal(fallbackStatus.doctorTarget.route, remoteStudio)
   scenario.routes = [STUDIO, HOME, remoteStudio]
   await open(); await confirm()
   const gamesOnFallback = await fallbackGames()
@@ -355,10 +365,8 @@ await runScenario(async ({
 
   await open()
   await act(async () => { scenario.connectionId = 'vps' })
-  const remotePage = await mount(studioEntry)
-  assert.equal((await scenario.fns.status()).doctorTarget.route, remoteStudio)
-  const remoteGames = scenario.fns.games
-  await remotePage.close()
+  const { data: remoteStatus, games: remoteGames } = await observeStudio()
+  assert.equal(remoteStatus.doctorTarget.route, remoteStudio)
   await confirm()
   const gamesAfterReset = await remoteGames()
   check('finishing a reset opened on another connection leaves the current studio route in place', () => {
@@ -392,12 +400,8 @@ await runScenario(async ({
     }
     scenario.byMethod[statusRpc] = () => { throw Object.assign(new Error('unknown method'), { code: -32601 }) }
     scenario.routes = [ordinary]
-    const adoptingPage = await mount(studioEntry)
-    const fetchStatus = scenario.fns.status
-    const fallbackShelf = scenario.fns.games
-    const fallbackPlayer = scenario.fns.player
-    assert.equal((await fetchStatus()).doctorTarget.route, ordinary)
-    await adoptingPage.close()
+    const { data: adopted, status: fetchStatus, player: fallbackPlayer, games: fallbackShelf } = await observeStudio()
+    assert.equal(adopted.doctorTarget.route, ordinary)
     studioInstalled = true
     scenario.routes = [STUDIO, HOME, ordinary]
     const pendingAdoption = fetchStatus()
@@ -408,12 +412,15 @@ await runScenario(async ({
     studioProbe.resolve({ ...readAmbient(), profile: { is_studio: true } })
     const lateStatus = await pendingAdoption
     const shelfAfterDelete = await fallbackShelf()
-    const playerAfterDelete = await fallbackPlayer()
+    const outgoingPlayer = await fallbackPlayer()
+    const { confirmedPlayer } = await observeStudio(lateStatus)
+    const playerAfterDelete = await confirmedPlayer()
     check(`deleting a studio retires the pending probe from ${probeConnection} and keeps its verified fallback`, () => {
       assert.match(said(), /hermretro is reset/)
       assert.equal(lateStatus.doctorTarget.route, ordinary)
       assert.equal(shelfAfterDelete.target, ordinary)
       assert.equal(playerAfterDelete.target, ordinary)
+      assert.equal(outgoingPlayer, null)
     })
     await click('Close', dialog())
   }
