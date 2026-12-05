@@ -19,6 +19,8 @@ const LINE_LIMIT = 400
 // Files that are one large function today. Split them and remove them here; never add to this list.
 const OVER_LIMIT = new Set(['pages/build/build-page.js', 'app/studio-page.js'])
 const CLIMBS = '..' + '/'
+// esbuild's own helpers (the one that keeps a function's name through minifying): inlined, not a package.
+const RUNTIME = '<runtime>'
 
 // What counts as source (and goes into the banner's hash): modules and the art they import. Dotfiles and
 // editor leftovers (.orig, ~ backups) are not, so they cannot make a clean checkout look stale.
@@ -63,6 +65,10 @@ function layoutProblems(source, aliases, inputs, onDisk) {
 
   for (const [file, { imports }] of Object.entries(inputs)) {
     for (const { external, original, path: target } of imports) {
+      if (target === RUNTIME) {
+        continue
+      }
+
       if (external) {
         if (file !== `${source}/sdk.js`) {
           problems.push(`${file} imports ${original}: only sdk.js imports packages`)
