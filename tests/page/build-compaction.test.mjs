@@ -7,6 +7,7 @@ registerAliases()
 
 const { historyItems } = await import('#pages/build/chat/history.js')
 const { reduceChat } = await import('#pages/build/chat/reducer.js')
+const { withCompactionTexts } = await import('#pages/build/chat/compactions.js')
 const { deriveTurns, turnParts } = await import('#pages/build/transcript/turns.js')
 
 const carrier = '[CONTEXT SUMMARY]: hermretro compacted this chat (section mark 0a1b2c3d).\n==== 0a1b2c3d Working rules ===='
@@ -38,18 +39,62 @@ test('another hidden row is still left out', () => {
   assert.deepEqual(historyItems([{ role: 'user', content: 'model only', display_kind: 'hidden', timestamp: 1 }]), [])
 })
 
-test('a compaction seen live adds its row when it is over', () => {
+test('a compaction seen live adds its row when Hermes says it is saved', () => {
   const busy = { items: [], busy: true, activity: 'thinking' }
   const compacting = reduceChat(busy, { type: 'status.update', payload: { kind: 'compacting' } })
 
   assert.equal(compacting.activity, 'compacting')
   assert.deepEqual(compacting.items, [])
+  assert.deepEqual(reduceChat(compacting, { type: 'status.update', payload: { kind: 'ready' } }).items, [], 'nothing was saved')
 
-  const after = reduceChat(compacting, { type: 'status.update', payload: { kind: 'ready' } })
+  const after = reduceChat(compacting, { type: 'status.update', payload: { kind: 'compacted' } })
 
   assert.equal(after.activity, 'thinking')
   assert.deepEqual(after.items.map(item => [item.kind, item.text]), [['compaction', '']])
-  assert.deepEqual(reduceChat(busy, { type: 'status.update', payload: { kind: 'ready' } }).items, [], 'only after a compaction')
+  assert.deepEqual(reduceChat(after, { type: 'status.update', payload: { kind: 'ready' } }).items, after.items)
+})
+
+test('the rows of compactions seen live get the text the backend read, newest to newest', () => {
+  const step = { kind: 'assistant', text: 'Working.' }
+  const known = { kind: 'compaction', text: 'first', at: 1 }
+  const live = { kind: 'compaction', text: '', at: 2 }
+  const read = [{ at: 1, text: 'first' }, { at: 2, text: 'second' }]
+
+  assert.deepEqual(withCompactionTexts([known, step, live], read), [known, step, { ...live, text: 'second' }])
+  assert.deepEqual(withCompactionTexts([live], read), [{ ...live, text: 'second' }])
+  assert.deepEqual(withCompactionTexts([known, step, live], read.slice(0, 1)), [known, step], 'a compaction that saved nothing')
+})
+
+test('the backend\'s read places each compaction, also where the gateway leaves the summary rows out', () => {
+  const rows = [
+    { role: 'user', content: 'Make Bolt Bounce.', timestamp: 1 },
+    { role: 'assistant', content: 'Planning.', timestamp: 2 },
+    { role: 'assistant', content: 'Built.', timestamp: 4 }
+  ]
+  const read = [{ at: 3000, text: carrier }, { at: 9000, text: 'later' }]
+
+  for (const messages of [rows, [...rows.slice(0, 2), { role: 'user', content: carrier, _compressed_summary: true, display_kind: 'hidden', timestamp: 3 }, rows[2]]]) {
+    const items = historyItems(messages, false, null, read)
+
+    assert.deepEqual(items.map(item => item.kind), ['user', 'assistant', 'compaction', 'assistant', 'compaction', 'end'])
+    assert.deepEqual(items.filter(item => item.kind === 'compaction').map(item => item.text), [carrier, 'later'])
+  }
+})
+
+test('a message Hermes folded a summary around is shown as Hermes shows it', () => {
+  const folded = '[PRIOR CONTEXT — reference only]\nA summary.\n--- END ---\nNow add a boss.'
+  const messages = [
+    { role: 'user', content: 'Make Bolt Bounce.', timestamp: 1, row_id: 1 },
+    { role: 'assistant', content: '[CONTEXT COMPACTION — REFERENCE ONLY] A summary.', _compressed_summary: true, timestamp: 2, row_id: 2 },
+    { role: 'user', content: folded, timestamp: 3, row_id: 3 },
+    { role: 'assistant', content: 'Added.', timestamp: 4, row_id: 4 }
+  ]
+  const display = [{ row_id: 1, role: 'user', text: 'Make Bolt Bounce.' }, { row_id: 3, role: 'user', text: 'Now add a boss.' }, { row_id: 4, role: 'assistant', text: 'Added.' }]
+  const items = historyItems(messages, false, display, [])
+
+  assert.deepEqual(items.filter(item => item.kind === 'user').map(item => item.text), ['Make Bolt Bounce.', 'Now add a boss.'])
+  assert.equal(items.some(item => item.kind === 'compaction'), false, 'the backend read none')
+  assert.deepEqual(historyItems(messages, false, display).filter(item => item.kind === 'compaction').length, 2)
 })
 
 test('a compacted chat reads in the order it happened, the kept request first', () => {

@@ -67,6 +67,7 @@ USED = (
     ("hermes_cli.plugin_isolation", "isolation_mode"),
     ("agent.context_engine", "ContextEngine"),
     ("agent.conversation_compression_scaffolding", "is_user_role_scaffolding"),
+    ("agent.redact", "redact_derived_text"),
     ("hermes_constants", "named_profile_has_identity"),
     ("hermes_constants", "named_profile_is_deleted"),
     ("hermes_constants", "profile_tombstone_path"),
@@ -189,6 +190,14 @@ def is_user_scaffolding(message: dict) -> bool:
     from agent.conversation_compression_scaffolding import is_user_role_scaffolding
 
     return bool(is_user_role_scaffolding(message))
+
+
+def redact_derived(text: str) -> str:
+    """``text`` without the secrets and URL credentials in it, as Hermes redacts what it derives from a chat (its
+    own compaction summaries): whatever the user's ``security.redact_secrets`` says."""
+    from agent.redact import redact_derived_text
+
+    return redact_derived_text(text)
 
 
 def read_profile_config(profile_home: Path) -> dict:

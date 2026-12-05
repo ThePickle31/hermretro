@@ -27,7 +27,7 @@ from . import api as hermes_api, chat_state, compaction, workflow
 logger = logging.getLogger(__name__)
 
 # The studio profile's ``context.engine`` (``studio_settings.CONTEXT_ENGINE`` says why not the plugin's name).
-NAME = "hermretro-compaction"
+NAME = "hermretro.compaction"
 # The prompt size a studio chat is compacted at: this, or less on a model whose window is smaller.
 COMPACT_AT_TOKENS = 300_000
 WINDOW_SHARE = 0.8
@@ -71,7 +71,7 @@ def carried(session_id: str | None) -> tuple[str, str]:
     pages = [(name, page) for name in reversed(mains) if (page := skill_page(name)) is not None]
     unread = [name for name in mains if skill_page(name) is None]
     standing = " ".join(chat_state.where(state)) or "Nothing is recorded yet: read the project with the inspect tools."
-    return standing, compaction.skills_text(pages, unread + others)
+    return standing, compaction.skills_text(pages, unread + others, [*mains, *others])
 
 
 def summariser(llm):
@@ -136,6 +136,7 @@ def make_engine(llm):
             return self.threshold_tokens > 0 and (tokens or 0) >= self.threshold_tokens
 
         def compress(self, messages, current_tokens=None, focus_topic=None, force=False, memory_context=""):
+            chat_state.recall(self._session_id, compaction.loaded_pages(messages))
             standing, skills = carried(self._session_id)
             result = compaction.compact(
                 messages,
@@ -144,6 +145,7 @@ def make_engine(llm):
                 standing=standing,
                 skills=skills,
                 is_scaffolding=hermes_api.is_user_scaffolding,
+                redact=hermes_api.redact_derived,
                 tail_tokens=compaction.tail_budget(
                     messages, min(compaction.TAIL_TOKENS, self.threshold_tokens // TAIL_SHARE)
                 ),

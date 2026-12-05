@@ -11,6 +11,7 @@ requests and the summary back out of its carrier and writes a new one, so nothin
 
 from __future__ import annotations
 
+import contextlib
 import json
 import re
 import secrets
@@ -53,8 +54,10 @@ ARGUMENT_CHARS = 600
 RESULT_CHARS = 1_500
 DIGEST_LINES = 300
 CUT = "[cut here: over hermretro's limit for this part]"
+LOADED = "hermretro's record of the pages loaded in this chat: "
 
 SUMMARY_CLOSING = "END OF SUMMARY"
+NO_SUMMARY = "No summary could be made of the rows dropped here. The newest tool calls they held, oldest first:"
 SUMMARY_PROMPT = """\
 You are writing the record that replaces the earlier part of a chat in which an agent builds a Game Boy Color game \
 with hermretro's chromatic_* tools (GB Studio projects, built to a ROM and played in an emulator). The agent goes on \
@@ -238,24 +241,26 @@ def compact(
     standing: str,
     skills: str,
     is_scaffolding: Callable[[dict], bool] = lambda message: False,
+    redact: Callable[[str], str] = lambda text: text,
     tail_tokens: int = TAIL_TOKENS,
     mark: str | None = None,
     uid: str | None = None,
 ) -> Compacted | None:
     """``messages`` compacted, or None when there is nothing before the tail to replace or replacing it would not
     leave the chat under ``WORTH_IT`` of its size. ``summarise`` answers the
-    summary for a prompt, or None when it has none: then the record is a list of the dropped tool calls."""
+    summary for a prompt, or None when it has none: then the record is a list of the dropped tool calls.
+    ``redact`` takes the secrets out of a text: of what the summary call is sent, and of all the carrier says."""
     parts = _parts(messages, is_scaffolding, tail_tokens)
     if not parts.dropped:
         return None
-    summary = _summary(parts, summarise)
     bodies = {
         REQUESTS: _requests_text(parts.requests),
-        SUMMARY: summary,
+        SUMMARY: _summary(parts, lambda prompt: summarise(redact(prompt))),
         RULES: rules.strip(),
         STANDING: standing.strip(),
         SKILLS: skills.strip(),
     }
+    bodies = {title: redact(body) for title, body in bodies.items()}
     carrier = {
         "role": "user",
         "content": write_carrier(bodies, mark),
@@ -268,9 +273,11 @@ def compact(
     # A chat the carrier would not make clearly smaller is left alone: Hermes cuts into a result that grew.
     if _size(compacted) > _size(messages) * WORTH_IT:
         return None
-    for row in (*kept, *parts.tail):
+    # As Hermes's own compactor tags the rows it carried over: it reads the tags as the length of the chat's
+    # unbroken end, so the request kept from further back is not tagged (Hermes knows it by its ``message_uid``).
+    for row in parts.tail:
         if isinstance(row, dict):
-            row["_compaction_tail"] = True  # as Hermes's own compactor tags the rows it carried over
+            row["_compaction_tail"] = True
     return Compacted(messages=compacted, dropped=len(parts.dropped))
 
 
@@ -291,10 +298,14 @@ def _summary(parts: _Parts, summarise: Callable[[str], str | None]) -> str:
     # A summary without its closing line was cut off: the list of calls is whole, so it is the record instead.
     if answer.endswith(SUMMARY_CLOSING):
         return _capped(answer[: -len(SUMMARY_CLOSING)].strip(), SUMMARY_CHARS)
-    listed = "No summary could be made of the rows dropped here. The tool calls they held, oldest first:\n" + digest(
-        parts.dropped
-    )
-    return _capped((parts.summary + "\n\n" if parts.summary else "") + listed, SUMMARY_CHARS)
+    # The calls dropped now come first in the budget: the record before them is the part that is cut.
+    lines = digest(parts.dropped).splitlines()
+    while len(lines) > 1 and sum(len(line) + 1 for line in lines) > SUMMARY_CHARS // 2:
+        lines = lines[len(lines) // 4 or 1 :]
+    listed = "\n".join((NO_SUMMARY, *lines))
+    if not parts.summary:
+        return listed
+    return _capped(parts.summary, SUMMARY_CHARS - len(listed) - 2) + "\n\n" + listed
 
 
 def _capped(text: str, limit: int) -> str:
@@ -410,26 +421,38 @@ def _outcome(result: str) -> str:
     return "error" if value.get("ok") is False or value.get("isError") is True else "ok"
 
 
+REQUEST_HEADING = "[request {number}]"
+_REQUEST_HEADING = re.compile(r"^\[request \d+\]$", re.MULTILINE)
+_REQUESTS_LEFT_OUT = re.compile(r"^\[\d+ requests between these left out\]$", re.MULTILINE)
+
+
 def _requests_text(requests: list[str]) -> str:
-    """The earlier requests, oldest first, each numbered; the oldest go when they do not all fit."""
+    """The earlier requests, oldest first, each under its number. The first is whole (it is the game's brief);
+    the others are capped, and the oldest of them go when they do not all fit."""
+    if not requests:
+        return "None."
     kept: list[str] = []
     spent = 0
-    for request in reversed(requests):
+    for request in reversed(requests[1:]):
         entry = _capped(request, REQUEST_CHARS)
         if kept and spent + len(entry) > REQUESTS_CHARS:
             break
         kept.append(entry)
         spent += len(entry)
-    left_out = len(requests) - len(kept)
-    numbered = [f"({left_out + index}) {entry}" for index, entry in enumerate(reversed(kept), start=1)]
+    left_out = len(requests) - 1 - len(kept)
+    entries = [f"{REQUEST_HEADING.format(number=1)}\n{requests[0]}"]
     if left_out:
-        numbered.insert(0, f"[{left_out} older requests left out]")
-    return "\n\n".join(numbered) if numbered else "None."
+        entries.append(f"[{left_out} requests between these left out]")
+    entries += [
+        f"{REQUEST_HEADING.format(number=left_out + index)}\n{entry}"
+        for index, entry in enumerate(reversed(kept), start=2)
+    ]
+    return "\n\n".join(entries)
 
 
 def _requests_in(body: str) -> list[str]:
     """The requests a carrier's section lists, as ``_requests_text`` wrote them."""
-    entries = re.split(r"(?:^|\n\n)\(\d+\) ", body)
+    entries = _REQUEST_HEADING.split(_REQUESTS_LEFT_OUT.sub("", body))
     return [entry.strip() for entry in entries[1:] if entry.strip()]
 
 
@@ -440,7 +463,9 @@ def _heading(mark: str, title: str) -> str:
 def write_carrier(bodies: dict[str, str], mark: str | None = None) -> str:
     """The carrier's text: its opening line, each section under a heading that holds the carrier's mark, and
     Hermes's end marker. The mark is one no section's text holds, so text pasted into a chat cannot pose as a
-    heading."""
+    heading; and Hermes reads what follows the first end marker as a message of the user's, so one inside a
+    section is written without its dashes."""
+    bodies = {title: body.replace(END_MARKER, END_MARKER.strip("- ")) for title, body in bodies.items()}
     while mark is None or any(mark in body for body in bodies.values()):
         mark = secrets.token_hex(4)
     lines = [OPENING.format(mark=mark), INTRODUCTION]
@@ -463,9 +488,10 @@ def read_carrier(text: str) -> dict[str, str]:
     }
 
 
-def skills_text(pages: list[tuple[str, str]], others: list[str]) -> str:
+def skills_text(pages: list[tuple[str, str]], others: list[str], loaded: list[str] | None = None) -> str:
     """The *Skills* section: each loaded skill's main page (``pages``: name and text, newest first) within the
-    limits, the other pages the chat had loaded by name, and that the tool schemas went too."""
+    limits, the other pages the chat had loaded by name, that the tool schemas went too, and ``loaded``, every
+    page the chat loaded, as ``loaded_pages`` reads it back at the next compaction."""
     lines = []
     spent = 0
     unread = []
@@ -486,4 +512,43 @@ def skills_text(pages: list[tuple[str, str]], others: list[str]) -> str:
         "The tool schemas tool_describe returned are gone from the context: call it again for the tools your next "
         "step needs."
     )
+    if loaded:
+        lines.append(LOADED + json.dumps(loaded))
     return "\n".join(lines).strip()
+
+
+def loaded_pages(messages: list[dict]) -> list[str]:
+    """The skill pages a chat loaded, oldest first, read from the chat itself: what its carrier recorded, then its
+    ``skill_view`` calls (a call through ``tool_call`` too). A page is ``name`` or ``name file_path``."""
+    pages: list[str] = []
+    for row in messages:
+        if not isinstance(row, dict):
+            continue
+        if is_carrier(row):
+            recorded = read_carrier(text_of(row.get("content"))).get(SKILLS, "").rpartition("\n" + LOADED)[2]
+            with contextlib.suppress(ValueError):
+                pages += [page for page in json.loads(recorded) if isinstance(page, str)]
+        elif row.get("role") == "assistant":
+            pages += [page for _id, name, arguments in _calls(row) for page in _viewed(name, arguments)]
+    return list(dict.fromkeys(pages))
+
+
+def _viewed(name: str, arguments: str) -> list[str]:
+    try:
+        values = json.loads(arguments)
+    except ValueError:
+        return []
+    if not isinstance(values, dict):
+        return []
+    if name == "tool_call":
+        inner = values.get("calls")
+        return [
+            page
+            for call in (inner if isinstance(inner, list) else [])
+            if isinstance(call, dict)
+            for page in _viewed(str(call.get("name")), json.dumps(call.get("arguments")))
+        ]
+    if name != "skill_view" or not isinstance(values.get("name"), str) or not values["name"]:
+        return []
+    page = values.get("file_path")
+    return [f"{values['name']} {page}" if isinstance(page, str) and page else values["name"]]

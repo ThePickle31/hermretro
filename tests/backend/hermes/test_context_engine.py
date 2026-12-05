@@ -8,20 +8,24 @@ Run alone: python -m unittest tests.backend.hermes.test_context_engine
 
 import importlib.util
 import json
+import os
+import shutil
 import sys
+import tempfile
 import types
 import unittest
 from contextlib import nullcontext
 from pathlib import Path
 from unittest import mock
 
+from backend.hermes import api as hermes_api
 from backend.hermes import chat_state, compaction, context_engine
 from backend.setup import studio_settings
-from backend.system import paths
 from tests.support import isolated_home
 
 
 SCAFFOLDING = "agent.conversation_compression_scaffolding"
+SECRET = "sk-test-0123456789abcdef"
 
 
 class Base:
@@ -63,8 +67,11 @@ class EngineTest(unittest.TestCase):
         isolated_home(self)
         chat_state.reset()
         self.addCleanup(chat_state.reset)
-        hermes = {name: types.ModuleType(name) for name in ("agent", "agent.context_engine", SCAFFOLDING)}
+        hermes = {
+            name: types.ModuleType(name) for name in ("agent", "agent.context_engine", "agent.redact", SCAFFOLDING)
+        }
         hermes["agent.context_engine"].ContextEngine = Base
+        hermes["agent.redact"].redact_derived_text = lambda text: text.replace(SECRET, "[REDACTED]")
         hermes[SCAFFOLDING].is_user_role_scaffolding = lambda message: "[System note:" in str(message.get("content"))
         patched = mock.patch.dict(sys.modules, hermes)
         patched.start()
@@ -75,8 +82,8 @@ class EngineTest(unittest.TestCase):
 
     def test_it_is_the_engine_the_studio_profile_names(self):
         self.assertEqual(self.engine().name, studio_settings.CONTEXT_ENGINE)
-        # Hermes imports a plugin folder named as the engine a second time, as an engine of its own.
-        self.assertNotEqual(self.engine().name, paths.PLUGIN_ID)
+        # Hermes imports a plugin folder named as the engine, as the engine: no folder's name holds a dot.
+        self.assertIn(".", self.engine().name)
 
     def test_it_compacts_at_300k_or_at_four_fifths_of_a_smaller_window(self):
         engine = self.engine()
@@ -182,6 +189,25 @@ class EngineTest(unittest.TestCase):
         self.assertEqual([row["content"] for row in compacted if row["role"] == "user"][1:], ["Make Bolt Bounce."])
         self.assertNotIn("System note", compaction.read_carrier(compacted[0]["content"])[compaction.REQUESTS])
 
+    def test_a_chat_this_process_never_saw_keeps_its_skills_from_its_own_rows(self):
+        view = {"id": "v", "function": {"name": "skill_view", "arguments": '{"name": "hermretro:game-planning"}'}}
+        rows = chat()
+        rows[1:1] = [
+            {"role": "assistant", "content": "", "tool_calls": [view]},
+            {"role": "tool", "tool_call_id": "v", "content": "{}"},
+        ]
+        engines = [self.engine(), self.engine()]
+        for engine in engines:
+            engine.bind_session_state(None, "s1")
+        first = engines[0].compress(rows)
+        chat_state.reset()  # Hermes restarted: only the chat's rows say what it had loaded
+
+        again = engines[1].compress([*first, *chat()[1:]])
+
+        for compacted in (first, again):
+            skills = compaction.read_carrier(compacted[0]["content"])[compaction.SKILLS]
+            self.assertIn("The skill hermretro:game-planning, as you loaded it before:", skills)
+
     def test_a_chat_nothing_is_known_of_still_gets_the_rules(self):
         sections = compaction.read_carrier(self.engine().compress(chat())[0]["content"])
 
@@ -197,6 +223,19 @@ class EngineTest(unittest.TestCase):
         self.assertEqual([row["role"] for row in messages], ["user"])
         self.assertIn("Game Boy Color", messages[0]["content"])
         self.assertEqual(set(options), {"max_tokens", "timeout", "purpose"})
+
+    def test_a_secret_in_the_chat_reaches_neither_the_summary_call_nor_the_carrier(self):
+        llm = Llm(f"The key is {SECRET}.\n{compaction.SUMMARY_CLOSING}")
+        rows = chat()
+        rows[0]["content"] = f"Make Bolt Bounce with {SECRET}."
+        rows[2]["content"] = f"token={SECRET} " + rows[2]["content"]
+
+        compacted = self.engine(llm).compress([*rows, {"role": "user", "content": "Go on."}])
+
+        self.assertIn("[REDACTED]", llm.calls[0][0][0]["content"])
+        self.assertNotIn(SECRET, llm.calls[0][0][0]["content"])
+        self.assertIn("[REDACTED]", compacted[0]["content"])
+        self.assertNotIn(SECRET, compacted[0]["content"])
 
     def test_a_failed_summary_call_still_compacts_with_the_list_of_calls(self):
         for llm in (Llm(error=RuntimeError("no route")), Llm(text=None), None):
@@ -278,6 +317,26 @@ class HermesStillHasWhatTheEngineUses(unittest.TestCase):
         )
         self.assertIsNotNone(handoff)
         self.assertIsNone(live)  # no user request hides in a carrier
+
+    def test_no_plugin_folder_can_be_taken_for_the_engine(self):
+        from plugins import context_engine as engines
+
+        home = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, home, True)
+        for name in (context_engine.NAME, "plain-name"):
+            folder = home / "plugins" / name
+            folder.mkdir(parents=True)
+            (folder / "__init__.py").write_text("def register(ctx):\n    ctx.register_context_engine(None)\n")
+            (folder / "plugin.yaml").write_text(f"name: {name}\nprovides_context_engine: true\n")
+        with mock.patch.dict(os.environ, {"HERMES_HOME": str(home)}):
+            self.assertEqual(engines.find_engine_dir("plain-name"), home / "plugins" / "plain-name")
+            self.assertIsNone(engines.find_engine_dir(context_engine.NAME))
+
+    def test_the_text_of_a_chat_is_redacted_as_hermes_redacts_its_own_summaries(self):
+        key = "sk-ant-api03-" + "a1B2c3D4e5F6g7H8" * 4
+        redacted = hermes_api.redact_derived(f"key {key} at https://user:hunter2secret@example.com/x")
+        self.assertNotIn(key, redacted)
+        self.assertNotIn("hunter2secret", redacted)
 
     def test_a_request_after_the_carrier_is_left_a_row_of_its_own(self):
         from session_rules import turns

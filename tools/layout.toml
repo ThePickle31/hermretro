@@ -46,3 +46,4 @@ fail = 600
 
 [exceptions]
 # Files allowed above the size limit, each with its reason. Split the file instead when you can.
+"backend/hermes/api.py" = "The one door to Hermes: every Hermes import stays in this file (tests/repo/test_lockstep.py)"

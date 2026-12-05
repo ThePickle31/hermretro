@@ -130,6 +130,19 @@ def standing(session_id: str | None) -> dict:
         return copy.deepcopy({name: value for name, value in state.items() if name not in ("due", "own")})
 
 
+def recall(session_id: str | None, pages: list[str]) -> None:
+    """Take in skill pages a chat loaded before this process knew it (``pages``, oldest first, as its own rows
+    record them): after a restart the chat's carrier and calls are the only record."""
+    with _lock:
+        key = _key(session_id or "")
+        if key:
+            state = _state(key)
+            known = state["skills"]
+            state["skills"] = []
+            for page in [*(page for page in pages if page not in known), *known]:
+                _remember_page(state, page)
+
+
 def compacting(session_id: str | None) -> None:
     """hermretro's engine is compacting this session's chat: what it returns holds the standing, so the commit that
     follows sets no note."""

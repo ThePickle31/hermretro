@@ -6,6 +6,7 @@ import { ROM_BUILD_TOOL } from '#app/tools.js'
 import { isUpdating, UPDATING_MESSAGE } from '#app/update/lock.js'
 import { requestBuildSnapshots, snapshotFor } from '#pages/build/build-snapshots.js'
 import { attachmentLine } from './attachments.js'
+import { openStoredChat } from './compactions.js'
 import { FAST_PROVIDERS, settleBuildPick } from './model-pick.js'
 import { refreshHelpers } from './helper-actions.js'
 import { historyItems } from './history.js'
@@ -27,7 +28,7 @@ export async function openBuildChat(stored, game) {
   await retainChatRoute()
 
   try {
-    const result = await chatRequest('session.resume', { session_id: stored, display_projection: true }, 60_000)
+    const [result, compactions] = await openStoredChat(stored, game)
     const runtime = result?.session_id
 
     if (runtime) {
@@ -36,15 +37,14 @@ export async function openBuildChat(stored, game) {
 
     const running = typeof result?.running === 'boolean' ? result.running : Boolean(BUILD_CHATS.get()[stored]?.busy)
     const pending = result?.pending ?? result?.info?.pending_submissions
-    const at = Date.now()
-    const items = historyItems(result?.messages, running, result?.display_messages)
+    const items = historyItems(result?.messages, running, result?.display_messages, compactions)
 
     patchChat(stored, chat => ({
       ...withInfo(chat, result?.info),
       runtime,
       opening: false,
       items,
-      queued: queuedTurns(pending, at),
+      queued: queuedTurns(pending, Date.now()),
       lost: lostTurns(pending),
       lostFailure: null,
       missing: false,

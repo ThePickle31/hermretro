@@ -21,19 +21,20 @@ function messageText(message) {
     : ''
 }
 
-/** A compaction's summary: the row that took earlier rows' place for the model, written in the user's role (Hermes's
- *  mark, or how every such row starts when a read leaves the mark out). Never a message of the user's. */
+/** A compaction's summary: the row that took earlier rows' place for the model (Hermes's mark, or how such a row
+ *  starts when a read leaves the mark out). Hermes's own compactor may fold the user's newest message or the
+ *  agent's reply into it: the display row of the same id then holds that message alone. */
 function isCompactionSummary(message, text) {
-  return message.role === 'user' && (message._compressed_summary === true || /^\[CONTEXT (SUMMARY|COMPACTION)\b/.test(text))
+  return message._compressed_summary === true || ((message.role === 'user' || message.role === 'assistant') && /^\[(CONTEXT (SUMMARY|COMPACTION)|PRIOR CONTEXT)\b/.test(text))
 }
 
 /** The rows oldest first. A resume lists a compacted chat by what replaced what: the user's own message, kept
  *  through a compaction, comes after the work it started. Each row keeps its time (one without a time, the row's
- *  before it), so a chat with a compaction in it is put back in the order it happened. */
-function inOrder(messages) {
+ *  before it), so a compacted chat is put back in the order it happened. */
+function inOrder(messages, compacted) {
   const rows = messages.filter(Boolean)
 
-  if (!rows.some(row => isCompactionSummary(row, messageText(row)))) {
+  if (!compacted && !rows.some(row => isCompactionSummary(row, messageText(row)))) {
     return rows
   }
 
@@ -67,10 +68,13 @@ function matchingStep(occurrence, call, index, count) {
 /** The transcript as the gateway stores it, in the Build page's shape: turns end with an `end` item
  *  (from the timestamps, so "Worked for…" shows how long each one took). `running`: its last turn still runs.
  *  `display`: Hermes's display rows of the same messages, where the resume gave them. A thought comes back held:
- *  kept, and not drawn until Hermes says this session's reasoning shows (`settleThoughts` in chat/store.js). */
-export function historyItems(messages, running = false, display = null) {
+ *  kept, and not drawn until Hermes says this session's reasoning shows (`settleThoughts` in chat/store.js).
+ *  `compactions`: the chat's compactions as the backend read them (`{ at, text }`, oldest first), each a row where
+ *  it happened; null where they could not be read, and then a summary row among the messages is the row. */
+export function historyItems(messages, running = false, display = null, compactions = null) {
   const items = []
   const shown = displayRows(display)
+  const compacted = [...(compactions ?? [])]
   const tools = new Map()
   let agentSinceUser = false
   let lastAt = null
@@ -102,14 +106,30 @@ export function historyItems(messages, running = false, display = null) {
     return tool
   }
 
-  for (const message of inOrder(Array.isArray(messages) ? messages : [])) {
-    const text = messageText(message)
-    const timestamp = Number.isFinite(message.timestamp) && message.timestamp > 0 ? message.timestamp : null
+  for (const stored of inOrder(Array.isArray(messages) ? messages : [], compacted.length > 0)) {
+    const timestamp = Number.isFinite(stored.timestamp) && stored.timestamp > 0 ? stored.timestamp : null
     const at = timestamp === null ? null : timestamp * 1000
+    let message = stored
+    let text = messageText(message)
+
+    while (at !== null && compacted.length && compacted[0].at <= at) {
+      items.push({ kind: 'compaction', ...compacted.shift() })
+    }
 
     if (isCompactionSummary(message, text)) {
-      items.push({ kind: 'compaction', text, at })
-      continue
+      const own = shown?.get(message.row_id)
+
+      if (!compactions) {
+        items.push({ kind: 'compaction', text, at })
+      }
+
+      // What a person wrote stays theirs: Hermes's display row is that message without the summary around it.
+      if (typeof own?.text !== 'string' || !own.text.trim()) {
+        continue
+      }
+
+      message = { ...message, role: own.role ?? message.role, text: own.text, display_kind: null }
+      text = own.text
     }
 
     if (message.display_kind === 'hidden') {
@@ -219,6 +239,9 @@ export function historyItems(messages, running = false, display = null) {
       lastAt = at
     }
   }
+
+  // Compactions newer than every row read (a gateway that leaves the summary rows out lists none at their time).
+  items.push(...compacted.map(entry => ({ kind: 'compaction', ...entry })))
 
   if (running) {
     // The running turn's calls without a result yet still run: live, their result settles the same step.

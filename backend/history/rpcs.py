@@ -1,4 +1,5 @@
-"""The Build page's build history: the builds and build_restore RPCs over the snapshots in snapshots.py."""
+"""The Build page's build history: the builds and build_restore RPCs over the snapshots in snapshots.py, and
+the compactions RPC over the chat's stored rows (compactions.py)."""
 
 from __future__ import annotations
 
@@ -9,6 +10,7 @@ from ..hermes import host
 from ..hermes.declare import rpc
 from . import snapshots
 from .build_refs import confirm_build_calls
+from .compactions import compactions
 
 logger = host.logger  # one logger for the Hermes side of the backend
 
@@ -41,6 +43,27 @@ def rpc_builds(ctx):
             return {"ok": False, "code": "ERROR", "error": f"{type(error).__name__}: {error}"}
 
     return builds
+
+
+@rpc("compactions")
+def rpc_compactions(ctx):
+    """What each compaction of a game's Build chat put in the earlier messages' place: ``{game, stored}`` →
+    ``{at, text}`` each, oldest first. Only the chat bound to the game is read."""
+
+    def listed(params, **_kwargs):
+        try:
+            params = params if isinstance(params, dict) else {}
+            game = str(params.get("game") or "")
+            stored = params.get("stored")
+            bound = host._bound_game(stored, None) if isinstance(stored, str) and stored else None
+            if not bound or bound["id"] != game or bound["session"]["storedId"] != stored:
+                return {"ok": False, "code": "NO_CHAT", "error": "Only a game's own Build chat can be read."}
+            return {"ok": True, "compactions": compactions(host._data_dir().parents[1] / "state.db", stored)}
+        except Exception as error:
+            logger.exception("hermretro compactions failed")
+            return {"ok": False, "code": "ERROR", "error": f"{type(error).__name__}: {error}"}
+
+    return listed
 
 
 @rpc("build_restore")

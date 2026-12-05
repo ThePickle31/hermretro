@@ -177,16 +177,16 @@ class Registration(unittest.TestCase):
         self.register("studio-dev", {"HERMRETRO_EVERY_PROFILE": "1"})
         self.assertEqual(written, [], "only the hermretro profile's own config, even when opted in")
         self.register("hermretro")
-        self.assertEqual(self.config()["context"], {"engine": "hermretro-compaction"})
+        self.assertEqual(self.config()["context"], {"engine": "hermretro.compaction"})
         self.configure({"compression": {"threshold_tokens": None}, "context": {"engine": "compressor"}})
         self.register("hermretro")
-        self.assertEqual(written, [("context.engine", "hermretro-compaction")], "an engine the user named is kept")
+        self.assertEqual(written, [("context.engine", "hermretro.compaction")], "an engine the user named is kept")
 
     def test_the_compaction_engine_is_registered_where_hermes_runs_plugins_in_its_own_process(self):
         base = type("ContextEngine", (), {"compression_count": 0})
         fake = mock.Mock(ContextEngine=base)
         api = self.plugin.hermes_api
-        for in_process, expected in ((True, ["hermretro-compaction"]), (False, [])):
+        for in_process, expected in ((True, ["hermretro.compaction"]), (False, [])):
             with self.subTest(in_process=in_process):
                 ctx = Recorder("hermretro")
                 engines = []

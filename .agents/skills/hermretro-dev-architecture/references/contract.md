@@ -19,7 +19,7 @@
   key or a value an earlier release set (`OLDER_COMPACT_AT`): by creation and repair, and by registering in the
   `hermretro` profile (`studio_settings.refresh_compaction_cap`), so a Studio-only or `hermes plugins update` gets it
   too. Any other value is the user's and is kept, an explicit `null` (the ratio alone decides) included.
-  `context.engine` is `hermretro-compaction` (`CONTEXT_ENGINE`: hermretro's own compaction engine, below), set the
+  `context.engine` is `hermretro.compaction` (`CONTEXT_ENGINE`: hermretro's own compaction engine, below), set the
   same three ways where the profile's raw config names no engine (`studio_settings.refresh_context_engine`); any
   engine named there, `compressor` included, is the user's. The cap above then applies only where Hermes falls back
   to its own compactor.
@@ -38,20 +38,29 @@
   Checked by `tests/backend/setup/test_studio_profile.py`, `test_studio_soul.py`, `test_turn_limit.py`, `test_disabled_toolsets.py`, `test_context_engine_setting.py` and
   `tests/backend/hermes/test_registration.py`.
 - Studio chats are compacted by hermretro's own engine (`backend/hermes/context_engine.py`, a Hermes
-  `ContextEngine` registered as `hermretro-compaction` where Hermes runs plugins in its own process, used where the
-  profile's `context.engine` names it): at 300,000 prompt tokens, or four fifths of a smaller window. What a
-  compacted chat holds is `backend/hermes/compaction.py`'s: one carrier row in the user's role (`_compressed_summary`,
-  `display_kind: hidden`, text from `[CONTEXT SUMMARY]:` to Hermes's end-of-summary line) with five marked sections
-  (the user's earlier requests word for word, a summary of the dropped rows made by one call to the chat's own model
-  with a game-building prompt, or a list of the dropped tool calls when that call fails or is cut off, the working
-  rules `workflow.COMPACTION_RULES`, where the chat stands from `chat_state`, and the main page of each hermretro
-  skill it had loaded); then the user's newest request as the row it was; then the newest whole tool rounds as they
-  were (40,000 tokens, a fifth of a small trigger, at most half the chat). A compaction that would not leave the
-  chat under nine tenths of its size is not made. The engine keeps two things Hermes's own compactor does and its
-  engine guide does not name (`awaiting_real_usage_after_compression` cleared by `update_from_response`,
-  `_last_compression_made_progress` set by `compress`); `tests/backend/hermes/test_context_engine.py`
-  `HermesStillHasWhatTheEngineUses` reads them from Hermes's source in CI. The Build page shows a carrier as a
-  "Context compacted" row of the turn's trace that opens to its text, never as a message of the user's.
+  `ContextEngine` registered as `hermretro.compaction` where Hermes runs plugins in its own process, used where the
+  profile's `context.engine` names it): at 300,000 prompt tokens, or four fifths of a smaller window. The name
+  holds a dot because Hermes first takes a plugin folder named as the engine for the engine, enabled or not, and
+  no plugin folder's name may hold one. What a compacted chat holds is `backend/hermes/compaction.py`'s: one
+  carrier row in the user's role (`_compressed_summary`, `display_kind: hidden`, text from `[CONTEXT SUMMARY]:` to
+  Hermes's end-of-summary line) with five marked sections: the user's earlier requests word for word under
+  `[request n]` headings (the first one whole, the newest after it, a line saying how many between were left
+  out); a summary of the dropped rows made by one call to the chat's own model with a game-building prompt, or,
+  when that call fails or is cut off, the summary before it and a list of the newest dropped tool calls; the
+  working rules `workflow.COMPACTION_RULES`; where the chat stands from `chat_state`; and the main page of each
+  hermretro skill it had loaded, with a record of every page loaded (`chat_state` is per process: after a restart
+  the engine reads that record and the chat's `skill_view` calls back into it). Then the user's newest request as
+  the row it was; then the newest whole tool rounds as they were (40,000 tokens, a fifth of a small trigger, at
+  most half the chat), tagged `_compaction_tail` (those rows only: Hermes reads the tags as the length of the
+  chat's end). Text from the chat is not trusted: what the summary call is sent and every section pass Hermes's
+  redaction for derived text (`api.redact_derived`, whatever `security.redact_secrets` says), and an end-of-summary
+  line inside a section is written without its dashes (Hermes reads what follows the first one as a message of
+  the user's). A compaction that would not leave the chat under nine tenths of its size is not made. The engine
+  keeps two things Hermes's own compactor does and its engine guide does not name
+  (`awaiting_real_usage_after_compression` cleared by `update_from_response`, `_last_compression_made_progress`
+  set by `compress`); `tests/backend/hermes/test_context_engine.py` `HermesStillHasWhatTheEngineUses` reads them
+  from Hermes's source in CI. The Build page shows a compaction as a "Context compacted" row of the turn's trace
+  that opens to the summary's text (RPC `compactions`), never as a message of the user's.
 - After any other context compaction (Hermes's own compactor: a profile set to another engine, plugins run in a host
   process, any kind but `prune_tool_results`), the chat's next engine tool result that reached the
   engine leads with `hermretroContext`, images or not: the project, the last build and its SHA-256, the live
@@ -103,7 +112,7 @@ not `history.builds`). One name is declared once across all features: the page-n
 A disabled or missing backend answers JSON-RPC error `-32601`.
 Which profile the page asks is chosen by what the handler reads, not by its feature: one reading the Build
 conversations or the plugin data folder (`host._data_dir()`, one per profile: history snapshots, asset versions) is
-called with `callStudioOnly` (the hermretro profile only: `build`, `builds`, `build_restore`, `asset`, `asset_info`,
+called with `callStudioOnly` (the hermretro profile only: `build`, `builds`, `build_restore`, `compactions`, `asset`, `asset_info`,
 `asset_restore`, `assets`, and the downloaded games' `game_inspect`, `game_install`, `game_update`, `game_go_back`,
 `game_updates`, `game_jobs`, which answer `NOT_STUDIO` in any other profile; the Benchmark page's ten go there too, through its own `page/pages/benchmark/target.js`); the others with `callStudio` or
 `callBackend` (`page/app/backend.js`).
@@ -456,6 +465,7 @@ instead of throwing.
 | `capture_image` | `{ id, png }` | `{ ok, path }`: saves a frame for Ask Hermes / annotate |
 | `builds` | `{ game, stored? }` | `{ ok, builds[] }` newest first, or `NO_GAME`: the game's build history (below) |
 | `build_restore` | `{ game, id, buildRef?, buildAt? }` | `{ ok: true, restored, backup, changed, removed }`. `PARTIAL` returns `ok: false`, the same IDs and counts, and `problems`. Preflight errors are `NO_GAME`, `NO_SOURCE` (a game without its source), `MISSING`, `INVALID_SNAPSHOT`, `TOO_LARGE` and `BACKUP_FAILED`. |
+| `compactions` | `{ game, stored }` | `{ ok: true, compactions: [{ at, text }] }`: what each compaction of the game's Build chat put in the earlier messages' place, oldest first (`at` in Unix milliseconds, `text` the stored summary row's, at most 400,000 characters), read from Hermes's store across the sessions compacted from the chat; a row Hermes carried into a later copy counts once. `NO_CHAT` unless `stored` is the chat bound to `game`. |
 
 | `game_inspect` | `{ link }` | What a game link holds, read synchronously (the page waits up to 660 s): `{ ok, source, commit, title, id, version, format, author, licence, mode, modes, containsCode, rom, cover, readme, problems, warnings, needsBuildConsent, plugins, alreadyInstalled, conflict }` (below, "Downloaded games"). |
 | `game_install` | `{ requestId, source, commit, mode, title, identity, holder?, choice?, expect?, conflict? }` | `{ ok, job }`: installs exactly `commit` of `source` as `mode` (`game` or `game+source`); with `holder` (a library id) a reviewed update of that game; with `conflict` the user's choice about the same game from another source (below). |

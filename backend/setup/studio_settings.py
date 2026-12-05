@@ -32,9 +32,10 @@ OLDER_COMPACT_AT = frozenset({200_000})
 # Studio chats are compacted by hermretro's own engine (``backend/hermes/context_engine``): the profile's
 # ``context.engine`` names it. Set where the profile has no ``context.engine`` at all, when it is made or repaired and
 # when the plugin registers in it (refresh_context_engine); any value there, ``compressor`` included, is the user's.
-# Hermes falls back to its own compactor, with the cap above, when the engine is not registered. Not the plugin's own
-# name: Hermes first looks for a plugin folder named as the engine and imports it a second time as an engine.
-CONTEXT_ENGINE = "hermretro-compaction"
+# Hermes falls back to its own compactor, with the cap above, when the engine is not registered. The dot is on
+# purpose: Hermes first looks for a plugin folder named as the engine and imports it as the engine, enabled or not,
+# and no plugin folder's name may hold a dot, so this name is only ever the engine hermretro registered.
+CONTEXT_ENGINE = "hermretro.compaction"
 # The plugin sets no agent.max_turns: Hermes then has no turn limit, and a whole game is built in one turn. Earlier
 # releases seeded one (OLDER_TURN_LIMITS) when they made the profile; a profile that has exactly that loses it whenever
 # the plugin registers in it (refresh_turn_limit). Any other limit is the user's.

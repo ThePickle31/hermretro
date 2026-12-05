@@ -48,7 +48,7 @@ function Answered({ item }) {
 }
 
 /** Where the chat's context was compacted: the text that took the earlier messages' place for the model, on
- *  request (a compaction seen live has none until the chat is opened again). */
+ *  request (one seen live has none until the backend has read it). */
 function Compacted({ item }) {
   const [open, setOpen] = useState(false)
 
