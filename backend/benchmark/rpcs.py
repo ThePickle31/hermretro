@@ -4,10 +4,11 @@ profile (``NOT_STUDIO`` elsewhere: the prompts are the studio's, and its runs wi
 
 from __future__ import annotations
 
-from ..hermes import host
+from ..hermes import api as hermes_api
+from ..hermes import finite_chat, host
 from ..hermes.declare import rpc
-from ..system import flags
-from . import store
+from ..system import flags, profiles
+from . import batches, driver, store
 
 FLAG = "benchmark"
 
@@ -74,3 +75,123 @@ def rpc_benchmark_lineup_save(ctx):
 @rpc("benchmark_lineup_delete")
 def rpc_benchmark_lineup_delete(ctx):
     return _handler(ctx, lambda params: store.delete_lineup(params.get("store"), params.get("id")))
+
+
+class _Gateway:
+    """The studio profile's gateway, as driver.py asks for it."""
+
+    @staticmethod
+    def _home():
+        return hermes_api.profile_dir(profiles.STUDIO_PROFILE)
+
+    def _call(self, function, *args, **kwargs):
+        try:
+            return function(self._home(), *args, **kwargs)
+        except hermes_api.GatewayRefused as error:
+            raise driver.GatewayRefused(str(error)) from error
+        except hermes_api.GatewayError as error:
+            raise driver.GatewayError(str(error)) from error
+
+    def start(self, **launch) -> dict:
+        return self._call(finite_chat.start_finite_chat, **launch)
+
+    def reconcile(self, session: str, submission: str, text: str, may_submit) -> dict:
+        return self._call(finite_chat.reconcile_finite_chat, session, submission, text, may_submit)
+
+    def fallbacks(self) -> list[dict]:
+        """The pairs the studio profile's Hermes turns to when a model's sign-in fails."""
+        return hermes_api.fallback_routes(self._home())
+
+    @staticmethod
+    def provider(name: str) -> str:
+        return hermes_api.provider_id(name)
+
+    def receipt(self, session: str, admission: str) -> dict:
+        return self._call(finite_chat.chat_receipt, session, admission)
+
+    def cancel(self, session: str, admission: str) -> dict:
+        return self._call(finite_chat.cancel_chat, session, admission)
+
+
+def _announce(payload: dict) -> None:
+    hermes_api.broadcast("benchmark", payload)
+
+
+def _unreachable(error: Exception) -> store.StoreError:
+    logger.warning("benchmark: Hermes's gateway: %s", error)
+    return store.StoreError("HERMES_UNREACHABLE", "Hermes could not be reached to run the benchmark.")
+
+
+def _start(params: dict) -> dict:
+    store.same_store(params.get("store"))
+    request, prompt = params.get("request"), params.get("prompt")
+    turns = params.get("turns", driver.DEFAULT_TURNS)
+    name = prompt.get("name") if isinstance(prompt, dict) else None
+    if (
+        not isinstance(request, str)
+        or not store.ID.fullmatch(request)
+        or not isinstance(prompt, dict)
+        or not store.is_text(prompt.get("text"), least=1, most=store.MAX_TEXT)
+        or not prompt["text"].strip()
+        or not (name is None or store.is_name(name))
+        or not store.is_models(params.get("models"), least=1)
+        or params.get("effort") not in store.EFFORTS
+        or type(turns) is not int
+        or not 1 <= turns <= driver.MAX_TURNS
+    ):
+        raise store.StoreError("INVALID_ARGUMENTS", "That is not a batch the benchmark can run.")
+    try:
+        batch = driver.start(
+            request,
+            {"name": name, "text": prompt["text"]},
+            store.pairs(params["models"]),
+            params["effort"],
+            turns,
+            _Gateway(),
+            _announce,
+        )
+    except driver.GatewayError as error:
+        raise _unreachable(error) from error
+    return {"batch": batch}
+
+
+def _stop(params: dict) -> dict:
+    store.same_store(params.get("store"))
+    try:
+        return {"batch": driver.stop(params.get("batch"), _Gateway())}
+    except driver.GatewayError as error:
+        raise _unreachable(error) from error
+
+
+def _runs(params: dict) -> dict:
+    store.same_store(params.get("store"))
+    try:
+        driver.recover(_Gateway())
+    except driver.GatewayError as error:  # the batch stays as it is, for the next read
+        logger.warning("benchmark: recovery: %s", error)
+    return {"batches": batches.listing()}
+
+
+def _run(params: dict) -> dict:
+    store.same_store(params.get("store"))
+    return {"batch": batches.detail(params.get("batch"))}
+
+
+@rpc("benchmark_run_start")
+def rpc_benchmark_run_start(ctx):
+    return _handler(ctx, _start)
+
+
+@rpc("benchmark_run_stop")
+def rpc_benchmark_run_stop(ctx):
+    return _handler(ctx, _stop)
+
+
+@rpc("benchmark_runs")
+def rpc_benchmark_runs(ctx):
+    return _handler(ctx, _runs)
+
+
+@rpc("benchmark_run")
+def rpc_benchmark_run(ctx):
+    return _handler(ctx, _run)

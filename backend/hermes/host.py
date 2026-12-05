@@ -20,7 +20,7 @@ import threading
 import time
 from pathlib import Path
 
-from .. import library
+from .. import benchmark, library
 from ..system import paths, profiles
 from . import api as hermes_api, chat_state, contracts, results
 
@@ -247,6 +247,14 @@ def engine_call(tool: str, args: dict, kwargs: dict, policy: dict | None = None)
         "task_id": str(kwargs.get("task_id") or ""),
         "delegated": _is_child(session_id),
     }
+    ids = [conversation_id, session_id]
+    refused = benchmark.hardware_refusal(ids, tool)
+    if refused is not None:
+        return {"denied": {"code": refused[0], "message": refused[1]}}, None
+    # A benchmark run's game is made in its run's folder, whatever the model asked for.
+    run_game = benchmark.destination(ids) if tool in contracts.CREATORS else None
+    if run_game is not None:
+        args = {**args, "destinationPath": run_game}
     # New games live in the Studio's games folder unless the user asked for another place.
     automatic = tool in contracts.CREATORS and not args.get("destinationPath")
     with _broker_for_call() as client:

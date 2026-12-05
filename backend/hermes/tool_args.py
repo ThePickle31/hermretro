@@ -12,6 +12,7 @@ import json
 import os
 from pathlib import Path
 
+from .. import benchmark
 from . import host
 from .results import ADAPTER_ERROR_NEXT_STEP
 
@@ -92,6 +93,12 @@ def tool_project(tool: str, args: dict, kwargs: dict) -> tuple[str | None, str |
     project = args.get("project")
     if project is not None and (not isinstance(project, str) or not project.strip()):
         return None, tool_error("project must be an absolute folder path.", "INVALID_ARGUMENTS")
+    # A benchmark run's chat acts on its run's game only, and no other chat acts on a benchmark's game.
+    mine, refused = benchmark.project_refusal([conversation_id, session_id], project)
+    if refused is not None:
+        return None, tool_error(refused[1], refused[0], "Leave out project.")
+    if mine is not None:
+        return mine, None
     if project:
         candidate = Path(project).expanduser()
         if not candidate.is_absolute() or not candidate.is_dir():

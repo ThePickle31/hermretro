@@ -11,7 +11,7 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
 
-from backend.benchmark import rpcs, store  # noqa: E402 - the repository root goes on sys.path first
+from backend.benchmark import batches, driver, rpcs, store  # noqa: E402 - the repository root goes on sys.path first
 from tests.support import isolated_home  # noqa: E402
 
 CTX = SimpleNamespace(get_config=lambda _key, default=None: default, profile_name="hermretro")
@@ -22,6 +22,10 @@ FACTORIES = (
     rpcs.rpc_benchmark_setup_save,
     rpcs.rpc_benchmark_lineup_save,
     rpcs.rpc_benchmark_lineup_delete,
+    rpcs.rpc_benchmark_run_start,
+    rpcs.rpc_benchmark_run_stop,
+    rpcs.rpc_benchmark_runs,
+    rpcs.rpc_benchmark_run,
 )
 
 
@@ -42,7 +46,7 @@ class BenchmarkRpcs(unittest.TestCase):
     def test_another_profile_reads_and_changes_nothing(self):
         store.save_setup(store.store_id(), {"prompt": None, "text": "the studio's words"})
         other = SimpleNamespace(get_config=CTX.get_config, profile_name="default")
-        with mock.patch.object(store, "_open_folder") as opened:
+        with mock.patch.object(store, "open_folder") as opened:
             for factory in FACTORIES:
                 answer = factory(other)({"store": store.store_id(), "name": "One", "text": "a"})
                 self.assertEqual((answer["ok"], answer["code"]), (False, "NOT_STUDIO"))
@@ -89,6 +93,83 @@ class BenchmarkRpcs(unittest.TestCase):
         with mock.patch.object(store, "save_setup", side_effect=OSError("disk full")):
             answer = rpcs.rpc_benchmark_setup_save(CTX)({"store": store.store_id(), "text": "a"})
         self.assertEqual((answer["ok"], answer["code"]), (False, "STATE_UNAVAILABLE"))
+
+
+class RunRpcs(unittest.TestCase):
+    """Run and Stop with the driver stood in for: what the page may ask, and how Hermes being away is answered."""
+
+    ASK = {
+        "request": "a" * 16,
+        "prompt": {"name": None, "text": "Make a game."},
+        "models": [{"provider": "claude-sub", "model": "claude-opus-5-5[1m]"}],
+        "effort": "high",
+    }
+
+    def setUp(self):
+        self.home = isolated_home(self).home
+        self.enterContext(mock.patch.dict(os.environ, {"HERMRETRO_FLAGS": "benchmark"}))
+        os.environ.pop("HERMRETRO_EVERY_PROFILE", None)
+        self.started = []
+        self.enterContext(mock.patch.object(driver, "start", lambda *args: self.started.append(args) or {"id": "b"}))
+
+    def start(self, **change):
+        return rpcs.rpc_benchmark_run_start(CTX)({"store": store.store_id(), **self.ASK, **change})
+
+    def test_run_hands_the_driver_what_was_asked_and_the_default_turn_limit(self):
+        answer = self.start()
+        self.assertEqual((answer["ok"], answer["batch"]), (True, {"id": "b"}))
+        (request, prompt, models, effort, turns, _gateway, _announce) = self.started[0]
+        self.assertEqual((request, prompt, models, effort, turns), ("a" * 16, *list(self.ASK.values())[1:], 300))
+
+    def test_a_batch_that_cannot_be_run_starts_nothing(self):
+        many = [{"provider": "p", "model": f"m{number}"} for number in range(25)]
+        for change in (
+            {"request": "not an id"},
+            {"request": None},
+            {"prompt": "Make a game."},
+            {"prompt": {"name": None, "text": "   "}},
+            {"prompt": {"name": 7, "text": "a"}},
+            {"models": []},
+            {"models": many},
+            {"models": [{"provider": "custom", "model": "local"}]},
+            {"effort": "extreme"},
+            {"turns": 0},
+            {"turns": 2001},
+            {"turns": True},
+            {"turns": "300"},
+        ):
+            answer = self.start(**change)
+            self.assertEqual((answer["ok"], answer.get("code")), (False, "INVALID_ARGUMENTS"), change)
+        self.assertEqual(self.started, [])
+        self.assertFalse((self.home / "benchmark" / "batch").exists())
+
+    def test_another_stores_page_starts_nothing(self):
+        answer = self.start(store="f" * 16)
+        self.assertEqual((answer["ok"], self.started), (False, []))
+
+    def test_hermes_being_away_is_an_answer(self):
+        def away(*_args):
+            raise driver.GatewayError("connection refused")
+
+        with mock.patch.object(driver, "start", away), mock.patch.object(driver, "stop", away):
+            started = self.start()
+            stopped = rpcs.rpc_benchmark_run_stop(CTX)({"store": store.store_id(), "batch": "2026-01-01_00-00-00"})
+        self.assertEqual((started["code"], stopped["code"]), ("HERMES_UNREACHABLE", "HERMES_UNREACHABLE"))
+        self.assertNotIn("refused", started["error"])
+
+    def test_the_batches_are_read_even_when_recovery_cannot_reach_hermes(self):
+        made = batches.create("a" * 16, self.ASK["prompt"], self.ASK["models"], "high", 300)
+
+        def away(_gateway):
+            raise driver.GatewayError("connection refused")
+
+        with mock.patch.object(driver, "recover", away):
+            listed = rpcs.rpc_benchmark_runs(CTX)({"store": store.store_id()})
+        self.assertEqual((listed["ok"], [batch["id"] for batch in listed["batches"]]), (True, [made["id"]]))
+        one = rpcs.rpc_benchmark_run(CTX)({"store": store.store_id(), "batch": made["id"]})
+        self.assertEqual((one["ok"], one["batch"]["id"]), (True, made["id"]))
+        unknown = rpcs.rpc_benchmark_run(CTX)({"store": store.store_id(), "batch": "../" + made["id"]})
+        self.assertEqual(unknown["code"], "BATCH_UNKNOWN")
 
 
 if __name__ == "__main__":

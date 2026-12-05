@@ -6,6 +6,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from .. import benchmark
 from .. import player as player_server
 from ..hermes import host
 from ..hermes.declare import Tool
@@ -85,7 +86,7 @@ def present_game_handler(args: dict, **kwargs) -> str:
         if why:
             return tool_error(why, "INVALID_ARGUMENTS")
         registry = host._registry()
-        entry = registry.get(library.game_id(root)) or {}
+        entry = registry.entry_for(root) or {}
         sources = freshness.source_digest(Path(root))  # one walk of the sources for the whole call
         direct = direct_play.playable(Path(root), entry.get("lastBuild"))
         fresh, stale, next_step = (
@@ -144,6 +145,9 @@ def present_game_handler(args: dict, **kwargs) -> str:
             }
         # How the game's art/ is organized: fix these as the game goes on (hermretro:pixel-art).
         organization_warnings = [item for item in checked["warnings"] if item["code"] in organization.CODES]
+        if benchmark.session_of([conversation_id, session_id]) is not None:
+            # A benchmark run's game passed the same checks, and stays with its run: no library, shelf or player.
+            return json.dumps({"ok": True, "recorded": True, "note": "The game is kept with this run."})
         presented = registry.present(root, chat=chat, note=note, unfinished=shown_unfinished)
         if presented is None:
             return tool_error(f"{root} is not an existing project folder.", "PROJECT_NOT_FOUND")
@@ -292,7 +296,7 @@ def game_info_handler(args: dict, **kwargs) -> str:
         if cover is not None and (not isinstance(cover, str) or not cover.strip()):
             return tool_error("cover must be the path of a PNG.", "INVALID_ARGUMENTS")
         if fields or cover:
-            entry = host._registry().get(library.game_id(root)) or {}
+            entry = host._registry().entry_for(root) or {}
             build = entry.get("lastBuild") if isinstance(entry.get("lastBuild"), dict) else {}
             result = game_card.update(
                 path,

@@ -1,14 +1,22 @@
 # backend/benchmark
 
 The Benchmark page's state, behind the `benchmark` flag (`backend/system/flags.py`; off for everyone, on with
-`HERMRETRO_FLAGS=benchmark`): the prompts and lineups saved by name and the setup the page was left with.
+`HERMRETRO_FLAGS=benchmark`): the prompts and lineups saved by name, the setup the page was left with, and the
+batches: one prompt run on each chosen model, one after another, each as its own finite Hermes chat in the studio
+profile, with everything about each run, and the game it made, in the batch's own folder. Nothing is uploaded.
 
 ## What it adds
 
 - RPCs (`rpcs.py`): `benchmark`, `benchmark_prompt_save`, `benchmark_prompt_delete`, `benchmark_setup_save`,
-  `benchmark_lineup_save`, `benchmark_lineup_delete`. Each answers only in the studio profile (`NOT_STUDIO`
-  elsewhere) and `FLAG_OFF` while the flag is off, before it opens anything.
-- Tools, hooks, events: none.
+  `benchmark_lineup_save`, `benchmark_lineup_delete`, and the batches' `benchmark_run_start`, `benchmark_run_stop`,
+  `benchmark_runs`, `benchmark_run`. Each answers only in the studio profile (`NOT_STUDIO` elsewhere) and `FLAG_OFF`
+  while the flag is off, before it opens anything.
+- Hook (`hooks.py`): `post_tool_call`, one line in the run's `events.jsonl` for each tool call a run's chat ends.
+- Gateway event: `plugin.hermretro.benchmark` (`{ batch, place, state }`) as each run starts and ends.
+- Front door (`__init__.py`, standard library only, so the broker imports it): `session_of`, `destination`,
+  `selection_refusal`, `project_refusal`, `hardware_refusal`, `EMULATOR_ONLY`: what a run's chat may reach
+  (`sessions.py`).
+- Tools, events between features: none.
 
 ## Where it keeps things
 
@@ -45,7 +53,88 @@ The rules `store.py` keeps:
   lineups at most; 24 models in the setup or a lineup, each once, and a lineup has at least one; a provider is 1 to
   100 printable characters and a model 1 to 200. Past a limit a request is refused (`INVALID`), nothing is cut short.
 
+## Batches
+
+`batches.py` keeps the files, `driver.py` runs a batch, `sessions.py` says what a run's chat may reach.
+
+- `run.lock`: whoever drives a batch holds an exclusive `flock` on it from before the batch's folder is made until
+  the batch has ended. A start that cannot take it at once answers `BATCH_RUNNING`; recovery runs only under it.
+- `active.json`: `{ version, batch, sessions: { <session id>: <run folder> } }` while a batch runs. The tool
+  handlers and the broker read it to know a run's chat.
+- `held-sessions.json`: `{ version, sessions: { <session id>: [batch, run folder] } }`, the newest 200: chats whose
+  prompt was looked for at Hermes and not found when their run ended, but never proven gone. Should Hermes still
+  run one, it stays under its run's rules.
+- `batch/<YYYY-MM-DD_HH-MM-SS>/` (local time the batch started; `_2`, `_3` when taken): the name is the batch's id,
+  the only form an RPC accepts.
+  - `batch.json`: `{ version, id, request, started, ended, state, stop, prompt: { name, text }, effort, turns,
+    runs: [{ place, folder, provider, model, state }] }`. A batch is `running`, `finished`, `stopped` or
+    `interrupted`; a run `waiting`, `running`, `finished`, `failed`, `stopped`, `not_run` or `interrupted`.
+  - One folder per model, `NN-<slug>` (the place and at most 60 ASCII characters of the provider and model; the pair
+    itself is in the records):
+    - `prompt.txt`: the text submitted.
+    - `run.json`: the pair, the effort and turn limit, `session`, `admission`, `started`; written before the prompt
+      is submitted.
+    - `result.json`: `state`, `ended`, `seconds`, and from Hermes's receipt `outcome`, `ending`, `error`, the model
+      and provider as served, `tokens`, `calls`, `cost { usd, status }`; `tools { name: count }` and `tool_errors`
+      counted from `events.jsonl`; `game { folder, title, rom }`. A value Hermes did not report is `null`, never
+      zero; `recorded: false` marks a run that ended without a receipt's result.
+    - `events.jsonl`: `{ at, id, tool, status, seconds }` per tool call (no arguments, no results).
+    - `transcript.json`: the turn's messages, `partial: true` when Hermes compacted the chat.
+    - `game/`: the project the model made, with its builds; `records/`: the build record a library game would have
+      in the library (`Registry` in `backend/library/games.py` keeps it here, so the library never holds the game).
+
+Folders are 0700 and files 0600, each opened relative to its parent's descriptor with no link followed. A run's
+`result.json` wins over its line in `batch.json`. An unknown `version` is refused and never rewritten.
+
+**Driving** (`driver.py`): a thread started by `benchmark_run_start`, in a copy of the RPC's context. For each model,
+unless `stop` is set: `prompt.txt`; Hermes makes the session (`backend/hermes/finite_chat.py`: `start_finite_chat`, the
+gateway's own interface); the session and the prompt's name (`submission`) go into `run.json`, the session into
+`active.json`; only then is the prompt submitted; the receipt is asked every two seconds until the turn has ended.
+A failed run does not end the batch. The turn limit is 300 unless the request says otherwise (1 to 2000).
+
+- **Approvals.** The turn is finite and not unattended (an unattended turn approves everything): nobody is there to
+  answer, so an action that needs approval is decided by the user's `approvals.single_query_mode` in Hermes, which
+  denies unless they set it otherwise.
+- **A lost answer.** A submit that got no answer is reconciled (`reconcile_finite_chat`): Hermes is asked whether
+  the prompt waits or runs under its `submission`, and only when it does not is the prompt submitted again under
+  the same name, which answers the admission Hermes already made, so a prompt never runs twice. Once Stop is asked
+  (checked again after the session is opened, right before sending), and always in recovery, nothing is submitted:
+  the prompt counts as not there only after it was shown neither waiting nor running five times in a row. Its chat is
+  then kept in `held-sessions.json`, so a prompt that arrives late still works on its run's game only. Only a
+  refusal of the first submit that Hermes makes before it writes anything means nothing ran; any other error, and
+  any refusal of a retry, proves nothing. While a turn's end is not confirmed (Hermes stopped answering) the batch
+  stays `running` with its chat in `active.json`, and no other batch starts.
+- **A fallback.** A turn that Hermes served with one of the profile's fallback routes (the chain of its effective config,
+  with providers under their canonical ids), and not the pair asked for, is `failed` with that said: it is not a run of the model picked. Its tokens and cost are kept.
+
+- **Stop** sets `stop` in `batch.json` and cancels the running admission from its own connection; the driver cancels
+  again each time it asks while `stop` is set, so a cancel that did not arrive, or a Stop that came while the prompt
+  was being submitted, is still carried out. A run is `stopped` only once Hermes's receipt says the turn ended (or
+  withdrew it from the queue); the rest are `not_run`.
+- **A gateway that stops** frees the lock. The next `benchmark_runs` takes it and ends the batch from the receipts:
+  the running run is cancelled if it still runs and written from what the receipt has (`interrupted`, `recorded:
+  false` when it has nothing), the rest `not_run`, the batch `interrupted`. When Hermes cannot be reached the batch
+  is left for the next read.
+- **Run asked twice**: a start carries a request id; one whose id is any stored batch's answers that batch.
+
+**What a run's chat may reach** (`sessions.py`; asked by `backend/hermes/host.py`, `backend/hermes/tool_args.py`,
+`backend/broker/selection.py` and the library's tools):
+
+- A new project goes to the run's `game/` whatever was asked, and a taken folder is not retried under another name.
+- Selecting a project, or a plugin tool's `project`, is refused unless it is that `game/` (`BENCHMARK_GAME_ONLY`).
+- The broker's hardware tools, `chromatic_game_publish` and the install of ModRetro's CLI
+  (`chromatic_studio_device_cli`) are refused (`BENCHMARK_EMULATOR_ONLY`) before any approval.
+- `chromatic_present_game` passes its checks and answers that the game is kept with the run: no library entry, no
+  shelf, no player link.
+- Every other chat is refused a project inside `benchmark/` (`BENCHMARK_GAME`). Inside is decided by the folders'
+  identity (`paths.in_benchmark`), not their spelling.
+
+Hermes's terminal and file tools are not hermretro's: as for every game, a shell command can write anywhere.
+
 ## Tests
 
 `tests/backend/benchmark/`: `test_store.py` (the files, the limits, the lock, links, unusable files, models, lineups and versions),
-`test_rpcs.py` (the flag and the answers).
+`test_rpcs.py` (the flag and the answers, Run's validation), `test_batches.py` (a batch's files), `test_driver.py`
+(driving and Stop with a stand-in for Hermes's gateway), `test_driver_recovery.py` (lost answers and
+recovery), `test_sessions.py` (what a run's chat reaches, in
+the registry, the broker, the engine call and the plugin's tools).
