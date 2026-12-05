@@ -9,7 +9,8 @@ profile, with everything about each run, and the game it made, in the batch's ow
 
 - RPCs (`rpcs.py`): `benchmark`, `benchmark_prompt_save`, `benchmark_prompt_delete`, `benchmark_setup_save`,
   `benchmark_lineup_save`, `benchmark_lineup_delete`, and the batches' `benchmark_run_start`, `benchmark_run_stop`,
-  `benchmark_runs`, `benchmark_run`, `benchmark_cover`, `benchmark_play`. Each answers only in the studio profile (`NOT_STUDIO` elsewhere) and `FLAG_OFF`
+  `benchmark_runs`, `benchmark_run`, `benchmark_cover`, `benchmark_play`, and the owner's `benchmark_rate`,
+  `benchmark_timeline`, `benchmark_compare`, `benchmark_export`, `benchmark_keep`. Each answers only in the studio profile (`NOT_STUDIO` elsewhere) and `FLAG_OFF`
   while the flag is off, before it opens anything.
 - Hook (`hooks.py`): `post_tool_call`, one line in the run's `events.jsonl` for each tool call a run's chat ends.
 - Gateway event: `plugin.hermretro.benchmark` (`{ batch, place, state }`) as each run starts and ends.
@@ -70,6 +71,7 @@ is what the page reads of one.
   - `batch.json`: `{ version, id, request, started, ended, state, stop, prompt: { name, text }, effort, turns,
     runs: [{ place, folder, provider, model, state }] }`. A batch is `running`, `finished`, `stopped` or
     `interrupted`; a run `waiting`, `running`, `finished`, `failed`, `stopped`, `not_run` or `interrupted`.
+  - `export.json`: the batch written out for the owner (below), replaced by each export.
   - One folder per model, `NN-<slug>` (the place and at most 60 ASCII characters of the provider and model; the pair
     itself is in the records):
     - `prompt.txt`: the text submitted.
@@ -81,6 +83,8 @@ is what the page reads of one.
       zero; `recorded: false` marks a run that ended without a receipt's result.
     - `events.jsonl`: `{ at, id, tool, status, seconds }` per tool call (no arguments, no results).
     - `transcript.json`: the turn's messages, `partial: true` when Hermes compacted the chat.
+    - `rating.json`: `{ version, stars, at }`, the owner's rating (1 to 5), absent when there is none.
+    - `kept.json`: `{ version, game, at }`, the library id of the copy the owner kept of the run's game.
     - `game/`: the project the model made, with its builds; `records/`: the build record a library game would have
       in the library (`Registry` in `backend/library/games.py` keeps it here, so the library never holds the game).
 
@@ -151,6 +155,25 @@ Hermes's terminal and file tools are not hermretro's: as for every game, a shell
   Install on Chromatic) can name it, and nothing of the batch is read again once the URL is answered. It plays in the
   bundled player with its default settings, not the project's own colours or controls.
 
+**What the owner does with an ended batch** (`results.py`, `report.py`):
+
+- A rating (`benchmark_rate`) is one to five stars in the run's `rating.json`; null takes the file away. A file that
+  holds anything else reads as no rating.
+- `benchmark_timeline` turns `events.jsonl` into steps: calls of one tool that follow each other are one step with
+  how many there were and how many did not end well (counted as the driver counts `tool_errors`). The first 500
+  steps are answered and the rest counted. What a model meant by a step is not in it: only the tool calls are kept.
+- `benchmark_compare` answers two to eight batches as `benchmark_run` would; the page works out each model's
+  numbers across them.
+- `benchmark_export` writes `export.json` into the batch's folder: the prompt, the settings and for each run its
+  numbers, its tools, the rating and its steps. No transcript, no session id and no folder of this computer is in
+  it (a result's `game` folders are left out as on the page), so the file can be handed on.
+- `benchmark_keep` copies a settled run's game into the user's games (`library.keep_project`: a copy of plain files
+  only, held to an installed game's limits; the build record goes along with its paths moved, so the copy plays at
+  once). The run keeps its own files and remembers the copy's library id in `kept.json`; `kept` is true while that
+  game is still in the library, and a kept game is not kept twice (`ALREADY_KEPT`).
+- A run's `chat` (its Hermes session) is answered only once the run is settled: until then the chat is the run's
+  alone.
+
 ## Tests
 
 `tests/backend/benchmark/`: `test_store.py` (the files, the limits, the lock, links, unusable files, models, lineups and versions),
@@ -158,4 +181,5 @@ Hermes's terminal and file tools are not hermretro's: as for every game, a shell
 (driving and Stop with a stand-in for Hermes's gateway), `test_driver_recovery.py` (lost answers and
 recovery), `test_sessions.py` (what a run's chat reaches, in
 the registry, the broker, the engine call and the plugin's tools), `test_results.py` (what the page reads: one read
-per result, settled games, no link followed, covers, a game played from memory).
+per result, settled games, no link followed, covers, a game played from memory), `test_report.py` (a rating, a
+run's steps, batches side by side, the export, a game kept).

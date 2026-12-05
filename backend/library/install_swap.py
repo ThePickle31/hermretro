@@ -27,7 +27,6 @@ it leaves.
 from __future__ import annotations
 
 import os
-import re
 import shutil
 import time
 from contextlib import contextmanager
@@ -38,10 +37,9 @@ from ..system.capture_lock import capture_changes
 from ..system.events import emit
 from . import game_card, layout, licence, play, project
 from .install_carry import RECORDS, carry, undo
-from .install_locks import STATE, SwapError, games_lock, id_lock, root_lock
+from .install_locks import STATE, SwapError, games_lock, id_lock, root_lock, unique_folder
 from .install_previous import slot_folder
 
-MAX_FOLDER_CHARS = 60
 RECOVERED = "recovered"
 
 
@@ -443,17 +441,3 @@ def _put_back(saved: dict) -> list:
 
 
 # -- the games folder ------------------------------------------------------------------------------
-
-
-def unique_folder(games: Path, title: str) -> Path:
-    """A folder in ``games`` named after the game that does not exist yet (``Name``, ``Name (1)``, ``Name (2)``, …),
-    letter case aside (a Mac's disk)."""
-    name = (
-        re.sub(r"[/\\:\x00-\x1f\x7f]", " ", title or "").strip().strip(".").strip()[:MAX_FOLDER_CHARS].strip() or "Game"
-    )
-    taken = {entry.casefold() for entry in os.listdir(games)}
-    for number in range(1000):
-        candidate = name if number == 0 else f"{name} ({number})"
-        if candidate.casefold() not in taken:
-            return games / candidate
-    raise SwapError("NO_FOLDER", f"There are too many games named {name}.")

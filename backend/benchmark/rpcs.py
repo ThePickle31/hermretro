@@ -8,7 +8,7 @@ from ..hermes import api as hermes_api
 from ..hermes import finite_chat, host
 from ..hermes.declare import rpc
 from ..system import flags, profiles
-from . import batches, driver, results, store
+from . import batches, driver, report, results, store
 
 FLAG = "benchmark"
 
@@ -192,6 +192,31 @@ def _play(params: dict) -> dict:
     return results.play(params.get("batch"), params.get("run"))
 
 
+def _rate(params: dict) -> dict:
+    store.same_store(params.get("store"))
+    return results.rate(params.get("batch"), params.get("run"), params.get("stars"))
+
+
+def _timeline(params: dict) -> dict:
+    store.same_store(params.get("store"))
+    return report.timeline(params.get("batch"), params.get("run"))
+
+
+def _keep(params: dict) -> dict:
+    store.same_store(params.get("store"))
+    return results.keep(params.get("batch"), params.get("run"))
+
+
+def _compare(params: dict) -> dict:
+    store.same_store(params.get("store"))
+    return report.compare(params.get("batches"))
+
+
+def _export(params: dict) -> dict:
+    store.same_store(params.get("store"))
+    return report.export(params.get("batch"))
+
+
 @rpc("benchmark_run_start")
 def rpc_benchmark_run_start(ctx):
     return _handler(ctx, _start)
@@ -220,3 +245,28 @@ def rpc_benchmark_cover(ctx):
 @rpc("benchmark_play")
 def rpc_benchmark_play(ctx):
     return _handler(ctx, _play)
+
+
+@rpc("benchmark_rate")
+def rpc_benchmark_rate(ctx):
+    return _handler(ctx, _rate)
+
+
+@rpc("benchmark_timeline")
+def rpc_benchmark_timeline(ctx):
+    return _handler(ctx, _timeline)
+
+
+@rpc("benchmark_export")
+def rpc_benchmark_export(ctx):
+    return _handler(ctx, _export)
+
+
+@rpc("benchmark_compare")
+def rpc_benchmark_compare(ctx):
+    return _handler(ctx, _compare)
+
+
+@rpc("benchmark_keep")
+def rpc_benchmark_keep(ctx):
+    return _handler(ctx, _keep)

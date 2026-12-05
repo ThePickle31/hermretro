@@ -39,10 +39,19 @@ export const BENCHMARK_CSS = `
 .cs-bm-state[data-state='stopped'] { color: var(--ui-yellow); }
 .cs-bm-history { margin-top: 30px; max-width: 860px; }
 .cs-bm-history ol { display: flex; flex-direction: column; gap: 2px; list-style: none; margin: 10px 0 0; padding: 0; }
-.cs-bm-history button { align-items: baseline; appearance: none; background: transparent; border: 0; border-radius: 6px; color: var(--ui-text-secondary); cursor: pointer; display: flex; font: inherit; font-size: 13px; gap: 10px; padding: 7px 10px; text-align: left; width: 100%; }
-.cs-bm-history button:hover, .cs-bm-history li:nth-child(odd) button { background: var(--ui-bg-secondary); }
-.cs-bm-history button:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 1px; }
+.cs-bm-history ol button { align-items: baseline; appearance: none; background: transparent; border: 0; border-radius: 6px; color: var(--ui-text-secondary); cursor: pointer; display: flex; font: inherit; font-size: 13px; gap: 10px; padding: 7px 10px; text-align: left; width: 100%; }
+.cs-bm-history ol button:hover, .cs-bm-history li:nth-child(odd) button { background: var(--ui-bg-secondary); }
+.cs-bm-history ol button:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 1px; }
 .cs-bm-history b { color: var(--ui-text-primary); font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cs-bm-history li { align-items: center; display: flex; gap: 8px; }
+.cs-bm-history input { accent-color: var(--ui-accent); flex: none; margin: 0; }
+/* batches side by side: which they are, a row per model */
+.cs-bm-compared { display: flex; flex-direction: column; gap: 4px; list-style: none; margin: 0; padding: 0; }
+.cs-bm-compared li { align-items: baseline; display: flex; gap: 10px; }
+.cs-bm-compared b { color: var(--ui-text-primary); font-size: 14px; }
+.cs-bm-models tbody th { font: inherit; white-space: normal; }
+.cs-bm-models .cs-bm-run-col { padding: 2px 0; }
+.cs-bm-models td.best { color: var(--ui-accent); font-weight: 700; }
 /* one batch: its head, the verdicts, a column per model, the tools */
 .cs-bm-batch, .cs-bm-one { display: flex; flex-direction: column; gap: 22px; }
 .cs-bm-run-col > button:not(.cs-cart) { margin-top: 6px; }
@@ -82,4 +91,17 @@ export const BENCHMARK_CSS = `
 .cs-bm-facts > div { display: flex; flex-direction: column; gap: 6px; }
 .cs-bm-facts b { color: var(--ui-text-primary); font: 600 20px/1 ${MONO}; }
 .cs-bm-cols { align-items: flex-start; display: flex; flex-wrap: wrap; gap: 28px 48px; }
+.cs-bm-bar { align-items: center; display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.cs-bm-stars { display: flex; flex-direction: column; gap: 6px; }
+.cs-bm-stars [role=radiogroup] { display: inline-flex; gap: 1px; }
+.cs-bm-stars button { appearance: none; background: transparent; border: 0; border-radius: 4px; color: var(--ui-stroke-secondary); cursor: pointer; font-size: 17px; line-height: 1; padding: 2px; }
+.cs-bm-stars button.on { color: var(--ui-accent); }
+.cs-bm-stars button:hover:not(:disabled) { color: var(--ui-text-primary); }
+.cs-bm-stars button:focus-visible { outline: 2px solid var(--ui-accent); outline-offset: 1px; }
+.cs-bm-steps { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.cs-bm-steps ol { display: flex; flex-direction: column; list-style: none; margin: 0; padding: 0; }
+.cs-bm-steps li { align-items: baseline; border-top: 1px solid var(--ui-stroke-tertiary); color: var(--ui-text-primary); display: flex; font-size: 12.5px; gap: 12px; padding: 5px 0; }
+.cs-bm-steps time { color: var(--ui-text-tertiary); flex: none; font: 12px ${MONO}; min-width: 52px; text-align: right; }
+.cs-bm-steps small { color: var(--ui-text-tertiary); font: 12px ${MONO}; }
+.cs-bm-steps small.bad { color: var(--ui-red); }
 `

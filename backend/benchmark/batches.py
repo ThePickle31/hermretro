@@ -30,6 +30,9 @@ MAX_HELD = 200
 BATCH = "batch.json"
 RUN = "run.json"
 RESULT = "result.json"
+RATING = "rating.json"
+EXPORT = "export.json"
+KEPT = "kept.json"
 EVENTS = "events.jsonl"
 TRANSCRIPT = "transcript.json"
 PROMPT = "prompt.txt"
@@ -222,8 +225,8 @@ def _file(batch_fd: int, folder, name: str):
 
 
 def detail(batch: str, *, files: bool = True) -> dict:
-    """A batch with each run's ``run.json`` and ``result.json`` (None for one not written yet). Each result is read
-    once: the run's state and what is answered come from the same read."""
+    """A batch with each run's ``run.json``, ``result.json``, ``rating.json`` and ``kept.json`` (None for one not
+    written yet). Each result is read once: the run's state and what is answered come from the same read."""
     with _batch(batch) as fd:
         body = _meta(fd)
         for run in body["runs"]:
@@ -232,6 +235,8 @@ def detail(batch: str, *, files: bool = True) -> dict:
                 run["state"] = result["state"]
             if files:
                 run["run"] = _file(fd, run.get("folder"), RUN)
+                run["rating"] = _file(fd, run.get("folder"), RATING)
+                run["kept"] = _file(fd, run.get("folder"), KEPT)
                 run["result"] = result
     return body
 
@@ -277,6 +282,16 @@ def listing(most: int | None = MAX_BATCHES) -> list[dict]:
     return found
 
 
+def open_game(batch: str, folder: str) -> int | None:
+    """A descriptor of a run's ``game/`` folder, reached from the store's own descriptor through no link. None when
+    it is not there. The caller closes it."""
+    try:
+        with _run(batch, folder) as run:
+            return _sub(run, GAME)
+    except StoreError:
+        return None
+
+
 def open_game_file(batch: str, folder: str, *path: str) -> int | None:
     """A descriptor of one regular file of a run's game (``path`` under ``game/``), every folder on the way opened
     from the store's own descriptor without following a link, and the file under no other name (no hard link). None
@@ -299,6 +314,40 @@ def open_game_file(batch: str, folder: str, *path: str) -> int | None:
         os.close(handle)
         return None
     return handle
+
+
+def write_export(batch: str, data: dict) -> Path:
+    """Replace the batch's ``export.json`` under the store's lock, and say where it is."""
+    with store.locked(change=True), _batch(batch) as fd:
+        store.write_json(fd, EXPORT, data)
+    return Path(os.path.realpath(store.folder())) / BATCHES / batch / EXPORT
+
+
+def _note(batch: str, folder: str, name: str, data: dict | None) -> None:
+    """Write one of the owner's notes on a run (None takes it away), under the store's lock. The run must be the
+    batch's."""
+    with store.locked(change=True), _batch(batch) as parent:
+        if not any(run.get("folder") == folder for run in _meta(parent)["runs"]):
+            raise _unknown()
+        fd = _sub(parent, folder)
+        try:
+            if data is None:
+                with suppress(FileNotFoundError):
+                    os.unlink(name, dir_fd=fd)
+            else:
+                store.write_json(fd, name, {"version": VERSION, **data, "at": time.time()})
+        finally:
+            os.close(fd)
+
+
+def rate(batch: str, folder: str, stars: int | None) -> None:
+    """Keep the owner's rating of a run (None takes it away)."""
+    _note(batch, folder, RATING, None if stars is None else {"stars": stars})
+
+
+def note_kept(batch: str, folder: str, game: str) -> None:
+    """Record that a run's game was copied into the user's games as the library's game ``game``."""
+    _note(batch, folder, KEPT, {"game": game})
 
 
 def write_run(batch: str, folder: str, name: str, data: dict) -> None:

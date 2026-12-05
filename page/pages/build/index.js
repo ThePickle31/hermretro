@@ -28,6 +28,9 @@ export { buildShowing, isBuildSession } from './chat/store.js'
 // The model panel's parts, for a page that picks models of its own (Benchmark).
 export { connectProvider, ModelList, ProviderRail, STARRED, starKey, useModelRows } from './composer/model-list.js'
 export { EFFORTS, modelName, providerMarks } from './composer/model-names.js'
+// A tool's name in words and a stored chat opened in Hermes, for a page that lists another chat's steps (Benchmark).
+export { openInFullChat } from './chat/actions.js'
+export { stepWords } from './transcript/step-words.js'
 export { useModelStars } from './composer/model-picker.js'
 export { ProviderMark } from './composer/provider-logo.js'
 export { createBuildPlayerVisit } from './player/use-inline-player.js'

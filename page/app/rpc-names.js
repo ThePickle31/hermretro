@@ -10,17 +10,22 @@ export const RPC_NAMES = Object.freeze({
   asset_restore: `plugin.${ID}.asset_restore`,
   assets: `plugin.${ID}.assets`,
   benchmark: `plugin.${ID}.benchmark`,
+  benchmark_compare: `plugin.${ID}.benchmark_compare`,
   benchmark_cover: `plugin.${ID}.benchmark_cover`,
+  benchmark_export: `plugin.${ID}.benchmark_export`,
+  benchmark_keep: `plugin.${ID}.benchmark_keep`,
   benchmark_lineup_delete: `plugin.${ID}.benchmark_lineup_delete`,
   benchmark_lineup_save: `plugin.${ID}.benchmark_lineup_save`,
   benchmark_play: `plugin.${ID}.benchmark_play`,
   benchmark_prompt_delete: `plugin.${ID}.benchmark_prompt_delete`,
   benchmark_prompt_save: `plugin.${ID}.benchmark_prompt_save`,
+  benchmark_rate: `plugin.${ID}.benchmark_rate`,
   benchmark_run: `plugin.${ID}.benchmark_run`,
   benchmark_run_start: `plugin.${ID}.benchmark_run_start`,
   benchmark_run_stop: `plugin.${ID}.benchmark_run_stop`,
   benchmark_runs: `plugin.${ID}.benchmark_runs`,
   benchmark_setup_save: `plugin.${ID}.benchmark_setup_save`,
+  benchmark_timeline: `plugin.${ID}.benchmark_timeline`,
   build: `plugin.${ID}.build`,
   build_restore: `plugin.${ID}.build_restore`,
   builds: `plugin.${ID}.builds`,
@@ -58,17 +63,22 @@ export const RPC_ASSET_INFO = RPC_NAMES.asset_info // backend/assets/rpcs.py
 export const RPC_ASSET_RESTORE = RPC_NAMES.asset_restore // backend/assets/rpcs.py
 export const RPC_ASSETS = RPC_NAMES.assets // backend/assets/rpcs.py
 export const RPC_BENCHMARK = RPC_NAMES.benchmark // backend/benchmark/rpcs.py
+export const RPC_BENCHMARK_COMPARE = RPC_NAMES.benchmark_compare // backend/benchmark/rpcs.py
 export const RPC_BENCHMARK_COVER = RPC_NAMES.benchmark_cover // backend/benchmark/rpcs.py
+export const RPC_BENCHMARK_EXPORT = RPC_NAMES.benchmark_export // backend/benchmark/rpcs.py
+export const RPC_BENCHMARK_KEEP = RPC_NAMES.benchmark_keep // backend/benchmark/rpcs.py
 export const RPC_BENCHMARK_LINEUP_DELETE = RPC_NAMES.benchmark_lineup_delete // backend/benchmark/rpcs.py
 export const RPC_BENCHMARK_LINEUP_SAVE = RPC_NAMES.benchmark_lineup_save // backend/benchmark/rpcs.py
 export const RPC_BENCHMARK_PLAY = RPC_NAMES.benchmark_play // backend/benchmark/rpcs.py
 export const RPC_BENCHMARK_PROMPT_DELETE = RPC_NAMES.benchmark_prompt_delete // backend/benchmark/rpcs.py
 export const RPC_BENCHMARK_PROMPT_SAVE = RPC_NAMES.benchmark_prompt_save // backend/benchmark/rpcs.py
+export const RPC_BENCHMARK_RATE = RPC_NAMES.benchmark_rate // backend/benchmark/rpcs.py
 export const RPC_BENCHMARK_RUN = RPC_NAMES.benchmark_run // backend/benchmark/rpcs.py
 export const RPC_BENCHMARK_RUN_START = RPC_NAMES.benchmark_run_start // backend/benchmark/rpcs.py
 export const RPC_BENCHMARK_RUN_STOP = RPC_NAMES.benchmark_run_stop // backend/benchmark/rpcs.py
 export const RPC_BENCHMARK_RUNS = RPC_NAMES.benchmark_runs // backend/benchmark/rpcs.py
 export const RPC_BENCHMARK_SETUP_SAVE = RPC_NAMES.benchmark_setup_save // backend/benchmark/rpcs.py
+export const RPC_BENCHMARK_TIMELINE = RPC_NAMES.benchmark_timeline // backend/benchmark/rpcs.py
 export const RPC_BUILD = RPC_NAMES.build // backend/library/rpcs.py
 export const RPC_BUILD_RESTORE = RPC_NAMES.build_restore // backend/history/rpcs.py
 export const RPC_BUILDS = RPC_NAMES.builds // backend/history/rpcs.py

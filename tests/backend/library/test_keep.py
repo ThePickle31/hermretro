@@ -1,0 +1,118 @@
+"""Keeping a project made outside the library as one of the user's own games (backend/library/keep.py): a copy of
+plain files only, held to an installed game's limits, registered as the user's own, and nothing left by a keep that
+fails."""
+
+import os
+import sys
+import unittest
+from pathlib import Path
+from unittest import mock
+
+ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT))
+
+from backend import library  # noqa: E402 - the repository root goes on sys.path first
+from backend.library import install_check, keep, layout  # noqa: E402 - as above
+from backend.system import paths  # noqa: E402 - as above
+from tests.support import isolated_home, make_game_folder  # noqa: E402 - as above
+
+
+class Keep(unittest.TestCase):
+    def setUp(self):
+        self.home = isolated_home(self)
+        self.source = self.home.base / "elsewhere" / "game"
+        make_game_folder(self.source, source=True, title="Bolt")
+
+    def keep(self, title="Bolt", build=None) -> dict:
+        folder = os.open(self.source, os.O_RDONLY | os.O_DIRECTORY)
+        try:
+            return library.keep_project(folder, str(self.source), title, build)
+        finally:
+            os.close(folder)
+
+    def refused(self) -> str:
+        with self.assertRaises(library.KeepError) as raised:
+            self.keep()
+        return raised.exception.code
+
+    def left(self) -> list[str]:
+        """What the games folder holds, the library's own state folders aside: a staging folder left would show."""
+        games = paths.games_dir()
+        return sorted(name for name in os.listdir(games) if not name.startswith(".hermretro")) if games.is_dir() else []
+
+    def test_the_game_is_copied_into_the_games_folder_and_is_the_users_own(self):
+        (self.source / "build" / "game.gbc").chmod(0o755)
+        before = {path.relative_to(self.source).as_posix() for path in self.source.rglob("*") if path.is_file()}
+        entry = self.keep()
+        root = Path(entry["projectRoot"])
+        self.assertEqual((root.parent, root.name), (Path(os.path.realpath(paths.games_dir())), "Bolt"))
+        self.assertEqual(library.Registry(paths.library_dir()).get(entry["id"])["projectRoot"], str(root))
+        for name in before - {"game.json"}:  # the card gains what a game of the library has (layout.ensure)
+            self.assertEqual((root / name).read_bytes(), (self.source / name).read_bytes(), name)
+            self.assertEqual((root / name).stat().st_mtime_ns, (self.source / name).stat().st_mtime_ns, name)
+        self.assertTrue(os.access(root / "build" / "game.gbc", os.X_OK))
+        self.assertEqual(layout.game_identity(root), "ab" * 16)
+        # The folder it came from is as it was: the copy is the library's, the original stays the benchmark's.
+        self.assertEqual({p.relative_to(self.source).as_posix() for p in self.source.rglob("*") if p.is_file()}, before)
+
+    def test_records_of_an_install_or_a_publish_do_not_come_along(self):
+        for name in keep.FOREIGN_RECORDS:
+            layout.write_state(self.source, name, {"from": "elsewhere"})
+        root = Path(self.keep()["projectRoot"])
+        self.assertEqual([name for name in keep.FOREIGN_RECORDS if (root / layout.STATE_DIR / name).exists()], [])
+
+    def test_a_second_game_of_the_same_title_gets_its_own_folder(self):
+        (paths.games_dir(create=True) / "bolt").mkdir()
+        self.assertEqual(Path(self.keep()["projectRoot"]).name, "Bolt (1)")
+
+    def test_a_game_already_in_the_library_is_not_kept_twice(self):
+        self.keep()
+        self.assertEqual(self.refused(), "ALREADY_KEPT")
+        self.assertEqual(self.left(), ["Bolt"])
+
+    def test_the_build_record_names_the_copy(self):
+        build = {"t": 5.0, "rom": str(self.source / "build" / "game.gbc"), "seen": [str(self.source), "/elsewhere"]}
+        entry = self.keep(build=build)
+        root = entry["projectRoot"]
+        self.assertEqual(
+            library.Registry(paths.library_dir()).entry_for(root)["lastBuild"],
+            {"t": 5.0, "rom": os.path.join(root, "build", "game.gbc"), "seen": [root, "/elsewhere"]},
+        )
+
+    def test_a_folder_that_is_no_project_is_refused(self):
+        for project in self.source.glob("*.gbsproj"):
+            project.unlink()
+        self.assertEqual(self.refused(), "NO_PROJECT")
+        self.assertEqual(self.left(), [])
+
+    def test_a_link_is_refused_and_what_it_names_is_not_read(self):
+        secret = self.home.base / "secret.txt"
+        secret.write_text("the user's own")
+        for name, make in (
+            ("file link", lambda: (self.source / "notes.txt").symlink_to(secret)),
+            ("folder link", lambda: (self.source / "more").symlink_to(self.home.base, target_is_directory=True)),
+            ("second name", lambda: os.link(secret, self.source / "notes.txt")),
+            ("pipe", lambda: os.mkfifo(self.source / "notes.txt")),
+        ):
+            with self.subTest(name):
+                make()
+                self.assertEqual(self.refused(), "NOT_PLAIN")
+                self.assertEqual(self.left(), [])
+                for made in ("notes.txt", "more"):
+                    (self.source / made).unlink(missing_ok=True)
+
+    def test_a_game_past_an_installed_games_limits_is_refused(self):
+        for limit, value, code in (("MAX_FILES", 2, "TOO_MANY"), ("MAX_TOTAL_BYTES", 100, "TOO_BIG")):
+            with self.subTest(limit), mock.patch.object(install_check, limit, value):
+                self.assertEqual(self.refused(), code)
+                self.assertEqual(self.left(), [])
+        deep = self.source
+        for _ in range(keep.MAX_DEPTH + 1):
+            deep = deep / "d"
+        deep.mkdir(parents=True)
+        self.assertEqual(self.refused(), "TOO_DEEP")
+        self.assertEqual(self.left(), [])
+
+
+if __name__ == "__main__":
+    unittest.main()
