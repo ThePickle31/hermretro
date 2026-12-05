@@ -20,9 +20,9 @@ const LINE_LIMIT = 400
 const OVER_LIMIT = new Set(['pages/build/build-page.js', 'app/studio-page.js'])
 const CLIMBS = '..' + '/'
 
-// What counts as source (and goes into the banner's hash): modules and the art they import. Dotfiles and
-// editor leftovers (.orig, ~ backups) are not, so they cannot make a clean checkout look stale.
-const SOURCE_FILE = /\.(js|png|svg)$/
+// What counts as source (and goes into the banner's hash): modules, the art they import and the pixel font's glyphs.
+// Dotfiles and editor leftovers (.orig, ~ backups) are not, so they cannot make a clean checkout look stale.
+const SOURCE_FILE = /\.(js|png|svg|glyphs)$/
 
 export const lineCount = text => text.split('\n').length - (text.endsWith('\n') ? 1 : 0)
 
