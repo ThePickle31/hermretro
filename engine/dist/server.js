@@ -63848,7 +63848,7 @@ var emulatorImageOptions = {
   ),
   colorCorrection: emulatorColorCorrection.optional(),
   detail: external_exports.enum(["compact", "full"]).optional().describe(
-    "compact (default): frame, buttons, samples and, for a recorded step, recordingSpan without its pins. full returns every field the engine reports, such as the ROM, runtime, clock, recording state, retained sample paths and a recorded step's prefixPin."
+    "compact (default): frame, buttons, samples and, for a recorded step that succeeds, recordingSpan without its pins. full returns every field the engine reports, such as the ROM, runtime, clock, recording state, retained sample paths and a recorded step's prefixPin."
   )
 };
 var emulatorSchemas = {
@@ -64388,7 +64388,7 @@ var recordingReviewShape = {
   fromFrame: external_exports.number().int().min(0).max(MAX_EMULATOR_RECORDING_FRAMES).optional().describe("Optional with toFrame; both must match the selected normalized action boundaries."),
   toFrame: external_exports.number().int().min(0).max(MAX_EMULATOR_RECORDING_FRAMES).optional().describe("Optional with fromFrame; both must match the selected normalized action boundaries."),
   prefixPin: recordingPrefixPinSchema.optional().describe(
-    "Optional exact prefixPin from a detail:'full' step's recordingSpan; protects the reviewed journal prefix."
+    "Optional exact prefixPin, when a span carries one (a detail:'full' step's recordingSpan does); protects the reviewed journal prefix."
   ),
   maxImages: external_exports.number().int().min(1).max(MAX_EMULATOR_REVIEW_IMAGES).optional().describe(
     `Maximum returned real samples, 1 to ${MAX_EMULATOR_REVIEW_IMAGES}; defaults to four. Review a longer interval in parts.`

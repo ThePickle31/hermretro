@@ -72,7 +72,7 @@ const recordingReviewShape = {
   prefixPin: recordingPrefixPinSchema
     .optional()
     .describe(
-      "Optional exact prefixPin from a detail:'full' step's recordingSpan; protects the reviewed journal prefix.",
+      "Optional exact prefixPin, when a span carries one (a detail:'full' step's recordingSpan does); protects the reviewed journal prefix.",
     ),
   maxImages: z
     .number()

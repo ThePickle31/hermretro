@@ -96,7 +96,7 @@ Reads the inputs, retained frames and coverage of a recorded interval without pl
 it also works after the emulator closed.
 
 - **Inputs:** `sessionId`, `branchId`, `fromActionIndex`, `toActionIndex` (and `fromFrame`, `toFrame`): copied from
-  a step's `recordingSpan`, never reconstructed; `prefixPin`, from a `detail:"full"` step's span, is optional.
+  a step's `recordingSpan`, never reconstructed; `prefixPin`, when the span has one (`detail:"full"`), is optional.
   `recordingPath` for an earlier recording. `maxImages`
   (1 to 8, default 4); `imageLayout:"contact-sheet"` labels them in one image.
 - **Use it:** to look again at what an earlier step showed, without stepping to produce an overview. It does not
