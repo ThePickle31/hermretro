@@ -38,8 +38,9 @@ as two digits (`03`) and `%D1$01$` variable 1 as one, so the line is always the 
 - Never redraw one part of the HUD on its own: GB Studio draws text into a ring of 116 tiles in a colour game (52
   in a mono one) and starts again from its first tile when it is full, so any letter not drawn again is later
   overwritten by other text (a HUD that reads `SS 5`). See [the text tile ring](gb-studio-behaviours.md#graphics).
-- A text box or menu uses the same window and leaves it closed: after one, run both events again, the show and
-  the draw.
+- A text box or menu uses the same window and leaves it closed: once it has closed, run both events again, the
+  show and the draw. A text box that stays up while the game runs (`closeWhen: "notModal"`) has closed only after
+  `EVENT_DIALOGUE_CLOSE_NONMODAL`.
 - The overlay stays up in the next scene: start a scene without a HUD with
   `{"command": "EVENT_OVERLAY_HIDE", "args": {}}`.
 

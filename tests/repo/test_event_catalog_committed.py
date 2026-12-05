@@ -27,14 +27,6 @@ def recipe_lists(*pages: str) -> list[list[dict]]:
     ]
 
 
-def event_lists(events: list[dict]):
-    """A list of events and every list of children under it."""
-    yield events
-    for event in events:
-        for children in event.get("children", {}).values():
-            yield from event_lists(children)
-
-
 def nested(events: list[dict]):
     for event in events:
         yield event
