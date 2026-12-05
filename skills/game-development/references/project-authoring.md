@@ -212,7 +212,7 @@ chromatic_graphics_analyze_scene {"sceneId":"<scene-id>"}
 ```
 
 Imports currently support distributed projects and never read outside the same
-selected project or overwrite existing PNG/sidecar resources. Sprite profiles
+selected project, and overwrite an existing PNG only with `replace: true` (same size, sidecar kept). Sprite profiles
 must match real 16×16 static, 48×16 directional, 96×16 directional animated, or
 compatible existing-template resources. Background and sprite palette tables
 are separate; configured scene slots are not necessarily consumed, and the

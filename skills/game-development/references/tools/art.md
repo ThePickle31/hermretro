@@ -29,7 +29,11 @@ One asset, or up to 32 in `assets`, all checked before any is written.
 
 - **Inputs:** `assetPath`: the destination, under `assets/backgrounds/`, `assets/sprites/`, `assets/music/` or
   `assets/sounds/`. `kind`: `background`, `sprite`, `music` or `sound`. `sourcePath`: the file to copy; left out, the
-  file already at `assetPath` is registered. `background.autoColor`: automatic palettes from the PNG's colours.
+  file already at `assetPath` is registered. `replace: true` (backgrounds and sprites, with `sourcePath`): overwrites
+  the PNG already at `assetPath` with one of the same size and keeps its sidecar (ID, name, palette assignments, a
+  sprite's states and frames), so nothing is repointed; leave `name` and `sprite` out. A sprite's redraw stays
+  inside the tiles its frames already use.
+  `background.autoColor`: automatic palettes from the PNG's colours.
   `sprite.profile`: `static` (16 × 16), `directional` (48 × 16), `directional_animated` (96 × 16), `metasprite` (one
   row of `frameWidth` × `frameHeight` frames) or `template` (with `templateAssetId`); `sprite.paletteIndex`: the
   scene sprite palette slot every tile uses. To keep a sprite's existing GB Studio `.gbsres` (its animations and
@@ -40,10 +44,18 @@ One asset, or up to 32 in `assets`, all checked before any is written.
   `art/sprites/cat.png.gbsres` (an absolute path or one starting `./` is refused with `INVALID_RESOURCE_PATH`), and `dryRun:true`
   checks it without writing.
 - **Use it:** after drawing the PNG (and `chromatic_graphics_analyze`). A new asset is used by nothing: set it with
-  `chromatic_scene_update` `backgroundId` or `chromatic_actor_update` `spriteSheetId`. Do not replay an import whose
-  outcome is unclear; `chromatic_asset_inspect` the destination first.
+  `chromatic_scene_update` `backgroundId` or `chromatic_actor_update` `spriteSheetId`. Redrawn art of the same size
+  goes over the old with `replace: true`; art of another size is a new asset at a new path. Do not replay an import
+  whose outcome is unclear; `chromatic_asset_inspect` the destination first.
 - **Refusals:** `ASSET_ALREADY_EXISTS`: the sidecar exists, or the destination PNG does while you pass `sourcePath`;
-  choose a new path (imports never overwrite). `INVALID_ASSET_PATH`: wrong folder or extension.
+  pass `replace: true` for art of the same size, or choose a new path. With `replace`: `INVALID_ASSET_DIMENSIONS`:
+  the new PNG is another size; import it at a new path and set it on the scene or actor. `ASSET_NOT_FOUND`: nothing
+  is imported at `assetPath`. `ASSET_BOUND_TO_TILEMAP`: the background belongs to a tilemap room; change it with
+  `chromatic_tilemap_edit`. `INVALID_INPUT`: `sourcePath` is missing or is `assetPath` itself, or `name`, `sprite`,
+  another `id` or another `background.autoColor` was given (rename and recolour with `chromatic_asset_update`), or
+  a sprite's redraw adds or changes pixels outside the tiles its frames use (art already there may stay; for a
+  new layout import it at a new path).
+  `INVALID_ASSET_PATH`: wrong folder or extension.
   `INVALID_BACKGROUND_DIMENSIONS`, `BACKGROUND_TRANSPARENCY`, `INVALID_BACKGROUND_COLOR`, `INVALID_SPRITE_COLOR`, `SPRITE_PARTIAL_TRANSPARENCY`,
   `INVALID_SPRITE_DIMENSIONS`: the PNG breaks a source rule the message names; fix the drawing. `SPRITE_PROFILE_REQUIRED`:
   give `sprite.profile`. `SPRITE_MODE_UNSUPPORTED`: the project's sprite mode is 8 × 8; generated profiles need
@@ -74,7 +86,8 @@ the palette assignments of an existing one. The PNG is never changed.
   the four manual shades). `copyTileColorsFrom`: the ID of the background whose per-tile palette slots to copy into
   this one, with `expectedRevision` (the project revision) and `dryRun`; it cannot be combined with `name` or
   `autoColor`.
-- **Use it:** `copyTileColorsFrom` right after importing redrawn art of the same size, before setting it on the scene.
+- **Use it:** `copyTileColorsFrom` right after importing redrawn art of the same size at a new path, before setting
+  it on the scene (`chromatic_asset_import` with `replace: true` keeps the assignments without it).
 - **Refusals:** `TILE_COLORS_ALREADY_SET`: the target already has palette assignments; the copy only fills empty
   ones. `INVALID_TILE_COLOR_GRID`: the two backgrounds differ in size. `UNSUPPORTED_ASSET_KIND`: songs and sounds
   have no updatable sidecar. `STALE_PROJECT_REVISION`: read the revision again.

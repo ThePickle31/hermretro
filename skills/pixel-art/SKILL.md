@@ -53,7 +53,8 @@ and draw the art yourself:
    flipped copies) and sets the wrong target. A delegated subagent can call it too.
 3. Import it once with `chromatic_asset_import` (`sourcePath` the checked PNG, `assetPath` its place under
    `assets/`). An import writes the asset even when its analysis reports violations, and a second import to the
-   same `assetPath` is refused with `ASSET_ALREADY_EXISTS`, so import only a PNG that has passed.
+   same `assetPath` is refused with `ASSET_ALREADY_EXISTS` unless it is a redraw of the same size passed with
+   `replace: true` (a sprite's inside the tiles its frames already use), so import only a PNG that has passed.
 4. Look at it with `chromatic_sprite_preview` or `chromatic_graphics_preview_scene`, then in the game.
 
 ## Work in the right context

@@ -1,4 +1,5 @@
 import { pattern } from "./native-sprite-metadata.js";
+import { nativeSpriteAnimationIndices } from "./sprite-analysis.js";
 import { resourceSlug, stableResourceId, writeProjectJsonAtomic } from "../project/project-files.js";
 import { GameStudioProjectError } from "../project/project-error.js";
 import { findAssetMetadata } from "../assets/asset-common.js";
@@ -209,6 +210,63 @@ function spriteObjectCount(image, animations) {
   }
   return objects.size;
 }
+// Animations as their frames' tile placements.
+function tilePlacements(animations) {
+  return animations.map((animation) =>
+    asArray(asObject(animation, "animation").frames, "frames").map((frame) =>
+      asArray(asObject(frame, "frame").tiles, "tiles"),
+    ),
+  );
+}
+// The animations of a sprite's record that GB Studio compiles: a state's type picks its slots, and the rest are kept
+// in the record without ever showing.
+function compiledAnimations(metadata) {
+  return asArray(metadata.states, "states").flatMap((state) => {
+    const animations = asArray(asObject(state, "state").animations, "animations");
+    const mapped = nativeSpriteAnimationIndices(state.animationType, Boolean(state.flipLeft));
+    return mapped.known ? mapped.indices.flatMap((index) => animations[index] ?? []) : animations;
+  });
+}
+/** The distinct tiles every frame in a sprite's record takes from an image, counted as an import counts them. */
+export function spriteTileCount(image, metadata) {
+  const animations = asArray(metadata.states, "states").flatMap((state) =>
+    asArray(asObject(state, "state").animations, "animations"),
+  );
+  return spriteObjectCount(image, tilePlacements(animations));
+}
+/** The distinct tiles the sprite's compiled frames take from an image: what a scene has to hold. */
+export function compiledTileCount(image, metadata) {
+  return spriteObjectCount(image, tilePlacements(compiledAnimations(metadata)));
+}
+// A sprite PNG's pixel is ink unless it is clear or the transparent green.
+function isInk(image, x, y) {
+  const at = (y * image.width + x) * 4;
+  const [r, g, b, a] = image.data.subarray(at, at + 4);
+  return a !== 0 && !(r === 0x65 && g === 0xff && b === 0);
+}
+/** Whether a redraw adds ink where none of the sprite's compiled frames takes a tile, so it would not show. */
+export function addsInkOutsideFrames(image, previous, metadata, tileHeight) {
+  const taken = new Uint8Array(image.width * image.height);
+  for (const { sliceX, sliceY } of tilePlacements(compiledAnimations(metadata)).flat(2)) {
+    for (let y = sliceY; y < Math.min(sliceY + tileHeight, image.height); y += 1) {
+      taken.fill(1, y * image.width + sliceX, y * image.width + Math.min(sliceX + 8, image.width));
+    }
+  }
+  const changed = (at) => !image.data.subarray(at * 4, at * 4 + 4).equals(previous.data.subarray(at * 4, at * 4 + 4));
+  return taken.some(
+    (covered, at) => !covered && changed(at) && isInk(image, at % image.width, Math.floor(at / image.width)),
+  );
+}
+/** Refuse a sprite with more distinct tiles than a scene of the project's colour mode can hold. */
+export function assertSpriteTileLimit(numTiles, colorMode) {
+  const maxObjects = colorMode === "color" ? MAX_COLOR_SPRITE_OBJECTS : MAX_SPRITE_OBJECTS;
+  if (numTiles > maxObjects) {
+    spriteError(
+      "SPRITE_TILE_LIMIT",
+      `The sprite needs ${numTiles} distinct 8 × 16 tiles after GB Studio's flip deduplication; a ${colorMode === "color" ? "Color Only" : "Color + Monochrome or Monochrome"} scene holds at most ${maxObjects}, fewer beside a large background.`,
+    );
+  }
+}
 function replaceNestedIds(value, assetId, trail = "root") {
   if (Array.isArray(value)) return value.map((entry, index) => replaceNestedIds(entry, assetId, `${trail}.${index}`));
   if (typeof value !== "object" || value === null) return value;
@@ -269,13 +327,7 @@ export async function createSpriteResource(projectRoot, input, access) {
   }
   const layout = input.profile === "metasprite" ? metaspriteLayout(input) : simpleLayout(input);
   const numTiles = spriteObjectCount(input.image, layout.animations);
-  const maxObjects = input.colorMode === "color" ? MAX_COLOR_SPRITE_OBJECTS : MAX_SPRITE_OBJECTS;
-  if (numTiles > maxObjects) {
-    spriteError(
-      "SPRITE_TILE_LIMIT",
-      `The sprite needs ${numTiles} distinct 8 × 16 tiles after GB Studio's flip deduplication; a ${input.colorMode === "color" ? "Color Only" : "Color + Monochrome or Monochrome"} scene holds at most ${maxObjects}, fewer beside a large background.`,
-    );
-  }
+  assertSpriteTileLimit(numTiles, input.colorMode);
   const metadata = {
     _resourceType: "sprite",
     id: input.id,

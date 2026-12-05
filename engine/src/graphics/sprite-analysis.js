@@ -11,7 +11,7 @@ export const MAX_SCANLINE_OBJECTS = 10;
 const OAM_COORDINATE_RANGE = 256;
 const OAM_Y_BIAS = 16;
 const HARDWARE_SCREEN_HEIGHT = 144;
-function nativeSpriteAnimationIndices(type, flipLeft) {
+export function nativeSpriteAnimationIndices(type, flipLeft) {
   const all = [0, 1, 2, 3, 4, 5, 6, 7];
   const multiMovement = flipLeft ? [0, 2, 3, 4, 6, 7] : all;
   // Match GB Studio's compiler animationMapBySpriteType, which maps eight

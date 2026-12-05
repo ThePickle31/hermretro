@@ -17,7 +17,7 @@ art can be authored in the workspace before project selection.
 | Create/update a shared four-color palette or assign a scene slot | `chromatic_palette_create`, `chromatic_palette_update`, `chromatic_palette_assign`; background and sprite slots are separate. |
 | Change palette slots on an unbound background region | `chromatic_palette_paint`; coordinates are 8 × 8 tiles. It changes native attributes, never the PNG pixels. |
 | Replace room tiles in a bound native tilemap | `chromatic_tilemap_inspect`, then exclusive `chromatic_tilemap_edit` with `replace_cells`; it replaces whole 8 × 8 cells with registered atlas tiles, not arbitrary individual pixels. |
-| Register finished sprite/background PNGs | `chromatic_asset_import` (one, or several with `assets`); it copies or registers already existing project-local PNGs, creates native metadata and returns the graphics analysis. It does not draw or replace existing assets. |
+| Register finished sprite/background PNGs | `chromatic_asset_import` (one, or several with `assets`); it copies or registers already existing project-local PNGs, creates native metadata and returns the graphics analysis. It does not draw; `replace: true` puts a PNG of the same size over an imported asset and keeps its ID (a sprite's redraw inside the tiles its frames already use). |
 
 Do not assume a general PNG drawing tool from a tool's name or an unreleased
 example. If the current tool list exposes no operation for individual sprite or

@@ -3,7 +3,7 @@
 import { tilemapError, prepareAtlasPixels, validateRoomDimensions, tilePixels } from "./tilemap-compose.js";
 import path from "node:path";
 import { resolveProjectPath, stableResourceId } from "../project/project-files.js";
-import { lstat, open } from "node:fs/promises";
+import { lstat, open, readdir } from "node:fs/promises";
 import { constants } from "node:fs";
 import { MAX_TILEMAP_JSON_BYTES, storedAtlasSchema } from "./tilemap-schema.js";
 import { sha256Hex } from "../shared/bytes.js";
@@ -11,6 +11,9 @@ import { decodePngBytes, validateBackgroundPng } from "../assets/png.js";
 import { decodeResourceBytes } from "../project/resource-codec.js";
 import { resolveUiPalette, resolvePaletteSlots } from "../graphics/palettes.js";
 import { analyzeGraphicsImage } from "../graphics/graphics.js";
+import { isSystemError } from "../shared/files.js";
+const TILEMAP_FOLDER = "project/tilemaps";
+const RECIPE_SUFFIX = ".room.json";
 export const MAX_PNG_BYTES = 16 * 1024 * 1024;
 export const jsonBytes = (value) => Buffer.from(`${JSON.stringify(value, null, 2)}\n`);
 export function parse(schema, value) {
@@ -118,6 +121,25 @@ export function parseJson(bytes) {
   } catch {
     tilemapError("INVALID_TILEMAP_INPUT", "Tilemap JSON could not be parsed.");
   }
+}
+// The recipe of the tilemap room a background belongs to, or undefined: recipes are the .room.json files under
+// project/tilemaps, and each names its background by ID and path. A file there that cannot be read binds nothing.
+export async function recipeBoundToBackground(root, background) {
+  const entries = await readdir(path.join(root, TILEMAP_FOLDER), { recursive: true, withFileTypes: true }).catch(
+    (error) => {
+      if (isSystemError(error, "ENOENT") || isSystemError(error, "ENOTDIR")) return [];
+      throw error;
+    },
+  );
+  for (const entry of entries) {
+    if (!entry.isFile() || !entry.name.endsWith(RECIPE_SUFFIX)) continue;
+    const recipePath = path.relative(root, path.join(entry.parentPath, entry.name)).split(path.sep).join("/");
+    const room = await readBytes(root, recipePath, MAX_TILEMAP_JSON_BYTES)
+      .then(parseJson)
+      .catch(() => undefined);
+    if (room?.backgroundId === background.id || room?.backgroundPath === background.path) return recipePath;
+  }
+  return undefined;
 }
 export async function requireMissing(root, filename) {
   const safe = await resolveProjectPath(root, filename);
