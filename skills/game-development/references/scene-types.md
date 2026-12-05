@@ -74,9 +74,9 @@ the in-game instructions, or turn `FEAT_PLATFORM_DROP_THROUGH` off.
   The screen's edge stops the player's collision box, not its picture, and a
   [HUD](event-cookbook.md#hud-text-on-the-overlay) on row 17 covers the bottom 8 px of the screen: the player can
   slide under it. Make the collision box reach down to the picture's lowest pixels, so at most 8 px of it is
-  covered. In a horizontal shooter whose scene is 18 tiles high, with `SHOOTER_WALL_COLLISION_GROUP` off, solid
-  collision along scene row 17 then stops the player above the HUD; in any other shooter the HUD's row is not a
-  fixed row of the scene.
+  covered. In a horizontal shooter whose scene is 18 tiles high the HUD stays over scene row 17, and solid
+  collision along that row then stops the player above it (not with `SHOOTER_WALL_COLLISION_GROUP` set: the row
+  would hurt). In a taller scene or a vertical shooter the HUD's row is not a fixed row of the scene.
 - **Across the scroll** the scene's edges stop the player, and the screen follows it once it is more than 16 px
   from the middle. A horizontal shooter whose scene is 18 tiles high (the screen) never scrolls up or down.
 - **Triggers** (`SHOOTER_TRIGGER_ACTIVATION`) run when the player touches them (`ON_PLAYER_COLLISION`, the
@@ -132,8 +132,10 @@ An enemy fires back from its `updateScript`. Its shots hit only the player, and 
 The `updateScript` runs again from its top for as long as the enemy is awake, which includes the 48 px after it has
 left the screen: this enemy keeps firing from where the player cannot see it. Where that is unfair, give it a set
 number of shots, each timed to leave while the enemy is on screen (the scroll's speed says how long that is).
-After the last one, wait until the enemy has left the screen and end with
-`{"command": "EVENT_ACTOR_DEACTIVATE", "args": {"actorId": "$self$"}}`, which removes it wherever it is.
+After the last one, an enemy that scrolls out waits until it has left the screen and ends with
+`{"command": "EVENT_ACTOR_DEACTIVATE", "args": {"actorId": "$self$"}}`, which removes it wherever it is. One that
+stays in view (at the level's end, where the scroll stops) ends with `{"command": "EVENT_STOP", "args": {}}`
+instead: the script does not run again, and the enemy can still be hit.
 
 Projectile `speed` is in pixels per frame and `lifeTime` in seconds (at most 4, in steps of 0.1). A shot travels
 speed × 60 × `lifeTime` pixels of the scene (144 px above) while the screen scrolls after it: fired the way a level
