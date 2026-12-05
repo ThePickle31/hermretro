@@ -20,7 +20,8 @@ holds every change since ModRetro's 1.0.34.
 
 ## 2.0.65
 
-- src/tool-domains/emulator.js, src/tool-domains/emulator-schemas.js, src/tool-domains/playtest.js: a compact step
+- src/tool-domains/emulator.js, src/tool-domains/emulator-schemas.js, src/tool-domains/playtest.js,
+  docs/recorded-playtesting.md: a compact step
   result's recordingSpan leaves out prefixPin (detail:'full' keeps it): no benchmark chat passed it on, and it was 220
   characters of every recorded step
 

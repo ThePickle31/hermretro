@@ -1897,7 +1897,7 @@
             "description": "none (default) returns the emulator's colors; chromatic shows color-hardware frames with the hermretro player's color correction, an approximation of the Chromatic's screen. A monochrome session, including a dual-mode cartridge run as DMG, keeps the emulator's colors. Sample hashes stay those of the native frames."
           },
           "detail": {
-            "description": "compact (default): frame, buttons, samples and recordingSpan without its pins. full returns every field the engine reports, such as the ROM, runtime, clock, recording state, retained sample paths and the span's prefixPin.",
+            "description": "compact (default): frame, buttons, samples and, for a recorded step, recordingSpan without its pins. full returns every field the engine reports, such as the ROM, runtime, clock, recording state, retained sample paths and a recorded step's prefixPin.",
             "type": "string",
             "enum": [
               "compact",
@@ -1950,7 +1950,7 @@
             "description": "none (default) returns the emulator's colors; chromatic shows color-hardware frames with the hermretro player's color correction, an approximation of the Chromatic's screen. A monochrome session, including a dual-mode cartridge run as DMG, keeps the emulator's colors. Sample hashes stay those of the native frames."
           },
           "detail": {
-            "description": "compact (default): frame, buttons, samples and recordingSpan without its pins. full returns every field the engine reports, such as the ROM, runtime, clock, recording state, retained sample paths and the span's prefixPin.",
+            "description": "compact (default): frame, buttons, samples and, for a recorded step, recordingSpan without its pins. full returns every field the engine reports, such as the ROM, runtime, clock, recording state, retained sample paths and a recorded step's prefixPin.",
             "type": "string",
             "enum": [
               "compact",

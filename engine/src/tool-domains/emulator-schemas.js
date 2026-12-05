@@ -35,7 +35,7 @@ const emulatorImageOptions = {
     .enum(["compact", "full"])
     .optional()
     .describe(
-      "compact (default): frame, buttons, samples and recordingSpan without its pins. full returns every field the engine reports, such as the ROM, runtime, clock, recording state, retained sample paths and the span's prefixPin.",
+      "compact (default): frame, buttons, samples and, for a recorded step, recordingSpan without its pins. full returns every field the engine reports, such as the ROM, runtime, clock, recording state, retained sample paths and a recorded step's prefixPin.",
     ),
 };
 export const emulatorSchemas = {

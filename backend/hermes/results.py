@@ -1,7 +1,7 @@
 """Encode a broker response as a Hermes tool result without losing what the engine said.
 
 Text is one JSON document: the engine's text, its complete structuredContent, its
-error state, and the saved path and hash of every image. When the active model
+error state, and the saved file of every image (named by its hash). When the active model
 route accepts images inside tool results, the same image bytes are attached so the
 model sees the real pixels; otherwise the saved paths let it look with a vision tool.
 """

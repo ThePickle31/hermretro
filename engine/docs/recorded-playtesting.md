@@ -48,10 +48,11 @@ It does not advance play, deliver input, capture a new frame, or append a journa
 event. It also works after close without loading a ROM.
 
 When `emulator_step` returns `recordingSpan`, copy its `recordingPath`,
-`sessionId`, `branchId`, `fromActionIndex`, `toActionIndex`, `fromFrame`,
-`toFrame`, and `prefixPin` into the review request. Keep `fromPrefixPin`
-separately; it is not an input field. Do not reconstruct normalized indices
-from the number of requested steps.
+`sessionId`, `branchId`, `fromActionIndex`, `toActionIndex`, `fromFrame` and
+`toFrame` into the review request. A step with `detail:"full"` also returns
+`prefixPin`, an optional review input, and `fromPrefixPin`, which is not an
+input field. Do not reconstruct normalized indices from the number of
+requested steps.
 
 Review selects `(fromActionIndex,toActionIndex]` on one exact session and
 branch. Equal indices select an explicitly empty interval. Limits are 4,096
