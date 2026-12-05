@@ -158,25 +158,29 @@ a tool runs it reads the session's `open_requests` and renders them as cards. A 
 `build` RPC (-32601) keeps bindings for the visit only and names the project in the first message.
 
 - **Studio Conversation** keeps a 46-rem message column aligned with the composer. The current request is a
-  right-aligned bubble, followed by the agent's words, its work disclosure and the game result. Earlier numbered
+  right-aligned bubble, followed by the turn's trace, the agent's closing words and the game result. Earlier numbered
   builds fold into rows with their number, title and any failure or unknown outcome. Opening one mounts its
   messages and media. A live correction stays in the request's turn, including work that started before it.
   Other conversation turns remain in place. A folded playable build offers Play while the game is idle.
-- **Agent steps** start folded while working and after completion. The row names the running tool and the step
-  count. Opening it shows live updates and keeps it open when the turn finishes. A small asset stack opens its first
-  picture (pictures a step only looked at and playtest frames do not count). Open, it has a Simple /
-  Technical switch (one setting for every turn). Simple: a turn of 8 or more steps opens to fixed
-  groups, always in this order (Planned it · Drew the art · Set up the level · Built it · Play-tested
-  it), each folded with its step count; commands and file edits join the group they helped (a command
-  or file about art joins Drew the art), and glances (reading a guide, inspecting the project) are left
-  out unless they showed a picture. Shorter turns are one plain list. Technical: every step with its
-  command or detail, as before.
+- **The trace** (`transcript/worked.js`) is everything a turn did, in the order it happened: every step as its own
+  row (its time into the turn, its state, what it did in plain words, the tool's name, its command or detail, the
+  pictures it made or looked at, how long it took) and every thought in full between them. While the turn works
+  the trace is open from its first row, under a line that names the running step, the step count and the time so
+  far. The moment the turn ends it folds into that line (the step count and how long the turn took), which opens
+  the same trace again. The reader's own fold or unfold lasts only for the phase it was made in. Beside the folded
+  line a small asset stack opens the first picture the turn made (pictures a step only looked at and playtest
+  frames do not count).
+  A thought is the model's reasoning: `reasoning.delta` text while it streams (Hermes sends it only while
+  `display.show_reasoning` is on; `thinking.delta` is a wait notice, never shown), and the `reasoning` (else
+  `reasoning_content`) the gateway returns beside a stored assistant row. Both become `thought` items
+  (`chat/reducer.js`, `chat/history.js`); a turn without them has a trace of steps alone.
   Steps read in plain words from `STEP_WORDS` ("Creating the project", "Built the game");
   Hermes's `tool_call` wrapper is unwrapped live and in history (Hermes splits a batch into one
   `tool_call` per call, so the inner call keeps the outer id, and its result row names only the outer
   id, or no tool at all as the gateway resumes it); a result with `ok: false`, `isError`, an `error`, or the engine's `structuredContent.success: false` (a build that ran and stopped; its first error diagnostic is the reason) marks its step failed, live and in history. Plumbing
-  (`tool_describe`, `todo`, `chromatic_build_report`…) is hidden. The words before the first step
-  lead the reply, words between steps are notes inside, words after the last step close it. Steps
+  (`tool_describe`, `todo`, `chromatic_build_report`…) is hidden. The words before the first step or thought
+  lead the reply above the trace, words between steps are notes inside it, words after the last step or answer
+  close the reply under it (`turnParts`). Steps
   keep only small args (`stepArgs`). A report keeps its whole (`normalizeReport`).
   A compact ROM result without an outcome starts as unknown. It is shown as built only if a saved snapshot
   confirms the exact stored result occurrence.
@@ -219,8 +223,7 @@ a tool runs it reads the session's `open_requests` and renders them as cards. A 
 - **Assets as they land.** Images a step made or looked at (`image_path`, result images,
   `assetPath`/`outputPath`, each `imported` asset of a several-asset `asset_import`, `vision_analyze`'s
   `image_url`; project-relative paths joined to the
-  game's root) show as thumbnails under the step and as a "Latest" card while it works. Sprite sheets
-  show one frame (a one-row sheet plays in the Latest card, CSS steps only). An image line in a reply
+  game's root) show as thumbnails on the step's row. Sprite sheets show one frame. An image line in a reply
   (`MEDIA:<image>`) is drawn by the page too, at the version the reply delivered. Images come from the
   `asset` RPC, four at a time. Completed results are cached per game, path and version, up to 200 entries and
   32 MiB of estimated payload storage. Mounted views can keep an evicted result, and queued loads with no

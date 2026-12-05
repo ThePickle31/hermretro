@@ -144,12 +144,13 @@ function TurnBody({ turn, live, turnStartedAt = null, previousModel = null, chat
                 ? jsx('div', { className: 'cs-b-who', children: `${modelName(user.model).name}${user.effort ? ` · ${effortLabel(user.effort)}` : ''}` })
                 : null,
               ...parts.intro.map((item, index) => jsx(AgentText, { item, featuredPaths, onOpenAsset: openAsset, root }, `i${index}`)),
-              ...outro,
               showWorked
                 ? jsx(Worked, { endedAt: end?.at ?? null, live, onOpenAsset: openAsset, parts, root, startedAt: live ? (turnStartedAt ?? startedAt ?? Date.now()) : startedAt, status: end?.status ?? null }, 'worked')
                 : null,
               group.length ? jsx(HelperGroup, { helpers: group, picked: pickedHelper, stored }, 'helpers') : null,
               waitingOn.length ? jsx(HelperWaiting, { helpers: waitingOn, stored }, 'waiting') : null,
+              // The words that close the reply come after the work that led to them.
+              ...outro,
               card,
               inlinePlaying || (!carded && !primary) ? play : null,
               ...parts.errors.map((item, index) =>

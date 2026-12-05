@@ -20,6 +20,9 @@ function messageText(message) {
     : ''
 }
 
+/** A stored assistant row's reasoning, which the gateway returns beside its text. */
+const thoughtOf = message => [message.reasoning, message.reasoning_content].find(value => typeof value === 'string' && value.trim()) ?? null
+
 function matchingStep(occurrence, call, index, count) {
   if (!occurrence) {
     return null
@@ -102,6 +105,12 @@ export function historyItems(messages, running = false) {
       items.push({ kind: 'user', text, at, followup })
     } else if (message.role === 'assistant') {
       agentSinceUser = true
+
+      const thought = thoughtOf(message)
+
+      if (thought) {
+        items.push({ kind: 'thought', open: false, text: thought, at })
+      }
 
       if (text.trim()) {
         items.push({ kind: 'assistant', open: false, text, at })

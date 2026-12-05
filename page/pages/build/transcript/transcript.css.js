@@ -39,6 +39,5 @@ export const TRANSCRIPT_CSS = `
 .cs-b-agent .aui-md :where(p, [data-tool-media-paragraph]) { margin-block: var(--paragraph-gap, 0.7rem) 0; }
 .cs-b-agent .aui-md > :first-child { margin-top: 0; }
 .cs-b-agent .aui-md [data-slot='aui_markdown-image'] img { margin: 0; }
-.cs-b-note { border-left: 2px solid var(--ui-stroke-secondary); color: var(--ui-text-secondary); font-size: 12.5px; line-height: 1.5; margin: 2px 0; padding: 1px 0 1px 10px; white-space: pre-wrap; }
 @keyframes cs-b-in { from { opacity: 0; transform: translateY(4px); } }
 `

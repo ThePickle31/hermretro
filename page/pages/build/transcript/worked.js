@@ -1,47 +1,53 @@
-// "Worked for…": a turn's steps, collapsed, Simple or Technical.
-import { atom, Codicon, jsx, jsxs, useId, useState, useValue } from '#sdk'
-import { AssetImage, AssetStrip, LatestAsset } from '#pages/build/assets/images.js'
-import { spanWords } from '#shared/ui/time.js'
-import { GROUP_MIN_STEPS, groupTitle, MINOR_STEPS, workGroups } from './groups.js'
+// A turn's trace: every step and thought in the order it happened. Open while it works, folded once it is done.
+import { Codicon, jsx, jsxs, useId, useState } from '#sdk'
+import { AssetImage } from '#pages/build/assets/images.js'
+import { Elapsed } from '#shared/ui/elapsed.js'
+import { clock, spanWords } from '#shared/ui/time.js'
 import { SUGGESTED } from './questions.js'
-import { STEP_ICON, StepRow } from './step-row.js'
-import { shortTool, stepWords } from './step-words.js'
+import { StepRow } from './step-row.js'
+import { stepWords } from './step-words.js'
 import { madeAssets } from './turns.js'
 
-/** One line of an open "Worked for…": a step with its pictures, a note, or the user's answer. */
-function workedEntry(entry, index, assetsByStep, freshFrom, onOpenAsset) {
-  if (entry.type === 'step') {
-    return jsx(StepRow, { assets: assetsByStep.get(entry.tool.id) ?? [], freshFrom, onOpenAsset, tool: entry.tool }, entry.tool.id ?? `s${index}`)
-  }
-
-  if (entry.type === 'asked') {
-    const answers = entry.item.answers ?? (entry.item.answered && entry.item.answered !== 'answered' && entry.item.answered !== 'answered elsewhere' ? [entry.item.answered] : [])
-
-    return jsxs(
-      'div',
-      {
-        className: 'cs-b-tool',
-        'data-state': 'done',
-        children: [
-          jsxs('div', {
-            className: 'cs-b-tool-line',
-            children: [
-              jsx('span', { className: 'cs-b-ico', children: jsx(Codicon, { name: 'check', size: 12 }) }),
-              jsx('span', { className: 'cs-b-tool-name', children: entry.item.kind === 'approval' ? 'You answered an approval' : 'You answered' })
-            ]
-          }),
-          answers.length ? jsx('div', { className: 'cs-b-chips', children: answers.map((answer, position) => jsx('span', { className: 'cs-b-chip', children: String(answer).replace(SUGGESTED, '') }, position)) }) : null
-        ]
-      },
-      `a${index}`
-    )
-  }
-
-  return jsx('p', { className: 'cs-b-note', children: entry.item.text }, `n${index}`)
+/** The agent's own words in the trace: a thought, or what it said between two steps (a note). */
+function Said({ item, thought }) {
+  return jsx('div', {
+    className: thought ? 'cs-b-tool cs-b-thought' : 'cs-b-tool cs-b-note',
+    children: jsxs('div', {
+      className: 'cs-b-tool-line cs-b-said',
+      children: [
+        jsx('span', { className: 'cs-b-ico', children: jsx(Codicon, { name: thought ? 'ellipsis' : 'comment', size: 12 }) }),
+        jsx('span', { className: 'cs-b-said-text', children: item.text.trim() })
+      ]
+    })
+  })
 }
 
-/** A few pictures overlapping, as a hint of what a turn or phase made (plain images: the stack sits
- *  inside a button). */
+/** The user's answer to a question or an approval. */
+function Answered({ item }) {
+  const answers = item.answers ?? (item.answered && item.answered !== 'answered' && item.answered !== 'answered elsewhere' ? [item.answered] : [])
+
+  return jsxs('div', {
+    className: 'cs-b-tool',
+    'data-state': 'done',
+    children: [
+      jsxs('div', {
+        className: 'cs-b-tool-line',
+        children: [
+          jsx('span', { className: 'cs-b-ico', children: jsx(Codicon, { name: 'check', size: 12 }) }),
+          jsx('span', { className: 'cs-b-tool-name', children: item.kind === 'approval' ? 'You answered an approval' : 'You answered' })
+        ]
+      }),
+      answers.length ? jsx('div', { className: 'cs-b-chips', children: answers.map((answer, position) => jsx('span', { className: 'cs-b-chip', children: String(answer).replace(SUGGESTED, '') }, position)) }) : null
+    ]
+  })
+}
+
+/** One row of the trace, led by its time into the turn (blank when either end is unknown). */
+function TraceRow({ at, since, children }) {
+  return jsxs('div', { className: 'cs-b-tr', children: [jsx('span', { className: 'cs-b-tr-at', children: at && since ? clock(at - since) : '' }), children] })
+}
+
+/** A few pictures overlapping, as a hint of what a turn made (plain images: the stack sits inside a button). */
 function AssetStack({ assets, max = 4 }) {
   const shown = assets.slice(-max)
 
@@ -52,99 +58,19 @@ function AssetStack({ assets, max = 4 }) {
   })
 }
 
-/** A step in the simple view: what it did in plain words, with what it made. */
-function SimpleStep({ tool, assets, onOpenAsset, freshFrom }) {
-  const [running, done] = stepWords(tool)
-  const live = tool.state === 'running'
-  const failed = tool.state === 'failed'
-
-  return jsxs('div', {
-    className: 'cs-b-tool',
-    'data-state': tool.state,
-    children: [
-      jsxs('div', {
-        className: 'cs-b-tool-line',
-        children: [
-          jsx('span', {
-            className: 'cs-b-ico',
-            children: live ? jsx('i', { className: 'cs-b-spin' }) : jsx(Codicon, { name: STEP_ICON[tool.state] ?? 'check', size: 12 })
-          }),
-          jsx('span', { className: live ? 'cs-b-tool-name cs-b-shimmer' : 'cs-b-tool-name', children: live ? `${running}…` : failed ? `${running} failed` : done }),
-          failed && tool.info?.error ? jsx('span', { className: 'cs-b-tool-detail', title: tool.info.error, children: tool.info.error }) : null
-        ]
-      }),
-      assets.length ? jsx('div', { className: 'cs-b-tool-assets', children: jsx(AssetStrip, { assets, freshFrom, onOpen: onOpenAsset }) }) : null
-    ]
-  })
-}
-
-/** One of a turn's groups (Planned it, Drew the art…): a line that opens to its steps. The simple view
- *  leaves out glances (reading a guide, inspecting the project) that showed nothing. */
-function WorkGroup({ group, live, open, onToggle, assetsByStep, freshFrom, onOpenAsset }) {
-  const steps = group.entries.filter(entry => entry.type === 'step').map(entry => entry.tool)
-  const running = steps.some(tool => tool.state === 'running')
-  const failed = !running && steps.length > 0 && steps[steps.length - 1].state === 'failed'
-  const unknown = !running && !failed && steps.findLast(tool => /^(rom_build|web_build)$/.test(shortTool(tool.name)))?.state === 'unknown'
-  const made = steps.flatMap(tool => (assetsByStep.get(tool.id) ?? []).filter(asset => !asset.looked && asset.kind !== 'Playtest frame'))
-  const seconds = steps.reduce((sum, tool) => sum + (typeof tool.duration === 'number' ? tool.duration : 0), 0)
-  const shown = group.entries.filter(entry => !(entry.type === 'step' && entry.tool.state === 'done' && MINOR_STEPS.test(shortTool(entry.tool.name)) && !assetsByStep.get(entry.tool.id)?.length))
-  const icon = running ? jsx('i', { className: 'cs-b-spin' }) : jsx(Codicon, { name: failed ? 'error' : unknown ? 'question' : 'check', size: 12 })
-
-  return jsxs('div', {
-    className: 'cs-b-ph',
-    'data-group': group.kind,
-    'data-open': open ? 'true' : 'false',
-    'data-state': running ? 'running' : failed ? 'failed' : unknown ? 'unknown' : 'done',
-    children: [
-      jsxs('button', {
-        'aria-expanded': open,
-        className: 'cs-b-ph-head',
-        onClick: onToggle,
-        type: 'button',
-        children: [
-          jsx('span', { className: 'cs-b-ico', children: icon }),
-          jsx('span', { className: running && live ? 'cs-b-ph-name cs-b-shimmer' : 'cs-b-ph-name', children: unknown ? 'Build outcome unknown' : groupTitle(group, running && live, made.length > 0) }),
-          jsx('span', { className: 'cs-grow' }),
-          made.length && !open ? jsx(AssetStack, { assets: made, max: 3 }) : null,
-          jsx('span', { className: 'cs-b-ph-meta', children: `${steps.length} ${steps.length === 1 ? 'step' : 'steps'}${seconds >= 1 ? ` · ${spanWords(seconds * 1000)}` : ''}` }),
-          jsx(Codicon, { name: open ? 'chevron-down' : 'chevron-right', size: 12 })
-        ]
-      }),
-      open
-        ? jsx('div', {
-            className: 'cs-b-ph-body',
-            children: shown.length
-              ? shown.map((entry, position) =>
-                  entry.type === 'step'
-                    ? jsx(SimpleStep, { assets: assetsByStep.get(entry.tool.id) ?? [], freshFrom, onOpenAsset, tool: entry.tool }, entry.tool.id ?? `s${position}`)
-                    : workedEntry(entry, `${group.kind}.${position}`, assetsByStep, freshFrom, onOpenAsset)
-                )
-              : jsx('span', { className: 'cs-faint cs-small', children: 'Only small checks here. Technical shows them.' })
-          })
-        : null
-    ]
-  })
-}
-
-// Simple (five plain groups) or Technical (every step with its command or detail), for every turn.
-const WORKED_MODE = atom('simple')
-
 export function Worked({ parts, live, startedAt, endedAt, status, root, onOpenAsset }) {
   const id = useId()
-  const [shown, setOpen] = useState(false)
-  const [openGroups, setOpenGroups] = useState({})
-  const mode = useValue(WORKED_MODE)
+  // The reader's own fold lasts for the phase it was made in: open while the turn works, folded once it is done.
+  const [fold, setFold] = useState(null)
+  const shown = fold?.live === live ? fold.shown : live
   const count = parts.steps.length
   const freshFrom = live ? Date.now() - 4_000 : null
   const icon = live
     ? jsx('i', { className: 'cs-b-spin' })
     : jsx(Codicon, { name: status === 'interrupted' ? 'debug-stop' : status === 'error' ? 'error' : 'check', size: 12 })
   const took = startedAt && endedAt ? spanWords(endedAt - startedAt) : null
-  // Short turns stay one plain list; longer ones fold into the fixed groups.
-  const { groups: allGroups, last } = workGroups(parts.entries)
-  const groups = count >= GROUP_MIN_STEPS ? allGroups : []
   const headline = live ? (parts.running ? stepWords(parts.running)[0] : 'Working…') : status === 'interrupted' ? 'Stopped' : null
-  const stepCount = count ? `${count} ${count === 1 ? 'step' : 'steps'}` : 'Activity'
+  const stepCount = count ? `${count} ${count === 1 ? 'step' : 'steps'}` : live ? null : parts.entries.every(entry => entry.type === 'thought') ? 'Thought' : 'Activity'
   const assetsByStep = new Map()
 
   for (const asset of parts.assets) {
@@ -155,8 +81,6 @@ export function Worked({ parts, live, startedAt, endedAt, status, root, onOpenAs
   }
 
   const made = madeAssets(parts, root)
-  const latest = live ? parts.assets[parts.assets.length - 1] : null
-  const groupOpen = (group, index) => openGroups[group.kind] ?? (live && group.kind === last)
 
   return jsxs('div', {
     className: `cs-b-wk${live ? ' live' : ''}`,
@@ -169,13 +93,13 @@ export function Worked({ parts, live, startedAt, endedAt, status, root, onOpenAs
             'aria-expanded': shown,
             title: shown ? 'Hide steps' : 'Show steps',
             className: 'cs-b-wk-head',
-            onClick: () => setOpen(!shown),
+            onClick: () => setFold({ live, shown: !shown }),
             type: 'button',
             children: [
               jsx('span', { className: `cs-b-ico ${status ?? ''}`, children: icon }),
               headline ? jsx('b', { children: headline }) : null,
-              jsx('span', { children: stepCount }),
-              took && !live ? jsx('span', { className: 'cs-b-dur', children: took }) : null,
+              stepCount ? jsx('span', { children: stepCount }) : null,
+              live ? jsx('span', { className: 'cs-b-dur', children: jsx(Elapsed, { since: startedAt }) }) : took ? jsx('span', { className: 'cs-b-dur', children: took }) : null,
               jsx(Codicon, { name: shown ? 'chevron-down' : 'chevron-right', size: 12 })
             ]
           }),
@@ -191,55 +115,16 @@ export function Worked({ parts, live, startedAt, endedAt, status, root, onOpenAs
             : null
         ]
       }),
-      shown ? jsx('div', {
-        className: 'cs-b-wk-body',
-        children: jsxs('div', {
-          className: `cs-b-wk-inner${mode === 'simple' && groups.length > 1 ? ' phased' : ''}`,
-          children: [
-            shown && count
-              ? jsx('div', {
-                  className: 'cs-b-wk-mode',
-                  children: jsx('div', {
-                    'aria-label': 'How much detail',
-                    className: 'cs-v-seg',
-                    role: 'tablist',
-                    children: [
-                      ['simple', 'Simple'],
-                      ['technical', 'Technical']
-                    ].map(([key, label]) =>
-                      jsx('button', { 'aria-selected': mode === key, className: mode === key ? 'on' : '', onClick: () => WORKED_MODE.set(key), role: 'tab', type: 'button', children: label }, key)
-                    )
-                  })
-                }, 'mode')
-              : null,
-            ...(mode === 'simple' && groups.length > 1
-              ? [jsx('div', { className: 'cs-b-phases', children: groups.map((group, index) =>
-                  jsx(
-                    WorkGroup,
-                    {
-                      assetsByStep,
-                      freshFrom,
-                      group,
-                      live,
-                      onOpenAsset,
-                      onToggle: () => setOpenGroups(current => ({ ...current, [group.kind]: !groupOpen(group, index) })),
-                      open: groupOpen(group, index)
-                    },
-                    group.kind
-                  )
-                ) }, 'groups')]
-              : mode === 'simple'
-                ? parts.entries.map((entry, index) =>
-                    entry.type === 'step'
-                      ? jsx(SimpleStep, { assets: assetsByStep.get(entry.tool.id) ?? [], freshFrom, onOpenAsset, tool: entry.tool }, entry.tool.id ?? `s${index}`)
-                      : workedEntry(entry, index, assetsByStep, freshFrom, onOpenAsset)
-                  )
-                : parts.entries.map((entry, index) => workedEntry(entry, index, assetsByStep, freshFrom, onOpenAsset))),
-            live && !parts.running && !parts.prompts.length ? jsx('div', { className: 'cs-b-tool cs-b-next', children: jsx('span', { className: 'cs-b-shimmer', children: 'Thinking about the next step…' }) }, 'next') : null,
-            latest ? jsx(LatestAsset, { asset: latest, onOpen: onOpenAsset }, 'latest') : null
-          ]
-        })
-      }) : null
+      shown && parts.entries.length
+        ? jsx('div', {
+            className: 'cs-b-wk-body',
+            children: parts.entries.map((entry, index) =>
+              entry.type === 'step'
+                ? jsx(TraceRow, { at: entry.tool.startedAt, since: startedAt, children: jsx(StepRow, { assets: assetsByStep.get(entry.tool.id) ?? [], freshFrom, named: true, onOpenAsset, tool: entry.tool }) }, entry.tool.id ?? `step${index}`)
+                : jsx(TraceRow, { at: entry.item.at, since: startedAt, children: entry.type === 'asked' ? jsx(Answered, { item: entry.item }) : jsx(Said, { item: entry.item, thought: entry.type === 'thought' }) }, `${entry.type}${index}`)
+            )
+          })
+        : null
     ]
   })
 }

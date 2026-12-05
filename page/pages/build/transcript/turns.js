@@ -25,8 +25,9 @@ export function deriveTurns(items) {
   return turns
 }
 
-/** One turn, as the reply shows it: the words before its first step, the steps (with the words between
- *  them as notes), the words after its last step, and what needs the user. */
+/** One turn, as the reply shows it: the words before anything else, its trace (the steps and thoughts in the
+ *  order they happened, with the words between them as notes), the words after its last step, and what needs
+ *  the user. */
 export function turnParts(turn, root) {
   const tokens = []
   const prompts = []
@@ -37,8 +38,8 @@ export function turnParts(turn, root) {
   const hasCard = turn.items.some(item => item.kind === 'clarify')
 
   for (const item of turn.items) {
-    if (item.kind === 'assistant' && item.text.trim()) {
-      tokens.push({ type: 'text', item })
+    if ((item.kind === 'assistant' || item.kind === 'thought') && item.text.trim()) {
+      tokens.push({ type: item.kind === 'thought' ? 'thought' : 'text', item })
     } else if (item.kind === 'tools') {
       for (const tool of item.tools) {
         const short = shortTool(tool.name)
@@ -68,11 +69,17 @@ export function turnParts(turn, root) {
     }
   }
 
-  const first = tokens.findIndex(token => token.type !== 'text')
-  const last = tokens.length - 1 - [...tokens].reverse().findIndex(token => token.type !== 'text')
-  const intro = first === -1 ? tokens : tokens.slice(0, first)
-  const outro = first === -1 ? [] : tokens.slice(last + 1)
-  const entries = first === -1 ? [] : tokens.slice(first, last + 1).map(token => (token.type === 'text' ? { type: 'note', item: token.item } : token))
+  // The trace starts at the first step, answer or thought: words alone are a plain reply.
+  const started = tokens.findIndex(token => token.type !== 'text')
+  const first = started === -1 ? tokens.length : started
+  // The words after the last step or answer close the reply; a thought among them still ends the trace.
+  const closing = Math.max(first, tokens.findLastIndex(token => token.type === 'step' || token.type === 'asked') + 1)
+  const intro = tokens.slice(0, first)
+  const outro = tokens.slice(closing).filter(token => token.type === 'text')
+  const entries = [
+    ...tokens.slice(first, closing).map(token => (token.type === 'text' ? { type: 'note', item: token.item } : token)),
+    ...tokens.slice(closing).filter(token => token.type === 'thought')
+  ]
   const steps = entries.filter(entry => entry.type === 'step').map(entry => entry.tool)
   const assets = []
   const frames = []

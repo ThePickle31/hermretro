@@ -10,8 +10,8 @@ Started by `python tools/dev studio up` on a free loopback port (written to <por
         {"say": "Building it.", "call": [{"tool": "chromatic_rom_build", "args": {}}]},
         {"say": "Comet Drift is ready to play."}]}
 
-Each completion of one user turn plays the next step: its words, then its tool calls (Hermes runs them and
-asks again), until a step without calls ends the turn. `{NAME}` in a string is replaced by the NAME=VALUE
+Each completion of one user turn plays the next step: its reasoning (`"think"`, when it has one), its words,
+then its tool calls (Hermes runs them and asks again), until a step without calls ends the turn. `{NAME}` in a string is replaced by the NAME=VALUE
 given at start (the sandbox passes GAMES, the games folder). A step with `"hold": true` sends its words
 and waits until `POST /control/release`, so a turn can be photographed while it works. A message no script
 matches gets one plain reply. Standard library only; development only.
@@ -146,6 +146,8 @@ class Handler(BaseHTTPRequestHandler):
             self.stream(step, calls)
         else:
             message = {"role": "assistant", "content": step.get("say") or None}
+            if step.get("think"):
+                message["reasoning_content"] = step["think"]
             if calls:
                 message["tool_calls"] = calls
             self.reply_json(200, completion(message, "tool_calls" if calls else "stop"))
@@ -169,6 +171,8 @@ class Handler(BaseHTTPRequestHandler):
             self.wfile.flush()
 
         send({"role": "assistant"})
+        for word in re.findall(r"\S+\s*", step.get("think", "")):
+            send({"reasoning_content": word})
         for word in re.findall(r"\S+\s*", step.get("say", "")):
             send({"content": word})
         if step.get("hold"):

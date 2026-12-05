@@ -7,23 +7,24 @@ import { unwrapCalls } from './tool-results.js'
 
 const lastItem = chat => chat.items[chat.items.length - 1]
 
-/** Close the assistant text that is streaming, so what follows starts a new block. */
+/** Close the words or the thought that is streaming, so what follows starts a new block. */
 export function sealText(chat) {
   const last = lastItem(chat)
 
-  return last?.kind === 'assistant' && last.open
+  return (last?.kind === 'assistant' || last?.kind === 'thought') && last.open
     ? { ...chat, items: [...chat.items.slice(0, -1), { ...last, open: false }] }
     : chat
 }
 
-function appendText(chat, text) {
+/** Streamed text onto the open block of its kind (the reply's words, or a thought), else a new block. */
+function appendText(chat, kind, text, now) {
   const last = lastItem(chat)
 
-  if (last?.kind === 'assistant' && last.open) {
+  if (last?.kind === kind && last.open) {
     return { ...chat, items: [...chat.items.slice(0, -1), { ...last, text: last.text + text }] }
   }
 
-  return { ...chat, items: [...chat.items, { kind: 'assistant', open: true, text }] }
+  return { ...chat, items: [...sealText(chat).items, { kind, open: true, text, at: now }] }
 }
 
 /** Update the pending occurrence of a call in the current turn, including any wrapped steps. */
@@ -218,12 +219,20 @@ export function reduceChat(chat, event) {
         chat = { ...chat, segments: { ...chat.segments, [key]: payload.offset + payload.text.length } }
       }
 
-      return text ? touched(withActivity({ ...appendText(chat, text), turnText: (chat.turnText ?? 0) + text.length }, 'writing'), now) : chat
+      return text ? touched(withActivity({ ...appendText(chat, 'assistant', text, now), turnText: (chat.turnText ?? 0) + text.length }, 'writing'), now) : chat
     }
 
     case 'reasoning.delta':
-    case 'thinking.delta':
-      return chat.busy ? touched(withActivity(chat, 'thinking'), now) : chat
+    case 'thinking.delta': {
+      if (!chat.busy) {
+        return chat
+      }
+
+      // `thinking.delta` is a wait notice or a diagnostic, never the model's reasoning.
+      const thought = event.type === 'reasoning.delta' && typeof payload.text === 'string' ? payload.text : ''
+
+      return touched(withActivity(thought ? appendText(chat, 'thought', thought, now) : chat, 'thinking'), now)
+    }
 
     case 'status.update': {
       const kind = String(payload.kind ?? '')
@@ -238,7 +247,7 @@ export function reduceChat(chat, event) {
     case 'message.interim':
       return payload.already_streamed || !payload.text
         ? sealText(chat)
-        : { ...sealText(chat), items: [...sealText(chat).items, { kind: 'assistant', open: false, text: String(payload.text) }], turnText: (chat.turnText ?? 0) + 1 }
+        : { ...sealText(chat), items: [...sealText(chat).items, { kind: 'assistant', open: false, text: String(payload.text), at: now }], turnText: (chat.turnText ?? 0) + 1 }
 
     case 'tool.generating':
       return chat.busy ? touched(withActivity(chat, 'preparing'), now) : chat
@@ -318,7 +327,7 @@ export function reduceChat(chat, event) {
 
       // Nothing streamed this turn (a provider without streaming): show the final reply.
       if (text && !payload.response_reused && !(chat.turnText > 0)) {
-        next = { ...next, items: [...next.items, { kind: 'assistant', open: false, text }] }
+        next = { ...next, items: [...next.items, { kind: 'assistant', open: false, text, at: now }] }
       }
 
       const failure = payload.error ?? payload.failure_reason ?? (payload.status === 'error' ? 'The turn failed.' : null)

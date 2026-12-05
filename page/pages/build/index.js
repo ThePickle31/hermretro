@@ -21,7 +21,6 @@ import { BUILD_CARD_CSS } from './transcript/build-card.css.js'
 import { CARDS_CSS } from './transcript/cards.css.js'
 import { HELPERS_CSS } from './transcript/helpers/helpers.css.js'
 import { TRANSCRIPT_CSS } from './transcript/transcript.css.js'
-import { WORKED_MODE_CSS } from './transcript/worked-mode.css.js'
 import { WORKED_CSS } from './transcript/worked.css.js'
 import { VIEWER_CSS } from './viewer/viewer.css.js'
 
@@ -64,7 +63,6 @@ export const BUILD_PAGE = {
     MODEL_PICKER_CSS,
     BUILD_CARD_CSS,
     HEADER_CSS,
-    WORKED_MODE_CSS,
     MENTIONS_CSS,
     NEW_GAME_GLASS_CSS,
     CART_SHELF_CSS,

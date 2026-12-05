@@ -95,18 +95,25 @@ function useHelperTranscript(stored, runtime, id, working) {
 /** Its work as the Build chat draws it: replies, and its steps in runs. */
 function transcriptBlocks(items, root) {
   const blocks = []
+  let run = []
+  // A run of steps ends at the helper's next reply (its thoughts between two steps do not split it).
+  const endRun = () => {
+    if (run.length) {
+      blocks.push(jsx('div', { className: 'cs-b-hp-steps', children: run.map(tool => jsx(StepRow, { assets: NO_ASSETS, tool }, tool.id)) }, `s${blocks.length}`))
+      run = []
+    }
+  }
 
   for (const item of items) {
     if (item.kind === 'assistant') {
+      endRun()
       blocks.push(jsx(AgentText, { featuredPaths: NO_PATHS, item, onOpenAsset: null, root }, `a${blocks.length}`))
     } else if (item.kind === 'tools') {
-      const tools = item.tools.filter(tool => !HIDDEN_STEPS.has(shortTool(tool.name)))
-
-      if (tools.length) {
-        blocks.push(jsx('div', { className: 'cs-b-hp-steps', children: tools.map(tool => jsx(StepRow, { assets: NO_ASSETS, tool }, tool.id)) }, `s${blocks.length}`))
-      }
+      run.push(...item.tools.filter(tool => !HIDDEN_STEPS.has(shortTool(tool.name))))
     }
   }
+
+  endRun()
 
   return blocks
 }

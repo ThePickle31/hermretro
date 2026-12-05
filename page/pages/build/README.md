@@ -42,7 +42,8 @@ profile).
 **Page state** (`shell.ctx.storage`, [.agents/skills/hermretro-dev-page/references/adding.md, "Adding to the page"](../../../.agents/skills/hermretro-dev-page/references/adding.md#adding-to-the-page)): `buildSelected`, `buildModel`, `buildModelStars`, `buildNewGame` (the New Game draft), `inlinePlayer` and `playtest`.
 
 **Tests:** `tests/page/page-build.test.mjs` (New Game and the streamed conversation),
-`tests/page/page-build-transcript-media.test.mjs` (steps, build results, pictures, suggestions and mentions),
+`tests/page/page-build-transcript-media.test.mjs` (a turn's trace, build results, pictures, suggestions and mentions),
+`tests/page/build-trace.test.mjs` (thoughts from the stream and from a stored session, and what a turn's trace holds),
 `tests/page/page-build-inline-player.test.mjs` (playing builds, the play-test checklist and keyboard focus),
 `tests/page/page-build-player-switching.test.mjs` (game switches and delayed presentations),
 `tests/page/page-build-player-presentation.test.mjs` (first presentations, binding, and reconnects),
