@@ -16,6 +16,8 @@ GB Studio's default jump and run, worked out from its platformer code at the def
 | Jump with A held | rises 66 px (just over 8 tiles), top after 32 frames, back to the same height after 50 frames |
 | Jump with A tapped | rises 16 px (2 tiles), back down after 18 frames |
 | Jump length, same height | about 80 px (10 tiles) at full walking speed, about 130 px (16 tiles) at full running speed |
+| Run-up | full walking speed takes about 33 px (4 tiles); a jump begun slower is shorter (about 45 px measured after a short run-up) |
+| Drop through a one-way platform | Down + A tapped (`INPUT_PLATFORM_DROP_THROUGH`), on by default (`FEAT_PLATFORM_DROP_THROUGH`) |
 
 Frames here are frames in the air. A tap is A pressed for one frame and let go before the jump's first frame in
 the air; held for that frame too, the jump rises 20 px over 20 frames, and letting go later gives a height between
@@ -25,6 +27,9 @@ A field's units: velocities (`plat_*_vel`) are 128ths of a subpixel per frame, s
 `plat_jump_vel` 16384 starts a jump at 4 px per frame, and gravity (`plat_grav` 1792, or `plat_hold_grav` 512 while
 A is held) slows it each frame. Change one, and the jump changes with it: measure it again on a build before
 placing gaps and hazards against it.
+
+The drop-through is a control the player has whether or not the game mentions it: list it in the brief's controls and
+the in-game instructions, or turn `FEAT_PLATFORM_DROP_THROUGH` off.
 
 ## Top-down grid
 
@@ -84,7 +89,7 @@ Enemies go in collision group 2, so touching one runs the scene's `playerHit2Scr
 ```json
 [
   {"command": "EVENT_SET_INPUT_SCRIPT", "args": {"input": ["a"], "override": true}, "children": {"true": [
-    {"command": "EVENT_LAUNCH_PROJECTILE", "args": {"spriteSheetId": "<shot sprite id>", "spriteStateId": "", "actorId": "player", "x": 0, "y": 0, "directionType": "direction", "direction": "right", "speed": 3, "animSpeed": 15, "lifeTime": 1, "initialOffset": 0, "loopAnim": true, "destroyOnHit": true, "collisionGroup": "1", "collisionMask": ["2"]}}
+    {"command": "EVENT_LAUNCH_PROJECTILE", "args": {"spriteSheetId": "<shot sprite id>", "spriteStateId": "", "actorId": "player", "x": 0, "y": 0, "directionType": "direction", "direction": "right", "speed": 3, "animSpeed": 15, "lifeTime": 0.8, "initialOffset": 0, "loopAnim": true, "destroyOnHit": true, "collisionGroup": "1", "collisionMask": ["2"]}}
   ]}}
 ]
 ```
@@ -116,6 +121,13 @@ An enemy fires back from its `updateScript`. Its shots hit only the player, and 
 ]
 ```
 
-Projectile `speed` is in pixels per frame and `lifeTime` in seconds (at most 4). A shot that hits the player runs
-the hit script even during the 20 frames after a touch. Which actor a shot hits, and when a second shot is ignored:
-[projectile hits](gb-studio-behaviours.md#movement-and-collisions).
+Projectile `speed` is in pixels per frame and `lifeTime` in seconds (at most 4, in steps of 0.1). A shot travels
+speed × 60 × `lifeTime` pixels of the scene (144 px above) while the screen scrolls after it: fired the way a level
+scrolls at 1 px per frame, that shot gains 2 px a frame on the screen, 96 px in all. An enemy can be hit as soon as
+it wakes, a little before it scrolls into view, so a shot that outlives the screen clears the level of enemies
+nobody saw. Choose the `lifeTime` from the farthest forward the player can fire and the room from there to the
+screen's edge, and check it on a build, at the end of the level too: there the scroll has stopped and the same shot
+reaches farther. A shot that hits the
+player runs the hit script even during the 20 frames after a touch: where the player stays in place after a hit, use
+[hit and keep playing](event-cookbook.md#hit-and-keep-playing). Which actor a shot hits, and when a second shot is
+ignored: [projectile hits](gb-studio-behaviours.md#movement-and-collisions).

@@ -30,6 +30,16 @@ ROM: a check not played on that ROM is not run, even if it passed before.
 Bind each check to the recording that passed it (`chromatic_playtest`, action
 `bind`); `chromatic_playtest {}` replays every bound check on a new ROM.
 
+## Routes
+
+How play reaches each played check's Given state, written before the level is
+built. It is kept out of the checks table, where a changed word makes a
+check's binding stale.
+
+| Check | Route to its Given state |
+|---|---|
+| T1 | Example: take the seeds in the first two rooms, leave the one on the ledge, walk east to the gate |
+
 ## Difficulty
 
 From the F1 run on the final ROM: time to finish, deaths or retries and where,

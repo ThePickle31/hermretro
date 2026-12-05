@@ -77,7 +77,11 @@ approved by the user, that the build and test work follows.
      seeds collected, when the player walks into the gate, then the locked
      dialogue appears and the gate stays closed." Name the evidence kind:
      static analysis, PyBoy frames, browser (user-observed), live stream, or
-     physical cartridge (human-observed).
+     physical cartridge (human-observed). For each check that is played,
+     write under the plan's Routes how play reaches its Given state: no tool
+     sets a variable for you. When a state means leaving pickups behind (a
+     gate reached with too few), place some of them off the main path, or
+     order the checks so the state comes up on the way.
    - `docs/game/DECISIONS.md`: dated, numbered entries for decisions and scope
      changes, with status (proposed / approved / superseded).
 
@@ -125,6 +129,7 @@ Check each item on paper while planning, then on the built ROM:
   hazard and gate where it is placed (scene and cell), not one per kind: three
   sparks are three rows. Hazards close together are checked together: the
   space between them must hold the player, with a way out on the far side.
+  After every hazard the player jumps, there is a clear spot to land on.
 - **Hazard lanes leave a way through.** For each moving hazard, write its lane
   (cells it covers), its period and the player's time to cross the lane at
   their move speed. The safe window must be longer than the crossing, with
@@ -139,9 +144,14 @@ Check each item on paper while planning, then on the built ROM:
   write the numbers in the brief. Leave a human margin: a required jump
   should not need the longest jump at full speed. A landing higher than the
   take-off shortens the jump, since the player lands on it on the way down: a
-  ledge near the top of the jump is reached only from close in.
+  ledge near the top of the jump is reached only from close in. A landing
+  lower than the take-off lengthens it: mark where a jump and a walk off each
+  platform come down, and keep hazards out of that spot. Judge a jump by the
+  run-up the level gives it: full walking speed takes about 4 tiles, and a
+  jump begun slower falls well short of 80 px.
 - **Respawn is safe.** Start and respawn points sit outside every lane and
-  hazard, and a respawn mid-move lands on a whole cell.
+  hazard, and a respawn mid-move lands on a whole cell. The first hazard
+  after a start or respawn point leaves the run-up its jump needs.
 - **No dead ends.** No item is used up where another goal still needs it, no
   door locks behind the player without a way back, and a timer is longer than
   the shortest route with room to spare.
