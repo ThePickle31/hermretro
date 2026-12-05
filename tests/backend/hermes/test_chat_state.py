@@ -85,6 +85,7 @@ class ChatState(unittest.TestCase):
             f"Emulator: frame 5620 of {ROM}",
             f"Recording: {RECORDING} (session {SESSION}, branch-0001, recording).",
             "hermretro:game-development, hermretro:game-development references/event-cookbook.md",
+            "The tool schemas tool_describe returned are gone from the context too",
         ):
             self.assertIn(part, text)
         self.assertNotIn("not the last build", text)

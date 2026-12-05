@@ -26,7 +26,15 @@ const recordingOptionsSchema = z
       .max(512 * 1024 * 1024)
       .optional(),
     maxFrames: z.number().int().min(1).max(216_000).optional(),
-    maxWallTimeMs: z.number().int().min(1).max(3_600_000).optional(),
+    maxWallTimeMs: z
+      .number()
+      .int()
+      .min(1)
+      .max(3_600_000)
+      .optional()
+      .describe(
+        "The emulator's own execution time the recording may use, counted only while it runs frames: no deadline for the time between calls.",
+      ),
   })
   .strict();
 const MAX_REPLAY_EXPECTED_VARIABLES = 8;

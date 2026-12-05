@@ -1,11 +1,11 @@
 {
  "manifest_schema": 1,
  "package_name": "hermretro-engine",
- "package_version": "2.0.63",
+ "package_version": "2.0.64",
  "distribution_directory_name": "engine",
  "file_count": 425,
  "symlink_count": 0,
- "total_bytes": 33017723,
+ "total_bytes": 33019241,
  "suffix_counts": {
   ".js": 239,
   ".md": 60,
@@ -26,7 +26,7 @@
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "fa40990c87a7bfa8e02d38f04f36f9f6eb6246fb6ebfba2c4f2321e404a3b893",
+ "aggregate_sha256": "120a37d15403bf5f331e36d265d6941251c9746d04d0b41caaba540360a4d53b",
  "entries": [
   {
    "path": "LICENSE",
@@ -115,9 +115,9 @@
   {
    "path": "dist/server.js",
    "type": "file",
-   "size": 3287028,
+   "size": 3287717,
    "mode": "0o644",
-   "sha256": "0dbf31ce5b76da99fc7f09044bdf70b159565bc8042e6a7e1cae5e0ed279cc10"
+   "sha256": "cff3cbeadc74b99dd607507d8ef5c2eddeed468d0e8e15c61dd1214c2011c143"
   },
   {
    "path": "docs/agent-guide.md",
@@ -1020,7 +1020,7 @@
    "type": "file",
    "size": 2864,
    "mode": "0o644",
-   "sha256": "2f8aca9140e60105adb986f9c2c716d553adc74690d8a683a0c1f16f760a93c0"
+   "sha256": "2175091761178ea688f151709b7173d6907b4d91825bef90947569ada5c936d1"
   },
   {
    "path": "scripts/chromatic-runtime.mjs",
@@ -1319,9 +1319,9 @@
   {
    "path": "src/assets/asset-imports.js",
    "type": "file",
-   "size": 18025,
+   "size": 18424,
    "mode": "0o644",
-   "sha256": "8c3985b3cdf55861caec025a25c200b6b3bebb660e242bea91766c716ced36a7"
+   "sha256": "6aee0ff82407dec4ed3a4ac141bcaa4505644ed19707d62eb0e3ff738afe4ce3"
   },
   {
    "path": "src/assets/assets.js",
@@ -1354,9 +1354,9 @@
   {
    "path": "src/assets/png.js",
    "type": "file",
-   "size": 9923,
+   "size": 10109,
    "mode": "0o644",
-   "sha256": "76f3e7497d13cd089f766b4e90c548fe08b1b85ca467010d6e043ba27a4d7f1c"
+   "sha256": "e4be34e6048eb186ccd7fbe2c718f8fe4a82b055a4040373a51fe705ba756f70"
   },
   {
    "path": "src/authoring/actors.js",
@@ -2558,9 +2558,9 @@
   {
    "path": "src/tool-domains/emulator.js",
    "type": "file",
-   "size": 28379,
+   "size": 28582,
    "mode": "0o644",
-   "sha256": "79d38eb149136693c0ffefbcd3de395cbfcc05c92efbdd79784eded4b6037b4c"
+   "sha256": "ab1ea1897ea008db504ce334ea75ae09a084262c43efa1986683cfa8ac5d8a84"
   },
   {
    "path": "src/tool-domains/graphics-schemas.js",
@@ -2628,9 +2628,9 @@
   {
    "path": "src/tool-domains/world-schemas.js",
    "type": "file",
-   "size": 6972,
+   "size": 7013,
    "mode": "0o644",
-   "sha256": "823cc570e6a1a35f44b0335ab55d2c809a0d8c8908a912ed5ddd1d4ae66cd106"
+   "sha256": "3295ea410c838799a8a5c4c1e67ea530b57785d6d39e2647fe4b918b7d75a549"
   },
   {
    "path": "src/web-annotations/audio.js",

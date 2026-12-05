@@ -198,7 +198,10 @@ export function validatePixels(image, kind, autoColor) {
         assetError("BACKGROUND_TRANSPARENCY", "native game backgrounds must be completely opaque.");
       }
       if (!autoColor && !BACKGROUND_COLORS.has(color)) {
-        assetError("INVALID_BACKGROUND_COLOR", `Manual-color backgrounds cannot contain ${color}.`);
+        assetError(
+          "INVALID_BACKGROUND_COLOR",
+          `Manual-color backgrounds cannot contain ${color}: use only ${[...BACKGROUND_COLORS].join(", ")}, or set autoColor:true (background.autoColor on asset_import) for automatic palettes from the PNG's colours.`,
+        );
       }
     } else {
       if (alpha !== 0 && alpha !== 255) {

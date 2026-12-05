@@ -18,6 +18,13 @@ Every change to the engine raises its version, `version` in `package.json` (2.0.
 version first. A note in this file is not a change to the engine. 2.0.0, the first version named `hermretro-engine`,
 holds every change since ModRetro's 1.0.34.
 
+## 2.0.64
+
+- src/tool-domains/world-schemas.js, src/tool-domains/emulator.js, src/assets/asset-imports.js, src/assets/png.js: a
+  scene batch's scene update takes backgroundId as the single tool does; a recording's maxWallTimeMs is described as
+  emulator execution time; the refusals to overwrite an imported asset and of a colour outside the manual shades say
+  what to do instead
+
 ## 2.0.63
 
 - src/device/native-device-capture.js, src/device/native-capture-launch.js: a capture session's status on a platform

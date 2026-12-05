@@ -37,6 +37,9 @@ import {
 import { projectColorMode } from "../graphics/sprite-analysis.js";
 const MAX_BATCH_IMPORTS = 32;
 const IMPORT_ANALYSIS_VIOLATIONS = 8;
+// An imported asset is never overwritten: what replacing its art takes instead.
+const REPLACE_ART =
+  "To replace art, import the new PNG at a new assetPath, then point the scene (scene_update backgroundId) or the actor (actor_update spriteSheetId) at it; asset_update copyTileColorsFrom copies a same-size background's palette assignments.";
 export function assetResult(metadata, relativeAssetPath, profile) {
   const kind = metadata._resourceType === "background" ? "background" : "sprite";
   const width = Number(kind === "background" ? metadata.imageWidth : metadata.width);
@@ -187,12 +190,16 @@ export async function prepareImport(root, input, context, access) {
   const sidecar = `${destination}.gbsres`;
   await resolveProjectPath(root, sidecar);
   if (input.sourcePath && (await projectPathExists(root, destination))) {
-    assetError("ASSET_ALREADY_EXISTS", `Refusing to overwrite existing PNG ${relativeDestination}.`, destination);
+    assetError(
+      "ASSET_ALREADY_EXISTS",
+      `Refusing to overwrite existing PNG ${relativeDestination}. ${REPLACE_ART}`,
+      destination,
+    );
   }
   if (await projectPathExists(root, sidecar)) {
     assetError(
       "ASSET_ALREADY_EXISTS",
-      `Refusing to overwrite existing metadata ${relativeDestination}.gbsres.`,
+      `Refusing to overwrite existing metadata ${relativeDestination}.gbsres. ${REPLACE_ART}`,
       sidecar,
     );
   }

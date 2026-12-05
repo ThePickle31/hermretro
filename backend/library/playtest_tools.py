@@ -61,7 +61,7 @@ PLAYTEST_TOOL = {
                 "type": "integer",
                 "minimum": 0,
                 "description": "bind: replay the attempt's actions up to this one, the recordingSpan's toActionIndex "
-                "where the check passed; default all of them.",
+                "where the check passed; default all of them. Leave it out for F1, which replays the whole run.",
             },
             "expect": {
                 "type": "object",

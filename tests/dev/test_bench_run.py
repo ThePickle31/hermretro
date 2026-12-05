@@ -96,6 +96,21 @@ class CurrentGatewayTest(unittest.TestCase):
             with self.assertRaisesRegex(bench.BenchError, f"{bench.REMOTE_GATEWAY} sends the chats .*: unset it"):
                 self.check(AssertionError("the gateway is not asked"))
 
+    def other_copy(self, plugin_root, lanes, code=0):
+        report = {"hello": {"plugin_root": plugin_root}, "stats": {"lanes": lanes}}
+        asked = mock.Mock(returncode=code, stdout=json.dumps(report) if code == 0 else "")
+        with mock.patch.object(bench.subprocess, "run", return_value=asked):
+            bench.no_other_copy_games(self.checkout)
+
+    def test_another_copy_holding_game_workers_refuses(self):
+        with self.assertRaisesRegex(bench.BenchError, r"\(/other/copy\) holds 1 game worker.*UNAVAILABLE"):
+            self.other_copy("/other/copy", [{"alive": True}, {"alive": False}])
+
+    def test_no_broker_this_checkouts_or_an_idle_other_copy_goes_ahead(self):
+        self.other_copy("/other/copy", [], code=2)
+        self.other_copy(str(self.checkout), [{"alive": True}])
+        self.other_copy("/other/copy", [{"alive": False}])
+
     def cli(self, *arguments):
         error = io.StringIO()
         with (

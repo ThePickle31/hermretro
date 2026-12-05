@@ -53969,7 +53969,10 @@ function validatePixels(image, kind, autoColor) {
         assetError("BACKGROUND_TRANSPARENCY", "native game backgrounds must be completely opaque.");
       }
       if (!autoColor && !BACKGROUND_COLORS.has(color)) {
-        assetError("INVALID_BACKGROUND_COLOR", `Manual-color backgrounds cannot contain ${color}.`);
+        assetError(
+          "INVALID_BACKGROUND_COLOR",
+          `Manual-color backgrounds cannot contain ${color}: use only ${[...BACKGROUND_COLORS].join(", ")}, or set autoColor:true (background.autoColor on asset_import) for automatic palettes from the PNG's colours.`
+        );
       }
     } else {
       if (alpha !== 0 && alpha !== 255) {
@@ -54319,6 +54322,7 @@ function configuredOverrideCount(value) {
 // src/assets/asset-imports.js
 var MAX_BATCH_IMPORTS = 32;
 var IMPORT_ANALYSIS_VIOLATIONS = 8;
+var REPLACE_ART = "To replace art, import the new PNG at a new assetPath, then point the scene (scene_update backgroundId) or the actor (actor_update spriteSheetId) at it; asset_update copyTileColorsFrom copies a same-size background's palette assignments.";
 function assetResult(metadata2, relativeAssetPath2, profile) {
   const kind = metadata2._resourceType === "background" ? "background" : "sprite";
   const width = Number(kind === "background" ? metadata2.imageWidth : metadata2.width);
@@ -54456,12 +54460,16 @@ async function prepareImport(root, input2, context, access4) {
   const sidecar = `${destination}.gbsres`;
   await resolveProjectPath(root, sidecar);
   if (input2.sourcePath && await projectPathExists(root, destination)) {
-    assetError("ASSET_ALREADY_EXISTS", `Refusing to overwrite existing PNG ${relativeDestination}.`, destination);
+    assetError(
+      "ASSET_ALREADY_EXISTS",
+      `Refusing to overwrite existing PNG ${relativeDestination}. ${REPLACE_ART}`,
+      destination
+    );
   }
   if (await projectPathExists(root, sidecar)) {
     assetError(
       "ASSET_ALREADY_EXISTS",
-      `Refusing to overwrite existing metadata ${relativeDestination}.gbsres.`,
+      `Refusing to overwrite existing metadata ${relativeDestination}.gbsres. ${REPLACE_ART}`,
       sidecar
     );
   }
@@ -57146,6 +57154,7 @@ var sceneBatchOperation = external_exports.object({
   height: dimension.optional(),
   direction: direction.optional(),
   spriteSheetId: identifier.optional(),
+  backgroundId: identifier.optional(),
   properties: customProperties.optional(),
   action: external_exports.enum(["insert", "update", "delete", "move", "upsert"]).optional(),
   target: scriptEventTarget.optional(),
@@ -63920,7 +63929,9 @@ var recordingOptionsSchema = external_exports.object({
   recentFrameCount: external_exports.number().int().min(1).max(64).optional(),
   maxBytes: external_exports.number().int().min(65536).max(512 * 1024 * 1024).optional(),
   maxFrames: external_exports.number().int().min(1).max(216e3).optional(),
-  maxWallTimeMs: external_exports.number().int().min(1).max(36e5).optional()
+  maxWallTimeMs: external_exports.number().int().min(1).max(36e5).optional().describe(
+    "The emulator's own execution time the recording may use, counted only while it runs frames: no deadline for the time between calls."
+  )
 }).strict();
 var MAX_REPLAY_EXPECTED_VARIABLES = 8;
 var replayExpectSchema = external_exports.object({

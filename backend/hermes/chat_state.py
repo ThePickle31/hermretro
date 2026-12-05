@@ -279,6 +279,10 @@ def note_for(state: dict, project: str | None = None) -> str | None:
         )
     if not parts:
         return None
+    parts.append(
+        "The tool schemas tool_describe returned are gone from the context too: call it again for the tools your "
+        "next step needs."
+    )
     return "The context was just compacted. Where this chat stands, from its last tool results: " + " ".join(parts)
 
 

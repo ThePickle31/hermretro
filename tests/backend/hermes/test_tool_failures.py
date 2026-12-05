@@ -54,6 +54,8 @@ class OtherCopyOfThePlugin(unittest.TestCase):
         answer = self.call({"ok": True, "lane": None, "matched": None})
         self.assertIn("/old/copy", answer["error"])
         self.assertIn("other chats", answer["nextStep"])
+        self.assertIn("do not wait or sleep", answer["nextStep"])
+        self.assertNotIn("stops by itself", answer["nextStep"])
         self.assertIn("outside the chromatic tools", answer["nextStep"])
 
     def test_a_copy_that_cannot_be_asked_leaves_whose_games_open(self):
