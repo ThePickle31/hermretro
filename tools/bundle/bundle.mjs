@@ -103,9 +103,9 @@ const TARGETS = [
       'Embeds provider logos (page/shared/art/providers/): each belongs to its company, is used only to name its',
       'provider and is not covered by the MIT licence; its source is beside it in page/shared/art/providers/index.js.'
     ],
-    // Minified to stay under the size limit below; keepNames leaves every function and class its name, so an
-    // error's stack still reads like the source. The line limit keeps lines short for the install scanner,
-    // which reads line by line.
+    // Minified to stay under the size limit below; keepNames leaves every function and class its name, so a
+    // stack's frames are named as in the source (their lines and columns are the generated file's). The line
+    // limit keeps lines short for the install scanner, which reads line by line.
     esbuild: { format: 'esm', external: EXTERNAL, minify: true, keepNames: true, lineLimit: 200 },
     // Hermes's install scanner notes any single file over 1024 KB (MAX_PLUGIN_SINGLE_FILE_KB).
     maxBytes: 1_000_000,
