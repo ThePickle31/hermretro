@@ -37,8 +37,9 @@ approved by the user, that the build and test work follows.
   speed, a count or a level's length, correct the brief's rows and numbers
   before the build report. The session length the brief promises is checked
   against the finish run's time in the game (`tally.finishRunSeconds` in
-  `chromatic_build_report`'s answer): where the game is shorter, say so in the report with both numbers, and
-  lengthen the game or propose the shorter length as a scope change.
+  `chromatic_build_report`'s answer): where the game is shorter, lengthen
+  the game or propose the shorter length as a scope change, and send the
+  report again with both numbers in its notes.
 - **Never redefine a failing check to make it pass.** If a check in
   `TEST-PLAN.md` fails, keep the original wording and the failing evidence.
   Fix the game, or propose a written, approved scope change that supersedes the
