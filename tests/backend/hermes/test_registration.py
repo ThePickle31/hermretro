@@ -161,12 +161,51 @@ class Registration(unittest.TestCase):
         self.register("studio-dev", {"HERMRETRO_EVERY_PROFILE": "1"})
         self.assertEqual(written, [], "only the hermretro profile's own config, even when opted in")
         self.register("hermretro")
-        self.assertEqual(self.config(), {"compression": {"threshold_tokens": studio.COMPACT_AT_TOKENS}})
-        self.configure({"compression": {"threshold_tokens": None}})  # the user's: the ratio alone decides
+        self.assertEqual(self.config()["compression"], {"threshold_tokens": studio.COMPACT_AT_TOKENS})
+        self.configure({"compression": {"threshold_tokens": None}, "context": {"engine": "compressor"}})  # the user's
         self.register("hermretro")
-        self.assertEqual(written, [("compression.threshold_tokens", studio.COMPACT_AT_TOKENS)])
+        self.assertEqual(written[:1], [("compression.threshold_tokens", studio.COMPACT_AT_TOKENS)])
+        self.assertEqual(len(written), 2)
         with mock.patch.object(studio.hermes_api, "read_profile_config", side_effect=ImportError("no Hermes")):
             self.assertEqual(len(self.register("hermretro")["tool"]), len(DECLARED_TOOLS))
+
+    def test_the_studio_profile_names_hermretros_compaction_engine_where_it_names_none(self):
+        studio = self.plugin.studio_profile
+        written = fake_profile_config(self, api=studio.hermes_api)
+        self.configure({"compression": {"threshold_tokens": None}})
+        self.register("default")
+        self.register("studio-dev", {"HERMRETRO_EVERY_PROFILE": "1"})
+        self.assertEqual(written, [], "only the hermretro profile's own config, even when opted in")
+        self.register("hermretro")
+        self.assertEqual(self.config()["context"], {"engine": "hermretro.compaction"})
+        self.configure({"compression": {"threshold_tokens": None}, "context": {"engine": "compressor"}})
+        self.register("hermretro")
+        self.assertEqual(written, [("context.engine", "hermretro.compaction")], "an engine the user named is kept")
+
+    def test_the_compaction_engine_is_registered_where_hermes_runs_plugins_in_its_own_process(self):
+        base = type("ContextEngine", (), {"compression_count": 0})
+        fake = mock.Mock(ContextEngine=base)
+        api = self.plugin.hermes_api
+        for in_process, expected in ((True, ["hermretro.compaction"]), (False, [])):
+            with self.subTest(in_process=in_process):
+                ctx = Recorder("hermretro")
+                engines = []
+                ctx.register_context_engine = engines.append
+                with (
+                    mock.patch.dict(sys.modules, {"agent": mock.Mock(), "agent.context_engine": fake}),
+                    mock.patch.object(api, "plugins_run_in_process", return_value=in_process),
+                ):
+                    self.plugin.register(ctx)
+                self.assertEqual([engine.name for engine in engines], expected)
+        self.assertEqual(len(self.register("hermretro")["tool"]), len(DECLARED_TOOLS), "a Hermes without engines")
+        ctx = Recorder("hermretro")
+        ctx.register_context_engine = mock.Mock(side_effect=RuntimeError("another engine is registered"))
+        with (
+            mock.patch.dict(sys.modules, {"agent": mock.Mock(), "agent.context_engine": fake}),
+            self.assertLogs(self.plugin.logger, "WARNING"),
+        ):
+            self.plugin.register(ctx)
+        self.assertEqual(len(ctx.calls["tool"]), len(DECLARED_TOOLS), "registration goes on")
 
     def test_the_studio_profile_gets_this_releases_disabled_toolsets_in_place_of_an_older_one(self):
         studio = self.plugin.studio_profile
@@ -174,12 +213,13 @@ class Registration(unittest.TestCase):
         (self.profile_home / studio.MARKER).parent.mkdir(parents=True, exist_ok=True)
         (self.profile_home / studio.MARKER).write_text(json.dumps({"made_by": "hermretro"}))
         written = fake_profile_config(self, api=studio.hermes_api)
-        self.configure({"compression": {"threshold_tokens": None}, "agent": {"disabled_toolsets": older}})
+        kept = {"compression": {"threshold_tokens": None}, "context": {"engine": "compressor"}}
+        self.configure({**kept, "agent": {"disabled_toolsets": older}})
         self.register("studio-dev", {"HERMRETRO_EVERY_PROFILE": "1"})
         self.assertEqual(written, [], "only the hermretro profile's own config, even when opted in")
         self.register("hermretro")
         self.assertEqual(written, [("agent.disabled_toolsets", list(studio.DISABLED_TOOLSETS))])
-        self.configure({"compression": {"threshold_tokens": None}, "agent": {"disabled_toolsets": older}})
+        self.configure({**kept, "agent": {"disabled_toolsets": older}})
         self.register("hermretro")
         self.assertEqual(self.config()["agent"]["disabled_toolsets"], older, "once: the user took code_execution off")
 

@@ -373,7 +373,7 @@ export async function readGamesShelf(request = callStudio, { catalog = false } =
   return data
 }
 
-/** RPCs that read or bind a profile's conversations (build, builds, build_restore, asset*), or read its plugin
+/** RPCs that read or bind a profile's conversations (build, builds, build_restore, compactions, asset*), or read its plugin
  *  data folder (host._data_dir(), one per profile: the history snapshots builds/build_restore list and restore,
  *  the asset versions and saved frames asset* read). Chosen by what the handler reads, not by the feature or page
  *  the RPC belongs to: one that answers the same from any profile with the plugin (games, player, captures: the

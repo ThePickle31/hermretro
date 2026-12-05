@@ -37,6 +37,35 @@ GAME_RULES = (
     "change skills unless the user asks."
 )
 
+# What a compaction puts back (``compaction``'s carrier): the rules a long build breaks once the skill pages that
+# hold them are out of the context. Each is in a skill; this is the short form, kept to what the games got wrong.
+COMPACTION_RULES = (
+    GAME_RULES + "\n"
+    "- Terminal: run helper code from a script file in the game's scratch/ or art/ folder. No python -c, no "
+    "heredoc, no rm -rf; delete a file by its own path.\n"
+    "- One tool_call holds a few calls, never a long batch; a chromatic_scene_apply batch is for one scene, and "
+    "what it creates is named later in the batch by the id you gave it.\n"
+    "- Keep the game's documents true as the game changes: docs/game/GAME-BRIEF.md, TEST-PLAN.md, DECISIONS.md and "
+    "CHANGELOG.md say what the ROM does now, not what was first planned. Remove a test-plan route that cannot be "
+    "played as written.\n"
+    "- README.md is yours to write: if it is still the starter's text, read it, then replace it whole.\n"
+    "- Session length: compare tally.finishRunSeconds from chromatic_build_report with the length the brief "
+    "promises. When they differ, correct the brief or lengthen the game, then send the report again with both "
+    "numbers.\n"
+    "- The player's collision box starts at the sprite's left edge (boundsX 0) in every scene type; an inset box "
+    "lets the player leave the screen on the left.\n"
+    "- Enemy fire is finite: wait, fire, deactivate the actor. A looping script fires again from off screen. GB "
+    "Studio keeps five projectiles alive at once, the player's included, so hold-to-fire must not fill them.\n"
+    "- A shot must not outrun the screen: an enemy it reaches before the enemy is visible dies unseen.\n"
+    "- HUD text is redrawn at one fixed width with the draw alone.\n"
+    "- A counted gate arrives short, never locks, and its count is not changed to suit a test.\n"
+    "- A spot your own run died at or called too tight is fixed in the layout, or its reason goes in "
+    "DECISIONS.md; it is not shipped as 'no tuning needed'.\n"
+    "- Test what the game promises before presenting: each gate short and with enough, a hit, the losing end and a "
+    "second game after it, the ending back to the title, sound on gameplay. Report only what you ran.\n"
+    "- Remove the starter's art the game does not use before the final build."
+)
+
 # The build card's guidance, for the Build conversation's context and the prompt section.
 BUILD_REPORT_GUIDANCE = (
     "At the end of a turn that changed or built the game (after building, your own playtest and presenting), "
