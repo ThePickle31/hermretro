@@ -1,11 +1,11 @@
 {
  "manifest_schema": 1,
  "package_name": "hermretro-engine",
- "package_version": "2.0.64",
+ "package_version": "2.0.65",
  "distribution_directory_name": "engine",
  "file_count": 425,
  "symlink_count": 0,
- "total_bytes": 33020508,
+ "total_bytes": 33020685,
  "suffix_counts": {
   ".js": 239,
   ".md": 60,
@@ -26,7 +26,7 @@
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "cd643b354d92cb40446dcceff55cb725b757f2cccad4af7b66cfa5cd3d64b0c3",
+ "aggregate_sha256": "6e33715a65f33c026b190618bd7240c44d1bb9fde4c7e4ef1a617a8cc9bafcdd",
  "entries": [
   {
    "path": "LICENSE",
@@ -115,9 +115,9 @@
   {
    "path": "dist/server.js",
    "type": "file",
-   "size": 3288300,
+   "size": 3288386,
    "mode": "0o644",
-   "sha256": "12b2336f7986d4e25eceeaec10368f0d02c17c3b05649f09a55e7b40cdf62ed1"
+   "sha256": "b971899db8486bdc308a84b8aa4d51ad2a69a8a742baa0d9d3123105826659e9"
   },
   {
    "path": "docs/agent-guide.md",
@@ -1020,7 +1020,7 @@
    "type": "file",
    "size": 2864,
    "mode": "0o644",
-   "sha256": "2175091761178ea688f151709b7173d6907b4d91825bef90947569ada5c936d1"
+   "sha256": "f96a0a558a2c4ef1a5887c8d87472a20313ee1520b8574b4942e0fde77b8d787"
   },
   {
    "path": "scripts/chromatic-runtime.mjs",
@@ -2551,16 +2551,16 @@
   {
    "path": "src/tool-domains/emulator-schemas.js",
    "type": "file",
-   "size": 5965,
+   "size": 6004,
    "mode": "0o644",
-   "sha256": "e0ec95cbe940b5e603c131539e7697ed6fdc531c5e3bac874df191bc54776896"
+   "sha256": "c6872d1044016152366c08ac64475d197958b51ebeff8ec2b0cb9f43b33d7959"
   },
   {
    "path": "src/tool-domains/emulator.js",
    "type": "file",
-   "size": 28582,
+   "size": 28605,
    "mode": "0o644",
-   "sha256": "ab1ea1897ea008db504ce334ea75ae09a084262c43efa1986683cfa8ac5d8a84"
+   "sha256": "4c5ee361eebbddeb671f0a5d151dfac50f9264e3736f33c63f9f87287752e3ee"
   },
   {
    "path": "src/tool-domains/graphics-schemas.js",
@@ -2572,9 +2572,9 @@
   {
    "path": "src/tool-domains/playtest.js",
    "type": "file",
-   "size": 22311,
+   "size": 22340,
    "mode": "0o644",
-   "sha256": "de8eb17749a0b236f52462a87a08561c2bbaf4d4662e7e66390202fec7e87e43"
+   "sha256": "a9a1dd57f016e82cfa189952acdbe570cfe41e1742b33c63ad24b72b193c0f0e"
   },
   {
    "path": "src/tool-domains/register.js",

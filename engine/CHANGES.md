@@ -18,6 +18,12 @@ Every change to the engine raises its version, `version` in `package.json` (2.0.
 version first. A note in this file is not a change to the engine. 2.0.0, the first version named `hermretro-engine`,
 holds every change since ModRetro's 1.0.34.
 
+## 2.0.65
+
+- src/tool-domains/emulator.js, src/tool-domains/emulator-schemas.js, src/tool-domains/playtest.js: a compact step
+  result's recordingSpan leaves out prefixPin (detail:'full' keeps it): no benchmark chat passed it on, and it was 220
+  characters of every recorded step
+
 ## 2.0.64
 
 - src/tool-domains/world-schemas.js, src/tool-domains/emulator.js, src/assets/asset-imports.js, src/assets/png.js: a

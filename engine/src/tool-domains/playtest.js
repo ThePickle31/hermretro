@@ -71,7 +71,9 @@ const recordingReviewShape = {
     .describe("Optional with fromFrame; both must match the selected normalized action boundaries."),
   prefixPin: recordingPrefixPinSchema
     .optional()
-    .describe("Optional exact prefixPin returned in recordingSpan; protects the reviewed journal prefix."),
+    .describe(
+      "Optional exact prefixPin from a detail:'full' step's recordingSpan; protects the reviewed journal prefix.",
+    ),
   maxImages: z
     .number()
     .int()

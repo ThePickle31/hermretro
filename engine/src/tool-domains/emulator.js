@@ -327,7 +327,7 @@ export function registerEmulatorTools(server, context) {
     return judged(undefined, observed);
   }
   function compactObservation(observation) {
-    const { fromPrefixPin: _fromPrefixPin, ...recordingSpan } = observation.recordingSpan ?? {};
+    const { fromPrefixPin: _fromPrefixPin, prefixPin: _prefixPin, ...recordingSpan } = observation.recordingSpan ?? {};
     return {
       frame: observation.frame,
       startFrame: observation.startFrame,
