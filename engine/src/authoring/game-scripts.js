@@ -90,6 +90,34 @@ function scriptEvents(resource, target) {
   }
   return current;
 }
+// The branchPath that reaches the event with this id, wherever it is in the script; undefined when it has none.
+function branchPathTo(events, eventId, path = []) {
+  if (path.length > MAXIMUM_EVENT_DEPTH) return undefined;
+  for (const event of events) {
+    if (!isObject(event)) continue;
+    if (event.id === eventId) return path;
+    for (const [branch, children] of Object.entries(isObject(event.children) ? event.children : {})) {
+      const found = Array.isArray(children)
+        ? branchPathTo(children, eventId, [...path, { eventId: event.id, branch }])
+        : undefined;
+      if (found) return found;
+    }
+  }
+  return undefined;
+}
+function eventNotInBranch(resource, target, eventId) {
+  const path = branchPathTo(resource[resolveScriptKey(target)], eventId);
+  const where =
+    path === undefined
+      ? ""
+      : path.length === 0
+        ? "; it is at the script's top level: leave out branchPath"
+        : `; it is nested under another event: pass branchPath ${JSON.stringify(path)}`;
+  return new GameStudioProjectError(
+    "EVENT_NOT_FOUND",
+    `No event with id ${eventId} exists in the selected branch${where}`,
+  );
+}
 function validateEventTree(resource, options) {
   const eventIds = new Set();
   let count = 0;
@@ -204,12 +232,7 @@ export function applyScriptEdit(resource, input, options = {}) {
     if (!input.eventId) throw new GameStudioProjectError("INVALID_INPUT", `${input.action} requires an eventId`);
     index = events.findIndex((candidate) => candidate.id === input.eventId);
     const selected = events[index];
-    if (index < 0 || !selected) {
-      throw new GameStudioProjectError(
-        "EVENT_NOT_FOUND",
-        `No event with id ${input.eventId} exists in the selected branch`,
-      );
-    }
+    if (index < 0 || !selected) throw eventNotInBranch(cloned, input.target, input.eventId);
     if (input.action === "update") {
       if (!input.patch || !isObject(input.patch)) {
         throw new GameStudioProjectError("INVALID_INPUT", "Updating a script event requires a patch object");
@@ -350,11 +373,7 @@ export async function inspectScript(projectPath, input, access) {
   let events = structuredClone(scriptEvents(selection.resource, input.target));
   if (input.eventId !== undefined) {
     const event = events.find((candidate) => candidate.id === input.eventId);
-    if (!event)
-      throw new GameStudioProjectError(
-        "EVENT_NOT_FOUND",
-        `No event with id ${input.eventId} exists in the selected branch`,
-      );
+    if (!event) throw eventNotInBranch(selection.resource, input.target, input.eventId);
     events = [event];
   }
   return {

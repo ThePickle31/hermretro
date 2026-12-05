@@ -42949,6 +42949,26 @@ function scriptEvents(resource, target) {
   }
   return current;
 }
+function branchPathTo(events, eventId, path90 = []) {
+  if (path90.length > MAXIMUM_EVENT_DEPTH2) return void 0;
+  for (const event of events) {
+    if (!isObject2(event)) continue;
+    if (event.id === eventId) return path90;
+    for (const [branch, children] of Object.entries(isObject2(event.children) ? event.children : {})) {
+      const found = Array.isArray(children) ? branchPathTo(children, eventId, [...path90, { eventId: event.id, branch }]) : void 0;
+      if (found) return found;
+    }
+  }
+  return void 0;
+}
+function eventNotInBranch(resource, target, eventId) {
+  const path90 = branchPathTo(resource[resolveScriptKey(target)], eventId);
+  const where = path90 === void 0 ? "" : path90.length === 0 ? "; it is at the script's top level: leave out branchPath" : `; it is nested under another event: pass branchPath ${JSON.stringify(path90)}`;
+  return new GameStudioProjectError(
+    "EVENT_NOT_FOUND",
+    `No event with id ${eventId} exists in the selected branch${where}`
+  );
+}
 function validateEventTree(resource, options) {
   const eventIds = /* @__PURE__ */ new Set();
   let count3 = 0;
@@ -43049,12 +43069,7 @@ function applyScriptEdit(resource, input2, options = {}) {
     if (!input2.eventId) throw new GameStudioProjectError("INVALID_INPUT", `${input2.action} requires an eventId`);
     index = events.findIndex((candidate) => candidate.id === input2.eventId);
     const selected = events[index];
-    if (index < 0 || !selected) {
-      throw new GameStudioProjectError(
-        "EVENT_NOT_FOUND",
-        `No event with id ${input2.eventId} exists in the selected branch`
-      );
-    }
+    if (index < 0 || !selected) throw eventNotInBranch(cloned, input2.target, input2.eventId);
     if (input2.action === "update") {
       if (!input2.patch || !isObject2(input2.patch)) {
         throw new GameStudioProjectError("INVALID_INPUT", "Updating a script event requires a patch object");
@@ -43186,11 +43201,7 @@ async function inspectScript(projectPath, input2, access4) {
   let events = structuredClone(scriptEvents(selection.resource, input2.target));
   if (input2.eventId !== void 0) {
     const event = events.find((candidate) => candidate.id === input2.eventId);
-    if (!event)
-      throw new GameStudioProjectError(
-        "EVENT_NOT_FOUND",
-        `No event with id ${input2.eventId} exists in the selected branch`
-      );
+    if (!event) throw eventNotInBranch(selection.resource, input2.target, input2.eventId);
     events = [event];
   }
   return {
@@ -56110,6 +56121,26 @@ function compactEvent(id3, entry) {
     example: entry.example
   };
 }
+var SIMILAR_EVENT_LIMIT = 12;
+function eventWords(id3) {
+  return id3.toLowerCase().replace(/^event_/, "").split("_").filter((word) => word.length > 1);
+}
+function wordContains(first, second) {
+  const [short, long] = first.length <= second.length ? [first, second] : [second, first];
+  return short.length > 2 && long.includes(short);
+}
+function similarEvents(unknown2, ids) {
+  const asked = [...new Set(unknown2.flatMap(eventWords))];
+  return ids.map((id3) => {
+    const words = eventWords(id3);
+    const other = asked.filter((word) => !words.includes(word));
+    return {
+      id: id3,
+      shared: asked.length - other.length,
+      close: other.filter((word) => words.some((candidate) => wordContains(word, candidate))).length
+    };
+  }).filter((match) => match.shared + match.close > 0).sort((first, second) => second.shared - first.shared || second.close - first.close).slice(0, SIMILAR_EVENT_LIMIT).map((match) => match.id);
+}
 function describeEvents(input2) {
   const { gbStudioVersion, events } = eventCatalog();
   if (input2.events !== void 0) {
@@ -56121,10 +56152,7 @@ function describeEvents(input2) {
     }
     const unknown2 = input2.events.filter((id3) => !Object.hasOwn(events, id3.toUpperCase()));
     if (unknown2.length > 0) {
-      const words2 = unknown2.flatMap(
-        (id3) => id3.toLowerCase().replace(/^event_/, "").split("_")
-      ).filter((word) => word.length > 1);
-      const near = Object.keys(events).filter((id3) => words2.some((word) => id3.toLowerCase().includes(word))).slice(0, 12);
+      const near = similarEvents(unknown2, Object.keys(events));
       throw new GameStudioProjectError(
         "EVENT_NOT_FOUND",
         `GB Studio ${gbStudioVersion} has no event ${unknown2.join(", ")}${near.length > 0 ? `; similar: ${near.join(", ")}` : ""}. Search with query.`
