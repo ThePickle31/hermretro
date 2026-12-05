@@ -49,7 +49,7 @@
   when that call fails or is cut off, the summary before it and a list of the newest dropped tool calls; the
   working rules `workflow.COMPACTION_RULES`; where the chat stands from `chat_state`; and the main page of each
   hermretro skill it had loaded, with a record of every page loaded (`chat_state` is per process: after a restart
-  the engine reads that record and the chat's `skill_view` calls whose results say the page loaded back into it;
+  the engine reads that record and the chat's `skill_view` calls whose results say the page loaded (in the result, or in the fields Hermes keeps before a spilled page) back into it;
   `chat_state` remembers only text shaped as a skill's name and a file of it). Then the user's newest request as
   the row it was; then the newest whole tool rounds as they were (40,000 tokens, a fifth of a small trigger, at
   most half the chat), tagged `_compaction_tail` (those rows only: Hermes reads the tags as the length of the

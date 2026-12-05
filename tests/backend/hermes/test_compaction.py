@@ -363,13 +363,21 @@ class LoadedPagesTest(unittest.TestCase):
         self.assertEqual(compaction.loaded_pages([user("Make it."), *rounds(2)]), [])
 
     def test_a_page_hermes_refused_or_never_answered_is_no_page_of_the_chat_s(self):
-        spilled = "<persisted-output>\nPreview (first 2000 chars):\n" + self.LOADED[:40]
+        # As Hermes spills a long page: its other fields, sorted, in a block before the page's text.
+        fields = json.dumps({"name": "a skill", "success": True, "text_field": "content"}, indent=1, sort_keys=True)
+        spilled = (
+            "<persisted-output>\nThis tool result was too large.\n\nPreview (first 2000 chars):\n"
+            f"<tool-result-metadata>\n{fields}\n</tool-result-metadata>\n\n# Page\nRules.\n...\n</persisted-output>"
+        )
+        refused = spilled.replace('"success": true', '"success": false')
         rows = [
             *self.view("v1", "hermretro:game-development", answer=self.REFUSED),
             *self.view("v2", "hermretro:game-planning", through_door=True, answer=self.REFUSED),
             *self.view("v3", "hermretro:game-art", answer=None),
             *self.view("v4", "hermretro:game-audio", answer=spilled),
             *self.view("v5", "hermretro:game-audio", "references/missing.md", answer=json.dumps({"error": "none"})),
+            *self.view("v6", "hermretro:game-levels", answer=refused),
+            *self.view("v7", "hermretro:game-text", answer='{"success": true, "content": "cut off'),
         ]
 
         self.assertEqual(compaction.loaded_pages(rows), ["hermretro:game-audio"])

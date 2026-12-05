@@ -11,6 +11,25 @@ export async function requestCompactions(stored) {
   return answer?.ok && Array.isArray(answer.compactions) ? answer.compactions : null
 }
 
+/** `items` with a compaction's row where its time falls: between two steps of one group when it happened
+ *  between them (the steps keep being the objects they were), else before the first item that came after it. */
+function placed(items, compaction) {
+  const row = { kind: 'compaction', ...compaction }
+  const later = step => step.startedAt > compaction.at
+  const group = items.findIndex(item => item.kind === 'tools' && item.tools.some(later) && !later(item.tools[0]))
+
+  if (group >= 0) {
+    const { tools } = items[group]
+    const cut = tools.findIndex(later)
+
+    return [...items.slice(0, group), { ...items[group], tools: tools.slice(0, cut) }, row, { kind: 'tools', tools: tools.slice(cut) }, ...items.slice(group + 1)]
+  }
+
+  const after = items.findIndex(item => (item.kind === 'tools' ? later(item.tools[0] ?? {}) : item.at > compaction.at))
+
+  return after < 0 ? [...items, row] : [...items.slice(0, after), row, ...items.slice(after)]
+}
+
 /** `items` once the chat's compactions are `read`. The rows without text take the compactions no row shows yet,
  *  newest to newest, and one left without is dropped (Hermes says a compaction is over when it saved nothing
  *  too); a compaction no row is left for gets its row where its time falls. */
@@ -22,22 +41,24 @@ export function withCompactions(items, read) {
   const texts = new Map(empty.map((row, index) => [row, unread[unread.length - empty.length + index]?.text]))
   const settled = items.flatMap(item => (!texts.has(item) ? [item] : texts.get(item) ? [{ ...item, text: texts.get(item) }] : []))
 
-  for (const compaction of unread.slice(0, Math.max(0, unread.length - empty.length))) {
-    const after = settled.findIndex(item => item.at > compaction.at)
-
-    settled.splice(after < 0 ? settled.length : after, 0, { kind: 'compaction', ...compaction })
-  }
-
-  return settled
+  return unread.slice(0, Math.max(0, unread.length - empty.length)).reduce(placed, settled)
 }
 
 /** Put a chat's compactions, once `reading` answers, into its trace. `opened` and `history` are for a chat just
  *  opened: while its items are still the ones the resume gave, they are built again from the stored rows with
- *  the compactions (`history(read)`); a trace that live events have changed since takes them in as it is. */
+ *  the compactions (`history(read)`), and those new items are the answer (their steps are new objects: the
+ *  caller settles them again); a trace anything has changed since takes the compactions in as it is. */
 export async function settleCompactions(stored, reading, opened = null, history = null) {
   const read = await reading
+  let rebuilt = null
 
   if (read) {
-    patchChat(stored, chat => ({ ...chat, items: chat.items === opened ? history(read) : withCompactions(chat.items, read) }))
+    patchChat(stored, chat => {
+      rebuilt = chat.items === opened ? history(read) : null
+
+      return { ...chat, items: rebuilt ?? withCompactions(chat.items, read) }
+    })
   }
+
+  return rebuilt
 }

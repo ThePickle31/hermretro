@@ -180,8 +180,9 @@ a tool runs it reads the session's `open_requests` and renders them as cards. A 
   id, `chat/compactions.js`), asked beside `session.resume` and never waited for: the chat is attached with the
   summary rows the gateway handed over as its compaction rows, and when the read answers, a trace nothing has
   touched since is built again from the stored rows with each compaction where its time falls
-  (`historyItems(…, compactions)`), and one that live events changed takes them in as it is
-  (`withCompactions`). Live, the row is added when Hermes says `status.update` `compacted` (the compaction is
+  (`historyItems(…, compactions)`, after which the ROM builds are settled again: its steps are new objects),
+  and one that anything changed takes them in as it is (`withCompactions`: a compaction that happened between
+  two steps of one group gets its row between them). Live, the row is added when Hermes says `status.update` `compacted` (the compaction is
   saved), and the page reads the compactions again for its text; a row no saved compaction answers is taken
   away. A resume lists a compacted chat by what replaced what (the request kept through a compaction after the
   work it started), so `chat/history.js` puts a compacted chat back in the order of its rows' times.

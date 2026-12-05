@@ -521,8 +521,18 @@ def skills_text(pages: list[tuple[str, str]], others: list[str], loaded: list[st
     return "\n".join(lines).strip()
 
 
-# How the result of a ``skill_view`` that loaded its page starts (Hermes spills a long result and keeps its start).
-_LOADED_RESULT = re.compile(r'\{\s*"success"\s*:\s*true\b')
+# Where Hermes keeps a long result's fields when it spills it: before the page, which then follows as plain text.
+_SPILLED_FIELDS = re.compile(r"<tool-result-metadata>\n(\{.*?\n\})\n</tool-result-metadata>", re.DOTALL)
+
+
+def _loaded(result: str) -> bool:
+    """Whether a ``skill_view`` result says its page loaded: the result itself, or the fields of a spilled one."""
+    spilled = _SPILLED_FIELDS.search(result[:8000])
+    try:
+        fields = json.loads(spilled.group(1) if spilled else result)
+    except ValueError:
+        return False
+    return isinstance(fields, dict) and fields.get("success") is True
 
 
 def loaded_pages(messages: list[dict]) -> list[str]:
@@ -540,7 +550,7 @@ def loaded_pages(messages: list[dict]) -> list[str]:
                 pages += [page for page in json.loads(recorded) if isinstance(page, str)]
         elif row.get("role") == "assistant":
             asked.update({call: _viewed(name, arguments) for call, name, arguments in _calls(row)})
-        elif row.get("role") == "tool" and _LOADED_RESULT.search(text_of(row.get("content"))[:2000]):
+        elif row.get("role") == "tool" and _loaded(text_of(row.get("content"))):
             pages += asked.pop(str(row.get("tool_call_id") or ""), [])
     return list(dict.fromkeys(pages))
 

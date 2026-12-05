@@ -57,12 +57,13 @@ export async function openBuildChat(stored, game) {
       lastEventAt: Date.now(),
       unreachable: 0
     }))
-    if (game) {
-      void confirmStoredBuilds(stored, game, items)
-    }
+    // ROM results the resume left unknown are settled against the saved builds: again when the trace is rebuilt.
+    const confirm = shown => (game ? confirmStoredBuilds(stored, game, shown) : null)
+
+    void confirm(items)
     void refreshHelpers(stored)
     // The compactions are read beside the resume and never hold it up: the chat is attached before they are in.
-    void settleCompactions(stored, reading, items, history)
+    void settleCompactions(stored, reading, items, history).then(rebuilt => rebuilt && confirm(rebuilt))
   } catch (error) {
     const { message } = describeRequestError(error)
 

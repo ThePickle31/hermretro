@@ -73,6 +73,17 @@ test('a compaction no row is left for gets its row where its time falls', () => 
   assert.deepEqual(withCompactions(withCompactions(items, read), read).length, 5, 'read again, nothing is added twice')
 })
 
+test('a compaction between two steps of one group gets its row between them, the steps the objects they were', () => {
+  const steps = [1, 2, 4, 5].map(startedAt => ({ id: `s${startedAt}`, name: 'chromatic_scene_inspect', startedAt }))
+  const items = [{ kind: 'user', text: 'Make it.', at: 0 }, { kind: 'tools', tools: steps }, { kind: 'assistant', text: 'Built.', at: 6 }]
+  const settled = withCompactions(items, [{ at: 3, text: 'first' }])
+
+  assert.deepEqual(settled.map(item => item.text ?? item.tools.map(step => step.id).join(' ')), ['Make it.', 's1 s2', 'first', 's4 s5', 'Built.'])
+  assert.ok(settled[1].tools[0] === steps[0] && settled[3].tools[1] === steps[3])
+  assert.deepEqual(withCompactions(items, [{ at: 0.5, text: 'early' }]).map(item => item.kind), ['user', 'compaction', 'tools', 'assistant'])
+  assert.deepEqual(withCompactions(items, [{ at: 5.5, text: 'late' }]).map(item => item.kind), ['user', 'tools', 'compaction', 'assistant'])
+})
+
 test('the backend\'s read places each compaction, also where the gateway leaves the summary rows out', () => {
   const rows = [
     { role: 'user', content: 'Make Bolt Bounce.', timestamp: 1 },
