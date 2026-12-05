@@ -20,6 +20,9 @@ physical capture, flashed cartridge (human-observed).
 
 Status: not run / passed / failed / needs review / blocked / superseded (by Dn)
 
+Each Given is a state a player reaches by play: know its route before the
+level is built (pickups a check must leave behind sit off the main path).
+
 ID: 1 to 4 letters, an optional hyphen, 1 to 3 digits and an optional letter
 (T1, AUD2, GATE-1, T3b); case does not matter, so T3b and T3B are one check.
 Each check is a row of this table (or a line `T1: Given ..., when ..., then ...`);

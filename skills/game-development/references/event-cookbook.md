@@ -10,7 +10,7 @@ an example event to adapt. Use current events: `EVENT_IF` (not `EVENT_IF_VALUE` 
 
 Variables are global ids written as strings: `"0"`, `"1"` and so on. Name them with `chromatic_variable_set` and use
 their ids here; these recipes use `"0"` coins, `"1"` lives, `"2"` menu choice, `"3"` and `"6"` thread handles,
-`"4"` coin taken, `"5"` and `"7"` counters. A ScriptValue arg (type `value`) is always an object such as
+`"4"` coin taken, `"5"` and `"7"` counters, `"8"` hurt. A ScriptValue arg (type `value`) is always an object such as
 `{"type":"number","value":3}` or `{"type":"variable","value":"0"}`, never a bare number. The
 [GB Studio behaviours](gb-studio-behaviours.md) page explains the choices below.
 
@@ -89,6 +89,43 @@ Then fill the branches with scene switches (below), into the `EVENT_IF` by its i
 `false` back into this same scene at the respawn tile. Switching scene starts the player still on that tile;
 `EVENT_ACTOR_SET_POSITION` on a walking top-down player can carry its move on past the tile (see
 [GB Studio behaviours](gb-studio-behaviours.md)).
+
+## Hit and keep playing
+
+The hazard above sends the player back to a respawn tile, and that scene switch is what keeps one bump from counting
+twice. A game whose player stays where it was hit (a shooter with a lives counter) needs a guard of its own: a touch
+protects the player for only 20 frames, and a shot at the player hits even inside them, so a touch and a shot
+together take two lives. Give every player hit script of the scene (`playerHit2Script` for a touch,
+`playerHit3Script` for an enemy's shot) this one body. Variable 8 is the hurt flag: a hit while it is set stops at
+once, and the blink is the time the player cannot be hurt again:
+
+```json
+[
+  {"command": "EVENT_IF", "args": {"condition": {"type": "gt", "valueA": {"type": "variable", "value": "8"}, "valueB": {"type": "number", "value": 0}}}, "children": {"true": [
+    {"command": "EVENT_STOP", "args": {}}
+  ], "false": []}},
+  {"command": "EVENT_SET_VALUE", "args": {"variable": "8", "value": {"type": "number", "value": 1}}},
+  {"command": "EVENT_SOUND_PLAY_EFFECT", "args": {"type": "crash", "priority": "high", "duration": 0.4, "wait": false}},
+  {"command": "EVENT_DEC_VALUE", "args": {"variable": "1"}},
+  {"command": "EVENT_OVERLAY_SHOW", "args": {"color": "white", "x": 0, "y": 17}},
+  {"command": "EVENT_TEXT_DRAW", "args": {"text": "COINS $00$ LIVES $01$", "x": 1, "y": 0, "location": "overlay"}},
+  {"command": "EVENT_IF", "args": {"condition": {"type": "lte", "valueA": {"type": "variable", "value": "1"}, "valueB": {"type": "number", "value": 0}}}, "children": {"true": [], "false": [
+    {"command": "EVENT_ACTOR_HIDE", "args": {"actorId": "player"}},
+    {"command": "EVENT_WAIT", "args": {"frames": {"type": "number", "value": 8}, "units": "frames"}},
+    {"command": "EVENT_ACTOR_SHOW", "args": {"actorId": "player"}},
+    {"command": "EVENT_WAIT", "args": {"frames": {"type": "number", "value": 8}, "units": "frames"}},
+    {"command": "EVENT_ACTOR_HIDE", "args": {"actorId": "player"}},
+    {"command": "EVENT_WAIT", "args": {"frames": {"type": "number", "value": 8}, "units": "frames"}},
+    {"command": "EVENT_ACTOR_SHOW", "args": {"actorId": "player"}},
+    {"command": "EVENT_WAIT", "args": {"frames": {"type": "number", "value": 24}, "units": "frames"}},
+    {"command": "EVENT_SET_VALUE", "args": {"variable": "8", "value": {"type": "number", "value": 0}}}
+  ]}}
+]
+```
+
+Fill the `true` branch with the switch to the game-over scene. Set variable 8 to 0 at the top of every scene's start
+`script` as well: a scene switch can end a hit script before it clears the flag, and the player would then never be
+hurt again. Check it on a build by flying into an enemy that is firing: lives drop by one.
 
 ## Patrolling enemy
 

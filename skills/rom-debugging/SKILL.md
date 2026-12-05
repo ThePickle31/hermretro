@@ -161,7 +161,8 @@ A game is **finishable** when one run from power-on reaches its ending on the
 exact ROM the user gets, with no checkpoint restores, save-state loads, memory
 writes or debug shortcuts in between. Prove it once all of the game is in.
 Start the recording before the run, never after: boot that ROM fresh with
-`restart:true` and `recording:{}`, play to the ending, then stop the recording
+`restart:true` and `recording:{}`, play to the ending and about a second on
+(a frame from the fade-in looks washed out), then stop the recording
 with `chromatic_emulator_recording {"action":"stop","outcome":"passed"}` (or
 `failed`, with the reason) and keep its `recordingPath`: it is the evidence.
 Checkpoints are fine while finding a bug, but a route pieced together from them
