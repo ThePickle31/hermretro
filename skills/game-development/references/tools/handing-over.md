@@ -64,12 +64,14 @@ it took on their own evidence.
   as the user's own request). For a game with a test plan: `checks`, a result for every check not marked superseded
   on this build's ROM (a bound check's must agree with the last `chromatic_playtest` run; one you did not play on
   this ROM is `not run`; one the user must judge is `needs review`; `evidence`, a recording, only for a check the
-  replay could not judge), `difficulty` from your own finishable run, and `finishRun` (that run's recording) when F1
-  is `passed` or `failed`. `unfinished`: why this turn ends before the checks pass (the user asked for the game as it
+  replay could not judge), `difficulty` (at most 200 characters) from your own finishable run, and `finishRun`
+  (that run's recording) when F1 is `passed` or `failed`. `unfinished`: why this turn ends before the checks pass (the user asked for the game as it
   is, a failure you could not fix, or a turn that built nothing).
 - **Use it:** once at the end of every turn that changed or built the game: after `chromatic_rom_build` and your
   playtest, and after `chromatic_present_game` when you present. Afterwards reply in one or two short sentences; do
-  not repeat the report.
+  not repeat the report. When the report has checks, its `tally` lists them by result: claim no more than it
+  counts. With a finish run that reached the ending it also gives `finishRunSeconds`: where the brief promised a
+  longer game than that, say so.
 - **Refusals:** `INVALID_REPORT`: `problems` lists every bad or missing field (a missing check, a result that
   disagrees with the playtest, a `finishRun` not of this ROM); fix them all and send the whole report again.
   `BUILD_FIRST`, `PLAYTEST_FIRST`: as for `chromatic_present_game`; follow `nextStep`, or pass `unfinished` when one
