@@ -74,9 +74,10 @@ the in-game instructions, or turn `FEAT_PLATFORM_DROP_THROUGH` off.
   The screen's edge stops the player's collision box, not its picture, and a
   [HUD](event-cookbook.md#hud-text-on-the-overlay) on row 17 covers the bottom 8 px of the screen: the player can
   slide under it. Make the collision box reach down to the picture's lowest pixels, so at most 8 px of it is
-  covered. In a horizontal shooter whose scene is 18 tiles high the HUD stays over scene row 17, and solid
-  collision along that row then stops the player above it (not with `SHOOTER_WALL_COLLISION_GROUP` set: the row
-  would hurt). In a taller scene or a vertical shooter the HUD's row is not a fixed row of the scene.
+  covered, and keep its `boundsX` at 0, narrowing it from the right: a box inset from the left lets the player's
+  position pass the scene's left edge, where it wraps and the player vanishes. In a horizontal shooter whose
+  scene is 18 tiles high the HUD stays over scene row 17, and solid collision along that row stops the player
+  above it (not with `SHOOTER_WALL_COLLISION_GROUP` set: the row would hurt). In a taller scene or a vertical shooter the HUD's row is not a fixed row of the scene.
 - **Across the scroll** the scene's edges stop the player, and the screen follows it once it is more than 16 px
   from the middle. A horizontal shooter whose scene is 18 tiles high (the screen) never scrolls up or down.
 - **Triggers** (`SHOOTER_TRIGGER_ACTIVATION`) run when the player touches them (`ON_PLAYER_COLLISION`, the
@@ -130,7 +131,7 @@ An enemy fires back from its `updateScript`. Its shots hit only the player, and 
 ```
 
 The `updateScript` runs again from its top for as long as the enemy is awake, which includes the 48 px after it has
-left the screen: this enemy keeps firing from where the player cannot see it. Where that is unfair, give it a set
+left the screen: this enemy keeps firing from where the player cannot see it. Give every enemy that fires a set
 number of shots, each timed to leave while the enemy is on screen (the scroll's speed says how long that is).
 After the last one, an enemy that scrolls out waits until it has left the screen and ends with
 `{"command": "EVENT_ACTOR_DEACTIVATE", "args": {"actorId": "$self$"}}`, which removes it wherever it is. One that
@@ -146,8 +147,8 @@ screen's edge: room ÷ ((speed − the scroll's px per frame) × 60) seconds, wh
 scroll and an answer of 4 or less. A player that moves freely along the scroll fires from anywhere, so no one value
 fits: a shot that reaches the edge from the back of the screen hits enemies before they appear when fired from the
 front, and one sized for the front falls short from the back. Decide which the game wants and write it in the
-brief. Check it on a build, at the end of the level too: there the scroll has stopped and the same shot
-reaches farther. A shot that hits the
+brief; either way a shot travels no farther than the screen is long. Check it on a build, at the end of the level
+too: there the scroll has stopped and the same shot reaches farther. A shot that hits the
 player runs the hit script even during the 20 frames after a touch: where the player stays in place after a hit, use
 [hit and keep playing](event-cookbook.md#hit-and-keep-playing). Which actor a shot hits, and when a second shot is
 ignored: [projectile hits](gb-studio-behaviours.md#movement-and-collisions).

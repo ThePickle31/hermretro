@@ -33,7 +33,11 @@ approved by the user, that the build and test work follows.
   condition, fewer rooms) is a scope change too: write its entry, status
   proposed, before the build report, and name it in the report's notes. The
   brief and the game card (`chromatic_game_info`) describe the game as it
-  ships, never as first planned.
+  ships, never as first planned: after a rebuild moves a hazard or changes a
+  speed, a count or a level's length, correct the brief's rows and numbers
+  before the build report. The session length the brief promises is checked
+  against the finish run's own time; where the game is shorter, change one
+  of them.
 - **Never redefine a failing check to make it pass.** If a check in
   `TEST-PLAN.md` fails, keep the original wording and the failing evidence.
   Fix the game, or propose a written, approved scope change that supersedes the
@@ -81,7 +85,10 @@ approved by the user, that the build and test work follows.
      write under the plan's Routes how play reaches its Given state: no tool
      sets a variable for you. When a state means leaving pickups behind (a
      gate reached with too few), place some of them off the main path, or
-     order the checks so the state comes up on the way.
+     order the checks so the state comes up on the way. A pickup is taken by
+     touching any part of its collision box, so one on the ground of the only
+     path cannot be left behind. Write the Routes before the levels are laid
+     out, and lay the levels out so each route exists.
    - `docs/game/DECISIONS.md`: dated, numbered entries for decisions and scope
      changes, with status (proposed / approved / superseded).
 
@@ -125,6 +132,10 @@ Check each item on paper while planning, then on the built ROM:
 
 - **Every goal is reachable.** Each required item, switch and exit can be
   reached from the start; a gate never needs more items than the game holds.
+- **A counted gate has a row of its own.** It says how a player who arrives
+  with too few gets the rest (a way back to them, or a restart that puts them
+  back), so no count can lock the game for good, and how a test arrives with
+  too few without dying on the way. Never change the count to suit a test.
 - **One row per placed hazard.** The Solvability table has a row for each
   hazard and gate where it is placed (scene and cell), not one per kind: three
   sparks are three rows. Hazards close together are checked together: the
@@ -135,12 +146,15 @@ Check each item on paper while planning, then on the built ROM:
   hazard can come down on (A let go early shortens a jump) and the farthest
   one the run-up there allows, and keep the next hazard out of every cell
   between them. Two hazards too close for that are placed to be cleared by
-  one jump.
+  one jump. Write the same range for every jump the route makes, not only
+  those over a hazard: a hop onto or over a crate and a jump off a block's
+  top land somewhere too.
 - **Hazard lanes leave a way through.** For each moving hazard, write its lane
   (cells it covers), its period and the player's time to cross the lane at
   their move speed. The safe window must be longer than the crossing, with
   margin for a human; a required item or exit inside a lane needs a window to
-  reach it and to leave.
+  reach it and to leave. A lane ends at least two tiles short of an exit
+  trigger: a hit at the exit can be ended by the exit's own scene switch.
 - **Jumps fit the player's jump.** In a platformer, check every gap, ledge
   and hazard the player must jump against the jump's height and length.
   GB Studio's defaults (a held jump rises 66 px and carries about 80 px at
