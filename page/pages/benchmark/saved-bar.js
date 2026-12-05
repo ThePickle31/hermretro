@@ -36,7 +36,7 @@ export function SavedBar({ what, items, chosen, savable, changed, busy, off = fa
           maxLength: SAVED_NAME_MAX_CHARACTERS,
           onChange: event => setNaming(event.target.value),
           onKeyDown: event => {
-            if (event.key === 'Enter' && naming.trim() && !busy) {
+            if (event.key === 'Enter' && naming.trim() && !busy && !off) {
               void save(naming, null)
             } else if (event.key === 'Escape') {
               setNaming(null)
@@ -46,7 +46,7 @@ export function SavedBar({ what, items, chosen, savable, changed, busy, off = fa
           value: naming
         }, 'name'),
         jsx(Button, { onClick: () => setNaming(null), size: 'sm', variant: 'ghost', children: 'Cancel' }, 'cancel'),
-        jsx(Button, { disabled: busy || !naming.trim(), onClick: () => void save(naming, null), size: 'sm', children: 'Save' }, 'save')
+        jsx(Button, { disabled: busy || off || !naming.trim(), onClick: () => void save(naming, null), size: 'sm', children: 'Save' }, 'save')
       ]
 
   return jsxs('div', {

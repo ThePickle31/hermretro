@@ -206,29 +206,42 @@ await runScenario(async helpers => {
     assert.ok(button('Save changes').disabled, 'nothing to save over it')
   })
 
-  // The same again with a slow read: the other window gave Solo other models and chose a new lineup holding what
-  // this page still thinks are Solo's. Until the read answers no lineup is chosen, and an edit binds to none.
+  // The same again with a slow read, a lineup name being typed: the other window chose a new lineup. Until the read
+  // answers no lineup is chosen and nothing is saved by name; an edit made meanwhile stays unsaved, though the
+  // models it leaves are a saved lineup's (Solo's) once the read answers.
+  await choose('')
+  await press(button('Save lineup'))
+  await typeInto(box().querySelector('input[aria-label="Lineup name"]'), 'Typed')
   const read = scenario.byMethod[rpc('benchmark')]
+  const named = sent.lineup.length
   let answer = null
   scenario.byMethod[rpc('benchmark')] = () => new Promise(resolve => { answer = () => resolve(read()) })
-  backend.lineups = [...backend.lineups.map(lineup => (lineup.name === 'Solo' ? { ...lineup, models: [sol] } : lineup)), { id: 'f'.repeat(16), name: 'Newer', models: [opus], updated: 5 }]
-  backend.setup = { ...backend.setup, models: [opus] }
+  backend.lineups = [...backend.lineups.map(lineup => (lineup.name === 'Solo' ? { ...lineup, models: [sol] } : lineup)), { id: 'f'.repeat(16), name: 'Newer', models: [opus, sol], updated: 5 }]
+  backend.setup = { ...backend.setup, models: [opus, sol] }
   await press([...box().querySelectorAll('[role="radio"]')].find(node => node.textContent === 'Low'))
   await clock.fire()
   await until('the page asks for the store again', () => answer !== null)
-  check('until the lineups are read again none is chosen and the saved bar is off', () => {
-    assert.equal(chips().length, 1)
+  const name = () => box().querySelector('input[aria-label="Lineup name"]')
+  const saveName = () => [...box().querySelectorAll('button')].find(node => node.textContent === 'Save')
+  await act(async () => { name().dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true })) })
+  check('until the lineups are read again none is chosen and no name is saved', () => {
+    assert.deepEqual(chips(), ['Claude Opus 5.5', 'GPT-6.1 Sol'])
     assert.equal(picker().value, '')
     assert.ok(picker().disabled)
+    assert.ok(saveName().disabled)
+    assert.equal(sent.lineup.length, named)
+    assert.equal(name().value, 'Typed')
   })
   await press(box().querySelector('.cs-bm-chip button'))
   scenario.byMethod[rpc('benchmark')] = read
   await act(async () => { answer() })
   await until('the slow read answers', () => !picker().disabled)
-  check('an edit made while the lineups were old is bound to none of them', () => {
-    assert.equal(chips().length, 0)
+  check('an edit made while the lineups were old stays unsaved, though a saved lineup has its models', () => {
+    assert.deepEqual(chips(), ['GPT-6.1 Sol'])
     assert.equal(picker().value, '')
     assert.equal(button('Save changes'), undefined)
+    assert.equal(name().value, 'Typed')
+    assert.ok(!saveName().disabled)
   })
   await choose(fresh.id)
   check('choosing a lineup fills the list from it again', () => assert.equal(chips().length, 2))

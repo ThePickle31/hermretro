@@ -59,10 +59,8 @@ export function ModelsBox({ ctx, target, state, kept, draft, catalog, call, rere
     const without = models.filter(other => other.provider !== pair.provider || other.model !== pair.model)
 
     if (without.length < models.length || models.length < LINEUP_MAX_MODELS) {
-      if (current) {
-        setBound({ id: chosen?.id ?? null })
-      }
-
+      // While the lineups are not current this binds to none: the edit stays unsaved whatever the read brings.
+      setBound({ id: chosen?.id ?? null })
       kept.change({ models: without.length < models.length ? without : [...models, pair] })
     }
   }

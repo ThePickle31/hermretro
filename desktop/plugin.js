@@ -5,8 +5,8 @@
  * Embeds provider logos (page/shared/art/providers/): each belongs to its company, is used only to name its
  * provider and is not covered by the MIT licence; its source is beside it in page/shared/art/providers/index.js.
  * build: esbuild 0.28.2
- * sources: sha256 ec3940c09bcf01517c89c8293fcd64a1ebabe6b4b2e989697f61e49fad26fe74
- * body: sha256 091b52e39a5a6978c82abe77d603581fbba8d352bbb1d6b4448043cb454e3c02
+ * sources: sha256 508321b08a30d25ae4a57655ee3e04519da053ad901bb8224a371bee4ef5cd99
+ * body: sha256 1094f96be4e6d0e27fc0a3dc5c73e68fdd13b7efc8117e2ed6142ee0b769b578
  */
 import{atom,Button,Codicon,CopyButton,Dialog,DialogContent,DialogFooter,DialogHeader,DialogTitle,host,Input,ListRow,MessageTextContent,PALETTE_AREA,randomUuid,ROUTES_AREA,SandboxedFrame,ScrollArea,SegmentedControl,
 SIDEBAR_NAV_AREA,Tip,useQuery,useQueryClient,useTheme,useValue}from"@hermes/plugin-sdk";import{createContext,memo,useCallback,useContext,useEffect,useId,useLayoutEffect,useMemo,useRef,useState,useSyncExternalStore}from"react";
@@ -4193,10 +4193,10 @@ model)),placeholder:"Search models",query,search,setQuery,stars,withProvider:!ne
 toUpperCase()}${what.slice(1)}`;const save2=async(name,id)=>{if(await onSave(name,id)){setNaming(null)}};const actions2=naming===null?[chosen?jsx(Button,{disabled:busy||off,onClick:onDelete,size:"sm",
 variant:"ghost",children:"Delete"},"delete"):null,jsx(Button,{disabled:busy||off||!savable||chosen!==null&&!changed2,onClick:()=>chosen?void save2(chosen.name,chosen.id):setNaming(""),size:"sm",variant:"\
 outline",children:chosen?"Save changes":`Save ${what}`},"save")]:[jsx("input",{"aria-label":`${title} name`,autoFocus:true,maxLength:SAVED_NAME_MAX_CHARACTERS,onChange:event=>setNaming(event.target.value),
-onKeyDown:event=>{if(event.key==="Enter"&&naming.trim()&&!busy){void save2(naming,null)}else if(event.key==="Escape"){setNaming(null)}},placeholder:`${title} name`,value:naming},"name"),jsx(Button,{onClick:()=>setNaming(
-null),size:"sm",variant:"ghost",children:"Cancel"},"cancel"),jsx(Button,{disabled:busy||!naming.trim(),onClick:()=>void save2(naming,null),size:"sm",children:"Save"},"save")];return jsxs("div",{className:"\
-cs-bm-bar",children:[jsxs("select",{"aria-label":`Saved ${what}`,disabled:busy||off,onChange:event=>{setNaming(null);onChoose(event.target.value||null)},value:chosen?.id??"",children:[jsx("option",{value:"",
-children:`Unsaved ${what}`},"none"),...items.map(item=>jsx("option",{value:item.id,children:item.name},item.id))]}),children,jsx("span",{className:"cs-bm-grow"}),...actions2]})}function useStoreChange({call,store,reread}){const[busy,setBusy]=useState(false);const[problem,setProblem]=useState(null);const ask=async(method,params)=>{setBusy(true);setProblem(null);try{const answer=await call(
+onKeyDown:event=>{if(event.key==="Enter"&&naming.trim()&&!busy&&!off){void save2(naming,null)}else if(event.key==="Escape"){setNaming(null)}},placeholder:`${title} name`,value:naming},"name"),jsx(Button,
+{onClick:()=>setNaming(null),size:"sm",variant:"ghost",children:"Cancel"},"cancel"),jsx(Button,{disabled:busy||off||!naming.trim(),onClick:()=>void save2(naming,null),size:"sm",children:"Save"},"save")];
+return jsxs("div",{className:"cs-bm-bar",children:[jsxs("select",{"aria-label":`Saved ${what}`,disabled:busy||off,onChange:event=>{setNaming(null);onChoose(event.target.value||null)},value:chosen?.id??
+"",children:[jsx("option",{value:"",children:`Unsaved ${what}`},"none"),...items.map(item=>jsx("option",{value:item.id,children:item.name},item.id))]}),children,jsx("span",{className:"cs-bm-grow"}),...actions2]})}function useStoreChange({call,store,reread}){const[busy,setBusy]=useState(false);const[problem,setProblem]=useState(null);const ask=async(method,params)=>{setBusy(true);setProblem(null);try{const answer=await call(
 method,{store,...params});if(answer?.ok){return answer}setProblem(answer?.error||"That did not work.");if(answer?.code==="STORE_CHANGED"||answer?.code==="FLAG_OFF"){reread()}}catch(error){setProblem(String(
 error?.message??error))}finally{setBusy(false)}return null};return{busy,problem,forget:()=>setProblem(null),ask}}var LINEUP_MAX_MODELS=24;var sameModels=(first,second)=>first.length===second.length&&first.every((pair2,index)=>pair2.provider===second[index].provider&&pair2.model===second[index].model);function ModelChip({
 pair:pair2,mark,provider,missing,onRemove}){const{name}=modelName(pair2.model);return jsxs("span",{className:`cs-bm-chip${missing?" missing":""}`,title:`${pair2.model} · ${provider?.name??pair2.provider}`,
@@ -4206,17 +4206,17 @@ Codicon,{name:"close",size:11})})]})}function ModelsBox({ctx,target,state,kept,d
 {call,store:state.store,reread});const[open,setOpen]=useState(false);const[bound,setBound]=useState(null);const current2=state.lineups!==null&&state.asked>=draft.alone;const chosen=current2?lineups.find(
 lineup=>bound?lineup.id===bound.id:sameModels(lineup.models,models))??null:null;useEffect(()=>{setBound(null);if(state.asked<draft.alone){reread()}},[draft.taken]);const marks=useMemo(()=>providerMarks(
 catalog.providers),[catalog.providers]);const toggle=pair2=>{const without=models.filter(other=>other.provider!==pair2.provider||other.model!==pair2.model);if(without.length<models.length||models.length<
-LINEUP_MAX_MODELS){if(current2){setBound({id:chosen?.id??null})}kept.change({models:without.length<models.length?without:[...models,pair2]})}};const save2=async(name,id)=>{const answer=await change.ask(
-RPC_BENCHMARK_LINEUP_SAVE,{id,name,models});if(answer){show2({lineups:answer.lineups});setBound({id:answer.lineup})}return Boolean(answer)};const remove=async()=>{const answer=await change.ask(RPC_BENCHMARK_LINEUP_DELETE,
-{id:chosen.id});if(answer){show2({lineups:answer.lineups});setBound({id:null})}};const choose=id=>{const picked=lineups.find(lineup=>lineup.id===id);change.forget();setBound({id:picked?.id??null});if(picked){
-kept.change({models:picked.models})}};return jsxs("div",{className:"cs-bm-box cs-bm-models",children:[jsxs("div",{className:"cs-bm-head",children:[jsx("h3",{children:"Models"}),jsx("span",{className:"\
-cs-bm-count",children:models.length?String(models.length):null}),jsx("span",{className:"cs-bm-grow"}),jsx("span",{className:"cs-bm-label",id:"cs-bm-effort",children:"Effort"}),jsx("div",{"aria-labelle\
-dby":"cs-bm-effort",className:"cs-bm-effort",role:"radiogroup",children:EFFORTS.map(([key,label3])=>jsx("button",{"aria-checked":key===effort,onClick:()=>kept.change({effort:key}),role:"radio",type:"b\
-utton",children:label3},key))})]}),jsxs("div",{"aria-label":"Lineup",className:"cs-bm-chips",role:"group",children:[...models.map(pair2=>jsx(ModelChip,{mark:marks.get(pair2.provider)??pair2.provider.slice(
-0,1).toUpperCase(),missing:!catalog.available(pair2),onRemove:()=>toggle(pair2),pair:pair2,provider:catalog.providers.find(item=>item.slug===pair2.provider)},`${pair2.provider}:${pair2.model}`)),jsxs(
-Button,{"aria-expanded":open,onClick:()=>setOpen(!open),size:"sm",variant:"outline",children:[jsx(Codicon,{name:open?"chevron-up":"add",size:12}),open?"Done":"Add models"]})]}),open?jsx(ModelPanel,{catalog,
-ctx,full:models.length>=LINEUP_MAX_MODELS,models,onToggle:toggle,settingsHere:target.here}):null,jsx(SavedBar,{busy:change.busy,changed:chosen?!sameModels(chosen.models,models):true,chosen,items:lineups,
-off:!current2,onChoose:choose,onDelete:remove,onSave:save2,savable:models.length>0,what:"lineup"}),change.problem?jsx("p",{className:"cs-bm-note",role:"alert",children:change.problem}):null]})}var PROMPT_MAX_CHARACTERS=8e3;function PromptBox({state,kept,draft,call,reread,show:show2}){const{prompts}=state;const change=useStoreChange({call,store:state.store,reread});const chosen=prompts.find(
+LINEUP_MAX_MODELS){setBound({id:chosen?.id??null});kept.change({models:without.length<models.length?without:[...models,pair2]})}};const save2=async(name,id)=>{const answer=await change.ask(RPC_BENCHMARK_LINEUP_SAVE,
+{id,name,models});if(answer){show2({lineups:answer.lineups});setBound({id:answer.lineup})}return Boolean(answer)};const remove=async()=>{const answer=await change.ask(RPC_BENCHMARK_LINEUP_DELETE,{id:chosen.
+id});if(answer){show2({lineups:answer.lineups});setBound({id:null})}};const choose=id=>{const picked=lineups.find(lineup=>lineup.id===id);change.forget();setBound({id:picked?.id??null});if(picked){kept.
+change({models:picked.models})}};return jsxs("div",{className:"cs-bm-box cs-bm-models",children:[jsxs("div",{className:"cs-bm-head",children:[jsx("h3",{children:"Models"}),jsx("span",{className:"cs-bm\
+-count",children:models.length?String(models.length):null}),jsx("span",{className:"cs-bm-grow"}),jsx("span",{className:"cs-bm-label",id:"cs-bm-effort",children:"Effort"}),jsx("div",{"aria-labelledby":"\
+cs-bm-effort",className:"cs-bm-effort",role:"radiogroup",children:EFFORTS.map(([key,label3])=>jsx("button",{"aria-checked":key===effort,onClick:()=>kept.change({effort:key}),role:"radio",type:"button",
+children:label3},key))})]}),jsxs("div",{"aria-label":"Lineup",className:"cs-bm-chips",role:"group",children:[...models.map(pair2=>jsx(ModelChip,{mark:marks.get(pair2.provider)??pair2.provider.slice(0,
+1).toUpperCase(),missing:!catalog.available(pair2),onRemove:()=>toggle(pair2),pair:pair2,provider:catalog.providers.find(item=>item.slug===pair2.provider)},`${pair2.provider}:${pair2.model}`)),jsxs(Button,
+{"aria-expanded":open,onClick:()=>setOpen(!open),size:"sm",variant:"outline",children:[jsx(Codicon,{name:open?"chevron-up":"add",size:12}),open?"Done":"Add models"]})]}),open?jsx(ModelPanel,{catalog,ctx,
+full:models.length>=LINEUP_MAX_MODELS,models,onToggle:toggle,settingsHere:target.here}):null,jsx(SavedBar,{busy:change.busy,changed:chosen?!sameModels(chosen.models,models):true,chosen,items:lineups,off:!current2,
+onChoose:choose,onDelete:remove,onSave:save2,savable:models.length>0,what:"lineup"}),change.problem?jsx("p",{className:"cs-bm-note",role:"alert",children:change.problem}):null]})}var PROMPT_MAX_CHARACTERS=8e3;function PromptBox({state,kept,draft,call,reread,show:show2}){const{prompts}=state;const change=useStoreChange({call,store:state.store,reread});const chosen=prompts.find(
 prompt=>prompt.id===draft.prompt)??null;const save2=async(name,id)=>{const before=kept.choices();const answer=await change.ask(RPC_BENCHMARK_PROMPT_SAVE,{id,name,text:draft.text});if(answer){show2({prompts:answer.
 prompts});if(kept.choices()===before){kept.change({prompt:answer.prompt})}}return Boolean(answer)};const remove=async()=>{const{id}=chosen;const answer=await change.ask(RPC_BENCHMARK_PROMPT_DELETE,{id});
 if(answer){show2({prompts:answer.prompts});if(kept.get().prompt===id){kept.change({prompt:null})}}};const choose=id=>{const picked=prompts.find(prompt=>prompt.id===id);change.forget();kept.change(picked?
