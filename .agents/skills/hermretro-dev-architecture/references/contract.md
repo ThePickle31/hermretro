@@ -44,12 +44,13 @@
   no plugin folder's name may hold one. What a compacted chat holds is `backend/hermes/compaction.py`'s: one
   carrier row in the user's role (`_compressed_summary`, `display_kind: hidden`, text from `[CONTEXT SUMMARY]:` to
   Hermes's end-of-summary line) with five marked sections: the user's earlier requests word for word under
-  `[request n]` headings (the first one whole, the newest after it, a line saying how many between were left
-  out); a summary of the dropped rows made by one call to the chat's own model with a game-building prompt, or,
+  numbered headings that hold a mark no request's text does (the first one whole, the newest after it, each
+  keeping its number through later compactions, so a gap in the numbers is requests left out); a summary of the dropped rows made by one call to the chat's own model with a game-building prompt, or,
   when that call fails or is cut off, the summary before it and a list of the newest dropped tool calls; the
   working rules `workflow.COMPACTION_RULES`; where the chat stands from `chat_state`; and the main page of each
   hermretro skill it had loaded, with a record of every page loaded (`chat_state` is per process: after a restart
-  the engine reads that record and the chat's `skill_view` calls back into it). Then the user's newest request as
+  the engine reads that record and the chat's `skill_view` calls whose results say the page loaded back into it;
+  `chat_state` remembers only text shaped as a skill's name and a file of it). Then the user's newest request as
   the row it was; then the newest whole tool rounds as they were (40,000 tokens, a fifth of a small trigger, at
   most half the chat), tagged `_compaction_tail` (those rows only: Hermes reads the tags as the length of the
   chat's end). Text from the chat is not trusted: what the summary call is sent and every section pass Hermes's
@@ -465,7 +466,7 @@ instead of throwing.
 | `capture_image` | `{ id, png }` | `{ ok, path }`: saves a frame for Ask Hermes / annotate |
 | `builds` | `{ game, stored? }` | `{ ok, builds[] }` newest first, or `NO_GAME`: the game's build history (below) |
 | `build_restore` | `{ game, id, buildRef?, buildAt? }` | `{ ok: true, restored, backup, changed, removed }`. `PARTIAL` returns `ok: false`, the same IDs and counts, and `problems`. Preflight errors are `NO_GAME`, `NO_SOURCE` (a game without its source), `MISSING`, `INVALID_SNAPSHOT`, `TOO_LARGE` and `BACKUP_FAILED`. |
-| `compactions` | `{ game, stored }` | `{ ok: true, compactions: [{ at, text }] }`: what each compaction of the game's Build chat put in the earlier messages' place, oldest first (`at` in Unix milliseconds, `text` the stored summary row's, at most 400,000 characters), read from Hermes's store across the sessions compacted from the chat; a row Hermes carried into a later copy counts once. `NO_CHAT` unless `stored` is the chat bound to `game`. |
+| `compactions` | `{ stored }` | `{ ok: true, compactions: [{ at, text }] }`: what each compaction of a Build chat put in the earlier messages' place, oldest first (`at` in Unix milliseconds, `text` the stored summary row's, at most 400,000 characters), read from Hermes's store (`api.chat_compactions`) over the chat's compression lineage as Hermes's own reader walks it (a branch or a helper started from the chat is another chat); a row Hermes carried into a later copy counts once. `NO_CHAT` unless `stored` is the stored id of a chat the Build page made in this profile (a game's own, or a New Game's before its project exists); `UNAVAILABLE` when the store cannot be read. |
 
 | `game_inspect` | `{ link }` | What a game link holds, read synchronously (the page waits up to 660 s): `{ ok, source, commit, title, id, version, format, author, licence, mode, modes, containsCode, rom, cover, readme, problems, warnings, needsBuildConsent, plugins, alreadyInstalled, conflict }` (below, "Downloaded games"). |
 | `game_install` | `{ requestId, source, commit, mode, title, identity, holder?, choice?, expect?, conflict? }` | `{ ok, job }`: installs exactly `commit` of `source` as `mode` (`game` or `game+source`); with `holder` (a library id) a reviewed update of that game; with `conflict` the user's choice about the same game from another source (below). |

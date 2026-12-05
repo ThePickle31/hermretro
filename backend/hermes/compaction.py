@@ -116,7 +116,7 @@ class _Parts:
     system: list[dict]
     before: list[dict]
     tail: list[dict]
-    requests: list[str] = field(default_factory=list)
+    requests: list[tuple[int, str]] = field(default_factory=list)  # each with its number in the chat
     summary: str = ""
     dropped: list[dict] = field(default_factory=list)
     live: dict | None = None
@@ -227,7 +227,8 @@ def _parts(messages: list[dict], is_scaffolding: Callable[[dict], bool], tail_to
             parts.requests.extend(_requests_in(sections.get(REQUESTS, "")))
             parts.summary = sections.get(SUMMARY, "")
         elif any(row is asked for asked in real):
-            parts.requests.append(text_of(row.get("content")).strip())
+            number = parts.requests[-1][0] + 1 if parts.requests else 1
+            parts.requests.append((number, text_of(row.get("content")).strip()))
         else:
             parts.dropped.append(row)
     return parts
@@ -421,39 +422,42 @@ def _outcome(result: str) -> str:
     return "error" if value.get("ok") is False or value.get("isError") is True else "ok"
 
 
-REQUEST_HEADING = "[request {number}]"
-_REQUEST_HEADING = re.compile(r"^\[request \d+\]$", re.MULTILINE)
-_REQUESTS_LEFT_OUT = re.compile(r"^\[\d+ requests between these left out\]$", re.MULTILINE)
+REQUEST_HEADING = "[request {number} {mark}]"
+_FIRST_REQUEST_HEADING = re.compile(r"\[request \d+ ([0-9a-f]{8})\]\n")
+REQUESTS_NOTE = "The user's requests by number, in their own words. A gap in the numbers is requests left out here."
 
 
-def _requests_text(requests: list[str]) -> str:
-    """The earlier requests, oldest first, each under its number. The first is whole (it is the game's brief);
-    the others are capped, and the oldest of them go when they do not all fit."""
+def _requests_text(requests: list[tuple[int, str]]) -> str:
+    """The earlier requests, oldest first, each under its number in the chat. The first is whole (it is the game's
+    brief); the others are capped, and the oldest of them go when they do not all fit. Each heading holds a mark no
+    request's text does, so a line of the user's cannot pose as one."""
     if not requests:
         return "None."
-    kept: list[str] = []
+    kept: list[tuple[int, str]] = []
     spent = 0
-    for request in reversed(requests[1:]):
+    for number, request in reversed(requests[1:]):
         entry = _capped(request, REQUEST_CHARS)
         if kept and spent + len(entry) > REQUESTS_CHARS:
             break
-        kept.append(entry)
+        kept.append((number, entry))
         spent += len(entry)
-    left_out = len(requests) - 1 - len(kept)
-    entries = [f"{REQUEST_HEADING.format(number=1)}\n{requests[0]}"]
-    if left_out:
-        entries.append(f"[{left_out} requests between these left out]")
-    entries += [
-        f"{REQUEST_HEADING.format(number=left_out + index)}\n{entry}"
-        for index, entry in enumerate(reversed(kept), start=2)
-    ]
-    return "\n\n".join(entries)
+    listed = [requests[0], *reversed(kept)]
+    mark = secrets.token_hex(4)
+    while any(mark in request for _number, request in listed):
+        mark = secrets.token_hex(4)
+    entries = (f"{REQUEST_HEADING.format(number=number, mark=mark)}\n{request}" for number, request in listed)
+    return "\n\n".join((REQUESTS_NOTE, *entries))
 
 
-def _requests_in(body: str) -> list[str]:
-    """The requests a carrier's section lists, as ``_requests_text`` wrote them."""
-    entries = _REQUEST_HEADING.split(_REQUESTS_LEFT_OUT.sub("", body))
-    return [entry.strip() for entry in entries[1:] if entry.strip()]
+def _requests_in(body: str) -> list[tuple[int, str]]:
+    """The numbered requests a carrier's section lists, as ``_requests_text`` wrote them."""
+    first = _FIRST_REQUEST_HEADING.search(body)
+    if first is None:
+        return []
+    heading = re.compile(r"^\[request (\d+) " + first.group(1) + r"\]$", re.MULTILINE)
+    found = list(heading.finditer(body))
+    ends = [following.start() for following in found[1:]] + [len(body)]
+    return [(int(match.group(1)), body[match.end() : end].strip()) for match, end in zip(found, ends, strict=True)]
 
 
 def _heading(mark: str, title: str) -> str:
@@ -517,10 +521,16 @@ def skills_text(pages: list[tuple[str, str]], others: list[str], loaded: list[st
     return "\n".join(lines).strip()
 
 
+# How the result of a ``skill_view`` that loaded its page starts (Hermes spills a long result and keeps its start).
+_LOADED_RESULT = re.compile(r'\{\s*"success"\s*:\s*true\b')
+
+
 def loaded_pages(messages: list[dict]) -> list[str]:
     """The skill pages a chat loaded, oldest first, read from the chat itself: what its carrier recorded, then its
-    ``skill_view`` calls (a call through ``tool_call`` too). A page is ``name`` or ``name file_path``."""
+    ``skill_view`` calls (a call through ``tool_call`` too) whose result says the page was loaded: one Hermes
+    refused is no page of the chat's. A page is ``name`` or ``name file_path``."""
     pages: list[str] = []
+    asked: dict[str, list[str]] = {}
     for row in messages:
         if not isinstance(row, dict):
             continue
@@ -529,7 +539,9 @@ def loaded_pages(messages: list[dict]) -> list[str]:
             with contextlib.suppress(ValueError):
                 pages += [page for page in json.loads(recorded) if isinstance(page, str)]
         elif row.get("role") == "assistant":
-            pages += [page for _id, name, arguments in _calls(row) for page in _viewed(name, arguments)]
+            asked.update({call: _viewed(name, arguments) for call, name, arguments in _calls(row)})
+        elif row.get("role") == "tool" and _LOADED_RESULT.search(text_of(row.get("content"))[:2000]):
+            pages += asked.pop(str(row.get("tool_call_id") or ""), [])
     return list(dict.fromkeys(pages))
 
 

@@ -14,12 +14,12 @@ import contextlib
 import importlib
 import os
 import shutil
-import sqlite3
 import subprocess
 import sys
 import threading
-import time
 from pathlib import Path
+
+from . import store_rows
 
 # (module, attribute) for every Hermes name used below.
 USED = (
@@ -68,6 +68,7 @@ USED = (
     ("agent.context_engine", "ContextEngine"),
     ("agent.conversation_compression_scaffolding", "is_user_role_scaffolding"),
     ("agent.redact", "redact_derived_text"),
+    ("persistence.conversation.lineage", "LineageRepository"),
     ("hermes_constants", "named_profile_has_identity"),
     ("hermes_constants", "named_profile_is_deleted"),
     ("hermes_constants", "profile_tombstone_path"),
@@ -171,8 +172,7 @@ def provider_id(name: str) -> str:
 
 
 def plugins_run_in_process() -> bool:
-    """Whether Hermes runs plugin code in its own process (``plugins.isolation``, the default) and not behind a
-    proxy in a plugin host."""
+    """Whether Hermes runs plugin code in its own process (the default), not behind a proxy in a plugin host."""
     from hermes_cli.plugin_isolation import ISOLATION_HOST, isolation_mode
 
     return isolation_mode() != ISOLATION_HOST
@@ -193,8 +193,7 @@ def is_user_scaffolding(message: dict) -> bool:
 
 
 def redact_derived(text: str) -> str:
-    """``text`` without the secrets and URL credentials in it, as Hermes redacts what it derives from a chat (its
-    own compaction summaries): whatever the user's ``security.redact_secrets`` says."""
+    """``text`` without its secrets and URL credentials, as Hermes redacts its own summaries, opted out or not."""
     from agent.redact import redact_derived_text
 
     return redact_derived_text(text)
@@ -473,7 +472,7 @@ def chat_footprints(profile_home: Path, ids) -> dict[str, dict] | None:
     ``{id: {"absent": True}}`` for an id not in the store, else ``{"targets": [...], "busy": bool}``: the rows
     Hermes's delete takes (``runtime.delete_footprint``: the id, its conversation's segments, its compression chain
     both ways and its delegates) and whether any of them has what Hermes's idle rule (``require_idle``) refuses: an
-    admission or a worker not finished, a live turn lease or compression lock (``_guarded``). None when the store
+    admission or a worker not finished, a live turn lease or compression lock (``store_rows.guarded``). None when the store
     cannot be read. A profile with no store has no chats."""
     database = Path(profile_home) / "state.db"
     if not database.is_file():
@@ -491,7 +490,7 @@ def chat_footprints(profile_home: Path, ids) -> dict[str, dict] | None:
                 busy = any(reader.runtime.pending_ledger_status(target) is not None for target in targets)
                 found[identifier] = {"targets": targets, "busy": busy}
         present = [footprint for footprint in found.values() if not footprint.get("absent")]
-        guarded = _guarded(database, {target for footprint in present for target in footprint["targets"]})
+        guarded = store_rows.guarded(database, {target for footprint in present for target in footprint["targets"]})
         for footprint in present:
             footprint["busy"] = footprint["busy"] or bool(guarded & set(footprint["targets"]))
         return found
@@ -499,25 +498,17 @@ def chat_footprints(profile_home: Path, ids) -> dict[str, dict] | None:
         return None
 
 
-def _guarded(database: Path, targets: set[str]) -> set[str]:
-    """Which of ``targets`` a live turn lease (keyed by its conversation's lineage root, which a delete's targets hold)
-    or compression lock holds: rows not yet expired, as ``require_idle`` reads them. Hermes's reader has no read of a
-    lease without its holder, so the two tables are read here, read-only; a row whose holder died counts until it
-    expires. Raises ``sqlite3.Error`` when they cannot be read."""
-    if not targets:
-        return set()
-    marks = ",".join("?" * len(targets))
-    with contextlib.closing(sqlite3.connect(f"{database.as_uri()}?mode=ro", uri=True)) as connection:
-        now = time.time()
-        leased = connection.execute(
-            f"SELECT conversation_id FROM session_turn_leases WHERE conversation_id IN ({marks}) AND expires_at > ?",
-            [*targets, now],
-        ).fetchall()
-        locked = connection.execute(
-            f"SELECT session_id FROM compression_locks WHERE session_id IN ({marks}) AND expires_at >= ?",
-            [*targets, now],
-        ).fetchall()
-    return {row[0] for row in (*leased, *locked)}
+def chat_compactions(profile_home: Path, session_id: str) -> list[dict] | None:
+    """A chat's compaction summaries over Hermes's compression lineage (no branch or helper); None if unreadable."""
+    database = Path(profile_home) / "state.db"
+    try:
+        from persistence_assembly import open_persistence_reader
+
+        with open_persistence_reader(database) as reader:
+            sessions = [str(session) for session in reader.lineage.lineage(session_id)]
+        return store_rows.summaries(database, sessions)
+    except Exception:  # noqa: BLE001 - whatever the store's trouble, the caller has no compactions to show
+        return None
 
 
 def delete_chat(profile_home: Path, session_id: str) -> None:

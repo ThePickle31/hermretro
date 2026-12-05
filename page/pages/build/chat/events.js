@@ -1,7 +1,7 @@
 // The gateway event stream: batching, and the listeners registered with the plugin.
 import { host } from '#sdk'
 import { reopenBuildChat } from './actions.js'
-import { fillCompactions } from './compactions.js'
+import { requestCompactions, settleCompactions } from './compactions.js'
 import { applyBuildPick } from './model-pick.js'
 import { reduceChat } from './reducer.js'
 import { schedulePromptCheck } from './requests.js'
@@ -30,7 +30,7 @@ function flushChatEvents() {
     }
 
     if (events.some(event => event.type === 'status.update' && event.payload?.kind === 'compacted')) {
-      void fillCompactions(stored)
+      void settleCompactions(stored, requestCompactions(stored))
     }
 
     if (events.some(event => event.type === 'message.start' || event.type === 'tool.start' || event.type === 'tool.generating')) {

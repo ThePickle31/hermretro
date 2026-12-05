@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import copy
 import logging
+import re
 import threading
 from collections import OrderedDict
 from collections.abc import Callable
@@ -110,9 +111,16 @@ def _skill_page(args: dict) -> str | None:
     return f"{name} {page}" if isinstance(page, str) and page else name
 
 
+# A skill's name, and a file of it: nothing else is a page. The names are written into the compacted chat, and a
+# call's arguments are the model's own text (an imported game can ask for anything).
+_PAGE = re.compile(r"[A-Za-z0-9_.:/-]{1,100}( [A-Za-z0-9_./-]{1,200})?")
+
+
 def _remember_page(state: dict, page: str) -> None:
     """Every skill's main page, however old (its working rules are what a compaction loses), and the newest of
-    their other pages."""
+    their other pages. Text that is no page's name is not remembered."""
+    if not _PAGE.fullmatch(page) or ".." in page:
+        return
     pages = [seen for seen in state["skills"] if seen != page] + [page]
     recent = set([seen for seen in pages if not _is_main(seen)][-MAX_SKILL_PAGES:])
     state["skills"] = [seen for seen in pages if seen in recent or _is_main(seen)]

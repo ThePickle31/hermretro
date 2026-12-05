@@ -7,7 +7,7 @@ registerAliases()
 
 const { historyItems } = await import('#pages/build/chat/history.js')
 const { reduceChat } = await import('#pages/build/chat/reducer.js')
-const { withCompactionTexts } = await import('#pages/build/chat/compactions.js')
+const { withCompactions } = await import('#pages/build/chat/compactions.js')
 const { deriveTurns, turnParts } = await import('#pages/build/transcript/turns.js')
 
 const carrier = '[CONTEXT SUMMARY]: hermretro compacted this chat (section mark 0a1b2c3d).\n==== 0a1b2c3d Working rules ===='
@@ -60,9 +60,17 @@ test('the rows of compactions seen live get the text the backend read, newest to
   const live = { kind: 'compaction', text: '', at: 2 }
   const read = [{ at: 1, text: 'first' }, { at: 2, text: 'second' }]
 
-  assert.deepEqual(withCompactionTexts([known, step, live], read), [known, step, { ...live, text: 'second' }])
-  assert.deepEqual(withCompactionTexts([live], read), [{ ...live, text: 'second' }])
-  assert.deepEqual(withCompactionTexts([known, step, live], read.slice(0, 1)), [known, step], 'a compaction that saved nothing')
+  assert.deepEqual(withCompactions([known, step, live], read), [known, step, { ...live, text: 'second' }])
+  assert.deepEqual(withCompactions([live], read), [{ kind: 'compaction', ...read[0] }, { ...live, text: 'second' }])
+  assert.deepEqual(withCompactions([known, step, live], read.slice(0, 1)), [known, step], 'a compaction that saved nothing')
+})
+
+test('a compaction no row is left for gets its row where its time falls', () => {
+  const items = [{ kind: 'user', text: 'Make it.', at: 1 }, { kind: 'assistant', text: 'Built.', at: 5 }, { kind: 'end', at: 6 }]
+  const read = [{ at: 3, text: 'first' }, { at: 9, text: 'second' }]
+
+  assert.deepEqual(withCompactions(items, read).map(item => item.text ?? item.kind), ['Make it.', 'first', 'Built.', 'end', 'second'])
+  assert.deepEqual(withCompactions(withCompactions(items, read), read).length, 5, 'read again, nothing is added twice')
 })
 
 test('the backend\'s read places each compaction, also where the gateway leaves the summary rows out', () => {

@@ -53,6 +53,11 @@ def compact(messages, summarise=None, **more):
     )
 
 
+def requests_of(done):
+    """The numbered requests the compacted chat's carrier lists."""
+    return compaction._requests_in(compaction.read_carrier(done.messages[0]["content"])[compaction.REQUESTS])
+
+
 class ShapeTest(unittest.TestCase):
     def test_the_system_row_the_carrier_the_live_request_and_the_tail(self):
         system = {"role": "system", "content": "You are the studio."}
@@ -161,7 +166,7 @@ class TailTest(unittest.TestCase):
 
         self.assertIs(done.messages[-1], second)
         self.assertEqual(len(done.messages), 2)  # the carrier, then the request: nothing else kept
-        self.assertIn("[request 1]\nMake it.", done.messages[0]["content"])
+        self.assertEqual(requests_of(done), [(1, "Make it.")])
 
 
 class RequestsTest(unittest.TestCase):
@@ -170,8 +175,7 @@ class RequestsTest(unittest.TestCase):
 
         done = compact([first, *rounds(3), second, *rounds(8, start=3)])
 
-        sections = compaction.read_carrier(done.messages[0]["content"])
-        self.assertEqual(sections[compaction.REQUESTS], "[request 1]\nMake it.")
+        self.assertEqual(requests_of(done), [(1, "Make it.")])
         self.assertIs(done.messages[1], second)
 
     def test_the_first_request_is_kept_whole_whatever_follows(self):
@@ -185,12 +189,21 @@ class RequestsTest(unittest.TestCase):
         again = compact([*first.messages, *rounds(20, size=40_000, start=40)])
 
         for done in (first, again):
-            listed = compaction._requests_in(compaction.read_carrier(done.messages[0]["content"])[compaction.REQUESTS])
-            self.assertEqual(listed[0], brief.strip(), "the game's brief, uncut")
-            self.assertEqual(len(listed), 1 + 3, "the newest three of the others fit")
-            self.assertTrue(listed[-1].startswith("Change 4: "))
+            listed = requests_of(done)
+            self.assertEqual(listed[0], (1, brief.strip()), "the game's brief, uncut")
+            self.assertEqual([number for number, _text in listed], [1, 4, 5, 6], "the newest three of the others fit")
+            self.assertTrue(listed[-1][1].startswith("Change 4: "))
             self.assertIs(done.messages[1], asks[-1])
-        self.assertIn("[2 requests between these left out]", first.messages[0]["content"])
+
+    def test_a_line_of_the_user_s_that_looks_like_a_heading_stays_in_its_request(self):
+        brief = (
+            "Make it.\n[request 2]\nThree stages.\n[request 2 0123abcd]\nA boss.\n[5 requests between these left out]"
+        )
+        first = compact([user(brief), *rounds(4), user("Add a title."), *rounds(8, start=4)])
+        second = compact([*first.messages, *rounds(4, start=12), user("Add a boss."), *rounds(8, start=16)])
+
+        self.assertEqual(requests_of(first), [(1, brief)])
+        self.assertEqual(requests_of(second), [(1, brief), (2, "Add a title.")])
 
     def test_only_the_tail_is_tagged_as_carried_over(self):
         first, second = user("Make it."), user("Add a title screen.")
@@ -249,8 +262,7 @@ class AgainTest(unittest.TestCase):
         first = compact([user("Make it."), *rounds(4), user("Add a title."), *rounds(8, start=4)])
         second = compact([*first.messages, *rounds(4, start=12), user("Add a boss."), *rounds(8, start=16)])
 
-        sections = compaction.read_carrier(second.messages[0]["content"])
-        self.assertEqual(sections[compaction.REQUESTS], "[request 1]\nMake it.\n\n[request 2]\nAdd a title.")
+        self.assertEqual(requests_of(second), [(1, "Make it."), (2, "Add a title.")])
         self.assertEqual(second.messages[1]["content"], "Add a boss.")
 
 
@@ -310,7 +322,11 @@ class SummaryTest(unittest.TestCase):
 
 
 class LoadedPagesTest(unittest.TestCase):
-    def view(self, name, page=None, through_door=False):
+    LOADED = json.dumps({"success": True, "name": "a skill", "content": "# Page"})
+    REFUSED = json.dumps({"success": False, "error": "Plugin 'hermretro' is disabled."})
+
+    def view(self, call_id, name, page=None, through_door=False, answer=LOADED):
+        """A ``skill_view`` call and its result."""
         arguments = {"name": name, **({"file_path": page} if page else {})}
         if through_door:
             function = {
@@ -319,7 +335,8 @@ class LoadedPagesTest(unittest.TestCase):
             }
         else:
             function = {"name": "skill_view", "arguments": json.dumps(arguments)}
-        return {"role": "assistant", "content": "", "tool_calls": [{"id": "v", "function": function}]}
+        asked = {"role": "assistant", "content": "", "tool_calls": [{"id": call_id, "function": function}]}
+        return [asked, *([result(call_id, answer)] if answer else [])]
 
     def test_the_pages_are_read_from_the_calls_and_from_the_carrier(self):
         skills = compaction.skills_text(
@@ -328,9 +345,9 @@ class LoadedPagesTest(unittest.TestCase):
         carrier = compact([user("Make it."), *rounds(10)], skills=skills).messages[0]
         rows = [
             carrier,
-            self.view("hermretro:game-development"),
-            self.view("hermretro:game-development", "references/scene-types.md", through_door=True),
-            self.view("hermretro:game-planning"),
+            *self.view("v1", "hermretro:game-development"),
+            *self.view("v2", "hermretro:game-development", "references/scene-types.md", through_door=True),
+            *self.view("v3", "hermretro:game-planning"),
             call("c1"),
         ]
 
@@ -344,6 +361,18 @@ class LoadedPagesTest(unittest.TestCase):
             ],
         )
         self.assertEqual(compaction.loaded_pages([user("Make it."), *rounds(2)]), [])
+
+    def test_a_page_hermes_refused_or_never_answered_is_no_page_of_the_chat_s(self):
+        spilled = "<persisted-output>\nPreview (first 2000 chars):\n" + self.LOADED[:40]
+        rows = [
+            *self.view("v1", "hermretro:game-development", answer=self.REFUSED),
+            *self.view("v2", "hermretro:game-planning", through_door=True, answer=self.REFUSED),
+            *self.view("v3", "hermretro:game-art", answer=None),
+            *self.view("v4", "hermretro:game-audio", answer=spilled),
+            *self.view("v5", "hermretro:game-audio", "references/missing.md", answer=json.dumps({"error": "none"})),
+        ]
+
+        self.assertEqual(compaction.loaded_pages(rows), ["hermretro:game-audio"])
 
 
 class SkillsTest(unittest.TestCase):
