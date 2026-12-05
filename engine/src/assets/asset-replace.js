@@ -10,7 +10,7 @@ import {
   writeProjectBytesAtomic,
   writeProjectJsonAtomic,
 } from "../project/project-files.js";
-import { assertSpriteTileLimit, spriteTileCount } from "../graphics/sprites.js";
+import { assertSpriteTileLimit, hasInkOutsideFrames, spriteTileCount } from "../graphics/sprites.js";
 import { recipeBoundToBackground } from "../tilemaps/tilemap-files.js";
 // Art of another size cannot replace: scenes hold collisions and sizes, and sprites frames, for the old dimensions.
 export const RESIZED_ART =
@@ -31,7 +31,7 @@ function assertReplaceInput(input) {
   }
 }
 // The asset's record as it is now, refused when it is not what the call says it replaces.
-async function replaceableMetadata(target, input) {
+async function replaceableMetadata(target, input, context) {
   const { root, destination, relativeDestination, sidecar } = target;
   if (!(await projectPathExists(root, destination)) || !(await projectPathExists(root, sidecar))) {
     assetError(
@@ -47,6 +47,11 @@ async function replaceableMetadata(target, input) {
   if (input.id !== undefined && input.id !== metadata.id) {
     assetError("INVALID_INPUT", "replace keeps the asset's ID; leave id out or give the existing one.");
   }
+  // Two paths can spell one file where the disk ignores case, so the record's ID says whether it is taken.
+  if (context.claimedIds.has(metadata.id)) {
+    assetError("ASSET_ALREADY_EXISTS", `${relativeDestination} appears twice in this import.`, destination);
+  }
+  context.claimedIds.add(metadata.id);
   return metadata;
 }
 // A background's own rules: its colour setting stays, and a tilemap room's background changes only through its recipe.
@@ -71,10 +76,19 @@ async function assertReplaceableBackground(target, input, metadata) {
   }
 }
 // The sprite's record over the new pixels: its frames stay where they are, and what is counted from pixels is recounted.
-function replacedSpriteMetadata(metadata, image, bytes, context) {
+function replacedSpriteMetadata(target, metadata, image, bytes, context) {
+  // A sprite's own mode comes before the project's, as the scene analysis reads it.
+  const smallTiles = (metadata.spriteMode ?? context.spriteMode) === "8x8";
+  if (hasInkOutsideFrames(image, metadata, smallTiles ? 8 : 16)) {
+    assetError(
+      "INVALID_INPUT",
+      `The new PNG has pixels where the frames of ${target.relativeDestination} take no tile, so they would not show: replace keeps the frames. Keep the redraw inside the tiles the old art used, or import it at a new assetPath and point the actor at it (actor_update spriteSheetId).`,
+      target.destination,
+    );
+  }
   const checksum = createHash("sha1").update(bytes).digest("hex");
   // The count reads 8 × 16 tiles; a sprite made for the 8 × 8 mode keeps the count its template gave it.
-  if (context.spriteMode === "8x8") return { ...metadata, checksum };
+  if (smallTiles) return { ...metadata, checksum };
   const numTiles = spriteTileCount(image, metadata);
   assertSpriteTileLimit(numTiles, context.colorMode);
   return { ...metadata, checksum, numTiles };
@@ -83,7 +97,7 @@ function replacedSpriteMetadata(metadata, image, bytes, context) {
 export async function prepareReplacement(target, input, context) {
   const { root, destination, relativeDestination } = target;
   assertReplaceInput(input);
-  const metadata = await replaceableMetadata(target, input);
+  const metadata = await replaceableMetadata(target, input, context);
   if (input.kind === "background") await assertReplaceableBackground(target, input, metadata);
   const source = await resolveProjectPath(root, input.sourcePath, { mustExist: true });
   if (source === (await resolveProjectPath(root, destination, { mustExist: true }))) {
@@ -106,7 +120,7 @@ export async function prepareReplacement(target, input, context) {
   return {
     bytes,
     image,
-    metadata: input.kind === "background" ? metadata : replacedSpriteMetadata(metadata, image, bytes, context),
+    metadata: input.kind === "background" ? metadata : replacedSpriteMetadata(target, metadata, image, bytes, context),
     previous: { bytes: previous.bytes, metadata },
   };
 }

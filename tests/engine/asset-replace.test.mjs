@@ -156,6 +156,44 @@ test("a replaced sprite keeps its states and gets the new checksum and tile coun
   assert.equal("profile" in replaced, false, "a replacement names no profile");
 });
 
+/** A 16 × 16 sprite PNG with ink in its left or its right 8 columns only. */
+function halfInk(side) {
+  const image = new PNG({ width: 16, height: 16 });
+  for (let y = 0; y < 16; y += 1) {
+    for (let x = 0; x < 16; x += 1) image.data.set(x < 8 === (side === "left") ? DARK : CLEAR, (y * 16 + x) * 4);
+  }
+  return PNG.sync.write(image);
+}
+
+test("a redraw with ink where the sprite's frames take no tile is refused", async (t) => {
+  const { root, call, refuses } = await studio(t);
+  await writeFile(path.join(root, "imports/left.png"), halfInk("left"));
+  await writeFile(path.join(root, "imports/right.png"), halfInk("right"));
+  const half = { assetPath: "assets/sprites/half.png", kind: "sprite" };
+  const imported = await call("asset_import", {
+    ...half,
+    sourcePath: "imports/left.png",
+    sprite: { profile: "metasprite", frameWidth: 16, frameHeight: 16 },
+  });
+  assert.equal(imported.numTiles, 1, "the frame takes its inked half only");
+
+  await refuses(
+    { ...half, sourcePath: "imports/right.png", replace: true },
+    "INVALID_INPUT",
+    /pixels where the frames of assets\/sprites\/half\.png take no tile.*new assetPath/,
+  );
+});
+
+test("a sprite with its own 8 × 8 mode keeps its tile count", async (t) => {
+  const { root, call, record } = await studio(t);
+  const before = { ...(await record(SPRITE)), spriteMode: "8x8" };
+  await writeFile(path.join(root, `${SPRITE}.gbsres`), `${JSON.stringify(before, null, 2)}\n`);
+
+  await call("asset_import", replaceSprite());
+
+  assert.equal((await record(SPRITE)).numTiles, before.numTiles);
+});
+
 test("a batch replaces one asset and imports another", async (t) => {
   const { root, call, file, record } = await studio(t);
   await cp(path.join(root, NEW_BACKGROUND), path.join(root, "imports/second.png"));

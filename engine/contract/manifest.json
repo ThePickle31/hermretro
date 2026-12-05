@@ -5,7 +5,7 @@
  "distribution_directory_name": "engine",
  "file_count": 426,
  "symlink_count": 0,
- "total_bytes": 33043735,
+ "total_bytes": 33047300,
  "suffix_counts": {
   ".js": 240,
   ".md": 60,
@@ -26,7 +26,7 @@
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "2e2e9a18f675ce555b74b6c2716016c5bf5bcc6cfcb63d727f1704aea574d72e",
+ "aggregate_sha256": "33639505bce0388ba1be31f4cc675932cdfe267175c22e3461c64afafb67d95c",
  "entries": [
   {
    "path": "LICENSE",
@@ -115,9 +115,9 @@
   {
    "path": "dist/server.js",
    "type": "file",
-   "size": 3298269,
+   "size": 3299812,
    "mode": "0o644",
-   "sha256": "de55a6836ed5a54f67241b9c9e85f66a8ac0b9fb8e2838f2425e7bc2e4e89cb9"
+   "sha256": "b7860224616c4607804f12245170f98a057ccbcc58df3a13c93701e372b9498f"
   },
   {
    "path": "docs/agent-guide.md",
@@ -1326,9 +1326,9 @@
   {
    "path": "src/assets/asset-replace.js",
    "type": "file",
-   "size": 6338,
+   "size": 7269,
    "mode": "0o644",
-   "sha256": "4e2e949f16be0c98c0f01f2b06e664dc8c08b75fd270b02c7d74f72559150c0b"
+   "sha256": "34e542e39d69c73b9d4a2a5045aad031a902bcee51799ccd8cfdd58d3890a341"
   },
   {
    "path": "src/assets/assets.js",
@@ -2187,9 +2187,9 @@
   {
    "path": "src/graphics/sprites.js",
    "type": "file",
-   "size": 18587,
+   "size": 19678,
    "mode": "0o644",
-   "sha256": "1ab7d795686dacb2fb9a07d9e4144332a77494428703ebbcb9b5a3696632705c"
+   "sha256": "4b8447ffa3143ed4c9f4c9461bcef2f7d7e0e40aa3950be1d359635ce613a250"
   },
   {
    "path": "src/mcp-path-privacy.js",

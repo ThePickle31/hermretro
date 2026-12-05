@@ -209,16 +209,39 @@ function spriteObjectCount(image, animations) {
   }
   return objects.size;
 }
-/** The distinct tiles a sprite's own frames take from an image, counted as an import counts them. */
-export function spriteTileCount(image, metadata) {
-  const animations = asArray(metadata.states, "states").flatMap((state) =>
+// Every animation of a sprite's record, as its frames' tile placements.
+function spriteAnimations(metadata) {
+  return asArray(metadata.states, "states").flatMap((state) =>
     asArray(asObject(state, "state").animations, "animations").map((animation) =>
       asArray(asObject(animation, "animation").frames, "frames").map((frame) =>
         asArray(asObject(frame, "frame").tiles, "tiles"),
       ),
     ),
   );
-  return spriteObjectCount(image, animations);
+}
+/** The distinct tiles a sprite's own frames take from an image, counted as an import counts them. */
+export function spriteTileCount(image, metadata) {
+  return spriteObjectCount(image, spriteAnimations(metadata));
+}
+// A sprite PNG's pixel is ink unless it is clear or the transparent green.
+function isInk(image, x, y) {
+  const at = (y * image.width + x) * 4;
+  const [r, g, b, a] = image.data.subarray(at, at + 4);
+  return a !== 0 && !(r === 0x65 && g === 0xff && b === 0);
+}
+/** Whether an image has ink where none of the sprite's frames takes a tile, so it would not show in the game. */
+export function hasInkOutsideFrames(image, metadata, tileHeight) {
+  const taken = new Uint8Array(image.width * image.height);
+  for (const frames of spriteAnimations(metadata)) {
+    for (const tiles of frames) {
+      for (const { sliceX, sliceY } of tiles) {
+        for (let y = sliceY; y < Math.min(sliceY + tileHeight, image.height); y += 1) {
+          taken.fill(1, y * image.width + sliceX, y * image.width + Math.min(sliceX + 8, image.width));
+        }
+      }
+    }
+  }
+  return taken.some((covered, at) => !covered && isInk(image, at % image.width, Math.floor(at / image.width)));
 }
 /** Refuse a sprite with more distinct tiles than a scene of the project's colour mode can hold. */
 export function assertSpriteTileLimit(numTiles, colorMode) {

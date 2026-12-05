@@ -53608,15 +53608,35 @@ function spriteObjectCount(image, animations) {
   }
   return objects.size;
 }
-function spriteTileCount(image, metadata2) {
-  const animations = asArray(metadata2.states, "states").flatMap(
+function spriteAnimations(metadata2) {
+  return asArray(metadata2.states, "states").flatMap(
     (state3) => asArray(asObject(state3, "state").animations, "animations").map(
       (animation2) => asArray(asObject(animation2, "animation").frames, "frames").map(
         (frame3) => asArray(asObject(frame3, "frame").tiles, "tiles")
       )
     )
   );
-  return spriteObjectCount(image, animations);
+}
+function spriteTileCount(image, metadata2) {
+  return spriteObjectCount(image, spriteAnimations(metadata2));
+}
+function isInk(image, x, y) {
+  const at = (y * image.width + x) * 4;
+  const [r, g, b, a] = image.data.subarray(at, at + 4);
+  return a !== 0 && !(r === 101 && g === 255 && b === 0);
+}
+function hasInkOutsideFrames(image, metadata2, tileHeight) {
+  const taken = new Uint8Array(image.width * image.height);
+  for (const frames of spriteAnimations(metadata2)) {
+    for (const tiles of frames) {
+      for (const { sliceX, sliceY } of tiles) {
+        for (let y = sliceY; y < Math.min(sliceY + tileHeight, image.height); y += 1) {
+          taken.fill(1, y * image.width + sliceX, y * image.width + Math.min(sliceX + 8, image.width));
+        }
+      }
+    }
+  }
+  return taken.some((covered, at) => !covered && isInk(image, at % image.width, Math.floor(at / image.width)));
 }
 function assertSpriteTileLimit(numTiles, colorMode) {
   const maxObjects = colorMode === "color" ? MAX_COLOR_SPRITE_OBJECTS : MAX_SPRITE_OBJECTS;
@@ -55141,7 +55161,7 @@ function assertReplaceInput(input2) {
     );
   }
 }
-async function replaceableMetadata(target, input2) {
+async function replaceableMetadata(target, input2, context) {
   const { root, destination, relativeDestination, sidecar } = target;
   if (!await projectPathExists(root, destination) || !await projectPathExists(root, sidecar)) {
     assetError(
@@ -55157,6 +55177,10 @@ async function replaceableMetadata(target, input2) {
   if (input2.id !== void 0 && input2.id !== metadata2.id) {
     assetError("INVALID_INPUT", "replace keeps the asset's ID; leave id out or give the existing one.");
   }
+  if (context.claimedIds.has(metadata2.id)) {
+    assetError("ASSET_ALREADY_EXISTS", `${relativeDestination} appears twice in this import.`, destination);
+  }
+  context.claimedIds.add(metadata2.id);
   return metadata2;
 }
 async function assertReplaceableBackground(target, input2, metadata2) {
@@ -55179,9 +55203,17 @@ async function assertReplaceableBackground(target, input2, metadata2) {
     );
   }
 }
-function replacedSpriteMetadata(metadata2, image, bytes2, context) {
+function replacedSpriteMetadata(target, metadata2, image, bytes2, context) {
+  const smallTiles = (metadata2.spriteMode ?? context.spriteMode) === "8x8";
+  if (hasInkOutsideFrames(image, metadata2, smallTiles ? 8 : 16)) {
+    assetError(
+      "INVALID_INPUT",
+      `The new PNG has pixels where the frames of ${target.relativeDestination} take no tile, so they would not show: replace keeps the frames. Keep the redraw inside the tiles the old art used, or import it at a new assetPath and point the actor at it (actor_update spriteSheetId).`,
+      target.destination
+    );
+  }
   const checksum = createHash18("sha1").update(bytes2).digest("hex");
-  if (context.spriteMode === "8x8") return { ...metadata2, checksum };
+  if (smallTiles) return { ...metadata2, checksum };
   const numTiles = spriteTileCount(image, metadata2);
   assertSpriteTileLimit(numTiles, context.colorMode);
   return { ...metadata2, checksum, numTiles };
@@ -55189,7 +55221,7 @@ function replacedSpriteMetadata(metadata2, image, bytes2, context) {
 async function prepareReplacement(target, input2, context) {
   const { root, destination, relativeDestination } = target;
   assertReplaceInput(input2);
-  const metadata2 = await replaceableMetadata(target, input2);
+  const metadata2 = await replaceableMetadata(target, input2, context);
   if (input2.kind === "background") await assertReplaceableBackground(target, input2, metadata2);
   const source = await resolveProjectPath(root, input2.sourcePath, { mustExist: true });
   if (source === await resolveProjectPath(root, destination, { mustExist: true })) {
@@ -55212,7 +55244,7 @@ async function prepareReplacement(target, input2, context) {
   return {
     bytes: bytes2,
     image,
-    metadata: input2.kind === "background" ? metadata2 : replacedSpriteMetadata(metadata2, image, bytes2, context),
+    metadata: input2.kind === "background" ? metadata2 : replacedSpriteMetadata(target, metadata2, image, bytes2, context),
     previous: { bytes: previous.bytes, metadata: metadata2 }
   };
 }
