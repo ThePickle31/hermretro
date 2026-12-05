@@ -1,0 +1,234 @@
+"""What a benchmark run's chat may reach (backend/benchmark/sessions.py), and that its game is never the user's
+library's: in the registry, the broker's selection guard, the engine call and the plugin's own tools."""
+
+import json
+import os
+import sys
+import unittest
+from pathlib import Path
+from unittest import mock
+
+ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT))
+
+from backend import benchmark  # noqa: E402 - the repository root goes on sys.path first
+from backend.benchmark import batches, sessions  # noqa: E402
+from backend.broker import broker as broker_module  # noqa: E402
+from backend.broker.broker import Denied, Lane  # noqa: E402
+from backend.hermes import host as hermes_host  # noqa: E402
+from backend.hermes import tool_args  # noqa: E402
+from backend.benchmark import hooks  # noqa: E402
+from backend.library import games, publish_tools  # noqa: E402
+from backend.library import tools as library_tools  # noqa: E402
+from backend.system import paths  # noqa: E402
+from tests.backend.broker.bare import bare_broker  # noqa: E402
+from tests.support import FakeBrokerClient, isolated_home, make_project, recorded_build  # noqa: E402
+
+PROFILE = "/profiles/studio"
+OPUS = {"provider": "claude-sub", "model": "claude-opus-5-5[1m]"}
+
+
+class SessionCase(unittest.TestCase):
+    """One batch running, its first run's chat ``bench-chat``; ``frog`` is a library game."""
+
+    def setUp(self):
+        self.base = isolated_home(self).base
+        made = batches.create("a" * 16, {"name": None, "text": "Make a game."}, [OPUS], "high", 300)
+        self.batch, self.folder = made["id"], made["runs"][0]["folder"]
+        batches.write_run(self.batch, self.folder, batches.RUN, {})
+        batches.set_active(self.batch, "bench-chat", self.folder)
+        self.game = batches.game_path(self.batch, self.folder)
+        self.registry = games.Registry(paths.library_dir())
+        self.frog = make_project(self.base, "Frog Post")
+        self.registry.upsert(str(self.frog))
+
+    def made(self) -> Path:
+        """The run's game, made as the engine makes it."""
+        project = make_project(self.game.parent, "Game")
+        self.assertTrue(os.path.samefile(project, self.game))
+        return project
+
+
+class WhichChats(SessionCase):
+    def test_a_runs_chat_is_known_by_either_id_and_no_other_chat_is(self):
+        self.assertEqual(sessions.session_of(["", "bench-chat"]).game, self.game)
+        self.assertEqual(sessions.session_of(["bench-chat", "rotated"]).folder, self.folder)
+        self.assertIsNone(sessions.session_of(["plain-chat"]))
+        self.assertIsNone(sessions.session_of([]))
+        batches.clear_active()
+        self.assertIsNone(sessions.session_of(["bench-chat"]))
+
+    def test_the_hardware_tools_are_the_brokers(self):
+        self.assertEqual(sessions.HARDWARE, broker_module.HARDWARE)
+        for tool in sessions.HARDWARE:
+            self.assertEqual(sessions.hardware_refusal(["bench-chat"], tool)[0], "BENCHMARK_EMULATOR_ONLY")
+            self.assertIsNone(sessions.hardware_refusal(["plain-chat"], tool))
+        self.assertIsNone(sessions.hardware_refusal(["bench-chat"], "rom_build"))
+
+    def test_inside_the_benchmarks_folder_is_decided_by_the_folder_not_its_spelling(self):
+        link = self.base / "shortcut"
+        link.symlink_to(self.game.parent)
+        self.assertTrue(paths.in_benchmark(link / "game"))
+        self.assertTrue(paths.in_benchmark(self.game / "not" / "made" / "yet"))
+        self.assertFalse(paths.in_benchmark(self.frog))
+        self.assertFalse(paths.in_benchmark(self.base / "benchmark"))
+
+
+class TheLibrary(SessionCase):
+    def test_a_runs_game_is_recorded_with_its_run_and_never_in_the_library(self):
+        project = self.made()
+        build = {"t": 1.0, "ok": True, "rom": "build/game.gbc", "sha256": "0" * 64, "error": None}
+        entry = self.registry.upsert(str(project), build=build, claim=(PROFILE, "bench-chat", ()))
+        self.assertEqual(entry["lastBuild"], build)
+        self.assertEqual(self.registry.entry_for(str(project))["lastBuild"], build)
+        self.assertEqual([game["title"] for game in self.registry.library()], ["Frog Post"])
+        self.assertTrue((self.game.parent / "records" / "games.json").is_file())
+        self.assertEqual(self.registry.binding_for(PROFILE, ["bench-chat"]), (None, None))
+
+    def test_nothing_else_inside_the_benchmarks_folder_is_recorded_anywhere(self):
+        stray = make_project(self.game.parent, "Stray")
+        self.assertIsNone(self.registry.upsert(str(stray)))
+        self.assertIsNone(self.registry.entry_for(str(stray)))
+        self.assertFalse((self.game.parent / "records").exists())
+
+    def test_a_runs_game_is_never_presented_on_the_shelf(self):
+        self.assertIsNone(self.registry.present(str(self.made()), note="Play it."))
+        self.assertEqual(self.registry.presentations(), [])
+
+
+class TheBroker(SessionCase):
+    def setUp(self):
+        super().setUp()
+        self.broker = bare_broker(games=self.registry)
+
+    def guard(self, conversation, tool, arguments):
+        lane = Lane((PROFILE, conversation))
+        self.broker.guard_selection(lane.owner, lane, tool, arguments)
+
+    def denied(self, *args):
+        with self.assertRaises(Denied) as refused:
+            self.guard(*args)
+        return refused.exception.code
+
+    def test_a_runs_chat_makes_and_opens_only_its_runs_game(self):
+        self.guard("bench-chat", "project_create", {"name": "X", "destinationPath": str(self.game)})
+        self.assertEqual(
+            self.denied("bench-chat", "project_create", {"name": "X", "destinationPath": str(self.base / "x")}),
+            "BENCHMARK_GAME_ONLY",
+        )
+        self.assertEqual(
+            self.denied("bench-chat", "project_select", {"projectPath": str(self.frog)}), "BENCHMARK_GAME_ONLY"
+        )
+        project = self.made()
+        self.guard("bench-chat", "project_select", {"projectPath": str(project / "game.gbsproj")})
+
+    def test_no_other_chat_opens_or_makes_a_project_in_the_benchmarks_folder(self):
+        project = self.made()
+        self.assertEqual(self.denied("plain-chat", "project_select", {"projectPath": str(project)}), "BENCHMARK_GAME")
+        inside = str(self.game.parent / "another")
+        self.assertEqual(
+            self.denied("plain-chat", "project_create", {"name": "X", "destinationPath": inside}), "BENCHMARK_GAME"
+        )
+        self.assertEqual(self.registry.library()[0]["title"], "Frog Post")
+
+
+class TheTools(SessionCase):
+    def call(self, tool, args, conversation):
+        answers = {"ok": True, "dispatched": True, "result": {"structuredContent": {"success": True}}}
+        client = FakeBrokerClient(lambda *_call, **_options: answers)
+        ctx = mock.Mock()
+        ctx.get_config = lambda key, default=None: default
+        with (
+            mock.patch.object(hermes_host, "ensure_broker", lambda **_: client),
+            mock.patch.object(hermes_host, "_attach_images", lambda: False),
+        ):
+            answer = hermes_host.make_tool_handler(ctx, {"name": tool})(
+                args, conversation_id=conversation, session_id=conversation
+            )
+        return client.calls, answer
+
+    def test_a_runs_new_project_goes_to_its_runs_folder_whatever_was_asked(self):
+        for args in ({"name": "Cat Game"}, {"name": "Cat Game", "destinationPath": str(self.base / "elsewhere")}):
+            calls, _answer = self.call("project_create_blank", args, "bench-chat")
+            self.assertEqual([sent["destinationPath"] for _owner, _tool, sent in calls], [str(self.game)])
+
+    def test_a_taken_folder_is_not_retried_under_another_name(self):
+        refused = {"code": "PROJECT_ALREADY_EXISTS", "error": "The project destination already exists."}
+        answers = {"ok": True, "dispatched": True, "result": {"isError": True, "structuredContent": refused}}
+        client = FakeBrokerClient(lambda *_call, **_options: answers)
+        with mock.patch.object(hermes_host, "ensure_broker", lambda **_: client):
+            hermes_host.engine_call(
+                "project_create", {"name": "Cat"}, {"conversation_id": "bench-chat", "session_id": "bench-chat"}
+            )
+        self.assertEqual(len(client.calls), 1)
+
+    def test_any_other_chats_new_project_still_goes_to_the_games_folder(self):
+        calls, _answer = self.call("project_create_blank", {"name": "Cat Game"}, "plain-chat")
+        self.assertEqual(
+            [sent["destinationPath"] for _owner, _tool, sent in calls], [str(paths.games_dir() / "Cat Game")]
+        )
+
+    def test_a_runs_chat_reaches_no_chromatic(self):
+        calls, answer = self.call("flash", {}, "bench-chat")
+        self.assertEqual((calls, json.loads(answer)["code"]), ([], "BENCHMARK_EMULATOR_ONLY"))
+        calls, _answer = self.call("flash", {}, "plain-chat")
+        self.assertEqual(len(calls), 1)
+
+    def test_a_runs_chat_publishes_nothing(self):
+        answer = json.loads(
+            publish_tools.publish_handler({"action": "check"}, conversation_id="bench-chat", session_id="bench-chat")
+        )
+        self.assertEqual(answer["code"], "BENCHMARK_EMULATOR_ONLY")
+
+    def test_a_presented_game_stays_with_its_run(self):
+        project = self.made()
+        self.registry.upsert(str(project), build=recorded_build(project))
+        kwargs = {"conversation_id": "bench-chat", "session_id": "bench-chat"}
+        with mock.patch.object(hermes_host, "try_connect", lambda _dir: (None, None)):
+            answer = json.loads(library_tools.present_game_handler({}, **kwargs))
+        self.assertEqual((answer["ok"], answer.get("recorded"), "url" in answer), (True, True, False))
+        self.assertEqual(self.registry.presentations(), [])
+        self.assertEqual([game["title"] for game in self.registry.library()], ["Frog Post"])
+
+    def test_each_tool_call_a_runs_chat_finishes_is_one_event_line(self):
+        hooks.record_tool_call(
+            tool_name="chromatic_rom_build",
+            status="error",
+            duration_ms=1500,
+            conversation_id="bench-chat",
+            session_id="other",
+            tool_call_id="call-1",
+            args={"secret": "never kept"},
+            result="never kept",
+        )
+        hooks.record_tool_call(tool_name="terminal", conversation_id="plain-chat", session_id="plain-chat")
+        (event,) = batches.events(self.batch, self.folder)
+        self.assertEqual(
+            {key: event[key] for key in ("id", "tool", "status", "seconds")},
+            {"id": "call-1", "tool": "chromatic_rom_build", "status": "error", "seconds": 1.5},
+        )
+        self.assertEqual(set(event), {"at", "id", "tool", "status", "seconds"})
+
+    def test_a_plugin_tools_project_is_the_runs_game_and_only_that(self):
+        kwargs = {"conversation_id": "bench-chat", "session_id": "bench-chat"}
+        project = self.made()
+        self.assertEqual(tool_args.tool_project("chromatic_game_info", {}, kwargs), (str(self.game), None))
+        self.assertEqual(
+            tool_args.tool_project("chromatic_game_info", {"project": str(project)}, kwargs)[0], str(self.game)
+        )
+        root, refused = tool_args.tool_project("chromatic_game_info", {"project": str(self.frog)}, kwargs)
+        self.assertEqual((root, json.loads(refused)["code"]), (None, "BENCHMARK_GAME_ONLY"))
+
+    def test_no_other_chats_plugin_tool_acts_on_a_runs_game(self):
+        kwargs = {"conversation_id": "plain-chat", "session_id": "plain-chat"}
+        root, refused = tool_args.tool_project("chromatic_game_info", {"project": str(self.made())}, kwargs)
+        self.assertEqual((root, json.loads(refused)["code"]), (None, "BENCHMARK_GAME"))
+
+    def test_the_front_door_is_what_the_broker_and_the_tools_use(self):
+        self.assertIs(benchmark.session_of, sessions.session_of)
+        self.assertEqual(benchmark.destination(["bench-chat"]), str(self.game))
+        self.assertIsNone(benchmark.destination(["plain-chat"]))
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -12,7 +12,7 @@ FEATURES = [
     "library",  # games, the Build binding, the player and captures, the plugin's game tools
     "assets",  # game images: kept versions, the asset viewer
     "history",  # build snapshots and restoring them
-    "benchmark",  # the Benchmark page (behind its flag): saved prompts and the remembered setup
+    "benchmark",  # the Benchmark page (behind its flag): saved prompts, the remembered setup and the batches
     "player",  # the loopback player server (no declarations; used through its front door)
     "broker",  # the broker process (no declarations; used through its front door)
 ]

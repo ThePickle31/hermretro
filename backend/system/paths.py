@@ -211,6 +211,42 @@ def games_dir(create: bool = False) -> Path:
     return folder
 
 
+def benchmark_dir() -> Path:
+    """Where the benchmark keeps its prompts, lineups and batches: ``<hermretro home>/benchmark``."""
+    return hermretro_home() / "benchmark"
+
+
+def in_benchmark(path) -> bool:
+    """Whether ``path`` is the benchmark's folder or inside it: a benchmark's game is never a library game. Decided
+    by the folders' identity (device and inode of the path's existing ancestors), not by spelling, so another case
+    on a volume that ignores it, or a link into the folder, is still inside."""
+    try:
+        home = os.stat(benchmark_dir())
+    except (OSError, ValueError):
+        return False
+    real = Path(os.path.realpath(path))
+    for folder in (real, *real.parents):
+        try:
+            info = os.stat(folder)
+        except (OSError, ValueError):
+            continue
+        if (info.st_dev, info.st_ino) == (home.st_dev, home.st_ino):
+            return True
+    return False
+
+
+def benchmark_run_records(game) -> Path | None:
+    """Where a benchmark run keeps the records of its game (its builds, as the library keeps a library game's):
+    ``records/`` beside the run's ``game/``. None for any other folder."""
+    real = Path(os.path.realpath(game))
+    try:
+        batches = real.parents[2]
+        run = real.name == "game" and batches.name == "batch" and os.path.samefile(batches.parent, benchmark_dir())
+    except (IndexError, OSError, ValueError):
+        return None
+    return real.parent / "records" if run else None
+
+
 def install_review_dir() -> Path:
     """The private, temporary payloads kept after a game link is inspected."""
     return hermretro_home() / "install-reviews"

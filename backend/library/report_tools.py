@@ -297,7 +297,7 @@ def _held(root: Path | None, shown: dict[str, str]) -> dict | None:
     know that has no ROM; a library game with no ROM is held like any other (a turn that built nothing says why)."""
     if root is None:
         return None
-    entry = host._registry().get(library.game_id(str(root)))
+    entry = host._registry().entry_for(str(root))
     if entry is None and finish_run.current_rom(root)[0] is None:
         return None
     return pipeline.gate("chromatic_build_report", root, (entry or {}).get("lastBuild"), list(shown))

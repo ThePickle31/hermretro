@@ -16,6 +16,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from stat import S_ISREG
 
+from ..system import paths
 from . import bindings, build_record, direct_play, game_card, layout, licence, ownership, project, shelf, shelf_reads
 from .bindings import BindingError as BindingError
 from .bindings import session_aliases as session_aliases
@@ -122,6 +123,22 @@ class Registry:
     def _save(self, data: dict) -> None:
         _atomic_write(self.path, json.dumps(data, indent=1, sort_keys=True).encode())
 
+    def _holding(self, real: Path) -> Registry | None:
+        """The registry that holds the game at ``real``: this one; for a benchmark run's game the run's own records
+        (never the user's library); none for anything else inside the benchmark's folder."""
+        if not paths.in_benchmark(real):
+            return self
+        records = paths.benchmark_run_records(real)
+        if records is None:
+            return None
+        return self if records == self.directory else Registry(records)
+
+    def entry_for(self, root: str) -> dict | None:
+        """The record of the game at ``root`` (its last build and the rest), from the registry that holds it."""
+        real = Path(os.path.realpath(root))
+        holding = self._holding(real)
+        return holding.get(game_id(real)) if holding is not None else None
+
     def get(self, identifier: str) -> dict | None:
         entry = self.load()["games"].get(identifier) if valid_id(identifier) else None
         if isinstance(entry, dict) and isinstance(entry.get("projectRoot"), str):
@@ -167,6 +184,19 @@ class Registry:
         real = Path(os.path.realpath(root))
         if not real.is_dir():
             return None
+        holding = self._holding(real)  # a benchmark run's game is never the library's
+        if holding is not self:
+            if holding is None:
+                return None
+            return holding.upsert(
+                root,
+                chat=chat,
+                build=build,
+                web_export=web_export,
+                web_rom_sha256=web_rom_sha256,
+                sources=sources,
+                only_if_missing=only_if_missing,
+            )
         identifier = game_id(real)
         now = time.time()
         with self._locked():
@@ -286,7 +316,7 @@ class Registry:
         that did it, when, the note for the user and, for a game shown before it passed its checks, ``unfinished``
         (the user's request and what was not verified). The desktop reads it back via ``presentations``."""
         real = Path(os.path.realpath(root))
-        if not real.is_dir():
+        if not real.is_dir() or self._holding(real) is not self:
             return None
         identifier = game_id(real)
         note = note.strip()[:MAX_NOTE_CHARS] if isinstance(note, str) and note.strip() else None

@@ -9,6 +9,7 @@ Hermes `main` (`nightly.yml`), before users update.
 
 from __future__ import annotations
 
+import asyncio
 import contextlib
 import importlib
 import os
@@ -16,7 +17,9 @@ import shutil
 import sqlite3
 import subprocess
 import sys
+import threading
 import time
+import uuid
 from pathlib import Path
 
 # (module, attribute) for every Hermes name used below.
@@ -67,6 +70,9 @@ USED = (
     ("hermes_cli.gateway_multiplex_served", "notify_multiplexer_profiles_changed"),
     ("hermes_cli.plugin_events", "broadcast_plugin_event"),
     ("persistence_assembly", "open_persistence_reader"),
+    # Not plugin API: the client `hermes chat` itself uses to reach a profile's gateway (the benchmark's runs).
+    ("hermes_cli.gateway_client", "connect_gateway"),
+    ("hermes_cli.gateway_client", "GatewayClientError"),
 )
 
 
@@ -475,3 +481,108 @@ def delete_chat(profile_home: Path, session_id: str) -> None:
     if done.returncode != 0:
         tail = " ".join((done.stderr or done.stdout or "").strip().splitlines()[-2:])
         raise ChatDeleteError(tail or f"hermes sessions delete answered {done.returncode}.")
+
+
+# -- a finite chat, driven over the gateway's own interface ------------------------------------------------------
+
+
+class GatewayError(Exception):
+    """The profile's gateway could not be reached, or refused the call."""
+
+
+GATEWAY_TIMEOUT = 60
+
+
+def _gateway(profile_home: Path, work):
+    """Run ``await work(client)`` on a connection to ``profile_home``'s gateway and answer its result. On a thread of
+    its own with its own event loop (a plugin RPC may be answered on Hermes's loop), in that profile's Hermes home."""
+    from hermes_cli.gateway_client import GatewayClientError, connect_gateway
+    from hermes_constants import reset_hermes_home_override, set_hermes_home_override
+
+    if os.environ.get("HERMES_TUI_GATEWAY_URL", "").strip():
+        raise GatewayError("HERMES_TUI_GATEWAY_URL sends Hermes's clients to another gateway.")
+    outcome: dict = {}
+
+    async def connected():
+        async with connect_gateway() as client:
+            return await work(client)
+
+    def run():
+        token = set_hermes_home_override(str(profile_home))
+        try:
+            outcome["value"] = asyncio.run(asyncio.wait_for(connected(), GATEWAY_TIMEOUT))
+        except (GatewayClientError, OSError, TimeoutError) as error:
+            outcome["error"] = GatewayError(f"{type(error).__name__}: {error}"[:300])
+        except Exception as error:  # noqa: BLE001 - a transport's own errors (WebSocket) are not importable here
+            outcome["error"] = GatewayError(f"{type(error).__name__}: {error}"[:300])
+        finally:
+            reset_hermes_home_override(token)
+
+    thread = threading.Thread(target=run, name="hermretro-gateway-call", daemon=True)
+    thread.start()
+    thread.join(GATEWAY_TIMEOUT + 15)
+    if "error" in outcome:
+        raise outcome["error"]
+    if "value" not in outcome:
+        raise GatewayError("The gateway did not answer in time.")
+    return outcome["value"]
+
+
+def start_finite_chat(
+    profile_home: Path, *, model: str, provider: str, reasoning: str, max_turns: int, cwd: str, text: str, created
+) -> dict:
+    """Create a session in ``profile_home``'s gateway and submit ``text`` to it as one finite, unattended turn:
+    ``{"session": id, "admission": id}``. ``created(session id)`` is called between the two, so the caller records
+    the session before the model can act (it may raise to submit nothing; that exception is passed on)."""
+    refused: list[BaseException] = []
+
+    async def work(client):
+        snapshot = await client.rpc(
+            "session.create",
+            request_id=uuid.uuid4().hex,
+            source="oneshot",
+            model=model,
+            provider=provider,
+            reasoning=reasoning,
+            max_turns=max_turns,
+            cwd=cwd,
+        )
+        session = snapshot["stored_session_id"]
+        try:
+            created(session)
+        except BaseException as error:  # noqa: BLE001 - the caller's own refusal, raised again outside the loop
+            refused.append(error)
+            return {"session": session, "admission": None}
+        receipt = await client.rpc(
+            "prompt.submit",
+            session_id=snapshot.get("session_id") or session,
+            input_id=uuid.uuid4().hex,
+            text=text,
+            finite=True,
+            unattended=True,
+        )
+        return {"session": session, "admission": receipt["admission_id"]}
+
+    answer = _gateway(profile_home, work)
+    if refused:
+        raise refused[0]
+    return answer
+
+
+def chat_receipt(profile_home: Path, session: str, admission: str) -> dict:
+    """Where a submitted turn is: ``status`` (``queued``, ``started``, ``unknown``, ``terminal``), ``outcome`` and,
+    once terminal, ``result`` (the turn's own result as Hermes committed it) when Hermes kept one."""
+
+    async def work(client):
+        return await client.rpc("prompt.receipt", session_id=session, admission_id=admission, include_result=True)
+
+    return dict(_gateway(profile_home, work))
+
+
+def cancel_chat(profile_home: Path, session: str, admission: str) -> dict:
+    """Withdraw a queued turn or interrupt a started one; the receipt after it."""
+
+    async def work(client):
+        return await client.rpc("prompt.cancel", session_id=session, admission_id=admission)
+
+    return dict(_gateway(profile_home, work))

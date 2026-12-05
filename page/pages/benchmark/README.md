@@ -9,6 +9,10 @@ same bar (`saved-bar.js`: choose a saved one, save what the box holds by name, d
 by a click goes through `use-store-change.js`). `benchmark-page.js` reads the `benchmark` RPC
 (`backend/benchmark/README.md`) and shows the setup, or the reason the saved prompts could not be read. The saved
 prompts and lineups have one home, that read's answer in the query cache: a save or a delete puts its new list there.
+Under the boxes (`run-box.js`): Run starts a batch from what the boxes hold (off without text and a model, or while
+one runs), Stop ends the running one, and the newest batch's models are listed with where each one is. The list is
+`benchmark_runs`, read again every two seconds while a batch runs. Run carries a request id kept until a start
+succeeds, so a start asked again makes no second batch.
 
 **Which backend** (`target.js`): the hermretro profile only (the RPCs answer `NOT_STUDIO` elsewhere). The read is
 keyed by its connection, and every request that follows it goes to that same one or is not sent, so a draft never
@@ -44,4 +48,4 @@ store is read again: the page reads again, and another store has its own draft a
 
 **Tabs:** none. **Events:** none. **Slots:** none.
 
-**Tests:** `tests/page/page-benchmark.test.mjs` (the prompt and the draft), `tests/page/page-benchmark-models.test.mjs` (the models, the effort and the lineups), `tests/page/page-benchmark-update.test.mjs` (a gateway from before the models, then the new one).
+**Tests:** `tests/page/page-benchmark.test.mjs` (the prompt and the draft), `tests/page/page-benchmark-models.test.mjs` (the models, the effort and the lineups), `tests/page/page-benchmark-update.test.mjs` (a gateway from before the models, then the new one), `tests/page/page-benchmark-run.test.mjs` (Run, Stop and the list).

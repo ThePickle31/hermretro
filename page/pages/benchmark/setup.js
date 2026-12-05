@@ -5,6 +5,7 @@ import { useCatalog } from './catalog.js'
 import { draftFor } from './draft.js'
 import { ModelsBox } from './models-box.js'
 import { PromptBox } from './prompt-box.js'
+import { RunBox } from './run-box.js'
 
 /** `state` is a `benchmark` answer; `target` the backend it came from (target.js); `show(patch)` puts a new list of
  *  prompts or lineups on the page; `reread` reads the store again. */
@@ -22,5 +23,11 @@ export function Setup({ ctx, target, state, reread, show }) {
 
   // A gateway from before the models (still running through an update) answers a setup without them and cannot
   // keep them: the models wait for the gateway that can.
-  return [jsx(PromptBox, shared, 'prompt'), 'models' in state.setup ? jsx(ModelsBox, { ...shared, catalog, ctx, target }, 'models') : null]
+  const models = 'models' in state.setup
+
+  return [
+    jsx(PromptBox, shared, 'prompt'),
+    models ? jsx(ModelsBox, { ...shared, catalog, ctx, target }, 'models') : null,
+    models ? jsx(RunBox, { draft, reread, state, target }, 'run') : null
+  ]
 }
