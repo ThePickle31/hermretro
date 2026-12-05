@@ -14,8 +14,8 @@ profile, with everything about each run, and the game it made, in the batch's ow
   while the flag is off, before it opens anything.
 - Hook (`hooks.py`): `post_tool_call`, one line in the run's `events.jsonl` for each tool call a run's chat ends.
 - Gateway event: `plugin.hermretro.benchmark` (`{ batch, place, state }`) as each run starts and ends.
-- Front door (`__init__.py`, standard library only, so the broker imports it): `batches_paused` and `StoreError`
-  (the factory reset's hold on the store), `session_of`, `destination`,
+- Front door (`__init__.py`, standard library only, so the broker imports it): `reset_places`, `reset_refusal`,
+  `batches_paused` and `StoreError` (the factory reset's part), `session_of`, `destination`,
   `selection_refusal`, `project_refusal`, `hardware_refusal`, `EMULATOR_ONLY`: what a run's chat may reach
   (`sessions.py`).
 - Tools, events between features: none.
@@ -24,8 +24,11 @@ profile, with everything about each run, and the game it made, in the batch's ow
 
 `<hermretro home>/benchmark/` (`store.py`), mode 0700, which plugin updates, Hermes updates and gateway restarts
 leave alone. The factory reset has it as a part of its own (`backend/setup/reset.py`, `benchmark`), kept unless the
-user chooses to delete it; the reset holds the run lock while the folder goes (`batches.paused`, the front door's
-`batches_paused`) and is refused while a batch is driven:
+user chooses to delete it. It is refused while a batch is driven, and holds the run lock and the folder's lock
+while it deletes (`batches.paused`, the front door's `batches_paused`). It deletes everything but `run.lock`,
+`held-sessions.json` (a batch left in `active.json` has its chats moved there first, so they stay benchmark chats)
+and `generation.json`, which it writes anew: the `store` id then differs, and a page that read the old one reads
+again (`plugin.hermretro.benchmark` `{ reset: true }`, sent by the reset's RPC):
 
 - `prompts.json`: `{ "version": 1, "prompts": [{ "id", "name", "text", "updated" }] }`, in the order saved.
 - `lineups.json`: `{ "version": 1, "lineups": [{ "id", "name", "models": [{ "provider", "model" }], "updated" }] }`:
@@ -45,7 +48,8 @@ The rules `store.py` keeps:
   A file is replaced whole (a temporary, synced, then `os.replace`).
 - A change holds the folder's exclusive `flock` from its read to its write; the combined read a shared one. A read
   of a folder that is not there creates nothing.
-- A change names the `store` it was read from (this machine, this user, this folder) and is refused
+- A change names the `store` it was read from (this machine, this user, this folder, and since which factory
+  reset: `generation.json`) and is refused
   (`STORE_CHANGED`) for another, so a draft read from one Hermes is never saved into another's folder.
 - A setup save names the groups it changes (`prompt` with `text`; `models`; `effort`) and the others stay as the
   file holds them, so two pages editing different groups, or a page from before a group existed, never undo each
@@ -69,6 +73,8 @@ is what the page reads of one.
 - `held-sessions.json`: `{ version, sessions: { <session id>: [batch, run folder] } }`, the newest 200: chats whose
   prompt was looked for at Hermes and not found when their run ended, but never proven gone. Should Hermes still
   run one, it stays under its run's rules.
+- `generation.json`: `{ id }`, written by each factory reset (not there in a store never reset): part of the
+  `store` id.
 - `batch/<YYYY-MM-DD_HH-MM-SS>/` (local time the batch started; `_2`, `_3` when taken): the name is the batch's id,
   the only form an RPC accepts.
   - `batch.json`: `{ version, id, request, started, ended, state, stop, prompt: { name, text }, effort, turns,

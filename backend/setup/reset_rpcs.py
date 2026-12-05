@@ -45,6 +45,9 @@ def rpc_reset(ctx):
         try:
             if part in ("settings", "links"):
                 return reset.clear(part, host._data_dir(), _homes())
+            refused = reset.refusal(part) if part != "stop" else None
+            if refused:
+                return refused
             # Idle workers close with the broker: a game left open in a chat does not hold the reset back.
             with broker_stopped(replace=True) as refused:
                 if refused:
@@ -54,6 +57,8 @@ def rpc_reset(ctx):
                 done = reset.clear(part, host._data_dir(), [])
             if part == "toolchain" and done.get("ok"):
                 emit("setup.tools_removed", root=done.get("root"))
+            if part == "benchmark" and (done.get("ok") or done.get("partly")):
+                hermes_api.broadcast("benchmark", {"reset": True})  # every open Benchmark page reads its store again
             return done
         except provision.ProvisionError as error:
             return {"ok": False, "code": error.code, "error": str(error)}

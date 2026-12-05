@@ -1,6 +1,6 @@
 // The Benchmark page: a prompt to run against several models. Its views: the setup with the batches run before, one
 // batch (while it runs and once it has ended), one model's run, and a run's game in the player.
-import { jsx, randomUuid, useEffect, useMemo, useQuery, useQueryClient, useRef, useState } from '#sdk'
+import { host, jsx, randomUuid, useEffect, useMemo, useQuery, useQueryClient, useRef, useState } from '#sdk'
 import { ID } from '#app/ids.js'
 import { RPC_BENCHMARK } from '#app/rpc.js'
 import { providerMarks } from '#pages/build/index.js'
@@ -16,7 +16,7 @@ import { runLabels } from './run-cart.js'
 import { RunView } from './run-view.js'
 import { Setup } from './setup.js'
 import { benchmarkTarget } from './target.js'
-import { useWatch } from './watch.js'
+import { CHANGED, useWatch } from './watch.js'
 
 // The backend's form of a request id (backend/benchmark/rpcs.py): sixteen hex digits.
 const requestId = () => randomUuid().replaceAll('-', '').slice(0, 16)
@@ -150,6 +150,10 @@ export function Benchmark({ shell }) {
     retry: 1
   })
   const head = jsx(PageHead, { title: 'Benchmark' }, 'head')
+  const refetch = state.refetch
+
+  // A factory reset emptied the store (in any window): it answers to another id, so the page starts over from it.
+  useEffect(() => (typeof host.onEvent === 'function' ? host.onEvent(CHANGED, event => event?.payload?.reset && void refetch()) : undefined), [refetch])
 
   if (state.data?.ok) {
     // Another connection or another store (another Hermes answered) is another page, started from what it holds.

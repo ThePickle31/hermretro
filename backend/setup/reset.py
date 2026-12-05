@@ -251,7 +251,7 @@ def plan(data: Path) -> dict:
                 "count": len(_game_roots()),
             },
             # The Benchmark page's saved prompts and lineups and every batch with its games (zero when never used).
-            "benchmark": {"bytes": _bytes(paths.benchmark_dir())},
+            "benchmark": {"bytes": _bytes(*_places("benchmark", data))},
             "history": {"bytes": _bytes(*_places("history", data))},
             "chats": {"count": chats},
             # Whether the hermretro profile is the one this plugin made: only then may its chats or itself go. `holds`:
@@ -270,6 +270,13 @@ def plan(data: Path) -> dict:
     }
 
 
+def refusal(part: str) -> dict | None:
+    """Why ``part`` cannot go as things stand, asked before the broker is stopped: a batch that runs keeps its
+    workers. ``clear`` holds the batches itself, so one that starts after this is refused there."""
+    refused = benchmark.reset_refusal() if part == "benchmark" else None
+    return {"ok": False, "code": refused.code, "error": str(refused)} if refused else None
+
+
 def _stages(part: str, data: Path) -> list[list[Path]] | None:
     """What deleting ``part`` removes, in stages: a stage goes only once the one before it is gone entirely, so the
     library (which lists the games) outlives any game folder that could not be deleted. None for a part there is not."""
@@ -280,7 +287,7 @@ def _stages(part: str, data: Path) -> list[list[Path]] | None:
     if part == "logs":
         return [[*_log_files(), *_capture_folders(data)]]
     if part == "benchmark":
-        return [[paths.benchmark_dir()]]  # its chats are the studio's: they go with the chats
+        return [benchmark.reset_places()]  # its chats are the studio's: they go with the chats
     if part == "games":
         games = _real_folder(paths.games_dir())
         # A games folder the user configured holds more than hermretro's games: only those leave it.
@@ -360,10 +367,11 @@ def clear(part: str, data: Path, homes: list[Path]) -> dict:
             return _clear_stages(part, data)
     if part == "benchmark":
         try:
-            with benchmark.batches_paused():  # never under a batch that runs, and none starts meanwhile
-                return _clear_stages(part, data)
-        except benchmark.StoreError as busy:
-            return {"ok": False, "code": busy.code, "error": str(busy)}
+            # Never under a batch that runs, and none starts meanwhile. What stays is the benchmark's to say.
+            with benchmark.batches_paused() as places:
+                return _remove_stages(part, [places])
+        except benchmark.StoreError as refused:
+            return {"ok": False, "code": refused.code, "error": str(refused)}
     return _clear_stages(part, data)
 
 
@@ -378,6 +386,10 @@ def _clear_stages(part: str, data: Path) -> dict:
             "code": "UNKNOWN_PART",
             "error": f"There is no part {part!r} to reset.",
         }
+    return _remove_stages(part, stages)
+
+
+def _remove_stages(part: str, stages: list[list[Path]]) -> dict:
     removed = 0
     for stage in stages:
         before = _bytes(*stage)

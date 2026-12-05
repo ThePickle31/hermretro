@@ -3,11 +3,13 @@
 ``<hermretro home>/benchmark/`` (batches.py, driver.py) and read and changed through its RPCs (rpcs.py).
 
 Front door: which chats are a running batch's and what they may reach (sessions.py), and for the factory reset
-``batches_paused`` (no batch runs while the store is deleted; ``StoreError`` says one does). Standard library only
+``reset_places`` (what it deletes), ``reset_refusal`` and ``batches_paused`` (no batch runs and nothing reads the
+store while they go; ``StoreError`` says why not). Standard library only
 (the broker imports it): rpcs.py, hooks.py and driver.py are never imported from here.
 """
 
 from .batches import paused as batches_paused
+from .batches import reset_places, reset_refusal
 from .sessions import (
     EMULATOR_ONLY,
     Session,
@@ -27,6 +29,8 @@ __all__ = [
     "destination",
     "hardware_refusal",
     "project_refusal",
+    "reset_places",
+    "reset_refusal",
     "selection_refusal",
     "session_of",
 ]

@@ -80,7 +80,18 @@ await runScenario(async ({ act, dom, scenario, settingsPages, mount, settle, cli
   await click('Back', dialog())
   await pick('Benchmark', 'Delete')
   await confirm()
-  check('chosen for deletion, it goes after the games would and before the chats', () => {
+  check('chosen for deletion alone, it goes where the games would and the games stay', () => {
     assert.deepEqual(log, ['stop', 'history', 'logs', 'benchmark', 'chats', 'settings', 'toolchain', 'update:update'])
+  })
+  await click('Close', dialog())
+
+  log.length = 0
+  await open()
+  await pick('Studio profile', 'Keep')
+  await pick('Games', 'Delete')
+  await pick('Benchmark', 'Delete')
+  await confirm()
+  check('with the games it goes after them and before the chats', () => {
+    assert.deepEqual(log, ['stop', 'history', 'logs', 'games', 'benchmark', 'chats', 'settings', 'toolchain', 'update:update'])
   })
 })

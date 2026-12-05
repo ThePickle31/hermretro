@@ -12,7 +12,9 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
+from backend import benchmark  # noqa: E402 - the repository root goes on sys.path first
 from backend.benchmark import batches as benchmark_batches  # noqa: E402 - the repository root goes on sys.path first
+from backend.benchmark import store as benchmark_store  # noqa: E402 - the repository root goes on sys.path first
 from backend.hermes import host as hermes_host  # noqa: E402 - the repository root goes on sys.path first
 from backend.library import install_locks  # noqa: E402 - the repository root goes on sys.path first
 from backend.library.games import VERSION  # noqa: E402 - the repository root goes on sys.path first
@@ -103,15 +105,20 @@ class Reset(unittest.TestCase):
         write(home / "batch" / "2026-12-04_10-00-00" / "01-x" / "game" / "build" / "game.gbc", 300)
         return home
 
-    def test_the_benchmark_goes_whole_and_takes_nothing_else(self):
+    def test_the_benchmark_goes_and_takes_nothing_else(self):
         self.assertEqual(reset.plan(self.data)["parts"]["benchmark"], {"bytes": 0})
         # Never used: nothing to delete, and asking makes no folder.
         self.assertEqual(reset.clear("benchmark", self.data, []), {"ok": True, "removed_bytes": 0})
         self.assertFalse(paths.benchmark_dir().exists())
         home = self.benchmark()
+        before = benchmark_store.store_id()
         self.assertEqual(reset.plan(self.data)["parts"]["benchmark"]["bytes"], 320)
         self.assertEqual(reset.clear("benchmark", self.data, []), {"ok": True, "removed_bytes": 320})
-        self.assertFalse(home.exists())
+        # Only what the benchmark keeps through a reset is left, none of it counted as something to delete.
+        self.assertLessEqual({entry.name for entry in home.iterdir()}, benchmark_batches.RESET_KEEPS)
+        self.assertEqual(reset.plan(self.data)["parts"]["benchmark"], {"bytes": 0})
+        # A page that read the store before the reset is told to read it again.
+        self.assertNotEqual(benchmark_store.store_id(), before)
         self.assertTrue((self.frog / "frog.gbsproj").is_file())
         self.assertTrue((paths.library_dir() / "games.json").is_file())
 
@@ -120,15 +127,51 @@ class Reset(unittest.TestCase):
         lock = benchmark_batches.take_run_lock()  # a driver holds it for as long as its batch runs
         try:
             refused = in_thread(lambda: reset.clear("benchmark", self.data, []))
+            # The RPC says so before it stops the broker: the batch keeps its workers.
+            broker = FakeBrokerClient({"ok": True})
+            with mock.patch.object(hermes_host, "try_connect", lambda _dir: (broker, None)):
+                asked = in_thread(lambda: reset_rpcs.rpc_reset(None)({"part": "benchmark"}))
         finally:
             os.close(lock)
         self.assertEqual((refused["ok"], refused["code"]), (False, "BATCH_RUNNING"))
+        self.assertEqual((asked["ok"], asked["code"], broker.asked), (False, "BATCH_RUNNING", []))
         self.assertTrue((home / "prompts.json").is_file())
-        # And none starts while it goes: the reset holds that lock itself.
+        # And none starts while it goes: the reset holds that lock itself, and leaves it in the store.
         with benchmark_batches.paused():
             self.assertIsNone(in_thread(benchmark_batches.take_run_lock))
         self.assertTrue(reset.clear("benchmark", self.data, [])["ok"])
-        self.assertFalse(home.exists())
+        self.assertFalse((home / "prompts.json").exists())
+        self.assertTrue((home / benchmark_batches.RUN_LOCK).is_file())
+
+    def test_a_benchmark_chat_stays_under_its_runs_rules_after_the_reset(self):
+        self.benchmark()
+        batch = "2026-12-04_10-00-00"
+        benchmark_batches.hold_session(batch, "late", "01-x")  # its prompt was never confirmed gone
+        benchmark_batches.set_active(batch, "orphan", "01-x")  # its driver is gone, the chat may not be
+        self.assertTrue(reset.clear("benchmark", self.data, [])["ok"])
+        self.assertIsNone(benchmark_batches.active())
+        for session in ("late", "orphan"):
+            found = benchmark.session_of([session])
+            self.assertEqual((found.batch, found.folder), (batch, "01-x"))
+            self.assertIsNotNone(benchmark.selection_refusal([session], str(self.frog)))
+
+    def test_the_rpc_tells_the_open_benchmark_pages(self):
+        self.benchmark()
+        idle = FakeBrokerClient({"ok": True})
+        with (
+            mock.patch.object(hermes_host, "try_connect", lambda _dir: (idle, None)),
+            mock.patch.object(reset_rpcs.hermes_api, "broadcast") as told,
+        ):
+            self.assertTrue(reset_rpcs.rpc_reset(None)({"part": "benchmark"})["ok"])
+        told.assert_called_once_with("benchmark", {"reset": True})
+
+    def test_a_benchmark_folder_that_is_not_ours_is_left(self):
+        place = paths.benchmark_dir()
+        write(place, 20)  # a file where the store would be
+        self.assertEqual(reset.plan(self.data)["parts"]["benchmark"], {"bytes": 0})
+        refused = reset.clear("benchmark", self.data, [])
+        self.assertEqual((refused["ok"], refused["code"]), (False, "NOT_OURS"))
+        self.assertTrue(place.is_file())
 
     def test_a_link_in_the_benchmarks_place_is_never_followed(self):
         other = self.places.base / "another" / "benchmark"

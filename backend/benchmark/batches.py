@@ -135,26 +135,92 @@ def take_run_lock() -> int | None:
     return fd
 
 
-@contextmanager
-def paused() -> Iterator[None]:
-    """For the factory reset, while the store is deleted: no batch is driven and none starts (the run lock is held).
-    Raises ``StoreError`` ``BATCH_RUNNING`` while one is driven. A store that is not there, or is not a folder of
-    this user's own, has no batch to wait for, and nothing is made."""
+# What a reset leaves in the store: the lock every batch and reset takes, the chats still held to their run's rules,
+# and which store this is since its last reset.
+RESET_KEEPS = frozenset({RUN_LOCK, HELD, store.GENERATION})
+
+
+def _driven() -> StoreError:
+    return StoreError("BATCH_RUNNING", "A benchmark batch is running. Stop it, then reset.")
+
+
+def reset_refusal() -> StoreError | None:
+    """Why the factory reset cannot delete the store now (a batch is driven), None when it can. Asking makes no
+    folder."""
     try:
         home = store.open_folder(create=False)
     except StoreError:
-        home = None
+        return None
     if home is None:
-        yield
-        return
+        return None
     os.close(home)
     lock = take_run_lock()
     if lock is None:
-        raise StoreError("BATCH_RUNNING", "A benchmark batch is running. Stop it, then reset.")
+        return _driven()
+    os.close(lock)
+    return None
+
+
+def reset_places() -> list[Path]:
+    """What the factory reset deletes: everything in the store but ``RESET_KEEPS``; a link in the store's place is
+    the link itself, never what it leads to. None where there is no store, or the folder is not this user's own."""
+    place = store.folder()
+    if place.is_symlink():
+        return [place]
     try:
-        yield
+        home = store.open_folder(create=False)
+    except StoreError:
+        return []
+    if home is None:
+        return []
+    try:
+        return [place / name for name in sorted(os.listdir(home)) if name not in RESET_KEEPS]
     finally:
-        os.close(lock)
+        os.close(home)
+
+
+def _hold_active() -> None:
+    """A batch whose driver is gone may still have chats at Hermes: they stay under their run's rules."""
+    left = active()
+    if left is None:
+        return
+    if isinstance(left.get("batch"), str):
+        for session, folder in left["sessions"].items():
+            if isinstance(session, str) and isinstance(folder, str):
+                hold_session(left["batch"], session, folder)
+    clear_active()
+
+
+@contextmanager
+def paused() -> Iterator[list[Path]]:
+    """For the factory reset: the places to delete (``reset_places``, read here), and while they go no batch is driven and none starts (the run lock
+    is held, and stays in the store), nothing reads or changes the store (its folder lock is held), every chat of a
+    batch left behind is held to its run's rules, and the store answers to a new id, so a page that read the old one
+    reads again. Raises ``StoreError``: ``BATCH_RUNNING`` while a batch is driven, ``NOT_OURS`` for a file or
+    another user's folder in the store's place. Nothing is made where there is no store."""
+    if store.folder().is_symlink():
+        yield [store.folder()]
+        return
+    try:
+        home = store.open_folder(create=False)
+    except StoreError as error:
+        raise StoreError("NOT_OURS", "The benchmark folder is not one hermretro made, so it was left.") from error
+    if home is None:
+        yield []  # a store made from here on is not this reset's
+        return
+    try:
+        lock = take_run_lock()
+        if lock is None:
+            raise _driven()
+        try:
+            _hold_active()
+            fcntl.flock(home, fcntl.LOCK_EX)
+            store.renew(home)
+            yield reset_places()
+        finally:
+            os.close(lock)
+    finally:
+        os.close(home)
 
 
 def _valid_batch(body) -> dict:

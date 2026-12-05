@@ -330,7 +330,8 @@ What the factory reset (Settings → Plugins → hermretro) would delete, part b
 { ok: true, parts: {
     games: { bytes, count },        // what deleting the games removes; count: the library's games
     benchmark: { bytes },           // <hermretro home>/benchmark: saved prompts, lineups and every batch with its
-                                    // games; zero when never used (the page then does not offer the part)
+                                    // games, without what a reset keeps there; zero when never used or just
+                                    // reset (the page then does not offer the part)
     history: { bytes },             // kept versions: build snapshots and image versions (this profile's)
     chats: { count },               // the studio profile's chats, forks included; null when they cannot be read
     profile: { ours, holds },       // ours: the hermretro profile is the one hermretro made; holds: hermretro's
@@ -356,9 +357,14 @@ is set), deletes the library's own files (`games.json`, its lock, `thumbs/`); a
 game in a folder of the user's own leaves the library but stays on disk with its captures, and a game folder a link
 now stands in for is never followed, nor is a games or library folder (or `games.json`) that is a link. The library
 goes only once every game folder is gone, so a retry still finds what is left (`LIBRARY_UNREADABLE` when a games
-folder the user configured has no readable library to say which games are hermretro's). `benchmark` deletes `<hermretro home>/benchmark` whole (a link in its place is removed, never followed), holding
-the benchmark's run lock so no batch starts meanwhile, and is refused with `BATCH_RUNNING` while one is driven; its
-runs' chats are the studio's and go with `chats`. `logs` deletes the broker's
+folder the user configured has no readable library to say which games are hermretro's). `benchmark` empties `<hermretro home>/benchmark` (a link in its place is removed, never followed; a file or another
+user's folder there is refused with `NOT_OURS`). It is refused with `BATCH_RUNNING` while a batch is driven, asked
+before the broker is stopped, and holds the benchmark's run lock and store lock while it deletes, so no batch starts
+and no save lands meanwhile. Three files stay: `run.lock`, `held-sessions.json` (the chats of a batch left behind
+are first moved there from `active.json`, so a prompt that arrives late is still a benchmark chat's) and
+`generation.json`, written anew so the store answers to another id; then `plugin.hermretro.benchmark`
+`{ reset: true }` tells every open Benchmark page to read it again. Its runs' chats are the studio's and go with
+`chats`. `logs` deletes the broker's
 logs, saved frames, the demo cartridge's captures (`<library>/captures/demo`) and the captures of the games in the
 games folder. The player pauses capture publication while `logs` removes files and while `games` removes the games
 and their library files. An upload that overlaps either pause is refused when it would publish. `games` clears

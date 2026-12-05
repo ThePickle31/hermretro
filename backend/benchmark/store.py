@@ -26,6 +26,7 @@ from ..system import paths
 PROMPTS = "prompts.json"
 LINEUPS = "lineups.json"
 SETUP = "last-setup.json"
+GENERATION = "generation.json"  # which store this is since its last factory reset (renew)
 # Each file's version, raised whenever its shape gains or changes a key: a reader takes every version up to its own
 # (filling what an older one lacks) and refuses a newer one without writing.
 PROMPTS_VERSION = 1
@@ -67,10 +68,31 @@ def folder() -> Path:
 
 
 def store_id() -> str:
-    """Which store this is: this machine, this user, this folder. A change names the store it was read from, so a
-    draft read from one Hermes is never saved into another's."""
-    identity = f"{socket.gethostname()}\0{os.getuid()}\0{folder().resolve()}"
+    """Which store this is: this machine, this user, this folder, and since which factory reset. A change names the
+    store it was read from, so a draft read from one Hermes, or from before a reset, is never saved into another."""
+    identity = f"{socket.gethostname()}\0{os.getuid()}\0{folder().resolve()}{_generation()}"
     return hashlib.sha256(identity.encode("utf-8", "surrogatepass")).hexdigest()[:16]
+
+
+def _generation() -> str:
+    """What a factory reset added to the store's identity; nothing for a store never reset."""
+    try:
+        fd = open_folder(create=False)
+        if fd is None:
+            return ""
+        try:
+            body = read_json(fd, GENERATION)
+        finally:
+            os.close(fd)
+    except StoreError:
+        return ""
+    token = body.get("id") if isinstance(body, dict) else None
+    return f"\0{token}" if isinstance(token, str) else ""
+
+
+def renew(fd: int) -> None:
+    """Make this another store from here on (the factory reset; the caller holds the exclusive lock)."""
+    write_json(fd, GENERATION, {"id": secrets.token_hex(8)})
 
 
 def open_folder(create: bool) -> int | None:

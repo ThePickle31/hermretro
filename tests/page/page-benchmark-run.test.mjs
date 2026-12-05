@@ -13,7 +13,7 @@ await runScenario(async helpers => {
   const sol = { provider: 'openai-codex', model: 'gpt-6.1-sol' }
   const saved = { id: 'a'.repeat(16), name: 'Racer', text: 'Make a racing game.', updated: 1 }
   const backend = { batches: [], away: false }
-  const sent = { start: [], stop: [] }
+  const sent = { start: [], stop: [], runs: [] }
   const batch = (states, id = '2026-12-04_10-00-00') => ({
     id, state: states.includes('running') || states.includes('waiting') ? 'running' : 'finished', stop: false,
     started: 1796378400, prompt: { name: 'Racer', text: saved.text },
@@ -29,11 +29,11 @@ await runScenario(async helpers => {
     { slug: 'claude-sub', name: 'Claude Subscription', authenticated: true, models: [opus.model] },
     { slug: 'openai-codex', name: 'ChatGPT or Codex Subscription', authenticated: true, models: [sol.model] }] })
   scenario.byMethod[rpc('benchmark')] = () => ({
-    ok: true, store: 'store-1', prompts: [saved], lineups: [],
+    ok: true, store: backend.store ?? 'store-1', prompts: backend.store ? [] : [saved], lineups: [],
     setup: { prompt: saved.id, text: saved.text, models: [opus, sol], effort: 'high' }
   })
   scenario.byMethod[rpc('benchmark_setup_save')] = params => ({ ok: true, setup: { prompt: null, text: params.text ?? saved.text, models: [opus, sol], effort: 'high' } })
-  scenario.byMethod[rpc('benchmark_runs')] = () => ({ ok: true, batches: backend.batches })
+  scenario.byMethod[rpc('benchmark_runs')] = params => { sent.runs.push(params.store); return { ok: true, batches: backend.batches } }
   scenario.byMethod[rpc('benchmark_run')] = params => {
     const found = backend.batches.find(item => item.id === params.batch)
     return found ? { ok: true, batch: found } : { ok: false, code: 'BATCH_UNKNOWN', error: 'That benchmark batch is not here.' }
@@ -135,4 +135,12 @@ await runScenario(async helpers => {
   await typeInto(document.querySelector('.cs-bm-prompt textarea'), '   ')
   await settle()
   check('without words there is nothing to run', () => assert.ok(runButton().disabled))
+
+  backend.store = 'store-2'
+  backend.batches = []
+  await act(async () => { emit({ type: 'plugin.hermretro.benchmark', payload: { reset: true } }) })
+  await until('the emptied store is read', () => sent.runs.at(-1) === 'store-2')
+  check('after a factory reset the page starts over from the store as it is now', () => {
+    assert.ok(!document.querySelector('.cs-bm-history')?.textContent.includes('Racer'))
+  })
 }, { liveQueries: ['benchmark', 'benchmarkModels', 'benchmarkRuns', 'benchmarkRun'] })
