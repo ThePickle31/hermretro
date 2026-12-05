@@ -202,7 +202,7 @@ export function BuildCard({ art, primary, replay, play, build, parts, report, at
       jsxs('div', {
         className: 'cs-b-bc-info',
         children: [
-          jsx('b', { className: 'cs-b-bc-title', children: title }),
+          jsx('b', { className: 'cs-b-bc-title', title: oneLine ? title : undefined, children: title }),
           failed
             ? null
             : jsxs('div', {

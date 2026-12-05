@@ -205,7 +205,8 @@ a tool runs it reads the session's `open_requests` and renders them as cards. A 
   build only), and beside it the report's title, "Build #n · time", then one line each for what was play-tested,
   failed, not tested and noted, and Details. A narrow chat puts them under the picture. Every other build
   is one line (`line`): its title, "Build #n · time", the same counts and Details, with what its turn edited
-  above the line and no Keep or Undo. A build that didn't
+  above the line and no Keep or Undo. At the chat's full width a long title is cut short so the rest fits on the
+  line; a narrower chat lets the line wrap. A build that didn't
   finish is "Build #n didn't finish" on a red rule, with its diagnostic and "Ask HermRetro to fix it" on the
   latest turn, and no picture; its turn's steps line carries the failed mark.
   Each picture the turn edited (up to three) shows beside what it replaced (Before → After at the turn's start
@@ -227,7 +228,7 @@ a tool runs it reads the session's `open_requests` and renders them as cards. A 
   renderer for sound and video. Play opens the real player beneath the reply. Suggestions fill the message box.
 - **Header.** The title (game switcher), one status pill (Working · 0:42 / Build #n · up to date /
   Edited since build #n / Build #n didn't finish / No builds yet) and Builds ▾: every build newest
-  first, with Show to scroll to the build's turn and highlight it. Restore matches a completed build to its
+  first, with Show to jump to the build's turn and highlight it. Restore matches a completed build to its
   saved snapshot by reference. Compact result rows use the call ID and exact result timestamp
   confirmed for that reference. The current build offers Restore after the project changes.
   Legacy snapshots without an exact match and before-restore backups appear by date and time,
@@ -373,7 +374,10 @@ a tool runs it reads the session's `open_requests` and renders them as cards. A 
   A reply names its model when it differs from the message before.
 - **Smoothness:** text events are applied once per frame; turns are memoised (only the live one
   re-renders); 40 turns at a time with "Show earlier messages" keeping the reading position; the view
-  follows the end unless the user scrolled up (then a "Latest" button). Measured with a 200-turn
+  follows the end unless the user scrolled up (then a "Latest" button). A turn far from the view asks for none
+  of its pictures until it comes near (`transcript/near-view.js`, `AssetHold` in `assets/cache.js`), so the ones
+  on screen are not queued behind them; and when something above the turn being read grows (a picture loads),
+  the conversation scrolls by as much, so that turn stays where it is. Measured with a 200-turn
   conversation: streaming holds 60 fps with no long tasks. `prefers-reduced-motion` stops every
   animation.
 - Events carry `replay_epoch`: a new epoch (gateway restart) resets the `seq` watermark. A

@@ -35,7 +35,7 @@ await runScenario(async ({ act, buildScenario, holdTimers, scenario, page, click
   await settle(100)
   await click('Details', view.node.querySelector('.cs-b-bc[data-build="2"]'))
   check('a captured frame sequence replays in its build’s details, with the work log folded', () => {
-    assert.equal(view.node.querySelector('.cs-b-wk-head').getAttribute('aria-expanded'), 'false')
+    assert.equal(view.node.querySelector('.cs-b-bc[data-build="2"]').closest('.cs-b-turn').querySelector('.cs-b-wk-head').getAttribute('aria-expanded'), 'false')
     assert.equal(view.node.querySelector('input[aria-label="Playtest frame"]').max, '3')
     assert.match(view.node.querySelector('.cs-b-replay').textContent, /Frame 1 of 3/)
   })
@@ -113,10 +113,15 @@ await runScenario(async ({ act, buildScenario, holdTimers, scenario, page, click
     assert.ok(!earlier.querySelector('.cs-b-pc'), 'only the newest build has the game beside it')
     assert.match(earlier.closest('.cs-b-turn').textContent, /It jumps\./)
   })
+  const scrolledTo = []
+  dom.window.HTMLElement.prototype.scrollIntoView = function () { scrolledTo.push(this) }
   await click('Show', view.node.querySelectorAll('.cs-b-brow')[1])
   await settle()
+  delete dom.window.HTMLElement.prototype.scrollIntoView
   check('Show scrolls to the earlier build and highlights its turn', () => {
-    assert.ok(view.node.querySelector('.cs-b-turn[data-flash] .cs-b-bc[data-build="1"]'))
+    const shown = view.node.querySelector('.cs-b-turn[data-flash]')
+    assert.ok(shown.querySelector('.cs-b-bc[data-build="1"]'))
+    assert.ok(scrolledTo.length === 1 && scrolledTo[0] === shown, 'the highlighted turn is the one scrolled to')
   })
   await view.close()
 

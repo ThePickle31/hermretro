@@ -238,7 +238,7 @@ await runScenario(async ({ buildScenario, act, dom, emit, scenario, page, click,
     assert.ok(!/Setting up/.test(menu14.textContent))
     assert.equal(build14.node.querySelector('.cs-b-head h2').textContent, 'Lamplight')
     assert.equal([...build14.node.querySelectorAll('.cs-b-agent')].at(-1).textContent, 'After restart')
-    assert.equal(build14.node.querySelectorAll('.cs-b-turn').length, 2)
+    assert.match(build14.node.querySelector('.cs-b-turn .cs-b-bc.bad[data-build="1"]')?.textContent ?? '', /Bank 3 is full/, 'the first turn keeps its failed build')
     assert.equal(build14.node.querySelector('textarea[aria-label="Message Hermes"]').value, replyDraft)
   })
   const shelfLamp = await libraryMenu(build14)

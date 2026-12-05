@@ -1,5 +1,6 @@
 // One turn of the conversation.
 import { Button, Codicon, jsx, jsxs, memo, useCallback, useRef } from '#sdk'
+import { AssetHold } from '#pages/build/assets/cache.js'
 import { attachmentKey } from '#pages/build/chat/attachments.js'
 import { AttachmentChip } from '#pages/build/composer/attachment-chip.js'
 import { effortLabel, modelName } from '#pages/build/composer/model-names.js'
@@ -12,6 +13,7 @@ import { HelperGroup } from './helpers/helper-group.js'
 import { withoutHelperSteps } from './helpers/helper-groups.js'
 import { HelperNotice } from './helpers/helper-notice.js'
 import { HelperWaiting } from './helpers/helper-waiting.js'
+import { useNearView } from './near-view.js'
 import { AgentText, replyAssets } from './reply.js'
 import { turnParts } from './turns.js'
 import { Worked } from './worked.js'
@@ -85,6 +87,7 @@ function TurnView({ turn, live, turnStartedAt = null, previousModel = null, chat
     }
   }, [onOpenAsset])
   const inlinePlaying = playerOpen && !chatBusy
+  const [turnRef, near] = useNearView()
   const replay = !live && build?.state !== 'failed' && !primary && frame ? jsx(FrameReplay, { frames, onOpen: openAsset }) : null
   // A reply leaves out the pictures its result shows: what a turn without a build drew, or its playtest frames.
   const featuredPaths = primary ? (build ? [] : [primary]) : replay ? frames.map(asset => asset.path) : []
@@ -127,10 +130,11 @@ function TurnView({ turn, live, turnStartedAt = null, previousModel = null, chat
     : replay
   const outro = parts.outro.map((item, index) => jsx(AgentText, { item, featuredPaths, onOpenAsset: openAsset, root }, `o${index}`))
 
-  return jsxs('section', {
+  const body = jsxs('section', {
     className: 'cs-b-turn',
     'data-live': live || undefined,
     'data-turn': turn.key,
+    ref: turnRef,
     children: [
       user ? jsx(UserMessage, { notice: helpers?.notice, stored, user }) : null,
       ...turn.items.filter(item => item.kind === 'user' && item.followup).map((item, index) =>
@@ -204,6 +208,9 @@ function TurnView({ turn, live, turnStartedAt = null, previousModel = null, chat
         : null
     ]
   })
+
+  // A turn far above the view asks for its pictures only once it comes near.
+  return jsx(AssetHold.Provider, { value: !near, children: body })
 }
 
 const sameItems = (a, b) => a.length === b.length && a.every((item, index) => item === b[index])

@@ -104,8 +104,19 @@ export function Transcript({ ctx, chat, stored, game, playerOpen, onPlay, onClos
     }
   }, [items, chat?.queued, limit])
 
+  // The turn at the top of the view and how far it is from there, noted as the user scrolls.
+  const reading = useRef(null)
+  const noteReading = () => {
+    const element = scroller.current
+    const top = element.getBoundingClientRect().top
+    const node = [...element.querySelectorAll('[data-turn]')].find(turn => turn.getBoundingClientRect().bottom > top)
+
+    reading.current = node ? { node, offset: node.getBoundingClientRect().top - top } : null
+  }
+
   // Pictures and cards that load after a render (a before/after, a thumbnail) grow the conversation:
-  // keep the newest message in view while the user is at the bottom.
+  // keep the newest message in view while the user is at the bottom, and otherwise the turn they are reading
+  // where it is (what grew may be above it).
   useEffect(() => {
     const element = scroller.current
     const column = element?.firstElementChild
@@ -115,8 +126,16 @@ export function Transcript({ ctx, chat, stored, game, playerOpen, onPlay, onClos
     }
 
     const observer = new ResizeObserver(() => {
-      if (stuck.current && keepFromBottom.current == null) {
+      const kept = reading.current
+
+      if (keepFromBottom.current != null) {
+        return
+      }
+
+      if (stuck.current) {
         element.scrollTop = element.scrollHeight
+      } else if (kept?.node.isConnected) {
+        element.scrollTop += kept.node.getBoundingClientRect().top - element.getBoundingClientRect().top - kept.offset
       }
     })
 
@@ -135,6 +154,7 @@ export function Transcript({ ctx, chat, stored, game, playerOpen, onPlay, onClos
     const atBottom = element.scrollHeight - element.scrollTop - element.clientHeight < 64
 
     stuck.current = atBottom
+    noteReading()
 
     if (atBottom && behind) {
       setBehind(false)
@@ -175,9 +195,11 @@ export function Transcript({ ctx, chat, stored, game, playerOpen, onPlay, onClos
       return undefined
     }
 
+    // Not a smooth scroll: pictures above the turn may still load on the way, and it has to end on the turn.
     onFocusHandled(null)
     stuck.current = false
-    node.scrollIntoView?.({ behavior: 'smooth', block: 'start' })
+    node.scrollIntoView?.({ block: 'start' })
+    noteReading()
     setHighlight({ node })
 
     return undefined
