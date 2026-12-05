@@ -5,7 +5,7 @@
  "distribution_directory_name": "engine",
  "file_count": 425,
  "symlink_count": 0,
- "total_bytes": 33020124,
+ "total_bytes": 33020444,
  "suffix_counts": {
   ".js": 239,
   ".md": 60,
@@ -26,7 +26,7 @@
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "cf191389786f8cb6515f732e11a8f5fe14b32bb3fc5bb2e2953d91a3b9077401",
+ "aggregate_sha256": "5c26fc167650fccbaf5e8259ac38287866bcff637547fe4427ce22d0aeda14c4",
  "entries": [
   {
    "path": "LICENSE",
@@ -115,9 +115,9 @@
   {
    "path": "dist/server.js",
    "type": "file",
-   "size": 3288108,
+   "size": 3288268,
    "mode": "0o644",
-   "sha256": "187993bd2c50c03bfc740352b12bdc577e1c869e6200ce8e59bc870497ab75c2"
+   "sha256": "9006f9049b0a7b5d58dca6f386f3ffd7a07a735a58183a837bd2c1f160ebaed4"
   },
   {
    "path": "docs/agent-guide.md",
@@ -1319,9 +1319,9 @@
   {
    "path": "src/assets/asset-imports.js",
    "type": "file",
-   "size": 19024,
+   "size": 19184,
    "mode": "0o644",
-   "sha256": "273adc5a1d54cbb3019bcb6e5a3aa99e0cac989cd1f3ef2b68d3698fc91ef653"
+   "sha256": "849cebc0a9341b0691fd45cdc176ad8e64ef24f39fe1a050667f9b5614c07749"
   },
   {
    "path": "src/assets/assets.js",

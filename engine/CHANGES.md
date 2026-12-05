@@ -27,6 +27,8 @@ holds every change since ModRetro's 1.0.34.
 - src/assets/asset-imports.js, src/assets/png.js: only the import's refusal of a colour outside the manual shades
   names autoColor (the tilemap and palette-copy readers need manual colours), and the replace-art hint says what the
   palette copy needs
+- src/assets/asset-imports.js: the replace-art hint sends a tilemap room's background to tilemap_edit, since pointing
+  its scene elsewhere leaves the recipe stale
 
 ## 2.0.63
 
