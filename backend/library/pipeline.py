@@ -185,7 +185,7 @@ def override(value) -> tuple[str | None, str | None]:
 
 # A build of a game whose plan has checks no recording is bound to: play so that the next rebuild can replay.
 BIND_AS_YOU_PLAY = (
-    "No recording is bound to these checks yet. Play this ROM recorded (chromatic_emulator_run with recording:{}) and "
+    "No recording is bound to the unbound checks yet. Play this ROM recorded (chromatic_emulator_run with recording:{}) and "
     "bind each check as it passes (chromatic_playtest, action bind, with the toActionIndex of the step where it "
     "passed): after a rebuild chromatic_playtest {} replays them all, in place of playing the route again by hand."
 )
@@ -216,13 +216,14 @@ def after_build(root: Path, arguments: dict, rom_sha256: str | None) -> dict | N
         key = plan_checks.check_key(identifier)
         if key not in results:
             (stale if key in saved["results"] else never).append(identifier)
+    steps = []
     if stale or never:
-        step = (
+        steps.append(
             "Once this build holds what you meant to change, run chromatic_playtest {}: "
             "chromatic_present_game and chromatic_build_report wait until its bound checks pass on this ROM."
         )
-    elif unbound:
-        step = BIND_AS_YOU_PLAY
-    else:
+    if unbound:
+        steps.append(BIND_AS_YOU_PLAY)
+    if not steps:
         return None
-    return {"staleResults": stale, "notRun": never, "unbound": unbound, "nextStep": step}
+    return {"staleResults": stale, "notRun": never, "unbound": unbound, "nextStep": " ".join(steps)}
