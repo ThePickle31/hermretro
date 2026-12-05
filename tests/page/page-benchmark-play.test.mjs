@@ -99,7 +99,8 @@ await runScenario(async helpers => {
   // page that loads is not the player and says nothing.
   const post = data => dom.window.dispatchEvent(new dom.window.MessageEvent('message', { data, source: frame().contentWindow }))
   const boots = () => { post({ cs: 'listening' }); post({ cs: 'state', paused: false, muted: false }) }
-  await act(async () => { boots(); frame().dispatchEvent(new dom.window.Event('load')) })
+  // A page replaced before it finished loading spoke and never loaded: it speaks for no later page.
+  await act(async () => { boots(); boots(); frame().dispatchEvent(new dom.window.Event('load')) })
   await clock.fire()
   check('a load of the player\'s own page keeps the frame', () => { assert.ok(frame() === running) })
   // The load event and the page's word that it is the player come in either order.

@@ -5,8 +5,8 @@
  * Embeds provider logos (page/shared/art/providers/): each belongs to its company, is used only to name its
  * provider and is not covered by the MIT licence; its source is beside it in page/shared/art/providers/index.js.
  * build: esbuild 0.28.2
- * sources: sha256 c82aaebfe1568459ee82e33671df211154171879658de15c5e1d45f663dcbb83
- * body: sha256 0da43d669c040880a3153974438fb7c5a72e8adac5a26674736a4fdcdfdcb8e4
+ * sources: sha256 eed28dbd33dc674430e1f55464acabb4b8b3fe240f25b9e6a4440e278952f3b8
+ * body: sha256 5aa86aa38a1514feb6b60e695bc410e2d9b83f3386653056a540e1e29d85bdf9
  */
 var mA=Object.defineProperty;var o=(e,t)=>mA(e,"name",{value:t,configurable:!0});import{atom as Ae,Button as q,Codicon as W,CopyButton as ti,Dialog as tn,DialogContent as nn,DialogFooter as Pt,DialogHeader as Tt,DialogTitle as Ot,host as T,Input as ni,ListRow as uu,MessageTextContent as Jo,
 PALETTE_AREA as pu,randomUuid as Nr,ROUTES_AREA as fu,SandboxedFrame as mu,ScrollArea as hu,SegmentedControl as gu,SIDEBAR_NAV_AREA as bu,Tip as it,useQuery as ye,useQueryClient as De,useTheme as xu,useValue as te}from"@hermes/plugin-sdk";
@@ -3641,10 +3641,10 @@ ab beside the chat. Props: { ctx, game, hardwareOn }."}};var Dd="benchmark",Uv=2
 ctx:e,target:t,store:n,batch:r,run:i,back:s,onBack:l}){let c=te(Gt)===Dd,[d,u]=M(0),[p,f]=M(null),m=z(null),h={id:`benchmark:${r.id}/${i.folder}`,title:i.game?.title??s,source:!1};U(()=>()=>mn(Dd),[]),
 U(()=>{c||l()},[c]);let[b,w]=M({attempt:-1}),x=b.attempt===d?b:{isFetching:!0};U(()=>{let R=c;return R&&t.call(Cu,{store:n,batch:r.id,run:i.folder}).then(N=>({data:N?.ok?N:{error:N?.error||"This game \
 could not be played."}}),N=>({isError:!0,error:N})).then(N=>R&&w({attempt:d,...N})),()=>{R=!1}},[d,c]);let y=c&&x.data?.url?`${d}:${x.data.url}`:null,S=_n({ctx:e,frameKey:y,frameRef:m,visible:c}).frame.
-ready,A=o(()=>u(R=>R+1),"again"),E=z({loaded:0,heard:0,wait:null});U(()=>{let R=E.current={loaded:0,heard:0,wait:null},N=o(C=>{m.current&&C.source===m.current.contentWindow&&C.data?.cs===Yt.LISTENING&&
-(R.heard+=1)},"listen");return window.addEventListener("message",N),()=>{window.removeEventListener("message",N),clearTimeout(R.wait)}},[y]);let B=o(()=>{let R=E.current;R.loaded+=1,clearTimeout(R.wait),
-R.wait=setTimeout(()=>R.heard<R.loaded&&f(y),qv)},"onLoad");return U(()=>{if(!y||S)return;let R=setTimeout(()=>f(y),Uv);return()=>clearTimeout(R)},[y,S]),g("div",{className:"cs-bm-play",children:[g("d\
-iv",{className:"cs-bm-top",children:[a(q,{onClick:l,size:"sm",variant:"ghost",children:`‹ ${s}`}),a("h2",{className:"cs-word cs-title",children:h.title})]}),a(cr,{game:h,onRefresh:A,player:x,refreshing:x.
+ready,A=o(()=>u(R=>R+1),"again"),E=z({heard:!1,wait:null});U(()=>{let R=E.current={heard:!1,wait:null},N=o(C=>{m.current&&C.source===m.current.contentWindow&&C.data?.cs===Yt.LISTENING&&(R.heard=!0)},"\
+listen");return window.addEventListener("message",N),()=>{window.removeEventListener("message",N),clearTimeout(R.wait)}},[y]);let B=o(()=>{let R=E.current,N=o(()=>{R.heard||f(y),R.heard=!1},"judge");clearTimeout(
+R.wait),R.heard?N():R.wait=setTimeout(N,qv)},"onLoad");return U(()=>{if(!y||S)return;let R=setTimeout(()=>f(y),Uv);return()=>clearTimeout(R)},[y,S]),g("div",{className:"cs-bm-play",children:[g("div",{
+className:"cs-bm-top",children:[a(q,{onClick:l,size:"sm",variant:"ghost",children:`‹ ${s}`}),a("h2",{className:"cs-word cs-title",children:h.title})]}),a(cr,{game:h,onRefresh:A,player:x,refreshing:x.
 isFetching}),y&&p===y?a("div",{className:"cs-rp-stage",children:g("div",{className:"cs-rp-msg",role:"alert",children:[a("p",{className:"cs-eyebrow",children:"The game did not start"}),a(js,{onClick:A})]})}):
 a(dr,{ctx:e,frameKey:y,frameRef:m,game:h,onLoad:B,player:x,visible:!0})]})}o(Fx,"PlayView");var qd={waiting:"Waiting",running:"Working",finished:"Finished",failed:"Failed",stopped:"Stopped",not_run:"Not run",interrupted:"Interrupted"},no=o(e=>typeof e=="number"&&Number.isFinite(e),"isNumber");
 function Lo(e){if(!no(e))return"—";let t=Math.round(e/60);return e<60?`${Math.round(e)} s`:t<60?`${t} min`:`${Math.floor(t/60)} h ${String(t%60).padStart(2,"0")} min`}o(Lo,"duration");var Ys=o(e=>no(

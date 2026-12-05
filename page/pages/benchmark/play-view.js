@@ -65,16 +65,16 @@ export function PlayView({ ctx, target, store, batch, run, back, onBack }) {
   const bridge = usePlayerBridge({ ctx, frameKey, frameRef, visible: live })
   const started = bridge.frame.ready
   const again = () => setAttempt(value => value + 1)
-  // Whether each page loaded in the frame was the player's: every one of those says so once (in either order with
-  // the frame's load event). The player's own Restart loads the URL again in the same frame, and a URL no longer
-  // served answers a bare page that says nothing: then the pages loaded outnumber the ones heard from.
-  const pages = useRef({ loaded: 0, heard: 0, wait: null })
+  // Whether the page a load of the frame brought is the player's: the player says so once, before or after the load
+  // event. The player's own Restart loads the URL again in the same frame, and a URL no longer served answers a bare
+  // page that says nothing. Each load uses up what was heard, so a page replaced before it loaded speaks for no other.
+  const pages = useRef({ heard: false, wait: null })
 
   useEffect(() => {
-    const counts = (pages.current = { loaded: 0, heard: 0, wait: null })
+    const counts = (pages.current = { heard: false, wait: null })
     const listen = event => {
       if (frameRef.current && event.source === frameRef.current.contentWindow && event.data?.cs === FROM_FRAME.LISTENING) {
-        counts.heard += 1
+        counts.heard = true
       }
     }
 
@@ -89,9 +89,21 @@ export function PlayView({ ctx, target, store, batch, run, back, onBack }) {
   const onLoad = () => {
     const counts = pages.current
 
-    counts.loaded += 1
+    const judge = () => {
+      if (!counts.heard) {
+        setStalled(frameKey)
+      }
+
+      counts.heard = false
+    }
+
     clearTimeout(counts.wait)
-    counts.wait = setTimeout(() => counts.heard < counts.loaded && setStalled(frameKey), HEARD_MS)
+
+    if (counts.heard) {
+      judge()
+    } else {
+      counts.wait = setTimeout(judge, HEARD_MS)
+    }
   }
 
   useEffect(() => {
