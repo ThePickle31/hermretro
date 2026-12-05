@@ -69,8 +69,9 @@ it took on their own evidence.
   is, a failure you could not fix, or a turn that built nothing).
 - **Use it:** once at the end of every turn that changed or built the game: after `chromatic_rom_build` and your
   playtest, and after `chromatic_present_game` when you present. Afterwards reply in one or two short sentences; do
-  not repeat the report. Its `tally` lists the checks by result and how long the finish run took
-  (`finishRunSeconds`): claim no more than it counts, and where the brief promised a longer game than that, say so.
+  not repeat the report. When the report has checks, its `tally` lists them by result: claim no more than it
+  counts. With a finish run that reached the ending it also gives `finishRunSeconds`: where the brief promised a
+  longer game than that, say so.
 - **Refusals:** `INVALID_REPORT`: `problems` lists every bad or missing field (a missing check, a result that
   disagrees with the playtest, a `finishRun` not of this ROM); fix them all and send the whole report again.
   `BUILD_FIRST`, `PLAYTEST_FIRST`: as for `chromatic_present_game`; follow `nextStep`, or pass `unfinished` when one

@@ -108,9 +108,10 @@ def _skill_page(args: dict) -> str | None:
 
 
 def _remember_page(state: dict, page: str) -> None:
-    """The newest pages, and every skill's main page however old: its working rules are what a compaction loses."""
+    """Every skill's main page, however old (its working rules are what a compaction loses), and the newest of
+    their other pages."""
     pages = [seen for seen in state["skills"] if seen != page] + [page]
-    recent = set(pages[-MAX_SKILL_PAGES:])
+    recent = set([seen for seen in pages if not _is_main(seen)][-MAX_SKILL_PAGES:])
     state["skills"] = [seen for seen in pages if seen in recent or _is_main(seen)]
 
 

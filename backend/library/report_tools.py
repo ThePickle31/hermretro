@@ -43,11 +43,11 @@ CHECK_RESULTS = ("passed", "failed", "not run", "blocked", "needs review")
 REPORT_MESSAGE = (
     "The Build page shows this as the build card. Keep your written reply to one or two short "
     "sentences; do not repeat the report. When nobody will answer (the user asked you to work on your own, or you "
-    "have no clarify tool), end with what you did and chose, never a question. Claim only what tally counts: "
-    "how many checks passed, and by name each one that did not."
+    "have no clarify tool), end with what you did and chose, never a question."
 )
-# Game Boy frames in a second, to the nearest whole one.
-FRAMES_PER_SECOND = 60
+TALLY_MESSAGE = " Claim only what tally counts: how many checks passed, and by name each one that did not."
+# The Game Boy's frames in a second: its clock over the cycles of one frame.
+FRAMES_PER_SECOND = 4194304 / 70224
 
 
 def _report_list(key: str, limit: int, item_description: str, description: str) -> dict:
@@ -275,14 +275,15 @@ def _report_checks(values, problems: list) -> list[dict]:
 
 
 def _tally(report: dict) -> dict:
-    """What a reply may claim of this report: its checks' IDs by result, and how long the finish run played."""
+    """What a reply may claim of this report: its checks' IDs by result, and how long a finish run that reached
+    the ending played."""
     tally = {
         result: [check["id"] for check in report["checks"] if check["result"] == result] for result in CHECK_RESULTS
     }
     tally = {result: ids for result, ids in tally.items() if ids}
-    frames = (report.get("finishRun") or {}).get("frames")
-    if isinstance(frames, int):
-        tally["finishRunSeconds"] = round(frames / FRAMES_PER_SECOND)
+    run = report.get("finishRun") or {}
+    if run.get("outcome") == "passed" and isinstance(run.get("frames"), int):
+        tally["finishRunSeconds"] = round(run["frames"] / FRAMES_PER_SECOND)
     return tally
 
 
@@ -493,6 +494,7 @@ def build_report_handler(args: dict, **kwargs) -> str:
         }
         if tally := _tally(report):
             answer["tally"] = tally
+            answer["message"] += TALLY_MESSAGE
         if warnings:
             answer["warnings"] = warnings
         return json.dumps(answer)

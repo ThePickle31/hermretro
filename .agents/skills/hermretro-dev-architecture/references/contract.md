@@ -616,7 +616,8 @@ result { ok: true, report: { title, summary, changes[], tested[], untested[], ch
                              unfinished?, notVerified?: [] /* when the gate held */, notes[], suggestions[] },
          reportedAt /* Unix time in ms, after image capture */, project /* root or null */, message, warnings?,
          tally?: { passed?: [], failed?: [], "not run"?: [], blocked?: [], "needs review"?: [] /* check IDs */,
-                   finishRunSeconds? /* the finish run's frames at 60 a second */ } }
+                   finishRunSeconds? /* a finish run that passed: its frames at the Game Boy's 59.73 a
+                                        second, to the nearest second */ } /* absent when it would be empty */ }
      | { ok: false, code: "INVALID_REPORT", problems[], error }
      | GATE /* the pipeline gate's refusal, when it is the only problem */
 ```

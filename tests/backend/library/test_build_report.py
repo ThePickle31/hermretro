@@ -59,6 +59,8 @@ class BuildReport(unittest.TestCase):
     def test_a_good_report_is_trimmed_and_its_assets_resolved(self):
         answer = self.report(dict(GOOD))
         self.assertTrue(answer["ok"], answer)
+        self.assertNotIn("tally", answer, "nothing to count without checks or a finish run")
+        self.assertNotIn("tally", answer["message"])
         report = answer["report"]
         self.assertEqual(report["title"], "Robin in the sky")
         self.assertEqual(report["summary"], "The robin now flies. Press A to flap.")
@@ -126,6 +128,17 @@ class BuildReport(unittest.TestCase):
             {"changes": [], "tested": [], "untested": [], "checks": [], "notes": [], "suggestions": []},
         )
         self.assertIsNone(answer["report"]["difficulty"])
+
+    def test_only_a_finish_run_that_reached_the_ending_is_timed(self):
+        checks = [{"id": "F1", "text": "One run to the ending", "result": "passed"}]
+        run = {"frames": 10752, "outcome": "passed"}
+        self.assertEqual(
+            report_tools._tally({"checks": checks, "finishRun": run}),
+            {"passed": ["F1"], "finishRunSeconds": 180},
+            "at the Game Boy's own frame rate, not 60",
+        )
+        for stopped in ({"frames": 900, "outcome": "failed"}, {"frames": 900}, None):
+            self.assertNotIn("finishRunSeconds", report_tools._tally({"checks": checks, "finishRun": stopped}))
 
     def plan(self, rows):
         path = plan_checks.plan_path(self.root)
