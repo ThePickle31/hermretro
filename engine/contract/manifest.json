@@ -5,7 +5,7 @@
  "distribution_directory_name": "engine",
  "file_count": 425,
  "symlink_count": 0,
- "total_bytes": 33024358,
+ "total_bytes": 33025123,
  "suffix_counts": {
   ".js": 239,
   ".md": 60,
@@ -26,7 +26,7 @@
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "a526af60331de443a020ef32ae60c339f15e02923bc2ac9bf31f5f0b46330f99",
+ "aggregate_sha256": "bc8159e6673f8bdc90a49217f8f8f32eec6abb21db68e8db7c58b940bdc16314",
  "entries": [
   {
    "path": "LICENSE",
@@ -115,9 +115,9 @@
   {
    "path": "dist/server.js",
    "type": "file",
-   "size": 3290011,
+   "size": 3290221,
    "mode": "0o644",
-   "sha256": "b8f88ad2e45c7c82905b2edda25eba2c4f0c13dfbd376af236294d1fe37feca4"
+   "sha256": "a032070004c3431910cd84b04d9f757f0ebf216409f13a46795d910f82ffe374"
   },
   {
    "path": "docs/agent-guide.md",
@@ -1410,9 +1410,9 @@
   {
    "path": "src/authoring/game-scripts.js",
    "type": "file",
-   "size": 21707,
+   "size": 22211,
    "mode": "0o644",
-   "sha256": "e529e32201815e2aed436a904df23cc1c04eb0b598907220e3ebdb0a0721c305"
+   "sha256": "56d3fb3a740cbdcc0d751d594d286d301fecde24e5a976999ab9e992e4b02b0f"
   },
   {
    "path": "src/authoring/game-variables.js",
@@ -2082,9 +2082,9 @@
   {
    "path": "src/events/event-catalog.js",
    "type": "file",
-   "size": 26091,
+   "size": 26142,
    "mode": "0o644",
-   "sha256": "2316e38ca06c60a4062f04a27cffef264e26da7a772a70bfeeb4498f954b6289"
+   "sha256": "6ee049ab88160c3c8be17870e6c32028c6e2153555ae6c0658b5ed79abd52935"
   },
   {
    "path": "src/events/event-definitions.js",

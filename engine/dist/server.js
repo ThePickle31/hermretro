@@ -42949,13 +42949,18 @@ function scriptEvents(resource, target) {
   }
   return current;
 }
+var BRANCH_PATH_NAME_LIMIT = 256;
+var BRANCH_PATH_DEPTH_LIMIT = 64;
+function branchPathName(value) {
+  return typeof value === "string" && value !== "" && value === value.trim() && value.length <= BRANCH_PATH_NAME_LIMIT;
+}
 function branchPathTo(events, eventId, path90 = []) {
-  if (path90.length > MAXIMUM_EVENT_DEPTH2) return void 0;
   for (const event of events) {
     if (!isObject2(event)) continue;
     if (event.id === eventId) return path90;
+    if (path90.length === BRANCH_PATH_DEPTH_LIMIT || !branchPathName(event.id)) continue;
     for (const [branch, children] of Object.entries(isObject2(event.children) ? event.children : {})) {
-      const found = Array.isArray(children) ? branchPathTo(children, eventId, [...path90, { eventId: event.id, branch }]) : void 0;
+      const found = Array.isArray(children) && branchPathName(branch) ? branchPathTo(children, eventId, [...path90, { eventId: event.id, branch }]) : void 0;
       if (found) return found;
     }
   }
@@ -56125,9 +56130,8 @@ var SIMILAR_EVENT_LIMIT = 12;
 function eventWords(id3) {
   return id3.toLowerCase().replace(/^event_/, "").split("_").filter((word) => word.length > 1);
 }
-function wordContains(first, second) {
-  const [short, long] = first.length <= second.length ? [first, second] : [second, first];
-  return short.length > 2 && long.includes(short);
+function wordContains(asked, word) {
+  return word.includes(asked) || word.length > 2 && asked.includes(word);
 }
 function similarEvents(unknown2, ids) {
   const asked = [...new Set(unknown2.flatMap(eventWords))];

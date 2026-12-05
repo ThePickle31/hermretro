@@ -100,9 +100,9 @@ function eventWords(id) {
     .split("_")
     .filter((word) => word.length > 1);
 }
-function wordContains(first, second) {
-  const [short, long] = first.length <= second.length ? [first, second] : [second, first];
-  return short.length > 2 && long.includes(short);
+// An asked word inside an event's word (WA in WAIT), or an event's word of three letters or more inside an asked one.
+function wordContains(asked, word) {
+  return word.includes(asked) || (word.length > 2 && asked.includes(word));
 }
 // The events closest to the unknown names: those sharing the most whole words first, then those with the most of
 // the other words inside one of theirs or the reverse (MOVE and MOVEMENT, WAIT and AWAIT), then in the catalog's order.

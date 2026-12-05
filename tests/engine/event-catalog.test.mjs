@@ -22,8 +22,9 @@ test("the event sharing the most words comes first", () => {
   assert.equal(similar.length, 12);
 });
 
-test("a word inside another counts after the shared ones", () => {
-  assert.equal(similarTo("EVENT_WAIT_FOR_INPUT")[0], "EVENT_AWAIT_INPUT");
+test("a fragment of a word still finds the events holding it", () => {
+  const similar = similarTo("EVENT_WA");
+  assert.ok(similar.includes("EVENT_WAIT") && similar.includes("EVENT_AWAIT_INPUT"), similar.join(", "));
 });
 
 test("a name with no word of any event has no similar list", () => {

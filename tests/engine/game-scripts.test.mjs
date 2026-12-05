@@ -29,22 +29,30 @@ const update = (eventId, branchPath) => ({
 });
 const notFound = (message) => ({ code: "EVENT_NOT_FOUND", message });
 
-test("a nested event edited without branchPath is told the branchPath to pass", () => {
-  assert.throws(
-    () => applyScriptEdit(actor, update("deep")),
-    notFound(
-      "No event with id deep exists in the selected branch; it is nested under another event: pass branchPath " +
-        '[{"eventId":"outer","branch":"false"},{"eventId":"inner","branch":"true"}]',
-    ),
-  );
-});
-
-test("the branchPath the error names reaches the event", () => {
-  const branchPath = [
+test("a nested event edited without branchPath is told the branchPath that reaches it", () => {
+  let error;
+  try {
+    applyScriptEdit(actor, update("deep"));
+  } catch (thrown) {
+    error = thrown;
+  }
+  const named = "No event with id deep exists in the selected branch; it is nested under another event: pass branchPath ";
+  assert.equal(error?.code, "EVENT_NOT_FOUND");
+  assert.ok(error.message.startsWith(named), error.message);
+  const branchPath = JSON.parse(error.message.slice(named.length));
+  assert.deepEqual(branchPath, [
     { eventId: "outer", branch: "false" },
     { eventId: "inner", branch: "true" },
-  ];
+  ]);
   assert.equal(applyScriptEdit(actor, update("deep", branchPath)).event.id, "deep");
+});
+
+test("a path the tools would not take as written is not offered", () => {
+  const padded = { id: "actor", script: [{ ...actor.script[1], id: " outer " }] };
+  assert.throws(
+    () => applyScriptEdit(padded, update("then")),
+    notFound("No event with id then exists in the selected branch"),
+  );
 });
 
 test("a top-level event edited inside a branch is told to leave out branchPath", () => {

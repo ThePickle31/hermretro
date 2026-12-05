@@ -90,16 +90,25 @@ function scriptEvents(resource, target) {
   }
   return current;
 }
-// The branchPath that reaches the event with this id, wherever it is in the script; undefined when it has none.
+// What a tool's branchPath takes for an event id or a branch name: it trims both, and holds each to this length and
+// the path to this depth (target, tool-domains/schemas.js).
+const BRANCH_PATH_NAME_LIMIT = 256;
+const BRANCH_PATH_DEPTH_LIMIT = 64;
+function branchPathName(value) {
+  return typeof value === "string" && value !== "" && value === value.trim() && value.length <= BRANCH_PATH_NAME_LIMIT;
+}
+// The branchPath that reaches the event with this id, wherever it is in the script; undefined when it has none a
+// tool would take as written.
 function branchPathTo(events, eventId, path = []) {
-  if (path.length > MAXIMUM_EVENT_DEPTH) return undefined;
   for (const event of events) {
     if (!isObject(event)) continue;
     if (event.id === eventId) return path;
+    if (path.length === BRANCH_PATH_DEPTH_LIMIT || !branchPathName(event.id)) continue;
     for (const [branch, children] of Object.entries(isObject(event.children) ? event.children : {})) {
-      const found = Array.isArray(children)
-        ? branchPathTo(children, eventId, [...path, { eventId: event.id, branch }])
-        : undefined;
+      const found =
+        Array.isArray(children) && branchPathName(branch)
+          ? branchPathTo(children, eventId, [...path, { eventId: event.id, branch }])
+          : undefined;
       if (found) return found;
     }
   }
