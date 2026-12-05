@@ -127,8 +127,9 @@ await runScenario(async ({ act, buildScenario, holdTimers, scenario, page, click
   await view.close()
 
   scenario.storage.buildSelected = 'fff666fff666'
+  const titleScreen = 'data:image/png;base64,TITLE'
   scenario.games = answered({ ...scenario.games.data, games: scenario.games.data.games.map(game =>
-    game.id === 'fff666fff666' ? { ...game, web: { sha256: 'w2', builtAt: 2020 } } : game) })
+    game.id === 'fff666fff666' ? { ...game, thumb: titleScreen, web: { sha256: 'w2', builtAt: 2020 } } : game) })
 
   // While hermretro updates, Restore (which restores files and sends a build request) and the chat box start nothing.
   snapshots = [{ id: 'snap-1', buildRefs: ['first'], buildCalls: [{ id: 'b1', ref: 'first', timestamp: 1020 }], reason: 'build' }]
@@ -151,7 +152,7 @@ await runScenario(async ({ act, buildScenario, holdTimers, scenario, page, click
   })
   check('the game rests as its own screen with Play, not as one of the turn’s playtest frames', () => {
     assert.ok(updating.node.querySelector('.cs-b-bc[data-build="2"] .cs-b-pc-go'))
-    assert.ok(!updating.node.querySelector('.cs-b-pc-screen img'), 'no picture but the game’s own')
+    assert.equal(updating.node.querySelector('.cs-b-pc-screen img')?.getAttribute('src'), titleScreen)
   })
   await key('keydown', 'Escape')
   await click('Update ready', updating.node); await click('Update', updating.node.ownerDocument.querySelector('.cs-upd-dlg')); await settle(40)

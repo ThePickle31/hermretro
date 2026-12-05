@@ -35,11 +35,11 @@ export function buildCardArt(parts, root) {
   ])].slice(0, 2)
   // The pictures the turn made that its report leaves out are listed after it by name: as the turn left them, since
   // it may have gone on after its report (a turn without a report lists them as they are now).
-  const left = reported.length && parts.end?.at ? `reply:${parts.end.at}` : 'card'
+  const left = parts.report && parts.end?.at ? `reply:${parts.end.at}` : 'card'
   const unlisted = [...new Set([primary, ...made.map(asset => asset.path)])]
     .filter(path => path && !listed.some(change => change.image?.path === path))
     .slice(0, 6)
-  const changes = [...listed, ...unlisted.map(path => ({ kind: 'changed', text: baseName(path), image: changeImage({ asset: path, text: baseName(path) }, root, left) }))]
+  const changes = [...listed, ...unlisted.map(path => ({ kind: 'changed', text: baseName(path), unlisted: true, image: changeImage({ asset: path, text: baseName(path) }, root, left) }))]
 
   return { changes, edited, primary }
 }
@@ -116,22 +116,30 @@ function BeforeAfter({ path, from, to, actions, alone = false, onOpen, onSend })
   })
 }
 
-/** What changed, from the report (else the pictures the turn made): + added, ~ changed, − removed. */
+function ChangeRow({ change, onOpen }) {
+  return jsxs('li', {
+    'data-kind': change.kind,
+    children: [
+      jsx('span', { 'aria-hidden': true, className: 'cs-b-bc-mark', children: CHANGE_MARK[change.kind] ?? '~' }),
+      change.image ? jsx(AssetThumb, { asset: change.image, onOpen, size: 'xs' }) : null,
+      jsx('span', { children: change.text })
+    ]
+  })
+}
+
+/** A picture the report leaves out. Its name alone says nothing: no row when the backend will not give the picture
+ *  (another game's that a reply named, or one that is gone). */
+function UnlistedRow({ change, onOpen }) {
+  const { state } = useAssetPreview(change.image.path, change.image.version)
+
+  return state === 'none' ? null : jsx(ChangeRow, { change, onOpen })
+}
+
+/** What changed, from the report and then the pictures the turn made: + added, ~ changed, − removed. */
 function ChangeList({ changes, onOpen }) {
   return jsx('ul', {
     className: 'cs-b-bc-changes',
-    children: changes.map((change, index) => jsxs(
-      'li',
-      {
-        'data-kind': change.kind,
-        children: [
-          jsx('span', { 'aria-hidden': true, className: 'cs-b-bc-mark', children: CHANGE_MARK[change.kind] ?? '~' }),
-          change.image ? jsx(AssetThumb, { asset: change.image, onOpen, size: 'xs' }) : null,
-          jsx('span', { children: change.text })
-        ]
-      },
-      index
-    ))
+    children: changes.map((change, index) => jsx(change.unlisted ? UnlistedRow : ChangeRow, { change, onOpen }, index))
   })
 }
 

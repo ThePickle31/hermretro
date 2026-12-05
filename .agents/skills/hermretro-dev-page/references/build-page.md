@@ -211,15 +211,16 @@ a tool runs it reads the session's `open_requests` and renders them as cards. A 
   earlier version and offers to rebuild. A build's new pictures are not on its face: they are in Details, and a
   reply keeps the ones it sent. A turn that only drew (no build) shows what it drew, with its name. Details is a
   plain list on a rule: the report's summary, what was Made (or Changed, when not everything is new) with a
-  thumbnail each, then by name the pictures the turn made that the report leaves out (six at most, as the turn
-  left them), the playtest's frames to replay, then Play-tested, Failed, Not tested, You might notice and Difficulty.
+  thumbnail each, then by name the pictures the turn made that the report leaves out (six at most; a picture the
+  backend will not give, such as another game's, gets no row), the playtest's frames to replay, then Play-tested, Failed, Not tested, You might notice and Difficulty.
   A build the turn reported or presented with `unfinished` (before it passed its checks) is marked Unfinished
   beside its number; Details gives the reason, why a presented copy is not the current sources and what was not
   verified (`normalizeUnfinished`, `mergeUnfinished` in `chat/report.js`), and Builds ▾ marks it unfinished.
   The newest reply's suggestions (`report.suggestions`) sit under it on the user's side, as dashed bubbles: one
   puts its words in the message box and sends nothing.
-  The change thumbnails open the original images at the report capture time from its tool result, or the
-  recorded tool time for older reports. Turns without reports list the pictures they made. Recorded playtest
+  The report's own rows open the original images at the report capture time from its tool result, or the
+  recorded tool time for older reports; the rows added after them show each picture as the turn left it (the
+  turn may have gone on after its report). Turns without reports list the pictures they made, as they are now. Recorded playtest
   frames can be opened individually or scrubbed and replayed in capture order. Reply media uses the Hermes
   renderer for sound and video. Play opens the real player beneath the reply. Suggestions fill the message box.
 - **Header.** The title (game switcher), one status pill (Working · 0:42 / Build #n · up to date /
