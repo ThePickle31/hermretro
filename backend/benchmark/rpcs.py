@@ -149,7 +149,7 @@ def _start(params: dict) -> dict:
             turns,
             _Gateway(),
             _announce,
-            asked_of=params.get("store"),
+            params.get("store"),
         )
     except driver.GatewayError as error:
         raise _unreachable(error) from error
