@@ -108,15 +108,19 @@ export function Transcript({ ctx, chat, stored, game, playerOpen, onPlay, onClos
 
   // What the user is reading and how far it is from the top of the view, noted as they scroll: the first part of
   // the turn there (a message, the steps line, a part of its result) that starts in the view, so that what loads
-  // above it, in its own turn too, moves it; else the turn.
+  // above it, in its own turn too, moves it; else the part that fills the view from above its top, else the turn.
+  // Never something under the view: what moves that is not what the user reads.
   const reading = useRef(null)
   const noteReading = () => {
     const element = scroller.current
-    const top = element.getBoundingClientRect().top
+    const { top, bottom } = element.getBoundingClientRect()
     const turns = [...element.querySelectorAll('[data-turn]')]
     const at = turns.findIndex(turn => turn.getBoundingClientRect().bottom > top)
     const parts = turns.slice(Math.max(at, 0), at + 2).flatMap(turn => [...turn.querySelectorAll(TURN_PARTS)])
-    const node = at === -1 ? null : (parts.find(part => part.getBoundingClientRect().top >= top) ?? turns[at])
+    const boxes = parts.map(part => part.getBoundingClientRect())
+    const starts = boxes.findIndex(box => box.top >= top && box.top < bottom)
+    const across = boxes.findLastIndex(box => box.top < top && box.bottom > top)
+    const node = at === -1 ? null : (parts[starts] ?? parts[across] ?? turns[at])
 
     reading.current = node ? { node, offset: node.getBoundingClientRect().top - top } : null
   }

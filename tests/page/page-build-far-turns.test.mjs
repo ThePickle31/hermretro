@@ -83,6 +83,20 @@ await runScenario(async ({ act, answered, buildScenario, check, dom, mount, page
   await act(async () => grown())
   check('a picture that loads above the part being read, in its own turn, leaves that part where it was', () => assert.equal(scrollTop, 362))
 
+  // A long message fills the view from above its top, and the next part starts under the view: pictures that
+  // settle down there move that part, not what the user reads.
+  const long = turns[1].querySelector('.cs-b-user')
+  long.getBoundingClientRect = box(-50, 800)
+  part.getBoundingClientRect = box(700, 750)
+  scrollTop = 300
+  await act(async () => scroller.dispatchEvent(new dom.window.Event('scroll')))
+  part.getBoundingClientRect = box(760, 810)
+  await act(async () => grown())
+  check('what moves under the view moves nothing the user reads', () => assert.equal(scrollTop, 300))
+  long.getBoundingClientRect = box(10, 860)
+  await act(async () => grown())
+  check('and the long message is still the place kept', () => assert.equal(scrollTop, 360))
+
   delete globalThis.IntersectionObserver
   delete globalThis.ResizeObserver
   await view.close()
