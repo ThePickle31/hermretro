@@ -105,15 +105,14 @@ Enemies go in collision group 2, so touching one runs the scene's `playerHit2Scr
 
 A shot in group 1 runs the enemy's `hit1Script` (group 2 runs `hit2Script`, group 3 `hit3Script`), not its
 `script`. This enemy `hit1Script` removes the enemy, counts it in variable 0 and redraws the
-[HUD](event-cookbook.md#hud-text-on-the-overlay) (script target
+[HUD](event-cookbook.md#hud-text-on-the-overlay) the scene's start script has shown (script target
 `{"sceneId": "<scene id>", "actorId": "<enemy id>", "scriptKey": "hit1Script"}`):
 
 ```json
 [
   {"command": "EVENT_ACTOR_DEACTIVATE", "args": {"actorId": "$self$"}},
   {"command": "EVENT_INC_VALUE", "args": {"variable": "0"}},
-  {"command": "EVENT_OVERLAY_SHOW", "args": {"color": "white", "x": 0, "y": 17}},
-  {"command": "EVENT_TEXT_DRAW", "args": {"text": "COINS $00$ LIVES $01$", "x": 1, "y": 0, "location": "overlay"}}
+  {"command": "EVENT_TEXT_DRAW", "args": {"text": "COINS %D2$00$ LIVES %D1$01$", "x": 1, "y": 0, "location": "overlay"}}
 ]
 ```
 

@@ -27,14 +27,6 @@ def recipe_lists(*pages: str) -> list[list[dict]]:
     ]
 
 
-def event_lists(events: list[dict]):
-    """A list of events and every list of children under it."""
-    yield events
-    for event in events:
-        for children in event.get("children", {}).values():
-            yield from event_lists(children)
-
-
 def nested(events: list[dict]):
     for event in events:
         yield event
@@ -148,21 +140,24 @@ class CookbookTests(unittest.TestCase):
             {"command": "EVENT_SET_VALUE", "args": {"variable": "1", "value": {"type": "number", "value": 3}}}, start
         )
 
-    def test_the_hud_is_always_drawn_whole_on_a_blank_row(self):
-        """A part of the HUD left from an older draw points at text tiles GB Studio's ring later draws over."""
-        lists = [
-            found for recipe in recipe_lists("event-cookbook.md", "scene-types.md") for found in event_lists(recipe)
+    def test_the_hud_is_always_drawn_whole_at_one_length(self):
+        """A part of the HUD left from an older draw points at text tiles GB Studio's ring later draws over, so every
+        draw is the whole line with fixed-width numbers. Only the scene's start shows the overlay first: showing it
+        again on a value change leaves the line half drawn for a frame."""
+        drawing = [
+            [event for event in nested(recipe)]
+            for recipe in recipe_lists("event-cookbook.md", "scene-types.md")
+            if any(event["command"] == "EVENT_TEXT_DRAW" for event in nested(recipe))
         ]
-        draws = [
-            (events, index)
-            for events in lists
-            for index, event in enumerate(events)
-            if event["command"] == "EVENT_TEXT_DRAW"
-        ]
-        self.assertEqual({events[index]["args"]["text"] for events, index in draws}, {"COINS $00$ LIVES $01$"})
-        for events, index in draws:
-            self.assertGreater(index, 0)
-            self.assertEqual(events[index - 1]["command"], "EVENT_OVERLAY_SHOW")
+        texts = {
+            event["args"]["text"] for events in drawing for event in events if event["command"] == "EVENT_TEXT_DRAW"
+        }
+        self.assertEqual(texts, {"COINS %D2$00$ LIVES %D1$01$"})
+        showing = [events for events in drawing if any(event["command"] == "EVENT_OVERLAY_SHOW" for event in events)]
+        self.assertEqual(
+            [[event["command"] for event in events] for events in showing], [["EVENT_OVERLAY_SHOW", "EVENT_TEXT_DRAW"]]
+        )
+        self.assertGreaterEqual(len(drawing), 4)
 
     def test_the_pages_name_only_real_events(self):
         for page in ("event-cookbook.md", "gb-studio-behaviours.md", "project-authoring.md", "scene-types.md"):
