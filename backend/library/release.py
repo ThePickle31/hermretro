@@ -32,7 +32,7 @@ from pathlib import Path
 from . import game_card, layout, licence, organization, publish_github
 from .freshness import source_digest
 from .layout import INSTALL_FILE, PENDING_FILE, PUBLISH_FILE
-from .project import GAME_FILES, SAVE_LEFTOVERS, file_sha256, project_file
+from .project import GAME_FILES, PYTHON_CACHE, SAVE_LEFTOVERS, file_sha256, project_file
 
 VERSION_PARTS = ("major", "minor", "patch")
 # installed_digest's version; an install record names it (one made before names none: version 2).
@@ -45,8 +45,8 @@ INSTALL_MODES = ("game", "game+source")
 
 def files(root: Path, *, source: bool) -> list[str]:
     """Every file a publish holds, relative and sorted: the game files that exist and the game's ROM, and with
-    ``source`` the ``.gbsproj`` and every file under the source folders. Symbolic links, hidden files and anything
-    reached through a linked folder are never included."""
+    ``source`` the ``.gbsproj`` and every file under the source folders. Symbolic links, hidden files, Python's
+    cache folders and anything reached through a linked folder are never included."""
     root = Path(root)
     found = [name for name in GAME_FILES if _regular(root / name)]
     rom = layout.game_rom(root)
@@ -60,7 +60,7 @@ def files(root: Path, *, source: bool) -> list[str]:
             if (root / folder).is_symlink():
                 continue
             for directory, folders, names in os.walk(root / folder):
-                folders[:] = sorted(name for name in folders if not name.startswith("."))
+                folders[:] = sorted(name for name in folders if not name.startswith(".") and name != PYTHON_CACHE)
                 for name in names:
                     path = Path(directory, name)
                     if not name.startswith(".") and not name.endswith(SAVE_LEFTOVERS) and _regular(path):

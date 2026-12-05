@@ -8,8 +8,8 @@ what does not follow that, as layout warnings that never block anything; ``tidy`
 fixed without asking, the line endings of the text files the agent writes there.
 
 Only what a publish holds is looked at (``release.files``): no linked ``art/``, nothing reached through a link,
-no hidden file and no editor leftover. GB Studio's files (``project/``, ``assets/``, the ``.gbsproj``) are never
-written here; ``assets/`` is only listed, to tell an art file named after the asset it mirrors.
+no hidden file, no editor leftover and no Python cache folder. GB Studio's files (``project/``, ``assets/``, the
+``.gbsproj``) are never written here; ``assets/`` is only listed, to tell an art file named after the asset it mirrors.
 """
 
 from __future__ import annotations
@@ -19,7 +19,7 @@ import os
 import tempfile
 from pathlib import Path
 
-from .project import SAVE_LEFTOVERS
+from .project import PYTHON_CACHE, SAVE_LEFTOVERS
 
 ART = "art"
 # The codes of check's warnings.
@@ -127,15 +127,17 @@ def tidy(root: Path) -> list[str]:
 
 def art_files(root: Path) -> list[tuple[str, Path]]:
     """The regular files a publish of the source holds under ``art/``, sorted, as (relative path, path): none when
-    ``art/`` is a link, nothing reached through a linked folder, no hidden name and no editor leftover. At most
-    MAX_FILES."""
+    ``art/`` is a link, nothing reached through a linked folder, no hidden name, no editor leftover and nothing in a
+    Python cache folder. At most MAX_FILES."""
     art = root / ART
     if art.is_symlink() or not art.is_dir():
         return []
     found = []
     for directory, folders, names in os.walk(art):
         folders[:] = sorted(
-            name for name in folders if not name.startswith(".") and not Path(directory, name).is_symlink()
+            name
+            for name in folders
+            if not name.startswith(".") and name != PYTHON_CACHE and not Path(directory, name).is_symlink()
         )
         for name in sorted(names):
             path = Path(directory, name)

@@ -26,6 +26,8 @@ class Release(unittest.TestCase):
         (self.root / "assets" / "sprites").mkdir(parents=True)
         (self.root / "assets" / "sprites" / "hero.png").write_bytes(b"png")
         (self.root / "assets" / ".DS_Store").write_bytes(b"")
+        (self.root / "assets" / "sprites" / "__pycache__").mkdir()
+        (self.root / "assets" / "sprites" / "__pycache__" / "draw.cpython-313.pyc").write_bytes(b"pyc")
         (self.root / "assets" / "link.png").symlink_to(self.root / "assets" / "sprites" / "hero.png")
         outside = self.home.base / "outside"
         outside.mkdir()
@@ -41,7 +43,7 @@ class Release(unittest.TestCase):
         self.assertEqual(
             release.files(self.root, source=True),
             sorted(game + ["release-game.gbsproj", "project/scene.gbsres", "assets/sprites/hero.png"]),
-            "no hidden file, no link, nothing through a linked folder, and not the agent's plans in docs/",
+            "no hidden file, no link, no Python cache, nothing through a linked folder, and not the agent's plans in docs/",
         )
 
     def test_a_release_is_prepared_once_and_recorded_after_the_push(self):
