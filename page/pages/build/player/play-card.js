@@ -1,9 +1,8 @@
-// The game as it rests in the conversation: a frame with its screen at twice its size, under the newest build.
+// The game as it rests in the conversation: its picture beside the newest build, Play at its corner.
 // Play opens the real player in its place.
 import { Codicon, jsx, jsxs } from '#sdk'
 import { AssetImage } from '#pages/build/assets/images.js'
 import { useVisibleGameImage } from '#app/game-image.js'
-import { AGENT } from '#app/ids.js'
 import { playableSha } from '#app/player/stage.js'
 import { Screen } from '#shared/ui/screen.js'
 
@@ -29,51 +28,25 @@ function PlayScreen({ game }) {
   })
 }
 
-export function PlayCard({ game, frame, state, note, build = null, compact = false, onPlay }) {
+export function PlayCard({ game, frame = null, state, onPlay }) {
   const ready = state === 'ready'
-  const label = build ? `Play build #${build}` : 'Play'
-  if (compact) {
-    return jsxs('div', {
-      className: `cs-b-pc compact ${state}`,
-      children: [ready
-        ? jsxs('button', { className: 'cs-b-pc-go', onClick: onPlay, type: 'button', children: [jsx(Codicon, { name: 'play', size: 12 }), label] })
-        : jsx('span', { className: 'cs-faint cs-small', children: 'The playable copy is not ready yet' }),
-        note && ready ? jsx('p', { className: 'cs-b-pc-note', children: note }) : null]
-    })
-  }
-
   const fallback = jsx(PlayScreen, { game })
-  const picture = frame ? jsx(AssetImage, { asset: frame, className: 'cs-b-pc-img', fallback }) : fallback
 
   return jsxs('div', {
     className: `cs-b-pc ${state}`,
     children: [
-      jsxs('div', {
-        className: 'cs-b-pc-stage',
-        children: [
-          jsx('button', {
-            'aria-label': ready ? `Play ${game?.title ?? 'the game'}` : undefined,
-            className: 'cs-b-pc-screen',
-            disabled: !ready,
-            onClick: onPlay,
-            tabIndex: -1,
-            type: 'button',
-            children: picture
-          }),
-          ready
-            ? jsxs('button', {
-                className: 'cs-b-pc-go',
-                onClick: onPlay,
-                type: 'button',
-                children: [jsx(Codicon, { name: 'play', size: 13 }), label]
-              })
-            : jsx('span', {
-                className: 'cs-b-pc-wait',
-                children: state === 'busy' ? `Playable again when ${AGENT} finishes` : 'The playable copy is not ready yet'
-              })
-        ]
+      jsx('button', {
+        'aria-label': ready ? `Play ${game?.title ?? 'the game'}` : undefined,
+        className: 'cs-b-pc-screen',
+        disabled: !ready,
+        onClick: onPlay,
+        tabIndex: -1,
+        type: 'button',
+        children: frame ? jsx(AssetImage, { asset: frame, className: 'cs-b-pc-img', fallback }) : fallback
       }),
-      note && ready ? jsx('p', { className: 'cs-b-pc-note', children: note }) : null
+      ready
+        ? jsxs('button', { className: 'cs-b-pc-go', onClick: onPlay, type: 'button', children: [jsx(Codicon, { name: 'play', size: 13 }), 'Play'] })
+        : jsx('span', { className: 'cs-b-pc-wait', children: 'The playable copy is not ready yet' })
     ]
   })
 }

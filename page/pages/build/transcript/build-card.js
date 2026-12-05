@@ -1,4 +1,4 @@
-// A build in the conversation: one quiet line (its number, title, time), what changed under it, what was tested.
+// A build in the conversation: the game's picture with its name, number and test counts beside it, and Details under them.
 import { Button, Codicon, host, jsx, jsxs, useContext, useState } from '#sdk'
 import { AssetGame, forgetAsset, useAssetPreview } from '#pages/build/assets/cache.js'
 import { AssetThumb, SheetFrame } from '#pages/build/assets/images.js'
@@ -41,8 +41,8 @@ export function buildCardArt(parts, root) {
 
 /** An edited picture as it was before the turn and as it is after, with Keep and Undo (Undo puts the
  *  earlier version back through the kept versions; the one there now is kept too, so it can be redone).
- *  A new image shows its current version. */
-function BeforeAfter({ path, from, to, actions, onOpen, onSend }) {
+ *  `alone`: a picture with nothing before it shows too, with its name. */
+function BeforeAfter({ path, from, to, actions, alone = false, onOpen, onSend }) {
   const beforeVersion = from ? `reply:${from}` : null
   const afterVersion = to ? `reply:${to}` : null
   const before = useAssetPreview(from ? path : null, beforeVersion)
@@ -50,11 +50,12 @@ function BeforeAfter({ path, from, to, actions, onOpen, onSend }) {
   const root = useContext(AssetGame)
   const [state, setState] = useState(null)
 
-  if (after.state !== 'ok') {
+  const compare = before.state === 'ok' && before.asset.earlier
+
+  if (after.state !== 'ok' || (!compare && !alone)) {
     return null
   }
 
-  const compare = before.state === 'ok' && before.asset.earlier
   const name = after.asset.sprite?.name || after.asset.name
   const undo = async () => {
     setState('busy')
@@ -74,13 +75,14 @@ function BeforeAfter({ path, from, to, actions, onOpen, onSend }) {
     }
   }
   const side = (loaded, label, now) =>
-    jsxs('button', {
+    jsx('button', {
       'aria-label': compare ? `Look closer at ${label.toLowerCase()} version of ${name}` : `Look closer at ${name}`,
       className: now ? 'cs-b-ba-side now' : 'cs-b-ba-side',
       onClick: event => onOpen?.({ path, version: now ? afterVersion : beforeVersion, kind: assetKind(path), step: label }, event.currentTarget),
       type: 'button',
-      children: [jsx('span', { className: 'cs-b-ba-img', children: jsx(SheetFrame, { loaded }) }), jsx('span', { className: 'cs-b-ba-cap', children: label })]
+      children: jsx(SheetFrame, { loaded })
     })
+  const deciding = compare && actions && state !== 'kept'
 
   return jsxs('div', {
     className: 'cs-b-ba',
@@ -90,23 +92,19 @@ function BeforeAfter({ path, from, to, actions, onOpen, onSend }) {
         children: [
           compare ? side(before.asset, 'Before', false) : null,
           compare ? jsx('span', { 'aria-hidden': true, className: 'cs-b-ba-arrow', children: '\u2192' }) : null,
-          side(after.asset, compare ? 'After' : name, true)
+          side(after.asset, compare ? 'After' : name, true),
+          compare ? null : jsx('span', { className: 'cs-b-ba-cap', children: name }),
+          deciding && state !== 'undone' ? jsx(Button, { disabled: state === 'busy', onClick: () => setState('kept'), size: 'sm', variant: 'outline', children: 'Keep' }) : null,
+          deciding && state !== 'undone' ? jsx(Button, { disabled: state === 'busy', onClick: () => void undo(), size: 'sm', variant: 'outline', children: state === 'busy' ? 'Undoing…' : 'Undo' }) : null
         ]
       }),
-      compare && actions && state !== 'kept'
+      deciding && state === 'undone'
         ? jsxs('div', {
-            className: 'cs-row cs-b-ba-acts',
-            children:
-              state === 'undone'
-                ? [
-                    jsx('span', { className: 'cs-small cs-grow', children: `Put back the earlier ${name}. Rebuild to see it in the game.` }, 't'),
-                    jsx(Button, { onClick: () => onSend?.(`I put back the earlier version of ${baseName(path)}. Please build the game again.`), size: 'sm', children: 'Rebuild' }, 'r')
-                  ]
-                : [
-                    jsx('span', { className: 'cs-faint cs-small cs-grow', children: name }, 't'),
-                    jsx(Button, { disabled: state === 'busy', onClick: () => setState('kept'), size: 'sm', variant: 'outline', children: 'Keep' }, 'k'),
-                    jsx(Button, { disabled: state === 'busy', onClick: () => void undo(), size: 'sm', variant: 'ghost', children: state === 'busy' ? 'Undoing…' : 'Undo' }, 'u')
-                  ]
+            className: 'cs-row',
+            children: [
+              jsx('span', { className: 'cs-small cs-grow', children: `Put back the earlier ${name}. Rebuild to see it in the game.` }),
+              jsx(Button, { onClick: () => onSend?.(`I put back the earlier version of ${baseName(path)}. Please build the game again.`), size: 'sm', children: 'Rebuild' })
+            ]
           })
         : null
     ]
@@ -132,7 +130,25 @@ function ChangeList({ changes, onOpen }) {
   })
 }
 
-export function BuildCard({ art, primary, replay, play, build, parts, report, took, at, live, isLast, chatBusy, onOpenAsset, onSend, playLabel }) {
+/** The mark that leads a line of a build's result: passed, failed, not tested, a note. */
+function Mark({ icon, tone }) {
+  return jsx('span', { className: tone ? `cs-b-bc-ico ${tone}` : 'cs-b-bc-ico', children: jsx(Codicon, { name: icon, size: 13 }) })
+}
+
+/** A list of a build's details, each line led by the same mark. */
+function Lines({ icon, tone, lines, one = false }) {
+  return jsx('ul', {
+    className: one ? 'cs-b-bc-lines one' : 'cs-b-bc-lines',
+    children: lines.map((line, index) => jsxs('li', { children: [jsx(Mark, { icon, tone }), jsx('span', { children: line })] }, index))
+  })
+}
+
+/** A part of a build's details under its heading (`wide`: across both columns). */
+function Section({ heading, wide = false, children }) {
+  return jsxs('div', { className: wide ? 'cs-b-bc-wide' : undefined, children: [jsx('span', { className: 'cs-eyebrow', children: heading }), children] })
+}
+
+export function BuildCard({ art, primary, replay, play, build, parts, report, at, isLast, chatBusy, onOpenAsset, onSend, playLabel }) {
   const [details, setDetails] = useState(false)
   const failed = build?.state === 'failed'
   const { changes, edited } = art
@@ -140,12 +156,20 @@ export function BuildCard({ art, primary, replay, play, build, parts, report, to
   const notes = report?.notes ?? []
   const difficulty = report?.difficulty
   const unfinished = parts.unfinished
-  const title = report?.title ?? (failed ? 'The build didn\u2019t finish' : build?.title ?? (primary ? baseName(primary) : 'Done'))
-  const summary = (failed && parts.buildFailed) || report?.summary
+  const title = failed ? `Build #${build.n} didn\u2019t finish` : report?.title ?? build?.title ?? (primary ? baseName(primary) : 'Done')
+  const summary = report?.summary
   const extraArt = edited.filter(path => path !== primary)
-  const hasFoot = changes.length || extraArt.length || tested.length || failedChecks.length || untested.length || notes.length || difficulty || unfinished || failed
-  const compareArt = path => jsx(BeforeAfter, {
+  const counts = [
+    [tested.length, 'check', 'ok', 'play-tested'],
+    [failedChecks.length, 'close', 'bad', 'failed'],
+    [untested.length, 'circle-large', null, 'not tested'],
+    [notes.length, 'warning', 'warn', notes.length === 1 ? 'note' : 'notes']
+  ].filter(([count]) => count)
+  const hasDetails = summary || changes.length || extraArt.length || counts.length || difficulty || unfinished || replay
+  // A build's new pictures are in its details (Made); a turn that only drew shows what it drew.
+  const compareArt = (path, alone = false) => jsx(BeforeAfter, {
     actions: isLast && !chatBusy,
+    alone,
     from: parts.startedAt,
     onOpen: onOpenAsset,
     onSend,
@@ -154,65 +178,78 @@ export function BuildCard({ art, primary, replay, play, build, parts, report, to
   }, path)
 
   return jsxs('div', {
-    className: `cs-b-bc${failed ? ' bad' : ''}${live ? ' live' : ''}`,
+    className: failed ? 'cs-b-bc bad' : 'cs-b-bc',
     'data-build': build?.n ?? undefined,
     children: [
+      failed ? null : play,
       jsxs('div', {
-        className: 'cs-b-bc-head',
+        className: 'cs-b-bc-info',
         children: [
-          build ? jsx('span', { className: `cs-b-bn${failed ? ' bad' : live ? ' live' : ''}`, children: `#${build.n}` }) : null,
           jsx('b', { className: 'cs-b-bc-title', children: title }),
-          jsx('span', { className: 'cs-faint cs-b-bc-meta', children: [took, at ? timeOfDay(at) : null].filter(Boolean).join(' · ') }),
-          jsx('span', { className: 'cs-grow' }),
-          build?.state === 'unknown' ? jsx('span', { className: 'cs-faint cs-small', children: 'Outcome unknown' }) : null,
-          unfinished ? jsx('span', { className: 'cs-b-bc-unfinished', children: 'Unfinished' }) : null,
-          playLabel
-        ]
-      }),
-      summary ? jsx('p', { className: 'cs-b-bc-sum', children: summary }) : null,
-      primary ? compareArt(primary) : replay,
-      play,
-      hasFoot
-        ? jsxs('div', {
-            className: 'cs-b-bc-foot',
-            children: [
-              tested.length ? jsxs('span', { children: [jsx('span', { className: 'cs-b-ok', children: '\u2713' }), ` ${tested.length} play-tested`] }) : null,
-              failedChecks.length ? jsxs('span', { children: [jsx('span', { className: 'cs-b-bad', children: '\u2717' }), ` ${failedChecks.length} failed`] }) : null,
-              untested.length ? jsx('span', { className: 'cs-faint', children: `\u25CB ${untested.length} not tested` }) : null,
-              notes.length ? jsx('span', { className: 'cs-faint', children: `\u26A0 ${notes.length} ${notes.length === 1 ? 'note' : 'notes'}` }) : null,
-              failed && isLast && !chatBusy ? jsx(Button, { onClick: () => onSend?.('The build failed. Please fix it and build again.'), size: 'sm', variant: 'outline', children: `Ask ${AGENT} to fix it` }) : null,
-              jsx('span', { className: 'cs-grow' }),
-              jsxs('button', {
+          failed
+            ? null
+            : jsxs('div', {
+                className: 'cs-b-bc-meta',
+                children: [
+                  jsx('span', { children: [build ? `Build #${build.n}` : null, at ? timeOfDay(at) : null].filter(Boolean).join(' · ') }),
+                  build?.state === 'unknown' ? jsx('span', { children: 'Outcome unknown' }) : null,
+                  unfinished ? jsx('span', { className: 'cs-b-bc-unfinished', children: 'Unfinished' }) : null,
+                  playLabel
+                ]
+              }),
+          failed && parts.buildFailed ? jsx('pre', { className: 'cs-b-cmd', children: parts.buildFailed }) : null,
+          play && parts.note ? jsx('p', { className: 'cs-b-bc-note', children: parts.note }) : null,
+          primary ? compareArt(primary, !build) : null,
+          counts.length
+            ? jsx('ul', {
+                className: 'cs-b-bc-counts',
+                children: counts.map(([count, icon, tone, words]) => jsxs('li', { children: [jsx(Mark, { icon, tone }), jsx('b', { children: count }), jsx('span', { children: words })] }, words))
+              })
+            : null,
+          failed && isLast && !chatBusy
+            ? jsx('div', { className: 'cs-row', children: jsx(Button, { onClick: () => onSend?.('The build failed. Please fix it and build again.'), size: 'sm', variant: 'outline', children: `Ask ${AGENT} to fix it` }) })
+            : null,
+          hasDetails
+            ? jsxs('button', {
                 'aria-expanded': details,
-                className: 'cs-b-link',
+                className: 'cs-b-link cs-b-bc-more',
                 onClick: () => setDetails(!details),
                 type: 'button',
-                children: [failed && !tested.length ? 'What went wrong' : 'Details', jsx(Codicon, { name: details ? 'chevron-down' : 'chevron-right', size: 11 })]
+                children: ['Details', jsx(Codicon, { name: details ? 'chevron-down' : 'chevron-right', size: 11 })]
               })
-            ]
-          })
-        : null,
+            : null
+        ]
+      }),
       details
         ? jsxs('div', {
             className: 'cs-b-bc-details',
             children: [
+              summary ? jsx('p', { className: 'cs-b-bc-sum cs-b-bc-wide', children: summary }) : null,
               unfinished
                 ? jsxs('div', {
-                    className: 'cs-b-bc-unfinished-why',
+                    className: 'cs-b-bc-unfinished-why cs-b-bc-wide',
                     children: [
                       jsx('span', { className: 'cs-eyebrow', children: 'Unfinished' }),
                       ...[unfinished.reason, unfinished.notCurrent, ...unfinished.notVerified].filter(Boolean).map((line, index) => jsx('p', { children: line }, index))
                     ]
                   })
                 : null,
-              changes.length ? jsx(ChangeList, { changes, onOpen: onOpenAsset }) : null,
-              ...extraArt.map(compareArt),
-              tested.length ? jsxs('div', { children: [jsx('span', { className: 'cs-eyebrow', children: 'Play-tested' }), ...tested.map((line, index) => jsxs('p', { children: [jsx('span', { className: 'cs-b-ok', children: '\u2713 ' }), line] }, index))] }) : null,
-              failedChecks.length ? jsxs('div', { children: [jsx('span', { className: 'cs-eyebrow', children: 'Failed' }), ...failedChecks.map((line, index) => jsxs('p', { children: [jsx('span', { className: 'cs-b-bad', children: '\u2717 ' }), line] }, index))] }) : null,
-              untested.length ? jsxs('div', { children: [jsx('span', { className: 'cs-eyebrow', children: 'Not tested' }), ...untested.map((line, index) => jsx('p', { className: 'cs-faint', children: `\u25CB ${line}` }, index))] }) : null,
-              difficulty ? jsxs('div', { children: [jsx('span', { className: 'cs-eyebrow', children: 'Difficulty' }), jsx('p', { children: difficulty })] }) : null,
-              notes.length ? jsxs('div', { children: [jsx('span', { className: 'cs-eyebrow', children: 'You might notice' }), ...notes.map((line, index) => jsx('p', { children: line }, index))] }) : null,
-              failed && parts.buildFailed ? jsxs('div', { children: [jsx('span', { className: 'cs-eyebrow', children: 'What went wrong' }), jsx('pre', { className: 'cs-b-cmd', children: parts.buildFailed })] }) : null
+              changes.length
+                ? jsx(Section, { heading: changes.every(change => change.kind === 'added') ? 'Made' : 'Changed', wide: true, children: jsx(ChangeList, { changes, onOpen: onOpenAsset }) })
+                : null,
+              extraArt.length ? jsx('div', { className: 'cs-b-bc-art cs-b-bc-wide', children: extraArt.map(path => compareArt(path)) }) : null,
+              replay ? jsx('div', { className: 'cs-b-bc-wide', children: replay }) : null,
+              tested.length
+                ? jsx(Section, { heading: 'Play-tested', wide: true, children: jsx(Lines, { icon: 'check', lines: tested, tone: 'ok' }) })
+                : null,
+              failedChecks.length
+                ? jsx(Section, { heading: 'Failed', wide: true, children: jsx(Lines, { icon: 'close', lines: failedChecks, tone: 'bad' }) })
+                : null,
+              untested.length
+                ? jsx(Section, { heading: 'Not tested', children: jsx(Lines, { icon: 'circle-large', lines: untested, one: true }) })
+                : null,
+              notes.length ? jsx(Section, { heading: 'You might notice', children: notes.map((line, index) => jsx('p', { children: line }, index)) }) : null,
+              difficulty ? jsx(Section, { heading: 'Difficulty', children: jsx('p', { children: difficulty }) }) : null
             ]
           })
         : null
@@ -229,7 +266,7 @@ export function NextSteps({ stored, suggestions }) {
   return jsx('div', {
     className: 'cs-b-next-steps',
     children: suggestions.map(text =>
-      jsxs('button', { className: 'cs-b-sugg-chip', onClick: () => injectBuildDraft(stored, text), type: 'button', children: [jsx(Codicon, { name: 'arrow-small-right', size: 12 }), text] }, text)
+      jsx('button', { className: 'cs-b-sugg-chip', onClick: () => injectBuildDraft(stored, text), type: 'button', children: text }, text)
     )
   })
 }

@@ -35,7 +35,8 @@ await runScenario(async ({ act, buildScenario, holdTimers, scenario, page, click
   }
   const view = await mount(page)
   await settle(100)
-  check('a captured frame sequence is a result with the work log folded', () => {
+  await click('Details', view.node.querySelector('.cs-b-bc'))
+  check('a captured frame sequence replays in its build’s details, with the work log folded', () => {
     assert.equal(view.node.querySelector('.cs-b-wk-head').getAttribute('aria-expanded'), 'false')
     assert.equal(view.node.querySelector('input[aria-label="Playtest frame"]').max, '3')
     assert.match(view.node.querySelector('.cs-b-replay').textContent, /Frame 1 of 3/)

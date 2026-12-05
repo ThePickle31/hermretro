@@ -6,7 +6,6 @@ import { effortLabel, modelName } from '#pages/build/composer/model-names.js'
 import { InlinePlayer } from '#pages/build/player/inline-player.js'
 import { canPlayInBuild, PlayCard, playsBuild } from '#pages/build/player/play-card.js'
 import { AGENT } from '#app/ids.js'
-import { spanWords } from '#shared/ui/time.js'
 import { BuildCard, buildCardArt, NextSteps } from './build-card.js'
 import { FrameReplay } from './frame-replay.js'
 import { HelperGroup } from './helpers/helper-group.js'
@@ -46,6 +45,8 @@ function TurnBody({ turn, live, turnStartedAt = null, previousModel = null, chat
   const hasAgent = live || turn.items.length > 0
   const startedAt = user?.at ?? end?.startedAt ?? null
   const showWorked = parts.entries.length > 0 || live
+  // A turn that ended with its build not finished: its steps line says so.
+  const workStatus = end?.status === 'complete' && build?.state === 'failed' ? 'error' : (end?.status ?? null)
   const report = parts.report
   const carded = !live && (build || report)
   const art = !live ? buildCardArt(parts, root) : null
@@ -85,29 +86,27 @@ function TurnBody({ turn, live, turnStartedAt = null, previousModel = null, chat
   }, [onOpenAsset])
   const inlinePlaying = playerOpen && !chatBusy
   const replay = !live && build?.state !== 'failed' && !primary && frame ? jsx(FrameReplay, { frames, onOpen: openAsset }) : null
-  const featuredPaths = primary ? [primary] : replay ? frames.map(asset => asset.path) : []
-  const hasReplyMedia = [...parts.intro, ...parts.outro].some(item => /^\s*MEDIA:/im.test(item.text))
-  const compactPlayer = Boolean(primary || replay || hasReplyMedia)
+  // A reply leaves out the pictures its result shows: what a turn without a build drew, or its playtest frames.
+  const featuredPaths = primary ? (build ? [] : [primary]) : replay ? frames.map(asset => asset.path) : []
 
-  // The newest build plays in a frame under its line; while the agent works, only its line says so.
+  // The newest build's game rests beside its result; while the agent works, only its line says so.
   let play = null
   let playLabel = null
 
   if (latestBuild && game) {
     if (chatBusy) {
-      playLabel = carded ? jsx('span', { className: 'cs-faint cs-small', children: `Playable again when ${AGENT} finishes` }) : null
+      playLabel = carded ? jsx('span', { children: `Playable again when ${AGENT} finishes` }) : null
     } else if (inlinePlaying) {
       play = jsx(InlinePlayer, { build, ctx, game, note: parts.note, onClose: onClosePlayer, onFrame, report, stored }, `player:${game.id}`)
     } else if (canPlayInBuild(game)) {
-      play = jsx(PlayCard, { compact: compactPlayer, build: playsBuild(game, build) ? build.n : null, frame, game, note: parts.note, onPlay, state: 'ready' })
+      play = jsx(PlayCard, { frame, game, onPlay, state: 'ready' })
     } else {
-      play = jsx(PlayCard, { compact: compactPlayer, frame, game, state: 'unplayable' })
+      play = jsx(PlayCard, { frame, game, state: 'unplayable' })
     }
   } else if (build?.state === 'built' && !live) {
-    playLabel = jsx('span', { className: 'cs-faint cs-small', children: 'Earlier build' })
+    playLabel = jsx('span', { children: 'Earlier build' })
   }
 
-  const took = startedAt && end?.at ? spanWords(end.at - startedAt) : null
   const card = carded || primary
     ? jsx(BuildCard, {
         art,
@@ -122,8 +121,7 @@ function TurnBody({ turn, live, turnStartedAt = null, previousModel = null, chat
         onSend,
         parts: { ...parts, startedAt: startedAt ?? null, endedAt: end?.at ?? null },
         playLabel,
-        report,
-        took
+        report
       })
     : replay
   const outro = parts.outro.map((item, index) => jsx(AgentText, { item, featuredPaths, onOpenAsset: openAsset, root }, `o${index}`))
@@ -145,7 +143,7 @@ function TurnBody({ turn, live, turnStartedAt = null, previousModel = null, chat
                 : null,
               ...parts.intro.map((item, index) => jsx(AgentText, { item, featuredPaths, onOpenAsset: openAsset, root }, `i${index}`)),
               showWorked
-                ? jsx(Worked, { endedAt: end?.at ?? null, live, onOpenAsset: openAsset, parts, root, startedAt: startedAt ?? turnStartedAt ?? (live ? Date.now() : null), status: end?.status ?? null }, 'worked')
+                ? jsx(Worked, { endedAt: end?.at ?? null, live, onOpenAsset: openAsset, parts, root, startedAt: startedAt ?? turnStartedAt ?? (live ? Date.now() : null), status: workStatus }, 'worked')
                 : null,
               group.length ? jsx(HelperGroup, { helpers: group, picked: pickedHelper, stored }, 'helpers') : null,
               waitingOn.length ? jsx(HelperWaiting, { helpers: waitingOn, stored }, 'waiting') : null,

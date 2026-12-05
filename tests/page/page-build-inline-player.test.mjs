@@ -174,7 +174,7 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
     assert.ok(inlineFrame()); assert.match(conversation.node.querySelector('.cs-ip').textContent, /Try the rain/)
     const turnsNow = [...conversation.node.querySelectorAll('.cs-b-turn')]
     assert.ok(turnsNow.at(-1).querySelector('.cs-ip'), turnsNow.map(node => node.textContent.slice(0, 60)).join(' | '))
-    assert.match(turnsNow.at(-1).querySelector('.cs-b-bc-head').textContent, /#2/); assert.match(conversation.node.querySelector('.cs-b-history-row').textContent, /#1/)
+    assert.match(turnsNow.at(-1).querySelector('.cs-b-bc-meta').textContent, /Build #2/); assert.match(conversation.node.querySelector('.cs-b-history-row').textContent, /#1/)
   })
   await act(async () => { emit({ type: 'message.start', session_id: runtime, payload: { turn_id: 'Q' } }) })
   await settle()

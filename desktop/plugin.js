@@ -5,8 +5,8 @@
  * Embeds provider logos (page/shared/art/providers/): each belongs to its company, is used only to name its
  * provider and is not covered by the MIT licence; its source is beside it in page/shared/art/providers/index.js.
  * build: esbuild 0.28.2
- * sources: sha256 36b6fa5f4dc037dd8d4bb7ec212ad2230a1d2a52184bbf9a231fedb959c6c9fe
- * body: sha256 2eb8b62d0d623a805579c8276733b8ab512afb9d027b7ef5bc83086cdb56058b
+ * sources: sha256 2862fcd73c298d3ee8ee5841d95c9ee403b5690d75a7a210389a477eb11ee4a3
+ * body: sha256 a4793bae8525873ba9cbd4919d18ef8488b6e17540c3c6c8c76201e8412acb6a
  */
 import{atom,Button,Codicon,CopyButton,Dialog,DialogContent,DialogFooter,DialogHeader,DialogTitle,host,Input,ListRow,MessageTextContent,PALETTE_AREA,randomUuid,ROUTES_AREA,SandboxedFrame,ScrollArea,SegmentedControl,
 SIDEBAR_NAV_AREA,Tip,useQuery,useQueryClient,useTheme,useValue}from"@hermes/plugin-sdk";import{createContext,memo,useCallback,useContext,useEffect,useId,useLayoutEffect,useMemo,useRef,useState,useSyncExternalStore}from"react";
@@ -1404,13 +1404,10 @@ null}function useVisibleGameImage(game){const ref=useRef(null);const[visible,set
 ref.current,setVisible)}return void 0},[hasVersion]);return[ref,useGameImage(game,visible)]}function Screen({game,image,className="cs-screen"}){return image?.thumb?jsx("img",{alt:`${game.title} ${image.cover?"cover art":"title screen"}`,className,src:image.thumb}):jsx("span",{"aria-hidden":true,
 className:`${className} ph`,children:game?.title??""})}function playsBuild(game,build){const madeAt=(game?.web??game?.rom)?.builtAt;return Boolean(build?.startAt&&madeAt&&madeAt*1e3>=build.startAt-2e3)}function canPlayInBuild(game,mounted=false){return Boolean(
 game?.webExport&&playableSha(game)||mounted&&game?.rom)}function PlayScreen({game}){const[ref,image]=useVisibleGameImage(game);return jsx("span",{className:"cs-b-pc-img",ref,children:jsx(Screen,{className:"\
-cs-b-pc-img",game,image})})}function PlayCard({game,frame,state,note,build=null,compact=false,onPlay}){const ready=state==="ready";const label3=build?`Play build #${build}`:"Play";if(compact){return jsxs(
-"div",{className:`cs-b-pc compact ${state}`,children:[ready?jsxs("button",{className:"cs-b-pc-go",onClick:onPlay,type:"button",children:[jsx(Codicon,{name:"play",size:12}),label3]}):jsx("span",{className:"\
-cs-faint cs-small",children:"The playable copy is not ready yet"}),note&&ready?jsx("p",{className:"cs-b-pc-note",children:note}):null]})}const fallback=jsx(PlayScreen,{game});const picture=frame?jsx(AssetImage,
-{asset:frame,className:"cs-b-pc-img",fallback}):fallback;return jsxs("div",{className:`cs-b-pc ${state}`,children:[jsxs("div",{className:"cs-b-pc-stage",children:[jsx("button",{"aria-label":ready?`Pla\
-y ${game?.title??"the game"}`:void 0,className:"cs-b-pc-screen",disabled:!ready,onClick:onPlay,tabIndex:-1,type:"button",children:picture}),ready?jsxs("button",{className:"cs-b-pc-go",onClick:onPlay,type:"\
-button",children:[jsx(Codicon,{name:"play",size:13}),label3]}):jsx("span",{className:"cs-b-pc-wait",children:state==="busy"?`Playable again when ${AGENT} finishes`:"The playable copy is not ready yet"})]}),
-note&&ready?jsx("p",{className:"cs-b-pc-note",children:note}):null]})}function selectionState(startedChat=null,createdAt=void 0){const since=atom(Number.isFinite(createdAt)?createdAt:void 0);let pending=null;const capture=()=>{if(since.get()==null&&!pending){pending=callStudioOnly(
+cs-b-pc-img",game,image})})}function PlayCard({game,frame=null,state,onPlay}){const ready=state==="ready";const fallback=jsx(PlayScreen,{game});return jsxs("div",{className:`cs-b-pc ${state}`,children:[
+jsx("button",{"aria-label":ready?`Play ${game?.title??"the game"}`:void 0,className:"cs-b-pc-screen",disabled:!ready,onClick:onPlay,tabIndex:-1,type:"button",children:frame?jsx(AssetImage,{asset:frame,
+className:"cs-b-pc-img",fallback}):fallback}),ready?jsxs("button",{className:"cs-b-pc-go",onClick:onPlay,type:"button",children:[jsx(Codicon,{name:"play",size:13}),"Play"]}):jsx("span",{className:"cs-\
+b-pc-wait",children:"The playable copy is not ready yet"})]})}function selectionState(startedChat=null,createdAt=void 0){const since=atom(Number.isFinite(createdAt)?createdAt:void 0);let pending=null;const capture=()=>{if(since.get()==null&&!pending){pending=callStudioOnly(
 RPC_PRESENTATIONS,{cursorOnly:true},3e3).then(answer=>{since.set(answer?.ok&&Number.isFinite(answer.now)?answer.now:null)}).catch(error=>since.set(describeRequestError(error).notLoaded?-Infinity:null)).
 finally(()=>{pending=null})}return pending};return{openFor:null,seen:BUILD_PRESENTED.get(),since,capture,startedChat}}async function playerSelection(startedChat,createdAt){const selection=selectionState(
 startedChat,createdAt);await selection.capture();return selection}function createBuildPlayerVisit(){const state=atom(selectionState());const mountedGame=atom(null);let pending=null;const accept=selection=>{
@@ -1609,42 +1606,43 @@ path));const reported=parts2.report?.changes;const version=reported?.length&&par
 hanged",text:baseName(asset.path),asset:asset.path}));const changes=rows.map(change=>({...change,image:changeImage(change,root,version)}));const edited=[...new Set([...changes.filter(change=>change.kind===
 "changed"&&change.image).map(change=>change.image.path),...made.map(asset=>asset.path)])].slice(0,2);const primary=reported?.length?changes.find(change=>change.kind!=="removed"&&/\.(png|gif|jpe?g|webp)$/i.
 test(change.image?.path??""))?.image.path:null;return{changes,edited,primary:primary??parts2.assets.find(asset=>!asset.looked&&asset.kind!=="Playtest frame")?.path??null}}function BeforeAfter({path,from,
-to,actions:actions2,onOpen,onSend}){const beforeVersion=from?`reply:${from}`:null;const afterVersion=to?`reply:${to}`:null;const before=useAssetPreview(from?path:null,beforeVersion);const after=useAssetPreview(
-path,afterVersion);const root=useContext(AssetGame);const[state,setState]=useState(null);if(after.state!=="ok"){return null}const compare=before.state==="ok"&&before.asset.earlier;const name=after.asset.
-sprite?.name||after.asset.name;const undo=async()=>{setState("busy");try{const answer=await callStudioOnly(RPC_ASSET_RESTORE,{path,root,version:before.asset.versionId},2e4);if(!answer?.ok){throw new Error(
+to,actions:actions2,alone=false,onOpen,onSend}){const beforeVersion=from?`reply:${from}`:null;const afterVersion=to?`reply:${to}`:null;const before=useAssetPreview(from?path:null,beforeVersion);const after=useAssetPreview(
+path,afterVersion);const root=useContext(AssetGame);const[state,setState]=useState(null);const compare=before.state==="ok"&&before.asset.earlier;if(after.state!=="ok"||!compare&&!alone){return null}const name=after.
+asset.sprite?.name||after.asset.name;const undo=async()=>{setState("busy");try{const answer=await callStudioOnly(RPC_ASSET_RESTORE,{path,root,version:before.asset.versionId},2e4);if(!answer?.ok){throw new Error(
 answer?.error??"It could not be put back.")}forgetAsset(path,answer.path);setState("undone")}catch(error){setState(null);host.notify({kind:"error",message:`Could not undo ${name}: ${describeRequestError(
-error).message}`})}};const side=(loaded,label3,now)=>jsxs("button",{"aria-label":compare?`Look closer at ${label3.toLowerCase()} version of ${name}`:`Look closer at ${name}`,className:now?"cs-b-ba-sid\
-e now":"cs-b-ba-side",onClick:event=>onOpen?.({path,version:now?afterVersion:beforeVersion,kind:assetKind(path),step:label3},event.currentTarget),type:"button",children:[jsx("span",{className:"cs-b-ba\
--img",children:jsx(SheetFrame,{loaded})}),jsx("span",{className:"cs-b-ba-cap",children:label3})]});return jsxs("div",{className:"cs-b-ba",children:[jsxs("div",{className:"cs-b-ba-pair",children:[compare?
-side(before.asset,"Before",false):null,compare?jsx("span",{"aria-hidden":true,className:"cs-b-ba-arrow",children:"→"}):null,side(after.asset,compare?"After":name,true)]}),compare&&actions2&&state!==
-"kept"?jsxs("div",{className:"cs-row cs-b-ba-acts",children:state==="undone"?[jsx("span",{className:"cs-small cs-grow",children:`Put back the earlier ${name}. Rebuild to see it in the game.`},"t"),jsx(
-Button,{onClick:()=>onSend?.(`I put back the earlier version of ${baseName(path)}. Please build the game again.`),size:"sm",children:"Rebuild"},"r")]:[jsx("span",{className:"cs-faint cs-small cs-grow",
-children:name},"t"),jsx(Button,{disabled:state==="busy",onClick:()=>setState("kept"),size:"sm",variant:"outline",children:"Keep"},"k"),jsx(Button,{disabled:state==="busy",onClick:()=>void undo(),size:"\
-sm",variant:"ghost",children:state==="busy"?"Undoing…":"Undo"},"u")]}):null]})}function ChangeList({changes,onOpen}){return jsx("ul",{className:"cs-b-bc-changes",children:changes.map((change,index)=>jsxs(
-"li",{"data-kind":change.kind,children:[jsx("span",{"aria-hidden":true,className:"cs-b-bc-mark",children:CHANGE_MARK[change.kind]??"~"}),change.image?jsx(AssetThumb,{asset:change.image,onOpen,size:"xs"}):
-null,jsx("span",{children:change.text})]},index))})}function BuildCard({art,primary,replay,play,build,parts:parts2,report,took,at,live,isLast,chatBusy,onOpenAsset,onSend,playLabel}){const[details,setDetails]=useState(
-false);const failed=build?.state==="failed";const{changes,edited}=art;const{tested,failed:failedChecks,untested}=reportLines(report);const notes=report?.notes??[];const difficulty=report?.difficulty;const unfinished=parts2.
-unfinished;const title=report?.title??(failed?"The build didn’t finish":build?.title??(primary?baseName(primary):"Done"));const summary=failed&&parts2.buildFailed||report?.summary;const extraArt=edited.
-filter(path=>path!==primary);const hasFoot=changes.length||extraArt.length||tested.length||failedChecks.length||untested.length||notes.length||difficulty||unfinished||failed;const compareArt=path=>jsx(
-BeforeAfter,{actions:isLast&&!chatBusy,from:parts2.startedAt,onOpen:onOpenAsset,onSend,path,to:parts2.endedAt},path);return jsxs("div",{className:`cs-b-bc${failed?" bad":""}${live?" live":""}`,"data-b\
-uild":build?.n??void 0,children:[jsxs("div",{className:"cs-b-bc-head",children:[build?jsx("span",{className:`cs-b-bn${failed?" bad":live?" live":""}`,children:`#${build.n}`}):null,jsx("b",{className:"\
-cs-b-bc-title",children:title}),jsx("span",{className:"cs-faint cs-b-bc-meta",children:[took,at?timeOfDay(at):null].filter(Boolean).join(" · ")}),jsx("span",{className:"cs-grow"}),build?.state==="unk\
-nown"?jsx("span",{className:"cs-faint cs-small",children:"Outcome unknown"}):null,unfinished?jsx("span",{className:"cs-b-bc-unfinished",children:"Unfinished"}):null,playLabel]}),summary?jsx("p",{className:"\
-cs-b-bc-sum",children:summary}):null,primary?compareArt(primary):replay,play,hasFoot?jsxs("div",{className:"cs-b-bc-foot",children:[tested.length?jsxs("span",{children:[jsx("span",{className:"cs-b-ok",
-children:"✓"}),` ${tested.length} play-tested`]}):null,failedChecks.length?jsxs("span",{children:[jsx("span",{className:"cs-b-bad",children:"✗"}),` ${failedChecks.length} failed`]}):null,untested.
-length?jsx("span",{className:"cs-faint",children:`○ ${untested.length} not tested`}):null,notes.length?jsx("span",{className:"cs-faint",children:`⚠ ${notes.length} ${notes.length===1?"note":"notes"}`}):
-null,failed&&isLast&&!chatBusy?jsx(Button,{onClick:()=>onSend?.("The build failed. Please fix it and build again."),size:"sm",variant:"outline",children:`Ask ${AGENT} to fix it`}):null,jsx("span",{className:"\
-cs-grow"}),jsxs("button",{"aria-expanded":details,className:"cs-b-link",onClick:()=>setDetails(!details),type:"button",children:[failed&&!tested.length?"What went wrong":"Details",jsx(Codicon,{name:details?
-"chevron-down":"chevron-right",size:11})]})]}):null,details?jsxs("div",{className:"cs-b-bc-details",children:[unfinished?jsxs("div",{className:"cs-b-bc-unfinished-why",children:[jsx("span",{className:"\
-cs-eyebrow",children:"Unfinished"}),...[unfinished.reason,unfinished.notCurrent,...unfinished.notVerified].filter(Boolean).map((line2,index)=>jsx("p",{children:line2},index))]}):null,changes.length?jsx(
-ChangeList,{changes,onOpen:onOpenAsset}):null,...extraArt.map(compareArt),tested.length?jsxs("div",{children:[jsx("span",{className:"cs-eyebrow",children:"Play-tested"}),...tested.map((line2,index)=>jsxs(
-"p",{children:[jsx("span",{className:"cs-b-ok",children:"✓ "}),line2]},index))]}):null,failedChecks.length?jsxs("div",{children:[jsx("span",{className:"cs-eyebrow",children:"Failed"}),...failedChecks.
-map((line2,index)=>jsxs("p",{children:[jsx("span",{className:"cs-b-bad",children:"✗ "}),line2]},index))]}):null,untested.length?jsxs("div",{children:[jsx("span",{className:"cs-eyebrow",children:"Not\
- tested"}),...untested.map((line2,index)=>jsx("p",{className:"cs-faint",children:`○ ${line2}`},index))]}):null,difficulty?jsxs("div",{children:[jsx("span",{className:"cs-eyebrow",children:"Difficult\
-y"}),jsx("p",{children:difficulty})]}):null,notes.length?jsxs("div",{children:[jsx("span",{className:"cs-eyebrow",children:"You might notice"}),...notes.map((line2,index)=>jsx("p",{children:line2},index))]}):
-null,failed&&parts2.buildFailed?jsxs("div",{children:[jsx("span",{className:"cs-eyebrow",children:"What went wrong"}),jsx("pre",{className:"cs-b-cmd",children:parts2.buildFailed})]}):null]}):null]})}function NextSteps({
-stored:stored3,suggestions}){if(!stored3||!suggestions?.length){return null}return jsx("div",{className:"cs-b-next-steps",children:suggestions.map(text3=>jsxs("button",{className:"cs-b-sugg-chip",onClick:()=>injectBuildDraft(
-stored3,text3),type:"button",children:[jsx(Codicon,{name:"arrow-small-right",size:12}),text3]},text3))})}function FrameReplay({frames,onOpen}){const[index,setIndex]=useState(0);const[playing,setPlaying]=useState(false);const current2=Math.min(index,frames.length-1);const frame=frames[current2];const{state}=useAsset(
+error).message}`})}};const side=(loaded,label3,now)=>jsx("button",{"aria-label":compare?`Look closer at ${label3.toLowerCase()} version of ${name}`:`Look closer at ${name}`,className:now?"cs-b-ba-side\
+ now":"cs-b-ba-side",onClick:event=>onOpen?.({path,version:now?afterVersion:beforeVersion,kind:assetKind(path),step:label3},event.currentTarget),type:"button",children:jsx(SheetFrame,{loaded})});const deciding=compare&&
+actions2&&state!=="kept";return jsxs("div",{className:"cs-b-ba",children:[jsxs("div",{className:"cs-b-ba-pair",children:[compare?side(before.asset,"Before",false):null,compare?jsx("span",{"aria-hidden":true,
+className:"cs-b-ba-arrow",children:"→"}):null,side(after.asset,compare?"After":name,true),compare?null:jsx("span",{className:"cs-b-ba-cap",children:name}),deciding&&state!=="undone"?jsx(Button,{disabled:state===
+"busy",onClick:()=>setState("kept"),size:"sm",variant:"outline",children:"Keep"}):null,deciding&&state!=="undone"?jsx(Button,{disabled:state==="busy",onClick:()=>void undo(),size:"sm",variant:"outline",
+children:state==="busy"?"Undoing…":"Undo"}):null]}),deciding&&state==="undone"?jsxs("div",{className:"cs-row",children:[jsx("span",{className:"cs-small cs-grow",children:`Put back the earlier ${name}\
+. Rebuild to see it in the game.`}),jsx(Button,{onClick:()=>onSend?.(`I put back the earlier version of ${baseName(path)}. Please build the game again.`),size:"sm",children:"Rebuild"})]}):null]})}function ChangeList({
+changes,onOpen}){return jsx("ul",{className:"cs-b-bc-changes",children:changes.map((change,index)=>jsxs("li",{"data-kind":change.kind,children:[jsx("span",{"aria-hidden":true,className:"cs-b-bc-mark",
+children:CHANGE_MARK[change.kind]??"~"}),change.image?jsx(AssetThumb,{asset:change.image,onOpen,size:"xs"}):null,jsx("span",{children:change.text})]},index))})}function Mark({icon,tone}){return jsx("s\
+pan",{className:tone?`cs-b-bc-ico ${tone}`:"cs-b-bc-ico",children:jsx(Codicon,{name:icon,size:13})})}function Lines({icon,tone,lines:lines2,one=false}){return jsx("ul",{className:one?"cs-b-bc-lines on\
+e":"cs-b-bc-lines",children:lines2.map((line2,index)=>jsxs("li",{children:[jsx(Mark,{icon,tone}),jsx("span",{children:line2})]},index))})}function Section({heading,wide=false,children}){return jsxs("d\
+iv",{className:wide?"cs-b-bc-wide":void 0,children:[jsx("span",{className:"cs-eyebrow",children:heading}),children]})}function BuildCard({art,primary,replay,play,build,parts:parts2,report,at,isLast,chatBusy,
+onOpenAsset,onSend,playLabel}){const[details,setDetails]=useState(false);const failed=build?.state==="failed";const{changes,edited}=art;const{tested,failed:failedChecks,untested}=reportLines(report);const notes=report?.
+notes??[];const difficulty=report?.difficulty;const unfinished=parts2.unfinished;const title=failed?`Build #${build.n} didn’t finish`:report?.title??build?.title??(primary?baseName(primary):"Done");
+const summary=report?.summary;const extraArt=edited.filter(path=>path!==primary);const counts=[[tested.length,"check","ok","play-tested"],[failedChecks.length,"close","bad","failed"],[untested.length,
+"circle-large",null,"not tested"],[notes.length,"warning","warn",notes.length===1?"note":"notes"]].filter(([count])=>count);const hasDetails=summary||changes.length||extraArt.length||counts.length||difficulty||
+unfinished||replay;const compareArt=(path,alone=false)=>jsx(BeforeAfter,{actions:isLast&&!chatBusy,alone,from:parts2.startedAt,onOpen:onOpenAsset,onSend,path,to:parts2.endedAt},path);return jsxs("div",
+{className:failed?"cs-b-bc bad":"cs-b-bc","data-build":build?.n??void 0,children:[failed?null:play,jsxs("div",{className:"cs-b-bc-info",children:[jsx("b",{className:"cs-b-bc-title",children:title}),failed?
+null:jsxs("div",{className:"cs-b-bc-meta",children:[jsx("span",{children:[build?`Build #${build.n}`:null,at?timeOfDay(at):null].filter(Boolean).join(" · ")}),build?.state==="unknown"?jsx("span",{children:"\
+Outcome unknown"}):null,unfinished?jsx("span",{className:"cs-b-bc-unfinished",children:"Unfinished"}):null,playLabel]}),failed&&parts2.buildFailed?jsx("pre",{className:"cs-b-cmd",children:parts2.buildFailed}):
+null,play&&parts2.note?jsx("p",{className:"cs-b-bc-note",children:parts2.note}):null,primary?compareArt(primary,!build):null,counts.length?jsx("ul",{className:"cs-b-bc-counts",children:counts.map(([count,
+icon,tone,words])=>jsxs("li",{children:[jsx(Mark,{icon,tone}),jsx("b",{children:count}),jsx("span",{children:words})]},words))}):null,failed&&isLast&&!chatBusy?jsx("div",{className:"cs-row",children:jsx(
+Button,{onClick:()=>onSend?.("The build failed. Please fix it and build again."),size:"sm",variant:"outline",children:`Ask ${AGENT} to fix it`})}):null,hasDetails?jsxs("button",{"aria-expanded":details,
+className:"cs-b-link cs-b-bc-more",onClick:()=>setDetails(!details),type:"button",children:["Details",jsx(Codicon,{name:details?"chevron-down":"chevron-right",size:11})]}):null]}),details?jsxs("div",{
+className:"cs-b-bc-details",children:[summary?jsx("p",{className:"cs-b-bc-sum cs-b-bc-wide",children:summary}):null,unfinished?jsxs("div",{className:"cs-b-bc-unfinished-why cs-b-bc-wide",children:[jsx(
+"span",{className:"cs-eyebrow",children:"Unfinished"}),...[unfinished.reason,unfinished.notCurrent,...unfinished.notVerified].filter(Boolean).map((line2,index)=>jsx("p",{children:line2},index))]}):null,
+changes.length?jsx(Section,{heading:changes.every(change=>change.kind==="added")?"Made":"Changed",wide:true,children:jsx(ChangeList,{changes,onOpen:onOpenAsset})}):null,extraArt.length?jsx("div",{className:"\
+cs-b-bc-art cs-b-bc-wide",children:extraArt.map(path=>compareArt(path))}):null,replay?jsx("div",{className:"cs-b-bc-wide",children:replay}):null,tested.length?jsx(Section,{heading:"Play-tested",wide:true,
+children:jsx(Lines,{icon:"check",lines:tested,tone:"ok"})}):null,failedChecks.length?jsx(Section,{heading:"Failed",wide:true,children:jsx(Lines,{icon:"close",lines:failedChecks,tone:"bad"})}):null,untested.
+length?jsx(Section,{heading:"Not tested",children:jsx(Lines,{icon:"circle-large",lines:untested,one:true})}):null,notes.length?jsx(Section,{heading:"You might notice",children:notes.map((line2,index)=>jsx(
+"p",{children:line2},index))}):null,difficulty?jsx(Section,{heading:"Difficulty",children:jsx("p",{children:difficulty})}):null]}):null]})}function NextSteps({stored:stored3,suggestions}){if(!stored3||
+!suggestions?.length){return null}return jsx("div",{className:"cs-b-next-steps",children:suggestions.map(text3=>jsx("button",{className:"cs-b-sugg-chip",onClick:()=>injectBuildDraft(stored3,text3),type:"\
+button",children:text3},text3))})}function FrameReplay({frames,onOpen}){const[index,setIndex]=useState(0);const[playing,setPlaying]=useState(false);const current2=Math.min(index,frames.length-1);const frame=frames[current2];const{state}=useAsset(
 frame.path,frame.version);const last=current2===frames.length-1;useEffect(()=>{if(!playing||state==="loading"){return void 0}if(state==="none"){setPlaying(false);return void 0}const timer=setTimeout(()=>{
 if(current2+1<frames.length){setIndex(current2+1)}else{setPlaying(false)}},350);return()=>clearTimeout(timer)},[playing,current2,frames.length,state]);return jsxs("div",{className:"cs-b-replay",children:[
 jsx(AssetThumb,{asset:frame,onOpen,size:"lg"}),jsxs("div",{className:"cs-col",children:[jsx("b",{children:"Playtest"}),state==="none"?jsx("span",{className:"cs-faint cs-small",children:"Frame unavaila\
@@ -1710,42 +1708,41 @@ StepRow,{assets:assetsByStep.get(entry.tool.id)??[],freshFrom,named:true,onOpenA
 user.attachments?.length?jsx("div",{className:"cs-b-chips",children:user.attachments.map(item=>jsx(AttachmentChip,{item},attachmentKey(item)))}):null,jsx("span",{children:user.text})]})}function TurnBody({
 turn,live,turnStartedAt=null,previousModel=null,chatBusy,latestBuild,build=null,game,root,ctx,stored:stored3,playerOpen,onPlay,onClosePlayer,onFrame,onOpenAsset,onSend,isLast,helpers=null,pickedHelper=null}){
 const group=helpers?.helpers??[];const parts2=withoutHelperSteps(turnParts(turn,root),helpers?.stepIds??[]);const waitingOn=group.filter(helper=>helper.status==="working"&&(helper.waited||!live));const user=turn.
-user;const end=parts2.end;const agentAt=end?.at??null;const hasAgent=live||turn.items.length>0;const startedAt=user?.at??end?.startedAt??null;const showWorked=parts2.entries.length>0||live;const report=parts2.
-report;const carded=!live&&(build||report);const art=!live?buildCardArt(parts2,root):null;const primary=build?.state==="failed"?null:art?.primary;const frames=parts2.frames;const frame=frames.at(-1)??
-null;const viewerAssets=[...parts2.assets];for(const asset of[...frames,...replyAssets(parts2.replies,root),...art?.changes.map(change=>change.image)??[]]){if(asset&&!viewerAssets.some(entry=>entry.path===
-asset.path&&entry.version===asset.version)){viewerAssets.push(asset)}}if(user?.text){viewerAssets.forEach((asset,position)=>{viewerAssets[position]={...asset,ask:user.text}})}const viewerRef=useRef(null);
-viewerRef.current={assets:viewerAssets,ask:user?.text};const openAsset=useCallback((asset,opener)=>{const{assets,ask}=viewerRef.current;const index=assets.findIndex(entry=>entry.path===asset.path&&entry.
-version===asset.version);if(index===-1){onOpenAsset([...assets,{...asset,ask}],assets.length,opener)}else{onOpenAsset(assets,index,opener)}},[onOpenAsset]);const inlinePlaying=playerOpen&&!chatBusy;const replay=!live&&
-build?.state!=="failed"&&!primary&&frame?jsx(FrameReplay,{frames,onOpen:openAsset}):null;const featuredPaths=primary?[primary]:replay?frames.map(asset=>asset.path):[];const hasReplyMedia=[...parts2.intro,
-...parts2.outro].some(item=>/^\s*MEDIA:/im.test(item.text));const compactPlayer=Boolean(primary||replay||hasReplyMedia);let play=null;let playLabel=null;if(latestBuild&&game){if(chatBusy){playLabel=carded?
-jsx("span",{className:"cs-faint cs-small",children:`Playable again when ${AGENT} finishes`}):null}else if(inlinePlaying){play=jsx(InlinePlayer,{build,ctx,game,note:parts2.note,onClose:onClosePlayer,onFrame,
-report,stored:stored3},`player:${game.id}`)}else if(canPlayInBuild(game)){play=jsx(PlayCard,{compact:compactPlayer,build:playsBuild(game,build)?build.n:null,frame,game,note:parts2.note,onPlay,state:"r\
-eady"})}else{play=jsx(PlayCard,{compact:compactPlayer,frame,game,state:"unplayable"})}}else if(build?.state==="built"&&!live){playLabel=jsx("span",{className:"cs-faint cs-small",children:"Earlier buil\
-d"})}const took=startedAt&&end?.at?spanWords(end.at-startedAt):null;const card=carded||primary?jsx(BuildCard,{art,primary,replay,play:inlinePlaying?null:play,at:agentAt,build,chatBusy,isLast,onOpenAsset:openAsset,
-onSend,parts:{...parts2,startedAt:startedAt??null,endedAt:end?.at??null},playLabel,report,took}):replay;const outro=parts2.outro.map((item,index)=>jsx(AgentText,{item,featuredPaths,onOpenAsset:openAsset,
-root},`o${index}`));return jsxs("div",{className:"cs-b-turn-body",children:[user?jsx(UserMessage,{notice:helpers?.notice,stored:stored3,user}):null,...turn.items.filter(item=>item.kind==="user"&&item.
-followup).map((item,index)=>jsx(UserMessage,{user:item},item.submission??`followup${index}`)),hasAgent?jsxs("div",{className:"cs-b-her",children:[user?.model&&previousModel&&(user.model!==previousModel.
-model||(user.effort??"")!==(previousModel.effort??""))?jsx("div",{className:"cs-b-who",children:`${modelName(user.model).name}${user.effort?` · ${effortLabel(user.effort)}`:""}`}):null,...parts2.intro.
-map((item,index)=>jsx(AgentText,{item,featuredPaths,onOpenAsset:openAsset,root},`i${index}`)),showWorked?jsx(Worked,{endedAt:end?.at??null,live,onOpenAsset:openAsset,parts:parts2,root,startedAt:startedAt??
-turnStartedAt??(live?Date.now():null),status:end?.status??null},"worked"):null,group.length?jsx(HelperGroup,{helpers:group,picked:pickedHelper,stored:stored3},"helpers"):null,waitingOn.length?jsx(HelperWaiting,
-{helpers:waitingOn,stored:stored3},"waiting"):null,...outro,card,inlinePlaying||!carded&&!primary?play:null,...parts2.errors.map((item,index)=>jsxs("div",{className:"cs-b-card bad",children:[jsxs("div",
-{className:"cs-row",children:[jsx(Codicon,{name:"error",size:14}),jsx("b",{children:"Something went wrong"})]}),jsx("p",{className:"cs-small",children:item.text}),isLast&&!chatBusy&&item.resend?jsx("d\
-iv",{className:"cs-row",children:jsx(Button,{onClick:()=>onSend(item.resend.text,item.resend.shown,item.resend.attachments??[]),size:"sm",variant:"outline",children:"Try again"})}):null]},`e${index}`)),
-parts2.buildFailed&&!live&&!carded?jsxs("div",{className:"cs-b-card bad",children:[jsxs("div",{className:"cs-row",children:[jsx(Codicon,{name:"error",size:14}),jsx("b",{children:"The build failed"})]}),
-jsx("p",{className:"cs-small",children:parts2.buildFailed}),isLast&&!chatBusy?jsx("div",{className:"cs-row",children:jsx(Button,{onClick:()=>onSend("The build failed. Please fix it and build again."),
-size:"sm",variant:"outline",children:`Ask ${AGENT} to fix it`})}):null]}):null,end?.status==="interrupted"&&isLast&&!chatBusy?jsxs("div",{className:"cs-b-stopped",children:[jsx("span",{children:"You s\
-topped it here. Nothing is lost, and the last build still plays."}),jsx(Button,{onClick:()=>onSend("Please carry on where you left off."),size:"sm",variant:"outline",children:"Carry on"})]}):null,isLast&&
-!chatBusy&&!live?jsx(NextSteps,{stored:stored3,suggestions:report?.suggestions}):null]}):null]})}function TurnView(props){const{turn,build,isLast,live,expanded,onToggleBuild,playerOpen,chatBusy,game,onPlay}=props;
-const historical=Boolean(build&&!isLast);const playing=playerOpen&&!chatBusy;const open=!historical||expanded||playing;const toggle=()=>{if(playing){props.onClosePlayer()}if(!playing||expanded){onToggleBuild(
-turn.key)}};return jsxs("section",{className:"cs-b-turn","data-history":historical||void 0,"data-live":live||void 0,"data-turn":turn.key,children:[historical?jsxs("div",{className:"cs-b-history",children:[
-jsxs("button",{"aria-expanded":open,className:"cs-b-history-row",onClick:toggle,type:"button",children:[jsx("span",{className:"cs-b-history-number",children:`#${build.n}`}),jsx("span",{className:"cs-b\
--history-title",children:build.title}),build.state==="failed"?jsx("span",{className:"cs-b-history-failed",children:"Failed"}):null,build.state==="unknown"?jsx("span",{className:"cs-faint",children:"Ou\
-tcome unknown"}):null,jsx(Codicon,{name:open?"chevron-down":"chevron-right",size:12})]}),!open&&!chatBusy&&canPlayInBuild(game)?jsx("button",{className:"cs-b-link cs-b-history-play",onClick:onPlay,type:"\
-button",children:playsBuild(game,build)?`Play build #${build.n}`:"Play"}):null]}):null,open?jsx(TurnBody,{...props}):null]})}var sameItems=(a,b)=>a.length===b.length&&a.every((item,index)=>item===b[index]);
-var TurnMemo=memo(TurnView,(previous,next)=>sameItems(previous.turn.items,next.turn.items)&&previous.turn.user===next.turn.user&&previous.live===next.live&&previous.turnStartedAt===next.turnStartedAt&&
-previous.previousModel?.model===next.previousModel?.model&&previous.previousModel?.effort===next.previousModel?.effort&&previous.chatBusy===next.chatBusy&&previous.latestBuild===next.latestBuild&&previous.
-build===next.build&&previous.isLast===next.isLast&&previous.expanded===next.expanded&&previous.playerOpen===next.playerOpen&&previous.root===next.root&&previous.stored===next.stored&&previous.helpers===
-next.helpers&&previous.pickedHelper===next.pickedHelper&&(!next.latestBuild||previous.game===next.game)&&previous.onFrame===next.onFrame&&previous.onOpenAsset===next.onOpenAsset);var TURN_PAGE=40;function Transcript({ctx,chat,stored:stored3,game,playerOpen,onPlay,onClosePlayer,onFrame,onSend,empty,focusTurn=null,onFocusHandled}){const items=chat?.items??[];const turns=useMemo(
+user;const end=parts2.end;const agentAt=end?.at??null;const hasAgent=live||turn.items.length>0;const startedAt=user?.at??end?.startedAt??null;const showWorked=parts2.entries.length>0||live;const workStatus=end?.
+status==="complete"&&build?.state==="failed"?"error":end?.status??null;const report=parts2.report;const carded=!live&&(build||report);const art=!live?buildCardArt(parts2,root):null;const primary=build?.
+state==="failed"?null:art?.primary;const frames=parts2.frames;const frame=frames.at(-1)??null;const viewerAssets=[...parts2.assets];for(const asset of[...frames,...replyAssets(parts2.replies,root),...art?.
+changes.map(change=>change.image)??[]]){if(asset&&!viewerAssets.some(entry=>entry.path===asset.path&&entry.version===asset.version)){viewerAssets.push(asset)}}if(user?.text){viewerAssets.forEach((asset,position)=>{
+viewerAssets[position]={...asset,ask:user.text}})}const viewerRef=useRef(null);viewerRef.current={assets:viewerAssets,ask:user?.text};const openAsset=useCallback((asset,opener)=>{const{assets,ask}=viewerRef.
+current;const index=assets.findIndex(entry=>entry.path===asset.path&&entry.version===asset.version);if(index===-1){onOpenAsset([...assets,{...asset,ask}],assets.length,opener)}else{onOpenAsset(assets,
+index,opener)}},[onOpenAsset]);const inlinePlaying=playerOpen&&!chatBusy;const replay=!live&&build?.state!=="failed"&&!primary&&frame?jsx(FrameReplay,{frames,onOpen:openAsset}):null;const featuredPaths=primary?
+build?[]:[primary]:replay?frames.map(asset=>asset.path):[];let play=null;let playLabel=null;if(latestBuild&&game){if(chatBusy){playLabel=carded?jsx("span",{children:`Playable again when ${AGENT} finis\
+hes`}):null}else if(inlinePlaying){play=jsx(InlinePlayer,{build,ctx,game,note:parts2.note,onClose:onClosePlayer,onFrame,report,stored:stored3},`player:${game.id}`)}else if(canPlayInBuild(game)){play=jsx(
+PlayCard,{frame,game,onPlay,state:"ready"})}else{play=jsx(PlayCard,{frame,game,state:"unplayable"})}}else if(build?.state==="built"&&!live){playLabel=jsx("span",{children:"Earlier build"})}const card=carded||
+primary?jsx(BuildCard,{art,primary,replay,play:inlinePlaying?null:play,at:agentAt,build,chatBusy,isLast,onOpenAsset:openAsset,onSend,parts:{...parts2,startedAt:startedAt??null,endedAt:end?.at??null},playLabel,
+report}):replay;const outro=parts2.outro.map((item,index)=>jsx(AgentText,{item,featuredPaths,onOpenAsset:openAsset,root},`o${index}`));return jsxs("div",{className:"cs-b-turn-body",children:[user?jsx(
+UserMessage,{notice:helpers?.notice,stored:stored3,user}):null,...turn.items.filter(item=>item.kind==="user"&&item.followup).map((item,index)=>jsx(UserMessage,{user:item},item.submission??`followup${index}`)),
+hasAgent?jsxs("div",{className:"cs-b-her",children:[user?.model&&previousModel&&(user.model!==previousModel.model||(user.effort??"")!==(previousModel.effort??""))?jsx("div",{className:"cs-b-who",children:`${modelName(
+user.model).name}${user.effort?` · ${effortLabel(user.effort)}`:""}`}):null,...parts2.intro.map((item,index)=>jsx(AgentText,{item,featuredPaths,onOpenAsset:openAsset,root},`i${index}`)),showWorked?jsx(
+Worked,{endedAt:end?.at??null,live,onOpenAsset:openAsset,parts:parts2,root,startedAt:startedAt??turnStartedAt??(live?Date.now():null),status:workStatus},"worked"):null,group.length?jsx(HelperGroup,{helpers:group,
+picked:pickedHelper,stored:stored3},"helpers"):null,waitingOn.length?jsx(HelperWaiting,{helpers:waitingOn,stored:stored3},"waiting"):null,...outro,card,inlinePlaying||!carded&&!primary?play:null,...parts2.
+errors.map((item,index)=>jsxs("div",{className:"cs-b-card bad",children:[jsxs("div",{className:"cs-row",children:[jsx(Codicon,{name:"error",size:14}),jsx("b",{children:"Something went wrong"})]}),jsx(
+"p",{className:"cs-small",children:item.text}),isLast&&!chatBusy&&item.resend?jsx("div",{className:"cs-row",children:jsx(Button,{onClick:()=>onSend(item.resend.text,item.resend.shown,item.resend.attachments??
+[]),size:"sm",variant:"outline",children:"Try again"})}):null]},`e${index}`)),parts2.buildFailed&&!live&&!carded?jsxs("div",{className:"cs-b-card bad",children:[jsxs("div",{className:"cs-row",children:[
+jsx(Codicon,{name:"error",size:14}),jsx("b",{children:"The build failed"})]}),jsx("p",{className:"cs-small",children:parts2.buildFailed}),isLast&&!chatBusy?jsx("div",{className:"cs-row",children:jsx(Button,
+{onClick:()=>onSend("The build failed. Please fix it and build again."),size:"sm",variant:"outline",children:`Ask ${AGENT} to fix it`})}):null]}):null,end?.status==="interrupted"&&isLast&&!chatBusy?jsxs(
+"div",{className:"cs-b-stopped",children:[jsx("span",{children:"You stopped it here. Nothing is lost, and the last build still plays."}),jsx(Button,{onClick:()=>onSend("Please carry on where you left \
+off."),size:"sm",variant:"outline",children:"Carry on"})]}):null,isLast&&!chatBusy&&!live?jsx(NextSteps,{stored:stored3,suggestions:report?.suggestions}):null]}):null]})}function TurnView(props){const{
+turn,build,isLast,live,expanded,onToggleBuild,playerOpen,chatBusy,game,onPlay}=props;const historical=Boolean(build&&!isLast);const playing=playerOpen&&!chatBusy;const open=!historical||expanded||playing;
+const toggle=()=>{if(playing){props.onClosePlayer()}if(!playing||expanded){onToggleBuild(turn.key)}};return jsxs("section",{className:"cs-b-turn","data-history":historical||void 0,"data-live":live||void 0,
+"data-turn":turn.key,children:[historical?jsxs("div",{className:"cs-b-history",children:[jsxs("button",{"aria-expanded":open,className:"cs-b-history-row",onClick:toggle,type:"button",children:[jsx("sp\
+an",{className:"cs-b-history-number",children:`#${build.n}`}),jsx("span",{className:"cs-b-history-title",children:build.title}),build.state==="failed"?jsx("span",{className:"cs-b-history-failed",children:"\
+Failed"}):null,build.state==="unknown"?jsx("span",{className:"cs-faint",children:"Outcome unknown"}):null,jsx(Codicon,{name:open?"chevron-down":"chevron-right",size:12})]}),!open&&!chatBusy&&canPlayInBuild(
+game)?jsx("button",{className:"cs-b-link cs-b-history-play",onClick:onPlay,type:"button",children:playsBuild(game,build)?`Play build #${build.n}`:"Play"}):null]}):null,open?jsx(TurnBody,{...props}):null]})}
+var sameItems=(a,b)=>a.length===b.length&&a.every((item,index)=>item===b[index]);var TurnMemo=memo(TurnView,(previous,next)=>sameItems(previous.turn.items,next.turn.items)&&previous.turn.user===next.turn.
+user&&previous.live===next.live&&previous.turnStartedAt===next.turnStartedAt&&previous.previousModel?.model===next.previousModel?.model&&previous.previousModel?.effort===next.previousModel?.effort&&previous.
+chatBusy===next.chatBusy&&previous.latestBuild===next.latestBuild&&previous.build===next.build&&previous.isLast===next.isLast&&previous.expanded===next.expanded&&previous.playerOpen===next.playerOpen&&
+previous.root===next.root&&previous.stored===next.stored&&previous.helpers===next.helpers&&previous.pickedHelper===next.pickedHelper&&(!next.latestBuild||previous.game===next.game)&&previous.onFrame===
+next.onFrame&&previous.onOpenAsset===next.onOpenAsset);var TURN_PAGE=40;function Transcript({ctx,chat,stored:stored3,game,playerOpen,onPlay,onClosePlayer,onFrame,onSend,empty,focusTurn=null,onFocusHandled}){const items=chat?.items??[];const turns=useMemo(
 ()=>deriveTurns(items),[items]);const buildCache=useRef(new Map);const builds=useMemo(()=>{const byIndex=new Map;for(const build of buildHistory(turns)){const sig=JSON.stringify(build);const known=buildCache.
 current.get(build.key);const kept=known&&known.sig===sig?known.build:build;buildCache.current.set(build.key,{sig,build:kept});byIndex.set(build.index,kept)}return byIndex},[turns]);const helperCache=useRef(
 new Map);const helpers=useMemo(()=>{const byTurn=new Map;for(const[key,bundle]of helperGroups(turns,chat?.helpers)){const sig=JSON.stringify(bundle);const known=helperCache.current.get(key);helperCache.
@@ -3002,20 +2999,15 @@ et 0 0 0 1px color-mix(in srgb, var(--ui-yellow) 55%, transparent); color: var(-
 .cs-b-provider b { color: var(--ui-text-primary); font-weight: 600; }
 .cs-b-provider > i:first-child { color: var(--ui-yellow); }
 `;var INLINE_PLAYER_CSS=`
-/* the game, resting under the newest build: its screen at twice its size in a dark frame, Play at the corner */
-.cs-b-pc { animation: cs-b-in .2s ease-out; display: flex; flex-direction: column; gap: 6px; max-width: 560px; transition: opacity .2s ease; }
-.cs-b-pc-stage { align-items: center; background: color-mix(in srgb, var(--ui-bg-editor) 55%, black); border-radius: 12px; box-shadow: inset 0 0 0 1px var(--ui-stroke-tertiary); display: flex; justify\
--content: center; padding: 16px; position: relative; }
-.cs-b-pc.busy .cs-b-pc-stage, .cs-b-pc.unplayable .cs-b-pc-stage { opacity: .62; }
-.cs-b-pc-screen { appearance: none; background: none; border: 0; cursor: pointer; display: block; padding: 0; width: min(320px, 100%); }
-.cs-b-pc-screen:disabled { cursor: default; }
-.cs-b-pc-img { aspect-ratio: 160 / 144; border-radius: 3px; display: block; image-rendering: pixelated; object-fit: cover; width: 100%; }
-.cs-b-pc-go { align-items: center; appearance: none; backdrop-filter: blur(6px); background: color-mix(in srgb, white 14%, transparent); border: 0; border-radius: 999px; bottom: 12px; color: white; cu\
-rsor: pointer; display: inline-flex; font: inherit; font-size: 12.5px; gap: 6px; padding: 6px 13px; position: absolute; right: 12px; transition: background .12s ease; }
-.cs-b-pc-go:hover { background: color-mix(in srgb, white 24%, transparent); }
-.cs-b-pc.compact .cs-b-pc-go { align-self: flex-start; background: var(--ui-bg-secondary); color: var(--ui-text-secondary); position: static; }
-.cs-b-pc-wait { bottom: 12px; color: var(--ui-text-tertiary); font-size: 12px; position: absolute; right: 14px; }
-.cs-b-pc-note { border-left: 2px solid var(--ui-stroke-secondary); color: var(--ui-text-secondary); font-size: 12.5px; line-height: 1.45; margin: 0; padding-left: 10px; }
+/* the game, resting beside the newest build: its picture, Play at the corner */
+.cs-b-pc { animation: cs-b-in .2s ease-out; display: flex; flex: none; flex-direction: column; gap: 6px; max-width: 100%; position: relative; width: 208px; }
+.cs-b-pc-screen { appearance: none; background: none; border: 0; border-radius: 8px; cursor: pointer; display: block; overflow: hidden; padding: 0; width: 100%; }
+.cs-b-pc-screen:disabled { cursor: default; opacity: .62; }
+.cs-b-pc-img { aspect-ratio: 160 / 144; display: block; image-rendering: pixelated; object-fit: cover; width: 100%; }
+.cs-b-pc-go { align-items: center; appearance: none; backdrop-filter: blur(6px); background: color-mix(in srgb, black 62%, transparent); border: 0; border-radius: 999px; bottom: 8px; color: white; cur\
+sor: pointer; display: inline-flex; font: inherit; font-size: 12.5px; font-weight: 600; gap: 6px; left: 8px; padding: 6px 13px 6px 10px; position: absolute; transition: background .12s ease; }
+.cs-b-pc-go:hover { background: color-mix(in srgb, black 78%, transparent); }
+.cs-b-pc-wait { color: var(--ui-text-tertiary); font-size: 12px; }
 .cs-b-old { color: var(--ui-text-quaternary); font-size: 11.5px; margin: 0; }
 .cs-b-live { background: var(--ui-text-quaternary); border-radius: 50%; flex: none; height: 7px; transition: background .2s ease; width: 7px; }
 .cs-b-live.on { animation: cs-b-pulse 1.6s infinite; background: var(--ui-green); }
@@ -3109,65 +3101,65 @@ x: none; flex-direction: column; gap: 10px; padding: 12px 0; width: 34px; }
 .cs-ip-mark-note { background: var(--ui-bg-editor); border: 1px solid var(--ui-stroke-secondary); border-radius: 7px; color: var(--ui-text-primary); font: inherit; font-size: 12.5px; padding: 6px 8px;\
  resize: vertical; }
 .cs-ip-mark-note:focus { border-color: var(--ui-accent); outline: none; }
-.cs-b-bc > .cs-b-pc .cs-b-pc-stage { background: transparent; border-radius: 0; box-shadow: none; flex-wrap: wrap; gap: 16px; justify-content: flex-start; padding: 0; }
-.cs-b-bc > .cs-b-pc .cs-b-pc-screen { width: min(160px, 100%); }
-.cs-b-bc > .cs-b-pc .cs-b-pc-go { background: var(--ui-bg-quaternary); color: var(--ui-text-primary); position: static; }
-.cs-b-bc > .cs-b-pc .cs-b-pc-wait { position: static; }
 @container (max-width: 640px) { .cs-ip-lbl, .cs-ip-hint { display: none; } }
 @media (prefers-reduced-motion: reduce) { .cs-ip, .cs-b-pc, .cs-b-live.on { animation: none; } }
 `;var BUILD_CARD_CSS=`
-/* a build: one quiet line (number, title, time), what changed under it, what was tested; no box around it */
-.cs-b-bc { animation: cs-b-in .2s ease-out; display: flex; flex-direction: column; background: var(--ui-bg-secondary); border: 1px solid var(--ui-stroke-tertiary); border-radius: 10px; box-sizing: bor\
-der-box; gap: 8px; max-width: 565px; min-width: 0; padding: 10px 12px; }
-.cs-b-bc-head { align-items: center; display: flex; flex-wrap: wrap; gap: 4px 10px; min-height: 26px; }
-.cs-b-bc-title { color: var(--ui-text-primary); font-size: 13.5px; font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
-.cs-b-bc-meta { font-size: 11.5px; white-space: nowrap; }
+/* a build: the game's picture, with its name, number and counts beside it; no box around it */
+.cs-b-bc { align-items: flex-start; animation: cs-b-in .2s ease-out; display: flex; flex-wrap: wrap; gap: 14px 18px; min-width: 0; }
+.cs-b-bc.bad { border-left: 2px solid color-mix(in srgb, var(--ui-red) 70%, transparent); padding-left: 12px; }
+.cs-b-bc-info { align-items: flex-start; display: flex; flex: 1 1 220px; flex-direction: column; gap: 8px; min-width: 0; }
+.cs-b-bc-title { color: var(--ui-text-primary); font-size: 14.5px; font-weight: 600; line-height: 1.35; min-width: 0; overflow-wrap: anywhere; }
+.cs-b-bc.bad .cs-b-bc-title { color: var(--ui-red); }
+.cs-b-bc-meta { align-items: center; color: var(--ui-text-tertiary); display: flex; flex-wrap: wrap; font-size: 12px; gap: 4px 10px; margin-top: -5px; }
 .cs-b-bn { border-radius: 5px; box-shadow: inset 0 0 0 1px var(--ui-stroke-secondary); color: var(--ui-text-secondary); flex: none; font: 700 10.5px/1 ${MONO}; padding: 4px 6px; }
 .cs-b-bn.old { color: var(--ui-text-tertiary); }
 .cs-b-bn.bad { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ui-red) 55%, transparent); color: var(--ui-red); }
 .cs-b-bn.live { box-shadow: inset 0 0 0 1px var(--ui-accent); color: var(--ui-accent); }
-.cs-b-bc.bad .cs-b-bc-title { color: var(--ui-red); }
 .cs-b-bc-unfinished { border-radius: 5px; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ui-yellow) 45%, transparent); color: var(--ui-yellow); flex: none; font-size: 11px; font-weight: 600; pad\
 ding: 2px 6px; }
 .cs-b-bc-unfinished-why .cs-eyebrow { color: var(--ui-yellow); }
-.cs-b-bc-sum { color: var(--ui-text-secondary); line-height: 1.55; margin: 0; }
-.cs-b-bc-changes { display: flex; flex-direction: column; font-size: 12.5px; gap: 5px; list-style: none; margin: 0; padding: 0 0 0 2px; }
-.cs-b-bc-changes li { align-items: center; color: var(--ui-text-tertiary); display: flex; gap: 8px; min-width: 0; }
+.cs-b-bc-note { color: var(--ui-text-secondary); font-size: 12.5px; line-height: 1.45; margin: 0; }
+.cs-b-bc .cs-b-cmd { align-self: stretch; }
+.cs-b-bc-counts, .cs-b-bc-lines { color: var(--ui-text-tertiary); display: grid; gap: 6px 20px; list-style: none; margin: 0; padding: 0; }
+.cs-b-bc-counts { font-size: 13px; }
+.cs-b-bc-counts li, .cs-b-bc-lines li { align-items: flex-start; display: flex; gap: 8px; min-width: 0; }
+.cs-b-bc-counts b { color: var(--ui-text-primary); font-weight: 600; margin-right: -3px; }
+.cs-b-bc-lines { color: var(--ui-text-secondary); grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr)); line-height: 20px; margin-top: 6px; }
+.cs-b-bc-lines.one { grid-template-columns: 1fr; }
+.cs-b-bc-ico { align-items: center; color: var(--ui-text-tertiary); display: inline-flex; flex: none; height: 20px; justify-content: center; width: 14px; }
+.cs-b-bc-ico.ok { color: var(--ui-green); } .cs-b-bc-ico.bad { color: var(--ui-red); } .cs-b-bc-ico.warn { color: var(--ui-yellow); }
+.cs-b-bc-more { align-items: center; display: inline-flex; font-size: 13px; gap: 3px; }
+.cs-b-bc-details { align-self: stretch; border-left: 2px solid var(--ui-stroke-tertiary); display: grid; flex: 1 1 100%; font-size: 12.5px; gap: 14px 20px; grid-template-columns: repeat(auto-fit, minm\
+ax(min(240px, 100%), 1fr)); margin-left: 2px; padding: 2px 0 2px 14px; }
+.cs-b-bc-wide { grid-column: 1 / -1; }
+.cs-b-bc-details p { color: var(--ui-text-secondary); line-height: 1.5; margin: 6px 0 0; }
+.cs-b-bc-details .cs-b-bc-sum { margin: 0; }
+.cs-b-bc-changes { display: flex; flex-wrap: wrap; font-size: 12.5px; gap: 8px 20px; list-style: none; margin: 6px 0 0; padding: 0; }
+.cs-b-bc-changes li { align-items: center; color: var(--ui-text-secondary); display: flex; gap: 8px; min-width: 0; }
 .cs-b-bc-mark { color: var(--ui-yellow); flex: none; font: 700 12px ${MONO}; text-align: center; width: 10px; }
 .cs-b-bc-changes li[data-kind='added'] .cs-b-bc-mark { color: var(--ui-green); }
 .cs-b-bc-changes li[data-kind='removed'] .cs-b-bc-mark { color: var(--ui-red); }
-.cs-b-bc-foot { align-items: center; color: var(--ui-text-tertiary); display: flex; flex-wrap: wrap; font-size: 12px; gap: 6px 14px; padding-left: 2px; }
-.cs-b-bc-foot .cs-b-link { align-items: center; display: inline-flex; gap: 3px; }
-.cs-b-ok { color: var(--ui-green); font-weight: 700; }
-.cs-b-bad { color: var(--ui-red); font-weight: 700; }
-.cs-b-bc-details { border-left: 2px solid var(--ui-stroke-tertiary); display: grid; font-size: 12.5px; gap: 12px 20px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); margin-left: 2px; pa\
-dding: 2px 0 4px 12px; }
-.cs-b-bc-details p { line-height: 1.45; margin: 5px 0 0; }
-.cs-b-bc-details pre { margin: 6px 0 0; white-space: pre-wrap; }
-.cs-b-ba { display: flex; flex-direction: column; gap: 8px; padding: 2px 0; }
-.cs-b-ba-pair { align-items: center; display: flex; gap: 12px; }
-.cs-b-ba-side { align-items: center; appearance: none; background: none; border: 0; color: inherit; cursor: zoom-in; display: flex; flex-direction: column; font: inherit; gap: 4px; min-width: 0; paddi\
-ng: 0; }
-.cs-b-ba-img { align-items: center; background: repeating-conic-gradient(var(--ui-bg-quaternary) 0 25%, var(--ui-bg-editor) 0 50%) 0 0 / 10px 10px; border-radius: 8px; box-shadow: inset 0 0 0 1px var(\
---ui-stroke-tertiary); box-sizing: border-box; display: flex; height: 72px; justify-content: center; padding: 6px; width: 72px; }
-.cs-b-ba-side:not(.now) .cs-b-ba-img { opacity: .72; }
-.cs-b-ba-img img, .cs-b-ba-img .cs-b-spr { height: 100%; image-rendering: pixelated; max-height: 100%; max-width: 100%; object-fit: contain; width: auto; }
-.cs-b-ba-cap { color: var(--ui-text-quaternary); font-size: 11px; }
-.cs-b-ba-side.now .cs-b-ba-cap { color: var(--ui-text-secondary); }
-.cs-b-ba-arrow { color: var(--ui-text-quaternary); flex: none; font-size: 16px; }
-.cs-b-ba-acts { gap: 8px; }
+.cs-b-bc-art { display: flex; flex-direction: column; gap: 10px; }
+.cs-b-ba { display: flex; flex-direction: column; gap: 8px; }
+.cs-b-ba-pair { align-items: center; display: flex; flex-wrap: wrap; gap: 8px 10px; }
+.cs-b-ba-side { align-items: center; appearance: none; background: repeating-conic-gradient(var(--ui-bg-quaternary) 0 25%, var(--ui-bg-editor) 0 50%) 0 0 / 10px 10px; border: 0; border-radius: 8px; bo\
+x-shadow: inset 0 0 0 1px var(--ui-stroke-tertiary); box-sizing: border-box; cursor: zoom-in; display: flex; flex: none; height: 52px; justify-content: center; padding: 4px; width: 52px; }
+.cs-b-ba-side:not(.now) { opacity: .72; }
+.cs-b-ba-side img, .cs-b-ba-side .cs-b-spr { height: 100%; image-rendering: pixelated; max-height: 100%; max-width: 100%; object-fit: contain; width: auto; }
+.cs-b-ba-cap { color: var(--ui-text-secondary); font-size: 12px; }
+.cs-b-ba-arrow { color: var(--ui-text-quaternary); flex: none; font-size: 15px; }
+.cs-b-ba-side.now + .cs-button, .cs-b-ba-side.now + button { margin-left: 8px; }
 .cs-b-replay { align-items: center; display: flex; flex-wrap: wrap; gap: 16px; max-width: 565px; }
 .cs-b-replay .cs-b-th { aspect-ratio: 160 / 144; height: auto; max-width: 100%; padding: 0; width: 160px; }
 .cs-b-replay .cs-b-th img { image-rendering: pixelated; object-fit: contain; }
 .cs-b-replay .cs-b-link { align-items: center; align-self: flex-start; display: inline-flex; gap: 4px; }
 .cs-b-replay input { accent-color: var(--ui-accent); max-width: 120px; }
-/* next steps (a reply's suggestions) */
-.cs-b-next-steps { display: flex; flex-wrap: wrap; gap: 8px; }
-.cs-b-sugg-chip { align-items: center; appearance: none; background: transparent; border: 0; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--ui-stroke-secondary); color: var(--ui-text-secondar\
-y); cursor: pointer; display: inline-flex; font: inherit; font-size: 12.5px; gap: 5px; padding: 5px 12px; transition: box-shadow .12s ease, color .12s ease; }
-.cs-b-sugg-chip:hover:not(:disabled) { box-shadow: inset 0 0 0 1px var(--ui-accent); color: var(--ui-text-primary); }
+/* next steps (a reply's suggestions): on the user's side, as messages not yet sent */
+.cs-b-next-steps { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.cs-b-sugg-chip { appearance: none; background: transparent; border: 1px dashed var(--ui-stroke-secondary); border-radius: 14px; color: var(--ui-text-secondary); cursor: pointer; font: inherit; font-s\
+ize: 13px; line-height: 1.4; padding: 6px 13px; text-align: left; transition: border-color .12s ease, color .12s ease; }
+.cs-b-sugg-chip:hover:not(:disabled) { border-color: var(--ui-accent); color: var(--ui-text-primary); }
 .cs-b-sugg-chip:disabled { cursor: default; opacity: .5; }
-.cs-b-sugg-chip > i { color: var(--ui-accent); }
 `;var CARDS_CSS=`
 /* cards */
 .cs-b-card { animation: cs-b-in .2s ease-out; border-radius: 12px; display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; }
