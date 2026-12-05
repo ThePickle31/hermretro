@@ -17,7 +17,7 @@ const newAssetId = z
 const replaceArt = z
   .boolean()
   .describe(
-    "Overwrite the background or sprite PNG already at assetPath with the same-size PNG at sourcePath, keeping its ID and record, so its scenes and actors keep using it. Leave name and sprite out.",
+    "Overwrite the background or sprite PNG already at assetPath with the same-size PNG at sourcePath, keeping its ID and record, so its scenes and actors keep using it. Leave name and sprite out. A sprite's redraw stays inside the tiles its frames already use.",
   );
 const backgroundImportOptions = z.object({ autoColor: z.boolean().optional() }).strict();
 const simpleSpriteImport = z

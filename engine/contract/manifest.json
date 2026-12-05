@@ -5,7 +5,7 @@
  "distribution_directory_name": "engine",
  "file_count": 426,
  "symlink_count": 0,
- "total_bytes": 33047300,
+ "total_bytes": 33049057,
  "suffix_counts": {
   ".js": 240,
   ".md": 60,
@@ -26,7 +26,7 @@
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "33639505bce0388ba1be31f4cc675932cdfe267175c22e3461c64afafb67d95c",
+ "aggregate_sha256": "5e1e1121df22438dcf0a79bcac66bfb4019cf20c6e0dc4666b8965739bf7701e",
  "entries": [
   {
    "path": "LICENSE",
@@ -115,9 +115,9 @@
   {
    "path": "dist/server.js",
    "type": "file",
-   "size": 3299812,
+   "size": 3300568,
    "mode": "0o644",
-   "sha256": "b7860224616c4607804f12245170f98a057ccbcc58df3a13c93701e372b9498f"
+   "sha256": "34464fc9d2f091a617fe955181aa1a460b352dd59724c2617ea1efc3098c0cf8"
   },
   {
    "path": "docs/agent-guide.md",
@@ -1326,9 +1326,9 @@
   {
    "path": "src/assets/asset-replace.js",
    "type": "file",
-   "size": 7269,
+   "size": 7330,
    "mode": "0o644",
-   "sha256": "34e542e39d69c73b9d4a2a5045aad031a902bcee51799ccd8cfdd58d3890a341"
+   "sha256": "0cf505b98a249c48bde986e57159b0809589f7af2bb7236522456a1475f4f366"
   },
   {
    "path": "src/assets/assets.js",
@@ -2173,9 +2173,9 @@
   {
    "path": "src/graphics/sprite-analysis.js",
    "type": "file",
-   "size": 19571,
+   "size": 19578,
    "mode": "0o644",
-   "sha256": "c6d8973a55e6a4e639a60c90fb6479d65cf67d3975be08cf2f5d60478a9b9877"
+   "sha256": "b9114412c369767d5a8a68fe19ab48a32b09f4528c0d90e48288454e7cc8c37f"
   },
   {
    "path": "src/graphics/sprite-preview.js",
@@ -2187,9 +2187,9 @@
   {
    "path": "src/graphics/sprites.js",
    "type": "file",
-   "size": 19678,
+   "size": 20546,
    "mode": "0o644",
-   "sha256": "4b8447ffa3143ed4c9f4c9461bcef2f7d7e0e40aa3950be1d359635ce613a250"
+   "sha256": "9d1d0bb75e5cad6de04fed87ff2efda1576a1fc49b29cd9a1422586636fd4a13"
   },
   {
    "path": "src/mcp-path-privacy.js",
@@ -2530,9 +2530,9 @@
   {
    "path": "src/tool-domains/asset-schemas.js",
    "type": "file",
-   "size": 10287,
+   "size": 10352,
    "mode": "0o644",
-   "sha256": "be1d68b3f5e02e03810652aebd3a55a5ae59b42f2be985e08806b2f92df18a53"
+   "sha256": "501f24b3b09b06741c26f64a8d76284bbc67d39e86459825223200f0a7ce5cd0"
   },
   {
    "path": "src/tool-domains/build.js",

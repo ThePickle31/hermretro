@@ -37,7 +37,8 @@ unknown fields, event branches, source assets, and neighboring authored files.
   music (`.uge`, `.mod`) and sound effects (`.wav`, `.vgm`, `.vgz`), and `chromatic_music_compose` writes
   a song from note lists or a bundled track; see [music and sound](music-and-sound.md).
   `chromatic_asset_import` with `replace: true` and `sourcePath` puts redrawn art of the same size over an
-  imported background or sprite and keeps its ID and metadata, so no scene or actor is repointed.
+  imported background or sprite and keeps its ID and metadata, so no scene or actor is repointed; a sprite's
+  redraw stays inside the tiles its frames already use.
   For replacement background art imported at a new path, `chromatic_asset_update.copyTileColorsFrom` copies an
   existing background's exact palette assignments, including UI cells, into
   empty metadata of the same dimensions. Supply `expectedRevision`; preview

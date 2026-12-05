@@ -31,7 +31,8 @@ One asset, or up to 32 in `assets`, all checked before any is written.
   `assets/sounds/`. `kind`: `background`, `sprite`, `music` or `sound`. `sourcePath`: the file to copy; left out, the
   file already at `assetPath` is registered. `replace: true` (backgrounds and sprites, with `sourcePath`): overwrites
   the PNG already at `assetPath` with one of the same size and keeps its sidecar (ID, name, palette assignments, a
-  sprite's states and frames), so nothing is repointed; leave `name` and `sprite` out.
+  sprite's states and frames), so nothing is repointed; leave `name` and `sprite` out. A sprite's redraw stays
+  inside the tiles its frames already use.
   `background.autoColor`: automatic palettes from the PNG's colours.
   `sprite.profile`: `static` (16 × 16), `directional` (48 × 16), `directional_animated` (96 × 16), `metasprite` (one
   row of `frameWidth` × `frameHeight` frames) or `template` (with `templateAssetId`); `sprite.paletteIndex`: the

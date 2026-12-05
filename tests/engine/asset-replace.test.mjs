@@ -180,8 +180,63 @@ test("a redraw with ink where the sprite's frames take no tile is refused", asyn
   await refuses(
     { ...half, sourcePath: "imports/right.png", replace: true },
     "INVALID_INPUT",
-    /pixels where the frames of assets\/sprites\/half\.png take no tile.*new assetPath/,
+    /adds pixels where the frames of assets\/sprites\/half\.png take no tile.*new assetPath/,
   );
+});
+
+/** A 48 × 16 sprite PNG with ink in one 16-pixel-wide frame only. */
+function frameInk(frame) {
+  const image = new PNG({ width: 48, height: 16 });
+  for (let y = 0; y < 16; y += 1) {
+    for (let x = 0; x < 48; x += 1) image.data.set(Math.floor(x / 16) === frame ? DARK : CLEAR, (y * 48 + x) * 4);
+  }
+  return PNG.sync.write(image);
+}
+
+test("a frame the sprite's state never shows does not make room for a redraw", async (t) => {
+  const { root, call, refuses } = await studio(t);
+  await writeFile(path.join(root, "imports/third.png"), frameInk(2));
+  await writeFile(path.join(root, "imports/first.png"), frameInk(0));
+  const turning = { assetPath: "assets/sprites/turning.png", kind: "sprite" };
+  const imported = await call("asset_import", {
+    ...turning,
+    sourcePath: "imports/third.png",
+    sprite: { profile: "directional" },
+  });
+  await call("sprite_edit", { spriteId: imported.id, animationType: "fixed" });
+
+  await refuses(
+    { ...turning, sourcePath: "imports/first.png", replace: true },
+    "INVALID_INPUT",
+    /adds pixels where the frames of assets\/sprites\/turning\.png take no tile/,
+  );
+});
+
+test("unused art already on the sheet may stay where it is", async (t) => {
+  const { root, call, file } = await studio(t);
+  const both = new PNG({ width: 16, height: 16 });
+  for (let at = 0; at < 256; at += 1) both.data.set(DARK, at * 4);
+  const redrawn = PNG.sync.read(PNG.sync.write(both));
+  redrawn.data.set(LIGHT, 0);
+  await writeFile(path.join(root, "imports/left.png"), halfInk("left"));
+  await writeFile(path.join(root, "imports/both.png"), PNG.sync.write(both));
+  await writeFile(path.join(root, "imports/redrawn.png"), PNG.sync.write(redrawn));
+  const left = await call("asset_import", {
+    assetPath: "assets/sprites/left.png",
+    kind: "sprite",
+    sourcePath: "imports/left.png",
+    sprite: { profile: "metasprite", frameWidth: 16, frameHeight: 16 },
+  });
+  const full = { assetPath: "assets/sprites/full.png", kind: "sprite" };
+  await call("asset_import", {
+    ...full,
+    sourcePath: "imports/both.png",
+    sprite: { profile: "template", templateAssetId: left.id },
+  });
+
+  await call("asset_import", { ...full, sourcePath: "imports/redrawn.png", replace: true });
+
+  assert.deepEqual(await file("assets/sprites/full.png"), await file("imports/redrawn.png"));
 });
 
 test("a sprite with its own 8 × 8 mode keeps its tile count", async (t) => {

@@ -53412,6 +53412,323 @@ function createNativeSpriteMetadata(bytes2, pngBytes, image, output2, existingId
   };
 }
 
+// src/graphics/sprite-analysis.js
+import path42 from "node:path";
+var MAX_OAM_OBJECTS = 40;
+var MAX_SCANLINE_OBJECTS = 10;
+var OAM_COORDINATE_RANGE = 256;
+var OAM_Y_BIAS = 16;
+var HARDWARE_SCREEN_HEIGHT = 144;
+function nativeSpriteAnimationIndices(type, flipLeft) {
+  const all = [0, 1, 2, 3, 4, 5, 6, 7];
+  const multiMovement = flipLeft ? [0, 2, 3, 4, 6, 7] : all;
+  switch (type) {
+    case "fixed":
+      return { indices: [0], known: true };
+    case "fixed_movement":
+      return { indices: [0, 4], known: true };
+    case "multi":
+      return { indices: flipLeft ? [0, 2, 3] : [0, 1, 2, 3], known: true };
+    case "multi_movement":
+      return { indices: multiMovement, known: true };
+    case "horizontal":
+      return { indices: flipLeft ? [0] : [0, 1], known: true };
+    case "horizontal_movement":
+      return { indices: flipLeft ? [0, 4] : [0, 1, 4, 5], known: true };
+    case "platform_player":
+      return { indices: flipLeft ? [0, 2, 4, 6, 7] : all, known: true };
+    case "cursor":
+      return { indices: [0, 1], known: true };
+    default:
+      return { indices: multiMovement, known: false };
+  }
+}
+function wrapOamScanline(value) {
+  return (value % OAM_COORDINATE_RANGE + OAM_COORDINATE_RANGE) % OAM_COORDINATE_RANGE;
+}
+var SPRITE_SCRIPT_CALL_DEPTH = 6;
+function sceneSpriteReferences(scene, shared) {
+  const { events: catalog } = eventCatalog();
+  const eventSprites = /* @__PURE__ */ new Set();
+  let certain = true;
+  function walk(events, overrides, callStack) {
+    if (!Array.isArray(events)) return;
+    for (const event of events) {
+      if (!isObject2(event) || typeof event.command !== "string") continue;
+      const override = overrides?.[event.id];
+      const args = { ...isObject2(event.args) ? event.args : {}, ...isObject2(override?.args) ? override.args : {} };
+      if (args.__comment) continue;
+      const entry = catalog[event.command];
+      if (!entry && !COMPILER_EVENT_COMMANDS.has(event.command)) certain = false;
+      for (const field of entry?.fields ?? []) {
+        if (field.type === "sprite" && typeof args[field.key] === "string" && args[field.key].length > 0)
+          eventSprites.add(args[field.key]);
+      }
+      if (event.command === "EVENT_CALL_CUSTOM_EVENT") {
+        const scriptId = typeof args.customEventId === "string" ? args.customEventId : "";
+        const script = shared?.scripts.get(scriptId);
+        if (scriptId && (!script || callStack.length >= SPRITE_SCRIPT_CALL_DEPTH)) certain = false;
+        else if (script && !callStack.includes(script.id))
+          walk(script.resource.script, void 0, [...callStack, script.id]);
+        continue;
+      }
+      for (const branch of isObject2(event.children) ? Object.values(event.children) : [])
+        walk(branch, overrides, callStack);
+    }
+  }
+  function owner3(resource, prefabType) {
+    if (typeof resource.prefabId !== "string" || resource.prefabId === "") return { resource };
+    const prefab = shared?.prefabs.get(resource.prefabId);
+    if (prefab?.type !== prefabType) {
+      certain = false;
+      return { resource };
+    }
+    return {
+      resource: { ...resource, ...prefab.resource, _resourceType: resource._resourceType, id: resource.id },
+      overrides: isObject2(resource.prefabScriptOverrides) ? resource.prefabScriptOverrides : void 0
+    };
+  }
+  const actors = [];
+  const owners = [{ resource: scene }];
+  for (const actor of scene.actors ?? []) {
+    const effective = owner3(actor, "actorPrefab");
+    actors.push(effective.resource);
+    owners.push(effective);
+  }
+  for (const trigger of scene.triggers ?? []) owners.push(owner3(trigger, "triggerPrefab"));
+  for (const { resource, overrides } of owners) {
+    for (const [key, events] of Object.entries(resource)) {
+      if (SCRIPT_KEYS.test(key)) walk(events, overrides, []);
+    }
+  }
+  return { actors, eventSprites, certain };
+}
+async function analyzeSprites(context) {
+  const defaults = context.inventory.settings.defaultPlayerSprites;
+  const playerSprites = typeof defaults === "object" && defaults !== null && !Array.isArray(defaults) ? defaults : void 0;
+  const defaultPlayerSprite = playerSprites?.[String(context.scene.type ?? "TOPDOWN")];
+  const defaultPlayerSpriteId = typeof defaultPlayerSprite === "string" && defaultPlayerSprite.length > 0 ? defaultPlayerSprite : null;
+  const scenePlayerSprite = context.scene.playerSpriteSheetId;
+  const scenePlayerSpriteId = typeof scenePlayerSprite === "string" && scenePlayerSprite.length > 0 ? scenePlayerSprite : null;
+  const spriteAssetCache = /* @__PURE__ */ new Map();
+  function spriteAsset(id3) {
+    if (spriteAssetCache.has(id3)) return spriteAssetCache.get(id3);
+    const asset = context.access === void 0 ? context.inventory.assets.find((candidate) => candidate.type === "sprite" && candidate.id === id3) : context.access.asset({ assetId: id3 }).asset;
+    const readableAsset = asset?.type === "sprite" && asset.metadataPath !== null ? asset : null;
+    spriteAssetCache.set(id3, readableAsset);
+    return readableAsset;
+  }
+  const firstPlayerCandidate = scenePlayerSpriteId ?? defaultPlayerSpriteId;
+  const playerSpriteId = firstPlayerCandidate !== null && spriteAsset(firstPlayerCandidate) !== null ? firstPlayerCandidate : context.scene.type !== "LOGO" && defaultPlayerSpriteId !== null && spriteAsset(defaultPlayerSpriteId) !== null ? defaultPlayerSpriteId : null;
+  const playerGeometryStatus = playerSpriteId !== null ? "authored-frame-count" : firstPlayerCandidate === null && context.scene.type === "LOGO" ? "not-configured" : "unresolved";
+  const references = sceneSpriteReferences(context.scene, context.shared);
+  const scriptReferences = references.eventSprites;
+  const actorSpriteIds = references.actors.map((actor) => typeof actor.spriteSheetId === "string" ? actor.spriteSheetId : "").filter(Boolean);
+  const uniqueSpriteIds = /* @__PURE__ */ new Set([...actorSpriteIds, ...scriptReferences]);
+  if (playerSpriteId !== null) uniqueSpriteIds.add(playerSpriteId);
+  const configuredDefaultSpriteMode = context.inventory.settings.spriteMode ?? "8x16";
+  const configuredSpriteMode = context.scene.spriteMode ?? configuredDefaultSpriteMode;
+  const spriteMode = configuredSpriteMode === "8x8" ? "8x8" : "8x16";
+  const spriteModeKnown = configuredSpriteMode === "8x8" || configuredSpriteMode === "8x16";
+  const spriteObjectHeight = spriteMode === "8x8" ? 8 : 16;
+  const referencedSlots = /* @__PURE__ */ new Set();
+  const summaries = await Promise.all(
+    Array.from(uniqueSpriteIds).map(async (id3) => {
+      const asset = spriteAsset(id3);
+      if (asset === null || asset.metadataPath === null) return null;
+      const metadata2 = await readProjectJson(
+        context.inventory.projectRoot,
+        path42.join(context.inventory.projectRoot, asset.metadataPath)
+      );
+      const slots = /* @__PURE__ */ new Set();
+      let maximumFrameObjects = 0;
+      const maximumKnownObjectsByRelativeScanline = /* @__PURE__ */ new Map();
+      const maximumKnownObjectsByOamScanline = /* @__PURE__ */ new Map();
+      const configuredOriginY = metadata2.canvasOriginY ?? 0;
+      const originY = typeof configuredOriginY === "number" && Number.isSafeInteger(configuredOriginY) ? configuredOriginY : null;
+      const configuredAssetMode = metadata2.spriteMode ?? configuredDefaultSpriteMode;
+      const assetModeKnown = configuredAssetMode === "8x8" || configuredAssetMode === "8x16";
+      const modeMismatch = spriteModeKnown && assetModeKnown && configuredAssetMode !== spriteMode;
+      const assetAnchor = configuredAssetMode === "8x8" ? 16 : 8;
+      let geometryComplete = spriteModeKnown && assetModeKnown && originY !== null;
+      function geometryRecords(value) {
+        const records = asRecords(value);
+        if (!Array.isArray(value) || records.length !== value.length) geometryComplete = false;
+        return records;
+      }
+      for (const state3 of geometryRecords(metadata2.states)) {
+        const mappedAnimations = nativeSpriteAnimationIndices(state3.animationType, Boolean(state3.flipLeft));
+        if (!mappedAnimations.known || !["fixed", "fixed_movement", "cursor"].includes(String(state3.animationType)) && typeof state3.flipLeft !== "boolean") {
+          geometryComplete = false;
+        }
+        if (!Array.isArray(state3.animations)) {
+          geometryComplete = false;
+          continue;
+        }
+        for (const animationIndex of mappedAnimations.indices) {
+          const entry = state3.animations[animationIndex];
+          if (entry === void 0) continue;
+          const animation2 = geometryRecords([entry])[0];
+          if (animation2 === void 0) continue;
+          for (const frame3 of geometryRecords(animation2.frames)) {
+            const tiles = geometryRecords(frame3.tiles);
+            maximumFrameObjects = Math.max(maximumFrameObjects, tiles.length);
+            const knownObjectsByRelativeScanline = /* @__PURE__ */ new Map();
+            const knownObjectsByOamScanline = /* @__PURE__ */ new Map();
+            for (const tile2 of tiles) {
+              const slot2 = integer2(tile2.paletteIndex, integer2(tile2.palette));
+              if (slot2 >= 0 && slot2 < HARDWARE_PALETTE_SLOTS) {
+                slots.add(slot2);
+                referencedSlots.add(slot2);
+              }
+              if (!spriteModeKnown || !assetModeKnown || originY === null || typeof tile2.y !== "number" || !Number.isSafeInteger(tile2.y) || !Number.isSafeInteger(assetAnchor - tile2.y - originY) || !Number.isSafeInteger(assetAnchor - tile2.y - originY + spriteObjectHeight - 1)) {
+                geometryComplete = false;
+                continue;
+              }
+              for (let row = 0; row < spriteObjectHeight; row += 1) {
+                const relativeY = assetAnchor - tile2.y - originY + row;
+                knownObjectsByRelativeScanline.set(relativeY, (knownObjectsByRelativeScanline.get(relativeY) ?? 0) + 1);
+                const oamY = wrapOamScanline(relativeY);
+                knownObjectsByOamScanline.set(oamY, (knownObjectsByOamScanline.get(oamY) ?? 0) + 1);
+              }
+            }
+            for (const [relativeY, count3] of knownObjectsByRelativeScanline) {
+              maximumKnownObjectsByRelativeScanline.set(
+                relativeY,
+                Math.max(maximumKnownObjectsByRelativeScanline.get(relativeY) ?? 0, count3)
+              );
+            }
+            for (const [oamY, count3] of knownObjectsByOamScanline) {
+              maximumKnownObjectsByOamScanline.set(
+                oamY,
+                Math.max(maximumKnownObjectsByOamScanline.get(oamY) ?? 0, count3)
+              );
+            }
+          }
+        }
+      }
+      return {
+        summary: {
+          id: id3,
+          name: asset.name,
+          tileCount: typeof metadata2.numTiles === "number" && Number.isSafeInteger(metadata2.numTiles) ? metadata2.numTiles : null,
+          maximumFrameObjects,
+          referencedPaletteSlots: Array.from(slots).sort((left, right) => left - right),
+          scriptReferenced: scriptReferences.has(id3) && !actorSpriteIds.includes(id3) && id3 !== playerSpriteId
+        },
+        maximumKnownObjectsByRelativeScanline,
+        maximumKnownObjectsByOamScanline,
+        geometryComplete,
+        modeMismatch
+      };
+    })
+  );
+  const spriteGeometries = summaries.filter((summary) => summary !== null);
+  const sprites = spriteGeometries.map((sprite) => sprite.summary);
+  const byId = new Map(spriteGeometries.map((sprite) => [sprite.summary.id, sprite]));
+  const worldScanlineCounts = /* @__PURE__ */ new Map();
+  const pinnedScanlineCounts = /* @__PURE__ */ new Map();
+  let staticOamObjects = playerSpriteId === null ? 0 : byId.get(playerSpriteId)?.summary.maximumFrameObjects ?? 0;
+  let maximumWorldScanlineObjects = 0;
+  let maximumPinnedScanlineObjects = 0;
+  let pinnedActorInstances = 0;
+  let actorInstancesWithIncompleteScanlineGeometry = 0;
+  let actorInstancesWithMismatchedSpriteMode = 0;
+  for (const actor of references.actors) {
+    const spriteId = typeof actor.spriteSheetId === "string" ? actor.spriteSheetId : "";
+    const sprite = byId.get(spriteId);
+    staticOamObjects += sprite?.summary.maximumFrameObjects ?? 0;
+    let geometryComplete = sprite?.geometryComplete === true;
+    if (sprite?.modeMismatch === true) actorInstancesWithMismatchedSpriteMode += 1;
+    const coordinateScale = actor.coordinateType === "pixels" ? 1 : 8;
+    const actorY = typeof actor.y === "number" && Number.isSafeInteger(actor.y * coordinateScale) ? actor.y * coordinateScale : null;
+    const pinned = actor.isPinned === true;
+    if (pinned) pinnedActorInstances += 1;
+    const scanlineCounts = pinned ? pinnedScanlineCounts : worldScanlineCounts;
+    if (sprite !== void 0 && actorY !== null) {
+      const geometry = pinned ? sprite.maximumKnownObjectsByOamScanline : sprite.maximumKnownObjectsByRelativeScanline;
+      for (const [relativeY, objects] of geometry) {
+        const y = pinned ? wrapOamScanline(wrapOamScanline(actorY) + relativeY) - OAM_Y_BIAS : actorY + relativeY;
+        if (pinned && (y < 0 || y >= HARDWARE_SCREEN_HEIGHT)) continue;
+        if (!Number.isSafeInteger(y)) {
+          geometryComplete = false;
+          continue;
+        }
+        const count3 = (scanlineCounts.get(y) ?? 0) + objects;
+        scanlineCounts.set(y, count3);
+        if (pinned) maximumPinnedScanlineObjects = Math.max(maximumPinnedScanlineObjects, count3);
+        else maximumWorldScanlineObjects = Math.max(maximumWorldScanlineObjects, count3);
+      }
+    } else if (spriteId.length > 0) {
+      geometryComplete = false;
+    }
+    if (!geometryComplete) actorInstancesWithIncompleteScanlineGeometry += 1;
+  }
+  return {
+    sprites,
+    playerSpriteId,
+    playerGeometryStatus,
+    actorInstanceCount: context.scene.actors.length,
+    staticOamObjects,
+    // Screen-pinned objects and world objects have different coordinate origins.
+    // Their separate maxima can align for an unknown camera offset, but actual
+    // runtime alignment or even co-visibility is not established.
+    maximumScanlineObjects: maximumWorldScanlineObjects + maximumPinnedScanlineObjects,
+    maximumWorldScanlineObjects,
+    maximumPinnedScanlineObjects,
+    pinnedActorInstances,
+    spriteMode,
+    actorInstancesWithIncompleteScanlineGeometry,
+    actorInstancesWithMismatchedSpriteMode,
+    referencedSlots,
+    unreadableSpriteCount: summaries.length - spriteGeometries.length,
+    // GB Studio draws a scene's player with the first sprite it finds when none is set; which one is not known here.
+    spriteReferencesCertain: references.certain && (playerSpriteId !== null || context.scene.type === "LOGO")
+  };
+}
+var EMOTE_SPRITE_PALETTE_SLOT = 7;
+function unusedSpritePaletteSlots(scene, colorMode, spriteAnalysis) {
+  if (colorMode === "mono" || spriteAnalysis.sprites.length === 0 || spriteAnalysis.unreadableSpriteCount > 0 || !spriteAnalysis.spriteReferencesCertain)
+    return [];
+  const assigned = Array.isArray(scene.spritePaletteIds) ? scene.spritePaletteIds.slice(0, EMOTE_SPRITE_PALETTE_SLOT) : [];
+  return assigned.flatMap(
+    (paletteId, slot2) => typeof paletteId === "string" && paletteId.length > 0 && !spriteAnalysis.referencedSlots.has(slot2) ? [slot2] : []
+  );
+}
+function unusedSpritePaletteDiagnostic(scene, unused, spriteAnalysis) {
+  const used = Array.from(spriteAnalysis.referencedSlots).sort((left, right) => left - right);
+  return {
+    severity: "warning",
+    code: "UNUSED_SPRITE_PALETTE_SLOTS",
+    message: `Scene ${scene.name || scene.id} assigns sprite palette slot${unused.length === 1 ? "" : "s"} ${unused.join(", ")}, but no sprite tile in it uses ${unused.length === 1 ? "that slot" : "them"}; its sprites use slot${used.length === 1 ? "" : "s"} ${used.join(", ")}.`,
+    suggestedAction: "Each sprite tile's paletteIndex picks its slot (an actor has no palette of its own). Import the sprite with asset_import sprite.paletteIndex set to the slot, or assign the palette to a slot the sprites use with palette_assign target sprite.",
+    ...typeof scene.resourcePath === "string" ? { resourcePath: scene.resourcePath } : {}
+  };
+}
+async function spritePaletteWarnings(inventory, shared) {
+  const colorMode = projectColorMode(inventory.settings);
+  const warnings = [];
+  for (const scene of inventory.scenes) {
+    if (colorMode === "mono" || configuredOverrideCount(scene.spritePaletteIds) === 0) continue;
+    const spriteAnalysis = await analyzeSprites({ inventory, scene, shared });
+    const unused = unusedSpritePaletteSlots(scene, colorMode, spriteAnalysis);
+    if (unused.length > 0) warnings.push(unusedSpritePaletteDiagnostic(scene, unused, spriteAnalysis));
+  }
+  return warnings;
+}
+function integer2(value, fallback = 0) {
+  return typeof value === "number" && Number.isSafeInteger(value) ? value : fallback;
+}
+function asRecords(value) {
+  return Array.isArray(value) ? value.filter((entry) => typeof entry === "object" && entry !== null && !Array.isArray(entry)) : [];
+}
+function projectColorMode(settings) {
+  return settings.colorMode === "color" || settings.colorMode === "mono" ? settings.colorMode : "mixed";
+}
+function configuredOverrideCount(value) {
+  return Array.isArray(value) ? value.filter((entry) => typeof entry === "string" && entry.length > 0).length : 0;
+}
+
 // src/graphics/sprites.js
 var SOURCE_PREVIEW_LABEL = "Authored sprite source composite; not an emulator framebuffer or gameplay capture.";
 var MAX_PREVIEW_FRAMES = 32;
@@ -53444,7 +53761,7 @@ function asArray(value, label) {
 function asNumber2(value, fallback = 0) {
   return typeof value === "number" && Number.isFinite(value) ? value : fallback;
 }
-function integer2(value, name3, minimum, maximum) {
+function integer3(value, name3, minimum, maximum) {
   if (!Number.isSafeInteger(value) || value < minimum || value > maximum) {
     spriteError("INVALID_INPUT", `${name3} must be an integer between ${minimum} and ${maximum}.`);
   }
@@ -53533,8 +53850,8 @@ function metaspriteLayout(input2) {
   if (frameWidth === void 0 || frameHeight === void 0) {
     spriteError("INVALID_INPUT", "The metasprite profile requires sprite.frameWidth and sprite.frameHeight.");
   }
-  integer2(frameWidth, "frameWidth", SPRITE_TILE_WIDTH, MAX_METASPRITE_FRAME_SIZE);
-  integer2(frameHeight, "frameHeight", SPRITE_TILE_HEIGHT, MAX_METASPRITE_FRAME_SIZE);
+  integer3(frameWidth, "frameWidth", SPRITE_TILE_WIDTH, MAX_METASPRITE_FRAME_SIZE);
+  integer3(frameHeight, "frameHeight", SPRITE_TILE_HEIGHT, MAX_METASPRITE_FRAME_SIZE);
   if (frameWidth % SPRITE_TILE_WIDTH !== 0 || frameHeight % SPRITE_TILE_HEIGHT !== 0) {
     spriteError(
       "INVALID_SPRITE_DIMENSIONS",
@@ -53625,18 +53942,28 @@ function isInk(image, x, y) {
   const [r, g, b, a] = image.data.subarray(at, at + 4);
   return a !== 0 && !(r === 101 && g === 255 && b === 0);
 }
-function hasInkOutsideFrames(image, metadata2, tileHeight) {
+function compiledAnimations(metadata2) {
+  return asArray(metadata2.states, "states").flatMap((state3) => {
+    const animations = asArray(asObject(state3, "state").animations, "animations");
+    const mapped = nativeSpriteAnimationIndices(state3.animationType, Boolean(state3.flipLeft));
+    return mapped.known ? mapped.indices.flatMap((index) => animations[index] ?? []) : animations;
+  });
+}
+function addsInkOutsideFrames(image, previous, metadata2, tileHeight) {
   const taken = new Uint8Array(image.width * image.height);
-  for (const frames of spriteAnimations(metadata2)) {
-    for (const tiles of frames) {
-      for (const { sliceX, sliceY } of tiles) {
+  for (const animation2 of compiledAnimations(metadata2)) {
+    for (const frame3 of asArray(asObject(animation2, "animation").frames, "frames")) {
+      for (const { sliceX, sliceY } of asArray(asObject(frame3, "frame").tiles, "tiles")) {
         for (let y = sliceY; y < Math.min(sliceY + tileHeight, image.height); y += 1) {
           taken.fill(1, y * image.width + sliceX, y * image.width + Math.min(sliceX + 8, image.width));
         }
       }
     }
   }
-  return taken.some((covered, at) => !covered && isInk(image, at % image.width, Math.floor(at / image.width)));
+  const changed = (at) => !image.data.subarray(at * 4, at * 4 + 4).equals(previous.data.subarray(at * 4, at * 4 + 4));
+  return taken.some(
+    (covered, at) => !covered && changed(at) && isInk(image, at % image.width, Math.floor(at / image.width))
+  );
 }
 function assertSpriteTileLimit(numTiles, colorMode) {
   const maxObjects = colorMode === "color" ? MAX_COLOR_SPRITE_OBJECTS : MAX_SPRITE_OBJECTS;
@@ -53669,7 +53996,7 @@ function withPaletteIndex(metadata2, paletteIndex) {
   return metadata2;
 }
 async function createSpriteResource(projectRoot, input2, access4) {
-  const paletteIndex = input2.paletteIndex === void 0 ? void 0 : integer2(input2.paletteIndex, "paletteIndex", 0, 7);
+  const paletteIndex = input2.paletteIndex === void 0 ? void 0 : integer3(input2.paletteIndex, "paletteIndex", 0, 7);
   if ((input2.frameWidth !== void 0 || input2.frameHeight !== void 0) && input2.profile !== "metasprite") {
     spriteError("INVALID_INPUT", "frameWidth and frameHeight apply to the metasprite profile only.");
   }
@@ -53843,13 +54170,13 @@ async function updateSprite(projectRoot, input2, access4) {
     updated.name = name3;
     updated.symbol = `sprite_${resourceSlug(name3, "sprite")}`;
   }
-  if (input2.animSpeed !== void 0) updated.animSpeed = integer2(input2.animSpeed, "animSpeed", 0, 255);
-  if (input2.boundsX !== void 0) updated.boundsX = integer2(input2.boundsX, "boundsX", -128, 127);
-  if (input2.boundsY !== void 0) updated.boundsY = integer2(input2.boundsY, "boundsY", -128, 127);
-  if (input2.boundsWidth !== void 0) updated.boundsWidth = integer2(input2.boundsWidth, "boundsWidth", 1, 255);
-  if (input2.boundsHeight !== void 0) updated.boundsHeight = integer2(input2.boundsHeight, "boundsHeight", 1, 255);
+  if (input2.animSpeed !== void 0) updated.animSpeed = integer3(input2.animSpeed, "animSpeed", 0, 255);
+  if (input2.boundsX !== void 0) updated.boundsX = integer3(input2.boundsX, "boundsX", -128, 127);
+  if (input2.boundsY !== void 0) updated.boundsY = integer3(input2.boundsY, "boundsY", -128, 127);
+  if (input2.boundsWidth !== void 0) updated.boundsWidth = integer3(input2.boundsWidth, "boundsWidth", 1, 255);
+  if (input2.boundsHeight !== void 0) updated.boundsHeight = integer3(input2.boundsHeight, "boundsHeight", 1, 255);
   if (input2.flipLeft !== void 0 || input2.animationType !== void 0) {
-    const stateIndex = integer2(input2.stateIndex ?? 0, "stateIndex", 0, 31);
+    const stateIndex = integer3(input2.stateIndex ?? 0, "stateIndex", 0, 31);
     const states = asArray(updated.states, "states");
     const state3 = asObject(states[stateIndex], `state ${stateIndex}`);
     if (input2.flipLeft !== void 0) state3.flipLeft = input2.flipLeft;
@@ -53870,7 +54197,7 @@ import { createHash as createHash19 } from "node:crypto";
 // src/assets/png.js
 var import_pngjs2 = __toESM(require_png(), 1);
 import { inflateSync } from "node:zlib";
-import path42 from "node:path";
+import path43 from "node:path";
 import { open as open13 } from "node:fs/promises";
 var MAX_PNG_BYTES = 16 * 1024 * 1024;
 var MAX_PNG_CHUNKS = 4096;
@@ -54001,7 +54328,7 @@ function decodePngBytes(bytes2, resourcePath) {
 }
 async function readBoundedPng(projectRoot, filename2) {
   const safePath = await resolveProjectPath(projectRoot, filename2, { mustExist: true });
-  if (path42.extname(safePath).toLowerCase() !== ".png") {
+  if (path43.extname(safePath).toLowerCase() !== ".png") {
     assetError("INVALID_ASSET_PATH", "Native image assets must use the .png extension.", safePath);
   }
   const handle = await open13(safePath, "r");
@@ -54060,323 +54387,6 @@ function validateBackgroundPng(image, autoColor = false) {
   }
   validatePixels(image, "background", autoColor);
   validateBackgroundDimensions(image.width, image.height);
-}
-
-// src/graphics/sprite-analysis.js
-import path43 from "node:path";
-var MAX_OAM_OBJECTS = 40;
-var MAX_SCANLINE_OBJECTS = 10;
-var OAM_COORDINATE_RANGE = 256;
-var OAM_Y_BIAS = 16;
-var HARDWARE_SCREEN_HEIGHT = 144;
-function nativeSpriteAnimationIndices(type, flipLeft) {
-  const all = [0, 1, 2, 3, 4, 5, 6, 7];
-  const multiMovement = flipLeft ? [0, 2, 3, 4, 6, 7] : all;
-  switch (type) {
-    case "fixed":
-      return { indices: [0], known: true };
-    case "fixed_movement":
-      return { indices: [0, 4], known: true };
-    case "multi":
-      return { indices: flipLeft ? [0, 2, 3] : [0, 1, 2, 3], known: true };
-    case "multi_movement":
-      return { indices: multiMovement, known: true };
-    case "horizontal":
-      return { indices: flipLeft ? [0] : [0, 1], known: true };
-    case "horizontal_movement":
-      return { indices: flipLeft ? [0, 4] : [0, 1, 4, 5], known: true };
-    case "platform_player":
-      return { indices: flipLeft ? [0, 2, 4, 6, 7] : all, known: true };
-    case "cursor":
-      return { indices: [0, 1], known: true };
-    default:
-      return { indices: multiMovement, known: false };
-  }
-}
-function wrapOamScanline(value) {
-  return (value % OAM_COORDINATE_RANGE + OAM_COORDINATE_RANGE) % OAM_COORDINATE_RANGE;
-}
-var SPRITE_SCRIPT_CALL_DEPTH = 6;
-function sceneSpriteReferences(scene, shared) {
-  const { events: catalog } = eventCatalog();
-  const eventSprites = /* @__PURE__ */ new Set();
-  let certain = true;
-  function walk(events, overrides, callStack) {
-    if (!Array.isArray(events)) return;
-    for (const event of events) {
-      if (!isObject2(event) || typeof event.command !== "string") continue;
-      const override = overrides?.[event.id];
-      const args = { ...isObject2(event.args) ? event.args : {}, ...isObject2(override?.args) ? override.args : {} };
-      if (args.__comment) continue;
-      const entry = catalog[event.command];
-      if (!entry && !COMPILER_EVENT_COMMANDS.has(event.command)) certain = false;
-      for (const field of entry?.fields ?? []) {
-        if (field.type === "sprite" && typeof args[field.key] === "string" && args[field.key].length > 0)
-          eventSprites.add(args[field.key]);
-      }
-      if (event.command === "EVENT_CALL_CUSTOM_EVENT") {
-        const scriptId = typeof args.customEventId === "string" ? args.customEventId : "";
-        const script = shared?.scripts.get(scriptId);
-        if (scriptId && (!script || callStack.length >= SPRITE_SCRIPT_CALL_DEPTH)) certain = false;
-        else if (script && !callStack.includes(script.id))
-          walk(script.resource.script, void 0, [...callStack, script.id]);
-        continue;
-      }
-      for (const branch of isObject2(event.children) ? Object.values(event.children) : [])
-        walk(branch, overrides, callStack);
-    }
-  }
-  function owner3(resource, prefabType) {
-    if (typeof resource.prefabId !== "string" || resource.prefabId === "") return { resource };
-    const prefab = shared?.prefabs.get(resource.prefabId);
-    if (prefab?.type !== prefabType) {
-      certain = false;
-      return { resource };
-    }
-    return {
-      resource: { ...resource, ...prefab.resource, _resourceType: resource._resourceType, id: resource.id },
-      overrides: isObject2(resource.prefabScriptOverrides) ? resource.prefabScriptOverrides : void 0
-    };
-  }
-  const actors = [];
-  const owners = [{ resource: scene }];
-  for (const actor of scene.actors ?? []) {
-    const effective = owner3(actor, "actorPrefab");
-    actors.push(effective.resource);
-    owners.push(effective);
-  }
-  for (const trigger of scene.triggers ?? []) owners.push(owner3(trigger, "triggerPrefab"));
-  for (const { resource, overrides } of owners) {
-    for (const [key, events] of Object.entries(resource)) {
-      if (SCRIPT_KEYS.test(key)) walk(events, overrides, []);
-    }
-  }
-  return { actors, eventSprites, certain };
-}
-async function analyzeSprites(context) {
-  const defaults = context.inventory.settings.defaultPlayerSprites;
-  const playerSprites = typeof defaults === "object" && defaults !== null && !Array.isArray(defaults) ? defaults : void 0;
-  const defaultPlayerSprite = playerSprites?.[String(context.scene.type ?? "TOPDOWN")];
-  const defaultPlayerSpriteId = typeof defaultPlayerSprite === "string" && defaultPlayerSprite.length > 0 ? defaultPlayerSprite : null;
-  const scenePlayerSprite = context.scene.playerSpriteSheetId;
-  const scenePlayerSpriteId = typeof scenePlayerSprite === "string" && scenePlayerSprite.length > 0 ? scenePlayerSprite : null;
-  const spriteAssetCache = /* @__PURE__ */ new Map();
-  function spriteAsset(id3) {
-    if (spriteAssetCache.has(id3)) return spriteAssetCache.get(id3);
-    const asset = context.access === void 0 ? context.inventory.assets.find((candidate) => candidate.type === "sprite" && candidate.id === id3) : context.access.asset({ assetId: id3 }).asset;
-    const readableAsset = asset?.type === "sprite" && asset.metadataPath !== null ? asset : null;
-    spriteAssetCache.set(id3, readableAsset);
-    return readableAsset;
-  }
-  const firstPlayerCandidate = scenePlayerSpriteId ?? defaultPlayerSpriteId;
-  const playerSpriteId = firstPlayerCandidate !== null && spriteAsset(firstPlayerCandidate) !== null ? firstPlayerCandidate : context.scene.type !== "LOGO" && defaultPlayerSpriteId !== null && spriteAsset(defaultPlayerSpriteId) !== null ? defaultPlayerSpriteId : null;
-  const playerGeometryStatus = playerSpriteId !== null ? "authored-frame-count" : firstPlayerCandidate === null && context.scene.type === "LOGO" ? "not-configured" : "unresolved";
-  const references = sceneSpriteReferences(context.scene, context.shared);
-  const scriptReferences = references.eventSprites;
-  const actorSpriteIds = references.actors.map((actor) => typeof actor.spriteSheetId === "string" ? actor.spriteSheetId : "").filter(Boolean);
-  const uniqueSpriteIds = /* @__PURE__ */ new Set([...actorSpriteIds, ...scriptReferences]);
-  if (playerSpriteId !== null) uniqueSpriteIds.add(playerSpriteId);
-  const configuredDefaultSpriteMode = context.inventory.settings.spriteMode ?? "8x16";
-  const configuredSpriteMode = context.scene.spriteMode ?? configuredDefaultSpriteMode;
-  const spriteMode = configuredSpriteMode === "8x8" ? "8x8" : "8x16";
-  const spriteModeKnown = configuredSpriteMode === "8x8" || configuredSpriteMode === "8x16";
-  const spriteObjectHeight = spriteMode === "8x8" ? 8 : 16;
-  const referencedSlots = /* @__PURE__ */ new Set();
-  const summaries = await Promise.all(
-    Array.from(uniqueSpriteIds).map(async (id3) => {
-      const asset = spriteAsset(id3);
-      if (asset === null || asset.metadataPath === null) return null;
-      const metadata2 = await readProjectJson(
-        context.inventory.projectRoot,
-        path43.join(context.inventory.projectRoot, asset.metadataPath)
-      );
-      const slots = /* @__PURE__ */ new Set();
-      let maximumFrameObjects = 0;
-      const maximumKnownObjectsByRelativeScanline = /* @__PURE__ */ new Map();
-      const maximumKnownObjectsByOamScanline = /* @__PURE__ */ new Map();
-      const configuredOriginY = metadata2.canvasOriginY ?? 0;
-      const originY = typeof configuredOriginY === "number" && Number.isSafeInteger(configuredOriginY) ? configuredOriginY : null;
-      const configuredAssetMode = metadata2.spriteMode ?? configuredDefaultSpriteMode;
-      const assetModeKnown = configuredAssetMode === "8x8" || configuredAssetMode === "8x16";
-      const modeMismatch = spriteModeKnown && assetModeKnown && configuredAssetMode !== spriteMode;
-      const assetAnchor = configuredAssetMode === "8x8" ? 16 : 8;
-      let geometryComplete = spriteModeKnown && assetModeKnown && originY !== null;
-      function geometryRecords(value) {
-        const records = asRecords(value);
-        if (!Array.isArray(value) || records.length !== value.length) geometryComplete = false;
-        return records;
-      }
-      for (const state3 of geometryRecords(metadata2.states)) {
-        const mappedAnimations = nativeSpriteAnimationIndices(state3.animationType, Boolean(state3.flipLeft));
-        if (!mappedAnimations.known || !["fixed", "fixed_movement", "cursor"].includes(String(state3.animationType)) && typeof state3.flipLeft !== "boolean") {
-          geometryComplete = false;
-        }
-        if (!Array.isArray(state3.animations)) {
-          geometryComplete = false;
-          continue;
-        }
-        for (const animationIndex of mappedAnimations.indices) {
-          const entry = state3.animations[animationIndex];
-          if (entry === void 0) continue;
-          const animation2 = geometryRecords([entry])[0];
-          if (animation2 === void 0) continue;
-          for (const frame3 of geometryRecords(animation2.frames)) {
-            const tiles = geometryRecords(frame3.tiles);
-            maximumFrameObjects = Math.max(maximumFrameObjects, tiles.length);
-            const knownObjectsByRelativeScanline = /* @__PURE__ */ new Map();
-            const knownObjectsByOamScanline = /* @__PURE__ */ new Map();
-            for (const tile2 of tiles) {
-              const slot2 = integer3(tile2.paletteIndex, integer3(tile2.palette));
-              if (slot2 >= 0 && slot2 < HARDWARE_PALETTE_SLOTS) {
-                slots.add(slot2);
-                referencedSlots.add(slot2);
-              }
-              if (!spriteModeKnown || !assetModeKnown || originY === null || typeof tile2.y !== "number" || !Number.isSafeInteger(tile2.y) || !Number.isSafeInteger(assetAnchor - tile2.y - originY) || !Number.isSafeInteger(assetAnchor - tile2.y - originY + spriteObjectHeight - 1)) {
-                geometryComplete = false;
-                continue;
-              }
-              for (let row = 0; row < spriteObjectHeight; row += 1) {
-                const relativeY = assetAnchor - tile2.y - originY + row;
-                knownObjectsByRelativeScanline.set(relativeY, (knownObjectsByRelativeScanline.get(relativeY) ?? 0) + 1);
-                const oamY = wrapOamScanline(relativeY);
-                knownObjectsByOamScanline.set(oamY, (knownObjectsByOamScanline.get(oamY) ?? 0) + 1);
-              }
-            }
-            for (const [relativeY, count3] of knownObjectsByRelativeScanline) {
-              maximumKnownObjectsByRelativeScanline.set(
-                relativeY,
-                Math.max(maximumKnownObjectsByRelativeScanline.get(relativeY) ?? 0, count3)
-              );
-            }
-            for (const [oamY, count3] of knownObjectsByOamScanline) {
-              maximumKnownObjectsByOamScanline.set(
-                oamY,
-                Math.max(maximumKnownObjectsByOamScanline.get(oamY) ?? 0, count3)
-              );
-            }
-          }
-        }
-      }
-      return {
-        summary: {
-          id: id3,
-          name: asset.name,
-          tileCount: typeof metadata2.numTiles === "number" && Number.isSafeInteger(metadata2.numTiles) ? metadata2.numTiles : null,
-          maximumFrameObjects,
-          referencedPaletteSlots: Array.from(slots).sort((left, right) => left - right),
-          scriptReferenced: scriptReferences.has(id3) && !actorSpriteIds.includes(id3) && id3 !== playerSpriteId
-        },
-        maximumKnownObjectsByRelativeScanline,
-        maximumKnownObjectsByOamScanline,
-        geometryComplete,
-        modeMismatch
-      };
-    })
-  );
-  const spriteGeometries = summaries.filter((summary) => summary !== null);
-  const sprites = spriteGeometries.map((sprite) => sprite.summary);
-  const byId = new Map(spriteGeometries.map((sprite) => [sprite.summary.id, sprite]));
-  const worldScanlineCounts = /* @__PURE__ */ new Map();
-  const pinnedScanlineCounts = /* @__PURE__ */ new Map();
-  let staticOamObjects = playerSpriteId === null ? 0 : byId.get(playerSpriteId)?.summary.maximumFrameObjects ?? 0;
-  let maximumWorldScanlineObjects = 0;
-  let maximumPinnedScanlineObjects = 0;
-  let pinnedActorInstances = 0;
-  let actorInstancesWithIncompleteScanlineGeometry = 0;
-  let actorInstancesWithMismatchedSpriteMode = 0;
-  for (const actor of references.actors) {
-    const spriteId = typeof actor.spriteSheetId === "string" ? actor.spriteSheetId : "";
-    const sprite = byId.get(spriteId);
-    staticOamObjects += sprite?.summary.maximumFrameObjects ?? 0;
-    let geometryComplete = sprite?.geometryComplete === true;
-    if (sprite?.modeMismatch === true) actorInstancesWithMismatchedSpriteMode += 1;
-    const coordinateScale = actor.coordinateType === "pixels" ? 1 : 8;
-    const actorY = typeof actor.y === "number" && Number.isSafeInteger(actor.y * coordinateScale) ? actor.y * coordinateScale : null;
-    const pinned = actor.isPinned === true;
-    if (pinned) pinnedActorInstances += 1;
-    const scanlineCounts = pinned ? pinnedScanlineCounts : worldScanlineCounts;
-    if (sprite !== void 0 && actorY !== null) {
-      const geometry = pinned ? sprite.maximumKnownObjectsByOamScanline : sprite.maximumKnownObjectsByRelativeScanline;
-      for (const [relativeY, objects] of geometry) {
-        const y = pinned ? wrapOamScanline(wrapOamScanline(actorY) + relativeY) - OAM_Y_BIAS : actorY + relativeY;
-        if (pinned && (y < 0 || y >= HARDWARE_SCREEN_HEIGHT)) continue;
-        if (!Number.isSafeInteger(y)) {
-          geometryComplete = false;
-          continue;
-        }
-        const count3 = (scanlineCounts.get(y) ?? 0) + objects;
-        scanlineCounts.set(y, count3);
-        if (pinned) maximumPinnedScanlineObjects = Math.max(maximumPinnedScanlineObjects, count3);
-        else maximumWorldScanlineObjects = Math.max(maximumWorldScanlineObjects, count3);
-      }
-    } else if (spriteId.length > 0) {
-      geometryComplete = false;
-    }
-    if (!geometryComplete) actorInstancesWithIncompleteScanlineGeometry += 1;
-  }
-  return {
-    sprites,
-    playerSpriteId,
-    playerGeometryStatus,
-    actorInstanceCount: context.scene.actors.length,
-    staticOamObjects,
-    // Screen-pinned objects and world objects have different coordinate origins.
-    // Their separate maxima can align for an unknown camera offset, but actual
-    // runtime alignment or even co-visibility is not established.
-    maximumScanlineObjects: maximumWorldScanlineObjects + maximumPinnedScanlineObjects,
-    maximumWorldScanlineObjects,
-    maximumPinnedScanlineObjects,
-    pinnedActorInstances,
-    spriteMode,
-    actorInstancesWithIncompleteScanlineGeometry,
-    actorInstancesWithMismatchedSpriteMode,
-    referencedSlots,
-    unreadableSpriteCount: summaries.length - spriteGeometries.length,
-    // GB Studio draws a scene's player with the first sprite it finds when none is set; which one is not known here.
-    spriteReferencesCertain: references.certain && (playerSpriteId !== null || context.scene.type === "LOGO")
-  };
-}
-var EMOTE_SPRITE_PALETTE_SLOT = 7;
-function unusedSpritePaletteSlots(scene, colorMode, spriteAnalysis) {
-  if (colorMode === "mono" || spriteAnalysis.sprites.length === 0 || spriteAnalysis.unreadableSpriteCount > 0 || !spriteAnalysis.spriteReferencesCertain)
-    return [];
-  const assigned = Array.isArray(scene.spritePaletteIds) ? scene.spritePaletteIds.slice(0, EMOTE_SPRITE_PALETTE_SLOT) : [];
-  return assigned.flatMap(
-    (paletteId, slot2) => typeof paletteId === "string" && paletteId.length > 0 && !spriteAnalysis.referencedSlots.has(slot2) ? [slot2] : []
-  );
-}
-function unusedSpritePaletteDiagnostic(scene, unused, spriteAnalysis) {
-  const used = Array.from(spriteAnalysis.referencedSlots).sort((left, right) => left - right);
-  return {
-    severity: "warning",
-    code: "UNUSED_SPRITE_PALETTE_SLOTS",
-    message: `Scene ${scene.name || scene.id} assigns sprite palette slot${unused.length === 1 ? "" : "s"} ${unused.join(", ")}, but no sprite tile in it uses ${unused.length === 1 ? "that slot" : "them"}; its sprites use slot${used.length === 1 ? "" : "s"} ${used.join(", ")}.`,
-    suggestedAction: "Each sprite tile's paletteIndex picks its slot (an actor has no palette of its own). Import the sprite with asset_import sprite.paletteIndex set to the slot, or assign the palette to a slot the sprites use with palette_assign target sprite.",
-    ...typeof scene.resourcePath === "string" ? { resourcePath: scene.resourcePath } : {}
-  };
-}
-async function spritePaletteWarnings(inventory, shared) {
-  const colorMode = projectColorMode(inventory.settings);
-  const warnings = [];
-  for (const scene of inventory.scenes) {
-    if (colorMode === "mono" || configuredOverrideCount(scene.spritePaletteIds) === 0) continue;
-    const spriteAnalysis = await analyzeSprites({ inventory, scene, shared });
-    const unused = unusedSpritePaletteSlots(scene, colorMode, spriteAnalysis);
-    if (unused.length > 0) warnings.push(unusedSpritePaletteDiagnostic(scene, unused, spriteAnalysis));
-  }
-  return warnings;
-}
-function integer3(value, fallback = 0) {
-  return typeof value === "number" && Number.isSafeInteger(value) ? value : fallback;
-}
-function asRecords(value) {
-  return Array.isArray(value) ? value.filter((entry) => typeof entry === "object" && entry !== null && !Array.isArray(entry)) : [];
-}
-function projectColorMode(settings) {
-  return settings.colorMode === "color" || settings.colorMode === "mono" ? settings.colorMode : "mixed";
-}
-function configuredOverrideCount(value) {
-  return Array.isArray(value) ? value.filter((entry) => typeof entry === "string" && entry.length > 0).length : 0;
 }
 
 // src/assets/asset-replace.js
@@ -55203,12 +55213,12 @@ async function assertReplaceableBackground(target, input2, metadata2) {
     );
   }
 }
-function replacedSpriteMetadata(target, metadata2, image, bytes2, context) {
+function replacedSpriteMetadata(target, metadata2, image, previous, bytes2, context) {
   const smallTiles = (metadata2.spriteMode ?? context.spriteMode) === "8x8";
-  if (hasInkOutsideFrames(image, metadata2, smallTiles ? 8 : 16)) {
+  if (addsInkOutsideFrames(image, previous, metadata2, smallTiles ? 8 : 16)) {
     assetError(
       "INVALID_INPUT",
-      `The new PNG has pixels where the frames of ${target.relativeDestination} take no tile, so they would not show: replace keeps the frames. Keep the redraw inside the tiles the old art used, or import it at a new assetPath and point the actor at it (actor_update spriteSheetId).`,
+      `The new PNG adds pixels where the frames of ${target.relativeDestination} take no tile, so they would not show: replace keeps the frames. Keep the redraw inside the tiles the old art used, or import it at a new assetPath and point the actor at it (actor_update spriteSheetId).`,
       target.destination
     );
   }
@@ -55244,7 +55254,7 @@ async function prepareReplacement(target, input2, context) {
   return {
     bytes: bytes2,
     image,
-    metadata: input2.kind === "background" ? metadata2 : replacedSpriteMetadata(target, metadata2, image, bytes2, context),
+    metadata: input2.kind === "background" ? metadata2 : replacedSpriteMetadata(target, metadata2, image, previous.image, bytes2, context),
     previous: { bytes: previous.bytes, metadata: metadata2 }
   };
 }
@@ -57512,8 +57522,8 @@ async function loadSceneGraphicsContext(projectPath, sceneId, access4) {
     inventory.projectRoot,
     path51.join(inventory.projectRoot, background.metadataPath)
   );
-  const width = integer3(metadata2.width, Math.ceil((background.width ?? 0) / 8));
-  const height = integer3(metadata2.height, Math.ceil((background.height ?? 0) / 8));
+  const width = integer2(metadata2.width, Math.ceil((background.width ?? 0) / 8));
+  const height = integer2(metadata2.height, Math.ceil((background.height ?? 0) / 8));
   const totalTiles = width * height;
   if (width < 1 || height < 1 || !Number.isSafeInteger(totalTiles) || totalTiles > MAX_PREVIEW_PIXELS / 64) {
     throw new GameStudioProjectError(
@@ -58593,7 +58603,7 @@ var spritePreviewColors = {
 };
 var newAssetId = external_exports.guid().describe("A UUID for the new asset. Leave it out: one is made from its path, and it stays the same.");
 var replaceArt = external_exports.boolean().describe(
-  "Overwrite the background or sprite PNG already at assetPath with the same-size PNG at sourcePath, keeping its ID and record, so its scenes and actors keep using it. Leave name and sprite out."
+  "Overwrite the background or sprite PNG already at assetPath with the same-size PNG at sourcePath, keeping its ID and record, so its scenes and actors keep using it. Leave name and sprite out. A sprite's redraw stays inside the tiles its frames already use."
 );
 var backgroundImportOptions = external_exports.object({ autoColor: external_exports.boolean().optional() }).strict();
 var simpleSpriteImport = external_exports.object({
@@ -59304,8 +59314,8 @@ import path53 from "node:path";
 import { mkdir as mkdir10, open as open18, readFile as readFile12 } from "node:fs/promises";
 import { createHash as createHash23, randomUUID as randomUUID6 } from "node:crypto";
 function compositeFrame2(source, metadata2, frame3) {
-  const width = integer2(asNumber2(metadata2.canvasWidth, 16), "sprite canvasWidth", 1, 256);
-  const height = integer2(asNumber2(metadata2.canvasHeight, 16), "sprite canvasHeight", 1, 256);
+  const width = integer3(asNumber2(metadata2.canvasWidth, 16), "sprite canvasWidth", 1, 256);
+  const height = integer3(asNumber2(metadata2.canvasHeight, 16), "sprite canvasHeight", 1, 256);
   const originX = width < 16 ? 0 : width / 2 - SPRITE_TILE_WIDTH;
   const originY = height - SPRITE_TILE_HEIGHT;
   const image = new import_pngjs7.PNG({ width, height, colorType: 6 });
@@ -59428,10 +59438,10 @@ async function spriteDisplay(projectRoot, input2, access4) {
 }
 async function previewSprite(projectRoot, input2, access4) {
   const loaded = await loadSprite(projectRoot, input2, access4);
-  const stateIndex = integer2(input2.stateIndex ?? 0, "stateIndex", 0, 31);
-  const animationIndex = integer2(input2.animationIndex ?? 0, "animationIndex", 0, 7);
-  const frameIndex = integer2(input2.frameIndex ?? 0, "frameIndex", 0, 31);
-  const scale = integer2(input2.scale ?? enlargedScale(loaded.metadata, PREVIEW_FRAME_SIDE), "scale", 1, 8);
+  const stateIndex = integer3(input2.stateIndex ?? 0, "stateIndex", 0, 31);
+  const animationIndex = integer3(input2.animationIndex ?? 0, "animationIndex", 0, 7);
+  const frameIndex = integer3(input2.frameIndex ?? 0, "frameIndex", 0, 31);
+  const scale = integer3(input2.scale ?? enlargedScale(loaded.metadata, PREVIEW_FRAME_SIDE), "scale", 1, 8);
   const display = await spriteDisplay(loaded.projectRoot, input2, access4);
   const frame3 = selectedFrame(loaded.metadata, stateIndex, animationIndex, frameIndex);
   const source = import_pngjs7.PNG.sync.read(
@@ -59521,9 +59531,9 @@ function blit(source, target, originX, originY) {
 }
 async function spriteContactSheet(projectRoot, input2, access4) {
   const loaded = await loadSprite(projectRoot, input2, access4);
-  const stateIndex = integer2(input2.stateIndex ?? 0, "stateIndex", 0, 31);
-  const columns = integer2(input2.columns ?? 4, "columns", 1, 8);
-  const scale = integer2(input2.scale ?? enlargedScale(loaded.metadata, SHEET_FRAME_SIDE), "scale", 1, 8);
+  const stateIndex = integer3(input2.stateIndex ?? 0, "stateIndex", 0, 31);
+  const columns = integer3(input2.columns ?? 4, "columns", 1, 8);
+  const scale = integer3(input2.scale ?? enlargedScale(loaded.metadata, SHEET_FRAME_SIDE), "scale", 1, 8);
   const display = await spriteDisplay(loaded.projectRoot, input2, access4);
   const state3 = asObject(asArray(loaded.metadata.states, "states")[stateIndex], `state ${stateIndex}`);
   const frames = [];
@@ -59552,8 +59562,8 @@ async function spriteContactSheet(projectRoot, input2, access4) {
       checkCRC: true
     }
   );
-  const frameWidth = integer2(asNumber2(loaded.metadata.canvasWidth, 16), "sprite canvasWidth", 1, 256) * scale;
-  const frameHeight = integer2(asNumber2(loaded.metadata.canvasHeight, 16), "sprite canvasHeight", 1, 256) * scale;
+  const frameWidth = integer3(asNumber2(loaded.metadata.canvasWidth, 16), "sprite canvasWidth", 1, 256) * scale;
+  const frameHeight = integer3(asNumber2(loaded.metadata.canvasHeight, 16), "sprite canvasHeight", 1, 256) * scale;
   const cellWidth = Math.max(frameWidth + 8, 52);
   const cellHeight = frameHeight + 15;
   const rows = Math.ceil(frames.length / columns);

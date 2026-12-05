@@ -135,7 +135,8 @@ written; native_metadata imports alone). Every import runs the graphics analysis
 for its kind and the project's color mode and returns it as `analysis` (status,
 palette families, violations). The asset is written even when that analysis is
 `invalid`, and the destination cannot be imported again (`ASSET_ALREADY_EXISTS`)
-except by a redraw of the same size with `replace: true`,
+except by a redraw of the same size with `replace: true` (a sprite's redraw inside the tiles its frames
+already use),
 so check a new PNG with `chromatic_graphics_analyze` first and import it once it
 passes. Preserve the generated
 states, eight animation slots, frame IDs, metasprite fields, SHA-1 checksum, and

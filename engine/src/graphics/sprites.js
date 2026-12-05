@@ -1,4 +1,5 @@
 import { pattern } from "./native-sprite-metadata.js";
+import { nativeSpriteAnimationIndices } from "./sprite-analysis.js";
 import { resourceSlug, stableResourceId, writeProjectJsonAtomic } from "../project/project-files.js";
 import { GameStudioProjectError } from "../project/project-error.js";
 import { findAssetMetadata } from "../assets/asset-common.js";
@@ -229,19 +230,31 @@ function isInk(image, x, y) {
   const [r, g, b, a] = image.data.subarray(at, at + 4);
   return a !== 0 && !(r === 0x65 && g === 0xff && b === 0);
 }
-/** Whether an image has ink where none of the sprite's frames takes a tile, so it would not show in the game. */
-export function hasInkOutsideFrames(image, metadata, tileHeight) {
+// The animations of a sprite's record that GB Studio compiles: a state's type picks its slots, and the rest are kept
+// in the record without ever showing.
+function compiledAnimations(metadata) {
+  return asArray(metadata.states, "states").flatMap((state) => {
+    const animations = asArray(asObject(state, "state").animations, "animations");
+    const mapped = nativeSpriteAnimationIndices(state.animationType, Boolean(state.flipLeft));
+    return mapped.known ? mapped.indices.flatMap((index) => animations[index] ?? []) : animations;
+  });
+}
+/** Whether a redraw adds ink where none of the sprite's compiled frames takes a tile, so it would not show. */
+export function addsInkOutsideFrames(image, previous, metadata, tileHeight) {
   const taken = new Uint8Array(image.width * image.height);
-  for (const frames of spriteAnimations(metadata)) {
-    for (const tiles of frames) {
-      for (const { sliceX, sliceY } of tiles) {
+  for (const animation of compiledAnimations(metadata)) {
+    for (const frame of asArray(asObject(animation, "animation").frames, "frames")) {
+      for (const { sliceX, sliceY } of asArray(asObject(frame, "frame").tiles, "tiles")) {
         for (let y = sliceY; y < Math.min(sliceY + tileHeight, image.height); y += 1) {
           taken.fill(1, y * image.width + sliceX, y * image.width + Math.min(sliceX + 8, image.width));
         }
       }
     }
   }
-  return taken.some((covered, at) => !covered && isInk(image, at % image.width, Math.floor(at / image.width)));
+  const changed = (at) => !image.data.subarray(at * 4, at * 4 + 4).equals(previous.data.subarray(at * 4, at * 4 + 4));
+  return taken.some(
+    (covered, at) => !covered && changed(at) && isInk(image, at % image.width, Math.floor(at / image.width)),
+  );
 }
 /** Refuse a sprite with more distinct tiles than a scene of the project's colour mode can hold. */
 export function assertSpriteTileLimit(numTiles, colorMode) {

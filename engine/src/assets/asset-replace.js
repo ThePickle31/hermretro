@@ -10,7 +10,7 @@ import {
   writeProjectBytesAtomic,
   writeProjectJsonAtomic,
 } from "../project/project-files.js";
-import { assertSpriteTileLimit, hasInkOutsideFrames, spriteTileCount } from "../graphics/sprites.js";
+import { addsInkOutsideFrames, assertSpriteTileLimit, spriteTileCount } from "../graphics/sprites.js";
 import { recipeBoundToBackground } from "../tilemaps/tilemap-files.js";
 // Art of another size cannot replace: scenes hold collisions and sizes, and sprites frames, for the old dimensions.
 export const RESIZED_ART =
@@ -76,13 +76,13 @@ async function assertReplaceableBackground(target, input, metadata) {
   }
 }
 // The sprite's record over the new pixels: its frames stay where they are, and what is counted from pixels is recounted.
-function replacedSpriteMetadata(target, metadata, image, bytes, context) {
+function replacedSpriteMetadata(target, metadata, image, previous, bytes, context) {
   // A sprite's own mode comes before the project's, as the scene analysis reads it.
   const smallTiles = (metadata.spriteMode ?? context.spriteMode) === "8x8";
-  if (hasInkOutsideFrames(image, metadata, smallTiles ? 8 : 16)) {
+  if (addsInkOutsideFrames(image, previous, metadata, smallTiles ? 8 : 16)) {
     assetError(
       "INVALID_INPUT",
-      `The new PNG has pixels where the frames of ${target.relativeDestination} take no tile, so they would not show: replace keeps the frames. Keep the redraw inside the tiles the old art used, or import it at a new assetPath and point the actor at it (actor_update spriteSheetId).`,
+      `The new PNG adds pixels where the frames of ${target.relativeDestination} take no tile, so they would not show: replace keeps the frames. Keep the redraw inside the tiles the old art used, or import it at a new assetPath and point the actor at it (actor_update spriteSheetId).`,
       target.destination,
     );
   }
@@ -120,7 +120,10 @@ export async function prepareReplacement(target, input, context) {
   return {
     bytes,
     image,
-    metadata: input.kind === "background" ? metadata : replacedSpriteMetadata(target, metadata, image, bytes, context),
+    metadata:
+      input.kind === "background"
+        ? metadata
+        : replacedSpriteMetadata(target, metadata, image, previous.image, bytes, context),
     previous: { bytes: previous.bytes, metadata },
   };
 }
