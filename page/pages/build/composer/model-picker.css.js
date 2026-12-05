@@ -44,6 +44,9 @@ export const MODEL_PICKER_CSS = `
 .cs-b-mp-glyph { color: var(--ui-text-quaternary); flex: none; font: 800 10px/1 var(--dt-font-sans, inherit); text-align: center; width: 16px; }
 .cs-b-mp-label { min-width: 0; overflow-wrap: anywhere; }
 .cs-b-mp-tag { border: 1px solid var(--ui-stroke-secondary); border-radius: 4px; color: var(--ui-text-tertiary); flex: none; font-size: 10px; line-height: 15px; padding: 0 5px; }
+.cs-b-mp-tick { align-items: center; border: 1px solid var(--ui-stroke-secondary); border-radius: 4px; color: var(--ui-bg-secondary); display: inline-flex; flex: none; height: 14px; justify-content: center; width: 14px; }
+.cs-b-mp-row[aria-selected='true'] .cs-b-mp-tick { background: var(--ui-accent); border-color: var(--ui-accent); }
+.cs-b-mp-row:disabled { cursor: default; opacity: .45; }
 .cs-b-mp-check { color: var(--ui-text-secondary); display: inline-flex; flex: none; }
 .cs-b-mp-label.two { display: flex; flex-direction: column; white-space: normal; }
 .cs-b-mp-label.two > span { overflow-wrap: anywhere; }

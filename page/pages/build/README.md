@@ -34,6 +34,8 @@ with `shell.go('build', game.id)`.
 **Starts with the plugin** (`register`): `watchBuildChats(ctx)`, the gateway listeners that keep a conversation
 streaming while the page is closed, and `restoreNewGameDraft(ctx)`, the New Game box's kept draft.
 
+**Other pages use:** the model panel's parts (`composer/model-list.js`, `composer/model-names.js`, the starred models, `ProviderMark`), from the front door: the Benchmark page picks its models with them.
+
 **Uses from other pages:** `#pages/games/index.js` (game states, and the `Cartridge` of the New Game shelf), `#app/setup/index.js` (creating the studio
 profile).
 

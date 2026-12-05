@@ -6,13 +6,16 @@ import { host } from '#sdk'
 import { routingVisit, StudioProfileMissing, studioTarget } from '#app/routing.js'
 
 /** `{ key, call }` for the studio profile serving the page now: `key` names its connection, `call(method, params)`
- *  asks it, and rejects once the app has moved to another or while the profile is not set up. */
+ *  asks it, and rejects once the app has moved to another or while the profile is not set up; `here` says whether
+ *  the app itself is on that profile. */
 export function benchmarkTarget() {
   const owner = routingVisit()
   const studio = studioTarget()
   const route = studio?.route ?? null
 
   return {
+    // Whether the Desktop app is on the studio profile itself: only then are its settings this backend's.
+    here: Boolean(studio) && !route,
     key: JSON.stringify([route?.connectionId ?? owner.connectionId, Boolean(studio)]),
     call: async (method, params = {}) => {
       if (!studio) {

@@ -20,6 +20,8 @@ FACTORIES = (
     rpcs.rpc_benchmark_prompt_save,
     rpcs.rpc_benchmark_prompt_delete,
     rpcs.rpc_benchmark_setup_save,
+    rpcs.rpc_benchmark_lineup_save,
+    rpcs.rpc_benchmark_lineup_delete,
 )
 
 
@@ -38,7 +40,7 @@ class BenchmarkRpcs(unittest.TestCase):
         self.assertFalse((self.home / "benchmark").exists())
 
     def test_another_profile_reads_and_changes_nothing(self):
-        store.save_setup(store.store_id(), None, "the studio's words")
+        store.save_setup(store.store_id(), {"prompt": None, "text": "the studio's words"})
         other = SimpleNamespace(get_config=CTX.get_config, profile_name="default")
         with mock.patch.object(store, "_open_folder") as opened:
             for factory in FACTORIES:
@@ -48,14 +50,34 @@ class BenchmarkRpcs(unittest.TestCase):
 
     def test_a_prompt_is_saved_chosen_read_and_deleted(self):
         state = rpcs.rpc_benchmark(CTX)({})
-        self.assertEqual((state["ok"], state["prompts"], state["setup"]), (True, [], {"prompt": None, "text": ""}))
+        self.assertEqual(
+            (state["ok"], state["prompts"], state["setup"]),
+            (True, [], {"prompt": None, "text": "", "models": [], "effort": "high"}),
+        )
         saved = rpcs.rpc_benchmark_prompt_save(CTX)({"store": state["store"], "name": "One", "text": "a"})
         self.assertEqual((saved["ok"], [p["name"] for p in saved["prompts"]]), (True, ["One"]))
         kept = rpcs.rpc_benchmark_setup_save(CTX)({"store": state["store"], "prompt": saved["prompt"], "text": "a!"})
-        self.assertEqual(kept, {"ok": True, "setup": {"prompt": saved["prompt"], "text": "a!"}})
+        self.assertEqual(
+            kept, {"ok": True, "setup": {"prompt": saved["prompt"], "text": "a!", "models": [], "effort": "high"}}
+        )
         self.assertEqual(rpcs.rpc_benchmark(CTX)(None)["setup"], kept["setup"])
         gone = rpcs.rpc_benchmark_prompt_delete(CTX)({"store": state["store"], "id": saved["prompt"]})
         self.assertEqual(gone, {"ok": True, "prompts": []})
+
+    def test_models_and_a_lineup_through_the_rpcs(self):
+        state = rpcs.rpc_benchmark(CTX)({})
+        pair = {"provider": "anthropic", "model": "claude-opus-5-5"}
+        kept = rpcs.rpc_benchmark_setup_save(CTX)({"store": state["store"], "models": [pair], "effort": "max"})
+        self.assertEqual((kept["setup"]["models"], kept["setup"]["effort"]), ([pair], "max"))
+        # A page from before the models names the prompt alone: the models stay.
+        older = rpcs.rpc_benchmark_setup_save(CTX)({"store": state["store"], "prompt": None, "text": "words"})
+        self.assertEqual((older["setup"]["text"], older["setup"]["models"]), ("words", [pair]))
+        saved = rpcs.rpc_benchmark_lineup_save(CTX)(
+            {"store": state["store"], "id": None, "name": "One", "models": [pair]}
+        )
+        self.assertEqual((saved["ok"], rpcs.rpc_benchmark(CTX)({})["lineups"]), (True, saved["lineups"]))
+        gone = rpcs.rpc_benchmark_lineup_delete(CTX)({"store": state["store"], "id": saved["lineup"]})
+        self.assertEqual(gone, {"ok": True, "lineups": []})
 
     def test_refusals_are_answers_with_a_code(self):
         answer = rpcs.rpc_benchmark_setup_save(CTX)({"store": "elsewhere", "text": "a"})

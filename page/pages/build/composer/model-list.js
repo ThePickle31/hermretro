@@ -58,19 +58,22 @@ export function ProviderRail({ providers, marks, tab, onTab, onConnect }) {
       jsx('span', { 'aria-hidden': true, className: 'cs-b-mp-sep' }),
       ...providers.map(item => tile(item.slug, item.name, jsx(ProviderMark, { className: 'cs-b-mp-pmark', letters: marks.get(item.slug), slug: item.slug }), { className: 'cs-b-mp-prov' })),
       jsx('span', { className: 'cs-grow' }),
-      jsx('button', {
-        'aria-label': 'Connect another provider',
-        className: 'cs-b-mp-tile',
-        onClick: onConnect,
-        title: 'Connect another provider',
-        type: 'button',
-        children: jsx(Codicon, { name: 'add', size: 14 })
-      })
+      // Left out where the app's settings are not those of the profile whose providers are listed.
+      onConnect
+        ? jsx('button', {
+            'aria-label': 'Connect another provider',
+            className: 'cs-b-mp-tile',
+            onClick: onConnect,
+            title: 'Connect another provider',
+            type: 'button',
+            children: jsx(Codicon, { name: 'add', size: 14 })
+          })
+        : null
     ]
   })
 }
 
-function ModelRow({ row, mark, on, starred, withProvider, onChoose, onStar }) {
+function ModelRow({ row, mark, on, many, closed, starred, withProvider, onChoose, onStar }) {
   const label = modelName(row.model)
 
   return jsxs('div', {
@@ -79,18 +82,21 @@ function ModelRow({ row, mark, on, starred, withProvider, onChoose, onStar }) {
       jsxs('button', {
         'aria-selected': on,
         className: 'cs-b-mp-row',
+        disabled: closed,
         onClick: () => onChoose(row),
         role: 'option',
         title: `${row.model} · ${row.providerName}`,
         type: 'button',
         children: [
+          // Where several can be picked every row shows its box, ticked or not.
+          many ? jsx('span', { 'aria-hidden': true, className: 'cs-b-mp-tick', children: on ? jsx(Codicon, { name: 'check', size: 11 }) : null }) : null,
           jsx(ProviderMark, { className: 'cs-b-mp-glyph', letters: mark, slug: row.provider }),
           // The starred list mixes providers: each row names its own under the model.
           withProvider
             ? jsxs('span', { className: 'cs-b-mp-label two', children: [jsx('span', { children: label.name }), jsx('small', { className: 'cs-b-mp-from', children: row.providerName })] })
             : jsx('span', { className: 'cs-b-mp-label', children: label.name }),
           ...label.tags.map(tag => jsx('span', { className: 'cs-b-mp-tag', children: tag }, tag)),
-          on ? jsx('span', { className: 'cs-b-mp-check', children: jsx(Codicon, { name: 'check', size: 12 }) }) : null
+          on && !many ? jsx('span', { className: 'cs-b-mp-check', children: jsx(Codicon, { name: 'check', size: 12 }) }) : null
         ]
       }),
       jsx('button', {
@@ -106,9 +112,10 @@ function ModelRow({ row, mark, on, starred, withProvider, onChoose, onStar }) {
   })
 }
 
-/** The middle column. `groups` come from useModelRows; `head` names what is listed; `withProvider` names each
- *  row's provider (the starred list mixes them). */
-export function ModelList({ groups, marks, head, search, query, setQuery, placeholder, shown, stars, onChoose, onStar, empty, withProvider }) {
+/** The middle column. `groups` come from useModelRows; `head` names what is listed; `picked(row)` says whether a
+ *  row is chosen (`many` when more than one can be: each row then shows a tick box, and `full` says no more can be
+ *  added); `withProvider` names each row's provider (the starred list mixes them). */
+export function ModelList({ groups, marks, head, search, query, setQuery, placeholder, picked, many = false, full = false, stars, onChoose, onStar, empty, withProvider }) {
   const first = groups[0]?.rows[0]
 
   return jsxs('div', {
@@ -122,7 +129,7 @@ export function ModelList({ groups, marks, head, search, query, setQuery, placeh
             'aria-label': 'Search models',
             onChange: event => setQuery(event.target.value),
             onKeyDown: event => {
-              if (event.key === 'Enter' && first) {
+              if (event.key === 'Enter' && first && !(full && !picked(first))) {
                 event.preventDefault()
                 onChoose(first)
               }
@@ -135,6 +142,7 @@ export function ModelList({ groups, marks, head, search, query, setQuery, placeh
       }),
       head ? jsx('div', { className: 'cs-b-mp-head', children: head }) : null,
       jsx('div', {
+        'aria-multiselectable': many || undefined,
         className: 'cs-b-mp-list',
         role: 'listbox',
         children: groups.some(group => group.rows.length)
@@ -144,8 +152,10 @@ export function ModelList({ groups, marks, head, search, query, setQuery, placeh
                 jsx(
                   ModelRow,
                   {
+                    closed: full && !picked(row),
+                    many,
                     mark: marks.get(row.provider),
-                    on: row.model === shown.model && row.provider === shown.provider,
+                    on: picked(row),
                     onChoose,
                     onStar,
                     row,
