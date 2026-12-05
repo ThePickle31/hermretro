@@ -10,6 +10,7 @@ import { busyChats, busySentence, requestOn, runUpdate, UPDATE_MARKER, UPDATE_PE
 
 export const RESET_PARTS = [
   { id: 'games', label: 'Games' },
+  { id: 'benchmark', label: 'Benchmark' },
   { id: 'history', label: 'Build history' },
   { id: 'chats', label: 'Studio chats' },
   { id: 'profile', label: 'Studio profile' },
@@ -18,7 +19,14 @@ export const RESET_PARTS = [
   { id: 'logs', label: 'Logs & captures' }
 ]
 
-export const DEFAULT_CHOICES = Object.fromEntries(RESET_PARTS.map(part => [part.id, part.id === 'games' ? 'keep' : 'delete']))
+// What the user made is kept unless they say otherwise: their games, and their benchmark's prompts and results.
+const KEPT = ['games', 'benchmark']
+
+export const DEFAULT_CHOICES = Object.fromEntries(RESET_PARTS.map(part => [part.id, KEPT.includes(part.id) ? 'keep' : 'delete']))
+
+/** The parts there is something to say about: the benchmark's only where it holds anything (it is behind a flag, and
+ *  most never used it). `parts` is the plan's. */
+export const offeredParts = parts => RESET_PARTS.filter(part => part.id !== 'benchmark' || parts?.benchmark?.bytes > 0)
 
 /** The Hermes connection a target ({ route, profile }) reaches: its route's, else the one the app is on now. */
 export function connectionOf(target) {
@@ -39,17 +47,24 @@ export const RESET_MARKER = 'resetDone'
 
 // The backend's parts, in the order they are deleted (the contract's `reset`).
 // Logs before Games: a deleted game takes its captures, and its folder is how Logs & captures finds them.
-const BACKEND_PARTS = ['history', 'logs', 'games', 'chats', 'settings', 'toolchain']
+const BACKEND_PARTS = ['history', 'logs', 'games', 'benchmark', 'chats', 'settings', 'toolchain']
 const PART_TIMEOUT_MS = 600_000
 const label = id => RESET_PARTS.find(part => part.id === id)?.label ?? id
 
 /** The choices as they apply: a part that cannot be deleted stays (`locked`: id → why), and a deleted part takes what
  *  lives inside it (Games and the studio profile take build history; the profile takes its chats and its settings). Answers
  *  `{ choices, forced, notes }`: `forced` names why each overridden part is deleted or kept (its choice is locked),
- *  `notes` what a part still free to choose loses anyway. */
-export function settleChoices(choices, locked = {}) {
+ *  `notes` what a part still free to choose loses anyway. `offered` are the parts shown (offeredParts): one that is
+ *  not is never deleted, whatever was chosen for all. */
+export function settleChoices(choices, locked = {}, offered = RESET_PARTS) {
   const settled = { ...choices }
   const forced = {}
+
+  for (const { id } of RESET_PARTS) {
+    if (!offered.some(part => part.id === id)) {
+      settled[id] = 'keep'
+    }
+  }
 
   for (const [id, why] of Object.entries(locked)) {
     if (why) {
@@ -159,12 +174,13 @@ function remember(ctx, key, value) {
  *  checkout), `version` the installed version. `onStep(i)` follows `resetSteps(choices)`. Resolves to the summary the
  *  done screen shows, never throws: `{ deleted, kept, failed: { step, error } | null, update, from }`, `update` being
  *  runUpdate's outcome (null when the update did not run). */
-export async function runReset({ ctx, choices, here, ambient, target, studio, install, version, onStep = () => {} }) {
+export async function runReset({ ctx, choices, here, ambient, target, studio, install, version, parts, onStep = () => {} }) {
   const owner = routingVisit()
   const steps = resetSteps(choices)
   const gone = new Set()
-  // What is still there: the parts no finished step deleted (the profile takes its chats and build history).
-  const kept = () => RESET_PARTS.filter(part => !gone.has(part.id)).map(part => part.label)
+  // What is still there: the offered parts (`parts` is the plan's) no finished step deleted (the profile takes its
+  // chats and build history).
+  const kept = () => offeredParts(parts).filter(part => !gone.has(part.id)).map(part => part.label)
   // `here` and `ambient`: the restart after a reload checks them too.
   const summary = { deleted: 0, kept: kept(), failed: null, update: null, from: version, here, ambient, install }
   const profileGone = choices.profile === 'delete'

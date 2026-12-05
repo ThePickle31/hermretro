@@ -135,6 +135,28 @@ def take_run_lock() -> int | None:
     return fd
 
 
+@contextmanager
+def paused() -> Iterator[None]:
+    """For the factory reset, while the store is deleted: no batch is driven and none starts (the run lock is held).
+    Raises ``StoreError`` ``BATCH_RUNNING`` while one is driven. A store that is not there, or is not a folder of
+    this user's own, has no batch to wait for, and nothing is made."""
+    try:
+        home = store.open_folder(create=False)
+    except StoreError:
+        home = None
+    if home is None:
+        yield
+        return
+    os.close(home)
+    lock = take_run_lock()
+    if lock is None:
+        raise StoreError("BATCH_RUNNING", "A benchmark batch is running. Stop it, then reset.")
+    try:
+        yield
+    finally:
+        os.close(lock)
+
+
 def _valid_batch(body) -> dict:
     if not store.versioned(body, VERSION) or body["version"] != VERSION or not isinstance(body.get("runs"), list):
         raise store.unavailable()

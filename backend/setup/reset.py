@@ -13,6 +13,7 @@ import sqlite3
 from contextlib import closing, suppress
 from pathlib import Path
 
+from .. import benchmark
 from ..hermes import api as hermes_api
 from ..library import UPDATE_FILES, Registry, SwapError, changes_paused, clear_install_reviews, install_review_bytes
 from ..player import DEMO_ID, captures_paused
@@ -21,7 +22,7 @@ from ..system.capture_staging import cancel_copies, directory_identity
 from . import downloads, studio_profile, trees
 
 # `links` is no choice of its own: after the studio profile (and its chats) is deleted, the games let go of them.
-PARTS = ("games", "history", "chats", "settings", "toolchain", "logs", "links")
+PARTS = ("games", "benchmark", "history", "chats", "settings", "toolchain", "logs", "links")
 
 # What a game's folder keeps besides its source: everything an emulator or device capture wrote.
 CAPTURES = "captures"
@@ -249,6 +250,8 @@ def plan(data: Path) -> dict:
                 "bytes": _bytes(*_places("games", data)) + install_review_bytes(),
                 "count": len(_game_roots()),
             },
+            # The Benchmark page's saved prompts and lineups and every batch with its games (zero when never used).
+            "benchmark": {"bytes": _bytes(paths.benchmark_dir())},
             "history": {"bytes": _bytes(*_places("history", data))},
             "chats": {"count": chats},
             # Whether the hermretro profile is the one this plugin made: only then may its chats or itself go. `holds`:
@@ -276,6 +279,8 @@ def _stages(part: str, data: Path) -> list[list[Path]] | None:
         return [[data / "snapshots", data / "asset-versions", data / "asset-version-locks"]]
     if part == "logs":
         return [[*_log_files(), *_capture_folders(data)]]
+    if part == "benchmark":
+        return [[paths.benchmark_dir()]]  # its chats are the studio's: they go with the chats
     if part == "games":
         games = _real_folder(paths.games_dir())
         # A games folder the user configured holds more than hermretro's games: only those leave it.
@@ -353,6 +358,12 @@ def clear(part: str, data: Path, homes: list[Path]) -> dict:
     if part == "logs":
         with captures_paused():
             return _clear_stages(part, data)
+    if part == "benchmark":
+        try:
+            with benchmark.batches_paused():  # never under a batch that runs, and none starts meanwhile
+                return _clear_stages(part, data)
+        except benchmark.StoreError as busy:
+            return {"ok": False, "code": busy.code, "error": str(busy)}
     return _clear_stages(part, data)
 
 

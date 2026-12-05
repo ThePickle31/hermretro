@@ -2,10 +2,12 @@
 (store.py), and its batches: one prompt run on each chosen model as its own Hermes chat, everything kept in
 ``<hermretro home>/benchmark/`` (batches.py, driver.py) and read and changed through its RPCs (rpcs.py).
 
-Front door: which chats are a running batch's and what they may reach (sessions.py). Standard library only (the
-broker imports it): rpcs.py, hooks.py and driver.py are never imported from here.
+Front door: which chats are a running batch's and what they may reach (sessions.py), and for the factory reset
+``batches_paused`` (no batch runs while the store is deleted; ``StoreError`` says one does). Standard library only
+(the broker imports it): rpcs.py, hooks.py and driver.py are never imported from here.
 """
 
+from .batches import paused as batches_paused
 from .sessions import (
     EMULATOR_ONLY,
     Session,
@@ -15,10 +17,13 @@ from .sessions import (
     selection_refusal,
     session_of,
 )
+from .store import StoreError
 
 __all__ = [
     "EMULATOR_ONLY",
     "Session",
+    "StoreError",
+    "batches_paused",
     "destination",
     "hardware_refusal",
     "project_refusal",

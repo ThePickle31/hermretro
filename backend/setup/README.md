@@ -5,7 +5,7 @@ journal, failure hints, free-space check and cancel settling (`recovery.py`), Mo
 
 ## What it adds
 
-- RPCs (`rpcs.py`): `first_run`, `status`, `doctor`, `activity`, `studio_profile`, `studio_claude_sign_in`, `install` (`status`, `start`, `cancel`), `remove_tools`, `releases` (hermretro's published releases and their notes, read from GitHub by `releases.py`), `reset_plan` and `reset` (the factory reset on hermretro's settings page, `reset.py`; its games part, which also deletes the update cache and what changes kept in `.hermretro-installs/`, is refused with `GAME_BUSY` while an install, update, go back, publish or update check runs, and none starts while it runs: `library.changes_paused`).
+- RPCs (`rpcs.py`): `first_run`, `status`, `doctor`, `activity`, `studio_profile`, `studio_claude_sign_in`, `install` (`status`, `start`, `cancel`), `remove_tools`, `releases` (hermretro's published releases and their notes, read from GitHub by `releases.py`), `reset_plan` and `reset` (the factory reset on hermretro's settings page, `reset.py`; its benchmark part deletes the Benchmark page's store through `benchmark.batches_paused`, never while a batch runs; its games part, which also deletes the update cache and what changes kept in `.hermretro-installs/`, is refused with `GAME_BUSY` while an install, update, go back, publish or update check runs, and none starts while it runs: `library.changes_paused`).
 - Tools (`tools.py`): `chromatic_studio_device_cli`.
 - Hooks (`hooks.py`): `pre_tool_call` — asks before downloading ModRetro's CLI (chained after the Hermes layer's hardware approvals).
 - Folder sizes: `download_bytes(root)` (`progress.py`) counts only the engine's `downloads/` and `cache/` under a

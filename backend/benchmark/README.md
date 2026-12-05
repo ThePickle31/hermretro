@@ -14,7 +14,8 @@ profile, with everything about each run, and the game it made, in the batch's ow
   while the flag is off, before it opens anything.
 - Hook (`hooks.py`): `post_tool_call`, one line in the run's `events.jsonl` for each tool call a run's chat ends.
 - Gateway event: `plugin.hermretro.benchmark` (`{ batch, place, state }`) as each run starts and ends.
-- Front door (`__init__.py`, standard library only, so the broker imports it): `session_of`, `destination`,
+- Front door (`__init__.py`, standard library only, so the broker imports it): `batches_paused` and `StoreError`
+  (the factory reset's hold on the store), `session_of`, `destination`,
   `selection_refusal`, `project_refusal`, `hardware_refusal`, `EMULATOR_ONLY`: what a run's chat may reach
   (`sessions.py`).
 - Tools, events between features: none.
@@ -22,7 +23,9 @@ profile, with everything about each run, and the game it made, in the batch's ow
 ## Where it keeps things
 
 `<hermretro home>/benchmark/` (`store.py`), mode 0700, which plugin updates, Hermes updates and gateway restarts
-leave alone; the factory reset does not name it:
+leave alone. The factory reset has it as a part of its own (`backend/setup/reset.py`, `benchmark`), kept unless the
+user chooses to delete it; the reset holds the run lock while the folder goes (`batches.paused`, the front door's
+`batches_paused`) and is refused while a batch is driven:
 
 - `prompts.json`: `{ "version": 1, "prompts": [{ "id", "name", "text", "updated" }] }`, in the order saved.
 - `lineups.json`: `{ "version": 1, "lineups": [{ "id", "name", "models": [{ "provider", "model" }], "updated" }] }`:

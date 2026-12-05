@@ -12,6 +12,7 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
+from backend.benchmark import batches as benchmark_batches  # noqa: E402 - the repository root goes on sys.path first
 from backend.hermes import host as hermes_host  # noqa: E402 - the repository root goes on sys.path first
 from backend.library import install_locks  # noqa: E402 - the repository root goes on sys.path first
 from backend.library.games import VERSION  # noqa: E402 - the repository root goes on sys.path first
@@ -94,6 +95,49 @@ class Reset(unittest.TestCase):
         self.assertGreaterEqual(parts["toolchain"]["bytes"], 1000)
         self.assertFalse(parts["toolchain"]["custom"])
         self.assertEqual(parts["logs"]["bytes"], 9 + 9 + 5 + 8 + 7)  # a folder of the user's own keeps its captures
+
+    def benchmark(self) -> Path:
+        """A benchmark that was used: a saved prompt and one batch with a run's game."""
+        home = paths.benchmark_dir()
+        write(home / "prompts.json", 20)
+        write(home / "batch" / "2026-12-04_10-00-00" / "01-x" / "game" / "build" / "game.gbc", 300)
+        return home
+
+    def test_the_benchmark_goes_whole_and_takes_nothing_else(self):
+        self.assertEqual(reset.plan(self.data)["parts"]["benchmark"], {"bytes": 0})
+        # Never used: nothing to delete, and asking makes no folder.
+        self.assertEqual(reset.clear("benchmark", self.data, []), {"ok": True, "removed_bytes": 0})
+        self.assertFalse(paths.benchmark_dir().exists())
+        home = self.benchmark()
+        self.assertEqual(reset.plan(self.data)["parts"]["benchmark"]["bytes"], 320)
+        self.assertEqual(reset.clear("benchmark", self.data, []), {"ok": True, "removed_bytes": 320})
+        self.assertFalse(home.exists())
+        self.assertTrue((self.frog / "frog.gbsproj").is_file())
+        self.assertTrue((paths.library_dir() / "games.json").is_file())
+
+    def test_the_benchmark_stays_while_a_batch_runs(self):
+        home = self.benchmark()
+        lock = benchmark_batches.take_run_lock()  # a driver holds it for as long as its batch runs
+        try:
+            refused = in_thread(lambda: reset.clear("benchmark", self.data, []))
+        finally:
+            os.close(lock)
+        self.assertEqual((refused["ok"], refused["code"]), (False, "BATCH_RUNNING"))
+        self.assertTrue((home / "prompts.json").is_file())
+        # And none starts while it goes: the reset holds that lock itself.
+        with benchmark_batches.paused():
+            self.assertIsNone(in_thread(benchmark_batches.take_run_lock))
+        self.assertTrue(reset.clear("benchmark", self.data, [])["ok"])
+        self.assertFalse(home.exists())
+
+    def test_a_link_in_the_benchmarks_place_is_never_followed(self):
+        other = self.places.base / "another" / "benchmark"
+        write(other / "prompts.json", 20)
+        paths.benchmark_dir().parent.mkdir(parents=True, exist_ok=True)
+        paths.benchmark_dir().symlink_to(other, target_is_directory=True)
+        self.assertTrue(reset.clear("benchmark", self.data, [])["ok"])
+        self.assertFalse(paths.benchmark_dir().is_symlink())
+        self.assertTrue((other / "prompts.json").is_file())
 
     def test_games_empty_the_games_folder_and_library_and_leave_a_folder_of_the_users_own(
         self,
