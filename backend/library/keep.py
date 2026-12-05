@@ -37,11 +37,13 @@ _FILE = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
 
 
 class KeepError(Exception):
-    """A keep that was refused: ``code`` and a sentence for the user."""
+    """A keep that was refused: ``code`` and a sentence for the user. ``game`` is the library's id of the game that
+    already has the project's id, for ``ALREADY_KEPT``."""
 
-    def __init__(self, code: str, message: str):
+    def __init__(self, code: str, message: str, game: str | None = None):
         super().__init__(message)
         self.code = code
+        self.game = game
 
 
 class _Budget:
@@ -49,10 +51,11 @@ class _Budget:
         self.bytes = install_check.MAX_TOTAL_BYTES
         self.files = install_check.MAX_FILES
 
-    def file(self) -> None:
+    def entry(self) -> None:
+        """One more file or folder: folders count too, so a tree of empty ones is not walked without end."""
         self.files -= 1
         if self.files < 0:
-            raise KeepError("TOO_MANY", f"The game has more than {install_check.MAX_FILES} files.")
+            raise KeepError("TOO_MANY", f"The game has more than {install_check.MAX_FILES} files and folders.")
 
     def take(self, count: int) -> None:
         self.bytes -= count
@@ -69,7 +72,6 @@ def _copy_file(folder: int, name: str, target: Path, shown: str, budget: _Budget
         info = os.fstat(reader.fileno())
         if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
             raise KeepError("NOT_PLAIN", f"{shown} is not a plain file of this game's own.")
-        budget.file()
         with open(target, "xb") as writer:
             while chunk := reader.read(CHUNK):
                 budget.take(len(chunk))
@@ -82,7 +84,12 @@ def _copy_file(folder: int, name: str, target: Path, shown: str, budget: _Budget
 def _copy_folder(folder: int, target: Path, shown: str, budget: _Budget, depth: int = 0) -> None:
     if depth > MAX_DEPTH:
         raise KeepError("TOO_DEEP", "The game's folders are nested too deep.")
-    for name in sorted(os.listdir(folder)):
+    names = []
+    with os.scandir(folder) as entries:  # counted as they are read: a folder past the limit is not listed whole
+        for entry in entries:
+            budget.entry()
+            names.append(entry.name)
+    for name in sorted(names):
         below = f"{shown}{name}"
         info = os.stat(name, dir_fd=folder, follow_symlinks=False)
         if stat.S_ISDIR(info.st_mode):
@@ -111,15 +118,15 @@ def _rehomed(value, old: str, new: str):
     return value
 
 
-def _held(registry: Registry, identity: str | None) -> bool:
-    """Whether a game of the library already has this id: one id is one game."""
+def _held(registry: Registry, identity: str | None) -> str | None:
+    """The library's id of the game that already has this game id (one id is one game), None when none has."""
     if identity is None:
-        return False
-    for entry in registry.load()["games"].values():
+        return None
+    for game, entry in registry.load()["games"].items():
         root = entry.get("projectRoot") if isinstance(entry, dict) else None
         if isinstance(root, str) and os.path.isdir(root) and layout.game_identity(Path(root)) == identity:
-            return True
-    return False
+            return game
+    return None
 
 
 def keep_project(source: int, where: str, title: str | None, build: dict | None = None) -> dict:
@@ -140,15 +147,19 @@ def keep_project(source: int, where: str, title: str | None, build: dict | None 
             for name in FOREIGN_RECORDS:
                 (copy / layout.STATE_DIR / name).unlink(missing_ok=True)
             layout.ensure(copy)
-            if _held(registry, layout.game_identity(copy)):
-                raise KeepError("ALREADY_KEPT", "This game is already in your games.")
+            held = _held(registry, layout.game_identity(copy))
+            if held is not None:
+                raise KeepError("ALREADY_KEPT", "This game is already in your games.", held)
             with games_lock(games):
                 root = unique_folder(games, title or layout.project_title(copy))
                 os.rename(copy, root)
         finally:
             shutil.rmtree(stage, ignore_errors=True)
         real = os.path.realpath(root)
-        entry = registry.upsert(real, build=_rehomed(build, where, real) if isinstance(build, dict) else None)
+        try:
+            entry = registry.upsert(real, build=_rehomed(build, where, real) if isinstance(build, dict) else None)
+        except OSError:
+            entry = None
         if entry is None:
             shutil.rmtree(root, ignore_errors=True)  # the copy just made, which no game of the library is
             raise KeepError("NOT_KEPT", "The game could not be added to your games.")

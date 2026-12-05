@@ -5,6 +5,7 @@ game in the player. Nothing here writes. A game's files are reached from the sto
 from __future__ import annotations
 
 import os
+from pathlib import Path
 
 from .. import library, player
 from ..system import paths
@@ -25,10 +26,18 @@ def stars(rating) -> int | None:
     return value if type(value) is int and value in STARS else None
 
 
+def _identity(registry, game) -> str | None:
+    """The game id of the library's game ``game``, None when the library has no such game."""
+    entry = registry.get(game) if isinstance(game, str) else None
+    return library.game_identity(Path(entry["projectRoot"])) if entry else None
+
+
 def _kept(record, registry) -> bool:
-    """Whether the game a ``kept.json`` names is still one of the user's games."""
-    game = record.get("game") if isinstance(record, dict) else None
-    return isinstance(game, str) and registry.get(game) is not None
+    """Whether the game a ``kept.json`` names is still one of the user's games: the library's id is its folder's, so
+    the game there must also have the game id noted (another game may since have taken a deleted copy's folder)."""
+    if not isinstance(record, dict) or not isinstance(record.get("identity"), str):
+        return False
+    return _identity(registry, record.get("game")) == record["identity"]
 
 
 def rate(batch: str, folder: str, value) -> dict:
@@ -157,7 +166,8 @@ def play(batch: str, folder: str) -> dict:
 
 def keep(batch: str, folder: str) -> dict:
     """Copy a settled run's game into the user's games (``library.keep_project``) and answer ``{game}``, its id
-    there. The run keeps its own copy. Raises ``StoreError``: ``NO_GAME`` when there is nothing to keep now, else the
+    there. The run keeps its own copy. A keep whose note could not be written is finished by asking again: the copy
+    the library already has is noted. Raises ``StoreError``: ``NO_GAME`` when there is nothing to keep now, else the
     library's own refusal."""
     run = next((run for run in batches.detail(batch)["runs"] if run["folder"] == folder), None)
     if run is None:
@@ -173,10 +183,15 @@ def keep(batch: str, folder: str) -> dict:
     try:
         record = registry.entry_for(where) or {}
         title = result["game"].get("title")
-        kept = library.keep_project(game, where, title if isinstance(title, str) else None, record.get("lastBuild"))
-    except (library.KeepError, library.SwapError) as error:
+        title = title if isinstance(title, str) else None
+        kept = library.keep_project(game, where, title, record.get("lastBuild"))["id"]
+    except library.KeepError as error:
+        if error.game is None:
+            raise store.StoreError(error.code, str(error)) from error
+        kept = error.game  # this run's copy, made by a keep that did not get to note it
+    except library.SwapError as error:
         raise store.StoreError(error.code, str(error)) from error
     finally:
         os.close(game)
-    batches.note_kept(batch, folder, kept["id"])
-    return {"game": kept["id"]}
+    batches.note_kept(batch, folder, kept, _identity(registry, kept))
+    return {"game": kept}

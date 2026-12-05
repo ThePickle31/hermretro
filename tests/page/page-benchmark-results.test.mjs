@@ -97,7 +97,10 @@ await runScenario(async helpers => {
     assert.deepEqual(heads, ['Claude Opus 5.5', 'GPT-6.1 Sol', 'claude-sonnet-5-5 · Claude Subscription', 'claude-sonnet-5-5 · anthropic'])
     assert.deepEqual([...view().querySelectorAll('.cs-cart')].map(node => node.getAttribute('aria-label')), heads)
     assert.equal(view().querySelectorAll('.cs-bm-grid thead th[scope="col"]').length, 4)
-    assert.ok([...view().querySelectorAll('.cs-bm-grid tbody tr')].every(row => row.querySelectorAll(':scope > td').length === 4), 'a cell per run in every row')
+    const rows = [...view().querySelectorAll('.cs-bm-grid tbody tr')]
+    assert.ok(rows.slice(0, -1).every(row => row.querySelectorAll(':scope > td > .cs-bm-cell').length === 4), 'a cell per run in every row of numbers')
+    assert.equal(rows.at(-1).querySelector('th').textContent, 'Your rating')
+    assert.equal(rows.at(-1).querySelectorAll(':scope > td').length, 4)
   })
   await until('the covers were asked for and one is shown', () => covers.length === 2 && Boolean(view().querySelector('.cs-cart img')))
   check('a cover is asked only for a run that made a game, and shown on its cartridge', () => {

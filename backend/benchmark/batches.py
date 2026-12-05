@@ -345,9 +345,10 @@ def rate(batch: str, folder: str, stars: int | None) -> None:
     _note(batch, folder, RATING, None if stars is None else {"stars": stars})
 
 
-def note_kept(batch: str, folder: str, game: str) -> None:
-    """Record that a run's game was copied into the user's games as the library's game ``game``."""
-    _note(batch, folder, KEPT, {"game": game})
+def note_kept(batch: str, folder: str, game: str, identity: str | None) -> None:
+    """Record that a run's game was copied into the user's games: ``game`` is the copy's library id (its folder's)
+    and ``identity`` its game id, which no other game at that folder would have."""
+    _note(batch, folder, KEPT, {"game": game, "identity": identity})
 
 
 def write_run(batch: str, folder: str, name: str, data: dict) -> None:

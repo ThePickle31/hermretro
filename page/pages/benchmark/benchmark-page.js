@@ -65,7 +65,11 @@ function Views({ shell, target, state, reread, show, head }) {
     refresh()
     setOpen({ batch: batch.id })
   }
-  const earlier = () => jsx(History, { batches: batches ?? [], onCompare: setCompared, onOpen: id => setOpen({ batch: id }) }, 'history')
+  const compare = ids => {
+    setOpen(null)
+    setCompared(ids)
+  }
+  const earlier = () => jsx(History, { batches: batches ?? [], onCompare: compare, onOpen: id => setOpen({ batch: id }) }, 'history')
   const labels = useMemo(() => runLabels(shown?.runs ?? [], catalog), [shown, catalog])
 
   const played = playing && shown?.id === playing.batch ? shown.runs.find(item => item.folder === playing.run) : null

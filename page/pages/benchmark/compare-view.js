@@ -1,5 +1,6 @@
 // Several batches side by side: a row per model with what its runs came to across them, so a prompt run more than
-// once says more than one run does. Only runs that finished with a game count toward a model's numbers.
+// once says more than one run does. Every run that finished counts as finished; only those that finished with a
+// game count toward a model's numbers.
 import { Button, jsx, jsxs, useMemo, useQuery } from '#sdk'
 import { ID } from '#app/ids.js'
 import { RPC_BENCHMARK_COMPARE } from '#app/rpc.js'
@@ -32,7 +33,7 @@ export function modelRows(batches) {
       key,
       run,
       runs: all.length,
-      finished: done.length,
+      finished: all.filter(item => item.state === 'finished').length,
       values: Object.fromEntries(METRICS.map(metric => [metric.key, mean(done.map(metric.of).filter(isNumber))])),
       rating: mean(all.map(item => item.rating).filter(isNumber))
     }

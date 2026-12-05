@@ -30,7 +30,11 @@ await runScenario(async helpers => {
     { state: 'finished', result: result({ seconds: 1800, cost: { usd: 10, status: 'estimated' }, tool_errors: 2 }), game: made, rating: 5 },
     { state: 'failed', result: result({ state: 'failed', seconds: 30, cost: { usd: 1, status: 'estimated' } }), game: { title: null, made: false, playable: false }, chat: null }
   ])
-  const backend = { batches: [first, second], refuse: null }
+  // A third: the first model finished its chat without making a game, which is finished and counts toward no number.
+  const third = batch('2026-12-02_10-00-00', [
+    { state: 'finished', result: result({ seconds: 5, cost: { usd: 0, status: 'estimated' }, tool_errors: 0, builds: 0 }), game: { title: null, made: false, playable: false } }
+  ])
+  const backend = { batches: [first, second, third], refuse: null }
   const asked = { rate: [], start: [], export: [], keep: [], timeline: [], compare: [] }
   const answer = more => backend.refuse ? { ok: false, code: 'X', error: backend.refuse } : { ok: true, ...more }
 
@@ -100,7 +104,7 @@ await runScenario(async helpers => {
   await mount(page)
   await settle()
   await tab('Benchmark')
-  await until('the batches are listed', () => history()?.querySelectorAll('li').length === 2)
+  await until('the batches are listed', () => history()?.querySelectorAll('li').length === 3)
 
   // --- side by side
   check('nothing is compared until two batches are ticked', () => {
@@ -110,15 +114,15 @@ await runScenario(async helpers => {
   check('a batch is ticked by its name and date', () => {
     assert.match(history().querySelector('input').getAttribute('aria-label'), /^Compare Bolt Bounce, /)
   })
-  await press(button(history(), 'Compare 2'))
+  await press(button(history(), 'Compare 3'))
   await until('the batches are side by side', () => Boolean(document.querySelector('.cs-bm-models tbody tr')))
   check('a row per model says how many of its runs finished and what they came to on average, the best marked', () => {
-    assert.deepEqual(asked.compare, [[first.id, second.id]])
+    assert.deepEqual(asked.compare, [[first.id, second.id, third.id]])
     const rows = [...document.querySelectorAll('.cs-bm-models tbody tr')].map(row => [...row.children].map(cell => [cell.textContent, cell.classList.contains('best')]))
     assert.equal(rows[0][0][0].startsWith('Claude Opus 5.5'), true)
-    assert.deepEqual(rows[0].slice(1), [['2 of 2', false], ['25 min', true], ['$11.00', false], ['40', true], ['3', false], ['2', true], ['5.0 ★', false]])
+    assert.deepEqual(rows[0].slice(1), [['3 of 3', false], ['25 min', true], ['$11.00', false], ['40', true], ['3', false], ['2', true], ['5.0 ★', false]])
     assert.deepEqual(rows[1].slice(1), [['1 of 2', false], ['40 min', false], ['$8.00', true], ['40', false], ['0', true], ['2', false], ['—', false]])
-    assert.equal(document.querySelectorAll('.cs-bm-compared li').length, 2)
+    assert.equal(document.querySelectorAll('.cs-bm-compared li').length, 3)
   })
   await click('‹ Benchmark', view())
   await until('back at the setup', () => Boolean(history()))
@@ -205,9 +209,9 @@ await runScenario(async helpers => {
     assert.equal(view().querySelectorAll('.cs-bm-stars').length, 0)
   })
   await click('‹ Benchmark', view())
-  await until('back at the setup', () => history()?.querySelectorAll('li').length === 3)
+  await until('back at the setup', () => history()?.querySelectorAll('li').length === 4)
   check('a batch that runs cannot be compared', () => {
-    assert.deepEqual([...history().querySelectorAll('input')].map(box => box.disabled), [true, false, false])
+    assert.deepEqual([...history().querySelectorAll('input')].map(box => box.disabled), [true, false, false, false])
   })
   await press(history().querySelectorAll('ol button')[1])
   await until('the ended batch is open', () => Boolean(button(view() ?? document, 'Run again')))

@@ -3,6 +3,8 @@ batch's folder already holds; the export names no folder of this computer."""
 
 from __future__ import annotations
 
+import os
+
 from ..system import paths
 from . import batches, results, store
 
@@ -11,6 +13,25 @@ MAX_STEPS = 500
 # How many batches are read side by side.
 MAX_COMPARED = 8
 EXPORT_VERSION = 1
+# What of a run's result is exported: its numbers and what Hermes said, not the folders it names.
+RESULT_FIELDS = (
+    "state",
+    "ended",
+    "seconds",
+    "recorded",
+    "outcome",
+    "ending",
+    "error",
+    "model",
+    "provider",
+    "tokens",
+    "calls",
+    "cost",
+    "tools",
+    "tool_errors",
+    "builds",
+    "tool_calls",
+)
 
 
 def _run_of(batch: str, folder: str) -> dict:
@@ -47,16 +68,41 @@ def _steps(events: list[dict], started) -> list[dict]:
     return steps
 
 
-def timeline(batch: str, folder: str) -> dict:
-    """``{steps, more, errors}`` for a run of the batch: its tool calls as steps (the first ``MAX_STEPS``; ``more``
-    counts the rest) and ``errors``, how many calls of each tool did not end well."""
-    run = _run_of(batch, folder)
-    steps = _steps(batches.events(batch, folder), run["started"])
+def _told(batch: str, folder: str, started) -> dict:
+    """``timeline`` for a run known to be the batch's, which started at ``started``."""
+    steps = _steps(batches.events(batch, folder), started)
     errors: dict[str, int] = {}
     for step in steps:
         if step["errors"]:
             errors[step["tool"]] = errors.get(step["tool"], 0) + step["errors"]
     return {"steps": steps[:MAX_STEPS], "more": max(0, len(steps) - MAX_STEPS), "errors": errors}
+
+
+def timeline(batch: str, folder: str) -> dict:
+    """``{steps, more, errors}`` for a run of the batch: its tool calls as steps (the first ``MAX_STEPS``; ``more``
+    counts the rest) and ``errors``, how many calls of each tool did not end well."""
+    return _told(batch, folder, _run_of(batch, folder)["started"])
+
+
+def _homes() -> list[str]:
+    """The folders that name this computer's user: the home folder and hermretro's own, the longest first."""
+    found = set()
+    for folder in (os.path.expanduser("~"), str(paths.hermretro_home())):
+        found |= {folder.rstrip(os.sep), os.path.realpath(folder)}
+    return sorted((folder for folder in found if len(folder) > 1), key=len, reverse=True)
+
+
+def _shareable(value, homes: list[str]):
+    """``value`` with those folders written as ``~`` wherever a text names them (a prompt, what Hermes said)."""
+    if isinstance(value, str):
+        for folder in homes:
+            value = value.replace(folder, "~")
+        return value
+    if isinstance(value, dict):
+        return {key: _shareable(item, homes) for key, item in value.items()}
+    if isinstance(value, list):
+        return [_shareable(item, homes) for item in value]
+    return value
 
 
 def compare(ids) -> dict:
@@ -73,17 +119,19 @@ def compare(ids) -> dict:
 
 def export(batch: str) -> dict:
     """Write the batch out as ``export.json`` in its own folder and answer ``{path}``: the prompt, the settings and,
-    for each run, its numbers, its tools, the owner's rating and its steps. No transcript, no session and no folder
-    of this computer is in it."""
+    for each run, its numbers, its tools, the owner's rating and its steps. No transcript and no session is in it,
+    a result's own folders are left out, and the user's home folder and hermretro's are written as ``~`` wherever a
+    text (the prompt, an error) names them."""
     body = results.view(batch)
     runs = []
     for run in body["runs"]:
-        told = timeline(batch, run["folder"])
+        told = _told(body["id"], run["folder"], run["started"])
+        result = run["result"]
         runs.append(
             {
                 **{key: run[key] for key in ("place", "provider", "model", "state", "started", "rating")},
                 "game": {"title": run["game"]["title"], "made": run["game"]["made"]},
-                "result": run["result"],
+                "result": {key: result.get(key) for key in RESULT_FIELDS} if isinstance(result, dict) else None,
                 "steps": told["steps"],
                 "steps_not_listed": told["more"],
                 "errors": told["errors"],
@@ -95,4 +143,4 @@ def export(batch: str) -> dict:
         **{key: body.get(key) for key in ("id", "started", "ended", "state", "prompt", "effort", "turns")},
         "runs": runs,
     }
-    return {"path": str(batches.write_export(body["id"], data))}
+    return {"path": str(batches.write_export(body["id"], _shareable(data, _homes())))}

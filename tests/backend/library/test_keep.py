@@ -66,9 +66,18 @@ class Keep(unittest.TestCase):
         self.assertEqual(Path(self.keep()["projectRoot"]).name, "Bolt (1)")
 
     def test_a_game_already_in_the_library_is_not_kept_twice(self):
-        self.keep()
-        self.assertEqual(self.refused(), "ALREADY_KEPT")
+        kept = self.keep()
+        with self.assertRaises(library.KeepError) as raised:
+            self.keep()
+        self.assertEqual((raised.exception.code, raised.exception.game), ("ALREADY_KEPT", kept["id"]))
         self.assertEqual(self.left(), ["Bolt"])
+
+    def test_a_copy_the_library_could_not_register_is_taken_away_again(self):
+        for name, fails in (("refused", {"return_value": None}), ("disk full", {"side_effect": OSError(28, "full")})):
+            with self.subTest(name), mock.patch.object(library.Registry, "upsert", **fails):
+                self.assertEqual(self.refused(), "NOT_KEPT")
+                self.assertEqual(self.left(), [])
+        self.assertEqual(Path(self.keep()["projectRoot"]).name, "Bolt")
 
     def test_the_build_record_names_the_copy(self):
         build = {"t": 5.0, "rom": str(self.source / "build" / "game.gbc"), "seen": [str(self.source), "/elsewhere"]}
@@ -106,6 +115,11 @@ class Keep(unittest.TestCase):
             with self.subTest(limit), mock.patch.object(install_check, limit, value):
                 self.assertEqual(self.refused(), code)
                 self.assertEqual(self.left(), [])
+        for number in range(40):
+            (self.source / "empty" / str(number)).mkdir(parents=True)
+        with mock.patch.object(install_check, "MAX_FILES", 30):
+            self.assertEqual(self.refused(), "TOO_MANY")  # folders count: empty ones are not walked without end
+            self.assertEqual(self.left(), [])
         deep = self.source
         for _ in range(keep.MAX_DEPTH + 1):
             deep = deep / "d"
