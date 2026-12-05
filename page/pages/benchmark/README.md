@@ -12,7 +12,7 @@ prompts and lineups have one home, that read's answer in the query cache: a save
 Under the boxes (`run-box.js`): Run starts a batch from what the boxes hold (off without text and a model, while one
 runs, or before the batches were read) and the page opens it. Run carries a request id kept by the page until a start succeeds,
 so the same start asked again makes no second batch, also after a visit to a batch's results; a changed setup
-is a new start with a new id. Under that (`history.js`) the batches run before, newest first: each
+(other words, models or effort; not the name the words are saved under) is a new start with a new id. Under that (`history.js`) the batches run before, newest first: each
 opens its results.
 
 **Three views**, chosen in `benchmark-page.js` and held in page state: the setup, one batch (`batch-view.js`) and
@@ -21,8 +21,8 @@ one run (`run-view.js`). A batch shows a cartridge per model (`run-cart.js`: the
 start while it runs, and Stop until the batch has ended. Once ended it adds the verdicts, a row per number with the
 best marked, and the tools every model used (`numbers.js` decides all three: only runs that finished with a game
 and reported a number count, a reported zero included; what Hermes did not report is a dash). Every run of a batch
-has a name no other shares (`runLabels`: the short name, the whole model id when two shorten alike, the provider
-when one model runs through two, the provider's own id when those share a name). A run shows its numbers, its tokens,
+has a name no other shares (`runLabels`: the short name, and for runs whose names meet the whole model id, then the
+provider's name, its own id and last the run's place, until no two are alike). A run shows its numbers, its tokens,
 its tools and what Hermes said when it failed.
 
 **What is watched** (`watch.js`, mounted with the page, above the views, so opening a batch never unmounts it):

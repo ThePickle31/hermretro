@@ -20,15 +20,27 @@ function useCover({ target, store, batch, run }) {
   return cover.data?.ok ? cover.data.cover : null
 }
 
-/** A name for each run of a batch that no other run of it shares: the model's short name, then its whole id when
- *  two models shorten alike, then the provider's name when the same model runs through two, then the provider's own
- *  id when those providers share a name. Keyed by run folder. */
+/** A name for each run of a batch that no other run of it shares. Each starts as the model's short name; runs whose
+ *  names meet move on together to the whole model id, then with the provider's name, then with the provider's own id,
+ *  and last with their place in the batch, until no two are alike. Keyed by run folder. */
 export function runLabels(runs, catalog) {
   const provider = run => catalog.providers.find(item => item.slug === run.provider)?.name ?? run.provider
-  const forms = [run => modelName(run.model).name, run => run.model, run => `${run.model} · ${provider(run)}`, run => `${run.model} · ${run.provider}`]
-  const unique = (run, form) => runs.filter(other => form(other) === form(run)).length === 1
+  const forms = [
+    run => modelName(run.model).name,
+    run => run.model,
+    run => `${run.model} · ${provider(run)}`,
+    run => `${run.model} · ${run.provider}`,
+    run => `${run.model} · ${run.provider} · ${run.place}`
+  ]
+  const level = new Map(runs.map(run => [run.folder, 0]))
+  const label = run => forms[level.get(run.folder)](run)
+  const shared = () => runs.filter(run => level.get(run.folder) < forms.length - 1 && runs.some(other => other !== run && label(other) === label(run)))
 
-  return new Map(runs.map(run => [run.folder, (forms.find(form => unique(run, form)) ?? forms.at(-1))(run)]))
+  for (let again = shared(); again.length; again = shared()) {
+    again.forEach(run => level.set(run.folder, level.get(run.folder) + 1))
+  }
+
+  return new Map(runs.map(run => [run.folder, label(run)]))
 }
 
 export function RunCart({ target, store, batch, run, label, onClick }) {

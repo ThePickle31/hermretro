@@ -13,8 +13,15 @@ export function RunBox({ target, state, draft, reread, runs }) {
   const saved = state.prompts.find(prompt => prompt.id === draft.prompt && prompt.text === draft.text)
 
   const run = async () => {
-    const asked = { prompt: { name: saved?.name ?? null, text: draft.text }, models: draft.models, effort: draft.effort }
-    const answer = await change.ask(RPC_BENCHMARK_RUN_START, { request: runs.requestFor(JSON.stringify(asked)), ...asked })
+    // What makes two starts the same batch: the words, the models in order and the effort. The saved prompt's name
+    // is only what the batch is called: saving the words under a name meanwhile does not make a retry a new batch.
+    const asked = { text: draft.text, models: draft.models, effort: draft.effort }
+    const answer = await change.ask(RPC_BENCHMARK_RUN_START, {
+      request: runs.requestFor(JSON.stringify(asked)),
+      prompt: { name: saved?.name ?? null, text: draft.text },
+      models: draft.models,
+      effort: draft.effort
+    })
 
     if (answer) {
       runs.started(answer.batch)
