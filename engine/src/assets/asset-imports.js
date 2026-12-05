@@ -39,7 +39,7 @@ const MAX_BATCH_IMPORTS = 32;
 const IMPORT_ANALYSIS_VIOLATIONS = 8;
 // An imported asset is never overwritten: what replacing its art takes instead.
 const REPLACE_ART =
-  "To replace art, import the new PNG at a new assetPath, then point the scene (scene_update backgroundId) or the actor (actor_update spriteSheetId) at it; asset_update copyTileColorsFrom copies a same-size background's palette assignments.";
+  "To replace art, import the new PNG at a new assetPath, then point the scene (scene_update backgroundId) or the actor (actor_update spriteSheetId) at it. Between two manual-colour backgrounds of one size, asset_update copyTileColorsFrom with expectedRevision first gives the new one the old one's palette assignments.";
 export function assetResult(metadata, relativeAssetPath, profile) {
   const kind = metadata._resourceType === "background" ? "background" : "sprite";
   const width = Number(kind === "background" ? metadata.imageWidth : metadata.width);
@@ -68,6 +68,18 @@ function normalizedDestination(root, assetPath, kind) {
     assetError("INVALID_ASSET_PATH", `A ${kind} destination must remain inside assets/${folder}.`, destination);
   }
   return destination;
+}
+// An import can take a PNG outside the manual shades as it is, which the other readers of a background cannot.
+function validateImportedBackground(image, autoColor) {
+  try {
+    validateBackgroundPng(image, autoColor);
+  } catch (error) {
+    if (!(error instanceof GameStudioProjectError) || error.code !== "INVALID_BACKGROUND_COLOR") throw error;
+    assetError(
+      error.code,
+      `${error.message} Or import it with background.autoColor:true, for automatic palettes from the PNG's colours.`,
+    );
+  }
 }
 async function exclusiveWrite(filename, content, created) {
   let handle;
@@ -205,7 +217,7 @@ export async function prepareImport(root, input, context, access) {
   }
   const { bytes, image } = await readBoundedPng(root, source);
   const autoColor = input.background?.autoColor ?? false;
-  if (input.kind === "background") validateBackgroundPng(image, autoColor);
+  if (input.kind === "background") validateImportedBackground(image, autoColor);
   else validatePixels(image, input.kind, autoColor);
   const filename = path.basename(destination);
   const name = ensureName(input.name ?? path.basename(filename, ".png"));

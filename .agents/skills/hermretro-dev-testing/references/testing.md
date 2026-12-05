@@ -242,7 +242,8 @@ the page's update banner shows). When the gateway runs other code it reloads eve
 `python tools/dev reload` does, and asks again; it starts no game when no gateway answers, the reload fails or the
 code is still old (restart Hermes then). It also starts none while the running broker is another checkout's and
 holds game workers (`python tools/debug/broker_stats.py` lists them): one copy of hermretro runs games at a time, so
-every game tool of the run would answer `UNAVAILABLE`.
+every game tool of the run would answer `UNAVAILABLE`. It reads the broker of the shell's own run folder, so it
+says nothing when `HERMRETRO_RUNTIME_DIR` moves the gateway's elsewhere.
 
 `python tools/dev bench report` prints the newest run's report again; `--run <folder>` reports another run,
 `--sessions <id> ...` any sessions. It reads a copy of the profile's `state.db` and its `-wal`, taken while neither

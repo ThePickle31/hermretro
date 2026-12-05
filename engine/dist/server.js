@@ -53971,7 +53971,7 @@ function validatePixels(image, kind, autoColor) {
       if (!autoColor && !BACKGROUND_COLORS.has(color)) {
         assetError(
           "INVALID_BACKGROUND_COLOR",
-          `Manual-color backgrounds cannot contain ${color}: use only ${[...BACKGROUND_COLORS].join(", ")}, or set autoColor:true (background.autoColor on asset_import) for automatic palettes from the PNG's colours.`
+          `Manual-color backgrounds cannot contain ${color}: use only ${[...BACKGROUND_COLORS].join(", ")}.`
         );
       }
     } else {
@@ -54322,7 +54322,7 @@ function configuredOverrideCount(value) {
 // src/assets/asset-imports.js
 var MAX_BATCH_IMPORTS = 32;
 var IMPORT_ANALYSIS_VIOLATIONS = 8;
-var REPLACE_ART = "To replace art, import the new PNG at a new assetPath, then point the scene (scene_update backgroundId) or the actor (actor_update spriteSheetId) at it; asset_update copyTileColorsFrom copies a same-size background's palette assignments.";
+var REPLACE_ART = "To replace art, import the new PNG at a new assetPath, then point the scene (scene_update backgroundId) or the actor (actor_update spriteSheetId) at it. Between two manual-colour backgrounds of one size, asset_update copyTileColorsFrom with expectedRevision first gives the new one the old one's palette assignments.";
 function assetResult(metadata2, relativeAssetPath2, profile) {
   const kind = metadata2._resourceType === "background" ? "background" : "sprite";
   const width = Number(kind === "background" ? metadata2.imageWidth : metadata2.width);
@@ -54351,6 +54351,17 @@ function normalizedDestination(root, assetPath, kind) {
     assetError("INVALID_ASSET_PATH", `A ${kind} destination must remain inside assets/${folder}.`, destination);
   }
   return destination;
+}
+function validateImportedBackground(image, autoColor) {
+  try {
+    validateBackgroundPng(image, autoColor);
+  } catch (error62) {
+    if (!(error62 instanceof GameStudioProjectError) || error62.code !== "INVALID_BACKGROUND_COLOR") throw error62;
+    assetError(
+      error62.code,
+      `${error62.message} Or import it with background.autoColor:true, for automatic palettes from the PNG's colours.`
+    );
+  }
 }
 async function exclusiveWrite(filename2, content, created) {
   let handle;
@@ -54475,7 +54486,7 @@ async function prepareImport(root, input2, context, access4) {
   }
   const { bytes: bytes2, image } = await readBoundedPng(root, source);
   const autoColor = input2.background?.autoColor ?? false;
-  if (input2.kind === "background") validateBackgroundPng(image, autoColor);
+  if (input2.kind === "background") validateImportedBackground(image, autoColor);
   else validatePixels(image, input2.kind, autoColor);
   const filename2 = path44.basename(destination);
   const name3 = ensureName(input2.name ?? path44.basename(filename2, ".png"));

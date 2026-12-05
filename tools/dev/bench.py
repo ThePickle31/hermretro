@@ -126,7 +126,8 @@ def current_gateway(root: Path, profile: str, checkout: Path, reload: Callable[[
 def no_other_copy_games(checkout: Path) -> None:
     """Refuse when the running broker is another checkout's and holds game workers: one copy of hermretro runs games
     at a time, so every game tool of this run's chats would answer UNAVAILABLE. No broker, or one that does not
-    answer, is left to the chats."""
+    answer, is left to the chats. It asks the broker of this shell's run folder, which is the gateway's unless
+    ``HERMRETRO_RUNTIME_DIR`` differs between them: then the chats' own refusal is what is left."""
     asked = subprocess.run([sys.executable, str(BROKER_STATS)], capture_output=True, text=True, timeout=60, check=False)
     if asked.returncode != 0:
         return
@@ -136,8 +137,8 @@ def no_other_copy_games(checkout: Path) -> None:
     if theirs and workers and Path(theirs).resolve() != checkout.resolve():
         raise BenchError(
             f"another copy of hermretro ({theirs}) holds {len(workers)} game worker(s), so every game tool of this "
-            "run would answer UNAVAILABLE: close its games (python tools/debug/broker_stats.py lists them), then "
-            "run again"
+            "run would answer UNAVAILABLE: close its games and run again once python tools/debug/broker_stats.py "
+            "lists no worker there (a closed game's worker stays for some minutes)"
         )
 
 

@@ -24,6 +24,9 @@ holds every change since ModRetro's 1.0.34.
   scene batch's scene update takes backgroundId as the single tool does; a recording's maxWallTimeMs is described as
   emulator execution time; the refusals to overwrite an imported asset and of a colour outside the manual shades say
   what to do instead
+- src/assets/asset-imports.js, src/assets/png.js: only the import's refusal of a colour outside the manual shades
+  names autoColor (the tilemap and palette-copy readers need manual colours), and the replace-art hint says what the
+  palette copy needs
 
 ## 2.0.63
 

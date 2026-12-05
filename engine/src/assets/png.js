@@ -200,7 +200,7 @@ export function validatePixels(image, kind, autoColor) {
       if (!autoColor && !BACKGROUND_COLORS.has(color)) {
         assetError(
           "INVALID_BACKGROUND_COLOR",
-          `Manual-color backgrounds cannot contain ${color}: use only ${[...BACKGROUND_COLORS].join(", ")}, or set autoColor:true (background.autoColor on asset_import) for automatic palettes from the PNG's colours.`,
+          `Manual-color backgrounds cannot contain ${color}: use only ${[...BACKGROUND_COLORS].join(", ")}.`,
         );
       }
     } else {
