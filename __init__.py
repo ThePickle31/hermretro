@@ -24,7 +24,7 @@ _UNSUPPORTED = unsupported_reason()
 
 if not _UNSUPPORTED:
     # backend.hermes first: importing it tells backend.system how to ask Hermes for its home.
-    from .backend.hermes import contracts, declare, host as hermes_host
+    from .backend.hermes import api as hermes_api, context_engine, contracts, declare, host as hermes_host
     from .backend.features import FEATURES
     from .backend.library import start_install_review_cleanup
     from .backend.setup import studio_profile, studio_settings
@@ -65,6 +65,21 @@ def _register_agent(ctx, declared):
     if callable(register_section):
         for name, text, options in declared.sections:
             register_section(name, text, **options)
+    _register_context_engine(ctx)
+
+
+def _register_context_engine(ctx):
+    """hermretro's compaction engine, used where the profile's ``context.engine`` names it (the studio profile's
+    does). Not on a Hermes without context engines, and not when plugins run in a host process: Hermes's proxy
+    hides what the engine must tell it, so that profile keeps Hermes's own compactor. It never stops registration."""
+    register_engine = getattr(ctx, "register_context_engine", None)
+    if not callable(register_engine):
+        return
+    try:
+        if hermes_api.plugins_run_in_process():
+            register_engine(context_engine.make_engine(getattr(ctx, "llm", None)))
+    except Exception:  # noqa: BLE001 - a Hermes whose engine interface differs: its own compactor stays
+        logger.warning("hermretro could not register its compaction engine", exc_info=True)
 
 
 def _refresh_studio():
@@ -73,6 +88,7 @@ def _refresh_studio():
     for what, refresh in (
         ("SOUL.md", studio_profile.refresh_soul),
         ("compaction cap", studio_settings.refresh_compaction_cap),
+        ("compaction engine", studio_settings.refresh_context_engine),
         ("disabled toolsets", studio_settings.refresh_disabled_toolsets),
         ("turn limit", studio_settings.refresh_turn_limit),
     ):

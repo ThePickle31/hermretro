@@ -101,6 +101,7 @@ class StudioProfile(StudioFixture):
                 (staging, ("config", "set", "curator.enabled", "false")),
                 (staging, ("config", "set", "approvals.mode", "smart")),
                 (staging, ("config", "set", "compression.threshold_tokens", "300000")),
+                (staging, ("config", "set", "context.engine", "hermretro-compaction")),
                 (staging, ("config", "set", "terminal.cwd", str((self.target / "workspace").resolve()))),
             ],
         )
@@ -110,6 +111,7 @@ class StudioProfile(StudioFixture):
                 "model": {"provider": "example"},
                 "agent": {"disabled_toolsets": json.dumps(list(sp.DISABLED_TOOLSETS))},
                 "compression": {"threshold_tokens": 300000},
+                "context": {"engine": "hermretro-compaction"},
                 "terminal": {"cwd": str((self.target / "workspace").resolve())},
             },
         )

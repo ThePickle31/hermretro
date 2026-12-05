@@ -21,6 +21,32 @@ function messageText(message) {
     : ''
 }
 
+/** A compaction's summary: the row that took earlier rows' place for the model, written in the user's role (Hermes's
+ *  mark, or how every such row starts when a read leaves the mark out). Never a message of the user's. */
+function isCompactionSummary(message, text) {
+  return message.role === 'user' && (message._compressed_summary === true || /^\[CONTEXT (SUMMARY|COMPACTION)\b/.test(text))
+}
+
+/** The rows oldest first. A resume lists a compacted chat by what replaced what: the user's own message, kept
+ *  through a compaction, comes after the work it started. Each row keeps its time (one without a time, the row's
+ *  before it), so a chat with a compaction in it is put back in the order it happened. */
+function inOrder(messages) {
+  const rows = messages.filter(Boolean)
+
+  if (!rows.some(row => isCompactionSummary(row, messageText(row)))) {
+    return rows
+  }
+
+  let last = 0
+  const timed = rows.map((row, index) => {
+    last = Number.isFinite(row.timestamp) && row.timestamp > 0 ? row.timestamp : last
+
+    return { row, at: last, index }
+  })
+
+  return timed.sort((a, b) => a.at - b.at || a.index - b.index).map(entry => entry.row)
+}
+
 function matchingStep(occurrence, call, index, count) {
   if (!occurrence) {
     return null
@@ -76,14 +102,19 @@ export function historyItems(messages, running = false, display = null) {
     return tool
   }
 
-  for (const message of Array.isArray(messages) ? messages : []) {
-    if (!message || message.display_kind === 'hidden') {
-      continue
-    }
-
+  for (const message of inOrder(Array.isArray(messages) ? messages : [])) {
     const text = messageText(message)
     const timestamp = Number.isFinite(message.timestamp) && message.timestamp > 0 ? message.timestamp : null
     const at = timestamp === null ? null : timestamp * 1000
+
+    if (isCompactionSummary(message, text)) {
+      items.push({ kind: 'compaction', text, at })
+      continue
+    }
+
+    if (message.display_kind === 'hidden') {
+      continue
+    }
 
     if (message.role === 'user') {
       if (!text.trim()) {

@@ -65,6 +65,7 @@ class StudioFixture(unittest.TestCase):
     KEPT_SETTINGS = {
         "agent.max_turns": int,
         "compression.threshold_tokens": int,
+        "context.engine": str,
         "agent.disabled_toolsets": str,  # Hermes keeps the JSON text it was given
         "terminal.cwd": str,
     }

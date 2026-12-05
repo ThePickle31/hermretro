@@ -19,6 +19,10 @@
   key or a value an earlier release set (`OLDER_COMPACT_AT`): by creation and repair, and by registering in the
   `hermretro` profile (`studio_settings.refresh_compaction_cap`), so a Studio-only or `hermes plugins update` gets it
   too. Any other value is the user's and is kept, an explicit `null` (the ratio alone decides) included.
+  `context.engine` is `hermretro-compaction` (`CONTEXT_ENGINE`: hermretro's own compaction engine, below), set the
+  same three ways where the profile's raw config names no engine (`studio_settings.refresh_context_engine`); any
+  engine named there, `compressor` included, is the user's. The cap above then applies only where Hermes falls back
+  to its own compactor.
   `agent.disabled_toolsets` is `DISABLED_TOOLSETS` (`code_execution` among them: one-shot chats refuse `execute_code`
   and the `chromatic_*` tools refuse calls from inside it), set by creation, which records it in the profile's marker
   (`studio-profile.json`, `disabled_toolsets`), and by repair and once by registering where the profile still has
@@ -28,12 +32,28 @@
   not; one that is unset, not absolute or exactly the workspace the plugin gave (the marker's `workspace`, another
   path once the Hermes home moved, or the profile's own for a marker without one;
   `studio_settings.cwd_is_the_plugins`) gets the profile's `workspace` folder, which the marker then records. The finish answer's `disabled_toolsets` and `workspace` are the plugin's own, whichever
-  the profile kept. The registration updates of the config (the cap, the list and the turn limit, which Repair removes the same way) change one key (`studio_settings._update_config`, through
+  the profile kept. The registration updates of the config (the cap, the engine, the list and the turn limit, which Repair removes the same way) change one key (`studio_settings._update_config`, through
   `api.write_profile_config_key`), never through a `config.yaml` link (it would write the linked profile's) and never
   over a change made meanwhile (read again just before the write; a changed or linked config keeps what it has).
-  Checked by `tests/backend/setup/test_studio_profile.py`, `test_studio_soul.py`, `test_turn_limit.py`, `test_disabled_toolsets.py` and
+  Checked by `tests/backend/setup/test_studio_profile.py`, `test_studio_soul.py`, `test_turn_limit.py`, `test_disabled_toolsets.py`, `test_context_engine_setting.py` and
   `tests/backend/hermes/test_registration.py`.
-- After a context compaction (any kind but `prune_tool_results`), the chat's next engine tool result that reached the
+- Studio chats are compacted by hermretro's own engine (`backend/hermes/context_engine.py`, a Hermes
+  `ContextEngine` registered as `hermretro-compaction` where Hermes runs plugins in its own process, used where the
+  profile's `context.engine` names it): at 300,000 prompt tokens, or four fifths of a smaller window. What a
+  compacted chat holds is `backend/hermes/compaction.py`'s: one carrier row in the user's role (`_compressed_summary`,
+  `display_kind: hidden`, text from `[CONTEXT SUMMARY]:` to Hermes's end-of-summary line) with five marked sections
+  (the user's earlier requests word for word, a summary of the dropped rows made by one call to the chat's own model
+  with a game-building prompt, or a list of the dropped tool calls when that call fails or is cut off, the working
+  rules `workflow.COMPACTION_RULES`, where the chat stands from `chat_state`, and the main page of each hermretro
+  skill it had loaded); then the user's newest request as the row it was; then the newest whole tool rounds as they
+  were (40,000 tokens, a fifth of a small trigger, at most half the chat). A compaction that would not leave the
+  chat under nine tenths of its size is not made. The engine keeps two things Hermes's own compactor does and its
+  engine guide does not name (`awaiting_real_usage_after_compression` cleared by `update_from_response`,
+  `_last_compression_made_progress` set by `compress`); `tests/backend/hermes/test_context_engine.py`
+  `HermesStillHasWhatTheEngineUses` reads them from Hermes's source in CI. The Build page shows a carrier as a
+  "Context compacted" row of the turn's trace that opens to its text, never as a message of the user's.
+- After any other context compaction (Hermes's own compactor: a profile set to another engine, plugins run in a host
+  process, any kind but `prune_tool_results`), the chat's next engine tool result that reached the
   engine leads with `hermretroContext`, images or not: the project, the last build and its SHA-256, the live
   emulator session's ROM and frame, its recording (path, session id, branch, status) and the skill pages loaded with
   `skill_view` (each skill's main page, which it says to load again first, and the newest 12 of the others), after

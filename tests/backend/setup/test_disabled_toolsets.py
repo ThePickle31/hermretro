@@ -101,11 +101,12 @@ class DisabledToolsets(unittest.TestCase):
 
 
 class AutomaticUpdates(unittest.TestCase):
-    """Both automatic updates (the compaction cap and the toolsets) write one key, never through a link and never
+    """The automatic updates (the compaction cap, the compaction engine and the toolsets) write one key, never through a link and never
     over a change made while they decided."""
 
     REFRESHES = (
         (studio_settings.refresh_compaction_cap, {"compression": {"threshold_tokens": 200000}}),
+        (studio_settings.refresh_context_engine, {"model": {"provider": "example"}}),
         (studio_settings.refresh_disabled_toolsets, {"agent": {"disabled_toolsets": OLDER}}),
     )
 

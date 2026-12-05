@@ -1,0 +1,77 @@
+// Run alone: node tests/page/build-compaction.test.mjs
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { registerAliases } from './aliases.mjs'
+
+registerAliases()
+
+const { historyItems } = await import('#pages/build/chat/history.js')
+const { reduceChat } = await import('#pages/build/chat/reducer.js')
+const { deriveTurns, turnParts } = await import('#pages/build/transcript/turns.js')
+
+const carrier = '[CONTEXT SUMMARY]: hermretro compacted this chat (section mark 0a1b2c3d).\n==== 0a1b2c3d Working rules ===='
+const call = { id: 'c1', function: { name: 'chromatic_project_inspect', arguments: '{}' } }
+
+test('a compaction summary is a row of the trace with its text, never a message of the user', () => {
+  for (const summary of [
+    { role: 'user', content: carrier, _compressed_summary: true, display_kind: 'hidden', timestamp: 3 },
+    { role: 'user', content: carrier, timestamp: 3 },
+    { role: 'user', content: '[CONTEXT COMPACTION — REFERENCE ONLY] Earlier turns were compacted.', _compressed_summary: true, timestamp: 3 }
+  ]) {
+    const items = historyItems([
+      { role: 'user', content: 'Make Bolt Bounce.', timestamp: 1 },
+      { role: 'assistant', content: '', tool_calls: [call], timestamp: 2 },
+      { role: 'tool', tool_call_id: 'c1', content: '{}', timestamp: 2 },
+      summary,
+      { role: 'assistant', content: 'Done.', timestamp: 4 }
+    ])
+    const turns = deriveTurns(items)
+
+    assert.deepEqual(items.filter(item => item.kind === 'user').map(item => item.text), ['Make Bolt Bounce.'])
+    assert.equal(turns.length, 1, 'the compaction does not start a turn')
+    assert.deepEqual(turnParts(turns[0], null).entries.map(entry => entry.type), ['step', 'compaction'])
+    assert.equal(items.find(item => item.kind === 'compaction').text, summary.content)
+  }
+})
+
+test('another hidden row is still left out', () => {
+  assert.deepEqual(historyItems([{ role: 'user', content: 'model only', display_kind: 'hidden', timestamp: 1 }]), [])
+})
+
+test('a compaction seen live adds its row when it is over', () => {
+  const busy = { items: [], busy: true, activity: 'thinking' }
+  const compacting = reduceChat(busy, { type: 'status.update', payload: { kind: 'compacting' } })
+
+  assert.equal(compacting.activity, 'compacting')
+  assert.deepEqual(compacting.items, [])
+
+  const after = reduceChat(compacting, { type: 'status.update', payload: { kind: 'ready' } })
+
+  assert.equal(after.activity, 'thinking')
+  assert.deepEqual(after.items.map(item => [item.kind, item.text]), [['compaction', '']])
+  assert.deepEqual(reduceChat(busy, { type: 'status.update', payload: { kind: 'ready' } }).items, [], 'only after a compaction')
+})
+
+test('a compacted chat reads in the order it happened, the kept request first', () => {
+  // As a resume lists it: the newest summary, the rows it replaced, then the request kept through it and the tail.
+  const items = historyItems([
+    { role: 'user', content: carrier, _compressed_summary: true, display_kind: 'hidden', timestamp: 30 },
+    { role: 'assistant', content: 'Planning.', timestamp: 11 },
+    { role: 'assistant', content: '', tool_calls: [call], timestamp: 12 },
+    { role: 'tool', tool_call_id: 'c1', content: '{}' },
+    { role: 'user', content: 'Make Bolt Bounce.', timestamp: 10 },
+    { role: 'assistant', content: 'Built.', timestamp: 31 }
+  ])
+
+  assert.deepEqual(items.map(item => item.kind), ['user', 'assistant', 'tools', 'compaction', 'assistant', 'end'])
+  assert.equal(deriveTurns(items).length, 1)
+})
+
+test('a chat without a compaction keeps the order it was given in', () => {
+  const items = historyItems([
+    { role: 'user', content: 'Second.', timestamp: 20 },
+    { role: 'assistant', content: 'Yes.', timestamp: 5 }
+  ])
+
+  assert.deepEqual(items.map(item => item.text ?? item.kind), ['Second.', 'Yes.', 'end'])
+})

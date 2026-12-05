@@ -241,7 +241,10 @@ export function reduceChat(chat, event) {
         return touched(withActivity(chat, 'compacting'), now)
       }
 
-      return chat.activity === 'compacting' && kind === 'ready' ? withActivity(chat, 'thinking') : chat
+      // The compaction is over: its row in the trace (its text comes with the stored chat, when it is opened again).
+      return chat.activity === 'compacting' && kind === 'ready'
+        ? withActivity({ ...chat, items: [...sealText(chat).items, { kind: 'compaction', text: '', at: now }] }, 'thinking')
+        : chat
     }
 
     case 'message.interim':

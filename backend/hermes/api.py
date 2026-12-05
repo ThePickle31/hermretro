@@ -63,6 +63,10 @@ USED = (
     ("hermes_cli.profiles", "seed_profile_skills"),
     ("hermes_cli.profiles_initialization", "finish_profile_layout"),
     ("hermes_cli.config_backend", "supports_file_tooling"),
+    ("hermes_cli.plugin_isolation", "ISOLATION_HOST"),
+    ("hermes_cli.plugin_isolation", "isolation_mode"),
+    ("agent.context_engine", "ContextEngine"),
+    ("agent.conversation_compression_scaffolding", "is_user_role_scaffolding"),
     ("hermes_constants", "named_profile_has_identity"),
     ("hermes_constants", "named_profile_is_deleted"),
     ("hermes_constants", "profile_tombstone_path"),
@@ -163,6 +167,28 @@ def provider_id(name: str) -> str:
     from hermes_cli.providers import normalize_provider
 
     return normalize_provider(name)
+
+
+def plugins_run_in_process() -> bool:
+    """Whether Hermes runs plugin code in its own process (``plugins.isolation``, the default) and not behind a
+    proxy in a plugin host."""
+    from hermes_cli.plugin_isolation import ISOLATION_HOST, isolation_mode
+
+    return isolation_mode() != ISOLATION_HOST
+
+
+def context_engine_class() -> type:
+    """The class a plugin's compaction engine extends."""
+    from agent.context_engine import ContextEngine
+
+    return ContextEngine
+
+
+def is_user_scaffolding(message: dict) -> bool:
+    """Whether a ``user`` row is one Hermes wrote into the chat itself (a notice, a continuation), not a request."""
+    from agent.conversation_compression_scaffolding import is_user_role_scaffolding
+
+    return bool(is_user_role_scaffolding(message))
 
 
 def read_profile_config(profile_home: Path) -> dict:
