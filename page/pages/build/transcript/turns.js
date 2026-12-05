@@ -62,8 +62,6 @@ export function turnParts(turn, root) {
       } else {
         prompts.push(item)
       }
-    } else if (item.kind === 'compaction') {
-      tokens.push({ type: 'compaction', item })
     } else if (item.kind === 'error') {
       errors.push(item)
     } else if (item.kind === 'end') {

@@ -172,21 +172,6 @@ a tool runs it reads the session's `open_requests` and renders them as cards. A 
   the same trace again. The reader's own fold or unfold lasts only for the phase it was made in. Beside the folded
   line a small asset stack opens the first picture the turn made (pictures a step only looked at and playtest
   frames do not count).
-  A compaction is a `compaction` item, drawn in the trace as "Context compacted", which opens to the summary's
-  text and is never a message of the user's. `chat/history.js` leaves every stored row that is a compaction's
-  summary out of the messages (`_compressed_summary` on any role, or text that starts as one does: hermretro's
-  engine's carrier, or Hermes's own); a message Hermes folded a summary around shows the text Hermes's own
-  projection gives for it. The chat's compactions come from the backend (RPC `compactions` by the chat's stored
-  id, `chat/compactions.js`), asked beside `session.resume` and never waited for: the chat is attached with the
-  summary rows the gateway handed over as its compaction rows, and when the read answers, a trace nothing has
-  touched since is built again from the stored rows with each compaction where its time falls
-  (`historyItems(…, compactions)`, after which the ROM builds are settled again: its steps are new objects),
-  and one that anything changed takes them in as it is (`withCompactions`: a compaction that happened between
-  two steps of one group gets its row between them). Live, the row is added when Hermes says `status.update` `compacted` (the compaction is
-  saved), and the page reads the compactions again for its text; a row no saved compaction answers is taken
-  away. A resume lists a compacted chat by what replaced what (the request kept through a compaction after the
-  work it started), so `chat/history.js` puts a compacted chat back in the order of its rows' times.
-  `chat/stored-builds.js` settles the ROM builds a resume left without an outcome.
   A thought is the model's reasoning, kept as a `thought` item (`chat/reducer.js`, `chat/history.js`,
   `chat/thoughts.js`): `reasoning.delta` text while it streams; `reasoning.available` when a response's reasoning
   comes in one piece (Hermes sends it after the response's words, cut to 500 characters, so the thought goes

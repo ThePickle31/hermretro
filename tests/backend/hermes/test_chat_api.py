@@ -45,40 +45,6 @@ class FakeStore:
         return types.SimpleNamespace(open_persistence_reader=lambda _path: Reader())
 
 
-class ChatCompactions(unittest.TestCase):
-    """The sessions are Hermes's own compression lineage: a branch or a helper started from the chat is not in it."""
-
-    def setUp(self):
-        self.profile = isolated_home(self).base / "profile"
-        self.profile.mkdir(parents=True, exist_ok=True)
-        with sqlite3.connect(self.profile / "state.db") as store:
-            store.execute(
-                "CREATE TABLE messages (id INTEGER PRIMARY KEY, session_id TEXT, message_uid TEXT, timestamp REAL,"
-                " content TEXT, _compressed_summary INTEGER)"
-            )
-            store.executemany(
-                "INSERT INTO messages (session_id, message_uid, timestamp, content, _compressed_summary)"
-                " VALUES (?, ?, ?, ?, 1)",
-                [("chat", "a", 1.0, "first"), ("continued", "b", 2.0, "second"), ("branch", "c", 3.0, "a branch's")],
-            )
-
-    def read(self, store):
-        with mock.patch.dict(sys.modules, {"persistence_assembly": store.module()}):
-            return api.chat_compactions(self.profile, "chat")
-
-    def test_the_summaries_of_the_lineage_hermes_walks(self):
-        store = FakeStore({"chat", "continued", "branch"}, {})
-        store.lineage = types.SimpleNamespace(lineage=lambda identifier: ("chat", "continued"))
-        self.assertEqual(self.read(store), [{"at": 1000, "text": "first"}, {"at": 2000, "text": "second"}])
-
-    def test_a_store_that_cannot_be_read_is_none(self):
-        self.assertIsNone(self.read(FakeStore(set(), {}, broken=True)))
-        (self.profile / "state.db").write_text("not a database")
-        store = FakeStore({"chat"}, {})
-        store.lineage = types.SimpleNamespace(lineage=lambda identifier: ("chat",))
-        self.assertIsNone(self.read(store))
-
-
 class ChatFootprints(unittest.TestCase):
     def setUp(self):
         self.home = isolated_home(self)

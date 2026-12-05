@@ -545,8 +545,6 @@ def _configure(
     configure("config", "set", "approvals.mode", "smart")
     if studio_settings.compaction_cap_due(hermes_api.read_profile_config(target).get("compression")):
         configure("config", "set", "compression.threshold_tokens", str(COMPACT_AT_TOKENS))
-    if studio_settings.context_engine_due(hermes_api.read_profile_config(target)):
-        configure("config", "set", "context.engine", studio_settings.CONTEXT_ENGINE)
     # Every chat in the profile opens in its own workspace folder (an absolute, existing directory is
     # what Hermes accepts as terminal.cwd). Games themselves still go in the plugin's games folder.
     check()

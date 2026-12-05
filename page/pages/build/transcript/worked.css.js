@@ -30,11 +30,6 @@ export const WORKED_CSS = `
 .cs-b-said { align-items: flex-start; }
 .cs-b-said .cs-b-ico { color: var(--ui-text-quaternary); height: 20px; }
 .cs-b-said-text { line-height: 20px; min-width: 0; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; white-space: pre-wrap; }
-.cs-b-compacted .cs-b-ico { color: var(--ui-text-quaternary); }
-.cs-b-compacted button { appearance: none; background: transparent; border: 0; color: inherit; cursor: pointer; font: inherit; padding: 0; text-align: left; }
-.cs-b-compacted button:disabled { cursor: default; }
-.cs-b-compacted button:not(:disabled):hover { color: var(--ui-text-secondary); }
-.cs-b-compacted-text { border-left: 2px solid var(--ui-stroke-tertiary); color: var(--ui-text-tertiary); font: 11px/17px ${MONO}; margin-left: 6px; max-height: 420px; overflow: auto; overflow-wrap: anywhere; padding: 2px 0 2px 14px; -webkit-user-select: text; user-select: text; white-space: pre-wrap; }
 /* a note is a reply at the trace's size: the host's Markdown reads its size and leading from these two */
 .cs-b-note .cs-b-agent { --conversation-text-font-size: 12.5px; --dt-line-height: 20px; flex: 1; }
 .cs-b-note .aui-md { color: var(--ui-text-secondary); }

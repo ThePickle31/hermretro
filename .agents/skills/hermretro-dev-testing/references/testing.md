@@ -194,10 +194,6 @@ forwards to `tools.toolsets` and needs Hermes's dependencies. With neither it is
 home of its own. The unit row says how many tests a run skipped (`Ran 1969 tests in
 41.400s (4 processes), 3 skipped`).
 
-`tests/backend/hermes/test_context_engine.py` `HermesStillHasWhatTheEngineUses` is skipped the same way: it reads from
-Hermes's source the names hermretro's compaction engine leans on and Hermes's engine guide does not promise. CI runs
-it with Hermes's own Python beside the names check, at `HERMES_REF` and nightly on Hermes `main`.
-
 CI and nightly also run `tools/ci/build_session_check.py` with that Python. The check starts
 Hermes in a throwaway home, creates untitled Build sessions on both supported gateway paths, and checks that the
 sessions are distinct, empty, and on the requested model/provider. One pick is created twice with identical
