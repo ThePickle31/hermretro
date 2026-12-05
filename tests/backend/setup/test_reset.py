@@ -164,7 +164,10 @@ class Reset(unittest.TestCase):
         benchmark_batches.set_active(batch, "orphan", "01-x")  # its driver is gone, the chat may not be
         self.assertTrue(reset.clear("benchmark", self.data, [])["ok"])
         self.assertIsNone(benchmark_batches.active())
-        for session in ("earlier-0", "late", "orphan"):
+        # A chat held after the reset pushes none of them out, however many are held by then.
+        with mock.patch.object(benchmark_batches, "MAX_HELD", 1):
+            benchmark_batches.hold_session(batch, "after", "01-x")
+        for session in ("earlier-0", "late", "orphan", "after"):
             found = benchmark.session_of([session])
             self.assertEqual((found.batch, found.folder), (batch, "01-x"))
             self.assertIsNotNone(benchmark.selection_refusal([session], str(self.frog)))

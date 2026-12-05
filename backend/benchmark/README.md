@@ -26,7 +26,8 @@ profile, with everything about each run, and the game it made, in the batch's ow
 leave alone. The factory reset has it as a part of its own (`backend/setup/reset.py`, `benchmark`), kept unless the
 user chooses to delete it. It is refused while a batch is driven, and holds the run lock and the folder's lock
 while it deletes (`batches.paused`, the front door's `batches_paused`). It deletes everything but `run.lock`,
-`held-sessions.json` (a batch left in `active.json` has its chats moved there first, so they stay benchmark chats)
+`reset-sessions.json` (every chat held, or left in `active.json`, is written there first, so they stay benchmark
+chats)
 and `generation.json`, which it writes anew: the `store` id then differs, and a page that read the old one reads
 again (`plugin.hermretro.benchmark` `{ reset: true }`, sent by the reset's RPC):
 
@@ -73,6 +74,8 @@ is what the page reads of one.
 - `held-sessions.json`: `{ version, sessions: { <session id>: [batch, run folder] } }`, the newest 200: chats whose
   prompt was looked for at Hermes and not found when their run ended, but never proven gone. Should Hermes still
   run one, it stays under its run's rules.
+- `reset-sessions.json`: the same shape, with no limit: the chats a factory reset found held or active, read
+  along with the held ones and never shortened.
 - `generation.json`: `{ id }`, written by each factory reset (not there in a store never reset): part of the
   `store` id.
 - `batch/<YYYY-MM-DD_HH-MM-SS>/` (local time the batch started; `_2`, `_3` when taken): the name is the batch's id,

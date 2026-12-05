@@ -26,6 +26,7 @@ BATCHES = "batch"
 RUN_LOCK = "run.lock"
 ACTIVE = "active.json"
 HELD = "held-sessions.json"
+RESET_HELD = "reset-sessions.json"  # the chats a factory reset found held or active: every one, for good
 MAX_HELD = 200
 BATCH = "batch.json"
 RUN = "run.json"
@@ -137,7 +138,7 @@ def take_run_lock() -> int | None:
 
 # What a reset leaves in the store: the lock every batch and reset takes, the chats still held to their run's rules,
 # and which store this is since its last reset.
-RESET_KEEPS = frozenset({RUN_LOCK, HELD, store.GENERATION})
+RESET_KEEPS = frozenset({RUN_LOCK, RESET_HELD, store.GENERATION})
 
 
 def _driven() -> StoreError:
@@ -179,16 +180,16 @@ def reset_places() -> list[Path]:
         os.close(home)
 
 
-def _hold_active() -> None:
-    """A batch whose driver is gone may still have chats at Hermes: they stay under their run's rules."""
+def _hold_for_good(home: int) -> None:
+    """Before the reset deletes what says whose chat is whose: every chat held, and every chat of a batch left
+    behind (its driver is gone, the chat may not be), goes into ``RESET_HELD``, which no later hold shortens. The
+    caller holds the store's exclusive lock."""
+    sessions = dict(held())
     left = active()
-    if left is None:
-        return
-    if isinstance(left.get("batch"), str):
-        for session, folder in left["sessions"].items():
-            if isinstance(session, str) and isinstance(folder, str):
-                hold_session(left["batch"], session, folder, every=True)
-    clear_active()
+    if left is not None and isinstance(left.get("batch"), str):
+        sessions.update({session: [left["batch"], folder] for session, folder in left["sessions"].items()})
+    if sessions:
+        store.write_json(home, RESET_HELD, {"version": VERSION, "sessions": sessions})
 
 
 @contextmanager
@@ -213,8 +214,8 @@ def paused() -> Iterator[list[Path]]:
         if lock is None:
             raise _driven()
         try:
-            _hold_active()
             fcntl.flock(home, fcntl.LOCK_EX)
+            _hold_for_good(home)
             store.renew(home)
             yield reset_places()
         finally:
@@ -543,10 +544,9 @@ def set_active(batch: str, session: str | None = None, folder: str | None = None
         store.write_json(home, ACTIVE, {"version": VERSION, "batch": batch, "sessions": sessions})
 
 
-def hold_session(batch: str, session: str, folder: str, *, every: bool = False) -> None:
+def hold_session(batch: str, session: str, folder: str) -> None:
     """Keep a chat under its run's rules after its batch has ended: its prompt was never confirmed gone at Hermes,
-    so should it run late it still works on its run's game and nothing else. The newest ``MAX_HELD`` are kept
-    (``every``: all of them, for the factory reset, which deletes whatever else would say whose chat one is)."""
+    so should it run late it still works on its run's game and nothing else. The newest ``MAX_HELD`` are kept."""
     with store.locked(change=True) as home:
         assert home is not None
         body = store.read_json(home, HELD)
@@ -554,24 +554,27 @@ def hold_session(batch: str, session: str, folder: str, *, every: bool = False) 
         sessions = dict(sessions) if isinstance(sessions, dict) else {}
         sessions.pop(session, None)
         sessions[session] = [batch, folder]
-        kept = sessions if every else dict(list(sessions.items())[-MAX_HELD:])
+        kept = dict(list(sessions.items())[-MAX_HELD:])
         store.write_json(home, HELD, {"version": VERSION, "sessions": kept})
 
 
 def held() -> dict:
-    """``{session id: [batch, run folder]}`` of the chats ``hold_session`` keeps."""
+    """``{session id: [batch, run folder]}`` of the chats ``hold_session`` keeps, and of those a factory reset kept."""
     home = store.open_folder(create=False)
     if home is None:
         return {}
     try:
-        body = store.read_json(home, HELD)
-    except StoreError:
-        return {}
+        found: dict = {}
+        for name in (RESET_HELD, HELD):
+            try:
+                body = store.read_json(home, name)
+            except StoreError:
+                continue
+            if body is not store.ABSENT and store.versioned(body, VERSION) and isinstance(body.get("sessions"), dict):
+                found.update(body["sessions"])
+        return found
     finally:
         os.close(home)
-    if body is store.ABSENT or not store.versioned(body, VERSION) or not isinstance(body.get("sessions"), dict):
-        return {}
-    return body["sessions"]
 
 
 def clear_active() -> None:
