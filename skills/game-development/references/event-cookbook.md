@@ -39,8 +39,9 @@ as two digits (`03`) and `%D1$01$` variable 1 as one, so the line is always the 
   in a mono one) and starts again from its first tile when it is full, so any letter not drawn again is later
   overwritten by other text (a HUD that reads `SS 5`). See [the text tile ring](gb-studio-behaviours.md#graphics).
 - A text box or menu uses the same window and leaves it closed: once it has closed, run both events again, the
-  show and the draw. A text box that stays up while the game runs (`closeWhen: "notModal"`) has closed only after
-  `EVENT_DIALOGUE_CLOSE_NONMODAL`.
+  show and the draw. A text box that stays up while the game runs (`closeWhen: "notModal"`) holds the window until
+  it is closed, best with `EVENT_DIALOGUE_CLOSE_NONMODAL`: while it is up a HUD draw would write over its top row,
+  so a script that changes a value then only changes it, and the HUD is shown and drawn once the box has closed.
 - The overlay stays up in the next scene: start a scene without a HUD with
   `{"command": "EVENT_OVERLAY_HIDE", "args": {}}`.
 
