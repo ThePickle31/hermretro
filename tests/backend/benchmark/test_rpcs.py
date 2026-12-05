@@ -27,6 +27,7 @@ FACTORIES = (
     rpcs.rpc_benchmark_runs,
     rpcs.rpc_benchmark_run,
     rpcs.rpc_benchmark_cover,
+    rpcs.rpc_benchmark_play,
 )
 
 
@@ -177,6 +178,7 @@ class RunRpcs(unittest.TestCase):
         with mock.patch.object(driver, "recover") as recover:
             rpcs.rpc_benchmark_run(CTX)({"store": store.store_id(), "batch": made["id"]})
             rpcs.rpc_benchmark_cover(CTX)({"store": store.store_id(), "batch": made["id"], "run": "01-x"})
+            rpcs.rpc_benchmark_play(CTX)({"store": store.store_id(), "batch": made["id"], "run": "01-x"})
             recover.assert_not_called()  # one batch's results never wait on another batch's turn at Hermes
             rpcs.rpc_benchmark_runs(CTX)({"store": store.store_id()})
         recover.assert_called_once()
@@ -190,6 +192,17 @@ class RunRpcs(unittest.TestCase):
         self.assertEqual([call.args[1] for call in read.call_args_list], [batches.BATCH])
         for run in ("09-other", "../" + made["runs"][0]["folder"], None):
             self.assertEqual(rpcs.rpc_benchmark_cover(CTX)({**ask, "run": run})["code"], "BATCH_UNKNOWN")
+
+    def test_play_answers_for_a_run_of_that_batch_and_says_when_it_has_no_game(self):
+        made = batches.create("a" * 16, self.ASK["prompt"], self.ASK["models"], "high", 300)
+        ask = {"store": store.store_id(), "batch": made["id"]}
+        answer = rpcs.rpc_benchmark_play(CTX)({**ask, "run": made["runs"][0]["folder"]})
+        self.assertEqual(
+            (answer["ok"], answer["code"], answer["error"]), (False, "NO_GAME", "This run has no game to play.")
+        )
+        for run in ("09-other", "../" + made["runs"][0]["folder"], None):
+            self.assertEqual(rpcs.rpc_benchmark_play(CTX)({**ask, "run": run})["code"], "BATCH_UNKNOWN")
+        self.assertEqual(rpcs.rpc_benchmark_play(CTX)({**ask, "store": "another"})["code"], "STORE_CHANGED")
 
 
 if __name__ == "__main__":

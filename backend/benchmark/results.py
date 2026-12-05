@@ -1,13 +1,13 @@
-"""What the Benchmark page reads of a batch: each run's numbers, whether its game can be played, and its cover.
-Nothing here writes. A game's files are reached from the store's own descriptor down, through no link
+"""What the Benchmark page reads of a batch: each run's numbers, whether its game can be played, its cover, and its
+game in the player. Nothing here writes. A game's files are reached from the store's own descriptor down, through no link
 (``batches.open_game_file``): what a model left in its folder never points a read elsewhere."""
 
 from __future__ import annotations
 
 import os
 
-from .. import library
-from . import batches
+from .. import library, player
+from . import batches, store
 
 BUILD_TOOL = "chromatic_rom_build"
 # The two names a game's ROM has (the project's colour mode picks one), and the smallest cartridge there is.
@@ -100,3 +100,23 @@ def cover(batch: str, folder: str) -> str | None:
     on the bytes answered)."""
     data = _bytes(batch, folder, library.COVER_FILE, most=library.MAX_COVER_BYTES)
     return library.cover_image(data) if data is not None else None
+
+
+def play(batch: str, folder: str) -> dict:
+    """``{url, romSha256, title}``: a player frame for a settled run's game. Its ROM is read once here and played from
+    the player server's memory (``player.guest_url``): the library never learns of it, and nothing of the batch is
+    read again. Raises ``StoreError`` ``NO_GAME`` when the run has no game that can be played now."""
+    run = next((run for run in batches.detail(batch)["runs"] if run["folder"] == folder), None)
+    if run is None:
+        raise store.StoreError("BATCH_UNKNOWN", "That benchmark run is not here.")
+    result = run["result"]
+    data = rom(batch, folder, result)
+    if data is None:
+        raise store.StoreError("NO_GAME", "This run has no game to play.")
+    title = result["game"].get("title")
+    title = title if isinstance(title, str) else None
+    try:
+        frame = player.guest_url(data, rom_name(result) == ROMS[0], title or "")
+    except player.PlayerError as error:
+        raise store.StoreError("NO_GAME", str(error)) from error
+    return {**frame, "title": title}

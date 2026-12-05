@@ -3,8 +3,8 @@
  * Source: page/frame/. Rebuild: node tools/bundle/bundle.mjs
  * Inlined first in the player frame page by the player backend (backend/player/); imports nothing.
  * build: esbuild 0.28.2
- * sources: sha256 a499f4df1463c15cd9c152f622d20b98cda7c924e5a3b4bac9e5fe5ef13fb232
- * body: sha256 4127156901db0b14d06d928551d740a6eb9771aafe1273f61856a378346ce628
+ * sources: sha256 d63a4d3b07b8cd3499d40c3a5121fd9ee984b58582dfd2b3e82e5185364e91eb
+ * body: sha256 7228c5cfd204b370d2f2aad993ba8e373ba659ca60e465fae09d148b7fd01f84
  */
 (() => {
   // page/shared/player/protocol.js
@@ -220,6 +220,10 @@
       parent.postMessage(message, "*");
     } catch {
     }
+  }
+  function withoutToken(text, pathname = location.pathname) {
+    const token = pathname.split("/")[1];
+    return token ? text.replaceAll(token, "…") : text;
   }
 
   // page/frame/view.css.js
@@ -622,10 +626,10 @@ html[data-hr-ui=inline] .codex-game-view[data-annotating=true] .cgv-status{displ
       [CMD.PRESS]: ({ action }) => press(action),
       [CMD.FINISH]: ({ id }) => chooseFinish(id),
       // Entering goes through the player's own button, so the engine freezes the frame and tracks it.
-      [CMD.ANNOTATE]: ({ on }) => on ? !annotate.isActive() && press("annotate") : annotate.setActive(false),
-      [CMD.MARK_COLOR]: ({ id, index, value }) => annotate.setColor(id, index, value),
-      [CMD.MARK_REMOVE]: ({ id }) => annotate.removeMark(id),
-      [CMD.MARKS_TAKE]: ({ id }) => annotate.takeMarks(id)
+      [CMD.ANNOTATE]: ({ on }) => annotate && (on ? !annotate.isActive() && press("annotate") : annotate.setActive(false)),
+      [CMD.MARK_COLOR]: ({ id, index, value }) => annotate?.setColor(id, index, value),
+      [CMD.MARK_REMOVE]: ({ id }) => annotate?.removeMark(id),
+      [CMD.MARKS_TAKE]: ({ id }) => annotate?.takeMarks(id)
     };
     addEventListener("message", (event) => {
       const data = event.data;
@@ -653,7 +657,7 @@ html[data-hr-ui=inline] .codex-game-view[data-annotating=true] .cgv-status{displ
     return String(value);
   };
   function forwardLogs() {
-    const send = (level, values) => post({ cs: FROM_FRAME.LOG, level, text: values.map(describe).join(" ").slice(0, 2e3) });
+    const send = (level, values) => post({ cs: FROM_FRAME.LOG, level, text: withoutToken(values.map(describe).join(" ")).slice(0, 2e3) });
     for (const level of ["warn", "error"]) {
       const original = console[level].bind(console);
       console[level] = (...values) => {
@@ -707,6 +711,6 @@ html[data-hr-ui=inline] .codex-game-view[data-annotating=true] .cgv-status{displ
   installFetch();
   setView(params.get("view") || "full");
   installStyles();
-  listenForCommands(installAnnotateHost());
+  listenForCommands("guest" in document.currentScript.dataset ? null : installAnnotateHost());
   watchState();
 })();

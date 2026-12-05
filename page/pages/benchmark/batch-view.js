@@ -3,6 +3,7 @@
 import { Button, jsx, jsxs } from '#sdk'
 import { RPC_BENCHMARK_RUN_STOP } from '#app/rpc.js'
 import { useNow } from '#shared/ui/time.js'
+import { PlayButton } from './play-view.js'
 import { batchDate, batchTitle, best, duration, METRICS, share, toolRows, usd, verdicts } from './numbers.js'
 import { RunCart, RunName, RunState } from './run-cart.js'
 import { useStoreChange } from './use-store-change.js'
@@ -73,8 +74,8 @@ function Tools({ runs, labels }) {
 }
 
 /** `batch` is a `benchmark_run` answer's batch; `labels` names each of its runs apart (run-cart.js); `onRun(folder)`
- *  opens one run; `refresh` reads the batch again. */
-export function BatchView({ target, store, batch, labels, catalog, marks, onBack, onRun, refresh, reread }) {
+ *  opens one run and `onPlay(folder)` its game in the player; `refresh` reads the batch again. */
+export function BatchView({ target, store, batch, labels, catalog, marks, onBack, onPlay, onRun, refresh, reread }) {
   const change = useStoreChange({ call: target.call, store, reread })
   const running = batch.state === 'running'
   const now = useNow(running)
@@ -121,7 +122,8 @@ export function BatchView({ target, store, batch, labels, catalog, marks, onBack
                           jsx(RunCart, { batch: batch.id, label: labels.get(run.folder), onClick: () => onRun(run.folder), run, store, target }),
                           jsx(RunName, { catalog, label: labels.get(run.folder), marks, run }),
                           jsx(RunState, { run }),
-                          jsx('span', { className: 'cs-bm-note', children: took(run, now) })
+                          jsx('span', { className: 'cs-bm-note', children: took(run, now) }),
+                          run.game?.playable ? jsx(PlayButton, { onClick: () => onPlay(run.folder) }) : null
                         ]
                       })
                     }, run.folder)

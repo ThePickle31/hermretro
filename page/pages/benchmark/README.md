@@ -15,8 +15,8 @@ so the same start asked again makes no second batch, also after a visit to a bat
 (other words, models or effort; not the name the words are saved under) is a new start with a new id. Under that (`history.js`) the batches run before, newest first: each
 opens its results.
 
-**Three views**, chosen in `benchmark-page.js` and held in page state: the setup, one batch (`batch-view.js`) and
-one run (`run-view.js`). A batch shows a cartridge per model (`run-cart.js`: the game's cover from
+**The views**, chosen in `benchmark-page.js` and held in page state: the setup, one batch (`batch-view.js`), one
+run (`run-view.js`) and a run's game in the player (`play-view.js`). A batch shows a cartridge per model (`run-cart.js`: the game's cover from
 `benchmark_cover`, asked once for a run that made a game) with its state and its time and cost, counted from its
 start while it runs, and Stop until the batch has ended. Once ended it adds the verdicts, a row per number with the
 best marked, and the tools every model used (`numbers.js` decides all three: only runs that finished with a game
@@ -24,6 +24,17 @@ and reported a number count, a reported zero included; what Hermes did not repor
 has a name no other shares (`runLabels`: the short name, and for runs whose names meet the whole model id, then the
 provider's name, its own id and last the run's place, until no two are alike). A run shows its numbers, its tokens,
 its tools and what Hermes said when it failed.
+
+**Play** (`play-view.js`), under a cartridge and in a run, only for a run whose game is `playable`. It takes the one
+live player for the Benchmark page (`#shared/player/live.js`), asks `benchmark_play` and mounts the shared
+`PlayerStage` on the URL answered, over the view it was opened from. The URL is asked for by Play alone, not by a
+query: every answer is a new URL, so a refresh of the page's queries (Check studio connection, an update) never
+restarts the game, and the shell's recovery of library players does not see it. Its game has no chat
+(`source: false`). The
+view closes when another surface takes the live player, and gives it back when it closes. A frame that has not
+reported its game running within twenty seconds, or that loaded a page which does not say within three seconds that it is the player (a URL the gateway
+no longer serves, also when the player's own Restart loads it again), is replaced by "The game did not start" with
+Play, which asks for a new URL; an RPC that fails shows the stage's own notice.
 
 **What is watched** (`watch.js`, mounted with the page, above the views, so opening a batch never unmounts it):
 `benchmark_runs` (every batch's own record, no run file) on load and on each `plugin.hermretro.benchmark` event,
