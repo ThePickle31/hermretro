@@ -1,6 +1,6 @@
 // The Benchmark page: a prompt to run against several models. Three views: the setup with the batches run before,
 // one batch (while it runs and once it has ended) and one model's run.
-import { jsx, randomUuid, useEffect, useMemo, useQuery, useQueryClient, useState } from '#sdk'
+import { jsx, randomUuid, useEffect, useMemo, useQuery, useQueryClient, useRef, useState } from '#sdk'
 import { ID } from '#app/ids.js'
 import { RPC_BENCHMARK } from '#app/rpc.js'
 import { providerMarks } from '#pages/build/index.js'
@@ -22,8 +22,9 @@ const requestId = () => randomUuid().replaceAll('-', '').slice(0, 16)
  *  for the setup, and undefined until the batches were read once: a batch that runs is then opened by itself. */
 function Views({ shell, target, state, reread, show, head }) {
   const [open, setOpen] = useState(undefined)
-  // One id per batch asked for, kept here so a visit to a batch's results does not forget a start still unanswered.
-  const [request, setRequest] = useState(requestId)
+  // The start still unanswered: what was asked and its id. Kept here so a visit to a batch's results does not forget
+  // it; asked again as it was it carries the same id (no second batch), and anything else asked is another batch.
+  const pending = useRef(null)
   const [arrived] = useState(() => Date.now())
   const catalog = useCatalog(target)
   const marks = useMemo(() => providerMarks(catalog.providers), [catalog.providers])
@@ -74,9 +75,15 @@ function Views({ shell, target, state, reread, show, head }) {
       runs: {
         ready: fresh,
         running: Boolean(running),
-        request,
+        requestFor: asked => {
+          if (pending.current?.asked !== asked) {
+            pending.current = { asked, request: requestId() }
+          }
+
+          return pending.current.request
+        },
         started: started => {
-          setRequest(requestId())
+          pending.current = null
           refresh()
           setOpen({ batch: started.id })
         },

@@ -11,7 +11,8 @@ by a click goes through `use-store-change.js`). `benchmark-page.js` reads the `b
 prompts and lineups have one home, that read's answer in the query cache: a save or a delete puts its new list there.
 Under the boxes (`run-box.js`): Run starts a batch from what the boxes hold (off without text and a model, while one
 runs, or before the batches were read) and the page opens it. Run carries a request id kept by the page until a start succeeds,
-so a start asked again makes no second batch, also after a visit to a batch's results. Under that (`history.js`) the batches run before, newest first: each
+so the same start asked again makes no second batch, also after a visit to a batch's results; a changed setup
+is a new start with a new id. Under that (`history.js`) the batches run before, newest first: each
 opens its results.
 
 **Three views**, chosen in `benchmark-page.js` and held in page state: the setup, one batch (`batch-view.js`) and
@@ -21,15 +22,15 @@ start while it runs, and Stop until the batch has ended. Once ended it adds the 
 best marked, and the tools every model used (`numbers.js` decides all three: only runs that finished with a game
 and reported a number count, a reported zero included; what Hermes did not report is a dash). Every run of a batch
 has a name no other shares (`runLabels`: the short name, the whole model id when two shorten alike, the provider
-when one model runs through two). A run shows its numbers, its tokens,
+when one model runs through two, the provider's own id when those share a name). A run shows its numbers, its tokens,
 its tools and what Hermes said when it failed.
 
 **What is watched** (`watch.js`, mounted with the page, above the views, so opening a batch never unmounts it):
 `benchmark_runs` (every batch's own record, no run file) on load and on each `plugin.hermretro.benchmark` event,
-and `benchmark_run` for the open batch. While a batch runs one of the two is read every two seconds (the open
-batch's, else the history), since each read first ends a batch its driver left. A batch that runs when the page is
+and `benchmark_run` for the open batch. While a batch runs the history is read every two seconds whatever is open
+(that read is the one that ends a batch its driver left), and so is the open batch while it is the one running. A batch that runs when the page is
 opened is opened by itself, found by its state, not by the order of the names, and decided on an answer of this
-visit, never on the list kept from an earlier one. The request id of the next start is kept there too.
+visit, never on the list kept from an earlier one. The start still unanswered is kept there too, with what it asked for.
 
 **Which backend** (`target.js`): the hermretro profile only (the RPCs answer `NOT_STUDIO` elsewhere). The read is
 keyed by its connection, and every request that follows it goes to that same one or is not sent, so a draft never

@@ -1,12 +1,12 @@
 // Entering the Benchmark page: a batch that runs is opened by itself, found by its state and decided on an answer of
 // this visit, never on the list kept from an earlier one; and a start still unanswered keeps its request id through
-// a visit to a batch's results.
+// a visit to a batch's results, until the setup asked for changes.
 import assert from 'node:assert/strict'
 
 import { runScenario } from './harness.mjs'
 
 await runScenario(async helpers => {
-  const { answered, buildScenario, check, click, complete, dom, mount, page, scenario, settle, tab } = helpers
+  const { answered, buildScenario, check, click, complete, dom, mount, page, scenario, settle, tab, typeInto } = helpers
   const document = dom.window.document
   const rpc = name => `plugin.hermretro.${name}`
   const pair = { provider: 'claude-sub', model: 'claude-opus-5-5[1m]' }
@@ -55,6 +55,17 @@ await runScenario(async helpers => {
   await until('the answered batch opens', () => Boolean(view()))
   await click('‹ Benchmark', view())
   await until('the setup is back again', () => Boolean(box()))
+
+  backend.lost = true
+  await click('Run', box())
+  await until('another start is lost', () => sent.length === 3)
+  await typeInto(document.querySelector('.cs-bm-prompt textarea'), 'Make a maze with keys.')
+  await click('Run', box())
+  await until('the edited setup is asked for', () => sent.length === 4)
+  check('a changed setup is another batch: it does not carry the lost start\'s id', () => {
+    assert.notEqual(sent[2], sent[1])
+    assert.notEqual(sent[3], sent[2])
+  })
 
   await tab('Games')
   backend.batches = [older, live]

@@ -38,9 +38,12 @@ function Compare({ runs }) {
       children: [
         jsx('th', { className: 'cs-bm-label', scope: 'row', children: metric.label }),
         ...runs.map(run =>
-          jsxs('td', {
-            className: run === first ? 'cs-bm-cell best' : 'cs-bm-cell',
-            children: [jsx('b', { children: metric.show(metric.of(run)) }), jsx('i', { style: { width: `${Math.round(share(metric, run, runs) * 100)}%` } })]
+          jsx('td', {
+            // The cell stays a table cell: its column is its run's. The value over its bar is laid out inside.
+            children: jsxs('div', {
+              className: run === first ? 'cs-bm-cell best' : 'cs-bm-cell',
+              children: [jsx('b', { children: metric.show(metric.of(run)) }), jsx('i', { style: { width: `${Math.round(share(metric, run, runs) * 100)}%` } })]
+            })
           }, run.folder)
         )
       ]

@@ -112,7 +112,7 @@ A failed run does not end the batch. The turn limit is 300 unless the request sa
   again each time it asks while `stop` is set, so a cancel that did not arrive, or a Stop that came while the prompt
   was being submitted, is still carried out. A run is `stopped` only once Hermes's receipt says the turn ended (or
   withdrew it from the queue); the rest are `not_run`.
-- **A gateway that stops** frees the lock. The next `benchmark_runs` or `benchmark_run` takes it and ends the batch from the receipts:
+- **A gateway that stops** frees the lock. The next `benchmark_runs` takes it and ends the batch from the receipts:
   the running run is cancelled if it still runs and written from what the receipt has (`interrupted`, `recorded:
   false` when it has nothing), the rest `not_run`, the batch `interrupted`. When Hermes cannot be reached the batch
   is left for the next read.
@@ -135,8 +135,8 @@ Hermes's terminal and file tools are not hermretro's: as for every game, a shell
 **What the page reads** (`results.py`, which writes nothing):
 
 - `benchmark_runs` is each batch's `batch.json` alone; `benchmark_run` reads each run's `result.json` once, and the
-  run's state and numbers come from that one read. Both first end a batch whose driver is gone: the page reads
-  one of them every two seconds while a batch runs.
+  run's state and numbers come from that one read. Recovery is the history's alone (the page asks it every two
+  seconds while a batch runs), so one batch's results never wait on another batch's turn at Hermes.
 - `made` says the runner recorded a ROM as the run ended: a chat can finish without making a game, and the page
   counts only runs with one for its verdicts.
 - A run's game is offered (`playable`) only when it is **settled**: its result says it ended, no chat of it is in

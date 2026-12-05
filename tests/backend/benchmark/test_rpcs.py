@@ -172,12 +172,14 @@ class RunRpcs(unittest.TestCase):
         self.assertEqual((one["ok"], one["batch"]["id"]), (True, made["id"]))
         self.assertEqual(unknown["code"], "BATCH_UNKNOWN")
 
-    def test_both_reads_first_end_a_batch_its_driver_left(self):
+    def test_only_the_history_ends_a_batch_its_driver_left(self):
         made = batches.create("a" * 16, self.ASK["prompt"], self.ASK["models"], "high", 300)
         with mock.patch.object(driver, "recover") as recover:
-            rpcs.rpc_benchmark_runs(CTX)({"store": store.store_id()})
             rpcs.rpc_benchmark_run(CTX)({"store": store.store_id(), "batch": made["id"]})
-        self.assertEqual(recover.call_count, 2)
+            rpcs.rpc_benchmark_cover(CTX)({"store": store.store_id(), "batch": made["id"], "run": "01-x"})
+            recover.assert_not_called()  # one batch's results never wait on another batch's turn at Hermes
+            rpcs.rpc_benchmark_runs(CTX)({"store": store.store_id()})
+        recover.assert_called_once()
 
     def test_a_cover_is_asked_only_of_a_run_of_that_batch_and_reads_no_result(self):
         made = batches.create("a" * 16, self.ASK["prompt"], self.ASK["models"], "high", 300)

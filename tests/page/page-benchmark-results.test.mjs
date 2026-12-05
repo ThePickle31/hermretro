@@ -61,7 +61,7 @@ await runScenario(async helpers => {
   const cells = label => {
     const row = [...view().querySelectorAll('.cs-bm-grid tbody tr')].find(node => node.querySelector('th').textContent === label)
 
-    return [...row.querySelectorAll('td')].map(node => [node.querySelector('b').textContent, node.classList.contains('best')])
+    return [...row.querySelectorAll('td')].map(node => [node.querySelector('b').textContent, node.querySelector('.cs-bm-cell').classList.contains('best')])
   }
 
   await mount(page)
@@ -97,6 +97,7 @@ await runScenario(async helpers => {
     assert.deepEqual(heads, ['Claude Opus 5.5', 'GPT-6.1 Sol', 'claude-sonnet-5-5 · Claude Subscription', 'claude-sonnet-5-5 · anthropic'])
     assert.deepEqual([...view().querySelectorAll('.cs-cart')].map(node => node.getAttribute('aria-label')), heads)
     assert.equal(view().querySelectorAll('.cs-bm-grid thead th[scope="col"]').length, 4)
+    assert.ok([...view().querySelectorAll('.cs-bm-grid tbody tr')].every(row => row.querySelectorAll(':scope > td > .cs-bm-cell').length === 4), 'a cell per run in every row')
   })
   await until('the covers were asked for and one is shown', () => covers.length === 2 && Boolean(view().querySelector('.cs-cart img')))
   check('a cover is asked only for a run that made a game, and shown on its cartridge', () => {

@@ -4,20 +4,17 @@ import { RPC_BENCHMARK_RUN_START } from '#app/rpc.js'
 import { useStoreChange } from './use-store-change.js'
 
 /** `draft` is what the boxes hold now (draft.js); `state` the `benchmark` answer, for its store and saved prompts;
- *  `runs` is `{ ready, running, request, started(batch), refresh() }`: whether the batches were read and one runs,
- *  the id the next start carries (the page's, so it outlives this box: a start whose answer was lost is asked again
- *  under the same id and makes no second batch), and what to tell the page when a batch starts or is refused. */
+ *  `runs` is `{ ready, running, requestFor(asked), started(batch), refresh() }`: whether the batches were read and
+ *  one runs, the id a start carries (the page's, so it outlives this box: the same start asked again, its answer
+ *  lost, carries the same id and makes no second batch, and a changed one a new id), and what to tell the page when
+ *  a batch starts or is refused. */
 export function RunBox({ target, state, draft, reread, runs }) {
   const change = useStoreChange({ call: target.call, store: state.store, reread })
   const saved = state.prompts.find(prompt => prompt.id === draft.prompt && prompt.text === draft.text)
 
   const run = async () => {
-    const answer = await change.ask(RPC_BENCHMARK_RUN_START, {
-      request: runs.request,
-      prompt: { name: saved?.name ?? null, text: draft.text },
-      models: draft.models,
-      effort: draft.effort
-    })
+    const asked = { prompt: { name: saved?.name ?? null, text: draft.text }, models: draft.models, effort: draft.effort }
+    const answer = await change.ask(RPC_BENCHMARK_RUN_START, { request: runs.requestFor(JSON.stringify(asked)), ...asked })
 
     if (answer) {
       runs.started(answer.batch)
