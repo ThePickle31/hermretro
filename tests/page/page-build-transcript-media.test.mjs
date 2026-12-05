@@ -21,8 +21,10 @@ await runScenario(async ({ answered, buildScenario, button, check, click, key, m
   }
 
   const assetRoots = new Set()
+  const coverAsked = new Set()
   scenario.byMethod['plugin.hermretro.asset'] = params => {
     assetRoots.add(params.root)
+    if (params.path === '/home/u/games/FrogPost/cover.png') coverAsked.add(params.at)
     if (params.path.startsWith(otherGame.projectRoot + '/')) {
       return { ok: false, code: 'OTHER_GAME', error: 'That image belongs to another game.' }
     }
@@ -68,12 +70,12 @@ await runScenario(async ({ answered, buildScenario, button, check, click, key, m
   await settle()
   await click('Show', transcript.node.querySelectorAll('.cs-b-brow')[1])
   await settle()
-  check('the report becomes build card #1: title, summary, what changed, and a footer with what was tested', () => {
+  check('the report becomes build #1’s result: its title, its number and what was tested, the rest in Details', () => {
     const card = transcript.node.querySelector('.cs-b-bc[data-build="1"]')
     assert.ok(card); assert.match(card.querySelector('.cs-b-bc-title').textContent, /Robin in the sky/)
-    assert.match(card.querySelector('.cs-b-bc-sum').textContent, /little red robin/)
-    assert.ok(!card.querySelector('.cs-b-bc-changes'))
-    assert.match(card.querySelector('.cs-b-bc-foot').textContent, /✓ 2 play-tested.*○ 1 not tested.*⚠ 1 note/)
+    assert.match(card.querySelector('.cs-b-bc-meta').textContent, /^Build #1 · /)
+    assert.ok(!card.querySelector('.cs-b-bc-sum') && !card.querySelector('.cs-b-bc-changes'))
+    assert.deepEqual([...card.querySelectorAll('.cs-b-bc-counts li')].map(node => node.textContent), ['2play-tested', '1not tested', '1note'])
     assert.ok(!/chromatic_build_report|Using build report/.test(transcript.node.textContent), 'the report is not a step')
   })
   check('the reply leads its build result, and its pictures are small cards in one row', () => {
@@ -81,8 +83,8 @@ await runScenario(async ({ answered, buildScenario, button, check, click, key, m
     const order = [...turn.querySelector('.cs-b-her').children].map(node => node.className.split(' ')[0])
     assert.ok(order.lastIndexOf('cs-b-agent') < order.indexOf('cs-b-bc'), 'reply before the result')
     const cards = turn.querySelectorAll('.cs-b-rimgs .cs-b-rchip')
-    assert.equal(cards.length, 1, 'the separate cover stays in the reply')
-    assert.ok(turn.querySelector('.cs-b-ba-side.now'), 'the matching sprite stays in its result')
+    assert.equal(cards.length, 2, 'a build’s new pictures stay in the reply')
+    assert.ok(!turn.querySelector('.cs-b-ba'), 'the result shows a picture only beside the one it replaced')
   })
   check('every picture is asked for as Frog Post\u2019s, so the backend can refuse another game\u2019s', () => {
     assert.deepEqual([...assetRoots], [frog.projectRoot])
@@ -93,18 +95,20 @@ await runScenario(async ({ answered, buildScenario, button, check, click, key, m
     assert.deepEqual(inert, ['MEDIA:/home/u/games/Lamplight/cover.png'])
   })
   await click('Details', transcript.node.querySelector('.cs-b-bc[data-build="1"]'))
-  check('Details lists what was play-tested, not tested, the difficulty and the notes', () => {
-    assert.deepEqual([...transcript.node.querySelectorAll('.cs-b-bc-details .cs-b-bc-changes li')].map(node => node.textContent), ['+Robin sprite, 3 views', '~Camera follows the player'])
+  check('Details gives the summary, what changed, what was play-tested and not, the notes and the difficulty', () => {
+    assert.deepEqual([...transcript.node.querySelectorAll('.cs-b-bc-details .cs-b-bc-changes li')].map(node => node.textContent), ['+Robin sprite, 3 views', '~Camera follows the player', '~cover.png'], 'Frog Post’s cover, which the report leaves out, is listed by name; Lamplight’s is not')
+    assert.deepEqual([...coverAsked].sort(), [2_000_000, 2_100_000], 'the cover is asked for as the turn began and left it, never at the report’s time')
     const details = transcript.node.querySelector('.cs-b-bc-details').textContent
-    assert.match(details, /Play-tested.*Robin faces where it flies.*Not tested.*Sound.*Difficulty.*nothing can hurt the robin.*You might notice.*only flaps while moving/)
+    assert.match(details, /^A little red robin.*Changed.*Play-tested.*Robin faces where it flies.*Not tested.*Sound.*You might notice.*only flaps while moving.*Difficulty.*nothing can hurt the robin/)
   })
   check('a failed compile is build #2 that didn\u2019t finish, with what went wrong, and the pill says so', () => {
     const card = transcript.node.querySelector('.cs-b-bc[data-build="2"]')
     assert.ok(card); assert.ok(card.classList.contains('bad'))
-    assert.match(card.textContent, /#2The build didn’t finish/); assert.match(card.textContent, /2\.4 KB too big/)
+    assert.match(card.textContent, /^Build #2 didn’t finish.*2\.4 KB too big/)
     assert.ok(button('Ask HermRetro to fix it'))
     assert.match(transcript.node.querySelector('.cs-b-pill').textContent, /Build #2 didn’t finish/)
     assert.match(transcript.node.querySelectorAll('.cs-b-turn')[1].textContent, /1 step(?!s)/, 'the result row is the build step, not another one')
+    assert.ok(transcript.node.querySelectorAll('.cs-b-turn')[1].querySelector('.cs-b-wk-head .cs-b-ico.error'), 'its steps line is marked failed')
   })
   check('next-step chips show only under the newest reply', () => {
     assert.equal(transcript.node.querySelectorAll('.cs-b-next-steps').length, 0, 'the last turn reported nothing to suggest')

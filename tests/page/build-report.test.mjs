@@ -65,3 +65,18 @@ test('an unfinished report keeps its reason and what was not verified, and a pre
   })
   assert.equal(mergeUnfinished(null, null), null)
 })
+
+const { buildCardArt } = await import('#pages/build/transcript/build-card.js')
+
+test('a result lists the pictures its report leaves out as the turn left them, and a turn without a report as they are now', () => {
+  const root = '/g'
+  const turn = { assets: [{ path: '/g/assets/sprites/bot.png', kind: 'Sprite' }, { path: '/g/assets/backgrounds/sky.png', kind: 'Background' }], replies: [], end: { at: 9000 } }
+  const versions = parts => buildCardArt(parts, root).changes.map(change => [change.text, change.image.version])
+
+  assert.deepEqual(versions({ ...turn, report: { changes: [{ kind: 'changed', text: 'A brighter bot', asset: 'assets/sprites/bot.png' }] }, reportAt: 5000 }), [
+    ['A brighter bot', 'reply:5000'],
+    ['sky.png', 'reply:9000']
+  ])
+  assert.deepEqual(versions({ ...turn, report: { title: 'A brighter bot' }, reportAt: 5000 }), [['bot.png', 'reply:9000'], ['sky.png', 'reply:9000']], 'a report without a list of changes')
+  assert.deepEqual(versions({ ...turn, report: null }), [['bot.png', 'card'], ['sky.png', 'card']])
+})

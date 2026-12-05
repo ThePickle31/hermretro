@@ -201,15 +201,26 @@ a tool runs it reads the session's `open_requests` and renders them as cards. A 
   A compact ROM result without an outcome starts as unknown. It is shown as built only if a saved snapshot
   confirms the exact stored result occurrence.
 - **Build results.** Each turn that finishes a ROM or web compile gets a build number in conversation order.
-  Its result shows the report title and summary, test counts, and a diagnostic and retry action for failure.
-  A result can feature a sprite or background with Before and After at the turn's start and end. When an
-  earlier version is available, the latest turn offers Keep and Undo. Undo restores the earlier version
-  and offers to rebuild. Details opens the change list, additional image comparisons, checks and notes.
+  Its result has no box (`transcript/build-card.js`): the game's picture with Play at its corner (the newest
+  build only), and beside it the report's title, "Build #n · time", then one line each for what was play-tested,
+  failed, not tested and noted, and Details. A narrow chat puts them under the picture. A build that didn't
+  finish is "Build #n didn't finish" on a red rule, with its diagnostic and "Ask HermRetro to fix it" on the
+  latest turn, and no picture; its turn's steps line carries the failed mark.
+  Each picture the turn edited (up to three) shows beside what it replaced (Before → After at the turn's start
+  and end); when the earlier version is available, the latest turn offers Keep and Undo. Undo restores the
+  earlier version and offers to rebuild. A build's new pictures are not on its face: they are in Details, and a
+  reply keeps the ones it sent. A turn that only drew (no build) shows what it drew, with its name. Details is a
+  plain list on a rule: the report's summary, what was Made (or Changed, when not everything is new) with a
+  thumbnail each, then by name the pictures the turn made that the report leaves out (six at most; a picture the
+  backend will not give, such as another game's, gets no row), the playtest's frames to replay, then Play-tested, Failed, Not tested, You might notice and Difficulty.
   A build the turn reported or presented with `unfinished` (before it passed its checks) is marked Unfinished
-  beside its title; Details gives the reason, why a presented copy is not the current sources and what was not
+  beside its number; Details gives the reason, why a presented copy is not the current sources and what was not
   verified (`normalizeUnfinished`, `mergeUnfinished` in `chat/report.js`), and Builds ▾ marks it unfinished.
-  The change thumbnails open the original images at the report capture time from its tool result, or the
-  recorded tool time for older reports. Turns without reports list the pictures they made. Recorded playtest
+  The newest reply's suggestions (`report.suggestions`) sit under it on the user's side, as dashed bubbles: one
+  puts its words in the message box and sends nothing.
+  The report's own rows open the original images at the report capture time from its tool result, or the
+  recorded tool time for older reports; the rows added after them show each picture as the turn left it (the
+  turn may have gone on after its report). Turns without reports list the pictures they made, as they are now. Recorded playtest
   frames can be opened individually or scrubbed and replayed in capture order. Reply media uses the Hermes
   renderer for sound and video. Play opens the real player beneath the reply. Suggestions fill the message box.
 - **Header.** The title (game switcher), one status pill (Working · 0:42 / Build #n · up to date /
@@ -262,13 +273,15 @@ a tool runs it reads the session's `open_requests` and renders them as cards. A 
   in a strip along the bottom (the one in the game marked). ←/→ other pictures of the turn, Esc
   closes, Show in folder (`ctx.os.revealPath`, else the path is copied), Copy image.
 - **The game, in the conversation** (user: "for now it should only ever show up when the agent has
-  finished and the user can play test the game"). Under the newest build's line the game rests in a
-  dark frame, its screen at twice its size with "Play build #n" at the corner (`player/play-card.js`;
-  "The playable copy is not ready yet" when it is not); Play opens the real player in its place (no
-  third column; a game built outside the conversation gets the same frame). It opens by itself when
-  the agent presented the game that turn (`chromatic_present_game` from a Build conversation opens no
-  tab beside the chat; its note shows on the player). While the agent works there is no frame, the
-  build's line says "Playable again when HermRetro finishes", and the game comes back when it is done.
+  finished and the user can play test the game"). Beside the newest build's result the game rests as its
+  picture, its own screen (never one of the turn's playtest frames, which may show another copy than the one
+  Play opens), with Play at the corner (`player/play-card.js`; dimmed, with "The playable copy is not ready
+  yet", when it is not). Play opens the real player under the result (no third column; a game built outside the
+  conversation gets the same picture). It opens by itself when the agent presented the game that turn
+  (`chromatic_present_game` from a Build conversation opens no tab beside the chat; its note shows under the
+  build's number, beside the picture of a turn that only presented, and on the player). While the agent works
+  there is no picture, the build's line says "Playable again when HermRetro finishes", and the game comes back
+  when it is done.
   Older builds say "Earlier build". It takes the live player from the Emulator page (a tab beside the chat keeps it
   and offers "Bring it here"); keys reach the game only after a click in it. The player
   (`page/pages/build/player/`, user-approved mockup `chromatic-studio-mockups/inline-player/inline-player-final.html`):

@@ -174,7 +174,7 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
     assert.ok(inlineFrame()); assert.match(conversation.node.querySelector('.cs-ip').textContent, /Try the rain/)
     const turnsNow = [...conversation.node.querySelectorAll('.cs-b-turn')]
     assert.ok(turnsNow.at(-1).querySelector('.cs-ip'), turnsNow.map(node => node.textContent.slice(0, 60)).join(' | '))
-    assert.match(turnsNow.at(-1).querySelector('.cs-b-bc-head').textContent, /#2/); assert.match(conversation.node.querySelector('.cs-b-history-row').textContent, /#1/)
+    assert.match(turnsNow.at(-1).querySelector('.cs-b-bc-meta').textContent, /Build #2/); assert.match(conversation.node.querySelector('.cs-b-history-row').textContent, /#1/)
   })
   await act(async () => { emit({ type: 'message.start', session_id: runtime, payload: { turn_id: 'Q' } }) })
   await settle()
@@ -188,6 +188,21 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
   check('a game the user had open comes back when the agent is done', () => { assert.ok(inlineFrame()) })
   await closeGame()
   check('closing the game puts the frame and its Play back', () => { assert.ok(!inlineFrame()); assert.ok(framePlay()) })
+  // A turn that only presents the game: no build, no report.
+  await typeInto(conversation.node.querySelector('textarea[aria-label="Message Hermes"]'), 'show me the snow')
+  await click('Send', conversation.node.querySelector('.cs-b-comp'))
+  await settle()
+  await act(async () => { emit({ type: 'tool.complete', session_id: runtime, payload: { tool_id: 'p2', name: 'chromatic_present_game', args: {},
+    result: { ok: true, studio: { gameId: 'fff666fff666', title: 'Frog Post', note: 'Walk left to see the snow', presentedAt: 100 } } } }) })
+  await act(async () => { emit({ type: 'message.complete', session_id: runtime, payload: { text: 'Here it is.' } }) })
+  await settle()
+  await clock.fire()
+  assert.match(conversation.node.querySelector('.cs-ip')?.textContent ?? '', /Walk left to see the snow/)
+  await closeGame()
+  check('a presentation without a build keeps what the agent said to try beside the resting game', () => {
+    const last = [...conversation.node.querySelectorAll('.cs-b-turn')].at(-1)
+    assert.ok(last.querySelector('.cs-b-bc .cs-b-pc-go')); assert.equal(last.querySelector('.cs-b-bc .cs-b-bc-note')?.textContent, 'Walk left to see the snow')
+  })
   await conversation.close()
   // The inline player itself: one bar, whole-number sizes, and the play-test panel from the build report.
   showConversation('st-play')
