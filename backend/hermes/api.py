@@ -9,6 +9,7 @@ Hermes `main` (`nightly.yml`), before users update.
 
 from __future__ import annotations
 
+import asyncio
 import contextlib
 import importlib
 import os
@@ -16,6 +17,7 @@ import shutil
 import sqlite3
 import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
 
@@ -67,6 +69,13 @@ USED = (
     ("hermes_cli.gateway_multiplex_served", "notify_multiplexer_profiles_changed"),
     ("hermes_cli.plugin_events", "broadcast_plugin_event"),
     ("persistence_assembly", "open_persistence_reader"),
+    # Not plugin API: the client `hermes chat` itself uses to reach a profile's gateway (the benchmark's runs).
+    ("hermes_cli.gateway_client", "connect_gateway"),
+    ("hermes_cli.gateway_client", "GatewayClientError"),
+    ("hermes_cli.gateway_client", "GatewayRPCError"),
+    ("hermes_cli.fallback_config", "get_fallback_chain"),
+    ("hermes_cli.config_effective", "load_user_config_effective"),
+    ("hermes_cli.providers", "normalize_provider"),
 )
 
 
@@ -135,6 +144,25 @@ def enabled_plugins() -> list[str]:
         return [str(name) for name in enabled]
     except Exception:  # noqa: BLE001 - an unreadable config means no plugins are on
         return []
+
+
+def fallback_routes(profile_home: Path) -> list[dict]:
+    """The ``{provider, model}`` pairs a profile's Hermes turns to when a model's sign-in fails: its effective chain
+    (``fallback_providers`` and the older ``fallback_model``, from the effective config), each provider under its
+    canonical id. Raises when the config cannot be read."""
+    from hermes_cli.config_effective import load_user_config_effective
+    from hermes_cli.fallback_config import get_fallback_chain
+
+    # The effective config, as Hermes's own fallback refresh reads it (overlays and ${VAR} applied).
+    chain = get_fallback_chain(load_user_config_effective(profile_home / "config.yaml", fail_closed=True))
+    return [{"provider": provider_id(entry["provider"]), "model": entry["model"]} for entry in chain]
+
+
+def provider_id(name: str) -> str:
+    """A provider's canonical id: Hermes's aliases of one provider answer the same."""
+    from hermes_cli.providers import normalize_provider
+
+    return normalize_provider(name)
 
 
 def read_profile_config(profile_home: Path) -> dict:
@@ -475,3 +503,72 @@ def delete_chat(profile_home: Path, session_id: str) -> None:
     if done.returncode != 0:
         tail = " ".join((done.stderr or done.stdout or "").strip().splitlines()[-2:])
         raise ChatDeleteError(tail or f"hermes sessions delete answered {done.returncode}.")
+
+
+# -- the gateway's own interface (finite_chat.py drives a chat over it) ---------------------------------------------
+
+
+class GatewayError(Exception):
+    """The profile's gateway could not be reached: what it did with the call is not known."""
+
+
+class GatewayRefused(GatewayError):
+    """The profile's gateway answered and refused the call: it did nothing."""
+
+
+# The refusals Hermes raises before it writes anything (its own list: tui_gateway/owner_forward.py). Any other
+# answer, ``storage_unavailable`` and an internal error among them, can follow a committed write: not a refusal.
+_REFUSED_BEFORE_COMMIT = frozenset(
+    {
+        "invalid_params",
+        "runtime_draining",
+        "runtime_retired",
+        "profile_mismatch",
+        "permission_denied",
+        "not_found",
+        "stale_epoch",
+        "admission_conflict",
+        "queue_full",
+    }
+)
+
+
+GATEWAY_TIMEOUT = 60
+
+
+def on_gateway(profile_home: Path, work):
+    """Run ``await work(client)`` on a connection to ``profile_home``'s gateway and answer its result. On a thread of
+    its own with its own event loop (a plugin RPC may be answered on Hermes's loop), in that profile's Hermes home."""
+    from hermes_cli.gateway_client import GatewayClientError, GatewayRPCError, connect_gateway
+    from hermes_constants import reset_hermes_home_override, set_hermes_home_override
+
+    if os.environ.get("HERMES_TUI_GATEWAY_URL", "").strip():
+        raise GatewayError("HERMES_TUI_GATEWAY_URL sends Hermes's clients to another gateway.")
+    outcome: dict = {}
+
+    async def connected():
+        async with connect_gateway() as client:
+            return await work(client)
+
+    def run():
+        token = set_hermes_home_override(str(profile_home))
+        try:
+            outcome["value"] = asyncio.run(asyncio.wait_for(connected(), GATEWAY_TIMEOUT))
+        except GatewayRPCError as error:
+            kind = GatewayRefused if str(error) in _REFUSED_BEFORE_COMMIT else GatewayError
+            outcome["error"] = kind(f"{type(error).__name__}: {error}"[:300])
+        except (GatewayClientError, OSError, TimeoutError) as error:
+            outcome["error"] = GatewayError(f"{type(error).__name__}: {error}"[:300])
+        except Exception as error:  # noqa: BLE001 - a transport's own errors (WebSocket) are not importable here
+            outcome["error"] = GatewayError(f"{type(error).__name__}: {error}"[:300])
+        finally:
+            reset_hermes_home_override(token)
+
+    thread = threading.Thread(target=run, name="hermretro-gateway-call", daemon=True)
+    thread.start()
+    thread.join(GATEWAY_TIMEOUT + 15)
+    if "error" in outcome:
+        raise outcome["error"]
+    if "value" not in outcome:
+        raise GatewayError("The gateway did not answer in time.")
+    return outcome["value"]

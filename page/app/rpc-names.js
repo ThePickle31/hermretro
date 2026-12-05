@@ -14,6 +14,10 @@ export const RPC_NAMES = Object.freeze({
   benchmark_lineup_save: `plugin.${ID}.benchmark_lineup_save`,
   benchmark_prompt_delete: `plugin.${ID}.benchmark_prompt_delete`,
   benchmark_prompt_save: `plugin.${ID}.benchmark_prompt_save`,
+  benchmark_run: `plugin.${ID}.benchmark_run`,
+  benchmark_run_start: `plugin.${ID}.benchmark_run_start`,
+  benchmark_run_stop: `plugin.${ID}.benchmark_run_stop`,
+  benchmark_runs: `plugin.${ID}.benchmark_runs`,
   benchmark_setup_save: `plugin.${ID}.benchmark_setup_save`,
   build: `plugin.${ID}.build`,
   build_restore: `plugin.${ID}.build_restore`,
@@ -56,6 +60,10 @@ export const RPC_BENCHMARK_LINEUP_DELETE = RPC_NAMES.benchmark_lineup_delete // 
 export const RPC_BENCHMARK_LINEUP_SAVE = RPC_NAMES.benchmark_lineup_save // backend/benchmark/rpcs.py
 export const RPC_BENCHMARK_PROMPT_DELETE = RPC_NAMES.benchmark_prompt_delete // backend/benchmark/rpcs.py
 export const RPC_BENCHMARK_PROMPT_SAVE = RPC_NAMES.benchmark_prompt_save // backend/benchmark/rpcs.py
+export const RPC_BENCHMARK_RUN = RPC_NAMES.benchmark_run // backend/benchmark/rpcs.py
+export const RPC_BENCHMARK_RUN_START = RPC_NAMES.benchmark_run_start // backend/benchmark/rpcs.py
+export const RPC_BENCHMARK_RUN_STOP = RPC_NAMES.benchmark_run_stop // backend/benchmark/rpcs.py
+export const RPC_BENCHMARK_RUNS = RPC_NAMES.benchmark_runs // backend/benchmark/rpcs.py
 export const RPC_BENCHMARK_SETUP_SAVE = RPC_NAMES.benchmark_setup_save // backend/benchmark/rpcs.py
 export const RPC_BUILD = RPC_NAMES.build // backend/library/rpcs.py
 export const RPC_BUILD_RESTORE = RPC_NAMES.build_restore // backend/history/rpcs.py

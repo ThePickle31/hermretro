@@ -3,6 +3,7 @@ Hermes's approval prompt. Chained after the Hermes layer's own ``pre_tool_call``
 
 from __future__ import annotations
 
+from .. import benchmark
 from ..hermes.declare import hook
 from . import provision
 from .tools import DEVICE_CLI_TOOL
@@ -14,6 +15,9 @@ def approve_device_cli_install(tool_name=None, args=None, **_kwargs):
     if tool_name == DEVICE_CLI_TOOL["name"]:
         if not isinstance(args, dict) or args.get("action") != "install":
             return None  # status is passive
+        ids = [str(_kwargs.get("conversation_id") or ""), str(_kwargs.get("session_id") or "")]
+        if benchmark.session_of(ids) is not None:
+            return None  # a benchmark run's chat is refused by the tool itself: nothing to approve
         try:
             host = provision.host_target()
             pins = provision._pins(host["target"]) if host["target"] else None

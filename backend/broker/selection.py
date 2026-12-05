@@ -9,7 +9,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-from .. import library
+from .. import benchmark, library
 from ..system import paths
 from .engine import EngineError, EngineProcess
 from .lane import WRITE_PATH_KEYS, Denied, Lane, _same_folder, canonical_descriptor, confirmed_selection
@@ -83,6 +83,10 @@ class SelectionMixin:
         profile, conversation = owner
         kind, bound = self.games.binding_for(profile, [conversation, *lane.sessions_seen])
         target = self._selection_target(lane, tool, arguments)
+        # A benchmark run's chat works on its run's game only, and no other chat opens a benchmark's game.
+        refused = benchmark.selection_refusal([conversation, *lane.sessions_seen], target)
+        if refused is not None:
+            raise Denied(*refused)
         if kind == "game":
             mine = os.path.realpath(bound["projectRoot"])
             title = bound.get("title") or os.path.basename(mine)
@@ -201,6 +205,11 @@ class SelectionMixin:
         is (a New Game conversation whose new project claimed it after it had opened something else). When its worker
         still has another project open, nothing runs for it."""
         kind, bound = self.games.binding_for(lane.owner[0], [lane.owner[1], *lane.sessions_seen])
+        if kind != "game":
+            # A benchmark run's game is in no library: its chat is still that game's (a new broker selects it again).
+            run = benchmark.session_of([lane.owner[1], *lane.sessions_seen])
+            if run is not None and library.project_file(run.game) is not None:
+                kind, bound = "game", {"projectRoot": str(run.game)}
         if kind != "game" or not os.path.isdir(bound.get("projectRoot") or "") or lane.rom_workspace:
             return  # (a game without its source has no project: its worker's workspace is its folder)
         root = bound["projectRoot"]

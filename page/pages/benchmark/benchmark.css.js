@@ -30,4 +30,11 @@ export const BENCHMARK_CSS = `
 .cs-bm-chip button { align-items: center; appearance: none; background: transparent; border: 0; border-radius: 5px; color: var(--ui-text-quaternary); cursor: pointer; display: inline-flex; height: 20px; justify-content: center; width: 20px; }
 .cs-bm-chip button:hover { background: var(--ui-bg-secondary); color: var(--ui-text-primary); }
 .cs-bm-panel { border: 1px solid var(--ui-stroke-tertiary); border-radius: 10px; display: flex; height: 320px; min-height: 0; overflow: hidden; }
+/* running: the Run bar and the newest batch's models with where each one is */
+.cs-bm-run { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; max-width: 860px; }
+.cs-bm-runs { display: flex; flex-direction: column; gap: 2px; list-style: none; margin: 0; padding: 0; }
+.cs-bm-runs li { align-items: center; border-radius: 6px; color: var(--ui-text-primary); display: flex; font-size: 13px; gap: 12px; justify-content: space-between; padding: 5px 10px; }
+.cs-bm-runs li:nth-child(odd) { background: var(--ui-bg-secondary); }
+.cs-bm-state { color: var(--ui-text-tertiary); font: 700 11px/1 ${MONO}; letter-spacing: .06em; text-transform: uppercase; }
+.cs-bm-runs li[data-state='running'] .cs-bm-state { color: var(--ui-accent); }
 `

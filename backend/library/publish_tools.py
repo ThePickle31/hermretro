@@ -8,6 +8,7 @@ import json
 import os
 from pathlib import Path
 
+from .. import benchmark
 from ..hermes import host
 from ..hermes.declare import Tool
 from . import licence, publish, publish_github, release
@@ -202,6 +203,8 @@ def publish_handler(args: dict, **kwargs) -> str:
         conversation, session = str(kwargs.get("conversation_id") or ""), str(kwargs.get("session_id") or "")
         if host._is_child(session):
             return tool_error("Only the main conversation publishes the game.", "PARENT_ONLY")
+        if benchmark.session_of([conversation, session]) is not None:
+            return tool_error(benchmark.EMULATOR_ONLY[1], benchmark.EMULATOR_ONLY[0], "Carry on without publishing.")
         root, refused = tool_project(NAME, args, kwargs)
         if refused or root is None:  # narrows root to str for pyright: tool_project gives one or the other
             return refused or tool_error(f"{NAME}: no project folder.", "NO_PROJECT")

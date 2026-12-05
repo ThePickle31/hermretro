@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import json
 
+from .. import benchmark
 from ..hermes import host
 from ..hermes.declare import Tool
 from ..hermes.tool_args import tool_error
@@ -39,10 +40,13 @@ DEVICE_CLI_TOOL = {
 }
 
 
-def device_cli_handler(args: dict, **_kwargs) -> str:
+def device_cli_handler(args: dict, **kwargs) -> str:
     try:
         args = args if isinstance(args, dict) else {}
         if args.get("action") == "install":
+            ids = [str(kwargs.get("conversation_id") or ""), str(kwargs.get("session_id") or "")]
+            if benchmark.session_of(ids) is not None:  # nobody is there to accept the terms, and no Chromatic
+                return tool_error(benchmark.EMULATOR_ONLY[1], benchmark.EMULATOR_ONLY[0])
             answer = provision.install_device_cli(args.get("acceptVendorTerms") is True)
             answer["next"] = (
                 "Hardware tools pick this up in a new chat. They also need 'Chromatic hardware tools' "

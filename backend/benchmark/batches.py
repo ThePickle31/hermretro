@@ -1,0 +1,404 @@
+"""A batch's files: ``<hermretro home>/benchmark/batch/<date_time>/`` with ``batch.json`` and one folder per model
+run, plus the store's ``run.lock`` (who drives a batch holds it) and ``active.json`` (the sessions of the batch that
+runs, read by the tool rules). Standard library only.
+
+Every folder is opened relative to its parent's descriptor and never through a link, as store.py opens the store;
+``batch.json`` and ``active.json`` change under the store's short lock. A file of a version this code does not know
+is refused and never rewritten.
+"""
+
+from __future__ import annotations
+
+import fcntl
+import json
+import os
+import re
+import stat
+import time
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager, suppress
+from pathlib import Path
+
+from . import store
+from .store import StoreError
+
+BATCHES = "batch"
+RUN_LOCK = "run.lock"
+ACTIVE = "active.json"
+HELD = "held-sessions.json"
+MAX_HELD = 200
+BATCH = "batch.json"
+RUN = "run.json"
+RESULT = "result.json"
+EVENTS = "events.jsonl"
+TRANSCRIPT = "transcript.json"
+PROMPT = "prompt.txt"
+GAME = "game"
+VERSION = 1
+MAX_BATCHES = 200
+MAX_SLUG = 60
+MAX_EVENT_BYTES = 2_000
+BATCH_ID = re.compile(r"\d{4}-\d\d-\d\d_\d\d-\d\d-\d\d(_\d{1,3})?")
+RUN_FOLDER = re.compile(r"\d\d-[a-z0-9-]{1,60}")
+BATCH_STATES = ("running", "finished", "stopped", "interrupted")
+RUN_STATES = ("waiting", "running", "finished", "failed", "stopped", "not_run", "interrupted")
+ENDED = ("finished", "failed", "stopped", "not_run", "interrupted")
+_FOLDER_FLAGS = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+
+
+def _unknown() -> StoreError:
+    return StoreError("BATCH_UNKNOWN", "That benchmark batch is not here.")
+
+
+def slug(place: int, provider: str, model: str) -> str:
+    """A run's folder: its place in the batch and a short path-safe form of the pair (the pair itself is in the
+    records)."""
+    words = re.sub(r"[^a-z0-9]+", "-", f"{provider}-{model}".lower()).strip("-")[:MAX_SLUG].strip("-")
+    return f"{place:02d}-{words or 'model'}"
+
+
+def _sub(parent: int, name: str, *, create: bool = False) -> int:
+    """The folder ``name`` inside ``parent``: a real folder of this user's, made 0700 when ``create``."""
+    try:
+        if create:
+            with suppress(FileExistsError):
+                os.mkdir(name, 0o700, dir_fd=parent)
+        fd = os.open(name, _FOLDER_FLAGS, dir_fd=parent)
+    except FileNotFoundError as error:
+        raise _unknown() from error
+    except OSError as error:
+        raise store.unavailable() from error
+    if os.fstat(fd).st_uid != os.geteuid():
+        os.close(fd)
+        raise store.unavailable()
+    return fd
+
+
+@contextmanager
+def _batch(batch: str, *, create: bool = False) -> Iterator[int]:
+    """A batch's folder. ``batch`` is checked against the one form a batch id has before it names anything."""
+    if not isinstance(batch, str) or not BATCH_ID.fullmatch(batch):
+        raise _unknown()
+    home = store.open_folder(create=create)
+    if home is None:
+        raise _unknown()
+    try:
+        batches = _sub(home, BATCHES, create=create)
+        try:
+            fd = _sub(batches, batch, create=create)
+        finally:
+            os.close(batches)
+    finally:
+        os.close(home)
+    try:
+        yield fd
+    finally:
+        os.close(fd)
+
+
+@contextmanager
+def _run(batch: str, folder: str, *, create: bool = False) -> Iterator[int]:
+    if not isinstance(folder, str) or not RUN_FOLDER.fullmatch(folder):
+        raise _unknown()
+    with _batch(batch) as parent:
+        fd = _sub(parent, folder, create=create)
+    try:
+        yield fd
+    finally:
+        os.close(fd)
+
+
+def take_run_lock() -> int | None:
+    """The store's one batch lock, taken without waiting: its descriptor (close it to let go), or None while another
+    driver holds it."""
+    home = store.open_folder(create=True)
+    assert home is not None
+    try:
+        fd = os.open(RUN_LOCK, os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW, 0o600, dir_fd=home)
+    except OSError as error:
+        raise store.unavailable() from error
+    finally:
+        os.close(home)
+    try:
+        if not stat.S_ISREG(os.fstat(fd).st_mode):
+            raise store.unavailable()
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        os.close(fd)
+        return None
+    except BaseException:
+        os.close(fd)
+        raise
+    return fd
+
+
+def _valid_batch(body) -> dict:
+    if not store.versioned(body, VERSION) or body["version"] != VERSION or not isinstance(body.get("runs"), list):
+        raise store.unavailable()
+    return body
+
+
+def create(request: str, prompt: dict, models: list[dict], effort: str, turns: int) -> dict:
+    """Make a new batch's folder and ``batch.json``, every run waiting. The caller holds the run lock."""
+    started = time.time()
+    stamp = time.strftime("%Y-%m-%d_%H-%M-%S", time.localtime(started))
+    with store.locked(change=True) as home:
+        assert home is not None
+        parent = _sub(home, BATCHES, create=True)
+        try:
+            for number in range(1, 1000):
+                identifier = stamp if number == 1 else f"{stamp}_{number}"
+                try:
+                    os.mkdir(identifier, 0o700, dir_fd=parent)
+                    break
+                except FileExistsError:
+                    continue
+            else:
+                raise store.unavailable()
+            body = {
+                "version": VERSION,
+                "id": identifier,
+                "request": request,
+                "started": started,
+                "ended": None,
+                "state": "running",
+                "stop": False,
+                "prompt": prompt,
+                "effort": effort,
+                "turns": turns,
+                "runs": [
+                    {
+                        "place": place,
+                        "folder": slug(place, pair["provider"], pair["model"]),
+                        "provider": pair["provider"],
+                        "model": pair["model"],
+                        "state": "waiting",
+                    }
+                    for place, pair in enumerate(models, start=1)
+                ],
+            }
+            fd = _sub(parent, identifier)
+            try:
+                store.write_json(fd, BATCH, body)
+            finally:
+                os.close(fd)
+        finally:
+            os.close(parent)
+    return body
+
+
+def read(batch: str) -> dict:
+    """A batch's ``batch.json``, each run's state taken from its ``result.json`` when it has one (the result file is
+    written first, so it wins)."""
+    with _batch(batch) as fd:
+        body = store.read_json(fd, BATCH)
+        if body is store.ABSENT:
+            raise _unknown()
+        body = _valid_batch(body)
+        for run in body["runs"]:
+            result = _file(fd, run.get("folder"), RESULT)
+            if isinstance(result, dict) and result.get("state") in ENDED:
+                run["state"] = result["state"]
+    return body
+
+
+def _file(batch_fd: int, folder, name: str):
+    """A run's JSON file, None when the run or the file is not there."""
+    if not isinstance(folder, str) or not RUN_FOLDER.fullmatch(folder):
+        return None
+    try:
+        fd = _sub(batch_fd, folder)
+    except StoreError:
+        return None
+    try:
+        body = store.read_json(fd, name)
+    finally:
+        os.close(fd)
+    return None if body is store.ABSENT else body
+
+
+def detail(batch: str) -> dict:
+    """A batch with each run's ``run.json`` and ``result.json`` (None for one not written yet)."""
+    body = read(batch)
+    with _batch(batch) as fd:
+        for run in body["runs"]:
+            run["run"] = _file(fd, run["folder"], RUN)
+            run["result"] = _file(fd, run["folder"], RESULT)
+    return body
+
+
+def update(batch: str, change: Callable[[dict], None]) -> dict:
+    """Read ``batch.json``, let ``change`` alter it, write it back: one step under the store's lock."""
+    with store.locked(change=True), _batch(batch) as fd:
+        body = store.read_json(fd, BATCH)
+        if body is store.ABSENT:
+            raise _unknown()
+        body = _valid_batch(body)
+        change(body)
+        store.write_json(fd, BATCH, body)
+    return body
+
+
+def listing(most: int | None = MAX_BATCHES) -> list[dict]:
+    """The batches, newest first (``most`` of them; all with None); one that cannot be read is left out."""
+    home = store.open_folder(create=False)
+    if home is None:
+        return []
+    try:
+        try:
+            parent = _sub(home, BATCHES)
+        except StoreError:
+            return []
+        try:
+            names = sorted((name for name in os.listdir(parent) if BATCH_ID.fullmatch(name)), reverse=True)
+        finally:
+            os.close(parent)
+    finally:
+        os.close(home)
+    found = []
+    for name in names[:most]:
+        with suppress(StoreError, OSError):
+            found.append(read(name))
+    return found
+
+
+def write_run(batch: str, folder: str, name: str, data: dict) -> None:
+    with _run(batch, folder, create=True) as fd:
+        store.write_json(fd, name, data)
+
+
+def read_run(batch: str, folder: str, name: str):
+    """A run's JSON file, None when it is not there."""
+    try:
+        with _run(batch, folder) as fd:
+            body = store.read_json(fd, name)
+    except StoreError:
+        return None
+    return None if body is store.ABSENT else body
+
+
+def write_prompt(batch: str, folder: str, text: str) -> None:
+    with _run(batch, folder, create=True) as fd:
+        handle = os.open(PROMPT, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o600, dir_fd=fd)
+        with os.fdopen(handle, "w", encoding="utf-8") as writer:
+            writer.write(text)
+
+
+def append_event(batch: str, folder: str, event: dict) -> None:
+    """One line of ``events.jsonl``, written whole in one append."""
+    line = (json.dumps(event, ensure_ascii=False, separators=(",", ":")) + "\n").encode("utf-8")
+    if len(line) > MAX_EVENT_BYTES:
+        return
+    with _run(batch, folder) as fd:
+        handle = os.open(EVENTS, os.O_WRONLY | os.O_CREAT | os.O_APPEND | os.O_NOFOLLOW, 0o600, dir_fd=fd)
+        try:
+            os.write(handle, line)
+        finally:
+            os.close(handle)
+
+
+def events(batch: str, folder: str) -> list[dict]:
+    """The lines of a run's ``events.jsonl`` that are whole."""
+    try:
+        with _run(batch, folder) as fd:
+            handle = os.open(EVENTS, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=fd)
+    except (StoreError, OSError):
+        return []
+    with os.fdopen(handle, "rb") as reader:
+        if not stat.S_ISREG(os.fstat(reader.fileno()).st_mode):
+            return []
+        raw = reader.read(store.MAX_FILE_BYTES)
+    found = []
+    for line in raw.decode("utf-8", "replace").splitlines():
+        with suppress(ValueError):
+            event = json.loads(line)
+            if isinstance(event, dict):
+                found.append(event)
+    return found
+
+
+def game_path(batch: str, folder: str) -> Path:
+    """Where a run's game is made (the engine makes the folder itself, under the run's existing one)."""
+    return Path(os.path.realpath(store.folder())) / BATCHES / batch / folder / GAME
+
+
+def unlinked(batch: str, folder: str) -> bool:
+    """Whether a run's ``game/`` is reached through real folders only. A link at the batches' folder, the batch, the
+    run or the game itself would make another folder (a library game, say) pass for the run's game."""
+    path = Path(os.path.realpath(store.folder()))
+    for name in (BATCHES, batch, folder, GAME):
+        path = path / name
+        try:
+            info = path.lstat()
+        except FileNotFoundError:
+            return True  # nothing below a missing folder: the engine makes game/ itself
+        except OSError:
+            return False
+        if not stat.S_ISDIR(info.st_mode):
+            return False
+    return True
+
+
+def active() -> dict | None:
+    """``{batch, sessions: {session id: run folder}}`` while a batch runs, else None."""
+    home = store.open_folder(create=False)
+    if home is None:
+        return None
+    try:
+        body = store.read_json(home, ACTIVE)
+    except StoreError:
+        return None
+    finally:
+        os.close(home)
+    if body is store.ABSENT or not store.versioned(body, VERSION) or not isinstance(body.get("sessions"), dict):
+        return None
+    return body
+
+
+def set_active(batch: str, session: str | None = None, folder: str | None = None) -> None:
+    """Name the batch that runs, and add one of its sessions."""
+    with store.locked(change=True) as home:
+        assert home is not None
+        body = store.read_json(home, ACTIVE)
+        sessions = body.get("sessions") if isinstance(body, dict) and body.get("batch") == batch else None
+        sessions = dict(sessions) if isinstance(sessions, dict) else {}
+        if session and folder:
+            sessions[session] = folder
+        store.write_json(home, ACTIVE, {"version": VERSION, "batch": batch, "sessions": sessions})
+
+
+def hold_session(batch: str, session: str, folder: str) -> None:
+    """Keep a chat under its run's rules after its batch has ended: its prompt was never confirmed gone at Hermes,
+    so should it run late it still works on its run's game and nothing else. The newest ``MAX_HELD`` are kept."""
+    with store.locked(change=True) as home:
+        assert home is not None
+        body = store.read_json(home, HELD)
+        sessions = body.get("sessions") if isinstance(body, dict) and store.versioned(body, VERSION) else None
+        sessions = dict(sessions) if isinstance(sessions, dict) else {}
+        sessions.pop(session, None)
+        sessions[session] = [batch, folder]
+        kept = dict(list(sessions.items())[-MAX_HELD:])
+        store.write_json(home, HELD, {"version": VERSION, "sessions": kept})
+
+
+def held() -> dict:
+    """``{session id: [batch, run folder]}`` of the chats ``hold_session`` keeps."""
+    home = store.open_folder(create=False)
+    if home is None:
+        return {}
+    try:
+        body = store.read_json(home, HELD)
+    except StoreError:
+        return {}
+    finally:
+        os.close(home)
+    if body is store.ABSENT or not store.versioned(body, VERSION) or not isinstance(body.get("sessions"), dict):
+        return {}
+    return body["sessions"]
+
+
+def clear_active() -> None:
+    with store.locked(change=True) as home:
+        assert home is not None
+        with suppress(FileNotFoundError):
+            os.unlink(ACTIVE, dir_fd=home)

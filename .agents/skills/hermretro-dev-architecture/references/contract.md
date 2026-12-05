@@ -84,7 +84,7 @@ Which profile the page asks is chosen by what the handler reads, not by its feat
 conversations or the plugin data folder (`host._data_dir()`, one per profile: history snapshots, asset versions) is
 called with `callStudioOnly` (the hermretro profile only: `build`, `builds`, `build_restore`, `asset`, `asset_info`,
 `asset_restore`, `assets`, and the downloaded games' `game_inspect`, `game_install`, `game_update`, `game_go_back`,
-`game_updates`, `game_jobs`, which answer `NOT_STUDIO` in any other profile; the Benchmark page's six go there too, through its own `page/pages/benchmark/target.js`); the others with `callStudio` or
+`game_updates`, `game_jobs`, which answer `NOT_STUDIO` in any other profile; the Benchmark page's ten go there too, through its own `page/pages/benchmark/target.js`); the others with `callStudio` or
 `callBackend` (`page/app/backend.js`).
 The page's copy of these names, `RPC_<NAME>` from `page/app/rpc.js`, is generated from the `@rpc` declarations into
 `page/app/rpc-names.js` by `tools/bundle/rpc_names.py` (`node tools/bundle/bundle.mjs` runs it; the bundle check
@@ -561,7 +561,7 @@ this chat's own (the plugin folder changed under it) or other chats'.
 
 ## The Benchmark page (behind the `benchmark` flag)
 
-Its state is three files in `<hermretro home>/benchmark/` (`backend/benchmark/README.md`). Every RPC answers only in
+Its state is in `<hermretro home>/benchmark/` (`backend/benchmark/README.md`): three files and the batches. Every RPC answers only in
 the hermretro profile (`NOT_STUDIO` elsewhere) and, while the flag is off, `{ ok: false, code: "FLAG_OFF" }`; either
 way it opens nothing. A model is `{ provider, model }`: the slug and id of Hermes's `model.options`, as given.
 
@@ -573,12 +573,20 @@ way it opens nothing. A model is `{ provider, model }`: the slug and id of Herme
 | `benchmark_setup_save` | `{ store, prompt?, text?, models?, effort? }` | `{ ok, setup }`: changes the groups it names (`prompt` with `text`, always together; `models`; `effort`) and keeps the others; answers the whole setup as now kept. |
 | `benchmark_lineup_save` | `{ store, id, name, models }` | `{ ok, lineups, lineup }`: adds a lineup (`id` null) or replaces the one with that id; at least one model. |
 | `benchmark_lineup_delete` | `{ store, id }` | `{ ok, lineups }`; a lineup already gone is no error. |
+| `benchmark_run_start` | `{ store, request, prompt: { name, text }, models, effort, turns? }` | `{ ok, batch }`: starts a batch (the prompt on each model in order, each a finite chat in the studio profile) and answers its `batch.json`. `request` is 16 hex the page makes: a start whose `request` is a batch's answers that batch. `name` is the saved prompt's or null; 1 to 24 models; `turns` 1 to 2000 (300 when left out). The request carries everything: the remembered setup is not read. |
+| `benchmark_run_stop` | `{ store, batch }` | `{ ok, batch }`: nothing more of that batch is submitted and its running chat is cancelled at Hermes; the run is `stopped` once Hermes says its turn ended, and Stop may be asked again until then. A batch already ended is answered as it is. |
+| `benchmark_runs` | `{ store }` | `{ ok, batches }`: every batch's `batch.json`, newest first (200 at most): `{ id, request, started, ended, state, stop, prompt, effort, turns, runs: [{ place, folder, provider, model, state }] }`. First ends a batch whose driver is gone (a gateway restart). |
+| `benchmark_run` | `{ store, batch }` | `{ ok, batch }`: that batch with each run's `run` (`run.json`) and `result` (`result.json`), null when not written yet. |
 
 Every change carries the `store` the page read. Codes: `STORE_CHANGED` (another store answers now: read again),
 `INVALID` (a name not 1 to 80 characters or already used, a text not 1 to 8,000, a hundred prompts or fifty lineups
 already, more than 24 models or one twice, the unnamed `custom` provider, an effort that is not one, an id that is
 not one), `NOT_FOUND` (a save of a prompt or lineup deleted meanwhile), `STATE_UNAVAILABLE` (a file that cannot be
-read or was written by a newer hermretro: nothing is written).
+read or was written by a newer hermretro: nothing is written). The batches' own: `INVALID_ARGUMENTS` (not a batch
+that can be run), `BATCH_RUNNING` (one batch at a time in a store), `BATCH_UNKNOWN` (no batch of that id),
+`HERMES_UNREACHABLE` (the gateway did not answer: nothing was started or stopped).
+
+As each run starts and ends the gateway sends `plugin.hermretro.benchmark` (`{ batch, place, state }`).
 
 ## The build card (`chromatic_build_report`)
 
