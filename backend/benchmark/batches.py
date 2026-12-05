@@ -237,8 +237,8 @@ def update(batch: str, change: Callable[[dict], None]) -> dict:
     return body
 
 
-def listing() -> list[dict]:
-    """The batches, newest first; one that cannot be read is left out."""
+def listing(most: int | None = MAX_BATCHES) -> list[dict]:
+    """The batches, newest first (``most`` of them; all with None); one that cannot be read is left out."""
     home = store.open_folder(create=False)
     if home is None:
         return []
@@ -254,7 +254,7 @@ def listing() -> list[dict]:
     finally:
         os.close(home)
     found = []
-    for name in names[:MAX_BATCHES]:
+    for name in names[:most]:
         with suppress(StoreError, OSError):
             found.append(read(name))
     return found

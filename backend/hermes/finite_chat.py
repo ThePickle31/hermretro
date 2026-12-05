@@ -68,8 +68,33 @@ def submit_finite_chat(profile_home: Path, session: str, submission: str, text: 
     that name, or a new one when it never took it."""
 
     async def work(client):
-        resumed = await client.rpc("session.resume", session_id=session)
+        resumed = await _resume(client, session)
         return await _submit_finite(client, resumed.get("session_id") or session, submission, text)
+
+    return on_gateway(profile_home, work)
+
+
+class _NotResumed(RuntimeError):
+    """The session could not be opened on this connection: that says nothing about a prompt sent on another."""
+
+
+async def _resume(client, session: str) -> dict:
+    try:
+        return await client.rpc("session.resume", session_id=session)
+    except Exception as error:  # noqa: BLE001 - told apart from a refused prompt: on_gateway reports it as not reached
+        raise _NotResumed(f"{type(error).__name__}: {error}") from error
+
+
+def find_admission(profile_home: Path, session: str, submission: str) -> str | None:
+    """The admission Hermes holds for ``submission`` while it is queued or running, read without submitting
+    anything; None when the session has no such work waiting or going."""
+
+    async def work(client):
+        resumed = await _resume(client, session)
+        for pending in resumed.get("pending") or []:
+            if isinstance(pending, dict) and pending.get("input_id") == submission:
+                return pending.get("admission_id")
+        return None
 
     return on_gateway(profile_home, work)
 

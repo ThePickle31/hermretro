@@ -63,9 +63,9 @@ await runScenario(async helpers => {
   await act(async () => { emit({ type: 'plugin.hermretro.benchmark', payload: { batch: backend.batches[0].id, place: 1, state: 'running' } }) })
   await until('the other window\'s batch is listed', () => rows().length === 2)
   check('a batch started in another window is found by its event, with Stop', () => assert.ok(!stopButton().disabled))
-  backend.batches = [{ ...batch(['running', 'waiting']), stop: true }]
+  backend.batches = [{ ...batch(['running', 'not_run']), stop: true }]
   await act(async () => { emit({ type: 'plugin.hermretro.benchmark', payload: {} }) })
-  await settle(100)
+  await until('the stopped batch\'s answer is shown', () => rows()[1]?.[1] === 'Not run')
   check('Stop can be asked again while the run still runs', () => assert.ok(!stopButton().disabled))
   backend.batches = []
   await act(async () => { emit({ type: 'plugin.hermretro.benchmark', payload: {} }) })

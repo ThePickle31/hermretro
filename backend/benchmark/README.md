@@ -93,10 +93,12 @@ A failed run does not end the batch. The turn limit is 300 unless the request sa
   answer, so an action that needs approval is decided by the user's `approvals.single_query_mode` in Hermes, which
   denies unless they set it otherwise.
 - **A lost answer.** A submit that got no answer is asked again under the same `submission`: Hermes answers the
-  admission it already made, so a prompt never runs twice. While a turn's end is not confirmed (Hermes stopped
+  admission it already made, so a prompt never runs twice. Once Stop is asked, and in recovery, nothing is
+  submitted: Hermes is only asked whether it holds the prompt (`find_admission`). Only the refusals Hermes makes
+  before it writes anything count as "nothing ran". While a turn's end is not confirmed (Hermes stopped
   answering) the batch stays `running` with its chat in `active.json`, and no other batch starts.
-- **A fallback.** A turn that Hermes served with one of the profile's `fallback_providers`, and not the pair asked
-  for, is `failed` with that said: it is not a run of the model picked. Its tokens and cost are kept.
+- **A fallback.** A turn that Hermes served with one of the profile's fallback routes (its effective chain, with
+  providers under their canonical ids), and not the pair asked for, is `failed` with that said: it is not a run of the model picked. Its tokens and cost are kept.
 
 - **Stop** sets `stop` in `batch.json` and cancels the running admission from its own connection; the driver cancels
   again each time it asks while `stop` is set, so a cancel that did not arrive, or a Stop that came while the prompt
@@ -106,7 +108,7 @@ A failed run does not end the batch. The turn limit is 300 unless the request sa
   the running run is cancelled if it still runs and written from what the receipt has (`interrupted`, `recorded:
   false` when it has nothing), the rest `not_run`, the batch `interrupted`. When Hermes cannot be reached the batch
   is left for the next read.
-- **Run asked twice**: a start carries a request id; one whose id is any batch's answers that batch.
+- **Run asked twice**: a start carries a request id; one whose id is any stored batch's answers that batch.
 
 **What a run's chat may reach** (`sessions.py`; asked by `backend/hermes/host.py`, `backend/hermes/tool_args.py`,
 `backend/broker/selection.py` and the library's tools):

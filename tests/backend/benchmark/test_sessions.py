@@ -16,11 +16,13 @@ from backend.benchmark import batches, sessions  # noqa: E402
 from backend.broker import broker as broker_module  # noqa: E402
 from backend.broker.broker import Denied, Lane  # noqa: E402
 from backend.hermes import host as hermes_host  # noqa: E402
+from backend.hermes import api as hermes_api  # noqa: E402
 from backend.hermes import finite_chat  # noqa: E402
 from backend.hermes import tool_args  # noqa: E402
 from backend.benchmark import hooks  # noqa: E402
 from backend.library import games, publish_tools, report_tools  # noqa: E402
 from backend.library import tools as library_tools  # noqa: E402
+from backend.setup import hooks as setup_hooks  # noqa: E402
 from backend.setup import provision  # noqa: E402
 from backend.setup import tools as setup_tools  # noqa: E402
 from backend.system import paths  # noqa: E402
@@ -212,6 +214,51 @@ class TheTools(SessionCase):
         self.assertEqual((ids, again), ({"session": "s1", "admission": "a1"}, "a1"))
         self.assertEqual([call for call in sent if call[0] == "prompt.submit"], [("prompt.submit", submit)] * 2)
         self.assertEqual(sent[2], ("session.resume", {"session_id": "s1"}))
+
+    def test_a_prompt_is_looked_for_without_submitting_and_an_unopened_session_proves_nothing(self):
+        import asyncio
+
+        class Client:
+            pending = [{"input_id": "n" * 32, "admission_id": "a7", "status": "started"}]
+            sent = []
+
+            async def rpc(self, method, **params):
+                self.sent.append(method)
+                if method == "session.resume" and self.pending is None:
+                    raise ValueError("permission_denied")
+                return {"session_id": "live-1", "pending": self.pending}
+
+        def gateway(_home, work):
+            try:
+                return asyncio.run(work(Client()))
+            except Exception as error:  # as on_gateway reports what is not one of Hermes's refusals
+                raise hermes_api.GatewayError(str(error)) from error
+
+        with mock.patch.object(finite_chat, "on_gateway", gateway):
+            self.assertEqual(finite_chat.find_admission(Path("/home"), "s1", "n" * 32), "a7")
+            self.assertIsNone(finite_chat.find_admission(Path("/home"), "s1", "other"))
+            Client.pending = None
+            for call in (finite_chat.find_admission, lambda *ids: finite_chat.submit_finite_chat(*ids, "Go.")):
+                with self.assertRaises(hermes_api.GatewayError) as raised:
+                    call(Path("/home"), "s1", "n" * 32)
+                self.assertNotIsInstance(raised.exception, hermes_api.GatewayRefused)
+        self.assertNotIn("prompt.submit", Client.sent)
+
+    def test_only_what_hermes_refuses_before_it_writes_is_a_refusal(self):
+        self.assertIn("invalid_params", hermes_api._REFUSED_BEFORE_COMMIT)
+        self.assertNotIn("storage_unavailable", hermes_api._REFUSED_BEFORE_COMMIT)
+
+    def test_the_cli_install_asks_no_approval_in_a_runs_chat(self):
+        pins = {"version": "1.0", "package": {"bytes": 1, "url": "https://example.invalid/cli"}}
+        with (
+            mock.patch.object(provision, "host_target", return_value={"target": "linux-x64"}),
+            mock.patch.object(provision, "_pins", return_value=pins),
+        ):
+            ask = {"tool_name": "chromatic_studio_device_cli", "args": {"action": "install"}}
+            self.assertIsNone(setup_hooks.approve_device_cli_install(**ask, conversation_id="bench-chat"))
+            self.assertEqual(
+                setup_hooks.approve_device_cli_install(**ask, conversation_id="plain-chat")["action"], "approve"
+            )
 
     def test_a_runs_chat_publishes_nothing(self):
         answer = json.loads(

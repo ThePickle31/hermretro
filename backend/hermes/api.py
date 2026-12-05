@@ -73,6 +73,8 @@ USED = (
     ("hermes_cli.gateway_client", "connect_gateway"),
     ("hermes_cli.gateway_client", "GatewayClientError"),
     ("hermes_cli.gateway_client", "GatewayRPCError"),
+    ("hermes_cli.fallback_config", "get_fallback_chain"),
+    ("hermes_cli.providers", "normalize_provider"),
 )
 
 
@@ -141,6 +143,22 @@ def enabled_plugins() -> list[str]:
         return [str(name) for name in enabled]
     except Exception:  # noqa: BLE001 - an unreadable config means no plugins are on
         return []
+
+
+def fallback_routes(profile_home: Path) -> list[dict]:
+    """The ``{provider, model}`` pairs a profile's Hermes turns to when a model's sign-in fails: its effective chain
+    (``fallback_providers`` and the older ``fallback_model``), each provider under its canonical id."""
+    from hermes_cli.fallback_config import get_fallback_chain
+
+    chain = get_fallback_chain(read_profile_config(profile_home))
+    return [{"provider": provider_id(entry["provider"]), "model": entry["model"]} for entry in chain]
+
+
+def provider_id(name: str) -> str:
+    """A provider's canonical id: Hermes's aliases of one provider answer the same."""
+    from hermes_cli.providers import normalize_provider
+
+    return normalize_provider(name)
 
 
 def read_profile_config(profile_home: Path) -> dict:
@@ -494,6 +512,23 @@ class GatewayRefused(GatewayError):
     """The profile's gateway answered and refused the call: it did nothing."""
 
 
+# The refusals Hermes raises before it writes anything (its own list: tui_gateway/owner_forward.py). Any other
+# answer, ``storage_unavailable`` and an internal error among them, can follow a committed write: not a refusal.
+_REFUSED_BEFORE_COMMIT = frozenset(
+    {
+        "invalid_params",
+        "runtime_draining",
+        "runtime_retired",
+        "profile_mismatch",
+        "permission_denied",
+        "not_found",
+        "stale_epoch",
+        "admission_conflict",
+        "queue_full",
+    }
+)
+
+
 GATEWAY_TIMEOUT = 60
 
 
@@ -516,7 +551,8 @@ def on_gateway(profile_home: Path, work):
         try:
             outcome["value"] = asyncio.run(asyncio.wait_for(connected(), GATEWAY_TIMEOUT))
         except GatewayRPCError as error:
-            outcome["error"] = GatewayRefused(f"{type(error).__name__}: {error}"[:300])
+            kind = GatewayRefused if str(error) in _REFUSED_BEFORE_COMMIT else GatewayError
+            outcome["error"] = kind(f"{type(error).__name__}: {error}"[:300])
         except (GatewayClientError, OSError, TimeoutError) as error:
             outcome["error"] = GatewayError(f"{type(error).__name__}: {error}"[:300])
         except Exception as error:  # noqa: BLE001 - a transport's own errors (WebSocket) are not importable here

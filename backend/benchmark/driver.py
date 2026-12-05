@@ -8,9 +8,10 @@ written to the batch's folder as it happens (batches.py). Standard library only:
 
 A ``gateway`` has ``start(model=, provider=, reasoning=, max_turns=, cwd=, text=, submission=, created=)`` answering
 ``{session, admission}``, ``submit(session, submission, text)`` answering the admission Hermes holds under that
-submission's name (the same one however often it is asked), ``receipt(session, admission)`` and
-``cancel(session, admission)`` answering Hermes's receipt, and ``fallbacks()``, the pairs Hermes turns to when a
-model's sign-in fails. Each raises ``GatewayError`` when Hermes cannot be reached (what it did is then not known)
+submission's name (the same one however often it is asked), ``find(session, submission)`` answering that admission
+while it waits or runs without submitting anything (else None), ``receipt(session, admission)`` and
+``cancel(session, admission)`` answering Hermes's receipt, ``fallbacks()``, the pairs Hermes turns to when a
+model's sign-in fails, and ``provider(name)``, a provider's canonical id. Each raises ``GatewayError`` when Hermes cannot be reached (what it did is then not known)
 and ``GatewayRefused`` when it answered no. The driver holds the store's run lock for the whole batch. It keeps
 nothing that Stop or recovery need: they work from the files and Hermes's own admission, so a reloaded plugin still
 controls a batch an older copy of this code is driving.
@@ -64,7 +65,7 @@ LIVE = ("queued", "started")
 
 def find_request(request: str) -> dict | None:
     """The batch a start with this request id already made, however many were started since."""
-    return next((batch for batch in batches.listing() if batch.get("request") == request), None)
+    return next((batch for batch in batches.listing(most=None) if batch.get("request") == request), None)
 
 
 def start(request: str, prompt: dict, models: list[dict], effort: str, turns: int, gateway, announce) -> dict:
@@ -176,7 +177,10 @@ def _one_run(batch: dict, run: dict, gateway, announce, pause) -> str:
     except GatewayError as error:
         if record["session"] is None or isinstance(error, GatewayRefused):  # nothing was submitted
             return _finish(batch_id, run, started, "failed", None, announce, error=str(error))
-        admission = _resubmit(gateway, record, text, pause)  # the answer was lost: Hermes may hold the prompt
+        try:
+            admission = _resubmit(gateway, batch_id, record, text, pause)  # Hermes may hold the prompt
+        except _Stopped:
+            return _finish(batch_id, run, started, "not_run", None, announce)
         if admission is None:
             return _finish(batch_id, run, started, "failed", None, announce, error=str(error))
     record["admission"] = admission
@@ -196,18 +200,24 @@ def _one_run(batch: dict, run: dict, gateway, announce, pause) -> str:
             continue
         silent = 0
         if receipt.get("status") == "terminal":
-            state, error = _state(receipt, batch_id, run, fallbacks)
+            state, error = _state(gateway, receipt, batch_id, run, fallbacks)
             return _finish(batch_id, run, started, state, receipt, announce, error=error)
         if receipt.get("status") == "unknown":  # Hermes lost the turn across a restart of its own
             return _finish(batch_id, run, started, "interrupted", receipt, announce)
 
 
-def _resubmit(gateway, record: dict, text: str, pause) -> str | None:
+def _resubmit(gateway, batch_id: str, record: dict, text: str, pause) -> str | None:
     """The admission of a prompt whose submit got no answer, asked for under the same name until Hermes answers.
-    None when Hermes refuses it (nothing runs); ``_Unsettled`` when it never answers."""
+    None when Hermes refuses it (nothing runs); ``_Unsettled`` when it never answers. Once Stop is asked nothing is
+    submitted: Hermes is only asked whether it holds the prompt, and ``_Stopped`` when it does not."""
     for _ in range(MAX_SILENT_POLLS):
         pause(POLL_SECONDS)
         try:
+            if batches.read(batch_id).get("stop"):
+                found = gateway.find(record["session"], record["submission"])
+                if found is None:
+                    raise _Stopped
+                return found
             return gateway.submit(record["session"], record["submission"], text)
         except GatewayRefused:
             return None
@@ -223,27 +233,32 @@ def _fallbacks(gateway) -> list[dict]:
         return []
 
 
-def _same(left, right) -> bool:
-    return isinstance(left, str) and isinstance(right, str) and left.strip().lower() == right.strip().lower()
+def _route(gateway, pair: dict) -> tuple[str, str] | None:
+    """A pair as Hermes names it: the provider under its canonical id, the model without regard to case."""
+    provider, model = pair.get("provider"), pair.get("model")
+    if not isinstance(provider, str) or not isinstance(model, str):
+        return None
+    try:
+        provider = gateway.provider(provider)
+    except Exception:  # noqa: BLE001 - a name Hermes cannot place is compared as written
+        pass
+    return str(provider).strip().lower(), model.strip().lower()
 
 
-def _fell_back(result: dict, run: dict, fallbacks: list[dict]) -> bool:
+def _fell_back(gateway, result: dict, run: dict, fallbacks: list[dict]) -> bool:
     """Whether the turn was served by one of Hermes's fallback pairs and not by the pair asked for."""
-
-    def served(pair: dict) -> bool:
-        return _same(result.get("provider"), pair.get("provider")) and _same(result.get("model"), pair.get("model"))
-
-    return not served(run) and any(served(pair) for pair in fallbacks)
+    served = _route(gateway, result)
+    return served is not None and served != _route(gateway, run) and served in {_route(gateway, p) for p in fallbacks}
 
 
-def _state(receipt: dict, batch_id: str, run: dict, fallbacks: list[dict]) -> tuple[str, str | None]:
+def _state(gateway, receipt: dict, batch_id: str, run: dict, fallbacks: list[dict]) -> tuple[str, str | None]:
     """A run's state from its terminal receipt, and what to say when the state is this code's own verdict."""
     result = receipt.get("result") if isinstance(receipt.get("result"), dict) else {}
     outcome = receipt.get("outcome")
     if outcome in ("interrupted", "cancelled") or result.get("interrupted"):  # cancelled: withdrawn while queued
         return ("stopped" if batches.read(batch_id).get("stop") else "interrupted"), None
     if outcome == "completed" and result.get("completed", True) and not result.get("failed"):
-        if _fell_back(result, run, fallbacks):
+        if _fell_back(gateway, result, run, fallbacks):
             served = f"{result.get('provider')}: {result.get('model')}"
             return "failed", f"Hermes answered with its fallback model ({served}), not the one asked for."
         return "finished", None
@@ -405,12 +420,14 @@ def recover_locked(gateway, pause=time.sleep) -> bool:
             started = started if isinstance(started, int | float) else time.time()
             session, admission = record.get("session"), record.get("admission")
             if session and not admission and record.get("submission"):
-                # The driver went between making the session and hearing of the prompt: Hermes says which.
+                # The driver went between making the session and hearing of the prompt: Hermes is asked whether
+                # it holds it, and nothing is submitted. Not held: nothing of this run waits or runs.
                 try:
-                    admission = gateway.submit(session, record["submission"], body["prompt"]["text"])
-                    batches.write_run(batch_id, folder, batches.RUN, {**record, "admission": admission})
+                    admission = gateway.find(session, record["submission"])
                 except GatewayRefused:
                     admission = None
+                if admission:
+                    batches.write_run(batch_id, folder, batches.RUN, {**record, "admission": admission})
             receipt, state, error = None, "interrupted", None
             if session and admission:
                 receipt = gateway.receipt(session, admission)
@@ -424,7 +441,7 @@ def recover_locked(gateway, pause=time.sleep) -> bool:
                     else:
                         return False  # still running at Hermes
                 if receipt.get("status") == "terminal":
-                    state, error = _state(receipt, batch_id, run, fallbacks)
+                    state, error = _state(gateway, receipt, batch_id, run, fallbacks)
             _finish(batch_id, run, started, state, receipt, lambda _event: None, error=error)
     except GatewayError:
         return False

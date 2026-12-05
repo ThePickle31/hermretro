@@ -98,10 +98,16 @@ class _Gateway:
     def submit(self, session: str, submission: str, text: str) -> str:
         return self._call(finite_chat.submit_finite_chat, session, submission, text)
 
+    def find(self, session: str, submission: str) -> str | None:
+        return self._call(finite_chat.find_admission, session, submission)
+
     def fallbacks(self) -> list[dict]:
-        """The pairs the studio profile's Hermes turns to when a model's sign-in fails (``fallback_providers``)."""
-        listed = hermes_api.read_profile_config(self._home()).get("fallback_providers")
-        return [entry for entry in listed if isinstance(entry, dict)] if isinstance(listed, list) else []
+        """The pairs the studio profile's Hermes turns to when a model's sign-in fails."""
+        return hermes_api.fallback_routes(self._home())
+
+    @staticmethod
+    def provider(name: str) -> str:
+        return hermes_api.provider_id(name)
 
     def receipt(self, session: str, admission: str) -> dict:
         return self._call(finite_chat.chat_receipt, session, admission)
