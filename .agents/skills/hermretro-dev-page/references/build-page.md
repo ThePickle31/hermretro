@@ -175,12 +175,18 @@ a tool runs it reads the session's `open_requests` and renders them as cards. A 
   A thought is the model's reasoning, kept as a `thought` item (`chat/reducer.js`, `chat/history.js`,
   `chat/thoughts.js`): `reasoning.delta` text while it streams; `reasoning.available` when a response's reasoning
   comes in one piece (Hermes sends it after the response's words, cut to 500 characters, so the thought goes
-  before those words); and from a stored assistant row its `display_reasoning` when the gateway made one (even an
-  empty one), else its `reasoning`, `reasoning_content` or the readable text of its `reasoning_details`.
-  `thinking.delta` is a wait notice, never shown. Hermes's Reasoning Blocks setting (`display.show_reasoning`)
-  decides both: off, Hermes sends no reasoning while a turn runs, and the page reads the setting
-  (`config.get {key: 'reasoning'}`, `showsReasoning`) when it opens a stored session and leaves the stored
-  reasoning out. A turn without thoughts has a trace of steps alone.
+  before those words); and from a stored assistant row, read as Hermes shows it. The page asks `session.resume`
+  for Hermes's display rows (`display_projection`; `display_messages`, matched by `row_id`), where a provider's
+  public commentary is taken out of its reasoning: a row's `display_reasoning` is used when there is one (even an
+  empty one), else its `reasoning`, `reasoning_content` or the readable text of its `reasoning_details` (the
+  reasoning a provider's native record nests too, never its answer text or signature), and a row the display
+  rows leave out shows nothing. `thinking.delta` is a wait notice, never shown. Whether reasoning shows is the
+  session's own flag (`/reasoning show|hide`, else the launch's Reasoning Blocks setting,
+  `display.show_reasoning`): off, Hermes sends none while a turn runs. A stored session's thoughts come back
+  held (kept, not drawn) and the page reads that flag once it is attached (`config.get {key: 'show_reasoning',
+  session_id}`, `settleThoughts`): they are then drawn or dropped, and stay held while it cannot be read. The
+  read never waits between the resume's reply and the session's first events. A turn without thoughts has a
+  trace of steps alone.
   Steps read in plain words from `STEP_WORDS` ("Creating the project", "Built the game");
   Hermes's `tool_call` wrapper is unwrapped live and in history (Hermes splits a batch into one
   `tool_call` per call, so the inner call keeps the outer id, and its result row names only the outer

@@ -8,6 +8,7 @@ registerAliases()
 
 const { reduceChat } = await import('#pages/build/chat/reducer.js')
 const { historyItems } = await import('#pages/build/chat/history.js')
+const { settledThoughts } = await import('#pages/build/chat/thoughts.js')
 const { deriveTurns, madeAssets, turnParts } = await import('#pages/build/transcript/turns.js')
 
 const stream = (...events) => events.reduce((chat, [type, payload]) => reduceChat(chat, { type, payload }), { items: [] })
@@ -63,15 +64,31 @@ test('a stored assistant row’s reasoning comes back as a thought before its wo
   assert.equal(items[1].at, 101_000)
 })
 
-test('stored reasoning is shown as Hermes means it shown, and not at all with its Reasoning Blocks setting off', () => {
-  const thoughts = (row, shown) =>
-    historyItems([{ role: 'user', text: 'go', timestamp: 1 }, { role: 'assistant', text: 'Done.', timestamp: 2, ...row }], false, shown).filter(item => item.kind === 'thought').map(item => item.text)
+test('stored reasoning is read as Hermes shows it: from its display row, and out of the blocks a provider nests', () => {
+  const thoughts = (row, display) =>
+    historyItems([{ role: 'user', text: 'go', timestamp: 1 }, { role: 'assistant', text: 'Done.', timestamp: 2, ...row }], false, display).filter(item => item.kind === 'thought').map(item => item.text)
+  const raw = { row_id: 7, reasoning: 'Aside to the user. Then the plan.' }
 
-  assert.deepEqual(thoughts({ reasoning: 'Aside to the user. Then the plan.', display_reasoning: 'Then the plan.' }), ['Then the plan.'])
+  assert.deepEqual(thoughts({ ...raw, display_reasoning: 'Then the plan.' }), ['Then the plan.'])
   assert.deepEqual(thoughts({ reasoning: 'Only an aside.', display_reasoning: '' }), [], 'what the gateway withheld stays out')
+  assert.deepEqual(thoughts(raw, [{ ...raw, display_reasoning: 'Then the plan.' }]), ['Then the plan.'], 'the resume’s display row says what shows')
+  assert.deepEqual(thoughts(raw, [{ row_id: 8, reasoning: 'Another row.' }]), [], 'a row the display rows leave out shows nothing')
+  assert.deepEqual(thoughts(raw, []), [raw.reasoning], 'without display rows, the stored row itself')
   assert.deepEqual(thoughts({ reasoning_details: [{ type: 'reasoning.summary', summary: 'Plan the map.' }, { type: 'reasoning.encrypted', data: 'xx' }, { text: 'Then build.' }] }), ['Plan the map.\n\nThen build.'])
+  assert.deepEqual(thoughts({ reasoning_details: JSON.stringify([
+    { type: 'reasoning.summary', summary: 'Checked the lock.' },
+    { type: 'demo.native_assistant', messages: [{ content: [{ type: 'thinking', thinking: 'Nested thought.', signature: 'sigxyz' }, { type: 'text', text: 'Public answer' }] }] }
+  ]) }), ['Checked the lock.\n\nNested thought.'], 'a native record’s thinking is read, its answer and signature are not')
   assert.deepEqual(thoughts({ reasoning_details: '{"broken' }), [])
-  assert.deepEqual(thoughts({ reasoning: 'A plan.' }, false), [])
+})
+
+test('a stored thought is held, kept but not drawn, until Hermes says this session’s reasoning shows', () => {
+  const items = historyItems([{ role: 'user', text: 'go', timestamp: 1 }, { role: 'assistant', text: '', reasoning: 'A plan.', timestamp: 2, tool_calls: [{ id: 'a', function: { name: 'chromatic_sprite_edit', arguments: '{}' } }] }])
+  const drawn = list => turnParts(deriveTurns(list)[0], null).entries.map(entry => entry.type)
+
+  assert.deepEqual(drawn(items), ['step'])
+  assert.deepEqual(drawn(settledThoughts(items, true)), ['thought', 'step'])
+  assert.deepEqual(settledThoughts(items, false).map(item => item.kind), ['user', 'tools', 'end'])
 })
 
 const partsOf = (...items) => {

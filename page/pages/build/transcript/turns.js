@@ -38,7 +38,7 @@ export function turnParts(turn, root) {
   const hasCard = turn.items.some(item => item.kind === 'clarify')
 
   for (const item of turn.items) {
-    if ((item.kind === 'assistant' || item.kind === 'thought') && item.text.trim()) {
+    if ((item.kind === 'assistant' || item.kind === 'thought') && !item.held && item.text.trim()) {
       tokens.push({ type: item.kind === 'thought' ? 'thought' : 'text', item })
     } else if (item.kind === 'tools') {
       for (const tool of item.tools) {

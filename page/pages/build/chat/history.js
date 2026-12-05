@@ -3,7 +3,7 @@ import { ROM_BUILD_TOOL } from '#app/tools.js'
 import { helperNotice, isHelperNotice } from './helpers.js'
 import { reportOf } from './report.js'
 import { stepArgs, stepInfo, toolFailed } from './steps.js'
-import { storedThought } from './thoughts.js'
+import { displayRows, storedThought } from './thoughts.js'
 import { toolResultObject, unwrapCalls } from './tool-results.js'
 
 /** A stored message's text: projected rows carry `text`, raw rows `content` (a string or parts). */
@@ -40,9 +40,11 @@ function matchingStep(occurrence, call, index, count) {
 
 /** The transcript as the gateway stores it, in the Build page's shape: turns end with an `end` item
  *  (from the timestamps, so "Worked for…" shows how long each one took). `running`: its last turn still runs.
- *  `thoughts`: false leaves the stored reasoning out (Hermes's Reasoning Blocks setting is off). */
-export function historyItems(messages, running = false, thoughts = true) {
+ *  `display`: Hermes's display rows of the same messages, where the resume gave them. A thought comes back held:
+ *  kept, and not drawn until Hermes says this session's reasoning shows (`settleThoughts` in chat/store.js). */
+export function historyItems(messages, running = false, display = null) {
   const items = []
+  const shown = displayRows(display)
   const tools = new Map()
   let agentSinceUser = false
   let lastAt = null
@@ -105,10 +107,10 @@ export function historyItems(messages, running = false, thoughts = true) {
     } else if (message.role === 'assistant') {
       agentSinceUser = true
 
-      const thought = thoughts ? storedThought(message) : ''
+      const thought = storedThought(message, shown)
 
       if (thought) {
-        items.push({ kind: 'thought', open: false, text: thought, at })
+        items.push({ kind: 'thought', open: false, held: true, text: thought, at })
       }
 
       if (text.trim()) {

@@ -14,6 +14,7 @@ await runScenario(async ({ answered, buildScenario, button, check, click, key, m
   showConversation('st-long')
   const submits = []
   scenario.byMethod['prompt.submit'] = params => { submits.push(params); return { ok: true } }
+  scenario.byMethod['config.get'] = () => ({ key: 'show_reasoning', value: '1', scope: 'session' })
 
   const assetRoots = new Set()
   scenario.byMethod['plugin.hermretro.asset'] = params => {
@@ -108,6 +109,8 @@ await runScenario(async ({ answered, buildScenario, button, check, click, key, m
     assert.match(rows[6].textContent, /^0:01Ran a commandterminalpython draw\.py/)
     assert.equal(rows.length, 12)
     assert.ok(rows[11].querySelector('.cs-b-thought')); assert.match(rows[11].textContent, /^1:40The robin flies\. Show the sprite and the cover\.$/)
+    assert.equal(scenario.paramsByMethod['session.resume'].display_projection, true, 'the stored rows as Hermes shows them')
+    assert.equal(scenario.paramsByMethod['config.get'].key, 'show_reasoning'); assert.ok(scenario.paramsByMethod['config.get'].session_id, 'this session’s own flag')
   })
   await click('11 steps', transcript.node.querySelector('.cs-b-turn'))
   await click('Builds', transcript.node.querySelector('.cs-b-head'))

@@ -12,7 +12,7 @@ import { historyItems } from './history.js'
 import { endTurn, lostTurns, queuedTurns, sealText } from './reducer.js'
 import { APPROVAL_LABELS, schedulePromptCheck } from './requests.js'
 import { withInfo } from './steps.js'
-import { BUILD_CHATS, buildChatIdle, buildRuntime, chatRequest, newId, patchChat, retainChatRoute, showsReasoning } from './store.js'
+import { BUILD_CHATS, buildChatIdle, buildRuntime, chatRequest, newId, patchChat, retainChatRoute, settleThoughts } from './store.js'
 
 /** Attach to a game's conversation (stored id) and load what it says so far. */
 export async function openBuildChat(stored, game) {
@@ -27,7 +27,7 @@ export async function openBuildChat(stored, game) {
   await retainChatRoute()
 
   try {
-    const [result, thoughts] = await Promise.all([chatRequest('session.resume', { session_id: stored }, 60_000), showsReasoning()])
+    const result = await chatRequest('session.resume', { session_id: stored, display_projection: true }, 60_000)
     const runtime = result?.session_id
 
     if (runtime) {
@@ -36,15 +36,14 @@ export async function openBuildChat(stored, game) {
 
     const running = typeof result?.running === 'boolean' ? result.running : Boolean(BUILD_CHATS.get()[stored]?.busy)
     const pending = result?.pending ?? result?.info?.pending_submissions
-    const at = Date.now()
-    const items = historyItems(result?.messages, running, thoughts)
+    const items = historyItems(result?.messages, running, result?.display_messages)
 
     patchChat(stored, chat => ({
       ...withInfo(chat, result?.info),
       runtime,
       opening: false,
       items,
-      queued: queuedTurns(pending, at),
+      queued: queuedTurns(pending, Date.now()),
       lost: lostTurns(pending),
       lostFailure: null,
       missing: false,
@@ -60,6 +59,7 @@ export async function openBuildChat(stored, game) {
       void confirmStoredBuilds(stored, game, items)
     }
     void refreshHelpers(stored)
+    void settleThoughts(stored, runtime)
   } catch (error) {
     const { message } = describeRequestError(error)
 

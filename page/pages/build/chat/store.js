@@ -3,6 +3,7 @@ import { atom, host, randomUuid } from '#sdk'
 import { describeRequestError } from '#app/backend.js'
 import { routeProfile, StudioProfileMissing, studioTarget } from '#app/routing.js'
 import { HELPER_EVENTS } from './helpers.js'
+import { settledThoughts } from './thoughts.js'
 
 // The game the Build page is showing (its pane plays presentations), or null.
 export const BUILD_VIEWING = atom(null)
@@ -85,17 +86,17 @@ export async function retainChatRoute() {
   }
 }
 
-/** A gateway call for Build sessions: in the hermretro profile and nowhere else. */
-/** Whether Hermes shows reasoning (its Reasoning Blocks setting). Off, it sends none while a turn runs, so a stored
- *  session's stays out too. Shown when the setting cannot be read. */
-export async function showsReasoning() {
-  try {
-    return (await chatRequest('config.get', { key: 'reasoning' }, 10_000))?.display !== 'hide'
-  } catch {
-    return true
+/** A resumed session's stored thoughts, drawn or dropped by the flag Hermes streams this session's reasoning by
+ *  (its `/reasoning show|hide`, else the launch's Reasoning Blocks setting). They stay held while it is not known. */
+export async function settleThoughts(stored, runtime) {
+  const shown = (await chatRequest('config.get', { key: 'show_reasoning', session_id: runtime }, 10_000).catch(() => null))?.value
+
+  if (shown === '1' || shown === '0') {
+    patchChat(stored, chat => ({ ...chat, items: settledThoughts(chat.items, shown === '1') }))
   }
 }
 
+/** A gateway call for Build sessions: in the hermretro profile and nowhere else. */
 export async function chatRequest(method, params = {}, timeoutMs) {
   const target = studioTarget()
 
