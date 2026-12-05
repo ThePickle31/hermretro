@@ -4,7 +4,7 @@ nothing here reaches the network.
 ``staging`` is a folder in ``<games>/.hermretro-installs/``, outside every game, removed afterwards. ``snapshot``
 copies into it, under the game folder's lock and with the scan's no-follow reads (no hard link, within an install's
 limits), exactly the files a publish with the source holds (``release.files``: never GB Studio's ``.bak`` and ``.new``
-leftovers) and the records the release's writes read (the game's id, the ``LICENSE`` files hermretro wrote). The
+leftovers or Python's cache folders) and the records the release's writes read (the game's id, the ``LICENSE`` files hermretro wrote). The
 build's sources the publish leaves out (those leftovers) count only in the game's source digest it answers, which the
 copy's ROM is judged by: read with the same no-follow reads, never reopened another way, so a source a build reads
 that a publish cannot hold or read safely leaves that digest unknown (``SOURCE_UNREADABLE``). ``prepare`` makes the
@@ -35,8 +35,8 @@ RECORDS = (layout.IDENTITY_FILE, layout.LICENCE_FILE)
 MAX_UNPUBLISHED_BYTES = install_check.MAX_TOTAL_BYTES
 MB = 1024 * 1024
 LEFTOVERS = (
-    "The build's files a publish leaves out (GB Studio's .bak and .new leftovers) are over {limit} MB to check against "
-    "the last build. Delete the leftovers, then build again."
+    "The build's files a publish leaves out (GB Studio's .bak and .new leftovers, Python's __pycache__ folders) are "
+    "over {limit} MB to check against the last build. Delete them, then build again."
 )
 
 

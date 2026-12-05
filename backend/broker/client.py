@@ -403,8 +403,8 @@ def ensure_broker(state_dir: Path | None = None, wait: float = 20.0, *, deadline
         if isinstance(last, BrokenBroker):
             if not last.stopping:
                 raise OtherCopyBusy(
-                    "The previous version of hermretro is still running games. Finish or close those chats "
-                    "(it stops by itself once they are idle), then try again."
+                    "The previous version of hermretro is still running games. Finish or close those chats, then "
+                    "try again."
                 )
             spawned = None
             delay = 0.4

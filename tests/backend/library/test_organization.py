@@ -64,6 +64,7 @@ class Organization(unittest.TestCase):
             ("hero.aseprite", b"ase"),
             (".DS_Store", b""),  # hidden, as a publish leaves it out
             ("sprites/hero.png.bak", b""),  # GB Studio's leftover
+            ("__pycache__/pixlib.cpython-313.pyc", b""),  # Python's, beside a script that imported a helper
         ):
             self.write(relative, data)
         self.assertEqual(self.found(), [])
