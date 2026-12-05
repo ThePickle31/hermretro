@@ -10,8 +10,8 @@
  *   node tools/bundle/bundle.mjs --check --same-esbuild   also fail when the byte comparison cannot run (releases)
  *   node tools/bundle/bundle.mjs --report         lines per source file
  *
- * The page bundle is ESM that imports only the three specifiers the app's loader allows, with its whitespace
- * and comments removed (every name kept) to stay inside its size limit; the frame script is a plain, readable
+ * The page bundle is ESM that imports only the three specifiers the app's loader allows, minified (functions
+ * and classes keep their names) to stay inside its size limit; the frame script is a plain, readable
  * self-contained IIFE. Each banner records the
  * esbuild version and two hashes (sources: only the folders that output bundles, and body), so a stale or
  * hand-edited output is detected without esbuild.
@@ -31,6 +31,7 @@ import { fileURLToPath } from 'node:url'
 import { lineCount, lintSources, sourceFiles } from './lint.mjs'
 import { findModules, MISSING_HINT } from './node-modules.mjs'
 import { pageDeclarations, watchWorkflow, WORKFLOW_SOURCE } from './page-declarations.mjs'
+import { pixelFontDataUrl } from './pixel-font.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
 const SOURCE = 'page'
@@ -99,13 +100,14 @@ const TARGETS = [
     about: [
       'hermretro \u2014 Hermes Desktop half. GENERATED FILE, do not edit.',
       `Source: ${SOURCE}/ (one folder per page). Rebuild: node tools/bundle/bundle.mjs`,
-      'ESM without whitespace or comments (names kept); imports only @hermes/plugin-sdk, react and react/jsx-runtime.',
+      'Minified ESM (functions and classes keep their names); imports only @hermes/plugin-sdk, react and react/jsx-runtime.',
       'Embeds provider logos (page/shared/art/providers/): each belongs to its company, is used only to name its',
       'provider and is not covered by the MIT licence; its source is beside it in page/shared/art/providers/index.js.'
     ],
-    // Whitespace only: names and code stay as written. The line limit keeps lines short for the install
-    // scanner, which reads line by line, and for anyone reading the installed file.
-    esbuild: { format: 'esm', external: EXTERNAL, minifyWhitespace: true, lineLimit: 200 },
+    // Minified to stay under the size limit below; keepNames leaves every function and class its name, so a
+    // stack's frames are named as in the source (their lines and columns are the generated file's). The line
+    // limit keeps lines short for the install scanner, which reads line by line.
+    esbuild: { format: 'esm', external: EXTERNAL, minify: true, keepNames: true, lineLimit: 200 },
     // Hermes's install scanner notes any single file over 1024 KB (MAX_PLUGIN_SINGLE_FILE_KB).
     maxBytes: 1_000_000,
     warnBytes: 900_000,
@@ -160,17 +162,21 @@ function toolchain() {
 
 /** `import art from './art.png'` (or `.svg`) becomes a data URL: the prefix on its own line, the payload in short
  *  rows. A PNG is base64; an SVG is its own text, byte for byte, percent-encoded where a URL or a quoted JS string
- *  needs it (smaller than base64, so the provider logos fit the bundle's size budget). */
+ *  needs it (smaller than base64, so the provider logos fit the bundle's size budget). A `.glyphs` file becomes the
+ *  TrueType font tools/bundle/pixel-font.mjs makes of it, as a base64 data URL. */
 const svgText = text => text.replace(/[%#\n\r\t]|[^\x20-\x7e]/gu, encodeURIComponent)
 const artRows = text => text.match(new RegExp(`[^]{1,${ART_ROW}}`, 'g')) ?? []
 export const artDataUrl = {
   name: 'art-data-url',
   setup(build) {
-    build.onLoad({ filter: /\.(png|svg)$/ }, async ({ path: file }) => {
-      const svg = file.endsWith('.svg')
+    build.onLoad({ filter: /\.(png|svg|glyphs)$/ }, async ({ path: file }) => {
       const bytes = await readFile(file)
-      const prefix = svg ? 'data:image/svg+xml,' : 'data:image/png;base64,'
-      const rows = artRows(svg ? svgText(bytes.toString('utf8')) : bytes.toString('base64'))
+      const [prefix, payload] = file.endsWith('.glyphs')
+        ? pixelFontDataUrl(bytes.toString('utf8')).split(/(?<=,)/)
+        : file.endsWith('.svg')
+          ? ['data:image/svg+xml,', svgText(bytes.toString('utf8'))]
+          : ['data:image/png;base64,', bytes.toString('base64')]
+      const rows = artRows(payload)
 
       return {
         contents: `export default [\n  ${JSON.stringify(prefix)},\n${rows.map(row => `  ${JSON.stringify(row)}`).join(',\n')}\n].join('')\n`,
@@ -199,12 +205,12 @@ const options = target => ({
 
 const buildAll = tools => Promise.all(TARGETS.map(target => tools.esbuild.build(options(target))))
 
-/** SHA-256 over a target's source folders, backend declarations and this tool, in path order. */
+/** SHA-256 over a target's source folders, backend declarations and the tools that build them, in path order. */
 function sourcesHash(target) {
   const hash = createHash('sha256')
   const files = target.sources.flatMap(folder => sourceFiles(abs(folder)).map(name => `${folder}/${name}`))
 
-  for (const file of [...files, ...target.declarations, 'tools/bundle/bundle.mjs'].sort()) {
+  for (const file of [...files, ...target.declarations, 'tools/bundle/bundle.mjs', 'tools/bundle/pixel-font.mjs'].sort()) {
     hash.update(file).update('\0').update(readFileSync(abs(file)))
   }
 

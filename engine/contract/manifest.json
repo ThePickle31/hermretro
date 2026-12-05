@@ -1,11 +1,11 @@
 {
  "manifest_schema": 1,
  "package_name": "hermretro-engine",
- "package_version": "2.0.64",
+ "package_version": "2.0.65",
  "distribution_directory_name": "engine",
  "file_count": 425,
  "symlink_count": 0,
- "total_bytes": 33020508,
+ "total_bytes": 33020882,
  "suffix_counts": {
   ".js": 239,
   ".md": 60,
@@ -26,7 +26,7 @@
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "cd643b354d92cb40446dcceff55cb725b757f2cccad4af7b66cfa5cd3d64b0c3",
+ "aggregate_sha256": "a6669253d51f6da53f7cb8eb7f80fb4e41717d88f2b46116cf2b4abbba5a0b1e",
  "entries": [
   {
    "path": "LICENSE",
@@ -115,9 +115,9 @@
   {
    "path": "dist/server.js",
    "type": "file",
-   "size": 3288300,
+   "size": 3288456,
    "mode": "0o644",
-   "sha256": "12b2336f7986d4e25eceeaec10368f0d02c17c3b05649f09a55e7b40cdf62ed1"
+   "sha256": "0ea7356d904868ff704bd82442bc509ba9a78ca3d9242ccda9925ffc71eeb20a"
   },
   {
    "path": "docs/agent-guide.md",
@@ -157,9 +157,9 @@
   {
    "path": "docs/recorded-playtesting.md",
    "type": "file",
-   "size": 15836,
+   "size": 15893,
    "mode": "0o644",
-   "sha256": "39d4bfb37d3a1746df74c31fce3893121dcf370eef6031a6c303f4627f8ea7a2"
+   "sha256": "985289b18731201a37e9ce09cc0d14bf25e611bbba9637fa0dd78a150718c162"
   },
   {
    "path": "docs/reviewed-custom-events.md",
@@ -1020,7 +1020,7 @@
    "type": "file",
    "size": 2864,
    "mode": "0o644",
-   "sha256": "2175091761178ea688f151709b7173d6907b4d91825bef90947569ada5c936d1"
+   "sha256": "f96a0a558a2c4ef1a5887c8d87472a20313ee1520b8574b4942e0fde77b8d787"
   },
   {
    "path": "scripts/chromatic-runtime.mjs",
@@ -2551,16 +2551,16 @@
   {
    "path": "src/tool-domains/emulator-schemas.js",
    "type": "file",
-   "size": 5965,
+   "size": 6047,
    "mode": "0o644",
-   "sha256": "e0ec95cbe940b5e603c131539e7697ed6fdc531c5e3bac874df191bc54776896"
+   "sha256": "0964b23f322b32ff80e106ea6c6090880215bf061836d3ddaf5da514e82d6ba7"
   },
   {
    "path": "src/tool-domains/emulator.js",
    "type": "file",
-   "size": 28582,
+   "size": 28605,
    "mode": "0o644",
-   "sha256": "ab1ea1897ea008db504ce334ea75ae09a084262c43efa1986683cfa8ac5d8a84"
+   "sha256": "4c5ee361eebbddeb671f0a5d151dfac50f9264e3736f33c63f9f87287752e3ee"
   },
   {
    "path": "src/tool-domains/graphics-schemas.js",
@@ -2572,9 +2572,9 @@
   {
    "path": "src/tool-domains/playtest.js",
    "type": "file",
-   "size": 22311,
+   "size": 22367,
    "mode": "0o644",
-   "sha256": "de8eb17749a0b236f52462a87a08561c2bbaf4d4662e7e66390202fec7e87e43"
+   "sha256": "0eddbd77416b340bf5f052a26ee6ada711c8078150b503afa334cf9eaf94739d"
   },
   {
    "path": "src/tool-domains/register.js",

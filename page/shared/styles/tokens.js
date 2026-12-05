@@ -29,6 +29,7 @@ export const S = {
 
 // The page's own stylesheet. Runtime plugins are not seen by the app's Tailwind build, so the
 // page carries plain CSS, scoped under `.cs-page`. Every colour is a theme variable, so light,
-// dark and every skin repaint it; the two typefaces are the ones the app itself loads.
+// dark and every skin repaint it. The monospace face is the app's; the display face is the page's
+// own pixel font (hermretro-pixel.glyphs, declared in base.css.js).
 export const MONO = "var(--dt-font-mono, 'JetBrains Mono', ui-monospace, monospace)"
-export const DISPLAY = "'Collapse', var(--dt-font-sans, system-ui), sans-serif"
+export const DISPLAY = "'Hermretro Pixel', var(--dt-font-sans, system-ui), sans-serif"

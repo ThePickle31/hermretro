@@ -60,10 +60,11 @@ It does not advance play, deliver input, capture a new frame, or append a journa
 event. It also works after close without loading a ROM.
 
 When `chromatic_emulator_step` returns `recordingSpan`, copy its `recordingPath`,
-`sessionId`, `branchId`, `fromActionIndex`, `toActionIndex`, `fromFrame`,
-`toFrame`, and `prefixPin` into the review request. One span covers the whole
-call, every input of an `inputs` list included. With `detail:"full"` the span
-also has `fromPrefixPin`; it is not an input field. Do not reconstruct
+`sessionId`, `branchId`, `fromActionIndex`, `toActionIndex`, `fromFrame` and
+`toFrame` into the review request. One span covers the whole call, every
+input of an `inputs` list included. With `detail:"full"` the span also has
+`prefixPin`, an optional review input that verifies the journal up to the
+step is the one played, and `fromPrefixPin`, which is not an input field. Do not reconstruct
 normalized indices from the number of requested steps or inputs.
 
 Review selects `(fromActionIndex,toActionIndex]` on one exact session and
@@ -245,7 +246,9 @@ way on the same ROM: for such a check, report first, then present. A build
 counts only when hermretro recorded what it was built from: rebuild after a
 file changed while it ran. After each `chromatic_rom_build` that left results
 on an earlier ROM, its `testPlan` names them (`staleResults`, and `notRun` for
-bound checks never replayed): run `chromatic_playtest {}` next. Only when the
+bound checks never replayed): run `chromatic_playtest {}` next. It names the
+checks no recording is bound to as `unbound`: bind them as you play, so the
+next rebuild replays them. Only when the
 user asked for the game as it is now, or a failure you could not fix (or a turn
 that built nothing) ends the turn, call the tool again with `unfinished`: the
 request or the reason in a few words. The Build card then marks the build
