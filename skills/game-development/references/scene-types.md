@@ -67,8 +67,7 @@ the in-game instructions, or turn `FEAT_PLATFORM_DROP_THROUGH` off.
   directions and keeps it inside the screen along the scroll. With `MOVEMENT_TYPE_LOCK_PERPENDICULAR` the player
   moves only across the scroll (up and down in a horizontal shooter, left and right in a vertical one) and the
   screen carries it along. Walls stop the player's own moves but not the scroll, so leave a way past every wall the
-  scroll brings at the player. Projects made from the starter template set `MOVEMENT_TYPE_LOCK_PERPENDICULAR`: check
-  the field before planning controls.
+  scroll brings at the player. A new project has `MOVEMENT_TYPE_FREE`: check the field before planning controls.
 - **Across the scroll** the scene's edges stop the player, and the screen follows it once it is more than 16 px
   from the middle. A horizontal shooter whose scene is 18 tiles high (the screen) never scrolls up or down.
 - **Triggers** (`SHOOTER_TRIGGER_ACTIVATION`) run when the player touches them (`ON_PLAYER_COLLISION`, the

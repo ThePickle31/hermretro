@@ -26,6 +26,8 @@ NOT_SOURCE = frozenset(
 GAME_FILES = ("game.json", "cover.png", "README.md", "CHANGELOG.md", "LICENSE", ".gitignore")
 # What GB Studio leaves beside a file it saves (``writeFileWithBackup``: the old copy and the one being written).
 SAVE_LEFTOVERS = (".bak", ".new")
+# The folder Python leaves beside a script it imported (an art script's helper): never part of a game.
+PYTHON_CACHE = "__pycache__"
 # The game's one ROM, without its extension (``canonical_rom``).
 ROM_STEM = "build/game"
 
