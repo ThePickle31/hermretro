@@ -1,4 +1,4 @@
-// Build transcript, tool steps, result cards, reply pictures, suggestions and @ mentions.
+// Build transcript, a turn's trace, result cards, reply pictures, suggestions and @ mentions.
 import assert from 'node:assert/strict'
 
 import { runScenario } from './harness.mjs'
@@ -14,6 +14,11 @@ await runScenario(async ({ answered, buildScenario, button, check, click, key, m
   showConversation('st-long')
   const submits = []
   scenario.byMethod['prompt.submit'] = params => { submits.push(params); return { ok: true } }
+  let flagReads = 0
+  scenario.byMethod['config.get'] = () => {
+    if (!flagReads++) throw new Error('the gateway is away')
+    return { key: 'show_reasoning', value: '1', scope: 'session' }
+  }
 
   const assetRoots = new Set()
   scenario.byMethod['plugin.hermretro.asset'] = params => {
@@ -23,7 +28,7 @@ await runScenario(async ({ answered, buildScenario, button, check, click, key, m
     }
     return frogSprite(params.path)
   }
-  // A long turn: Simple shows five plain groups, Technical every step, and reply pictures are small cards.
+  // A long turn: its trace lists every step and thought in order, and reply pictures are small cards.
   const report = robinBuildReport()
   scenario.byMethod['session.resume'] = resumeConversation(() => [
     { role: 'user', content: 'make a bird game', timestamp: 2000 },
@@ -36,13 +41,23 @@ await runScenario(async ({ answered, buildScenario, button, check, click, key, m
       role: 'tool', tool_call_id: id, timestamp: 2002 + index,
       ...(id === 'b1' ? { content: JSON.stringify({ structuredContent: { success: true } }) } : {})
     })),
-    { role: 'assistant', content: 'Here they are:\n\nMEDIA:/home/u/games/FrogPost/assets/sprites/bird.png\nMEDIA:/home/u/games/FrogPost/cover.png\nMEDIA:/home/u/games/Lamplight/cover.png\n\nWant it to flap all the time?', timestamp: 2100 },
+    { role: 'assistant', reasoning: 'The robin flies. Show the sprite and the cover.', content: 'Here they are:\n\nMEDIA:/home/u/games/FrogPost/assets/sprites/bird.png\nMEDIA:/home/u/games/FrogPost/cover.png\nMEDIA:/home/u/games/Lamplight/cover.png\n\nWant it to flap all the time?', timestamp: 2100 },
     { role: 'user', content: 'add music', timestamp: 3000 },
     // As the gateway resumes it: the build went through Hermes's tool_call door, and its result row has no name.
     { role: 'assistant', content: '', timestamp: 3001, tool_calls: [toolCall('m1', 'tool_call', { calls: [{ name: 'chromatic_rom_build', arguments: {} }] })] },
     // The engine's own shape for a build that ran and stopped: success false, the reason in a diagnostic.
     { role: 'tool', tool_call_id: 'm1', content: JSON.stringify({ result: 'Operation failed (diagnostics: 1).', structuredContent: { success: false, diagnostics: [{ severity: 'error', code: 'BANK_FULL', message: 'The song is 2.4 KB too big for the cartridge.' }] } }), timestamp: 3050 },
     { role: 'assistant', content: 'The music did not fit.', timestamp: 3060 }])
+  // The session's reasoning flag cannot be read at first: its stored thought stays held, and is asked for again when
+  // the conversation is back on screen.
+  const early = await mount(page)
+  await settle(100)
+  await click('#1', early.node.querySelector('.cs-b-history'))
+  await click('11 steps', early.node.querySelector('.cs-b-turn'))
+  check('a stored thought is not drawn until Hermes says this session shows its reasoning', () => {
+    assert.equal(early.node.querySelectorAll('.cs-b-turn .cs-b-wk-body .cs-b-tr').length, 11); assert.equal(flagReads, 1)
+  })
+  await early.close()
   const transcript = await mount(page)
   await settle(100)
   check('only the current build mounts its conversation and the previous build starts folded', () => {
@@ -94,24 +109,25 @@ await runScenario(async ({ answered, buildScenario, button, check, click, key, m
   check('next-step chips show only under the newest reply', () => {
     assert.equal(transcript.node.querySelectorAll('.cs-b-next-steps').length, 0, 'the last turn reported nothing to suggest')
   })
+  check('a finished turn\u2019s trace is folded into its steps line, above the words that close the reply', () => {
+    const turn = transcript.node.querySelector('.cs-b-turn')
+    assert.equal(turn.querySelector('.cs-b-wk-head').getAttribute('aria-expanded'), 'false')
+    assert.equal(turn.querySelectorAll('.cs-b-tr').length, 0)
+    const order = [...turn.querySelector('.cs-b-her').children].map(node => node.className.split(' ')[0])
+    assert.deepEqual(order.slice(0, 3), ['cs-b-agent', 'cs-b-wk', 'cs-b-agent'], 'the words before the first step, the trace, the closing words')
+  })
   await click('11 steps', transcript.node.querySelector('.cs-b-turn'))
-  check('Simple shows the turn as five plain groups, folded, each with its step count', () => {
-    const heads = [...transcript.node.querySelectorAll('.cs-b-ph-head')].map(node => node.textContent)
-    assert.deepEqual(heads.map(text => text.replace(/\d+ steps?.*/, '').trim()), ['Planned it', 'Drew the art', 'Set up the level', 'Built it', 'Play-tested it'])
-    assert.match(heads[1], /3 steps/, 'a command joins the group it was helping')
-    assert.equal(transcript.node.querySelectorAll('.cs-b-ph-body').length, 0, 'a finished turn starts with every group folded')
+  check('opened, it lists every step in the order it ran with its tool and command, then the stored thought', () => {
+    const rows = [...transcript.node.querySelectorAll('.cs-b-turn .cs-b-wk-body .cs-b-tr')]
+    assert.deepEqual(rows.slice(0, 11).map(row => row.querySelector('.cs-b-tool-id').textContent), ['skill_view', 'skill_view', 'project_inspect', 'project_inventory', 'asset_import', 'sprite_edit', 'terminal', 'scene_update', 'actor_update', 'rom_build', 'emulator_step'])
+    assert.match(rows[6].textContent, /^0:01Ran a commandterminalpython draw\.py/)
+    assert.equal(rows.length, 12)
+    assert.ok(rows[11].querySelector('.cs-b-thought')); assert.match(rows[11].textContent, /^1:40The robin flies\. Show the sprite and the cover\.$/)
+    assert.equal(scenario.paramsByMethod['session.resume'].display_projection, true, 'the stored rows as Hermes shows them')
+    assert.equal(scenario.paramsByMethod['config.get'].key, 'show_reasoning'); assert.ok(scenario.paramsByMethod['config.get'].session_id, 'this session’s own flag')
+    assert.equal(flagReads, 2); assert.equal(scenario.calls.filter(([, method]) => method === 'session.resume').length, 1, 'asked again on the same attachment')
   })
-  await click('Planned it', transcript.node)
-  check('a group of only glances says so instead of listing them', () => {
-    const body = transcript.node.querySelector('.cs-b-ph-body')
-    assert.equal(body.querySelectorAll('.cs-b-tool').length, 0); assert.match(body.textContent, /Technical shows them/)
-  })
-  await click('Technical', transcript.node.querySelector('.cs-b-wk-mode'))
-  check('Technical lists every step with its detail, for every turn', () => {
-    assert.equal(transcript.node.querySelector('.cs-b-turn .cs-b-wk-inner').querySelectorAll('.cs-b-tool').length, 11)
-    assert.match(transcript.node.querySelector('.cs-b-turn .cs-b-wk-inner').textContent, /python draw\.py/)
-  })
-  await click('Simple', transcript.node.querySelector('.cs-b-wk-mode'))
+  await click('11 steps', transcript.node.querySelector('.cs-b-turn'))
   await click('Builds', transcript.node.querySelector('.cs-b-head'))
   await settle(30)
   await key('keydown', 'Escape')

@@ -1,6 +1,5 @@
 // Asset pictures in the conversation: thumbs, sprites, strips.
 import { jsx, jsxs, useEffect, useLayoutEffect, useRef, useState } from '#sdk'
-import { baseName } from '#app/paths.js'
 import { useAsset, useAssetPreview } from './cache.js'
 import { drawSpriteFrame, paintSheet, spriteFrameMs } from './sprite.js'
 
@@ -96,32 +95,6 @@ export function AssetImage({ asset, className, fallback = null }) {
   }
 
   return loaded.sprite ? jsx(SpriteImage, { className: className ? `cs-b-spr ${className}` : 'cs-b-spr', loaded }) : jsx('img', { alt: '', className, draggable: false, src: loaded.dataUrl })
-}
-
-/** The newest image of a live turn, large. Shown only once it loads: a card whose image the backend
- *  would not give (gone, outside the games, or an older backend without the asset call) has nothing to click. */
-export function LatestAsset({ asset, onOpen }) {
-  const { state } = useAsset(asset.path, asset.version)
-
-  if (state === 'none') {
-    return null
-  }
-
-  return jsxs('div', {
-    className: 'cs-b-latest',
-    children: [
-      jsx(AssetThumb, { asset, fresh: true, onOpen, size: 'lg' }),
-      jsxs('div', {
-        className: 'cs-col',
-        children: [
-          jsx('span', { className: 'cs-eyebrow', children: 'Latest' }),
-          jsx('b', { children: baseName(asset.path) }),
-          jsx('span', { className: 'cs-faint', children: `${asset.kind} · ${asset.step}` }),
-          jsx('span', { className: 'cs-faint', children: state === 'ok' ? 'Click it to look closer' : 'Loading…' })
-        ]
-      })
-    ]
-  })
 }
 
 export function AssetStrip({ assets, onOpen, size = 'sm', max = 6, freshFrom = null }) {

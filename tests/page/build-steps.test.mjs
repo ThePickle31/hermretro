@@ -90,7 +90,7 @@ test('the frame names a build only when the copy the player loads was made by it
 })
 
 test('a conversation works in the project its project step made, not in a folder another step named', async () => {
-  const { rootOf } = await import('#pages/build/transcript/groups.js')
+  const { rootOf } = await import('#pages/build/transcript/project-root.js')
   const tools = (...steps) => [{ kind: 'tools', tools: steps.map(([name, projectRoot]) => ({ name, info: { projectRoot } })) }]
   assert.equal(rootOf(null, tools(['chromatic_toolchain_doctor', '/home/u/.hermes/hermretro/.cache/runtime'], ['chromatic_project_create', '/home/u/games/Pond'])), '/home/u/games/Pond')
   assert.equal(rootOf(null, tools(['chromatic_toolchain_doctor', '/home/u/.hermes/hermretro/.cache/runtime'])), null)

@@ -7,8 +7,7 @@ export const BUILD_RESPONSIVE_CSS = `
 @media (prefers-reduced-motion: reduce) {
   .cs-b-spin, .cs-b-shimmer, .cs-b-pulse, .cs-b-live.on, .cs-b-game .dot.wait, .cs-b-th.loading, .cs-b-skel i { animation: none; }
   .cs-b-shimmer { color: var(--ui-text-primary); }
-  .cs-b-user, .cs-b-her, .cs-b-tool, .cs-b-card, .cs-b-pc, .cs-b-latest, .cs-b-lb, .cs-b-dim, .cs-b-status, .cs-b-th.fresh { animation: none; }
-  .cs-b-wk-body { transition: none; }
+  .cs-b-user, .cs-b-her, .cs-b-tool, .cs-b-card, .cs-b-pc, .cs-b-lb, .cs-b-dim, .cs-b-status, .cs-b-th.fresh { animation: none; }
   .cs-b-mp-pop, .cs-b-sw-pop, .cs-b-ctx { animation: none; }
 }
 `

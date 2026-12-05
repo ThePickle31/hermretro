@@ -2,6 +2,7 @@
   "match": "a cozy workshop where a little robot fixes toys",
   "steps": [
     {
+      "think": "A toy repair shop is one room, a robot and a bench. The workshop starter has all three, so start from it and build before adding toys.",
       "say": "Starting from the workshop starter: it already has a room, a player and a bench to work at.",
       "call": [{"tool": "chromatic_project_create", "args": {"name": "Tinker Shop", "destinationPath": "{GAMES}/Tinker Shop", "template": "starter", "select": true}}]
     },
@@ -14,7 +15,7 @@
         "controls": {"D-pad": "walk", "A": "pick up or fix"},
         "cover": "{ART}/cover.png"}}]
     },
-    {"call": [{"tool": "chromatic_rom_build", "args": {}}]},
+    {"think": "The card is written. Build it and see that the robot walks.", "call": [{"tool": "chromatic_rom_build", "args": {}}]},
     {
       "call": [
         {"tool": "chromatic_build_report", "args": {

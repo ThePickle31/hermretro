@@ -5,8 +5,8 @@
  * Embeds provider logos (page/shared/art/providers/): each belongs to its company, is used only to name its
  * provider and is not covered by the MIT licence; its source is beside it in page/shared/art/providers/index.js.
  * build: esbuild 0.28.2
- * sources: sha256 1cd7354695925f844ea2edc7d7d710e64b50d4481c3ba32342a4c41864078078
- * body: sha256 66025bbe692c299766798be6a71dce59e88d67345448de89631137d7ec85bc9f
+ * sources: sha256 36b6fa5f4dc037dd8d4bb7ec212ad2230a1d2a52184bbf9a231fedb959c6c9fe
+ * body: sha256 2eb8b62d0d623a805579c8276733b8ab512afb9d027b7ef5bc83086cdb56058b
  */
 import{atom,Button,Codicon,CopyButton,Dialog,DialogContent,DialogFooter,DialogHeader,DialogTitle,host,Input,ListRow,MessageTextContent,PALETTE_AREA,randomUuid,ROUTES_AREA,SandboxedFrame,ScrollArea,SegmentedControl,
 SIDEBAR_NAV_AREA,Tip,useQuery,useQueryClient,useTheme,useValue}from"@hermes/plugin-sdk";import{createContext,memo,useCallback,useContext,useEffect,useId,useLayoutEffect,useMemo,useRef,useState,useSyncExternalStore}from"react";
@@ -166,8 +166,7 @@ dow: inset 0 0 0 1px var(--ui-stroke-secondary), 0 0 0 1px color-mix(in srgb, va
 @media (prefers-reduced-motion: reduce) {
   .cs-b-spin, .cs-b-shimmer, .cs-b-pulse, .cs-b-live.on, .cs-b-game .dot.wait, .cs-b-th.loading, .cs-b-skel i { animation: none; }
   .cs-b-shimmer { color: var(--ui-text-primary); }
-  .cs-b-user, .cs-b-her, .cs-b-tool, .cs-b-card, .cs-b-pc, .cs-b-latest, .cs-b-lb, .cs-b-dim, .cs-b-status, .cs-b-th.fresh { animation: none; }
-  .cs-b-wk-body { transition: none; }
+  .cs-b-user, .cs-b-her, .cs-b-tool, .cs-b-card, .cs-b-pc, .cs-b-lb, .cs-b-dim, .cs-b-status, .cs-b-th.fresh { animation: none; }
   .cs-b-mp-pop, .cs-b-sw-pop, .cs-b-ctx { animation: none; }
 }
 `;var BUILD_CSS=`
@@ -343,19 +342,29 @@ images.slice(0,8),note:presented?text3(parsed.studio?.note):null,unfinished:pres
 report,reportedAt:report&&Number.isFinite(parsed.reportedAt)&&parsed.reportedAt>0?parsed.reportedAt:null,...helpers?{helpers}:{}}}function withInfo(chat,info){if(!info||typeof info!=="object"){return chat}
 const current2=chat.info??{};const next={model:typeof info.model==="string"&&info.model?info.model:current2.model??null,provider:typeof info.provider==="string"&&info.provider?info.provider:current2.provider??
 null,effort:typeof info.reasoning_effort==="string"?info.reasoning_effort:current2.effort??"",fast:typeof info.fast==="boolean"?info.fast:current2.fast??false};return next.model===current2.model&&next.
-provider===current2.provider&&next.effort===current2.effort&&next.fast===current2.fast?chat:{...chat,info:next}}var BUILD_VIEWING=atom(null);var BUILD_PRESENTED=atom({});function notePresented({gameId,...presentation}){BUILD_PRESENTED.set({...BUILD_PRESENTED.get(),[gameId]:presentation})}var buildShowing=()=>BUILD_VIEWING.
+provider===current2.provider&&next.effort===current2.effort&&next.fast===current2.fast?chat:{...chat,info:next}}var OPAQUE=new Set(["signature","projection","data","type"]);function nestedReasoning(node,keep2){if(Array.isArray(node)){node.forEach(item=>nestedReasoning(item,keep2))}else if(node&&typeof node==="o\
+bject"){keep2(node.type==="reasoning.summary"?node.summary:node.type==="reasoning.text"?node.text:node.thinking);for(const[key,value]of Object.entries(node)){if(!OPAQUE.has(key)){nestedReasoning(value,
+keep2)}}}}function detailsText(details){let blocks=details;if(typeof blocks==="string"){if(!/^\s*[[{]/.test(blocks)){return blocks.trim()}try{blocks=JSON.parse(blocks)}catch{return""}}const texts=[];const keep2=value=>{
+const text3=typeof value==="string"?value.trim():"";if(text3&&!texts.includes(text3)){texts.push(text3)}};for(const block of Array.isArray(blocks)?blocks:[blocks]){keep2(typeof block==="string"?block:
+[block?.summary,block?.thinking,block?.content,block?.text].find(value=>typeof value==="string"&&value.trim()));nestedReasoning(block,keep2)}return texts.join("\n\n")}function displayRows(rows){return Array.
+isArray(rows)?new Map(rows.filter(row=>row?.row_id!=null).map(row=>[row.row_id,row])):null}function storedThought(message2,shown){const row=shown&&message2.row_id!=null?shown.get(message2.row_id):message2;
+if(typeof row?.display_reasoning==="string"){return row.display_reasoning.trim()}const plain2=[row?.reasoning,row?.reasoning_content].find(value=>typeof value==="string"&&value.trim());return plain2?.
+trim()??detailsText(row?.reasoning_details)}function settledThoughts(items,shown){return shown?items.map(item=>item.held?{...item,held:false}:item):items.filter(item=>!item.held)}function thoughtBeforeWords(items,text3,now){
+const words=items.at(-1)?.kind==="assistant"?items.length-1:items.length;return[...items.slice(0,words),{kind:"thought",open:false,text:text3,at:items[words]?.at??now},...items.slice(words)]}var BUILD_VIEWING=atom(null);var BUILD_PRESENTED=atom({});function notePresented({gameId,...presentation}){BUILD_PRESENTED.set({...BUILD_PRESENTED.get(),[gameId]:presentation})}var buildShowing=()=>BUILD_VIEWING.
 get();var BUILD_INJECT=atom({});function injectBuildDraft(stored3,text3){const all=BUILD_INJECT.get();BUILD_INJECT.set({...all,[stored3]:{seq:(all[stored3]?.seq??0)+1,text:text3}})}var BUILD_CHATS=atom(
 {});var buildChatIdle=chat=>Boolean(chat?.runtime&&!chat.busy&&!chat.opening&&!chat.queued?.length&&!chat.lost?.length);var BUILD_STARTING=atom(new Set);var buildRuntime=new Map;var isBuildSession=runtime=>buildRuntime.
-has(runtime);var buildRetained=new Map;var BUILD_EVENTS=["message.start","message.delta","message.interim","message.complete","reasoning.delta","thinking.delta","status.update","tool.generating","tool\
-.start","tool.progress","tool.complete","approval.request","clarify.request","approval.settled","clarify.settled","error","session.replay_gap","session.info",...HELPER_EVENTS];var BUILD_HELPER_PANEL=atom(
+has(runtime);var buildRetained=new Map;var BUILD_EVENTS=["message.start","message.delta","message.interim","message.complete","reasoning.delta","reasoning.available","thinking.delta","status.update","\
+tool.generating","tool.start","tool.progress","tool.complete","approval.request","clarify.request","approval.settled","clarify.settled","error","session.replay_gap","session.info",...HELPER_EVENTS];var BUILD_HELPER_PANEL=atom(
 null);var openHelperPanel=(stored3,{key,id,origin})=>BUILD_HELPER_PANEL.set({stored:stored3,key,id,origin});var closeHelperPanel=()=>BUILD_HELPER_PANEL.set(null);var newId=()=>typeof randomUuid==="fun\
 ction"?randomUuid():globalThis.crypto?.randomUUID?.()??`${Date.now()}-${Math.random().toString(16).slice(2)}`;async function retainChatRoute(){const route=studioTarget()?.route;if(!route||typeof host.
 retainProfile!=="function"){return}const key=routeProfile(route)??"default";if(buildRetained.has(key)){return}try{buildRetained.set(key,await host.retainProfile(route,{spawnPriority:"foreground"}))}catch(error){
-console.warn("[hermretro] could not keep the studio profile connection open:",describeRequestError(error).message)}}async function chatRequest(method,params={},timeoutMs){const target=studioTarget();if(!target){
-throw new StudioProfileMissing}const{route}=target;return route?host.requestProfile(route,method,params,timeoutMs,{spawnPriority:"foreground"}):host.request(method,params,timeoutMs)}function forgetDeletedChats(stored3=[]){
-const gone=new Set(stored3);for(const[runtime,owner]of buildRuntime){if(gone.has(owner)){buildRuntime.delete(runtime)}}for(const id of gone){if(BUILD_CHATS.get()[id]){patchChat(id,chat=>({...chat,runtime:null,
-opening:false,busy:false,missing:true,deleted:true}))}}}function patchChat(stored3,change){const all=BUILD_CHATS.get();const current2=all[stored3]??{stored:stored3,items:[],busy:false,segments:{}};const next=change(
-current2);if(next!==current2){BUILD_CHATS.set({...all,[stored3]:next})}}var FAST_PROVIDERS=new Set(["openai-codex","openai-api"]);var hasFastMode=(provider,caps)=>FAST_PROVIDERS.has(provider)&&caps?.fast===true;var failedAt=new Map;async function pickBuildModel(stored3,pick){
+console.warn("[hermretro] could not keep the studio profile connection open:",describeRequestError(error).message)}}async function settleThoughts(stored3,runtime){if(!BUILD_CHATS.get()[stored3]?.items.
+some(item=>item.held)){return}const shown=(await chatRequest("config.get",{key:"show_reasoning",session_id:runtime},1e4).catch(()=>null))?.value;if(shown==="1"||shown==="0"){patchChat(stored3,chat=>({
+...chat,items:settledThoughts(chat.items,shown==="1")}))}}async function chatRequest(method,params={},timeoutMs){const target=studioTarget();if(!target){throw new StudioProfileMissing}const{route}=target;
+return route?host.requestProfile(route,method,params,timeoutMs,{spawnPriority:"foreground"}):host.request(method,params,timeoutMs)}function forgetDeletedChats(stored3=[]){const gone=new Set(stored3);for(const[
+runtime,owner]of buildRuntime){if(gone.has(owner)){buildRuntime.delete(runtime)}}for(const id of gone){if(BUILD_CHATS.get()[id]){patchChat(id,chat=>({...chat,runtime:null,opening:false,busy:false,missing:true,
+deleted:true}))}}}function patchChat(stored3,change){const all=BUILD_CHATS.get();const current2=all[stored3]??{stored:stored3,items:[],busy:false,segments:{}};const next=change(current2);if(next!==current2){
+BUILD_CHATS.set({...all,[stored3]:next})}}var FAST_PROVIDERS=new Set(["openai-codex","openai-api"]);var hasFastMode=(provider,caps)=>FAST_PROVIDERS.has(provider)&&caps?.fast===true;var failedAt=new Map;async function pickBuildModel(stored3,pick){
 const chat=BUILD_CHATS.get()[stored3];if(!chat?.runtime){return{ok:false}}patchChat(stored3,current2=>({...current2,heldPick:{...current2.heldPick??{},...pick}}));return chat.busy?{ok:true,held:true}:
 applyBuildPick(stored3)}async function applyBuildPick(stored3,{confirmed=false}={}){const chat=BUILD_CHATS.get()[stored3];const pick=chat?.heldPick;if(!chat?.runtime||!pick||chat.applyingPick){return{
 ok:false}}patchChat(stored3,current2=>({...current2,applyingPick:true}));try{if(pick.model&&pick.provider){const answer=await chatRequest("config.set",{session_id:chat.runtime,key:"model",value:`${pick.
@@ -378,67 +387,69 @@ async function readHelperTranscript(stored3,subagentId,cursor=null){const runtim
 subagent_id:subagentId,order:"oldest",limit:TRANSCRIPT_PAGE,...cursor?{cursor}:{}})}function messageText(message2){if(typeof message2.text==="string"&&message2.text){return message2.text}if(typeof message2.content==="string"){return message2.content}return Array.isArray(message2.content)?
 message2.content.map(part=>part?.type==="text"&&typeof part.text==="string"?part.text:"").join(""):""}function matchingStep(occurrence,call,index,count){if(!occurrence){return null}const{steps:steps2,
 finished}=occurrence;if(count===steps2.length){const step=steps2[index];return!finished.has(step)&&(step.name===call.name||call.name==="tool")?step:null}const unmatched=steps2.filter(step=>step.name===
-call.name&&!finished.has(step));return unmatched.length===1?unmatched[0]:null}function historyItems(messages,running2=false){const items=[];const tools=new Map;let agentSinceUser=false;let lastAt=null;
-let stepCount=0;const closeTurn=()=>{if(agentSinceUser){const startedAt=items.findLast(item=>item.kind==="user"&&!item.followup)?.at??null;items.push({kind:"end",status:"complete",at:lastAt,startedAt,
-history:true})}agentSinceUser=false;tools.clear()};const addTool=(call,at)=>{const tool={id:`history-${stepCount++}`,gatewayId:call.id,name:call.name,args:stepArgs(call.args),report:reportOf(call.name,
-call.args),state:call.name===ROM_BUILD_TOOL?"unknown":"done",startedAt:at};const last=items[items.length-1];if(last?.kind==="tools"){last.tools.push(tool)}else{items.push({kind:"tools",tools:[tool]})}
-return tool};for(const message2 of Array.isArray(messages)?messages:[]){if(!message2||message2.display_kind==="hidden"){continue}const text3=messageText(message2);const timestamp=Number.isFinite(message2.
-timestamp)&&message2.timestamp>0?message2.timestamp:null;const at=timestamp===null?null:timestamp*1e3;if(message2.role==="user"){if(!text3.trim()){continue}if(isHelperNotice({...message2,text:text3})){
-const notice=helperNotice(message2,text3);closeTurn();items.push({kind:"user",text:notice.title,at,notice});continue}const followup=message2.display_kind==="steer";if(!followup){closeTurn()}items.push(
-{kind:"user",text:text3,at,followup})}else if(message2.role==="assistant"){agentSinceUser=true;if(text3.trim()){items.push({kind:"assistant",open:false,text:text3,at})}for(const call of Array.isArray(
-message2.tool_calls)?message2.tool_calls:[]){const id=call?.id??null;const name=call?.function?.name??call?.name;const steps2=unwrapCalls(id,name,call?.function?.arguments??call?.args).map(inner=>addTool(
-inner,at));if(id){tools.set(id,{name,steps:steps2,finished:new Set})}}}else if(message2.role==="tool"){agentSinceUser=true;const id=message2.tool_call_id??null;const name=message2.name??message2.tool_name;
-const pending=tools.get(id);const calls=unwrapCalls(id,name,message2.args);const payload=text3||message2.content;const result=toolResultObject(payload);const failed=toolFailed({result});const exactCall=calls.
-length===1&&(!pending||pending.steps.length===1);const outerResult=pending?.name==="tool_call"&&calls.length===1&&["tool_call","tool"].includes(calls[0].name);let steps2;if(outerResult&&(exactCall||failed)){
-steps2=pending.steps.filter(step=>!pending.finished.has(step))}else{steps2=calls.map((inner,index)=>{const step=matchingStep(pending,inner,index,calls.length)??addTool(inner,at);step.args=step.args??stepArgs(
-inner.args);return step})}for(const step of steps2){step.finishedAt=at;if(at&&step.startedAt){step.duration=Math.max(0,(at-step.startedAt)/1e3)}if(exactCall&&typeof id==="string"&&timestamp!==null){step.
-resultCall={id,timestamp}}if(payload){step.info=stepInfo(step.name,payload,exactCall)??step.info;if(failed){step.state="failed"}else if(step.state==="unknown"&&(step.info?.buildRef||result?.ok===true||
-result?.structuredContent?.success===true)){step.state="done"}}if(pending?.steps.includes(step)){pending.finished.add(step)}}if(pending&&(outerResult||pending.finished.size===pending.steps.length)){tools.
-delete(id)}}if(at){lastAt=at}}if(running2){for(const[callId,{steps:steps2,finished}]of tools){for(const step of steps2.filter(entry=>!finished.has(entry))){Object.assign(step,{state:"running",callId,turn:null})}}}else{
-closeTurn()}return items}var lastItem=chat=>chat.items[chat.items.length-1];function sealText(chat){const last=lastItem(chat);return last?.kind==="assistant"&&last.open?{...chat,items:[...chat.items.slice(0,-1),{...last,open:false}]}:
-chat}function appendText(chat,text3){const last=lastItem(chat);if(last?.kind==="assistant"&&last.open){return{...chat,items:[...chat.items.slice(0,-1),{...last,text:last.text+text3}]}}return{...chat,items:[
-...chat.items,{kind:"assistant",open:true,text:text3}]}}function updateTool(chat,id,change){if(!id){return chat}const matches=tool=>tool.callId===id&&tool.state==="running"&&tool.turn===(chat.turn??null);
-for(let index=chat.items.length-1;index>=0;index--){const item=chat.items[index];if(item.kind==="user"&&!item.followup||item.kind==="end"){break}if(item.kind==="tools"&&item.tools.some(matches)){const items=[
-...chat.items];items[index]={...item,tools:item.tools.map(tool=>matches(tool)?change(tool):tool)};return{...chat,items}}}return chat}function touched(chat,now=Date.now()){return now-(chat.lastEventAt??
-0)>500?{...chat,lastEventAt:now}:chat}function waitsOnHelpers(chat){if(!chat.busy){return false}for(let index=chat.items.length-1;index>=0;index--){const item=chat.items[index];if(item.kind==="user"&&
-!item.followup||item.kind==="end"){return false}if(item.kind==="tools"&&item.tools.some(tool=>tool.name===DELEGATE_TOOL&&tool.state==="running")){return true}}return false}function withActivity(chat,activity){
-return chat.activity===activity?chat:{...chat,activity}}function endTurn(chat,status,now=Date.now()){const items=sealText(chat).items.map(item=>item.kind==="tools"&&item.tools.some(tool=>tool.state===
-"running")?{...item,tools:item.tools.map(tool=>tool.state==="running"?{...tool,state:status==="interrupted"?"stopped":"done"}:tool)}:item);return{...chat,items:[...items,{kind:"end",status,at:now,startedAt:chat.
-turnStartedAt??null}],busy:false,waiting:false,turnText:0,activity:null,turnStartedAt:null,lastCompleteAt:now,lastEventAt:now}}function lostTurns(pending){return Array.isArray(pending)?pending.filter(
-row=>row?.status==="unknown"&&typeof row.admission_id==="string").map(row=>({id:row.admission_id})):[]}function queuedTurns(pending,at){return(Array.isArray(pending)?pending:[]).filter(row=>row?.status===
-"queued"&&typeof row.text==="string"&&row.text).map(row=>isHelperNotice(row)?{kind:"user",text:row.text,at,helperNotice:true}:{kind:"user",text:row.text,at})}var waitingMessages=chat=>(chat?.queued??[]).
-filter(item=>!item.helperNotice);function reduceChat(chat,event){const payload=event.payload??{};const epoch=event.replay_epoch??payload.replay_epoch;if(typeof epoch==="string"&&epoch!==chat.epoch){chat=
-{...chat,epoch,seq:null,segments:{}}}if(typeof event.seq==="number"){if(typeof chat.seq==="number"&&event.seq<=chat.seq){return chat}chat={...chat,seq:event.seq}}const now=Date.now();if(event.type?.startsWith(
-"tool.")&&payload.turn_id&&chat.turn&&(payload.turn_id!==chat.turn||!chat.busy&&lastItem(chat)?.kind==="end")){return chat}if(HELPER_EVENTS.includes(event.type)){const helpers=reduceHelpers(chat.helpers,
-event,now);if(helpers===chat.helpers){return chat}return waitsOnHelpers(chat)?touched({...chat,helpers},now):{...chat,helpers}}switch(event.type){case"message.start":{const idle=!chat.busy||lastItem(chat)?.
-kind==="end";const[next,...rest]=idle?chat.queued??[]:[];if(payload.display_kind===HELPER_NOTICE_KIND){const notice=helperNotice(payload);chat={...sealText(chat),items:[...sealText(chat).items,{kind:"\
-user",text:notice.title,at:now,notice}],queued:next?.helperNotice?rest:chat.queued}}else if(next){const message2=next.helperNotice?{kind:"user",text:next.text,at:now}:{...next,at:now};chat={...sealText(
-chat),items:[...sealText(chat).items,message2],queued:rest}}return{...sealText(chat),busy:true,turn:payload.turn_id??null,turnText:0,segments:{},activity:"thinking",turnStartedAt:chat.busy&&chat.turnStartedAt?
-chat.turnStartedAt:now,lastEventAt:now}}case"message.delta":{if(payload.text==null){return sealText(chat)}let text3=String(payload.text);if(typeof payload.offset==="number"){const key=`${payload.turn_id??
-""}:${payload.segment??0}`;const applied=chat.segments?.[key]??0;if(payload.offset+text3.length<=applied){return chat}text3=payload.offset<applied?text3.slice(applied-payload.offset):text3;chat={...chat,
-segments:{...chat.segments,[key]:payload.offset+payload.text.length}}}return text3?touched(withActivity({...appendText(chat,text3),turnText:(chat.turnText??0)+text3.length},"writing"),now):chat}case"r\
-easoning.delta":case"thinking.delta":return chat.busy?touched(withActivity(chat,"thinking"),now):chat;case"status.update":{const kind=String(payload.kind??"");if(/compress|compact/.test(kind)&&chat.busy){
-return touched(withActivity(chat,"compacting"),now)}return chat.activity==="compacting"&&kind==="ready"?withActivity(chat,"thinking"):chat}case"message.interim":return payload.already_streamed||!payload.
-text?sealText(chat):{...sealText(chat),items:[...sealText(chat).items,{kind:"assistant",open:false,text:String(payload.text)}],turnText:(chat.turnText??0)+1};case"tool.generating":return chat.busy?touched(
-withActivity(chat,"preparing"),now):chat;case"tool.start":{if(payload.tool_id!=null&&updateTool(chat,payload.tool_id,tool=>tool)!==chat){return chat}const sealed=sealText(chat);const tools=unwrapCalls(
-payload.tool_id??`t${now}`,String(payload.name??""),payload.args).map(call=>({id:call.id,callId:payload.tool_id,turn:chat.turn??null,name:call.name,args:stepArgs(call.args),report:reportOf(call.name,call.
-args),preview:payload.preview??payload.context??null,state:"running",startedAt:now}));const last=lastItem(sealed);const items=last?.kind==="tools"?[...sealed.items.slice(0,-1),{...last,tools:[...last.
-tools,...tools]}]:[...sealed.items,{kind:"tools",tools}];return{...sealed,items,activity:"tool",lastEventAt:now}}case"tool.progress":{const progress2={percent:typeof payload.percent==="number"?payload.
-percent:null,message:payload.message??null};return touched(updateTool(chat,payload.tool_id,tool=>({...tool,progress:progress2})),now)}case"tool.complete":{const calls=unwrapCalls(payload.tool_id||`t${now}`,
-String(payload.name??""),payload.args);const done=tool=>({...tool,args:tool.args??stepArgs(payload.args),report:tool.report??reportOf(tool.name,calls[0]?.args),state:toolFailed(payload)?"failed":"done",
-summary:payload.summary??null,finishedAt:now,duration:typeof payload.duration_s==="number"?payload.duration_s:tool.startedAt?(now-tool.startedAt)/1e3:null,image:typeof payload.image_path==="string"?payload.
-image_path:null,info:stepInfo(tool.name,payload.result,(tool.gatewayId??tool.id)===payload.tool_id||!payload.tool_id&&calls.length===1),progress:null});const updated=updateTool(chat,payload.tool_id,done);
-const next=updated!==chat?updated:{...sealText(chat),items:[...sealText(chat).items,{kind:"tools",tools:calls.map(call=>done({id:call.id,name:call.name,args:stepArgs(call.args),report:reportOf(call.name,
-call.args)}))}]};return{...next,activity:chat.busy?"thinking":chat.activity,lastEventAt:now}}case"message.complete":{if(!chat.busy&&lastItem(chat)?.kind==="end"){return chat}let next=sealText(chat);const text3=typeof payload.
-text==="string"?payload.text:"";if(text3&&!payload.response_reused&&!(chat.turnText>0)){next={...next,items:[...next.items,{kind:"assistant",open:false,text:text3}]}}const failure=payload.error??payload.
-failure_reason??(payload.status==="error"?"The turn failed.":null);if(failure){next={...next,items:[...next.items,{kind:"error",text:String(failure)}]}}return endTurn(next,payload.status==="interrupte\
-d"?"interrupted":failure?"error":"complete",now)}case"approval.request":case"clarify.request":{const requestId2=payload.request_id??payload.prompt_id??null;if(requestId2&&chat.items.some(item=>item.requestId===
-requestId2)){return chat}return{...sealText(chat),waiting:true,lastEventAt:now,items:[...sealText(chat).items,{kind:event.type==="approval.request"?"approval":"clarify",payload,requestId:requestId2}]}}case"\
-approval.settled":case"clarify.settled":{const requestId2=payload.request_id??payload.prompt_id??null;const items=chat.items.map(item=>requestId2&&item.requestId===requestId2&&!item.answered?{...item,
-answered:"answered"}:item);return{...chat,items,waiting:items.some(item=>item.requestId&&!item.answered)}}case"session.info":{const next=withInfo(chat,payload);if(!Array.isArray(payload.pending)){return next}
-const lost=lostTurns(payload.pending);const known=next.lost??[];const changed2=lost.length!==known.length||lost.some((turn,index)=>turn.id!==known[index].id);const out=changed2?{...next,lost}:next;return lost.
-length&&out.busy&&payload.running===false?{...out,busy:false,waiting:false,activity:null,turnStartedAt:null}:out}case"error":{const next={...sealText(chat),items:[...sealText(chat).items,{kind:"error",
-text:String(payload.message??"Something went wrong.")}]};return chat.busy?endTurn(next,"error",now):{...next,busy:false,waiting:false}}default:return chat}}var promptChecks=new Map;function toolRunning(chat){return Boolean(chat?.busy&&chat.items.some(item=>item.kind==="tools"&&item.tools.some(tool=>tool.state==="running")))}function mergeOpenRequests(chat,open){
+call.name&&!finished.has(step));return unmatched.length===1?unmatched[0]:null}function historyItems(messages,running2=false,display=null){const items=[];const shown=displayRows(display);const tools=new Map;
+let agentSinceUser=false;let lastAt=null;let stepCount=0;const closeTurn=()=>{if(agentSinceUser){const startedAt=items.findLast(item=>item.kind==="user"&&!item.followup)?.at??null;items.push({kind:"en\
+d",status:"complete",at:lastAt,startedAt,history:true})}agentSinceUser=false;tools.clear()};const addTool=(call,at)=>{const tool={id:`history-${stepCount++}`,gatewayId:call.id,name:call.name,args:stepArgs(
+call.args),report:reportOf(call.name,call.args),state:call.name===ROM_BUILD_TOOL?"unknown":"done",startedAt:at};const last=items[items.length-1];if(last?.kind==="tools"){last.tools.push(tool)}else{items.
+push({kind:"tools",tools:[tool]})}return tool};for(const message2 of Array.isArray(messages)?messages:[]){if(!message2||message2.display_kind==="hidden"){continue}const text3=messageText(message2);const timestamp=Number.
+isFinite(message2.timestamp)&&message2.timestamp>0?message2.timestamp:null;const at=timestamp===null?null:timestamp*1e3;if(message2.role==="user"){if(!text3.trim()){continue}if(isHelperNotice({...message2,
+text:text3})){const notice=helperNotice(message2,text3);closeTurn();items.push({kind:"user",text:notice.title,at,notice});continue}const followup=message2.display_kind==="steer";if(!followup){closeTurn()}
+items.push({kind:"user",text:text3,at,followup})}else if(message2.role==="assistant"){agentSinceUser=true;const thought=storedThought(message2,shown);if(thought){items.push({kind:"thought",open:false,
+held:true,text:thought,at})}if(text3.trim()){items.push({kind:"assistant",open:false,text:text3,at})}for(const call of Array.isArray(message2.tool_calls)?message2.tool_calls:[]){const id=call?.id??null;
+const name=call?.function?.name??call?.name;const steps2=unwrapCalls(id,name,call?.function?.arguments??call?.args).map(inner=>addTool(inner,at));if(id){tools.set(id,{name,steps:steps2,finished:new Set})}}}else if(message2.
+role==="tool"){agentSinceUser=true;const id=message2.tool_call_id??null;const name=message2.name??message2.tool_name;const pending=tools.get(id);const calls=unwrapCalls(id,name,message2.args);const payload=text3||
+message2.content;const result=toolResultObject(payload);const failed=toolFailed({result});const exactCall=calls.length===1&&(!pending||pending.steps.length===1);const outerResult=pending?.name==="tool\
+_call"&&calls.length===1&&["tool_call","tool"].includes(calls[0].name);let steps2;if(outerResult&&(exactCall||failed)){steps2=pending.steps.filter(step=>!pending.finished.has(step))}else{steps2=calls.
+map((inner,index)=>{const step=matchingStep(pending,inner,index,calls.length)??addTool(inner,at);step.args=step.args??stepArgs(inner.args);return step})}for(const step of steps2){step.finishedAt=at;if(at&&
+step.startedAt){step.duration=Math.max(0,(at-step.startedAt)/1e3)}if(exactCall&&typeof id==="string"&&timestamp!==null){step.resultCall={id,timestamp}}if(payload){step.info=stepInfo(step.name,payload,
+exactCall)??step.info;if(failed){step.state="failed"}else if(step.state==="unknown"&&(step.info?.buildRef||result?.ok===true||result?.structuredContent?.success===true)){step.state="done"}}if(pending?.
+steps.includes(step)){pending.finished.add(step)}}if(pending&&(outerResult||pending.finished.size===pending.steps.length)){tools.delete(id)}}if(at){lastAt=at}}if(running2){for(const[callId,{steps:steps2,
+finished}]of tools){for(const step of steps2.filter(entry=>!finished.has(entry))){Object.assign(step,{state:"running",callId,turn:null})}}}else{closeTurn()}return items}var lastItem=chat=>chat.items[chat.items.length-1];function sealText(chat){const last=lastItem(chat);return(last?.kind==="assistant"||last?.kind==="thought")&&last.open?{...chat,items:[...chat.items.slice(
+0,-1),{...last,open:false}]}:chat}function appendText(chat,kind,text3,now){const last=lastItem(chat);if(last?.kind===kind&&last.open){return{...chat,items:[...chat.items.slice(0,-1),{...last,text:last.
+text+text3}]}}return{...chat,items:[...sealText(chat).items,{kind,open:true,text:text3,at:now}]}}function updateTool(chat,id,change){if(!id){return chat}const matches=tool=>tool.callId===id&&tool.state===
+"running"&&tool.turn===(chat.turn??null);for(let index=chat.items.length-1;index>=0;index--){const item=chat.items[index];if(item.kind==="user"&&!item.followup||item.kind==="end"){break}if(item.kind===
+"tools"&&item.tools.some(matches)){const items=[...chat.items];items[index]={...item,tools:item.tools.map(tool=>matches(tool)?change(tool):tool)};return{...chat,items}}}return chat}function touched(chat,now=Date.
+now()){return now-(chat.lastEventAt??0)>500?{...chat,lastEventAt:now}:chat}function waitsOnHelpers(chat){if(!chat.busy){return false}for(let index=chat.items.length-1;index>=0;index--){const item=chat.
+items[index];if(item.kind==="user"&&!item.followup||item.kind==="end"){return false}if(item.kind==="tools"&&item.tools.some(tool=>tool.name===DELEGATE_TOOL&&tool.state==="running")){return true}}return false}
+function withActivity(chat,activity){return chat.activity===activity?chat:{...chat,activity}}function endTurn(chat,status,now=Date.now()){const items=sealText(chat).items.map(item=>item.kind==="tools"&&
+item.tools.some(tool=>tool.state==="running")?{...item,tools:item.tools.map(tool=>tool.state==="running"?{...tool,state:status==="interrupted"?"stopped":"done"}:tool)}:item);return{...chat,items:[...items,
+{kind:"end",status,at:now,startedAt:chat.turnStartedAt??null}],busy:false,waiting:false,turnText:0,activity:null,turnStartedAt:null,lastCompleteAt:now,lastEventAt:now}}function lostTurns(pending){return Array.
+isArray(pending)?pending.filter(row=>row?.status==="unknown"&&typeof row.admission_id==="string").map(row=>({id:row.admission_id})):[]}function queuedTurns(pending,at){return(Array.isArray(pending)?pending:
+[]).filter(row=>row?.status==="queued"&&typeof row.text==="string"&&row.text).map(row=>isHelperNotice(row)?{kind:"user",text:row.text,at,helperNotice:true}:{kind:"user",text:row.text,at})}var waitingMessages=chat=>(chat?.
+queued??[]).filter(item=>!item.helperNotice);function reduceChat(chat,event){const payload=event.payload??{};const epoch=event.replay_epoch??payload.replay_epoch;if(typeof epoch==="string"&&epoch!==chat.
+epoch){chat={...chat,epoch,seq:null,segments:{}}}if(typeof event.seq==="number"){if(typeof chat.seq==="number"&&event.seq<=chat.seq){return chat}chat={...chat,seq:event.seq}}const now=Date.now();if(event.
+type?.startsWith("tool.")&&payload.turn_id&&chat.turn&&(payload.turn_id!==chat.turn||!chat.busy&&lastItem(chat)?.kind==="end")){return chat}if(HELPER_EVENTS.includes(event.type)){const helpers=reduceHelpers(
+chat.helpers,event,now);if(helpers===chat.helpers){return chat}return waitsOnHelpers(chat)?touched({...chat,helpers},now):{...chat,helpers}}switch(event.type){case"message.start":{const idle=!chat.busy||
+lastItem(chat)?.kind==="end";const[next,...rest]=idle?chat.queued??[]:[];if(payload.display_kind===HELPER_NOTICE_KIND){const notice=helperNotice(payload);chat={...sealText(chat),items:[...sealText(chat).
+items,{kind:"user",text:notice.title,at:now,notice}],queued:next?.helperNotice?rest:chat.queued}}else if(next){const message2=next.helperNotice?{kind:"user",text:next.text,at:now}:{...next,at:now};chat=
+{...sealText(chat),items:[...sealText(chat).items,message2],queued:rest}}return{...sealText(chat),busy:true,turn:payload.turn_id??null,turnText:0,segments:{},activity:"thinking",turnStartedAt:chat.busy&&
+chat.turnStartedAt?chat.turnStartedAt:now,lastEventAt:now}}case"message.delta":{if(payload.text==null){return sealText(chat)}let text3=String(payload.text);if(typeof payload.offset==="number"){const key=`${payload.
+turn_id??""}:${payload.segment??0}`;const applied=chat.segments?.[key]??0;if(payload.offset+text3.length<=applied){return chat}text3=payload.offset<applied?text3.slice(applied-payload.offset):text3;chat=
+{...chat,segments:{...chat.segments,[key]:payload.offset+payload.text.length}}}return text3?touched(withActivity({...appendText(chat,"assistant",text3,now),turnText:(chat.turnText??0)+text3.length},"w\
+riting"),now):chat}case"reasoning.delta":case"thinking.delta":{const thought=event.type==="reasoning.delta"&&typeof payload.text==="string"?payload.text:"";return chat.busy?touched(withActivity(thought?
+appendText(chat,"thought",thought,now):chat,"thinking"),now):chat}case"reasoning.available":return chat.busy&&payload.text?touched({...chat,items:thoughtBeforeWords(chat.items,String(payload.text),now)},
+now):chat;case"status.update":{const kind=String(payload.kind??"");if(/compress|compact/.test(kind)&&chat.busy){return touched(withActivity(chat,"compacting"),now)}return chat.activity==="compacting"&&
+kind==="ready"?withActivity(chat,"thinking"):chat}case"message.interim":return payload.already_streamed||!payload.text?sealText(chat):{...sealText(chat),items:[...sealText(chat).items,{kind:"assistant",
+open:false,text:String(payload.text),at:now}],turnText:(chat.turnText??0)+1};case"tool.generating":return chat.busy?touched(withActivity(chat,"preparing"),now):chat;case"tool.start":{if(payload.tool_id!=
+null&&updateTool(chat,payload.tool_id,tool=>tool)!==chat){return chat}const sealed=sealText(chat);const tools=unwrapCalls(payload.tool_id??`t${now}`,String(payload.name??""),payload.args).map(call=>({
+id:call.id,callId:payload.tool_id,turn:chat.turn??null,name:call.name,args:stepArgs(call.args),report:reportOf(call.name,call.args),preview:payload.preview??payload.context??null,state:"running",startedAt:now}));
+const last=lastItem(sealed);const items=last?.kind==="tools"?[...sealed.items.slice(0,-1),{...last,tools:[...last.tools,...tools]}]:[...sealed.items,{kind:"tools",tools}];return{...sealed,items,activity:"\
+tool",lastEventAt:now}}case"tool.progress":{const progress2={percent:typeof payload.percent==="number"?payload.percent:null,message:payload.message??null};return touched(updateTool(chat,payload.tool_id,
+tool=>({...tool,progress:progress2})),now)}case"tool.complete":{const calls=unwrapCalls(payload.tool_id||`t${now}`,String(payload.name??""),payload.args);const done=tool=>({...tool,args:tool.args??stepArgs(
+payload.args),report:tool.report??reportOf(tool.name,calls[0]?.args),state:toolFailed(payload)?"failed":"done",summary:payload.summary??null,finishedAt:now,duration:typeof payload.duration_s==="number"?
+payload.duration_s:tool.startedAt?(now-tool.startedAt)/1e3:null,image:typeof payload.image_path==="string"?payload.image_path:null,info:stepInfo(tool.name,payload.result,(tool.gatewayId??tool.id)===payload.
+tool_id||!payload.tool_id&&calls.length===1),progress:null});const updated=updateTool(chat,payload.tool_id,done);const next=updated!==chat?updated:{...sealText(chat),items:[...sealText(chat).items,{kind:"\
+tools",tools:calls.map(call=>done({id:call.id,name:call.name,args:stepArgs(call.args),report:reportOf(call.name,call.args)}))}]};return{...next,activity:chat.busy?"thinking":chat.activity,lastEventAt:now}}case"\
+message.complete":{if(!chat.busy&&lastItem(chat)?.kind==="end"){return chat}let next=sealText(chat);const text3=typeof payload.text==="string"?payload.text:"";if(text3&&!payload.response_reused&&!(chat.
+turnText>0)){next={...next,items:[...next.items,{kind:"assistant",open:false,text:text3,at:now}]}}const failure=payload.error??payload.failure_reason??(payload.status==="error"?"The turn failed.":null);
+if(failure){next={...next,items:[...next.items,{kind:"error",text:String(failure)}]}}return endTurn(next,payload.status==="interrupted"?"interrupted":failure?"error":"complete",now)}case"approval.requ\
+est":case"clarify.request":{const requestId2=payload.request_id??payload.prompt_id??null;if(requestId2&&chat.items.some(item=>item.requestId===requestId2)){return chat}return{...sealText(chat),waiting:true,
+lastEventAt:now,items:[...sealText(chat).items,{kind:event.type==="approval.request"?"approval":"clarify",payload,requestId:requestId2}]}}case"approval.settled":case"clarify.settled":{const requestId2=payload.
+request_id??payload.prompt_id??null;const items=chat.items.map(item=>requestId2&&item.requestId===requestId2&&!item.answered?{...item,answered:"answered"}:item);return{...chat,items,waiting:items.some(
+item=>item.requestId&&!item.answered)}}case"session.info":{const next=withInfo(chat,payload);if(!Array.isArray(payload.pending)){return next}const lost=lostTurns(payload.pending);const known=next.lost??
+[];const changed2=lost.length!==known.length||lost.some((turn,index)=>turn.id!==known[index].id);const out=changed2?{...next,lost}:next;return lost.length&&out.busy&&payload.running===false?{...out,busy:false,
+waiting:false,activity:null,turnStartedAt:null}:out}case"error":{const next={...sealText(chat),items:[...sealText(chat).items,{kind:"error",text:String(payload.message??"Something went wrong.")}]};return chat.
+busy?endTurn(next,"error",now):{...next,busy:false,waiting:false}}default:return chat}}var promptChecks=new Map;function toolRunning(chat){return Boolean(chat?.busy&&chat.items.some(item=>item.kind==="tools"&&item.tools.some(tool=>tool.state==="running")))}function mergeOpenRequests(chat,open){
 const ids=new Set(open.map(request=>request.id));const known=new Set(chat.items.filter(item=>item.requestId).map(item=>item.requestId));const items=chat.items.map(item=>item.requestId&&!item.answered&&
 !ids.has(item.requestId)?{...item,answered:"answered elsewhere"}:item);const added=open.filter(request=>!known.has(request.id)).map(request=>({kind:request.method==="approval"?"approval":"clarify",requestId:request.
 id,payload:request.params??{}}));return added.length||items.some((item,index)=>item!==chat.items[index])?{...chat,items:[...items,...added],waiting:added.length>0||items.some(item=>item.requestId&&!item.
@@ -449,31 +460,31 @@ method==="clarify"||request.method==="approval"));patchChat(stored3,current2=>{c
 stored3)}}catch{patchChat(stored3,current2=>({...current2,unreachable:(current2.unreachable??0)+1}))}if(BUILD_CHATS.get()[stored3]?.busy){schedulePromptCheck(stored3,toolRunning(BUILD_CHATS.get()[stored3])?
 2500:4e3)}}function schedulePromptCheck(stored3,delay=1200){if(!promptChecks.has(stored3)){promptChecks.set(stored3,setTimeout(()=>void checkOpenRequests(stored3),delay))}}var APPROVAL_LABELS={once:"A\
 llow once",session:"Allow for this chat",always:"Always allow",deny:"Deny"};async function openBuildChat(stored3,game){const known=BUILD_CHATS.get()[stored3];if(known?.runtime||known?.opening){return}game??=known?.game;patchChat(stored3,chat=>({...chat,game,opening:true,failure:null}));
-await retainChatRoute();try{const result=await chatRequest("session.resume",{session_id:stored3},6e4);const runtime=result?.session_id;if(runtime){buildRuntime.set(runtime,stored3)}const running2=typeof result?.
-running==="boolean"?result.running:Boolean(BUILD_CHATS.get()[stored3]?.busy);const pending=result?.pending??result?.info?.pending_submissions;const at=Date.now();const items=historyItems(result?.messages,
-running2);patchChat(stored3,chat=>({...withInfo(chat,result?.info),runtime,opening:false,items,queued:queuedTurns(pending,at),lost:lostTurns(pending),lostFailure:null,missing:false,busy:running2,turn:null,
-activity:running2?chat.activity??"thinking":null,turnStartedAt:running2?chat.turnStartedAt??Date.now():null,lastEventAt:Date.now(),unreachable:0}));if(game){void confirmStoredBuilds(stored3,game,items)}
-void refreshHelpers(stored3)}catch(error){const{message:message2}=describeRequestError(error);const missing=error?.code===4007||/^session not found$/i.test(message2.trim());patchChat(stored3,chat=>({...chat,
-opening:false,failure:message2,missing}))}}async function confirmStoredBuilds(stored3,game,items){const unresolved=items.flatMap(item=>item.kind==="tools"?item.tools:[]).filter(tool=>tool.name===ROM_BUILD_TOOL&&
-tool.state==="unknown"&&tool.resultCall&&!tool.args?.sourcePath);if(!unresolved.length){return}const snapshots=await requestBuildSnapshots(game,stored3).catch(()=>false);const confirmed=new Set(unresolved.
-filter(tool=>snapshotFor(tool,snapshots)));if(confirmed.size){patchChat(stored3,chat=>({...chat,items:chat.items.map(item=>item.kind==="tools"&&item.tools.some(tool=>confirmed.has(tool))?{...item,tools:item.
-tools.map(tool=>confirmed.has(tool)?{...tool,state:"done"}:tool)}:item)}))}}async function reopenBuildChat(stored3){const known=BUILD_CHATS.get()[stored3];if(known?.opening){return}for(const[runtime,owner]of buildRuntime){
-if(owner===stored3){buildRuntime.delete(runtime)}}patchChat(stored3,chat2=>({...chat2,runtime:null,seq:null,epoch:null,segments:{},failure:null}));await openBuildChat(stored3);const chat=BUILD_CHATS.get()[stored3];
-if(chat?.runtime&&chat.busy){schedulePromptCheck(stored3)}}async function createBuildChat(title,pick=null){await retainChatRoute();const choice={...pick?.model&&pick?.provider?{model:pick.model,provider:pick.
-provider}:{},...pick?.effort?{reasoning_effort:pick.effort}:{},...typeof pick?.fast==="boolean"&&FAST_PROVIDERS.has(pick?.provider)?{fast:pick.fast}:{}};const result=await chatRequest("session.create",
-{hidden:true,source:"gui",...choice},6e4);const stored3=result?.stored_session_id??result?.session_id;const runtime=result?.session_id;const info=result?.info;if(!stored3||!runtime){throw new Error("H\
-ermes did not return a session.")}if(result.message_count>0||result.messages?.length){throw new Error("Hermes returned an existing conversation. Your message was not sent.")}if(choice.model&&(info?.model!==
-choice.model||info?.provider!==choice.provider)){throw new Error(`Hermes did not confirm ${choice.model} (${choice.provider}) for the new conversation. Your message was not sent.`)}buildRuntime.set(runtime,
-stored3);patchChat(stored3,chat=>({...withInfo(chat,info),runtime,title,items:[]}));return stored3}async function sendBuildChat(stored3,text3,shown=text3,attachments=[],{mustLand=false,assetChange=null}={}){
-if(isUpdating()){host.notify({kind:"warning",message:UPDATING_MESSAGE});return false}if(!BUILD_CHATS.get()[stored3]?.runtime){await openBuildChat(stored3);if(isUpdating()){host.notify({kind:"warning",
-message:UPDATING_MESSAGE});return false}}const before=BUILD_CHATS.get()[stored3];const settled2=before?.runtime&&!before.busy&&before.heldPick?await settleBuildPick(stored3):{ok:true};const chat=BUILD_CHATS.
-get()[stored3];if(assetChange&&(chat?.assetChange!==assetChange||!buildChatIdle(chat))){return false}const now=Date.now();const live=Boolean(chat?.runtime);const paused=Boolean(chat?.lost?.length);const behindTurn=Boolean(
-chat?.busy)||paused;const submission=newId();patchChat(stored3,current2=>({...current2,busy:live&&!paused,activity:live&&!paused?"thinking":current2.activity,turnStartedAt:live&&!paused?current2.busy&&
-current2.turnStartedAt?current2.turnStartedAt:now:current2.turnStartedAt,lastEventAt:now,items:[...sealText(current2).items,{kind:"user",text:shown,at:now,submission,followup:Boolean(current2.busy),...assetChange?
-{assetChange}:{},...current2.info?.model?{model:current2.info.model,effort:current2.info.effort??""}:{},...attachments.length?{attachments}:{}}]}));if(!chat?.runtime){patchChat(stored3,current2=>({...current2,
-items:[...current2.items,{kind:"error",text:"This conversation could not be opened, so the message was not sent."}]}));return!mustLand}if(!settled2.ok){patchChat(stored3,current2=>endTurn({...current2,
-items:[...current2.items,{kind:"error",text:"The model change did not go through, so the message was not sent.",resend:{text:text3,shown,attachments}}]},"error"));return!mustLand}schedulePromptCheck(stored3);
-try{const named=attachments.length?`${attachments.map(attachmentLine).join("\n")}
+await retainChatRoute();try{const result=await chatRequest("session.resume",{session_id:stored3,display_projection:true},6e4);const runtime=result?.session_id;if(runtime){buildRuntime.set(runtime,stored3)}
+const running2=typeof result?.running==="boolean"?result.running:Boolean(BUILD_CHATS.get()[stored3]?.busy);const pending=result?.pending??result?.info?.pending_submissions;const at=Date.now();const items=historyItems(
+result?.messages,running2,result?.display_messages);patchChat(stored3,chat=>({...withInfo(chat,result?.info),runtime,opening:false,items,queued:queuedTurns(pending,at),lost:lostTurns(pending),lostFailure:null,
+missing:false,busy:running2,turn:null,activity:running2?chat.activity??"thinking":null,turnStartedAt:running2?chat.turnStartedAt??Date.now():null,lastEventAt:Date.now(),unreachable:0}));if(game){void confirmStoredBuilds(
+stored3,game,items)}void refreshHelpers(stored3)}catch(error){const{message:message2}=describeRequestError(error);const missing=error?.code===4007||/^session not found$/i.test(message2.trim());patchChat(
+stored3,chat=>({...chat,opening:false,failure:message2,missing}))}}async function confirmStoredBuilds(stored3,game,items){const unresolved=items.flatMap(item=>item.kind==="tools"?item.tools:[]).filter(
+tool=>tool.name===ROM_BUILD_TOOL&&tool.state==="unknown"&&tool.resultCall&&!tool.args?.sourcePath);if(!unresolved.length){return}const snapshots=await requestBuildSnapshots(game,stored3).catch(()=>false);
+const confirmed=new Set(unresolved.filter(tool=>snapshotFor(tool,snapshots)));if(confirmed.size){patchChat(stored3,chat=>({...chat,items:chat.items.map(item=>item.kind==="tools"&&item.tools.some(tool=>confirmed.
+has(tool))?{...item,tools:item.tools.map(tool=>confirmed.has(tool)?{...tool,state:"done"}:tool)}:item)}))}}async function reopenBuildChat(stored3){const known=BUILD_CHATS.get()[stored3];if(known?.opening){
+return}for(const[runtime,owner]of buildRuntime){if(owner===stored3){buildRuntime.delete(runtime)}}patchChat(stored3,chat2=>({...chat2,runtime:null,seq:null,epoch:null,segments:{},failure:null}));await openBuildChat(
+stored3);const chat=BUILD_CHATS.get()[stored3];if(chat?.runtime&&chat.busy){schedulePromptCheck(stored3)}}async function createBuildChat(title,pick=null){await retainChatRoute();const choice={...pick?.
+model&&pick?.provider?{model:pick.model,provider:pick.provider}:{},...pick?.effort?{reasoning_effort:pick.effort}:{},...typeof pick?.fast==="boolean"&&FAST_PROVIDERS.has(pick?.provider)?{fast:pick.fast}:
+{}};const result=await chatRequest("session.create",{hidden:true,source:"gui",...choice},6e4);const stored3=result?.stored_session_id??result?.session_id;const runtime=result?.session_id;const info=result?.
+info;if(!stored3||!runtime){throw new Error("Hermes did not return a session.")}if(result.message_count>0||result.messages?.length){throw new Error("Hermes returned an existing conversation. Your mess\
+age was not sent.")}if(choice.model&&(info?.model!==choice.model||info?.provider!==choice.provider)){throw new Error(`Hermes did not confirm ${choice.model} (${choice.provider}) for the new conversati\
+on. Your message was not sent.`)}buildRuntime.set(runtime,stored3);patchChat(stored3,chat=>({...withInfo(chat,info),runtime,title,items:[]}));return stored3}async function sendBuildChat(stored3,text3,shown=text3,attachments=[],{
+mustLand=false,assetChange=null}={}){if(isUpdating()){host.notify({kind:"warning",message:UPDATING_MESSAGE});return false}if(!BUILD_CHATS.get()[stored3]?.runtime){await openBuildChat(stored3);if(isUpdating()){
+host.notify({kind:"warning",message:UPDATING_MESSAGE});return false}}const before=BUILD_CHATS.get()[stored3];const settled2=before?.runtime&&!before.busy&&before.heldPick?await settleBuildPick(stored3):
+{ok:true};const chat=BUILD_CHATS.get()[stored3];if(assetChange&&(chat?.assetChange!==assetChange||!buildChatIdle(chat))){return false}const now=Date.now();const live=Boolean(chat?.runtime);const paused=Boolean(
+chat?.lost?.length);const behindTurn=Boolean(chat?.busy)||paused;const submission=newId();patchChat(stored3,current2=>({...current2,busy:live&&!paused,activity:live&&!paused?"thinking":current2.activity,
+turnStartedAt:live&&!paused?current2.busy&&current2.turnStartedAt?current2.turnStartedAt:now:current2.turnStartedAt,lastEventAt:now,items:[...sealText(current2).items,{kind:"user",text:shown,at:now,submission,
+followup:Boolean(current2.busy),...assetChange?{assetChange}:{},...current2.info?.model?{model:current2.info.model,effort:current2.info.effort??""}:{},...attachments.length?{attachments}:{}}]}));if(!chat?.
+runtime){patchChat(stored3,current2=>({...current2,items:[...current2.items,{kind:"error",text:"This conversation could not be opened, so the message was not sent."}]}));return!mustLand}if(!settled2.ok){
+patchChat(stored3,current2=>endTurn({...current2,items:[...current2.items,{kind:"error",text:"The model change did not go through, so the message was not sent.",resend:{text:text3,shown,attachments}}]},
+"error"));return!mustLand}schedulePromptCheck(stored3);try{const named=attachments.length?`${attachments.map(attachmentLine).join("\n")}
 ${text3}`:text3;const reply=await chatRequest("prompt.submit",{session_id:chat.runtime,submission_id:submission,text:named});if(behindTurn&&(reply?.status==="queued"||reply?.status==="streaming")){patchChat(
 stored3,current2=>{const index=current2.items.findIndex(item2=>item2.submission===submission);if(index===-1){return current2}const item={...current2.items[index],followup:false};const items=current2.items.
 filter(entry=>entry.submission!==submission);if(reply.status==="queued"){return{...current2,items,queued:[...current2.queued??[],item]}}const end=items.findIndex((entry,position)=>position>=index&&entry.
@@ -544,19 +555,16 @@ image,sprite2.palette??null);if(tiles?.length){drawSpriteFrame(context,sheet,til
 height,0,0,width*scale,height*scale)}},[image,tiles,flip,width,height,sprite2.palette?.join(",")]);return jsx("canvas",{"aria-hidden":true,className,ref,style:{aspectRatio:`${width} / ${height}`}})}function SheetFrame({
 loaded,animate=false}){return loaded.sprite?jsx(SpriteImage,{animate,loaded}):jsx("img",{alt:"",draggable:false,src:loaded.dataUrl})}function AssetImage({asset,className,fallback=null}){const{state,asset:loaded}=useAsset(
 asset.path,asset.version);if(state!=="ok"){return fallback}return loaded.sprite?jsx(SpriteImage,{className:className?`cs-b-spr ${className}`:"cs-b-spr",loaded}):jsx("img",{alt:"",className,draggable:false,
-src:loaded.dataUrl})}function LatestAsset({asset,onOpen}){const{state}=useAsset(asset.path,asset.version);if(state==="none"){return null}return jsxs("div",{className:"cs-b-latest",children:[jsx(AssetThumb,
-{asset,fresh:true,onOpen,size:"lg"}),jsxs("div",{className:"cs-col",children:[jsx("span",{className:"cs-eyebrow",children:"Latest"}),jsx("b",{children:baseName(asset.path)}),jsx("span",{className:"cs-\
-faint",children:`${asset.kind} · ${asset.step}`}),jsx("span",{className:"cs-faint",children:state==="ok"?"Click it to look closer":"Loading…"})]})]})}function AssetStrip({assets,onOpen,size="sm",max=6,
-freshFrom=null}){if(!assets.length){return null}const shown=assets.slice(-max);return jsxs("span",{className:"cs-b-strip",children:[...shown.map(asset=>jsx(AssetThumb,{asset,fresh:freshFrom!=null&&asset.
-at!=null&&asset.at>=freshFrom,onOpen,size},`${asset.path}#${asset.version}`)),assets.length>shown.length?jsx("span",{className:"cs-b-more",children:`+${assets.length-shown.length}`}):null]})}function useImage(src){
-const[image,setImage]=useState(null);useEffect(()=>{if(!src){setImage(null);return void 0}let live=true;const element=document.createElement("img");element.onload=()=>live&&setImage(element);element.src=
-src;return()=>{live=false}},[src]);return image}function FrameCanvas({image,frame,scale,className}){const ref=useRef(null);useLayoutEffect(()=>{const canvas2=ref.current;if(!canvas2||!image||!frame?.w||
-!frame?.h){return}const context=canvas2.getContext?.("2d");if(!context){return}canvas2.width=frame.w*scale;canvas2.height=frame.h*scale;context.imageSmoothingEnabled=false;context.clearRect(0,0,canvas2.
-width,canvas2.height);context.drawImage(image,frame.x,frame.y,frame.w,frame.h,0,0,frame.w*scale,frame.h*scale)},[image,frame?.x,frame?.y,frame?.w,frame?.h,scale]);return jsx("canvas",{className,ref})}
-function imagePalette(image,max=16){try{const canvas2=document.createElement("canvas");canvas2.width=Math.min(image.naturalWidth,512);canvas2.height=Math.min(image.naturalHeight,512);const context=canvas2.
-getContext("2d");if(!context){return[]}context.drawImage(image,0,0);const{data}=context.getImageData(0,0,canvas2.width,canvas2.height);const counts=new Map;for(let index=0;index<data.length;index+=4){
-if(data[index+3]<128){continue}const key=`#${[data[index],data[index+1],data[index+2]].map(value=>value.toString(16).padStart(2,"0")).join("")}`;counts.set(key,(counts.get(key)??0)+1);if(counts.size>Math.
-max(64,max)){break}}return[...counts].sort((a,b)=>b[1]-a[1]).slice(0,max).map(([color])=>color)}catch{return[]}}var MENTION_AT=/(^|\s)@([^\s@]{0,40})$/;var later=fn=>typeof requestAnimationFrame==="function"?requestAnimationFrame(fn):fn();var MENTION_KIND={cover:"Game cover",sprite:"Sprite",background:"Backgrou\
+src:loaded.dataUrl})}function AssetStrip({assets,onOpen,size="sm",max=6,freshFrom=null}){if(!assets.length){return null}const shown=assets.slice(-max);return jsxs("span",{className:"cs-b-strip",children:[
+...shown.map(asset=>jsx(AssetThumb,{asset,fresh:freshFrom!=null&&asset.at!=null&&asset.at>=freshFrom,onOpen,size},`${asset.path}#${asset.version}`)),assets.length>shown.length?jsx("span",{className:"c\
+s-b-more",children:`+${assets.length-shown.length}`}):null]})}function useImage(src){const[image,setImage]=useState(null);useEffect(()=>{if(!src){setImage(null);return void 0}let live=true;const element=document.
+createElement("img");element.onload=()=>live&&setImage(element);element.src=src;return()=>{live=false}},[src]);return image}function FrameCanvas({image,frame,scale,className}){const ref=useRef(null);useLayoutEffect(
+()=>{const canvas2=ref.current;if(!canvas2||!image||!frame?.w||!frame?.h){return}const context=canvas2.getContext?.("2d");if(!context){return}canvas2.width=frame.w*scale;canvas2.height=frame.h*scale;context.
+imageSmoothingEnabled=false;context.clearRect(0,0,canvas2.width,canvas2.height);context.drawImage(image,frame.x,frame.y,frame.w,frame.h,0,0,frame.w*scale,frame.h*scale)},[image,frame?.x,frame?.y,frame?.
+w,frame?.h,scale]);return jsx("canvas",{className,ref})}function imagePalette(image,max=16){try{const canvas2=document.createElement("canvas");canvas2.width=Math.min(image.naturalWidth,512);canvas2.height=
+Math.min(image.naturalHeight,512);const context=canvas2.getContext("2d");if(!context){return[]}context.drawImage(image,0,0);const{data}=context.getImageData(0,0,canvas2.width,canvas2.height);const counts=new Map;
+for(let index=0;index<data.length;index+=4){if(data[index+3]<128){continue}const key=`#${[data[index],data[index+1],data[index+2]].map(value=>value.toString(16).padStart(2,"0")).join("")}`;counts.set(
+key,(counts.get(key)??0)+1);if(counts.size>Math.max(64,max)){break}}return[...counts].sort((a,b)=>b[1]-a[1]).slice(0,max).map(([color])=>color)}catch{return[]}}var MENTION_AT=/(^|\s)@([^\s@]{0,40})$/;var later=fn=>typeof requestAnimationFrame==="function"?requestAnimationFrame(fn):fn();var MENTION_KIND={cover:"Game cover",sprite:"Sprite",background:"Backgrou\
 nd",ui:"Interface",image:"Image"};function MentionPicker({items,query,index,onPick,onHover}){return jsxs("div",{className:"cs-b-mention",role:"listbox",children:[jsxs("div",{className:"cs-b-mention-he\
 ad",children:[jsx("span",{className:"cs-eyebrow",children:"Assets"}),jsx("span",{className:"cs-faint",children:items===null?"Loading…":query?`matching “${query}”`:`${items.length} in this game`})]}),
 items&&items.length?items.map((item,position)=>jsxs("button",{"aria-selected":position===index,className:"cs-b-mention-row",onClick:()=>onPick(item),onMouseDown:event=>event.preventDefault(),onMouseEnter:()=>onHover(
@@ -659,39 +667,40 @@ root===next.root&&previous.onOpenAsset===next.onOpenAsset&&previous.featuredPath
 min ago`}return`${Math.round(elapsed/3600)} h ago`}function useNow(active,every=1e3){const[now,setNow]=useState(()=>Date.now());useEffect(()=>{if(!active){return void 0}setNow(Date.now());const id=setInterval(
 ()=>setNow(Date.now()),every);return()=>clearInterval(id)},[active,every]);return now}function spanWords(ms){const seconds=Math.max(0,Math.round(ms/1e3));if(seconds<60){return`${seconds}s`}const minutes=Math.
 floor(seconds/60);return minutes<60?`${minutes}m ${String(seconds%60).padStart(2,"0")}s`:`${Math.floor(minutes/60)}h ${minutes%60}m`}function clock(ms){const seconds=Math.max(0,Math.floor(ms/1e3));return`${Math.
-floor(seconds/60)}:${String(seconds%60).padStart(2,"0")}`}function timeOfDay(at){if(!at){return""}try{return new Date(at).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})}catch{return""}}var STEP_ICON={failed:"error",stopped:"debug-stop",unknown:"question"};function StepRow({tool,assets,onOpenAsset,freshFrom}){const[running2,done]=stepWords(tool);const live=tool.state==="running";const detail2=stepDetail(
-tool);const percent=typeof tool.progress?.percent==="number"?Math.max(0,Math.min(100,tool.progress.percent)):null;return jsxs("div",{className:"cs-b-tool","data-state":tool.state,children:[jsxs("div",
-{className:"cs-b-tool-line",children:[jsx("span",{className:"cs-b-ico",children:live?jsx("i",{className:"cs-b-spin"}):jsx(Codicon,{name:STEP_ICON[tool.state]??"check",size:12})}),jsx("span",{className:live?
-"cs-b-tool-name cs-b-shimmer":"cs-b-tool-name",children:live?running2:tool.state==="failed"?`${running2} failed`:done}),detail2?jsx("span",{className:"cs-b-tool-detail",title:detail2,children:detail2}):
-null,jsx("span",{className:"cs-grow"}),live?null:typeof tool.duration==="number"&&tool.duration>=1?jsx("span",{className:"cs-b-dur",children:spanWords(tool.duration*1e3)}):null]}),percent!=null&&live?
-jsx("div",{className:"cs-b-bar",children:jsx("i",{style:{width:`${percent}%`}})}):null,assets.length?jsx("div",{className:"cs-b-tool-assets",children:jsx(AssetStrip,{assets,freshFrom,onOpen:onOpenAsset})}):
-null]})}function deriveTurns(items){const turns=[];let current2=null;items.forEach((item,index)=>{if(item.kind==="user"&&!item.followup||!current2||current2.ended&&item.kind!=="end"){current2={key:`t${index}`,
+floor(seconds/60)}:${String(seconds%60).padStart(2,"0")}`}function timeOfDay(at){if(!at){return""}try{return new Date(at).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})}catch{return""}}var STEP_ICON={failed:"error",stopped:"debug-stop",unknown:"question"};function StepRow({tool,assets,onOpenAsset,freshFrom,named=false}){const[running2,done]=stepWords(tool);const live=tool.state==="r\
+unning";const detail2=stepDetail(tool);const percent=typeof tool.progress?.percent==="number"?Math.max(0,Math.min(100,tool.progress.percent)):null;return jsxs("div",{className:"cs-b-tool","data-state":tool.
+state,children:[jsxs("div",{className:"cs-b-tool-line",children:[jsx("span",{className:"cs-b-ico",children:live?jsx("i",{className:"cs-b-spin"}):jsx(Codicon,{name:STEP_ICON[tool.state]??"check",size:12})}),
+jsx("span",{className:live?"cs-b-tool-name cs-b-shimmer":"cs-b-tool-name",children:live?running2:tool.state==="failed"?`${running2} failed`:done}),named?jsx("code",{className:"cs-b-tool-id",children:shortTool(
+tool.name)}):null,detail2?jsx("span",{className:"cs-b-tool-detail",title:detail2,children:detail2}):null,assets.length?jsx(AssetStrip,{assets,freshFrom,onOpen:onOpenAsset,size:"xs"}):null,jsx("span",{
+className:"cs-grow"}),live?null:typeof tool.duration==="number"&&tool.duration>=1?jsx("span",{className:"cs-b-dur",children:spanWords(tool.duration*1e3)}):null]}),percent!=null&&live?jsx("div",{className:"\
+cs-b-bar",children:jsx("i",{style:{width:`${percent}%`}})}):null]})}function deriveTurns(items){const turns=[];let current2=null;items.forEach((item,index)=>{if(item.kind==="user"&&!item.followup||!current2||current2.ended&&item.kind!=="end"){current2={key:`t${index}`,
 user:item.kind==="user"?item:null,items:item.kind==="user"?[]:[item],ended:false};turns.push(current2)}else{current2.items.push(item)}if(item.kind==="end"){current2.ended=true}});return turns}function turnParts(turn,root){
-const tokens=[];const prompts=[];const errors=[];let end=null;let report=null;let reportAt=null;const hasCard=turn.items.some(item=>item.kind==="clarify");for(const item of turn.items){if(item.kind===
-"assistant"&&item.text.trim()){tokens.push({type:"text",item})}else if(item.kind==="tools"){for(const tool of item.tools){const short=shortTool(tool.name);const reported=short==="build_report"&&tool.state!==
-"failed"?tool.info?.report??tool.report:null;if(reported){report=reported;reportAt=tool.info?.reportedAt??tool.finishedAt??tool.startedAt??null}if(!HIDDEN_STEPS.has(short)&&!(short==="clarify"&&hasCard)){
-tokens.push({type:"step",tool})}}}else if(item.kind==="clarify"||item.kind==="approval"){if(item.answered){tokens.push({type:"asked",item})}else{prompts.push(item)}}else if(item.kind==="error"){errors.
-push(item)}else if(item.kind==="end"){end=item}}const first=tokens.findIndex(token=>token.type!=="text");const last=tokens.length-1-[...tokens].reverse().findIndex(token=>token.type!=="text");const intro=first===
--1?tokens:tokens.slice(0,first);const outro=first===-1?[]:tokens.slice(last+1);const entries2=first===-1?[]:tokens.slice(first,last+1).map(token=>token.type==="text"?{type:"note",item:token.item}:token);
-const steps2=entries2.filter(entry=>entry.type==="step").map(entry=>entry.tool);const assets=[];const frames=[];for(const tool of steps2){const samples=capturedFrames(tool,root);const byPath=new Map;for(const path of stepImages(
+const tokens=[];const prompts=[];const errors=[];let end=null;let report=null;let reportAt=null;const hasCard=turn.items.some(item=>item.kind==="clarify");for(const item of turn.items){if((item.kind===
+"assistant"||item.kind==="thought")&&!item.held&&item.text.trim()){tokens.push({type:item.kind==="thought"?"thought":"text",item})}else if(item.kind==="tools"){for(const tool of item.tools){const short=shortTool(
+tool.name);const reported=short==="build_report"&&tool.state!=="failed"?tool.info?.report??tool.report:null;if(reported){report=reported;reportAt=tool.info?.reportedAt??tool.finishedAt??tool.startedAt??
+null}if(!HIDDEN_STEPS.has(short)&&!(short==="clarify"&&hasCard)){tokens.push({type:"step",tool})}}}else if(item.kind==="clarify"||item.kind==="approval"){if(item.answered){tokens.push({type:"asked",item})}else{
+prompts.push(item)}}else if(item.kind==="error"){errors.push(item)}else if(item.kind==="end"){end=item}}let placed=tokens.length;while(end&&placed>0&&tokens[placed-1].type==="thought"){placed--}const started3=tokens.
+findIndex(token=>token.type!=="text");const first=started3===-1||started3>=placed?placed:started3;const closing=Math.max(first,tokens.slice(0,placed).findLastIndex(token=>token.type!=="text")+1);const intro=tokens.
+slice(0,first);const outro=tokens.slice(closing,placed);const entries2=[...tokens.slice(first,closing),...tokens.slice(placed)].map(token=>token.type==="text"?{type:"note",item:token.item}:token);const steps2=entries2.
+filter(entry=>entry.type==="step").map(entry=>entry.tool);const assets=[];const frames=[];for(const tool of steps2){const samples=capturedFrames(tool,root);const byPath=new Map;for(const path of stepImages(
 tool,root)){const known=assets.findIndex(asset2=>asset2.path===path);const looked=LOOK_STEPS.test(shortTool(tool.name))&&(known===-1||assets[known].looked);if(known!==-1){assets.splice(known,1)}const asset={
 path,version:tool.id,kind:assetKind(path),step:stepWords(tool)[1],at:tool.startedAt??null,looked};assets.push(asset);byPath.set(path,asset);if(!samples.length&&!looked&&asset.kind==="Playtest frame"){
 frames.push(asset)}}for(const path of samples){frames.push(byPath.get(path))}}const builds=steps2.filter(tool=>BUILD_STEPS.has(shortTool(tool.name)));const lastBuild=builds[builds.length-1]??null;const presented=[
-...steps2].reverse().find(tool=>shortTool(tool.name)==="present_game"&&tool.state==="done")??null;return{intro:intro.map(token=>token.item),outro:outro.map(token=>token.item),entries:entries2,steps:steps2,
-prompts,errors,end,assets,frames,built:builds.some(tool=>tool.state==="done"),buildFailed:lastBuild?.state==="failed"?lastBuild.info?.error??"The build failed.":null,buildState:compileState(lastCompile(
-turn)),report,reportAt,note:presented?.info?.note??null,unfinished:mergeUnfinished(report?.unfinished,presented?.info?.unfinished),running:steps2.find(tool=>tool.state==="running")??null}}var COMPILE_STEPS=new Set(
-["rom_build","web_build"]);function lastCompile(turn){let compile=null;for(const item of turn.items){if(item.kind==="tools"){for(const tool of item.tools){if(COMPILE_STEPS.has(shortTool(tool.name))&&[
-"done","failed","unknown"].includes(tool.state)){compile=tool}}}}return compile}function compileState(compile){return compile?compile.state==="done"?"built":compile.state:null}function isGameBuild(tool){
-return shortTool(tool.name)==="rom_build"&&tool.state!=="failed"&&!tool.args?.sourcePath}function buildHistory(turns){const builds=[];turns.forEach((turn,index)=>{const compile=lastCompile(turn);const state=compileState(
-compile);if(!state){return}let report=null;let shown=null;let endAt=null;let startAt=turn.user?.at??null;let thumb=null;for(const item of turn.items){if(item.kind==="end"){endAt=item.at??endAt;startAt=
-startAt??item.startedAt??null}else if(item.kind==="tools"){for(const tool of item.tools){if(shortTool(tool.name)==="build_report"&&tool.state!=="failed"){report=tool.info?.report??tool.report??report}else if(shortTool(
-tool.name)==="present_game"&&tool.state==="done"){shown=tool.info?.unfinished??null}for(const path of tool.state==="failed"?[]:tool.info?.images??[]){if(assetKind(path)==="Playtest frame"){thumb={path,
-version:tool.id,kind:"Playtest frame"}}}startAt=startAt??tool.startedAt??null}}}const asked2=String(turn.user?.text??"").trim().split("\n")[0];builds.push({n:builds.length+1,key:turn.key,index,state,title:report?.
-title??(asked2?asked2.length>48?`${asked2.slice(0,47)}…`:asked2:`Build ${builds.length+1}`),startAt,endAt,unfinished:Boolean(mergeUnfinished(report?.unfinished,shown)),buildRef:isGameBuild(compile)?
-compile.info?.buildRef??null:null,resultCall:isGameBuild(compile)?compile.resultCall??null:null,thumb})});return builds}function turnBuilt(turn){const state=compileState(lastCompile(turn));return(state===
-null||state==="built")&&turn.items.some(item=>item.kind==="tools"&&item.tools.some(tool=>tool.state==="done"&&BUILD_STEPS.has(shortTool(tool.name))))}var LOOK_STEPS=/^(vision_analyze|read_file|search_files|browser_exec|.+_inspect|.+_analyze|graphics_analyze_scene)$/;
-function madeAssets(parts2,root){const made=parts2.assets.filter(asset=>!asset.looked&&asset.kind!=="Playtest frame");for(const asset of replyAssets([...parts2.intro,...parts2.outro],root)){if(asset.kind!==
-"Playtest frame"&&!made.some(entry=>entry.path===asset.path)){made.push(asset)}}return made}var spawns=tool=>tool.name===DELEGATE_TOOL&&(!tool.args?.action||tool.args.action==="spawn");var spawnSteps=turn=>turn.items.flatMap(item=>item.kind==="tools"?item.tools.filter(spawns):[]);var plain=value=>String(
+...steps2].reverse().find(tool=>shortTool(tool.name)==="present_game"&&tool.state==="done")??null;return{intro:intro.map(token=>token.item),outro:outro.map(token=>token.item),replies:tokens.filter(token=>token.
+type==="text").map(token=>token.item),entries:entries2,steps:steps2,prompts,errors,end,assets,frames,built:builds.some(tool=>tool.state==="done"),buildFailed:lastBuild?.state==="failed"?lastBuild.info?.
+error??"The build failed.":null,buildState:compileState(lastCompile(turn)),report,reportAt,note:presented?.info?.note??null,unfinished:mergeUnfinished(report?.unfinished,presented?.info?.unfinished),running:steps2.
+find(tool=>tool.state==="running")??null}}var COMPILE_STEPS=new Set(["rom_build","web_build"]);function lastCompile(turn){let compile=null;for(const item of turn.items){if(item.kind==="tools"){for(const tool of item.
+tools){if(COMPILE_STEPS.has(shortTool(tool.name))&&["done","failed","unknown"].includes(tool.state)){compile=tool}}}}return compile}function compileState(compile){return compile?compile.state==="done"?
+"built":compile.state:null}function isGameBuild(tool){return shortTool(tool.name)==="rom_build"&&tool.state!=="failed"&&!tool.args?.sourcePath}function buildHistory(turns){const builds=[];turns.forEach(
+(turn,index)=>{const compile=lastCompile(turn);const state=compileState(compile);if(!state){return}let report=null;let shown=null;let endAt=null;let startAt=turn.user?.at??null;let thumb=null;for(const item of turn.
+items){if(item.kind==="end"){endAt=item.at??endAt;startAt=startAt??item.startedAt??null}else if(item.kind==="tools"){for(const tool of item.tools){if(shortTool(tool.name)==="build_report"&&tool.state!==
+"failed"){report=tool.info?.report??tool.report??report}else if(shortTool(tool.name)==="present_game"&&tool.state==="done"){shown=tool.info?.unfinished??null}for(const path of tool.state==="failed"?[]:
+tool.info?.images??[]){if(assetKind(path)==="Playtest frame"){thumb={path,version:tool.id,kind:"Playtest frame"}}}startAt=startAt??tool.startedAt??null}}}const asked2=String(turn.user?.text??"").trim().
+split("\n")[0];builds.push({n:builds.length+1,key:turn.key,index,state,title:report?.title??(asked2?asked2.length>48?`${asked2.slice(0,47)}…`:asked2:`Build ${builds.length+1}`),startAt,endAt,unfinished:Boolean(
+mergeUnfinished(report?.unfinished,shown)),buildRef:isGameBuild(compile)?compile.info?.buildRef??null:null,resultCall:isGameBuild(compile)?compile.resultCall??null:null,thumb})});return builds}function turnBuilt(turn){
+const state=compileState(lastCompile(turn));return(state===null||state==="built")&&turn.items.some(item=>item.kind==="tools"&&item.tools.some(tool=>tool.state==="done"&&BUILD_STEPS.has(shortTool(tool.
+name))))}var LOOK_STEPS=/^(vision_analyze|read_file|search_files|browser_exec|.+_inspect|.+_analyze|graphics_analyze_scene)$/;function madeAssets(parts2,root){const made=parts2.assets.filter(asset=>!asset.
+looked&&asset.kind!=="Playtest frame");for(const asset of replyAssets(parts2.replies,root)){if(asset.kind!=="Playtest frame"&&!made.some(entry=>entry.path===asset.path)){made.push(asset)}}return made}var spawns=tool=>tool.name===DELEGATE_TOOL&&(!tool.args?.action||tool.args.action==="spawn");var spawnSteps=turn=>turn.items.flatMap(item=>item.kind==="tools"?item.tools.filter(spawns):[]);var plain=value=>String(
 value??"").replace(/\s+/g," ").trim();var sameGoal=(a,b)=>Boolean(plain(a))&&plain(a).slice(0,400)===plain(b).slice(0,400);function helperOf(key,index,goal,{found=null,task=null,result=null,id=null,origin=null,
 tool={}}){const status=found&&found.status!=="working"?found.status:task?.status??result?.status??(found||tool.state==="running"?"working":"unknown");return{key,index,origin,id:found?.id??id,title:plain(
 goal||found?.goal).split(/(?<=[.!?])\s/)[0]||`Helper ${index+1}`,goal:found?.goal||goal,model:found?.model??result?.model??null,status,activity:status==="working"?found?.activity??null:null,summary:found?.
@@ -1111,22 +1120,23 @@ null}var elapsedWords=ms=>ms==null?"":spanWords(ms);var POLL_MS=2500;var MAX_PAG
 let cancelled=false;let timer=null;let cursor=null;let rows=[];const pull=async()=>{let supported=true;try{for(let page=0;page<MAX_PAGES;page++){const reply=await readHelperTranscript(stored3,id,cursor);
 if(cancelled){return}if(reply&&typeof reply.available!=="boolean"){supported=false;break}if(!reply?.available){break}rows=reply.reset?[...reply.rows??[]]:[...rows,...reply.rows??[]];cursor=reply.next_cursor??
 cursor;setShownRows(rows);if(!reply.rows?.length){break}}}catch(error){supported=!describeRequestError(error).notLoaded}if(!cancelled&&working&&supported){timer=setTimeout(pull,POLL_MS)}};void pull();
-return()=>{cancelled=true;clearTimeout(timer)}},[stored3,runtime,id,working]);return shownRows}function transcriptBlocks(items,root){const blocks=[];for(const item of items){if(item.kind==="assistant"){
-blocks.push(jsx(AgentText,{featuredPaths:NO_PATHS,item,onOpenAsset:null,root},`a${blocks.length}`))}else if(item.kind==="tools"){const tools=item.tools.filter(tool=>!HIDDEN_STEPS.has(shortTool(tool.name)));
-if(tools.length){blocks.push(jsx("div",{className:"cs-b-hp-steps",children:tools.map(tool=>jsx(StepRow,{assets:NO_ASSETS,tool},tool.id))},`s${blocks.length}`))}}}return blocks}function HelperPanel({chat,
-stored:stored3,picked,width,onWidth}){const root=useContext(AssetGame);const items=chat?.items;const helpers=chat?.helpers;const turns=useMemo(()=>deriveTurns(items??[]),[items]);const helper=useMemo(
-()=>findHelper(helperGroups(turns,helpers),picked),[turns,helpers,picked]);const working=helper?.status==="working";const now=useNow(working);const providerOf=useHelperProviders(chat);const rows=useHelperTranscript(
-stored3,chat?.runtime??null,helper?.id??null,working);const shown=useMemo(()=>historyItems(rows,working).filter(item=>item.kind!=="user"),[rows,working]);const body3=useRef(null);const stuck=useRef(true);
-useLayoutEffect(()=>{if(stuck.current&&body3.current){body3.current.scrollTop=body3.current.scrollHeight}},[shown]);useEffect(()=>{if(!helper){closeHelperPanel()}},[helper]);if(!helper){return null}const word=HELPER_WORDS[helper.
-status];const elapsed=elapsedWords(helperElapsed(helper,now));return jsx(HelperProviders.Provider,{value:providerOf,children:jsxs("aside",{"aria-label":helper.title,className:"cs-b-hp-panel",children:[
-jsx(PanelEdge,{onWidth,width}),jsxs("div",{className:"cs-b-hp-panel-head",children:[jsx(HelperAvatar,{model:helper.model,status:helper.status}),jsxs("span",{className:"cs-b-hp-main",children:[jsx("spa\
-n",{className:"cs-b-hp-title",children:helper.title}),jsx("span",{className:"cs-b-hp-line",children:helper.model?`Helper · ${modelName(helper.model).name}`:"Helper"})]}),word?jsx("span",{className:"c\
-s-b-hp-word","data-status":helper.status,children:word}):null,jsx("button",{"aria-label":"Close",className:"cs-b-hp-x",onClick:closeHelperPanel,type:"button",children:jsx(Codicon,{name:"close",size:14})})]}),
-jsxs("div",{className:"cs-b-hp-panel-body",onScroll:event=>{const element=event.currentTarget;stuck.current=element.scrollHeight-element.scrollTop-element.clientHeight<48},ref:body3,children:[helper.goal?
-jsxs("div",{className:"cs-b-hp-task",children:[jsx("b",{children:"Task"}),helper.goal]}):null,...transcriptBlocks(shown,root),!working&&helper.summary&&!shown.some(item=>item.kind==="assistant")?jsx(AgentText,
-{featuredPaths:NO_PATHS,item:{text:helper.summary},onOpenAsset:null,root},"summary"):null]}),jsxs("div",{className:"cs-b-hp-panel-foot",children:[working?jsx("i",{className:"cs-b-spin"}):jsx(HelperAvatar,
-{model:helper.model,status:helper.status}),jsx("span",{children:[word,elapsed].filter(Boolean).join(" · ")}),jsx("span",{className:"cs-grow"}),working&&helper.id?jsx(Button,{onClick:()=>void stopHelpers(
-stored3,[helper.id]),size:"sm",variant:"outline",children:"Stop"}):null,jsx(Button,{onClick:closeHelperPanel,size:"sm",variant:"outline",children:"Back to chat"})]})]})})}var STARRED="*starred";var starKey=(provider,model)=>`${provider}:${model}`;function useModelRows(providers,tab,needle,stars){return useMemo(()=>{const row=(item2,model)=>({model,provider:item2.slug,providerName:item2.
+return()=>{cancelled=true;clearTimeout(timer)}},[stored3,runtime,id,working]);return shownRows}function transcriptBlocks(items,root){const blocks=[];let run=[];const endRun=()=>{if(run.length){blocks.
+push(jsx("div",{className:"cs-b-hp-steps",children:run.map(tool=>jsx(StepRow,{assets:NO_ASSETS,tool},tool.id))},`s${blocks.length}`));run=[]}};for(const item of items){if(item.kind==="assistant"){endRun();
+blocks.push(jsx(AgentText,{featuredPaths:NO_PATHS,item,onOpenAsset:null,root},`a${blocks.length}`))}else if(item.kind==="tools"){run.push(...item.tools.filter(tool=>!HIDDEN_STEPS.has(shortTool(tool.name))))}}
+endRun();return blocks}function HelperPanel({chat,stored:stored3,picked,width,onWidth}){const root=useContext(AssetGame);const items=chat?.items;const helpers=chat?.helpers;const turns=useMemo(()=>deriveTurns(
+items??[]),[items]);const helper=useMemo(()=>findHelper(helperGroups(turns,helpers),picked),[turns,helpers,picked]);const working=helper?.status==="working";const now=useNow(working);const providerOf=useHelperProviders(
+chat);const rows=useHelperTranscript(stored3,chat?.runtime??null,helper?.id??null,working);const shown=useMemo(()=>historyItems(rows,working).filter(item=>item.kind!=="user"),[rows,working]);const body3=useRef(
+null);const stuck=useRef(true);useLayoutEffect(()=>{if(stuck.current&&body3.current){body3.current.scrollTop=body3.current.scrollHeight}},[shown]);useEffect(()=>{if(!helper){closeHelperPanel()}},[helper]);
+if(!helper){return null}const word=HELPER_WORDS[helper.status];const elapsed=elapsedWords(helperElapsed(helper,now));return jsx(HelperProviders.Provider,{value:providerOf,children:jsxs("aside",{"aria-\
+label":helper.title,className:"cs-b-hp-panel",children:[jsx(PanelEdge,{onWidth,width}),jsxs("div",{className:"cs-b-hp-panel-head",children:[jsx(HelperAvatar,{model:helper.model,status:helper.status}),
+jsxs("span",{className:"cs-b-hp-main",children:[jsx("span",{className:"cs-b-hp-title",children:helper.title}),jsx("span",{className:"cs-b-hp-line",children:helper.model?`Helper · ${modelName(helper.model).
+name}`:"Helper"})]}),word?jsx("span",{className:"cs-b-hp-word","data-status":helper.status,children:word}):null,jsx("button",{"aria-label":"Close",className:"cs-b-hp-x",onClick:closeHelperPanel,type:"\
+button",children:jsx(Codicon,{name:"close",size:14})})]}),jsxs("div",{className:"cs-b-hp-panel-body",onScroll:event=>{const element=event.currentTarget;stuck.current=element.scrollHeight-element.scrollTop-
+element.clientHeight<48},ref:body3,children:[helper.goal?jsxs("div",{className:"cs-b-hp-task",children:[jsx("b",{children:"Task"}),helper.goal]}):null,...transcriptBlocks(shown,root),!working&&helper.
+summary&&!shown.some(item=>item.kind==="assistant")?jsx(AgentText,{featuredPaths:NO_PATHS,item:{text:helper.summary},onOpenAsset:null,root},"summary"):null]}),jsxs("div",{className:"cs-b-hp-panel-foot",
+children:[working?jsx("i",{className:"cs-b-spin"}):jsx(HelperAvatar,{model:helper.model,status:helper.status}),jsx("span",{children:[word,elapsed].filter(Boolean).join(" · ")}),jsx("span",{className:"\
+cs-grow"}),working&&helper.id?jsx(Button,{onClick:()=>void stopHelpers(stored3,[helper.id]),size:"sm",variant:"outline",children:"Stop"}):null,jsx(Button,{onClick:closeHelperPanel,size:"sm",variant:"o\
+utline",children:"Back to chat"})]})]})})}var STARRED="*starred";var starKey=(provider,model)=>`${provider}:${model}`;function useModelRows(providers,tab,needle,stars){return useMemo(()=>{const row=(item2,model)=>({model,provider:item2.slug,providerName:item2.
 name,caps:item2.capabilities?.[model]??null});if(needle){return providers.map(item2=>({name:item2.name,rows:item2.models.filter(model=>model.toLowerCase().includes(needle)||modelName(model).name.toLowerCase().
 includes(needle)).map(model=>row(item2,model))})).filter(group=>group.rows.length)}if(tab===STARRED){return[{name:null,rows:providers.flatMap(item2=>item2.models.filter(model=>stars.has(starKey(item2.
 slug,model))).map(model=>row(item2,model)))}]}const item=providers.find(provider=>provider.slug===tab);return item?[{name:null,rows:item.models.map(model=>row(item,model))}]:[]},[providers,tab,needle,
@@ -1423,18 +1433,8 @@ let detail2=null;if(waiting){tone="wait";headline=`${AGENT} is waiting for your 
 45e3&&chat.items.length){return null}return jsxs("div",{"aria-live":"polite",className:`cs-b-status ${tone}`,role:"status",children:[jsx("span",{className:tone==="wait"?"cs-b-pulse wait":tone==="stuck"||
 tone==="warn"?"cs-b-pulse off":"cs-b-pulse"}),jsx("b",{children:headline}),detail2?jsx("span",{className:"cs-faint",children:detail2}):null,jsx("span",{className:"cs-grow"}),chat.turnStartedAt?jsx("sp\
 an",{className:"cs-b-dur",children:clock(now-chat.turnStartedAt)}):null,tone==="stuck"&&chat.stored?jsx(Button,{onClick:()=>openInFullChat(chat.stored),size:"sm",variant:"ghost",children:"Open full ch\
-at"}):null,tone==="stuck"?jsx(Button,{onClick:onStop,size:"sm",variant:"outline",children:"Stop"}):null]})}var PLAN_STEPS=new Set(["skill_view","project_select","project_inspect","project_inventory","project_discover","project_refresh","toolchain_doctor","toolchain_prepare","web_search","web_extract","clar\
-ify","read_file","search_files"]);var PROJECT_STEPS=new Set(["project_create","project_create_blank","project_select"]);var MINOR_STEPS=/^(skill_view|read_file|search_files|project_inventory|project_inspect|toolchain_doctor|world_dependencies|.+_inspect|.+_status|.+_analyze)$/;
-var WORK_GROUPS=[["plan","Planning","Planned it"],["art","Drawing the art","Drew the art","Worked on the art"],["level","Setting up the level","Set up the level"],["build","Building it","Built it"],["\
-test","Play-testing it","Play-tested it"],["other","Working on it","Worked on it"]];var GROUP_MIN_STEPS=8;var ART_HINT=/\.(png|gif|aseprite)\b|art-src|sprite|background|cover|palette/i;function phaseOf(tool){
-const short=shortTool(tool.name);if(PLAN_STEPS.has(short)){return"plan"}if(/^(sprite_|asset_|palette_|graphics_|native_graphics_|tilemap_|image_generate$|game_info$)/.test(short)){return"art"}if(/^(project_create|scene_|actor_|trigger_|script_|dialogue_|collision_|variable_|settings_|engine_field_|world_dependencies$)/.
-test(short)){return"level"}if(/^(rom_|web_build|web_preview|present_game$)/.test(short)){return"build"}if(/^emulator_/.test(short)){return"test"}if(/^(terminal|execute_code|write_file|patch)$/.test(short)&&
-ART_HINT.test(JSON.stringify(tool.args??{}))){return"art"}return null}function workGroups(entries2){const groups=new Map;const before=[];let current2=null;for(const entry of entries2){const kind=entry.
-type==="step"?phaseOf(entry.tool):null;if(kind){current2=kind;if(!groups.has(kind)){groups.set(kind,[])}groups.get(kind).push(...before.splice(0),entry)}else if(current2){groups.get(current2).push(entry)}else{
-before.push(entry)}}if(before.length){groups.set("other",before);current2=current2??"other"}return{groups:WORK_GROUPS.filter(([kind])=>groups.has(kind)).map(([kind])=>({kind,entries:groups.get(kind)})),
-last:current2}}function groupTitle(group,live,made){const words=WORK_GROUPS.find(([kind])=>kind===group.kind)??WORK_GROUPS[WORK_GROUPS.length-1];return live?words[1]:group.kind==="art"&&!made&&words[3]?
-words[3]:words[2]}function rootOf(game,items){if(game?.projectRoot){return game.projectRoot}for(const item of items){for(const tool of item.kind==="tools"?item.tools:[]){if(PROJECT_STEPS.has(shortTool(
-tool.name))&&tool.info?.projectRoot){return tool.info.projectRoot}}}return null}var canSendAssetChange=chat=>buildChatIdle(chat)&&!chat.assetChange;var assetRestoreBlocked=chat=>Boolean(chat?.busy||chat?.assetChange);async function sendAssetChange(stored3,text3,shown,attachments){
+at"}):null,tone==="stuck"?jsx(Button,{onClick:onStop,size:"sm",variant:"outline",children:"Stop"}):null]})}var PROJECT_STEPS=new Set(["project_create","project_create_blank","project_select"]);function rootOf(game,items){if(game?.projectRoot){return game.projectRoot}for(const item of items){for(const tool of item.
+kind==="tools"?item.tools:[]){if(PROJECT_STEPS.has(shortTool(tool.name))&&tool.info?.projectRoot){return tool.info.projectRoot}}}return null}var canSendAssetChange=chat=>buildChatIdle(chat)&&!chat.assetChange;var assetRestoreBlocked=chat=>Boolean(chat?.busy||chat?.assetChange);async function sendAssetChange(stored3,text3,shown,attachments){
 if(!canSendAssetChange(BUILD_CHATS.get()[stored3])){return false}const change={path:attachments[0].path,text:shown};patchChat(stored3,chat=>({...chat,assetChange:change}));let started3=false;let completed=false;
 let accepted=null;const finish=()=>{const chat=BUILD_CHATS.get()[stored3];started3||=chat.items.at(-1)?.assetChange===change;completed||=started3&&!chat.busy&&!chat.opening;if(accepted===null||accepted&&
 !completed){return}stop();if(accepted){forgetAsset(change.path)}patchChat(stored3,current2=>({...current2,assetChange:null,...accepted?{lastAssetChange:change}:{}}))};const stop=BUILD_CHATS.listen(finish);
@@ -1668,7 +1668,7 @@ hev",children:jsx(Codicon,{name:open?"chevron-up":"chevron-down",size:12})})]},"
 cs-b-hp-group cs-b-hp-notice",children:jsx(HelperRow,{card:false,helper:{model:notice.helper?.model??null,status:notice.outcome,title,tail:[]},line:notice.line??"",now:0,onOpen:notice.helper&&stored3?
 ()=>openHelperPanel(stored3,notice.helper):null,time:timeOfDay(at),title})})}function HelperWaiting({helpers,stored:stored3}){const[stopping,setStopping]=useState(false);const ids=helpers.map(helper=>helper.id).filter(Boolean);const stop=async()=>{setStopping(true);try{await stopHelpers(
 stored3,ids)}finally{setStopping(false)}};return jsxs("div",{className:"cs-b-hp-wait",children:[jsx("i",{className:"cs-b-spin"}),jsx("span",{children:`Waiting on ${helpers.length} ${helpers.length===1?
-"helper":"helpers"}`}),ids.length?jsx(Button,{disabled:stopping,onClick:()=>void stop(),size:"sm",variant:"outline",children:"Stop"}):null]})}var SUGGESTED=/\s*\((recommended|suggested)\)\s*$/i;function BuildQuestions({stored:stored3,item}){const payload=item.payload??{};const questions=Array.isArray(payload.questions)&&payload.questions.length?
+"helper":"helpers"}`}),ids.length?jsx(Button,{disabled:stopping,onClick:()=>void stop(),size:"sm",variant:"outline",children:"Stop"}):null]})}function Elapsed({since}){const now=useNow(Boolean(since));return since?clock(now-since):""}var SUGGESTED=/\s*\((recommended|suggested)\)\s*$/i;function BuildQuestions({stored:stored3,item}){const payload=item.payload??{};const questions=Array.isArray(payload.questions)&&payload.questions.length?
 payload.questions:[{qid:"q0",question:payload.question??"",choices:payload.choices??[]}];const[answers,setAnswers]=useState({});const[own,setOwn]=useState({});const[sending,setSending]=useState(false);
 const complete=questions.every(question=>answers[question.qid]);const pick=(qid,value)=>setAnswers(current2=>({...current2,[qid]:value}));const box=useRef(null);useEffect(()=>{const onKey=event=>{const target=event.
 target;if(event.metaKey||event.ctrlKey||event.altKey||target&&/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName??"")||target?.isContentEditable){return}const number2=Number(event.key);const open=questions.
@@ -1687,69 +1687,50 @@ ting for you`}),jsx(Button,{onClick:()=>openInFullChat(stored3),size:"sm",varian
 `${AGENT} needs your OK`:`${AGENT} is asking`})]}),approval?jsx("p",{className:"cs-small",children:payload.description||payload.tool_name||"A protected action"}):null,approval&&payload.command?jsx("pr\
 e",{className:"cs-b-cmd",children:payload.command}):null,approval?jsxs("div",{className:"cs-row",children:[...choices.map(choice=>jsx(Button,{onClick:()=>void answerBuildPrompt(stored3,item,choice),size:"\
 sm",variant:choice==="deny"?"ghost":"outline",children:APPROVAL_LABELS[choice]},choice)),jsx("span",{className:"cs-grow"}),jsx(Button,{onClick:()=>openInFullChat(stored3),size:"sm",variant:"ghost",children:"\
-Answer in full chat"})]}):jsx(BuildQuestions,{item,stored:stored3})]})}function workedEntry(entry,index,assetsByStep,freshFrom,onOpenAsset){if(entry.type==="step"){return jsx(StepRow,{assets:assetsByStep.get(entry.tool.id)??[],freshFrom,onOpenAsset,tool:entry.tool},entry.
-tool.id??`s${index}`)}if(entry.type==="asked"){const answers=entry.item.answers??(entry.item.answered&&entry.item.answered!=="answered"&&entry.item.answered!=="answered elsewhere"?[entry.item.answered]:
+Answer in full chat"})]}):jsx(BuildQuestions,{item,stored:stored3})]})}var NO_PATHS2=[];function Said({item,thought,root,onOpenAsset}){return jsx("div",{className:thought?"cs-b-tool cs-b-thought":"cs-b-tool cs-b-note",children:jsxs("div",{className:"cs-b-tool-line cs-b-s\
+aid",children:[jsx("span",{className:"cs-b-ico",children:jsx(Codicon,{name:thought?"ellipsis":"comment",size:12})}),thought?jsx("span",{className:"cs-b-said-text",children:item.text.trim()}):jsx(AgentText,
+{featuredPaths:NO_PATHS2,item,onOpenAsset,root})]})})}function Answered({item}){const answers=item.answers??(item.answered&&item.answered!=="answered"&&item.answered!=="answered elsewhere"?[item.answered]:
 []);return jsxs("div",{className:"cs-b-tool","data-state":"done",children:[jsxs("div",{className:"cs-b-tool-line",children:[jsx("span",{className:"cs-b-ico",children:jsx(Codicon,{name:"check",size:12})}),
-jsx("span",{className:"cs-b-tool-name",children:entry.item.kind==="approval"?"You answered an approval":"You answered"})]}),answers.length?jsx("div",{className:"cs-b-chips",children:answers.map((answer,position)=>jsx(
-"span",{className:"cs-b-chip",children:String(answer).replace(SUGGESTED,"")},position))}):null]},`a${index}`)}return jsx("p",{className:"cs-b-note",children:entry.item.text},`n${index}`)}function AssetStack({
-assets,max=4}){const shown=assets.slice(-max);return jsx("span",{"aria-hidden":true,className:"cs-b-stack",children:shown.map(asset=>jsx("span",{className:"cs-b-stack-i",children:jsx(AssetImage,{asset})},
-`${asset.path}#${asset.version}`))})}function SimpleStep({tool,assets,onOpenAsset,freshFrom}){const[running2,done]=stepWords(tool);const live=tool.state==="running";const failed=tool.state==="failed";
-return jsxs("div",{className:"cs-b-tool","data-state":tool.state,children:[jsxs("div",{className:"cs-b-tool-line",children:[jsx("span",{className:"cs-b-ico",children:live?jsx("i",{className:"cs-b-spin"}):
-jsx(Codicon,{name:STEP_ICON[tool.state]??"check",size:12})}),jsx("span",{className:live?"cs-b-tool-name cs-b-shimmer":"cs-b-tool-name",children:live?`${running2}…`:failed?`${running2} failed`:done}),
-failed&&tool.info?.error?jsx("span",{className:"cs-b-tool-detail",title:tool.info.error,children:tool.info.error}):null]}),assets.length?jsx("div",{className:"cs-b-tool-assets",children:jsx(AssetStrip,
-{assets,freshFrom,onOpen:onOpenAsset})}):null]})}function WorkGroup({group,live,open,onToggle,assetsByStep,freshFrom,onOpenAsset}){const steps2=group.entries.filter(entry=>entry.type==="step").map(entry=>entry.
-tool);const running2=steps2.some(tool=>tool.state==="running");const failed=!running2&&steps2.length>0&&steps2[steps2.length-1].state==="failed";const unknown=!running2&&!failed&&steps2.findLast(tool=>/^(rom_build|web_build)$/.
-test(shortTool(tool.name)))?.state==="unknown";const made=steps2.flatMap(tool=>(assetsByStep.get(tool.id)??[]).filter(asset=>!asset.looked&&asset.kind!=="Playtest frame"));const seconds=steps2.reduce(
-(sum,tool)=>sum+(typeof tool.duration==="number"?tool.duration:0),0);const shown=group.entries.filter(entry=>!(entry.type==="step"&&entry.tool.state==="done"&&MINOR_STEPS.test(shortTool(entry.tool.name))&&
-!assetsByStep.get(entry.tool.id)?.length));const icon=running2?jsx("i",{className:"cs-b-spin"}):jsx(Codicon,{name:failed?"error":unknown?"question":"check",size:12});return jsxs("div",{className:"cs-b\
--ph","data-group":group.kind,"data-open":open?"true":"false","data-state":running2?"running":failed?"failed":unknown?"unknown":"done",children:[jsxs("button",{"aria-expanded":open,className:"cs-b-ph-h\
-ead",onClick:onToggle,type:"button",children:[jsx("span",{className:"cs-b-ico",children:icon}),jsx("span",{className:running2&&live?"cs-b-ph-name cs-b-shimmer":"cs-b-ph-name",children:unknown?"Build o\
-utcome unknown":groupTitle(group,running2&&live,made.length>0)}),jsx("span",{className:"cs-grow"}),made.length&&!open?jsx(AssetStack,{assets:made,max:3}):null,jsx("span",{className:"cs-b-ph-meta",children:`${steps2.
-length} ${steps2.length===1?"step":"steps"}${seconds>=1?` · ${spanWords(seconds*1e3)}`:""}`}),jsx(Codicon,{name:open?"chevron-down":"chevron-right",size:12})]}),open?jsx("div",{className:"cs-b-ph-bod\
-y",children:shown.length?shown.map((entry,position)=>entry.type==="step"?jsx(SimpleStep,{assets:assetsByStep.get(entry.tool.id)??[],freshFrom,onOpenAsset,tool:entry.tool},entry.tool.id??`s${position}`):
-workedEntry(entry,`${group.kind}.${position}`,assetsByStep,freshFrom,onOpenAsset)):jsx("span",{className:"cs-faint cs-small",children:"Only small checks here. Technical shows them."})}):null]})}var WORKED_MODE=atom(
-"simple");function Worked({parts:parts2,live,startedAt,endedAt,status,root,onOpenAsset}){const id=useId();const[shown,setOpen]=useState(false);const[openGroups,setOpenGroups]=useState({});const mode=useValue(
-WORKED_MODE);const count=parts2.steps.length;const freshFrom=live?Date.now()-4e3:null;const icon=live?jsx("i",{className:"cs-b-spin"}):jsx(Codicon,{name:status==="interrupted"?"debug-stop":status==="e\
-rror"?"error":"check",size:12});const took=startedAt&&endedAt?spanWords(endedAt-startedAt):null;const{groups:allGroups,last}=workGroups(parts2.entries);const groups=count>=GROUP_MIN_STEPS?allGroups:[];
-const headline=live?parts2.running?stepWords(parts2.running)[0]:"Working…":status==="interrupted"?"Stopped":null;const stepCount=count?`${count} ${count===1?"step":"steps"}`:"Activity";const assetsByStep=new Map;
-for(const asset of parts2.assets){const list=assetsByStep.get(asset.version)??[];list.push(asset);assetsByStep.set(asset.version,list)}const made=madeAssets(parts2,root);const latest=live?parts2.assets[parts2.
-assets.length-1]:null;const groupOpen=(group,index)=>openGroups[group.kind]??(live&&group.kind===last);return jsxs("div",{className:`cs-b-wk${live?" live":""}`,"data-open":shown?"true":"false",children:[
-jsxs("div",{className:"cs-b-wk-row",children:[jsxs("button",{"aria-expanded":shown,title:shown?"Hide steps":"Show steps",className:"cs-b-wk-head",onClick:()=>setOpen(!shown),type:"button",children:[jsx(
-"span",{className:`cs-b-ico ${status??""}`,children:icon}),headline?jsx("b",{children:headline}):null,jsx("span",{children:stepCount}),took&&!live?jsx("span",{className:"cs-b-dur",children:took}):null,
-jsx(Codicon,{name:shown?"chevron-down":"chevron-right",size:12})]}),made.length&&!shown?jsxs("button",{"aria-label":`See the ${made.length===1?"picture":`${made.length} pictures`} this made`,className:"\
-cs-b-wk-assets",id,onClick:event=>onOpenAsset?.(made[0],event.currentTarget),type:"button",children:[jsx(AssetStack,{assets:made}),jsx("span",{children:`${made.length} ${made.length===1?"asset":"asset\
-s"}`})]}):null]}),shown?jsx("div",{className:"cs-b-wk-body",children:jsxs("div",{className:`cs-b-wk-inner${mode==="simple"&&groups.length>1?" phased":""}`,children:[shown&&count?jsx("div",{className:"\
-cs-b-wk-mode",children:jsx("div",{"aria-label":"How much detail",className:"cs-v-seg",role:"tablist",children:[["simple","Simple"],["technical","Technical"]].map(([key,label3])=>jsx("button",{"aria-se\
-lected":mode===key,className:mode===key?"on":"",onClick:()=>WORKED_MODE.set(key),role:"tab",type:"button",children:label3},key))})},"mode"):null,...mode==="simple"&&groups.length>1?[jsx("div",{className:"\
-cs-b-phases",children:groups.map((group,index)=>jsx(WorkGroup,{assetsByStep,freshFrom,group,live,onOpenAsset,onToggle:()=>setOpenGroups(current2=>({...current2,[group.kind]:!groupOpen(group,index)})),
-open:groupOpen(group,index)},group.kind))},"groups")]:mode==="simple"?parts2.entries.map((entry,index)=>entry.type==="step"?jsx(SimpleStep,{assets:assetsByStep.get(entry.tool.id)??[],freshFrom,onOpenAsset,
-tool:entry.tool},entry.tool.id??`s${index}`):workedEntry(entry,index,assetsByStep,freshFrom,onOpenAsset)):parts2.entries.map((entry,index)=>workedEntry(entry,index,assetsByStep,freshFrom,onOpenAsset)),
-live&&!parts2.running&&!parts2.prompts.length?jsx("div",{className:"cs-b-tool cs-b-next",children:jsx("span",{className:"cs-b-shimmer",children:"Thinking about the next step…"})},"next"):null,latest?
-jsx(LatestAsset,{asset:latest,onOpen:onOpenAsset},"latest"):null]})}):null]})}function UserMessage({user,notice=null,stored:stored3}){if(user.notice){return jsx(HelperNotice,{at:user.at,notice:notice??user.notice,stored:stored3})}return jsxs("div",{className:"cs-b-user",children:[
+jsx("span",{className:"cs-b-tool-name",children:item.kind==="approval"?"You answered an approval":"You answered"})]}),answers.length?jsx("div",{className:"cs-b-chips",children:answers.map((answer,position)=>jsx(
+"span",{className:"cs-b-chip",children:String(answer).replace(SUGGESTED,"")},position))}):null]})}function TraceRow({at,since,children}){return jsxs("div",{className:"cs-b-tr",children:[jsx("span",{className:"\
+cs-b-tr-at",children:at&&since?clock(at-since):""}),children]})}function AssetStack({assets,max=4}){const shown=assets.slice(-max);return jsx("span",{"aria-hidden":true,className:"cs-b-stack",children:shown.
+map(asset=>jsx("span",{className:"cs-b-stack-i",children:jsx(AssetImage,{asset})},`${asset.path}#${asset.version}`))})}function Worked({parts:parts2,live,startedAt,endedAt,status,root,onOpenAsset}){const id=useId();
+const[fold2,setFold]=useState(null);const shown=fold2?.live===live?fold2.shown:live;const count=parts2.steps.length;const freshFrom=live?Date.now()-4e3:null;const icon=live?jsx("i",{className:"cs-b-sp\
+in"}):jsx(Codicon,{name:status==="interrupted"?"debug-stop":status==="error"?"error":"check",size:12});const took=startedAt&&endedAt?spanWords(endedAt-startedAt):null;const headline=live?parts2.running?
+stepWords(parts2.running)[0]:"Working…":status==="interrupted"?"Stopped":null;const stepCount=count?`${count} ${count===1?"step":"steps"}`:live?null:parts2.entries.every(entry=>entry.type==="thought")?
+"Thought":"Activity";const assetsByStep=new Map;for(const asset of parts2.assets){const list=assetsByStep.get(asset.version)??[];list.push(asset);assetsByStep.set(asset.version,list)}const made=madeAssets(
+parts2,root);return jsxs("div",{className:`cs-b-wk${live?" live":""}`,"data-open":shown?"true":"false",children:[jsxs("div",{className:"cs-b-wk-row",children:[jsxs("button",{"aria-expanded":shown,title:shown?
+"Hide steps":"Show steps",className:"cs-b-wk-head",onClick:()=>setFold({live,shown:!shown}),type:"button",children:[jsx("span",{className:`cs-b-ico ${status??""}`,children:icon}),headline?jsx("b",{children:headline}):
+null,stepCount?jsx("span",{children:stepCount}):null,live?jsx("span",{className:"cs-b-dur",children:jsx(Elapsed,{since:startedAt})}):took?jsx("span",{className:"cs-b-dur",children:took}):null,jsx(Codicon,
+{name:shown?"chevron-down":"chevron-right",size:12})]}),made.length&&!shown?jsxs("button",{"aria-label":`See the ${made.length===1?"picture":`${made.length} pictures`} this made`,className:"cs-b-wk-as\
+sets",id,onClick:event=>onOpenAsset?.(made[0],event.currentTarget),type:"button",children:[jsx(AssetStack,{assets:made}),jsx("span",{children:`${made.length} ${made.length===1?"asset":"assets"}`})]}):
+null]}),shown&&parts2.entries.length?jsx("div",{className:"cs-b-wk-body",children:parts2.entries.map((entry,index)=>entry.type==="step"?jsx(TraceRow,{at:entry.tool.startedAt,since:startedAt,children:jsx(
+StepRow,{assets:assetsByStep.get(entry.tool.id)??[],freshFrom,named:true,onOpenAsset,tool:entry.tool})},entry.tool.id??`step${index}`):jsx(TraceRow,{at:entry.item.at,since:startedAt,children:entry.type===
+"asked"?jsx(Answered,{item:entry.item}):jsx(Said,{item:entry.item,onOpenAsset,root,thought:entry.type==="thought"})},`${entry.type}${index}`))}):null]})}function UserMessage({user,notice=null,stored:stored3}){if(user.notice){return jsx(HelperNotice,{at:user.at,notice:notice??user.notice,stored:stored3})}return jsxs("div",{className:"cs-b-user",children:[
 user.attachments?.length?jsx("div",{className:"cs-b-chips",children:user.attachments.map(item=>jsx(AttachmentChip,{item},attachmentKey(item)))}):null,jsx("span",{children:user.text})]})}function TurnBody({
 turn,live,turnStartedAt=null,previousModel=null,chatBusy,latestBuild,build=null,game,root,ctx,stored:stored3,playerOpen,onPlay,onClosePlayer,onFrame,onOpenAsset,onSend,isLast,helpers=null,pickedHelper=null}){
 const group=helpers?.helpers??[];const parts2=withoutHelperSteps(turnParts(turn,root),helpers?.stepIds??[]);const waitingOn=group.filter(helper=>helper.status==="working"&&(helper.waited||!live));const user=turn.
 user;const end=parts2.end;const agentAt=end?.at??null;const hasAgent=live||turn.items.length>0;const startedAt=user?.at??end?.startedAt??null;const showWorked=parts2.entries.length>0||live;const report=parts2.
 report;const carded=!live&&(build||report);const art=!live?buildCardArt(parts2,root):null;const primary=build?.state==="failed"?null:art?.primary;const frames=parts2.frames;const frame=frames.at(-1)??
-null;const viewerAssets=[...parts2.assets];for(const asset of[...frames,...replyAssets([...parts2.intro,...parts2.outro],root),...art?.changes.map(change=>change.image)??[]]){if(asset&&!viewerAssets.some(
-entry=>entry.path===asset.path&&entry.version===asset.version)){viewerAssets.push(asset)}}if(user?.text){viewerAssets.forEach((asset,position)=>{viewerAssets[position]={...asset,ask:user.text}})}const viewerRef=useRef(
-null);viewerRef.current={assets:viewerAssets,ask:user?.text};const openAsset=useCallback((asset,opener)=>{const{assets,ask}=viewerRef.current;const index=assets.findIndex(entry=>entry.path===asset.path&&
-entry.version===asset.version);if(index===-1){onOpenAsset([...assets,{...asset,ask}],assets.length,opener)}else{onOpenAsset(assets,index,opener)}},[onOpenAsset]);const inlinePlaying=playerOpen&&!chatBusy;
-const replay=!live&&build?.state!=="failed"&&!primary&&frame?jsx(FrameReplay,{frames,onOpen:openAsset}):null;const featuredPaths=primary?[primary]:replay?frames.map(asset=>asset.path):[];const hasReplyMedia=[
-...parts2.intro,...parts2.outro].some(item=>/^\s*MEDIA:/im.test(item.text));const compactPlayer=Boolean(primary||replay||hasReplyMedia);let play=null;let playLabel=null;if(latestBuild&&game){if(chatBusy){
-playLabel=carded?jsx("span",{className:"cs-faint cs-small",children:`Playable again when ${AGENT} finishes`}):null}else if(inlinePlaying){play=jsx(InlinePlayer,{build,ctx,game,note:parts2.note,onClose:onClosePlayer,
-onFrame,report,stored:stored3},`player:${game.id}`)}else if(canPlayInBuild(game)){play=jsx(PlayCard,{compact:compactPlayer,build:playsBuild(game,build)?build.n:null,frame,game,note:parts2.note,onPlay,
-state:"ready"})}else{play=jsx(PlayCard,{compact:compactPlayer,frame,game,state:"unplayable"})}}else if(build?.state==="built"&&!live){playLabel=jsx("span",{className:"cs-faint cs-small",children:"Earl\
-ier build"})}const took=startedAt&&end?.at?spanWords(end.at-startedAt):null;const card=carded||primary?jsx(BuildCard,{art,primary,replay,play:inlinePlaying?null:play,at:agentAt,build,chatBusy,isLast,onOpenAsset:openAsset,
+null;const viewerAssets=[...parts2.assets];for(const asset of[...frames,...replyAssets(parts2.replies,root),...art?.changes.map(change=>change.image)??[]]){if(asset&&!viewerAssets.some(entry=>entry.path===
+asset.path&&entry.version===asset.version)){viewerAssets.push(asset)}}if(user?.text){viewerAssets.forEach((asset,position)=>{viewerAssets[position]={...asset,ask:user.text}})}const viewerRef=useRef(null);
+viewerRef.current={assets:viewerAssets,ask:user?.text};const openAsset=useCallback((asset,opener)=>{const{assets,ask}=viewerRef.current;const index=assets.findIndex(entry=>entry.path===asset.path&&entry.
+version===asset.version);if(index===-1){onOpenAsset([...assets,{...asset,ask}],assets.length,opener)}else{onOpenAsset(assets,index,opener)}},[onOpenAsset]);const inlinePlaying=playerOpen&&!chatBusy;const replay=!live&&
+build?.state!=="failed"&&!primary&&frame?jsx(FrameReplay,{frames,onOpen:openAsset}):null;const featuredPaths=primary?[primary]:replay?frames.map(asset=>asset.path):[];const hasReplyMedia=[...parts2.intro,
+...parts2.outro].some(item=>/^\s*MEDIA:/im.test(item.text));const compactPlayer=Boolean(primary||replay||hasReplyMedia);let play=null;let playLabel=null;if(latestBuild&&game){if(chatBusy){playLabel=carded?
+jsx("span",{className:"cs-faint cs-small",children:`Playable again when ${AGENT} finishes`}):null}else if(inlinePlaying){play=jsx(InlinePlayer,{build,ctx,game,note:parts2.note,onClose:onClosePlayer,onFrame,
+report,stored:stored3},`player:${game.id}`)}else if(canPlayInBuild(game)){play=jsx(PlayCard,{compact:compactPlayer,build:playsBuild(game,build)?build.n:null,frame,game,note:parts2.note,onPlay,state:"r\
+eady"})}else{play=jsx(PlayCard,{compact:compactPlayer,frame,game,state:"unplayable"})}}else if(build?.state==="built"&&!live){playLabel=jsx("span",{className:"cs-faint cs-small",children:"Earlier buil\
+d"})}const took=startedAt&&end?.at?spanWords(end.at-startedAt):null;const card=carded||primary?jsx(BuildCard,{art,primary,replay,play:inlinePlaying?null:play,at:agentAt,build,chatBusy,isLast,onOpenAsset:openAsset,
 onSend,parts:{...parts2,startedAt:startedAt??null,endedAt:end?.at??null},playLabel,report,took}):replay;const outro=parts2.outro.map((item,index)=>jsx(AgentText,{item,featuredPaths,onOpenAsset:openAsset,
 root},`o${index}`));return jsxs("div",{className:"cs-b-turn-body",children:[user?jsx(UserMessage,{notice:helpers?.notice,stored:stored3,user}):null,...turn.items.filter(item=>item.kind==="user"&&item.
 followup).map((item,index)=>jsx(UserMessage,{user:item},item.submission??`followup${index}`)),hasAgent?jsxs("div",{className:"cs-b-her",children:[user?.model&&previousModel&&(user.model!==previousModel.
 model||(user.effort??"")!==(previousModel.effort??""))?jsx("div",{className:"cs-b-who",children:`${modelName(user.model).name}${user.effort?` · ${effortLabel(user.effort)}`:""}`}):null,...parts2.intro.
-map((item,index)=>jsx(AgentText,{item,featuredPaths,onOpenAsset:openAsset,root},`i${index}`)),...outro,showWorked?jsx(Worked,{endedAt:end?.at??null,live,onOpenAsset:openAsset,parts:parts2,root,startedAt:live?
-turnStartedAt??startedAt??Date.now():startedAt,status:end?.status??null},"worked"):null,group.length?jsx(HelperGroup,{helpers:group,picked:pickedHelper,stored:stored3},"helpers"):null,waitingOn.length?
-jsx(HelperWaiting,{helpers:waitingOn,stored:stored3},"waiting"):null,card,inlinePlaying||!carded&&!primary?play:null,...parts2.errors.map((item,index)=>jsxs("div",{className:"cs-b-card bad",children:[
-jsxs("div",{className:"cs-row",children:[jsx(Codicon,{name:"error",size:14}),jsx("b",{children:"Something went wrong"})]}),jsx("p",{className:"cs-small",children:item.text}),isLast&&!chatBusy&&item.resend?
-jsx("div",{className:"cs-row",children:jsx(Button,{onClick:()=>onSend(item.resend.text,item.resend.shown,item.resend.attachments??[]),size:"sm",variant:"outline",children:"Try again"})}):null]},`e${index}`)),
+map((item,index)=>jsx(AgentText,{item,featuredPaths,onOpenAsset:openAsset,root},`i${index}`)),showWorked?jsx(Worked,{endedAt:end?.at??null,live,onOpenAsset:openAsset,parts:parts2,root,startedAt:startedAt??
+turnStartedAt??(live?Date.now():null),status:end?.status??null},"worked"):null,group.length?jsx(HelperGroup,{helpers:group,picked:pickedHelper,stored:stored3},"helpers"):null,waitingOn.length?jsx(HelperWaiting,
+{helpers:waitingOn,stored:stored3},"waiting"):null,...outro,card,inlinePlaying||!carded&&!primary?play:null,...parts2.errors.map((item,index)=>jsxs("div",{className:"cs-b-card bad",children:[jsxs("div",
+{className:"cs-row",children:[jsx(Codicon,{name:"error",size:14}),jsx("b",{children:"Something went wrong"})]}),jsx("p",{className:"cs-small",children:item.text}),isLast&&!chatBusy&&item.resend?jsx("d\
+iv",{className:"cs-row",children:jsx(Button,{onClick:()=>onSend(item.resend.text,item.resend.shown,item.resend.attachments??[]),size:"sm",variant:"outline",children:"Try again"})}):null]},`e${index}`)),
 parts2.buildFailed&&!live&&!carded?jsxs("div",{className:"cs-b-card bad",children:[jsxs("div",{className:"cs-row",children:[jsx(Codicon,{name:"error",size:14}),jsx("b",{children:"The build failed"})]}),
 jsx("p",{className:"cs-small",children:parts2.buildFailed}),isLast&&!chatBusy?jsx("div",{className:"cs-row",children:jsx(Button,{onClick:()=>onSend("The build failed. Please fix it and build again."),
 size:"sm",variant:"outline",children:`Ask ${AGENT} to fix it`})}):null]}):null,end?.status==="interrupted"&&isLast&&!chatBusy?jsxs("div",{className:"cs-b-stopped",children:[jsx("span",{children:"You s\
@@ -1809,7 +1790,7 @@ briefly, create the project, write the game brief, backlog and test plan into it
 er approves the brief, build everything in its scope in one go, then check the test plan against the build before presenting. Then playtest it yourself using chromatic_emulator_run and chromatic_emula\
 tor_step; fill in its game card with chromatic_game_info; show it with chromatic_present_game in the hermretro emulator; end the turn with chromatic_build_report.";async function buildRpc(params){try{const answer=await callStudioOnly(RPC_BUILD,params);if(answer&&answer.ok===false){throw Object.assign(new Error(answer.error||"The backend refused."),{code:answer.code})}
 return answer}catch(error){if(describeRequestError(error).notLoaded){return null}throw error}}function newGamePrompt({name,idea,plan}){const what=idea.trim()||"a small game";const title=name.trim();const introduction=plan?
-"help me plan":"make";return`Use hermretro to ${introduction} a new Game Boy Color game${title?` called "${title}"`:""}: ${what}. ${plan?PLAN_START:BUILD_START}`}function Elapsed({since}){const now=useNow(Boolean(since));return since?clock(now-since):""}function BuildPill({builds,chat,game}){const last=builds[builds.length-1]??null;const good=[...builds].reverse().find(build=>build.state==="built")??null;let tone="quiet";let label3;if(chat?.busy){return jsxs(
+"help me plan":"make";return`Use hermretro to ${introduction} a new Game Boy Color game${title?` called "${title}"`:""}: ${what}. ${plan?PLAN_START:BUILD_START}`}function BuildPill({builds,chat,game}){const last=builds[builds.length-1]??null;const good=[...builds].reverse().find(build=>build.state==="built")??null;let tone="quiet";let label3;if(chat?.busy){return jsxs(
 "span",{className:"cs-b-pill busy",children:[jsx("i",{className:"cs-b-spin"}),"Working · ",jsx(Elapsed,{since:chat.turnStartedAt??Date.now()})]})}if(!game){label3="Setting up"}else if(last?.state==="\
 failed"){tone="bad";label3=`Build #${last.n} didn’t finish`}else if(last?.state==="unknown"){label3=`Build #${last.n} · outcome unknown`}else if(game.state==="changed"){tone="warn";label3=good?`Edi\
 ted since build #${good.n}`:"Edited since the last build"}else if(good){tone="good";label3=`Build #${good.n} · up to date`}else if(game.state==="ready"){tone="good";label3="Built · up to date"}else if(game.
@@ -2274,62 +2255,62 @@ useEffect(()=>{BUILD_VIEWING.set(game?.id??null);return()=>BUILD_VIEWING.set(nul
 buildSession??pendingItem?.storedId??null;const chat=stored3?chats[stored3]:null;const[restartIds,setRestartIds]=useState({});const replaces=game&&stored3&&restartIds[game.id]===stored3?stored3:null;const fresh=Boolean(
 game&&!elsewhere&&(!stored3||replaces));useEffect(()=>{setRestartIds(current2=>{const kept=Object.entries(current2).filter(([id,expected])=>rail.some(item=>item.id===id&&item.buildSession===expected));
 return kept.length===Object.keys(current2).length?current2:Object.fromEntries(kept)})},[rail]);const[draftPick,setDraftPick,draftOptions]=useDraftPick(ctx,selected==="new"||fresh);const startingGame=startingGames.
-has(game?.id);useEffect(()=>{if(!stored3||chat?.runtime||chat?.opening||chat?.failure||chat?.deleted){return}if(game?.session?.storedId===stored3&&game.session.exists===false){patchChat(stored3,current2=>current2.
-missing?current2:{...current2,missing:true})}else{void openBuildChat(stored3,game?.id)}},[stored3,chat?.runtime]);useEffect(()=>{if(stored3&&chat&&!chat.busy&&(chat.lastCompleteAt??0)>(chat.seenAt??0)){
-patchChat(stored3,current2=>({...current2,seenAt:Date.now()}))}},[stored3,chat?.lastCompleteAt,chat?.busy]);const{onClosePlayer,onFrame,onPlay,playerOpen}=useInlinePlayer(playerVisit,game,chat,!waitingForSelection&&
-!elsewhere);const select=key=>{if(backendReady)void playerVisit.choose(key===selected?null:()=>onSelect(key))};const refuseWhileUpdating=()=>{if(!isUpdating()){return false}host.notify({kind:"warning",
-message:UPDATING_MESSAGE});return true};const startGame=async({idea,name,plan})=>{if(refuseWhileUpdating()){return false}let id=null;try{id=await createBuildChat(name.trim()||"New game",draftPick);const recorded=await buildRpc(
-{action:"start",stored:id,name:name.trim()||null,plan});const firstTurn=await playerSelection(id,recorded?.pending?.createdAt);const first=recorded?idea.trim():newGamePrompt({idea,name,plan});if(!await sendBuildChat(
-id,first,idea.trim(),[],{mustLand:true})){void buildRpc({action:"cancel",stored:id}).catch(()=>{});if(!isUpdating()){host.notify({kind:"error",message:"Could not start the conversation: Hermes did not\
- take the first message."})}return false}const created={storedId:id,name:name.trim()||null,createdAt:Date.now()/1e3};changePending(current2=>[...current2,created]);playerVisit.accept(firstTurn);onSelect(
-`pending:${id}`);onLibraryChanged();return true}catch(error){host.notify({kind:"error",message:`Could not start the conversation: ${describeRequestError(error).message}`});if(id){void buildRpc({action:"\
-cancel",stored:id}).catch(()=>{})}return false}};const discard=async item=>{try{await buildRpc({action:"cancel",stored:item.storedId})}catch(error){host.notify({kind:"error",message:`Could not discard\
- it: ${describeRequestError(error).message}`});return}changePending(current2=>current2.filter(entry=>entry.storedId!==item.storedId));select("new");onLibraryChanged()};const shownStored=fresh?null:stored3;
-const shownChat=shownStored?chat:null;const shownItems=shownChat?.items??null;const binding=local.bound[game?.id];const composerKey=binding&&binding.stored===stored3?binding.replaces??game.id:stored3??
-game?.id??"";const[focusTurn,setFocusTurn]=useState(null);const[switcherRequest,setSwitcherRequest]=useState(null);const settledItems=useRef(null);if(!shownChat?.busy){settledItems.current=shownItems}
-const builds=useMemo(()=>buildHistory(deriveTurns(settledItems.current??[])),[settledItems.current]);const send=async(text3,attachments=[],shown=text3,options)=>{if(refuseWhileUpdating()){return false}
-const cursor=playerVisit.state.get().capture();if(!fresh){if(cursor)await cursor;return stored3?sendBuildChat(stored3,text3,shown,attachments,options):false}const{id,title:title2,projectRoot}=game;if(BUILD_STARTING.
-get().has(id)){return false}BUILD_STARTING.set(new Set([...BUILD_STARTING.get(),id]));try{const target=await createBuildChat(title2,draftPick);if(refuseWhileUpdating()){return false}const[recorded]=await Promise.
-all([buildRpc({action:"bind",game:id,stored:target,...replaces?{replace:replaces}:{}}),cursor]);setLocal(current2=>({...current2,bound:{...current2.bound,[id]:{stored:target,replaces:stored3}}}));onLibraryChanged();
-return await sendBuildChat(target,recorded?text3:`Work on my existing hermretro game "${title2}" at ${projectRoot} (select that project first). ${text3}`,shown,attachments,options)}catch(error){host.notify(
-{kind:"error",message:`Could not start the conversation: ${describeRequestError(error).message}`});return false}finally{BUILD_STARTING.set(new Set([...BUILD_STARTING.get()].filter(gameId=>gameId!==id)))}};
-const startOver=()=>{if(game&&stored3&&chat?.missing&&!BUILD_STARTING.get().has(game.id)){setRestartIds(current2=>({...current2,[game.id]:stored3}))}};const stopEditing=async target=>{const storedId=target?.
-buildSession;if(!storedId){return}try{await buildRpc({action:"unbind",game:target.id,stored:storedId})}catch(error){host.notify({kind:"error",message:`Could not stop editing ${target.title}: ${describeRequestError(
-error).message}`});return}void chatRequest("session.set_hidden",{session_id:storedId,hidden:false}).catch(error=>console.warn("[hermretro] could not show the old conversation in the sidebar:",describeRequestError(
-error).message));setLocal(current2=>{const bound={...current2.bound};delete bound[target.id];return{...current2,bound,released:{...current2.released,[target.id]:storedId}}});if(selected===target.id){select(
-"new")}onLibraryChanged()};const statesRef=useRef({key:"",value:{}});const states=useMemo(()=>{const result={};for(const[key2,value]of Object.entries(chats)){result[key2]={busy:Boolean(value?.busy),waiting:Boolean(
-value?.items?.some(item=>(item.kind==="clarify"||item.kind==="approval")&&!item.answered)),unread:key2!==stored3&&(value?.lastCompleteAt??0)>(value?.seenAt??0)}}const key=JSON.stringify(result);if(key!==
-statesRef.current.key){statesRef.current={key,value:result}}return statesRef.current.value},[chats,stored3]);const title=game?.title??pendingItem?.name??(waitingForSelection?"Build":"New game");const entries2=useMemo(
-()=>switcherEntries(rail,pending,states,selected),[rail,pending,states,selected]);const library=useMemo(()=>rail.filter(item=>!item.buildSession&&item.id!==selected),[rail,selected]);useEffect(()=>{if(!backendReady)
-return void 0;const onKey=event=>{if(!(event.ctrlKey||event.metaKey)||event.altKey||event.shiftKey||!/^[1-9]$/.test(event.key)){return}const entry=entries2[Number(event.key)-1];if(entry){event.preventDefault();
-select(entry.key)}};window.addEventListener("keydown",onKey);return()=>window.removeEventListener("keydown",onKey)},[entries2,backendReady]);const switcher=jsx(BuildSwitcher,{entries:entries2,library,
-onRequestSeen:()=>setSwitcherRequest(null),request:switcherRequest,onDiscard:item=>discard(item),onOpenChat:openInFullChat,onSelect:select,onStop:stopEditing,selected,title});const header=selected==="\
-new"?jsx("header",{className:"cs-b-head",children:switcher}):jsxs("header",{className:"cs-b-head",children:[switcher,jsx(BuildPill,{builds,chat:shownChat,game}),jsx("span",{className:"cs-grow"}),game&&
-!elsewhere?jsx(BuildsMenu,{builds,busy:Boolean(shownChat?.busy||shownChat?.opening||shownChat?.missing||shownChat?.failure||startingGame||updating),game,stored:shownStored,onRestore:(snapshot,target,title2)=>!refuseWhileUpdating()&&
-restoreProjectBuild(game.id,snapshot,target,title2,(text3,shown)=>send(text3,[],shown,{mustLand:true}),onLibraryChanged),onShow:key=>setFocusTurn({key,stored:shownStored})},game.id):null,pendingItem&&
-!shownChat?.busy?jsx(Button,{onClick:()=>void discard(pendingItem),size:"sm",variant:"ghost",children:"Discard"}):null]});const openPrompt=shownChat?.busy?shownChat.items?.find(item=>(item.kind==="cla\
-rify"||item.kind==="approval")&&!item.answered)??null:null;const emptyState=jsx("div",{className:"cs-b-hello",children:jsxs("div",{className:"cs-col",children:[jsx("p",{className:"cs-small",children:chat?.
-opening?"Opening the conversation…":`Tell ${AGENT} what to make or change in ${title}.`}),chat?.opening?jsx("div",{className:"cs-b-skel",children:[jsx("i",{},"a"),jsx("i",{},"b"),jsx("i",{},"c")]}):
-null]})});const selectionError=libraryError||missingGame.error;const libraryNotice=selectionError?jsx("p",{className:"cs-error cs-b-library-error",role:"alert",children:selectionError},"library-error"):
-null;let body3;if(waitingForSelection){body3=selectionError?null:jsx("div",{className:"cs-b-empty",children:jsx(Working,{quiet:true,children:"Reading your games…"})})}else if(elsewhere){body3=jsx("d\
-iv",{className:"cs-b-empty",children:jsx("p",{className:"cs-small",children:`This game’s conversation is in the ${game.session.profileName?`“${game.session.profileName}”`:"other"} Hermes profile\
-. Switch to that profile to keep working on it here.`})})}else if(shownChat?.missing){body3=jsxs("div",{className:"cs-b-empty",children:[jsx("p",{className:"cs-small",children:"This game’s conversatio\
-n was removed from Hermes. The game itself is fine."}),game?jsx(Button,{disabled:startingGame,onClick:startOver,size:"sm",children:"Start a new conversation"}):null]})}else if(shownChat?.failure){body3=
-jsxs("div",{className:"cs-b-empty",children:[jsx("p",{className:"cs-error",children:`Could not open this conversation: ${shownChat.failure}`}),jsx(Button,{onClick:()=>void reopenBuildChat(shownStored),
-size:"sm",variant:"outline",children:"Try again"})]})}else if(!shownChat?.items?.length&&!shownChat?.busy){body3=jsx("div",{className:"cs-b-tx",children:jsxs("div",{className:"cs-b-col",children:[emptyState,
-(playerOpen||canPlayInBuild(game))&&!chat?.opening?jsx("div",{className:"cs-b-her",children:playerOpen?jsx(InlinePlayer,{ctx,game,note:null,onClose:onClosePlayer,onFrame,stored:shownStored},`player:${game.
-id}`):jsx(PlayCard,{game,onPlay,state:"ready"})}):null]})})}else{body3=jsx(Transcript,{chat:shownChat,ctx,empty:emptyState,game,onClosePlayer,onFrame,onPlay,onSend:(text3,shown,attachments)=>void send(
-text3,attachments??[],shown??text3),focusTurn:focusTurn?.stored===shownStored?focusTurn:null,onFocusHandled:setFocusTurn,playerOpen,stored:shownStored},shownStored??"none")}const main=selected==="new"?
-jsxs("div",{className:"cs-b-chat cs-b-attract",children:[jsx(Background,{id:"platformer"},"level"),header,libraryNotice,jsx(BuildNewGame,{onStart:startGame,updating,picker:jsx(DraftModelPicker,{ctx,onPick:setDraftPick,
-options:draftOptions,pick:draftPick,up:false})},"new"),jsx(CartShelf,{entries:entries2,onAll:view=>setSwitcherRequest(current2=>({view,seq:(current2?.seq??0)+1})),onSelect:select,others:library},"shel\
-f")]}):jsxs("div",{className:"cs-b-chat",children:[header,libraryNotice,body3,!waitingForSelection&&jsx(BuildComposer,{busy:Boolean(shownChat?.busy),game,fresh,disabled:Boolean(!backendReady||updating||
-startingGame||elsewhere||shownChat?.opening||shownChat?.missing||shownChat?.failure||!fresh&&!shownChat?.runtime),onSend:send,onStop:()=>void stopBuildChat(shownStored),picker:elsewhere||shownChat?.missing?
-null:fresh?jsx(DraftModelPicker,{ctx,disabled:startingGame||updating,onPick:setDraftPick,options:draftOptions,pick:draftPick}):shownStored?jsx(ChatModelPicker,{chat:shownChat,ctx,disabled:!shownChat?.
-runtime,stored:shownStored}):null,placeholder:updating?"hermretro is updating. You can send again in a moment.":startingGame?"Starting the conversation…":shownChat?.busy?`Reply to ${AGENT}…`:`Tell\
- ${AGENT} what to change in ${title}…`,status:shownChat?jsx(BuildStatus,{chat:{...shownChat,stored:shownStored},onStop:()=>void stopBuildChat(shownStored)}):null,ask:openPrompt&&shownStored?jsx(BuildPromptCard,
-{item:openPrompt,stored:shownStored},openPrompt.requestId??"prompt"):null,stored:shownStored},`composer:${composerKey}`)]});const panel=selected!=="new"&&shownChat&&helperPanel?.stored===shownStored?jsx(
-HelperPanel,{chat:shownChat,onWidth:setHelperWidth,picked:helperPanel,stored:shownStored,width:helperWidth},`helper:${shownStored}:${helperPanel.key}`):null;return jsx(AssetGame.Provider,{value:rootOf(
-game,shownChat?.items??[]),children:jsxs("div",{className:"cs-b","data-helper":panel?"true":void 0,style:panel?widthStyle(helperWidth):void 0,children:[main,panel]})})}async function createStudioProfile(profile){if(isUpdating()){throw new Error(UPDATING_MESSAGE)}const{data}=await callBackend(RPC_STUDIO_PROFILE,{create:!profile.studio?.exists},24e4);if(!data?.ok){throw new Error(
+has(game?.id);useEffect(()=>{if(stored3&&chat?.runtime){void settleThoughts(stored3,chat.runtime)}if(!stored3||chat?.runtime||chat?.opening||chat?.failure||chat?.deleted){return}if(game?.session?.storedId===
+stored3&&game.session.exists===false){patchChat(stored3,current2=>current2.missing?current2:{...current2,missing:true})}else{void openBuildChat(stored3,game?.id)}},[stored3,chat?.runtime]);useEffect(()=>{
+if(stored3&&chat&&!chat.busy&&(chat.lastCompleteAt??0)>(chat.seenAt??0)){patchChat(stored3,current2=>({...current2,seenAt:Date.now()}))}},[stored3,chat?.lastCompleteAt,chat?.busy]);const{onClosePlayer,
+onFrame,onPlay,playerOpen}=useInlinePlayer(playerVisit,game,chat,!waitingForSelection&&!elsewhere);const select=key=>{if(backendReady)void playerVisit.choose(key===selected?null:()=>onSelect(key))};const refuseWhileUpdating=()=>{
+if(!isUpdating()){return false}host.notify({kind:"warning",message:UPDATING_MESSAGE});return true};const startGame=async({idea,name,plan})=>{if(refuseWhileUpdating()){return false}let id=null;try{id=await createBuildChat(
+name.trim()||"New game",draftPick);const recorded=await buildRpc({action:"start",stored:id,name:name.trim()||null,plan});const firstTurn=await playerSelection(id,recorded?.pending?.createdAt);const first=recorded?
+idea.trim():newGamePrompt({idea,name,plan});if(!await sendBuildChat(id,first,idea.trim(),[],{mustLand:true})){void buildRpc({action:"cancel",stored:id}).catch(()=>{});if(!isUpdating()){host.notify({kind:"\
+error",message:"Could not start the conversation: Hermes did not take the first message."})}return false}const created={storedId:id,name:name.trim()||null,createdAt:Date.now()/1e3};changePending(current2=>[
+...current2,created]);playerVisit.accept(firstTurn);onSelect(`pending:${id}`);onLibraryChanged();return true}catch(error){host.notify({kind:"error",message:`Could not start the conversation: ${describeRequestError(
+error).message}`});if(id){void buildRpc({action:"cancel",stored:id}).catch(()=>{})}return false}};const discard=async item=>{try{await buildRpc({action:"cancel",stored:item.storedId})}catch(error){host.
+notify({kind:"error",message:`Could not discard it: ${describeRequestError(error).message}`});return}changePending(current2=>current2.filter(entry=>entry.storedId!==item.storedId));select("new");onLibraryChanged()};
+const shownStored=fresh?null:stored3;const shownChat=shownStored?chat:null;const shownItems=shownChat?.items??null;const binding=local.bound[game?.id];const composerKey=binding&&binding.stored===stored3?
+binding.replaces??game.id:stored3??game?.id??"";const[focusTurn,setFocusTurn]=useState(null);const[switcherRequest,setSwitcherRequest]=useState(null);const settledItems=useRef(null);if(!shownChat?.busy){
+settledItems.current=shownItems}const builds=useMemo(()=>buildHistory(deriveTurns(settledItems.current??[])),[settledItems.current]);const send=async(text3,attachments=[],shown=text3,options)=>{if(refuseWhileUpdating()){
+return false}const cursor=playerVisit.state.get().capture();if(!fresh){if(cursor)await cursor;return stored3?sendBuildChat(stored3,text3,shown,attachments,options):false}const{id,title:title2,projectRoot}=game;
+if(BUILD_STARTING.get().has(id)){return false}BUILD_STARTING.set(new Set([...BUILD_STARTING.get(),id]));try{const target=await createBuildChat(title2,draftPick);if(refuseWhileUpdating()){return false}
+const[recorded]=await Promise.all([buildRpc({action:"bind",game:id,stored:target,...replaces?{replace:replaces}:{}}),cursor]);setLocal(current2=>({...current2,bound:{...current2.bound,[id]:{stored:target,
+replaces:stored3}}}));onLibraryChanged();return await sendBuildChat(target,recorded?text3:`Work on my existing hermretro game "${title2}" at ${projectRoot} (select that project first). ${text3}`,shown,
+attachments,options)}catch(error){host.notify({kind:"error",message:`Could not start the conversation: ${describeRequestError(error).message}`});return false}finally{BUILD_STARTING.set(new Set([...BUILD_STARTING.
+get()].filter(gameId=>gameId!==id)))}};const startOver=()=>{if(game&&stored3&&chat?.missing&&!BUILD_STARTING.get().has(game.id)){setRestartIds(current2=>({...current2,[game.id]:stored3}))}};const stopEditing=async target=>{
+const storedId=target?.buildSession;if(!storedId){return}try{await buildRpc({action:"unbind",game:target.id,stored:storedId})}catch(error){host.notify({kind:"error",message:`Could not stop editing ${target.
+title}: ${describeRequestError(error).message}`});return}void chatRequest("session.set_hidden",{session_id:storedId,hidden:false}).catch(error=>console.warn("[hermretro] could not show the old convers\
+ation in the sidebar:",describeRequestError(error).message));setLocal(current2=>{const bound={...current2.bound};delete bound[target.id];return{...current2,bound,released:{...current2.released,[target.
+id]:storedId}}});if(selected===target.id){select("new")}onLibraryChanged()};const statesRef=useRef({key:"",value:{}});const states=useMemo(()=>{const result={};for(const[key2,value]of Object.entries(chats)){
+result[key2]={busy:Boolean(value?.busy),waiting:Boolean(value?.items?.some(item=>(item.kind==="clarify"||item.kind==="approval")&&!item.answered)),unread:key2!==stored3&&(value?.lastCompleteAt??0)>(value?.
+seenAt??0)}}const key=JSON.stringify(result);if(key!==statesRef.current.key){statesRef.current={key,value:result}}return statesRef.current.value},[chats,stored3]);const title=game?.title??pendingItem?.
+name??(waitingForSelection?"Build":"New game");const entries2=useMemo(()=>switcherEntries(rail,pending,states,selected),[rail,pending,states,selected]);const library=useMemo(()=>rail.filter(item=>!item.
+buildSession&&item.id!==selected),[rail,selected]);useEffect(()=>{if(!backendReady)return void 0;const onKey=event=>{if(!(event.ctrlKey||event.metaKey)||event.altKey||event.shiftKey||!/^[1-9]$/.test(event.
+key)){return}const entry=entries2[Number(event.key)-1];if(entry){event.preventDefault();select(entry.key)}};window.addEventListener("keydown",onKey);return()=>window.removeEventListener("keydown",onKey)},
+[entries2,backendReady]);const switcher=jsx(BuildSwitcher,{entries:entries2,library,onRequestSeen:()=>setSwitcherRequest(null),request:switcherRequest,onDiscard:item=>discard(item),onOpenChat:openInFullChat,
+onSelect:select,onStop:stopEditing,selected,title});const header=selected==="new"?jsx("header",{className:"cs-b-head",children:switcher}):jsxs("header",{className:"cs-b-head",children:[switcher,jsx(BuildPill,
+{builds,chat:shownChat,game}),jsx("span",{className:"cs-grow"}),game&&!elsewhere?jsx(BuildsMenu,{builds,busy:Boolean(shownChat?.busy||shownChat?.opening||shownChat?.missing||shownChat?.failure||startingGame||
+updating),game,stored:shownStored,onRestore:(snapshot,target,title2)=>!refuseWhileUpdating()&&restoreProjectBuild(game.id,snapshot,target,title2,(text3,shown)=>send(text3,[],shown,{mustLand:true}),onLibraryChanged),
+onShow:key=>setFocusTurn({key,stored:shownStored})},game.id):null,pendingItem&&!shownChat?.busy?jsx(Button,{onClick:()=>void discard(pendingItem),size:"sm",variant:"ghost",children:"Discard"}):null]});
+const openPrompt=shownChat?.busy?shownChat.items?.find(item=>(item.kind==="clarify"||item.kind==="approval")&&!item.answered)??null:null;const emptyState=jsx("div",{className:"cs-b-hello",children:jsxs(
+"div",{className:"cs-col",children:[jsx("p",{className:"cs-small",children:chat?.opening?"Opening the conversation…":`Tell ${AGENT} what to make or change in ${title}.`}),chat?.opening?jsx("div",{className:"\
+cs-b-skel",children:[jsx("i",{},"a"),jsx("i",{},"b"),jsx("i",{},"c")]}):null]})});const selectionError=libraryError||missingGame.error;const libraryNotice=selectionError?jsx("p",{className:"cs-error c\
+s-b-library-error",role:"alert",children:selectionError},"library-error"):null;let body3;if(waitingForSelection){body3=selectionError?null:jsx("div",{className:"cs-b-empty",children:jsx(Working,{quiet:true,
+children:"Reading your games…"})})}else if(elsewhere){body3=jsx("div",{className:"cs-b-empty",children:jsx("p",{className:"cs-small",children:`This game’s conversation is in the ${game.session.profileName?
+`“${game.session.profileName}”`:"other"} Hermes profile. Switch to that profile to keep working on it here.`})})}else if(shownChat?.missing){body3=jsxs("div",{className:"cs-b-empty",children:[jsx(
+"p",{className:"cs-small",children:"This game’s conversation was removed from Hermes. The game itself is fine."}),game?jsx(Button,{disabled:startingGame,onClick:startOver,size:"sm",children:"Start a\
+ new conversation"}):null]})}else if(shownChat?.failure){body3=jsxs("div",{className:"cs-b-empty",children:[jsx("p",{className:"cs-error",children:`Could not open this conversation: ${shownChat.failure}`}),
+jsx(Button,{onClick:()=>void reopenBuildChat(shownStored),size:"sm",variant:"outline",children:"Try again"})]})}else if(!shownChat?.items?.length&&!shownChat?.busy){body3=jsx("div",{className:"cs-b-tx",
+children:jsxs("div",{className:"cs-b-col",children:[emptyState,(playerOpen||canPlayInBuild(game))&&!chat?.opening?jsx("div",{className:"cs-b-her",children:playerOpen?jsx(InlinePlayer,{ctx,game,note:null,
+onClose:onClosePlayer,onFrame,stored:shownStored},`player:${game.id}`):jsx(PlayCard,{game,onPlay,state:"ready"})}):null]})})}else{body3=jsx(Transcript,{chat:shownChat,ctx,empty:emptyState,game,onClosePlayer,
+onFrame,onPlay,onSend:(text3,shown,attachments)=>void send(text3,attachments??[],shown??text3),focusTurn:focusTurn?.stored===shownStored?focusTurn:null,onFocusHandled:setFocusTurn,playerOpen,stored:shownStored},
+shownStored??"none")}const main=selected==="new"?jsxs("div",{className:"cs-b-chat cs-b-attract",children:[jsx(Background,{id:"platformer"},"level"),header,libraryNotice,jsx(BuildNewGame,{onStart:startGame,
+updating,picker:jsx(DraftModelPicker,{ctx,onPick:setDraftPick,options:draftOptions,pick:draftPick,up:false})},"new"),jsx(CartShelf,{entries:entries2,onAll:view=>setSwitcherRequest(current2=>({view,seq:(current2?.
+seq??0)+1})),onSelect:select,others:library},"shelf")]}):jsxs("div",{className:"cs-b-chat",children:[header,libraryNotice,body3,!waitingForSelection&&jsx(BuildComposer,{busy:Boolean(shownChat?.busy),game,
+fresh,disabled:Boolean(!backendReady||updating||startingGame||elsewhere||shownChat?.opening||shownChat?.missing||shownChat?.failure||!fresh&&!shownChat?.runtime),onSend:send,onStop:()=>void stopBuildChat(
+shownStored),picker:elsewhere||shownChat?.missing?null:fresh?jsx(DraftModelPicker,{ctx,disabled:startingGame||updating,onPick:setDraftPick,options:draftOptions,pick:draftPick}):shownStored?jsx(ChatModelPicker,
+{chat:shownChat,ctx,disabled:!shownChat?.runtime,stored:shownStored}):null,placeholder:updating?"hermretro is updating. You can send again in a moment.":startingGame?"Starting the conversation…":shownChat?.
+busy?`Reply to ${AGENT}…`:`Tell ${AGENT} what to change in ${title}…`,status:shownChat?jsx(BuildStatus,{chat:{...shownChat,stored:shownStored},onStop:()=>void stopBuildChat(shownStored)}):null,ask:openPrompt&&
+shownStored?jsx(BuildPromptCard,{item:openPrompt,stored:shownStored},openPrompt.requestId??"prompt"):null,stored:shownStored},`composer:${composerKey}`)]});const panel=selected!=="new"&&shownChat&&helperPanel?.
+stored===shownStored?jsx(HelperPanel,{chat:shownChat,onWidth:setHelperWidth,picked:helperPanel,stored:shownStored,width:helperWidth},`helper:${shownStored}:${helperPanel.key}`):null;return jsx(AssetGame.
+Provider,{value:rootOf(game,shownChat?.items??[]),children:jsxs("div",{className:"cs-b","data-helper":panel?"true":void 0,style:panel?widthStyle(helperWidth):void 0,children:[main,panel]})})}async function createStudioProfile(profile){if(isUpdating()){throw new Error(UPDATING_MESSAGE)}const{data}=await callBackend(RPC_STUDIO_PROFILE,{create:!profile.studio?.exists},24e4);if(!data?.ok){throw new Error(
 data?.error||"The profile could not be set up.")}}var profileCreation=null;function createStudioProfileOnce(profile){profileCreation??=createStudioProfile(profile).finally(()=>{profileCreation=null});
 return profileCreation}var INSTALL_QUERY=[ID,"install"];var PENDING_START="installStartPending";var START_ACTION="start_admitted";var START_TIMEOUT_MS=6e4;var INSTALL_STATES=new Set(["idle","running","done","failed","cancel\
 led","interrupted"]);var INSTALL_STATUS_UNKNOWN="The install status could not be confirmed.";var INSTALL_BUSY="The game tools are being installed.";function confirmedInstall(data,starting=false){const install=data?.
@@ -2965,7 +2946,6 @@ t: 1.55; max-width: min(78%, 640px); overflow-wrap: anywhere; padding: 9px 14px;
 .cs-b-agent .aui-md :where(p, [data-tool-media-paragraph]) { margin-block: var(--paragraph-gap, 0.7rem) 0; }
 .cs-b-agent .aui-md > :first-child { margin-top: 0; }
 .cs-b-agent .aui-md [data-slot='aui_markdown-image'] img { margin: 0; }
-.cs-b-note { border-left: 2px solid var(--ui-stroke-secondary); color: var(--ui-text-secondary); font-size: 12.5px; line-height: 1.5; margin: 2px 0; padding: 1px 0 1px 10px; white-space: pre-wrap; }
 @keyframes cs-b-in { from { opacity: 0; transform: translateY(4px); } }
 `;var HELPER_PANEL_CSS=`
 .cs-b[data-helper] { grid-template-columns: minmax(0, 1fr) clamp(320px, var(--cs-hp-w, min(420px, 45%)), max(320px, calc(100% - 420px))); }
@@ -3284,13 +3264,9 @@ g: 6px 8px; white-space: pre-wrap; }
   .cs-b-hp-dot[data-status='working'] { animation: none; }
   .cs-b-hp-group { transition: none; }
 }
-`;var WORKED_MODE_CSS=`
-/* Worked for…: Simple / Technical, and what it did in words */
-.cs-b-wk-mode { display: flex; justify-content: flex-end; margin: 2px 0 4px; max-width: 680px; }
-.cs-b-wk-mode .cs-v-seg button { font-size: 11px; padding: 2px 9px; }
 `;var WORKED_CSS=`
-/* Worked for… */
-.cs-b-wk { display: flex; flex-direction: column; }
+/* a turn's trace */
+.cs-b-wk { container-type: inline-size; display: flex; flex-direction: column; }
 .cs-b-wk-row { align-items: center; display: flex; flex-wrap: wrap; gap: 4px 8px; }
 .cs-b-wk-head { align-items: center; align-self: flex-start; appearance: none; background: transparent; border: 0; border-radius: 6px; color: var(--ui-text-tertiary); cursor: pointer; display: inline-\
 flex; flex-wrap: wrap; font: inherit; font-size: 12px; gap: 7px; margin-left: -6px; max-width: 100%; padding: 4px 8px 4px 6px; transition: background .12s ease, color .12s ease; }
@@ -3298,22 +3274,34 @@ flex; flex-wrap: wrap; font: inherit; font-size: 12px; gap: 7px; margin-left: -6
 .cs-b-wk-head b { color: var(--ui-text-secondary); font-weight: 600; }
 .cs-b-ico { align-items: center; color: var(--ui-green); display: inline-flex; flex: none; height: 14px; justify-content: center; width: 14px; }
 .cs-b-ico.interrupted { color: var(--ui-text-tertiary); } .cs-b-ico.error { color: var(--ui-red); }
-.cs-b-wk-body { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .22s ease; }
-.cs-b-wk[data-open='true'] > .cs-b-wk-body { grid-template-rows: 1fr; }
-.cs-b-wk-inner { border-left: 2px solid var(--ui-stroke-tertiary); display: flex; flex-direction: column; gap: 3px; margin: 6px 0 2px 6px; min-height: 0; overflow: hidden; padding-left: 12px; }
-.cs-b-wk[data-open='false'] .cs-b-wk-inner { margin-top: 0; }
-.cs-b-wk.live .cs-b-wk-inner { border-left-color: color-mix(in srgb, var(--ui-accent) 55%, transparent); }
+.cs-b-wk-body { border-left: 2px solid var(--ui-stroke-tertiary); display: flex; flex-direction: column; gap: 3px; margin: 6px 0 2px 6px; padding-left: 10px; }
+.cs-b-wk.live .cs-b-wk-body { border-left-color: color-mix(in srgb, var(--ui-accent) 55%, transparent); }
+.cs-b-tr { align-items: start; display: grid; gap: 0 10px; grid-template-columns: 5ch minmax(0, 1fr); }
+/* a narrow chat (a helper's panel beside it): a step's command or detail takes its own line */
+@container (max-width: 520px) {
+  .cs-b-tr .cs-b-tool-line:not(.cs-b-said) { flex-wrap: wrap; row-gap: 0; }
+  .cs-b-tr .cs-b-tool-detail { flex-basis: 100%; order: 1; padding-left: 22px; }
+}
+.cs-b-tr-at { color: var(--ui-text-quaternary); font: 10.5px/20px ${MONO}; font-variant-numeric: tabular-nums; padding-top: 3px; text-align: right; white-space: nowrap; }
 .cs-b-tool { animation: cs-b-in .16s ease-out; color: var(--ui-text-tertiary); display: flex; flex-direction: column; font-size: 12.5px; gap: 5px; padding: 3px 0; }
-.cs-b-tool-line { align-items: center; display: flex; gap: 8px; min-width: 0; }
+.cs-b-tool-line { align-items: center; display: flex; gap: 8px; min-height: 20px; min-width: 0; }
 .cs-b-tool[data-state='running'] { color: var(--ui-text-primary); }
 .cs-b-tool[data-state='running'] .cs-b-ico { color: var(--ui-accent); }
 .cs-b-tool[data-state='failed'] .cs-b-ico { color: var(--ui-red); }
 .cs-b-tool[data-state='stopped'] .cs-b-ico { color: var(--ui-text-quaternary); }
 .cs-b-tool-name { flex: none; }
+.cs-b-tr .cs-b-tool-name { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cs-b-tool-id { color: var(--ui-text-quaternary); flex: none; font: 11px ${MONO}; }
+.cs-b-said { align-items: flex-start; }
+.cs-b-said .cs-b-ico { color: var(--ui-text-quaternary); height: 20px; }
+.cs-b-said-text { line-height: 20px; min-width: 0; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; white-space: pre-wrap; }
+/* a note is a reply at the trace's size: the host's Markdown reads its size and leading from these two */
+.cs-b-note .cs-b-agent { --conversation-text-font-size: 12.5px; --dt-line-height: 20px; flex: 1; }
+.cs-b-note .aui-md { color: var(--ui-text-secondary); }
+.cs-b-note .aui-md > * > :first-child { margin-top: 0; }
 .cs-b-tool-detail { color: var(--ui-text-quaternary); flex: 0 1 auto; font-size: 11.5px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cs-b-tool[data-state='failed'] .cs-b-tool-detail { color: var(--ui-red); white-space: normal; }
-.cs-b-tool-assets { padding-left: 22px; }
-.cs-b-next { color: var(--ui-text-quaternary); font-size: 12px; padding-left: 22px; }
+.cs-b-tr .cs-b-tool-detail { font: 11px ${MONO}; }
+.cs-b-tool[data-state='failed'] .cs-b-tool-detail { color: var(--ui-red); font-family: inherit; white-space: normal; }
 .cs-b-dur { color: var(--ui-text-quaternary); flex: none; font: 600 10.5px ${MONO}; font-variant-numeric: tabular-nums; }
 .cs-b-bar { background: var(--ui-bg-quaternary); border-radius: 2px; height: 3px; margin-left: 22px; max-width: 220px; overflow: hidden; }
 .cs-b-bar i { background: var(--ui-accent); display: block; height: 100%; transition: width .3s ease; }
@@ -3328,20 +3316,6 @@ e: 12px; gap: 7px; padding: 3px 7px 3px 4px; transition: background .12s ease; }
 y: inline-flex; height: 20px; overflow: hidden; width: 20px; }
 .cs-b-stack-i + .cs-b-stack-i { margin-left: -6px; }
 .cs-b-stack-i img { height: 100%; image-rendering: pixelated; object-fit: cover; width: 100%; }
-.cs-b-wk-inner.phased { border-left: 0; gap: 0; margin-left: 0; padding-left: 0; }
-.cs-b-phases { background: var(--ui-bg-secondary); border-radius: 9px; box-shadow: inset 0 0 0 1px var(--ui-stroke-tertiary); margin: 4px 0 2px; max-width: 680px; overflow: hidden; }
-.cs-b-ph + .cs-b-ph { border-top: 1px solid var(--ui-stroke-tertiary); }
-.cs-b-ph-head { align-items: center; appearance: none; background: transparent; border: 0; border-radius: inherit; color: var(--ui-text-secondary); cursor: pointer; display: flex; font: inherit; font-\
-size: 12.5px; gap: 8px; padding: 7px 10px; text-align: left; width: 100%; }
-.cs-b-ph-head:hover { background: var(--ui-bg-quaternary); }
-.cs-b-ph[data-state='running'] .cs-b-ico { color: var(--ui-accent); } .cs-b-ph[data-state='failed'] .cs-b-ico { color: var(--ui-red); }
-.cs-b-ph-name { font-weight: 600; }
-.cs-b-ph-meta { color: var(--ui-text-quaternary); flex: none; font-size: 11.5px; }
-.cs-b-ph-head > i { color: var(--ui-text-tertiary); }
-.cs-b-ph-body { display: flex; flex-direction: column; gap: 3px; padding: 0 12px 9px 32px; }
-.cs-b-ph-more { align-self: flex-start; appearance: none; background: none; border: 0; border-radius: 4px; color: var(--ui-text-quaternary); cursor: pointer; font: inherit; font-size: 11.5px; padding:\
- 2px 4px; margin-left: -4px; }
-.cs-b-ph-more:hover { color: var(--ui-accent); }
 .cs-b-rimgs { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 4px; }
 .cs-b-rchip { align-items: center; appearance: none; background: var(--ui-bg-secondary); border: 0; border-radius: 8px; box-shadow: inset 0 0 0 1px var(--ui-stroke-secondary); color: inherit; cursor: \
 zoom-in; display: inline-flex; font: inherit; gap: 9px; max-width: 280px; min-width: 0; padding: 5px 12px 5px 5px; text-align: left; transition: box-shadow .15s ease; }
@@ -3354,10 +3328,6 @@ zoom-in; display: inline-flex; font: inherit; gap: 9px; max-width: 280px; min-wi
 .cs-b-turn[data-flash] .cs-b-her { animation: cs-b-flash 1.6s ease-out; border-radius: 10px; }
 @keyframes cs-b-flash { 0%, 40% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--ui-accent) 16%, transparent); background: color-mix(in srgb, var(--ui-accent) 6%, transparent); } }
 .cs-b-badge { background: var(--ui-accent); border-radius: 999px; color: var(--ui-bg-editor); font-size: 10px; font-weight: 700; line-height: 16px; padding: 0 6px; }
-.cs-b-latest { align-items: center; animation: cs-b-in .22s ease-out; background: var(--ui-bg-secondary); border-radius: 10px; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ui-accent) 35%, tran\
-sparent); display: flex; gap: 12px; margin: 6px 0 2px; padding: 8px; }
-.cs-b-latest .cs-col { gap: 2px; min-width: 0; }
-.cs-b-latest b { font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 `;var VIEWER_CSS=`
 /* the asset viewer */
 .cs-b-dim { align-items: center; animation: cs-b-fade .15s ease-out; background: color-mix(in srgb, var(--ui-bg-editor) 78%, transparent); backdrop-filter: blur(3px); display: flex; inset: 0; justify-\
@@ -3494,8 +3464,8 @@ ow: inset 0 0 0 1px var(--ui-stroke-secondary); cursor: pointer; display: inline
 @media (prefers-reduced-motion: reduce) { .cs-v { animation: none; } }
 `;function coverRequested({game,prompt}){if(chatless(game)){return}const own=game.session&&game.session.thisProfile!==false&&game.session.exists!==false;injectBuildDraft(own?game.session.storedId:"",prompt)}
 var BUILD_PAGE={id:"build",label:"Build",Page:Build,pad:"build",css:[BUILD_CSS,NEW_GAME_CSS,TRANSCRIPT_CSS,WORKED_CSS,ASSETS_CSS,VIEWER_CSS,INLINE_PLAYER_CSS,CARDS_CSS,COMPOSER_CSS,MODEL_PICKER_CSS,BUILD_CARD_CSS,
-HEADER_CSS,WORKED_MODE_CSS,MENTIONS_CSS,NEW_GAME_GLASS_CSS,CART_SHELF_CSS,HELPERS_CSS,HELPER_PANEL_CSS,BUILD_RESPONSIVE_CSS],register:ctx=>{watchBuildChats(ctx);restoreNewGameDraft(ctx)},listens:{"gam\
-es.coverRequested":coverRequested,"games.chatPromptRequested":coverRequested,"emulator.presented":presentation=>notePresented(presentation),"games.removed":removed2=>forgetDeletedChats(removed2?.deleted)}};function Captures({game,open}){const captures=useQuery({queryKey:[ID,"captures",game?.id??null],queryFn:()=>callStudio(RPC_CAPTURES,{id:game.id}),enabled:Boolean(open&&game),refetchInterval:open?5e3:false,
+HEADER_CSS,MENTIONS_CSS,NEW_GAME_GLASS_CSS,CART_SHELF_CSS,HELPERS_CSS,HELPER_PANEL_CSS,BUILD_RESPONSIVE_CSS],register:ctx=>{watchBuildChats(ctx);restoreNewGameDraft(ctx)},listens:{"games.coverRequeste\
+d":coverRequested,"games.chatPromptRequested":coverRequested,"emulator.presented":presentation=>notePresented(presentation),"games.removed":removed2=>forgetDeletedChats(removed2?.deleted)}};function Captures({game,open}){const captures=useQuery({queryKey:[ID,"captures",game?.id??null],queryFn:()=>callStudio(RPC_CAPTURES,{id:game.id}),enabled:Boolean(open&&game),refetchInterval:open?5e3:false,
 retry:false});if(!open){return null}const list=captures.data?.captures??[];return jsx("div",{className:"cs-rp-caps",children:captures.isError?jsx(Small,{children:studioError(captures.error,"list captu\
 res")}):list.length?list.map(capture=>jsxs("figure",{children:[capture.kind==="screenshot"||/\.png$/i.test(capture.path??"")?jsx("img",{alt:"",src:capture.url}):jsx("video",{controls:true,src:capture.
 url}),jsx("figcaption",{title:capture.path,children:String(capture.path??"").split("/").pop()})]},capture.path??capture.url)):jsx(Small,{children:"Screenshots and videos you take with the camera and v\

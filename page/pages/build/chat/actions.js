@@ -27,7 +27,7 @@ export async function openBuildChat(stored, game) {
   await retainChatRoute()
 
   try {
-    const result = await chatRequest('session.resume', { session_id: stored }, 60_000)
+    const result = await chatRequest('session.resume', { session_id: stored, display_projection: true }, 60_000)
     const runtime = result?.session_id
 
     if (runtime) {
@@ -37,7 +37,7 @@ export async function openBuildChat(stored, game) {
     const running = typeof result?.running === 'boolean' ? result.running : Boolean(BUILD_CHATS.get()[stored]?.busy)
     const pending = result?.pending ?? result?.info?.pending_submissions
     const at = Date.now()
-    const items = historyItems(result?.messages, running)
+    const items = historyItems(result?.messages, running, result?.display_messages)
 
     patchChat(stored, chat => ({
       ...withInfo(chat, result?.info),
