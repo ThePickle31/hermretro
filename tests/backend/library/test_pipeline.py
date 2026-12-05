@@ -193,9 +193,18 @@ class AfterBuild(PlaytestCase):
         return pipeline.after_build(self.root, arguments or {}, sha)
 
     def test_a_build_names_the_bound_checks_whose_results_it_left_on_an_earlier_rom(self):
-        self.assertIsNone(self.after())  # nothing bound
+        nothing_bound = self.after()
+        self.assertEqual(
+            (nothing_bound["staleResults"], nothing_bound["notRun"], nothing_bound["unbound"]), ([], [], ["T1", "T2"])
+        )
+        self.assertIn("recording:{}", nothing_bound["nextStep"])
+        self.assertIn("in place of playing the route again by hand", nothing_bound["nextStep"])
         self.recording()
         self.bind("T1")
+        mixed = self.after()
+        self.assertEqual((mixed["notRun"], mixed["unbound"]), (["T1"], ["T2"]))
+        self.assertIn("run chromatic_playtest {}", mixed["nextStep"])
+        self.assertIn("bind each check as it passes", mixed["nextStep"], "both: replay the bound, bind the rest")
         self.bind("T2")
         self.assertEqual(self.after()["notRun"], ["T1", "T2"])
         self.play(FakeEngine(emulator_replay=[replayed(), replayed()]), only=["T1"])
