@@ -210,22 +210,3 @@ See [recordings and checkpoints](recorded-playtesting.md) for retained-input
 export, interval review, optional GIF clips, limits, and archive compatibility.
 Use the runtime validation guide to verify the packaged
 MCP path and report actual platform coverage.
-
-## Migrating older callers
-
-`chromatic_emulator_step` takes exact held-button sets, alone or as an ordered `inputs`
-list, and returns sampled frames;
-`chromatic_emulator_observe` reads the current frame without advancing play. Migrate older
-callers to the direct loop above.
-
-The removed public tools are `emulator_input`, `emulator_timeline`,
-`emulator_capture`, `emulator_contact_sheet`, `emulator_recent`,
-`emulator_control`, `playtest_save`, and `playtest_replay`. There are no legacy
-aliases or separate packaged replay runner. Native authoring/build tools,
-official browser previews, persistent PyBoy, bounded diagnostics, recording,
-checkpoints, and clips remain available; implementation regression coverage
-remains in the development suite.
-
-The emulator tools are `run`, `step`, `observe`, `status`, `close`, `inspect`,
-`debug`, `checkpoint`, `recording`, `review`, `clip`, `audio` and `replay`, each
-prefixed `chromatic_emulator_`.

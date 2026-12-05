@@ -27,76 +27,33 @@ MyGame/
 
 Do not assume older releases have the same format. A `.gbsproj` can contain `_resourceType: "project"`, `name`, `author`, `_version`, and `_release`; granular settings, scenes, actors, and triggers carry their own `_resourceType`. Assets can also have adjacent `.gbsres` metadata files. Inspect the actual project before choosing a write strategy.
 
-Example scene fields observed in an upstream template:
-
-```json
-{
-  "_resourceType": "scene",
-  "id": "94c18861-b352-4f49-a64d-52f2e3415077",
-  "type": "TOPDOWN",
-  "name": "Outside",
-  "width": 32,
-  "height": 32,
-  "backgroundId": "1b7fa267-d716-40f0-b0d0-f4f966610e07",
-  "script": [],
-  "collisions": "..."
-}
-```
-
 The scene's `x` and `y` are editor-canvas positions; its `width` and `height` describe gameplay tiles. An actor's `x` and `y` are in-scene positions, usually with `coordinateType: "tiles"`. Do not confuse canvas layout coordinates with gameplay coordinates.
 
 Actor script arrays include `script`, `startScript`, `updateScript`, and hit-script variants. An interaction such as dialogue belongs in `script`; unconditional initialization belongs in `startScript`. Scene scripts, triggers, prefabs, and custom events can also own events.
 
 ## Semantic tool calls
 
-Engine tool names are mostly `<domain>_<operation>` identifiers, without `gbstudio_`
-(the only bare names are `device`, `setup`, `flash` and `play`); Hermes exposes each
-one as `chromatic_<name>`, such as `chromatic_project_select` or `chromatic_flash`. A default session has no authorized
-workspace or selected project. For an existing project, explicitly select its
-absolute path, then inspect it:
+The engine's tools are exposed as `chromatic_<name>`, such as `chromatic_project_select` or `chromatic_flash`. A
+game's own conversation has its game selected; inspect it before changing it:
 
 ```text
-chromatic_toolchain_doctor {}
 chromatic_session_status {}
-chromatic_project_select {"projectPath":"/absolute/path/to/games/MyGame/MyGame.gbsproj"}
-chromatic_project_discover {}
 chromatic_project_inspect {}
 chromatic_project_inventory {"resourceTypes":["scene","actor","trigger","asset","variable"],"detail":"standard"}
 ```
 
-For a new project, leave `destinationPath` out: hermretro creates it in its games folder (`<plugin>/games/<name>`). For a folder the user names, use an absolute
-new destination.
-Its real canonical parent directory must already exist; creation neither makes
-missing parents nor overwrites an existing destination, even an empty one:
+For a new project, leave `destinationPath` out: hermretro creates it in its games folder. For a folder the user
+names, use an absolute new destination whose real canonical parent directory already exists; creation neither makes missing parents nor
+overwrites an existing destination, even an empty one:
 
 ```text
-chromatic_project_create {"name":"My Game","template":"starter"}
+chromatic_project_create {"name":"My Game","template":"starter","select":true}
 ```
 
-The minimal `starter` is the only template.
-
-This authorizes only the created `MyGame` project, not its parent or siblings.
-It remains unselected unless `select: true` is explicit; otherwise select the
-returned project descriptor before authoring or building.
-
-For sibling projects, configure their common `GB_STUDIO_WORKSPACE_ROOT` before
-server startup. It authorizes a fixed workspace without selecting a project;
-creation, discovery, and selection may then use paths relative to it:
-
-```text
-chromatic_project_discover {"projectPath":"games/MyGame/MyGame.gbsproj"}
-chromatic_project_select {"projectPath":"games/MyGame/MyGame.gbsproj"}
-```
-
-Discovery never authorizes or selects a project; attempting the relative flow
-without an authorized workspace fails closed, including relative creation.
-Neither create nor select calls expand an existing authorization boundary.
-`GB_STUDIO_PROJECT_ROOT` explicitly selects the configured descriptor or
-project directory; without a separately authorized workspace its authority
-ends at that directory.
-Unselected project operations fail with `PROJECT_SELECTION_REQUIRED`. Selecting
-the bundled starter requires `allowStarter: true`; `chromatic_project_create` instead
-copies the chosen template into the authorized new destination.
+The minimal `starter` is the only template. Creation authorizes only the created project, not its parent or
+siblings, and leaves it unselected unless `select: true` is given. Unselected project operations fail with
+`PROJECT_SELECTION_REQUIRED`. What is authorized, relative paths inside a workspace and selecting the bundled
+starter (`allowStarter: true`) are in [project selection](project-selection.md).
 
 Use native engine-field tools for reusable project configuration rather than
 rewriting settings-resource JSON by hand:
@@ -116,23 +73,10 @@ scene `actorIds`/`triggerIds` refer to those collections. Filter/paginate when
 possible and refresh after `STALE_CURSOR`. The old nested shape is available only
 with `chromatic_project_inventory {"layout":"legacy","detail":"full"}`.
 
-The selected project's session-owned in-memory world index performs one complete
-cold census for exact totals, then serves focused warm reads and incrementally
-updates committed mutation paths. Reuse IDs returned by scene/actor mutations;
-do not rebuild a complete inventory after each actor. It creates no index/cache
-files in the authored project. Optional telemetry is available through
-`chromatic_session_status {"includeIndexStats":true}`. The versioned project revision is
-`sha256-merkle-v2`; project revision tokens/cursors from before the upgrade become
-stale once, while individual resource revisions remain exact-byte SHA-256.
-
-The public revision covers the selected descriptor, `project/**`, and
-`assets/**`. Plugin-owned native resources and event-handler identities also
-affect semantic freshness separately. Server-authored changes are immediately
-visible; external editor changes are eventually watcher-observed. Use expensive
-`chromatic_project_refresh {"mode":"strong"}` only when authoritative whole-project
-verification is required, including globally sensitive destructive checks;
-an ordinary warm read cannot prove that a concurrent external edit has already
-been delivered.
+Reuse the IDs that scene and actor mutations return; do not rebuild a complete inventory after each actor. Changes
+made through the tools are visible at once; an edit made in the game editor arrives a little later, so use the
+expensive `chromatic_project_refresh {"mode":"strong"}` only when a whole-project check must be authoritative, such
+as before a destructive decision that depends on every reference ([revisions and the world index](revisions.md)).
 
 `chromatic_world_dependencies` separates executable effective gameplay dependencies from
 conservative structural authored references; commented-out events do not become
@@ -144,10 +88,8 @@ variable.
 chromatic_world_dependencies {"node":{"type":"variable","id":"0"},"direction":"incoming","depth":2,"limit":25}
 ```
 
-Relationship analysis is static authored-resource evidence, not proof that an
-actual cartridge was built or played. Semantic query cursors
-expire when project revision, selection generation, semantic generation, or the
-query itself changes.
+Relationship analysis is static authored-resource evidence, not proof that a cartridge was built or played; its
+cursors expire when the project or the query changes.
 
 Create an RPG-style scene and then use its returned ID:
 
@@ -201,37 +143,7 @@ resource edits are not instantaneously atomic across files. An external change
 that prevents safe rollback becomes `TRANSACTION_RECOVERY_CONFLICT` instead of
 silently replacing authored content.
 
-Update an existing interaction while preserving the actor:
-
-```text
-chromatic_dialogue_update {"sceneId":"<scene-id>","actorId":"<actor-id>","text":"The north gate opens at sunrise."}
-chromatic_dialogue_analyze {"sceneId":"<scene-id>","actorId":"<actor-id>","includeSuggestion":true}
-chromatic_dialogue_update {"sceneId":"<scene-id>","actorId":"<actor-id>","text":"A deliberately longer instruction for the player.","validation":"reject"}
-chromatic_dialogue_update {"sceneId":"<scene-id>","actorId":"<actor-id>","text":"A deliberately longer instruction for the player.","wrap":"word","paginate":true}
-```
-
-A trigger uses `triggerId` instead of `actorId`. Analysis uses the selected
-project font and preserves existing page boundaries. `chromatic_actor_create` and
-`chromatic_dialogue_update` accept optional `validation: "warn" | "reject"`,
-`wrap: "none" | "word"`, and `paginate: boolean`. By default both preserve the
-requested text and pages exactly; when a selected font exists, their successful
-response adds at most eight `fitWarnings` plus:
-
-```text
-dialogueFit: { valid, confidence, font: { id, name, variableWidth },
-               pageCount, lineCount, maximumMeasuredLinePx,
-               diagnosticCount, diagnosticCounts }
-```
-
-`validation: "reject"` returns `DIALOGUE_OVERFLOW` before creating/updating any
-actor or native dialogue resource. Word wrapping/pagination transforms text
-only when explicitly requested, preserves original authored page boundaries,
-and retains unrelated event arguments. Extension-defined event commands remain
-opaque; script editing preserves them without assuming their argument layout.
-When no font is selected, omitted options preserve legacy behavior; do not
-pretend font-aware validation ran. `chromatic_dialogue_preview` remains a labeled static
-authored projection, not a cartridge screenshot. Use actual IDs from inventory;
-never invent a reference to a sprite, background, scene, actor, or variable.
+Dialogue has its own tools and rules: [dialogue representation](#dialogue-representation).
 
 Add a native nested event, typed transition, authored global variable, or bounded
 hexadecimal byte-run collision edit:
@@ -268,18 +180,15 @@ GB Studio converts it on load. A project with plugin events
 `UNKNOWN_EVENT_COMMAND` when GB Studio has no compiler for one, or
 `SCRIPT_EVENT_COMPILE_FAILED` when no plugin compiles `EVENT_WEAPON_ATTACK`.
 
-`chromatic_event_describe` answers what an event takes, from GB Studio's own event definitions: with no arguments
-its categories, with `query`, `category` or `includeDeprecated` matching events (40 at a time; `nextCursor` gives
-the rest), with `events` (up to five) every arg's type, default, allowed values and the conditions under which it is
-used, child branches, warnings, deprecation with the replacement and how to convert, what the event needs first
-(`requires`), and an example event (`detail: "compact"` for the shapes alone). The
-[event cookbook](event-cookbook.md) has working scripts for HUDs, pickups, hazards, gated exits, menus, threads,
-held buttons and sound effects; [GB Studio behaviours](gb-studio-behaviours.md) lists what builds but misbehaves in
-play. `chromatic_rom_build` adds warnings for text in a `LOGO` scene (`TEXT_IN_LOGO_SCENE`), a `$0$` text token
-(`TEXT_VARIABLE_TOKEN`), actors or the player under a right-hand menu (`ACTORS_OVER_MENU`) and deprecated events
-(`DEPRECATED_EVENT`), following custom scripts and prefabs, and sprite palette slots no sprite tile uses
-(`UNUSED_SPRITE_PALETTE_SLOTS`); the ROM still builds. A build GB Studio compiled without an event it does not know
-fails with `UNKNOWN_EVENT_COMMAND`, and one that stops on an event's compile with
+`chromatic_event_describe` answers what any event takes, from GB Studio's own event definitions: every arg's type,
+default and allowed values, child branches, what the event needs first and an example event
+([its card](tools/scripts.md)). The [event cookbook](event-cookbook.md) has working scripts for HUDs, pickups,
+hazards, gated exits, menus, threads, held buttons and sound effects; [GB Studio behaviours](gb-studio-behaviours.md)
+lists what builds but misbehaves in play. `chromatic_rom_build` adds warnings for text in a `LOGO` scene
+(`TEXT_IN_LOGO_SCENE`), a `$0$` text token (`TEXT_VARIABLE_TOKEN`), actors or the player under a right-hand menu
+(`ACTORS_OVER_MENU`) and deprecated events (`DEPRECATED_EVENT`), following custom scripts and prefabs, and sprite
+palette slots no sprite tile uses (`UNUSED_SPRITE_PALETTE_SLOTS`); the ROM still builds. A build GB Studio compiled
+without an event it does not know fails with `UNKNOWN_EVENT_COMMAND`, and one that stops on an event's compile with
 `SCRIPT_EVENT_COMPILE_FAILED`.
 
 `chromatic_script_edit` also supports `update`, `delete`, and `move`, including
@@ -348,38 +257,44 @@ ID returns `FONT_NOT_FOUND` before writing project settings.
 
 ## Dialogue representation
 
-Upstream resource files represent ordinary dialogue as:
+Ordinary dialogue is an `EVENT_TEXT` event whose `args.text` is a string or an array of pages. Existing interactions may contain a dialogue event followed by flags, conditionals, custom-event calls, or branching child events. Update the existing text event in place when possible. A new event gets its unique ID from the tool that adds it; preserve event order and unrelated branches. Never replace the entire `script` merely to rewrite a sentence.
 
-```json
-{
-  "id": "<stable-event-uuid>",
-  "command": "EVENT_TEXT",
-  "args": {
-    "text": "Meow!"
-  }
-}
+Update an existing interaction while preserving the actor (a trigger uses `triggerId` instead of `actorId`). Guard
+each write with the owner's revision, so a line the user changed in the game editor since you read it is not
+replaced: `expectedRevision` is that owner's `chromatic_script_inspect.revision`, then the revision the last
+successful update returned (an update refused with `DIALOGUE_OVERFLOW` wrote nothing and returns none):
+
+```text
+chromatic_script_inspect {"sceneId":"<scene-id>","actorId":"<actor-id>"}
+chromatic_dialogue_update {"sceneId":"<scene-id>","actorId":"<actor-id>","text":"The north gate opens at sunrise.","expectedRevision":"<inspected revision>"}
+chromatic_dialogue_analyze {"sceneId":"<scene-id>","actorId":"<actor-id>","includeSuggestion":true}
+chromatic_dialogue_update {"sceneId":"<scene-id>","actorId":"<actor-id>","text":"A deliberately longer instruction for the player.","validation":"reject","expectedRevision":"<revision from the last successful update>"}
+chromatic_dialogue_update {"sceneId":"<scene-id>","actorId":"<actor-id>","text":"A deliberately longer instruction for the player.","wrap":"word","paginate":true,"expectedRevision":"<revision from the last successful update>"}
 ```
 
-Existing interactions may contain a dialogue event followed by flags, conditionals, custom-event calls, or branching child events. Update the existing text event in place when possible. A new event gets its unique ID from the tool that adds it; preserve event order and unrelated branches. Never replace the entire `script` merely to rewrite a sentence.
+`chromatic_actor_create` and `chromatic_dialogue_update` accept optional `validation: "warn" | "reject"`,
+`wrap: "none" | "word"`, and `paginate: boolean`. By default both keep the requested text and pages exactly; with
+a selected font their result adds `dialogueFit` (validity, confidence, the font, page and line counts, the widest
+measured line) and at most eight `fitWarnings`. `validation: "reject"` returns `DIALOGUE_OVERFLOW` before creating
+or updating any actor or dialogue resource. Word wrapping, pagination or a suggested replacement change text only
+when explicitly requested, and keep authored page boundaries and unrelated event arguments; default fit warnings
+never rewrite authored text. When no font is selected, omitted options preserve legacy behavior; do not pretend
+font-aware validation ran. Use actual IDs from inventory; never invent a reference to a sprite, background, scene,
+actor, or variable.
 
 `chromatic_dialogue_analyze` recursively scans native `EVENT_TEXT` events within scene,
 actor, trigger, and nested branch scripts. It resolves the actual
 `settings.defaultFontId` rather than assuming any available font. Fixed fonts
 use their actual cell width; variable-width fonts use their native
-magenta-padding convention. Preserve project-defined custom event commands as
-opaque script data; do not claim to understand an unknown extension's text
-layout. The supported variable-width font distinguishes narrow `i`/`l`/`.`
-glyphs, spaces, and wide `W`/`M`/`A` glyphs; never substitute a blanket
-character-count rule for actual font measurement.
+magenta-padding convention, which distinguishes narrow `i`/`l`/`.` glyphs, spaces, and wide `W`/`M`/`A` glyphs:
+never substitute a blanket character-count rule for actual font measurement. Extension-defined event commands
+stay opaque script data: script editing preserves them, and an unknown extension's text layout is not measured.
 
 By default each event is measured against its own text box, laid out as GB
 Studio lays it out: `(19 - textX)` tiles wide (20 without a frame), two tiles
 less with an avatar, and `textHeight` lines within `maxHeight`; at the event's
 defaults that is 144 pixels and five lines. `profile: "conservative"` uses 128
-pixels, at most three lines, and reserves 24 pixels for an avatar. Existing string-array
-page boundaries remain separate. Word wrapping, pagination, or replacement
-suggestions occur only when explicitly requested; bounded default fit warnings
-never silently rewrite authored text. Interpolation/control-token widths and
+pixels, at most three lines, and reserves 24 pixels for an avatar. Interpolation/control-token widths and
 exact native runtime window/scroll behavior may remain uncertain.
 
 `chromatic_dialogue_preview` writes one static 160 × 144 authored projection or a labeled

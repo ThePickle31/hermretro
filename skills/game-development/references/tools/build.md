@@ -79,7 +79,7 @@ already-open player: saved states, button input and timed recordings. In hermret
 - **Example:** `chromatic_web_preview {"action": "list_states"}`
 - **More:** [browser preview](../browser-preview.md), [preview states and recording](../preview-states-and-recording.md),
   [preview evidence and annotation](../preview-evidence-and-annotation.md),
-  [a preview URL refuses the connection](../../../rom-debugging/SKILL.md#a-preview-url-refuses-the-connection).
+  [a preview URL refuses the connection](../browser-preview.md#a-preview-url-refuses-the-connection).
 
 ## `chromatic_web_preview_close`
 
