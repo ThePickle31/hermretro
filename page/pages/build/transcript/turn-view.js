@@ -1,10 +1,11 @@
 // One turn of the conversation.
 import { Button, Codicon, jsx, jsxs, memo, useCallback, useRef } from '#sdk'
+import { AssetHold } from '#pages/build/assets/cache.js'
 import { attachmentKey } from '#pages/build/chat/attachments.js'
 import { AttachmentChip } from '#pages/build/composer/attachment-chip.js'
 import { effortLabel, modelName } from '#pages/build/composer/model-names.js'
 import { InlinePlayer } from '#pages/build/player/inline-player.js'
-import { canPlayInBuild, PlayCard, playsBuild } from '#pages/build/player/play-card.js'
+import { canPlayInBuild, PlayCard } from '#pages/build/player/play-card.js'
 import { AGENT } from '#app/ids.js'
 import { BuildCard, buildCardArt, NextSteps } from './build-card.js'
 import { FrameReplay } from './frame-replay.js'
@@ -12,6 +13,7 @@ import { HelperGroup } from './helpers/helper-group.js'
 import { withoutHelperSteps } from './helpers/helper-groups.js'
 import { HelperNotice } from './helpers/helper-notice.js'
 import { HelperWaiting } from './helpers/helper-waiting.js'
+import { useNearView } from './near-view.js'
 import { AgentText, replyAssets } from './reply.js'
 import { turnParts } from './turns.js'
 import { Worked } from './worked.js'
@@ -33,7 +35,7 @@ function UserMessage({ user, notice = null, stored }) {
   })
 }
 
-function TurnBody({ turn, live, turnStartedAt = null, previousModel = null, chatBusy, latestBuild, build = null, game, root, ctx, stored, playerOpen, onPlay, onClosePlayer, onFrame, onOpenAsset, onSend, isLast, helpers = null, pickedHelper = null }) {
+function TurnView({ turn, live, turnStartedAt = null, previousModel = null, chatBusy, latestBuild, build = null, game, root, ctx, stored, playerOpen, onPlay, onClosePlayer, onFrame, onOpenAsset, onSend, isLast, helpers = null, pickedHelper = null }) {
   // A spawn whose helpers show in the turn's group is not a step as well.
   const group = helpers?.helpers ?? []
   const parts = withoutHelperSteps(turnParts(turn, root), helpers?.stepIds ?? [])
@@ -85,6 +87,7 @@ function TurnBody({ turn, live, turnStartedAt = null, previousModel = null, chat
     }
   }, [onOpenAsset])
   const inlinePlaying = playerOpen && !chatBusy
+  const [turnRef, near] = useNearView()
   const replay = !live && build?.state !== 'failed' && !primary && frame ? jsx(FrameReplay, { frames, onOpen: openAsset }) : null
   // A reply leaves out the pictures its result shows: what a turn without a build drew, or its playtest frames.
   const featuredPaths = primary ? (build ? [] : [primary]) : replay ? frames.map(asset => asset.path) : []
@@ -103,8 +106,6 @@ function TurnBody({ turn, live, turnStartedAt = null, previousModel = null, chat
     } else {
       play = jsx(PlayCard, { game, state: 'unplayable' })
     }
-  } else if (build?.state === 'built' && !live) {
-    playLabel = jsx('span', { children: 'Earlier build' })
   }
 
   const resting = inlinePlaying || carded || primary ? null : play
@@ -118,6 +119,8 @@ function TurnBody({ turn, live, turnStartedAt = null, previousModel = null, chat
         build,
         chatBusy,
         isLast,
+        // Only the newest build that plays has the game beside it: every other build is one line.
+        line: Boolean(build) && !latestBuild,
         onOpenAsset: openAsset,
         onSend,
         parts: { ...parts, startedAt: startedAt ?? null, endedAt: end?.at ?? null },
@@ -127,8 +130,11 @@ function TurnBody({ turn, live, turnStartedAt = null, previousModel = null, chat
     : replay
   const outro = parts.outro.map((item, index) => jsx(AgentText, { item, featuredPaths, onOpenAsset: openAsset, root }, `o${index}`))
 
-  return jsxs('div', {
-    className: 'cs-b-turn-body',
+  const body = jsxs('section', {
+    className: 'cs-b-turn',
+    'data-live': live || undefined,
+    'data-turn': turn.key,
+    ref: turnRef,
     children: [
       user ? jsx(UserMessage, { notice: helpers?.notice, stored, user }) : null,
       ...turn.items.filter(item => item.kind === 'user' && item.followup).map((item, index) =>
@@ -202,54 +208,9 @@ function TurnBody({ turn, live, turnStartedAt = null, previousModel = null, chat
         : null
     ]
   })
-}
 
-// Only mount a past build's transcript and media when someone opens it.
-function TurnView(props) {
-  const { turn, build, isLast, live, expanded, onToggleBuild, playerOpen, chatBusy, game, onPlay } = props
-  const historical = Boolean(build && !isLast)
-  const playing = playerOpen && !chatBusy
-  const open = !historical || expanded || playing
-  const toggle = () => {
-    if (playing) {
-      props.onClosePlayer()
-    }
-
-    if (!playing || expanded) {
-      onToggleBuild(turn.key)
-    }
-  }
-
-  return jsxs('section', {
-    className: 'cs-b-turn',
-    'data-history': historical || undefined,
-    'data-live': live || undefined,
-    'data-turn': turn.key,
-    children: [
-      historical ? jsxs('div', {
-        className: 'cs-b-history',
-        children: [
-          jsxs('button', {
-            'aria-expanded': open,
-            className: 'cs-b-history-row',
-            onClick: toggle,
-            type: 'button',
-            children: [
-              jsx('span', { className: 'cs-b-history-number', children: `#${build.n}` }),
-              jsx('span', { className: 'cs-b-history-title', children: build.title }),
-              build.state === 'failed' ? jsx('span', { className: 'cs-b-history-failed', children: 'Failed' }) : null,
-              build.state === 'unknown' ? jsx('span', { className: 'cs-faint', children: 'Outcome unknown' }) : null,
-              jsx(Codicon, { name: open ? 'chevron-down' : 'chevron-right', size: 12 })
-            ]
-          }),
-          !open && !chatBusy && canPlayInBuild(game)
-            ? jsx('button', { className: 'cs-b-link cs-b-history-play', onClick: onPlay, type: 'button', children: playsBuild(game, build) ? `Play build #${build.n}` : 'Play' })
-            : null
-        ]
-      }) : null,
-      open ? jsx(TurnBody, { ...props }) : null
-    ]
-  })
+  // A turn far above the view asks for its pictures only once it comes near.
+  return jsx(AssetHold.Provider, { value: !near, children: body })
 }
 
 const sameItems = (a, b) => a.length === b.length && a.every((item, index) => item === b[index])
@@ -267,7 +228,6 @@ export const TurnMemo = memo(
     previous.latestBuild === next.latestBuild &&
     previous.build === next.build &&
     previous.isLast === next.isLast &&
-    previous.expanded === next.expanded &&
     previous.playerOpen === next.playerOpen &&
     previous.root === next.root &&
     previous.stored === next.stored &&

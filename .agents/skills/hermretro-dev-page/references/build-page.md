@@ -158,10 +158,10 @@ a tool runs it reads the session's `open_requests` and renders them as cards. A 
 `build` RPC (-32601) keeps bindings for the visit only and names the project in the first message.
 
 - **Studio Conversation** keeps a 46-rem message column aligned with the composer. The current request is a
-  right-aligned bubble, followed by the turn's trace, the agent's closing words and the game result. Earlier numbered
-  builds fold into rows with their number, title and any failure or unknown outcome. Opening one mounts its
-  messages and media. A live correction stays in the request's turn, including work that started before it.
-  Other conversation turns remain in place. A folded playable build offers Play while the game is idle.
+  right-aligned bubble, followed by the turn's trace, the agent's closing words and the game result. Every
+  turn stays in the conversation as it was, to scroll through (user: "I should just be able to scroll the entire
+  thing"): nothing folds an earlier build away. A live correction stays in the request's turn, including work
+  that started before it.
 - **The trace** (`transcript/worked.js`) is everything a turn did, in the order it happened: every step as its own
   row (its time into the turn, its state, what it did in plain words, the tool's name, its command or detail, the
   pictures it made or looked at, how long it took) and every thought in full between them. Two kinds of call have
@@ -203,7 +203,10 @@ a tool runs it reads the session's `open_requests` and renders them as cards. A 
 - **Build results.** Each turn that finishes a ROM or web compile gets a build number in conversation order.
   Its result has no box (`transcript/build-card.js`): the game's picture with Play at its corner (the newest
   build only), and beside it the report's title, "Build #n · time", then one line each for what was play-tested,
-  failed, not tested and noted, and Details. A narrow chat puts them under the picture. A build that didn't
+  failed, not tested and noted, and Details. A narrow chat puts them under the picture. Every other build
+  is one line (`line`): its title, "Build #n · time", the same counts and Details, with what its turn edited
+  above the line and no Keep or Undo. At the chat's full width a long title is cut short so the rest fits on the
+  line; a narrower chat lets the line wrap. A build that didn't
   finish is "Build #n didn't finish" on a red rule, with its diagnostic and "Ask HermRetro to fix it" on the
   latest turn, and no picture; its turn's steps line carries the failed mark.
   Each picture the turn edited (up to three) shows beside what it replaced (Before → After at the turn's start
@@ -225,7 +228,7 @@ a tool runs it reads the session's `open_requests` and renders them as cards. A 
   renderer for sound and video. Play opens the real player beneath the reply. Suggestions fill the message box.
 - **Header.** The title (game switcher), one status pill (Working · 0:42 / Build #n · up to date /
   Edited since build #n / Build #n didn't finish / No builds yet) and Builds ▾: every build newest
-  first, with Show to expand the build and scroll to it. Restore matches a completed build to its
+  first, with Show to jump to the build's turn and highlight it. Restore matches a completed build to its
   saved snapshot by reference. Compact result rows use the call ID and exact result timestamp
   confirmed for that reference. The current build offers Restore after the project changes.
   Legacy snapshots without an exact match and before-restore backups appear by date and time,
@@ -282,7 +285,7 @@ a tool runs it reads the session's `open_requests` and renders them as cards. A 
   build's number, beside the picture of a turn that only presented, and on the player). While the agent works
   there is no picture, the build's line says "Playable again when HermRetro finishes", and the game comes back
   when it is done.
-  Older builds say "Earlier build". It takes the live player from the Emulator page (a tab beside the chat keeps it
+  It takes the live player from the Emulator page (a tab beside the chat keeps it
   and offers "Bring it here"); keys reach the game only after a click in it. The player
   (`page/pages/build/player/`, user-approved mockup `chromatic-studio-mockups/inline-player/inline-player-final.html`):
   - **One bar**: Fit/2×/3×/4× (always a whole multiple of 160×144; Fit is the largest that fits, a size
@@ -371,7 +374,12 @@ a tool runs it reads the session's `open_requests` and renders them as cards. A 
   A reply names its model when it differs from the message before.
 - **Smoothness:** text events are applied once per frame; turns are memoised (only the live one
   re-renders); 40 turns at a time with "Show earlier messages" keeping the reading position; the view
-  follows the end unless the user scrolled up (then a "Latest" button). Measured with a 200-turn
+  follows the end unless the user scrolled up (then a "Latest" button). A turn far from the view asks for none
+  of its pictures until it comes near (`transcript/near-view.js`, `AssetHold` in `assets/cache.js`), so the ones
+  on screen are not queued behind them; and when something above what is being read grows (a picture loads,
+  in an earlier turn or higher in the same one), the conversation scrolls by as much, so it stays where it is
+  (`noteReading` in `transcript/transcript.js`: the first part of the turn that starts in the view, else the
+  part that crosses its top; never one under the view). Measured with a 200-turn
   conversation: streaming holds 60 fps with no long tasks. `prefers-reduced-motion` stops every
   animation.
 - Events carry `replay_epoch`: a new epoch (gateway restart) resets the `seq` watermark. A

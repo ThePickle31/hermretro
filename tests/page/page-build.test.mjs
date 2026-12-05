@@ -198,7 +198,7 @@ await runScenario(async ({ buildScenario, act, dom, emit, scenario, page, click,
   check('after a gateway restart (new replay epoch) the stream is shown again, as a new reply', () => {
     assert.match([...build14.node.querySelectorAll('.cs-b-agent')].at(-1).textContent, /After restart/)
     assert.equal(build14.node.querySelectorAll('.cs-b-turn').length, 2)
-    assert.equal(build14.node.querySelector('.cs-b-history-row').getAttribute('aria-expanded'), 'false')
+    assert.equal(build14.node.querySelectorAll('.cs-b-turn .cs-b-her').length, 2, 'the earlier turn stays in the conversation')
   })
   // A question announced as an event and then seen again by the poll is one card; settling it answers it.
   await ev('approval.request', { request_id: 'ap-1', command: 'flash', description: 'Flash the cart' }, { seq: 3, replay_epoch: 'E2' })
@@ -237,8 +237,8 @@ await runScenario(async ({ buildScenario, act, dom, emit, scenario, page, click,
     assert.equal(menu14.textContent.match(/Lamplight/g).length, 1)
     assert.ok(!/Setting up/.test(menu14.textContent))
     assert.equal(build14.node.querySelector('.cs-b-head h2').textContent, 'Lamplight')
-    assert.equal(build14.node.querySelector('.cs-b-agent').textContent, 'After restart')
-    assert.ok(build14.node.querySelector('.cs-b-history-row'))
+    assert.equal([...build14.node.querySelectorAll('.cs-b-agent')].at(-1).textContent, 'After restart')
+    assert.match(build14.node.querySelector('.cs-b-turn .cs-b-bc.bad[data-build="1"]')?.textContent ?? '', /Bank 3 is full/, 'the first turn keeps its failed build')
     assert.equal(build14.node.querySelector('textarea[aria-label="Message Hermes"]').value, replyDraft)
   })
   const shelfLamp = await libraryMenu(build14)

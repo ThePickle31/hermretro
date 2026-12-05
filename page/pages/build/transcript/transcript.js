@@ -29,6 +29,8 @@ import { TurnMemo } from './turn-view.js'
 import { buildHistory, deriveTurns, turnBuilt } from './turns.js'
 
 const TURN_PAGE = 40
+// The parts of a turn a reader's place is kept by.
+const TURN_PARTS = '.cs-b-user, .cs-b-her > *, .cs-b-bc > *'
 
 export function Transcript({ ctx, chat, stored, game, playerOpen, onPlay, onClosePlayer, onFrame, onSend, empty, focusTurn = null, onFocusHandled }) {
   const items = chat?.items ?? []
@@ -73,21 +75,6 @@ export function Transcript({ ctx, chat, stored, game, playerOpen, onPlay, onClos
   const [behind, setBehind] = useState(false)
   const [limit, setLimit] = useState(TURN_PAGE)
   const [viewer, setViewer] = useState(null)
-  const [openBuilds, setOpenBuilds] = useState(() => new Set())
-  const toggleBuild = useCallback(key => {
-    stuck.current = false
-    setOpenBuilds(current => {
-      const next = new Set(current)
-
-      if (next.has(key)) {
-        next.delete(key)
-      } else {
-        next.add(key)
-      }
-
-      return next
-    })
-  }, [])
   const busy = Boolean(chat?.busy)
 
   // A new conversation starts at its end, with the page size reset.
@@ -119,8 +106,28 @@ export function Transcript({ ctx, chat, stored, game, playerOpen, onPlay, onClos
     }
   }, [items, chat?.queued, limit])
 
+  // What the user is reading and how far it is from the top of the view, noted as they scroll: the first part of
+  // the turn there (a message, the steps line, a part of its result) that starts in the view, so that what loads
+  // above it, in its own turn too, moves it; else the part that fills the view from above its top, else the turn.
+  // Never something under the view: what moves that is not what the user reads.
+  const reading = useRef(null)
+  const noteReading = () => {
+    const element = scroller.current
+    const { top, bottom } = element.getBoundingClientRect()
+    const turns = [...element.querySelectorAll('[data-turn]')]
+    const at = turns.findIndex(turn => turn.getBoundingClientRect().bottom > top)
+    const parts = turns.slice(Math.max(at, 0), at + 2).flatMap(turn => [...turn.querySelectorAll(TURN_PARTS)])
+    const boxes = parts.map(part => part.getBoundingClientRect())
+    const starts = boxes.findIndex(box => box.top >= top && box.top < bottom)
+    const across = boxes.findLastIndex(box => box.top < top && box.bottom > top)
+    const node = at === -1 ? null : (parts[starts] ?? parts[across] ?? turns[at])
+
+    reading.current = node ? { node, offset: node.getBoundingClientRect().top - top } : null
+  }
+
   // Pictures and cards that load after a render (a before/after, a thumbnail) grow the conversation:
-  // keep the newest message in view while the user is at the bottom.
+  // keep the newest message in view while the user is at the bottom, and otherwise the turn they are reading
+  // where it is (what grew may be above it).
   useEffect(() => {
     const element = scroller.current
     const column = element?.firstElementChild
@@ -130,8 +137,16 @@ export function Transcript({ ctx, chat, stored, game, playerOpen, onPlay, onClos
     }
 
     const observer = new ResizeObserver(() => {
-      if (stuck.current && keepFromBottom.current == null) {
+      const kept = reading.current
+
+      if (keepFromBottom.current != null) {
+        return
+      }
+
+      if (stuck.current) {
         element.scrollTop = element.scrollHeight
+      } else if (kept?.node.isConnected) {
+        element.scrollTop += kept.node.getBoundingClientRect().top - element.getBoundingClientRect().top - kept.offset
       }
     })
 
@@ -150,6 +165,7 @@ export function Transcript({ ctx, chat, stored, game, playerOpen, onPlay, onClos
     const atBottom = element.scrollHeight - element.scrollTop - element.clientHeight < 64
 
     stuck.current = atBottom
+    noteReading()
 
     if (atBottom && behind) {
       setBehind(false)
@@ -164,7 +180,7 @@ export function Transcript({ ctx, chat, stored, game, playerOpen, onPlay, onClos
     element?.scrollTo?.({ behavior: 'smooth', top: element.scrollHeight })
   }
 
-  // "Show" in the Builds menu loads earlier messages if needed, then expands and highlights the turn.
+  // "Show" in the Builds menu loads earlier messages if needed, then scrolls to the turn and highlights it.
   const [highlight, setHighlight] = useState(null)
 
   useEffect(() => {
@@ -184,26 +200,21 @@ export function Transcript({ ctx, chat, stored, game, playerOpen, onPlay, onClos
       return undefined
     }
 
-    if (builds.has(index) && index < turns.length - 1 && !openBuilds.has(focusTurn.key)) {
-      stuck.current = false
-      setOpenBuilds(current => new Set(current).add(focusTurn.key))
-
-      return undefined
-    }
-
     const node = scroller.current?.querySelector?.(`[data-turn="${focusTurn.key}"]`)
 
     if (!node) {
       return undefined
     }
 
+    // Not a smooth scroll: pictures above the turn may still load on the way, and it has to end on the turn.
     onFocusHandled(null)
     stuck.current = false
-    node.scrollIntoView?.({ behavior: 'smooth', block: 'start' })
+    node.scrollIntoView?.({ block: 'start' })
+    noteReading()
     setHighlight({ node })
 
     return undefined
-  }, [focusTurn, limit, openBuilds, builds, turns, onFocusHandled])
+  }, [focusTurn, limit, turns, onFocusHandled])
 
   useEffect(() => {
     if (!highlight) {
@@ -286,10 +297,8 @@ export function Transcript({ ctx, chat, stored, game, playerOpen, onPlay, onClos
                   ctx,
                   game: index === latestBuild ? game : null,
                   isLast: index === lastIndex,
-                  expanded: openBuilds.has(turn.key),
                   helpers: helpers.get(turn.key) ?? null,
                   pickedHelper: helpers.get(turn.key)?.helpers.includes(pickedHelper) ? pickedHelper : null,
-                  onToggleBuild: toggleBuild,
                   latestBuild: index === latestBuild,
                   live: busy && index === lastIndex,
                   turnStartedAt: busy && index === lastIndex ? (chat?.turnStartedAt ?? null) : null,
