@@ -27,8 +27,8 @@ at the bottom of the screen, and the whole HUD line is drawn into it with one ev
 ]
 ```
 
-- Whenever a value changes, run both events again (the pickup and hazard below do). `EVENT_OVERLAY_SHOW` blanks
-  the row first: GB Studio draws text into a ring of 116 tiles in a colour game (52 in a mono one) and starts again
+- Whenever a value changes, run both events again (the pickup below does; the hazard's respawn runs this start
+  script again). `EVENT_OVERLAY_SHOW` blanks the row first: GB Studio draws text into a ring of 116 tiles in a colour game (52 in a mono one) and starts again
   from its first tile when it is full, so any letter not drawn again, such as the last digit left over when a
   number gets shorter, is later overwritten by other text (a HUD that reads `SS 5`). For the same reason never
   redraw one part of the HUD on its own. See [the text tile ring](gb-studio-behaviours.md#graphics).
@@ -77,13 +77,16 @@ scene's start script, which runs again on every respawn.
 ```json
 [
   {"command": "EVENT_SOUND_PLAY_EFFECT", "args": {"type": "crash", "priority": "high", "duration": 0.4, "wait": false}},
-  {"command": "EVENT_CAMERA_SHAKE", "args": {"time": 0.3, "units": "time", "shakeDirection": "horizontal", "magnitude": {"type": "number", "value": 3}}},
   {"command": "EVENT_DEC_VALUE", "args": {"variable": "1"}},
-  {"command": "EVENT_OVERLAY_SHOW", "args": {"color": "white", "x": 0, "y": 17}},
-  {"command": "EVENT_TEXT_DRAW", "args": {"text": "COINS $00$ LIVES $01$", "x": 1, "y": 0, "location": "overlay"}},
   {"command": "EVENT_IF", "args": {"condition": {"type": "lte", "valueA": {"type": "variable", "value": "1"}, "valueB": {"type": "number", "value": 0}}}, "children": {"true": [], "false": []}}
 ]
 ```
+
+Nothing in this script waits, and that is on purpose: the player keeps moving while a hit script waits (a camera
+shake, a timed wait, a sound with `wait: true`, even a text draw, which takes a frame), and a trigger touched in
+those frames that switches scene, such as an exit near the hazard, ends the script before it sends the player
+back. The HUD needs no redraw here: the respawn runs the scene's start script, which draws it with the new count.
+An effect that takes time belongs there too.
 
 Then fill the branches with scene switches (below), into the `EVENT_IF` by its id: `true` to the game-over scene,
 `false` back into this same scene at the respawn tile. Switching scene starts the player still on that tile;

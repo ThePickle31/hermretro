@@ -16,7 +16,10 @@ GB Studio's default jump and run, worked out from its platformer code at the def
 | Jump with A held | rises 66 px (just over 8 tiles), top after 32 frames, back to the same height after 50 frames |
 | Jump with A tapped | rises 16 px (2 tiles), back down after 18 frames |
 | Jump length, same height | about 80 px (10 tiles) at full walking speed, about 130 px (16 tiles) at full running speed |
-| Run-up | full walking speed takes about 33 px (4 tiles); a jump begun slower is shorter (about 45 px measured after a short run-up) |
+| Jump from a standstill | about 46 px (under 6 tiles) with A and the direction held all the way; shorter when A is let go early |
+| Run-up | full walking speed takes about 33 px (4 tiles); one tile of run-up already carries a held jump about 70 px |
+| Landing lower than the take-off | about 3 px longer per tile lower (89 px onto ground 4 tiles down, at full walking speed) |
+| Walking off a ledge | lands about 9 px out 1 tile down, 14 px at 2 tiles, 19 px at 4 (full walking speed) |
 | Drop through a one-way platform | Down + A tapped (`INPUT_PLATFORM_DROP_THROUGH`), on by default (`FEAT_PLATFORM_DROP_THROUGH`) |
 
 Frames here are frames in the air. A tap is A pressed for one frame and let go before the jump's first frame in
@@ -68,6 +71,12 @@ the in-game instructions, or turn `FEAT_PLATFORM_DROP_THROUGH` off.
   moves only across the scroll (up and down in a horizontal shooter, left and right in a vertical one) and the
   screen carries it along. Walls stop the player's own moves but not the scroll, so leave a way past every wall the
   scroll brings at the player. A new project has `MOVEMENT_TYPE_FREE`: check the field before planning controls.
+  The screen's edge stops the player's collision box, not its picture, and a
+  [HUD](event-cookbook.md#hud-text-on-the-overlay) on row 17 covers the bottom 8 px of the screen: the player can
+  slide under it. Make the collision box reach down to the picture's lowest pixels, so at most 8 px of it is
+  covered. In a horizontal shooter whose scene is 18 tiles high the HUD stays over scene row 17, and solid
+  collision along that row then stops the player above it (not with `SHOOTER_WALL_COLLISION_GROUP` set: the row
+  would hurt). In a taller scene or a vertical shooter the HUD's row is not a fixed row of the scene.
 - **Across the scroll** the scene's edges stop the player, and the screen follows it once it is more than 16 px
   from the middle. A horizontal shooter whose scene is 18 tiles high (the screen) never scrolls up or down.
 - **Triggers** (`SHOOTER_TRIGGER_ACTIVATION`) run when the player touches them (`ON_PLAYER_COLLISION`, the
@@ -120,12 +129,24 @@ An enemy fires back from its `updateScript`. Its shots hit only the player, and 
 ]
 ```
 
+The `updateScript` runs again from its top for as long as the enemy is awake, which includes the 48 px after it has
+left the screen: this enemy keeps firing from where the player cannot see it. Where that is unfair, give it a set
+number of shots, each timed to leave while the enemy is on screen (the scroll's speed says how long that is).
+After the last one, an enemy that scrolls out waits until it has left the screen and ends with
+`{"command": "EVENT_ACTOR_DEACTIVATE", "args": {"actorId": "$self$"}}`, which removes it wherever it is. One that
+stays in view (at the level's end, where the scroll stops) ends with `{"command": "EVENT_STOP", "args": {}}`
+instead: the script does not run again, and the enemy can still be hit.
+
 Projectile `speed` is in pixels per frame and `lifeTime` in seconds (at most 4, in steps of 0.1). A shot travels
 speed × 60 × `lifeTime` pixels of the scene (144 px above) while the screen scrolls after it: fired the way a level
 scrolls at 1 px per frame, that shot gains 2 px a frame on the screen, 96 px in all. An enemy can be hit as soon as
 it wakes, a little before it scrolls into view, so a shot that outlives the screen clears the level of enemies
 nobody saw. Choose the `lifeTime` from the farthest forward the player can fire and the room from there to the
-screen's edge, and check it on a build, at the end of the level too: there the scroll has stopped and the same shot
+screen's edge: room ÷ ((speed − the scroll's px per frame) × 60) seconds, which needs a shot faster than the
+scroll and an answer of 4 or less. A player that moves freely along the scroll fires from anywhere, so no one value
+fits: a shot that reaches the edge from the back of the screen hits enemies before they appear when fired from the
+front, and one sized for the front falls short from the back. Decide which the game wants and write it in the
+brief. Check it on a build, at the end of the level too: there the scroll has stopped and the same shot
 reaches farther. A shot that hits the
 player runs the hit script even during the 20 frames after a touch: where the player stays in place after a hit, use
 [hit and keep playing](event-cookbook.md#hit-and-keep-playing). Which actor a shot hits, and when a second shot is

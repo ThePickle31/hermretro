@@ -129,7 +129,13 @@ Check each item on paper while planning, then on the built ROM:
   hazard and gate where it is placed (scene and cell), not one per kind: three
   sparks are three rows. Hazards close together are checked together: the
   space between them must hold the player, with a way out on the far side.
-  After every hazard the player jumps, there is a clear spot to land on.
+  After every hazard the player jumps, there is a clear spot to land on,
+  and a jump lands somewhere in a range, not on one cell: for each jumped
+  hazard write the take-off cell, the nearest cell a jump that clears the
+  hazard can come down on (A let go early shortens a jump) and the farthest
+  one the run-up there allows, and keep the next hazard out of every cell
+  between them. Two hazards too close for that are placed to be cleared by
+  one jump.
 - **Hazard lanes leave a way through.** For each moving hazard, write its lane
   (cells it covers), its period and the player's time to cross the lane at
   their move speed. The safe window must be longer than the crossing, with
@@ -148,7 +154,7 @@ Check each item on paper while planning, then on the built ROM:
   lower than the take-off lengthens it: mark where a jump and a walk off each
   platform come down, and keep hazards out of that spot. Judge a jump by the
   run-up the level gives it: full walking speed takes about 4 tiles, and a
-  jump begun slower falls well short of 80 px.
+  held jump from a standstill carries about 46 px, not 80.
 - **Respawn is safe.** Start and respawn points sit outside every lane and
   hazard, and a respawn mid-move lands on a whole cell. The first hazard
   after a start or respawn point leaves the run-up its jump needs.
