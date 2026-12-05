@@ -203,9 +203,35 @@ await runScenario(async helpers => {
   await until('the page reads the store after a save brings other models', () => picker().value === fresh.id)
   check('the read that brings the saved lineups chooses the one the models equal', () => {
     assert.equal(chips().length, 2)
-    assert.equal(picker().value, fresh.id)
     assert.ok(button('Save changes').disabled, 'nothing to save over it')
   })
+
+  // The same again with a slow read: the other window gave Solo other models and chose a new lineup holding what
+  // this page still thinks are Solo's. Until the read answers no lineup is chosen, and an edit binds to none.
+  const read = scenario.byMethod[rpc('benchmark')]
+  let answer = null
+  scenario.byMethod[rpc('benchmark')] = () => new Promise(resolve => { answer = () => resolve(read()) })
+  backend.lineups = [...backend.lineups.map(lineup => (lineup.name === 'Solo' ? { ...lineup, models: [sol] } : lineup)), { id: 'f'.repeat(16), name: 'Newer', models: [opus], updated: 5 }]
+  backend.setup = { ...backend.setup, models: [opus] }
+  await press([...box().querySelectorAll('[role="radio"]')].find(node => node.textContent === 'Low'))
+  await clock.fire()
+  await until('the page asks for the store again', () => answer !== null)
+  check('until the lineups are read again none is chosen and the saved bar is off', () => {
+    assert.equal(chips().length, 1)
+    assert.equal(picker().value, '')
+    assert.ok(picker().disabled)
+  })
+  await press(box().querySelector('.cs-bm-chip button'))
+  scenario.byMethod[rpc('benchmark')] = read
+  await act(async () => { answer() })
+  await until('the slow read answers', () => !picker().disabled)
+  check('an edit made while the lineups were old is bound to none of them', () => {
+    assert.equal(chips().length, 0)
+    assert.equal(picker().value, '')
+    assert.equal(button('Save changes'), undefined)
+  })
+  await choose(fresh.id)
+  check('choosing a lineup fills the list from it again', () => assert.equal(chips().length, 2))
   await press(box().querySelector('.cs-bm-chip button'))
   check('editing its models keeps Save changes with that lineup', () => {
     assert.equal(picker().value, fresh.id)

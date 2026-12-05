@@ -36,17 +36,19 @@ export function ModelsBox({ ctx, target, state, kept, draft, catalog, call, rere
   const change = useStoreChange({ call, store: state.store, reread })
   const [open, setOpen] = useState(false)
   // The chosen lineup. Until the owner chooses here it is the one the models equal, worked out from the lineups
-  // as they are now (so a read that brings the saved lineups corrects it). Once they choose, save, delete or edit
-  // the models it is `bound`: that lineup, or none for Unsaved lineup, whatever the models then equal, so Save
-  // changes stays with it. Models the store brings in from another window undo the binding, and the store is read
-  // again: a save's answer brings that window's models without the lineups it saved.
+  // as they are now. Once they choose, save, delete or edit the models it is `bound`: that lineup, or none for
+  // Unsaved lineup, whatever the models then equal, so Save changes stays with it.
+  // Models the store brings in from another window undo the binding, and may come without the lineups that window
+  // saved (a save's answer holds none): the store is read again, and until a read asked for since then answers
+  // the lineups here are not `current`, so none is chosen or bound and the saved bar is off.
   const [bound, setBound] = useState(null)
-  const [taken, setTaken] = useState(draft.taken)
-  const chosen = lineups.find(lineup => (bound ? lineup.id === bound.id : sameModels(lineup.models, models))) ?? null
+  const [took, setTook] = useState({ taken: draft.taken, at: 0 })
+  const current = state.lineups !== null && draft.taken === took.taken && state.asked >= took.at
+  const chosen = current ? (lineups.find(lineup => (bound ? lineup.id === bound.id : sameModels(lineup.models, models))) ?? null) : null
 
   useEffect(() => {
-    if (draft.taken !== taken) {
-      setTaken(draft.taken)
+    if (draft.taken !== took.taken) {
+      setTook({ taken: draft.taken, at: Date.now() })
       setBound(null)
       reread()
     }
@@ -58,7 +60,10 @@ export function ModelsBox({ ctx, target, state, kept, draft, catalog, call, rere
     const without = models.filter(other => other.provider !== pair.provider || other.model !== pair.model)
 
     if (without.length < models.length || models.length < LINEUP_MAX_MODELS) {
-      setBound({ id: chosen?.id ?? null })
+      if (current) {
+        setBound({ id: chosen?.id ?? null })
+      }
+
       kept.change({ models: without.length < models.length ? without : [...models, pair] })
     }
   }
@@ -143,7 +148,7 @@ export function ModelsBox({ ctx, target, state, kept, draft, catalog, call, rere
         changed: chosen ? !sameModels(chosen.models, models) : true,
         chosen,
         items: lineups,
-        off: state.lineups === null,
+        off: !current,
         onChoose: choose,
         onDelete: remove,
         onSave: save,
