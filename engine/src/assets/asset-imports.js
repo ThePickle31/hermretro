@@ -1,5 +1,6 @@
 // Assets imported into a project (asset_import): images checked and written beside their record, music and sounds
-// through audio.js's prepareAudioImport, a batch all or none, and a native asset's own record kept.
+// through audio.js's prepareAudioImport, new art over an imported image through asset-replace.js, a batch all or none,
+// and a native asset's own record kept.
 import path from "node:path";
 import { assetError, assertDistributedProject, RESOURCE_ID, ensureName } from "./asset-common.js";
 import { open, mkdir, rm } from "node:fs/promises";
@@ -35,11 +36,11 @@ import {
   validateBackgroundDimensions,
 } from "./png.js";
 import { projectColorMode } from "../graphics/sprite-analysis.js";
+import { RESIZED_ART, prepareReplacement, restoreReplacement, writeReplacement } from "./asset-replace.js";
 const MAX_BATCH_IMPORTS = 32;
 const IMPORT_ANALYSIS_VIOLATIONS = 8;
-// An imported asset is never overwritten: what replacing its art takes instead.
-const REPLACE_ART =
-  "To replace art, import the new PNG at a new assetPath, then point the scene (scene_update backgroundId) or the actor (actor_update spriteSheetId) at it. Between two manual-colour backgrounds of one size, asset_update copyTileColorsFrom with expectedRevision first gives the new one the old one's palette assignments. A scene bound to a tilemap room keeps its background: pointing it at another leaves the room's recipe stale, so change that room through the tilemap tools (tilemap_inspect reads its binding).";
+// An import never overwrites an asset unasked: what replacing its art takes instead.
+const REPLACE_ART = `To replace art with a PNG of the same size, pass replace:true with sourcePath: the asset keeps its ID, so its scenes and actors keep using it. ${RESIZED_ART} A scene bound to a tilemap room keeps its background: pointing it at another leaves the room's recipe stale, so change that room through the tilemap tools (tilemap_inspect reads its binding).`;
 export function assetResult(metadata, relativeAssetPath, profile) {
   const kind = metadata._resourceType === "background" ? "background" : "sprite";
   const width = Number(kind === "background" ? metadata.imageWidth : metadata.width);
@@ -164,42 +165,13 @@ function importAnalysis(image, assetPath, kind, context) {
     violations: analysis.violations.slice(0, IMPORT_ANALYSIS_VIOLATIONS),
   };
 }
-export async function prepareImport(root, input, context, access) {
-  if (input.sprite?.profile === "native_metadata") {
-    assetError("INVALID_INPUT", "A native_metadata sprite imports on its own with expectedRevision, not in assets.");
-  }
-  if (
-    input.expectedRevision !== undefined ||
-    input.dryRun !== undefined ||
-    input.sprite?.metadataPath !== undefined ||
-    input.sprite?.sourceSha256 !== undefined ||
-    input.sprite?.metadataSha256 !== undefined
-  ) {
-    assetError(
-      "INVALID_INPUT",
-      "Metadata paths, digests, expectedRevision and dryRun apply only to native_metadata sprite import.",
-    );
-  }
-  if (isAudioKind(input.kind)) return prepareAudioImport(root, input, context, access);
-  if (input.kind !== "background" && input.kind !== "sprite") {
-    assetError("INVALID_INPUT", "Asset kind must be background, sprite, music or sound.");
-  }
-  if (input.kind === "sprite" && !input.sprite?.profile) {
-    assetError("SPRITE_PROFILE_REQUIRED", "Importing a sprite requires an explicit, proven sprite profile.");
-  }
-  if (input.id !== undefined && !RESOURCE_ID.test(input.id)) {
-    assetError("INVALID_RESOURCE_ID", "An imported native game asset ID must be a valid UUID.");
-  }
-  const destination = normalizedDestination(root, input.assetPath, input.kind);
-  const relativeDestination = projectRelativePath(root, destination);
-  if (context.claimedPaths.has(destination)) {
-    assetError("ASSET_ALREADY_EXISTS", `${relativeDestination} appears twice in this import.`, destination);
-  }
+// A PNG checked for import as a new asset, with the record written beside it: nothing may be at its destination yet.
+async function prepareNewImage(target, input, context, access) {
+  const { root, destination, relativeDestination, sidecar } = target;
   const source = input.sourcePath
     ? await resolveProjectPath(root, input.sourcePath, { mustExist: true })
     : await resolveProjectPath(root, destination, { mustExist: true });
   await resolveProjectPath(root, destination);
-  const sidecar = `${destination}.gbsres`;
   await resolveProjectPath(root, sidecar);
   if (input.sourcePath && (await projectPathExists(root, destination))) {
     assetError(
@@ -266,6 +238,47 @@ export async function prepareImport(root, input, context, access) {
     ));
   }
   context.claimedIds.add(id);
+  return { bytes, image, metadata, diagnostics };
+}
+export async function prepareImport(root, input, context, access) {
+  if (input.sprite?.profile === "native_metadata") {
+    assetError("INVALID_INPUT", "A native_metadata sprite imports on its own with expectedRevision, not in assets.");
+  }
+  if (
+    input.expectedRevision !== undefined ||
+    input.dryRun !== undefined ||
+    input.sprite?.metadataPath !== undefined ||
+    input.sprite?.sourceSha256 !== undefined ||
+    input.sprite?.metadataSha256 !== undefined
+  ) {
+    assetError(
+      "INVALID_INPUT",
+      "Metadata paths, digests, expectedRevision and dryRun apply only to native_metadata sprite import.",
+    );
+  }
+  if (input.replace && isAudioKind(input.kind)) {
+    assetError("INVALID_INPUT", "replace applies to a background or sprite PNG only.");
+  }
+  if (isAudioKind(input.kind)) return prepareAudioImport(root, input, context, access);
+  if (input.kind !== "background" && input.kind !== "sprite") {
+    assetError("INVALID_INPUT", "Asset kind must be background, sprite, music or sound.");
+  }
+  if (input.kind === "sprite" && !input.replace && !input.sprite?.profile) {
+    assetError("SPRITE_PROFILE_REQUIRED", "Importing a sprite requires an explicit, proven sprite profile.");
+  }
+  if (input.id !== undefined && !RESOURCE_ID.test(input.id)) {
+    assetError("INVALID_RESOURCE_ID", "An imported native game asset ID must be a valid UUID.");
+  }
+  const destination = normalizedDestination(root, input.assetPath, input.kind);
+  const relativeDestination = projectRelativePath(root, destination);
+  if (context.claimedPaths.has(destination)) {
+    assetError("ASSET_ALREADY_EXISTS", `${relativeDestination} appears twice in this import.`, destination);
+  }
+  const target = { root, destination, relativeDestination, sidecar: `${destination}.gbsres` };
+  const asset = input.replace
+    ? await prepareReplacement(target, input, context)
+    : await prepareNewImage(target, input, context, access);
+  const { bytes, image, metadata, diagnostics = [] } = asset;
   context.claimedPaths.add(destination);
   const analysis = importAnalysis(image, relativeDestination, input.kind, context);
   const sprite =
@@ -279,28 +292,37 @@ export async function prepareImport(root, input, context, access) {
             width: metadata.boundsWidth,
             height: metadata.boundsHeight,
           },
-          ...(input.sprite.paletteIndex === undefined ? {} : { paletteIndex: input.sprite.paletteIndex }),
+          ...(input.sprite?.paletteIndex === undefined ? {} : { paletteIndex: input.sprite.paletteIndex }),
         }
       : {};
   return {
     root,
     destination,
-    sidecar,
+    sidecar: target.sidecar,
     bytes,
     copiesSource: input.sourcePath !== undefined,
+    previous: asset.previous,
     metadata,
     result: {
       ...assetResult(metadata, relativeDestination, input.sprite?.profile),
       ...sprite,
       analysis,
       ...(diagnostics.length > 0 ? { diagnostics } : {}),
+      ...(input.replace ? { replaced: true } : {}),
     },
   };
 }
+// Every prepared import written: a failure removes the files this call created and puts back the art it replaced.
 export async function writePreparedImports(prepared) {
   const created = [];
+  const replaced = [];
   try {
     for (const item of prepared) {
+      if (item.previous !== undefined) {
+        replaced.push(item);
+        await writeReplacement(item);
+        continue;
+      }
       const parent = path.dirname(item.destination);
       await mkdir(parent, { recursive: true });
       await resolveProjectPath(item.root, parent, { mustExist: true });
@@ -309,11 +331,15 @@ export async function writePreparedImports(prepared) {
     }
   } catch (error) {
     await Promise.allSettled(created.reverse().map((filename) => rm(filename, { force: true })));
+    await Promise.allSettled(replaced.reverse().map(restoreReplacement));
     throw error;
   }
 }
 export async function importNativeMetadata(projectRoot, input, access) {
   const options = input.sprite;
+  if (input.replace) {
+    assetError("INVALID_INPUT", "replace does not apply to native_metadata, which creates only new outputs.");
+  }
   if (
     input.kind !== "sprite" ||
     input.background !== undefined ||

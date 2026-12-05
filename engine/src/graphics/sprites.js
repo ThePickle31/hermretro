@@ -209,6 +209,27 @@ function spriteObjectCount(image, animations) {
   }
   return objects.size;
 }
+/** The distinct tiles a sprite's own frames take from an image, counted as an import counts them. */
+export function spriteTileCount(image, metadata) {
+  const animations = asArray(metadata.states, "states").flatMap((state) =>
+    asArray(asObject(state, "state").animations, "animations").map((animation) =>
+      asArray(asObject(animation, "animation").frames, "frames").map((frame) =>
+        asArray(asObject(frame, "frame").tiles, "tiles"),
+      ),
+    ),
+  );
+  return spriteObjectCount(image, animations);
+}
+/** Refuse a sprite with more distinct tiles than a scene of the project's colour mode can hold. */
+export function assertSpriteTileLimit(numTiles, colorMode) {
+  const maxObjects = colorMode === "color" ? MAX_COLOR_SPRITE_OBJECTS : MAX_SPRITE_OBJECTS;
+  if (numTiles > maxObjects) {
+    spriteError(
+      "SPRITE_TILE_LIMIT",
+      `The sprite needs ${numTiles} distinct 8 × 16 tiles after GB Studio's flip deduplication; a ${colorMode === "color" ? "Color Only" : "Color + Monochrome or Monochrome"} scene holds at most ${maxObjects}, fewer beside a large background.`,
+    );
+  }
+}
 function replaceNestedIds(value, assetId, trail = "root") {
   if (Array.isArray(value)) return value.map((entry, index) => replaceNestedIds(entry, assetId, `${trail}.${index}`));
   if (typeof value !== "object" || value === null) return value;
@@ -269,13 +290,7 @@ export async function createSpriteResource(projectRoot, input, access) {
   }
   const layout = input.profile === "metasprite" ? metaspriteLayout(input) : simpleLayout(input);
   const numTiles = spriteObjectCount(input.image, layout.animations);
-  const maxObjects = input.colorMode === "color" ? MAX_COLOR_SPRITE_OBJECTS : MAX_SPRITE_OBJECTS;
-  if (numTiles > maxObjects) {
-    spriteError(
-      "SPRITE_TILE_LIMIT",
-      `The sprite needs ${numTiles} distinct 8 × 16 tiles after GB Studio's flip deduplication; a ${input.colorMode === "color" ? "Color Only" : "Color + Monochrome or Monochrome"} scene holds at most ${maxObjects}, fewer beside a large background.`,
-    );
-  }
+  assertSpriteTileLimit(numTiles, input.colorMode);
   const metadata = {
     _resourceType: "sprite",
     id: input.id,

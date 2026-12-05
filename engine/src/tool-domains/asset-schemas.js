@@ -14,6 +14,11 @@ const spritePreviewColors = {
 const newAssetId = z
   .guid()
   .describe("A UUID for the new asset. Leave it out: one is made from its path, and it stays the same.");
+const replaceArt = z
+  .boolean()
+  .describe(
+    "Overwrite the background or sprite PNG already at assetPath with the same-size PNG at sourcePath, keeping its ID and record, so its scenes and actors keep using it. Leave name and sprite out.",
+  );
 const backgroundImportOptions = z.object({ autoColor: z.boolean().optional() }).strict();
 const simpleSpriteImport = z
   .object({
@@ -82,6 +87,7 @@ export const assetSchemas = {
       sourcePath: boundedPath.optional(),
       name: boundedName.optional(),
       id: newAssetId.optional(),
+      replace: replaceArt.optional(),
       background: backgroundImportOptions.optional(),
       sprite: z
         .discriminatedUnion("profile", [
@@ -105,6 +111,7 @@ export const assetSchemas = {
               sourcePath: boundedPath.optional(),
               name: boundedName.optional(),
               id: newAssetId.optional(),
+              replace: replaceArt.optional(),
               background: backgroundImportOptions.optional(),
               sprite: simpleSpriteImport.optional(),
             })

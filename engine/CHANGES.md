@@ -18,6 +18,12 @@ Every change to the engine raises its version, `version` in `package.json` (2.0.
 version first. A note in this file is not a change to the engine. 2.0.0, the first version named `hermretro-engine`,
 holds every change since ModRetro's 1.0.34.
 
+## 2.0.67
+
+- assets/asset-replace.js, assets/asset-imports.js, tool-domains/asset-schemas.js: asset_import takes replace:true to
+  put a same-size PNG over an imported background or sprite and keep its record and ID, so scenes and actors need no
+  repointing; a tilemap room's background is refused
+
 ## 2.0.66
 
 - src/events/event-catalog.js, src/authoring/game-scripts.js: an unknown event's similar list is ranked (the events
