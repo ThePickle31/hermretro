@@ -10,8 +10,8 @@
  *   node tools/bundle/bundle.mjs --check --same-esbuild   also fail when the byte comparison cannot run (releases)
  *   node tools/bundle/bundle.mjs --report         lines per source file
  *
- * The page bundle is ESM that imports only the three specifiers the app's loader allows, with its whitespace
- * and comments removed (every name kept) to stay inside its size limit; the frame script is a plain, readable
+ * The page bundle is ESM that imports only the three specifiers the app's loader allows, minified (functions
+ * and classes keep their names) to stay inside its size limit; the frame script is a plain, readable
  * self-contained IIFE. Each banner records the
  * esbuild version and two hashes (sources: only the folders that output bundles, and body), so a stale or
  * hand-edited output is detected without esbuild.
@@ -100,13 +100,14 @@ const TARGETS = [
     about: [
       'hermretro \u2014 Hermes Desktop half. GENERATED FILE, do not edit.',
       `Source: ${SOURCE}/ (one folder per page). Rebuild: node tools/bundle/bundle.mjs`,
-      'ESM without whitespace or comments (names kept); imports only @hermes/plugin-sdk, react and react/jsx-runtime.',
+      'Minified ESM (functions and classes keep their names); imports only @hermes/plugin-sdk, react and react/jsx-runtime.',
       'Embeds provider logos (page/shared/art/providers/): each belongs to its company, is used only to name its',
       'provider and is not covered by the MIT licence; its source is beside it in page/shared/art/providers/index.js.'
     ],
-    // Whitespace only: names and code stay as written. The line limit keeps lines short for the install
-    // scanner, which reads line by line, and for anyone reading the installed file.
-    esbuild: { format: 'esm', external: EXTERNAL, minifyWhitespace: true, lineLimit: 200 },
+    // Minified to stay under the size limit below; keepNames leaves every function and class its name, so a
+    // stack's frames are named as in the source (their lines and columns are the generated file's). The line
+    // limit keeps lines short for the install scanner, which reads line by line.
+    esbuild: { format: 'esm', external: EXTERNAL, minify: true, keepNames: true, lineLimit: 200 },
     // Hermes's install scanner notes any single file over 1024 KB (MAX_PLUGIN_SINGLE_FILE_KB).
     maxBytes: 1_000_000,
     warnBytes: 900_000,
