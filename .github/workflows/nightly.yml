@@ -100,8 +100,9 @@ jobs:
       # The Build page's untitled session.create on this Hermes: fresh, empty, on the picked model and provider.
       - name: python tools/ci/build_session_check.py
         run: '"$HERMES_RUNTIME_PY" -I tools/ci/build_session_check.py'
+      # With Hermes's own Python: the scanner imports what Hermes installs (its YAML reader), not only the standard library.
       - name: python tools/check.py scan (newest scanner)
-        run: python3 tools/check.py scan --strict --hermes-source "$HERMES_SOURCE"
+        run: '"$HERMES_RUNTIME_PY" tools/check.py scan --strict --hermes-source "$HERMES_SOURCE"'
       # The toolsets Hermes main leaves the studio profile, imported by its own Python (ci.yml's scan job runs the
       # same test at the oldest supported Hermes). The first line keeps the test from passing by skipping.
       - name: python -m unittest tests.backend.setup.test_disabled_toolsets.WhatHermesLeaves
