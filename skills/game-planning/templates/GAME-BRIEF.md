@@ -57,7 +57,7 @@ Every hazard, timer and gate as placed, one row each (not one per kind),
 checked with the game-planning solvability checklist; confirm each on the built
 ROM.
 
-| Scene and cell | Hazard / gate | Lane or cells | Period / need | Crossing time or jump needed | Take-off cell and run-up | Landing cells, shortest to longest jump | Safe window or jump margin | Respawn point |
+| Scene and cell | Hazard / gate | Lane or cells | Period / need | Crossing time or jump needed | Take-off cell and run-up | Landing cells, nearest to farthest | Safe window or jump margin | Respawn point |
 |---|---|---|---|---|---|---|---|---|
 | | | | | | | | | |
 
