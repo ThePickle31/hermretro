@@ -2,16 +2,16 @@
 import { host } from '#sdk'
 import { describeRequestError } from '#app/backend.js'
 import { studioTarget } from '#app/routing.js'
+import { ROM_BUILD_TOOL } from '#app/tools.js'
 import { isUpdating, UPDATING_MESSAGE } from '#app/update/lock.js'
+import { requestBuildSnapshots, snapshotFor } from '#pages/build/build-snapshots.js'
 import { attachmentLine } from './attachments.js'
-import { requestCompactions, settleCompactions } from './compactions.js'
 import { FAST_PROVIDERS, settleBuildPick } from './model-pick.js'
 import { refreshHelpers } from './helper-actions.js'
 import { historyItems } from './history.js'
 import { endTurn, lostTurns, queuedTurns, sealText } from './reducer.js'
 import { APPROVAL_LABELS, schedulePromptCheck } from './requests.js'
 import { withInfo } from './steps.js'
-import { confirmStoredBuilds } from './stored-builds.js'
 import { BUILD_CHATS, buildChatIdle, buildRuntime, chatRequest, newId, patchChat, retainChatRoute } from './store.js'
 
 /** Attach to a game's conversation (stored id) and load what it says so far. */
@@ -27,7 +27,6 @@ export async function openBuildChat(stored, game) {
   await retainChatRoute()
 
   try {
-    const reading = requestCompactions(stored)
     const result = await chatRequest('session.resume', { session_id: stored, display_projection: true }, 60_000)
     const runtime = result?.session_id
 
@@ -37,15 +36,15 @@ export async function openBuildChat(stored, game) {
 
     const running = typeof result?.running === 'boolean' ? result.running : Boolean(BUILD_CHATS.get()[stored]?.busy)
     const pending = result?.pending ?? result?.info?.pending_submissions
-    const history = read => historyItems(result?.messages, running, result?.display_messages, read)
-    const items = history(null)
+    const at = Date.now()
+    const items = historyItems(result?.messages, running, result?.display_messages)
 
     patchChat(stored, chat => ({
       ...withInfo(chat, result?.info),
       runtime,
       opening: false,
       items,
-      queued: queuedTurns(pending, Date.now()),
+      queued: queuedTurns(pending, at),
       lost: lostTurns(pending),
       lostFailure: null,
       missing: false,
@@ -57,13 +56,10 @@ export async function openBuildChat(stored, game) {
       lastEventAt: Date.now(),
       unreachable: 0
     }))
-    // ROM results the resume left unknown are settled against the saved builds: again when the trace is rebuilt.
-    const confirm = shown => (game ? confirmStoredBuilds(stored, game, shown) : null)
-
-    void confirm(items)
+    if (game) {
+      void confirmStoredBuilds(stored, game, items)
+    }
     void refreshHelpers(stored)
-    // The compactions are read beside the resume and never hold it up: the chat is attached before they are in.
-    void settleCompactions(stored, reading, items, history).then(rebuilt => rebuilt && confirm(rebuilt))
   } catch (error) {
     const { message } = describeRequestError(error)
 
@@ -71,6 +67,27 @@ export async function openBuildChat(stored, game) {
     const missing = error?.code === 4007 || /^session not found$/i.test(message.trim())
 
     patchChat(stored, chat => ({ ...chat, opening: false, failure: message, missing }))
+  }
+}
+
+/** Compact history leaves ROM results unknown until a kept snapshot corroborates the exact row. */
+async function confirmStoredBuilds(stored, game, items) {
+  const unresolved = items.flatMap(item => item.kind === 'tools' ? item.tools : [])
+    .filter(tool => tool.name === ROM_BUILD_TOOL && tool.state === 'unknown' && tool.resultCall && !tool.args?.sourcePath)
+  if (!unresolved.length) {
+    return
+  }
+
+  const snapshots = await requestBuildSnapshots(game, stored).catch(() => false)
+  const confirmed = new Set(unresolved.filter(tool => snapshotFor(tool, snapshots)))
+  if (confirmed.size) {
+    patchChat(stored, chat => ({
+      ...chat,
+      // These are the exact tool objects from this resume, even if live events appended more work.
+      items: chat.items.map(item => item.kind === 'tools' && item.tools.some(tool => confirmed.has(tool))
+        ? { ...item, tools: item.tools.map(tool => confirmed.has(tool) ? { ...tool, state: 'done' } : tool) }
+        : item)
+    }))
   }
 }
 

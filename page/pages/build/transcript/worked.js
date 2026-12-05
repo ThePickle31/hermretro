@@ -47,31 +47,6 @@ function Answered({ item }) {
   })
 }
 
-/** Where the chat's context was compacted: the text that took the earlier messages' place for the model, on
- *  request (one seen live has none until the backend has read it). */
-function Compacted({ item }) {
-  const [open, setOpen] = useState(false)
-
-  return jsxs('div', {
-    className: 'cs-b-tool cs-b-compacted',
-    children: [
-      jsxs('button', {
-        'aria-expanded': item.text ? open : undefined,
-        className: 'cs-b-tool-line',
-        disabled: !item.text,
-        onClick: () => setOpen(!open),
-        type: 'button',
-        children: [
-          jsx('span', { className: 'cs-b-ico', children: jsx(Codicon, { name: 'fold', size: 12 }) }),
-          jsx('span', { className: 'cs-b-tool-name', children: 'Context compacted' }),
-          item.text ? jsx(Codicon, { name: open ? 'chevron-down' : 'chevron-right', size: 12 }) : null
-        ]
-      }),
-      open ? jsx('div', { className: 'cs-b-compacted-text', children: item.text }) : null
-    ]
-  })
-}
-
 /** One row of the trace, led by its time into the turn (blank when either end is unknown). */
 function TraceRow({ at, since, children }) {
   return jsxs('div', { className: 'cs-b-tr', children: [jsx('span', { className: 'cs-b-tr-at', children: at && since ? clock(at - since) : '' }), children] })
@@ -151,7 +126,7 @@ export function Worked({ parts, live, startedAt, endedAt, status, root, onOpenAs
             children: parts.entries.map((entry, index) =>
               entry.type === 'step'
                 ? jsx(TraceRow, { at: entry.tool.startedAt, since: startedAt, children: jsx(StepRow, { assets: assetsByStep.get(entry.tool.id) ?? [], freshFrom, named: true, onOpenAsset, tool: entry.tool }) }, entry.tool.id ?? `step${index}`)
-                : jsx(TraceRow, { at: entry.item.at, since: startedAt, children: entry.type === 'asked' ? jsx(Answered, { item: entry.item }) : entry.type === 'compaction' ? jsx(Compacted, { item: entry.item }) : jsx(Said, { item: entry.item, onOpenAsset, root, thought: entry.type === 'thought' }) }, `${entry.type}${index}`)
+                : jsx(TraceRow, { at: entry.item.at, since: startedAt, children: entry.type === 'asked' ? jsx(Answered, { item: entry.item }) : jsx(Said, { item: entry.item, onOpenAsset, root, thought: entry.type === 'thought' }) }, `${entry.type}${index}`)
             )
           })
         : null

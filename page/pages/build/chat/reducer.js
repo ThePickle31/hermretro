@@ -82,7 +82,9 @@ function waitsOnHelpers(chat) {
   return false
 }
 
-const withActivity = (chat, activity) => (chat.activity === activity ? chat : { ...chat, activity })
+function withActivity(chat, activity) {
+  return chat.activity === activity ? chat : { ...chat, activity }
+}
 
 /** The end of a turn, as an item: the transcript closes the turn's "Worked for…" with it. */
 export function endTurn(chat, status, now = Date.now()) {
@@ -234,11 +236,6 @@ export function reduceChat(chat, event) {
 
     case 'status.update': {
       const kind = String(payload.kind ?? '')
-
-      // Hermes says `compacted` once a compaction is saved: its row in the trace (chat/compactions.js reads its text).
-      if (kind === 'compacted' && chat.busy) {
-        return touched(withActivity({ ...chat, items: [...sealText(chat).items, { kind: 'compaction', text: '', at: now }] }, 'thinking'), now)
-      }
 
       if (/compress|compact/.test(kind) && chat.busy) {
         return touched(withActivity(chat, 'compacting'), now)
