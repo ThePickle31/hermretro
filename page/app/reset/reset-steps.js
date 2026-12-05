@@ -122,9 +122,9 @@ async function deleteStudioProfile(studio, owner) {
   forgetDeletedStudio(owner, studio.route)
 }
 
-/** One backend part: its bytes deleted. A refusal throws, carrying what it deleted before stopping (`removed`). */
-async function backendPart(target, part) {
-  const answer = await requestOn(target, RPC_RESET, { part }, PART_TIMEOUT_MS)
+/** One backend part: its bytes deleted (`more`: what else the call says). A refusal throws, carrying what it deleted before stopping (`removed`). */
+async function backendPart(target, part, more = {}) {
+  const answer = await requestOn(target, RPC_RESET, { part, ...more }, PART_TIMEOUT_MS)
 
   if (!answer?.ok) {
     throw Object.assign(new Error(answer?.error || `${label(part)} could not be deleted.`), { removed: Number(answer?.removed_bytes) || 0, partly: Boolean(answer?.partly) })
@@ -200,7 +200,8 @@ export async function runReset({ ctx, choices, here, ambient, target, studio, in
       }
 
       if (step.id === 'stop') {
-        await backendPart(target, 'stop')
+        // It names the parts to come: one that cannot go now (a benchmark batch runs) is said before anything stops.
+        await backendPart(target, 'stop', { parts: steps.map(item => item.id).filter(id => BACKEND_PARTS.includes(id)) })
       } else if (BACKEND_PARTS.includes(step.id)) {
         summary.deleted += await backendPart(target, step.id)
       } else if (step.id === 'profile') {

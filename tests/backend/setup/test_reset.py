@@ -117,8 +117,14 @@ class Reset(unittest.TestCase):
         # Only what the benchmark keeps through a reset is left, none of it counted as something to delete.
         self.assertLessEqual({entry.name for entry in home.iterdir()}, benchmark_batches.RESET_KEEPS)
         self.assertEqual(reset.plan(self.data)["parts"]["benchmark"], {"bytes": 0})
-        # A page that read the store before the reset is told to read it again.
+        # A page that read the store before the reset is told to read it again, and what it then saves is refused.
         self.assertNotEqual(benchmark_store.store_id(), before)
+        with self.assertRaises(benchmark_store.StoreError) as refused:
+            benchmark_store.save_setup(before, {"effort": "low"})
+        self.assertEqual(refused.exception.code, "STORE_CHANGED")
+        self.assertFalse((home / benchmark_store.SETUP).exists())
+        # A game kept from a run names the store's place: a run that outlived a reset still knows its copy.
+        self.assertEqual(benchmark_store.place_id(), before)
         self.assertTrue((self.frog / "frog.gbsproj").is_file())
         self.assertTrue((paths.library_dir() / "games.json").is_file())
 
@@ -130,11 +136,17 @@ class Reset(unittest.TestCase):
             # The RPC says so before it stops the broker: the batch keeps its workers.
             broker = FakeBrokerClient({"ok": True})
             with mock.patch.object(hermes_host, "try_connect", lambda _dir: (broker, None)):
-                asked = in_thread(lambda: reset_rpcs.rpc_reset(None)({"part": "benchmark"}))
+                rpc = reset_rpcs.rpc_reset(None)
+                asked = in_thread(lambda: rpc({"part": "benchmark"}))
+                # The page's stop names the parts to come, so nothing stops and nothing goes before it is said.
+                stop = in_thread(lambda: rpc({"part": "stop", "parts": ["history", "benchmark"]}))
+                self.assertTrue(in_thread(lambda: rpc({"part": "stop", "parts": ["history"]}))["ok"])
+                self.assertEqual(len(broker.asked), 1)
         finally:
             os.close(lock)
         self.assertEqual((refused["ok"], refused["code"]), (False, "BATCH_RUNNING"))
-        self.assertEqual((asked["ok"], asked["code"], broker.asked), (False, "BATCH_RUNNING", []))
+        self.assertEqual((asked["ok"], asked["code"]), (False, "BATCH_RUNNING"))
+        self.assertEqual((stop["ok"], stop["code"]), (False, "BATCH_RUNNING"))
         self.assertTrue((home / "prompts.json").is_file())
         # And none starts while it goes: the reset holds that lock itself, and leaves it in the store.
         with benchmark_batches.paused():
@@ -146,11 +158,13 @@ class Reset(unittest.TestCase):
     def test_a_benchmark_chat_stays_under_its_runs_rules_after_the_reset(self):
         self.benchmark()
         batch = "2026-12-04_10-00-00"
+        for number in range(benchmark_batches.MAX_HELD - 1):  # as many held as are kept: the reset drops none
+            benchmark_batches.hold_session(batch, f"earlier-{number}", "01-x")
         benchmark_batches.hold_session(batch, "late", "01-x")  # its prompt was never confirmed gone
         benchmark_batches.set_active(batch, "orphan", "01-x")  # its driver is gone, the chat may not be
         self.assertTrue(reset.clear("benchmark", self.data, [])["ok"])
         self.assertIsNone(benchmark_batches.active())
-        for session in ("late", "orphan"):
+        for session in ("earlier-0", "late", "orphan"):
             found = benchmark.session_of([session])
             self.assertEqual((found.batch, found.folder), (batch, "01-x"))
             self.assertIsNotNone(benchmark.selection_refusal([session], str(self.frog)))

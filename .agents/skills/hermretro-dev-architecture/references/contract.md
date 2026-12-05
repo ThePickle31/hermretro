@@ -347,19 +347,20 @@ build history and its copy of the plugin settings with it. Every call of the res
 route on the Hermes connection the app is on as the dialog opens, so switching the app's connection or profile does
 not move it. A profile named hermretro that hermretro did not make and set up is never asked.
 
-### `reset` — params `{ part }`
+### `reset` — params `{ part, parts? }`
 
 One step of the factory reset; the page calls it once per part it deletes, in this order: `stop`, `history`, `logs`,
 `games`, `benchmark`, `chats` (not when the studio profile is deleted), `settings`, `toolchain`, and `links` after the profile; before each one it checks that no studio chat is building. Every part but `settings` and `links` first asks the broker to stop with its idle workers
 (`{"op": "shutdown", "replace": true}`) and holds its election lock while it deletes (`backend/setup/broker_stop.py`);
-`stop` does only that. `games` empties the games folder (only the library's games in it when `HERMRETRO_GAMES_DIR`
+`stop` does only that, and takes `parts`, the parts the page will ask for next: one that cannot go as things stand
+(`benchmark` while a batch is driven) is refused there, before anything is stopped or deleted. `games` empties the games folder (only the library's games in it when `HERMRETRO_GAMES_DIR`
 is set), deletes the library's own files (`games.json`, its lock, `thumbs/`); a
 game in a folder of the user's own leaves the library but stays on disk with its captures, and a game folder a link
 now stands in for is never followed, nor is a games or library folder (or `games.json`) that is a link. The library
 goes only once every game folder is gone, so a retry still finds what is left (`LIBRARY_UNREADABLE` when a games
 folder the user configured has no readable library to say which games are hermretro's). `benchmark` empties `<hermretro home>/benchmark` (a link in its place is removed, never followed; a file or another
 user's folder there is refused with `NOT_OURS`). It is refused with `BATCH_RUNNING` while a batch is driven, asked
-before the broker is stopped, and holds the benchmark's run lock and store lock while it deletes, so no batch starts
+before the broker is stopped (at `stop` too, when it is among its `parts`), and holds the benchmark's run lock and store lock while it deletes, so no batch starts
 and no save lands meanwhile. Three files stay: `run.lock`, `held-sessions.json` (the chats of a batch left behind
 are first moved there from `active.json`, so a prompt that arrives late is still a benchmark chat's) and
 `generation.json`, written anew so the store answers to another id; then `plugin.hermretro.benchmark`

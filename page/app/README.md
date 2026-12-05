@@ -14,7 +14,7 @@ the pages, `registry.js` checks each page's descriptor, declares their events an
 from the page (the header chip, the corner card, the update dialog and its steps, the release notes, the state pages
 read as `shell.pluginUpdate`). `reset/`: hermretro's page under Settings → Plugins (`settings-page.js`, registered by `page/index.js`): the
 factory reset, its dialog and its steps (`reset-steps.js`: the backend's `reset_plan` and `reset`, then the studio chats
-or profile through Hermes, then the update). Games and Benchmark are kept unless chosen; Benchmark is offered only
+or profile through Hermes, then the update). The stop names the parts to come, so the backend refuses one that cannot go before anything stops. Games and Benchmark are kept unless chosen; Benchmark is offered only
 where the plan says it holds something (`offeredParts`), and a part not offered is never deleted, by Delete
 everything either.
 

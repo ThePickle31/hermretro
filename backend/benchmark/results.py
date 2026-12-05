@@ -27,8 +27,8 @@ def stars(rating) -> int | None:
 
 
 def _origin(batch: str, folder: str) -> dict:
-    """What a run's kept copy is named by in the library: this store, the batch and the run."""
-    return {"benchmark": store.store_id(), "batch": batch, "run": folder}
+    """What a run's kept copy is named by in the library: this store's place, the batch and the run."""
+    return {"benchmark": store.place_id(), "batch": batch, "run": folder}
 
 
 def _kept(record, registry, origin: dict) -> bool:

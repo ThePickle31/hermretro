@@ -45,9 +45,12 @@ def rpc_reset(ctx):
         try:
             if part in ("settings", "links"):
                 return reset.clear(part, host._data_dir(), _homes())
-            refused = reset.refusal(part) if part != "stop" else None
-            if refused:
-                return refused
+            # A part that cannot go as things stand says so before anything is stopped: `stop` names the parts to come.
+            ahead = (params.get("parts") or []) if part == "stop" else [part]
+            for one in ahead if isinstance(ahead, list) else []:
+                refused = reset.refusal(one)
+                if refused:
+                    return refused
             # Idle workers close with the broker: a game left open in a chat does not hold the reset back.
             with broker_stopped(replace=True) as refused:
                 if refused:

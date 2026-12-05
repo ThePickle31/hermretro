@@ -273,7 +273,7 @@ def plan(data: Path) -> dict:
 def refusal(part: str) -> dict | None:
     """Why ``part`` cannot go as things stand, asked before the broker is stopped: a batch that runs keeps its
     workers. ``clear`` holds the batches itself, so one that starts after this is refused there."""
-    refused = benchmark.reset_refusal() if part == "benchmark" else None
+    refused = benchmark.reset_refusal() if part == "benchmark" else None  # any other name has none
     return {"ok": False, "code": refused.code, "error": str(refused)} if refused else None
 
 

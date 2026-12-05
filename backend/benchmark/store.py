@@ -67,27 +67,40 @@ def folder() -> Path:
     return paths.benchmark_dir()
 
 
-def store_id() -> str:
-    """Which store this is: this machine, this user, this folder, and since which factory reset. A change names the
-    store it was read from, so a draft read from one Hermes, or from before a reset, is never saved into another."""
-    identity = f"{socket.gethostname()}\0{os.getuid()}\0{folder().resolve()}{_generation()}"
+def place_id() -> str:
+    """Where this store is: this machine, this user, this folder. What a run's kept copy in the library names its
+    run by, whatever was reset since."""
+    identity = f"{socket.gethostname()}\0{os.getuid()}\0{folder().resolve()}"
     return hashlib.sha256(identity.encode("utf-8", "surrogatepass")).hexdigest()[:16]
 
 
-def _generation() -> str:
-    """What a factory reset added to the store's identity; nothing for a store never reset."""
+def store_id(fd: int | None = None) -> str:
+    """Which store this is: its place, and since which factory reset (the place alone for one never reset). A change
+    names the store it was read from, so a draft read from one Hermes, or from before a reset, is never saved into
+    another. ``fd``: the folder a caller holds locked, so the id is the one its read or change is made under."""
+    if fd is not None:
+        return _reset_id(fd)
     try:
         fd = open_folder(create=False)
-        if fd is None:
-            return ""
-        try:
-            body = read_json(fd, GENERATION)
-        finally:
-            os.close(fd)
     except StoreError:
-        return ""
+        return place_id()
+    if fd is None:
+        return place_id()
+    try:
+        return _reset_id(fd)
+    finally:
+        os.close(fd)
+
+
+def _reset_id(fd: int) -> str:
+    try:
+        body = read_json(fd, GENERATION)
+    except StoreError:
+        body = None
     token = body.get("id") if isinstance(body, dict) else None
-    return f"\0{token}" if isinstance(token, str) else ""
+    if not isinstance(token, str):
+        return place_id()
+    return hashlib.sha256(f"{place_id()}\0{token}".encode()).hexdigest()[:16]
 
 
 def renew(fd: int) -> None:
@@ -280,8 +293,10 @@ def _stored_setup(body, prompts: list[dict]) -> dict:
     return {"prompt": chosen if known else None, "text": body["text"], "models": pairs(models), "effort": effort}
 
 
-def same_store(store) -> None:
-    if store != store_id():
+def same_store(store, fd: int | None = None) -> None:
+    """Refuse a request read from another store. Asked first without ``fd`` (a refusal makes no folder), and by a
+    change again under its lock: a reset that came between is another store too."""
+    if store != store_id(fd):
         raise StoreError("STORE_CHANGED", "The saved prompts were read from another Hermes. Read them again.")
 
 
@@ -295,7 +310,8 @@ def read() -> dict:
             lineups = [] if fd is None else _stored_lineups(read_json(fd, LINEUPS))
         except StoreError:
             lineups = None
-    return {"store": store_id(), "prompts": prompts, "lineups": lineups, "setup": setup}
+        identity = store_id(fd)
+    return {"store": identity, "prompts": prompts, "lineups": lineups, "setup": setup}
 
 
 def save_prompt(store, identifier, name, text) -> dict:
@@ -310,6 +326,7 @@ def save_prompt(store, identifier, name, text) -> dict:
     if identifier is not None and not (isinstance(identifier, str) and ID.fullmatch(identifier)):
         raise StoreError("INVALID", "That is not a saved prompt.")
     with locked(change=True) as fd:
+        same_store(store, fd)
         prompts = _stored_prompts(read_json(fd, PROMPTS))
         if any(prompt["name"].casefold() == name.casefold() and prompt["id"] != identifier for prompt in prompts):
             raise StoreError("INVALID", f"Another prompt is already called {name}.")
@@ -331,6 +348,7 @@ def delete_prompt(store, identifier) -> dict:
     """Remove a saved prompt; one already gone is no error. Answers the ``prompts``."""
     same_store(store)
     with locked(change=True) as fd:
+        same_store(store, fd)
         prompts = _stored_prompts(read_json(fd, PROMPTS))
         kept = [prompt for prompt in prompts if prompt["id"] != identifier]
         if len(kept) != len(prompts):
@@ -350,6 +368,7 @@ def save_lineup(store, identifier, name, models) -> dict:
     if identifier is not None and not (isinstance(identifier, str) and ID.fullmatch(identifier)):
         raise StoreError("INVALID", "That is not a saved lineup.")
     with locked(change=True) as fd:
+        same_store(store, fd)
         lineups = _stored_lineups(read_json(fd, LINEUPS))
         if any(lineup["name"].casefold() == name.casefold() and lineup["id"] != identifier for lineup in lineups):
             raise StoreError("INVALID", f"Another lineup is already called {name}.")
@@ -376,6 +395,7 @@ def delete_lineup(store, identifier) -> dict:
     """Remove a saved lineup; one already gone is no error. Answers the ``lineups``."""
     same_store(store)
     with locked(change=True) as fd:
+        same_store(store, fd)
         lineups = _stored_lineups(read_json(fd, LINEUPS))
         kept = [lineup for lineup in lineups if lineup["id"] != identifier]
         if len(kept) != len(lineups):
@@ -404,6 +424,7 @@ def save_setup(store, changes) -> dict:
     if "effort" in named and named["effort"] not in EFFORTS:
         raise StoreError("INVALID", "That is not an effort level.")
     with locked(change=True) as fd:
+        same_store(store, fd)
         prompts = _stored_prompts(read_json(fd, PROMPTS))
         held = _stored_setup(read_json(fd, SETUP), prompts)  # a file this version cannot use is never replaced
         setup = _stored_setup({"version": SETUP_VERSION, **held, **named}, prompts)

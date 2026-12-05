@@ -281,6 +281,21 @@ class Starting(DriverCase):
             )
         self.assertEqual((refused.exception.code, batches.listing()), ("BATCH_RUNNING", []))
 
+    def test_a_start_read_from_before_a_reset_makes_no_batch(self):
+        self.start(Gateway([DONE]))  # a store that was used
+        before = store.store_id()
+        with batches.paused():  # the factory reset: the store answers to another id from here on
+            pass
+        gateway = Gateway([DONE])
+        with self.assertRaises(store.StoreError) as refused:
+            driver.start(
+                "c" * 16, {"name": None, "text": "x"}, [OPUS], "high", 300, gateway, self.events.append, asked_of=before
+            )
+        self.assertEqual((refused.exception.code, len(batches.listing()), gateway.started), ("STORE_CHANGED", 1, []))
+        again = batches.take_run_lock()  # the refusal let go of the lock
+        self.assertIsNotNone(again)
+        __import__("os").close(again)
+
 
 if __name__ == "__main__":
     unittest.main()

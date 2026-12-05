@@ -50,7 +50,7 @@ The rules `store.py` keeps:
   of a folder that is not there creates nothing.
 - A change names the `store` it was read from (this machine, this user, this folder, and since which factory
   reset: `generation.json`) and is refused
-  (`STORE_CHANGED`) for another, so a draft read from one Hermes is never saved into another's folder.
+  (`STORE_CHANGED`) for another, asked again under the change's own lock (a start: under the run lock), so a draft read from one Hermes is never saved into another's folder.
 - A setup save names the groups it changes (`prompt` with `text`; `models`; `effort`) and the others stay as the
   file holds them, so two pages editing different groups, or a page from before a group existed, never undo each
   other.
@@ -183,7 +183,8 @@ Hermes's terminal and file tools are not hermretro's: as for every game, a shell
 - `benchmark_keep` copies a settled run's game into the user's games (`library.keep_project`: a copy of plain files
   only, held to an installed game's limits; the build record goes along with its paths moved, so the copy plays at
   once). The run keeps its own files and remembers the copy's library id in `kept.json`. The copy is named by its
-  run in the library (`origin`: this store, the batch, the run; `library.kept_from`): `kept` is true while the
+  run in the library (`origin`: this store's place, never which reset it is since (`store.place_id`), the batch, the run;
+  `library.kept_from`): `kept` is true while the
   library's game of the noted id says it was kept from this run (the library's id is the folder's, which another
   game, another run's copy too, can take once the copy is deleted), and a kept game is not kept twice
   (`ALREADY_KEPT`). When the copy was made but its note could not be written, asking again finds that copy by its

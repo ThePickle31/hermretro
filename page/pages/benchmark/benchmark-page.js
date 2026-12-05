@@ -156,6 +156,8 @@ export function Benchmark({ shell }) {
   useEffect(() => (typeof host.onEvent === 'function' ? host.onEvent(CHANGED, event => event?.payload?.reset && void refetch()) : undefined), [refetch])
 
   if (state.data?.ok) {
+    const store = state.data.store
+
     // Another connection or another store (another Hermes answered) is another page, started from what it holds.
     return jsx(Views, {
       head,
@@ -163,8 +165,9 @@ export function Benchmark({ shell }) {
       target,
       state: state.data,
       reread: () => void state.refetch(),
-      // The saved prompts and lineups have one home, this read's answer: a save or a delete puts its new list there.
-      show: patch => queryClient.setQueryData(queryKey, read => (read?.ok ? { ...read, ...patch } : read))
+      // The saved prompts and lineups have one home, this read's answer: a save or a delete puts its new list there,
+      // unless the store was read anew since (a factory reset): an answer about the store before is not this one's.
+      show: patch => queryClient.setQueryData(queryKey, read => (read?.ok && read.store === store ? { ...read, ...patch } : read))
     }, `${target.key} ${state.data.store}`)
   }
 

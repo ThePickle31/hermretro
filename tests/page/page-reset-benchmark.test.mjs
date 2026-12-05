@@ -9,6 +9,7 @@ await runScenario(async ({ act, dom, scenario, settingsPages, mount, settle, cli
   const STUDIO = { connectionId: 'local', profile: 'hermretro', targetProfile: 'hermretro' }
   const HOME = { connectionId: 'local', profile: 'default', targetProfile: 'default' }
   const log = []
+  const stops = []
   const parts = {
     games: { bytes: 130e6, count: 14 }, history: { bytes: 31e6 }, chats: { count: 2 }, profile: { ours: true }, settings: {},
     toolchain: { bytes: 2.4e9, custom: false }, logs: { bytes: 15e6 }, benchmark: { bytes: 0 }
@@ -27,7 +28,7 @@ await runScenario(async ({ act, dom, scenario, settingsPages, mount, settle, cli
     }
     if (method === 'plugin.hermretro.status') return { ...scenario.byMethod['plugin.hermretro.status'](), profile: { is_studio: true } }
     if (method === 'plugin.hermretro.reset_plan') return { ok: true, parts }
-    if (method === 'plugin.hermretro.reset') { log.push(params.part); return { ok: true, removed_bytes: 1e6 } }
+    if (method === 'plugin.hermretro.reset') { log.push(params.part); if (params.part === 'stop') stops.push(params.parts); return { ok: true, removed_bytes: 1e6 } }
     if (method === 'session.active_list') return { sessions: [] }
     if (method === 'plugins.manage') { log.push(`studio:${params.action}`); return { ok: true, gateway_reloaded: true } }
     throw new Error(`unexpected ${method}`)
@@ -93,5 +94,8 @@ await runScenario(async ({ act, dom, scenario, settingsPages, mount, settle, cli
   await confirm()
   check('with the games it goes after them and before the chats', () => {
     assert.deepEqual(log, ['stop', 'history', 'logs', 'games', 'benchmark', 'chats', 'settings', 'toolchain', 'update:update'])
+  })
+  check('the stop names every part to come, so the backend can refuse one before anything stops', () => {
+    assert.deepEqual(stops.at(-1), ['history', 'logs', 'games', 'benchmark', 'chats', 'settings', 'toolchain'])
   })
 })

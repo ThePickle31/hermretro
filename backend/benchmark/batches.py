@@ -187,7 +187,7 @@ def _hold_active() -> None:
     if isinstance(left.get("batch"), str):
         for session, folder in left["sessions"].items():
             if isinstance(session, str) and isinstance(folder, str):
-                hold_session(left["batch"], session, folder)
+                hold_session(left["batch"], session, folder, every=True)
     clear_active()
 
 
@@ -543,9 +543,10 @@ def set_active(batch: str, session: str | None = None, folder: str | None = None
         store.write_json(home, ACTIVE, {"version": VERSION, "batch": batch, "sessions": sessions})
 
 
-def hold_session(batch: str, session: str, folder: str) -> None:
+def hold_session(batch: str, session: str, folder: str, *, every: bool = False) -> None:
     """Keep a chat under its run's rules after its batch has ended: its prompt was never confirmed gone at Hermes,
-    so should it run late it still works on its run's game and nothing else. The newest ``MAX_HELD`` are kept."""
+    so should it run late it still works on its run's game and nothing else. The newest ``MAX_HELD`` are kept
+    (``every``: all of them, for the factory reset, which deletes whatever else would say whose chat one is)."""
     with store.locked(change=True) as home:
         assert home is not None
         body = store.read_json(home, HELD)
@@ -553,7 +554,7 @@ def hold_session(batch: str, session: str, folder: str) -> None:
         sessions = dict(sessions) if isinstance(sessions, dict) else {}
         sessions.pop(session, None)
         sessions[session] = [batch, folder]
-        kept = dict(list(sessions.items())[-MAX_HELD:])
+        kept = sessions if every else dict(list(sessions.items())[-MAX_HELD:])
         store.write_json(home, HELD, {"version": VERSION, "sessions": kept})
 
 
