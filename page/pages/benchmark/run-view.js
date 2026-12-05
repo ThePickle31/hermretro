@@ -1,8 +1,14 @@
 // One model's run in full: what it came to, what it spent, the tools it used and what Hermes said when it failed.
-import { Button, jsx, jsxs } from '#sdk'
+import { Button, jsx, jsxs, useQueryClient } from '#sdk'
+import { ID } from '#app/ids.js'
+import { RPC_BENCHMARK_KEEP } from '#app/rpc.js'
+import { openInFullChat } from '#pages/build/index.js'
 import { PlayButton } from './play-view.js'
 import { batchDate, batchTitle, compact, count, duration, usd } from './numbers.js'
 import { RunCart, RunName, RunState } from './run-cart.js'
+import { Stars } from './stars.js'
+import { Timeline } from './timeline.js'
+import { useStoreChange } from './use-store-change.js'
 
 const TOKENS = [
   ['Input', 'input'],
@@ -24,9 +30,19 @@ function Table({ label, rows }) {
   })
 }
 
-/** `run` is one run of a `benchmark_run` answer's `batch`; `onPlay(folder)` opens its game in the player. */
-export function RunView({ target, store, batch, run, label, catalog, marks, onBack, onPlay }) {
+/** `run` is one run of a `benchmark_run` answer's `batch`; `onPlay(folder)` opens its game in the player; `refresh`
+ *  reads the batch again. */
+export function RunView({ target, store, batch, run, label, catalog, marks, onBack, onPlay, refresh, reread }) {
+  const queryClient = useQueryClient()
+  const change = useStoreChange({ call: target.call, store, reread })
   const result = run.result
+  // A copy of the game in the owner's own games: the shelf is read again so it is there when they look.
+  const keep = async () => {
+    if (await change.ask(RPC_BENCHMARK_KEEP, { batch: batch.id, run: run.folder })) {
+      void queryClient.invalidateQueries({ queryKey: [ID, 'games'] })
+      refresh()
+    }
+  }
   const tools = Object.entries(result?.tools ?? {}).sort((first, second) => second[1] - first[1] || first[0].localeCompare(second[0]))
 
   return jsxs('div', {
@@ -38,12 +54,26 @@ export function RunView({ target, store, batch, run, label, catalog, marks, onBa
         children: [
           jsxs('div', {
             className: 'cs-bm-run-col',
-            children: [jsx(RunCart, { batch: batch.id, label, run, store, target }), run.game?.playable ? jsx(PlayButton, { onClick: () => onPlay(run.folder) }) : null]
+            children: [
+              jsx(RunCart, { batch: batch.id, label, run, store, target }),
+              jsxs('div', {
+                className: 'cs-bm-bar',
+                children: [
+                  run.game?.playable ? jsx(PlayButton, { onClick: () => onPlay(run.folder) }) : null,
+                  run.game?.playable ? jsx(Button, { disabled: change.busy || run.kept, onClick: keep, size: 'sm', variant: 'outline', children: run.kept ? 'In your games' : 'Keep' }) : null,
+                  run.chat ? jsx(Button, { onClick: () => openInFullChat(run.chat), size: 'sm', variant: 'ghost', children: 'Open the chat' }) : null
+                ]
+              }),
+              change.problem ? jsx('p', { className: 'cs-bm-note', role: 'alert', children: change.problem }) : null
+            ]
           }),
           jsxs('div', {
             className: 'cs-bm-about',
             children: [
-              jsxs('div', { className: 'cs-bm-run-col', children: [jsx(RunName, { catalog, label, marks, run }), jsx(RunState, { run })] }),
+              jsxs('div', {
+                className: 'cs-bm-run-col',
+                children: [jsx(RunName, { catalog, label, marks, run }), jsx(RunState, { run }), result ? jsx(Stars, { batch: batch.id, label, refresh, reread, run, store, target }) : null]
+              }),
               result?.error ? jsx('p', { className: 'cs-bm-note', role: 'alert', children: result.error }) : null,
               result
                 ? jsxs('div', {
@@ -70,7 +100,8 @@ export function RunView({ target, store, batch, run, label, catalog, marks, onBa
               tools.length ? jsx(Table, { label: 'Tools', rows: tools.map(([name, used]) => [name, count(used)]) }) : null
             ]
           })
-        : null
+        : null,
+      jsx(Timeline, { batch: batch.id, run, store, target })
     ]
   })
 }

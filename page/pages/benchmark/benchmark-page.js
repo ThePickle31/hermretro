@@ -8,6 +8,7 @@ import { PageHead } from '#shared/ui/page.js'
 import { Working } from '#shared/ui/working.js'
 import { BatchView } from './batch-view.js'
 import { useCatalog } from './catalog.js'
+import { CompareView } from './compare-view.js'
 import { History } from './history.js'
 import { batchTitle } from './numbers.js'
 import { PlayView, takePlayer } from './play-view.js'
@@ -26,6 +27,8 @@ function Views({ shell, target, state, reread, show, head }) {
   const [open, setOpen] = useState(undefined)
   // The run whose game is in the player, `{ batch, run }`: shown over the view it was opened from.
   const [playing, setPlaying] = useState(null)
+  // The batches read side by side (their ids), shown over the setup.
+  const [compared, setCompared] = useState(null)
   // The start still unanswered: what was asked and its id. Kept here so a visit to a batch's results does not forget
   // it; asked again as it was it carries the same id (no second batch), and anything else asked is another batch.
   const pending = useRef(null)
@@ -49,6 +52,24 @@ function Views({ shell, target, state, reread, show, head }) {
   const shown = open && batch.data?.ok && batch.data.batch.id === open.batch ? batch.data.batch : null
   const run = shown && open.run ? shown.runs.find(item => item.folder === open.run) : null
   const common = { catalog, marks, store: state.store, target }
+  // One id per thing asked: the same start asked again carries the same id (no second batch).
+  const requestFor = asked => {
+    if (pending.current?.asked !== asked) {
+      pending.current = { asked, request: requestId() }
+    }
+
+    return pending.current.request
+  }
+  const started = batch => {
+    pending.current = null
+    refresh()
+    setOpen({ batch: batch.id })
+  }
+  const compare = ids => {
+    setOpen(null)
+    setCompared(ids)
+  }
+  const earlier = () => jsx(History, { batches: batches ?? [], onCompare: compare, onOpen: id => setOpen({ batch: id }) }, 'history')
   const labels = useMemo(() => runLabels(shown?.runs ?? [], catalog), [shown, catalog])
 
   const played = playing && shown?.id === playing.batch ? shown.runs.find(item => item.folder === playing.run) : null
@@ -62,18 +83,33 @@ function Views({ shell, target, state, reread, show, head }) {
   }
 
   if (run) {
-    return jsx(RunView, { ...common, batch: shown, label: labels.get(run.folder), onBack: () => setOpen({ batch: shown.id }), onPlay, run }, 'run')
+    return jsx(RunView, { ...common, batch: shown, label: labels.get(run.folder), onBack: () => setOpen({ batch: shown.id }), onPlay, refresh, reread, run }, 'run')
   }
 
   if (shown) {
-    return jsx(BatchView, { ...common, batch: shown, labels, onBack: () => setOpen(null), onPlay, onRun: folder => setOpen({ batch: shown.id, run: folder }), refresh, reread }, 'batch')
+    return jsx(BatchView, {
+      ...common,
+      again: { off: Boolean(running), requestFor, started },
+      batch: shown,
+      ctx: shell.ctx,
+      labels,
+      onBack: () => setOpen(null),
+      onPlay,
+      onRun: folder => setOpen({ batch: shown.id, run: folder }),
+      refresh,
+      reread
+    }, 'batch')
+  }
+
+  if (compared && !open) {
+    return jsx(CompareView, { ...common, ids: compared, onBack: () => setCompared(null) }, 'compare')
   }
 
   if (open) {
     const problem = batch.data?.error || batch.error?.message
 
     return problem
-      ? [head, jsx('p', { className: 'cs-bm-note', role: 'alert', children: problem }, 'note'), jsx(History, { batches: batches ?? [], onOpen: id => setOpen({ batch: id }) }, 'history')]
+      ? [head, jsx('p', { className: 'cs-bm-note', role: 'alert', children: problem }, 'note'), earlier()]
       : [head, jsx(Working, { quiet: true, children: 'Reading the batch…' }, 'wait')]
   }
 
@@ -89,22 +125,12 @@ function Views({ shell, target, state, reread, show, head }) {
       runs: {
         ready: fresh,
         running: Boolean(running),
-        requestFor: asked => {
-          if (pending.current?.asked !== asked) {
-            pending.current = { asked, request: requestId() }
-          }
-
-          return pending.current.request
-        },
-        started: started => {
-          pending.current = null
-          refresh()
-          setOpen({ batch: started.id })
-        },
+        requestFor,
+        started,
         refresh
       }
     }, 'setup'),
-    jsx(History, { batches: batches ?? [], onOpen: id => setOpen({ batch: id }) }, 'history')
+    earlier()
   ]
 }
 

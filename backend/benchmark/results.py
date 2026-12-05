@@ -5,14 +5,47 @@ game in the player. Nothing here writes. A game's files are reached from the sto
 from __future__ import annotations
 
 import os
+from pathlib import Path
 
 from .. import library, player
+from ..system import paths
 from . import batches, store
 
 BUILD_TOOL = "chromatic_rom_build"
 # The two names a game's ROM has (the project's colour mode picks one), and the smallest cartridge there is.
 ROMS = ("game.gbc", "game.gb")
 MIN_ROM_BYTES = 32 * 1024
+
+
+STARS = range(1, 6)
+
+
+def stars(rating) -> int | None:
+    """The stars a ``rating.json`` holds, None when it holds none this code knows."""
+    value = rating.get("stars") if isinstance(rating, dict) else None
+    return value if type(value) is int and value in STARS else None
+
+
+def _origin(batch: str, folder: str) -> dict:
+    """What a run's kept copy is named by in the library: this store, the batch and the run."""
+    return {"benchmark": store.store_id(), "batch": batch, "run": folder}
+
+
+def _kept(record, registry, origin: dict) -> bool:
+    """Whether the game a ``kept.json`` names is still this run's copy among the user's games. The library's id is
+    its folder's, and another game may since have taken a deleted copy's folder: the game there must say it was kept
+    from this run."""
+    game = record.get("game") if isinstance(record, dict) else None
+    entry = registry.get(game) if isinstance(game, str) else None
+    return bool(entry) and library.kept_from(Path(entry["projectRoot"])) == origin
+
+
+def rate(batch: str, folder: str, value) -> dict:
+    """Keep ``value`` (one to five stars, or None for none) as the owner's rating of a run."""
+    if value is not None and (type(value) is not int or value not in STARS):
+        raise store.StoreError("INVALID_ARGUMENTS", "A rating is one to five stars.")
+    batches.rate(batch, folder, value)
+    return {"rating": value}
 
 
 def _bytes(batch: str, folder: str, *path: str, most: int) -> bytes | None:
@@ -71,13 +104,22 @@ def _playable(batch: str, folder: str, result, unsettled: set) -> bool:
 
 def view(batch: str) -> dict:
     """A batch as the page shows it: each run with ``started``, its ``result`` (without the folders it names, with
-    ``builds`` and ``tool_calls`` counted) and ``game: {title, made, playable}``: ``made`` when the runner recorded a ROM
-    as the run ended, ``playable`` when that ROM can be played now."""
+    ``builds`` and ``tool_calls`` counted), ``game: {title, made, playable}`` (``made`` when the runner recorded a ROM
+    as the run ended, ``playable`` when that ROM can be played now), ``rating`` (the owner's stars, or None),
+    ``kept`` (whether a copy of its game is among the user's games) and ``chat`` (its Hermes session once the run is
+    settled, for opening it: until then the chat is the run's alone)."""
     body = batches.detail(batch)
     unsettled = _unsettled()
+    registry = library.Registry(paths.library_dir())
     for run in body["runs"]:
         record, result = run.pop("run"), run["result"]
         run["started"] = record.get("started") if isinstance(record, dict) else None
+        run["rating"] = stars(run.pop("rating"))
+        run["kept"] = _kept(run.pop("kept"), registry, _origin(body["id"], run["folder"]))
+        session = record.get("session") if isinstance(record, dict) else None
+        run["chat"] = (
+            session if isinstance(session, str) and settled(body["id"], run["folder"], result, unsettled) else None
+        )
         game = result.get("game") if isinstance(result, dict) else None
         run["game"] = {
             "title": game.get("title") if isinstance(game, dict) else None,
@@ -120,3 +162,33 @@ def play(batch: str, folder: str) -> dict:
     except player.PlayerError as error:
         raise store.StoreError("NO_GAME", str(error)) from error
     return {**frame, "title": title}
+
+
+def keep(batch: str, folder: str) -> dict:
+    """Copy a settled run's game into the user's games (``library.keep_project``) and answer ``{game}``, its id
+    there. The run keeps its own copy. A keep whose note could not be written is finished by asking again: the copy
+    the library already made of this run is noted. Raises ``StoreError``: ``NO_GAME`` when there is nothing to keep now, else the
+    library's own refusal."""
+    run = next((run for run in batches.detail(batch)["runs"] if run["folder"] == folder), None)
+    if run is None:
+        raise store.StoreError("BATCH_UNKNOWN", "That benchmark run is not here.")
+    result = run["result"]
+    registry = library.Registry(paths.library_dir())
+    if _kept(run["kept"], registry, _origin(batch, folder)):
+        raise store.StoreError("ALREADY_KEPT", "This game is already in your games.")
+    game = batches.open_game(batch, folder) if rom_name(result) and settled(batch, folder, result) else None
+    if game is None:
+        raise store.StoreError("NO_GAME", "This run has no game to keep.")
+    where = str(batches.game_path(batch, folder))
+    try:
+        record = registry.entry_for(where) or {}
+        title = result["game"].get("title")
+        title = title if isinstance(title, str) else None
+        # Named by its run, so a keep whose note was not written finds its own copy again, and no other game.
+        kept = library.keep_project(game, where, title, record.get("lastBuild"), _origin(batch, folder))["id"]
+    except (library.KeepError, library.SwapError) as error:
+        raise store.StoreError(error.code, str(error)) from error
+    finally:
+        os.close(game)
+    batches.note_kept(batch, folder, kept)
+    return {"game": kept}

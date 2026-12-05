@@ -4,6 +4,7 @@ Standard library only.
     id_lock(games, identifier, wait=)   one install, update, go back or publish of a game id at a time
     root_lock(library_id, shared=)      local readers share a lock that excludes replacements of that library path
     games_lock(games)                    names and folders in the games folder change one at a time
+    unique_folder(games, title)          a folder name in the games folder no game has yet (under games_lock)
     changes_open()                       a change of the library's games: the factory reset waits for its end
     changes_paused()                     the factory reset's games part: no change starts while it runs
 
@@ -19,6 +20,7 @@ from __future__ import annotations
 
 import fcntl
 import os
+import re
 import threading
 import time
 from contextlib import contextmanager
@@ -154,3 +156,20 @@ def _changes(kind: int, busy: str):
             yield
         finally:
             fcntl.flock(handle, fcntl.LOCK_UN)
+
+
+MAX_FOLDER_CHARS = 60
+
+
+def unique_folder(games: Path, title: str) -> Path:
+    """A folder in ``games`` named after the game that does not exist yet (``Name``, ``Name (1)``, ``Name (2)``, …),
+    letter case aside (a Mac's disk)."""
+    name = (
+        re.sub(r"[/\\:\x00-\x1f\x7f]", " ", title or "").strip().strip(".").strip()[:MAX_FOLDER_CHARS].strip() or "Game"
+    )
+    taken = {entry.casefold() for entry in os.listdir(games)}
+    for number in range(1000):
+        candidate = name if number == 0 else f"{name} ({number})"
+        if candidate.casefold() not in taken:
+            return games / candidate
+    raise SwapError("NO_FOLDER", f"There are too many games named {name}.")

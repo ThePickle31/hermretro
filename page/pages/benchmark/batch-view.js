@@ -1,11 +1,12 @@
 // One batch: a cartridge per model with where its run is, and once the batch has ended what the runs came to side by
 // side and which tools each model used.
-import { Button, jsx, jsxs } from '#sdk'
-import { RPC_BENCHMARK_RUN_STOP } from '#app/rpc.js'
+import { Button, host, jsx, jsxs } from '#sdk'
+import { RPC_BENCHMARK_EXPORT, RPC_BENCHMARK_RUN_START, RPC_BENCHMARK_RUN_STOP } from '#app/rpc.js'
 import { useNow } from '#shared/ui/time.js'
 import { PlayButton } from './play-view.js'
 import { batchDate, batchTitle, best, duration, METRICS, share, toolRows, usd, verdicts } from './numbers.js'
 import { RunCart, RunName, RunState } from './run-cart.js'
+import { Stars } from './stars.js'
 import { useStoreChange } from './use-store-change.js'
 
 function Verdicts({ runs, labels }) {
@@ -28,6 +29,18 @@ function took(run, now) {
   }
 
   return run.result ? [duration(run.result.seconds), usd(run.result.cost?.usd)].join(' · ') : ''
+}
+
+/** Show the owner where a file the backend wrote is: its folder opened, or its path copied when the page runs on
+ *  another computer than Hermes. */
+async function reveal(ctx, path) {
+  const shown = await ctx.os?.revealPath?.(path).catch(() => false)
+
+  if (!shown) {
+    const copied = await ctx.os?.writeClipboard?.(path).catch(() => false)
+
+    host.notify({ kind: 'info', message: copied ? 'The export is on the computer running Hermes. Its path is copied.' : path })
+  }
 }
 
 /** A row per number, a cell per run, the best marked. */
@@ -74,8 +87,10 @@ function Tools({ runs, labels }) {
 }
 
 /** `batch` is a `benchmark_run` answer's batch; `labels` names each of its runs apart (run-cart.js); `onRun(folder)`
- *  opens one run and `onPlay(folder)` its game in the player; `refresh` reads the batch again. */
-export function BatchView({ target, store, batch, labels, catalog, marks, onBack, onPlay, onRun, refresh, reread }) {
+ *  opens one run and `onPlay(folder)` its game in the player; `refresh` reads the batch again; `again` is
+ *  `{ off, requestFor(asked), started(batch) }`: whether a batch may start now, the id its start carries (the
+ *  page's: the same start asked twice makes one batch) and what to tell the page when it has started. */
+export function BatchView({ ctx, target, store, batch, labels, catalog, marks, onBack, onPlay, onRun, refresh, reread, again }) {
   const change = useStoreChange({ call: target.call, store, reread })
   const running = batch.state === 'running'
   const now = useNow(running)
@@ -85,6 +100,31 @@ export function BatchView({ target, store, batch, labels, catalog, marks, onBack
   const stop = async () => {
     await change.ask(RPC_BENCHMARK_RUN_STOP, { batch: batch.id })
     refresh()
+  }
+
+  const exportBatch = async () => {
+    const answer = await change.ask(RPC_BENCHMARK_EXPORT, { batch: batch.id })
+
+    if (answer) {
+      await reveal(ctx, answer.path)
+    }
+  }
+
+  // The same prompt on the same models with the same settings, as a new batch.
+  const runAgain = async () => {
+    const answer = await change.ask(RPC_BENCHMARK_RUN_START, {
+      request: again.requestFor(JSON.stringify({ again: batch.id })),
+      prompt: { name: batch.prompt?.name ?? null, text: batch.prompt?.text ?? '' },
+      models: runs.map(({ provider, model }) => ({ provider, model })),
+      effort: batch.effort,
+      turns: batch.turns
+    })
+
+    if (answer) {
+      again.started(answer.batch)
+    } else {
+      refresh()
+    }
   }
 
   return jsxs('div', {
@@ -98,7 +138,9 @@ export function BatchView({ target, store, batch, labels, catalog, marks, onBack
           jsx('span', { className: 'cs-bm-note', children: batchDate(batch) }),
           jsx('span', { className: 'cs-bm-grow' }),
           jsx('span', { className: 'cs-bm-state', 'data-state': batch.state, children: running ? `Running · ${Math.min(done + 1, runs.length)} of ${runs.length}` : batch.state }),
-          running ? jsx(Button, { disabled: change.busy, onClick: stop, size: 'sm', variant: 'outline', children: 'Stop' }) : null
+          running ? jsx(Button, { disabled: change.busy, onClick: stop, size: 'sm', variant: 'outline', children: 'Stop' }) : null,
+          running ? null : jsx(Button, { disabled: change.busy, onClick: exportBatch, size: 'sm', variant: 'outline', children: 'Export' }),
+          running ? null : jsx(Button, { disabled: change.busy || again.off, onClick: runAgain, size: 'sm', variant: 'default', children: 'Run again' })
         ]
       }),
       change.problem ? jsx('p', { className: 'cs-bm-note', role: 'alert', children: change.problem }) : null,
@@ -131,7 +173,21 @@ export function BatchView({ target, store, batch, labels, catalog, marks, onBack
                 ]
               })
             }),
-            running ? null : jsx('tbody', { children: Compare({ runs }) })
+            running
+              ? null
+              : jsxs('tbody', {
+                  children: [
+                    ...Compare({ runs }),
+                    jsxs('tr', {
+                      children: [
+                        jsx('th', { className: 'cs-bm-label', scope: 'row', children: 'Your rating' }),
+                        ...runs.map(run =>
+                          jsx('td', { children: run.result ? jsx(Stars, { batch: batch.id, label: labels.get(run.folder), refresh, reread, run, store, target }) : null }, run.folder)
+                        )
+                      ]
+                    }, 'rating')
+                  ]
+                })
           ]
         })
       }),
