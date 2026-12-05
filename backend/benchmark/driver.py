@@ -32,7 +32,7 @@ import uuid
 from collections import Counter
 from collections.abc import Callable
 from .. import library
-from . import batches
+from . import batches, store
 from .store import StoreError
 
 POLL_SECONDS = 2.0
@@ -72,9 +72,12 @@ def find_request(request: str) -> dict | None:
     return next((batch for batch in batches.listing(most=None) if batch.get("request") == request), None)
 
 
-def start(request: str, prompt: dict, models: list[dict], effort: str, turns: int, gateway, announce) -> dict:
+def start(
+    request: str, prompt: dict, models: list[dict], effort: str, turns: int, gateway, announce, asked_of=None
+) -> dict:
     """Make a batch and drive it on a thread of its own, in a copy of the caller's context (where Hermes keeps the
-    profile). ``BATCH_RUNNING`` while another batch is driven in this store."""
+    profile). ``BATCH_RUNNING`` while another batch is driven in this store. ``asked_of``: the store id the caller
+    read; under the run lock a store reset since is refused (``STORE_CHANGED``), so no batch is made in it."""
     again = find_request(request)
     if again is not None:
         return again
@@ -82,6 +85,8 @@ def start(request: str, prompt: dict, models: list[dict], effort: str, turns: in
     if lock is None:
         raise StoreError("BATCH_RUNNING", "A benchmark batch is already running.")
     try:
+        if asked_of is not None:
+            store.same_store(asked_of)  # a factory reset holds this lock while it empties the store
         again = find_request(request)  # made by the driver that just let go
         if again is not None:
             os.close(lock)

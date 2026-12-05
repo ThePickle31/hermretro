@@ -330,6 +330,9 @@ What the factory reset (Settings → Plugins → hermretro) would delete, part b
 ```
 { ok: true, parts: {
     games: { bytes, count },        // what deleting the games removes; count: the library's games
+    benchmark: { bytes },           // <hermretro home>/benchmark: saved prompts, lineups and every batch with its
+                                    // games, without what a reset keeps there; zero when never used or just
+                                    // reset (the page then does not offer the part)
     history: { bytes },             // kept versions: build snapshots and image versions (this profile's)
     chats: { count },               // the studio profile's chats, forks included; null when they cannot be read
     profile: { ours, holds },       // ours: the hermretro profile is the one hermretro made; holds: hermretro's
@@ -345,17 +348,26 @@ build history and its copy of the plugin settings with it. Every call of the res
 route on the Hermes connection the app is on as the dialog opens, so switching the app's connection or profile does
 not move it. A profile named hermretro that hermretro did not make and set up is never asked.
 
-### `reset` — params `{ part }`
+### `reset` — params `{ part, parts? }`
 
 One step of the factory reset; the page calls it once per part it deletes, in this order: `stop`, `history`, `logs`,
-`games`, `chats` (not when the studio profile is deleted), `settings`, `toolchain`, and `links` after the profile; before each one it checks that no studio chat is building. Every part but `settings` and `links` first asks the broker to stop with its idle workers
+`games`, `benchmark`, `chats` (not when the studio profile is deleted), `settings`, `toolchain`, and `links` after the profile; before each one it checks that no studio chat is building. Every part but `settings` and `links` first asks the broker to stop with its idle workers
 (`{"op": "shutdown", "replace": true}`) and holds its election lock while it deletes (`backend/setup/broker_stop.py`);
-`stop` does only that. `games` empties the games folder (only the library's games in it when `HERMRETRO_GAMES_DIR`
+`stop` does only that, and takes `parts`, the parts the page will ask for next: `benchmark` among them while a batch
+is driven is refused there (`BATCH_RUNNING`), before anything is stopped or deleted; no other part is checked ahead. `games` empties the games folder (only the library's games in it when `HERMRETRO_GAMES_DIR`
 is set), deletes the library's own files (`games.json`, its lock, `thumbs/`); a
 game in a folder of the user's own leaves the library but stays on disk with its captures, and a game folder a link
 now stands in for is never followed, nor is a games or library folder (or `games.json`) that is a link. The library
 goes only once every game folder is gone, so a retry still finds what is left (`LIBRARY_UNREADABLE` when a games
-folder the user configured has no readable library to say which games are hermretro's). `logs` deletes the broker's
+folder the user configured has no readable library to say which games are hermretro's). `benchmark` empties `<hermretro home>/benchmark` (a link in its place is removed, never followed; a file or another
+user's folder there is refused with `NOT_OURS`). It is refused with `BATCH_RUNNING` while a batch is driven, asked
+before the broker is stopped (at `stop` too, when it is among its `parts`), and holds the benchmark's run lock and store lock while it deletes, so no batch starts
+and no save lands meanwhile. Three files stay: `run.lock`, `reset-sessions.json` (every chat held in
+`held-sessions.json` or left in `active.json` is first written there, so a prompt that arrives late is still a
+benchmark chat's) and
+`generation.json`, written anew so the store answers to another id; then `plugin.hermretro.benchmark`
+`{ reset: true }` tells every open Benchmark page to read it again. Its runs' chats are the studio's and go with
+`chats`. `logs` deletes the broker's
 logs, saved frames, the demo cartridge's captures (`<library>/captures/demo`) and the captures of the games in the
 games folder. The player pauses capture publication while `logs` removes files and while `games` removes the games
 and their library files. An upload that overlaps either pause is refused when it would publish. `games` clears
@@ -370,7 +382,7 @@ reads) in this profile and the one hermretro was installed into, never through a
 (`CONFIG_LINKED` says which profile's were left), so each setting reads its default. `toolchain` is `remove_tools`. Returns `{ ok: true, removed_bytes }`
 (the toolchain answers as `remove_tools` does) or `{ ok: false, code, error }` with `code` `UNKNOWN_PART`, `PARTLY_REMOVED` (something could not be deleted; `removed_bytes` says what was), `CHATS_LEFT`
 (`partly` with either, and with `toolchain`'s `PARTLY_REMOVED`: some of the part did go), `LIBRARY_UNREADABLE`,
-`CHATS_UNREADABLE`, `NOT_OURS`, `CONFIG_LINKED`, `BUSY`
+`CHATS_UNREADABLE`, `NOT_OURS`, `CONFIG_LINKED`, `BATCH_RUNNING`, `BUSY`
 (a call is running or the broker did not stop within 15 s), `WORKER_STILL_RUNNING`, `UNAVAILABLE`, or one of
 `remove_tools`'s.
 

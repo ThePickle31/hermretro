@@ -26,6 +26,7 @@ BATCHES = "batch"
 RUN_LOCK = "run.lock"
 ACTIVE = "active.json"
 HELD = "held-sessions.json"
+RESET_HELD = "reset-sessions.json"  # the chats a factory reset found held or active: every one, for good
 MAX_HELD = 200
 BATCH = "batch.json"
 RUN = "run.json"
@@ -133,6 +134,94 @@ def take_run_lock() -> int | None:
         os.close(fd)
         raise
     return fd
+
+
+# What a reset leaves in the store: the lock every batch and reset takes, the chats still held to their run's rules,
+# and which store this is since its last reset.
+RESET_KEEPS = frozenset({RUN_LOCK, RESET_HELD, store.GENERATION})
+
+
+def _driven() -> StoreError:
+    return StoreError("BATCH_RUNNING", "A benchmark batch is running. Stop it, then reset.")
+
+
+def reset_refusal() -> StoreError | None:
+    """Why the factory reset cannot delete the store now (a batch is driven), None when it can. Asking makes no
+    folder."""
+    try:
+        home = store.open_folder(create=False)
+    except StoreError:
+        return None
+    if home is None:
+        return None
+    os.close(home)
+    lock = take_run_lock()
+    if lock is None:
+        return _driven()
+    os.close(lock)
+    return None
+
+
+def reset_places() -> list[Path]:
+    """What the factory reset deletes: everything in the store but ``RESET_KEEPS``; a link in the store's place is
+    the link itself, never what it leads to. None where there is no store, or the folder is not this user's own."""
+    place = store.folder()
+    if place.is_symlink():
+        return [place]
+    try:
+        home = store.open_folder(create=False)
+    except StoreError:
+        return []
+    if home is None:
+        return []
+    try:
+        return [place / name for name in sorted(os.listdir(home)) if name not in RESET_KEEPS]
+    finally:
+        os.close(home)
+
+
+def _hold_for_good(home: int) -> None:
+    """Before the reset deletes what says whose chat is whose: every chat held, and every chat of a batch left
+    behind (its driver is gone, the chat may not be), goes into ``RESET_HELD``, which no later hold shortens. The
+    caller holds the store's exclusive lock."""
+    sessions = dict(held())
+    left = active()
+    if left is not None and isinstance(left.get("batch"), str):
+        sessions.update({session: [left["batch"], folder] for session, folder in left["sessions"].items()})
+    if sessions:
+        store.write_json(home, RESET_HELD, {"version": VERSION, "sessions": sessions})
+
+
+@contextmanager
+def paused() -> Iterator[list[Path]]:
+    """For the factory reset: the places to delete (``reset_places``, read here), and while they go no batch is driven and none starts (the run lock
+    is held, and stays in the store), nothing reads or changes the store (its folder lock is held), every chat of a
+    batch left behind is held to its run's rules, and the store answers to a new id, so a page that read the old one
+    reads again. Raises ``StoreError``: ``BATCH_RUNNING`` while a batch is driven, ``NOT_OURS`` for a file or
+    another user's folder in the store's place. Nothing is made where there is no store."""
+    if store.folder().is_symlink():
+        yield [store.folder()]
+        return
+    try:
+        home = store.open_folder(create=False)
+    except StoreError as error:
+        raise StoreError("NOT_OURS", "The benchmark folder is not one hermretro made, so it was left.") from error
+    if home is None:
+        yield []  # a store made from here on is not this reset's
+        return
+    try:
+        lock = take_run_lock()
+        if lock is None:
+            raise _driven()
+        try:
+            fcntl.flock(home, fcntl.LOCK_EX)
+            _hold_for_good(home)
+            store.renew(home)
+            yield reset_places()
+        finally:
+            os.close(lock)
+    finally:
+        os.close(home)
 
 
 def _valid_batch(body) -> dict:
@@ -470,19 +559,22 @@ def hold_session(batch: str, session: str, folder: str) -> None:
 
 
 def held() -> dict:
-    """``{session id: [batch, run folder]}`` of the chats ``hold_session`` keeps."""
+    """``{session id: [batch, run folder]}`` of the chats ``hold_session`` keeps, and of those a factory reset kept."""
     home = store.open_folder(create=False)
     if home is None:
         return {}
     try:
-        body = store.read_json(home, HELD)
-    except StoreError:
-        return {}
+        found: dict = {}
+        for name in (RESET_HELD, HELD):
+            try:
+                body = store.read_json(home, name)
+            except StoreError:
+                continue
+            if body is not store.ABSENT and store.versioned(body, VERSION) and isinstance(body.get("sessions"), dict):
+                found.update(body["sessions"])
+        return found
     finally:
         os.close(home)
-    if body is store.ABSENT or not store.versioned(body, VERSION) or not isinstance(body.get("sessions"), dict):
-        return {}
-    return body["sessions"]
 
 
 def clear_active() -> None:

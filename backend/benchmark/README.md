@@ -14,7 +14,8 @@ profile, with everything about each run, and the game it made, in the batch's ow
   while the flag is off, before it opens anything.
 - Hook (`hooks.py`): `post_tool_call`, one line in the run's `events.jsonl` for each tool call a run's chat ends.
 - Gateway event: `plugin.hermretro.benchmark` (`{ batch, place, state }`) as each run starts and ends.
-- Front door (`__init__.py`, standard library only, so the broker imports it): `session_of`, `destination`,
+- Front door (`__init__.py`, standard library only, so the broker imports it): `reset_places`, `reset_refusal`,
+  `batches_paused` and `StoreError` (the factory reset's part), `session_of`, `destination`,
   `selection_refusal`, `project_refusal`, `hardware_refusal`, `EMULATOR_ONLY`: what a run's chat may reach
   (`sessions.py`).
 - Tools, events between features: none.
@@ -22,7 +23,13 @@ profile, with everything about each run, and the game it made, in the batch's ow
 ## Where it keeps things
 
 `<hermretro home>/benchmark/` (`store.py`), mode 0700, which plugin updates, Hermes updates and gateway restarts
-leave alone; the factory reset does not name it:
+leave alone. The factory reset has it as a part of its own (`backend/setup/reset.py`, `benchmark`), kept unless the
+user chooses to delete it. It is refused while a batch is driven, and holds the run lock and the folder's lock
+while it deletes (`batches.paused`, the front door's `batches_paused`). It deletes everything but `run.lock`,
+`reset-sessions.json` (every chat held, or left in `active.json`, is written there first, so they stay benchmark
+chats)
+and `generation.json`, which it writes anew: the `store` id then differs, and a page that read the old one reads
+again (`plugin.hermretro.benchmark` `{ reset: true }`, sent by the reset's RPC):
 
 - `prompts.json`: `{ "version": 1, "prompts": [{ "id", "name", "text", "updated" }] }`, in the order saved.
 - `lineups.json`: `{ "version": 1, "lineups": [{ "id", "name", "models": [{ "provider", "model" }], "updated" }] }`:
@@ -42,8 +49,9 @@ The rules `store.py` keeps:
   A file is replaced whole (a temporary, synced, then `os.replace`).
 - A change holds the folder's exclusive `flock` from its read to its write; the combined read a shared one. A read
   of a folder that is not there creates nothing.
-- A change names the `store` it was read from (this machine, this user, this folder) and is refused
-  (`STORE_CHANGED`) for another, so a draft read from one Hermes is never saved into another's folder.
+- A change names the `store` it was read from (this machine, this user, this folder, and since which factory
+  reset: `generation.json`) and is refused
+  (`STORE_CHANGED`) for another, asked again under the change's own lock (a start: under the run lock), so a draft read from one Hermes is never saved into another's folder.
 - A setup save names the groups it changes (`prompt` with `text`; `models`; `effort`) and the others stay as the
   file holds them, so two pages editing different groups, or a page from before a group existed, never undo each
   other.
@@ -66,6 +74,10 @@ is what the page reads of one.
 - `held-sessions.json`: `{ version, sessions: { <session id>: [batch, run folder] } }`, the newest 200: chats whose
   prompt was looked for at Hermes and not found when their run ended, but never proven gone. Should Hermes still
   run one, it stays under its run's rules.
+- `reset-sessions.json`: the same shape, with no limit: the chats a factory reset found held or active, read
+  along with the held ones and never shortened.
+- `generation.json`: `{ id }`, written by each factory reset (not there in a store never reset): part of the
+  `store` id.
 - `batch/<YYYY-MM-DD_HH-MM-SS>/` (local time the batch started; `_2`, `_3` when taken): the name is the batch's id,
   the only form an RPC accepts.
   - `batch.json`: `{ version, id, request, started, ended, state, stop, prompt: { name, text }, effort, turns,
@@ -174,7 +186,8 @@ Hermes's terminal and file tools are not hermretro's: as for every game, a shell
 - `benchmark_keep` copies a settled run's game into the user's games (`library.keep_project`: a copy of plain files
   only, held to an installed game's limits; the build record goes along with its paths moved, so the copy plays at
   once). The run keeps its own files and remembers the copy's library id in `kept.json`. The copy is named by its
-  run in the library (`origin`: this store, the batch, the run; `library.kept_from`): `kept` is true while the
+  run in the library (`origin`: this store's place, never which reset it is since (`store.place_id`), the batch, the run;
+  `library.kept_from`): `kept` is true while the
   library's game of the noted id says it was kept from this run (the library's id is the folder's, which another
   game, another run's copy too, can take once the copy is deleted), and a kept game is not kept twice
   (`ALREADY_KEPT`). When the copy was made but its note could not be written, asking again finds that copy by its

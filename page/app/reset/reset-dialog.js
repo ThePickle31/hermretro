@@ -31,7 +31,7 @@ function Choose({ reset }) {
 
   return jsx('ul', {
     className: 'cs-rst-parts',
-    children: RESET_PARTS.map(({ id, label }) =>
+    children: reset.offered.map(({ id, label }) =>
       jsxs(
         'li',
         {
@@ -78,7 +78,7 @@ function Column({ title, kind, ids, parts, notes = {} }) {
 }
 
 function Confirm({ reset }) {
-  const ids = RESET_PARTS.map(part => part.id)
+  const ids = reset.offered.map(part => part.id)
   const { parts } = reset.context
 
   return jsxs('div', {

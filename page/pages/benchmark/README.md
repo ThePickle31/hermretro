@@ -54,7 +54,9 @@ Play, which asks for a new URL; an RPC that fails shows the stage's own notice.
 and `benchmark_run` for the open batch. While a batch runs the history is read every two seconds whatever is open
 (that read is the one that ends a batch its driver left), and so is the open batch while it is the one running. A batch that runs when the page is
 opened is opened by itself, found by its state, not by the order of the names, and decided on an answer of this
-visit, never on the list kept from an earlier one. The start still unanswered is kept there too, with what it asked for.
+visit, never on the list kept from an earlier one. The start still unanswered is kept there too, with what it asked for. An event
+with `reset` (a factory reset emptied the store) makes `benchmark-page.js` read the `benchmark` RPC again: the
+store's id differs, so the page starts over from it.
 
 **Which backend** (`target.js`): the hermretro profile only (the RPCs answer `NOT_STUDIO` elsewhere). The read is
 keyed by its connection, and every request that follows it goes to that same one or is not sent, so a draft never
