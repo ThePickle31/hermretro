@@ -2,7 +2,8 @@
 of what each chat cost and where its time went, read from Hermes's own records.
 
 `run` starts every game at once (`hermes -p hermretro chat --query-file <prompt> --oneshot -Q --reasoning high`),
-each with its log in a run folder under `notes/bench/`, and waits for them all; `run.json` there records each game's
+each in the profile's own working folder, as the studio's chats start, with its log in a run folder under
+`notes/bench/`, and waits for them all; `run.json` there records each game's
 process, start, exit and session, and the profile home the chats ran in. The running gateway serves those chats with
 the plugin code it loaded, so `run` first makes sure that is the code the profile loads now (`current_gateway`).
 `report` reads a copy of the studio profile's `state.db` (`snapshot`: nothing in the profile is opened for writing)
@@ -30,11 +31,16 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import NamedTuple
 
+import bench_usage
 import local_hermes as hermes
+from bench_usage import calls, decoded
 
 GAMES = Path(__file__).resolve().parent / "bench_games"
 RUNS = Path(__file__).resolve().parents[2] / "notes" / "bench"
 REASONING = "high"
+# The studio profile's working folder (terminal.cwd, backend/setup/studio_profile.py): a studio chat starts there, so
+# Hermes reads no project's guide into its system prompt, as it would in a checkout.
+WORKSPACE = "workspace"
 BROKER_STATS = Path(__file__).resolve().parents[1] / "debug" / "broker_stats.py"
 # Where the agent reads GB Studio's or the engine's source instead of a tool or skill telling it: with a terminal
 # command, or with the file tools.
@@ -157,6 +163,8 @@ def run(prompts: list[Path], profile: str, home: Path, runs: Path, checkout: Pat
         "reasoning": REASONING,
         "games": {},
     }
+    workspace = home / WORKSPACE
+    workspace.mkdir(parents=True, exist_ok=True)
     children: dict[str, subprocess.Popen] = {}
     # Stopped with SIGTERM too (a background job's stop), the chats go with it.
     stopped = signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))
@@ -165,7 +173,11 @@ def run(prompts: list[Path], profile: str, home: Path, runs: Path, checkout: Pat
             log = folder / f"{prompt.stem}.log"
             with log.open("wb") as out:
                 child = subprocess.Popen(
-                    command(prompt, profile), cwd=folder, stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.STDOUT
+                    command(prompt, profile),
+                    cwd=workspace,
+                    stdin=subprocess.DEVNULL,
+                    stdout=out,
+                    stderr=subprocess.STDOUT,
                 )
             children[prompt.stem] = child
             record["games"][prompt.stem] = {
@@ -317,38 +329,14 @@ class Report:
     source_commands: int = 0
     source_reads: int = 0
     restores: int = 0
+    skill_pages: int = 0
+    described: int = 0
+    presented: bool = False
+    last_build: str = "none"
+    playtest: dict = field(default_factory=dict)  # the last chromatic_playtest run's counts
     ended: str = ""
     errors: Counter = field(default_factory=Counter)
-
-
-def calls(tool_calls: str | None) -> list[tuple[str, dict]]:
-    """Each call an assistant message made, as (tool, arguments), with a `tool_call` envelope's calls unwrapped.
-    Arguments may be stored as objects or as JSON text, at either level; anything else counts as no arguments."""
-    found = []
-    for item in decoded(tool_calls, list):
-        function = item.get("function") if isinstance(item, dict) else None
-        function = function if isinstance(function, dict) else {}
-        arguments = decoded(function.get("arguments"), dict)
-        inner = decoded(arguments.get("calls"), list)
-        if function.get("name") == "tool_call" and inner:
-            found += [
-                (str(call.get("name") or ""), decoded(call.get("arguments"), dict))
-                for call in inner
-                if isinstance(call, dict)
-            ]
-        else:
-            found.append((str(function.get("name") or ""), arguments))
-    return found
-
-
-def decoded(value, kind: type):
-    """``value`` as ``kind`` (dict or list): itself, or the JSON text it holds; an empty one otherwise."""
-    if isinstance(value, str):
-        try:
-            value = json.loads(value)
-        except ValueError:
-            return kind()
-    return value if isinstance(value, kind) else kind()
+    usage: bench_usage.Usage | None = None
 
 
 def error_code(tool: str, content: str | None) -> str | None:
@@ -363,10 +351,15 @@ def error_code(tool: str, content: str | None) -> str | None:
 
 
 def report(
-    db: sqlite3.Connection, session: str, drops: Drops, exited: float | None = None, exit_code: int | None = None
+    db: sqlite3.Connection,
+    session: str,
+    drops: Drops,
+    exited: float | None = None,
+    exit_code: int | None = None,
+    logged: list[bench_usage.ApiCall] | None = None,
 ) -> Report:
-    """One session's report; ``exited`` is when its chat exited, the end of a session a stopped chat left open, and
-    ``exit_code`` what it exited with."""
+    """One session's report; ``exited`` is when its chat exited, the end of a session a stopped chat left open,
+    ``exit_code`` what it exited with, and ``logged`` its model calls as `agent.log` has them."""
     found = Report(session=session)
     row = db.execute("SELECT * FROM sessions WHERE id = ?", (session,)).fetchone()
     if row is None:
@@ -395,6 +388,10 @@ def report(
         if tool == "chromatic_rom_build":
             found.builds += 1
             found.failed_builds += bool(code)
+            found.last_build = "failed" if code else "ok"
+        found.presented |= tool == "chromatic_present_game" and not code
+        if tool == "chromatic_playtest" and (counts := decoded(decoded(content, dict).get("counts"), dict)):
+            found.playtest = counts
     for (tool_calls,) in unique(db, session, "assistant", "tool_calls", "tool_calls IS NOT NULL"):
         for tool, arguments in calls(tool_calls):
             source = reads_source(arguments)
@@ -402,9 +399,24 @@ def report(
             found.source_commands += tool == "terminal" and source
             found.source_reads += tool in SOURCE_READERS and source
             found.restores += tool == "chromatic_emulator_checkpoint" and arguments.get("action") == "restore"
+            found.skill_pages += tool == "skill_view"
+            found.described += len(decoded(arguments.get("names"), list)) if tool == "tool_describe" else 0
     found.compactions = len(unique(db, session, "user", "id", "_compressed_summary = 1"))
     found.ended = ending(db, session, row["end_reason"], found.running, exited_cleanly=exit_code == 0)
+    main = db.execute(
+        "SELECT SUM(estimated_cost_usd) FROM session_model_usage WHERE session_id = ? AND task = ''", (session,)
+    ).fetchone()[0]
+    found.usage = bench_usage.usage(db, session, logged or [], main if main is not None else found.cost)
     return found
+
+
+def playtest(counts: dict) -> str:
+    """A `chromatic_playtest` run's outcome: its checks passed of those it ran, and any that did not pass."""
+    if not counts:
+        return "none"
+    ran = sum(counts.get(kind) or 0 for kind in ("passed", "failed", "error", "sampled"))
+    others = ", ".join(f"{counts[kind]} {kind}" for kind in ("failed", "error", "stale", "unbound") if counts.get(kind))
+    return f"{counts.get('passed') or 0}/{ran} passed" + (f" ({others})" if others else "")
 
 
 def unique(db: sqlite3.Connection, session: str, role: str, columns: str, where: str = "1") -> list[tuple]:
@@ -494,6 +506,13 @@ ROWS = (
     ("source file reads", lambda r: str(r.source_reads)),
     ("checkpoint restores", lambda r: str(r.restores)),
     ("tool errors", lambda r: str(sum(r.errors.values()))),
+    ("skill pages", lambda r: str(r.skill_pages)),
+    ("schemas described", lambda r: str(r.described)),
+    ("context per call", lambda r: f"{r.usage.mean_context() / 1000:.0f}k" if r.usage else "unknown"),
+    ("peak context", lambda r: f"{r.usage.peak_context() / 1000:.0f}k" if r.usage else "unknown"),
+    ("last build", lambda r: r.last_build),
+    ("last playtest", lambda r: playtest(r.playtest)),
+    ("presented", lambda r: "yes" if r.presented else "no"),
     ("ended normally", lambda r: r.ended),
 )
 
@@ -509,16 +528,18 @@ def table(reports: dict[str, Report]) -> str:
         lines.append("")
         lines.append(f"{name}: {found.session}")
         lines += [f"  {code} x{count}" for code, count in found.errors.most_common()] or ["  no tool errors"]
+        lines += bench_usage.where_it_went(found.usage)
     return "\n".join(lines)
 
 
 def reports(profile_home: Path, folder: Path | None = None, ids: list[str] | None = None) -> dict[str, Report]:
     """The report of each game of the run in ``folder``, or of each session in ``ids``."""
     drops = duplicate_drops(profile_home / "logs")
+    logged = bench_usage.api_calls(profile_home / "logs")
     with snapshot(profile_home / "state.db") as db:
         found = {session[:14]: Game(session) for session in ids} if ids else run_sessions(folder, db)
         return {
-            name: report(db, game.session, drops, game.exited, game.code)
+            name: report(db, game.session, drops, game.exited, game.code, logged.get(game.session))
             if game.session
             else Report(session="none found", ended="no session")
             for name, game in found.items()

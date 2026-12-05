@@ -187,7 +187,8 @@ class RunTest(unittest.TestCase):
         log = (folder / "1-works.log").read_text(encoding="utf-8").splitlines()
         prompt = self.prompts[0]
         self.assertEqual(log[0], f"-p hermretro chat --query-file {prompt} --oneshot -Q --reasoning high")
-        self.assertEqual(Path(log[1]).resolve(), folder)  # each chat starts in the run folder
+        # Each chat starts in the profile's working folder, as a studio chat does, not in the checkout.
+        self.assertEqual(Path(log[1]).resolve(), (self.folder / "home" / "workspace").resolve())
         self.assertIn("boom", (folder / "2-fails.log").read_text(encoding="utf-8"))
 
 
