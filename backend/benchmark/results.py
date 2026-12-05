@@ -167,7 +167,7 @@ def play(batch: str, folder: str) -> dict:
 def keep(batch: str, folder: str) -> dict:
     """Copy a settled run's game into the user's games (``library.keep_project``) and answer ``{game}``, its id
     there. The run keeps its own copy. A keep whose note could not be written is finished by asking again: the copy
-    the library already has is noted. Raises ``StoreError``: ``NO_GAME`` when there is nothing to keep now, else the
+    the library already made of this run is noted. Raises ``StoreError``: ``NO_GAME`` when there is nothing to keep now, else the
     library's own refusal."""
     run = next((run for run in batches.detail(batch)["runs"] if run["folder"] == folder), None)
     if run is None:
@@ -184,12 +184,10 @@ def keep(batch: str, folder: str) -> dict:
         record = registry.entry_for(where) or {}
         title = result["game"].get("title")
         title = title if isinstance(title, str) else None
-        kept = library.keep_project(game, where, title, record.get("lastBuild"))["id"]
-    except library.KeepError as error:
-        if error.game is None:
-            raise store.StoreError(error.code, str(error)) from error
-        kept = error.game  # this run's copy, made by a keep that did not get to note it
-    except library.SwapError as error:
+        # Named by its run, so a keep whose note was not written finds its own copy again, and no other game.
+        origin = {"benchmark": store.store_id(), "batch": batch, "run": folder}
+        kept = library.keep_project(game, where, title, record.get("lastBuild"), origin)["id"]
+    except (library.KeepError, library.SwapError) as error:
         raise store.StoreError(error.code, str(error)) from error
     finally:
         os.close(game)

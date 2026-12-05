@@ -166,15 +166,18 @@ Hermes's terminal and file tools are not hermretro's: as for every game, a shell
   numbers across them.
 - `benchmark_export` writes `export.json` into the batch's folder: the prompt, the settings and for each run its
   numbers, its tools, the rating and its steps (the batch read once). No transcript and no session id is in it, a
-  result is exported field by field without the folders it names, and the user's home folder and hermretro's are
-  written as `~` wherever a text names them (a prompt, an error of Hermes), so the file can be handed on. Any
-  other path a prompt names stays as typed.
+  result is exported field by field without the folders it names, and no text (a prompt, an error of Hermes) names
+  a folder of this computer: the user's home folder and hermretro's are written as `~`, and of any other path from
+  the root only the file's name stays (`…/hero.png`). So the file can be handed on. The batch's own records keep
+  the prompt as typed.
 - `benchmark_keep` copies a settled run's game into the user's games (`library.keep_project`: a copy of plain files
   only, held to an installed game's limits; the build record goes along with its paths moved, so the copy plays at
   once). The run keeps its own files and remembers the copy's library id and game id in `kept.json`; `kept` is
   true while the library's game of that id still has that game id (the library's id is the folder's, which another
-  game can take once the copy is deleted), and a kept game is not kept twice (`ALREADY_KEPT`). When the copy was
-  made but its note could not be written, asking again notes the copy the library already has.
+  game can take once the copy is deleted), and a kept game is not kept twice (`ALREADY_KEPT`). The copy is
+  named by its run (`origin`: this store, the batch, the run), so when it was made but its note could not be
+  written, asking again notes that copy; a game with the same game id from anywhere else (two runs that started
+  from one published project) is `ALREADY_KEPT` and never taken for this run's.
 - A run's `chat` (its Hermes session) is answered only once the run is settled: until then the chat is the run's
   alone.
 

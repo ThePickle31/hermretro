@@ -480,7 +480,7 @@ step), `test_install_updates.py`, `test_install_git.py`, `test_install_source.py
 
 ## Keeping a game made elsewhere
 
-`keep.py`, `keep_project(source, where, title, build=None)`: a project folder that is not the library's (a benchmark
+`keep.py`, `keep_project(source, where, title, build=None, origin=None)`: a project folder that is not the library's (a benchmark
 run's game) becomes one of the user's own games. The caller hands over the folder as an open descriptor it reached
 through no link. The folder was written by a model, so the copy trusts nothing in it: every folder and file is
 opened from its parent's descriptor without following a link, only plain files with one name are copied (a link, a
@@ -488,7 +488,9 @@ hard link, a pipe or a device is `NOT_PLAIN`), and the whole is held to an insta
 `TOO_MANY`, which counts folders as well as files, as they are listed; `TOO_DEEP` past 24 folders). The copy is made in a staging folder of the games folder under
 `changes_open()` (never during a factory reset), must hold a project file (`NO_PROJECT`), loses any record of an
 install or a publish, gets what every game of the library has (`layout.ensure`) and is moved into place whole under
-a free folder name; a game whose id the library already holds is `ALREADY_KEPT` (the error names that game, `game`).
+a free folder name. The caller may name where the project came from (`origin`, kept with the copy as
+`.hermretro/kept-from.json`, never taken from the source): a game whose id the library already holds is
+`ALREADY_KEPT`, unless it is the copy an earlier keep of the same origin made, which is then answered again.
 It is then registered with the build record the caller gave, its paths moved to the copy; a copy the registry could
 not take is removed again (`NOT_KEPT`). A keep that fails leaves nothing in the games folder.
 Tests: `test_keep.py`.

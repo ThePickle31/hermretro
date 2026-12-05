@@ -23,10 +23,10 @@ class Keep(unittest.TestCase):
         self.source = self.home.base / "elsewhere" / "game"
         make_game_folder(self.source, source=True, title="Bolt")
 
-    def keep(self, title="Bolt", build=None) -> dict:
+    def keep(self, title="Bolt", build=None, origin=None) -> dict:
         folder = os.open(self.source, os.O_RDONLY | os.O_DIRECTORY)
         try:
-            return library.keep_project(folder, str(self.source), title, build)
+            return library.keep_project(folder, str(self.source), title, build, origin)
         finally:
             os.close(folder)
 
@@ -66,10 +66,21 @@ class Keep(unittest.TestCase):
         self.assertEqual(Path(self.keep()["projectRoot"]).name, "Bolt (1)")
 
     def test_a_game_already_in_the_library_is_not_kept_twice(self):
-        kept = self.keep()
-        with self.assertRaises(library.KeepError) as raised:
-            self.keep()
-        self.assertEqual((raised.exception.code, raised.exception.game), ("ALREADY_KEPT", kept["id"]))
+        self.keep()
+        self.assertEqual(self.refused(), "ALREADY_KEPT")
+        self.assertEqual(self.left(), ["Bolt"])
+
+    def test_a_keep_asked_again_from_the_same_origin_answers_the_copy_already_made(self):
+        # The source claims an origin of its own: a model wrote that folder, and its word is not taken.
+        layout.write_state(self.source, keep.ORIGIN_FILE, {"run": "two"})
+        kept = self.keep(origin={"run": "one"})
+        self.assertEqual(layout.state(Path(kept["projectRoot"]), keep.ORIGIN_FILE), {"run": "one"})
+        self.assertEqual(self.keep(origin={"run": "one"})["id"], kept["id"])
+        self.assertEqual(self.left(), ["Bolt"])
+        for other in ({"run": "two"}, None):
+            with self.subTest(origin=other), self.assertRaises(library.KeepError) as raised:
+                self.keep(origin=other)
+            self.assertEqual(raised.exception.code, "ALREADY_KEPT")
         self.assertEqual(self.left(), ["Bolt"])
 
     def test_a_copy_the_library_could_not_register_is_taken_away_again(self):

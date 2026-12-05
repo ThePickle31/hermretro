@@ -4,6 +4,7 @@ batch's folder already holds; the export names no folder of this computer."""
 from __future__ import annotations
 
 import os
+import re
 
 from ..system import paths
 from . import batches, results, store
@@ -92,12 +93,17 @@ def _homes() -> list[str]:
     return sorted((folder for folder in found if len(folder) > 1), key=len, reverse=True)
 
 
+# A path from the root with at least one folder, in running text: not part of a word, a URL or a ``~`` path.
+ABSOLUTE_PATH = re.compile(r"""(?<![\w.:/~-])/(?:[^\s/"'`<>|]+/)+([^\s/"'`<>|]*)""")
+
+
 def _shareable(value, homes: list[str]):
-    """``value`` with those folders written as ``~`` wherever a text names them (a prompt, what Hermes said)."""
+    """``value`` with no folder of this computer in any text (a prompt, what Hermes said): those folders are written
+    as ``~``, and of any other path from the root only the file's name stays (``…/hero.png``)."""
     if isinstance(value, str):
         for folder in homes:
             value = value.replace(folder, "~")
-        return value
+        return ABSOLUTE_PATH.sub(lambda found: "…/" + found.group(1), value)
     if isinstance(value, dict):
         return {key: _shareable(item, homes) for key, item in value.items()}
     if isinstance(value, list):
@@ -120,8 +126,8 @@ def compare(ids) -> dict:
 def export(batch: str) -> dict:
     """Write the batch out as ``export.json`` in its own folder and answer ``{path}``: the prompt, the settings and,
     for each run, its numbers, its tools, the owner's rating and its steps. No transcript and no session is in it,
-    a result's own folders are left out, and the user's home folder and hermretro's are written as ``~`` wherever a
-    text (the prompt, an error) names them."""
+    a result's own folders are left out, and no text (the prompt, an error) names a folder of this computer: the
+    user's home folder and hermretro's are written as ``~`` and any other path keeps its file's name alone."""
     body = results.view(batch)
     runs = []
     for run in body["runs"]:

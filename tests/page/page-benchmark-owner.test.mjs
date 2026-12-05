@@ -110,7 +110,16 @@ await runScenario(async helpers => {
   check('nothing is compared until two batches are ticked', () => {
     assert.equal(button(history(), 'Compare').disabled, true)
   })
-  for (const box of history().querySelectorAll('input[type="checkbox"]')) await press(box)
+  const boxes = [...history().querySelectorAll('input[type="checkbox"]')]
+  await press(boxes[0])
+  check('one batch is not enough to compare', () => {
+    assert.equal(button(history(), 'Compare').disabled, true)
+  })
+  await press(boxes[1])
+  check('two are', () => {
+    assert.equal(button(history(), 'Compare 2').disabled, false)
+  })
+  await press(boxes[2])
   check('a batch is ticked by its name and date', () => {
     assert.match(history().querySelector('input').getAttribute('aria-label'), /^Compare Bolt Bounce, /)
   })

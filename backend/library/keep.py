@@ -32,18 +32,18 @@ FOREIGN_RECORDS = (
     layout.IMPORTED_FILE,
     layout.SLOT_FILE,
 )
+# Where a kept game came from, as its keeper named it (``origin``): kept with the copy, never taken from the source.
+ORIGIN_FILE = "kept-from.json"
 _FOLDER = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
 _FILE = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
 
 
 class KeepError(Exception):
-    """A keep that was refused: ``code`` and a sentence for the user. ``game`` is the library's id of the game that
-    already has the project's id, for ``ALREADY_KEPT``."""
+    """A keep that was refused: ``code`` and a sentence for the user."""
 
-    def __init__(self, code: str, message: str, game: str | None = None):
+    def __init__(self, code: str, message: str):
         super().__init__(message)
         self.code = code
-        self.game = game
 
 
 class _Budget:
@@ -129,11 +129,16 @@ def _held(registry: Registry, identity: str | None) -> str | None:
     return None
 
 
-def keep_project(source: int, where: str, title: str | None, build: dict | None = None) -> dict:
+def keep_project(
+    source: int, where: str, title: str | None, build: dict | None = None, origin: dict | None = None
+) -> dict:
     """Copy the project whose folder is open as ``source`` (a descriptor the caller reached through no link; ``where``
     is that folder's real path) into the games folder and register it as the user's own game. ``build`` is the
     record of its last build, kept with its paths moved to the copy, so a game whose files are unchanged plays at
-    once. Answers the library's entry. Raises ``KeepError``."""
+    once. ``origin`` names where the project came from, in the caller's own words (a benchmark run): it is kept with
+    the copy, and a keep asked again with the same origin answers the copy already made instead of making another.
+    Answers the library's entry. Raises ``KeepError``: ``ALREADY_KEPT`` when a game of another origin has this game
+    id."""
     games = paths.games_dir(create=True)
     registry = Registry(paths.library_dir())
     with changes_open():
@@ -144,12 +149,17 @@ def keep_project(source: int, where: str, title: str | None, build: dict | None 
             _copy_folder(source, copy, "", _Budget())
             if layout.project_file(copy) is None:
                 raise KeepError("NO_PROJECT", "This run made no game project to keep.")
-            for name in FOREIGN_RECORDS:
+            for name in (*FOREIGN_RECORDS, ORIGIN_FILE):
                 (copy / layout.STATE_DIR / name).unlink(missing_ok=True)
             layout.ensure(copy)
+            if origin is not None:
+                layout.write_state(copy, ORIGIN_FILE, origin)
             held = _held(registry, layout.game_identity(copy))
             if held is not None:
-                raise KeepError("ALREADY_KEPT", "This game is already in your games.", held)
+                entry = registry.get(held)
+                if origin is not None and entry and layout.state(Path(entry["projectRoot"]), ORIGIN_FILE) == origin:
+                    return entry  # this very keep, made before: its asker did not get to hear of it
+                raise KeepError("ALREADY_KEPT", "This game is already in your games.")
             with games_lock(games):
                 root = unique_folder(games, title or layout.project_title(copy))
                 os.rename(copy, root)

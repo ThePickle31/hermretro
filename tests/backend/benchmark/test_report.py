@@ -141,7 +141,8 @@ class Report(unittest.TestCase):
 
     def test_the_export_is_one_file_in_the_batch_that_names_no_folder_of_this_computer(self):
         self.end(self.first)
-        self.end(self.second, made=False, state="failed", error=f"No such file: {Path.home()}/art/hero.png")
+        error = f"No such file: {Path.home()}/art/hero.png (or '/mnt/art/hero.png')"
+        self.end(self.second, made=False, state="failed", error=error)
         self.events(self.first, (104.0, "write_file", "error"))
         results.rate(self.id, self.first, 5)
         with mock.patch.object(results, "view", wraps=results.view) as read:
@@ -152,7 +153,7 @@ class Report(unittest.TestCase):
         data = json.loads(text)
         self.assertNotIn(str(self.home), text)
         self.assertNotIn(str(Path.home()), text)
-        self.assertEqual(data["runs"][1]["result"]["error"], "No such file: ~/art/hero.png")
+        self.assertEqual(data["runs"][1]["result"]["error"], "No such file: ~/art/hero.png (or '…/hero.png')")
         self.assertNotIn("game", data["runs"][0]["result"])
         self.assertNotIn("s1", json.dumps([run.get("chat") for run in data["runs"]]))
         self.assertEqual(
@@ -174,10 +175,17 @@ class Report(unittest.TestCase):
         self.assertEqual(len(results.view(self.id)["runs"]), 2)
 
     def test_a_prompt_that_names_a_file_of_the_user_is_exported_without_their_home(self):
-        text = f"Use {self.home}/art/hero.png and {Path.home()}/notes.txt."
+        text = (
+            f"Use {self.home}/art/hero.png and {Path.home()}/notes.txt, /Volumes/Art/boss.png too, in a 160/144 view"
+            " and/or see https://example.com/a/b.png."
+        )
         other = batches.create("c" * 16, {"name": None, "text": text}, [OPUS], "high", 300)["id"]
         data = json.loads(Path(report.export(other)["path"]).read_text())
-        self.assertEqual(data["prompt"]["text"], "Use ~/art/hero.png and ~/notes.txt.")
+        self.assertEqual(
+            data["prompt"]["text"],
+            "Use ~/art/hero.png and ~/notes.txt, …/boss.png too, in a 160/144 view"
+            " and/or see https://example.com/a/b.png.",
+        )
         self.assertEqual(batches.read(other)["prompt"]["text"], text)  # the batch itself is as it was
 
     def test_a_runs_game_is_kept_once_as_one_of_the_users_games(self):
@@ -204,6 +212,13 @@ class Report(unittest.TestCase):
         games = Path(os.path.realpath(paths.games_dir()))
         self.assertEqual(sorted(name for name in os.listdir(games) if not name.startswith(".")), ["Bolt"])
         self.assertEqual(library.Registry(paths.library_dir()).get(game)["projectRoot"], str(games / "Bolt"))
+
+    def test_two_runs_whose_games_share_a_game_id_are_not_each_others_copies(self):
+        self.end(self.first)
+        self.end(self.second)  # the same card id: both models started from one published project
+        results.keep(self.id, self.first)
+        self.assertEqual(self.code(results.keep, self.id, self.second), "ALREADY_KEPT")
+        self.assertEqual((self.run_of(self.first)["kept"], self.run_of(self.second)["kept"]), (True, False))
 
     def test_another_game_in_a_deleted_copys_folder_is_not_this_runs_copy(self):
         self.end(self.first)
