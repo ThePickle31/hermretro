@@ -183,13 +183,11 @@ export function buildHistory(turns) {
     let report = null
     let shown = null
     let endAt = null
-    let startAt = turn.user?.at ?? null
     let thumb = null
 
     for (const item of turn.items) {
       if (item.kind === 'end') {
         endAt = item.at ?? endAt
-        startAt = startAt ?? item.startedAt ?? null
       } else if (item.kind === 'tools') {
         for (const tool of item.tools) {
           if (shortTool(tool.name) === 'build_report' && tool.state !== 'failed') {
@@ -203,8 +201,6 @@ export function buildHistory(turns) {
               thumb = { path, version: tool.id, kind: 'Playtest frame' }
             }
           }
-
-          startAt = startAt ?? tool.startedAt ?? null
         }
       }
     }
@@ -217,7 +213,6 @@ export function buildHistory(turns) {
       index,
       state,
       title: report?.title ?? (asked ? (asked.length > 48 ? `${asked.slice(0, 47)}…` : asked) : `Build ${builds.length + 1}`),
-      startAt,
       endAt,
       unfinished: Boolean(mergeUnfinished(report?.unfinished, shown)),
       buildRef: isGameBuild(compile) ? compile.info?.buildRef ?? null : null,

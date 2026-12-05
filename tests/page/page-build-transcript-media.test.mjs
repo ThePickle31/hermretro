@@ -54,7 +54,6 @@ await runScenario(async ({ answered, buildScenario, button, check, click, key, m
   // the conversation is back on screen.
   const early = await mount(page)
   await settle(100)
-  await click('#1', early.node.querySelector('.cs-b-history'))
   await click('11 steps', early.node.querySelector('.cs-b-turn'))
   check('a stored thought is not drawn until Hermes says this session shows its reasoning', () => {
     assert.equal(early.node.querySelectorAll('.cs-b-turn .cs-b-wk-body .cs-b-tr').length, 11); assert.equal(flagReads, 1)
@@ -62,9 +61,9 @@ await runScenario(async ({ answered, buildScenario, button, check, click, key, m
   await early.close()
   const transcript = await mount(page)
   await settle(100)
-  check('only the current build mounts its conversation and the previous build starts folded', () => {
-    assert.equal(transcript.node.querySelector('.cs-b-history-row').getAttribute('aria-expanded'), 'false')
-    assert.equal(transcript.node.querySelectorAll('.cs-b-turn-body').length, 1)
+  check('every turn stays in the conversation, with its reply', () => {
+    assert.equal(transcript.node.querySelectorAll('.cs-b-turn').length, 2)
+    assert.equal(transcript.node.querySelectorAll('.cs-b-turn .cs-b-her').length, 2)
   })
   await click('Builds', transcript.node.querySelector('.cs-b-head'))
   await settle()

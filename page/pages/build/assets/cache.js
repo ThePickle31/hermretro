@@ -7,6 +7,10 @@ import { RPC_ASSET } from '#app/rpc.js'
  *  answers only its files and the saved frames, so a reply in one game's chat never shows another game's. */
 export const AssetGame = createContext(null)
 
+/** True around a part of the page that is far from view: its pictures are not asked for until it is false (what is
+ *  already loaded still shows). */
+export const AssetHold = createContext(false)
+
 // Mounted consumers share an entry even after its reusable copy has been evicted.
 const activeAssets = new Map()
 const assetCache = new Map()
@@ -182,11 +186,12 @@ export function usePutBack() {
 export function useAsset(path, version) {
   const putBack = usePutBack()
   const root = useContext(AssetGame)
+  const held = useContext(AssetHold)
   const key = path ? assetKey(path, version, root) : null
-  const retry = key ? expired(findAsset(key)) : false
+  const retry = key && !held ? expired(findAsset(key)) : false
   const subscribe = useCallback(
-    listener => path ? subscribeAsset(path, version, root, listener) : () => {},
-    [path, version, root, putBack, retry]
+    listener => path && !held ? subscribeAsset(path, version, root, listener) : () => {},
+    [path, version, root, putBack, retry, held]
   )
 
   return useSyncExternalStore(subscribe, () => key ? (findAsset(key)?.result ?? LOADING_ASSET) : NO_ASSET)

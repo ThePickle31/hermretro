@@ -23,7 +23,7 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
   })
   scenario.byMethod['prompt.submit'] = () => ({ ok: true })
   scenario.byMethod['session.resume'] = resumeConversation(frogJumpMessages)
-  // Leave a newer live reply after the resumed build so the build has a folded row to play from.
+  // Leave a newer live reply after the resumed build: the game still rests beside that build.
   const firstVisit = await mount(page)
   await settle(100)
   const runtime = 'rt-of-st-old'
@@ -40,11 +40,11 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
   const conversation = await mount(page)
   await settle(100)
   const inlineFrame = () => conversation.node.querySelector('.cs-ip iframe')
-  const framePlay = () => conversation.node.querySelector('.cs-b-pc-go, .cs-b-history-play')
+  const framePlay = () => conversation.node.querySelector('.cs-b-pc-go')
   const closeGame = () => act(async () => { conversation.node.querySelector('.cs-ip button[aria-label="Close the game"]').click() })
-  check('the newest build rests in a game frame under its line, with Play build #1; nothing plays until asked', () => {
-    assert.match(framePlay()?.textContent ?? '', /Play build #1/); assert.ok(!inlineFrame())
-    assert.ok(conversation.node.querySelector('.cs-b-history-play'), 'the last playable build can start from its folded row')
+  check('the newest build rests as its picture with Play, though a later reply follows it; nothing plays until asked', () => {
+    assert.equal(framePlay()?.textContent, 'Play'); assert.ok(!inlineFrame())
+    assert.ok(conversation.node.querySelector('.cs-b-turn:not(:last-of-type) .cs-b-bc[data-build="1"] .cs-b-pc-go'))
   })
   await act(async () => { framePlay().dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true })) })
   await settle()
@@ -142,9 +142,9 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
   await typeInto(conversation.node.querySelector('textarea[aria-label="Message Hermes"]'), 'make it rain')
   await click('Send', conversation.node.querySelector('.cs-b-comp'))
   await settle()
-  check('starting a turn folds the previous build and hides its Play button', () => {
+  check('starting a turn takes the game away from the previous build, which stays in the conversation', () => {
     assert.ok(!inlineFrame())
-    assert.equal(conversation.node.querySelector('.cs-b-history-row').getAttribute('aria-expanded'), 'false')
+    assert.match(conversation.node.querySelector('.cs-b-bc[data-build="1"] .cs-b-bc-meta').textContent, /Playable again when HermRetro finishes/)
     assert.ok(!conversation.node.querySelector('.cs-b-pc-go'))
   })
   scenario.byMethod['prompt.submit'] = () => ({ status: 'queued' })
@@ -166,15 +166,15 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
   check('presenting from a Build conversation opens no tab beside the chat, and the game waits for the turn to end', () => {
     assert.equal(openTabs(), tabsBefore); assert.ok(!inlineFrame())
     assert.ok(!conversation.node.querySelector('.cs-b-pc'), 'no game frame while the agent works')
-    assert.match(conversation.node.querySelector('.cs-b-history-row').textContent, /#1/)
+    assert.ok(conversation.node.querySelector('.cs-b-bc[data-build="1"]'))
   })
   await act(async () => { emit({ type: 'message.complete', session_id: runtime, payload: { text: 'Done.' } }) })
   await settle()
-  check('when the turn ends the newest build opens in the newest reply, with the agent\'s note; the older one says it is older', () => {
+  check('when the turn ends the newest build opens in the newest reply, with the agent\'s note; the older one is one line', () => {
     assert.ok(inlineFrame()); assert.match(conversation.node.querySelector('.cs-ip').textContent, /Try the rain/)
     const turnsNow = [...conversation.node.querySelectorAll('.cs-b-turn')]
     assert.ok(turnsNow.at(-1).querySelector('.cs-ip'), turnsNow.map(node => node.textContent.slice(0, 60)).join(' | '))
-    assert.match(turnsNow.at(-1).querySelector('.cs-b-bc-meta').textContent, /Build #2/); assert.match(conversation.node.querySelector('.cs-b-history-row').textContent, /#1/)
+    assert.match(turnsNow.at(-1).querySelector('.cs-b-bc-meta').textContent, /Build #2/); assert.ok(conversation.node.querySelector('.cs-b-bc.line[data-build="1"]'))
   })
   await act(async () => { emit({ type: 'message.start', session_id: runtime, payload: { turn_id: 'Q' } }) })
   await settle()
