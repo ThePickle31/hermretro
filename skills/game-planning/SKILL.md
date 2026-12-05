@@ -36,8 +36,9 @@ approved by the user, that the build and test work follows.
   ships, never as first planned: after a rebuild moves a hazard or changes a
   speed, a count or a level's length, correct the brief's rows and numbers
   before the build report. The session length the brief promises is checked
-  against the finish run's own time; where the game is shorter, change one
-  of them.
+  against the finish run's time in the game (the build report's
+  `finishRunSeconds`): where the game is shorter, say so in the report with both numbers, and
+  lengthen the game or propose the shorter length as a scope change.
 - **Never redefine a failing check to make it pass.** If a check in
   `TEST-PLAN.md` fails, keep the original wording and the failing evidence.
   Fix the game, or propose a written, approved scope change that supersedes the
@@ -86,8 +87,9 @@ approved by the user, that the build and test work follows.
      sets a variable for you. When a state means leaving pickups behind (a
      gate reached with too few), place some of them off the main path, or
      order the checks so the state comes up on the way. A pickup is taken by
-     touching any part of its collision box, so one on the ground of the only
-     path cannot be left behind. Write the Routes before the levels are laid
+     touching any part of its collision box: one counts as skippable only
+     when a move the player has (a jump over it, another lane) clears that
+     box. Write the Routes before the levels are laid
      out, and lay the levels out so each route exists.
    - `docs/game/DECISIONS.md`: dated, numbered entries for decisions and scope
      changes, with status (proposed / approved / superseded).
@@ -152,9 +154,10 @@ Check each item on paper while planning, then on the built ROM:
 - **Hazard lanes leave a way through.** For each moving hazard, write its lane
   (cells it covers), its period and the player's time to cross the lane at
   their move speed. The safe window must be longer than the crossing, with
-  margin for a human; a required item or exit inside a lane needs a window to
-  reach it and to leave. A lane ends at least two tiles short of an exit
-  trigger: a hit at the exit can be ended by the exit's own scene switch.
+  margin for a human; a required item inside a lane needs a window to reach
+  it and to leave. An exit is never inside a lane: the lane ends at least two
+  tiles short of the exit's trigger, since a hit at the exit can be ended by
+  the exit's own scene switch.
 - **Jumps fit the player's jump.** In a platformer, check every gap, ledge
   and hazard the player must jump against the jump's height and length.
   GB Studio's defaults (a held jump rises 66 px and carries about 80 px at
