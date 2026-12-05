@@ -546,7 +546,8 @@ whether it is public) or `unknown` (a 403, a rate limit, a timeout: `status`, `r
   guessed. Errors never carry the token.
 - **The private copy** (`publish_copy`): under the game id's lock (`install_swap.id_lock`, as installs, waited for
   10 seconds at most: `GAME_BUSY`) and, while copying, the folder lock, exactly the files a publish with the source
-  holds (`release.files`: never GB Studio's `.bak` and `.new` leftovers) are copied with the scan's no-follow reads
+  holds (`release.files`: never GB Studio's `.bak` and `.new` leftovers or Python's cache folders) are copied with
+  the scan's no-follow reads
   (a hard link is `HARD_LINK`; past an install's limits for those files it stops before the write that would cross
   one: `TOO_MANY`, `TOO_LARGE`) into `<games>/.hermretro-installs/publish-*/`. The release's writes go there
   (`release.prepare_release`), then readiness runs on the copy with the library's `lastBuild` (scan, install checks,
