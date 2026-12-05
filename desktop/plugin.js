@@ -5,8 +5,8 @@
  * Embeds provider logos (page/shared/art/providers/): each belongs to its company, is used only to name its
  * provider and is not covered by the MIT licence; its source is beside it in page/shared/art/providers/index.js.
  * build: esbuild 0.28.2
- * sources: sha256 36b6fa5f4dc037dd8d4bb7ec212ad2230a1d2a52184bbf9a231fedb959c6c9fe
- * body: sha256 2eb8b62d0d623a805579c8276733b8ab512afb9d027b7ef5bc83086cdb56058b
+ * sources: sha256 8b77a7a59e953d640cd87cf739dd63cbb2ce9466f1956112efbdb5e90dbf1a37
+ * body: sha256 061b1bd3b0e501e744bb2d99f926c3d48913d73f05bfe07d01e94c7cafead9dc
  */
 import{atom,Button,Codicon,CopyButton,Dialog,DialogContent,DialogFooter,DialogHeader,DialogTitle,host,Input,ListRow,MessageTextContent,PALETTE_AREA,randomUuid,ROUTES_AREA,SandboxedFrame,ScrollArea,SegmentedControl,
 SIDEBAR_NAV_AREA,Tip,useQuery,useQueryClient,useTheme,useValue}from"@hermes/plugin-sdk";import{createContext,memo,useCallback,useContext,useEffect,useId,useLayoutEffect,useMemo,useRef,useState,useSyncExternalStore}from"react";
@@ -196,7 +196,7 @@ dding: 7px 8px; text-align: left; transition: background .12s ease; }
 `;var C={primary:"var(--ui-text-primary)",secondary:"var(--ui-text-secondary)",tertiary:"var(--ui-text-tertiary)",quaternary:"var(--ui-text-quaternary)",stroke:"var(--ui-stroke-tertiary)",fill:"var(--ui\
 -bg-quaternary)",good:"var(--ui-green)",warn:"var(--ui-yellow)",bad:"var(--ui-red)"};var S={row:{alignItems:"center",display:"flex",flexWrap:"wrap",gap:8},col:{display:"flex",flexDirection:"column",gap:6,
 minWidth:0},muted:{color:C.tertiary,fontSize:12,lineHeight:1.5},faint:{color:C.quaternary,fontSize:11,lineHeight:1.5},code:{background:C.fill,borderRadius:4,color:C.primary,fontSize:12,overflowWrap:"a\
-nywhere",padding:"4px 8px",userSelect:"text"}};var MONO="var(--dt-font-mono, 'JetBrains Mono', ui-monospace, monospace)";var DISPLAY="'Collapse', var(--dt-font-sans, system-ui), sans-serif";var GROUND_FALLBACK="96px";var CART_SHELF_CSS=`
+nywhere",padding:"4px 8px",userSelect:"text"}};var MONO="var(--dt-font-mono, 'JetBrains Mono', ui-monospace, monospace)";var DISPLAY="'Hermretro Pixel', var(--dt-font-sans, system-ui), sans-serif";var GROUND_FALLBACK="96px";var CART_SHELF_CSS=`
 /* New Game shelf: the games being worked on, standing on the level's floor (--cs-at-ground, from the platformer background) */
 .cs-b-attract > .cs-b-shelf, .cs-b-attract > .cs-b-shelf-probe { position: absolute; }
 .cs-b-shelf-probe { height: 0; width: 0; }
@@ -2611,14 +2611,43 @@ dle")}catch(error){const{message:message2,notLoaded}=describeRequestError(error)
 ry again.":message2||String(error)});setState("idle")}finally{void status.refetch?.();void queryClient.resetQueries({queryKey:DOCTOR_QUERY})}};return jsxs("div",{className:"cs-col",style:{gap:8},children:[
 state==="confirm"?jsxs("div",{className:"cs-actions",children:[jsx("span",{children:"Delete the downloaded tools? Your games stay. Building again needs a new install (about a minute)."}),jsx(Button,{disabled:updating,
 onClick:()=>void remove(),size:"sm",variant:"destructive",children:"Remove"}),jsx(Button,{onClick:()=>setState("idle"),size:"sm",variant:"ghost",children:"Cancel"})]}):jsx("div",{children:jsx(Button,{
-disabled:state==="working"||updating,onClick:()=>setState("confirm"),size:"sm",variant:"ghost",children:state==="working"?"Removing…":"Remove downloaded tools"})})]})}var BASE_CSS=`
+disabled:state==="working"||updating,onClick:()=>setState("confirm"),size:"sm",variant:"ghost",children:state==="working"?"Removing…":"Remove downloaded tools"})})]})}var hermretro_pixel_default=["data:font/ttf;base64,","AAEAAAAKAIAAAwAgT1MvMl75WkAAAACsAAAAYGNtYXADywVpAAABDAAAAMxnbHlmYPJkWAAAAdgAAArSaGVhZGFPQ7YAAAys","AAAANmhoZWEFUgJCAAAM5AAAACRobXR4bqAAAAAADQgAAAD\
+kbG9jYQABOQ4AAA3sAAAA6G1heHAAPQAkAAAO1AAAACBuYW1l","Djgh+gAADvQAAADGcG9zdP+zAFAAAA+8AAAAIAAEAfECvAAFAAAB9AH0AAAASwH0AfQAAAFeAFABaAAAAAAAAAAAAAAAAAAA","AAEAAAAAAAAAAAAAAABOT05FACAAIAB6AyD/OAAAAyAAyAAAA\
+AEAAAAAAtAC0AAAACAAAQAAAAEAAwABAAAADAAEAMAAAAAs","ACAABAAMACAAIQAiACYAJwApACoAKwAsAC0ALgAvADkAOwA9AD8AWgBbAF0AXwB6//8AAAAgACEAIgAmACcAKAAqACsALAAt","AC4ALwAwADoAPQA/AEEAWwBdAF8AYf///+EABgAJAA0AAwAIAAo\
+AB//9////+gAA/+z/8//4/+f/wf/c/9v/1/+hAAEAAAAA","AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAAAAAAHgAtAACwAPAAAxETM1IRUzESMRIxERMzUj","UAFAUKCgoKACgFBQ/YABQP7AAZDwAAADAAAAAAHgAtAACwAPABMAA\
+DERIRUzFSMVMxUjFSczNSM1MzUjAZBQUFBQ8KCgoKAC","0FDwUPBQUPBQ8AABAAAAAAHgAtAAEwAANREzNSEVMxUjNSMRMzUzFSMVITVQAUBQoKCgoFD+wFACMFBQoKD90KCgUFAAAgAA","AAAB4ALQAAcACwAAMREhFTMRIxUnMxEjAZBQUPCgoALQUP3QUFACMAA\
+BAAAAAAHgAtAACwAAMREhFSEVMxUjFSEVAeD+wPDw","AUAC0FDwUPBQAAABAAAAAAHgAtAACQAAMREhFSEVMxUjEQHg/sDw8ALQUPBQ/sAAAAEAAAAAAeAC0AATAAA1ETM1IRUzFSM1","IxEzNSM1MxEhNVABQFCgoKBQ8P5wUAIwUFCgoP3Q8FD+cFAAAAEAAAAAA\
+eAC0AALAAAxETMRMxEzESMRIxGgoKCgoALQ/sAB","QP0wAUD+wAAAAQAAAAABQALQAAsAADE1MxEjNSEVIxEzFVBQAUBQUFACMFBQ/dBQAAEAAAAAAeAC0AANAAA1NTMVMxEjNSER","IxUhNaCgoAFAUP7AUPDwAjBQ/YBQUAABAAAAAAHgAtAAGwAAMREzFTM1MzU\
+zFSMVIxUjFTMVMxUzFSM1IzUjFaBQUKBQUFBQ","UFCgUFAC0PCgUFCgUFBQoFBQoPAAAQAAAAAB4ALQAAUAADERMxEhFaABQALQ/YBQAAEAAAAAAjAC0AATAAAxETMVMxUzNTM1","MxEjESMVIzUjEaBQUFCgoFBQUALQUKCgUP0wAZBQUP5wAAABAAAAAAHgAtAAD\
+wAAMREzFTMVMzUzESMRIzUjEaBQUKCgUFAC","0FCg8P0wAUBQ/nAAAAIAAAAAAeAC0AALAA8AADURMzUhFTMRIxUhNTMzESNQAUBQUP7AUKCgUAIwUFD90FBQAjAAAAIAAAAA","AeAC0AAJAA0AADERIRUzFSMVIxERMzUjAZBQUPCgoALQUPBQ/sABkPAAAAEAAAA\
+AAeAC0AAXAAA1ETM1IRUzESMVMxUjNSM1","MxEjETMVIzVQAUBQUFCgUFCgUKBQAjBQUP5woFBQ8AFA/dBQUAAAAgAAAAAB4ALQABMAFwAAMREhFTMVIxUjFTMVMxUjNSM1","IxURMzUjAZBQUFBQUKBQUKCgAtBQ8FBQoFBQoPABkPAAAQAAAAAB4ALQABsAADU1M\
+xUzNSM1IzUzNSEVMxUjNSMVMxUzFSMV","ITWgoPBQUAFAUKCg8FBQ/sBQoKDwUPBQUKCg8FDwUFAAAQAAAAAB4ALQAAcAABE1IRUjESMRAeCgoAKAUFD9gAKAAAEAAAAA","AeAC0AALAAA1ETMRMxEzESMVITWgoKBQ/sBQAoD9gAKA/YBQUAAAAQAAAAAB4ALQAA8\
+AADURMxEzETMRIxUjFSM1IzWgoKBQ","UKBQ8AHg/iAB4P4goFBQoAABAAAAAAIwAtAAEwAAMREzETM1MxUzETMRIzUjNSMVIxWgUFBQoKBQUFAC0P5wUFABkP0wUKCg","UAAAAQAAAAAB4ALQABsAADE1MzUzNSM1IzUzFTM1MxUjFSMVMxUzFSM1IxVQUFBQoKCgU\
+FBQUKCg8FBQUPDw8PBQUFDw8PAA","AAEAAAAAAeAC0AAPAAARNTMVMzUzFSMVIxEjESM1oKCgUFCgUAHg8PDw8FD+cAGQUAAAAQAAAAAB4ALQABcAADE1MzUzNTM1","MzUhNSEVIxUjFSMVIxUhFVBQUFD+wAHgUFBQUAFA8FBQUKBQ8FBQUKBQAAMAAAAAAeAC0AA\
+LABEAFwAANREzNSEVMxEjFSE1","MzM1IxUjNTM1MzUjUAFAUFD+wFCgUFBQUKBQAjBQUP3QUFDwUKBQoAABAAAAAAFAAtAACwAAMTUzESM1MzUzETMVUFBQoFBQ","AZCgUP2AUAAAAQAAAAAB4ALQABkAADE1MzUzNTM1IxUjNTM1IRUzFSMVIxUjFSEVUFCgoKBQA\
+UBQUKBQAUDwUFDwoKBQUPBQ","UKBQAAABAAAAAAHgAtAAEwAAMTUhNSM1MzUhNSEVMxUjFTMVIxUBQPDw/sABkFBQUFBQ8FDwUFDwUPBQAAIAAAAAAeAC0AAP","ABMAADU1MzUzNTM1MxEzFSMVIzUnMzUjUFBQoFBQoFBQUPCgUKBQ/nBQ8PBQUAABAAAAAAHgAtA\
+AEwAANTUzFTMRIREhFSEV","MxUzESMVITWgoP7AAeD+wPBQUP7AUKCgAUABQFCgUP7AUFAAAAIAAAAAAeAC0AAPABMAADURMzUhFSMVMxUzFSMVITUzMzUj","UAFA8PBQUP7AUKCgUAIwUFDwUPBQUPAAAAEAAAAAAeAC0AARAAARNSEVIxUjFSMRIxEzNTM1MzUB4\
+FBQUKBQUFACgFDwUFD+","wAFAUFCgAAMAAAAAAeAC0AATABcAGwAANTUzNSM1MzUhFTMVIxUzFSMVITUzMzUjNTM1I1BQUAFAUFBQUP7AUKCgoKBQ8FDw","UFDwUPBQUPBQ8AACAAAAAAHgAtAADwATAAARNTM1IRUzESMVITUzNSM1MzM1I1ABQFBQ/sDw8FCgoAG\
+Q8FBQ/dBQUPBQ8AAC","AAAAAAHgAtAAEQAVAAARNTM1IRUzFSMVIxUjNTM1IxURNTMVUAFAUFBQoKCgoAHgoFBQ8FBQoPCg/iBQUAAAAgAAAAAAoALQ","AAMABwAAMTUzFScRMxGgoKBQUPAB4P4gAAEAAAAAAKAAUAADAAAxNTMVoFBQAAABAAAAAACgAPAABQAAM\
+TUzFSMVoFDwoFAA","AAEAAAGQAKAC0AAFAAARETMVIxWgUAGQAUDwUAACAAABkAGQAtAABQALAAARETMVIxUzETMVIxWgUKCgUAGQAUDwUAFA8FAA","AAEAAAFAAUABkAADAAARNSEVAUABQFBQAAIAAABQAKACgAADAAcAADU1MxUDNTMVoKCgUPDwAUDw8AACAAA\
+AAACgAoAABQAJ","AAAxETMVIxUDNTMVoFBQoAFA8FABkPDwAAEAAAAAAeAC0AATAAAxNTM1MzUzNTM1MxUjFSMVIxUjFVBQUFCgUFBQUPBQUFDw","8FBQUPAAAAEAAAAAAUAC0AATAAA1NTM1MzUzFSMVIxUzFTMVIzUjNVBQoFBQUFCgUPDwoFBQoPCgUFCgAAEAA\
+AAAAUAC0AAT","AAAxNTM1MzUjNSM1MxUzFTMVIxUjFVBQUFCgUFBQUFCg8KBQUKDwoFAAAAEAAABQAeACgAALAAARNTM1MxUzFSMVIzWgoKCg","oAFAUPDwUPDwAAACAAAAAAHgAtAAHQAhAAA1NTM1IzUzNTMVMxUjFTM1MxEjNSM1IzUjFTMVIzUTMzUjUFBQ8FB\
+QUFBQUFBQ","oPBQUFBQ8KCgUFCgoFD+cFCgUPBQUAGQoAAAAQAAAFAB4AKAABsAADU1MzUjNTM1IzUzFTM1MxUjFTMVIxUzFSM1IxVQUFBQ","oKCgUFBQUKCgUKBQUFCgoKCgUFBQoKCgAAIAAADwAeAB4AADAAcAADU1IRUlNSEVAeD+IAHg8FBQoFBQAAEAAAAAA\
+eAAUAAD","AAAxNSEVAeBQUAABAAAAAAFAAtAABwAAMREhFSMRMxUBQKCgAtBQ/dBQAAEAAAAAAUAC0AAHAAAxNTMRIzUhEaCgAUBQAjBQ","/TAAAAABAAAAAQAAV1Vtf18PPPUACwPoAAAAAAAAAAAAAAAAAAAAAAAAAAACMALQAAEACAACAAEAAAAAAAEAAAMg/zg\
+AAAKA","AAAAUAIwAAEAAAAAAAAAAAAAAAAAAAA5APAAAADwAAACMAAAAjAAAAIwAAACMAAAAjAAAAIwAAACMAAAAjAAAAGQAAACMAAA","AjAAAAIwAAACgAAAAjAAAAIwAAACMAAAAjAAAAIwAAACMAAAAjAAAAIwAAACMAAAAoAAAAIwAAACMAAAAjAAAAIwAAABk\
+AAA","AjAAAAIwAAACMAAAAjAAAAIwAAACMAAAAjAAAAIwAAACMAAAAPAAAADwAAAA8AAAAPAAAAHgAAABkAAAAPAAAADwAAACMAAA","AZAAAAGQAAACMAAAAjAAAAIwAAACMAAAAjAAAAGQAAABkAAAAAAAAAAAAAAAAAAAAAAANgAAAHIAAACsAAAA2AAAAQIAAAE\
+o","AAABZAAAAZAAAAG4AAAB5gAAAiwAAAJIAAACggAAArQAAALqAAADGgAAA14AAAOgAAAD6AAABAoAAAQ2AAAEaAAABKIAAATo","AAAFGgAABVoAAAWgAAAFyAAABgwAAAZEAAAGfgAABrwAAAb4AAAHLgAAB3oAAAe2AAAH9gAACBgAAAguAAAISAAACGQAAAiQ",
+"AAAIqAAACMoAAAjwAAAJJgAACVwAAAmSAAAJugAAChIAAApYAAAKfAAACpIAAAqyAAAK0gABAAAAOQAiAAMAAAAAAAIAAAAA","AAAAAAAAAAAAAAAAAAAABQBCAAMAAQQJAAEAHgAAAAMAAQQJAAIADgAeAAMAAQQJAAMAHgAsAAMAAQQJAAQAHgBKAAMAAQQJ","A\
+AYAHABoAEgAZQByAG0AcgBlAHQAcgBvACAAUABpAHgAZQBsAFIAZQBnAHUAbABhAHIASABlAHIAbQByAGUAdAByAG8AIABQ","AGkAeABlAGwASABlAHIAbQByAGUAdAByAG8AIABQAGkAeABlAGwASABlAHIAbQByAGUAdAByAG8AUABpAHgAZQBsAAAAAwAA","AAA\
+AAP+wAFAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="].join("");var BASE_CSS=`
+@font-face { font-display: block; font-family: 'Hermretro Pixel'; font-weight: 100 900; src: url(${hermretro_pixel_default}) format('truetype'); }
 .cs-page { container-type: inline-size; box-sizing: border-box; color: var(--ui-text-primary); display: flex; flex-direction: column; font-size: 13px; line-height: 1.55; min-height: 100%; overflow-x: \
 clip; position: relative; width: 100%; }
 .cs-page *, .cs-page *::before, .cs-page *::after { box-sizing: border-box; }
 .cs-eyebrow { align-items: center; color: var(--ui-text-tertiary); display: flex; flex-wrap: wrap; font: 700 10.5px/1.3 ${MONO}; gap: 4px 10px; letter-spacing: .14em; margin: 0; text-transform: upperc\
 ase; }
 .cs-accent { color: var(--ui-accent); }
-.cs-word { color: var(--ui-text-primary); font-family: ${DISPLAY}; font-weight: 700; letter-spacing: .04em; line-height: .92; margin: 0; text-transform: uppercase; text-wrap: balance; }
+.cs-word { color: var(--ui-text-primary); font-family: ${DISPLAY}; font-weight: 700; line-height: .92; margin: 0; text-transform: uppercase; text-wrap: balance; }
 .cs-title { font-size: clamp(28px, 3.4cqi, 60px); }
 .cs-lede { color: var(--ui-text-secondary); font-size: 14px; line-height: 1.6; margin: 0; max-width: 62ch; text-wrap: pretty; }
 .cs-small { color: var(--ui-text-tertiary); font-size: 12px; line-height: 1.55; margin: 0; }

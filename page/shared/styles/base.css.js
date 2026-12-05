@@ -1,12 +1,14 @@
 // Classes every page shares.
+import PIXEL_FONT from './hermretro-pixel.glyphs'
 import { DISPLAY, MONO } from './tokens.js'
 
 export const BASE_CSS = `
+@font-face { font-display: block; font-family: 'Hermretro Pixel'; font-weight: 100 900; src: url(${PIXEL_FONT}) format('truetype'); }
 .cs-page { container-type: inline-size; box-sizing: border-box; color: var(--ui-text-primary); display: flex; flex-direction: column; font-size: 13px; line-height: 1.55; min-height: 100%; overflow-x: clip; position: relative; width: 100%; }
 .cs-page *, .cs-page *::before, .cs-page *::after { box-sizing: border-box; }
 .cs-eyebrow { align-items: center; color: var(--ui-text-tertiary); display: flex; flex-wrap: wrap; font: 700 10.5px/1.3 ${MONO}; gap: 4px 10px; letter-spacing: .14em; margin: 0; text-transform: uppercase; }
 .cs-accent { color: var(--ui-accent); }
-.cs-word { color: var(--ui-text-primary); font-family: ${DISPLAY}; font-weight: 700; letter-spacing: .04em; line-height: .92; margin: 0; text-transform: uppercase; text-wrap: balance; }
+.cs-word { color: var(--ui-text-primary); font-family: ${DISPLAY}; font-weight: 700; line-height: .92; margin: 0; text-transform: uppercase; text-wrap: balance; }
 .cs-title { font-size: clamp(28px, 3.4cqi, 60px); }
 .cs-lede { color: var(--ui-text-secondary); font-size: 14px; line-height: 1.6; margin: 0; max-width: 62ch; text-wrap: pretty; }
 .cs-small { color: var(--ui-text-tertiary); font-size: 12px; line-height: 1.55; margin: 0; }

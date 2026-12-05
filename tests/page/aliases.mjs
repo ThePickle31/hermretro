@@ -7,7 +7,7 @@
 // module.register (deprecated since Node 26, DEP0205) on older Node.
 // It also gives those modules what the bundle leaves to the app: '@hermes/plugin-sdk' is the stand-in in
 // sdk-stub.mjs, and react, react-dom and jsdom come from tools/bundle/node-modules.mjs's folder (one copy
-// each, shared by the test and the page). A PNG import becomes its data URL, as the bundle makes it.
+// each, shared by the test and the page). A PNG, SVG or glyphs import becomes its data URL, as the bundle makes it.
 import { readFileSync } from 'node:fs'
 import module, { createRequire } from 'node:module'
 import path from 'node:path'
@@ -15,6 +15,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { ALIASES } from '../../tools/bundle/bundle.mjs'
 import { findModules } from '../../tools/bundle/node-modules.mjs'
+import { pixelFontDataUrl } from '../../tools/bundle/pixel-font.mjs'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const root = path.resolve(here, '..', '..')
@@ -54,8 +55,14 @@ export function resolve(specifier, context, next) {
 }
 
 // `import art from './art.png'` (page/shared/art/index.js) or `.svg` (the provider logos): the bundle inlines it as a
-// data URL; so does this.
+// data URL; so does this. So too the pixel font's `.glyphs` file, made into its font.
 export function load(url, context, next) {
+  if (url.startsWith('file:') && url.endsWith('.glyphs')) {
+    const font = pixelFontDataUrl(readFileSync(fileURLToPath(url), 'utf8'))
+
+    return { format: 'module', source: `export default '${font}'`, shortCircuit: true }
+  }
+
   if (url.startsWith('file:') && (url.endsWith('.png') || url.endsWith('.svg'))) {
     const data = readFileSync(fileURLToPath(url)).toString('base64')
     const type = url.endsWith('.svg') ? 'image/svg+xml' : 'image/png'
