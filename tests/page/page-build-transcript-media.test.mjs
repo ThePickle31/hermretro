@@ -94,7 +94,7 @@ await runScenario(async ({ answered, buildScenario, button, check, click, key, m
   })
   await click('Details', transcript.node.querySelector('.cs-b-bc[data-build="1"]'))
   check('Details gives the summary, what changed, what was play-tested and not, the notes and the difficulty', () => {
-    assert.deepEqual([...transcript.node.querySelectorAll('.cs-b-bc-details .cs-b-bc-changes li')].map(node => node.textContent), ['+Robin sprite, 3 views', '~Camera follows the player'])
+    assert.deepEqual([...transcript.node.querySelectorAll('.cs-b-bc-details .cs-b-bc-changes li')].map(node => node.textContent), ['+Robin sprite, 3 views', '~Camera follows the player', '~cover.png'], 'a picture the report leaves out is listed by name')
     const details = transcript.node.querySelector('.cs-b-bc-details').textContent
     assert.match(details, /^A little red robin.*Changed.*Play-tested.*Robin faces where it flies.*Not tested.*Sound.*You might notice.*only flaps while moving.*Difficulty.*nothing can hurt the robin/)
   })

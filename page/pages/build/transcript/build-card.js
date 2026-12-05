@@ -23,20 +23,23 @@ function changeImage(change, root, version) {
 
 export function buildCardArt(parts, root) {
   const made = madeAssets(parts, root).filter(asset => asset.kind !== 'Image' || /cover\.png$/i.test(asset.path))
-  const reported = parts.report?.changes
-  const version = reported?.length && parts.reportAt ? `reply:${parts.reportAt}` : 'card'
-  const rows = reported?.length ? reported : made.slice(0, 6).map(asset => ({ kind: 'changed', text: baseName(asset.path), asset: asset.path }))
-  const changes = rows.map(change => ({ ...change, image: changeImage(change, root, version) }))
+  const reported = parts.report?.changes ?? []
+  const version = reported.length && parts.reportAt ? `reply:${parts.reportAt}` : 'card'
+  const withImage = change => ({ ...change, image: changeImage(change, root, version) })
+  const listed = reported.map(withImage)
+  const primary =
+    listed.find(change => change.kind !== 'removed' && /\.(png|gif|jpe?g|webp)$/i.test(change.image?.path ?? ''))?.image.path ??
+    parts.assets.find(asset => !asset.looked && asset.kind !== 'Playtest frame')?.path ??
+    null
   const edited = [...new Set([
-    ...changes.filter(change => change.kind === 'changed' && change.image).map(change => change.image.path),
+    ...listed.filter(change => change.kind === 'changed' && change.image).map(change => change.image.path),
     ...made.map(asset => asset.path)
   ])].slice(0, 2)
+  // The pictures the result is about that its report leaves out are listed after it, by name.
+  const unlisted = [...new Set([primary, ...edited])].filter(path => path && !listed.some(change => change.image?.path === path))
+  const changes = [...listed, ...unlisted.map(path => withImage({ kind: 'changed', text: baseName(path), asset: path }))]
 
-  const primary = reported?.length
-    ? changes.find(change => change.kind !== 'removed' && /\.(png|gif|jpe?g|webp)$/i.test(change.image?.path ?? ''))?.image.path
-    : null
-
-  return { changes, edited, primary: primary ?? parts.assets.find(asset => !asset.looked && asset.kind !== 'Playtest frame')?.path ?? null }
+  return { changes, edited, primary }
 }
 
 /** An edited picture as it was before the turn and as it is after, with Keep and Undo (Undo puts the
@@ -158,24 +161,15 @@ export function BuildCard({ art, primary, replay, play, build, parts, report, at
   const unfinished = parts.unfinished
   const title = failed ? `Build #${build.n} didn\u2019t finish` : report?.title ?? build?.title ?? (primary ? baseName(primary) : 'Done')
   const summary = report?.summary
-  const extraArt = edited.filter(path => path !== primary)
+  // Every picture the turn edited shows as it was and as it is; what a turn without a build drew shows even when new.
+  const pictures = [...new Set([primary, ...edited])].filter(Boolean)
   const counts = [
     [tested.length, 'check', 'ok', 'play-tested'],
     [failedChecks.length, 'close', 'bad', 'failed'],
     [untested.length, 'circle-large', null, 'not tested'],
     [notes.length, 'warning', 'warn', notes.length === 1 ? 'note' : 'notes']
   ].filter(([count]) => count)
-  const hasDetails = summary || changes.length || extraArt.length || counts.length || difficulty || unfinished || replay
-  // A build's new pictures are in its details (Made); a turn that only drew shows what it drew.
-  const compareArt = (path, alone = false) => jsx(BeforeAfter, {
-    actions: isLast && !chatBusy,
-    alone,
-    from: parts.startedAt,
-    onOpen: onOpenAsset,
-    onSend,
-    path,
-    to: parts.endedAt
-  }, path)
+  const hasDetails = summary || changes.length || counts.length || difficulty || unfinished || replay
 
   return jsxs('div', {
     className: failed ? 'cs-b-bc bad' : 'cs-b-bc',
@@ -199,7 +193,15 @@ export function BuildCard({ art, primary, replay, play, build, parts, report, at
               }),
           failed && parts.buildFailed ? jsx('pre', { className: 'cs-b-cmd', children: parts.buildFailed }) : null,
           play && parts.note ? jsx('p', { className: 'cs-b-bc-note', children: parts.note }) : null,
-          primary ? compareArt(primary, !build) : null,
+          ...pictures.map(path => jsx(BeforeAfter, {
+            actions: isLast && !chatBusy,
+            alone: !build && path === primary,
+            from: parts.startedAt,
+            onOpen: onOpenAsset,
+            onSend,
+            path,
+            to: parts.endedAt
+          }, path)),
           counts.length
             ? jsx('ul', {
                 className: 'cs-b-bc-counts',
@@ -237,7 +239,6 @@ export function BuildCard({ art, primary, replay, play, build, parts, report, at
               changes.length
                 ? jsx(Section, { heading: changes.every(change => change.kind === 'added') ? 'Made' : 'Changed', wide: true, children: jsx(ChangeList, { changes, onOpen: onOpenAsset }) })
                 : null,
-              extraArt.length ? jsx('div', { className: 'cs-b-bc-art cs-b-bc-wide', children: extraArt.map(path => compareArt(path)) }) : null,
               replay ? jsx('div', { className: 'cs-b-bc-wide', children: replay }) : null,
               tested.length
                 ? jsx(Section, { heading: 'Play-tested', wide: true, children: jsx(Lines, { icon: 'check', lines: tested, tone: 'ok' }) })

@@ -41,6 +41,12 @@ await runScenario(async ({ act, buildScenario, holdTimers, scenario, page, click
     assert.equal(view.node.querySelector('input[aria-label="Playtest frame"]').max, '3')
     assert.match(view.node.querySelector('.cs-b-replay').textContent, /Frame 1 of 3/)
   })
+  const frame = 'data:image/png;base64,iVBORw0KGgo='
+  const playPicture = node => node.querySelector('.cs-b-pc-screen img')?.getAttribute('src') ?? null
+  check('a game no copy of which this build made does not rest as the build’s playtest frame', () => {
+    assert.ok(view.node.querySelector('.cs-b-pc-screen'))
+    assert.notEqual(playPicture(view.node), frame)
+  })
   const clock = holdTimers(350)
   await click('Replay frames', view.node.querySelector('.cs-b-replay'))
   await clock.fire()
@@ -127,6 +133,8 @@ await runScenario(async ({ act, buildScenario, holdTimers, scenario, page, click
   await view.close()
 
   scenario.storage.buildSelected = 'fff666fff666'
+  scenario.games = answered({ ...scenario.games.data, games: scenario.games.data.games.map(game =>
+    game.id === 'fff666fff666' ? { ...game, web: { sha256: 'w2', builtAt: 2020 } } : game) })
 
   // While hermretro updates, Restore (which restores files and sends a build request) and the chat box start nothing.
   snapshots = [{ id: 'snap-1', buildRefs: ['first'], buildCalls: [{ id: 'b1', ref: 'first', timestamp: 1020 }], reason: 'build' }]
@@ -146,6 +154,9 @@ await runScenario(async ({ act, buildScenario, holdTimers, scenario, page, click
       ?.querySelector('button:last-child')
     assert.equal(restore?.textContent, 'Restore')
     assert.equal(restore.disabled, false)
+  })
+  check('the game rests as the last playtest frame of the build whose copy Play opens', () => {
+    assert.equal(playPicture(updating.node), frame)
   })
   await key('keydown', 'Escape')
   await click('Update ready', updating.node); await click('Update', updating.node.ownerDocument.querySelector('.cs-upd-dlg')); await settle(40)

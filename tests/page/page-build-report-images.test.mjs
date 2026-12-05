@@ -94,9 +94,10 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
   await settle()
   const cards = view.node.querySelectorAll('.cs-b-bc')
   assert.equal(cards.length, 2)
-  check('the result features the room comparison and keeps additional edits folded', () => {
-    assert.equal(cards[1].querySelectorAll('.cs-b-ba').length, 1)
+  check('the result shows each edited picture beside what it replaced, with Details closed', () => {
+    assert.equal(cards[1].querySelectorAll('.cs-b-bc-info .cs-b-ba').length, 2)
     assert.ok(cards[1].querySelector('button[aria-label="Look closer at before version of workshop.png"]'))
+    assert.ok(cards[1].querySelector('button[aria-label="Look closer at before version of workshop_player.png"]'))
     assert.ok(cards[1].querySelector('.cs-b-bc-details') === null, 'the second card has no report details')
   })
   for (const card of cards) {
@@ -153,8 +154,7 @@ await runScenario(async ({ act, answered, buildScenario, check, click, dom, emit
   }
 
   await open(cards[1], 'Look closer at after version of workshop_player.png')
-  check('Details keeps the additional comparison at the end-of-turn version', () => {
-    assert.ok(cards[1].querySelector('.cs-b-bc-details button[aria-label="Look closer at after version of workshop_player.png"]'))
+  check('the second comparison opens at the end-of-turn version', () => {
     assert.equal(shownPath(), player)
     assert.equal(shownVersion(), 'v2')
   })
