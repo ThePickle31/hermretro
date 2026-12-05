@@ -95,11 +95,8 @@ class _Gateway:
     def start(self, **launch) -> dict:
         return self._call(finite_chat.start_finite_chat, **launch)
 
-    def submit(self, session: str, submission: str, text: str) -> str:
-        return self._call(finite_chat.submit_finite_chat, session, submission, text)
-
-    def find(self, session: str, submission: str) -> str | None:
-        return self._call(finite_chat.find_admission, session, submission)
+    def reconcile(self, session: str, submission: str, text: str, may_submit) -> dict:
+        return self._call(finite_chat.reconcile_finite_chat, session, submission, text, may_submit)
 
     def fallbacks(self) -> list[dict]:
         """The pairs the studio profile's Hermes turns to when a model's sign-in fails."""

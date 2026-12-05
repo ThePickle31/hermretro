@@ -25,6 +25,8 @@ from .store import StoreError
 BATCHES = "batch"
 RUN_LOCK = "run.lock"
 ACTIVE = "active.json"
+HELD = "held-sessions.json"
+MAX_HELD = 200
 BATCH = "batch.json"
 RUN = "run.json"
 RESULT = "result.json"
@@ -363,6 +365,36 @@ def set_active(batch: str, session: str | None = None, folder: str | None = None
         if session and folder:
             sessions[session] = folder
         store.write_json(home, ACTIVE, {"version": VERSION, "batch": batch, "sessions": sessions})
+
+
+def hold_session(batch: str, session: str, folder: str) -> None:
+    """Keep a chat under its run's rules after its batch has ended: its prompt was never confirmed gone at Hermes,
+    so should it run late it still works on its run's game and nothing else. The newest ``MAX_HELD`` are kept."""
+    with store.locked(change=True) as home:
+        assert home is not None
+        body = store.read_json(home, HELD)
+        sessions = body.get("sessions") if isinstance(body, dict) and store.versioned(body, VERSION) else None
+        sessions = dict(sessions) if isinstance(sessions, dict) else {}
+        sessions.pop(session, None)
+        sessions[session] = [batch, folder]
+        kept = dict(list(sessions.items())[-MAX_HELD:])
+        store.write_json(home, HELD, {"version": VERSION, "sessions": kept})
+
+
+def held() -> dict:
+    """``{session id: [batch, run folder]}`` of the chats ``hold_session`` keeps."""
+    home = store.open_folder(create=False)
+    if home is None:
+        return {}
+    try:
+        body = store.read_json(home, HELD)
+    except StoreError:
+        return {}
+    finally:
+        os.close(home)
+    if body is store.ABSENT or not store.versioned(body, VERSION) or not isinstance(body.get("sessions"), dict):
+        return {}
+    return body["sessions"]
 
 
 def clear_active() -> None:

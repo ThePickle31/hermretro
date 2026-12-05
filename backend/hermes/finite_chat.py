@@ -33,7 +33,7 @@ def start_finite_chat(
     """Create a session in ``profile_home``'s gateway and submit ``text`` to it as one finite turn:
     ``{"session": id, "admission": id}``. ``created(session id)`` is called between the two, so the caller records
     the session before the model can act (it may raise to submit nothing; that exception is passed on).
-    ``submission`` names the prompt to Hermes: submitted again under the same name (``submit_finite_chat``) it
+    ``submission`` names the prompt to Hermes: submitted again under the same name (``reconcile_finite_chat``) it
     answers the same admission, so a submit whose answer was lost is asked again and never runs twice."""
     refused: list[BaseException] = []
 
@@ -63,38 +63,29 @@ def start_finite_chat(
     return answer
 
 
-def submit_finite_chat(profile_home: Path, session: str, submission: str, text: str) -> str:
-    """The admission of ``submission`` in a session ``start_finite_chat`` made: the one Hermes already took under
-    that name, or a new one when it never took it."""
-
-    async def work(client):
-        resumed = await _resume(client, session)
-        return await _submit_finite(client, resumed.get("session_id") or session, submission, text)
-
-    return on_gateway(profile_home, work)
-
-
 class _NotResumed(RuntimeError):
     """The session could not be opened on this connection: that says nothing about a prompt sent on another."""
 
 
-async def _resume(client, session: str) -> dict:
-    try:
-        return await client.rpc("session.resume", session_id=session)
-    except Exception as error:  # noqa: BLE001 - told apart from a refused prompt: on_gateway reports it as not reached
-        raise _NotResumed(f"{type(error).__name__}: {error}") from error
-
-
-def find_admission(profile_home: Path, session: str, submission: str) -> str | None:
-    """The admission Hermes holds for ``submission`` while it is queued or running, read without submitting
-    anything; None when the session has no such work waiting or going."""
+def reconcile_finite_chat(profile_home: Path, session: str, submission: str, text: str, may_submit) -> dict:
+    """Where ``submission`` stands in a session ``start_finite_chat`` made, for a submit whose answer was lost:
+    ``{"admission": id or None, "busy": whether the session runs a turn}``. The admission is the one waiting or
+    running under that name; when there is none and ``may_submit()`` still says so after the session is opened, the
+    prompt is submitted again under the same name, which answers the admission Hermes already made (ended or not)
+    or makes it now. With ``may_submit`` false nothing is ever submitted."""
 
     async def work(client):
-        resumed = await _resume(client, session)
+        try:
+            resumed = await client.rpc("session.resume", session_id=session)
+        except Exception as error:  # noqa: BLE001 - not a refused prompt: on_gateway reports it as not reached
+            raise _NotResumed(f"{type(error).__name__}: {error}") from error
         for pending in resumed.get("pending") or []:
             if isinstance(pending, dict) and pending.get("input_id") == submission:
-                return pending.get("admission_id")
-        return None
+                return {"admission": pending.get("admission_id"), "busy": True}
+        if may_submit():  # asked last, right before the prompt is sent
+            admission = await _submit_finite(client, resumed.get("session_id") or session, submission, text)
+            return {"admission": admission, "busy": True}
+        return {"admission": None, "busy": resumed.get("running") is True}
 
     return on_gateway(profile_home, work)
 

@@ -5,6 +5,7 @@ import json
 import os
 import sys
 import unittest
+import unittest.mock
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -116,6 +117,15 @@ class BatchFiles(unittest.TestCase):
         self.assertEqual(batches.active()["sessions"], {})
         batches.clear_active()
         self.assertIsNone(batches.active())
+
+    def test_only_the_newest_held_sessions_are_kept(self):
+        made = self.make()
+        folder = made["runs"][0]["folder"]
+        with unittest.mock.patch.object(batches, "MAX_HELD", 2):
+            for name in ("one", "two", "three", "two"):
+                batches.hold_session(made["id"], name, folder)
+        self.assertEqual(batches.held(), {"three": [made["id"], folder], "two": [made["id"], folder]})
+        self.assertEqual((self.home / "benchmark" / "held-sessions.json").stat().st_mode & 0o777, 0o600)
 
 
 if __name__ == "__main__":

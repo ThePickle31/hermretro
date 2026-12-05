@@ -74,6 +74,7 @@ USED = (
     ("hermes_cli.gateway_client", "GatewayClientError"),
     ("hermes_cli.gateway_client", "GatewayRPCError"),
     ("hermes_cli.fallback_config", "get_fallback_chain"),
+    ("hermes_cli.config_effective", "load_user_config_effective"),
     ("hermes_cli.providers", "normalize_provider"),
 )
 
@@ -147,10 +148,13 @@ def enabled_plugins() -> list[str]:
 
 def fallback_routes(profile_home: Path) -> list[dict]:
     """The ``{provider, model}`` pairs a profile's Hermes turns to when a model's sign-in fails: its effective chain
-    (``fallback_providers`` and the older ``fallback_model``), each provider under its canonical id."""
+    (``fallback_providers`` and the older ``fallback_model``, from the effective config), each provider under its
+    canonical id. Raises when the config cannot be read."""
+    from hermes_cli.config_effective import load_user_config_effective
     from hermes_cli.fallback_config import get_fallback_chain
 
-    chain = get_fallback_chain(read_profile_config(profile_home))
+    # The effective config, as Hermes's own fallback refresh reads it (overlays and ${VAR} applied).
+    chain = get_fallback_chain(load_user_config_effective(profile_home / "config.yaml", fail_closed=True))
     return [{"provider": provider_id(entry["provider"]), "model": entry["model"]} for entry in chain]
 
 

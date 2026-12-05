@@ -39,12 +39,23 @@ def session_of(ids) -> Session | None:
     if not wanted:
         return None
     active = batches.active()
-    if active is None or not isinstance(active.get("batch"), str):
-        return None
+    if active is not None and isinstance(active.get("batch"), str):
+        for value in wanted:
+            folder = active["sessions"].get(value)
+            if isinstance(folder, str) and batches.RUN_FOLDER.fullmatch(folder):
+                return Session(active["batch"], folder)
+    # A chat whose prompt was never confirmed gone when its batch ended stays its run's chat (batches.hold_session).
+    kept = batches.held()
     for value in wanted:
-        folder = active["sessions"].get(value)
-        if isinstance(folder, str) and batches.RUN_FOLDER.fullmatch(folder):
-            return Session(active["batch"], folder)
+        place = kept.get(value)
+        if (
+            isinstance(place, list)
+            and len(place) == 2
+            and all(isinstance(part, str) for part in place)
+            and batches.BATCH_ID.fullmatch(place[0])
+            and batches.RUN_FOLDER.fullmatch(place[1])
+        ):
+            return Session(place[0], place[1])
     return None
 
 

@@ -61,6 +61,9 @@ The rules `store.py` keeps:
   the batch has ended. A start that cannot take it at once answers `BATCH_RUNNING`; recovery runs only under it.
 - `active.json`: `{ version, batch, sessions: { <session id>: <run folder> } }` while a batch runs. The tool
   handlers and the broker read it to know a run's chat.
+- `held-sessions.json`: `{ version, sessions: { <session id>: [batch, run folder] } }`, the newest 200: chats whose
+  prompt was looked for at Hermes and not found when their run ended, but never proven gone. Should Hermes still
+  run one, it stays under its run's rules.
 - `batch/<YYYY-MM-DD_HH-MM-SS>/` (local time the batch started; `_2`, `_3` when taken): the name is the batch's id,
   the only form an RPC accepts.
   - `batch.json`: `{ version, id, request, started, ended, state, stop, prompt: { name, text }, effort, turns,
@@ -92,13 +95,17 @@ A failed run does not end the batch. The turn limit is 300 unless the request sa
 - **Approvals.** The turn is finite and not unattended (an unattended turn approves everything): nobody is there to
   answer, so an action that needs approval is decided by the user's `approvals.single_query_mode` in Hermes, which
   denies unless they set it otherwise.
-- **A lost answer.** A submit that got no answer is asked again under the same `submission`: Hermes answers the
-  admission it already made, so a prompt never runs twice. Once Stop is asked, and in recovery, nothing is
-  submitted: Hermes is only asked whether it holds the prompt (`find_admission`). Only the refusals Hermes makes
-  before it writes anything count as "nothing ran". While a turn's end is not confirmed (Hermes stopped
-  answering) the batch stays `running` with its chat in `active.json`, and no other batch starts.
-- **A fallback.** A turn that Hermes served with one of the profile's fallback routes (its effective chain, with
-  providers under their canonical ids), and not the pair asked for, is `failed` with that said: it is not a run of the model picked. Its tokens and cost are kept.
+- **A lost answer.** A submit that got no answer is reconciled (`reconcile_finite_chat`): Hermes is asked whether
+  the prompt waits or runs under its `submission`, and only when it does not is the prompt submitted again under
+  the same name, which answers the admission Hermes already made, so a prompt never runs twice. Once Stop is asked
+  (checked again after the session is opened, right before sending), and always in recovery, nothing is submitted:
+  the prompt counts as not there only after it was shown neither waiting nor running five times in a row. Its chat is
+  then kept in `held-sessions.json`, so a prompt that arrives late still works on its run's game only. Only a
+  refusal of the first submit that Hermes makes before it writes anything means nothing ran; any other error, and
+  any refusal of a retry, proves nothing. While a turn's end is not confirmed (Hermes stopped answering) the batch
+  stays `running` with its chat in `active.json`, and no other batch starts.
+- **A fallback.** A turn that Hermes served with one of the profile's fallback routes (the chain of its effective config,
+  with providers under their canonical ids), and not the pair asked for, is `failed` with that said: it is not a run of the model picked. Its tokens and cost are kept.
 
 - **Stop** sets `stop` in `batch.json` and cancels the running admission from its own connection; the driver cancels
   again each time it asks while `stop` is set, so a cancel that did not arrive, or a Stop that came while the prompt
@@ -128,5 +135,6 @@ Hermes's terminal and file tools are not hermretro's: as for every game, a shell
 
 `tests/backend/benchmark/`: `test_store.py` (the files, the limits, the lock, links, unusable files, models, lineups and versions),
 `test_rpcs.py` (the flag and the answers, Run's validation), `test_batches.py` (a batch's files), `test_driver.py`
-(driving, Stop and recovery with a stand-in for Hermes's gateway), `test_sessions.py` (what a run's chat reaches, in
+(driving and Stop with a stand-in for Hermes's gateway), `test_driver_recovery.py` (lost answers and
+recovery), `test_sessions.py` (what a run's chat reaches, in
 the registry, the broker, the engine call and the plugin's tools).

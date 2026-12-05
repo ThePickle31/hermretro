@@ -1,11 +1,13 @@
 """What a benchmark run's chat may reach (backend/benchmark/sessions.py), and that its game is never the user's
 library's: in the registry, the broker's selection guard, the engine call and the plugin's own tools."""
 
+import asyncio
 import json
 import os
 import sys
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -201,32 +203,25 @@ class TheTools(SessionCase):
                 sent.append((method, params))
                 return {"stored_session_id": "s1", "session_id": "live-1", "admission_id": "a1"}
 
-        def gateway(_home, work):
-            import asyncio
-
-            return asyncio.run(work(Client()))
-
-        with mock.patch.object(finite_chat, "on_gateway", gateway):
+        with mock.patch.object(finite_chat, "on_gateway", lambda _home, work: asyncio.run(work(Client()))):
             launch = {"model": "m", "provider": "p", "reasoning": "high", "max_turns": 5, "cwd": "/x", "text": "Go."}
             ids = finite_chat.start_finite_chat(Path("/home"), submission="n" * 32, created=lambda _s: None, **launch)
-            again = finite_chat.submit_finite_chat(Path("/home"), "s1", "n" * 32, "Go.")
         submit = {"session_id": "live-1", "input_id": "n" * 32, "text": "Go.", "finite": True}
-        self.assertEqual((ids, again), ({"session": "s1", "admission": "a1"}, "a1"))
-        self.assertEqual([call for call in sent if call[0] == "prompt.submit"], [("prompt.submit", submit)] * 2)
-        self.assertEqual(sent[2], ("session.resume", {"session_id": "s1"}))
+        self.assertEqual(ids, {"session": "s1", "admission": "a1"})
+        self.assertEqual(sent[1], ("prompt.submit", submit))
 
-    def test_a_prompt_is_looked_for_without_submitting_and_an_unopened_session_proves_nothing(self):
-        import asyncio
+    def reconcile(self, pending, may_submit, running=False, opens=True):
+        """``reconcile_finite_chat`` against a session showing ``pending``: its answer and the methods called."""
+        sent = []
 
         class Client:
-            pending = [{"input_id": "n" * 32, "admission_id": "a7", "status": "started"}]
-            sent = []
-
             async def rpc(self, method, **params):
-                self.sent.append(method)
-                if method == "session.resume" and self.pending is None:
-                    raise ValueError("permission_denied")
-                return {"session_id": "live-1", "pending": self.pending}
+                sent.append(method)
+                if method == "session.resume":
+                    if not opens:
+                        raise ValueError("permission_denied")
+                    return {"session_id": "live-1", "pending": pending, "running": running}
+                return {"admission_id": "a-new"}
 
         def gateway(_home, work):
             try:
@@ -235,18 +230,70 @@ class TheTools(SessionCase):
                 raise hermes_api.GatewayError(str(error)) from error
 
         with mock.patch.object(finite_chat, "on_gateway", gateway):
-            self.assertEqual(finite_chat.find_admission(Path("/home"), "s1", "n" * 32), "a7")
-            self.assertIsNone(finite_chat.find_admission(Path("/home"), "s1", "other"))
-            Client.pending = None
-            for call in (finite_chat.find_admission, lambda *ids: finite_chat.submit_finite_chat(*ids, "Go.")):
-                with self.assertRaises(hermes_api.GatewayError) as raised:
-                    call(Path("/home"), "s1", "n" * 32)
-                self.assertNotIsInstance(raised.exception, hermes_api.GatewayRefused)
-        self.assertNotIn("prompt.submit", Client.sent)
+            return finite_chat.reconcile_finite_chat(Path("/home"), "s1", "n" * 32, "Go.", may_submit), sent
+
+    def test_a_lost_prompt_hermes_shows_is_answered_without_submitting(self):
+        pending = [{"input_id": "other", "admission_id": "a1"}, {"input_id": "n" * 32, "admission_id": "a7"}]
+        answer, sent = self.reconcile(pending, lambda: True)
+        self.assertEqual((answer, sent), ({"admission": "a7", "busy": True}, ["session.resume"]))
+
+    def test_a_lost_prompt_hermes_does_not_show_is_submitted_again_only_while_that_is_allowed(self):
+        answer, sent = self.reconcile([], lambda: True)
+        self.assertEqual((answer["admission"], sent), ("a-new", ["session.resume", "prompt.submit"]))
+        answer, sent = self.reconcile([], lambda: False, running=True)
+        self.assertEqual((answer, sent), ({"admission": None, "busy": True}, ["session.resume"]))
+
+    def test_whether_to_submit_is_asked_after_the_session_is_opened(self):
+        order = []
+
+        class Client:
+            async def rpc(self, method, **_params):
+                order.append(method)
+                return {"session_id": "live-1", "pending": []}
+
+        def may_submit():
+            order.append("asked")
+            return False
+
+        with mock.patch.object(finite_chat, "on_gateway", lambda _home, work: asyncio.run(work(Client()))):
+            finite_chat.reconcile_finite_chat(Path("/home"), "s1", "n" * 32, "Go.", may_submit)
+        self.assertEqual(order, ["session.resume", "asked"])  # a Stop that came while connecting is seen
+
+    def test_a_session_that_does_not_open_proves_nothing_about_the_prompt(self):
+        with self.assertRaises(hermes_api.GatewayError) as raised:
+            self.reconcile([], lambda: True, opens=False)
+        self.assertNotIsInstance(raised.exception, hermes_api.GatewayRefused)
 
     def test_only_what_hermes_refuses_before_it_writes_is_a_refusal(self):
-        self.assertIn("invalid_params", hermes_api._REFUSED_BEFORE_COMMIT)
-        self.assertNotIn("storage_unavailable", hermes_api._REFUSED_BEFORE_COMMIT)
+        class ClientError(ValueError):
+            pass
+
+        class RpcError(ClientError):
+            pass
+
+        answers = iter(["invalid_params", "storage_unavailable"])
+
+        class Connection:
+            async def __aenter__(self):
+                return self
+
+            async def __aexit__(self, *_exc):
+                return False
+
+        async def work(_client):
+            raise RpcError(next(answers))
+
+        client = SimpleNamespace(GatewayClientError=ClientError, GatewayRPCError=RpcError, connect_gateway=Connection)
+        constants = SimpleNamespace(
+            set_hermes_home_override=lambda _home: 1, reset_hermes_home_override=lambda _t: None
+        )
+        modules = {"hermes_cli": SimpleNamespace(), "hermes_cli.gateway_client": client, "hermes_constants": constants}
+        with mock.patch.dict(sys.modules, modules), mock.patch.dict(os.environ, {"HERMES_TUI_GATEWAY_URL": ""}):
+            with self.assertRaises(hermes_api.GatewayRefused):
+                hermes_api.on_gateway(Path("/home"), work)
+            with self.assertRaises(hermes_api.GatewayError) as unknown:
+                hermes_api.on_gateway(Path("/home"), work)
+        self.assertNotIsInstance(unknown.exception, hermes_api.GatewayRefused)
 
     def test_the_cli_install_asks_no_approval_in_a_runs_chat(self):
         pins = {"version": "1.0", "package": {"bytes": 1, "url": "https://example.invalid/cli"}}

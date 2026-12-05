@@ -7,9 +7,10 @@ written to the batch's folder as it happens (batches.py). Standard library only:
     recover(gateway)                                                    end a batch whose driver is gone
 
 A ``gateway`` has ``start(model=, provider=, reasoning=, max_turns=, cwd=, text=, submission=, created=)`` answering
-``{session, admission}``, ``submit(session, submission, text)`` answering the admission Hermes holds under that
-submission's name (the same one however often it is asked), ``find(session, submission)`` answering that admission
-while it waits or runs without submitting anything (else None), ``receipt(session, admission)`` and
+``{session, admission}``, ``reconcile(session, submission, text, may_submit)`` answering ``{admission, busy}`` for
+a prompt whose submit got no answer (the admission waiting or running under that name; else, while ``may_submit()``
+allows, the one Hermes answers when the prompt is submitted again under it; else None, with whether the session
+runs a turn), ``receipt(session, admission)`` and
 ``cancel(session, admission)`` answering Hermes's receipt, ``fallbacks()``, the pairs Hermes turns to when a
 model's sign-in fails, and ``provider(name)``, a provider's canonical id. Each raises ``GatewayError`` when Hermes cannot be reached (what it did is then not known)
 and ``GatewayRefused`` when it answered no. The driver holds the store's run lock for the whole batch. It keeps
@@ -38,6 +39,9 @@ POLL_SECONDS = 2.0
 # A gateway that stops answering is asked again this many times (two seconds apart) before the run is given up.
 MAX_SILENT_POLLS = 30
 RECOVERY_POLLS = 10
+# A prompt Hermes shows neither waiting nor running this many times in a row (two seconds apart) is not there: a
+# submit still being written when its answer was lost shows up well within them.
+ABSENT_LOOKS = 5
 DEFAULT_TURNS = 300
 MAX_TURNS = 2000
 
@@ -177,12 +181,13 @@ def _one_run(batch: dict, run: dict, gateway, announce, pause) -> str:
     except GatewayError as error:
         if record["session"] is None or isinstance(error, GatewayRefused):  # nothing was submitted
             return _finish(batch_id, run, started, "failed", None, announce, error=str(error))
-        try:
-            admission = _resubmit(gateway, batch_id, record, text, pause)  # Hermes may hold the prompt
-        except _Stopped:
-            return _finish(batch_id, run, started, "not_run", None, announce)
-        if admission is None:
-            return _finish(batch_id, run, started, "failed", None, announce, error=str(error))
+        # The answer was lost: Hermes may hold the prompt.
+        admission = _reconcile(gateway, record, text, pause, lambda: not batches.read(batch_id).get("stop"))
+        if admission is None:  # Stop was asked, and Hermes holds nothing of it waiting or running
+            # Looked for, not proven gone: should Hermes still run it, its chat stays under this run's rules.
+            batches.hold_session(batch_id, record["session"], folder)
+            gone = "Stop was asked while the prompt was being submitted; Hermes holds no turn of it."
+            return _finish(batch_id, run, started, "stopped", None, announce, error=gone)
     record["admission"] = admission
     batches.write_run(batch_id, folder, batches.RUN, record)
     fallbacks = _fallbacks(gateway)
@@ -206,23 +211,27 @@ def _one_run(batch: dict, run: dict, gateway, announce, pause) -> str:
             return _finish(batch_id, run, started, "interrupted", receipt, announce)
 
 
-def _resubmit(gateway, batch_id: str, record: dict, text: str, pause) -> str | None:
-    """The admission of a prompt whose submit got no answer, asked for under the same name until Hermes answers.
-    None when Hermes refuses it (nothing runs); ``_Unsettled`` when it never answers. Once Stop is asked nothing is
-    submitted: Hermes is only asked whether it holds the prompt, and ``_Stopped`` when it does not."""
+def _reconcile(gateway, record: dict, text: str, pause, may_submit, patient: bool = True) -> str | None:
+    """The admission of a prompt whose submit got no answer. While ``may_submit()`` allows, it is submitted again
+    under the same name until Hermes answers its admission. Otherwise Hermes is only asked: None once it has shown
+    the prompt neither waiting nor running ``ABSENT_LOOKS`` times in a row. A call Hermes did not answer, or
+    refused (a draining gateway refuses before it looks), proves nothing and is asked again; ``_Unsettled`` when
+    that never ends. Not ``patient`` (recovery, inside a page's request), such a call is raised at once."""
+    absent = 0
     for _ in range(MAX_SILENT_POLLS):
         pause(POLL_SECONDS)
         try:
-            if batches.read(batch_id).get("stop"):
-                found = gateway.find(record["session"], record["submission"])
-                if found is None:
-                    raise _Stopped
-                return found
-            return gateway.submit(record["session"], record["submission"], text)
-        except GatewayRefused:
-            return None
+            seen = gateway.reconcile(record["session"], record["submission"], text, may_submit)
         except GatewayError:
+            if not patient:
+                raise
+            absent = 0
             continue
+        if seen.get("admission"):
+            return seen["admission"]
+        absent = 0 if seen.get("busy") else absent + 1
+        if absent >= ABSENT_LOOKS:
+            return None
     raise _Unsettled
 
 
@@ -421,13 +430,12 @@ def recover_locked(gateway, pause=time.sleep) -> bool:
             session, admission = record.get("session"), record.get("admission")
             if session and not admission and record.get("submission"):
                 # The driver went between making the session and hearing of the prompt: Hermes is asked whether
-                # it holds it, and nothing is submitted. Not held: nothing of this run waits or runs.
-                try:
-                    admission = gateway.find(session, record["submission"])
-                except GatewayRefused:
-                    admission = None
+                # it holds it, and nothing is submitted.
+                admission = _reconcile(gateway, record, body["prompt"]["text"], pause, lambda: False, patient=False)
                 if admission:
                     batches.write_run(batch_id, folder, batches.RUN, {**record, "admission": admission})
+                else:  # looked for, not proven gone: its chat stays under this run's rules
+                    batches.hold_session(batch_id, session, folder)
             receipt, state, error = None, "interrupted", None
             if session and admission:
                 receipt = gateway.receipt(session, admission)
@@ -443,7 +451,7 @@ def recover_locked(gateway, pause=time.sleep) -> bool:
                 if receipt.get("status") == "terminal":
                     state, error = _state(gateway, receipt, batch_id, run, fallbacks)
             _finish(batch_id, run, started, state, receipt, lambda _event: None, error=error)
-    except GatewayError:
+    except (GatewayError, _Unsettled):
         return False
     _end(batch_id, lambda _event: None, state="stopped" if body.get("stop") else "interrupted")
     return True
