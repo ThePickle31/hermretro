@@ -53,9 +53,10 @@ class BenchmarkRpcs(unittest.TestCase):
     def test_another_profile_reads_and_changes_nothing(self):
         store.save_setup(store.store_id(), {"prompt": None, "text": "the studio's words"})
         other = SimpleNamespace(get_config=CTX.get_config, profile_name="default")
+        asked = store.store_id()
         with mock.patch.object(store, "open_folder") as opened:
             for factory in FACTORIES:
-                answer = factory(other)({"store": store.store_id(), "name": "One", "text": "a"})
+                answer = factory(other)({"store": asked, "name": "One", "text": "a"})
                 self.assertEqual((answer["ok"], answer["code"]), (False, "NOT_STUDIO"))
             opened.assert_not_called()
 
@@ -125,8 +126,9 @@ class RunRpcs(unittest.TestCase):
     def test_run_hands_the_driver_what_was_asked_and_the_default_turn_limit(self):
         answer = self.start()
         self.assertEqual((answer["ok"], answer["batch"]), (True, {"id": "b"}))
-        (request, prompt, models, effort, turns, _gateway, _announce) = self.started[0]
+        (request, prompt, models, effort, turns, _gateway, _announce, asked_of) = self.started[0]
         self.assertEqual((request, prompt, models, effort, turns), ("a" * 16, *list(self.ASK.values())[1:], 300))
+        self.assertEqual(asked_of, store.store_id())  # the driver refuses a store reset since, under its lock
 
     def test_a_batch_that_cannot_be_run_starts_nothing(self):
         many = [{"provider": "p", "model": f"m{number}"} for number in range(25)]
@@ -194,7 +196,8 @@ class RunRpcs(unittest.TestCase):
         with mock.patch.object(store, "read_json", wraps=store.read_json) as read:
             answer = rpcs.rpc_benchmark_cover(CTX)({**ask, "run": made["runs"][0]["folder"]})
         self.assertEqual((answer["ok"], answer["cover"]), (True, None))
-        self.assertEqual([call.args[1] for call in read.call_args_list], [batches.BATCH])
+        # Which store this is, then the batch's own record.
+        self.assertEqual([call.args[1] for call in read.call_args_list], [store.GENERATION, batches.BATCH])
         for run in ("09-other", "../" + made["runs"][0]["folder"], None):
             self.assertEqual(rpcs.rpc_benchmark_cover(CTX)({**ask, "run": run})["code"], "BATCH_UNKNOWN")
 

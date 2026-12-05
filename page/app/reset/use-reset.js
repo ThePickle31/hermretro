@@ -7,7 +7,7 @@ import { routeProfile } from '#app/routing.js'
 import { RPC_RESET_PLAN, RPC_STATUS } from '#app/rpc.js'
 import { refreshDesktopHalf, requestOn } from '#app/update/flow.js'
 import { setUpdating } from '#app/update/lock.js'
-import { appProfile, connectionOf, DEFAULT_CHOICES, forgetReset, pendingReset, resetSteps, runReset, settleChoices } from './reset-steps.js'
+import { appProfile, connectionOf, DEFAULT_CHOICES, forgetReset, offeredParts, pendingReset, resetSteps, runReset, settleChoices } from './reset-steps.js'
 
 const NO_PROFILE = 'No studio profile'
 const NOT_OURS = 'Not made by hermretro'
@@ -175,7 +175,8 @@ export function useReset(ctx) {
   // What the user typed to confirm.
   const [typed, setTyped] = useState('')
   const context = state.context ?? null
-  const settled = settleChoices(choices, context?.locked)
+  const offered = offeredParts(context?.parts)
+  const settled = settleChoices(choices, context?.locked, offered)
 
   useEffect(() => {
     if (state.phase !== 'loading') {
@@ -278,6 +279,7 @@ export function useReset(ctx) {
 
   return {
     ...state,
+    offered,
     choices: settled.choices,
     forced: settled.forced,
     notes: settled.notes,

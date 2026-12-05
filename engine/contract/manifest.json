@@ -1,11 +1,11 @@
 {
  "manifest_schema": 1,
  "package_name": "hermretro-engine",
- "package_version": "2.0.65",
+ "package_version": "2.0.66",
  "distribution_directory_name": "engine",
  "file_count": 425,
  "symlink_count": 0,
- "total_bytes": 33020882,
+ "total_bytes": 33025923,
  "suffix_counts": {
   ".js": 239,
   ".md": 60,
@@ -26,7 +26,7 @@
   ".py": 1,
   ".tsv": 1
  },
- "aggregate_sha256": "a6669253d51f6da53f7cb8eb7f80fb4e41717d88f2b46116cf2b4abbba5a0b1e",
+ "aggregate_sha256": "8d7b4874d4fa85df0bef0c29aa8559bd0e5ff7e1dfeb34a75a43a6a81156a54b",
  "entries": [
   {
    "path": "LICENSE",
@@ -115,9 +115,9 @@
   {
    "path": "dist/server.js",
    "type": "file",
-   "size": 3288456,
+   "size": 3290562,
    "mode": "0o644",
-   "sha256": "0ea7356d904868ff704bd82442bc509ba9a78ca3d9242ccda9925ffc71eeb20a"
+   "sha256": "0f03804b954645f0734195cdaf7de6d9bd156cbc0c8ec0a04b61a0f36ef10c86"
   },
   {
    "path": "docs/agent-guide.md",
@@ -1020,7 +1020,7 @@
    "type": "file",
    "size": 2864,
    "mode": "0o644",
-   "sha256": "f96a0a558a2c4ef1a5887c8d87472a20313ee1520b8574b4942e0fde77b8d787"
+   "sha256": "1119f1b947c793b6fb1b126b7bc0b6c3d8d3148e653bb3759b43ffe623aa185e"
   },
   {
    "path": "scripts/chromatic-runtime.mjs",
@@ -1410,9 +1410,9 @@
   {
    "path": "src/authoring/game-scripts.js",
    "type": "file",
-   "size": 20731,
+   "size": 22670,
    "mode": "0o644",
-   "sha256": "78443ca8669597f9007379809a4557b800422e4a29a8fbe41eaefd02acf828b2"
+   "sha256": "194759fee4ef2b1d2d54165348d47c72af5e03d8312c016ea6afaa00c071434d"
   },
   {
    "path": "src/authoring/game-variables.js",
@@ -2082,9 +2082,9 @@
   {
    "path": "src/events/event-catalog.js",
    "type": "file",
-   "size": 25146,
+   "size": 26142,
    "mode": "0o644",
-   "sha256": "5b7be9b46680b4039fa15ac8201aa255b508dc8eafcbccc5fe473e96dac71870"
+   "sha256": "6ee049ab88160c3c8be17870e6c32028c6e2153555ae6c0658b5ed79abd52935"
   },
   {
    "path": "src/events/event-definitions.js",

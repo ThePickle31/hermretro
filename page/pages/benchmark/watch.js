@@ -5,8 +5,9 @@ import { ID } from '#app/ids.js'
 import { RPC_BENCHMARK_RUN, RPC_BENCHMARK_RUNS } from '#app/rpc.js'
 
 const WATCH_EVERY_MS = 2000
-// The gateway says so as each run starts and ends (backend/benchmark/driver.py), in every window.
-const CHANGED = 'plugin.hermretro.benchmark'
+// The gateway says so as each run starts and ends (backend/benchmark/driver.py) and after a factory reset
+// (`{ reset: true }`), in every window.
+export const CHANGED = 'plugin.hermretro.benchmark'
 
 /** `{ history, batch, refresh }`: `history` the `benchmark_runs` query (every batch's own record, no run file) and
  *  `batch` the `benchmark_run` query of the batch `open` names. While a batch runs the history is read again every

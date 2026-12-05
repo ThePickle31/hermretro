@@ -81,10 +81,16 @@ Open a page when you reach the step that needs it.
   source. Name new files in lowercase with dashes; write scripts and notes as UTF-8 with LF line endings and a final
   newline, and JSON indented by 2 spaces with a final newline. `chromatic_present_game`'s `organization` lists what is out of place: fix
   it as you go, moving the file and every path that names it.
+- Before the final build, remove the starter's backgrounds and sprites the game no longer uses with
+  `chromatic_asset_delete`: a file removed after the build makes that build stale. The starter's sprite is also
+  every `defaultPlayerSprites` entry, so `ASSET_IN_USE` holds it until `chromatic_settings_update` names the
+  game's own sprite there.
 - Any other helper code (computing collision rectangles, writing a `chromatic_scene_apply` operations file) is a
   script file in the game's own `scratch/` folder, made after the project and named for its job
   (`scratch/door-collision.py`): another conversation of the same game uses the same folder. `scratch/` stays on
-  this machine and out of builds, publishes and build history. One-shot chats refuse `python -c` and heredocs.
+  this machine and out of builds, publishes and build history.
+- The terminal refuses `python -c`, a heredoc into an interpreter and `rm -r`: write a script file and run it, and
+  delete files one by one. To learn whether a module such as Pillow is there, run a script file that imports it.
 - Pass absolute paths to `write_file` and `patch`; inside a file kept in the game, refer to the game's other files
   by paths relative to it.
 
@@ -154,7 +160,8 @@ Verify the change at the level the request needs: reread the native resources, b
   kind of game (a puzzle game that gains combat), not for small changes; when the user names them, pass
   `genresFromUser: true`, and then leave them alone unless the user asks. A game made here starts with the MIT
   licence; set another only when the user asks. Write the game's `README.md` yourself, in your own words: what the
-  game is, how to play it, its controls; hermretro never writes it, and publishing needs one. Link from it only
+  game is, how to play it, its controls; hermretro never writes it, and publishing needs one. While the README is still
+  the starter's own text, read it, then replace it whole. Link from it only
   to files that are published with the game, never to `docs/` or `scratch/`, which stay on this machine.
   End every turn that changed or built the game with one `chromatic_build_report` (the Build page's card).
 - For a game with `docs/game/TEST-PLAN.md`, bind each check to its recording as it passes and run

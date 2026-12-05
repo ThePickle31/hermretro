@@ -92,6 +92,37 @@ function compactEvent(id, entry) {
     example: entry.example,
   };
 }
+const SIMILAR_EVENT_LIMIT = 12;
+function eventWords(id) {
+  return id
+    .toLowerCase()
+    .replace(/^event_/, "")
+    .split("_")
+    .filter((word) => word.length > 1);
+}
+// An asked word inside an event's word (WA in WAIT), or an event's word of three letters or more inside an asked one.
+function wordContains(asked, word) {
+  return word.includes(asked) || (word.length > 2 && asked.includes(word));
+}
+// The events closest to the unknown names: those sharing the most whole words first, then those with the most of
+// the other words inside one of theirs or the reverse (MOVE and MOVEMENT, WAIT and AWAIT), then in the catalog's order.
+function similarEvents(unknown, ids) {
+  const asked = [...new Set(unknown.flatMap(eventWords))];
+  return ids
+    .map((id) => {
+      const words = eventWords(id);
+      const other = asked.filter((word) => !words.includes(word));
+      return {
+        id,
+        shared: asked.length - other.length,
+        close: other.filter((word) => words.some((candidate) => wordContains(word, candidate))).length,
+      };
+    })
+    .filter((match) => match.shared + match.close > 0)
+    .sort((first, second) => second.shared - first.shared || second.close - first.close)
+    .slice(0, SIMILAR_EVENT_LIMIT)
+    .map((match) => match.id);
+}
 export function describeEvents(input) {
   const { gbStudioVersion, events } = eventCatalog();
   if (input.events !== undefined) {
@@ -108,17 +139,7 @@ export function describeEvents(input) {
     }
     const unknown = input.events.filter((id) => !Object.hasOwn(events, id.toUpperCase()));
     if (unknown.length > 0) {
-      const words = unknown
-        .flatMap((id) =>
-          id
-            .toLowerCase()
-            .replace(/^event_/, "")
-            .split("_"),
-        )
-        .filter((word) => word.length > 1);
-      const near = Object.keys(events)
-        .filter((id) => words.some((word) => id.toLowerCase().includes(word)))
-        .slice(0, 12);
+      const near = similarEvents(unknown, Object.keys(events));
       throw new GameStudioProjectError(
         "EVENT_NOT_FOUND",
         `GB Studio ${gbStudioVersion} has no event ${unknown.join(", ")}${near.length > 0 ? `; similar: ${near.join(", ")}` : ""}. Search with query.`,

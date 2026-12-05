@@ -18,6 +18,15 @@ Every change to the engine raises its version, `version` in `package.json` (2.0.
 version first. A note in this file is not a change to the engine. 2.0.0, the first version named `hermretro-engine`,
 holds every change since ModRetro's 1.0.34.
 
+## 2.0.66
+
+- src/events/event-catalog.js, src/authoring/game-scripts.js: an unknown event's similar list is ranked (the events
+  sharing the most whole words with the name asked for, then those holding one of its other words, as MOVE in MOVEMENT
+  and WAIT in AWAIT) where it was the first twelve in the catalog's order holding any of its words, which left
+  EVENT_ACTOR_SET_MOVEMENT_SPEED out for EVENT_ACTOR_SET_MOVE_SPEED; and EVENT_NOT_FOUND for an event that is
+  elsewhere in the script names the branchPath that reaches it (or says to leave branchPath out for a top-level one),
+  where a nested event edited without branchPath was only reported missing from the selected branch
+
 ## 2.0.65
 
 - src/tool-domains/emulator.js, src/tool-domains/emulator-schemas.js, src/tool-domains/playtest.js,
