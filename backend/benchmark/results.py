@@ -1,0 +1,102 @@
+"""What the Benchmark page reads of a batch: each run's numbers, whether its game can be played, and its cover.
+Nothing here writes. A game's files are reached from the store's own descriptor down, through no link
+(``batches.open_game_file``): what a model left in its folder never points a read elsewhere."""
+
+from __future__ import annotations
+
+import os
+
+from .. import library
+from . import batches
+
+BUILD_TOOL = "chromatic_rom_build"
+# The two names a game's ROM has (the project's colour mode picks one), and the smallest cartridge there is.
+ROMS = ("game.gbc", "game.gb")
+MIN_ROM_BYTES = 32 * 1024
+
+
+def _bytes(batch: str, folder: str, *path: str, most: int) -> bytes | None:
+    handle = batches.open_game_file(batch, folder, *path)
+    if handle is None:
+        return None
+    with os.fdopen(handle, "rb") as reader:
+        data = reader.read(most + 1)
+    return data if len(data) <= most else None
+
+
+def rom_name(result) -> str | None:
+    """Which of the two ROM names the runner recorded for a run, None when it recorded none."""
+    game = result.get("game") if isinstance(result, dict) else None
+    recorded = game.get("rom") if isinstance(game, dict) else None
+    name = os.path.basename(recorded) if isinstance(recorded, str) else None
+    return name if name in ROMS else None
+
+
+def _unsettled() -> set[tuple[str, str]]:
+    """The (batch, run folder) pairs whose chat Hermes runs or might still run: the running batch's, and those kept
+    because their prompt was never proven gone."""
+    active = batches.active()
+    found = {(active["batch"], folder) for folder in active["sessions"].values()} if active else set()
+    return found | {tuple(pair) for pair in batches.held().values() if isinstance(pair, list) and len(pair) == 2}
+
+
+def settled(batch: str, folder: str, result, unsettled: set | None = None) -> bool:
+    """Whether a run's output can no longer change: its result says it ended and no chat of it is running or held."""
+    ended = isinstance(result, dict) and result.get("state") in batches.ENDED
+    return ended and (batch, folder) not in (_unsettled() if unsettled is None else unsettled)
+
+
+def rom(batch: str, folder: str, result) -> bytes | None:
+    """A settled run's ROM, read once: the file the runner recorded, a cartridge's size. None when there is none."""
+    name = rom_name(result)
+    if name is None or not settled(batch, folder, result):
+        return None
+    data = _bytes(batch, folder, "build", name, most=library.MAX_ROM_BYTES)
+    return data if data is not None and len(data) >= MIN_ROM_BYTES else None
+
+
+def _playable(batch: str, folder: str, result, unsettled: set) -> bool:
+    """``rom`` without reading it: this is asked every two seconds while a batch runs."""
+    name = rom_name(result)
+    if name is None or not settled(batch, folder, result, unsettled):
+        return False
+    handle = batches.open_game_file(batch, folder, "build", name)
+    if handle is None:
+        return False
+    try:
+        return MIN_ROM_BYTES <= os.fstat(handle).st_size <= library.MAX_ROM_BYTES
+    finally:
+        os.close(handle)
+
+
+def view(batch: str) -> dict:
+    """A batch as the page shows it: each run with ``started``, its ``result`` (without the folders it names, with
+    ``builds`` and ``tool_calls`` counted) and ``game: {title, made, playable}``: ``made`` when the runner recorded a ROM
+    as the run ended, ``playable`` when that ROM can be played now."""
+    body = batches.detail(batch)
+    unsettled = _unsettled()
+    for run in body["runs"]:
+        record, result = run.pop("run"), run["result"]
+        run["started"] = record.get("started") if isinstance(record, dict) else None
+        game = result.get("game") if isinstance(result, dict) else None
+        run["game"] = {
+            "title": game.get("title") if isinstance(game, dict) else None,
+            "made": rom_name(result) is not None,
+            "playable": _playable(body["id"], run["folder"], result, unsettled),
+        }
+        if isinstance(result, dict):
+            tools = result.get("tools") if isinstance(result.get("tools"), dict) else {}
+            counts = [count for count in tools.values() if type(count) is int]
+            run["result"] = {
+                **{key: value for key, value in result.items() if key != "game"},
+                "builds": tools.get(BUILD_TOOL, 0) if type(tools.get(BUILD_TOOL, 0)) is int else 0,
+                "tool_calls": sum(counts),
+            }
+    return body
+
+
+def cover(batch: str, folder: str) -> str | None:
+    """A run's ``cover.png`` as a data URL, None unless it is a cover the shelf would show (the library's own check,
+    on the bytes answered)."""
+    data = _bytes(batch, folder, library.COVER_FILE, most=library.MAX_COVER_BYTES)
+    return library.cover_image(data) if data is not None else None

@@ -1,11 +1,98 @@
-// The Benchmark page: a prompt to run against several models. So far: the prompt, the models and the effort.
-import { jsx, useQuery, useQueryClient } from '#sdk'
+// The Benchmark page: a prompt to run against several models. Three views: the setup with the batches run before,
+// one batch (while it runs and once it has ended) and one model's run.
+import { jsx, randomUuid, useEffect, useMemo, useQuery, useQueryClient, useRef, useState } from '#sdk'
 import { ID } from '#app/ids.js'
 import { RPC_BENCHMARK } from '#app/rpc.js'
+import { providerMarks } from '#pages/build/index.js'
 import { PageHead } from '#shared/ui/page.js'
 import { Working } from '#shared/ui/working.js'
+import { BatchView } from './batch-view.js'
+import { useCatalog } from './catalog.js'
+import { History } from './history.js'
+import { runLabels } from './run-cart.js'
+import { RunView } from './run-view.js'
 import { Setup } from './setup.js'
 import { benchmarkTarget } from './target.js'
+import { useWatch } from './watch.js'
+
+// The backend's form of a request id (backend/benchmark/rpcs.py): sixteen hex digits.
+const requestId = () => randomUuid().replaceAll('-', '').slice(0, 16)
+
+/** The page once its store is read. `open` is what is shown: `{ batch, run }` (a run of a batch), `{ batch }`, null
+ *  for the setup, and undefined until the batches were read once: a batch that runs is then opened by itself. */
+function Views({ shell, target, state, reread, show, head }) {
+  const [open, setOpen] = useState(undefined)
+  // The start still unanswered: what was asked and its id. Kept here so a visit to a batch's results does not forget
+  // it; asked again as it was it carries the same id (no second batch), and anything else asked is another batch.
+  const pending = useRef(null)
+  const [arrived] = useState(() => Date.now())
+  const catalog = useCatalog(target)
+  const marks = useMemo(() => providerMarks(catalog.providers), [catalog.providers])
+  const { history, batch, refresh } = useWatch({ target, store: state.store, open: open?.batch ?? null })
+  const batches = history.data?.ok ? history.data.batches : null
+  // Found by its state: a batch's name is local wall time, so the newest name is not always the one that runs.
+  const running = batches?.find(item => item.state === 'running') ?? null
+
+  // Decided once, on an answer of this visit: a list kept from an earlier visit may be from before a batch started.
+  const fresh = Boolean(batches) && history.dataUpdatedAt >= arrived
+
+  useEffect(() => {
+    if (open === undefined && fresh) {
+      setOpen(running ? { batch: running.id } : null)
+    }
+  }, [open, fresh, running])
+
+  const shown = open && batch.data?.ok && batch.data.batch.id === open.batch ? batch.data.batch : null
+  const run = shown && open.run ? shown.runs.find(item => item.folder === open.run) : null
+  const common = { catalog, marks, store: state.store, target }
+  const labels = useMemo(() => runLabels(shown?.runs ?? [], catalog), [shown, catalog])
+
+  if (run) {
+    return jsx(RunView, { ...common, batch: shown, label: labels.get(run.folder), onBack: () => setOpen({ batch: shown.id }), run }, 'run')
+  }
+
+  if (shown) {
+    return jsx(BatchView, { ...common, batch: shown, labels, onBack: () => setOpen(null), onRun: folder => setOpen({ batch: shown.id, run: folder }), refresh, reread }, 'batch')
+  }
+
+  if (open) {
+    const problem = batch.data?.error || batch.error?.message
+
+    return problem
+      ? [head, jsx('p', { className: 'cs-bm-note', role: 'alert', children: problem }, 'note'), jsx(History, { batches: batches ?? [], onOpen: id => setOpen({ batch: id }) }, 'history')]
+      : [head, jsx(Working, { quiet: true, children: 'Reading the batch…' }, 'wait')]
+  }
+
+  return [
+    head,
+    jsx(Setup, {
+      ctx: shell.ctx,
+      target,
+      state,
+      reread,
+      show,
+      // `ready` once the batches were read on this visit: until then nothing says whether one already runs.
+      runs: {
+        ready: fresh,
+        running: Boolean(running),
+        requestFor: asked => {
+          if (pending.current?.asked !== asked) {
+            pending.current = { asked, request: requestId() }
+          }
+
+          return pending.current.request
+        },
+        started: started => {
+          pending.current = null
+          refresh()
+          setOpen({ batch: started.id })
+        },
+        refresh
+      }
+    }, 'setup'),
+    jsx(History, { batches: batches ?? [], onOpen: id => setOpen({ batch: id }) }, 'history')
+  ]
+}
 
 export function Benchmark({ shell }) {
   const queryClient = useQueryClient()
@@ -25,18 +112,16 @@ export function Benchmark({ shell }) {
   const head = jsx(PageHead, { title: 'Benchmark' }, 'head')
 
   if (state.data?.ok) {
-    return [
+    // Another connection or another store (another Hermes answered) is another page, started from what it holds.
+    return jsx(Views, {
       head,
-      // Another connection or another store (another Hermes answered) is another setup, started from what it holds.
-      jsx(Setup, {
-        ctx: shell.ctx,
-        target,
-        state: state.data,
-        reread: () => void state.refetch(),
-        // The saved prompts and lineups have one home, this read's answer: a save or a delete puts its new list there.
-        show: patch => queryClient.setQueryData(queryKey, read => (read?.ok ? { ...read, ...patch } : read))
-      }, `${target.key} ${state.data.store}`)
-    ]
+      shell,
+      target,
+      state: state.data,
+      reread: () => void state.refetch(),
+      // The saved prompts and lineups have one home, this read's answer: a save or a delete puts its new list there.
+      show: patch => queryClient.setQueryData(queryKey, read => (read?.ok ? { ...read, ...patch } : read))
+    }, `${target.key} ${state.data.store}`)
   }
 
   if (state.data || state.isError) {

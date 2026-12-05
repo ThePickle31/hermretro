@@ -9,11 +9,28 @@ same bar (`saved-bar.js`: choose a saved one, save what the box holds by name, d
 by a click goes through `use-store-change.js`). `benchmark-page.js` reads the `benchmark` RPC
 (`backend/benchmark/README.md`) and shows the setup, or the reason the saved prompts could not be read. The saved
 prompts and lineups have one home, that read's answer in the query cache: a save or a delete puts its new list there.
-Under the boxes (`run-box.js`): Run starts a batch from what the boxes hold (off without text and a model, or while
-one runs), Stop ends the running one, and the newest batch's models are listed with where each one is. The list is
-`benchmark_runs`, read again every two seconds while a batch runs and on each `plugin.hermretro.benchmark` event (a
-batch another window started). Stop stays available until the run has ended. Run carries a request id kept until a start
-succeeds, so a start asked again makes no second batch.
+Under the boxes (`run-box.js`): Run starts a batch from what the boxes hold (off without text and a model, while one
+runs, or before the batches were read) and the page opens it. Run carries a request id kept by the page until a start succeeds,
+so the same start asked again makes no second batch, also after a visit to a batch's results; a changed setup
+(other words, models or effort; not the name the words are saved under) is a new start with a new id. Under that (`history.js`) the batches run before, newest first: each
+opens its results.
+
+**Three views**, chosen in `benchmark-page.js` and held in page state: the setup, one batch (`batch-view.js`) and
+one run (`run-view.js`). A batch shows a cartridge per model (`run-cart.js`: the game's cover from
+`benchmark_cover`, asked once for a run that made a game) with its state and its time and cost, counted from its
+start while it runs, and Stop until the batch has ended. Once ended it adds the verdicts, a row per number with the
+best marked, and the tools every model used (`numbers.js` decides all three: only runs that finished with a game
+and reported a number count, a reported zero included; what Hermes did not report is a dash). Every run of a batch
+has a name no other shares (`runLabels`: the short name, and for runs whose names meet the whole model id, then the
+provider's name, its own id and last the run's place, until no two are alike). A run shows its numbers, its tokens,
+its tools and what Hermes said when it failed.
+
+**What is watched** (`watch.js`, mounted with the page, above the views, so opening a batch never unmounts it):
+`benchmark_runs` (every batch's own record, no run file) on load and on each `plugin.hermretro.benchmark` event,
+and `benchmark_run` for the open batch. While a batch runs the history is read every two seconds whatever is open
+(that read is the one that ends a batch its driver left), and so is the open batch while it is the one running. A batch that runs when the page is
+opened is opened by itself, found by its state, not by the order of the names, and decided on an answer of this
+visit, never on the list kept from an earlier one. The start still unanswered is kept there too, with what it asked for.
 
 **Which backend** (`target.js`): the hermretro profile only (the RPCs answer `NOT_STUDIO` elsewhere). The read is
 keyed by its connection, and every request that follows it goes to that same one or is not sent, so a draft never
@@ -45,8 +62,9 @@ what the store holds unknown, so its groups are sent again when the store next a
 not make says why under the box. A save answered `STORE_CHANGED` or `FLAG_OFF` is the last one sent until that
 store is read again: the page reads again, and another store has its own draft and setup.
 
-**Uses from other pages:** `#pages/build/index.js` (the model panel's parts and model names).
+**Uses from other pages:** `#pages/build/index.js` (the model panel's parts, model names and provider marks),
+`#pages/games/index.js` (the cartridge).
 
 **Tabs:** none. **Events:** the gateway's `plugin.hermretro.benchmark`. **Slots:** none.
 
-**Tests:** `tests/page/page-benchmark.test.mjs` (the prompt and the draft), `tests/page/page-benchmark-models.test.mjs` (the models, the effort and the lineups), `tests/page/page-benchmark-update.test.mjs` (a gateway from before the models, then the new one), `tests/page/page-benchmark-run.test.mjs` (Run, Stop and the list).
+**Tests:** `tests/page/page-benchmark.test.mjs` (the prompt and the draft), `tests/page/page-benchmark-models.test.mjs` (the models, the effort and the lineups), `tests/page/page-benchmark-update.test.mjs` (a gateway from before the models, then the new one), `tests/page/page-benchmark-run.test.mjs` (Run, Stop and a batch while it runs), `tests/page/page-benchmark-results.test.mjs` (an ended batch and one run), `tests/page/page-benchmark-entry.test.mjs` (a running batch opened on entry, a start's request id kept).

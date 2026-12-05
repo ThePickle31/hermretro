@@ -10,6 +10,7 @@ export const RPC_NAMES = Object.freeze({
   asset_restore: `plugin.${ID}.asset_restore`,
   assets: `plugin.${ID}.assets`,
   benchmark: `plugin.${ID}.benchmark`,
+  benchmark_cover: `plugin.${ID}.benchmark_cover`,
   benchmark_lineup_delete: `plugin.${ID}.benchmark_lineup_delete`,
   benchmark_lineup_save: `plugin.${ID}.benchmark_lineup_save`,
   benchmark_prompt_delete: `plugin.${ID}.benchmark_prompt_delete`,
@@ -56,6 +57,7 @@ export const RPC_ASSET_INFO = RPC_NAMES.asset_info // backend/assets/rpcs.py
 export const RPC_ASSET_RESTORE = RPC_NAMES.asset_restore // backend/assets/rpcs.py
 export const RPC_ASSETS = RPC_NAMES.assets // backend/assets/rpcs.py
 export const RPC_BENCHMARK = RPC_NAMES.benchmark // backend/benchmark/rpcs.py
+export const RPC_BENCHMARK_COVER = RPC_NAMES.benchmark_cover // backend/benchmark/rpcs.py
 export const RPC_BENCHMARK_LINEUP_DELETE = RPC_NAMES.benchmark_lineup_delete // backend/benchmark/rpcs.py
 export const RPC_BENCHMARK_LINEUP_SAVE = RPC_NAMES.benchmark_lineup_save // backend/benchmark/rpcs.py
 export const RPC_BENCHMARK_PROMPT_DELETE = RPC_NAMES.benchmark_prompt_delete // backend/benchmark/rpcs.py

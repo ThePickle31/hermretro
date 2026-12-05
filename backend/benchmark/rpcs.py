@@ -8,7 +8,7 @@ from ..hermes import api as hermes_api
 from ..hermes import finite_chat, host
 from ..hermes.declare import rpc
 from ..system import flags, profiles
-from . import batches, driver, store
+from . import batches, driver, results, store
 
 FLAG = "benchmark"
 
@@ -164,6 +164,8 @@ def _stop(params: dict) -> dict:
 
 
 def _runs(params: dict) -> dict:
+    """The history, after ending a batch whose driver is gone. Recovery is this read's alone (the page asks it every
+    two seconds while a batch runs): one batch's results never wait on another batch's turn at Hermes."""
     store.same_store(params.get("store"))
     try:
         driver.recover(_Gateway())
@@ -174,7 +176,15 @@ def _runs(params: dict) -> dict:
 
 def _run(params: dict) -> dict:
     store.same_store(params.get("store"))
-    return {"batch": batches.detail(params.get("batch"))}
+    return {"batch": results.view(params.get("batch"))}
+
+
+def _cover(params: dict) -> dict:
+    store.same_store(params.get("store"))
+    batch, folder = params.get("batch"), params.get("run")
+    if not any(run["folder"] == folder for run in batches.record(batch)["runs"]):
+        raise store.StoreError("BATCH_UNKNOWN", "That benchmark run is not here.")
+    return {"cover": results.cover(batch, folder)}
 
 
 @rpc("benchmark_run_start")
@@ -195,3 +205,8 @@ def rpc_benchmark_runs(ctx):
 @rpc("benchmark_run")
 def rpc_benchmark_run(ctx):
     return _handler(ctx, _run)
+
+
+@rpc("benchmark_cover")
+def rpc_benchmark_cover(ctx):
+    return _handler(ctx, _cover)

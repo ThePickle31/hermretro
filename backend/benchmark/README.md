@@ -9,7 +9,7 @@ profile, with everything about each run, and the game it made, in the batch's ow
 
 - RPCs (`rpcs.py`): `benchmark`, `benchmark_prompt_save`, `benchmark_prompt_delete`, `benchmark_setup_save`,
   `benchmark_lineup_save`, `benchmark_lineup_delete`, and the batches' `benchmark_run_start`, `benchmark_run_stop`,
-  `benchmark_runs`, `benchmark_run`. Each answers only in the studio profile (`NOT_STUDIO` elsewhere) and `FLAG_OFF`
+  `benchmark_runs`, `benchmark_run`, `benchmark_cover`. Each answers only in the studio profile (`NOT_STUDIO` elsewhere) and `FLAG_OFF`
   while the flag is off, before it opens anything.
 - Hook (`hooks.py`): `post_tool_call`, one line in the run's `events.jsonl` for each tool call a run's chat ends.
 - Gateway event: `plugin.hermretro.benchmark` (`{ batch, place, state }`) as each run starts and ends.
@@ -55,7 +55,8 @@ The rules `store.py` keeps:
 
 ## Batches
 
-`batches.py` keeps the files, `driver.py` runs a batch, `sessions.py` says what a run's chat may reach.
+`batches.py` keeps the files, `driver.py` runs a batch, `sessions.py` says what a run's chat may reach, `results.py`
+is what the page reads of one.
 
 - `run.lock`: whoever drives a batch holds an exclusive `flock` on it from before the batch's folder is made until
   the batch has ended. A start that cannot take it at once answers `BATCH_RUNNING`; recovery runs only under it.
@@ -131,10 +132,25 @@ A failed run does not end the batch. The turn limit is 300 unless the request sa
 
 Hermes's terminal and file tools are not hermretro's: as for every game, a shell command can write anywhere.
 
+**What the page reads** (`results.py`, which writes nothing):
+
+- `benchmark_runs` is each batch's `batch.json` alone; `benchmark_run` reads each run's `result.json` once, and the
+  run's state and numbers come from that one read. Recovery is the history's alone (the page asks it every two
+  seconds while a batch runs), so one batch's results never wait on another batch's turn at Hermes.
+- `made` says the runner recorded a ROM as the run ended: a chat can finish without making a game, and the page
+  counts only runs with one for its verdicts.
+- A run's game is offered (`playable`) only when it is **settled**: its result says it ended, no chat of it is in
+  `active.json` or `held-sessions.json`, and the ROM its result names (`game.gbc` or `game.gb` under `game/build/`,
+  nothing else) is a file of 32 KiB to 8 MiB. A run whose chat is held stays unoffered.
+- A game's files (`open_game_file`: the ROM, `cover.png`) are opened from the store's own descriptor down, each
+  folder without following a link and the file under no other name (no hard link), so nothing a model left in its
+  folder points a read elsewhere. The cover is answered only when the library's own check passes on those bytes.
+
 ## Tests
 
 `tests/backend/benchmark/`: `test_store.py` (the files, the limits, the lock, links, unusable files, models, lineups and versions),
 `test_rpcs.py` (the flag and the answers, Run's validation), `test_batches.py` (a batch's files), `test_driver.py`
 (driving and Stop with a stand-in for Hermes's gateway), `test_driver_recovery.py` (lost answers and
 recovery), `test_sessions.py` (what a run's chat reaches, in
-the registry, the broker, the engine call and the plugin's tools).
+the registry, the broker, the engine call and the plugin's tools), `test_results.py` (what the page reads: one read
+per result, settled games, no link followed, covers).

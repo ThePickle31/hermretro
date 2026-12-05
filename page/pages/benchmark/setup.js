@@ -8,8 +8,9 @@ import { PromptBox } from './prompt-box.js'
 import { RunBox } from './run-box.js'
 
 /** `state` is a `benchmark` answer; `target` the backend it came from (target.js); `show(patch)` puts a new list of
- *  prompts or lineups on the page; `reread` reads the store again. */
-export function Setup({ ctx, target, state, reread, show }) {
+ *  prompts or lineups on the page; `reread` reads the store again; `runs` is what the page knows of the batches
+ *  (run-box.js). */
+export function Setup({ ctx, target, state, reread, show, runs }) {
   const kept = draftFor(target.key, state)
   const draft = useValue(kept)
   const catalog = useCatalog(target)
@@ -28,6 +29,6 @@ export function Setup({ ctx, target, state, reread, show }) {
   return [
     jsx(PromptBox, shared, 'prompt'),
     models ? jsx(ModelsBox, { ...shared, catalog, ctx, target }, 'models') : null,
-    models ? jsx(RunBox, { draft, reread, state, target }, 'run') : null
+    models ? jsx(RunBox, { draft, reread, runs, state, target }, 'run') : null
   ]
 }

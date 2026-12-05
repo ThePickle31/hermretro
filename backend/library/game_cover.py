@@ -311,6 +311,13 @@ def _cover_bytes(path: Path, revision: tuple) -> bytes:
     return data
 
 
+def cover_image(data: bytes) -> str | None:
+    """These bytes as a data URL when they are a cover the shelf shows, for a caller that read the file itself."""
+    if not _check_cover_bytes(data)["ok"]:
+        return None
+    return "data:image/png;base64," + base64.b64encode(data).decode("ascii")
+
+
 def _display_cover(root: Path, read, *, required: bool = False):
     path = cover_path(root)
     try:

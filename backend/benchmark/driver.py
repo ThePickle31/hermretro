@@ -405,8 +405,9 @@ def recover_locked(gateway, pause=time.sleep) -> bool:
     running) to an end from what Hermes's receipts say. True when no batch is left running; False when a turn's end
     could not be confirmed (Hermes unreachable, or still running it): the batch then stays as it is."""
     active = batches.active()
-    newest = batches.listing()[:1]
-    batch_id = active["batch"] if active else newest[0]["id"] if newest and newest[0]["state"] == "running" else None
+    # Without active.json (the driver went before writing it), the newest batch that still says it runs.
+    running = next((batch["id"] for batch in batches.listing() if batch["state"] == "running"), None)
+    batch_id = active["batch"] if active else running
     if not isinstance(batch_id, str):
         return True
     try:
