@@ -3,8 +3,8 @@
  * Source: page/frame/. Rebuild: node tools/bundle/bundle.mjs
  * Inlined first in the player frame page by the player backend (backend/player/); imports nothing.
  * build: esbuild 0.28.2
- * sources: sha256 645105931bc9280ee350cf0be1b279ed0a7228d53639a70083f56220b412f9e8
- * body: sha256 1c6d99f4f389a29e07532f334205b1fa0898b8310716642d6cc3c5d86331426a
+ * sources: sha256 d63a4d3b07b8cd3499d40c3a5121fd9ee984b58582dfd2b3e82e5185364e91eb
+ * body: sha256 7228c5cfd204b370d2f2aad993ba8e373ba659ca60e465fae09d148b7fd01f84
  */
 (() => {
   // page/shared/player/protocol.js
@@ -220,6 +220,10 @@
       parent.postMessage(message, "*");
     } catch {
     }
+  }
+  function withoutToken(text, pathname = location.pathname) {
+    const token = pathname.split("/")[1];
+    return token ? text.replaceAll(token, "…") : text;
   }
 
   // page/frame/view.css.js
@@ -653,7 +657,7 @@ html[data-hr-ui=inline] .codex-game-view[data-annotating=true] .cgv-status{displ
     return String(value);
   };
   function forwardLogs() {
-    const send = (level, values) => post({ cs: FROM_FRAME.LOG, level, text: values.map(describe).join(" ").slice(0, 2e3) });
+    const send = (level, values) => post({ cs: FROM_FRAME.LOG, level, text: withoutToken(values.map(describe).join(" ")).slice(0, 2e3) });
     for (const level of ["warn", "error"]) {
       const original = console[level].bind(console);
       console[level] = (...values) => {

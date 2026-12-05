@@ -3,7 +3,7 @@
 // memory for this session and same-origin requests go out as CORS requests to the player server,
 // which answers them with Access-Control-Allow-Origin.
 import { FROM_FRAME } from '#shared/player/protocol.js'
-import { post } from './post.js'
+import { post, withoutToken } from './post.js'
 
 const describe = value => {
   if (value instanceof Error) {
@@ -21,9 +21,9 @@ const describe = value => {
   return String(value)
 }
 
-/** Forward warnings and errors to the page, which logs them where the developer looks. */
+/** Forward warnings and errors to the page, which logs them where the developer looks, without the frame's token. */
 export function forwardLogs() {
-  const send = (level, values) => post({ cs: FROM_FRAME.LOG, level, text: values.map(describe).join(' ').slice(0, 2000) })
+  const send = (level, values) => post({ cs: FROM_FRAME.LOG, level, text: withoutToken(values.map(describe).join(' ')).slice(0, 2000) })
 
   for (const level of ['warn', 'error']) {
     const original = console[level].bind(console)

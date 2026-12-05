@@ -75,10 +75,9 @@ class Guests(unittest.TestCase):
         status, _headers, body = fetch(f"{self.base}codex-annotations/binjgb-{hashlib.sha256(wasm).hexdigest()}.wasm")
         self.assertEqual((status, body), (200, wasm))
         self.assertEqual(fetch(self.base + self.server.annotation_path() + "/bridge.js")[0], 200)
-        self.assertEqual(json.loads(fetch(self.base + "codex-states")[2]), {"states": []})
 
     def test_nothing_else_is_answered(self):
-        for rel in ("codex-captures/abc/media", "codex-device", "codex-states/x.gbstate.json", "nothing.txt"):
+        for rel in ("codex-captures/abc/media", "codex-device", "codex-states", "nothing.txt"):
             self.assertEqual(fetch(self.base + rel)[0], 404, rel)
         self.assertEqual(fetch(self.base + "%2e%2e/index.html")[0], 400)
         for rel in ("codex-captures", "codex-device", "index.html"):

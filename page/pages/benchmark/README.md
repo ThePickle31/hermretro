@@ -27,11 +27,14 @@ its tools and what Hermes said when it failed.
 
 **Play** (`play-view.js`), under a cartridge and in a run, only for a run whose game is `playable`. It takes the one
 live player for the Benchmark page (`#shared/player/live.js`), asks `benchmark_play` and mounts the shared
-`PlayerStage` on the URL answered, over the view it was opened from. Its query is its own (`benchmarkPlay`, never
-`player`: the shell's recovery of library players does not see it) and its game has no chat (`source: false`). The
+`PlayerStage` on the URL answered, over the view it was opened from. The URL is asked for by Play alone, not by a
+query: every answer is a new URL, so a refresh of the page's queries (Check studio connection, an update) never
+restarts the game, and the shell's recovery of library players does not see it. Its game has no chat
+(`source: false`). The
 view closes when another surface takes the live player, and gives it back when it closes. A frame that has not
-reported its game running within twenty seconds (a URL the gateway no longer serves) is replaced by "The game did
-not start" with Play, which asks for a new URL; an RPC that fails shows the stage's own notice.
+reported its game running within twenty seconds, or that loaded a page which is not the player (a URL the gateway
+no longer serves, also when the player's own Restart loads it again), is replaced by "The game did not start" with
+Play, which asks for a new URL; an RPC that fails shows the stage's own notice.
 
 **What is watched** (`watch.js`, mounted with the page, above the views, so opening a batch never unmounts it):
 `benchmark_runs` (every batch's own record, no run file) on load and on each `plugin.hermretro.benchmark` event,

@@ -1,5 +1,6 @@
 // Play on the Benchmark page: offered only for a run whose game can be played, its frame is the URL `benchmark_play`
-// answers (never the library's player), a frame that does not start in time says so and Play asks again, a run
+// answers (never the library's player, and asked by Play alone), a frame that does not start in time or loads a page
+// that is not the player says so and Play asks again, a run
 // without a game shows why, and going back leaves the batch as it was.
 import assert from 'node:assert/strict'
 
@@ -87,6 +88,23 @@ await runScenario(async helpers => {
   await clock.fire()
   await settle()
   check('a frame that reported its game stays', () => { assert.ok(frame()) })
+  const running = frame()
+  await act(async () => { await scenario.queryClient.invalidateQueries() })
+  await settle()
+  check('reading the page\'s queries again asks for no new URL: the game is not restarted', () => {
+    assert.equal(asked.length, 2)
+    assert.ok(frame() === running)
+  })
+  // The player's own Restart loads the URL again in the same frame: here one the gateway no longer serves, so the
+  // page that loads is not the player and says nothing.
+  const post = data => dom.window.dispatchEvent(new dom.window.MessageEvent('message', { data, source: frame().contentWindow }))
+  await act(async () => { post({ cs: 'listening' }); frame().dispatchEvent(new dom.window.Event('load')) })
+  check('a load of the player\'s own page keeps the frame', () => { assert.ok(frame() === running) })
+  await act(async () => { frame().dispatchEvent(new dom.window.Event('load')) })
+  await until('the dead page gave way', () => !frame())
+  check('a load that is not the player says the game did not start, with Play', () => {
+    assert.equal(play().querySelector('[role="alert"] .cs-eyebrow').textContent, 'The game did not start')
+  })
 
   await click('‹ Bolt Bounce', play())
   await until('back at the batch', () => Boolean(view()) && !play())
@@ -111,4 +129,4 @@ await runScenario(async helpers => {
   await click('‹ Claude Opus 5.5', play())
   await until('back at the run', () => Boolean(document.querySelector('.cs-bm-one')) && !play())
   check('going back from a game opened in a run leads to that run', () => { assert.ok(!view()) })
-}, { liveQueries: ['benchmark', 'benchmarkModels', 'benchmarkRuns', 'benchmarkRun', 'benchmarkCover', 'benchmarkPlay'] })
+}, { liveQueries: ['benchmark', 'benchmarkModels', 'benchmarkRuns', 'benchmarkRun', 'benchmarkCover'] })

@@ -99,8 +99,6 @@ class GuestRoutes(PlayerHTTPResponse):
             return self._send(200, document, MIME[".html"])
         if rel.startswith(ANNOTATION_MOUNT + "/"):
             return self._annotation(player, rel[len(ANNOTATION_MOUNT) + 1 :], demo_web_dir)
-        if rel == "codex-states":  # the player's list of saved moments: a guest has none
-            return self._json(200, {"states": []})
         if rel.startswith("codex-"):
             return self._text(404, "Not available in hermretro.")
         if rel == SHELL_CONFIG:
