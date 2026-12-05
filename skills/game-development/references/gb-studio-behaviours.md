@@ -35,8 +35,8 @@ How GB Studio's compiler and engine behave in ways that build without an error b
   from one ring, 116 tiles when the game runs in colour and 52 in a mono game (up to one tile per character), and
   when the ring is full GB Studio starts again from its first tile, whatever still shows it. Text left on screen is
   overwritten once that much newer text has been drawn: a HUD whose parts are redrawn separately, or a line redrawn
-  shorter over the old one, turns to garbage (`SS 5`). Keep all text that stays up together in one draw, and blank
-  its row (`EVENT_OVERLAY_SHOW` on the overlay) before drawing it again whole (the
+  shorter over the old one, turns to garbage (`SS 5`). Keep all text that stays up together in one draw, and draw
+  it again whole and at the same length, with fixed-width numbers (the
   [event cookbook's HUD](event-cookbook.md#hud-text-on-the-overlay) does).
 
 ## Scripts

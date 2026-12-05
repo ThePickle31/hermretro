@@ -17,22 +17,25 @@ their ids here; these recipes use `"0"` coins, `"1"` lives, `"2"` menu choice, `
 ## HUD text on the overlay
 
 Scene `script` (runs when the scene starts). The overlay (GB Studio's window layer) is shown from row 17, one row
-at the bottom of the screen, and the whole HUD line is drawn into it with one event; `$00$` prints variable 0 and
-`$01$` variable 1:
+at the bottom of the screen, and the whole HUD line is drawn into it with one event; `%D2$00$` prints variable 0
+as two digits (`03`) and `%D1$01$` variable 1 as one, so the line is always the same length:
 
 ```json
 [
   {"command": "EVENT_OVERLAY_SHOW", "args": {"color": "white", "x": 0, "y": 17}},
-  {"command": "EVENT_TEXT_DRAW", "args": {"text": "COINS $00$ LIVES $01$", "x": 1, "y": 0, "location": "overlay"}}
+  {"command": "EVENT_TEXT_DRAW", "args": {"text": "COINS %D2$00$ LIVES %D1$01$", "x": 1, "y": 0, "location": "overlay"}}
 ]
 ```
 
-- Whenever a value changes, run both events again (the pickup below does; the hazard's respawn runs this start
-  script again). `EVENT_OVERLAY_SHOW` blanks the row first: GB Studio draws text into a ring of 116 tiles in a colour game (52 in a mono one) and starts again
-  from its first tile when it is full, so any letter not drawn again, such as the last digit left over when a
-  number gets shorter, is later overwritten by other text (a HUD that reads `SS 5`). For the same reason never
-  redraw one part of the HUD on its own. See [the text tile ring](gb-studio-behaviours.md#graphics).
-- A text box or menu uses the same window: after one, run these two events again.
+- Whenever a value changes, run only the `EVENT_TEXT_DRAW` again, with the whole line (the pickup below does; the
+  hazard's respawn runs this start script again). Running `EVENT_OVERLAY_SHOW` again as well blanks the row, and
+  the line then shows half drawn for a frame on every change. The draw alone only overwrites the cells it draws,
+  which is why every number has a fixed width (`%D<digits>$NN$`, as many digits as its largest value has): a plain
+  `$00$` going from 10 to 9 makes the line one cell shorter and leaves its old last character on screen.
+- Never redraw one part of the HUD on its own: GB Studio draws text into a ring of 116 tiles in a colour game (52
+  in a mono one) and starts again from its first tile when it is full, so any letter not drawn again is later
+  overwritten by other text (a HUD that reads `SS 5`). See [the text tile ring](gb-studio-behaviours.md#graphics).
+- A text box or menu uses the same window: after one, run both events again.
 - The overlay stays up in the next scene: start a scene without a HUD with
   `{"command": "EVENT_OVERLAY_HIDE", "args": {}}`.
 
@@ -49,8 +52,7 @@ Its `script` then runs when the player touches it (an actor in a collision group
   {"command": "EVENT_SET_VALUE", "args": {"variable": "4", "value": {"type": "number", "value": 1}}},
   {"command": "EVENT_INC_VALUE", "args": {"variable": "0"}},
   {"command": "EVENT_SOUND_PLAY_EFFECT", "args": {"type": "beep", "priority": "medium", "pitch": 6, "duration": 0.2, "wait": false}},
-  {"command": "EVENT_OVERLAY_SHOW", "args": {"color": "white", "x": 0, "y": 17}},
-  {"command": "EVENT_TEXT_DRAW", "args": {"text": "COINS $00$ LIVES $01$", "x": 1, "y": 0, "location": "overlay"}}
+  {"command": "EVENT_TEXT_DRAW", "args": {"text": "COINS %D2$00$ LIVES %D1$01$", "x": 1, "y": 0, "location": "overlay"}}
 ]
 ```
 
@@ -110,8 +112,7 @@ once, and the blink is the time the player cannot be hurt again:
   {"command": "EVENT_SET_VALUE", "args": {"variable": "8", "value": {"type": "number", "value": 1}}},
   {"command": "EVENT_SOUND_PLAY_EFFECT", "args": {"type": "crash", "priority": "high", "duration": 0.4, "wait": false}},
   {"command": "EVENT_DEC_VALUE", "args": {"variable": "1"}},
-  {"command": "EVENT_OVERLAY_SHOW", "args": {"color": "white", "x": 0, "y": 17}},
-  {"command": "EVENT_TEXT_DRAW", "args": {"text": "COINS $00$ LIVES $01$", "x": 1, "y": 0, "location": "overlay"}},
+  {"command": "EVENT_TEXT_DRAW", "args": {"text": "COINS %D2$00$ LIVES %D1$01$", "x": 1, "y": 0, "location": "overlay"}},
   {"command": "EVENT_IF", "args": {"condition": {"type": "lte", "valueA": {"type": "variable", "value": "1"}, "valueB": {"type": "number", "value": 0}}}, "children": {"true": [], "false": [
     {"command": "EVENT_ACTOR_HIDE", "args": {"actorId": "player"}},
     {"command": "EVENT_WAIT", "args": {"frames": {"type": "number", "value": 8}, "units": "frames"}},

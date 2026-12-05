@@ -148,8 +148,10 @@ class CookbookTests(unittest.TestCase):
             {"command": "EVENT_SET_VALUE", "args": {"variable": "1", "value": {"type": "number", "value": 3}}}, start
         )
 
-    def test_the_hud_is_always_drawn_whole_on_a_blank_row(self):
-        """A part of the HUD left from an older draw points at text tiles GB Studio's ring later draws over."""
+    def test_the_hud_is_always_drawn_whole_at_one_length(self):
+        """A part of the HUD left from an older draw points at text tiles GB Studio's ring later draws over, so every
+        draw is the whole line with fixed-width numbers. Only the scene's start shows the overlay first: showing it
+        again on a value change leaves the line half drawn for a frame."""
         lists = [
             found for recipe in recipe_lists("event-cookbook.md", "scene-types.md") for found in event_lists(recipe)
         ]
@@ -159,10 +161,10 @@ class CookbookTests(unittest.TestCase):
             for index, event in enumerate(events)
             if event["command"] == "EVENT_TEXT_DRAW"
         ]
-        self.assertEqual({events[index]["args"]["text"] for events, index in draws}, {"COINS $00$ LIVES $01$"})
-        for events, index in draws:
-            self.assertGreater(index, 0)
-            self.assertEqual(events[index - 1]["command"], "EVENT_OVERLAY_SHOW")
+        self.assertEqual({events[index]["args"]["text"] for events, index in draws}, {"COINS %D2$00$ LIVES %D1$01$"})
+        shown = [events for events, index in draws if index and events[index - 1]["command"] == "EVENT_OVERLAY_SHOW"]
+        self.assertEqual([len(events) for events in shown], [2])
+        self.assertGreaterEqual(len(draws), 4)
 
     def test_the_pages_name_only_real_events(self):
         for page in ("event-cookbook.md", "gb-studio-behaviours.md", "project-authoring.md", "scene-types.md"):

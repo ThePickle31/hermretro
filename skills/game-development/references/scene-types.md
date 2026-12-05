@@ -111,8 +111,7 @@ A shot in group 1 runs the enemy's `hit1Script` (group 2 runs `hit2Script`, grou
 [
   {"command": "EVENT_ACTOR_DEACTIVATE", "args": {"actorId": "$self$"}},
   {"command": "EVENT_INC_VALUE", "args": {"variable": "0"}},
-  {"command": "EVENT_OVERLAY_SHOW", "args": {"color": "white", "x": 0, "y": 17}},
-  {"command": "EVENT_TEXT_DRAW", "args": {"text": "COINS $00$ LIVES $01$", "x": 1, "y": 0, "location": "overlay"}}
+  {"command": "EVENT_TEXT_DRAW", "args": {"text": "COINS %D2$00$ LIVES %D1$01$", "x": 1, "y": 0, "location": "overlay"}}
 ]
 ```
 
