@@ -22,7 +22,7 @@ from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass
 from http.server import ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import parse_qs, unquote, urlsplit
+from urllib.parse import unquote, urlsplit
 
 from .. import library
 from ..system import paths
@@ -30,8 +30,6 @@ from . import skins
 from .assets import (
     ANNOTATION_FILE,
     ANNOTATION_VERSION,
-    ASSET_VERSION_PARAM,
-    WEB_ASSET,
     annotation_snapshot,
     export_file,
 )
@@ -53,10 +51,12 @@ from .captures import (
     publish_capture,
     staged_media,
 )
+from .guests import Guest, GuestRoutes, Guests
 from .frame import (
     ANNOTATION_MOUNT,
     DEMO_ROM_PATH,
     SHELL_CONFIG,
+    STALE_PLAYER,
     PlayerError,
     annotations_dir,
     build_for,
@@ -69,7 +69,7 @@ from .frame import (
     shell_config,
     shell_rom_path,
 )
-from .http_response import MIME, PlayerHTTPResponse
+from .http_response import MIME
 
 logger = logging.getLogger(__name__)
 
@@ -77,7 +77,6 @@ MAX_JSON_BYTES = 64 * 1024
 PEER_DISCONNECTED = (BrokenPipeError, ConnectionResetError, ConnectionAbortedError)
 # Bind a frame to its installed ROM or direct build identity.
 PINNED = re.compile(r"(rom|direct)-([0-9a-f]{64})(?:/(.*))?")
-STALE_PLAYER = "The game changed since it was opened. Press Play again."
 
 
 @dataclass(frozen=True)
@@ -109,6 +108,7 @@ class PlayerServer:
         self.generations: dict[str, dict[str, _Generation]] = {}
         self.uploads = UploadBudget()
         self.annotation_versions: dict[str, dict[str, bytes]] = {}
+        self.guests = Guests()
         self.lock = threading.Lock()
         server = _LoopbackHTTPServer(("127.0.0.1", 0), _Handler)
         server.daemon_threads = True
@@ -142,6 +142,10 @@ class PlayerServer:
             return self.url(identifier)
         found = library.verified(root)
         return self.url(identifier, found["sha256"] if found else None)
+
+    def guest_url(self, rom: bytes, colour: bool, title: str) -> dict:
+        token, guest = self.guests.admit(rom, colour, title)
+        return {"url": f"http://127.0.0.1:{self.port}/{token}/{guest.pin}/index.html", "romSha256": guest.sha256}
 
     def capture_url(self, identifier: str, cid: str) -> str:
         return self.base(identifier) + f"codex-captures/{cid}/media"
@@ -182,17 +186,25 @@ _server: PlayerServer | None = None
 _server_lock = threading.Lock()
 
 
-def get_server(resolve) -> PlayerServer:
+def get_server(resolve=None) -> PlayerServer:
+    """The one server, started when there is none. ``resolve`` is the library's; without one (a guest's caller) a new
+    server knows no game until the library asks for it."""
     global _server
     with _server_lock:
         if _server is None or not _server.thread.is_alive():
-            _server = PlayerServer(resolve)
-        else:
+            _server = PlayerServer(resolve or (lambda _identifier: None))
+        elif resolve is not None:
             _server.resolve = resolve
         return _server
 
 
-class _Handler(PlayerHTTPResponse):
+def guest_url(rom: bytes, colour: bool, title: str = "") -> dict:
+    """``{url, romSha256}`` of a frame that plays ``rom`` (a ``.gbc`` when ``colour``) from the server's memory
+    (``guests.py``) under ``title``: a game that is in no library folder. Raises ``PlayerError``."""
+    return get_server().guest_url(rom, colour, title)
+
+
+class _Handler(GuestRoutes):
     server_version = "ChromaticStudioPlayer"
     sys_version = ""
     protocol_version = "HTTP/1.1"
@@ -221,14 +233,27 @@ class _Handler(PlayerHTTPResponse):
             logger.debug("hermretro player server: a connection from %s closed before its request", self.client_address)
 
     # -- routing -----------------------------------------------------------------
-    def _route(self):
-        """(server, game id, project root, relative path) or None after answering."""
+    def _addressed(self) -> tuple[PlayerServer, list[str], Guest | None] | None:
+        """(server, the path's segments, the guest its first one names) or None after refusing a request that is not
+        for this machine."""
         player: PlayerServer = self.server.player  # type: ignore[attr-defined]
         host = (self.headers.get("Host") or "").rsplit(":", 1)[0]
         if host not in ("127.0.0.1", "localhost"):
             self._text(403, "Forbidden.")
             return None
         parts = urlsplit(self.path).path.split("/")
+        return player, parts, player.guests.find(parts[1]) if len(parts) >= 4 else None
+
+    def _relative(self, segments: list[str]) -> str | None:
+        """The path under a game or a guest, or None after refusing one that steps out of it."""
+        rel = unquote("/".join(segments))
+        if "\\" in rel or "\0" in rel or any(seg in ("..", ".") for seg in rel.split("/")):
+            self._text(400, "Bad path.")
+            return None
+        return rel
+
+    def _route(self, player: PlayerServer, parts: list[str]):
+        """(game id, project root, relative path) or None after answering."""
         if len(parts) < 4 or not secrets.compare_digest(parts[1], player.token):
             self._text(404, "Not found.")
             return None
@@ -237,9 +262,8 @@ class _Handler(PlayerHTTPResponse):
         if root is None:
             self._text(404, "Unknown game.")
             return None
-        rel = unquote("/".join(parts[3:]))
-        if "\\" in rel or "\0" in rel or any(seg in ("..", ".") for seg in rel.split("/")):
-            self._text(400, "Bad path.")
+        rel = self._relative(parts[3:])
+        if rel is None:
             return None
         self.pin = self.direct_pin = None
         pinned = PINNED.fullmatch(rel)
@@ -249,7 +273,7 @@ class _Handler(PlayerHTTPResponse):
             else:
                 self.pin = pinned[2]
             rel = pinned[3] or ""
-        return player, identifier, Path(root), rel
+        return identifier, Path(root), rel
 
     def _direct(self, player: PlayerServer, identifier: str, root: Path, *, verify_sources=False) -> dict | None:
         if self.direct_pin is None:
@@ -288,10 +312,17 @@ class _Handler(PlayerHTTPResponse):
 
     def do_GET(self):
         try:
-            routed = self._route()
+            addressed = self._addressed()
+            if addressed is None:
+                return
+            player, parts, guest = addressed
+            if guest is not None:
+                rel = self._relative(parts[3:])
+                return None if rel is None else self._guest_get(player, guest, parts[2], rel)
+            routed = self._route(player, parts)
             if routed is None:
                 return
-            player, identifier, root, rel = routed
+            identifier, root, rel = routed
             direct = self._direct(
                 player,
                 identifier,
@@ -301,8 +332,11 @@ class _Handler(PlayerHTTPResponse):
             if rel in ("", "index.html"):
                 return self._frame(player, root, identifier, direct)
             if rel.startswith(ANNOTATION_MOUNT + "/"):
+                shell = direct is not None or is_demo(identifier)
                 return self._annotation(
-                    player, root, rel[len(ANNOTATION_MOUNT) + 1 :], identifier, direct=direct is not None
+                    player,
+                    rel[len(ANNOTATION_MOUNT) + 1 :],
+                    lambda: demo_web_dir() if shell or library.plays_in_shell(root) else library.web_dir(root),
                 )
             if rel == "codex-states":
                 return self._json(200, {"states": []})
@@ -354,10 +388,16 @@ class _Handler(PlayerHTTPResponse):
     def do_POST(self):
         self._body_unread = True
         try:
-            routed = self._route()
+            addressed = self._addressed()
+            if addressed is None:
+                return
+            player, parts, guest = addressed
+            if guest is not None:  # a guest takes nothing: answered with its body unread
+                return self._text(404, "Not available in hermretro.")
+            routed = self._route(player, parts)
             if routed is None:
                 return
-            player, identifier, root, rel = routed
+            identifier, root, rel = routed
             if rel == "codex-captures":
                 return self._capture_post(player, identifier, self._post_length(MAX_FORM))
             if rel == "codex-device":
@@ -441,17 +481,7 @@ class _Handler(PlayerHTTPResponse):
             web = demo_web_dir().resolve()
         else:
             web = library.web_dir(root).resolve()
-        target = export_file(web, rel)
-        if target is None:
-            return self._text(404, "Not found.")
-        if WEB_ASSET.fullmatch(rel):
-            versions = parse_qs(urlsplit(self.path).query, keep_blank_values=True).get(ASSET_VERSION_PARAM, [])
-            if versions and (len(versions) != 1 or not re.fullmatch(r"[a-f0-9]{64}", versions[0])):
-                return self._text(404, "Not found.")
-            return self._asset_file(target, versions[0] if versions else None)
-        if rel in (SHELL_CONFIG, "js/binjgb.wasm") or target.suffix.lower() in (".gb", ".gbc"):
-            return self._asset_file(target)
-        return self._file(target)
+        return self._web_file(web, rel)
 
     def _shell_rom(self, root: Path, rel: str):
         """A shell-played game's ``gbstudio.json`` and ROM: the bytes ``library.verified`` read and hashed, and only
@@ -466,11 +496,11 @@ class _Handler(PlayerHTTPResponse):
             return self._text(404, "Not found.")
         return self._asset(found["bytes"], MIME[".gbc"])
 
-    def _annotation(self, player: PlayerServer, root: Path, name: str, identifier: str, *, direct: bool = False):
+    def _annotation(self, player: PlayerServer, name: str, web):
+        """A file of the annotation mount: the engine's player modules, a skin, or the runtime of the player folder
+        ``web()`` names."""
         if re.fullmatch(r"binjgb-[a-f0-9]{64}\.wasm", name):
-            shell = direct or is_demo(identifier) or library.plays_in_shell(root)
-            web = (demo_web_dir() if shell else library.web_dir(root)).resolve()
-            wasm = export_file(web, "js/binjgb.wasm")
+            wasm = export_file(web().resolve(), "js/binjgb.wasm")
             return self._asset_file(wasm, name[7:71]) if wasm else self._text(404, "Not found.")
         versioned = ANNOTATION_VERSION.fullmatch(name)
         version, name = versioned.groups() if versioned else (None, name)

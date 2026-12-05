@@ -578,13 +578,14 @@ way it opens nothing. A model is `{ provider, model }`: the slug and id of Herme
 | `benchmark_runs` | `{ store }` | `{ ok, batches }`: every batch's `batch.json`, newest first (200 at most): `{ id, request, started, ended, state, stop, prompt, effort, turns, runs: [{ place, folder, provider, model, state }] }`, with no run file read (a run's state is the one the driver wrote as it ended). First ends a batch whose driver is gone (a gateway restart). |
 | `benchmark_run` | `{ store, batch }` | `{ ok, batch }`: that batch, each run from one read of its `result.json`: `{ place, folder, provider, model, state, started, result, game: { title, made, playable } }`. A read alone: recovery is `benchmark_runs`'s. `result` is the file without the folders it names, plus `builds` (its `chromatic_rom_build` calls) and `tool_calls` (all its tool calls), or null before the run has ended. `made`: the runner recorded a ROM as the run ended. `playable`: the run has ended, no chat of it runs or is held, and the ROM it recorded is a file of a cartridge's size. |
 | `benchmark_cover` | `{ store, batch, run }` | `{ ok, cover }`: the run's `cover.png` as a data URL when it is a cover the shelf shows, else null. Read through no link, the check made on the bytes answered. |
+| `benchmark_play` | `{ store, batch, run }` | `{ ok, url, romSha256, title }`: a player frame for that run's game, its ROM read once (through no link, the file its result names) and played from the player server's memory under a URL with a token of its own (`backend/player/README.md`, Guests); the library is not involved. `NO_GAME` (with a sentence the page shows) while the run is not settled or has no ROM of a cartridge's size. |
 
 Every change carries the `store` the page read. Codes: `STORE_CHANGED` (another store answers now: read again),
 `INVALID` (a name not 1 to 80 characters or already used, a text not 1 to 8,000, a hundred prompts or fifty lineups
 already, more than 24 models or one twice, the unnamed `custom` provider, an effort that is not one, an id that is
 not one), `NOT_FOUND` (a save of a prompt or lineup deleted meanwhile), `STATE_UNAVAILABLE` (a file that cannot be
 read or was written by a newer hermretro: nothing is written). The batches' own: `INVALID_ARGUMENTS` (not a batch
-that can be run), `BATCH_RUNNING` (one batch at a time in a store), `BATCH_UNKNOWN` (no batch of that id),
+that can be run), `BATCH_RUNNING` (one batch at a time in a store), `BATCH_UNKNOWN` (no batch of that id, or no such run in it), `NO_GAME` (`benchmark_play`: nothing to play now),
 `HERMES_UNREACHABLE` (the gateway did not answer: nothing was started or stopped).
 
 As each run starts and ends the gateway sends `plugin.hermretro.benchmark` (`{ batch, place, state }`).

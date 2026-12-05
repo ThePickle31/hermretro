@@ -14,5 +14,7 @@ installStorage(params, '__DEFAULT_COLOR__', '__COLOR_KEY__')
 installFetch()
 setView(params.get('view') || 'full')
 installStyles()
-listenForCommands(installAnnotateHost())
+// A guest's frame (a game that is not in the library: backend/player/guests.py marks this script) registers no
+// annotation host, so the player offers nothing that asks Hermes about the game.
+listenForCommands('guest' in document.currentScript.dataset ? null : installAnnotateHost())
 watchState()

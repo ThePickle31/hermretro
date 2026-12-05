@@ -18,6 +18,16 @@ folder identifies the private local copy so a game update can cancel it before m
 Stage locks distinguish active uploads from abandoned stages during cleanup. The sidecar is installed before the
 media becomes visible. Older captures without sidecars are still listed and served.
 
+**Guests** (`guests.py`): a ROM that is in no library folder (a benchmark run's game) plays from the server's
+memory. `guest_url(rom, colour, title)` keeps the bytes under a fresh 256-bit token of their own and answers
+`/<guest token>/rom-<sha256>/index.html`; four at most, the oldest dropped. A guest's token is looked up before any
+library route and opens only that guest: its frame (the bundled player, the title as text), a `gbstudio.json` that
+names its ROM, those bytes, the bundled player's files and the annotation mount with the bundled runtime. GET and
+HEAD only (a POST is 404 with its body unread); a pin that is not the guest's hash is 409. The server's own token is
+in none of it, so a guest's frame can name no library route. Its page context has no `captures` (the player's
+screenshots and recordings are then browser downloads) and its shim registers no annotation host, so nothing in it
+asks Hermes. No folder is known for a guest and nothing is written for one.
+
 ## What it adds
 
 - RPCs, tools, hooks: none (the library's `player`, `captures` and `capture_image` RPCs use it).
@@ -25,7 +35,7 @@ media becomes visible. Older captures without sidecars are still listed and serv
 
 ## Front door
 
-`backend.player`: `get_server`, `game_build`, `demo_build`, `DEMO`, `DEMO_ID`, `is_demo`, `demo_captures_root`, `capture_root`, `captures_paused` (no capture is written while it is held: the factory reset), `list_captures`, `save_capture`, `PlayerError`, `page_skins`, `default_skin`. Standard library only.
+`backend.player`: `get_server`, `guest_url` (a ROM played from memory: Guests, above), `game_build`, `demo_build`, `DEMO`, `DEMO_ID`, `is_demo`, `demo_captures_root`, `capture_root`, `captures_paused` (no capture is written while it is held: the factory reset), `list_captures`, `save_capture`, `PlayerError`, `page_skins`, `default_skin`. Standard library only.
 
 ## Tests
 

@@ -18,6 +18,7 @@ const setTheme = css => {
   style.textContent = typeof css === 'string' ? css : ''
 }
 
+/** `annotate` is the annotation host (annotate-host.js), null in a frame that has none. */
 export function listenForCommands(annotate) {
   const holdGame = installPlaybackHold()
   const handlers = {
@@ -33,10 +34,10 @@ export function listenForCommands(annotate) {
     [CMD.PRESS]: ({ action }) => press(action),
     [CMD.FINISH]: ({ id }) => chooseFinish(id),
     // Entering goes through the player's own button, so the engine freezes the frame and tracks it.
-    [CMD.ANNOTATE]: ({ on }) => (on ? !annotate.isActive() && press('annotate') : annotate.setActive(false)),
-    [CMD.MARK_COLOR]: ({ id, index, value }) => annotate.setColor(id, index, value),
-    [CMD.MARK_REMOVE]: ({ id }) => annotate.removeMark(id),
-    [CMD.MARKS_TAKE]: ({ id }) => annotate.takeMarks(id)
+    [CMD.ANNOTATE]: ({ on }) => annotate && (on ? !annotate.isActive() && press('annotate') : annotate.setActive(false)),
+    [CMD.MARK_COLOR]: ({ id, index, value }) => annotate?.setColor(id, index, value),
+    [CMD.MARK_REMOVE]: ({ id }) => annotate?.removeMark(id),
+    [CMD.MARKS_TAKE]: ({ id }) => annotate?.takeMarks(id)
   }
 
   addEventListener('message', event => {

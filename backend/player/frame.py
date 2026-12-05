@@ -125,6 +125,9 @@ class PlayerError(Exception):
     pass
 
 
+STALE_PLAYER = "The game changed since it was opened. Press Play again."
+
+
 # A game the shell plays (``library.plays_in_shell``): the bundled player with the game's ROM at ``rom/game.gb[c]``,
 # named in the ``gbstudio.json`` served for it.
 SHELL_CONFIG = "gbstudio.json"
@@ -146,6 +149,13 @@ def shell_config(relative: str) -> bytes:
 def _shell_player(web: Path) -> None:
     if not ((web / "index.html").is_file() and (web / "js" / "binjgb.wasm").is_file()):
         raise PlayerError("The bundled player is missing from the plugin folder.")
+
+
+def bundled_player() -> Path:
+    """The plugin's own player folder, whole."""
+    web = demo_web_dir()
+    _shell_player(web)
+    return web
 
 
 def shell_build(root: Path) -> dict:
@@ -265,11 +275,22 @@ def _direct_document(html: str, direct: dict) -> str:
     return _DEMO_HEAD.sub(lambda match: fields[match[0]], html)
 
 
-def frame_document(build: dict, capture_generation: str, annotation_path: str) -> bytes:
-    """The game's own ``index.html`` with the shim, the engine bootstrap and the player modules."""
+def _titled_document(html: str, title: str) -> str:
+    """The bundled page under a guest's title, as text: it is a name a model chose."""
+    shown = escape(re.sub(r'[\x00-\x1f\x7f"<>]', "", title)[:80].strip()) or "Game"
+    return html.replace("<title>Hello Color</title>", f"<title>{shown}</title>", 1)
+
+
+def frame_document(build: dict, capture_generation: str | None, annotation_path: str) -> bytes:
+    """The game's own ``index.html`` with the shim, the engine bootstrap and the player modules.
+
+    ``capture_generation`` is None for a guest (``guests.py``): its context names no capture saver (the player's
+    screenshots are then browser downloads) and its shim offers nothing that asks Hermes (``data-guest``)."""
     html = (build["web"] / "index.html").read_text(encoding="utf-8")
     if build.get("direct") is not None:
         html = _direct_document(html, build["direct"])
+    elif build.get("title") is not None:
+        html = _titled_document(html, build["title"])
     html = version_web_assets(html, build["web"])
     player = re.search(
         r"<script\b[^>]*\bsrc\s*=\s*([\"'])(?:\./)?js/script\.js(?:\?[^\"'<>]*)?\1[^>]*>\s*</script>",
@@ -279,7 +300,8 @@ def frame_document(build: dict, capture_generation: str, annotation_path: str) -
     if not player:
         raise PlayerError("This web build does not use the official GB Studio browser player.")
     html = html[: player.start()] + engine_bootstrap(build["runtimeSha256"], annotation_path) + html[player.start() :]
-    shim = "<script>" + frame_shim() + "</script>\n"
+    guest = capture_generation is None
+    shim = ("<script data-guest>" if guest else "<script>") + frame_shim() + "</script>\n"
     head = re.search(r"<head\b[^>]*>", html, re.IGNORECASE)
     html = html[: head.end()] + "\n" + shim + html[head.end() :] if head else shim + html
     context = {
@@ -287,7 +309,7 @@ def frame_document(build: dict, capture_generation: str, annotation_path: str) -
         "romPath": build["romPath"],
         "sourceRevision": build["sourceRevision"],
         "runtimeSha256": build["runtimeSha256"],
-        "captures": {"generation": capture_generation},
+        **({} if guest else {"captures": {"generation": capture_generation}}),
     }
     injection = (
         "\n<script type=\"application/json\" id=\"codex-web-annotations-context\">"

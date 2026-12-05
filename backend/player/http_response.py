@@ -5,11 +5,14 @@ from __future__ import annotations
 import json
 import mimetypes
 import os
+import re
 from http.server import BaseHTTPRequestHandler
 from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
 
 from .. import library
-from .assets import IMMUTABLE, REVALIDATE, digest, read_asset
+from .assets import ASSET_VERSION_PARAM, IMMUTABLE, REVALIDATE, WEB_ASSET, digest, export_file, read_asset
+from .frame import SHELL_CONFIG
 
 MIME = {
     ".html": "text/html; charset=utf-8",
@@ -100,6 +103,21 @@ class PlayerHTTPResponse(BaseHTTPRequestHandler):
                 return self._file(path)
             return self._text(404, "The player asset changed.")
         return self._asset(body, _mime(path), expected=expected)
+
+    def _web_file(self, web: Path, rel: str) -> None:
+        """``rel`` of the player folder ``web`` (resolved): its scripts and styles under the version the frame page
+        gave them, the rest as it is."""
+        target = export_file(web, rel)
+        if target is None:
+            return self._text(404, "Not found.")
+        if WEB_ASSET.fullmatch(rel):
+            versions = parse_qs(urlsplit(self.path).query, keep_blank_values=True).get(ASSET_VERSION_PARAM, [])
+            if versions and (len(versions) != 1 or not re.fullmatch(r"[a-f0-9]{64}", versions[0])):
+                return self._text(404, "Not found.")
+            return self._asset_file(target, versions[0] if versions else None)
+        if rel in (SHELL_CONFIG, "js/binjgb.wasm") or target.suffix.lower() in (".gb", ".gbc"):
+            return self._asset_file(target)
+        return self._file(target)
 
     def _file(self, path: Path, content_type: str | None = None) -> None:
         try:

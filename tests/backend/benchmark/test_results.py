@@ -2,10 +2,13 @@
 a game offered only once its run is settled, and files reached through no link."""
 
 import base64
+import hashlib
 import os
+import shutil
 import struct
 import sys
 import unittest
+import urllib.request
 import zlib
 from pathlib import Path
 from unittest import mock
@@ -13,7 +16,8 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
 
-from backend.benchmark import batches, results, store  # noqa: E402 - the repository root goes on sys.path first
+from backend import player  # noqa: E402 - the repository root goes on sys.path first
+from backend.benchmark import batches, results, store  # noqa: E402 - as above
 from tests.support import isolated_home  # noqa: E402 - as above
 
 OPUS = {"provider": "claude-sub", "model": "claude-opus-5-5[1m]"}
@@ -117,6 +121,29 @@ class Results(unittest.TestCase):
         )
         elsewhere = {**result, "game": {**result["game"], "rom": "/etc/passwd"}}
         self.assertIsNone(results.rom_name(elsewhere))
+
+    def test_a_settled_runs_game_plays_from_memory_under_a_url_of_its_own(self):
+        self.end(self.first, rom="game.gb")
+        played = results.play(self.id, self.first)
+        self.assertEqual((played["romSha256"], played["title"]), (hashlib.sha256(ROM).hexdigest(), "Bolt"))
+        base = played["url"].removesuffix("index.html")
+        # Nothing of the batch is read again: the game plays on after its folder is gone.
+        shutil.rmtree(self.game(self.first))
+        with urllib.request.urlopen(base + "rom/game.gb", timeout=10) as answer:
+            self.assertEqual(answer.read(), ROM)
+        with self.assertRaises(store.StoreError) as refused:
+            results.play(self.id, self.first)
+        self.assertEqual(refused.exception.code, "NO_GAME")
+
+    def test_a_run_that_is_not_settled_or_not_the_batchs_does_not_play(self):
+        self.end(self.first)
+        batches.hold_session(self.id, "s1", self.first)
+        with mock.patch.object(player, "guest_url") as guest:
+            for folder, code in ((self.first, "NO_GAME"), (self.second, "NO_GAME"), ("09-other", "BATCH_UNKNOWN")):
+                with self.assertRaises(store.StoreError) as refused:
+                    results.play(self.id, folder)
+                self.assertEqual(refused.exception.code, code)
+            guest.assert_not_called()
 
     def test_a_link_in_the_game_is_never_followed(self):
         outside = self.home / "outside"

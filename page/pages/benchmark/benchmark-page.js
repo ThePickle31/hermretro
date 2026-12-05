@@ -1,5 +1,5 @@
-// The Benchmark page: a prompt to run against several models. Three views: the setup with the batches run before,
-// one batch (while it runs and once it has ended) and one model's run.
+// The Benchmark page: a prompt to run against several models. Its views: the setup with the batches run before, one
+// batch (while it runs and once it has ended), one model's run, and a run's game in the player.
 import { jsx, randomUuid, useEffect, useMemo, useQuery, useQueryClient, useRef, useState } from '#sdk'
 import { ID } from '#app/ids.js'
 import { RPC_BENCHMARK } from '#app/rpc.js'
@@ -9,6 +9,8 @@ import { Working } from '#shared/ui/working.js'
 import { BatchView } from './batch-view.js'
 import { useCatalog } from './catalog.js'
 import { History } from './history.js'
+import { batchTitle } from './numbers.js'
+import { PlayView, takePlayer } from './play-view.js'
 import { runLabels } from './run-cart.js'
 import { RunView } from './run-view.js'
 import { Setup } from './setup.js'
@@ -22,6 +24,8 @@ const requestId = () => randomUuid().replaceAll('-', '').slice(0, 16)
  *  for the setup, and undefined until the batches were read once: a batch that runs is then opened by itself. */
 function Views({ shell, target, state, reread, show, head }) {
   const [open, setOpen] = useState(undefined)
+  // The run whose game is in the player, `{ batch, run }`: shown over the view it was opened from.
+  const [playing, setPlaying] = useState(null)
   // The start still unanswered: what was asked and its id. Kept here so a visit to a batch's results does not forget
   // it; asked again as it was it carries the same id (no second batch), and anything else asked is another batch.
   const pending = useRef(null)
@@ -47,12 +51,22 @@ function Views({ shell, target, state, reread, show, head }) {
   const common = { catalog, marks, store: state.store, target }
   const labels = useMemo(() => runLabels(shown?.runs ?? [], catalog), [shown, catalog])
 
+  const played = playing && shown?.id === playing.batch ? shown.runs.find(item => item.folder === playing.run) : null
+  const onPlay = folder => {
+    takePlayer()
+    setPlaying({ batch: shown.id, run: folder })
+  }
+
+  if (played) {
+    return jsx(PlayView, { ...common, back: run ? labels.get(run.folder) : batchTitle(shown), batch: shown, ctx: shell.ctx, onBack: () => setPlaying(null), run: played }, `play ${played.folder}`)
+  }
+
   if (run) {
-    return jsx(RunView, { ...common, batch: shown, label: labels.get(run.folder), onBack: () => setOpen({ batch: shown.id }), run }, 'run')
+    return jsx(RunView, { ...common, batch: shown, label: labels.get(run.folder), onBack: () => setOpen({ batch: shown.id }), onPlay, run }, 'run')
   }
 
   if (shown) {
-    return jsx(BatchView, { ...common, batch: shown, labels, onBack: () => setOpen(null), onRun: folder => setOpen({ batch: shown.id, run: folder }), refresh, reread }, 'batch')
+    return jsx(BatchView, { ...common, batch: shown, labels, onBack: () => setOpen(null), onPlay, onRun: folder => setOpen({ batch: shown.id, run: folder }), refresh, reread }, 'batch')
   }
 
   if (open) {

@@ -1,5 +1,6 @@
 // One model's run in full: what it came to, what it spent, the tools it used and what Hermes said when it failed.
 import { Button, jsx, jsxs } from '#sdk'
+import { PlayButton } from './play-view.js'
 import { batchDate, batchTitle, compact, count, duration, usd } from './numbers.js'
 import { RunCart, RunName, RunState } from './run-cart.js'
 
@@ -23,8 +24,8 @@ function Table({ label, rows }) {
   })
 }
 
-/** `run` is one run of a `benchmark_run` answer's `batch`. */
-export function RunView({ target, store, batch, run, label, catalog, marks, onBack }) {
+/** `run` is one run of a `benchmark_run` answer's `batch`; `onPlay(folder)` opens its game in the player. */
+export function RunView({ target, store, batch, run, label, catalog, marks, onBack, onPlay }) {
   const result = run.result
   const tools = Object.entries(result?.tools ?? {}).sort((first, second) => second[1] - first[1] || first[0].localeCompare(second[0]))
 
@@ -35,7 +36,10 @@ export function RunView({ target, store, batch, run, label, catalog, marks, onBa
       jsxs('div', {
         className: 'cs-bm-two',
         children: [
-          jsx('div', { className: 'cs-bm-run-col', children: jsx(RunCart, { batch: batch.id, label, run, store, target }) }),
+          jsxs('div', {
+            className: 'cs-bm-run-col',
+            children: [jsx(RunCart, { batch: batch.id, label, run, store, target }), run.game?.playable ? jsx(PlayButton, { onClick: () => onPlay(run.folder) }) : null]
+          }),
           jsxs('div', {
             className: 'cs-bm-about',
             children: [

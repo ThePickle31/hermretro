@@ -45,6 +45,7 @@ export const BENCHMARK_CSS = `
 .cs-bm-history b { color: var(--ui-text-primary); font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* one batch: its head, the verdicts, a column per model, the tools */
 .cs-bm-batch, .cs-bm-one { display: flex; flex-direction: column; gap: 22px; }
+.cs-bm-run-col > button:not(.cs-cart) { margin-top: 6px; }
 .cs-bm-top { align-items: center; display: flex; flex-wrap: wrap; gap: 12px; }
 .cs-bm-top .cs-title { font-size: clamp(22px, 2.6cqi, 40px); }
 .cs-bm-wins { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); max-width: 860px; }
@@ -72,6 +73,8 @@ export const BENCHMARK_CSS = `
 .cs-bm-tools thead td { border-top: 0; }
 .cs-bm-tools tbody th, .cs-bm-kv th { font: 12px ${MONO}; }
 .cs-bm-tools td, .cs-bm-kv td { color: var(--ui-text-primary); font: 12px ${MONO}; text-align: right; }
+/* a run's game in the player */
+.cs-bm-play { display: flex; flex-direction: column; gap: 14px; }
 /* one run */
 .cs-bm-two { align-items: flex-start; display: grid; gap: 28px; grid-template-columns: minmax(140px, 220px) minmax(0, 1fr); max-width: 860px; }
 .cs-bm-about { display: flex; flex-direction: column; gap: 16px; min-width: 0; }

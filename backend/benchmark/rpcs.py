@@ -187,6 +187,11 @@ def _cover(params: dict) -> dict:
     return {"cover": results.cover(batch, folder)}
 
 
+def _play(params: dict) -> dict:
+    store.same_store(params.get("store"))
+    return results.play(params.get("batch"), params.get("run"))
+
+
 @rpc("benchmark_run_start")
 def rpc_benchmark_run_start(ctx):
     return _handler(ctx, _start)
@@ -210,3 +215,8 @@ def rpc_benchmark_run(ctx):
 @rpc("benchmark_cover")
 def rpc_benchmark_cover(ctx):
     return _handler(ctx, _cover)
+
+
+@rpc("benchmark_play")
+def rpc_benchmark_play(ctx):
+    return _handler(ctx, _play)

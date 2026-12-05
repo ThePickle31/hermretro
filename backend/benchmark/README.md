@@ -9,7 +9,7 @@ profile, with everything about each run, and the game it made, in the batch's ow
 
 - RPCs (`rpcs.py`): `benchmark`, `benchmark_prompt_save`, `benchmark_prompt_delete`, `benchmark_setup_save`,
   `benchmark_lineup_save`, `benchmark_lineup_delete`, and the batches' `benchmark_run_start`, `benchmark_run_stop`,
-  `benchmark_runs`, `benchmark_run`, `benchmark_cover`. Each answers only in the studio profile (`NOT_STUDIO` elsewhere) and `FLAG_OFF`
+  `benchmark_runs`, `benchmark_run`, `benchmark_cover`, `benchmark_play`. Each answers only in the studio profile (`NOT_STUDIO` elsewhere) and `FLAG_OFF`
   while the flag is off, before it opens anything.
 - Hook (`hooks.py`): `post_tool_call`, one line in the run's `events.jsonl` for each tool call a run's chat ends.
 - Gateway event: `plugin.hermretro.benchmark` (`{ batch, place, state }`) as each run starts and ends.
@@ -145,6 +145,11 @@ Hermes's terminal and file tools are not hermretro's: as for every game, a shell
 - A game's files (`open_game_file`: the ROM, `cover.png`) are opened from the store's own descriptor down, each
   folder without following a link and the file under no other name (no hard link), so nothing a model left in its
   folder points a read elsewhere. The cover is answered only when the library's own check passes on those bytes.
+- `benchmark_play` reads a settled run's ROM once, by the same rule and from the same function, and hands the bytes
+  to the player server (`player.guest_url`), which plays them from its own memory under a URL of their own. The game
+  never enters the library: no registry entry, no game id, so no library route (captures, history, thumbnails,
+  Install on Chromatic) can name it, and nothing of the batch is read again once the URL is answered. It plays in the
+  bundled player with its default settings, not the project's own colours or controls.
 
 ## Tests
 
@@ -153,4 +158,4 @@ Hermes's terminal and file tools are not hermretro's: as for every game, a shell
 (driving and Stop with a stand-in for Hermes's gateway), `test_driver_recovery.py` (lost answers and
 recovery), `test_sessions.py` (what a run's chat reaches, in
 the registry, the broker, the engine call and the plugin's tools), `test_results.py` (what the page reads: one read
-per result, settled games, no link followed, covers).
+per result, settled games, no link followed, covers, a game played from memory).
