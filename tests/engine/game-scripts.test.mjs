@@ -55,6 +55,18 @@ test("a path the tools would not take as written is not offered", () => {
   );
 });
 
+test("a path the selector would not follow to the event is not offered", () => {
+  const group = (children) => ({ id: "group", command: "EVENT_GROUP", args: {}, children: { true: children } });
+  const shadowed = { id: "actor", script: [group([]), group([idle("nested")])] };
+  const malformed = { id: "actor", script: [group([idle("nested"), "broken"])] };
+  for (const resource of [shadowed, malformed]) {
+    assert.throws(
+      () => applyScriptEdit(resource, update("nested")),
+      notFound("No event with id nested exists in the selected branch"),
+    );
+  }
+});
+
 test("a top-level event edited inside a branch is told to leave out branchPath", () => {
   assert.throws(
     () => applyScriptEdit(actor, update("first", [{ eventId: "outer", branch: "true" }])),

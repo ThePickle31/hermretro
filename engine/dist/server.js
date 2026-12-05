@@ -42955,8 +42955,10 @@ function branchPathName(value) {
   return typeof value === "string" && value !== "" && value === value.trim() && value.length <= BRANCH_PATH_NAME_LIMIT;
 }
 function branchPathTo(events, eventId, path90 = []) {
+  const seen = /* @__PURE__ */ new Set();
   for (const event of events) {
-    if (!isObject2(event)) continue;
+    if (!isObject2(event) || seen.has(event.id)) continue;
+    seen.add(event.id);
     if (event.id === eventId) return path90;
     if (path90.length === BRANCH_PATH_DEPTH_LIMIT || !branchPathName(event.id)) continue;
     for (const [branch, children] of Object.entries(isObject2(event.children) ? event.children : {})) {
@@ -42966,8 +42968,17 @@ function branchPathTo(events, eventId, path90 = []) {
   }
   return void 0;
 }
+function selectsBranch(resource, target, branchPath) {
+  try {
+    scriptEvents(resource, { ...target, branchPath });
+    return true;
+  } catch {
+    return false;
+  }
+}
 function eventNotInBranch(resource, target, eventId) {
-  const path90 = branchPathTo(resource[resolveScriptKey(target)], eventId);
+  const found = branchPathTo(resource[resolveScriptKey(target)], eventId);
+  const path90 = found && selectsBranch(resource, target, found) ? found : void 0;
   const where = path90 === void 0 ? "" : path90.length === 0 ? "; it is at the script's top level: leave out branchPath" : `; it is nested under another event: pass branchPath ${JSON.stringify(path90)}`;
   return new GameStudioProjectError(
     "EVENT_NOT_FOUND",
