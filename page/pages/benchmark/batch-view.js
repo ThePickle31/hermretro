@@ -2,20 +2,19 @@
 // side and which tools each model used.
 import { Button, jsx, jsxs } from '#sdk'
 import { RPC_BENCHMARK_RUN_STOP } from '#app/rpc.js'
-import { modelName } from '#pages/build/index.js'
 import { useNow } from '#shared/ui/time.js'
 import { batchDate, batchTitle, best, duration, METRICS, share, toolRows, usd, verdicts } from './numbers.js'
 import { RunCart, RunName, RunState } from './run-cart.js'
 import { useStoreChange } from './use-store-change.js'
 
-function Verdicts({ runs }) {
+function Verdicts({ runs, labels }) {
   const tiles = verdicts(runs)
 
   return tiles.length
     ? jsx('div', {
         className: 'cs-bm-wins',
         children: tiles.map(tile =>
-          jsxs('div', { children: [jsx('small', { children: tile.label }), jsx('b', { children: modelName(tile.run.model).name }), jsx('span', { children: tile.value })] }, tile.label)
+          jsxs('div', { children: [jsx('small', { children: tile.label }), jsx('b', { children: labels.get(tile.run.folder) }), jsx('span', { children: tile.value })] }, tile.label)
         )
       })
     : null
@@ -30,24 +29,26 @@ function took(run, now) {
   return run.result ? [duration(run.result.seconds), usd(run.result.cost?.usd)].join(' · ') : ''
 }
 
+/** A row per number, a cell per run, the best marked. */
 function Compare({ runs }) {
   return METRICS.map(metric => {
     const first = best(metric, runs)
 
-    return [
-      jsx('span', { className: 'cs-bm-label', role: 'rowheader', children: metric.label }, metric.key),
-      ...runs.map(run =>
-        jsxs('span', {
-          className: run === first ? 'cs-bm-cell best' : 'cs-bm-cell',
-          role: 'cell',
-          children: [jsx('b', { children: metric.show(metric.of(run)) }), jsx('i', { style: { width: `${Math.round(share(metric, run, runs) * 100)}%` } })]
-        }, `${metric.key} ${run.folder}`)
-      )
-    ]
+    return jsxs('tr', {
+      children: [
+        jsx('th', { className: 'cs-bm-label', scope: 'row', children: metric.label }),
+        ...runs.map(run =>
+          jsxs('td', {
+            className: run === first ? 'cs-bm-cell best' : 'cs-bm-cell',
+            children: [jsx('b', { children: metric.show(metric.of(run)) }), jsx('i', { style: { width: `${Math.round(share(metric, run, runs) * 100)}%` } })]
+          }, run.folder)
+        )
+      ]
+    }, metric.key)
   })
 }
 
-function Tools({ runs }) {
+function Tools({ runs, labels }) {
   const rows = toolRows(runs)
 
   return rows.length
@@ -56,7 +57,7 @@ function Tools({ runs }) {
         children: [
           jsx('caption', { className: 'cs-bm-label', children: 'Tools' }),
           jsx('thead', {
-            children: jsxs('tr', { children: [jsx('td', {}), ...runs.map(run => jsx('th', { scope: 'col', children: modelName(run.model).name }, run.folder))] })
+            children: jsxs('tr', { children: [jsx('td', {}), ...runs.map(run => jsx('th', { scope: 'col', children: labels.get(run.folder) }, run.folder))] })
           }),
           jsx('tbody', {
             children: rows.map(row =>
@@ -68,8 +69,9 @@ function Tools({ runs }) {
     : null
 }
 
-/** `batch` is a `benchmark_run` answer's batch; `onRun(folder)` opens one run; `refresh` reads the batch again. */
-export function BatchView({ target, store, batch, catalog, marks, onBack, onRun, refresh, reread }) {
+/** `batch` is a `benchmark_run` answer's batch; `labels` names each of its runs apart (run-cart.js); `onRun(folder)`
+ *  opens one run; `refresh` reads the batch again. */
+export function BatchView({ target, store, batch, labels, catalog, marks, onBack, onRun, refresh, reread }) {
   const change = useStoreChange({ call: target.call, store, reread })
   const running = batch.state === 'running'
   const now = useNow(running)
@@ -96,32 +98,39 @@ export function BatchView({ target, store, batch, catalog, marks, onBack, onRun,
         ]
       }),
       change.problem ? jsx('p', { className: 'cs-bm-note', role: 'alert', children: change.problem }) : null,
-      running ? null : jsx(Verdicts, { runs }),
+      running ? null : jsx(Verdicts, { labels, runs }),
       jsx('div', {
         className: 'cs-bm-scroll',
-        children: jsxs('div', {
+        children: jsxs('table', {
           className: 'cs-bm-grid',
-          role: 'table',
-          style: { '--cs-bm-runs': runs.length },
           children: [
-            jsx('span', {}, 'corner'),
-            ...runs.map(run =>
-              jsxs('div', {
-                className: 'cs-bm-run-col',
-                'data-state': run.state,
+            jsx('thead', {
+              children: jsxs('tr', {
                 children: [
-                  jsx(RunCart, { batch: batch.id, onClick: () => onRun(run.folder), run, store, target }),
-                  jsx(RunName, { catalog, marks, run }),
-                  jsx(RunState, { run }),
-                  jsx('span', { className: 'cs-bm-note', children: took(run, now) })
+                  jsx('td', {}),
+                  ...runs.map(run =>
+                    jsx('th', {
+                      scope: 'col',
+                      children: jsxs('div', {
+                        className: 'cs-bm-run-col',
+                        'data-state': run.state,
+                        children: [
+                          jsx(RunCart, { batch: batch.id, label: labels.get(run.folder), onClick: () => onRun(run.folder), run, store, target }),
+                          jsx(RunName, { catalog, label: labels.get(run.folder), marks, run }),
+                          jsx(RunState, { run }),
+                          jsx('span', { className: 'cs-bm-note', children: took(run, now) })
+                        ]
+                      })
+                    }, run.folder)
+                  )
                 ]
-              }, run.folder)
-            ),
-            ...(running ? [] : Compare({ runs }))
+              })
+            }),
+            running ? null : jsx('tbody', { children: Compare({ runs }) })
           ]
         })
       }),
-      running ? null : jsx('div', { className: 'cs-bm-scroll', children: jsx(Tools, { runs }) })
+      running ? null : jsx('div', { className: 'cs-bm-scroll', children: jsx(Tools, { labels, runs }) })
     ]
   })
 }

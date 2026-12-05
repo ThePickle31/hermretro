@@ -18,7 +18,7 @@ await runScenario(async helpers => {
     id, state: states.includes('running') || states.includes('waiting') ? 'running' : 'finished', stop: false,
     started: 1796378400, prompt: { name: 'Racer', text: saved.text },
     runs: [opus, sol].map((pair, index) => ({
-      place: index + 1, folder: `0${index + 1}-x`, ...pair, state: states[index], started: null, result: null, game: { title: null, playable: false }
+      place: index + 1, folder: `0${index + 1}-x`, ...pair, state: states[index], started: null, result: null, game: { title: null, made: false, playable: false }
     }))
   })
 

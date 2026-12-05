@@ -194,6 +194,12 @@ def _meta(fd: int) -> dict:
     return _valid_batch(body)
 
 
+def record(batch: str) -> dict:
+    """A batch's ``batch.json`` alone, with no run file read."""
+    with _batch(batch) as fd:
+        return _meta(fd)
+
+
 def read(batch: str) -> dict:
     """A batch's ``batch.json``, each run's state taken from its ``result.json`` when it has one (the result file is
     written first, so it wins)."""
@@ -273,8 +279,8 @@ def listing(most: int | None = MAX_BATCHES) -> list[dict]:
 
 def open_game_file(batch: str, folder: str, *path: str) -> int | None:
     """A descriptor of one regular file of a run's game (``path`` under ``game/``), every folder on the way opened
-    from the store's own descriptor without following a link. None when it is not there or is anything else. The
-    caller closes it."""
+    from the store's own descriptor without following a link, and the file under no other name (no hard link). None
+    when it is not there or is anything else. The caller closes it."""
     try:
         with _run(batch, folder) as run:
             fd = os.dup(run)
@@ -288,7 +294,8 @@ def open_game_file(batch: str, folder: str, *path: str) -> int | None:
             os.close(fd)
     except (StoreError, OSError):
         return None
-    if not stat.S_ISREG(os.fstat(handle).st_mode):
+    info = os.fstat(handle)
+    if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:  # a hard link is another folder's file under this name
         os.close(handle)
         return None
     return handle

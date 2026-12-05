@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
 
 from backend.benchmark import batches, results, store  # noqa: E402 - the repository root goes on sys.path first
-from tests.support import isolated_home  # noqa: E402
+from tests.support import isolated_home  # noqa: E402 - as above
 
 OPUS = {"provider": "claude-sub", "model": "claude-opus-5-5[1m]"}
 SOL = {"provider": "openai-codex", "model": "gpt-6.1-sol"}
@@ -72,7 +72,8 @@ class Results(unittest.TestCase):
         self.end(self.first)
         run = self.run_of(self.first)
         self.assertEqual(
-            (run["state"], run["started"], run["game"]), ("finished", 12.5, {"title": "Bolt", "playable": True})
+            (run["state"], run["started"], run["game"]),
+            ("finished", 12.5, {"title": "Bolt", "made": True, "playable": True}),
         )
         self.assertEqual((run["result"]["builds"], run["result"]["tool_calls"], run["result"]["seconds"]), (2, 7, 61.5))
         self.assertNotIn("game", run["result"])
@@ -142,6 +143,26 @@ class Results(unittest.TestCase):
         game.symlink_to(outside)
         result = batches.read_run(self.id, self.second, batches.RESULT)
         self.assertEqual((results.rom(self.id, self.second, result), results.cover(self.id, self.second)), (None, None))
+
+    def test_a_file_that_has_another_name_elsewhere_is_not_the_runs(self):
+        outside = self.home / "outside"
+        outside.mkdir()
+        (outside / "rom").write_bytes(ROM)
+        (outside / "cover").write_bytes(cover_png())
+        self.end(self.first)
+        result = batches.read_run(self.id, self.first, batches.RESULT)
+        rom = self.game(self.first) / "build" / "game.gbc"
+        rom.unlink()
+        os.link(outside / "rom", rom)
+        os.link(outside / "cover", self.game(self.first) / "cover.png")
+        self.assertEqual(
+            (
+                results.rom(self.id, self.first, result),
+                self.run_of(self.first)["game"]["playable"],
+                results.cover(self.id, self.first),
+            ),
+            (None, False, None),
+        )
 
     def test_a_cover_is_answered_only_when_the_shelf_would_show_it(self):
         self.end(self.first)

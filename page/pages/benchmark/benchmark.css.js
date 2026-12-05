@@ -53,9 +53,12 @@ export const BENCHMARK_CSS = `
 .cs-bm-wins b { color: var(--ui-text-primary); font-size: 15px; }
 .cs-bm-wins span { color: var(--ui-accent); font: 700 13px/1 ${MONO}; }
 .cs-bm-scroll { max-width: 100%; overflow-x: auto; padding-bottom: 6px; }
-.cs-bm-grid { align-items: center; column-gap: 18px; display: grid; grid-template-columns: 96px repeat(var(--cs-bm-runs), minmax(140px, 200px)); row-gap: 12px; width: max-content; }
+.cs-bm-grid { border-collapse: separate; border-spacing: 18px 12px; margin: -12px -18px; }
+.cs-bm-grid th, .cs-bm-grid td { font-weight: 400; padding: 0; text-align: left; vertical-align: middle; }
+.cs-bm-grid thead th { max-width: 200px; min-width: 140px; vertical-align: top; width: 200px; }
+.cs-bm-grid tbody th { white-space: nowrap; }
 .cs-bm-run-col { align-items: flex-start; display: flex; flex-direction: column; gap: 6px; min-width: 0; padding-bottom: 8px; }
-.cs-bm-model { color: var(--ui-text-primary); font-size: 14px; margin-top: 6px; overflow-wrap: anywhere; }
+.cs-bm-model { color: var(--ui-text-primary); font-size: 14px; font-weight: 700; margin-top: 6px; overflow-wrap: anywhere; }
 .cs-bm-by { align-items: center; color: var(--ui-text-tertiary); display: inline-flex; font-size: 12px; gap: 6px; }
 .cs-bm-cell { display: flex; flex-direction: column; gap: 5px; }
 .cs-bm-cell b { color: var(--ui-text-primary); font: 600 13px/1 ${MONO}; }

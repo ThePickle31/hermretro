@@ -24,7 +24,7 @@ function Table({ label, rows }) {
 }
 
 /** `run` is one run of a `benchmark_run` answer's `batch`. */
-export function RunView({ target, store, batch, run, catalog, marks, onBack }) {
+export function RunView({ target, store, batch, run, label, catalog, marks, onBack }) {
   const result = run.result
   const tools = Object.entries(result?.tools ?? {}).sort((first, second) => second[1] - first[1] || first[0].localeCompare(second[0]))
 
@@ -35,11 +35,11 @@ export function RunView({ target, store, batch, run, catalog, marks, onBack }) {
       jsxs('div', {
         className: 'cs-bm-two',
         children: [
-          jsx('div', { className: 'cs-bm-run-col', children: jsx(RunCart, { batch: batch.id, run, store, target }) }),
+          jsx('div', { className: 'cs-bm-run-col', children: jsx(RunCart, { batch: batch.id, label, run, store, target }) }),
           jsxs('div', {
             className: 'cs-bm-about',
             children: [
-              jsxs('div', { className: 'cs-bm-run-col', children: [jsx(RunName, { catalog, marks, run }), jsx(RunState, { run })] }),
+              jsxs('div', { className: 'cs-bm-run-col', children: [jsx(RunName, { catalog, label, marks, run }), jsx(RunState, { run })] }),
               result?.error ? jsx('p', { className: 'cs-bm-note', role: 'alert', children: result.error }) : null,
               result
                 ? jsxs('div', {

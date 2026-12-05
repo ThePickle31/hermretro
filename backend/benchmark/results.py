@@ -71,7 +71,8 @@ def _playable(batch: str, folder: str, result, unsettled: set) -> bool:
 
 def view(batch: str) -> dict:
     """A batch as the page shows it: each run with ``started``, its ``result`` (without the folders it names, with
-    ``builds`` and ``tool_calls`` counted) and ``game: {title, playable}``."""
+    ``builds`` and ``tool_calls`` counted) and ``game: {title, made, playable}``: ``made`` when the runner recorded a ROM
+    as the run ended, ``playable`` when that ROM can be played now."""
     body = batches.detail(batch)
     unsettled = _unsettled()
     for run in body["runs"]:
@@ -80,6 +81,7 @@ def view(batch: str) -> dict:
         game = result.get("game") if isinstance(result, dict) else None
         run["game"] = {
             "title": game.get("title") if isinstance(game, dict) else None,
+            "made": rom_name(result) is not None,
             "playable": _playable(body["id"], run["folder"], result, unsettled),
         }
         if isinstance(result, dict):

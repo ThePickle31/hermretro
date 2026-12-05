@@ -9,11 +9,15 @@ const WATCH_EVERY_MS = 2000
 const CHANGED = 'plugin.hermretro.benchmark'
 
 /** `{ history, batch, refresh }`: `history` the `benchmark_runs` query (every batch's own record, no run file) and
- *  `batch` the `benchmark_run` query of the batch `open` names, read again every two seconds while it runs. */
+ *  `batch` the `benchmark_run` query of the batch `open` names. While a batch runs one of them is read again every
+ *  two seconds: the open batch's, or the history while none is open. */
 export function useWatch({ target, store, open }) {
   const history = useQuery({
     queryKey: [ID, 'benchmarkRuns', target.key, store],
     queryFn: () => target.call(RPC_BENCHMARK_RUNS, { store }),
+    // Each of the two reads first ends a batch its driver left running (a gateway that restarted, a Hermes that
+    // stopped answering): while one runs, whichever view is up keeps asking, the open batch's or this one.
+    refetchInterval: query => (!open && query.state.data?.batches?.some(item => item.state === 'running') ? WATCH_EVERY_MS : false),
     refetchOnWindowFocus: false,
     retry: 1
   })

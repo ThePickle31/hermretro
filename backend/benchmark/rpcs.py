@@ -163,24 +163,31 @@ def _stop(params: dict) -> dict:
         raise _unreachable(error) from error
 
 
-def _runs(params: dict) -> dict:
-    store.same_store(params.get("store"))
+def _recover() -> None:
+    """End a batch whose driver is gone, before a read answers it: the page reads one of the two below every two
+    seconds while a batch runs, so a batch its driver left running is ended by whichever is open."""
     try:
         driver.recover(_Gateway())
     except driver.GatewayError as error:  # the batch stays as it is, for the next read
         logger.warning("benchmark: recovery: %s", error)
+
+
+def _runs(params: dict) -> dict:
+    store.same_store(params.get("store"))
+    _recover()
     return {"batches": batches.listing()}
 
 
 def _run(params: dict) -> dict:
     store.same_store(params.get("store"))
+    _recover()
     return {"batch": results.view(params.get("batch"))}
 
 
 def _cover(params: dict) -> dict:
     store.same_store(params.get("store"))
     batch, folder = params.get("batch"), params.get("run")
-    if not any(run["folder"] == folder for run in batches.read(batch)["runs"]):
+    if not any(run["folder"] == folder for run in batches.record(batch)["runs"]):
         raise store.StoreError("BATCH_UNKNOWN", "That benchmark run is not here.")
     return {"cover": results.cover(batch, folder)}
 

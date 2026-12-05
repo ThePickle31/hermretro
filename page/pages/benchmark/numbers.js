@@ -1,5 +1,6 @@
 // How a batch's numbers read on the page: a value Hermes did not report is a dash, never zero, and "best" counts
-// only the runs that finished and reported that number.
+// only the runs that finished with a game and reported that number (a chat that ended without making one is nobody's
+// fastest or cheapest).
 export const DASH = '—'
 
 export const STATES = {
@@ -58,9 +59,9 @@ export const METRICS = [
 
 const reported = (metric, run) => (isNumber(metric.of(run)) ? metric.of(run) : null)
 
-/** The finished run with the lowest reported number for `metric`, or null when no finished run reported one. */
+/** The run with the lowest reported number for `metric` among those that finished with a game, or null. */
 export function best(metric, runs) {
-  const ranked = runs.filter(run => run.state === 'finished' && reported(metric, run) !== null)
+  const ranked = runs.filter(run => run.state === 'finished' && run.game?.made && reported(metric, run) !== null)
 
   return ranked.length ? ranked.reduce((lowest, run) => (metric.of(run) < metric.of(lowest) ? run : lowest)) : null
 }
@@ -79,7 +80,7 @@ const VERDICTS = [
   { label: 'Fewest mistakes', metric: METRICS[3] }
 ]
 
-/** The verdict tiles a batch has: `[{ label, run, value }]`, none for a number no finished run reported. */
+/** The verdict tiles a batch has: `[{ label, run, value }]`, none for a number no qualifying run reported. */
 export const verdicts = runs =>
   VERDICTS.map(({ label, metric }) => ({ label, run: best(metric, runs), metric }))
     .filter(tile => tile.run)

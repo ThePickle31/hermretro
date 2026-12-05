@@ -1,6 +1,6 @@
 // The Benchmark page: a prompt to run against several models. Three views: the setup with the batches run before,
 // one batch (while it runs and once it has ended) and one model's run.
-import { jsx, useEffect, useMemo, useQuery, useQueryClient, useState } from '#sdk'
+import { jsx, randomUuid, useEffect, useMemo, useQuery, useQueryClient, useState } from '#sdk'
 import { ID } from '#app/ids.js'
 import { RPC_BENCHMARK } from '#app/rpc.js'
 import { providerMarks } from '#pages/build/index.js'
@@ -9,15 +9,22 @@ import { Working } from '#shared/ui/working.js'
 import { BatchView } from './batch-view.js'
 import { useCatalog } from './catalog.js'
 import { History } from './history.js'
+import { runLabels } from './run-cart.js'
 import { RunView } from './run-view.js'
 import { Setup } from './setup.js'
 import { benchmarkTarget } from './target.js'
 import { useWatch } from './watch.js'
 
+// The backend's form of a request id (backend/benchmark/rpcs.py): sixteen hex digits.
+const requestId = () => randomUuid().replaceAll('-', '').slice(0, 16)
+
 /** The page once its store is read. `open` is what is shown: `{ batch, run }` (a run of a batch), `{ batch }`, null
  *  for the setup, and undefined until the batches were read once: a batch that runs is then opened by itself. */
 function Views({ shell, target, state, reread, show, head }) {
   const [open, setOpen] = useState(undefined)
+  // One id per batch asked for, kept here so a visit to a batch's results does not forget a start still unanswered.
+  const [request, setRequest] = useState(requestId)
+  const [arrived] = useState(() => Date.now())
   const catalog = useCatalog(target)
   const marks = useMemo(() => providerMarks(catalog.providers), [catalog.providers])
   const { history, batch, refresh } = useWatch({ target, store: state.store, open: open?.batch ?? null })
@@ -25,22 +32,26 @@ function Views({ shell, target, state, reread, show, head }) {
   // Found by its state: a batch's name is local wall time, so the newest name is not always the one that runs.
   const running = batches?.find(item => item.state === 'running') ?? null
 
+  // Decided once, on an answer of this visit: a list kept from an earlier visit may be from before a batch started.
+  const fresh = Boolean(batches) && history.dataUpdatedAt >= arrived
+
   useEffect(() => {
-    if (open === undefined && batches) {
+    if (open === undefined && fresh) {
       setOpen(running ? { batch: running.id } : null)
     }
-  }, [open, batches, running])
+  }, [open, fresh, running])
 
   const shown = open && batch.data?.ok && batch.data.batch.id === open.batch ? batch.data.batch : null
   const run = shown && open.run ? shown.runs.find(item => item.folder === open.run) : null
   const common = { catalog, marks, store: state.store, target }
+  const labels = useMemo(() => runLabels(shown?.runs ?? [], catalog), [shown, catalog])
 
   if (run) {
-    return jsx(RunView, { ...common, batch: shown, onBack: () => setOpen({ batch: shown.id }), run }, 'run')
+    return jsx(RunView, { ...common, batch: shown, label: labels.get(run.folder), onBack: () => setOpen({ batch: shown.id }), run }, 'run')
   }
 
   if (shown) {
-    return jsx(BatchView, { ...common, batch: shown, onBack: () => setOpen(null), onRun: folder => setOpen({ batch: shown.id, run: folder }), refresh, reread }, 'batch')
+    return jsx(BatchView, { ...common, batch: shown, labels, onBack: () => setOpen(null), onRun: folder => setOpen({ batch: shown.id, run: folder }), refresh, reread }, 'batch')
   }
 
   if (open) {
@@ -59,8 +70,18 @@ function Views({ shell, target, state, reread, show, head }) {
       state,
       reread,
       show,
-      // `ready` once the batches were read: until then nothing says whether one already runs.
-      runs: { ready: Boolean(batches), running: Boolean(running), started: started => { refresh(); setOpen({ batch: started.id }) }, refresh }
+      // `ready` once the batches were read on this visit: until then nothing says whether one already runs.
+      runs: {
+        ready: fresh,
+        running: Boolean(running),
+        request,
+        started: started => {
+          setRequest(requestId())
+          refresh()
+          setOpen({ batch: started.id })
+        },
+        refresh
+      }
     }, 'setup'),
     jsx(History, { batches: batches ?? [], onOpen: id => setOpen({ batch: id }) }, 'history')
   ]
