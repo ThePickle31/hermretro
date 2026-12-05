@@ -12,7 +12,7 @@ import { historyItems } from './history.js'
 import { endTurn, lostTurns, queuedTurns, sealText } from './reducer.js'
 import { APPROVAL_LABELS, schedulePromptCheck } from './requests.js'
 import { withInfo } from './steps.js'
-import { BUILD_CHATS, buildChatIdle, buildRuntime, chatRequest, newId, patchChat, retainChatRoute } from './store.js'
+import { BUILD_CHATS, buildChatIdle, buildRuntime, chatRequest, newId, patchChat, retainChatRoute, showsReasoning } from './store.js'
 
 /** Attach to a game's conversation (stored id) and load what it says so far. */
 export async function openBuildChat(stored, game) {
@@ -27,7 +27,7 @@ export async function openBuildChat(stored, game) {
   await retainChatRoute()
 
   try {
-    const result = await chatRequest('session.resume', { session_id: stored }, 60_000)
+    const [result, thoughts] = await Promise.all([chatRequest('session.resume', { session_id: stored }, 60_000), showsReasoning()])
     const runtime = result?.session_id
 
     if (runtime) {
@@ -37,7 +37,7 @@ export async function openBuildChat(stored, game) {
     const running = typeof result?.running === 'boolean' ? result.running : Boolean(BUILD_CHATS.get()[stored]?.busy)
     const pending = result?.pending ?? result?.info?.pending_submissions
     const at = Date.now()
-    const items = historyItems(result?.messages, running)
+    const items = historyItems(result?.messages, running, thoughts)
 
     patchChat(stored, chat => ({
       ...withInfo(chat, result?.info),

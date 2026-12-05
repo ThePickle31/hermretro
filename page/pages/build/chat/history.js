@@ -3,6 +3,7 @@ import { ROM_BUILD_TOOL } from '#app/tools.js'
 import { helperNotice, isHelperNotice } from './helpers.js'
 import { reportOf } from './report.js'
 import { stepArgs, stepInfo, toolFailed } from './steps.js'
+import { storedThought } from './thoughts.js'
 import { toolResultObject, unwrapCalls } from './tool-results.js'
 
 /** A stored message's text: projected rows carry `text`, raw rows `content` (a string or parts). */
@@ -19,9 +20,6 @@ function messageText(message) {
     ? message.content.map(part => (part?.type === 'text' && typeof part.text === 'string' ? part.text : '')).join('')
     : ''
 }
-
-/** A stored assistant row's reasoning, which the gateway returns beside its text. */
-const thoughtOf = message => [message.reasoning, message.reasoning_content].find(value => typeof value === 'string' && value.trim()) ?? null
 
 function matchingStep(occurrence, call, index, count) {
   if (!occurrence) {
@@ -41,8 +39,9 @@ function matchingStep(occurrence, call, index, count) {
 }
 
 /** The transcript as the gateway stores it, in the Build page's shape: turns end with an `end` item
- *  (from the timestamps, so "Worked for…" shows how long each one took). `running`: its last turn still runs. */
-export function historyItems(messages, running = false) {
+ *  (from the timestamps, so "Worked for…" shows how long each one took). `running`: its last turn still runs.
+ *  `thoughts`: false leaves the stored reasoning out (Hermes's Reasoning Blocks setting is off). */
+export function historyItems(messages, running = false, thoughts = true) {
   const items = []
   const tools = new Map()
   let agentSinceUser = false
@@ -106,7 +105,7 @@ export function historyItems(messages, running = false) {
     } else if (message.role === 'assistant') {
       agentSinceUser = true
 
-      const thought = thoughtOf(message)
+      const thought = thoughts ? storedThought(message) : ''
 
       if (thought) {
         items.push({ kind: 'thought', open: false, text: thought, at })

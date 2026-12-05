@@ -49,7 +49,7 @@ export const isBuildSession = runtime => buildRuntime.has(runtime)
 const buildRetained = new Map()
 
 export const BUILD_EVENTS = [
-  'message.start', 'message.delta', 'message.interim', 'message.complete', 'reasoning.delta', 'thinking.delta',
+  'message.start', 'message.delta', 'message.interim', 'message.complete', 'reasoning.delta', 'reasoning.available', 'thinking.delta',
   'status.update', 'tool.generating', 'tool.start', 'tool.progress', 'tool.complete',
   'approval.request', 'clarify.request', 'approval.settled', 'clarify.settled', 'error', 'session.replay_gap', 'session.info',
   ...HELPER_EVENTS
@@ -86,6 +86,16 @@ export async function retainChatRoute() {
 }
 
 /** A gateway call for Build sessions: in the hermretro profile and nowhere else. */
+/** Whether Hermes shows reasoning (its Reasoning Blocks setting). Off, it sends none while a turn runs, so a stored
+ *  session's stays out too. Shown when the setting cannot be read. */
+export async function showsReasoning() {
+  try {
+    return (await chatRequest('config.get', { key: 'reasoning' }, 10_000))?.display !== 'hide'
+  } catch {
+    return true
+  }
+}
+
 export async function chatRequest(method, params = {}, timeoutMs) {
   const target = studioTarget()
 

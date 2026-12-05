@@ -164,23 +164,32 @@ a tool runs it reads the session's `open_requests` and renders them as cards. A 
   Other conversation turns remain in place. A folded playable build offers Play while the game is idle.
 - **The trace** (`transcript/worked.js`) is everything a turn did, in the order it happened: every step as its own
   row (its time into the turn, its state, what it did in plain words, the tool's name, its command or detail, the
-  pictures it made or looked at, how long it took) and every thought in full between them. While the turn works
+  pictures it made or looked at, how long it took) and every thought in full between them. Two kinds of call have
+  no row: plumbing (`HIDDEN_STEPS`) and a spawn whose helpers show in the turn's helper group under the trace. In a
+  narrow chat (a helper's panel beside it) a step's command or detail takes its own line. While the turn works
   the trace is open from its first row, under a line that names the running step, the step count and the time so
   far. The moment the turn ends it folds into that line (the step count and how long the turn took), which opens
   the same trace again. The reader's own fold or unfold lasts only for the phase it was made in. Beside the folded
   line a small asset stack opens the first picture the turn made (pictures a step only looked at and playtest
   frames do not count).
-  A thought is the model's reasoning: `reasoning.delta` text while it streams (Hermes sends it only while
-  `display.show_reasoning` is on; `thinking.delta` is a wait notice, never shown), and the `reasoning` (else
-  `reasoning_content`) the gateway returns beside a stored assistant row. Both become `thought` items
-  (`chat/reducer.js`, `chat/history.js`); a turn without them has a trace of steps alone.
+  A thought is the model's reasoning, kept as a `thought` item (`chat/reducer.js`, `chat/history.js`,
+  `chat/thoughts.js`): `reasoning.delta` text while it streams; `reasoning.available` when a response's reasoning
+  comes in one piece (Hermes sends it after the response's words, cut to 500 characters, so the thought goes
+  before those words); and from a stored assistant row its `display_reasoning` when the gateway made one (even an
+  empty one), else its `reasoning`, `reasoning_content` or the readable text of its `reasoning_details`.
+  `thinking.delta` is a wait notice, never shown. Hermes's Reasoning Blocks setting (`display.show_reasoning`)
+  decides both: off, Hermes sends no reasoning while a turn runs, and the page reads the setting
+  (`config.get {key: 'reasoning'}`, `showsReasoning`) when it opens a stored session and leaves the stored
+  reasoning out. A turn without thoughts has a trace of steps alone.
   Steps read in plain words from `STEP_WORDS` ("Creating the project", "Built the game");
   Hermes's `tool_call` wrapper is unwrapped live and in history (Hermes splits a batch into one
   `tool_call` per call, so the inner call keeps the outer id, and its result row names only the outer
   id, or no tool at all as the gateway resumes it); a result with `ok: false`, `isError`, an `error`, or the engine's `structuredContent.success: false` (a build that ran and stopped; its first error diagnostic is the reason) marks its step failed, live and in history. Plumbing
   (`tool_describe`, `todo`, `chromatic_build_report`…) is hidden. The words before the first step or thought
-  lead the reply above the trace, words between steps are notes inside it, words after the last step or answer
-  close the reply under it (`turnParts`). Steps
+  lead the reply above the trace; words with a step, an answer or a thought after them are notes inside it, drawn
+  as replies are (Markdown, and their pictures count as the turn's); the words after the last one close the reply
+  under it (`turnParts`; a turn that ended on thoughts still closes with the words before them). The trace's
+  clock counts from the user's message, the same while the turn runs, once it is done and after reopening. Steps
   keep only small args (`stepArgs`). A report keeps its whole (`normalizeReport`).
   A compact ROM result without an outcome starts as unknown. It is shown as built only if a saved snapshot
   confirms the exact stored result occurrence.

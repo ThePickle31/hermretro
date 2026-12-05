@@ -3,6 +3,7 @@ import { DELEGATE_TOOL } from '#app/tools.js'
 import { HELPER_EVENTS, HELPER_NOTICE_KIND, helperNotice, isHelperNotice, reduceHelpers } from './helpers.js'
 import { reportOf } from './report.js'
 import { stepArgs, stepInfo, toolFailed, withInfo } from './steps.js'
+import { thoughtBeforeWords } from './thoughts.js'
 import { unwrapCalls } from './tool-results.js'
 
 const lastItem = chat => chat.items[chat.items.length - 1]
@@ -224,15 +225,14 @@ export function reduceChat(chat, event) {
 
     case 'reasoning.delta':
     case 'thinking.delta': {
-      if (!chat.busy) {
-        return chat
-      }
-
       // `thinking.delta` is a wait notice or a diagnostic, never the model's reasoning.
       const thought = event.type === 'reasoning.delta' && typeof payload.text === 'string' ? payload.text : ''
 
-      return touched(withActivity(thought ? appendText(chat, 'thought', thought, now) : chat, 'thinking'), now)
+      return chat.busy ? touched(withActivity(thought ? appendText(chat, 'thought', thought, now) : chat, 'thinking'), now) : chat
     }
+
+    case 'reasoning.available':
+      return chat.busy && payload.text ? touched({ ...chat, items: thoughtBeforeWords(chat.items, String(payload.text), now) }, now) : chat
 
     case 'status.update': {
       const kind = String(payload.kind ?? '')

@@ -1,5 +1,5 @@
 // A turn's trace (page/pages/build/transcript/turns.js): thoughts kept from the stream (chat/reducer.js) and from a
-// stored session (chat/history.js), and where a turn's words, steps and thoughts go.
+// stored session (chat/history.js, chat/thoughts.js), and where a turn's words, steps and thoughts go.
 import assert from 'node:assert/strict'
 import { registerAliases } from './aliases.mjs'
 import test from 'node:test'
@@ -8,7 +8,7 @@ registerAliases()
 
 const { reduceChat } = await import('#pages/build/chat/reducer.js')
 const { historyItems } = await import('#pages/build/chat/history.js')
-const { deriveTurns, turnParts } = await import('#pages/build/transcript/turns.js')
+const { deriveTurns, madeAssets, turnParts } = await import('#pages/build/transcript/turns.js')
 
 const stream = (...events) => events.reduce((chat, [type, payload]) => reduceChat(chat, { type, payload }), { items: [] })
 const shape = items => items.map(item => (item.kind === 'tools' ? item.tools.map(tool => tool.name) : [item.kind, item.text ?? item.status]))
@@ -36,6 +36,20 @@ test('a wait notice, reasoning without text and reasoning outside a turn are not
   assert.deepEqual(stream(['reasoning.delta', { text: 'late' }]).items, [])
 })
 
+test('reasoning that comes in one piece, after its words streamed, is a thought before those words', () => {
+  const chat = stream(
+    ['message.start', {}],
+    ['message.delta', { text: 'Drawing.' }],
+    ['reasoning.available', { text: 'Sprites first.' }],
+    ['tool.start', { tool_id: 'a', name: 'chromatic_sprite_edit' }],
+    ['reasoning.available', { text: 'Now build.' }]
+  )
+
+  assert.deepEqual(shape(chat.items), [['thought', 'Sprites first.'], ['assistant', 'Drawing.'], ['chromatic_sprite_edit'], ['thought', 'Now build.']])
+  assert.equal(chat.items[0].at, chat.items[1].at)
+  assert.deepEqual(stream(['reasoning.available', { text: 'late' }]).items, [], 'outside a turn it is nothing')
+})
+
 test('a stored assistant row’s reasoning comes back as a thought before its words and its steps', () => {
   const items = historyItems([
     { role: 'user', text: 'make a bird', timestamp: 100 },
@@ -49,6 +63,17 @@ test('a stored assistant row’s reasoning comes back as a thought before its wo
   assert.equal(items[1].at, 101_000)
 })
 
+test('stored reasoning is shown as Hermes means it shown, and not at all with its Reasoning Blocks setting off', () => {
+  const thoughts = (row, shown) =>
+    historyItems([{ role: 'user', text: 'go', timestamp: 1 }, { role: 'assistant', text: 'Done.', timestamp: 2, ...row }], false, shown).filter(item => item.kind === 'thought').map(item => item.text)
+
+  assert.deepEqual(thoughts({ reasoning: 'Aside to the user. Then the plan.', display_reasoning: 'Then the plan.' }), ['Then the plan.'])
+  assert.deepEqual(thoughts({ reasoning: 'Only an aside.', display_reasoning: '' }), [], 'what the gateway withheld stays out')
+  assert.deepEqual(thoughts({ reasoning_details: [{ type: 'reasoning.summary', summary: 'Plan the map.' }, { type: 'reasoning.encrypted', data: 'xx' }, { text: 'Then build.' }] }), ['Plan the map.\n\nThen build.'])
+  assert.deepEqual(thoughts({ reasoning_details: '{"broken' }), [])
+  assert.deepEqual(thoughts({ reasoning: 'A plan.' }, false), [])
+})
+
 const partsOf = (...items) => {
   const parts = turnParts(deriveTurns(items)[0], null)
 
@@ -57,6 +82,7 @@ const partsOf = (...items) => {
 const said = text => ({ kind: 'assistant', text })
 const thought = text => ({ kind: 'thought', text })
 const step = name => ({ kind: 'tools', tools: [{ id: name, name, state: 'done' }] })
+const ended = { kind: 'end', status: 'complete' }
 
 test('the trace holds a turn’s steps, thoughts and the words between them, in the order they happened', () => {
   assert.deepEqual(partsOf(thought('plan'), said('Starting.'), step('rom_build'), thought('check'), said('Built.')), {
@@ -64,11 +90,23 @@ test('the trace holds a turn’s steps, thoughts and the words between them, in 
   })
 })
 
-test('words before anything else lead the reply; the words after the last step close it, whatever is thought around them', () => {
-  assert.deepEqual(partsOf(said('Sure.'), step('rom_build'), said('Built.'), thought('was that all?')), {
-    intro: ['Sure.'], entries: ['step:rom_build', 'thought:was that all?'], outro: ['Built.']
+test('words before anything else lead the reply, and the words after the last step or thought close it', () => {
+  assert.deepEqual(partsOf(said('Sure.'), step('rom_build'), said('Half way.'), thought('now the report'), said('Built.')), {
+    intro: ['Sure.'], entries: ['step:rom_build', 'note:Half way.', 'thought:now the report'], outro: ['Built.']
   })
+  assert.deepEqual(partsOf(step('rom_build'), said('Half way.'), thought('still thinking')), {
+    intro: [], entries: ['step:rom_build', 'note:Half way.', 'thought:still thinking'], outro: []
+  }, 'while the turn works nothing moves: the words stay where they were said')
+  assert.deepEqual(partsOf(step('rom_build'), said('Built.'), thought('was that all?'), ended), {
+    intro: [], entries: ['step:rom_build', 'thought:was that all?'], outro: ['Built.']
+  }, 'a turn that ended on a thought still closes with its last words')
   assert.deepEqual(partsOf(thought('a short answer'), said('Yes.')), { intro: [], entries: ['thought:a short answer'], outro: ['Yes.'] })
   assert.deepEqual(partsOf(said('Yes.')), { intro: ['Yes.'], entries: [], outro: [] })
   assert.deepEqual(partsOf(thought('  ')), { intro: [], entries: [], outro: [] })
+})
+
+test('a picture delivered in a note counts as one the turn made', () => {
+  const turn = deriveTurns([thought('show it'), { kind: 'assistant', text: 'Here:\nMEDIA:assets/sprites/bird.png', at: 5 }, step('rom_build'), said('Built.')])[0]
+
+  assert.deepEqual(madeAssets(turnParts(turn, '/g'), '/g').map(asset => asset.path), ['/g/assets/sprites/bird.png'])
 })

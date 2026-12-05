@@ -69,17 +69,20 @@ export function turnParts(turn, root) {
     }
   }
 
-  // The trace starts at the first step, answer or thought: words alone are a plain reply.
+  // A turn that ended on thoughts still closes with the words before them: those thoughts end the trace.
+  let placed = tokens.length
+
+  while (end && placed > 0 && tokens[placed - 1].type === 'thought') {
+    placed--
+  }
+
+  // The trace runs from the first step, answer or thought to the last: words alone are a plain reply.
   const started = tokens.findIndex(token => token.type !== 'text')
-  const first = started === -1 ? tokens.length : started
-  // The words after the last step or answer close the reply; a thought among them still ends the trace.
-  const closing = Math.max(first, tokens.findLastIndex(token => token.type === 'step' || token.type === 'asked') + 1)
+  const first = started === -1 || started >= placed ? placed : started
+  const closing = Math.max(first, tokens.slice(0, placed).findLastIndex(token => token.type !== 'text') + 1)
   const intro = tokens.slice(0, first)
-  const outro = tokens.slice(closing).filter(token => token.type === 'text')
-  const entries = [
-    ...tokens.slice(first, closing).map(token => (token.type === 'text' ? { type: 'note', item: token.item } : token)),
-    ...tokens.slice(closing).filter(token => token.type === 'thought')
-  ]
+  const outro = tokens.slice(closing, placed)
+  const entries = [...tokens.slice(first, closing), ...tokens.slice(placed)].map(token => (token.type === 'text' ? { type: 'note', item: token.item } : token))
   const steps = entries.filter(entry => entry.type === 'step').map(entry => entry.tool)
   const assets = []
   const frames = []
@@ -116,6 +119,7 @@ export function turnParts(turn, root) {
   return {
     intro: intro.map(token => token.item),
     outro: outro.map(token => token.item),
+    replies: tokens.filter(token => token.type === 'text').map(token => token.item),
     entries,
     steps,
     prompts,
@@ -240,11 +244,11 @@ export function turnBuilt(turn) {
 const LOOK_STEPS = /^(vision_analyze|read_file|search_files|browser_exec|.+_inspect|.+_analyze|graphics_analyze_scene)$/
 
 /** What a turn made, for the folded line and the Assets panel: the pictures its steps wrote and its
- *  replies delivered, without ones it only looked at and without playtest frames. */
+ *  replies delivered (the notes in its trace too), without ones it only looked at and without playtest frames. */
 export function madeAssets(parts, root) {
   const made = parts.assets.filter(asset => !asset.looked && asset.kind !== 'Playtest frame')
 
-  for (const asset of replyAssets([...parts.intro, ...parts.outro], root)) {
+  for (const asset of replyAssets(parts.replies, root)) {
     if (asset.kind !== 'Playtest frame' && !made.some(entry => entry.path === asset.path)) {
       made.push(asset)
     }

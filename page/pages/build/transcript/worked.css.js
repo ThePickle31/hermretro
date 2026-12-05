@@ -2,7 +2,7 @@ import { MONO } from '#shared/styles/tokens.js'
 
 export const WORKED_CSS = `
 /* a turn's trace */
-.cs-b-wk { display: flex; flex-direction: column; }
+.cs-b-wk { container-type: inline-size; display: flex; flex-direction: column; }
 .cs-b-wk-row { align-items: center; display: flex; flex-wrap: wrap; gap: 4px 8px; }
 .cs-b-wk-head { align-items: center; align-self: flex-start; appearance: none; background: transparent; border: 0; border-radius: 6px; color: var(--ui-text-tertiary); cursor: pointer; display: inline-flex; flex-wrap: wrap; font: inherit; font-size: 12px; gap: 7px; margin-left: -6px; max-width: 100%; padding: 4px 8px 4px 6px; transition: background .12s ease, color .12s ease; }
 .cs-b-wk-head:hover { background: var(--ui-bg-quaternary); color: var(--ui-text-secondary); }
@@ -12,6 +12,11 @@ export const WORKED_CSS = `
 .cs-b-wk-body { border-left: 2px solid var(--ui-stroke-tertiary); display: flex; flex-direction: column; gap: 3px; margin: 6px 0 2px 6px; padding-left: 10px; }
 .cs-b-wk.live .cs-b-wk-body { border-left-color: color-mix(in srgb, var(--ui-accent) 55%, transparent); }
 .cs-b-tr { align-items: start; display: grid; gap: 0 10px; grid-template-columns: 5ch minmax(0, 1fr); }
+/* a narrow chat (a helper's panel beside it): a step's command or detail takes its own line */
+@container (max-width: 520px) {
+  .cs-b-tr .cs-b-tool-line:not(.cs-b-said) { flex-wrap: wrap; row-gap: 0; }
+  .cs-b-tr .cs-b-tool-detail { flex-basis: 100%; order: 1; padding-left: 22px; }
+}
 .cs-b-tr-at { color: var(--ui-text-quaternary); font: 10.5px/20px ${MONO}; font-variant-numeric: tabular-nums; padding-top: 3px; text-align: right; white-space: nowrap; }
 .cs-b-tool { animation: cs-b-in .16s ease-out; color: var(--ui-text-tertiary); display: flex; flex-direction: column; font-size: 12.5px; gap: 5px; padding: 3px 0; }
 .cs-b-tool-line { align-items: center; display: flex; gap: 8px; min-height: 20px; min-width: 0; }
@@ -20,11 +25,15 @@ export const WORKED_CSS = `
 .cs-b-tool[data-state='failed'] .cs-b-ico { color: var(--ui-red); }
 .cs-b-tool[data-state='stopped'] .cs-b-ico { color: var(--ui-text-quaternary); }
 .cs-b-tool-name { flex: none; }
+.cs-b-tr .cs-b-tool-name { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cs-b-tool-id { color: var(--ui-text-quaternary); flex: none; font: 11px ${MONO}; }
 .cs-b-said { align-items: flex-start; }
 .cs-b-said .cs-b-ico { color: var(--ui-text-quaternary); height: 20px; }
 .cs-b-said-text { line-height: 20px; min-width: 0; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; white-space: pre-wrap; }
-.cs-b-note .cs-b-said-text { color: var(--ui-text-secondary); }
+/* a note is a reply at the trace's size: the host's Markdown reads its size and leading from these two */
+.cs-b-note .cs-b-agent { --conversation-text-font-size: 12.5px; --dt-line-height: 20px; flex: 1; }
+.cs-b-note .aui-md { color: var(--ui-text-secondary); }
+.cs-b-note .aui-md > * > :first-child { margin-top: 0; }
 .cs-b-tool-detail { color: var(--ui-text-quaternary); flex: 0 1 auto; font-size: 11.5px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cs-b-tr .cs-b-tool-detail { font: 11px ${MONO}; }
 .cs-b-tool[data-state='failed'] .cs-b-tool-detail { color: var(--ui-red); font-family: inherit; white-space: normal; }

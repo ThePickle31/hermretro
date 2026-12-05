@@ -5,8 +5,8 @@
  * Embeds provider logos (page/shared/art/providers/): each belongs to its company, is used only to name its
  * provider and is not covered by the MIT licence; its source is beside it in page/shared/art/providers/index.js.
  * build: esbuild 0.28.2
- * sources: sha256 b2bc8d7b9c89705656599608fc00c1abcdee97f34b49612daa5bdb1835e4d8e8
- * body: sha256 4a937e2941fa25f8ab080eeccf61e463c17320076e7461594f77795c6e5a766d
+ * sources: sha256 ceb778e8b364297011c5802404c35d2db437fe5463e2cafcf5c862dbd7b9e426
+ * body: sha256 500e65f16d0b4d5964ab03cea96dbf6e1b805d45663e8ef0263ba0c8ba2d3d49
  */
 import{atom,Button,Codicon,CopyButton,Dialog,DialogContent,DialogFooter,DialogHeader,DialogTitle,host,Input,ListRow,MessageTextContent,PALETTE_AREA,randomUuid,ROUTES_AREA,SandboxedFrame,ScrollArea,SegmentedControl,
 SIDEBAR_NAV_AREA,Tip,useQuery,useQueryClient,useTheme,useValue}from"@hermes/plugin-sdk";import{createContext,memo,useCallback,useContext,useEffect,useId,useLayoutEffect,useMemo,useRef,useState,useSyncExternalStore}from"react";
@@ -343,16 +343,17 @@ null,effort:typeof info.reasoning_effort==="string"?info.reasoning_effort:curren
 provider===current2.provider&&next.effort===current2.effort&&next.fast===current2.fast?chat:{...chat,info:next}}var BUILD_VIEWING=atom(null);var BUILD_PRESENTED=atom({});function notePresented({gameId,...presentation}){BUILD_PRESENTED.set({...BUILD_PRESENTED.get(),[gameId]:presentation})}var buildShowing=()=>BUILD_VIEWING.
 get();var BUILD_INJECT=atom({});function injectBuildDraft(stored3,text3){const all=BUILD_INJECT.get();BUILD_INJECT.set({...all,[stored3]:{seq:(all[stored3]?.seq??0)+1,text:text3}})}var BUILD_CHATS=atom(
 {});var buildChatIdle=chat=>Boolean(chat?.runtime&&!chat.busy&&!chat.opening&&!chat.queued?.length&&!chat.lost?.length);var BUILD_STARTING=atom(new Set);var buildRuntime=new Map;var isBuildSession=runtime=>buildRuntime.
-has(runtime);var buildRetained=new Map;var BUILD_EVENTS=["message.start","message.delta","message.interim","message.complete","reasoning.delta","thinking.delta","status.update","tool.generating","tool\
-.start","tool.progress","tool.complete","approval.request","clarify.request","approval.settled","clarify.settled","error","session.replay_gap","session.info",...HELPER_EVENTS];var BUILD_HELPER_PANEL=atom(
+has(runtime);var buildRetained=new Map;var BUILD_EVENTS=["message.start","message.delta","message.interim","message.complete","reasoning.delta","reasoning.available","thinking.delta","status.update","\
+tool.generating","tool.start","tool.progress","tool.complete","approval.request","clarify.request","approval.settled","clarify.settled","error","session.replay_gap","session.info",...HELPER_EVENTS];var BUILD_HELPER_PANEL=atom(
 null);var openHelperPanel=(stored3,{key,id,origin})=>BUILD_HELPER_PANEL.set({stored:stored3,key,id,origin});var closeHelperPanel=()=>BUILD_HELPER_PANEL.set(null);var newId=()=>typeof randomUuid==="fun\
 ction"?randomUuid():globalThis.crypto?.randomUUID?.()??`${Date.now()}-${Math.random().toString(16).slice(2)}`;async function retainChatRoute(){const route=studioTarget()?.route;if(!route||typeof host.
 retainProfile!=="function"){return}const key=routeProfile(route)??"default";if(buildRetained.has(key)){return}try{buildRetained.set(key,await host.retainProfile(route,{spawnPriority:"foreground"}))}catch(error){
-console.warn("[hermretro] could not keep the studio profile connection open:",describeRequestError(error).message)}}async function chatRequest(method,params={},timeoutMs){const target=studioTarget();if(!target){
-throw new StudioProfileMissing}const{route}=target;return route?host.requestProfile(route,method,params,timeoutMs,{spawnPriority:"foreground"}):host.request(method,params,timeoutMs)}function forgetDeletedChats(stored3=[]){
-const gone=new Set(stored3);for(const[runtime,owner]of buildRuntime){if(gone.has(owner)){buildRuntime.delete(runtime)}}for(const id of gone){if(BUILD_CHATS.get()[id]){patchChat(id,chat=>({...chat,runtime:null,
-opening:false,busy:false,missing:true,deleted:true}))}}}function patchChat(stored3,change){const all=BUILD_CHATS.get();const current2=all[stored3]??{stored:stored3,items:[],busy:false,segments:{}};const next=change(
-current2);if(next!==current2){BUILD_CHATS.set({...all,[stored3]:next})}}var FAST_PROVIDERS=new Set(["openai-codex","openai-api"]);var hasFastMode=(provider,caps)=>FAST_PROVIDERS.has(provider)&&caps?.fast===true;var failedAt=new Map;async function pickBuildModel(stored3,pick){
+console.warn("[hermretro] could not keep the studio profile connection open:",describeRequestError(error).message)}}async function showsReasoning(){try{return(await chatRequest("config.get",{key:"reas\
+oning"},1e4))?.display!=="hide"}catch{return true}}async function chatRequest(method,params={},timeoutMs){const target=studioTarget();if(!target){throw new StudioProfileMissing}const{route}=target;return route?
+host.requestProfile(route,method,params,timeoutMs,{spawnPriority:"foreground"}):host.request(method,params,timeoutMs)}function forgetDeletedChats(stored3=[]){const gone=new Set(stored3);for(const[runtime,
+owner]of buildRuntime){if(gone.has(owner)){buildRuntime.delete(runtime)}}for(const id of gone){if(BUILD_CHATS.get()[id]){patchChat(id,chat=>({...chat,runtime:null,opening:false,busy:false,missing:true,
+deleted:true}))}}}function patchChat(stored3,change){const all=BUILD_CHATS.get();const current2=all[stored3]??{stored:stored3,items:[],busy:false,segments:{}};const next=change(current2);if(next!==current2){
+BUILD_CHATS.set({...all,[stored3]:next})}}var FAST_PROVIDERS=new Set(["openai-codex","openai-api"]);var hasFastMode=(provider,caps)=>FAST_PROVIDERS.has(provider)&&caps?.fast===true;var failedAt=new Map;async function pickBuildModel(stored3,pick){
 const chat=BUILD_CHATS.get()[stored3];if(!chat?.runtime){return{ok:false}}patchChat(stored3,current2=>({...current2,heldPick:{...current2.heldPick??{},...pick}}));return chat.busy?{ok:true,held:true}:
 applyBuildPick(stored3)}async function applyBuildPick(stored3,{confirmed=false}={}){const chat=BUILD_CHATS.get()[stored3];const pick=chat?.heldPick;if(!chat?.runtime||!pick||chat.applyingPick){return{
 ok:false}}patchChat(stored3,current2=>({...current2,applyingPick:true}));try{if(pick.model&&pick.provider){const answer=await chatRequest("config.set",{session_id:chat.runtime,key:"model",value:`${pick.
@@ -372,28 +373,31 @@ patchChat(stored3,current2=>({...current2,helpers:rosterHelpers(current2.helpers
 if(!runtime||!ids.length){return}const failures=await Promise.all(ids.map(id=>chatRequest("subagent.interrupt",{session_id:runtime,subagent_id:id}).then(reply=>reply?.found===false?"It had already fin\
 ished.":null,error=>describeRequestError(error).message)));const failure=failures.find(Boolean);if(failure&&failures.every(Boolean)){host.notify({kind:"error",message:`Could not stop the helper: ${failure}`})}}
 async function readHelperTranscript(stored3,subagentId,cursor=null){const runtime=BUILD_CHATS.get()[stored3]?.runtime;if(!runtime){return null}return chatRequest("session.transcript",{session_id:runtime,
-subagent_id:subagentId,order:"oldest",limit:TRANSCRIPT_PAGE,...cursor?{cursor}:{}})}function messageText(message2){if(typeof message2.text==="string"&&message2.text){return message2.text}if(typeof message2.content==="string"){return message2.content}return Array.isArray(message2.content)?
-message2.content.map(part=>part?.type==="text"&&typeof part.text==="string"?part.text:"").join(""):""}var thoughtOf=message2=>[message2.reasoning,message2.reasoning_content].find(value=>typeof value===
-"string"&&value.trim())??null;function matchingStep(occurrence,call,index,count){if(!occurrence){return null}const{steps:steps2,finished}=occurrence;if(count===steps2.length){const step=steps2[index];
-return!finished.has(step)&&(step.name===call.name||call.name==="tool")?step:null}const unmatched=steps2.filter(step=>step.name===call.name&&!finished.has(step));return unmatched.length===1?unmatched[0]:
-null}function historyItems(messages,running2=false){const items=[];const tools=new Map;let agentSinceUser=false;let lastAt=null;let stepCount=0;const closeTurn=()=>{if(agentSinceUser){const startedAt=items.
-findLast(item=>item.kind==="user"&&!item.followup)?.at??null;items.push({kind:"end",status:"complete",at:lastAt,startedAt,history:true})}agentSinceUser=false;tools.clear()};const addTool=(call,at)=>{const tool={
-id:`history-${stepCount++}`,gatewayId:call.id,name:call.name,args:stepArgs(call.args),report:reportOf(call.name,call.args),state:call.name===ROM_BUILD_TOOL?"unknown":"done",startedAt:at};const last=items[items.
-length-1];if(last?.kind==="tools"){last.tools.push(tool)}else{items.push({kind:"tools",tools:[tool]})}return tool};for(const message2 of Array.isArray(messages)?messages:[]){if(!message2||message2.display_kind===
-"hidden"){continue}const text3=messageText(message2);const timestamp=Number.isFinite(message2.timestamp)&&message2.timestamp>0?message2.timestamp:null;const at=timestamp===null?null:timestamp*1e3;if(message2.
-role==="user"){if(!text3.trim()){continue}if(isHelperNotice({...message2,text:text3})){const notice=helperNotice(message2,text3);closeTurn();items.push({kind:"user",text:notice.title,at,notice});continue}
-const followup=message2.display_kind==="steer";if(!followup){closeTurn()}items.push({kind:"user",text:text3,at,followup})}else if(message2.role==="assistant"){agentSinceUser=true;const thought=thoughtOf(
-message2);if(thought){items.push({kind:"thought",open:false,text:thought,at})}if(text3.trim()){items.push({kind:"assistant",open:false,text:text3,at})}for(const call of Array.isArray(message2.tool_calls)?
-message2.tool_calls:[]){const id=call?.id??null;const name=call?.function?.name??call?.name;const steps2=unwrapCalls(id,name,call?.function?.arguments??call?.args).map(inner=>addTool(inner,at));if(id){
-tools.set(id,{name,steps:steps2,finished:new Set})}}}else if(message2.role==="tool"){agentSinceUser=true;const id=message2.tool_call_id??null;const name=message2.name??message2.tool_name;const pending=tools.
-get(id);const calls=unwrapCalls(id,name,message2.args);const payload=text3||message2.content;const result=toolResultObject(payload);const failed=toolFailed({result});const exactCall=calls.length===1&&
-(!pending||pending.steps.length===1);const outerResult=pending?.name==="tool_call"&&calls.length===1&&["tool_call","tool"].includes(calls[0].name);let steps2;if(outerResult&&(exactCall||failed)){steps2=
-pending.steps.filter(step=>!pending.finished.has(step))}else{steps2=calls.map((inner,index)=>{const step=matchingStep(pending,inner,index,calls.length)??addTool(inner,at);step.args=step.args??stepArgs(
-inner.args);return step})}for(const step of steps2){step.finishedAt=at;if(at&&step.startedAt){step.duration=Math.max(0,(at-step.startedAt)/1e3)}if(exactCall&&typeof id==="string"&&timestamp!==null){step.
-resultCall={id,timestamp}}if(payload){step.info=stepInfo(step.name,payload,exactCall)??step.info;if(failed){step.state="failed"}else if(step.state==="unknown"&&(step.info?.buildRef||result?.ok===true||
-result?.structuredContent?.success===true)){step.state="done"}}if(pending?.steps.includes(step)){pending.finished.add(step)}}if(pending&&(outerResult||pending.finished.size===pending.steps.length)){tools.
-delete(id)}}if(at){lastAt=at}}if(running2){for(const[callId,{steps:steps2,finished}]of tools){for(const step of steps2.filter(entry=>!finished.has(entry))){Object.assign(step,{state:"running",callId,turn:null})}}}else{
-closeTurn()}return items}var lastItem=chat=>chat.items[chat.items.length-1];function sealText(chat){const last=lastItem(chat);return(last?.kind==="assistant"||last?.kind==="thought")&&last.open?{...chat,items:[...chat.items.slice(
+subagent_id:subagentId,order:"oldest",limit:TRANSCRIPT_PAGE,...cursor?{cursor}:{}})}function detailsText(details){let blocks=details;if(typeof blocks==="string"){if(!/^\s*[[{]/.test(blocks)){return blocks.trim()}try{blocks=JSON.parse(blocks)}catch{return""}}return(Array.isArray(blocks)?
+blocks:[blocks]).map(block=>(typeof block==="string"?block:[block?.summary,block?.thinking,block?.content,block?.text].find(value=>typeof value==="string"&&value.trim())??"").trim()).filter((text3,index,all)=>text3&&
+all.indexOf(text3)===index).join("\n\n")}function storedThought(message2){if(typeof message2.display_reasoning==="string"){return message2.display_reasoning.trim()}const plain2=[message2.reasoning,message2.
+reasoning_content].find(value=>typeof value==="string"&&value.trim());return plain2?.trim()??detailsText(message2.reasoning_details)}function thoughtBeforeWords(items,text3,now){const words=items.at(-1)?.
+kind==="assistant"?items.length-1:items.length;return[...items.slice(0,words),{kind:"thought",open:false,text:text3,at:items[words]?.at??now},...items.slice(words)]}function messageText(message2){if(typeof message2.text==="string"&&message2.text){return message2.text}if(typeof message2.content==="string"){return message2.content}return Array.isArray(message2.content)?
+message2.content.map(part=>part?.type==="text"&&typeof part.text==="string"?part.text:"").join(""):""}function matchingStep(occurrence,call,index,count){if(!occurrence){return null}const{steps:steps2,
+finished}=occurrence;if(count===steps2.length){const step=steps2[index];return!finished.has(step)&&(step.name===call.name||call.name==="tool")?step:null}const unmatched=steps2.filter(step=>step.name===
+call.name&&!finished.has(step));return unmatched.length===1?unmatched[0]:null}function historyItems(messages,running2=false,thoughts=true){const items=[];const tools=new Map;let agentSinceUser=false;let lastAt=null;
+let stepCount=0;const closeTurn=()=>{if(agentSinceUser){const startedAt=items.findLast(item=>item.kind==="user"&&!item.followup)?.at??null;items.push({kind:"end",status:"complete",at:lastAt,startedAt,
+history:true})}agentSinceUser=false;tools.clear()};const addTool=(call,at)=>{const tool={id:`history-${stepCount++}`,gatewayId:call.id,name:call.name,args:stepArgs(call.args),report:reportOf(call.name,
+call.args),state:call.name===ROM_BUILD_TOOL?"unknown":"done",startedAt:at};const last=items[items.length-1];if(last?.kind==="tools"){last.tools.push(tool)}else{items.push({kind:"tools",tools:[tool]})}
+return tool};for(const message2 of Array.isArray(messages)?messages:[]){if(!message2||message2.display_kind==="hidden"){continue}const text3=messageText(message2);const timestamp=Number.isFinite(message2.
+timestamp)&&message2.timestamp>0?message2.timestamp:null;const at=timestamp===null?null:timestamp*1e3;if(message2.role==="user"){if(!text3.trim()){continue}if(isHelperNotice({...message2,text:text3})){
+const notice=helperNotice(message2,text3);closeTurn();items.push({kind:"user",text:notice.title,at,notice});continue}const followup=message2.display_kind==="steer";if(!followup){closeTurn()}items.push(
+{kind:"user",text:text3,at,followup})}else if(message2.role==="assistant"){agentSinceUser=true;const thought=thoughts?storedThought(message2):"";if(thought){items.push({kind:"thought",open:false,text:thought,
+at})}if(text3.trim()){items.push({kind:"assistant",open:false,text:text3,at})}for(const call of Array.isArray(message2.tool_calls)?message2.tool_calls:[]){const id=call?.id??null;const name=call?.function?.
+name??call?.name;const steps2=unwrapCalls(id,name,call?.function?.arguments??call?.args).map(inner=>addTool(inner,at));if(id){tools.set(id,{name,steps:steps2,finished:new Set})}}}else if(message2.role===
+"tool"){agentSinceUser=true;const id=message2.tool_call_id??null;const name=message2.name??message2.tool_name;const pending=tools.get(id);const calls=unwrapCalls(id,name,message2.args);const payload=text3||
+message2.content;const result=toolResultObject(payload);const failed=toolFailed({result});const exactCall=calls.length===1&&(!pending||pending.steps.length===1);const outerResult=pending?.name==="tool\
+_call"&&calls.length===1&&["tool_call","tool"].includes(calls[0].name);let steps2;if(outerResult&&(exactCall||failed)){steps2=pending.steps.filter(step=>!pending.finished.has(step))}else{steps2=calls.
+map((inner,index)=>{const step=matchingStep(pending,inner,index,calls.length)??addTool(inner,at);step.args=step.args??stepArgs(inner.args);return step})}for(const step of steps2){step.finishedAt=at;if(at&&
+step.startedAt){step.duration=Math.max(0,(at-step.startedAt)/1e3)}if(exactCall&&typeof id==="string"&&timestamp!==null){step.resultCall={id,timestamp}}if(payload){step.info=stepInfo(step.name,payload,
+exactCall)??step.info;if(failed){step.state="failed"}else if(step.state==="unknown"&&(step.info?.buildRef||result?.ok===true||result?.structuredContent?.success===true)){step.state="done"}}if(pending?.
+steps.includes(step)){pending.finished.add(step)}}if(pending&&(outerResult||pending.finished.size===pending.steps.length)){tools.delete(id)}}if(at){lastAt=at}}if(running2){for(const[callId,{steps:steps2,
+finished}]of tools){for(const step of steps2.filter(entry=>!finished.has(entry))){Object.assign(step,{state:"running",callId,turn:null})}}}else{closeTurn()}return items}var lastItem=chat=>chat.items[chat.items.length-1];function sealText(chat){const last=lastItem(chat);return(last?.kind==="assistant"||last?.kind==="thought")&&last.open?{...chat,items:[...chat.items.slice(
 0,-1),{...last,open:false}]}:chat}function appendText(chat,kind,text3,now){const last=lastItem(chat);if(last?.kind===kind&&last.open){return{...chat,items:[...chat.items.slice(0,-1),{...last,text:last.
 text+text3}]}}return{...chat,items:[...sealText(chat).items,{kind,open:true,text:text3,at:now}]}}function updateTool(chat,id,change){if(!id){return chat}const matches=tool=>tool.callId===id&&tool.state===
 "running"&&tool.turn===(chat.turn??null);for(let index=chat.items.length-1;index>=0;index--){const item=chat.items[index];if(item.kind==="user"&&!item.followup||item.kind==="end"){break}if(item.kind===
@@ -415,29 +419,30 @@ items,{kind:"user",text:notice.title,at:now,notice}],queued:next?.helperNotice?r
 chat.turnStartedAt?chat.turnStartedAt:now,lastEventAt:now}}case"message.delta":{if(payload.text==null){return sealText(chat)}let text3=String(payload.text);if(typeof payload.offset==="number"){const key=`${payload.
 turn_id??""}:${payload.segment??0}`;const applied=chat.segments?.[key]??0;if(payload.offset+text3.length<=applied){return chat}text3=payload.offset<applied?text3.slice(applied-payload.offset):text3;chat=
 {...chat,segments:{...chat.segments,[key]:payload.offset+payload.text.length}}}return text3?touched(withActivity({...appendText(chat,"assistant",text3,now),turnText:(chat.turnText??0)+text3.length},"w\
-riting"),now):chat}case"reasoning.delta":case"thinking.delta":{if(!chat.busy){return chat}const thought=event.type==="reasoning.delta"&&typeof payload.text==="string"?payload.text:"";return touched(withActivity(
-thought?appendText(chat,"thought",thought,now):chat,"thinking"),now)}case"status.update":{const kind=String(payload.kind??"");if(/compress|compact/.test(kind)&&chat.busy){return touched(withActivity(chat,
-"compacting"),now)}return chat.activity==="compacting"&&kind==="ready"?withActivity(chat,"thinking"):chat}case"message.interim":return payload.already_streamed||!payload.text?sealText(chat):{...sealText(
-chat),items:[...sealText(chat).items,{kind:"assistant",open:false,text:String(payload.text),at:now}],turnText:(chat.turnText??0)+1};case"tool.generating":return chat.busy?touched(withActivity(chat,"pr\
-eparing"),now):chat;case"tool.start":{if(payload.tool_id!=null&&updateTool(chat,payload.tool_id,tool=>tool)!==chat){return chat}const sealed=sealText(chat);const tools=unwrapCalls(payload.tool_id??`t${now}`,
-String(payload.name??""),payload.args).map(call=>({id:call.id,callId:payload.tool_id,turn:chat.turn??null,name:call.name,args:stepArgs(call.args),report:reportOf(call.name,call.args),preview:payload.preview??
-payload.context??null,state:"running",startedAt:now}));const last=lastItem(sealed);const items=last?.kind==="tools"?[...sealed.items.slice(0,-1),{...last,tools:[...last.tools,...tools]}]:[...sealed.items,
-{kind:"tools",tools}];return{...sealed,items,activity:"tool",lastEventAt:now}}case"tool.progress":{const progress2={percent:typeof payload.percent==="number"?payload.percent:null,message:payload.message??
-null};return touched(updateTool(chat,payload.tool_id,tool=>({...tool,progress:progress2})),now)}case"tool.complete":{const calls=unwrapCalls(payload.tool_id||`t${now}`,String(payload.name??""),payload.
-args);const done=tool=>({...tool,args:tool.args??stepArgs(payload.args),report:tool.report??reportOf(tool.name,calls[0]?.args),state:toolFailed(payload)?"failed":"done",summary:payload.summary??null,finishedAt:now,
-duration:typeof payload.duration_s==="number"?payload.duration_s:tool.startedAt?(now-tool.startedAt)/1e3:null,image:typeof payload.image_path==="string"?payload.image_path:null,info:stepInfo(tool.name,
-payload.result,(tool.gatewayId??tool.id)===payload.tool_id||!payload.tool_id&&calls.length===1),progress:null});const updated=updateTool(chat,payload.tool_id,done);const next=updated!==chat?updated:{...sealText(
-chat),items:[...sealText(chat).items,{kind:"tools",tools:calls.map(call=>done({id:call.id,name:call.name,args:stepArgs(call.args),report:reportOf(call.name,call.args)}))}]};return{...next,activity:chat.
-busy?"thinking":chat.activity,lastEventAt:now}}case"message.complete":{if(!chat.busy&&lastItem(chat)?.kind==="end"){return chat}let next=sealText(chat);const text3=typeof payload.text==="string"?payload.
-text:"";if(text3&&!payload.response_reused&&!(chat.turnText>0)){next={...next,items:[...next.items,{kind:"assistant",open:false,text:text3,at:now}]}}const failure=payload.error??payload.failure_reason??
-(payload.status==="error"?"The turn failed.":null);if(failure){next={...next,items:[...next.items,{kind:"error",text:String(failure)}]}}return endTurn(next,payload.status==="interrupted"?"interrupted":
-failure?"error":"complete",now)}case"approval.request":case"clarify.request":{const requestId=payload.request_id??payload.prompt_id??null;if(requestId&&chat.items.some(item=>item.requestId===requestId)){
-return chat}return{...sealText(chat),waiting:true,lastEventAt:now,items:[...sealText(chat).items,{kind:event.type==="approval.request"?"approval":"clarify",payload,requestId}]}}case"approval.settled":case"\
-clarify.settled":{const requestId=payload.request_id??payload.prompt_id??null;const items=chat.items.map(item=>requestId&&item.requestId===requestId&&!item.answered?{...item,answered:"answered"}:item);
-return{...chat,items,waiting:items.some(item=>item.requestId&&!item.answered)}}case"session.info":{const next=withInfo(chat,payload);if(!Array.isArray(payload.pending)){return next}const lost=lostTurns(
-payload.pending);const known=next.lost??[];const changed2=lost.length!==known.length||lost.some((turn,index)=>turn.id!==known[index].id);const out=changed2?{...next,lost}:next;return lost.length&&out.
-busy&&payload.running===false?{...out,busy:false,waiting:false,activity:null,turnStartedAt:null}:out}case"error":{const next={...sealText(chat),items:[...sealText(chat).items,{kind:"error",text:String(
-payload.message??"Something went wrong.")}]};return chat.busy?endTurn(next,"error",now):{...next,busy:false,waiting:false}}default:return chat}}var promptChecks=new Map;function toolRunning(chat){return Boolean(chat?.busy&&chat.items.some(item=>item.kind==="tools"&&item.tools.some(tool=>tool.state==="running")))}function mergeOpenRequests(chat,open){
+riting"),now):chat}case"reasoning.delta":case"thinking.delta":{const thought=event.type==="reasoning.delta"&&typeof payload.text==="string"?payload.text:"";return chat.busy?touched(withActivity(thought?
+appendText(chat,"thought",thought,now):chat,"thinking"),now):chat}case"reasoning.available":return chat.busy&&payload.text?touched({...chat,items:thoughtBeforeWords(chat.items,String(payload.text),now)},
+now):chat;case"status.update":{const kind=String(payload.kind??"");if(/compress|compact/.test(kind)&&chat.busy){return touched(withActivity(chat,"compacting"),now)}return chat.activity==="compacting"&&
+kind==="ready"?withActivity(chat,"thinking"):chat}case"message.interim":return payload.already_streamed||!payload.text?sealText(chat):{...sealText(chat),items:[...sealText(chat).items,{kind:"assistant",
+open:false,text:String(payload.text),at:now}],turnText:(chat.turnText??0)+1};case"tool.generating":return chat.busy?touched(withActivity(chat,"preparing"),now):chat;case"tool.start":{if(payload.tool_id!=
+null&&updateTool(chat,payload.tool_id,tool=>tool)!==chat){return chat}const sealed=sealText(chat);const tools=unwrapCalls(payload.tool_id??`t${now}`,String(payload.name??""),payload.args).map(call=>({
+id:call.id,callId:payload.tool_id,turn:chat.turn??null,name:call.name,args:stepArgs(call.args),report:reportOf(call.name,call.args),preview:payload.preview??payload.context??null,state:"running",startedAt:now}));
+const last=lastItem(sealed);const items=last?.kind==="tools"?[...sealed.items.slice(0,-1),{...last,tools:[...last.tools,...tools]}]:[...sealed.items,{kind:"tools",tools}];return{...sealed,items,activity:"\
+tool",lastEventAt:now}}case"tool.progress":{const progress2={percent:typeof payload.percent==="number"?payload.percent:null,message:payload.message??null};return touched(updateTool(chat,payload.tool_id,
+tool=>({...tool,progress:progress2})),now)}case"tool.complete":{const calls=unwrapCalls(payload.tool_id||`t${now}`,String(payload.name??""),payload.args);const done=tool=>({...tool,args:tool.args??stepArgs(
+payload.args),report:tool.report??reportOf(tool.name,calls[0]?.args),state:toolFailed(payload)?"failed":"done",summary:payload.summary??null,finishedAt:now,duration:typeof payload.duration_s==="number"?
+payload.duration_s:tool.startedAt?(now-tool.startedAt)/1e3:null,image:typeof payload.image_path==="string"?payload.image_path:null,info:stepInfo(tool.name,payload.result,(tool.gatewayId??tool.id)===payload.
+tool_id||!payload.tool_id&&calls.length===1),progress:null});const updated=updateTool(chat,payload.tool_id,done);const next=updated!==chat?updated:{...sealText(chat),items:[...sealText(chat).items,{kind:"\
+tools",tools:calls.map(call=>done({id:call.id,name:call.name,args:stepArgs(call.args),report:reportOf(call.name,call.args)}))}]};return{...next,activity:chat.busy?"thinking":chat.activity,lastEventAt:now}}case"\
+message.complete":{if(!chat.busy&&lastItem(chat)?.kind==="end"){return chat}let next=sealText(chat);const text3=typeof payload.text==="string"?payload.text:"";if(text3&&!payload.response_reused&&!(chat.
+turnText>0)){next={...next,items:[...next.items,{kind:"assistant",open:false,text:text3,at:now}]}}const failure=payload.error??payload.failure_reason??(payload.status==="error"?"The turn failed.":null);
+if(failure){next={...next,items:[...next.items,{kind:"error",text:String(failure)}]}}return endTurn(next,payload.status==="interrupted"?"interrupted":failure?"error":"complete",now)}case"approval.requ\
+est":case"clarify.request":{const requestId=payload.request_id??payload.prompt_id??null;if(requestId&&chat.items.some(item=>item.requestId===requestId)){return chat}return{...sealText(chat),waiting:true,
+lastEventAt:now,items:[...sealText(chat).items,{kind:event.type==="approval.request"?"approval":"clarify",payload,requestId}]}}case"approval.settled":case"clarify.settled":{const requestId=payload.request_id??
+payload.prompt_id??null;const items=chat.items.map(item=>requestId&&item.requestId===requestId&&!item.answered?{...item,answered:"answered"}:item);return{...chat,items,waiting:items.some(item=>item.requestId&&
+!item.answered)}}case"session.info":{const next=withInfo(chat,payload);if(!Array.isArray(payload.pending)){return next}const lost=lostTurns(payload.pending);const known=next.lost??[];const changed2=lost.
+length!==known.length||lost.some((turn,index)=>turn.id!==known[index].id);const out=changed2?{...next,lost}:next;return lost.length&&out.busy&&payload.running===false?{...out,busy:false,waiting:false,
+activity:null,turnStartedAt:null}:out}case"error":{const next={...sealText(chat),items:[...sealText(chat).items,{kind:"error",text:String(payload.message??"Something went wrong.")}]};return chat.busy?
+endTurn(next,"error",now):{...next,busy:false,waiting:false}}default:return chat}}var promptChecks=new Map;function toolRunning(chat){return Boolean(chat?.busy&&chat.items.some(item=>item.kind==="tools"&&item.tools.some(tool=>tool.state==="running")))}function mergeOpenRequests(chat,open){
 const ids=new Set(open.map(request=>request.id));const known=new Set(chat.items.filter(item=>item.requestId).map(item=>item.requestId));const items=chat.items.map(item=>item.requestId&&!item.answered&&
 !ids.has(item.requestId)?{...item,answered:"answered elsewhere"}:item);const added=open.filter(request=>!known.has(request.id)).map(request=>({kind:request.method==="approval"?"approval":"clarify",requestId:request.
 id,payload:request.params??{}}));return added.length||items.some((item,index)=>item!==chat.items[index])?{...chat,items:[...items,...added],waiting:added.length>0||items.some(item=>item.requestId&&!item.
@@ -448,31 +453,31 @@ method==="clarify"||request.method==="approval"));patchChat(stored3,current2=>{c
 stored3)}}catch{patchChat(stored3,current2=>({...current2,unreachable:(current2.unreachable??0)+1}))}if(BUILD_CHATS.get()[stored3]?.busy){schedulePromptCheck(stored3,toolRunning(BUILD_CHATS.get()[stored3])?
 2500:4e3)}}function schedulePromptCheck(stored3,delay=1200){if(!promptChecks.has(stored3)){promptChecks.set(stored3,setTimeout(()=>void checkOpenRequests(stored3),delay))}}var APPROVAL_LABELS={once:"A\
 llow once",session:"Allow for this chat",always:"Always allow",deny:"Deny"};async function openBuildChat(stored3,game){const known=BUILD_CHATS.get()[stored3];if(known?.runtime||known?.opening){return}game??=known?.game;patchChat(stored3,chat=>({...chat,game,opening:true,failure:null}));
-await retainChatRoute();try{const result=await chatRequest("session.resume",{session_id:stored3},6e4);const runtime=result?.session_id;if(runtime){buildRuntime.set(runtime,stored3)}const running2=typeof result?.
-running==="boolean"?result.running:Boolean(BUILD_CHATS.get()[stored3]?.busy);const pending=result?.pending??result?.info?.pending_submissions;const at=Date.now();const items=historyItems(result?.messages,
-running2);patchChat(stored3,chat=>({...withInfo(chat,result?.info),runtime,opening:false,items,queued:queuedTurns(pending,at),lost:lostTurns(pending),lostFailure:null,missing:false,busy:running2,turn:null,
-activity:running2?chat.activity??"thinking":null,turnStartedAt:running2?chat.turnStartedAt??Date.now():null,lastEventAt:Date.now(),unreachable:0}));if(game){void confirmStoredBuilds(stored3,game,items)}
-void refreshHelpers(stored3)}catch(error){const{message:message2}=describeRequestError(error);const missing=error?.code===4007||/^session not found$/i.test(message2.trim());patchChat(stored3,chat=>({...chat,
-opening:false,failure:message2,missing}))}}async function confirmStoredBuilds(stored3,game,items){const unresolved=items.flatMap(item=>item.kind==="tools"?item.tools:[]).filter(tool=>tool.name===ROM_BUILD_TOOL&&
-tool.state==="unknown"&&tool.resultCall&&!tool.args?.sourcePath);if(!unresolved.length){return}const snapshots=await requestBuildSnapshots(game,stored3).catch(()=>false);const confirmed=new Set(unresolved.
-filter(tool=>snapshotFor(tool,snapshots)));if(confirmed.size){patchChat(stored3,chat=>({...chat,items:chat.items.map(item=>item.kind==="tools"&&item.tools.some(tool=>confirmed.has(tool))?{...item,tools:item.
-tools.map(tool=>confirmed.has(tool)?{...tool,state:"done"}:tool)}:item)}))}}async function reopenBuildChat(stored3){const known=BUILD_CHATS.get()[stored3];if(known?.opening){return}for(const[runtime,owner]of buildRuntime){
-if(owner===stored3){buildRuntime.delete(runtime)}}patchChat(stored3,chat2=>({...chat2,runtime:null,seq:null,epoch:null,segments:{},failure:null}));await openBuildChat(stored3);const chat=BUILD_CHATS.get()[stored3];
-if(chat?.runtime&&chat.busy){schedulePromptCheck(stored3)}}async function createBuildChat(title,pick=null){await retainChatRoute();const choice={...pick?.model&&pick?.provider?{model:pick.model,provider:pick.
-provider}:{},...pick?.effort?{reasoning_effort:pick.effort}:{},...typeof pick?.fast==="boolean"&&FAST_PROVIDERS.has(pick?.provider)?{fast:pick.fast}:{}};const result=await chatRequest("session.create",
-{hidden:true,source:"gui",...choice},6e4);const stored3=result?.stored_session_id??result?.session_id;const runtime=result?.session_id;const info=result?.info;if(!stored3||!runtime){throw new Error("H\
-ermes did not return a session.")}if(result.message_count>0||result.messages?.length){throw new Error("Hermes returned an existing conversation. Your message was not sent.")}if(choice.model&&(info?.model!==
-choice.model||info?.provider!==choice.provider)){throw new Error(`Hermes did not confirm ${choice.model} (${choice.provider}) for the new conversation. Your message was not sent.`)}buildRuntime.set(runtime,
-stored3);patchChat(stored3,chat=>({...withInfo(chat,info),runtime,title,items:[]}));return stored3}async function sendBuildChat(stored3,text3,shown=text3,attachments=[],{mustLand=false,assetChange=null}={}){
-if(isUpdating()){host.notify({kind:"warning",message:UPDATING_MESSAGE});return false}if(!BUILD_CHATS.get()[stored3]?.runtime){await openBuildChat(stored3);if(isUpdating()){host.notify({kind:"warning",
-message:UPDATING_MESSAGE});return false}}const before=BUILD_CHATS.get()[stored3];const settled2=before?.runtime&&!before.busy&&before.heldPick?await settleBuildPick(stored3):{ok:true};const chat=BUILD_CHATS.
-get()[stored3];if(assetChange&&(chat?.assetChange!==assetChange||!buildChatIdle(chat))){return false}const now=Date.now();const live=Boolean(chat?.runtime);const paused=Boolean(chat?.lost?.length);const behindTurn=Boolean(
-chat?.busy)||paused;const submission=newId();patchChat(stored3,current2=>({...current2,busy:live&&!paused,activity:live&&!paused?"thinking":current2.activity,turnStartedAt:live&&!paused?current2.busy&&
-current2.turnStartedAt?current2.turnStartedAt:now:current2.turnStartedAt,lastEventAt:now,items:[...sealText(current2).items,{kind:"user",text:shown,at:now,submission,followup:Boolean(current2.busy),...assetChange?
-{assetChange}:{},...current2.info?.model?{model:current2.info.model,effort:current2.info.effort??""}:{},...attachments.length?{attachments}:{}}]}));if(!chat?.runtime){patchChat(stored3,current2=>({...current2,
-items:[...current2.items,{kind:"error",text:"This conversation could not be opened, so the message was not sent."}]}));return!mustLand}if(!settled2.ok){patchChat(stored3,current2=>endTurn({...current2,
-items:[...current2.items,{kind:"error",text:"The model change did not go through, so the message was not sent.",resend:{text:text3,shown,attachments}}]},"error"));return!mustLand}schedulePromptCheck(stored3);
-try{const named=attachments.length?`${attachments.map(attachmentLine).join("\n")}
+await retainChatRoute();try{const[result,thoughts]=await Promise.all([chatRequest("session.resume",{session_id:stored3},6e4),showsReasoning()]);const runtime=result?.session_id;if(runtime){buildRuntime.
+set(runtime,stored3)}const running2=typeof result?.running==="boolean"?result.running:Boolean(BUILD_CHATS.get()[stored3]?.busy);const pending=result?.pending??result?.info?.pending_submissions;const at=Date.
+now();const items=historyItems(result?.messages,running2,thoughts);patchChat(stored3,chat=>({...withInfo(chat,result?.info),runtime,opening:false,items,queued:queuedTurns(pending,at),lost:lostTurns(pending),
+lostFailure:null,missing:false,busy:running2,turn:null,activity:running2?chat.activity??"thinking":null,turnStartedAt:running2?chat.turnStartedAt??Date.now():null,lastEventAt:Date.now(),unreachable:0}));
+if(game){void confirmStoredBuilds(stored3,game,items)}void refreshHelpers(stored3)}catch(error){const{message:message2}=describeRequestError(error);const missing=error?.code===4007||/^session not found$/i.
+test(message2.trim());patchChat(stored3,chat=>({...chat,opening:false,failure:message2,missing}))}}async function confirmStoredBuilds(stored3,game,items){const unresolved=items.flatMap(item=>item.kind===
+"tools"?item.tools:[]).filter(tool=>tool.name===ROM_BUILD_TOOL&&tool.state==="unknown"&&tool.resultCall&&!tool.args?.sourcePath);if(!unresolved.length){return}const snapshots=await requestBuildSnapshots(
+game,stored3).catch(()=>false);const confirmed=new Set(unresolved.filter(tool=>snapshotFor(tool,snapshots)));if(confirmed.size){patchChat(stored3,chat=>({...chat,items:chat.items.map(item=>item.kind===
+"tools"&&item.tools.some(tool=>confirmed.has(tool))?{...item,tools:item.tools.map(tool=>confirmed.has(tool)?{...tool,state:"done"}:tool)}:item)}))}}async function reopenBuildChat(stored3){const known=BUILD_CHATS.
+get()[stored3];if(known?.opening){return}for(const[runtime,owner]of buildRuntime){if(owner===stored3){buildRuntime.delete(runtime)}}patchChat(stored3,chat2=>({...chat2,runtime:null,seq:null,epoch:null,
+segments:{},failure:null}));await openBuildChat(stored3);const chat=BUILD_CHATS.get()[stored3];if(chat?.runtime&&chat.busy){schedulePromptCheck(stored3)}}async function createBuildChat(title,pick=null){
+await retainChatRoute();const choice={...pick?.model&&pick?.provider?{model:pick.model,provider:pick.provider}:{},...pick?.effort?{reasoning_effort:pick.effort}:{},...typeof pick?.fast==="boolean"&&FAST_PROVIDERS.
+has(pick?.provider)?{fast:pick.fast}:{}};const result=await chatRequest("session.create",{hidden:true,source:"gui",...choice},6e4);const stored3=result?.stored_session_id??result?.session_id;const runtime=result?.
+session_id;const info=result?.info;if(!stored3||!runtime){throw new Error("Hermes did not return a session.")}if(result.message_count>0||result.messages?.length){throw new Error("Hermes returned an ex\
+isting conversation. Your message was not sent.")}if(choice.model&&(info?.model!==choice.model||info?.provider!==choice.provider)){throw new Error(`Hermes did not confirm ${choice.model} (${choice.provider}\
+) for the new conversation. Your message was not sent.`)}buildRuntime.set(runtime,stored3);patchChat(stored3,chat=>({...withInfo(chat,info),runtime,title,items:[]}));return stored3}async function sendBuildChat(stored3,text3,shown=text3,attachments=[],{
+mustLand=false,assetChange=null}={}){if(isUpdating()){host.notify({kind:"warning",message:UPDATING_MESSAGE});return false}if(!BUILD_CHATS.get()[stored3]?.runtime){await openBuildChat(stored3);if(isUpdating()){
+host.notify({kind:"warning",message:UPDATING_MESSAGE});return false}}const before=BUILD_CHATS.get()[stored3];const settled2=before?.runtime&&!before.busy&&before.heldPick?await settleBuildPick(stored3):
+{ok:true};const chat=BUILD_CHATS.get()[stored3];if(assetChange&&(chat?.assetChange!==assetChange||!buildChatIdle(chat))){return false}const now=Date.now();const live=Boolean(chat?.runtime);const paused=Boolean(
+chat?.lost?.length);const behindTurn=Boolean(chat?.busy)||paused;const submission=newId();patchChat(stored3,current2=>({...current2,busy:live&&!paused,activity:live&&!paused?"thinking":current2.activity,
+turnStartedAt:live&&!paused?current2.busy&&current2.turnStartedAt?current2.turnStartedAt:now:current2.turnStartedAt,lastEventAt:now,items:[...sealText(current2).items,{kind:"user",text:shown,at:now,submission,
+followup:Boolean(current2.busy),...assetChange?{assetChange}:{},...current2.info?.model?{model:current2.info.model,effort:current2.info.effort??""}:{},...attachments.length?{attachments}:{}}]}));if(!chat?.
+runtime){patchChat(stored3,current2=>({...current2,items:[...current2.items,{kind:"error",text:"This conversation could not be opened, so the message was not sent."}]}));return!mustLand}if(!settled2.ok){
+patchChat(stored3,current2=>endTurn({...current2,items:[...current2.items,{kind:"error",text:"The model change did not go through, so the message was not sent.",resend:{text:text3,shown,attachments}}]},
+"error"));return!mustLand}schedulePromptCheck(stored3);try{const named=attachments.length?`${attachments.map(attachmentLine).join("\n")}
 ${text3}`:text3;const reply=await chatRequest("prompt.submit",{session_id:chat.runtime,submission_id:submission,text:named});if(behindTurn&&(reply?.status==="queued"||reply?.status==="streaming")){patchChat(
 stored3,current2=>{const index=current2.items.findIndex(item2=>item2.submission===submission);if(index===-1){return current2}const item={...current2.items[index],followup:false};const items=current2.items.
 filter(entry=>entry.submission!==submission);if(reply.status==="queued"){return{...current2,items,queued:[...current2.queued??[],item]}}const end=items.findIndex((entry,position)=>position>=index&&entry.
@@ -667,28 +672,28 @@ const tokens=[];const prompts=[];const errors=[];let end=null;let report=null;le
 "assistant"||item.kind==="thought")&&item.text.trim()){tokens.push({type:item.kind==="thought"?"thought":"text",item})}else if(item.kind==="tools"){for(const tool of item.tools){const short=shortTool(
 tool.name);const reported=short==="build_report"&&tool.state!=="failed"?tool.info?.report??tool.report:null;if(reported){report=reported;reportAt=tool.info?.reportedAt??tool.finishedAt??tool.startedAt??
 null}if(!HIDDEN_STEPS.has(short)&&!(short==="clarify"&&hasCard)){tokens.push({type:"step",tool})}}}else if(item.kind==="clarify"||item.kind==="approval"){if(item.answered){tokens.push({type:"asked",item})}else{
-prompts.push(item)}}else if(item.kind==="error"){errors.push(item)}else if(item.kind==="end"){end=item}}const started3=tokens.findIndex(token=>token.type!=="text");const first=started3===-1?tokens.length:
-started3;const closing=Math.max(first,tokens.findLastIndex(token=>token.type==="step"||token.type==="asked")+1);const intro=tokens.slice(0,first);const outro=tokens.slice(closing).filter(token=>token.
-type==="text");const entries2=[...tokens.slice(first,closing).map(token=>token.type==="text"?{type:"note",item:token.item}:token),...tokens.slice(closing).filter(token=>token.type==="thought")];const steps2=entries2.
+prompts.push(item)}}else if(item.kind==="error"){errors.push(item)}else if(item.kind==="end"){end=item}}let placed=tokens.length;while(end&&placed>0&&tokens[placed-1].type==="thought"){placed--}const started3=tokens.
+findIndex(token=>token.type!=="text");const first=started3===-1||started3>=placed?placed:started3;const closing=Math.max(first,tokens.slice(0,placed).findLastIndex(token=>token.type!=="text")+1);const intro=tokens.
+slice(0,first);const outro=tokens.slice(closing,placed);const entries2=[...tokens.slice(first,closing),...tokens.slice(placed)].map(token=>token.type==="text"?{type:"note",item:token.item}:token);const steps2=entries2.
 filter(entry=>entry.type==="step").map(entry=>entry.tool);const assets=[];const frames=[];for(const tool of steps2){const samples=capturedFrames(tool,root);const byPath=new Map;for(const path of stepImages(
 tool,root)){const known=assets.findIndex(asset2=>asset2.path===path);const looked=LOOK_STEPS.test(shortTool(tool.name))&&(known===-1||assets[known].looked);if(known!==-1){assets.splice(known,1)}const asset={
 path,version:tool.id,kind:assetKind(path),step:stepWords(tool)[1],at:tool.startedAt??null,looked};assets.push(asset);byPath.set(path,asset);if(!samples.length&&!looked&&asset.kind==="Playtest frame"){
 frames.push(asset)}}for(const path of samples){frames.push(byPath.get(path))}}const builds=steps2.filter(tool=>BUILD_STEPS.has(shortTool(tool.name)));const lastBuild=builds[builds.length-1]??null;const presented=[
-...steps2].reverse().find(tool=>shortTool(tool.name)==="present_game"&&tool.state==="done")??null;return{intro:intro.map(token=>token.item),outro:outro.map(token=>token.item),entries:entries2,steps:steps2,
-prompts,errors,end,assets,frames,built:builds.some(tool=>tool.state==="done"),buildFailed:lastBuild?.state==="failed"?lastBuild.info?.error??"The build failed.":null,buildState:compileState(lastCompile(
-turn)),report,reportAt,note:presented?.info?.note??null,unfinished:mergeUnfinished(report?.unfinished,presented?.info?.unfinished),running:steps2.find(tool=>tool.state==="running")??null}}var COMPILE_STEPS=new Set(
-["rom_build","web_build"]);function lastCompile(turn){let compile=null;for(const item of turn.items){if(item.kind==="tools"){for(const tool of item.tools){if(COMPILE_STEPS.has(shortTool(tool.name))&&[
-"done","failed","unknown"].includes(tool.state)){compile=tool}}}}return compile}function compileState(compile){return compile?compile.state==="done"?"built":compile.state:null}function isGameBuild(tool){
-return shortTool(tool.name)==="rom_build"&&tool.state!=="failed"&&!tool.args?.sourcePath}function buildHistory(turns){const builds=[];turns.forEach((turn,index)=>{const compile=lastCompile(turn);const state=compileState(
-compile);if(!state){return}let report=null;let shown=null;let endAt=null;let startAt=turn.user?.at??null;let thumb=null;for(const item of turn.items){if(item.kind==="end"){endAt=item.at??endAt;startAt=
-startAt??item.startedAt??null}else if(item.kind==="tools"){for(const tool of item.tools){if(shortTool(tool.name)==="build_report"&&tool.state!=="failed"){report=tool.info?.report??tool.report??report}else if(shortTool(
-tool.name)==="present_game"&&tool.state==="done"){shown=tool.info?.unfinished??null}for(const path of tool.state==="failed"?[]:tool.info?.images??[]){if(assetKind(path)==="Playtest frame"){thumb={path,
-version:tool.id,kind:"Playtest frame"}}}startAt=startAt??tool.startedAt??null}}}const asked2=String(turn.user?.text??"").trim().split("\n")[0];builds.push({n:builds.length+1,key:turn.key,index,state,title:report?.
-title??(asked2?asked2.length>48?`${asked2.slice(0,47)}…`:asked2:`Build ${builds.length+1}`),startAt,endAt,unfinished:Boolean(mergeUnfinished(report?.unfinished,shown)),buildRef:isGameBuild(compile)?
-compile.info?.buildRef??null:null,resultCall:isGameBuild(compile)?compile.resultCall??null:null,thumb})});return builds}function turnBuilt(turn){const state=compileState(lastCompile(turn));return(state===
-null||state==="built")&&turn.items.some(item=>item.kind==="tools"&&item.tools.some(tool=>tool.state==="done"&&BUILD_STEPS.has(shortTool(tool.name))))}var LOOK_STEPS=/^(vision_analyze|read_file|search_files|browser_exec|.+_inspect|.+_analyze|graphics_analyze_scene)$/;
-function madeAssets(parts2,root){const made=parts2.assets.filter(asset=>!asset.looked&&asset.kind!=="Playtest frame");for(const asset of replyAssets([...parts2.intro,...parts2.outro],root)){if(asset.kind!==
-"Playtest frame"&&!made.some(entry=>entry.path===asset.path)){made.push(asset)}}return made}var spawns=tool=>tool.name===DELEGATE_TOOL&&(!tool.args?.action||tool.args.action==="spawn");var spawnSteps=turn=>turn.items.flatMap(item=>item.kind==="tools"?item.tools.filter(spawns):[]);var plain=value=>String(
+...steps2].reverse().find(tool=>shortTool(tool.name)==="present_game"&&tool.state==="done")??null;return{intro:intro.map(token=>token.item),outro:outro.map(token=>token.item),replies:tokens.filter(token=>token.
+type==="text").map(token=>token.item),entries:entries2,steps:steps2,prompts,errors,end,assets,frames,built:builds.some(tool=>tool.state==="done"),buildFailed:lastBuild?.state==="failed"?lastBuild.info?.
+error??"The build failed.":null,buildState:compileState(lastCompile(turn)),report,reportAt,note:presented?.info?.note??null,unfinished:mergeUnfinished(report?.unfinished,presented?.info?.unfinished),running:steps2.
+find(tool=>tool.state==="running")??null}}var COMPILE_STEPS=new Set(["rom_build","web_build"]);function lastCompile(turn){let compile=null;for(const item of turn.items){if(item.kind==="tools"){for(const tool of item.
+tools){if(COMPILE_STEPS.has(shortTool(tool.name))&&["done","failed","unknown"].includes(tool.state)){compile=tool}}}}return compile}function compileState(compile){return compile?compile.state==="done"?
+"built":compile.state:null}function isGameBuild(tool){return shortTool(tool.name)==="rom_build"&&tool.state!=="failed"&&!tool.args?.sourcePath}function buildHistory(turns){const builds=[];turns.forEach(
+(turn,index)=>{const compile=lastCompile(turn);const state=compileState(compile);if(!state){return}let report=null;let shown=null;let endAt=null;let startAt=turn.user?.at??null;let thumb=null;for(const item of turn.
+items){if(item.kind==="end"){endAt=item.at??endAt;startAt=startAt??item.startedAt??null}else if(item.kind==="tools"){for(const tool of item.tools){if(shortTool(tool.name)==="build_report"&&tool.state!==
+"failed"){report=tool.info?.report??tool.report??report}else if(shortTool(tool.name)==="present_game"&&tool.state==="done"){shown=tool.info?.unfinished??null}for(const path of tool.state==="failed"?[]:
+tool.info?.images??[]){if(assetKind(path)==="Playtest frame"){thumb={path,version:tool.id,kind:"Playtest frame"}}}startAt=startAt??tool.startedAt??null}}}const asked2=String(turn.user?.text??"").trim().
+split("\n")[0];builds.push({n:builds.length+1,key:turn.key,index,state,title:report?.title??(asked2?asked2.length>48?`${asked2.slice(0,47)}…`:asked2:`Build ${builds.length+1}`),startAt,endAt,unfinished:Boolean(
+mergeUnfinished(report?.unfinished,shown)),buildRef:isGameBuild(compile)?compile.info?.buildRef??null:null,resultCall:isGameBuild(compile)?compile.resultCall??null:null,thumb})});return builds}function turnBuilt(turn){
+const state=compileState(lastCompile(turn));return(state===null||state==="built")&&turn.items.some(item=>item.kind==="tools"&&item.tools.some(tool=>tool.state==="done"&&BUILD_STEPS.has(shortTool(tool.
+name))))}var LOOK_STEPS=/^(vision_analyze|read_file|search_files|browser_exec|.+_inspect|.+_analyze|graphics_analyze_scene)$/;function madeAssets(parts2,root){const made=parts2.assets.filter(asset=>!asset.
+looked&&asset.kind!=="Playtest frame");for(const asset of replyAssets(parts2.replies,root)){if(asset.kind!=="Playtest frame"&&!made.some(entry=>entry.path===asset.path)){made.push(asset)}}return made}var spawns=tool=>tool.name===DELEGATE_TOOL&&(!tool.args?.action||tool.args.action==="spawn");var spawnSteps=turn=>turn.items.flatMap(item=>item.kind==="tools"?item.tools.filter(spawns):[]);var plain=value=>String(
 value??"").replace(/\s+/g," ").trim();var sameGoal=(a,b)=>Boolean(plain(a))&&plain(a).slice(0,400)===plain(b).slice(0,400);function helperOf(key,index,goal,{found=null,task=null,result=null,id=null,origin=null,
 tool={}}){const status=found&&found.status!=="working"?found.status:task?.status??result?.status??(found||tool.state==="running"?"working":"unknown");return{key,index,origin,id:found?.id??id,title:plain(
 goal||found?.goal).split(/(?<=[.!?])\s/)[0]||`Helper ${index+1}`,goal:found?.goal||goal,model:found?.model??result?.model??null,status,activity:status==="working"?found?.activity??null:null,summary:found?.
@@ -1675,47 +1680,47 @@ ting for you`}),jsx(Button,{onClick:()=>openInFullChat(stored3),size:"sm",varian
 `${AGENT} needs your OK`:`${AGENT} is asking`})]}),approval?jsx("p",{className:"cs-small",children:payload.description||payload.tool_name||"A protected action"}):null,approval&&payload.command?jsx("pr\
 e",{className:"cs-b-cmd",children:payload.command}):null,approval?jsxs("div",{className:"cs-row",children:[...choices.map(choice=>jsx(Button,{onClick:()=>void answerBuildPrompt(stored3,item,choice),size:"\
 sm",variant:choice==="deny"?"ghost":"outline",children:APPROVAL_LABELS[choice]},choice)),jsx("span",{className:"cs-grow"}),jsx(Button,{onClick:()=>openInFullChat(stored3),size:"sm",variant:"ghost",children:"\
-Answer in full chat"})]}):jsx(BuildQuestions,{item,stored:stored3})]})}function Said({item,thought}){return jsx("div",{className:thought?"cs-b-tool cs-b-thought":"cs-b-tool cs-b-note",children:jsxs("div",{className:"cs-b-tool-line cs-b-said",children:[jsx("span",{className:"\
-cs-b-ico",children:jsx(Codicon,{name:thought?"ellipsis":"comment",size:12})}),jsx("span",{className:"cs-b-said-text",children:item.text.trim()})]})})}function Answered({item}){const answers=item.answers??
-(item.answered&&item.answered!=="answered"&&item.answered!=="answered elsewhere"?[item.answered]:[]);return jsxs("div",{className:"cs-b-tool","data-state":"done",children:[jsxs("div",{className:"cs-b-\
-tool-line",children:[jsx("span",{className:"cs-b-ico",children:jsx(Codicon,{name:"check",size:12})}),jsx("span",{className:"cs-b-tool-name",children:item.kind==="approval"?"You answered an approval":"\
-You answered"})]}),answers.length?jsx("div",{className:"cs-b-chips",children:answers.map((answer,position)=>jsx("span",{className:"cs-b-chip",children:String(answer).replace(SUGGESTED,"")},position))}):
-null]})}function TraceRow({at,since,children}){return jsxs("div",{className:"cs-b-tr",children:[jsx("span",{className:"cs-b-tr-at",children:at&&since?clock(at-since):""}),children]})}function AssetStack({
-assets,max=4}){const shown=assets.slice(-max);return jsx("span",{"aria-hidden":true,className:"cs-b-stack",children:shown.map(asset=>jsx("span",{className:"cs-b-stack-i",children:jsx(AssetImage,{asset})},
-`${asset.path}#${asset.version}`))})}function Worked({parts:parts2,live,startedAt,endedAt,status,root,onOpenAsset}){const id=useId();const[fold2,setFold]=useState(null);const shown=fold2?.live===live?
-fold2.shown:live;const count=parts2.steps.length;const freshFrom=live?Date.now()-4e3:null;const icon=live?jsx("i",{className:"cs-b-spin"}):jsx(Codicon,{name:status==="interrupted"?"debug-stop":status===
-"error"?"error":"check",size:12});const took=startedAt&&endedAt?spanWords(endedAt-startedAt):null;const headline=live?parts2.running?stepWords(parts2.running)[0]:"Working…":status==="interrupted"?"S\
-topped":null;const stepCount=count?`${count} ${count===1?"step":"steps"}`:live?null:parts2.entries.every(entry=>entry.type==="thought")?"Thought":"Activity";const assetsByStep=new Map;for(const asset of parts2.
-assets){const list=assetsByStep.get(asset.version)??[];list.push(asset);assetsByStep.set(asset.version,list)}const made=madeAssets(parts2,root);return jsxs("div",{className:`cs-b-wk${live?" live":""}`,
-"data-open":shown?"true":"false",children:[jsxs("div",{className:"cs-b-wk-row",children:[jsxs("button",{"aria-expanded":shown,title:shown?"Hide steps":"Show steps",className:"cs-b-wk-head",onClick:()=>setFold(
-{live,shown:!shown}),type:"button",children:[jsx("span",{className:`cs-b-ico ${status??""}`,children:icon}),headline?jsx("b",{children:headline}):null,stepCount?jsx("span",{children:stepCount}):null,live?
-jsx("span",{className:"cs-b-dur",children:jsx(Elapsed,{since:startedAt})}):took?jsx("span",{className:"cs-b-dur",children:took}):null,jsx(Codicon,{name:shown?"chevron-down":"chevron-right",size:12})]}),
-made.length&&!shown?jsxs("button",{"aria-label":`See the ${made.length===1?"picture":`${made.length} pictures`} this made`,className:"cs-b-wk-assets",id,onClick:event=>onOpenAsset?.(made[0],event.currentTarget),
-type:"button",children:[jsx(AssetStack,{assets:made}),jsx("span",{children:`${made.length} ${made.length===1?"asset":"assets"}`})]}):null]}),shown&&parts2.entries.length?jsx("div",{className:"cs-b-wk-\
-body",children:parts2.entries.map((entry,index)=>entry.type==="step"?jsx(TraceRow,{at:entry.tool.startedAt,since:startedAt,children:jsx(StepRow,{assets:assetsByStep.get(entry.tool.id)??[],freshFrom,named:true,
-onOpenAsset,tool:entry.tool})},entry.tool.id??`step${index}`):jsx(TraceRow,{at:entry.item.at,since:startedAt,children:entry.type==="asked"?jsx(Answered,{item:entry.item}):jsx(Said,{item:entry.item,thought:entry.
-type==="thought"})},`${entry.type}${index}`))}):null]})}function UserMessage({user,notice=null,stored:stored3}){if(user.notice){return jsx(HelperNotice,{at:user.at,notice:notice??user.notice,stored:stored3})}return jsxs("div",{className:"cs-b-user",children:[
+Answer in full chat"})]}):jsx(BuildQuestions,{item,stored:stored3})]})}var NO_PATHS2=[];function Said({item,thought,root,onOpenAsset}){return jsx("div",{className:thought?"cs-b-tool cs-b-thought":"cs-b-tool cs-b-note",children:jsxs("div",{className:"cs-b-tool-line cs-b-s\
+aid",children:[jsx("span",{className:"cs-b-ico",children:jsx(Codicon,{name:thought?"ellipsis":"comment",size:12})}),thought?jsx("span",{className:"cs-b-said-text",children:item.text.trim()}):jsx(AgentText,
+{featuredPaths:NO_PATHS2,item,onOpenAsset,root})]})})}function Answered({item}){const answers=item.answers??(item.answered&&item.answered!=="answered"&&item.answered!=="answered elsewhere"?[item.answered]:
+[]);return jsxs("div",{className:"cs-b-tool","data-state":"done",children:[jsxs("div",{className:"cs-b-tool-line",children:[jsx("span",{className:"cs-b-ico",children:jsx(Codicon,{name:"check",size:12})}),
+jsx("span",{className:"cs-b-tool-name",children:item.kind==="approval"?"You answered an approval":"You answered"})]}),answers.length?jsx("div",{className:"cs-b-chips",children:answers.map((answer,position)=>jsx(
+"span",{className:"cs-b-chip",children:String(answer).replace(SUGGESTED,"")},position))}):null]})}function TraceRow({at,since,children}){return jsxs("div",{className:"cs-b-tr",children:[jsx("span",{className:"\
+cs-b-tr-at",children:at&&since?clock(at-since):""}),children]})}function AssetStack({assets,max=4}){const shown=assets.slice(-max);return jsx("span",{"aria-hidden":true,className:"cs-b-stack",children:shown.
+map(asset=>jsx("span",{className:"cs-b-stack-i",children:jsx(AssetImage,{asset})},`${asset.path}#${asset.version}`))})}function Worked({parts:parts2,live,startedAt,endedAt,status,root,onOpenAsset}){const id=useId();
+const[fold2,setFold]=useState(null);const shown=fold2?.live===live?fold2.shown:live;const count=parts2.steps.length;const freshFrom=live?Date.now()-4e3:null;const icon=live?jsx("i",{className:"cs-b-sp\
+in"}):jsx(Codicon,{name:status==="interrupted"?"debug-stop":status==="error"?"error":"check",size:12});const took=startedAt&&endedAt?spanWords(endedAt-startedAt):null;const headline=live?parts2.running?
+stepWords(parts2.running)[0]:"Working…":status==="interrupted"?"Stopped":null;const stepCount=count?`${count} ${count===1?"step":"steps"}`:live?null:parts2.entries.every(entry=>entry.type==="thought")?
+"Thought":"Activity";const assetsByStep=new Map;for(const asset of parts2.assets){const list=assetsByStep.get(asset.version)??[];list.push(asset);assetsByStep.set(asset.version,list)}const made=madeAssets(
+parts2,root);return jsxs("div",{className:`cs-b-wk${live?" live":""}`,"data-open":shown?"true":"false",children:[jsxs("div",{className:"cs-b-wk-row",children:[jsxs("button",{"aria-expanded":shown,title:shown?
+"Hide steps":"Show steps",className:"cs-b-wk-head",onClick:()=>setFold({live,shown:!shown}),type:"button",children:[jsx("span",{className:`cs-b-ico ${status??""}`,children:icon}),headline?jsx("b",{children:headline}):
+null,stepCount?jsx("span",{children:stepCount}):null,live?jsx("span",{className:"cs-b-dur",children:jsx(Elapsed,{since:startedAt})}):took?jsx("span",{className:"cs-b-dur",children:took}):null,jsx(Codicon,
+{name:shown?"chevron-down":"chevron-right",size:12})]}),made.length&&!shown?jsxs("button",{"aria-label":`See the ${made.length===1?"picture":`${made.length} pictures`} this made`,className:"cs-b-wk-as\
+sets",id,onClick:event=>onOpenAsset?.(made[0],event.currentTarget),type:"button",children:[jsx(AssetStack,{assets:made}),jsx("span",{children:`${made.length} ${made.length===1?"asset":"assets"}`})]}):
+null]}),shown&&parts2.entries.length?jsx("div",{className:"cs-b-wk-body",children:parts2.entries.map((entry,index)=>entry.type==="step"?jsx(TraceRow,{at:entry.tool.startedAt,since:startedAt,children:jsx(
+StepRow,{assets:assetsByStep.get(entry.tool.id)??[],freshFrom,named:true,onOpenAsset,tool:entry.tool})},entry.tool.id??`step${index}`):jsx(TraceRow,{at:entry.item.at,since:startedAt,children:entry.type===
+"asked"?jsx(Answered,{item:entry.item}):jsx(Said,{item:entry.item,onOpenAsset,root,thought:entry.type==="thought"})},`${entry.type}${index}`))}):null]})}function UserMessage({user,notice=null,stored:stored3}){if(user.notice){return jsx(HelperNotice,{at:user.at,notice:notice??user.notice,stored:stored3})}return jsxs("div",{className:"cs-b-user",children:[
 user.attachments?.length?jsx("div",{className:"cs-b-chips",children:user.attachments.map(item=>jsx(AttachmentChip,{item},attachmentKey(item)))}):null,jsx("span",{children:user.text})]})}function TurnBody({
 turn,live,turnStartedAt=null,previousModel=null,chatBusy,latestBuild,build=null,game,root,ctx,stored:stored3,playerOpen,onPlay,onClosePlayer,onFrame,onOpenAsset,onSend,isLast,helpers=null,pickedHelper=null}){
 const group=helpers?.helpers??[];const parts2=withoutHelperSteps(turnParts(turn,root),helpers?.stepIds??[]);const waitingOn=group.filter(helper=>helper.status==="working"&&(helper.waited||!live));const user=turn.
 user;const end=parts2.end;const agentAt=end?.at??null;const hasAgent=live||turn.items.length>0;const startedAt=user?.at??end?.startedAt??null;const showWorked=parts2.entries.length>0||live;const report=parts2.
 report;const carded=!live&&(build||report);const art=!live?buildCardArt(parts2,root):null;const primary=build?.state==="failed"?null:art?.primary;const frames=parts2.frames;const frame=frames.at(-1)??
-null;const viewerAssets=[...parts2.assets];for(const asset of[...frames,...replyAssets([...parts2.intro,...parts2.outro],root),...art?.changes.map(change=>change.image)??[]]){if(asset&&!viewerAssets.some(
-entry=>entry.path===asset.path&&entry.version===asset.version)){viewerAssets.push(asset)}}if(user?.text){viewerAssets.forEach((asset,position)=>{viewerAssets[position]={...asset,ask:user.text}})}const viewerRef=useRef(
-null);viewerRef.current={assets:viewerAssets,ask:user?.text};const openAsset=useCallback((asset,opener)=>{const{assets,ask}=viewerRef.current;const index=assets.findIndex(entry=>entry.path===asset.path&&
-entry.version===asset.version);if(index===-1){onOpenAsset([...assets,{...asset,ask}],assets.length,opener)}else{onOpenAsset(assets,index,opener)}},[onOpenAsset]);const inlinePlaying=playerOpen&&!chatBusy;
-const replay=!live&&build?.state!=="failed"&&!primary&&frame?jsx(FrameReplay,{frames,onOpen:openAsset}):null;const featuredPaths=primary?[primary]:replay?frames.map(asset=>asset.path):[];const hasReplyMedia=[
-...parts2.intro,...parts2.outro].some(item=>/^\s*MEDIA:/im.test(item.text));const compactPlayer=Boolean(primary||replay||hasReplyMedia);let play=null;let playLabel=null;if(latestBuild&&game){if(chatBusy){
-playLabel=carded?jsx("span",{className:"cs-faint cs-small",children:`Playable again when ${AGENT} finishes`}):null}else if(inlinePlaying){play=jsx(InlinePlayer,{build,ctx,game,note:parts2.note,onClose:onClosePlayer,
-onFrame,report,stored:stored3},`player:${game.id}`)}else if(canPlayInBuild(game)){play=jsx(PlayCard,{compact:compactPlayer,build:playsBuild(game,build)?build.n:null,frame,game,note:parts2.note,onPlay,
-state:"ready"})}else{play=jsx(PlayCard,{compact:compactPlayer,frame,game,state:"unplayable"})}}else if(build?.state==="built"&&!live){playLabel=jsx("span",{className:"cs-faint cs-small",children:"Earl\
-ier build"})}const took=startedAt&&end?.at?spanWords(end.at-startedAt):null;const card=carded||primary?jsx(BuildCard,{art,primary,replay,play:inlinePlaying?null:play,at:agentAt,build,chatBusy,isLast,onOpenAsset:openAsset,
+null;const viewerAssets=[...parts2.assets];for(const asset of[...frames,...replyAssets(parts2.replies,root),...art?.changes.map(change=>change.image)??[]]){if(asset&&!viewerAssets.some(entry=>entry.path===
+asset.path&&entry.version===asset.version)){viewerAssets.push(asset)}}if(user?.text){viewerAssets.forEach((asset,position)=>{viewerAssets[position]={...asset,ask:user.text}})}const viewerRef=useRef(null);
+viewerRef.current={assets:viewerAssets,ask:user?.text};const openAsset=useCallback((asset,opener)=>{const{assets,ask}=viewerRef.current;const index=assets.findIndex(entry=>entry.path===asset.path&&entry.
+version===asset.version);if(index===-1){onOpenAsset([...assets,{...asset,ask}],assets.length,opener)}else{onOpenAsset(assets,index,opener)}},[onOpenAsset]);const inlinePlaying=playerOpen&&!chatBusy;const replay=!live&&
+build?.state!=="failed"&&!primary&&frame?jsx(FrameReplay,{frames,onOpen:openAsset}):null;const featuredPaths=primary?[primary]:replay?frames.map(asset=>asset.path):[];const hasReplyMedia=[...parts2.intro,
+...parts2.outro].some(item=>/^\s*MEDIA:/im.test(item.text));const compactPlayer=Boolean(primary||replay||hasReplyMedia);let play=null;let playLabel=null;if(latestBuild&&game){if(chatBusy){playLabel=carded?
+jsx("span",{className:"cs-faint cs-small",children:`Playable again when ${AGENT} finishes`}):null}else if(inlinePlaying){play=jsx(InlinePlayer,{build,ctx,game,note:parts2.note,onClose:onClosePlayer,onFrame,
+report,stored:stored3},`player:${game.id}`)}else if(canPlayInBuild(game)){play=jsx(PlayCard,{compact:compactPlayer,build:playsBuild(game,build)?build.n:null,frame,game,note:parts2.note,onPlay,state:"r\
+eady"})}else{play=jsx(PlayCard,{compact:compactPlayer,frame,game,state:"unplayable"})}}else if(build?.state==="built"&&!live){playLabel=jsx("span",{className:"cs-faint cs-small",children:"Earlier buil\
+d"})}const took=startedAt&&end?.at?spanWords(end.at-startedAt):null;const card=carded||primary?jsx(BuildCard,{art,primary,replay,play:inlinePlaying?null:play,at:agentAt,build,chatBusy,isLast,onOpenAsset:openAsset,
 onSend,parts:{...parts2,startedAt:startedAt??null,endedAt:end?.at??null},playLabel,report,took}):replay;const outro=parts2.outro.map((item,index)=>jsx(AgentText,{item,featuredPaths,onOpenAsset:openAsset,
 root},`o${index}`));return jsxs("div",{className:"cs-b-turn-body",children:[user?jsx(UserMessage,{notice:helpers?.notice,stored:stored3,user}):null,...turn.items.filter(item=>item.kind==="user"&&item.
 followup).map((item,index)=>jsx(UserMessage,{user:item},item.submission??`followup${index}`)),hasAgent?jsxs("div",{className:"cs-b-her",children:[user?.model&&previousModel&&(user.model!==previousModel.
 model||(user.effort??"")!==(previousModel.effort??""))?jsx("div",{className:"cs-b-who",children:`${modelName(user.model).name}${user.effort?` · ${effortLabel(user.effort)}`:""}`}):null,...parts2.intro.
-map((item,index)=>jsx(AgentText,{item,featuredPaths,onOpenAsset:openAsset,root},`i${index}`)),showWorked?jsx(Worked,{endedAt:end?.at??null,live,onOpenAsset:openAsset,parts:parts2,root,startedAt:live?turnStartedAt??
-startedAt??Date.now():startedAt,status:end?.status??null},"worked"):null,group.length?jsx(HelperGroup,{helpers:group,picked:pickedHelper,stored:stored3},"helpers"):null,waitingOn.length?jsx(HelperWaiting,
+map((item,index)=>jsx(AgentText,{item,featuredPaths,onOpenAsset:openAsset,root},`i${index}`)),showWorked?jsx(Worked,{endedAt:end?.at??null,live,onOpenAsset:openAsset,parts:parts2,root,startedAt:startedAt??
+turnStartedAt??(live?Date.now():null),status:end?.status??null},"worked"):null,group.length?jsx(HelperGroup,{helpers:group,picked:pickedHelper,stored:stored3},"helpers"):null,waitingOn.length?jsx(HelperWaiting,
 {helpers:waitingOn,stored:stored3},"waiting"):null,...outro,card,inlinePlaying||!carded&&!primary?play:null,...parts2.errors.map((item,index)=>jsxs("div",{className:"cs-b-card bad",children:[jsxs("div",
 {className:"cs-row",children:[jsx(Codicon,{name:"error",size:14}),jsx("b",{children:"Something went wrong"})]}),jsx("p",{className:"cs-small",children:item.text}),isLast&&!chatBusy&&item.resend?jsx("d\
 iv",{className:"cs-row",children:jsx(Button,{onClick:()=>onSend(item.resend.text,item.resend.shown,item.resend.attachments??[]),size:"sm",variant:"outline",children:"Try again"})}):null]},`e${index}`)),
@@ -3254,7 +3259,7 @@ g: 6px 8px; white-space: pre-wrap; }
 }
 `;var WORKED_CSS=`
 /* a turn's trace */
-.cs-b-wk { display: flex; flex-direction: column; }
+.cs-b-wk { container-type: inline-size; display: flex; flex-direction: column; }
 .cs-b-wk-row { align-items: center; display: flex; flex-wrap: wrap; gap: 4px 8px; }
 .cs-b-wk-head { align-items: center; align-self: flex-start; appearance: none; background: transparent; border: 0; border-radius: 6px; color: var(--ui-text-tertiary); cursor: pointer; display: inline-\
 flex; flex-wrap: wrap; font: inherit; font-size: 12px; gap: 7px; margin-left: -6px; max-width: 100%; padding: 4px 8px 4px 6px; transition: background .12s ease, color .12s ease; }
@@ -3265,6 +3270,11 @@ flex; flex-wrap: wrap; font: inherit; font-size: 12px; gap: 7px; margin-left: -6
 .cs-b-wk-body { border-left: 2px solid var(--ui-stroke-tertiary); display: flex; flex-direction: column; gap: 3px; margin: 6px 0 2px 6px; padding-left: 10px; }
 .cs-b-wk.live .cs-b-wk-body { border-left-color: color-mix(in srgb, var(--ui-accent) 55%, transparent); }
 .cs-b-tr { align-items: start; display: grid; gap: 0 10px; grid-template-columns: 5ch minmax(0, 1fr); }
+/* a narrow chat (a helper's panel beside it): a step's command or detail takes its own line */
+@container (max-width: 520px) {
+  .cs-b-tr .cs-b-tool-line:not(.cs-b-said) { flex-wrap: wrap; row-gap: 0; }
+  .cs-b-tr .cs-b-tool-detail { flex-basis: 100%; order: 1; padding-left: 22px; }
+}
 .cs-b-tr-at { color: var(--ui-text-quaternary); font: 10.5px/20px ${MONO}; font-variant-numeric: tabular-nums; padding-top: 3px; text-align: right; white-space: nowrap; }
 .cs-b-tool { animation: cs-b-in .16s ease-out; color: var(--ui-text-tertiary); display: flex; flex-direction: column; font-size: 12.5px; gap: 5px; padding: 3px 0; }
 .cs-b-tool-line { align-items: center; display: flex; gap: 8px; min-height: 20px; min-width: 0; }
@@ -3273,11 +3283,15 @@ flex; flex-wrap: wrap; font: inherit; font-size: 12px; gap: 7px; margin-left: -6
 .cs-b-tool[data-state='failed'] .cs-b-ico { color: var(--ui-red); }
 .cs-b-tool[data-state='stopped'] .cs-b-ico { color: var(--ui-text-quaternary); }
 .cs-b-tool-name { flex: none; }
+.cs-b-tr .cs-b-tool-name { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cs-b-tool-id { color: var(--ui-text-quaternary); flex: none; font: 11px ${MONO}; }
 .cs-b-said { align-items: flex-start; }
 .cs-b-said .cs-b-ico { color: var(--ui-text-quaternary); height: 20px; }
 .cs-b-said-text { line-height: 20px; min-width: 0; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; white-space: pre-wrap; }
-.cs-b-note .cs-b-said-text { color: var(--ui-text-secondary); }
+/* a note is a reply at the trace's size: the host's Markdown reads its size and leading from these two */
+.cs-b-note .cs-b-agent { --conversation-text-font-size: 12.5px; --dt-line-height: 20px; flex: 1; }
+.cs-b-note .aui-md { color: var(--ui-text-secondary); }
+.cs-b-note .aui-md > * > :first-child { margin-top: 0; }
 .cs-b-tool-detail { color: var(--ui-text-quaternary); flex: 0 1 auto; font-size: 11.5px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cs-b-tr .cs-b-tool-detail { font: 11px ${MONO}; }
 .cs-b-tool[data-state='failed'] .cs-b-tool-detail { color: var(--ui-red); font-family: inherit; white-space: normal; }

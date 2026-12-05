@@ -4,19 +4,24 @@ import { AssetImage } from '#pages/build/assets/images.js'
 import { Elapsed } from '#shared/ui/elapsed.js'
 import { clock, spanWords } from '#shared/ui/time.js'
 import { SUGGESTED } from './questions.js'
+import { AgentText } from './reply.js'
 import { StepRow } from './step-row.js'
 import { stepWords } from './step-words.js'
 import { madeAssets } from './turns.js'
 
-/** The agent's own words in the trace: a thought, or what it said between two steps (a note). */
-function Said({ item, thought }) {
+// A note's pictures always show in the trace (the result features none of them away).
+const NO_PATHS = []
+
+/** The agent's own words in the trace: a thought in full, or a note (what it told the user between two steps, drawn
+ *  as a reply is, with its pictures). */
+function Said({ item, thought, root, onOpenAsset }) {
   return jsx('div', {
     className: thought ? 'cs-b-tool cs-b-thought' : 'cs-b-tool cs-b-note',
     children: jsxs('div', {
       className: 'cs-b-tool-line cs-b-said',
       children: [
         jsx('span', { className: 'cs-b-ico', children: jsx(Codicon, { name: thought ? 'ellipsis' : 'comment', size: 12 }) }),
-        jsx('span', { className: 'cs-b-said-text', children: item.text.trim() })
+        thought ? jsx('span', { className: 'cs-b-said-text', children: item.text.trim() }) : jsx(AgentText, { featuredPaths: NO_PATHS, item, onOpenAsset, root })
       ]
     })
   })
@@ -121,7 +126,7 @@ export function Worked({ parts, live, startedAt, endedAt, status, root, onOpenAs
             children: parts.entries.map((entry, index) =>
               entry.type === 'step'
                 ? jsx(TraceRow, { at: entry.tool.startedAt, since: startedAt, children: jsx(StepRow, { assets: assetsByStep.get(entry.tool.id) ?? [], freshFrom, named: true, onOpenAsset, tool: entry.tool }) }, entry.tool.id ?? `step${index}`)
-                : jsx(TraceRow, { at: entry.item.at, since: startedAt, children: entry.type === 'asked' ? jsx(Answered, { item: entry.item }) : jsx(Said, { item: entry.item, thought: entry.type === 'thought' }) }, `${entry.type}${index}`)
+                : jsx(TraceRow, { at: entry.item.at, since: startedAt, children: entry.type === 'asked' ? jsx(Answered, { item: entry.item }) : jsx(Said, { item: entry.item, onOpenAsset, root, thought: entry.type === 'thought' }) }, `${entry.type}${index}`)
             )
           })
         : null

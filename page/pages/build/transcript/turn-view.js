@@ -54,7 +54,7 @@ function TurnBody({ turn, live, turnStartedAt = null, previousModel = null, chat
   const frame = frames.at(-1) ?? null
   const viewerAssets = [...parts.assets]
 
-  for (const asset of [...frames, ...replyAssets([...parts.intro, ...parts.outro], root), ...(art?.changes.map(change => change.image) ?? [])]) {
+  for (const asset of [...frames, ...replyAssets(parts.replies, root), ...(art?.changes.map(change => change.image) ?? [])]) {
     if (asset && !viewerAssets.some(entry => entry.path === asset.path && entry.version === asset.version)) {
       viewerAssets.push(asset)
     }
@@ -145,7 +145,7 @@ function TurnBody({ turn, live, turnStartedAt = null, previousModel = null, chat
                 : null,
               ...parts.intro.map((item, index) => jsx(AgentText, { item, featuredPaths, onOpenAsset: openAsset, root }, `i${index}`)),
               showWorked
-                ? jsx(Worked, { endedAt: end?.at ?? null, live, onOpenAsset: openAsset, parts, root, startedAt: live ? (turnStartedAt ?? startedAt ?? Date.now()) : startedAt, status: end?.status ?? null }, 'worked')
+                ? jsx(Worked, { endedAt: end?.at ?? null, live, onOpenAsset: openAsset, parts, root, startedAt: startedAt ?? turnStartedAt ?? (live ? Date.now() : null), status: end?.status ?? null }, 'worked')
                 : null,
               group.length ? jsx(HelperGroup, { helpers: group, picked: pickedHelper, stored }, 'helpers') : null,
               waitingOn.length ? jsx(HelperWaiting, { helpers: waitingOn, stored }, 'waiting') : null,
