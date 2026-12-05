@@ -10,7 +10,12 @@ import {
   writeProjectBytesAtomic,
   writeProjectJsonAtomic,
 } from "../project/project-files.js";
-import { addsInkOutsideFrames, assertSpriteTileLimit, spriteTileCount } from "../graphics/sprites.js";
+import {
+  addsInkOutsideFrames,
+  assertSpriteTileLimit,
+  compiledTileCount,
+  spriteTileCount,
+} from "../graphics/sprites.js";
 import { recipeBoundToBackground } from "../tilemaps/tilemap-files.js";
 // Art of another size cannot replace: scenes hold collisions and sizes, and sprites frames, for the old dimensions.
 export const RESIZED_ART =
@@ -89,9 +94,9 @@ function replacedSpriteMetadata(target, metadata, image, previous, bytes, contex
   const checksum = createHash("sha1").update(bytes).digest("hex");
   // The count reads 8 × 16 tiles; a sprite made for the 8 × 8 mode keeps the count its template gave it.
   if (smallTiles) return { ...metadata, checksum };
-  const numTiles = spriteTileCount(image, metadata);
-  assertSpriteTileLimit(numTiles, context.colorMode);
-  return { ...metadata, checksum, numTiles };
+  // A scene holds the frames the sprite's states show; the record's count takes every frame it keeps.
+  assertSpriteTileLimit(compiledTileCount(image, metadata), context.colorMode);
+  return { ...metadata, checksum, numTiles: spriteTileCount(image, metadata) };
 }
 /** Check a replacement and return what it writes: the new PNG, the asset's record, and what they replace. */
 export async function prepareReplacement(target, input, context) {

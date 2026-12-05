@@ -53925,22 +53925,12 @@ function spriteObjectCount(image, animations) {
   }
   return objects.size;
 }
-function spriteAnimations(metadata2) {
-  return asArray(metadata2.states, "states").flatMap(
-    (state3) => asArray(asObject(state3, "state").animations, "animations").map(
-      (animation2) => asArray(asObject(animation2, "animation").frames, "frames").map(
-        (frame3) => asArray(asObject(frame3, "frame").tiles, "tiles")
-      )
+function tilePlacements(animations) {
+  return animations.map(
+    (animation2) => asArray(asObject(animation2, "animation").frames, "frames").map(
+      (frame3) => asArray(asObject(frame3, "frame").tiles, "tiles")
     )
   );
-}
-function spriteTileCount(image, metadata2) {
-  return spriteObjectCount(image, spriteAnimations(metadata2));
-}
-function isInk(image, x, y) {
-  const at = (y * image.width + x) * 4;
-  const [r, g, b, a] = image.data.subarray(at, at + 4);
-  return a !== 0 && !(r === 101 && g === 255 && b === 0);
 }
 function compiledAnimations(metadata2) {
   return asArray(metadata2.states, "states").flatMap((state3) => {
@@ -53949,15 +53939,25 @@ function compiledAnimations(metadata2) {
     return mapped.known ? mapped.indices.flatMap((index) => animations[index] ?? []) : animations;
   });
 }
+function spriteTileCount(image, metadata2) {
+  const animations = asArray(metadata2.states, "states").flatMap(
+    (state3) => asArray(asObject(state3, "state").animations, "animations")
+  );
+  return spriteObjectCount(image, tilePlacements(animations));
+}
+function compiledTileCount(image, metadata2) {
+  return spriteObjectCount(image, tilePlacements(compiledAnimations(metadata2)));
+}
+function isInk(image, x, y) {
+  const at = (y * image.width + x) * 4;
+  const [r, g, b, a] = image.data.subarray(at, at + 4);
+  return a !== 0 && !(r === 101 && g === 255 && b === 0);
+}
 function addsInkOutsideFrames(image, previous, metadata2, tileHeight) {
   const taken = new Uint8Array(image.width * image.height);
-  for (const animation2 of compiledAnimations(metadata2)) {
-    for (const frame3 of asArray(asObject(animation2, "animation").frames, "frames")) {
-      for (const { sliceX, sliceY } of asArray(asObject(frame3, "frame").tiles, "tiles")) {
-        for (let y = sliceY; y < Math.min(sliceY + tileHeight, image.height); y += 1) {
-          taken.fill(1, y * image.width + sliceX, y * image.width + Math.min(sliceX + 8, image.width));
-        }
-      }
+  for (const { sliceX, sliceY } of tilePlacements(compiledAnimations(metadata2)).flat(2)) {
+    for (let y = sliceY; y < Math.min(sliceY + tileHeight, image.height); y += 1) {
+      taken.fill(1, y * image.width + sliceX, y * image.width + Math.min(sliceX + 8, image.width));
     }
   }
   const changed = (at) => !image.data.subarray(at * 4, at * 4 + 4).equals(previous.data.subarray(at * 4, at * 4 + 4));
@@ -55224,9 +55224,8 @@ function replacedSpriteMetadata(target, metadata2, image, previous, bytes2, cont
   }
   const checksum = createHash18("sha1").update(bytes2).digest("hex");
   if (smallTiles) return { ...metadata2, checksum };
-  const numTiles = spriteTileCount(image, metadata2);
-  assertSpriteTileLimit(numTiles, context.colorMode);
-  return { ...metadata2, checksum, numTiles };
+  assertSpriteTileLimit(compiledTileCount(image, metadata2), context.colorMode);
+  return { ...metadata2, checksum, numTiles: spriteTileCount(image, metadata2) };
 }
 async function prepareReplacement(target, input2, context) {
   const { root, destination, relativeDestination } = target;

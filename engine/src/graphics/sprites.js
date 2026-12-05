@@ -210,25 +210,13 @@ function spriteObjectCount(image, animations) {
   }
   return objects.size;
 }
-// Every animation of a sprite's record, as its frames' tile placements.
-function spriteAnimations(metadata) {
-  return asArray(metadata.states, "states").flatMap((state) =>
-    asArray(asObject(state, "state").animations, "animations").map((animation) =>
-      asArray(asObject(animation, "animation").frames, "frames").map((frame) =>
-        asArray(asObject(frame, "frame").tiles, "tiles"),
-      ),
+// Animations as their frames' tile placements.
+function tilePlacements(animations) {
+  return animations.map((animation) =>
+    asArray(asObject(animation, "animation").frames, "frames").map((frame) =>
+      asArray(asObject(frame, "frame").tiles, "tiles"),
     ),
   );
-}
-/** The distinct tiles a sprite's own frames take from an image, counted as an import counts them. */
-export function spriteTileCount(image, metadata) {
-  return spriteObjectCount(image, spriteAnimations(metadata));
-}
-// A sprite PNG's pixel is ink unless it is clear or the transparent green.
-function isInk(image, x, y) {
-  const at = (y * image.width + x) * 4;
-  const [r, g, b, a] = image.data.subarray(at, at + 4);
-  return a !== 0 && !(r === 0x65 && g === 0xff && b === 0);
 }
 // The animations of a sprite's record that GB Studio compiles: a state's type picks its slots, and the rest are kept
 // in the record without ever showing.
@@ -239,16 +227,29 @@ function compiledAnimations(metadata) {
     return mapped.known ? mapped.indices.flatMap((index) => animations[index] ?? []) : animations;
   });
 }
+/** The distinct tiles every frame in a sprite's record takes from an image, counted as an import counts them. */
+export function spriteTileCount(image, metadata) {
+  const animations = asArray(metadata.states, "states").flatMap((state) =>
+    asArray(asObject(state, "state").animations, "animations"),
+  );
+  return spriteObjectCount(image, tilePlacements(animations));
+}
+/** The distinct tiles the sprite's compiled frames take from an image: what a scene has to hold. */
+export function compiledTileCount(image, metadata) {
+  return spriteObjectCount(image, tilePlacements(compiledAnimations(metadata)));
+}
+// A sprite PNG's pixel is ink unless it is clear or the transparent green.
+function isInk(image, x, y) {
+  const at = (y * image.width + x) * 4;
+  const [r, g, b, a] = image.data.subarray(at, at + 4);
+  return a !== 0 && !(r === 0x65 && g === 0xff && b === 0);
+}
 /** Whether a redraw adds ink where none of the sprite's compiled frames takes a tile, so it would not show. */
 export function addsInkOutsideFrames(image, previous, metadata, tileHeight) {
   const taken = new Uint8Array(image.width * image.height);
-  for (const animation of compiledAnimations(metadata)) {
-    for (const frame of asArray(asObject(animation, "animation").frames, "frames")) {
-      for (const { sliceX, sliceY } of asArray(asObject(frame, "frame").tiles, "tiles")) {
-        for (let y = sliceY; y < Math.min(sliceY + tileHeight, image.height); y += 1) {
-          taken.fill(1, y * image.width + sliceX, y * image.width + Math.min(sliceX + 8, image.width));
-        }
-      }
+  for (const { sliceX, sliceY } of tilePlacements(compiledAnimations(metadata)).flat(2)) {
+    for (let y = sliceY; y < Math.min(sliceY + tileHeight, image.height); y += 1) {
+      taken.fill(1, y * image.width + sliceX, y * image.width + Math.min(sliceX + 8, image.width));
     }
   }
   const changed = (at) => !image.data.subarray(at * 4, at * 4 + 4).equals(previous.data.subarray(at * 4, at * 4 + 4));

@@ -53,7 +53,8 @@ One asset, or up to 32 in `assets`, all checked before any is written.
   is imported at `assetPath`. `ASSET_BOUND_TO_TILEMAP`: the background belongs to a tilemap room; change it with
   `chromatic_tilemap_edit`. `INVALID_INPUT`: `sourcePath` is missing or is `assetPath` itself, or `name`, `sprite`,
   another `id` or another `background.autoColor` was given (rename and recolour with `chromatic_asset_update`), or
-  a sprite's redraw has pixels outside the tiles its frames use (import it at a new path).
+  a sprite's redraw adds or changes pixels outside the tiles its frames use (art already there may stay; for a
+  new layout import it at a new path).
   `INVALID_ASSET_PATH`: wrong folder or extension.
   `INVALID_BACKGROUND_DIMENSIONS`, `BACKGROUND_TRANSPARENCY`, `INVALID_BACKGROUND_COLOR`, `INVALID_SPRITE_COLOR`, `SPRITE_PARTIAL_TRANSPARENCY`,
   `INVALID_SPRITE_DIMENSIONS`: the PNG breaks a source rule the message names; fix the drawing. `SPRITE_PROFILE_REQUIRED`:
