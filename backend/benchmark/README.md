@@ -84,7 +84,7 @@ is what the page reads of one.
     - `events.jsonl`: `{ at, id, tool, status, seconds }` per tool call (no arguments, no results).
     - `transcript.json`: the turn's messages, `partial: true` when Hermes compacted the chat.
     - `rating.json`: `{ version, stars, at }`, the owner's rating (1 to 5), absent when there is none.
-    - `kept.json`: `{ version, game, identity, at }`, the library id and the game id of the copy the owner kept.
+    - `kept.json`: `{ version, game, at }`, the library id of the copy the owner kept of the run's game.
     - `game/`: the project the model made, with its builds; `records/`: the build record a library game would have
       in the library (`Registry` in `backend/library/games.py` keeps it here, so the library never holds the game).
 
@@ -167,17 +167,19 @@ Hermes's terminal and file tools are not hermretro's: as for every game, a shell
 - `benchmark_export` writes `export.json` into the batch's folder: the prompt, the settings and for each run its
   numbers, its tools, the rating and its steps (the batch read once). No transcript and no session id is in it, a
   result is exported field by field without the folders it names, and no text (a prompt, an error of Hermes) names
-  a folder of this computer: the user's home folder and hermretro's are written as `~`, and of any other path from
-  the root only the file's name stays (`…/hero.png`). So the file can be handed on. The batch's own records keep
+  a folder of this computer: the user's home folder and hermretro's are written as `~`, and of a path with folders
+  (bare, in quotes with its spaces, or a `file:` URL) only the file's name stays (`…/hero.png`). A bare path with
+  spaces and no quotes cannot be told from the words after it and is cut at the first space. So the file can be handed on. The batch's own records keep
   the prompt as typed.
 - `benchmark_keep` copies a settled run's game into the user's games (`library.keep_project`: a copy of plain files
   only, held to an installed game's limits; the build record goes along with its paths moved, so the copy plays at
-  once). The run keeps its own files and remembers the copy's library id and game id in `kept.json`; `kept` is
-  true while the library's game of that id still has that game id (the library's id is the folder's, which another
-  game can take once the copy is deleted), and a kept game is not kept twice (`ALREADY_KEPT`). The copy is
-  named by its run (`origin`: this store, the batch, the run), so when it was made but its note could not be
-  written, asking again notes that copy; a game with the same game id from anywhere else (two runs that started
-  from one published project) is `ALREADY_KEPT` and never taken for this run's.
+  once). The run keeps its own files and remembers the copy's library id in `kept.json`. The copy is named by its
+  run in the library (`origin`: this store, the batch, the run; `library.kept_from`): `kept` is true while the
+  library's game of the noted id says it was kept from this run (the library's id is the folder's, which another
+  game, another run's copy too, can take once the copy is deleted), and a kept game is not kept twice
+  (`ALREADY_KEPT`). When the copy was made but its note could not be written, asking again finds that copy by its
+  origin and notes it; a game with the same game id from anywhere else (two runs that started from one published
+  project) is `ALREADY_KEPT` and never taken for this run's.
 - A run's `chat` (its Hermes session) is answered only once the run is settled: until then the chat is the run's
   alone.
 

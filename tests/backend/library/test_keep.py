@@ -74,7 +74,7 @@ class Keep(unittest.TestCase):
         # The source claims an origin of its own: a model wrote that folder, and its word is not taken.
         layout.write_state(self.source, keep.ORIGIN_FILE, {"run": "two"})
         kept = self.keep(origin={"run": "one"})
-        self.assertEqual(layout.state(Path(kept["projectRoot"]), keep.ORIGIN_FILE), {"run": "one"})
+        self.assertEqual(library.kept_from(Path(kept["projectRoot"])), {"run": "one"})
         self.assertEqual(self.keep(origin={"run": "one"})["id"], kept["id"])
         self.assertEqual(self.left(), ["Bolt"])
         for other in ({"run": "two"}, None):

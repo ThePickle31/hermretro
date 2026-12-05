@@ -3,6 +3,7 @@ a rating, a run's steps, batches side by side, the export and a game kept as the
 
 import json
 import os
+import shutil
 import sys
 import unittest
 from pathlib import Path
@@ -141,7 +142,9 @@ class Report(unittest.TestCase):
 
     def test_the_export_is_one_file_in_the_batch_that_names_no_folder_of_this_computer(self):
         self.end(self.first)
-        error = f"No such file: {Path.home()}/art/hero.png (or '/mnt/art/hero.png')"
+        error = (
+            f"No such file: {Path.home()}/art/hero.png (or '/mnt/My Art/hero.png', file:///Volumes/Client%20X/hero.png)"
+        )
         self.end(self.second, made=False, state="failed", error=error)
         self.events(self.first, (104.0, "write_file", "error"))
         results.rate(self.id, self.first, 5)
@@ -153,7 +156,7 @@ class Report(unittest.TestCase):
         data = json.loads(text)
         self.assertNotIn(str(self.home), text)
         self.assertNotIn(str(Path.home()), text)
-        self.assertEqual(data["runs"][1]["result"]["error"], "No such file: ~/art/hero.png (or '…/hero.png')")
+        self.assertEqual(data["runs"][1]["result"]["error"], "No such file: …/hero.png (or '…/hero.png', …/hero.png)")
         self.assertNotIn("game", data["runs"][0]["result"])
         self.assertNotIn("s1", json.dumps([run.get("chat") for run in data["runs"]]))
         self.assertEqual(
@@ -177,14 +180,22 @@ class Report(unittest.TestCase):
     def test_a_prompt_that_names_a_file_of_the_user_is_exported_without_their_home(self):
         text = (
             f"Use {self.home}/art/hero.png and {Path.home()}/notes.txt, /Volumes/Art/boss.png too, in a 160/144 view"
-            " and/or see https://example.com/a/b.png."
+            " and/or see https://example.com/a/b.png, '/Volumes/Client Assets/sky.png' and"
+            ' "/mnt/My Art/sea.png", file:///Volumes/Art/moon.png.'
         )
         other = batches.create("c" * 16, {"name": None, "text": text}, [OPUS], "high", 300)["id"]
         data = json.loads(Path(report.export(other)["path"]).read_text())
         self.assertEqual(
             data["prompt"]["text"],
-            "Use ~/art/hero.png and ~/notes.txt, …/boss.png too, in a 160/144 view"
-            " and/or see https://example.com/a/b.png.",
+            "Use …/hero.png and ~/notes.txt, …/boss.png too, in a 160/144 view"
+            " and/or see https://example.com/a/b.png, '…/sky.png' and"
+            ' "…/sea.png", …/moon.png.',
+        )
+        for word in ("Volumes", "Client", "My Art", "/mnt", "/art/"):
+            self.assertNotIn(word, data["prompt"]["text"])
+        self.assertEqual(
+            (data["prompt"]["text"].count("…/"), "file:" in data["prompt"]["text"]),
+            (5, False),
         )
         self.assertEqual(batches.read(other)["prompt"]["text"], text)  # the batch itself is as it was
 
@@ -204,6 +215,9 @@ class Report(unittest.TestCase):
 
     def test_a_keep_that_could_not_note_its_copy_is_finished_by_asking_again(self):
         self.end(self.first)
+        # A project that came with no game id: each copy of it would be given a new one.
+        game = json.loads((self.game(self.first) / "game.json").read_text())
+        (self.game(self.first) / "game.json").write_text(json.dumps({**game, "id": None}))
         with mock.patch.object(batches, "note_kept", side_effect=store.StoreError("STATE_UNAVAILABLE", "full")):
             self.assertEqual(self.code(results.keep, self.id, self.first), "STATE_UNAVAILABLE")
         self.assertFalse(self.run_of(self.first)["kept"])
@@ -220,13 +234,17 @@ class Report(unittest.TestCase):
         self.assertEqual(self.code(results.keep, self.id, self.second), "ALREADY_KEPT")
         self.assertEqual((self.run_of(self.first)["kept"], self.run_of(self.second)["kept"]), (True, False))
 
-    def test_another_game_in_a_deleted_copys_folder_is_not_this_runs_copy(self):
+    def test_another_runs_copy_in_a_deleted_copys_folder_is_not_this_runs_copy(self):
         self.end(self.first)
+        self.end(self.second)  # the same title and game id
         game = results.keep(self.id, self.first)["game"]
-        root = Path(library.Registry(paths.library_dir()).get(game)["projectRoot"])
-        # The copy's folder now holds a game of another id: the library's id, which is the folder's, is the same.
-        library.layout.write_state(root, library.layout.IDENTITY_FILE, {"id": "cd" * 16})
-        self.assertFalse(self.run_of(self.first)["kept"])
+        registry = library.Registry(paths.library_dir())
+        root = Path(registry.get(game)["projectRoot"])
+        shutil.rmtree(root)  # the owner deletes the copy
+        registry.remove(game)
+        # The second run's copy takes the freed folder, and with it the same library id.
+        self.assertEqual(results.keep(self.id, self.second)["game"], game)
+        self.assertEqual((self.run_of(self.first)["kept"], self.run_of(self.second)["kept"]), (False, True))
 
     def test_a_run_with_no_settled_game_has_nothing_to_keep(self):
         self.end(self.second, made=False, state="failed")

@@ -10,7 +10,7 @@ from .cartridge import MAX_ROM_BYTES
 from .game_card import cover_path, folder_lock
 from .game_cover import COVER_FILE, MAX_COVER_BYTES, cover_image
 from .install_locks import SwapError, changes_paused
-from .keep import KeepError, keep_project
+from .keep import KeepError, keep_project, kept_from
 from .install_stage import cache_bytes as install_review_bytes
 from .install_stage import clear_cache as clear_install_reviews
 from .install_stage import start_cleanup as start_install_review_cleanup
@@ -80,6 +80,7 @@ __all__ = [
     "has_web_export",
     "install_record",
     "keep_project",
+    "kept_from",
     "install_review_bytes",
     "installed_rom",
     "is_installed",

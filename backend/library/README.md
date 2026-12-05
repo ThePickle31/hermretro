@@ -58,7 +58,7 @@
 
 ## Front door
 
-`backend.library`: `Registry`, `after_build`, `publish_preview` (what a push would publish, for its approval prompt), `built_rom_sha256`, `source_digest`, `ROM_STEM`, `canonical_rom`, `plays_game_rom`, `installed_rom`, `install_record`, `is_installed`, `plays_in_shell`, `rom_only_record`, `verified`, `shell_rom`, `no_shell_rom`, `build_allowed`, `record_test_build`, `editable`, `chat_allowed` (whether a game may have a chat), `game_identity`, `game_version`, `GAME_ROMS`, `flash_rules` and `device_records` (the broker's page flash), `folder_lock`, `game_id`, `valid_id`, `cover_path`, `COVER_FILE`, `MAX_COVER_BYTES` and `cover_image` (bytes a caller read itself as a shelf cover's data URL), `MAX_ROM_BYTES`, `project_file`, `has_web_export`, `web_dir`, `web_export_metadata` (bounded legacy player records), `web_rom`, `file_sha256`, `read_json`, `SELECTORS`, `PNG_MAGIC`, and for the factory reset `changes_paused`, `SwapError`, `install_review_bytes`, `clear_install_reviews` and `UPDATE_FILES` (the update cache's files). Studio startup calls `start_install_review_cleanup`. Standard library only (the broker and the player import it). `keep_project` and `KeepError` (below, Keeping a game made elsewhere).
+`backend.library`: `Registry`, `after_build`, `publish_preview` (what a push would publish, for its approval prompt), `built_rom_sha256`, `source_digest`, `ROM_STEM`, `canonical_rom`, `plays_game_rom`, `installed_rom`, `install_record`, `is_installed`, `plays_in_shell`, `rom_only_record`, `verified`, `shell_rom`, `no_shell_rom`, `build_allowed`, `record_test_build`, `editable`, `chat_allowed` (whether a game may have a chat), `game_identity`, `game_version`, `GAME_ROMS`, `flash_rules` and `device_records` (the broker's page flash), `folder_lock`, `game_id`, `valid_id`, `cover_path`, `COVER_FILE`, `MAX_COVER_BYTES` and `cover_image` (bytes a caller read itself as a shelf cover's data URL), `MAX_ROM_BYTES`, `project_file`, `has_web_export`, `web_dir`, `web_export_metadata` (bounded legacy player records), `web_rom`, `file_sha256`, `read_json`, `SELECTORS`, `PNG_MAGIC`, and for the factory reset `changes_paused`, `SwapError`, `install_review_bytes`, `clear_install_reviews` and `UPDATE_FILES` (the update cache's files). Studio startup calls `start_install_review_cleanup`. Standard library only (the broker and the player import it). `keep_project`, `kept_from` and `KeepError` (below, Keeping a game made elsewhere).
 
 ## Tests
 
@@ -489,8 +489,9 @@ hard link, a pipe or a device is `NOT_PLAIN`), and the whole is held to an insta
 `changes_open()` (never during a factory reset), must hold a project file (`NO_PROJECT`), loses any record of an
 install or a publish, gets what every game of the library has (`layout.ensure`) and is moved into place whole under
 a free folder name. The caller may name where the project came from (`origin`, kept with the copy as
-`.hermretro/kept-from.json`, never taken from the source): a game whose id the library already holds is
-`ALREADY_KEPT`, unless it is the copy an earlier keep of the same origin made, which is then answered again.
+`.hermretro/kept-from.json`, never taken from the source; `kept_from(root)` reads it): a keep asked again with the
+same origin answers the copy the earlier one made, found by that record whatever game id the copy was given, and
+makes no second one. A game whose id the library already holds otherwise is `ALREADY_KEPT`.
 It is then registered with the build record the caller gave, its paths moved to the copy; a copy the registry could
 not take is removed again (`NOT_KEPT`). A keep that fails leaves nothing in the games folder.
 Tests: `test_keep.py`.

@@ -118,14 +118,30 @@ def _rehomed(value, old: str, new: str):
     return value
 
 
-def _held(registry: Registry, identity: str | None) -> str | None:
-    """The library's id of the game that already has this game id (one id is one game), None when none has."""
+def _held(registry: Registry, identity: str | None) -> bool:
+    """Whether a game of the library already has this game id: one id is one game."""
     if identity is None:
+        return False
+    for entry in registry.load()["games"].values():
+        root = entry.get("projectRoot") if isinstance(entry, dict) else None
+        if isinstance(root, str) and os.path.isdir(root) and layout.game_identity(Path(root)) == identity:
+            return True
+    return False
+
+
+def kept_from(root: Path) -> dict:
+    """The origin a kept game's keeper named (``keep_project``'s ``origin``), empty for any other game."""
+    return layout.state(root, ORIGIN_FILE)
+
+
+def _kept_before(registry: Registry, origin: dict | None) -> dict | None:
+    """The library's game an earlier keep of this origin made, whatever game id it has."""
+    if not origin:
         return None
     for game, entry in registry.load()["games"].items():
         root = entry.get("projectRoot") if isinstance(entry, dict) else None
-        if isinstance(root, str) and os.path.isdir(root) and layout.game_identity(Path(root)) == identity:
-            return game
+        if isinstance(root, str) and os.path.isdir(root) and kept_from(Path(root)) == origin:
+            return registry.get(game)
     return None
 
 
@@ -136,12 +152,15 @@ def keep_project(
     is that folder's real path) into the games folder and register it as the user's own game. ``build`` is the
     record of its last build, kept with its paths moved to the copy, so a game whose files are unchanged plays at
     once. ``origin`` names where the project came from, in the caller's own words (a benchmark run): it is kept with
-    the copy, and a keep asked again with the same origin answers the copy already made instead of making another.
-    Answers the library's entry. Raises ``KeepError``: ``ALREADY_KEPT`` when a game of another origin has this game
-    id."""
+    the copy, and a keep asked again with the same origin answers the copy already made (found by its origin, whatever
+    game id it was given) instead of making another. Answers the library's entry. Raises ``KeepError``:
+    ``ALREADY_KEPT`` when a game of another origin has this game id."""
     games = paths.games_dir(create=True)
     registry = Registry(paths.library_dir())
     with changes_open():
+        before = _kept_before(registry, origin)
+        if before is not None:
+            return before  # this very keep, made before: its asker did not get to hear of it
         stage = Path(tempfile.mkdtemp(prefix=STAGING, dir=games))  # the same disk as the games: moved in whole
         try:
             copy = stage / "game"
@@ -154,11 +173,7 @@ def keep_project(
             layout.ensure(copy)
             if origin is not None:
                 layout.write_state(copy, ORIGIN_FILE, origin)
-            held = _held(registry, layout.game_identity(copy))
-            if held is not None:
-                entry = registry.get(held)
-                if origin is not None and entry and layout.state(Path(entry["projectRoot"]), ORIGIN_FILE) == origin:
-                    return entry  # this very keep, made before: its asker did not get to hear of it
+            if _held(registry, layout.game_identity(copy)):
                 raise KeepError("ALREADY_KEPT", "This game is already in your games.")
             with games_lock(games):
                 root = unique_folder(games, title or layout.project_title(copy))

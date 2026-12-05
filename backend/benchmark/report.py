@@ -93,17 +93,25 @@ def _homes() -> list[str]:
     return sorted((folder for folder in found if len(folder) > 1), key=len, reverse=True)
 
 
-# A path from the root with at least one folder, in running text: not part of a word, a URL or a ``~`` path.
-ABSOLUTE_PATH = re.compile(r"""(?<![\w.:/~-])/(?:[^\s/"'`<>|]+/)+([^\s/"'`<>|]*)""")
+# The forms a text names a local file in, each reduced to the file's name. A local URL; a path in quotes, which may
+# hold spaces; and a bare path from the root or the home folder with at least one folder, not part of a word or of
+# a web address.
+LOCAL_PATHS = (
+    re.compile(r"""file:/[^\s"'`<>|]*?([^\s/"'`<>|]*)(?=[\s"'`<>|]|$)"""),
+    re.compile(r"""(?<=["'`])~?/[^"'`\n]*/([^/"'`\n]*)(?=["'`])"""),
+    re.compile(r"""(?<![\w.:/~-])~?/(?:[^\s/"'`<>|]+/)+([^\s/"'`<>|]*)"""),
+)
 
 
 def _shareable(value, homes: list[str]):
     """``value`` with no folder of this computer in any text (a prompt, what Hermes said): those folders are written
-    as ``~``, and of any other path from the root only the file's name stays (``…/hero.png``)."""
+    as ``~``, and of a path with folders only the file's name stays (``…/hero.png``)."""
     if isinstance(value, str):
         for folder in homes:
             value = value.replace(folder, "~")
-        return ABSOLUTE_PATH.sub(lambda found: "…/" + found.group(1), value)
+        for form in LOCAL_PATHS:
+            value = form.sub(lambda found: "…/" + found.group(1), value)
+        return value
     if isinstance(value, dict):
         return {key: _shareable(item, homes) for key, item in value.items()}
     if isinstance(value, list):

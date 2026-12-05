@@ -26,18 +26,18 @@ def stars(rating) -> int | None:
     return value if type(value) is int and value in STARS else None
 
 
-def _identity(registry, game) -> str | None:
-    """The game id of the library's game ``game``, None when the library has no such game."""
+def _origin(batch: str, folder: str) -> dict:
+    """What a run's kept copy is named by in the library: this store, the batch and the run."""
+    return {"benchmark": store.store_id(), "batch": batch, "run": folder}
+
+
+def _kept(record, registry, origin: dict) -> bool:
+    """Whether the game a ``kept.json`` names is still this run's copy among the user's games. The library's id is
+    its folder's, and another game may since have taken a deleted copy's folder: the game there must say it was kept
+    from this run."""
+    game = record.get("game") if isinstance(record, dict) else None
     entry = registry.get(game) if isinstance(game, str) else None
-    return library.game_identity(Path(entry["projectRoot"])) if entry else None
-
-
-def _kept(record, registry) -> bool:
-    """Whether the game a ``kept.json`` names is still one of the user's games: the library's id is its folder's, so
-    the game there must also have the game id noted (another game may since have taken a deleted copy's folder)."""
-    if not isinstance(record, dict) or not isinstance(record.get("identity"), str):
-        return False
-    return _identity(registry, record.get("game")) == record["identity"]
+    return bool(entry) and library.kept_from(Path(entry["projectRoot"])) == origin
 
 
 def rate(batch: str, folder: str, value) -> dict:
@@ -115,7 +115,7 @@ def view(batch: str) -> dict:
         record, result = run.pop("run"), run["result"]
         run["started"] = record.get("started") if isinstance(record, dict) else None
         run["rating"] = stars(run.pop("rating"))
-        run["kept"] = _kept(run.pop("kept"), registry)
+        run["kept"] = _kept(run.pop("kept"), registry, _origin(body["id"], run["folder"]))
         session = record.get("session") if isinstance(record, dict) else None
         run["chat"] = (
             session if isinstance(session, str) and settled(body["id"], run["folder"], result, unsettled) else None
@@ -174,7 +174,7 @@ def keep(batch: str, folder: str) -> dict:
         raise store.StoreError("BATCH_UNKNOWN", "That benchmark run is not here.")
     result = run["result"]
     registry = library.Registry(paths.library_dir())
-    if _kept(run["kept"], registry):
+    if _kept(run["kept"], registry, _origin(batch, folder)):
         raise store.StoreError("ALREADY_KEPT", "This game is already in your games.")
     game = batches.open_game(batch, folder) if rom_name(result) and settled(batch, folder, result) else None
     if game is None:
@@ -185,11 +185,10 @@ def keep(batch: str, folder: str) -> dict:
         title = result["game"].get("title")
         title = title if isinstance(title, str) else None
         # Named by its run, so a keep whose note was not written finds its own copy again, and no other game.
-        origin = {"benchmark": store.store_id(), "batch": batch, "run": folder}
-        kept = library.keep_project(game, where, title, record.get("lastBuild"), origin)["id"]
+        kept = library.keep_project(game, where, title, record.get("lastBuild"), _origin(batch, folder))["id"]
     except (library.KeepError, library.SwapError) as error:
         raise store.StoreError(error.code, str(error)) from error
     finally:
         os.close(game)
-    batches.note_kept(batch, folder, kept, _identity(registry, kept))
+    batches.note_kept(batch, folder, kept)
     return {"game": kept}
