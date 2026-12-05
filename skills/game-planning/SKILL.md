@@ -77,11 +77,11 @@ approved by the user, that the build and test work follows.
      seeds collected, when the player walks into the gate, then the locked
      dialogue appears and the gate stays closed." Name the evidence kind:
      static analysis, PyBoy frames, browser (user-observed), live stream, or
-     physical cartridge (human-observed). For each check, know the route that
-     reaches its Given state by play: no tool sets a variable for you. When a
-     state means leaving pickups behind (a gate reached with too few), place
-     some of them off the main path, or order the checks so the state comes
-     up on the way.
+     physical cartridge (human-observed). For each check that is played,
+     write under the plan's Routes how play reaches its Given state: no tool
+     sets a variable for you. When a state means leaving pickups behind (a
+     gate reached with too few), place some of them off the main path, or
+     order the checks so the state comes up on the way.
    - `docs/game/DECISIONS.md`: dated, numbered entries for decisions and scope
      changes, with status (proposed / approved / superseded).
 

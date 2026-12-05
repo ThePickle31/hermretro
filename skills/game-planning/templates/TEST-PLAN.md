@@ -20,9 +20,6 @@ physical capture, flashed cartridge (human-observed).
 
 Status: not run / passed / failed / needs review / blocked / superseded (by Dn)
 
-Each Given is a state a player reaches by play: know its route before the
-level is built (pickups a check must leave behind sit off the main path).
-
 ID: 1 to 4 letters, an optional hyphen, 1 to 3 digits and an optional letter
 (T1, AUD2, GATE-1, T3b); case does not matter, so T3b and T3B are one check.
 Each check is a row of this table (or a line `T1: Given ..., when ..., then ...`);
@@ -32,6 +29,16 @@ Every build report gives each check not superseded its result on that build's
 ROM: a check not played on that ROM is not run, even if it passed before.
 Bind each check to the recording that passed it (`chromatic_playtest`, action
 `bind`); `chromatic_playtest {}` replays every bound check on a new ROM.
+
+## Routes
+
+How play reaches each played check's Given state, written before the level is
+built. It is kept out of the checks table, where a changed word makes a
+check's binding stale.
+
+| Check | Route to its Given state |
+|---|---|
+| T1 | Example: take the seeds in the first two rooms, leave the one on the ledge, walk east to the gate |
 
 ## Difficulty
 

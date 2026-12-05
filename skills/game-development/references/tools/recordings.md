@@ -14,8 +14,9 @@ Reports, exports or stops the active recording, and archives, retrieves or resto
   the recording and ends its session; `archive`, `retrieve`, `restore` take only `recordingPath`.
   `recordingPath`: an earlier recording, for `status`, `export` and the archive actions.
 - **Use it:** `stop` with `outcome:"passed"` once the finishable run reaches the ending (F1's binding and the build
-  report's `finishRun` need it). Step about a second past the switch to the ending first and judge that frame: a
-  frame from the fade-in is pale and shows nothing wrong. After `stop`, boot again with `chromatic_emulator_run`, or continue from where it
+  report's `finishRun` need it). First step on with no buttons until the ending's fade-in is over (about a second at the default
+  speed, over four at the slowest, longer when its start script waits) and judge that frame: one from inside the fade is
+  pale or black and shows nothing wrong. After `stop`, boot again with `chromatic_emulator_run`, or continue from where it
   ended with `chromatic_emulator_replay`, passing the `recordingPath` and `branchId` that `stop` returned. Never
   archive a recording a test-plan check is bound to.
 - **Refusals:** "Recording access is live or unresolved" on an archive action: another client still has the

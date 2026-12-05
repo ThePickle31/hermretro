@@ -121,10 +121,13 @@ An enemy fires back from its `updateScript`. Its shots hit only the player, and 
 ]
 ```
 
-Projectile `speed` is in pixels per frame and `lifeTime` in seconds (at most 4, in steps of 0.1), so a shot travels
-speed × 60 × `lifeTime` pixels: 144 px above. Choose a `lifeTime` that ends the player's shot at the edge of the
-screen (160 px across, 144 px down, less from where the player flies): an enemy can be hit as soon as it wakes, a
-little before it scrolls into view, and a longer shot clears the level of enemies nobody saw. A shot that hits the
+Projectile `speed` is in pixels per frame and `lifeTime` in seconds (at most 4, in steps of 0.1). A shot travels
+speed × 60 × `lifeTime` pixels of the scene (144 px above) while the screen scrolls after it: fired the way a level
+scrolls at 1 px per frame, that shot gains 2 px a frame on the screen, 96 px in all. An enemy can be hit as soon as
+it wakes, a little before it scrolls into view, so a shot that outlives the screen clears the level of enemies
+nobody saw. Choose the `lifeTime` from the farthest forward the player can fire and the room from there to the
+screen's edge, and check it on a build, at the end of the level too: there the scroll has stopped and the same shot
+reaches farther. A shot that hits the
 player runs the hit script even during the 20 frames after a touch: where the player stays in place after a hit, use
 [hit and keep playing](event-cookbook.md#hit-and-keep-playing). Which actor a shot hits, and when a second shot is
 ignored: [projectile hits](gb-studio-behaviours.md#movement-and-collisions).
