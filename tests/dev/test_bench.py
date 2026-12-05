@@ -26,7 +26,7 @@ PROMPT = "Make a new Game Boy Color game called \"Test\".\n"
 # The columns of Hermes's state.db the report reads.
 SCHEMA = """
 CREATE TABLE sessions (id TEXT PRIMARY KEY, started_at REAL NOT NULL, ended_at REAL, end_reason TEXT,
-    api_call_count INTEGER DEFAULT 0, estimated_cost_usd REAL);
+    api_call_count INTEGER DEFAULT 0, estimated_cost_usd REAL, parent_session_id TEXT);
 CREATE TABLE messages (id INTEGER PRIMARY KEY AUTOINCREMENT, session_id TEXT NOT NULL, role TEXT NOT NULL,
     content TEXT, tool_call_id TEXT, tool_calls TEXT, tool_name TEXT, timestamp REAL NOT NULL, finish_reason TEXT,
     _compressed_summary INTEGER NOT NULL DEFAULT 0, active INTEGER NOT NULL DEFAULT 1,
@@ -59,9 +59,9 @@ class Fixture(unittest.TestCase):
         self.db.executescript(SCHEMA)
         self.clock = 1000.0
 
-    def session(self, session=SESSION, started=1000.0, ended=None, reason=None, calls=0, cost=None):
+    def session(self, session=SESSION, started=1000.0, ended=None, reason=None, calls=0, cost=None, parent=None):
         self.db.execute(
-            "INSERT INTO sessions VALUES (?, ?, ?, ?, ?, ?)", (session, started, ended, reason, calls, cost)
+            "INSERT INTO sessions VALUES (?, ?, ?, ?, ?, ?, ?)", (session, started, ended, reason, calls, cost, parent)
         )
         self.db.commit()
 
@@ -242,6 +242,71 @@ class CompactionCopiesTest(Fixture):
         self.assertEqual((found.restores, found.source_commands), (1, 1))
         self.assertEqual(found.compactions, 1)
         self.assertEqual(found.ended, "yes")
+
+
+ROM, OLD_ROM = "a" * 64, "b" * 64
+
+
+def built(sha256: str) -> dict:
+    return {"result": "Completed.", "structuredContent": {"success": True, "rom": {"sha256": sha256}}}
+
+
+def replayed(sha256: str, **results) -> dict:
+    """A `chromatic_playtest` answer on the ROM ``sha256``, with each check's result."""
+    checks = [{"id": identifier, "result": result} for identifier, result in results.items()]
+    counts = {kind: sum(result == kind for result in results.values()) for kind in ("passed", "failed", "error")}
+    return {"ok": True, "rom": {"sha256": sha256}, "counts": {**counts, "unbound": 1}, "checks": checks}
+
+
+class EndTest(Fixture):
+    """What the game could do at the end, the pages and schemas that came back, and the subagents' share."""
+
+    def setUp(self):
+        super().setUp()
+        self.session(ended=1100.0, reason="cli_close", cost=1.0)
+        self.db.execute("INSERT INTO session_model_usage VALUES (?, '', 4, 1.0)", (SESSION,))
+        self.tool("chromatic_rom_build", built(OLD_ROM))
+
+    def checked(self) -> str:
+        return bench.reports(self.home, ids=[SESSION])[SESSION[:14]].checked()
+
+    def test_the_final_rom_is_checked_when_its_last_playtest_passed_the_finish(self):
+        self.assertEqual(self.checked(), "no playtest")
+        self.tool("chromatic_playtest", replayed(OLD_ROM, T1="passed", F1="passed"))
+        self.assertEqual(self.checked(), "yes")
+        self.tool("chromatic_rom_build", {"isError": True, "code": "BUILD_FAILED"})  # the ROM stays the last good one
+        self.assertEqual(self.checked(), "yes")
+        self.tool("chromatic_rom_build", built(ROM))
+        self.assertEqual(self.checked(), "not on the last build")
+        self.tool("chromatic_playtest", {"ok": False, "error": "no plan"})  # nothing ran: the last run stands
+        self.assertEqual(self.checked(), "not on the last build")
+        self.tool("chromatic_playtest", replayed(ROM))  # nothing bound: no check ran
+        self.assertEqual(self.checked(), "F1 did not pass")
+        self.tool("chromatic_playtest", replayed(ROM, T1="failed", T2="error", F1="passed"))
+        self.assertEqual(self.checked(), "T1, T2 did not pass")
+        self.tool("chromatic_playtest", replayed(ROM, T1="passed", F1="sampled"))
+        self.assertEqual(self.checked(), "F1 did not pass")
+
+    def test_pages_and_schemas_count_what_came_back(self):
+        self.tool("skill_view", {"success": True, "content": "..."})
+        self.message("tool", tool_name="skill_view", content="[skill_view] name=x (5 chars) [SKILL_PRUNED: ...]")
+        self.tool("skill_view", {"success": False, "error": "Skill 'nope' not found"})
+        self.tool("tool_describe", {"tools": {"chromatic_rom_build": {}, "chromatic_playtest": {}}})
+        self.tool("tool_describe", {"tools": {}, "unknown": ["nope"]})
+        found = bench.reports(self.home, ids=[SESSION])[SESSION[:14]]
+        self.assertEqual((found.skill_pages, found.described), (2, 2))
+
+    def test_a_subagents_cost_calls_and_tools_are_the_games(self):
+        self.session("child", started=1010.0, ended=1050.0, parent=SESSION)
+        self.db.execute("INSERT INTO session_model_usage VALUES ('child', '', 6, 0.5)")
+        self.message("assistant", session="child", tool_calls=json.dumps([call("chromatic_emulator_step", {})]))
+        self.tool("chromatic_emulator_step", {"result": "Completed"}, session="child")
+        self.tool("chromatic_playtest", replayed(OLD_ROM, F1="passed"), session="child")
+        found = bench.reports(self.home, ids=[SESSION])[SESSION[:14]]
+        self.assertEqual((found.subagents, found.subagent_cost, found.cost), (1, 0.5, 1.5))
+        self.assertEqual((found.model_calls, found.steps, found.tool_calls), (10, 1, 3))
+        self.assertEqual(found.checked(), "yes")
+        self.assertIn("subagents            1 ($0.50)", bench.table({"g": found}))
 
 
 class PrunedAndReusedTest(Fixture):

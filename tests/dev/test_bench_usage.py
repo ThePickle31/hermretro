@@ -1,20 +1,22 @@
-"""tools/dev/bench_usage.py: each model call's logged usage, split across what put tokens into the context, read
-again by every later call until a compaction, and the main chat's cost shared out by it."""
+"""tools/dev/bench_usage.py: each model call's logged usage, its prompt charged by the cache band each source's tokens
+fall in, until a compaction, and the main chat's cost shared out by it; nothing when the logs miss the first call."""
 
 import json
 import sqlite3
 import sys
 import time
+import unittest
 from pathlib import Path
 
 TOP = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(TOP / "tools" / "dev"))
 
 import bench_usage as usage  # noqa: E402 - tools/dev, put on the path just above
-from bench_usage import CARRIED, MODEL, PROMPT, SYSTEM, ApiCall  # noqa: E402
-from tests.dev.test_bench import SESSION, Fixture, call  # noqa: E402
+from bench_usage import CARRIED, MODEL, OUTPUT, PROMPT, READ, SYSTEM, UNCACHED, WRITE, ApiCall  # noqa: E402 - the same
+from tests.dev.test_bench import SESSION, Fixture, call  # noqa: E402 - after tools/dev, as test_bench imports bench
 
 ARGUMENTS = {"name": "x"}  # 13 characters as JSON
+SYSTEM_TOKENS = 1000  # the first call's 1250 tokens less the prompt's 250
 
 
 def line(epoch: float, session: str, number: int, tokens_in: int, out: int, read=None, write=None) -> str:
@@ -38,7 +40,7 @@ class ApiCallsTest(Fixture):
         )
         found = usage.api_calls(logs)
         self.assertEqual([c.input for c in found[SESSION]], [500, 900, 1000])
-        self.assertEqual(found[SESSION][1], ApiCall(found[SESSION][1].at, 900, 6, 800, 100))
+        self.assertEqual(found[SESSION][1], ApiCall(found[SESSION][1].at, 2, 900, 6, 800, 100))
         self.assertEqual(found[SESSION][2].write, 0)
         self.assertEqual(len(found["other"]), 1)
 
@@ -53,35 +55,43 @@ class UsageTest(Fixture):
         self.db.row_factory = sqlite3.Row
         self.session(ended=1100.0, reason="cli_close", calls=4, cost=1.0)
         self.message("user", content="p" * 50)
-        self.assistant([call("skill_view", ARGUMENTS)], tokens=10)  # call 1, at 1002
-        self.tool("skill_view", "y" * 387)
+        self.assistant([call("skill_view", ARGUMENTS)], tokens=10, message_uid="u-a1")  # call 1, at 1002
+        self.tool("skill_view", "y" * 387, tool_call_id="c1")
         self.assistant([call("tool_call", {"calls": [{"name": "chromatic_rom_build", "arguments": ARGUMENTS}]})])
-        self.tool("chromatic_rom_build", "z" * 87)
+        self.tool("chromatic_rom_build", "z" * 87, tool_call_id="c2")
         self.assistant([])  # call 3, at 1006
 
-    def assistant(self, calls, tokens=0):
+    def assistant(self, calls, tokens=0, **columns):
         self.message(
             "assistant",
             content="",
             tool_calls=json.dumps(calls) if calls else None,
             display_metadata=json.dumps({"reasoning_tokens": tokens}),
+            **columns,
         )
 
     def tool(self, name, text, **columns):
         self.message("tool", tool_name=name, content=text, **columns)
 
-    def calls(self, *inputs, retried_at=None):
-        found = [ApiCall(1000.0 + 2 * n, tokens, 40, 0, 0) for n, tokens in enumerate(inputs, start=1)]
+    def calls(self, *inputs, missed=(), retried_at=None):
+        """A call per input, each reading the call before's whole prompt from the cache and writing what it added,
+        but the ``missed`` ones (by number), which write their whole prompt."""
+        found, before = [], 0
+        for number, tokens in enumerate(inputs, start=1):
+            read = 0 if number in missed else before
+            found.append(ApiCall(1000.0 + 2 * number, number, tokens, 40, read, tokens - read))
+            before = tokens
         if retried_at is not None:
-            found.insert(1, ApiCall(retried_at, 99999, 1, 0, 0))
+            found.insert(1, ApiCall(retried_at, 2, 99999, 1, 0, 0))
         return found
 
     def test_growth_goes_to_what_entered_and_every_later_call_reads_it_again(self):
         found = usage.usage(self.db, SESSION, self.calls(1250, 1650, 1750), 1.0)
-        system = 1250 - usage.PROMPT_TOKENS
         sources = found.sources
-        self.assertEqual(sources[SYSTEM].entered, system)
-        self.assertEqual(sources[SYSTEM].reread, 3 * system)
+        self.assertEqual((sources[SYSTEM].entered, sources[SYSTEM].reread), (SYSTEM_TOKENS, 2 * SYSTEM_TOKENS))
+        self.assertEqual(sources[SYSTEM].weight, SYSTEM_TOKENS * WRITE + 2 * SYSTEM_TOKENS * READ)
+        # The first call's input past the system prompt and schemas is the prompt, read again by calls 2 and 3.
+        self.assertEqual((sources[PROMPT].entered, sources[PROMPT].reread), (250, 500))
         # Call 2 grew by 400: the skill_view arguments (13) and its result (387); call 3 read them again.
         self.assertAlmostEqual(sources["skill_view"].entered, 400)
         self.assertAlmostEqual(sources["skill_view"].reread, 400)
@@ -92,33 +102,72 @@ class UsageTest(Fixture):
         self.assertAlmostEqual(sources[MODEL].output, 10 + 40)  # call 3 wrote nothing else
         self.assertAlmostEqual(sources["skill_view"].output, 30)
         self.assertAlmostEqual(sum(source.cost for source in sources.values()), 1.0)
+        # Every logged token is weighed once, by its band.
+        logged = 1250 * WRITE + (1250 * READ + 400 * WRITE) + (1650 * READ + 100 * WRITE) + 3 * 40 * OUTPUT
+        self.assertAlmostEqual(sum(source.weight for source in sources.values()), logged)
         self.assertEqual(found.mean_context(), (1250 + 1650 + 1750) / 3)
         self.assertEqual(found.peak_context(), 1750)
-        # The first call's input past the system prompt and schemas is the prompt, read again by calls 2 and 3.
-        self.assertEqual((sources[PROMPT].entered, sources[PROMPT].reread), (250, 500))
+
+    def test_a_cache_miss_charges_its_prompt_as_written_and_an_uncached_one_as_uncached(self):
+        hit = usage.usage(self.db, SESSION, self.calls(1250, 1650, 1750), 1.0).sources
+        missed = usage.usage(self.db, SESSION, self.calls(1250, 1650, 1750, missed={3}), 1.0).sources
+        self.assertEqual(missed[SYSTEM].reread, SYSTEM_TOKENS)  # call 3 wrote it again
+        self.assertEqual(missed[SYSTEM].weight - hit[SYSTEM].weight, SYSTEM_TOKENS * (WRITE - READ))
+        self.assertAlmostEqual(missed["skill_view"].weight - hit["skill_view"].weight, 400 * (WRITE - READ))
+        uncached = [ApiCall(1000.0 + 2 * n, n, tokens, 40, 0, 0) for n, tokens in enumerate((1250, 1650, 1750), 1)]
+        sources = usage.usage(self.db, SESSION, uncached, 1.0).sources
+        self.assertEqual(sources[SYSTEM].weight, 3 * SYSTEM_TOKENS * UNCACHED)
 
     def test_a_retried_request_in_the_log_is_skipped_by_its_time(self):
         found = usage.usage(self.db, SESSION, self.calls(1250, 1650, 1750, retried_at=1003.0), 1.0)
         self.assertAlmostEqual(found.sources["skill_view"].entered, 400)
 
+    def test_a_pruned_message_counts_once_where_it_stood_as_its_full_copy(self):
+        expected = usage.usage(self.db, SESSION, self.calls(1250, 1650, 1750), 1.0).sources
+        # The prune's stub where the result stood, its full copy and an archived copy of the call in later rows.
+        self.db.execute("UPDATE messages SET content = '[skill_view] pruned' WHERE tool_call_id = 'c1'")
+        self.tool("skill_view", "y" * 387, tool_call_id="c1")
+        self.assistant([call("skill_view", ARGUMENTS)], tokens=10, message_uid="u-a1")
+        found = usage.usage(self.db, SESSION, self.calls(1250, 1650, 1750), 1.0).sources
+        for name in (SYSTEM, "skill_view", "chromatic_rom_build", MODEL):
+            self.assertAlmostEqual(found[name].entered, expected[name].entered, msg=name)
+            self.assertAlmostEqual(found[name].weight, expected[name].weight, msg=name)
+
     def test_a_compaction_starts_a_new_context_with_its_summary_and_kept_messages(self):
         self.message("user", content="s" * 30, _compressed_summary=1)
         self.tool("chromatic_rom_build", "z" * 87, timestamp=1005.0)  # a copy kept, with its first time
         self.assistant([])  # call 4, the first in the new context
-        logged = [*self.calls(1250, 1650, 1750), ApiCall(self.clock, 1200, 5, 0, 0)]
+        logged = [*self.calls(1250, 1650, 1750), ApiCall(self.clock, 4, 1200, 5, 1000, 200)]
         found = usage.usage(self.db, SESSION, logged, 1.0)
-        system = 1250 - usage.PROMPT_TOKENS
-        self.assertAlmostEqual(found.sources[CARRIED].entered, 1200 - system)
-        self.assertEqual(found.sources[SYSTEM].reread, 4 * system)
+        self.assertAlmostEqual(found.sources[CARRIED].entered, 1200 - SYSTEM_TOKENS)
+        self.assertEqual(found.sources[SYSTEM].reread, 3 * SYSTEM_TOKENS)
         self.assertEqual(found.sources["skill_view"].reread, 400)  # not read again after the compaction
 
-    def test_no_logged_calls_is_unknown(self):
+    def test_logs_without_the_first_call_are_unknown(self):
         self.assertIsNone(usage.usage(self.db, SESSION, [], 1.0))
-        self.assertEqual(usage.where_it_went(None), ["  where it went: unknown (agent.log no longer holds its calls)"])
+        tail = self.calls(1250, 1650, 1750)[1:]
+        self.assertIsNone(usage.usage(self.db, SESSION, tail, 1.0))
+        self.assertEqual(usage.gap(tail), "agent.log begins at its call #2")
+        self.assertEqual(
+            usage.where_it_went(None, usage.gap(tail)), ["  where it went: unknown (agent.log begins at its call #2)"]
+        )
 
     def test_where_it_went_lists_the_costliest_sources(self):
         found = usage.usage(self.db, SESSION, self.calls(1250, 1650, 1750), 2.0)
         lines = usage.where_it_went(found, shown=2)
-        self.assertEqual(lines[0], "  where it went (3 model calls):")
+        self.assertEqual(lines[0], "  where it went, estimated (3 model calls):")
         self.assertEqual(len(lines), 3)
         self.assertTrue(lines[1].startswith(f"    {SYSTEM}: 1k tokens in, $"))
+
+
+class SizeTest(unittest.TestCase):
+    def test_an_attached_image_weighs_as_text(self):
+        def size(content):
+            return usage.size({"content": content})
+
+        self.assertEqual(size("x" * 10), 10)
+        stepped = json.dumps({"result": "Completed", "images": [{"path": "a.png"}, {"path": "b.png"}]})
+        self.assertEqual(size(f"{stepped}\n[screenshot]"), len(stepped) + 13 + 2 * usage.IMAGE_CHARS)
+        self.assertEqual(size("Image loaded.\n[screenshot]"), 26 + usage.IMAGE_CHARS)
+        parts = [{"type": "text", "text": "t" * 20}, {"type": "image_url", "image_url": {"url": "data:" + "A" * 5000}}]
+        self.assertEqual(size(usage.MULTIPART + json.dumps(parts)), 20 + usage.IMAGE_CHARS)

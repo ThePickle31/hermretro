@@ -59,15 +59,17 @@ MEASURES = (
     Measure("source file reads", lambda r: r.source_reads, count, floor=3, share=0.5),
     Measure("checkpoint restores", lambda r: r.restores, count),
     Measure("tool errors", lambda r: sum(r.errors.values()), count, floor=3, share=0.5),
+    Measure("subagents", lambda r: r.subagents, count),
     Measure("skill pages", lambda r: r.skill_pages, count),
     Measure("schemas described", lambda r: r.described, count),
     Measure("context per call", lambda r: r.usage.mean_context() if r.usage else None, thousands),
+    Measure("peak context", lambda r: r.usage.peak_context() if r.usage else None, thousands),
 )
 # What the game could do at the end, each worse when it held in the earlier run and no longer does.
 CAPABILITIES = (
     ("presented", lambda r: r.presented),
     ("last build ok", lambda r: r.last_build == "ok"),
-    ("last playtest clean", lambda r: bool(r.playtest) and not (r.playtest.get("failed") or r.playtest.get("error"))),
+    ("final ROM checked", lambda r: r.checked() == "yes"),
 )
 ENDED = "ended normally"
 NORMAL = "yes"

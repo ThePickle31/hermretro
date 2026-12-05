@@ -33,13 +33,13 @@ from typing import NamedTuple
 
 import bench_usage
 import local_hermes as hermes
-from bench_usage import calls, decoded
+from bench_usage import calls, decoded, unique
 
 GAMES = Path(__file__).resolve().parent / "bench_games"
 RUNS = Path(__file__).resolve().parents[2] / "notes" / "bench"
 REASONING = "high"
-# The studio profile's working folder (terminal.cwd, backend/setup/studio_profile.py): a studio chat starts there, so
-# Hermes reads no project's guide into its system prompt, as it would in a checkout.
+# The studio profile's working folder when its terminal.cwd names none (backend/setup/studio_profile.py): a studio chat
+# starts there, so Hermes reads no project's guide into its system prompt, as it would in a checkout.
 WORKSPACE = "workspace"
 BROKER_STATS = Path(__file__).resolve().parents[1] / "debug" / "broker_stats.py"
 # Where the agent reads GB Studio's or the engine's source instead of a tool or skill telling it: with a terminal
@@ -54,6 +54,7 @@ ENGINE_PATH = re.compile(
     r"(?=$|[/\s\"'&;|)])"
 )
 SOURCE_READERS = {"read_file", "search_files"}
+FINISH_CHECK = "F1"  # a test plan's check that plays the game to its end (backend/library/plan_checks.py)
 
 
 def reads_source(arguments: dict) -> bool:
@@ -88,6 +89,23 @@ def games(names: list[str]) -> list[Path]:
 
 def command(prompt: Path, profile: str) -> list[str]:
     return ["hermes", "-p", profile, "chat", "--query-file", str(prompt), "--oneshot", "-Q", "--reasoning", REASONING]
+
+
+def workspace(profile: str, home: Path, checkout: Path | None) -> tuple[Path, str | None]:
+    """The folder a studio chat of ``profile`` starts in, its terminal.cwd, and why another is used when it is not
+    (unset, not a folder, or inside the checkout, whose guide Hermes would put in every chat's system prompt)."""
+    asked = subprocess.run(
+        ["hermes", "-p", profile, "config", "get", "terminal.cwd"], capture_output=True, text=True, check=False
+    )
+    configured = Path(asked.stdout.strip()).expanduser() if asked.returncode == 0 and asked.stdout.strip() else None
+    fallback = home / WORKSPACE
+    if configured is None or not configured.is_absolute():
+        return fallback, f"terminal.cwd is not set, so the chats start in {fallback}"
+    if not configured.is_dir():
+        return fallback, f"terminal.cwd {configured} is not a folder, so the chats start in {fallback}"
+    if checkout and configured.resolve().is_relative_to(checkout.resolve()):
+        return fallback, f"terminal.cwd {configured} is inside the checkout, so the chats start in {fallback}"
+    return configured, None
 
 
 def write_record(folder: Path, record: dict) -> None:
@@ -152,6 +170,9 @@ def no_other_copy_games(checkout: Path) -> None:
 def run(prompts: list[Path], profile: str, home: Path, runs: Path, checkout: Path | None) -> Path:
     """Start every prompt's chat at once in ``profile`` (whose home is ``home``), wait for them all and return the
     run folder."""
+    cwd, why = workspace(profile, home, checkout)
+    if why:
+        print(why, flush=True)
     folder = runs / time.strftime("%Y%m%d-%H%M%S")
     folder.mkdir(parents=True)
     record = {
@@ -160,11 +181,11 @@ def run(prompts: list[Path], profile: str, home: Path, runs: Path, checkout: Pat
         "home": str(home.resolve()),
         "checkout": str(checkout) if checkout else None,
         "commit": commit_of(checkout),
+        "cwd": str(cwd),
         "reasoning": REASONING,
         "games": {},
     }
-    workspace = home / WORKSPACE
-    workspace.mkdir(parents=True, exist_ok=True)
+    cwd.mkdir(parents=True, exist_ok=True)
     children: dict[str, subprocess.Popen] = {}
     # Stopped with SIGTERM too (a background job's stop), the chats go with it.
     stopped = signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))
@@ -174,7 +195,7 @@ def run(prompts: list[Path], profile: str, home: Path, runs: Path, checkout: Pat
             with log.open("wb") as out:
                 child = subprocess.Popen(
                     command(prompt, profile),
-                    cwd=workspace,
+                    cwd=cwd,
                     stdin=subprocess.DEVNULL,
                     stdout=out,
                     stderr=subprocess.STDOUT,
@@ -329,14 +350,31 @@ class Report:
     source_commands: int = 0
     source_reads: int = 0
     restores: int = 0
+    subagents: int = 0
+    subagent_cost: float = 0.0
     skill_pages: int = 0
     described: int = 0
     presented: bool = False
     last_build: str = "none"
-    playtest: dict = field(default_factory=dict)  # the last chromatic_playtest run's counts
+    rom: str | None = None  # the last good build's ROM (its SHA-256)
+    playtest: dict = field(default_factory=dict)  # the last chromatic_playtest answer that ran
     ended: str = ""
     errors: Counter = field(default_factory=Counter)
     usage: bench_usage.Usage | None = None
+    unsplit: str | None = None  # why ``usage`` is None
+
+    def checked(self) -> str:
+        """`yes` when the last playtest ran on the last good build's ROM, none of its checks failed or erred and its
+        finish check passed; else why not."""
+        if not self.playtest:
+            return "no playtest"
+        if self.rom is None or decoded(self.playtest.get("rom"), dict).get("sha256") != self.rom:
+            return "not on the last build"
+        checks = [check for check in self.playtest["checks"] if isinstance(check, dict)]
+        results = {str(check.get("id")): check.get("result") for check in checks}
+        if bad := sorted(identifier for identifier, result in results.items() if result in ("failed", "error")):
+            return f"{', '.join(bad)} did not pass"
+        return "yes" if results.get(FINISH_CHECK) == "passed" else f"{FINISH_CHECK} did not pass"
 
 
 def error_code(tool: str, content: str | None) -> str | None:
@@ -379,64 +417,63 @@ def report(
     found.model_calls = usage[0] or row["api_call_count"] or 0
     found.auxiliary_calls = usage[1] or 0
     found.cost = usage[2] or row["estimated_cost_usd"] or 0.0
+    # The subagents it delegated to: their cost and calls are the game's too, and their tools' work.
+    children = [child for (child,) in db.execute("SELECT id FROM sessions WHERE parent_session_id = ?", (session,))]
+    theirs = db.execute(
+        "SELECT SUM(api_call_count), SUM(estimated_cost_usd) FROM session_model_usage"
+        " WHERE session_id IN (SELECT id FROM sessions WHERE parent_session_id = ?)",
+        (session,),
+    ).fetchone()
+    found.subagents, found.subagent_cost = len(children), theirs[1] or 0.0
+    found.model_calls, found.cost = found.model_calls + (theirs[0] or 0), found.cost + found.subagent_cost
+    sessions = (session, *children)
     # Stored messages, not the session's counts: those count only what is still active after a compaction.
-    for tool, content in unique(db, session, "tool", "tool_name, content"):
+    for tool, content in unique(db, sessions, "tool", "tool_name, content"):
         found.tool_calls += 1
         code = error_code(tool, content)
         if code:
             found.errors[code] += 1
+        result = decoded(content, dict)
         if tool == "chromatic_rom_build":
             found.builds += 1
             found.failed_builds += bool(code)
             found.last_build = "failed" if code else "ok"
+            built = decoded(decoded(result.get("structuredContent"), dict).get("rom"), dict).get("sha256")
+            found.rom = found.rom if code else built
         found.presented |= tool == "chromatic_present_game" and not code
-        if tool == "chromatic_playtest" and (counts := decoded(decoded(content, dict).get("counts"), dict)):
-            found.playtest = counts
-    for (tool_calls,) in unique(db, session, "assistant", "tool_calls", "tool_calls IS NOT NULL"):
+        if tool == "chromatic_playtest" and isinstance(result.get("checks"), list):
+            found.playtest = result
+        # What came back, not what was asked: a refused page or an unknown or repeated name returns none.
+        found.skill_pages += tool == "skill_view" and not code
+        found.described += len(decoded(result.get("tools"), dict)) if tool == "tool_describe" else 0
+    for (tool_calls,) in unique(db, sessions, "assistant", "tool_calls", "tool_calls IS NOT NULL"):
         for tool, arguments in calls(tool_calls):
             source = reads_source(arguments)
             found.steps += tool == "chromatic_emulator_step"
             found.source_commands += tool == "terminal" and source
             found.source_reads += tool in SOURCE_READERS and source
             found.restores += tool == "chromatic_emulator_checkpoint" and arguments.get("action") == "restore"
-            found.skill_pages += tool == "skill_view"
-            found.described += len(decoded(arguments.get("names"), list)) if tool == "tool_describe" else 0
-    found.compactions = len(unique(db, session, "user", "id", "_compressed_summary = 1"))
+    found.compactions = len(unique(db, sessions, "user", "id", "_compressed_summary = 1"))
     found.ended = ending(db, session, row["end_reason"], found.running, exited_cleanly=exit_code == 0)
     main = db.execute(
         "SELECT SUM(estimated_cost_usd) FROM session_model_usage WHERE session_id = ? AND task = ''", (session,)
     ).fetchone()[0]
-    found.usage = bench_usage.usage(db, session, logged or [], main if main is not None else found.cost)
+    found.unsplit = bench_usage.gap(logged or [])
+    found.usage = bench_usage.usage(
+        db, session, logged or [], main if main is not None else found.cost - found.subagent_cost
+    )
     return found
 
 
-def playtest(counts: dict) -> str:
-    """A `chromatic_playtest` run's outcome: its checks passed of those it ran, and any that did not pass."""
+def playtest(answer: dict) -> str:
+    """A `chromatic_playtest` run's outcome: its checks passed of those it ran, and any that did not pass or were
+    not run."""
+    counts = decoded(answer.get("counts"), dict)
     if not counts:
         return "none"
     ran = sum(counts.get(kind) or 0 for kind in ("passed", "failed", "error", "sampled"))
     others = ", ".join(f"{counts[kind]} {kind}" for kind in ("failed", "error", "stale", "unbound") if counts.get(kind))
     return f"{counts.get('passed') or 0}/{ran} passed" + (f" ({others})" if others else "")
-
-
-def unique(db: sqlite3.Connection, session: str, role: str, columns: str, where: str = "1") -> list[tuple]:
-    """``columns`` of each of the session's ``role`` messages once, in order. Hermes stores more than one copy of a
-    message: a compaction copies the messages before it (the same `message_uid`, `compacted` 1), and a prune leaves a
-    stub in the original row with the full message in a later one. Each message counts once, as its full copy wherever
-    that sits: for a tool result the first that is not one of Hermes's shortened forms (each starts with `[`, its own
-    test for a summary stub), for tool calls the longest (Hermes cuts oversized arguments short). A tool result is one
-    per call occurrence (`tool_call_uid`; a provider can reuse a `tool_call_id` later), else per `tool_call_id`;
-    anything else is one per `message_uid`."""
-    stored = {column for _cid, column, *_ in db.execute("PRAGMA table_info(messages)")}
-    call = ("tool_call_uid, " if "tool_call_uid" in stored else "") + "tool_call_id, "
-    key = f"COALESCE({call if role == 'tool' else ''}message_uid, id)"
-    full = "COALESCE(content, '') LIKE '[%', LENGTH(COALESCE(tool_calls, '')) DESC, id"
-    return db.execute(
-        f"SELECT {columns} FROM (SELECT *, MIN(id) OVER (PARTITION BY {key}) AS slot,"
-        f" ROW_NUMBER() OVER (PARTITION BY {key} ORDER BY {full}) AS copy"
-        f" FROM messages WHERE session_id = ? AND role = ? AND {where}) WHERE copy = 1 ORDER BY slot",
-        (session, role),
-    ).fetchall()
 
 
 def ending(
@@ -506,12 +543,14 @@ ROWS = (
     ("source file reads", lambda r: str(r.source_reads)),
     ("checkpoint restores", lambda r: str(r.restores)),
     ("tool errors", lambda r: str(sum(r.errors.values()))),
+    ("subagents", lambda r: f"{r.subagents} (${r.subagent_cost:.2f})" if r.subagents else "0"),
     ("skill pages", lambda r: str(r.skill_pages)),
     ("schemas described", lambda r: str(r.described)),
     ("context per call", lambda r: f"{r.usage.mean_context() / 1000:.0f}k" if r.usage else "unknown"),
     ("peak context", lambda r: f"{r.usage.peak_context() / 1000:.0f}k" if r.usage else "unknown"),
     ("last build", lambda r: r.last_build),
     ("last playtest", lambda r: playtest(r.playtest)),
+    ("final ROM checked", lambda r: r.checked()),
     ("presented", lambda r: "yes" if r.presented else "no"),
     ("ended normally", lambda r: r.ended),
 )
@@ -528,7 +567,7 @@ def table(reports: dict[str, Report]) -> str:
         lines.append("")
         lines.append(f"{name}: {found.session}")
         lines += [f"  {code} x{count}" for code, count in found.errors.most_common()] or ["  no tool errors"]
-        lines += bench_usage.where_it_went(found.usage)
+        lines += bench_usage.where_it_went(found.usage, found.unsplit)
     return "\n".join(lines)
 
 

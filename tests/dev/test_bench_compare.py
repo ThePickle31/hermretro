@@ -73,6 +73,15 @@ class JudgedTest(unittest.TestCase):
     def test_measures_shown_only_are_never_worse(self):
         self.assertEqual(bench_compare.judged(GOOD, report(steps=500, builds=20, restores=30)), [])
 
+    def test_losing_what_the_game_could_do_at_the_end_is_worse(self):
+        checks = [{"id": "F1", "result": "passed"}]
+        able = report(presented=True, last_build="ok", rom="a", playtest={"rom": {"sha256": "a"}, "checks": checks})
+        self.assertEqual(bench_compare.judged(able, able), [])
+        stale = report(presented=True, last_build="ok", rom="b", playtest=able.playtest)
+        self.assertEqual(bench_compare.judged(able, stale), ["final ROM checked"])
+        self.assertEqual(bench_compare.described("final ROM checked", able, stale), "final ROM checked no longer")
+        self.assertEqual(bench_compare.judged(able, report()), ["presented", "last build ok", "final ROM checked"])
+
     def test_no_longer_ending_normally_is_worse_alone(self):
         stopped = report(wall=9000.0, ended="no (startup_orphan_reap, no final answer)")
         self.assertEqual(bench_compare.judged(GOOD, stopped), ["ended normally"])
