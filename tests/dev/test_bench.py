@@ -309,10 +309,11 @@ class EndingTest(Fixture):
         self.assertFalse(found.running)
         self.assertEqual(found.wall, 90.0)
         self.assertEqual(found.ended, "no (chat exited, session left open)")
+        self.message("tool", tool_name="terminal", content=json.dumps({"error": "refused"}))  # a tool error's code
         self.message("assistant", content="Done.", finish_reason="stop")
         with bench.snapshot(self.home / "state.db") as db:
-            answered = bench.report(db, SESSION, bench.Drops(Counter(), None), exited=1090.0, code=0)
-            failed = bench.report(db, SESSION, bench.Drops(Counter(), None), exited=1090.0, code=1)
+            answered = bench.report(db, SESSION, bench.Drops(Counter(), None), exited=1090.0, exit_code=0)
+            failed = bench.report(db, SESSION, bench.Drops(Counter(), None), exited=1090.0, exit_code=1)
             unknown = bench.report(db, SESSION, bench.Drops(Counter(), None), exited=1090.0)
         self.assertEqual(answered.ended, "yes", "a final answer and exit 0, whatever Hermes left in the row")
         self.assertEqual(failed.ended, "no (chat exited, session left open)")

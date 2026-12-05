@@ -363,10 +363,10 @@ def error_code(tool: str, content: str | None) -> str | None:
 
 
 def report(
-    db: sqlite3.Connection, session: str, drops: Drops, exited: float | None = None, code: int | None = None
+    db: sqlite3.Connection, session: str, drops: Drops, exited: float | None = None, exit_code: int | None = None
 ) -> Report:
     """One session's report; ``exited`` is when its chat exited, the end of a session a stopped chat left open, and
-    ``code`` what it exited with."""
+    ``exit_code`` what it exited with."""
     found = Report(session=session)
     row = db.execute("SELECT * FROM sessions WHERE id = ?", (session,)).fetchone()
     if row is None:
@@ -403,7 +403,7 @@ def report(
             found.source_reads += tool in SOURCE_READERS and source
             found.restores += tool == "chromatic_emulator_checkpoint" and arguments.get("action") == "restore"
     found.compactions = len(unique(db, session, "user", "id", "_compressed_summary = 1"))
-    found.ended = ending(db, session, row["end_reason"], found.running, exited_cleanly=code == 0)
+    found.ended = ending(db, session, row["end_reason"], found.running, exited_cleanly=exit_code == 0)
     return found
 
 
