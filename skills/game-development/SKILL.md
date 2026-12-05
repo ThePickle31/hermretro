@@ -82,7 +82,9 @@ Open a page when you reach the step that needs it.
   newline, and JSON indented by 2 spaces with a final newline. `chromatic_present_game`'s `organization` lists what is out of place: fix
   it as you go, moving the file and every path that names it.
 - Before the final build, remove the starter's backgrounds and sprites the game no longer uses with
-  `chromatic_asset_delete`: a file removed after the build makes that build stale.
+  `chromatic_asset_delete`: a file removed after the build makes that build stale. The starter's sprite is also
+  every `defaultPlayerSprites` entry, so `ASSET_IN_USE` holds it until `chromatic_settings_update` names the
+  game's own sprite there.
 - Any other helper code (computing collision rectangles, writing a `chromatic_scene_apply` operations file) is a
   script file in the game's own `scratch/` folder, made after the project and named for its job
   (`scratch/door-collision.py`): another conversation of the same game uses the same folder. `scratch/` stays on

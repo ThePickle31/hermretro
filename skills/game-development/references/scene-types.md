@@ -122,24 +122,25 @@ hit script itself runs on to its end. Hiding it with collisions off would leave 
 
 An enemy fires back from its `updateScript`. Its shots hit only the player, and a shot in group 3 runs the scene's
 `playerHit3Script`. This one stands still in a level scrolling at 1 px a frame, so it is in view for about 2.7
-seconds: it fires as it comes in and again 1.5 seconds later, then waits until it is behind the screen and
-removes itself. Each shot lives 1.2 seconds, 144 px at speed 2:
+seconds: its script starts about a tile before it shows, so it waits 0.3 seconds, fires as it comes in and again
+1.5 seconds later, then waits until it is behind the screen and removes itself. Each shot lives 1.2 seconds, 144 px at speed 2:
 
 ```json
 [
+  {"command": "EVENT_WAIT", "args": {"time": {"type": "number", "value": 0.3}, "units": "time"}},
   {"command": "EVENT_LAUNCH_PROJECTILE", "args": {"spriteSheetId": "<shot sprite id>", "spriteStateId": "", "actorId": "$self$", "x": 0, "y": 0, "directionType": "target", "targetActorId": "player", "speed": 2, "animSpeed": 15, "lifeTime": 1.2, "initialOffset": 0, "loopAnim": true, "destroyOnHit": true, "collisionGroup": "3", "collisionMask": ["player"]}},
   {"command": "EVENT_WAIT", "args": {"time": {"type": "number", "value": 1.5}, "units": "time"}},
   {"command": "EVENT_LAUNCH_PROJECTILE", "args": {"spriteSheetId": "<shot sprite id>", "spriteStateId": "", "actorId": "$self$", "x": 0, "y": 0, "directionType": "target", "targetActorId": "player", "speed": 2, "animSpeed": 15, "lifeTime": 1.2, "initialOffset": 0, "loopAnim": true, "destroyOnHit": true, "collisionGroup": "3", "collisionMask": ["player"]}},
-  {"command": "EVENT_WAIT", "args": {"time": {"type": "number", "value": 2}, "units": "time"}},
+  {"command": "EVENT_WAIT", "args": {"time": {"type": "number", "value": 1.7}, "units": "time"}},
   {"command": "EVENT_ACTOR_DEACTIVATE", "args": {"actorId": "$self$"}}
 ]
 ```
 
 The `updateScript` runs again from its top for as long as the enemy is awake, which includes the 48 px after it has
 left the screen: without an end of its own an enemy keeps firing from where the player cannot see it. Give every
-enemy that fires a set number of shots, each timed to leave while the enemy is on screen (the scroll's speed and
-the enemy's own movement say how long that is). After the last one, an enemy that scrolls out waits until it has
-left the screen and ends with `EVENT_ACTOR_DEACTIVATE`, as above, which removes it wherever it is. One that
+enemy that fires a set number of shots, the first after it has come into view and each timed to leave while the
+enemy is on screen (the scroll's speed and the enemy's own movement say how long that is). After the last one, an
+enemy that scrolls out waits until it has left the screen and ends with `EVENT_ACTOR_DEACTIVATE`, as above, which removes it wherever it is. One that
 stays in view (at the level's end, where the scroll stops) ends with `{"command": "EVENT_STOP", "args": {}}`
 instead: the script does not run again, and the enemy can still be hit.
 

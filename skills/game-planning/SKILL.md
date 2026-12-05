@@ -36,8 +36,8 @@ approved by the user, that the build and test work follows.
   ships, never as first planned: after a rebuild moves a hazard or changes a
   speed, a count or a level's length, correct the brief's rows and numbers
   before the build report. The session length the brief promises is checked
-  against the finish run's time in the game (the build report's
-  `finishRunSeconds`): where the game is shorter, say so in the report with both numbers, and
+  against the finish run's time in the game (`tally.finishRunSeconds` in
+  `chromatic_build_report`'s answer): where the game is shorter, say so in the report with both numbers, and
   lengthen the game or propose the shorter length as a scope change.
 - **Never redefine a failing check to make it pass.** If a check in
   `TEST-PLAN.md` fails, keep the original wording and the failing evidence.
