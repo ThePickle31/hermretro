@@ -674,11 +674,13 @@ a report, a failure the turn could not fix or a turn that built nothing), passes
 and the Build card shows both. In a report with other problems the gate's error and next step are one more problem
 (`INVALID_REPORT`).
 
-After a successful `chromatic_rom_build`, its result carries `testPlan: { staleResults[], notRun[], nextStep }`
-(`library.after_build`, added by the engine tool handler after `buildRef`) when bound checks have no result on the
-new ROM: those whose last result was on an earlier ROM, and those never replayed. Only a build of the game
-(`project.game_build`: not a C `sourcePath` inside a GB Studio project) whose ROM (`rom.sha256`) is the game's ROM now
-says so. A rebuild to the same bytes, or a game without a plan or bindings, has none.
+After a successful `chromatic_rom_build`, its result carries
+`testPlan: { staleResults[], notRun[], unbound[], nextStep }` (`library.after_build`, added by the engine tool handler
+after `buildRef`) when bound checks have no result on the new ROM (those whose last result was on an earlier ROM, and
+those never replayed) or open checks other than F1 are bound to no recording (`unbound`: its `nextStep` then says to
+play recorded and bind each check as it passes). Only a build of the game (`project.game_build`: not a C
+`sourcePath` inside a GB Studio project) whose ROM (`rom.sha256`) is the game's ROM now says so. A rebuild to the
+same bytes with every check bound, or a game without a plan, has none.
 
 ## The test plan, replayed (`chromatic_playtest`)
 

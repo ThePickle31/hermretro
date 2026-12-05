@@ -183,12 +183,20 @@ def override(value) -> tuple[str | None, str | None]:
     return None, f"{OVERRIDE} must be the user's request in 1 to {MAX_OVERRIDE} characters."
 
 
+# A build of a game whose plan has checks no recording is bound to: play so that the next rebuild can replay.
+BIND_AS_YOU_PLAY = (
+    "No recording is bound to these checks yet. Play this ROM recorded (chromatic_emulator_run with recording:{}) and "
+    "bind each check as it passes (chromatic_playtest, action bind, with the toActionIndex of the step where it "
+    "passed): after a rebuild chromatic_playtest {} replays them all, in place of playing the route again by hand."
+)
+
+
 def after_build(root: Path, arguments: dict, rom_sha256: str | None) -> dict | None:
     """What a finished build left for the game's test plan, for ``chromatic_rom_build``'s result: the bound checks
-    whose last result was on an earlier ROM (``staleResults``) and those never replayed (``notRun``), with what to do.
-    Only for a build of the game (``project.game_build``) that made the game's ROM as it is now (``rom_sha256``, the
-    built ROM's hash); None otherwise, for a game without a test plan, or when every bound check's result stands on
-    the new ROM (it did not change)."""
+    whose last result was on an earlier ROM (``staleResults``), those never replayed (``notRun``) and the open checks
+    no recording is bound to (``unbound``, but the finishable run's), with what to do. Only for a build of the game (``project.game_build``)
+    that made the game's ROM as it is now (``rom_sha256``, the built ROM's hash); None otherwise, for a game without
+    a test plan, or when every open check is bound and its result stands on the new ROM (it did not change)."""
     root = Path(root)
     if not project.game_build(root, arguments if isinstance(arguments, dict) else {}):
         return None
@@ -198,16 +206,23 @@ def after_build(root: Path, arguments: dict, rom_sha256: str | None) -> dict | N
         return None
     saved = playtest.read(root)
     results = playtest.current(plan, saved, sha256)
+    covered = playtest.coverage(plan, saved)
+    # The finishable run is bound once, to the whole run that reached the ending: no build asks for it.
+    unbound = [
+        identifier for identifier in covered["unbound"] if plan_checks.check_key(identifier) != plan_checks.FINISH_CHECK
+    ]
     stale, never = [], []
-    for identifier in playtest.coverage(plan, saved)["bound"]:
+    for identifier in covered["bound"]:
         key = plan_checks.check_key(identifier)
         if key not in results:
             (stale if key in saved["results"] else never).append(identifier)
-    if not stale and not never:
+    if stale or never:
+        step = (
+            "Once this build holds what you meant to change, run chromatic_playtest {}: "
+            "chromatic_present_game and chromatic_build_report wait until its bound checks pass on this ROM."
+        )
+    elif unbound:
+        step = BIND_AS_YOU_PLAY
+    else:
         return None
-    return {
-        "staleResults": stale,
-        "notRun": never,
-        "nextStep": "Once this build holds what you meant to change, run chromatic_playtest {}: "
-        "chromatic_present_game and chromatic_build_report wait until its bound checks pass on this ROM.",
-    }
+    return {"staleResults": stale, "notRun": never, "unbound": unbound, "nextStep": step}

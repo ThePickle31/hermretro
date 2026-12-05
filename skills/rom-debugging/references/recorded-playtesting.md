@@ -245,7 +245,9 @@ way on the same ROM: for such a check, report first, then present. A build
 counts only when hermretro recorded what it was built from: rebuild after a
 file changed while it ran. After each `chromatic_rom_build` that left results
 on an earlier ROM, its `testPlan` names them (`staleResults`, and `notRun` for
-bound checks never replayed): run `chromatic_playtest {}` next. Only when the
+bound checks never replayed): run `chromatic_playtest {}` next. It names the
+checks no recording is bound to as `unbound`: bind them as you play, so the
+next rebuild replays them. Only when the
 user asked for the game as it is now, or a failure you could not fix (or a turn
 that built nothing) ends the turn, call the tool again with `unfinished`: the
 request or the reason in a few words. The Build card then marks the build
